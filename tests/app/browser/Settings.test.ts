@@ -20,6 +20,7 @@ import {
 } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
+import { SETTINGS_PANES } from '../../../app/browser/constants.js'
 import { Settings } from '../../../app/browser/Settings.js'
 import { Preferences } from '../../../app/browser/Preferences.js'
 import {
@@ -28,7 +29,9 @@ import {
 	destroyShowcase,
 	holdPreferenceFixture,
 	openPreferenceFixture,
+	readPaneNames,
 	readSettingsSlot,
+	walkShowcaseFocus,
 	writePreferenceFixture,
 } from '../../setupBrowser.js'
 
@@ -126,6 +129,9 @@ describe('Settings', () => {
 		const foreign = await openPreferenceFixture(database, 'id', 2)
 		foreign.close()
 		const host = document.createElement('section')
+		const style = document.createElement('style')
+		style.textContent = bootstrapSheet + stylesSheet
+		document.head.append(style)
 		document.body.append(host)
 		const settings = new Settings(host, { database })
 		try {
@@ -184,6 +190,7 @@ describe('Settings', () => {
 		} finally {
 			settings.destroy()
 			host.remove()
+			style.remove()
 			await removeDatabase(database)
 		}
 	})
@@ -193,6 +200,9 @@ describe('Settings', () => {
 		const foreign = await openPreferenceFixture(database, 'id', 2)
 		foreign.close()
 		const host = document.createElement('section')
+		const style = document.createElement('style')
+		style.textContent = bootstrapSheet + stylesSheet
+		document.head.append(style)
 		document.body.append(host)
 		const settings = new Settings(host, { database })
 		try {
@@ -261,6 +271,7 @@ describe('Settings', () => {
 		} finally {
 			settings.destroy()
 			host.remove()
+			style.remove()
 			await removeDatabase(database)
 		}
 	})
@@ -270,6 +281,9 @@ describe('Settings', () => {
 		const foreign = await openPreferenceFixture(database, 'id', 2)
 		foreign.close()
 		const host = document.createElement('section')
+		const style = document.createElement('style')
+		style.textContent = bootstrapSheet + stylesSheet
+		document.head.append(style)
 		document.body.append(host)
 		const settings = new Settings(host, { database })
 		const reader = new Preferences(database)
@@ -296,6 +310,7 @@ describe('Settings', () => {
 			settings.destroy()
 			reader.destroy()
 			host.remove()
+			style.remove()
 			await removeDatabase(database)
 		}
 	})
@@ -305,6 +320,9 @@ describe('Settings', () => {
 		const foreign = await openPreferenceFixture(database, 'id', 2)
 		foreign.close()
 		const host = document.createElement('section')
+		const style = document.createElement('style')
+		style.textContent = bootstrapSheet + stylesSheet
+		document.head.append(style)
 		document.body.append(host)
 		const settings = new Settings(host, { database })
 		try {
@@ -336,6 +354,7 @@ describe('Settings', () => {
 		} finally {
 			settings.destroy()
 			host.remove()
+			style.remove()
 			await removeDatabase(database)
 		}
 	})
@@ -1081,6 +1100,126 @@ describe('Settings', () => {
 			expect(host.querySelector('[data-settings-status]')?.textContent).toBe(
 				'Saved preferences are unreadable. They have not been changed.',
 			)
+		} finally {
+			settings.destroy()
+			host.remove()
+			style.remove()
+			await removeDatabase(database)
+		}
+	})
+
+	it('keeps the inactive slot panes out of the tab order and the accessibility tree while the failure pane stays reachable, beside a planted visible cascade', async () => {
+		const database = `settings-${crypto.randomUUID()}`
+		const foreign = await openPreferenceFixture(database, 'foreign')
+		foreign.close()
+		const host = document.createElement('section')
+		const style = document.createElement('style')
+		style.textContent = bootstrapSheet + stylesSheet
+		document.head.append(style)
+		// An unlayered rule outranks the layered `level` rule, so it plants the pane visibility that a
+		// slot with no `level` cascade would have.
+		const plant = document.createElement('style')
+		plant.textContent = '.tab-content.level > .tab-pane { visibility: visible }'
+		host.className = 'container p-3'
+		document.body.append(host)
+		const settings = new Settings(host, { database })
+		try {
+			await settings.ready
+			await userEvent.fill(
+				requireValue(host.querySelector<HTMLInputElement>('[name=email]')),
+				'retry@example.test',
+			)
+			await userEvent.click(
+				requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]')),
+			)
+			await waitForCondition('the save fails', () => readRefusal('button', 'Retry') === undefined)
+			const slot = requireValue(host.querySelector<HTMLElement>('[data-settings-slot]'))
+			const discard = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-discard]'))
+			// The sizer carries no `data-settings-pane` name; it holds the slot at its tallest alternative.
+			const names = [...SETTINGS_PANES, 'sizer']
+			expect(slot.children).toHaveLength(names.length)
+			expect(slot.querySelectorAll(':scope > [inert], :scope > [aria-hidden]')).toHaveLength(0)
+			const readings: unknown[] = []
+			for (const planted of [false, true]) {
+				if (planted) document.head.append(plant)
+				try {
+					discard.focus()
+					expect(document.activeElement).toBe(discard)
+					const stops = await walkShowcaseFocus((element) => element.matches('[name=name]'))
+					readings.push({
+						stops: readPaneNames(slot, stops, names),
+						buttons: readPaneNames(slot, page.getByRole('button').elements(), names),
+						alerts: readPaneNames(slot, page.getByRole('alert').elements(), names),
+						regions: readPaneNames(
+							slot,
+							page.getByRole('region', { name: 'Check your preferences', exact: true }).elements(),
+							names,
+						),
+						headings: readPaneNames(
+							slot,
+							page.getByRole('heading', { name: 'Check your preferences', exact: true }).elements(),
+							names,
+						),
+					})
+				} finally {
+					plant.remove()
+				}
+			}
+			expect(readings).toEqual([
+				{
+					stops: ['failure'],
+					buttons: ['failure'],
+					alerts: ['failure'],
+					regions: [],
+					headings: [],
+				},
+				{
+					stops: ['failure', 'unavailable', 'conflict', 'recovery'],
+					buttons: ['failure', 'unavailable', 'conflict', 'recovery'],
+					alerts: ['failure', 'unavailable', 'conflict', 'recovery'],
+					regions: ['summary'],
+					headings: ['sizer'],
+				},
+			])
+		} finally {
+			plant.remove()
+			settings.destroy()
+			host.remove()
+			style.remove()
+			await removeDatabase(database)
+		}
+	})
+
+	it('moves focus to the field being edited when the slot pane that holds the focused control hides', async () => {
+		const database = `settings-${crypto.randomUUID()}`
+		const foreign = await openPreferenceFixture(database, 'foreign')
+		foreign.close()
+		const host = document.createElement('section')
+		const style = document.createElement('style')
+		style.textContent = bootstrapSheet + stylesSheet
+		document.head.append(style)
+		host.className = 'container p-3'
+		document.body.append(host)
+		const settings = new Settings(host, { database })
+		try {
+			await settings.ready
+			const email = requireValue(host.querySelector<HTMLInputElement>('[name=email]'))
+			await userEvent.fill(email, 'retry@example.test')
+			await userEvent.click(
+				requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]')),
+			)
+			await waitForCondition('the save fails', () => readRefusal('button', 'Retry') === undefined)
+			const failure = requireValue(host.querySelector<HTMLElement>('[data-settings-pane=failure]'))
+			const retry = requireValue(failure.querySelector<HTMLButtonElement>('[data-settings-retry]'))
+			retry.focus()
+			expect(document.activeElement).toBe(retry)
+			// Discarding returns the form to its baseline, which clears the failure and shows the rest text.
+			settings.document?.clear()
+			expect(failure.classList.contains('active')).toBe(false)
+			expect(readStyle(failure, 'visibility')).toBe('hidden')
+			// Retry stays enabled, so only the pane's visibility takes it off the page.
+			expect(retry.matches(':disabled')).toBe(false)
+			expect(document.activeElement).toBe(email)
 		} finally {
 			settings.destroy()
 			host.remove()

@@ -8714,6 +8714,34 @@ export function readSettingsSlot(root: ParentNode = document): string {
 }
 
 /**
+ * Names the pane of a tab content that holds each element.
+ * @param content - The `tab-content` element whose children are the panes.
+ * @param elements - The elements to place, such as the stops of a Tab walk or the buttons the
+ * accessibility tree presents.
+ * @param names - The name of each pane in child order.
+ * @returns The name of the pane that holds each element, in the order given; an element outside
+ * every pane is left out.
+ * @throws Thrown when a pane that holds an element has no name.
+ * @example
+ * ```ts
+ * readPaneNames(content, [retry], ['rest', 'failure']) // ['failure']
+ * ```
+ */
+export function readPaneNames(
+	content: Element,
+	elements: readonly Element[],
+	names: readonly string[],
+): readonly string[] {
+	const panes = Array.from(content.children)
+	return elements.flatMap((element) => {
+		const pane = panes.find((candidate) => candidate.contains(element))
+		return pane === undefined
+			? []
+			: [requireValue(names[panes.indexOf(pane)], 'A pane that holds an element has no name')]
+	})
+}
+
+/**
  * Lists each form summary that follows one of its form's fields, or whose form holds fewer than two.
  * @param hooks - The data hooks of the summary destinations to read, each of which must be mounted.
  * @returns One reading per finding, empty when every summary leads its form's fields.

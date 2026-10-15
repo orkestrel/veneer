@@ -354,10 +354,9 @@ export class Settings {
 			list !== null && list !== undefined && !list.hidden,
 			this.#pane,
 		)
-		for (const [name, pane] of this.#panes) {
-			pane.classList.toggle('active', name === this.#pane)
-			pane.inert = name !== this.#pane
-		}
+		// The `level` content holds every pane without `active` at `visibility: hidden`, which takes
+		// its controls out of the tab order and the accessibility tree.
+		for (const [name, pane] of this.#panes) pane.classList.toggle('active', name === this.#pane)
 		if (!(held instanceof HTMLElement) || !this.#content.contains(held) || this.#reaches(held))
 			return
 		const field =
@@ -365,12 +364,9 @@ export class Settings {
 		if (field !== null && field !== undefined && this.#reaches(field)) field.focus()
 	}
 
-	// Reports whether a person can still focus the element: enabled, not inert, and not hidden.
+	// Reports whether a person can still focus the element: enabled, and neither it nor an ancestor
+	// hidden by `display` or `visibility`, which is how a slot pane without `active` leaves the page.
 	#reaches(element: HTMLElement): boolean {
-		return (
-			!element.matches(':disabled') &&
-			element.closest('[inert]') === null &&
-			element.checkVisibility({ visibilityProperty: true })
-		)
+		return !element.matches(':disabled') && element.checkVisibility({ visibilityProperty: true })
 	}
 }

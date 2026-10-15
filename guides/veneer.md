@@ -3134,7 +3134,9 @@ toggling `active` and `show`, and Bootstrap's `fade` keeps its own opacity trans
 track minimum keeps a pane's wide content, such as a scrolling table, inside the content's inline
 size. The `CLASS_NAMES.veneer.modifiers.level` member names the class. The class also holds a slot of
 in-place alternatives that no tabs switch, as the Settings alert slot does; the owner then toggles
-`active` on the pane to show and `inert` on the others, and the tallest alternative sets the height.
+`active` on the pane to show and leaves the others at `visibility: hidden`, which takes their
+controls out of the tab order and the accessibility tree, and the tallest alternative sets the
+height. Author no `inert` or `aria-hidden` on such a pane, because the cascade already hides it.
 
 With three panes of 100px, 300px, and 200px, the
 `holds a level content at its tallest pane at every tab and moves no pane, beside an unlevelled Bootstrap control`
@@ -3903,9 +3905,16 @@ tallest pane, which includes an `invisible` copy of the longest summary, so the 
 and the slot keep their places through every state, as the
 `holds the first field, the control bar, and the alert slot in place through every state at %i`
 case reads at 1280, 390, and 320 px. Feedback a blur reveals never moves Save, as the
-`keeps Save stationary through invalid email blur at %s` case reads. Settings toggles `active` and
-`inert` on the panes, so an inactive pane leaves the tab order and the accessibility tree whether or
-not a stylesheet loads, and the
+`keeps Save stationary through invalid email blur at %s` case reads. Settings toggles `active` on
+the panes and authors no `inert`, so the `level` content holds each inactive pane at
+`visibility: hidden` and the pane leaves the tab order and the accessibility tree, as the
+`keeps the inactive slot panes out of the tab order and the accessibility tree while the failure pane stays reachable, beside a planted visible cascade`
+case reads: the Tab walk and the accessibility tree reach the failure alert's Retry alone, and a
+planted `visibility: visible` rule on the panes exposes the unavailable, conflict, and recovery
+controls, the summary region, and the sizer's heading. The focus guard that moves focus off a control
+whose pane hid reads the control through `checkVisibility` with `visibilityProperty`, as the
+`moves focus to the field being edited when the slot pane that holds the focused control hides`
+case reads with an enabled Retry. The
 `shows the form summary in the slot under the control bar, ahead of the fields, with the alerts out of sight`
 case reads the summary there. A failed save shows its sentence in an `alert-danger` with Retry beside
 it, and a conflict shows an `alert-warning` with the one visible Reload, as the
@@ -4344,10 +4353,14 @@ and says so; and without Web Crypto the page reports that it can't check the pas
 editable. The Create account tab validates a Name, a Work email no session account uses, a Password of at
 least 12 characters, and a matching confirmation, then adds the account to the session directory and
 returns to Sign in with the email filled. Both tab panes share a `tab-content level` height, and
-the grid holds a third pane, an inert, `aria-hidden` copy of the fullest Sign in state with the
-summary and both messages showing, so the frame keeps one height through the screen, invalid,
+the grid holds a third pane, a copy of the fullest Sign in state with the summary and both messages
+showing, so the frame keeps one height through the screen, invalid,
 refused, accepted, signed-out, and created states and the page does not jump when a submission
-fails. The status row reads in `text-body-secondary` and reserves the longest sentence the page
+fails. The copy carries no `inert` or `aria-hidden`, because the `level` content holds it at
+`visibility: hidden`: its Fill button takes no focus and neither that button nor its heading reaches
+the accessibility tree, and a planted `visibility: visible` rule on the panes shows both, as the
+`keeps the Sign in height sizer from taking focus or reaching the accessibility tree, beside a planted visible cascade`
+case reads. The status row reads in `text-body-secondary` and reserves the longest sentence the page
 writes in an `invisible` sizer, with the sentence on the row's bottom edge. The Create account
 tab's own invalid state, with its four messages, is taller than that copy and still lengthens the
 frame. No password enters

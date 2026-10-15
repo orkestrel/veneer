@@ -318,8 +318,9 @@ Take these answers from the Harborline pages:
 - Sign in: Fill writes the sample credentials through the Form document, and no password
   enters a URL, storage, a log, or a capture. The sample alert sits inside the entry form, so
   it hides with the entry after sign-in and Fill never shows where it does nothing. The
-  `tab-content level` grid holds a third pane, an inert `aria-hidden` copy of the fullest
-  Sign in state, so the frame keeps one height through every outcome, and the status row
+  `tab-content level` grid holds a third pane, a copy of the fullest Sign in state that the
+  level cascade keeps at `visibility: hidden` with no `inert` or `aria-hidden`, so the frame
+  keeps one height through every outcome and the copy takes no focus, and the status row
   reserves its longest sentence in an `invisible` sizer. The proof reads the frame after the
   screen, invalid, refused, accepted, signed-out, and created states at 1280 × 800 and
   390 × 844, beside a frame whose sizer is removed.

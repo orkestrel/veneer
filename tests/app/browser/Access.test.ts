@@ -16,6 +16,7 @@ import {
 	destroyShowcase,
 	enterPage,
 	readFocusRing,
+	readPaneNames,
 	recordAttribute,
 } from '../../setupBrowser.js'
 
@@ -589,6 +590,58 @@ describe('Access', () => {
 				),
 			).toBe('Signed in as Rui Costa for this page session.')
 		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('keeps the Sign in height sizer from taking focus or reaching the accessibility tree, beside a planted visible cascade', async () => {
+		// An unlayered rule outranks the layered `level` rule, so it plants the pane visibility that a
+		// content with no `level` cascade would have.
+		const plant = document.createElement('style')
+		plant.textContent = '.tab-content.level > .tab-pane { visibility: visible }'
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Sign in')
+			await waitForAnimations(document.body)
+			const sizer = requireValue(document.querySelector<HTMLElement>('[data-sign-in-sizer]'))
+			const content = requireValue(sizer.parentElement)
+			const fill = requireValue(sizer.querySelector<HTMLButtonElement>('button'))
+			// The sizer copies the fullest Sign in state to hold the frame's height, and it is no tab.
+			const names = ['sign-in', 'create', 'sizer']
+			expect(content.children).toHaveLength(names.length)
+			expect(sizer.getAttributeNames()).not.toContain('inert')
+			expect(sizer.getAttributeNames()).not.toContain('aria-hidden')
+			const readings: unknown[] = []
+			for (const planted of [false, true]) {
+				if (planted) document.head.append(plant)
+				try {
+					fill.focus()
+					readings.push({
+						focused: document.activeElement === fill,
+						buttons: readPaneNames(
+							content,
+							page.getByRole('button', { name: 'Fill', exact: true }).elements(),
+							names,
+						),
+						headings: readPaneNames(
+							content,
+							page.getByRole('heading', { name: 'Check your sign-in', exact: true }).elements(),
+							names,
+						),
+					})
+				} finally {
+					fill.blur()
+					plant.remove()
+				}
+			}
+			expect(readings).toEqual([
+				{ focused: false, buttons: ['sign-in'], headings: [] },
+				{ focused: true, buttons: ['sign-in', 'sizer'], headings: ['sizer'] },
+			])
+		} finally {
+			plant.remove()
 			destroyShowcase()
 			history.replaceState(null, '', location.pathname)
 		}

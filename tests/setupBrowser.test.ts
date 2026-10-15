@@ -247,6 +247,7 @@ import {
 	describePage,
 	describeScrollRegions,
 	readCDPPoint,
+	readPaneNames,
 	readPanelReach,
 	readRunningAnimations,
 	recordAttribute,
@@ -276,6 +277,30 @@ it('creates explicit caller-owned documents for form and table adapter proofs', 
 	} finally {
 		form.destroy()
 		table.destroy()
+	}
+})
+
+it('names the pane of a tab content that holds each element, in the order given, and leaves out an outsider', () => {
+	const root = render(
+		'<div class="tab-content"><div><button>Rest</button></div><div><span><button>Failure</button></span><a href="#top">Link</a></div></div><button>Outside</button>',
+	)
+	try {
+		const content = requireValue(root.querySelector('.tab-content'))
+		const buttons = Array.from(root.querySelectorAll('button'))
+		const names = ['rest', 'failure']
+		expect(readPaneNames(content, buttons, names)).toEqual(['rest', 'failure'])
+		// The order given rules, not the document order.
+		expect(readPaneNames(content, [...buttons].reverse(), names)).toEqual(['failure', 'rest'])
+		expect(readPaneNames(content, Array.from(root.querySelectorAll('a')), names)).toEqual([
+			'failure',
+		])
+		expect(readPaneNames(content, [], names)).toEqual([])
+		// Control: a pane without a name is refused rather than named by position.
+		expect(() => readPaneNames(content, buttons, ['rest'])).toThrow(
+			'A pane that holds an element has no name',
+		)
+	} finally {
+		root.remove()
 	}
 })
 
