@@ -2468,7 +2468,9 @@ element carries `role="presentation"`. Declare `autocomplete="off"`, `autocapita
 none of them. The engine projects `role="combobox"`, `aria-autocomplete="list"`, `aria-controls`,
 `aria-expanded`, and, while an option is active, `aria-activedescendant` on the input. It gives the
 listbox and each option an ID where they lack one, from a counter, and marks the active option with
-`aria-selected="true"` and `data-vn-active`. It writes `hidden` on unmatched options, on groups left
+`aria-selected="true"` and `data-vn-active`. The composable's active paint, weight, match highlight,
+and forced-color treatment read `aria-selected="true"`; `data-vn-active` remains an author hook.
+It writes `hidden` on unmatched options, on groups left
 with no visible option, and on the empty row while anything matches, and it writes
 `data-vn-expanded` on the host while the list shows. Destruction restores each projected attribute
 only while it still equals the engine's last projection, as the
@@ -3129,7 +3131,7 @@ The sheet holds the following partials:
 | `composables/_listbox.scss`  | `composables` | The active option's paint in a dropdown menu or list group, the matched-text highlight, and the forced-colors active mark                                        |
 | `composables/_splitter.scss` | `composables` | The separator's resize cursor, its full-length divider, its centered grip, the focus ring on that grip, and its transparent fill, which takes the host's surface |
 | `composables/_sort.scss`     | `composables` | The resting sort cue and sorted table header's direction mark                                                                                                    |
-| `modifiers/_contrast.scss`   | `modifiers`   | The `contrast-focus` ring, `contrast-check` boundary, and `contrast-outline` neutral buttons                                                                     |
+| `modifiers/_contrast.scss`   | `modifiers`   | The `contrast-focus` ring, `contrast-check` boundary, and `contrast-outline` secondary, primary, and danger buttons                                              |
 | `modifiers/_drag.scss`       | `modifiers`   | The sortable's `drag-KEY` variant classes                                                                                                                        |
 | `utilities/_sizing.scss`     | `utilities`   | Base and responsive small viewport heights and zero minimum flex dimensions                                                                                      |
 | `utilities/_borders.scss`    | `utilities`   | The `border-dashed` border style                                                                                                                                 |
@@ -3353,14 +3355,19 @@ registry; see the [guide proofs](../tests/guides.test.ts).
 
 ### Contrast classes
 
-Add `contrast-outline` to a container to lift its `btn-outline-secondary` descendants. Resting
-ink and borders use `--bs-emphasis-color`; hover uses the tertiary surface, and active buttons
-invert the emphasis and body colors. Keyboard focus adds a solid emphasis outline. Disabled
+Add `contrast-outline` to a container to lift its `btn-outline-secondary`, `btn-outline-primary`,
+and `btn-outline-danger` descendants. Secondary ink and borders use `--bs-emphasis-color`;
+primary and danger mix their text-emphasis color equally with that emphasis color. Hover mixes
+92% body background with emphasis color, and active buttons pair the body background as ink with the resting ink
+as their fill. Keyboard focus adds a solid emphasis outline. Disabled
 buttons use secondary ink and Bootstrap's disabled opacity. Tokens resolve on each button,
 including inside a nested color mode. Outside the scope, Bootstrap's outline treatment stays
 unchanged. The `CLASS_NAMES.veneer.modifiers.contrast.outline` leaf names the scope. The
 `lifts scoped outline ink and borders in every look and distinguishes interactive and disabled states`
-case measures light, dark, One Half light, and One Half dark; see the
+case measures light, dark, One Half light, and One Half dark. The
+`lifts every showcased outline pairing in $name` case reads each variant on the body, tertiary,
+and every alert surface in those looks, including hover, active, keyboard focus, and disabled
+distinctions; see the
 [style integration proofs](../tests/src/styles/integration.test.ts).
 
 Add `contrast-focus` and `contrast-check` to a page root or to any container to lift two Bootstrap
@@ -4860,7 +4867,11 @@ with the clip removed; see the [factory proofs](../tests/app/browser/factories.t
 retain clipping to fit inside the figure, except the Small viewport height matrix: a fraction of
 the viewport only differs from its neighbors where the bars stand beside each other in a row as
 tall as the viewport, so the `createViewport` function heads each bar with its value, sits the
-bars on one baseline in one body row, and lets the Sizing grid align its cards to the top so the
+base bars on one baseline in one body row, and lists responsive heights in a separate table with
+breakpoint columns over value rows. Every responsive cell holds its own unclipped bar; below its
+breakpoint the bar has its natural height. The responsive card fills its own grid row. The
+`shows responsive viewport heights in breakpoint columns over value rows beside the base baseline`
+case pins the arrangement. The Sizing grid aligns its cards to the top so the
 Minimum viewport size card keeps its own height. The
 `stands each Veneer viewport height at its own fraction of the viewport and leaves the card beside it at the height of its rows at $width × $height`
 case reads each bar's visible height against the viewport at 1280 × 800 and 390 × 844, beside a

@@ -8,6 +8,7 @@ import {
 	matchesColor,
 	measureContrast,
 	parseCSSColor,
+	pressKeys,
 	readContrast,
 	readStyle,
 	readToken,
@@ -17,7 +18,8 @@ import {
 } from '@orkestrel/test/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { adoptSheet, buildSortTable, readSortMark } from '../../setupStyles.js'
+import { CONTRAST_LOOKS } from '../../setupBrowser.js'
+import { THEME_KEYS, adoptSheet, buildSortTable, readSortMark } from '../../setupStyles.js'
 
 const teardown = createTeardown()
 beforeEach(async () => {
@@ -31,6 +33,74 @@ beforeEach(async () => {
 afterEach(() => teardown.destroy())
 
 describe('design library integration', () => {
+	it.each(CONTRAST_LOOKS)('lifts every showcased outline pairing in $name', async (look) => {
+		for (const variant of THEME_KEYS.filter((key) =>
+			['secondary', 'primary', 'danger'].includes(key),
+		)) {
+			for (const surface of [
+				'bg-body',
+				'bg-body-tertiary',
+				...THEME_KEYS.map((key) => `alert alert-${key}`),
+			]) {
+				const fixture = render(
+					`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body"><span tabindex="0">Park pointer</span><div class="${surface} contrast-outline"><button class="btn btn-outline-${variant}">Enabled</button><button class="btn btn-outline-${variant}" disabled>Disabled</button></div></section>`,
+				)
+				try {
+					const button = requireValue(fixture.querySelector('button'))
+					const disabled = requireValue(fixture.querySelector('button:disabled'))
+					const backdrop = requireValue(
+						parseCSSColor(readStyle(requireValue(button.parentElement), 'background-color')),
+					)
+					const label = `${look.name} ${variant} ${surface}`
+					expect.soft(readContrast(button), `${label} rest`).toBeGreaterThanOrEqual(4.5)
+					expect
+						.soft(
+							measureContrast(
+								requireValue(parseCSSColor(readStyle(button, 'border-top-color'))),
+								backdrop,
+							),
+							`${label} boundary`,
+						)
+						.toBeGreaterThanOrEqual(3)
+					const rest = readStyle(button, 'background-color')
+					await page.getByRole('button', { name: 'Enabled', exact: true }).hover()
+					const hover = readStyle(button, 'background-color')
+					expect.soft(hover, `${label} hover fill`).not.toBe(rest)
+					expect.soft(matchesColor(hover, backdrop), `${label} visible hover`).toBe(false)
+					expect.soft(readContrast(button), `${label} hover`).toBeGreaterThanOrEqual(4.5)
+					button.classList.add('active')
+					expect.soft(readStyle(button, 'background-color'), `${label} active fill`).not.toBe(hover)
+					expect.soft(readContrast(button), `${label} active`).toBeGreaterThanOrEqual(4.5)
+					button.classList.remove('active')
+					await page.getByText('Park pointer', { exact: true }).hover()
+					requireValue(fixture.querySelector<HTMLElement>('span')).focus()
+					await pressKeys('Tab')
+					button.focus()
+					expect.soft(readContrast(button), `${label} focus`).toBeGreaterThanOrEqual(4.5)
+					expect.soft(readStyle(button, 'outline-style'), `${label} focus ring`).toBe('solid')
+					expect
+						.soft(
+							measureContrast(
+								requireValue(parseCSSColor(readStyle(button, 'outline-color'))),
+								backdrop,
+							),
+							`${label} focus boundary`,
+						)
+						.toBeGreaterThanOrEqual(3)
+					expect
+						.soft(readStyle(disabled, 'color'), `${label} disabled ink`)
+						.not.toBe(readStyle(button, 'color'))
+					expect
+						.soft(Number(readStyle(disabled, 'opacity')), `${label} disabled opacity`)
+						.toBeLessThan(1)
+					button.blur()
+				} finally {
+					fixture.remove()
+				}
+			}
+		}
+	})
+
 	it('lifts scoped outline ink and borders in every look and distinguishes interactive and disabled states', async () => {
 		const fixture = render(
 			'<section class="bg-body text-body"><span>Park pointer</span><div class="contrast-outline"><button class="btn btn-outline-secondary">Enabled</button><button class="btn btn-outline-secondary" disabled>Disabled</button></div><button class="btn btn-outline-secondary">Stock</button></section>',
@@ -298,7 +368,7 @@ describe('design library integration', () => {
 
 	it('keeps match highlights at rest and removes their fill on semibold active options', () => {
 		const fixture = render(
-			'<div data-vn-combobox><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item">Rest</div><div role="option" class="dropdown-item" data-vn-active>Active</div></div></div>',
+			'<div data-vn-combobox><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item">Rest</div><div role="option" class="dropdown-item" aria-selected="true">Active</div></div></div>',
 		)
 		teardown.add(() => fixture.remove())
 		const [rest, active] = Array.from(fixture.querySelectorAll('[role="option"]'))

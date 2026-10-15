@@ -485,6 +485,39 @@ describe('createMatrix', () => {
 		expect(sized.querySelector('thead th')?.textContent).toBe('Value')
 	})
 
+	it('shows responsive viewport heights in breakpoint columns over value rows beside the base baseline', () => {
+		const heights = collectNames(CLASS_NAMES.veneer.utilities.svh)
+		const standing = createMatrix(
+			document,
+			'viewport',
+			collectMatrix(heights, 'svh'),
+			'sizing-small-viewport-height-title',
+		)
+		const tables = standing.querySelectorAll('table')
+		expect(tables).toHaveLength(2)
+		const base = requireValue(tables[0])
+		expect(base.querySelectorAll('tbody tr')).toHaveLength(1)
+		expect([...base.querySelectorAll('td')].map((cell) => cell.children.length)).toEqual([
+			1, 1, 1, 1,
+		])
+		const responsive = requireValue(tables[1])
+		expect([...responsive.querySelectorAll('thead th')].map((cell) => cell.textContent)).toEqual([
+			'Value',
+			'sm',
+			'md',
+			'lg',
+			'xl',
+			'xxl',
+		])
+		for (const row of responsive.querySelectorAll('tbody tr')) {
+			const value = requireValue(row.querySelector('th')).textContent
+			expect(
+				[...row.querySelectorAll('td')].map((cell) => cell.firstElementChild?.textContent),
+			).toEqual(['sm', 'md', 'lg', 'xl', 'xxl'].map((breakpoint) => `svh-${breakpoint}-${value}`))
+		}
+		expect(responsive.querySelectorAll('tbody tr')).toHaveLength(4)
+	})
+
 	it('labels the empty value and leaves an absent cell empty', () => {
 		const grid = createMatrix(
 			document,
@@ -696,8 +729,9 @@ describe('createSection', () => {
 				(name) => typeof name === 'string',
 			)
 			const sizing = requireValue(host.querySelector('#sizing'))
-			const matrix = requireValue(sizing.querySelector('#sizing-small-viewport-height'))
-			expect(matrix.querySelector('#sizing-small-viewport-height-title')?.textContent).toBe(
+			const figure = requireValue(sizing.querySelector('#sizing-small-viewport-height'))
+			const matrix = requireValue(figure.querySelector('table'))
+			expect(figure.querySelector('#sizing-small-viewport-height-title')?.textContent).toBe(
 				'Small viewport height',
 			)
 			expect(names.map((name) => sizing.querySelectorAll(`.${name}`).length)).toStrictEqual(
@@ -713,7 +747,7 @@ describe('createSection', () => {
 			expect(
 				[...matrix.querySelectorAll('thead th')].map((header) => header.textContent),
 			).toStrictEqual(['25', '50', '75', '100'])
-			expect(matrix.querySelector('.ratio, .overflow-hidden')).toBeNull()
+			expect(figure.querySelector('.ratio, .overflow-hidden')).toBeNull()
 			// Control: Sizing over the Bootstrap registry alone routes no Veneer utility.
 			const bootstrap = collectFamilies(collectNames(CLASS_NAMES.bootstrap), OWNERSHIP)
 			const section = requireValue(SECTIONS.find((entry) => entry.id === 'sizing'))
@@ -777,9 +811,10 @@ describe('createSection', () => {
 					)
 				}
 				expect(reach()).toBeCloseTo(0, 0)
-				// Control: a grid that stretches its cards leaves the blank band where the viewport card is
-				// taller, and never where one card fills its row.
+				// Control: put the responsive card beside the minimum card, then stretch the row.
+				// The shipped responsive card occupies its own row.
 				const grid = requireValue(small.closest('.row'))
+				requireValue(requireValue(bars[0]).closest('.col-xl-12')).className = 'col d-flex'
 				grid.classList.remove('align-items-start')
 				expect(reach() > 50).toBe(width === 1280)
 			} finally {

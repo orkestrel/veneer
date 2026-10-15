@@ -513,11 +513,12 @@ export function createMatrix(
  * Creates the scrollable table that stands every height of a viewport family side by side.
  *
  * @param document - The document that owns the table.
- * @param matrix - The family's value rows; the table ignores any infix column.
+ * @param matrix - The family's value rows and breakpoint columns.
  * @param label - The id of the element that names the table's scroll region.
  * @returns A `div.table-responsive` region, focusable so the keyboard can scroll it, holding a
  * `table` whose header names each value across one row and whose single body row holds one
- * `viewport` bar in each value's column.
+ * `viewport` bar in each value's column, followed by a responsive table with breakpoint columns
+ * over value rows when the family includes responsive names.
  *
  * @remarks
  * A bar's height is a fraction of the viewport, so a bar in a frame shorter than the viewport fills
@@ -538,6 +539,7 @@ export function createViewport(document: Document, matrix: Matrix, label: string
 	const table = buildElement(document, 'table', 'table table-sm text-nowrap mb-0')
 	const heading = buildElement(document, 'tr')
 	const bars = buildElement(document, 'tr')
+	const base = matrix.columns.indexOf(undefined)
 	for (const row of matrix.rows) {
 		const header = buildElement(document, 'th', 'fw-normal')
 		header.setAttribute('scope', 'col')
@@ -551,8 +553,8 @@ export function createViewport(document: Document, matrix: Matrix, label: string
 		)
 		heading.append(header)
 		const cell = buildElement(document, 'td', 'align-bottom')
-		for (const name of row.names)
-			if (name !== undefined) cell.append(createSpecimen(document, 'viewport', name))
+		const name = row.names[base]
+		if (name !== undefined) cell.append(createSpecimen(document, 'viewport', name))
 		bars.append(cell)
 	}
 	const head = buildElement(document, 'thead')
@@ -560,7 +562,37 @@ export function createViewport(document: Document, matrix: Matrix, label: string
 	const body = buildElement(document, 'tbody')
 	body.append(bars)
 	table.append(head, body)
-	scroller.append(table)
+	if (base >= 0) scroller.append(table)
+	const columns = matrix.columns.flatMap((column, index) =>
+		column === undefined ? [] : [{ column, index }],
+	)
+	if (columns.length > 0) {
+		const responsive = buildElement(document, 'table', 'table table-sm text-nowrap mb-0 mt-3')
+		const header = buildElement(document, 'tr')
+		header.append(buildElement(document, 'th', '', 'Value'))
+		for (const { column } of columns)
+			header.append(buildElement(document, 'th', 'font-monospace', column))
+		for (const cell of header.children) cell.setAttribute('scope', 'col')
+		const responsiveHead = buildElement(document, 'thead')
+		responsiveHead.append(header)
+		const responsiveBody = buildElement(document, 'tbody')
+		for (const row of matrix.rows) {
+			const line = buildElement(document, 'tr')
+			const value = buildElement(document, 'th', 'fw-normal')
+			value.setAttribute('scope', 'row')
+			value.append(buildElement(document, 'code', 'text-body-secondary', row.value))
+			line.append(value)
+			for (const { index } of columns) {
+				const cell = buildElement(document, 'td', 'align-bottom')
+				const name = row.names[index]
+				if (name !== undefined) cell.append(createSpecimen(document, 'viewport', name))
+				line.append(cell)
+			}
+			responsiveBody.append(line)
+		}
+		responsive.append(responsiveHead, responsiveBody)
+		scroller.append(responsive)
+	}
 	return scroller
 }
 
