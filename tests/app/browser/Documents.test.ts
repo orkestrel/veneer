@@ -56,6 +56,39 @@ afterEach(() => {
 })
 
 describe('Documents', () => {
+	it.each([320, 360, 390, 440])(
+		'keeps the phone document title readable and expansion bounded at %s',
+		async (width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			try {
+				await page.viewport(width, 844)
+				const heading = requireValue(host?.querySelector<HTMLElement>('[data-documents-active]'))
+				const rename = page.getByRole('button', { name: 'Rename', exact: true }).element()
+				const editor = requireValue(host?.querySelector<HTMLTextAreaElement>('#documents-text'))
+				console.info('Phone Workspace title', {
+					width,
+					visible: heading.clientWidth,
+					content: heading.scrollWidth,
+				})
+				expect.soft(heading.clientWidth).toBeGreaterThanOrEqual(heading.scrollWidth)
+				expect
+					.soft(rename.getBoundingClientRect().top)
+					.toBeGreaterThanOrEqual(heading.getBoundingClientRect().bottom)
+				const compact = editor.getBoundingClientRect().height
+				await page.getByRole('button', { name: 'Expand', exact: true }).click()
+				console.info('Phone Workspace editor', {
+					width,
+					compact,
+					expanded: editor.getBoundingClientRect().height,
+				})
+				expect.soft(editor.getBoundingClientRect().height).toBeGreaterThan(compact)
+				expect.soft(editor.getBoundingClientRect().height).toBeLessThanOrEqual(innerHeight / 2)
+			} finally {
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
+
 	it('reads the subtle document selection through its accent edge beside a transparent control', () => {
 		const row = requireValue(host?.querySelector<HTMLElement>('[data-documents-list] > .active'))
 		expect(readMarkContrast(row)).toBeGreaterThanOrEqual(3)
@@ -828,14 +861,14 @@ describe('Documents', () => {
 				} finally {
 					twin.remove()
 				}
-				expect(editor.element()).toHaveProperty('rows', 14)
+				expect(editor.element()).toHaveProperty('rows', width >= 992 ? 14 : 10)
 				const height = editor.element().getBoundingClientRect().height
 				await clickAccessible('button', 'Expand')
-				expect(editor.element()).toHaveProperty('rows', 28)
+				expect(editor.element()).toHaveProperty('rows', width >= 992 ? 28 : 16)
 				expect(editor.element().getBoundingClientRect().height > height).toBe(width < 992)
 				expect(editor.element().getBoundingClientRect().height).toBeGreaterThanOrEqual(height)
 				await clickAccessible('button', 'Reduce')
-				expect(editor.element()).toHaveProperty('rows', 14)
+				expect(editor.element()).toHaveProperty('rows', width >= 992 ? 14 : 10)
 				expect(editor.element().getBoundingClientRect().height).toBe(height)
 				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
 				await clickAccessible('button', 'Save')

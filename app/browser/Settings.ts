@@ -353,9 +353,11 @@ export class Settings {
 			list !== null && list !== undefined && !list.hidden,
 			this.#pane,
 		)
-		// The `level` content holds every pane without `active` at `visibility: hidden`, which takes
-		// its controls out of the tab order and the accessibility tree.
-		for (const [name, pane] of this.#panes) pane.classList.toggle('active', name === this.#pane)
+		// Desktop panes reserve space while visibility keeps their controls unreachable.
+		for (const [name, pane] of this.#panes) {
+			pane.classList.toggle('active', name === this.#pane)
+			pane.classList.toggle('d-none', name !== this.#pane)
+		}
 		if (!(held instanceof HTMLElement) || !this.#content.contains(held) || this.#reaches(held))
 			return
 		const field =

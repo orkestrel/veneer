@@ -26,6 +26,42 @@ const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 afterEach(() => resetShowcase(VIEWPORT))
 
 describe('Accounts', () => {
+	it.each([320, 360, 390, 440])(
+		'keeps phone account feedback compact and pager deliberately stacked at %s',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterPage('Accounts')
+			const selection = requireValue(
+				document.querySelector<HTMLElement>('[data-accounts-selected]'),
+			)
+			const assign = page.getByRole('button', { name: 'Assign to me', exact: true }).element()
+			const status = requireValue(document.querySelector<HTMLElement>('[data-accounts-status]'))
+			const slot = requireValue(status.parentElement)
+			const pager = page.getByRole('navigation', { name: 'Account pages', exact: true }).element()
+			const label = requireValue(pager.querySelector('label')).getBoundingClientRect()
+			const previous = page
+				.getByRole('button', { name: 'Previous', exact: true })
+				.element()
+				.getBoundingClientRect()
+			console.info('Phone Accounts geometry', {
+				width,
+				selectionGap: assign.getBoundingClientRect().top - selection.getBoundingClientRect().bottom,
+				slot: slot.clientHeight,
+				status: status.clientHeight,
+				label: label.width,
+				pager: pager.clientWidth,
+				previous: previous.width,
+			})
+			expect
+				.soft(assign.getBoundingClientRect().top - selection.getBoundingClientRect().bottom)
+				.toBeLessThanOrEqual(9)
+			expect.soft(slot.clientHeight).toBe(status.clientHeight)
+			expect.soft(label.width).toBe(pager.clientWidth)
+			expect.soft(previous.width).toBeGreaterThanOrEqual(pager.clientWidth / 2 - 1)
+		},
+	)
+
 	it('uses named amount constraints without duplicate native feedback', async () => {
 		await page.viewport(1280, 900)
 		await buildShowcase()
@@ -163,7 +199,7 @@ describe('Accounts', () => {
 			.element(page.getByRole('checkbox', { name: 'Select Northwind Freight Group', exact: true }))
 			.toBeChecked()
 	})
-	it('filters by name and owner, clears the empty result, and reserves the status sentence at 390', async () => {
+	it('filters by name and owner, clears the empty result, and keeps natural status height at 390', async () => {
 		try {
 			await page.viewport(390, 844)
 			await buildShowcase()
@@ -189,9 +225,7 @@ describe('Accounts', () => {
 			expect(
 				page.getByRole('button', { name: 'Open Baltic Reefer Lines', exact: true }).elements(),
 			).toHaveLength(0)
-			expect(sizer.getBoundingClientRect().height).toBeGreaterThanOrEqual(
-				output.getBoundingClientRect().height,
-			)
+			expect(sizer.getBoundingClientRect().height).toBe(0)
 			await page.getByRole('button', { name: 'Filters', exact: true }).click()
 			await page.getByRole('combobox', { name: 'Owner', exact: true }).selectOptions('Alex Morgan')
 			expect(readPerception('Accounts status')).toBe('No accounts match these filters.')
@@ -207,9 +241,7 @@ describe('Accounts', () => {
 			await expect
 				.element(page.getByRole('searchbox', { name: 'Find account', exact: true }))
 				.toHaveFocus()
-			expect(sizer.getBoundingClientRect().height).toBeGreaterThanOrEqual(
-				output.getBoundingClientRect().height,
-			)
+			expect(sizer.getBoundingClientRect().height).toBe(0)
 		} finally {
 			destroyShowcase()
 			history.replaceState(null, '', location.pathname)
@@ -485,7 +517,7 @@ describe('Accounts', () => {
 		{ width: 390, height: 844 },
 		{ width: 320, height: 844 },
 	])(
-		'sets the status sentence on the bottom edge of its reserved row, so a short sentence leaves no gap above the account list at $width × $height',
+		'sets phone account status at its natural height with no reserved blank line at $width × $height',
 		async ({ width, height }) => {
 			try {
 				await page.viewport(width, height)
@@ -502,10 +534,12 @@ describe('Accounts', () => {
 				const gap = (): number =>
 					list.getBoundingClientRect().top - requireValue(readLineBoxes(output).at(-1)).bottom
 				expect(gap()).toBeLessThanOrEqual(rhythm + 4)
-				// Control: the sentence on the top edge leaves the reserved line under it.
-				output.classList.remove('bottom-0')
-				output.classList.add('top-0')
-				expect(gap()).toBeGreaterThan(rhythm + 4)
+				expect(row.clientHeight).toBe(output.clientHeight)
+				// Restoring the desktop reservation must add an unused line on a phone.
+				const sizer = requireValue(row.querySelector('[data-accounts-sizer]'))
+				sizer.classList.remove('d-none')
+				sizer.classList.add('d-block')
+				expect(row.clientHeight).toBeGreaterThan(output.clientHeight)
 			} finally {
 				destroyShowcase()
 				history.replaceState(null, '', location.pathname)

@@ -8,12 +8,13 @@
 			<a
 				class="d-flex align-items-center gap-2 fs-6 fw-semibold link-body-emphasis text-decoration-none"
 				href="#mail"
+				aria-label="Harborline Mail"
 				><span class="d-inline-flex rounded-2 text-bg-primary p-1"
 					><span data-workbench-icon="envelope-open"></span></span
-				>Harborline Mail</a
+				><span class="d-none d-sm-inline">Harborline Mail</span></a
 			>
 			<button
-				class="btn btn-sm btn-outline-secondary d-lg-none ms-auto"
+				class="btn btn-outline-secondary d-lg-none ms-auto"
 				type="button"
 				data-bs-toggle="offcanvas"
 				data-bs-target="#mail-folders"
@@ -244,7 +245,7 @@
 								required
 								aria-describedby="mail-compose-to-help"
 							></select>
-							<div class="form-control tags">
+							<div class="form-control tags shadow-none">
 								<ul
 									class="d-flex flex-wrap gap-1 list-unstyled m-0"
 									data-vn-tokens

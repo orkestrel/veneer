@@ -13,6 +13,47 @@ import {
 } from '../../setupBrowser.js'
 
 describe('Article', () => {
+	it.each([320, 360, 390, 440])(
+		'keeps phone article navigation and comparison actions deliberately stacked at %s',
+		async (width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			try {
+				await page.viewport(width, 844)
+				await buildShowcase()
+				await enterPage('Article')
+				const brand = page
+					.getByRole('link', { name: 'Harborline Engineering', exact: true })
+					.element()
+					.getBoundingClientRect()
+				const related = page
+					.getByRole('link', { name: 'Related reading', exact: true })
+					.element()
+					.getBoundingClientRect()
+				const caption = requireValue(
+					document.querySelector('#article-figure figcaption'),
+				).getBoundingClientRect()
+				const full = page
+					.getByRole('button', { name: 'Full screen', exact: true })
+					.element()
+					.getBoundingClientRect()
+				console.info('Phone Article geometry', {
+					width,
+					brand: brand.left,
+					related: related.left,
+					caption: caption.width,
+					full: full.width,
+				})
+				expect.soft(related.left).toBe(brand.left)
+				expect.soft(related.top).toBeGreaterThanOrEqual(brand.bottom)
+				expect.soft(full.width).toBe(caption.width)
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
+
 	it('D7 keeps Copy and its following output in the code block wrapper', async () => {
 		try {
 			await buildShowcase()
@@ -178,7 +219,10 @@ describe('Article', () => {
 					Number.parseFloat(getComputedStyle(trailing).paddingRight)
 				const [aligned, padded] = readBarEdges(bar, lead, trail)
 				expect(Math.abs(aligned.lead)).toBeLessThanOrEqual(1)
-				expect(Math.abs(aligned.trail)).toBeLessThanOrEqual(1)
+				const related = page.getByRole('link', { name: 'Related reading', exact: true }).element()
+				expect(
+					Math.abs(width < 576 ? related.getBoundingClientRect().left - lead : aligned.trail),
+				).toBeLessThanOrEqual(1)
 				// Control: extra bar padding on both sides moves the controls inside the body's edges.
 				expect(padded.lead).toBeGreaterThan(1)
 				expect(padded.trail).toBeLessThan(-1)

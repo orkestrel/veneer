@@ -9,9 +9,10 @@
 				<a
 					class="d-flex align-items-center gap-2 fs-6 fw-semibold link-body-emphasis text-decoration-none text-nowrap"
 					href="#dispatch"
+					aria-label="Harborline Dispatch"
 					><span class="d-inline-flex rounded-2 text-bg-primary p-1"
 						><span data-workbench-icon="truck"></span></span
-					>Harborline Dispatch</a
+					><span class="d-none d-sm-inline">Harborline Dispatch</span></a
 				>
 				<button
 					class="btn btn-sm btn-outline-secondary d-lg-none ms-auto"
@@ -137,15 +138,15 @@
 			</div>
 		</div>
 		<div class="col-lg-9 min-w-0 min-h-0 d-flex flex-column">
-			<div class="position-relative small text-body-secondary">
+			<div class="tab-content level small text-body-secondary">
 				<span
-					class="d-block invisible px-3 pt-3 px-lg-4 pt-lg-4"
+					class="tab-pane d-none d-lg-block invisible px-3 pt-3 px-lg-4 pt-lg-4"
 					aria-hidden="true"
 					data-dispatch-sizer
 					>Delivery contact missing resolved. No open exceptions left; Activity lists the
 					change.</span
 				><output
-					class="position-absolute bottom-0 start-0 w-100 px-3 px-lg-4"
+					class="tab-pane active align-self-end px-3 pt-3 pt-lg-0 px-lg-4"
 					aria-label="Dispatch status"
 					aria-live="polite"
 					data-dispatch-statusline
@@ -162,7 +163,9 @@
 				>
 					<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
 						<h2 class="h4 mb-0">Dispatch overview</h2>
-						<div class="d-flex flex-wrap align-items-center gap-2">
+						<div
+							class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2"
+						>
 							<output
 								class="small text-body-secondary"
 								aria-label="Dispatch figures"
@@ -170,17 +173,19 @@
 								data-dispatch-figures
 								>Showing today's figures.</output
 							>
-							<label for="dispatch-period">Period</label
-							><select
-								class="form-select form-select-sm w-auto"
-								id="dispatch-period"
-								autocomplete="off"
-								data-dispatch-period
-							>
-								<option value="today">Today</option>
-								<option value="week">This week</option>
-								<option value="month">This month</option>
-							</select>
+							<div class="d-flex align-items-center gap-2">
+								<label for="dispatch-period">Period</label
+								><select
+									class="form-select form-select-sm w-auto"
+									id="dispatch-period"
+									autocomplete="off"
+									data-dispatch-period
+								>
+									<option value="today">Today</option>
+									<option value="week">This week</option>
+									<option value="month">This month</option>
+								</select>
+							</div>
 						</div>
 					</div>
 					<div class="row row-cols-2 row-cols-xl-4 g-2 mb-4" data-dispatch-metrics>

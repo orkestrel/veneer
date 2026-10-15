@@ -94,6 +94,7 @@ import {
 	collectStateMarks,
 	readPlaceholderContrast,
 	readMarkContrast,
+	readFocusRing,
 	collectAutocompleteFields,
 	visitPackScreen,
 	describeSubject,
@@ -231,6 +232,8 @@ const STATES: readonly string[] = Object.freeze([
 	'mail-empty',
 	'mail-compose-invalid',
 	'mail-compose-suggestions',
+	'mail-compose-focus',
+	'article-comparison',
 	'dispatch-screen',
 	'dispatch-shipments',
 	'dispatch-menu',
@@ -353,6 +356,81 @@ afterEach(async () => {
 })
 
 describe('showcase journeys', () => {
+	it('keeps the mobile page actions reachable through navigation and editor expansion', async () => {
+		await buildJourney(OWN, CAPTURE)
+		for (const [name, id, state] of [
+			['Settings', 'settings', 'settings-screen'],
+			['Dispatch', 'dispatch', 'dispatch-screen'],
+			['Mail', 'mail', 'mail-screen'],
+			['Files Resizable and collapsible panes', 'files', 'files-empty'],
+			['Workspace', 'workspace', 'workspace-clean'],
+			['Accounts', 'accounts', 'accounts-screen'],
+			['Article', 'article', 'article-screen'],
+		]) {
+			await clickContents(requireValue(name))
+			await waitForAnimations(document.body)
+			expect(location.hash).toBe(`#${id}`)
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+			await placeShowcaseCapture(PORTFOLIO, requireValue(state), CAPTURE)
+			placed.add(requireValue(state))
+			JOURNAL.record('observe', `${name} mobile actions`, describePage())
+		}
+		await page
+			.getByRole('navigation', { name: 'In this article', exact: true })
+			.getByRole('link', { name: 'Timeline', exact: true })
+			.click()
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'article-comparison',
+			CAPTURE,
+			requireValue(document.getElementById('article-figure')),
+		)
+		placed.add('article-comparison')
+		await clickContents('Workspace')
+		await clickAccessible('button', 'Expand')
+		await waitForState('button', 'Reduce', 'expanded')
+		const editor = resolveRendered('textbox', 'Document text')
+		expect(editor.getAttribute('rows')).toBe(OWN.width >= 992 ? '28' : '16')
+		await placeShowcaseCapture(PORTFOLIO, 'workspace-expanded', CAPTURE)
+		placed.add('workspace-expanded')
+		await clickAccessible('button', 'Reduce')
+		await waitForState('button', 'Expand', 'collapsed')
+		await clickContents('Dispatch')
+		if (OWN.width < 992) await clickAccessible('button', 'Views')
+		await expect.element(page.getByRole('tab', { name: 'Shipments', exact: true })).toBeVisible()
+		await waitForAnimations(document.body)
+		await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
+		await waitForAnimations(document.body)
+		await expect
+			.element(page.getByRole('rowheader', { name: 'HL-24071', exact: true }))
+			.toBeVisible()
+		await placeShowcaseCapture(PORTFOLIO, 'dispatch-shipments', CAPTURE)
+		placed.add('dispatch-shipments')
+		await clickContents('Mail')
+		await clickAccessible('button', 'Compose')
+		await waitForAnimations(document.body)
+		await page.getByRole('combobox', { name: 'To (required)', exact: true }).click()
+		await pressKeys('{ArrowLeft}')
+		await expect
+			.element(page.getByRole('combobox', { name: 'To (required)', exact: true }))
+			.toHaveFocus()
+		expect(
+			readFocusRing(resolveAccessible('combobox', 'To (required)')).ratio,
+		).toBeGreaterThanOrEqual(3)
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'mail-compose-focus',
+			CAPTURE,
+			page.getByRole('dialog', { name: 'Compose message', exact: true }).element(),
+			false,
+		)
+		placed.add('mail-compose-focus')
+		await clickAccessible('button', 'Cancel')
+		await waitForAnimations(document.body)
+		expect(readRefusal('button', 'Send')).toBeDefined()
+		proven.add('Journey')
+	}, 120_000)
+
 	it('clears the destination search and reaches the chronological follow specimen', async () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Clear button')
@@ -2479,7 +2557,9 @@ describe('showcase journeys', () => {
 		placed.add('workspace-clean')
 		await clickAccessibleWithin('Write session documents', 'button', 'Expand')
 		await waitForState('button', 'Reduce', 'expanded')
-		expect(resolveRendered('textbox', 'Document text').getAttribute('rows')).toBe('28')
+		expect(resolveRendered('textbox', 'Document text').getAttribute('rows')).toBe(
+			OWN.width >= 992 ? '28' : '16',
+		)
 		await placeShowcaseCapture(PORTFOLIO, 'workspace-expanded', CAPTURE)
 		placed.add('workspace-expanded')
 		await clickAccessible('button', 'Reduce')
@@ -2989,7 +3069,9 @@ describe('showcase journeys', () => {
 				await traverseAccessibleWithin('Write session documents', 'button', 'Expand')
 				await pressKeys('{Enter}')
 				await waitForState('button', 'Reduce', 'expanded')
-				expect(resolveRendered('textbox', 'Document text').getAttribute('rows')).toBe('28')
+				expect(resolveRendered('textbox', 'Document text').getAttribute('rows')).toBe(
+					width >= 992 ? '28' : '16',
+				)
 				await clickAccessible('button', 'Reduce')
 				await waitForState('button', 'Expand', 'collapsed')
 				for (const action of ['New', 'Rename', 'Remove']) {

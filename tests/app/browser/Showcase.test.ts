@@ -2536,7 +2536,7 @@ describe('Showcase', () => {
 				)
 				expect(navigation.innerText).toBe(documents)
 				expect(editor).toHaveProperty('value', baseline)
-				expect(editor).toHaveProperty('rows', 14)
+				expect(editor).toHaveProperty('rows', innerWidth >= 992 ? 14 : 10)
 				if (theme.value === 'dark') {
 					const control = resolveRendered('button', 'New')
 					await parkShowcasePointer()

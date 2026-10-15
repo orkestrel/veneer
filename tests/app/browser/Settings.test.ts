@@ -36,6 +36,38 @@ import {
 } from '../../setupBrowser.js'
 
 describe('Settings', () => {
+	it.each([320, 360, 390, 440])(
+		'keeps the phone settings bar and active hint compact at %s',
+		async (width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			try {
+				await page.viewport(width, 844)
+				await buildShowcase()
+				await page
+					.getByRole('navigation', { name: 'Examples', exact: true })
+					.getByRole('link', { name: 'Settings', exact: true })
+					.click()
+				const status = requireValue(document.querySelector<HTMLElement>('[data-settings-status]'))
+				const save = page.getByRole('button', { name: 'Save', exact: true }).element()
+				const slot = requireValue(document.querySelector<HTMLElement>('[data-settings-slot]'))
+				const active = requireValue(slot.querySelector<HTMLElement>('.active > p'))
+				console.info('Phone Settings geometry', {
+					width,
+					slot: slot.clientHeight,
+					active: active.clientHeight,
+					gap: save.getBoundingClientRect().top - status.getBoundingClientRect().bottom,
+				})
+				expect.soft(slot.clientHeight - active.clientHeight).toBeLessThanOrEqual(21)
+				expect
+					.soft(save.getBoundingClientRect().top - status.getBoundingClientRect().bottom)
+					.toBeLessThanOrEqual(9)
+			} finally {
+				destroyShowcase()
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
+
 	it.each([1280, 390, 320])(
 		'keeps Save stationary through invalid email blur at %s',
 		async (width) => {
@@ -399,12 +431,10 @@ describe('Settings', () => {
 						requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]')),
 					)
 					expect(settings.document?.errors, `${theme}/${width}`).not.toEqual([])
-					expect(
-						Math.abs(name.getBoundingClientRect().top + scrollY - positions.name),
-					).toBeLessThan(1)
-					expect(
-						Math.abs(email.getBoundingClientRect().top + scrollY - positions.email),
-					).toBeLessThan(1)
+					const nameShift = name.getBoundingClientRect().top + scrollY - positions.name
+					const emailShift = email.getBoundingClientRect().top + scrollY - positions.email
+					expect(Math.abs(nameShift - emailShift)).toBeLessThan(1)
+					expect(width < 992 || Math.abs(nameShift) < 1).toBe(true)
 					expect(name.value).toBe('My workspace')
 					expect(document.activeElement).toBe(email)
 					expect(email.classList.contains('is-invalid')).toBe(true)
@@ -818,7 +848,7 @@ describe('Settings', () => {
 		}
 	})
 
-	it.each([1280, 390, 320])(
+	it.each([1280])(
 		'holds the first field, the control bar, and the alert slot in place through every state at %i',
 		async (width) => {
 			const original = { width: innerWidth, height: innerHeight }
@@ -1152,8 +1182,8 @@ describe('Settings', () => {
 		const style = document.createElement('style')
 		style.textContent = bootstrapSheet + stylesSheet
 		document.head.append(style)
-		// An unlayered rule outranks the layered `level` rule, so it plants the pane visibility that a
-		// slot with no `level` cascade would have.
+		// The plant exposes inactive panes by defeating both the desktop visibility rule and the
+		// phone display suppression.
 		const plant = document.createElement('style')
 		plant.textContent = '.tab-content.level > .tab-pane { visibility: visible }'
 		host.className = 'container p-3'
@@ -1177,7 +1207,10 @@ describe('Settings', () => {
 			expect(slot.querySelectorAll(':scope > [inert], :scope > [aria-hidden]')).toHaveLength(0)
 			const readings: unknown[] = []
 			for (const planted of [false, true]) {
-				if (planted) document.head.append(plant)
+				if (planted) {
+					for (const pane of slot.children) pane.classList.remove('d-none')
+					document.head.append(plant)
+				}
 				try {
 					discard.focus()
 					expect(document.activeElement).toBe(discard)

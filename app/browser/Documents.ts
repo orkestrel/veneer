@@ -67,6 +67,9 @@ export class Documents {
 		this.#workspace = options.workspace ?? createWorkspace({ id: 'showcase-documents' })
 		if (options.workspace === undefined) this.#workspace.write(DOCUMENT_SEEDS)
 		const signal = this.#lifetime.signal
+		const media = (element.ownerDocument.defaultView ?? window).matchMedia('(min-width: 992px)')
+		media.addEventListener('change', () => this.#layout(media), { signal })
+		this.#layout(media)
 		for (const name of ['new', 'rename', 'remove']) {
 			const dialog = content.querySelector<HTMLElement>(`#documents-${name}`)
 			if (dialog === null) throw new Error('Workspace dialog is incomplete')
@@ -257,6 +260,13 @@ export class Documents {
 		}
 	}
 
+	#layout(media: MediaQueryList): void {
+		const expanded =
+			this.#content.querySelector('[data-documents-expand]')?.getAttribute('aria-expanded') ===
+			'true'
+		this.#textarea.rows = media.matches ? (expanded ? 28 : 14) : expanded ? 16 : 10
+	}
+
 	#act(event: MouseEvent): void {
 		if (this.#destroyed || !(event.target instanceof Element)) return
 		const button = event.target.closest('button')
@@ -271,9 +281,11 @@ export class Documents {
 		}
 		if (button.hasAttribute('data-documents-expand')) {
 			const expanded = button.getAttribute('aria-expanded') !== 'true'
-			this.#textarea.rows = expanded ? 28 : 14
 			button.setAttribute('aria-expanded', String(expanded))
 			button.textContent = expanded ? 'Reduce' : 'Expand'
+			this.#layout(
+				(this.#element.ownerDocument.defaultView ?? window).matchMedia('(min-width: 992px)'),
+			)
 		}
 		if (button.hasAttribute('data-documents-new')) this.#openNew(button)
 		if (button.hasAttribute('data-documents-rename')) this.#openRename(button)

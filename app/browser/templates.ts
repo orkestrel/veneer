@@ -285,7 +285,7 @@ export const FILES_TEMPLATE = `
    </div>
    <div class="col-12 col-md-5 col-xl-4"><input class="form-control" id="files-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt,application/pdf,image/png,image/jpeg,text/plain" multiple aria-describedby="files-help"></div>
    <div class="col-12"><div class="tab-content level">
-    <div class="tab-pane alert py-2 small mb-0 d-flex align-items-center gap-2 invisible" aria-hidden="true"><span class="flex-shrink-0">${ICONS['exclamation-octagon-fill'] ?? ''}</span><span>No files added. Hold up to 10 files on this page. Remove files or Reset to make room.</span></div>
+    <div class="tab-pane alert py-2 small mb-0 d-none d-lg-flex align-items-center gap-2 invisible" aria-hidden="true"><span class="flex-shrink-0">${ICONS['exclamation-octagon-fill'] ?? ''}</span><span>No files added. Hold up to 10 files on this page. Remove files or Reset to make room.</span></div>
     <output aria-label="Files status" class="tab-pane active align-self-start py-2 small text-body-secondary" aria-live="polite">No files added.</output>
    </div></div>
   </div>
@@ -293,9 +293,9 @@ export const FILES_TEMPLATE = `
  <div class="d-flex flex-wrap flex-shrink-0 align-items-center gap-2 px-3 py-2 border-bottom" role="group" aria-label="Panes">
   <button type="button" class="btn btn-sm btn-outline-secondary" data-files-collapse aria-controls="files-primary" aria-expanded="true">Hide list</button>
   <button type="button" class="btn btn-sm btn-link" data-files-reset>Reset</button>
-  <div class="d-flex gap-2 ms-auto" role="group" aria-label="List size">
-   <button type="button" class="btn btn-sm btn-outline-secondary" data-files-smaller>Smaller list</button>
-   <button type="button" class="btn btn-sm btn-outline-secondary" data-files-larger>Larger list</button>
+  <div class="col-12 col-sm-auto d-flex gap-2 ms-sm-auto" role="group" aria-label="List size">
+   <button type="button" class="btn btn-sm btn-outline-secondary flex-fill flex-sm-grow-0" data-files-smaller>Smaller list</button>
+   <button type="button" class="btn btn-sm btn-outline-secondary flex-fill flex-sm-grow-0" data-files-larger>Larger list</button>
   </div>
  </div>
  <div class="flex-grow-1 min-h-0 d-flex flex-column" data-files-frame><div class="flex-grow-1 min-h-0" data-vn-splitter>

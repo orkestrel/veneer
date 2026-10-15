@@ -22,6 +22,7 @@ import {
 	isCDPSender,
 	readBackgroundAlpha,
 	readBarEdges,
+	readFocusRing,
 	readHighlightText,
 	readListboxOptions,
 	readPanelReach,
@@ -47,6 +48,48 @@ const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 afterEach(() => resetShowcase(VIEWPORT))
 
 describe('Mail', () => {
+	it.each([320, 360, 390, 440])(
+		'keeps phone mail actions aligned and recipient focus singular at %s',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterPage('Mail')
+			const folders = page
+				.getByRole('button', { name: 'Folders', exact: true })
+				.element()
+				.getBoundingClientRect()
+			const compose = page
+				.getByRole('button', { name: 'Compose', exact: true })
+				.element()
+				.getBoundingClientRect()
+			console.info('Phone Mail geometry', {
+				width,
+				folders: folders.toJSON(),
+				compose: compose.toJSON(),
+			})
+			expect.soft(Math.abs(folders.top - compose.top)).toBeLessThanOrEqual(1)
+			expect.soft(folders.height).toBe(compose.height)
+			await page.getByRole('button', { name: 'Compose', exact: true }).click()
+			await waitForAnimations(document.body)
+			const input = requireValue(document.querySelector<HTMLInputElement>('#mail-compose-to'))
+			await page.elementLocator(input).click()
+			await pressKeys('{ArrowLeft}')
+			await waitForFrame()
+			await waitForAnimations(document.body)
+			const field = requireValue(input.parentElement)
+			expect(document.activeElement).toBe(input)
+			console.info('Recipient focus', {
+				outline: readStyle(input, 'outline-width'),
+				shadow: readStyle(field, 'box-shadow'),
+			})
+			expect.soft(readStyle(field, 'box-shadow')).toBe('none')
+			for (const theme of ['light', 'dark']) {
+				document.documentElement.setAttribute('data-bs-theme', theme)
+				expect.soft(readFocusRing(input).ratio).toBeGreaterThanOrEqual(3)
+			}
+		},
+	)
+
 	it('holds the Undo receipt through Compose and reader overlays with one persistent announcer', async () => {
 		await page.viewport(390, 844)
 		await buildShowcase()

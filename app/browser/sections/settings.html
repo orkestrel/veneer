@@ -1,11 +1,11 @@
 <div data-settings-content>
 	<form data-vn-form aria-label="Workspace preferences" novalidate>
 		<div
-			class="d-flex align-items-center justify-content-between flex-wrap gap-2 border-bottom py-2"
+			class="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center justify-content-between flex-wrap gap-2 border-bottom py-2"
 			data-settings-bar
 		>
-			<div class="position-relative flex-grow-1 small text-body-secondary">
-				<span class="d-block invisible" aria-hidden="true"
+			<div class="tab-content level flex-grow-1 small text-body-secondary">
+				<span class="tab-pane d-none d-lg-block invisible" aria-hidden="true"
 					>Saved preferences are unreadable. They have not been changed.</span
 				>
 				<p
@@ -13,7 +13,7 @@
 					role="status"
 					aria-live="polite"
 					aria-atomic="true"
-					class="position-absolute top-0 start-0 w-100 mb-0"
+					class="tab-pane active align-self-start mb-0"
 				>
 					Loading preferences…
 				</p>
@@ -44,7 +44,7 @@
 			</div>
 		</div>
 		<div class="tab-content level pt-3" data-settings-slot>
-			<div class="tab-pane active" data-settings-pane="rest">
+			<div class="tab-pane active d-lg-block align-self-start" data-settings-pane="rest">
 				<p class="form-text mb-0">
 					You can keep editing while a save runs; newer changes stay unsaved. Discard returns to
 					your last saved preferences.
@@ -54,7 +54,7 @@
 				</p>
 			</div>
 			<div
-				class="tab-pane align-self-start text-break py-2 mb-0"
+				class="tab-pane d-lg-block align-self-start text-break py-2 mb-0"
 				data-settings-pane="summary"
 				data-settings-summary
 				tabindex="-1"
@@ -66,7 +66,7 @@
 				</h2>
 			</div>
 			<div
-				class="tab-pane alert alert-danger d-flex align-items-center align-self-start gap-2 py-2 mb-0"
+				class="tab-pane alert alert-danger d-flex d-lg-flex align-items-center align-self-start gap-2 py-2 mb-0"
 				role="alert"
 				data-settings-pane="failure"
 			>
@@ -81,7 +81,7 @@
 				</button>
 			</div>
 			<div
-				class="tab-pane alert alert-danger d-flex align-items-center align-self-start gap-2 py-2 mb-0"
+				class="tab-pane alert alert-danger d-flex d-lg-flex align-items-center align-self-start gap-2 py-2 mb-0"
 				role="alert"
 				data-settings-pane="unavailable"
 			>
@@ -97,7 +97,7 @@
 				</button>
 			</div>
 			<div
-				class="tab-pane alert alert-warning d-flex align-items-center align-self-start gap-2 py-2 mb-0"
+				class="tab-pane alert alert-warning d-flex d-lg-flex align-items-center align-self-start gap-2 py-2 mb-0"
 				role="alert"
 				data-settings-pane="conflict"
 			>
@@ -113,7 +113,7 @@
 				</button>
 			</div>
 			<div
-				class="tab-pane alert alert-warning d-flex align-items-center align-self-start gap-2 py-2 mb-0"
+				class="tab-pane alert alert-warning d-flex d-lg-flex align-items-center align-self-start gap-2 py-2 mb-0"
 				role="alert"
 				data-settings-pane="recovery"
 			>
@@ -128,7 +128,9 @@
 					Reset
 				</button>
 			</div>
-			<div class="tab-pane alert alert-danger align-self-start text-break py-2 mb-0">
+			<div
+				class="tab-pane d-none d-lg-block alert alert-danger align-self-start text-break py-2 mb-0"
+			>
 				<h2 class="alert-heading fs-6 d-flex align-items-center gap-2">
 					<span data-workbench-icon="exclamation-octagon"></span>Check your preferences
 				</h2>

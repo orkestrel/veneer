@@ -4290,6 +4290,24 @@ statement before it imports anything; see
 
 ## Showcase
 
+The phone page bars use deliberate rows at 320, 360, 390, and 440 px. Settings, Dispatch, Files,
+and Accounts remove their phone-only status reservations; desktop retains its held geometry.
+Mail keeps Folders and Compose the same height beside the brand glyph, and the recipient input
+keeps its solid contrast outline while `shadow-none` suppresses the tags wrapper's duplicate ring.
+Workspace puts its title above Rename and Remove, with 10/16 textarea rows below `lg` and 14/28
+from `lg`. Accounts stacks its range, page-size row, and equal-width pager buttons below `sm`.
+Article stacks Related reading and its full-width comparison action below `sm`.
+The page proofs are `keeps the phone settings bar and active hint compact at %s`,
+`keeps phone dispatch controls grouped and shipment rows compact at %s`,
+`keeps phone mail actions aligned and recipient focus singular at %s`,
+`keeps phone file feedback natural and resize controls aligned at %s`,
+`keeps the phone document title readable and expansion bounded at %s`,
+`keeps phone account feedback compact and pager deliberately stacked at %s`, and
+`keeps phone article navigation and comparison actions deliberately stacked at %s`.
+The journey `keeps the mobile page actions reachable through navigation and editor expansion`
+captures those pages plus expanded Workspace, Shipments, `article-comparison`, and
+`mail-compose-focus`, through visible navigation and actions.
+
 The browser showcase is a workbench on Bootstrap's markup and classes alone, run by Veneer's sheets
 and engine. It opens on Overview with “Bootstrap. Put to work.” and the actual Board. An empty hash
 or `#overview` shows that opening; `#board` shows the same mounted Board without it. Each
@@ -4610,12 +4628,15 @@ save runs. Under the bar, one slot holds the form summary, a failed save, a revi
 unavailable storage, or unreadable storage as an alert with its icon and its recovering action, and
 the `form-text` hint on editing where no alert shows. The slot is a `tab-content` with the `level`
 class, whose `tab-pane` children are in-place alternatives, not tabs; it takes the height of its
-tallest pane, which includes an `invisible` copy of the longest summary, so the first field, the bar,
-and the slot keep their places through every state, as the
+tallest pane from `lg`, including an `invisible` copy of the longest summary, so the first field, the bar,
+and the slot keep their places through every desktop state, as the
 `holds the first field, the control bar, and the alert slot in place through every state at %i`
-case reads at 1280, 390, and 320 px. Feedback a blur reveals never moves Save, as the
+case reads at 1280 px. Below `lg`, inactive panes and sizers leave layout, the active hint or alert
+takes its natural height, and the status sits directly above the actions. The
+`keeps the phone settings bar and active hint compact at %s` case reads all four phone widths.
+Feedback a blur reveals never moves Save, as the
 `keeps Save stationary through invalid email blur at %s` case reads. Settings toggles `active` on
-the panes and authors no `inert`, so the `level` content holds each inactive pane at
+the panes and toggles `d-none` on inactive panes, with desktop display overrides, and authors no `inert`. The `level` content holds each inactive desktop pane at
 `visibility: hidden` and the pane leaves the tab order and the accessibility tree, as the
 `keeps the inactive slot panes out of the tab order and the accessibility tree while the failure pane stays reachable, beside a planted visible cascade`
 case reads: the Tab walk and the accessibility tree reach the failure alert's Retry alone, and a
@@ -4741,8 +4762,9 @@ adds no files and reports its validation issues as a danger alert, `alert alert-
 light-mode `text-danger` color alone read 4.25:1 on the band in the 2026-10-14 capture review. A
 count takes `small text-body-secondary`. The status shares one grid cell, a `tab-content level`,
 with an `invisible` sizer shaped as the alert and holding the capacity sentence, so a count and
-every refusal leave the window at one height at 390 and 1280 px, where a refusal that wrapped had
-added a line.
+every refusal leave the window at one height from `lg`. Below `lg`, the sizer leaves layout and
+the status takes its natural height. Below `sm`, Smaller list and Larger list share a full-width
+row under Hide list and Reset.
 The first action that admits no file, Hide list, Show list, Smaller list, Larger list, a list row,
 or a keyboard or pointer resize of the panes, returns a refusal to the count of held files, because
 the refusal described the batch and not the list a person now works on. When an indexed unreadable
@@ -4885,7 +4907,9 @@ whether it runs one line or two, as the
 `keeps Clear in place while the results sentence changes between one line and two` case reads; it
 restores the list immediately and returns focus to the field. A filtered-out selected
 document keeps its editor. Successful create, rename, and removal clear the query. The textarea
-starts at 14 rows, Expand sets 28 and reads Reduce until it restores 14. From `lg` the textarea
+starts at 10 rows below `lg`; Expand sets 16 and reads Reduce until it restores 10. From `lg`,
+the corresponding row counts remain 14 and 28. The title sits above Rename and Remove below `lg`.
+From `lg` the textarea
 fills the available editor height; below `lg` its rows set its natural height. It keeps its stock
 resize grip. Pane resizing remains in Files. The
 `searches literal saved text case-insensitively with deduplicated Workspace order and keeps a filtered editor`,
@@ -4952,7 +4976,8 @@ Each route carries its percentage, a named native `progress` with that value, an
 Watch, or Behind badge. Activity writes relative times.
 Shipments searches tracking numbers and destinations, with the search hint directly under its
 input, filters by status, sorts Destination, Ship by, and ETA, and retains selection across pages.
-The table keeps its headers on one line and its Parcels gutter; dates can wrap. A small outline
+The table keeps its headers on one line and its Parcels gutter; below `lg`, cells stay on one line
+inside the table's horizontal scroller, while desktop dates can wrap. A small outline
 Actions dropdown holds Mark delivered and Copy, whose feedback stays beside it in the open menu.
 Ship by
 and ETA print in the one date form, `Oct 10, 2026` and `Oct 12, 2026, 10:00 UTC`, with the instant in
@@ -4964,8 +4989,9 @@ toast with Undo that restores their previous status, and each row's Copy writes 
 and reports beside itself. Exceptions lists each open exception as a warning alert with Resolve,
 which removes it and adds an Activity entry. The polite Dispatch status reports each change in
 `text-body-secondary`, in a row an `invisible` sizer holds at the longest sentence the page writes,
-with the sentence on the row's bottom edge (`bottom-0`), so a sentence that wraps at 390 px moves
-neither the panes under it nor the form in them. The
+with the sentence on the row's bottom edge from `lg`. Below `lg`, the sizer leaves layout and
+the sentence takes its natural height. Period stays beside its select; the phone toolbar keeps
+Views beside Switch to by showing the brand glyph with its full accessible name. The
 `applies each saved view and reaches Mail through Switch to`,
 `holds the panes under the Dispatch status where they are through every status sentence, and sets the status quieter than the body, at $width × $height`,
 `holds the Dispatch window at one height across tabs, saved views, and resolved exceptions at $width × $height and opens each pane at its top`,
@@ -5060,9 +5086,10 @@ Find account, and Owner filter the table, and Clear empties all three; the table
 Annual value, and Last contact, selects across pages, and pages through Previous and Next. Assign to
 me sets each selected account's owner to Dana Ortiz, and Move sets its stage. The polite Accounts
 status reports each change and how many changed accounts the filters no longer show, in a row an
-`invisible` sizer holds at the longest sentence, with the sentence on the row's bottom edge
-(`bottom-0`) so a short one leaves the reserved line above it and no gap before the account list,
-and the selection summary above it holds its longest sentence the same way, down to 320 px. With no
+`invisible` sizer holds at the longest sentence from `md`, with the sentence on the row's bottom edge
+so a short one leaves the reserved line above it and no gap before the account list.
+The selection summary reserves its longest sentence from `md` too; below `md`, both take natural
+height. Below `sm`, the pager stacks its range, page-size row, and equal-width Previous and Next. With no
 filter set the status reads `12 accounts, no filters set.`, because the pager states how many of
 them the page shows. From `md`, the table region, `table-responsive border rounded-3 bg-body-tertiary svh-md-50`,
 holds the no-match sentence and scrolls on both axes, so no stage, filter, or page moves the pager,
@@ -5089,7 +5116,7 @@ sideways, so the saved name stays in view; the
 `holds every account header, name, region, and owner on one line, and shows the sideways hint where the table scrolls sideways, at $width × $height`,
 `sets the Annual value figures a full gutter clear of the Last contact dates at 1280 × 800`,
 `paints the band under a short page as the region surface the rows sit on at 1280 × 800`,
-`sets the status sentence on the bottom edge of its reserved row, so a short sentence leaves no gap above the account list at $width × $height`,
+`sets phone account status at its natural height with no reserved blank line at $width × $height`,
 and `keeps every column where it is across a rename where the table fits and shows the saved account at the table start at $width × $height`
 cases read them. Each row's Open shows the account in an
 `offcanvas offcanvas-end` drawer whose Overview, Contacts, and Activity tabs share a
@@ -5102,7 +5129,7 @@ account to the editor dialog, and New opens it empty.
 The editor validates a Name of up to 80 characters that no other account uses and an Annual value
 in whole dollars of 0 or more. Save writes through the Form into the Table, shows a receipt toast,
 and reports the page that holds the account or that the filters hide it. The
-`filters by name and owner, clears the empty result, and reserves the status sentence at 390`,
+`filters by name and owner, clears the empty result, and keeps natural status height at 390`,
 `holds the accounts table region at one height across stages, pages, and an empty search at $width × $height`,
 `moves a selected proposal to Contract while an unselected account stays in Proposal`,
 `opens detail tabs at a level height and saves an invalid editor through the Form`, and

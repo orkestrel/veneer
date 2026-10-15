@@ -81,6 +81,11 @@ export class Dispatch {
 		const panes = stage.querySelector<HTMLElement>('[data-dispatch-panes]')
 		if (table === null || panes === null) throw new Error('Dispatch fragment is incomplete')
 		this.#panes = panes
+		const media = (document.defaultView ?? window).matchMedia('(min-width: 992px)')
+		table.classList.toggle('text-nowrap', !media.matches)
+		media.addEventListener('change', () => table.classList.toggle('text-nowrap', !media.matches), {
+			signal,
+		})
 		this.#day = DISPATCH_SHIPMENTS.reduce(
 			(day, shipment) => (shipment.ship > day ? shipment.ship : day),
 			'',

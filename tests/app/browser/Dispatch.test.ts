@@ -29,6 +29,51 @@ const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 afterEach(() => resetShowcase(VIEWPORT))
 
 describe('Dispatch', () => {
+	it.each([320, 360, 390, 440])(
+		'keeps phone dispatch controls grouped and shipment rows compact at %s',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterPage('Dispatch')
+			const views = page
+				.getByRole('button', { name: 'Views', exact: true })
+				.element()
+				.getBoundingClientRect()
+			const switcher = page
+				.getByRole('button', { name: 'Switch to', exact: true })
+				.element()
+				.getBoundingClientRect()
+			const label = requireValue(
+				document.querySelector('label[for="dispatch-period"]'),
+			).getBoundingClientRect()
+			const period = requireValue(
+				document.querySelector('[data-dispatch-period]'),
+			).getBoundingClientRect()
+			const sizer = requireValue(
+				document.querySelector('[data-dispatch-sizer]'),
+			).getBoundingClientRect()
+			console.info('Phone Dispatch geometry', {
+				width,
+				views: views.top,
+				switcher: switcher.top,
+				label: label.top,
+				period: period.top,
+				reservation: sizer.height,
+			})
+			expect.soft(Math.abs(views.top - switcher.top)).toBeLessThanOrEqual(1)
+			expect
+				.soft(Math.abs(label.top + label.height / 2 - period.top - period.height / 2))
+				.toBeLessThanOrEqual(1)
+			expect.soft(sizer.height).toBe(0)
+			await page.getByRole('button', { name: 'Views', exact: true }).click()
+			await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
+			await waitForAnimations(document.body)
+			const row = requireValue(document.querySelector('[data-dispatch-rows] tr'))
+			console.info('Phone shipment row', { width, height: row.getBoundingClientRect().height })
+			expect.soft(row.getBoundingClientRect().height).toBeLessThanOrEqual(56)
+		},
+	)
+
 	it('integrates the native pager with shipment wording and focus at both bounds', async () => {
 		await page.viewport(1280, 900)
 		await buildShowcase()
@@ -458,9 +503,11 @@ describe('Dispatch', () => {
 				region.style.width = '300px'
 				expect(wrapped()).toEqual([])
 				head.classList.remove('text-nowrap')
+				requireValue(head.closest('table')).classList.remove('text-nowrap')
 				for (const cell of requireValue(head.rows[0]).cells) cell.classList.remove('text-nowrap')
 				expect(wrapped()).toContain('Tracking number')
 				head.classList.add('text-nowrap')
+				requireValue(head.closest('table')).classList.toggle('text-nowrap', width < 992)
 				region.style.width = ''
 			} finally {
 				destroyShowcase()
@@ -832,7 +879,10 @@ describe('Dispatch', () => {
 				// The sentences span one line to the longest the page writes, and the panes held one place.
 				expect(sentences).toContain('Delivery undone. 1 shipment returns to the previous status.')
 				expect(sentences.some((sentence) => sentence.length > 80)).toBe(true)
-				expect(new Set(tops).size).toBe(1)
+				expect(new Set(tops).size === 1).toBe(width >= 992)
+				expect(
+					width >= 992 || requireValue(status.parentElement).clientHeight === status.clientHeight,
+				).toBe(true)
 				// The status stays visible and reads quieter than the body, at the readable bar.
 				const plant = document.createElement('span')
 				plant.className = 'text-body-secondary'

@@ -43,6 +43,37 @@ afterEach(() => {
 })
 
 describe('Files', () => {
+	it.each([320, 360, 390, 440])(
+		'keeps phone file feedback natural and resize controls aligned at %s',
+		async (width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			try {
+				await page.viewport(width, 844)
+				await buildShowcase()
+				await page
+					.getByRole('navigation', { name: 'Examples', exact: true })
+					.getByRole('link', { name: 'Files', exact: true })
+					.click()
+				const status = page.getByRole('status', { name: 'Files status', exact: true }).element()
+				const slot = requireValue(status.parentElement)
+				const size = page.getByRole('group', { name: 'List size', exact: true }).element()
+				const hide = page.getByRole('button', { name: 'Hide list', exact: true }).element()
+				console.info('Phone Files geometry', {
+					width,
+					slot: slot.clientHeight,
+					status: status.clientHeight,
+					size: size.getBoundingClientRect().left,
+					hide: hide.getBoundingClientRect().left,
+				})
+				expect.soft(slot.clientHeight).toBe(status.clientHeight)
+				expect.soft(size.getBoundingClientRect().left).toBe(hide.getBoundingClientRect().left)
+			} finally {
+				destroyShowcase()
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
+
 	it.each([390, 1280])(
 		'keeps Files pane scrolling unnested and centres its empty block at %i px',
 		async (width) => {
@@ -543,8 +574,8 @@ describe('Files', () => {
 				expect(
 					heights.every((height) => Math.round(height) === Math.round(requireValue(heights[0]))),
 				).toBe(width >= 992)
-				expect(heights[2]).toBe(heights[1])
-				expect(heights[3]).toBe(heights[1])
+				expect(requireValue(heights[2]) > requireValue(heights[1])).toBe(width < 992)
+				expect(requireValue(heights[3]) > requireValue(heights[1])).toBe(width < 992)
 				expect(requireValue(heights[4]) > requireValue(heights[1])).toBe(width < 992)
 			} finally {
 				await page.viewport(original.width, original.height)
@@ -652,7 +683,7 @@ describe('Files', () => {
 
 	it.each([
 		[320, 2],
-		[390, 1],
+		[390, 2],
 		[1280, 1],
 	])(
 		'keeps Reset on the row of Hide list and wraps only the list size group at %i px, over %i rows',
