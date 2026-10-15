@@ -49,7 +49,7 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 				name: 'createOffcanvasPlugin',
 				label: 'Offcanvas',
 				source: 'veneer',
-				role: 'The menu drawer.',
+				role: 'The Views drawer.',
 			}),
 			Object.freeze({
 				name: 'createTabPlugin',

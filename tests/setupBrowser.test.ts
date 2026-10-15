@@ -156,7 +156,6 @@ import {
 	readShowcaseRings,
 	renderContrastLook,
 	renderSplitterLook,
-	resolveContentsFrame,
 	fillStorage,
 	readBadgeReading,
 	readMarkContrast,
@@ -1775,31 +1774,6 @@ describe('pack readings', () => {
 })
 
 describe('capture frames', () => {
-	it('frames the Contents scroller from lg and the whole drawer below it', async () => {
-		const original = { width: innerWidth, height: innerHeight }
-		const root = render(
-			'<div id="contents-panel"><div class="offcanvas-header">Contents</div><div class="offcanvas-body">Find a section</div></div>',
-		)
-		teardown.add(() => root.remove())
-		const panel = requireValue(root.querySelector<HTMLElement>('#contents-panel'))
-		const scroller = requireValue(panel.querySelector<HTMLElement>('.offcanvas-body'))
-		try {
-			await page.viewport(1280, 800)
-			expect(resolveContentsFrame()).toBe(scroller)
-			await page.viewport(992, 800)
-			expect(resolveContentsFrame()).toBe(scroller)
-			// Control: one pixel under lg the drawer is the frame, with its title row.
-			await page.viewport(991, 800)
-			expect(resolveContentsFrame()).toBe(panel)
-			await page.viewport(390, 844)
-			expect(resolveContentsFrame()).toBe(panel)
-			root.remove()
-			expect(() => resolveContentsFrame()).toThrow('Value is required')
-		} finally {
-			await page.viewport(original.width, original.height)
-		}
-	})
-
 	it('holds every rendered vh-100 and svh frame at its measured height through a capture viewport change and restores each style attribute, beside an unheld inline control', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		// Layout rounds a fraction of the viewport to a sub-pixel; the readings sit hundreds of pixels

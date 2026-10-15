@@ -31,7 +31,7 @@ import { describeDate } from './helpers.js'
 
 /**
  * Runs the operations page: period metrics, the shipments Table with saved views and delivery
- * Undo, resolvable exceptions, and the responsive menu drawer.
+ * Undo, resolvable exceptions, and the responsive Views drawer.
  *
  * @remarks
  * The controller is constructed before the shell's root Veneer scope boots, so the activity times
@@ -237,7 +237,7 @@ export class Dispatch {
 		else if (button.hasAttribute('data-dispatch-resolve')) this.#resolve(button)
 	}
 
-	// Below lg the sidebar is a drawer; a choice inside it closes it and returns focus to Menu.
+	// Below lg the sidebar is a drawer; a choice inside it closes it and returns focus to Views.
 	#collapse(): void {
 		const drawer = this.#drawer
 		if (drawer === undefined || !drawer.visible) return
