@@ -1,10 +1,4 @@
-import type {
-	FieldValue,
-	FormInterface,
-	FormSchema,
-	FormSubmission,
-	FormValues,
-} from '@orkestrel/form'
+import type { FieldValue, FormSchema, FormSubmission, FormValues } from '@orkestrel/form'
 import type { VeneerFormInterface } from '@src/browser'
 import type { AccessAccount } from './types.js'
 import { Form } from '@orkestrel/form'
@@ -104,55 +98,12 @@ export class Access {
 		this.#accepted = accepted
 		this.#directory.set(ACCESS_ACCOUNT.email, ACCESS_ACCOUNT)
 		const signal = this.#lifetime.signal
-		// The password control carries no name, so the native binding never discovers it: the binding
-		// refuses a password field whose control turns into a text input, and Show does that.
-		password.addEventListener('input', () => this.#mirror(), { signal })
-		password.addEventListener('change', () => this.#mirror(), { signal })
-		password.addEventListener(
-			'focusout',
-			() => {
-				const form = this.#signIn?.document
-				if (form?.status !== 'editing') return
-				form.touch('password')
-				this.#mark()
-			},
-			{ signal },
-		)
 		// The label stays Show password and aria-pressed carries the state, so the name a person
 		// meets never flips under them.
 		reveal.addEventListener(
 			BUTTON_EVENTS.toggle,
 			() => {
 				password.type = reveal.getAttribute('aria-pressed') === 'true' ? 'text' : 'password'
-			},
-			{ signal },
-		)
-		// The unnamed password control has no summary link from the binding, so its entry links here.
-		entry.addEventListener(
-			'click',
-			(event) => {
-				if (
-					event.target instanceof Element &&
-					event.target.closest('a[data-sign-in-field]') !== null
-				) {
-					event.preventDefault()
-					password.focus()
-				}
-			},
-			{ signal },
-		)
-		// The binding listens on the form itself, so by the time a submit bubbles to the stage it has
-		// focused the first bound field it could; only a password-only refusal is left to this one.
-		stage.addEventListener(
-			'submit',
-			(event) => {
-				const form = this.#signIn?.document
-				if (event.target !== entry || form === undefined || form.pending !== undefined) return
-				if (
-					form.errors.some((error) => error.field === 'password') &&
-					!form.errors.some((error) => error.field === 'email')
-				)
-					password.focus()
 			},
 			{ signal },
 		)
@@ -164,10 +115,6 @@ export class Access {
 			},
 			{ signal },
 		)
-		// Pressing a submit button must not blur the field being edited: the blur shows its feedback,
-		// the form grows, and the press would end beside the button instead of on it.
-		for (const button of [submit, register])
-			button.addEventListener('mousedown', (event) => event.preventDefault(), { signal })
 		// Preventing the click cancels the submission it would start, Enter in a field included.
 		submit.addEventListener(
 			'click',
@@ -186,7 +133,6 @@ export class Access {
 		sample.addEventListener('click', () => this.fill(), { signal })
 		this.#signIn = this.#compose('sign-in')
 		this.#create = this.#compose('create')
-		this.#mark()
 		reveal.disabled = false
 		sample.disabled = false
 		submit.disabled = false
@@ -207,9 +153,8 @@ export class Access {
 	 * Writes the sample account's email and password into the Sign in form and focuses Sign in.
 	 *
 	 * @remarks
-	 * Reads both values from the sample alert, so the password lives only in the fragment. The email
-	 * goes through the form document, so the binding paints the field and the draft turns dirty; the
-	 * unnamed password control is written and mirrored into the same document. Does nothing after
+	 * Reads both values from the sample alert and fills the form document, so the binding paints
+	 * both fields and the draft turns dirty. Does nothing after
 	 * teardown, while a check runs, or while the form is hidden behind a signed-in welcome.
 	 */
 	fill(): void {
@@ -226,8 +171,7 @@ export class Access {
 		const password =
 			alert?.querySelector('[data-sign-in-sample-password]')?.textContent.trim() ?? ''
 		form.fill('email', email === '' ? undefined : email)
-		this.#password.value = password
-		this.#mirror()
+		form.fill('password', password === '' ? undefined : password)
 		this.#submit.focus()
 	}
 
@@ -260,8 +204,6 @@ export class Access {
 	}
 
 	#schema(kind: 'sign-in' | 'create'): FormSchema {
-		// Presence is a custom rule because the binding writes the native `required` attribute for a
-		// `required` rule and then reports the browser's own valueMissing sentence beside this one.
 		if (kind === 'sign-in')
 			return {
 				label: 'Sign in',
@@ -272,14 +214,14 @@ export class Access {
 						label: 'Email',
 						rule: {
 							email: true,
-							custom: (value) => (value === undefined ? 'Enter your email address.' : true),
+							required: true,
 						},
 					},
 					{
 						control: 'password',
 						name: 'password',
 						label: 'Password',
-						rule: { custom: (value) => (value === undefined ? 'Enter your password.' : true) },
+						rule: { required: true },
 					},
 				],
 			}
@@ -292,7 +234,7 @@ export class Access {
 					label: 'Name',
 					rule: {
 						maximum: 80,
-						custom: (value) => (value === undefined ? 'Enter your name.' : true),
+						required: true,
 					},
 				},
 				{
@@ -302,7 +244,7 @@ export class Access {
 					rule: {
 						email: true,
 						maximum: 254,
-						custom: (value) => (value === undefined ? 'Enter your work email address.' : true),
+						required: true,
 					},
 				},
 				{
@@ -311,7 +253,7 @@ export class Access {
 					label: 'Password',
 					rule: {
 						minimum: 12,
-						custom: (value) => (value === undefined ? 'Enter a password.' : true),
+						required: true,
 					},
 				},
 				{
@@ -319,12 +261,11 @@ export class Access {
 					name: 'confirm',
 					label: 'Confirm password',
 					rule: {
+						required: true,
 						custom: (value, values) =>
-							value === undefined
-								? 'Enter the password again.'
-								: value === values.password
-									? true
-									: 'Enter the same password in both fields.',
+							value === undefined || value === values.password
+								? true
+								: 'Enter the same password in both fields.',
 					},
 				},
 			],
@@ -338,15 +279,10 @@ export class Access {
 		const document = new Form(this.#schema(kind), {
 			values,
 			messages: {
+				required: 'Enter a value for this field.',
 				email: 'Enter an email address, like name@example.com.',
 				minimum: 'Use at least {limit} characters.',
 				maximum: 'Use at most {limit} characters.',
-			},
-			// Only the Sign in password needs this, and repainting it from the Create form costs nothing.
-			on: {
-				validate: () => this.#mark(),
-				touch: () => this.#mark(),
-				clear: () => this.#mark(),
 			},
 		})
 		const feedback = new Map<string, HTMLElement>()
@@ -361,15 +297,12 @@ export class Access {
 			return createVeneerForm(element, document, {
 				guard: false,
 				binding: {
+					defer: true,
 					feedback,
 					...(summary === null ? {} : { summary }),
 					on: {
 						submit: (receipt) =>
 							void (kind === 'sign-in' ? this.#check(receipt) : this.#enroll(receipt)),
-						// Runs before the adapter projects the summary, so the link made here takes its alert-link.
-						render: () => {
-							if (kind === 'sign-in') this.#link(document)
-						},
 					},
 				},
 			})
@@ -377,49 +310,6 @@ export class Access {
 			document.destroy()
 			throw error
 		}
-	}
-
-	// The binding links a summary entry only to a control it discovered, and the unnamed password
-	// control is not one, so that entry becomes a link to the control here.
-	#link(form: FormInterface): void {
-		const label = form.field('password')?.label
-		if (label === undefined) return
-		for (const entry of this.#entry.querySelectorAll(
-			'[data-sign-in-summary] [data-form-summary] > li',
-		)) {
-			const text = entry.textContent
-			if (entry.querySelector('a') !== null || !text.startsWith(`${label}: `)) continue
-			const link = this.#document.createElement('a')
-			link.href = `#${this.#password.id}`
-			link.dataset.signInField = 'password'
-			link.textContent = text
-			entry.replaceChildren(link)
-		}
-	}
-
-	#mirror(): void {
-		const form = this.#signIn?.document
-		if (form?.status !== 'editing') return
-		const value = this.#password.value
-		form.fill('password', value === '' ? undefined : value)
-		this.#mark()
-	}
-
-	// The binding paints its own controls; the unnamed password control mirrors that presentation.
-	#mark(): void {
-		const form = this.#signIn?.document
-		if (form === undefined) return
-		const invalid =
-			form.touched.has('password') && form.errors.some((error) => error.field === 'password')
-		this.#password.classList.toggle('is-invalid', invalid)
-		if (invalid) this.#password.setAttribute('aria-invalid', 'true')
-		else this.#password.removeAttribute('aria-invalid')
-		const message = this.#entry.querySelector(
-			'[data-sign-in-feedback="password"] [data-form-feedback]',
-		)
-		if (invalid && message !== null && message.id !== '')
-			this.#password.setAttribute('aria-describedby', message.id)
-		else this.#password.removeAttribute('aria-describedby')
 	}
 
 	async #check(receipt: FormSubmission): Promise<void> {
@@ -484,7 +374,6 @@ export class Access {
 		this.#signIn = this.#compose('sign-in', {
 			email: this.#text(receipt.values.email).trim(),
 		})
-		this.#mark()
 		this.#entry.hidden = true
 		this.#stage.querySelector('[data-sign-in-tabs]')?.classList.add('invisible')
 		const welcome = this.#accepted.querySelector('[data-sign-in-welcome]')

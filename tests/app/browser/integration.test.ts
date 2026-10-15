@@ -1199,7 +1199,7 @@ describe('showcase journeys', () => {
 			}
 			await clickAccessible('button', 'Sign in')
 			expect(readPerception('Check your sign-in')).toContain(
-				'Email: Enter your email address. Password: Enter your password.',
+				'Email: Enter a value for this field. Password: Enter a value for this field.',
 			)
 			{
 				await waitForAnimations(document.body)
@@ -6515,7 +6515,7 @@ describe('showcase refusals', () => {
 		expect(readRefusal('button', 'Fill')).toBeUndefined()
 		await clickAccessible('button', 'Sign in')
 		expect(readPerception('Check your sign-in')).toContain(
-			'Email: Enter your email address. Password: Enter your password.',
+			'Email: Enter a value for this field. Password: Enter a value for this field.',
 		)
 		expect(page.getByRole('button', { name: 'Sign out', exact: true }).elements()).toHaveLength(0)
 		await page.getByRole('tab', { name: 'Create account', exact: true }).click()

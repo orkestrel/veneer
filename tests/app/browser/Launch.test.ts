@@ -22,6 +22,53 @@ import {
 } from '../../setupBrowser.js'
 
 describe('Launch', () => {
+	it('uses native contact constraints and lands Send and Cancel on their first unguarded press', async () => {
+		try {
+			await page.viewport(390, 844)
+			await buildShowcase()
+			await enterPage('Launch')
+			await page.getByRole('button', { name: 'Contact sales', exact: true }).click()
+			const dialog = page.getByRole('dialog', { name: 'Contact sales', exact: true })
+			await expect.element(dialog).toBeVisible()
+			await waitForAnimations(dialog.element())
+			const email = dialog.getByLabelText('Work email (required)', { exact: true })
+			expect(email.element()).toHaveProperty('type', 'email')
+			expect(email.element()).toHaveProperty('required', true)
+			expect(dialog.getByLabelText('Name (required)', { exact: true }).element()).toHaveProperty(
+				'required',
+				true,
+			)
+			const presses: boolean[] = []
+			dialog
+				.element()
+				.addEventListener('mousedown', (event) => presses.push(event.defaultPrevented))
+			await email.fill('not-an-email')
+			await dialog.getByRole('button', { name: 'Send', exact: true }).click()
+			expect(presses).toEqual([false])
+			expect(
+				dialog
+					.getByRole('region', { name: 'Check your request', exact: true })
+					.getByRole('link')
+					.elements()
+					.map(readText),
+			).toEqual(['Name: Enter a value for this field.', 'Work email: Enter a valid email address.'])
+			await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+			await expect.element(dialog).not.toBeInTheDocument()
+			await page.getByRole('button', { name: 'Contact sales', exact: true }).click()
+			await expect.element(dialog).toBeVisible()
+			await waitForAnimations(dialog.element())
+			await email.fill('dana@harborline.test')
+			await email.fill('not-an-email')
+			const count = presses.length
+			await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+			expect(presses.slice(count)).toEqual([false])
+			await expect.element(dialog).not.toBeInTheDocument()
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
 	it('keeps one filled primary in each Launch action row and outlines secondary actions', async () => {
 		try {
 			await buildShowcase()

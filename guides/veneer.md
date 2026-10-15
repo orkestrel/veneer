@@ -5089,6 +5089,7 @@ starts an empty form. Its sent alert pairs the confirmation with a check icon an
 `reprices the paid plans annually and restores monthly prices while Enterprise stays custom`,
 `titles every Terms popover by plan and routes each Choose to Sign in`,
 `validates Contact sales, sends the request, and reopens an empty form from Enterprise`,
+`uses native contact constraints and lands Send and Cancel on their first unguarded press`,
 `lists one summary sentence per blank Contact sales field, ahead of the fields`,
 `opens Menu below lg and folds it after a link during its opening transition`, and
 `resolves every page link and reaches Pricing and Questions` cases drive it; see the
@@ -5100,15 +5101,13 @@ compares it in constant time while the form is `aria-busy`, the submit button is
 spinner shows. An unknown
 email pays for the same derivation, so timing tells nothing. The sample account alert shows the
 email and the password, and Fill writes both through the form document, so the binding paints the
-fields and the draft turns dirty, then focuses Sign in. The password control carries no `name`,
-because the Form binding refuses a password field whose `type` switches to `text` (library gap
-20); `Access` mirrors its value and validity into the document, and links the Password entry of the
-form summary to the control itself, because the binding links an entry only to a control it
-discovered. Show password is a Button engine toggle that reveals the password; its label stays Show
-password and `aria-pressed` carries the state. A submit button prevents the default of its
-`mousedown`, so a press never blurs the field being edited and the feedback that blur shows cannot
-move the button before the click lands. Each blank field has its own sentence, such as
-`Enter your password.`. A mismatch shows the refusal alert and selects
+fields and the draft turns dirty, then focuses Sign in. The named password control stays bound
+when Show password switches its type between `password` and `text`; the Form binding owns its
+value, validity, feedback, and summary link. Show password keeps its label and `aria-pressed`
+carries the state. Sign in and Create account use native `required` and email constraints with
+named rule messages. Each blank field reports `Enter a value for this field.` once, beside its
+label in the summary. Their bindings set `defer: true`, so blur feedback waits through a footer
+press without canceling the button's native focus behavior. A mismatch shows the refusal alert and selects
 the password; a match hides the access tabs and centers the welcome card with Sign out; a departure while a check runs cancels it
 and says so; and without Web Crypto the page reports that it can't check the password and stays
 editable. The Create account tab validates a Name, a Work email no session account uses, a Password of at
@@ -5135,7 +5134,8 @@ a URL, storage, a log, or a capture. The
 `marks the Sign in form, its button, and its spinner busy during a check and clears all three on refusal and acceptance`,
 `cancels a check the person leaves, says so on return, and keeps the form ready to sign in again`,
 `refuses the check without Web Crypto, keeps the form editable, and checks again when Web Crypto returns`,
-`toggles Show password under one fixed label while aria-pressed carries the state and Email stays a text field`,
+`toggles Show password under one fixed label while aria-pressed carries the state and Email uses its native type`,
+`binds native required fields and the revealed password with one message per constraint`,
 `links the Password summary entry to the password field and asks for each blank field in app copy`,
 `lands a pointer press on Sign in and Create while a field holds an invalid draft`,
 `holds the Sign in frame at one height through its screen, invalid, refused, accepted, signed-out, and created states, and sets the status quieter than the body, at $width × $height`, and
@@ -5193,10 +5193,12 @@ Every field a form requires ends its label text with `(required)`, on the Sign i
 Mail compose, Accounts editor, Contact sales, Settings, Board card, and Workspace name forms and on
 the Combobox and Browser validation specimens, so one convention names a required field. The
 `names every required field with (required) in its label across the mounted app` case censuses
-every `required` and `aria-required` field with a planted bare field as its control. Each form
-reports a refused field once: presence is a custom rule in its Form schema, and the contact email
-fields are `type="text"` with `inputmode="email"`, because a `required` rule or `type="email"` makes
-the binding add the browser's own sentence beside the Form's. Each form's summary region carries an
+every `required` and `aria-required` field with a planted bare field as its control. Sign in,
+Create account, and Launch's contact form use native `required` and `type="email"` attributes.
+Form 0.0.11 keeps one named-rule message per failed constraint. Launch's binding also sets
+`defer: true` to hold blur feedback through Send and Cancel presses. Other forms retain their
+custom presence and text-email workarounds until their integration lanes adopt the binding.
+Each form's summary region carries an
 `h2.fs-6` heading with the `bi-exclamation-octagon` glyph and the region's name, such as
 `Check your message`, and every summary leads the fields of its form; the Settings summary sits in
 the slot under its control bar, whose held height keeps the fields in place when feedback appears.

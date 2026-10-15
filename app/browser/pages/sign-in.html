@@ -147,12 +147,11 @@
 									class="form-control"
 									id="sign-in-email"
 									name="email"
-									type="text"
-									inputmode="email"
+									type="email"
 									autocapitalize="none"
 									spellcheck="false"
 									autocomplete="username"
-									aria-required="true"
+									required
 								/>
 								<div data-sign-in-feedback="email"></div>
 							</div>
@@ -162,9 +161,10 @@
 									<input
 										class="form-control"
 										id="sign-in-password"
+										name="password"
 										type="password"
 										autocomplete="current-password"
-										aria-required="true"
+										required
 										data-sign-in-password
 									/><button
 										class="btn btn-outline-secondary"
@@ -256,7 +256,7 @@
 									name="name"
 									type="text"
 									autocomplete="name"
-									aria-required="true"
+									required
 								/>
 								<div data-sign-in-create-feedback="name"></div>
 							</div>
@@ -266,12 +266,11 @@
 									class="form-control"
 									id="sign-in-create-email"
 									name="email"
-									type="text"
-									inputmode="email"
+									type="email"
 									autocapitalize="none"
 									spellcheck="false"
 									autocomplete="email"
-									aria-required="true"
+									required
 								/>
 								<div data-sign-in-create-feedback="email"></div>
 							</div>
@@ -283,7 +282,7 @@
 									name="password"
 									type="password"
 									autocomplete="new-password"
-									aria-required="true"
+									required
 									aria-describedby="sign-in-create-password-help"
 								/>
 								<div class="form-text" id="sign-in-create-password-help">
@@ -300,7 +299,7 @@
 									name="confirm"
 									type="password"
 									autocomplete="new-password"
-									aria-required="true"
+									required
 								/>
 								<div data-sign-in-create-feedback="confirm"></div>
 							</div>
@@ -334,7 +333,7 @@
 										>Email: Enter an email address, like name@example.com.</span
 									>
 								</li>
-								<li><span class="alert-link">Password: Enter your password.</span></li>
+								<li><span class="alert-link">Password: Enter a value for this field.</span></li>
 							</ul>
 						</div>
 						<div class="mb-3">
@@ -350,7 +349,7 @@
 								<div class="form-control">&nbsp;</div>
 								<span class="btn btn-outline-secondary">Show password</span>
 							</div>
-							<div class="invalid-feedback d-block">Enter your password.</div>
+							<div class="invalid-feedback d-block">Enter a value for this field.</div>
 						</div>
 						<p class="mb-2"><span class="btn btn-link p-0">Forgot your password?</span></p>
 						<div class="btn btn-primary w-100 mt-2">Sign in</div>
