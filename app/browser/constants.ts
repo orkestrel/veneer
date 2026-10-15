@@ -41,6 +41,7 @@ import {
 	CAROUSEL_EVENTS,
 	COLLAPSE_EVENTS,
 	COMBOBOX_EVENTS,
+	CONFIRM_EVENTS,
 	COPIER_EVENTS,
 	DRAG_EVENTS,
 	DROPDOWN_EVENTS,
@@ -3913,6 +3914,12 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 		events: PALETTE_EVENTS,
 		payload: Object.freeze({ select: 'option, value, label, by' }),
 		cancelable: Object.freeze(['select']),
+	}),
+	Object.freeze({
+		component: 'Confirm',
+		events: CONFIRM_EVENTS,
+		payload: Object.freeze({ arm: 'None', disarm: 'None' }),
+		cancelable: Object.freeze([]),
 	}),
 	Object.freeze({
 		component: 'Data table',
