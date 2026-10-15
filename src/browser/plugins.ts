@@ -1,5 +1,6 @@
 import type {
 	PluginInterface,
+	VeneerInteraction,
 	TipPluginOptions,
 	PluginRouteInput,
 	PluginBootInterface,
@@ -54,6 +55,7 @@ import {
 	activateOverlay,
 	resolveClearTargets,
 	focusDropdownItem,
+	isDisabled,
 } from './helpers.js'
 import { parseDatum } from './parsers.js'
 import { VeneerForm } from './VeneerForm.js'
@@ -900,7 +902,7 @@ export function createSplitterPlugin(options: SplitterOptions = {}): PluginInter
 export function createAutocompletePlugin(
 	options: AutocompleteOptions = {},
 ): PluginInterface<Autocomplete> {
-	return buildPlugin<Autocomplete>({
+	const plugin = buildPlugin<Autocomplete>({
 		name: 'autocomplete',
 		is: (value): value is Autocomplete => isInstance(value, Autocomplete),
 		create: (element, context) => new Autocomplete(element, context, options),
@@ -927,6 +929,44 @@ export function createAutocompletePlugin(
 				},
 			},
 		],
+	})
+	return Object.freeze({
+		...plugin,
+		routes: Object.freeze([
+			...plugin.routes,
+			Object.freeze({
+				event: 'click',
+				selector: 'button[command="--clear"][commandfor]',
+				execute: ({ trigger, registry, signal }: VeneerInteraction) => {
+					const realm = trigger.ownerDocument.defaultView ?? window
+					if (
+						signal?.aborted ||
+						!(trigger instanceof realm.HTMLButtonElement) ||
+						isDisabled(trigger, true)
+					)
+						return
+					const input = trigger.commandForElement
+					if (
+						!(input instanceof realm.HTMLInputElement) ||
+						(input.type !== 'text' && input.type !== 'search') ||
+						input.closest('[data-vn-autocomplete], [data-vn-combobox], [data-vn-tags]') ||
+						input.readOnly ||
+						input.matches(':disabled') ||
+						isDisabled(input, true) ||
+						!registry.context(plugin).admits(input)
+					)
+						return
+					input.value = ''
+					input.dispatchEvent(
+						new realm.InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }),
+					)
+					if (signal?.aborted) return
+					if (input.type === 'search')
+						input.dispatchEvent(new realm.Event('search', { bubbles: true }))
+					if (!signal?.aborted) input.focus()
+				},
+			}),
+		]),
 	})
 }
 

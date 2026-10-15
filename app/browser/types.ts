@@ -76,7 +76,7 @@ export interface MailMessage {
 	readonly id: string
 	readonly sender: string
 	readonly email: string
-	readonly recipient: string
+	readonly recipient: readonly string[]
 	readonly folder: MailFolder
 	readonly unread: boolean
 	readonly flagged: boolean

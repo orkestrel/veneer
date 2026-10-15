@@ -2015,6 +2015,10 @@ affordance. An additional named button uses `command="--clear"` and `commandfor=
 The Autocomplete plugin empties the field and dispatches `input` and `change` through the existing
 settle path. The Combobox plugin calls `clear()` so the borrowed select and its input stay aligned.
 Both return focus to the input and ignore readonly or disabled inputs, including disabled fieldsets.
+The Autocomplete plugin also clears a plain text or search input without constructing a listbox.
+It dispatches `input`, then `search` for a search input, and returns focus. It leaves enhanced
+Tags inputs and unrelated input types alone. Mail and Workspace use this route for their visible
+Clear buttons.
 The button can share an `.input-group` with the input; keep the popup frame outside that group.
 The `clears an autocomplete command through input settling and returns focus` and
 `clears a combobox command through its select and returns focus` cases pin the routes in the
@@ -5001,7 +5005,7 @@ search that still matches it keeps it open. The results line and the Mail status
 with Undo; the neighbor reads as read only where the reader shows it inline, so a drawer that stays
 closed leaves it unread. More actions offers Flag or Unflag, Mark as unread, and Move to Inbox; a
 tracking number has its own Copy. Reply opens Compose with the recipient and a
-reply subject filled; Compose validates To as an email address, Subject, and Message through a
+reply subject filled; Compose validates each To recipient as an email address, Subject, and Message through a
 focusable summary, and Send saves the message to Sent with the receipt
 `Saved to Sent. Nothing left this page.` Cancel, Close, Escape, and a departure release the draft
 unsent. The scrollable dialog puts Cancel then Send in its footer; both name the form through their
@@ -5011,7 +5015,7 @@ The footer keeps the sentence explaining that Send saves to Sent on this page. T
 structure and presses both actions while a field holds focus.
 Compose and Reply focus the To field through its authored `autofocus`. Modal's `returnFocus`
 returns to the opener, or the folder heading when the opener is unavailable. Named `required` and
-`email` rules run over native `required` and `type="email"` markup; empty fields report
+`email` rules run over a required native multiple select bound as `control: 'list'`; empty fields report
 `Complete this field.` without a second native sentence. The
 `uses authored autofocus and returns Compose to its opener or the folder heading` and
 `uses named native validation and accepts the first footer press at %s` cases prove these paths.
@@ -5028,11 +5032,15 @@ text search input group. Reply leads the outlined reader actions. Empty states c
 heading, and quiet sentence. The `D7 centres the empty reader block`,
 `D7 matches Compose to the search field height with one grouped Clear`, and
 `D3 keeps Mail panes out of nested scrollers at %s` cases prove these layouts.
-The To field is an Autocomplete over `MAIL_CONTACTS`, one option per distinct correspondent
+The To field uses Input tags over `MAIL_CONTACTS`, one suggestion per distinct correspondent
 in message order with the account's own address left out, and its empty field shows the example
 `e.g. marta@balticbroker.test`. It folds case and accents, matches every
-word in any order, counts the matches in a polite sentence, writes a picked address into the draft
-the form validates, admits any other address, opens under the field at its width, below its label and
+word in any order and counts the matches in a polite sentence. Enter, paste, or a suggestion adds
+recipients; leaving the input commits its remaining text. The Form 0.0.12 open list validates each
+address and names every failed value once. The binding maps the native select to the presenting
+input and refreshes Tags after writes. Sent displays every recipient, Reply restores the complete
+list, and Cancel restores an empty Compose. The suggestions stay open after a pick and open under
+the Tags field at its width, below its label and
 the error summary, while the room below holds the list, and closes on the first Escape before the
 dialog closes on the next. The
 `hides reader actions until selection and filters the named query within each folder`,
@@ -5043,6 +5051,7 @@ dialog closes on the next. The
 `flags, unflags, marks unread, and moves an archived message through More actions`,
 `prefills Reply, clears Cancel, validates all required fields, and sends a fresh message`,
 `commits the picked address into the draft the form validates and sends it`,
+`validates every free-text recipient and sends the complete open list`,
 `keeps compose open on Escape from the suggestions and closes it on the next Escape`,
 `picks with one touch tap at 390 while the field keeps focus`,
 `opens the suggestions under the To field at its width at %s`,

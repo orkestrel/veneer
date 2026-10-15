@@ -77,6 +77,116 @@ import { userEvent, cdp } from 'vitest/browser'
 import stylesheet from '../../../dist/src/bootstrap/index.css?raw'
 
 describe('plugin factories', () => {
+	it.each(['text', 'search'])(
+		'clears a plain %s command with native events and returns focus',
+		async (type) => {
+			const root = render(
+				`<input id="plain-clear-input" type="${type}" value="Harbor"><button type="button" command="--clear" commandfor="plain-clear-input">Clear</button>`,
+			)
+			document.body.append(root)
+			const input = requireValue(root.querySelector('input'))
+			const button = requireValue(root.querySelector('button'))
+			const inputs = createRecorder<readonly [Event]>()
+			const searches = createRecorder<readonly [Event]>()
+			const events = createRecorder<readonly [Event]>()
+			root.addEventListener('input', inputs.handler)
+			root.addEventListener('search', searches.handler)
+			root.addEventListener('input', events.handler)
+			root.addEventListener('search', events.handler)
+			const scope = createVeneer(root, { plugins: [createAutocompletePlugin()] })
+			try {
+				await userEvent.click(button)
+				expect(input.value).toBe('')
+				expect(document.activeElement).toBe(input)
+				expect(inputs.count).toBe(1)
+				expect(searches.count).toBe(type === 'search' ? 1 : 0)
+				expect(events.calls.map(([event]) => event.type)).toEqual(
+					type === 'search' ? ['input', 'search'] : ['input'],
+				)
+				input.value = 'Retained'
+				input.readOnly = true
+				await userEvent.click(button)
+				expect(input.value).toBe('Retained')
+				input.readOnly = false
+				input.disabled = true
+				await userEvent.click(button)
+				expect(input.value).toBe('Retained')
+				input.disabled = false
+				button.setAttribute('aria-disabled', 'true')
+				button.click()
+				expect(input.value).toBe('Retained')
+				button.removeAttribute('aria-disabled')
+				const fieldset = document.createElement('fieldset')
+				root.prepend(fieldset)
+				fieldset.append(input)
+				fieldset.disabled = true
+				await userEvent.click(button)
+				expect(input.value).toBe('Retained')
+				expect(inputs.count).toBe(1)
+				expect(searches.count).toBe(type === 'search' ? 1 : 0)
+				scope.destroy()
+				button.click()
+				expect(input.value).toBe('Retained')
+			} finally {
+				scope.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it('keeps plain clear commands within their scope and excludes other controls', async () => {
+		const root = render(
+			'<input id="plain-clear-password" type="password" value="Retained"><div id="plain-clear-panel">Retained</div><button type="button" command="--clear" commandfor="plain-clear-password">Clear</button>',
+		)
+		document.body.append(root)
+		const external = document.createElement('input')
+		external.id = 'plain-clear-external'
+		external.value = 'Retained'
+		document.body.append(external)
+		const button = requireValue(root.querySelector('button'))
+		const input = requireValue(root.querySelector('input'))
+		const scope = createVeneer(root, { plugins: [createAutocompletePlugin()] })
+		try {
+			await userEvent.click(button)
+			expect(input.value).toBe('Retained')
+			button.setAttribute('commandfor', 'plain-clear-panel')
+			await userEvent.click(button)
+			expect(root.querySelector('#plain-clear-panel')?.textContent).toBe('Retained')
+			button.setAttribute('commandfor', 'plain-clear-external')
+			await userEvent.click(button)
+			expect(external.value).toBe('Retained')
+			button.setAttribute('commandfor', 'plain-clear-missing')
+			await userEvent.click(button)
+			expect(input.value).toBe('Retained')
+		} finally {
+			scope.destroy()
+			root.remove()
+			external.remove()
+		}
+	})
+
+	it('stops a plain clear command when an input listener destroys its scope', async () => {
+		const root = render(
+			'<input id="plain-clear-abort" type="search" value="Harbor"><button type="button" command="--clear" commandfor="plain-clear-abort">Clear</button>',
+		)
+		document.body.append(root)
+		const input = requireValue(root.querySelector('input'))
+		const button = requireValue(root.querySelector('button'))
+		const searches = createRecorder<readonly [Event]>()
+		input.addEventListener('search', searches.handler)
+		const scope = createVeneer(root, { plugins: [createAutocompletePlugin()] })
+		input.addEventListener('input', () => scope.destroy(), { once: true })
+		try {
+			await userEvent.click(button)
+			expect(input.value).toBe('')
+			expect(searches.count).toBe(0)
+			expect(document.activeElement).not.toBe(input)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
 	it('refuses aria-disabled engine routes while delivering application clicks', async () => {
 		const root = render(
 			'<div class="alert show"><button data-bs-dismiss="alert" aria-disabled="true">Dismiss</button></div><pre id="disabled-copy">Text</pre><button command="--copy" commandfor="disabled-copy" aria-disabled="true">Copy</button>',

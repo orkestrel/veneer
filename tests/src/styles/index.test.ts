@@ -269,9 +269,7 @@ describe('styles entry', () => {
 	it('pins every Veneer class leaf to the built styles sheet both ways', () => {
 		const adopted = adoptSheet(sheet)
 		try {
-			const names = collectLeaves(CLASS_NAMES.veneer)
-				.map(([, name]) => name)
-				.sort()
+			const names = [...new Set(collectLeaves(CLASS_NAMES.veneer).map(([, name]) => name))].sort()
 			expect(collectSheetClasses(adopted.sheet)).toEqual(names)
 			const planted = adopted.sheet.insertRule(
 				'@layer modifiers { [data-vn-drag].drag-planted { --vn-drag-color: initial; } }',

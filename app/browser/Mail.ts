@@ -1,6 +1,7 @@
 import type { FormInterface, FormSchema, FormSubmission, FormValues } from '@orkestrel/form'
 import type {
-	AutocompleteInterface,
+	TagsInterface,
+	TagsNotice,
 	ModalInterface,
 	OffcanvasInterface,
 	TimeInterface,
@@ -9,10 +10,12 @@ import type {
 } from '@src/browser'
 import type { MailFolder, MailFolderEntry, MailMessage, PageInterface } from './types.js'
 import { Form } from '@orkestrel/form'
+import { arrayOf, isString } from '@orkestrel/contract'
 import {
 	MODAL_EVENTS,
 	OFFCANVAS_EVENTS,
-	createAutocomplete,
+	createTags,
+	describeTagsNotice,
 	createModal,
 	createOffcanvas,
 	createTime,
@@ -44,7 +47,6 @@ export class Mail implements PageInterface {
 	readonly #list: HTMLElement
 	readonly #scroller: HTMLElement
 	readonly #empty: HTMLElement
-	readonly #search: HTMLInputElement
 	readonly #reader: HTMLElement
 	readonly #body: HTMLElement
 	readonly #subject: HTMLElement
@@ -62,7 +64,7 @@ export class Mail implements PageInterface {
 	readonly #folders: OffcanvasInterface
 	readonly #drawer: OffcanvasInterface
 	readonly #modal: ModalInterface
-	readonly #recipient: AutocompleteInterface
+	readonly #recipient: TagsInterface
 	readonly #toaster: ToasterInterface
 	readonly #stamps = new Map<string, string>()
 	readonly #items = new Map<string, HTMLButtonElement>()
@@ -74,11 +76,10 @@ export class Mail implements PageInterface {
 			{
 				name: 'to',
 				label: 'To',
-				control: 'text',
+				control: 'list',
 				rule: {
 					required: true,
 					email: true,
-					maximum: 254,
 				},
 			},
 			{
@@ -187,7 +188,6 @@ export class Mail implements PageInterface {
 		this.#list = list
 		this.#scroller = scroller
 		this.#empty = empty
-		this.#search = search
 		this.#reader = reader
 		this.#body = body
 		this.#subject = subject
@@ -234,11 +234,16 @@ export class Mail implements PageInterface {
 		this.#drawer = createOffcanvas(reader)
 		this.#modal = createModal(dialog, { returnFocus: { fallback: [title] } })
 		contacts.replaceChildren(...MAIL_CONTACTS.map((contact) => this.#contact(contact)))
-		this.#recipient = createAutocomplete(recipient, {
-			describe: (count, query) => this.#describe(count, query),
+		this.#recipient = createTags(recipient, {
+			describe: (notice) => this.#describe(notice),
 		})
 		this.#toaster = createToaster(notifications)
 		const settings = { signal: this.#lifetime.signal }
+		this.#recipient.input.addEventListener(
+			'blur',
+			() => this.#recipient.add(this.#recipient.input.value),
+			settings,
+		)
 		stage.addEventListener('click', (event) => this.#act(event), settings)
 		search.addEventListener(
 			'input',
@@ -477,10 +482,11 @@ export class Mail implements PageInterface {
 	}
 
 	// Counts the contacts the typed text matches; a blank field says nothing.
-	#describe(count: number, query: string): string {
-		if (query.trim() === '') return ''
-		if (count === 0) return 'No matching contacts'
-		return count === 1 ? '1 contact' : `${count} contacts`
+	#describe(notice: TagsNotice): string {
+		if (notice.reason !== 'suggestions') return describeTagsNotice(notice)
+		if (notice.label.trim() === '') return ''
+		if (notice.count === 0) return 'No matching contacts'
+		return notice.count === 1 ? '1 contact' : `${notice.count} contacts`
 	}
 
 	#read(): void {
@@ -532,7 +538,7 @@ export class Mail implements PageInterface {
 		time.dateTime = this.#stamps.get(message.id) ?? ''
 		time.setAttribute('data-vn-time', '')
 		const to = buildElement(document, 'p', 'small text-body-secondary')
-		to.append(`To ${message.recipient} · `, time)
+		to.append(`To ${message.recipient.join(', ')} · `, time)
 		const nodes: HTMLElement[] = [
 			buildElement(document, 'h2', 'h5 d-none d-lg-block text-break', message.subject),
 			from,
@@ -584,13 +590,6 @@ export class Mail implements PageInterface {
 		if (folder !== undefined) this.#open(folder.id)
 		const message = button.dataset.mailMessage
 		if (message !== undefined) this.#choose(message, button)
-		if (button.hasAttribute('data-mail-clear')) {
-			this.#search.value = ''
-			this.#query = ''
-			this.#render()
-			this.#scroller.scrollTop = 0
-			this.#search.focus()
-		}
 		if (button.hasAttribute('data-mail-compose')) this.#write(undefined, button)
 		if (button.hasAttribute('data-mail-reply')) this.#write(this.#selected, button)
 		if (button.hasAttribute('data-mail-archive')) this.#move('archive')
@@ -721,7 +720,7 @@ export class Mail implements PageInterface {
 			message === undefined
 				? {}
 				: {
-						to: message.folder === 'sent' ? message.recipient : message.email,
+						to: message.folder === 'sent' ? message.recipient : [message.email],
 						subject: message.subject.startsWith('Re: ')
 							? message.subject
 							: `Re: ${message.subject}`,
@@ -737,6 +736,13 @@ export class Mail implements PageInterface {
 		this.#form.reset()
 		const draft = new Form(this.#schema, {
 			values,
+			on: {
+				clear: () => {
+					this.#recipient.input.value = this.#recipient.input.defaultValue
+					this.#recipient.input.dispatchEvent(new Event('input', { bubbles: true }))
+					this.#recipient.hide()
+				},
+			},
 			messages: {
 				required: 'Complete this field.',
 				email: 'Enter an email address such as name@example.com.',
@@ -753,8 +759,15 @@ export class Mail implements PageInterface {
 			binding: {
 				defer: true,
 				feedback,
+				presentations: new Map([[this.#recipient.control, this.#recipient.input]]),
 				...(summary === null ? {} : { summary }),
-				on: { submit: (receipt) => this.#send(receipt) },
+				on: {
+					submit: (receipt) => this.#send(receipt),
+					write: (control) => {
+						if (control === this.#recipient.control) this.#recipient.refresh()
+					},
+					render: () => this.#recipient.refresh(),
+				},
 			},
 		})
 	}
@@ -764,7 +777,11 @@ export class Mail implements PageInterface {
 		const draft = this.#draft
 		if (draft === undefined || draft.pending !== undefined || draft.errors.length === 0) return
 		const focused = this.#stage.ownerDocument.activeElement
-		if (focused instanceof Element && this.#form.contains(focused) && focused.matches('[name]'))
+		if (
+			focused instanceof Element &&
+			this.#form.contains(focused) &&
+			(focused.matches('[name]') || focused === this.#recipient.input)
+		)
 			return
 		this.#form.querySelector<HTMLElement>('[data-mail-summary]')?.focus()
 	}
@@ -779,7 +796,7 @@ export class Mail implements PageInterface {
 		)
 			return
 		const { to, subject, message } = receipt.values
-		if (typeof to !== 'string' || typeof subject !== 'string' || typeof message !== 'string') {
+		if (!arrayOf(isString)(to) || typeof subject !== 'string' || typeof message !== 'string') {
 			draft.abort(receipt)
 			return
 		}
@@ -789,7 +806,7 @@ export class Mail implements PageInterface {
 			id: `mail-sent-${this.#sequence}`,
 			sender: ACCESS_ACCOUNT.name,
 			email: ACCESS_ACCOUNT.email,
-			recipient: to.trim(),
+			recipient: to,
 			folder: 'sent',
 			unread: false,
 			flagged: false,

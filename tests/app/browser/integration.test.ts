@@ -2167,11 +2167,15 @@ describe('showcase journeys', () => {
 					await releaseTouch(session)
 				}
 			} else await pressKeys('{ArrowDown}{ArrowDown}{Enter}')
-			expect(readValue('combobox', 'To (required)')).toBe('desk@harborexpress.test')
+			expect(readValue('combobox', 'To (required)')).toBe('')
+			await expect
+				.element(page.getByRole('button', { name: 'Remove Harbor Express desk', exact: true }))
+				.toBeVisible()
 			expect(readName(requireValue(document.activeElement))).toBe('To (required)')
 			expect(page.getByRole('listbox', { name: 'Contacts', exact: true }).elements()).toHaveLength(
-				0,
+				1,
 			)
+			await pressKeys('{Tab}')
 			await typeAccessible('Subject (required)', 'Journey dispatch confirmation')
 			await typeAccessible('Message (required)', 'The shipment leaves this afternoon.')
 			await clickDialogControl('Compose message', 'Send')

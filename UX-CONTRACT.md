@@ -135,7 +135,7 @@ The To field suggests the session's correspondents as you type, one per distinct
 
 Mail rows show initials, announced unread dots, and state badges; folder counts visibly say unread. Folder and message selection use subtle tint. Compose matches the search field height and is the filled primary; Clear joins the input group, and the text search field has no native clear. Reply leads the outlined reader actions. Empty states center their icon, heading, and quiet sentence. Compose's footer keeps Cancel then Send.
 
-Mail's Toaster owns receipt admission and the persistent announcer; visible receipts have no live region. The latest Undo receipt persists until dismissal, Undo, or replacement. Overlay holding retains it while Compose or the reader drawer is open, and its container stays below overlays through `z-1`. Compose and Reply focus To through `autofocus`; closing returns to the available opener or the folder heading. Named required and email rules over native constraints report one sentence per constraint. Cancel and Send both associate with the form, whose `defer: true` binding keeps blur feedback from moving either button during its first pointer press. The To field remains a single-address Autocomplete; Input tags adoption is held for the upstream Form addition. The plain search input retains its Clear handler because the shipped `--clear` routes require Autocomplete or Combobox.
+Mail's Toaster owns receipt admission and the persistent announcer; visible receipts have no live region. The latest Undo receipt persists until dismissal, Undo, or replacement. Overlay holding retains it while Compose or the reader drawer is open, and its container stays below overlays through `z-1`. Compose and Reply focus To through `autofocus`; closing returns to the available opener or the folder heading. Input tags binds a required native multiple select to Form's open list field. Enter, paste, a contact pick, or leaving the input commits recipients; every invalid address receives one named email message. Sent displays every recipient, Reply restores them, and Cancel empties the next Compose. Cancel and Send both associate with the form, whose `defer: true` binding keeps blur feedback from moving either button during its first pointer press. Mail and Workspace Clear buttons use `--clear` on their plain text inputs, dispatching input and restoring focus through the shared route.
 
 ### Accounts
 
@@ -167,7 +167,7 @@ The Input tags reference accepts several recipient values through Enter or a sug
 suggestions open after a pick, and exposes chip removal by Left and the remove buttons. Paste
 splits commas, semicolons, and line breaks. Duplicate and maximum refusals are announced without
 discarding text refused by the limit. Native reset restores authored recipients. Mail Compose
-adoption is held for the upstream Form addition beyond the closed checkbox binding in 0.0.11.
+uses Form 0.0.12's open list binding for contact suggestions and free-text email recipients.
 
 The Tree reference at `#tree` explores sample folders with roving focus. Arrow keys disclose and
 traverse branches, Home and End reach the visible ends, `*` opens sibling folders, and typing jumps

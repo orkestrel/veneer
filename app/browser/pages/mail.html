@@ -41,7 +41,14 @@
 					data-mail-search
 					disabled
 				/>
-				<button class="btn btn-outline-secondary" type="button" data-mail-clear disabled>
+				<button
+					class="btn btn-outline-secondary"
+					type="button"
+					command="--clear"
+					commandfor="mail-search"
+					data-mail-clear
+					disabled
+				>
 					Clear
 				</button>
 			</div>
@@ -222,27 +229,42 @@
 						</h2>
 					</div>
 					<div class="mb-3">
-						<label class="form-label" for="mail-compose-to">To (required)</label>
-						<div data-vn-autocomplete data-mail-recipient>
-							<input
-								class="form-control"
-								id="mail-compose-to"
+						<label class="form-label" for="mail-compose-recipients">To (required)</label>
+						<div data-vn-tags data-mail-recipient>
+							<select
+								id="mail-compose-recipients"
 								name="to"
-								type="email"
-								autofocus
-								inputmode="email"
-								placeholder="e.g. marta@balticbroker.test"
 								autocomplete="off"
-								autocapitalize="none"
-								spellcheck="false"
-								enterkeyhint="next"
+								multiple
 								required
-								maxlength="254"
-							/>
+								aria-describedby="mail-compose-to-help"
+							></select>
+							<div class="form-control tags">
+								<ul
+									class="d-flex flex-wrap gap-1 list-unstyled m-0"
+									data-vn-tokens
+									aria-label="Recipients"
+								></ul>
+								<input
+									class="tags-input"
+									id="mail-compose-to"
+									type="text"
+									autofocus
+									inputmode="email"
+									placeholder="e.g. marta@balticbroker.test"
+									autocomplete="off"
+									autocapitalize="none"
+									spellcheck="false"
+									enterkeyhint="enter"
+								/>
+							</div>
 							<div class="dropdown-menu" popover="manual">
 								<div role="listbox" aria-label="Contacts" data-mail-contacts></div>
 							</div>
 						</div>
+						<p class="form-text" id="mail-compose-to-help">
+							Press Enter to add a recipient. Paste addresses separated by commas or semicolons.
+						</p>
 						<div class="text-break" data-mail-feedback="to"></div>
 					</div>
 					<div class="mb-3">

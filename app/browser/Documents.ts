@@ -122,7 +122,9 @@ export class Documents {
 		)
 		query.addEventListener(
 			'input',
-			() => {
+			(event) => {
+				if (query.value === '' && event instanceof InputEvent && !event.isComposing)
+					this.#composing = false
 				if (!this.#composing) this.#render()
 			},
 			{ signal },
@@ -266,12 +268,6 @@ export class Documents {
 				this.#textarea.focus()
 			}
 			return
-		}
-		if (button.hasAttribute('data-documents-clear')) {
-			this.#query.value = ''
-			this.#composing = false
-			this.#render()
-			this.#query.focus()
 		}
 		if (button.hasAttribute('data-documents-expand')) {
 			const expanded = button.getAttribute('aria-expanded') !== 'true'

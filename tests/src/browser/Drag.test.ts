@@ -1287,7 +1287,9 @@ it('moves an item into a group host by touch with the native event contract', as
 		expect(events.calls[2]?.[0]).toMatchObject({
 			detail: { anchor: item, members: [item], outcome: 'moved' },
 		})
-		expect(target.nextElementSibling?.textContent).toBe('Moved to Loading dock, position 2 of 3')
+		await expect
+			.poll(() => target.nextElementSibling?.textContent)
+			.toBe('Moved to Loading dock, position 2 of 3')
 		expect(source.hasPointerCapture(requireValue(pointers.calls[0])[0].pointerId)).toBe(false)
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 	} finally {
@@ -1343,7 +1345,9 @@ it('drops by touch into an empty group host and names the target in the announce
 			target,
 			detail: { anchor: item, members: [item], source, from: [0], to: 0, by: 'pointer' },
 		})
-		expect(target.nextElementSibling?.textContent).toBe('Moved to Loading dock, position 1 of 1')
+		await expect
+			.poll(() => target.nextElementSibling?.textContent)
+			.toBe('Moved to Loading dock, position 1 of 1')
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 	} finally {
 		await releaseTouch(session)
