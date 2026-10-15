@@ -649,11 +649,12 @@ describe('Documents', () => {
 		for (const wrapper of wrappers) expect(wrapper.hidden).toBe(false)
 		const composition = requireValue(documents)
 		await clickAccessible('button', 'Remove')
-		const dialog = page.getByRole('dialog', { name: 'Remove document', exact: true })
+		const dialog = page.getByRole('alertdialog', { name: 'Remove document', exact: true })
 		await waitForCondition(
 			'removal initially focuses Cancel',
 			() => document.activeElement?.hasAttribute('data-documents-cancel') === true,
 		)
+		expect(document.activeElement?.hasAttribute('autofocus')).toBe(true)
 		expect(dialog.element().textContent).toContain('Remove release-notes.txt?')
 		await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
 		await waitForCondition(
@@ -858,7 +859,7 @@ describe('Documents', () => {
 				const row = requireValue(rail.parentElement)
 				const frame = requireValue(row.parentElement)
 				const empty = requireValue(document.querySelector<HTMLElement>('[data-documents-empty]'))
-				const dialog = page.getByRole('dialog', { name: 'Remove document', exact: true })
+				const dialog = page.getByRole('alertdialog', { name: 'Remove document', exact: true })
 				expect(row.classList.contains('svh-lg-75')).toBe(true)
 				// Sub-pixel layout rounds a fixed fraction of the viewport within half a pixel.
 				expect(row.getBoundingClientRect().height).toBeCloseTo(

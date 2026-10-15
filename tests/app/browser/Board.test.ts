@@ -15,6 +15,16 @@ import { buildShowcase, destroyShowcase, DOCUMENT_WIDTHS } from '../../setupBrow
 afterEach(destroyShowcase)
 
 describe('Board', () => {
+	it('describes the movement shortcut with nested keycaps', async () => {
+		await buildShowcase()
+		const help = requireValue(document.getElementById('board-help'))
+		const combination = requireValue(help.querySelector('kbd'))
+		expect(combination.classList.contains('keycap')).toBe(true)
+		expect(
+			Array.from(combination.querySelectorAll('kbd.keycap'), (key) => key.textContent),
+		).toEqual(['Alt', 'an arrow key'])
+	})
+
 	it('distinguishes a selected card by its border and surface', async () => {
 		await buildShowcase()
 		const selected = page

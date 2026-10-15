@@ -5,7 +5,7 @@ import type { DocumentsOptions } from './types.js'
 import template from './sections/workspace.html?raw'
 import { Form } from '@orkestrel/form'
 import { createWorkspace } from '@orkestrel/workspace'
-import { createModal, createVeneerForm, MODAL_EVENTS } from '@src/browser'
+import { createModal, createVeneerForm, MODAL_EVENTS, returnFocus } from '@src/browser'
 import { DOCUMENT_SCHEMA, DOCUMENT_SEEDS } from './constants.js'
 import { createIcon } from './factories.js'
 import { buildElement } from './helpers.js'
@@ -72,19 +72,15 @@ export class Documents {
 			if (dialog === null) throw new Error('Workspace dialog is incomplete')
 			this.#dialogs.set(name, createModal(dialog))
 			dialog.addEventListener(
-				MODAL_EVENTS.open,
-				() => {
-					if (name === 'remove')
-						dialog.querySelector<HTMLElement>('[data-documents-cancel]')?.focus()
-					else dialog.querySelector<HTMLInputElement>('input')?.focus()
-				},
-				{ signal },
-			)
-			dialog.addEventListener(
 				MODAL_EVENTS.close,
 				() => {
 					this.#source = undefined
-					if (this.#opener?.isConnected && this.#opener.checkVisibility()) this.#opener.focus()
+					returnFocus(dialog, this.#opener, {
+						fallback: [
+							...this.#list.querySelectorAll<HTMLElement>('[aria-pressed="true"]'),
+							...this.#content.querySelectorAll<HTMLElement>('[data-documents-new]'),
+						],
+					})
 					this.#opener = undefined
 				},
 				{ signal },
@@ -418,10 +414,7 @@ export class Documents {
 		if (next !== undefined) this.#select(next.path)
 		this.#message = `${source} removed.`
 		this.#render()
-		this.#opener =
-			next === undefined
-				? (this.#content.querySelector<HTMLElement>('[data-documents-new]') ?? undefined)
-				: (this.#list.querySelector<HTMLElement>('[aria-pressed="true"]') ?? this.#textarea)
+		this.#opener = undefined
 		this.#dialogs.get('remove')?.hide()
 	}
 

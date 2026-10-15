@@ -622,7 +622,7 @@ describe('Records', () => {
 			const region = page.getByRole('region', { name: 'Records comparison', exact: true }).element()
 			const table = requireValue(region.querySelector('table'))
 			const head = requireValue(table.tHead)
-			const pager = requireValue(document.querySelector<HTMLElement>('[data-record-page]'))
+			const pager = requireValue(document.querySelector<HTMLElement>('output[data-table-range]'))
 			const columns = (): readonly number[] =>
 				Array.from(
 					head.rows[0]?.cells ?? [],
@@ -916,6 +916,10 @@ describe('Records', () => {
 		// The pager hands focus across at its ends as well.
 		const next = page.getByRole('button', { name: 'Next', exact: true })
 		const previous = page.getByRole('button', { name: 'Previous', exact: true })
+		expect(next.element().getAttribute('data-table-move')).toBe('next')
+		expect(previous.element().getAttribute('data-table-move')).toBe('previous')
+		expect(document.querySelector('select[data-table-limit]')).not.toBeNull()
+		expect(document.querySelector('output[data-table-range]')?.textContent).toContain('Page 1')
 		await clickAccessibleWithin('Review the work', 'button', 'Next')
 		await waitForCondition('the second page shows', () => next.element().hasAttribute('disabled'))
 		expect(document.activeElement).toBe(previous.element())
@@ -950,7 +954,7 @@ describe('Records', () => {
 				select instanceof HTMLSelectElement ? select.labels?.item(0) : null,
 			)
 			const nav = page.getByRole('navigation', { name: 'Record pages', exact: true }).element()
-			const range = requireValue(document.querySelector<HTMLElement>('[data-record-page]'))
+			const range = requireValue(document.querySelector<HTMLElement>('output[data-table-range]'))
 			const list = requireValue(nav.querySelector('ul'))
 			expect([...list.classList]).toEqual(['pagination', 'pagination-sm', 'mb-0'])
 			expect(

@@ -169,7 +169,7 @@ export const BOARD_TEMPLATE = `
  <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" data-board-add>${ICONS['plus-lg'] ?? ''}Add card</button>
  </div>
 </div>
-<div class="row"><div class="col-lg-8"><p id="board-help" class="small text-body-secondary mb-2">Select cards in one stage to move them together. Use a card's Move menu, drag its grip, or press <kbd>Alt</kbd> + an arrow key on the grip. An unselected card moves alone.</p></div></div>
+<div class="row"><div class="col-lg-8"><p id="board-help" class="small text-body-secondary mb-2">Select cards in one stage to move them together. Use a card's Move menu, drag its grip, or press <kbd class="keycap"><kbd class="keycap">Alt</kbd> + <kbd class="keycap">an arrow key</kbd></kbd> on the grip. An unselected card moves alone.</p></div></div>
 <output aria-label="Board status" class="d-block small text-body-secondary mb-3" aria-live="polite">Board ready.</output>
 <div class="row g-3" data-board-columns></div>
 <div class="modal fade" id="board-editor" tabindex="-1" aria-labelledby="board-editor-title">
@@ -234,11 +234,11 @@ export const RECORDS_TEMPLATE = `
  </td></tr></tfoot></table>
 </div>
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 gap-sm-3 mt-3">
- <div class="col-12 col-sm-auto d-flex align-items-center gap-2 text-nowrap"><label for="records-limit">Rows per page</label><select id="records-limit" class="form-select form-select-sm w-auto" autocomplete="off" data-record-limit><option value="5">5</option><option value="10">10</option></select></div>
- <span class="small text-body-secondary" data-record-page></span>
+ <div class="col-12 col-sm-auto d-flex align-items-center gap-2 text-nowrap"><label for="records-limit">Rows per page</label><select id="records-limit" class="form-select form-select-sm w-auto" autocomplete="off" data-table-limit><option value="5">5</option><option value="10">10</option></select></div>
+ <span class="position-relative small text-body-secondary"><span class="invisible" aria-hidden="true">1–8 of 8 records · Page 1</span><output class="position-absolute top-0 start-0 w-100 h-100" data-table-range></output></span>
  <nav aria-label="Record pages"><ul class="pagination pagination-sm mb-0">
-  <li class="page-item"><button type="button" class="page-link" data-record-previous>Previous</button></li>
-  <li class="page-item"><button type="button" class="page-link" data-record-next>Next</button></li>
+  <li class="page-item"><button type="button" class="page-link" data-table-move="previous">Previous</button></li>
+  <li class="page-item"><button type="button" class="page-link" data-table-move="next">Next</button></li>
  </ul></nav>
 </div>`
 

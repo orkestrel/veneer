@@ -4046,6 +4046,8 @@ or use `role="img"` and an `aria-label` when it stands alone. Sequences and stat
 
 Add `keycap` to `kbd` for adaptive body ink, a tertiary surface, and a secondary-color edge.
 Nested `kbd` elements describe key combinations; write modifier names as words or label a glyph.
+Board help uses nested `kbd.keycap` elements for its Alt and arrow combination; the
+`describes the movement shortcut with nested keycaps` case pins the authored structure.
 Plain `kbd` retains Bootstrap's treatment. The `components/_keycap.scss` partial owns this
 modifier, and Keyboard hints shows Ctrl + K and the Board's arrow shortcuts.
 
@@ -4583,7 +4585,12 @@ checks the action census in the [Board proofs](../tests/app/browser/Board.test.t
 
 Settings, the Workspace preferences task, borrows a Form document through its native binding. Form
 owns values, validation, touched and dirty state, reset, and submitted receipts; Settings owns
-device persistence and acknowledges a receipt only after its readwrite transaction completes. One
+device persistence and acknowledges a receipt only after its readwrite transaction completes. Settings
+uses native required and email controls with named rule messages, and `binding: { defer: true }`
+holds blur feedback through a button press. The
+`lists one summary entry for an invalid email and one for each blank required field` and
+`defers blur feedback through a pointer Discard press and keeps keyboard blur immediate` cases
+prove those paths. One
 control bar of a single height precedes the field groups: the status leads it, Reload, Cancel,
 Discard, and Save close it, each appearing in its place, and Save shows a `spinner-border-sm` while a
 save runs. Under the bar, one slot holds the form summary, a failed save, a revision conflict,
@@ -4640,7 +4647,12 @@ entry for an invalid email and one for each blank required field, as the
 the [Settings proofs](../tests/app/browser/Settings.test.ts).
 
 Records, the Review the work task, delegates row data, sorting, filtering, selection, expansion, and
-pagination to Table managers. Each title sits on one line with its stable WK identity under it, and
+pagination to Table managers. Its pager uses `data-table-limit`, `data-table-move`, and
+`output[data-table-range]` in the binding scope, with `describe.range` supplying its record sentence.
+The binding disables the bounded directions and returns focus to the opposite button, or the table
+when both directions are unavailable. The application keeps the `pagination` presentation and
+reserves the range's space while the binding clears and refills its announcement.
+Each title sits on one line with its stable WK identity under it, and
 selection persists across pages. Mark reviewed updates the selected records that are not yet
 reviewed and enables Undo, which restores their previous statuses. It stays disabled while every
 selected record is reviewed, and focus passes from a control that goes inactive to its partner, Undo
@@ -4829,9 +4841,12 @@ case reads the rows' opacity.
 
 New opens a Bootstrap modal with an editable unused `untitled-N.txt` name. Names are trimmed,
 nonblank, case-sensitive session keys without slash or backslash, and Create and Rename refuse
-collisions before writing or moving. Remove confirms the selected name and saved-text loss in its
-dialog, whose Remove is `btn-danger`, then selects the nearest surviving document or focuses New
-when none remain. Save writes the submitted Form receipt synchronously, verifies saved text, and
+collisions before writing or moving. Remove confirms the selected name and saved-text loss in an
+authored `alertdialog`, whose Remove is `btn-danger` and whose Cancel takes `autofocus`.
+The shared `returnFocus` helper returns to the opener on cancellation and tries the selected
+surviving document, then New, after removal. The
+`confirms scalar removal, cancels safely, selects a neighbor, and recovers an empty workspace`
+case proves the return paths. Save writes the submitted Form receipt synchronously, verifies saved text, and
 accepts that receipt as the baseline. Empty text is valid. A failure keeps the draft, shows the
 status as a danger alert, `alert alert-danger` with a `bi-exclamation-octagon-fill` glyph whose text
 reads at 4.5:1 on its own surface, and leaves Save available for the retry, as the

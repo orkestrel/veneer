@@ -54,6 +54,12 @@ export class Records {
 				row: renderRecordRow,
 				detail: renderRecordDetail,
 				scope: host,
+				describe: {
+					range: (range) =>
+						range.count === 0
+							? 'No matching records'
+							: `${range.first}–${range.last} of ${range.count} records · Page ${range.page}`,
+				},
 				// The chevrons follow the rows the binding drew last, which are fresh on a page's first visit.
 				on: { render: () => this.#glyph() },
 			},
@@ -76,8 +82,6 @@ export class Records {
 			(event) => {
 				if (!(event.target instanceof HTMLSelectElement)) return
 				if (event.target.id === 'records-status') this.#filter()
-				if (event.target.hasAttribute('data-record-limit'))
-					this.#document.pagination.resize(Number(event.target.value))
 			},
 			{ signal: this.#lifetime.signal },
 		)
@@ -126,11 +130,7 @@ export class Records {
 		if (!(event.target instanceof Element)) return
 		const button = event.target.closest('button')
 		if (button === null || button.disabled) return
-		if (button.hasAttribute('data-record-previous'))
-			this.#document.pagination.move(this.#document.pagination.page - 1)
-		else if (button.hasAttribute('data-record-next'))
-			this.#document.pagination.move(this.#document.pagination.page + 1)
-		else if (button.hasAttribute('data-record-clear') || button.hasAttribute('data-record-reset')) {
+		if (button.hasAttribute('data-record-clear') || button.hasAttribute('data-record-reset')) {
 			const search = this.#host.querySelector<HTMLInputElement>('#records-search')
 			const status = this.#host.querySelector<HTMLSelectElement>('#records-status')
 			if (search !== null) search.value = ''
@@ -139,8 +139,6 @@ export class Records {
 				this.#document.clear()
 				this.#document.rows.add(RECORD_ROWS)
 				this.#document.pagination.resize(5)
-				const limit = this.#host.querySelector<HTMLSelectElement>('[data-record-limit]')
-				if (limit !== null) limit.value = '5'
 				this.#undo = undefined
 			}
 			this.#filter()
@@ -184,31 +182,11 @@ export class Records {
 		if (header !== null && header !== undefined) header.hidden = none
 		const hint = this.#host.querySelector<HTMLElement>('#records-table-help')
 		if (hint !== null) hint.hidden = none
-		const page = this.#host.querySelector('[data-record-page]')
-		if (page !== null)
-			page.textContent = none
-				? 'No matching records'
-				: `${table.pagination.offset + 1}–${table.pagination.offset + table.view.length} of ${table.count} records · Page ${table.pagination.page}`
-		const previous = this.#host.querySelector<HTMLButtonElement>('[data-record-previous]')
-		const next = this.#host.querySelector<HTMLButtonElement>('[data-record-next]')
-		if (previous !== null) previous.disabled = table.pagination.page <= 1
-		if (next !== null) next.disabled = table.pagination.page >= table.pagination.count
-		for (const button of [previous, next])
-			button?.closest('.page-item')?.classList.toggle('disabled', button.disabled)
 		const checkbox = this.#host.querySelector<HTMLInputElement>('[data-table-page]')
 		if (checkbox !== null) checkbox.disabled = table.view.length === 0
 		// Focus leaves a control that went inactive for the one that answers it, or the search field.
-		if (held instanceof HTMLButtonElement && held.disabled && this.#host.contains(held)) {
-			const partner =
-				held === review
-					? undo
-					: held === undo
-						? review
-						: held === previous
-							? next
-							: held === next
-								? previous
-								: null
+		if (held instanceof HTMLButtonElement && held.disabled && (held === review || held === undo)) {
+			const partner = held === review ? undo : review
 			const target =
 				partner !== null && !partner.disabled
 					? partner
@@ -219,6 +197,8 @@ export class Records {
 
 	// Draws each Details chevron from the document's expansion, which is also what sets `aria-expanded`.
 	#glyph(): void {
+		for (const button of this.#host.querySelectorAll<HTMLButtonElement>('[data-table-move]'))
+			button.closest('.page-item')?.classList.toggle('disabled', button.disabled)
 		for (const button of this.#host.querySelectorAll<HTMLButtonElement>(
 			'button[data-table-expand]',
 		)) {

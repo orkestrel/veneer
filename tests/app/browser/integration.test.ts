@@ -2606,6 +2606,7 @@ describe('showcase journeys', () => {
 	it('confirms Workspace saved-text removal and recovers an empty session through New document', async () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Workspace')
+		const confirmation = page.getByRole('alertdialog', { name: 'Remove document', exact: true })
 		// Desktop keeps the arrival height; narrow panes follow their content through removal.
 		const frame = requireValue(
 			page
@@ -2618,7 +2619,7 @@ describe('showcase journeys', () => {
 		await waitForCondition(
 			'remove confirmation opens',
 			() =>
-				countDialogs('Remove document') === 1 &&
+				confirmation.elements().length === 1 &&
 				document.activeElement !== null &&
 				readName(document.activeElement) === 'Cancel' &&
 				isReachable(document.activeElement),
@@ -2633,13 +2634,13 @@ describe('showcase journeys', () => {
 		JOURNAL.record(
 			'observe',
 			'Workspace removal confirmation tree and focus',
-			`${describeTree(page.getByRole('dialog', { name: 'Remove document', exact: true }).element())}\n${describeFocus(page.getByRole('dialog', { name: 'Remove document', exact: true }).element())}`,
+			`${describeTree(page.getByRole('alertdialog', { name: 'Remove document', exact: true }).element())}\n${describeFocus(page.getByRole('alertdialog', { name: 'Remove document', exact: true }).element())}`,
 		)
-		await clickDialogControl('Remove document', 'Cancel')
+		await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click()
 		await waitForCondition(
 			'removal canceled',
 			() =>
-				countDialogs() === 0 &&
+				confirmation.elements().length === 0 &&
 				document.activeElement !== null &&
 				readName(document.activeElement) === 'Remove' &&
 				isReachable(document.activeElement),
@@ -2651,14 +2652,14 @@ describe('showcase journeys', () => {
 			await waitForCondition(
 				'removal dialog opens',
 				() =>
-					countDialogs('Remove document') === 1 &&
+					confirmation.elements().length === 1 &&
 					document.activeElement !== null &&
 					readName(document.activeElement) === 'Cancel' &&
 					isReachable(document.activeElement),
 				COMPONENT_WAIT,
 			)
 			expect(readPerception('Remove document')).toContain(`Remove ${name}?`)
-			await clickDialogControl('Remove document', 'Remove')
+			await confirmation.getByRole('button', { name: 'Remove', exact: true }).click()
 			const destination =
 				name === 'release-notes.txt'
 					? 'accessibility-checklist.txt'
@@ -5113,7 +5114,7 @@ describe('showcase journeys', () => {
 		proven.add('Transport')
 		await clickContents('Records')
 		const selection = requireValue(document.querySelector('[data-record-selected]'))
-		const pagination = requireValue(document.querySelector('[data-record-page]'))
+		const pagination = requireValue(document.querySelector('output[data-table-range]'))
 		await clickAccessibleWithin('Review the work', 'checkbox', 'Select Navigation labels')
 		expect(selection.textContent).toBe('1 selected across pages')
 		JOURNAL.record(
@@ -5126,6 +5127,10 @@ describe('showcase journeys', () => {
 			}),
 		)
 		await clickAccessibleWithin('Review the work', 'button', 'Next')
+		await waitForCondition(
+			'Records announces page 2',
+			() => pagination.textContent?.includes('Page 2') === true,
+		)
 		expect(pagination.textContent).toContain('Page 2')
 		expect(selection.textContent).toBe('1 selected across pages')
 		JOURNAL.record(
@@ -5181,6 +5186,10 @@ describe('showcase journeys', () => {
 		).toBe('Open')
 		JOURNAL.record('observe', 'Reviewed Records page 2', readPerception('Work records'))
 		await clickAccessibleWithin('Review the work', 'button', 'Previous')
+		await waitForCondition(
+			'Records announces page 1',
+			() => pagination.textContent?.includes('Page 1') === true,
+		)
 		expect(pagination.textContent).toContain('Page 1')
 		const navigation = comparison.getByRole('row', { name: /Navigation labels/u })
 		expect(navigation.element().getAttribute('data-table-key')).toBe('WK-101')
@@ -5220,6 +5229,10 @@ describe('showcase journeys', () => {
 		).toBe('Reviewed')
 		JOURNAL.record('observe', 'Restored Records page 1', readPerception('Work records'))
 		await clickAccessibleWithin('Review the work', 'button', 'Next')
+		await waitForCondition(
+			'Records announces page 2 after Undo',
+			() => pagination.textContent?.includes('Page 2') === true,
+		)
 		expect(pagination.textContent).toContain('Page 2')
 		expect(
 			theme.getByRole('cell', { name: 'In progress', exact: true }).element().textContent,
@@ -5258,6 +5271,10 @@ describe('showcase journeys', () => {
 		)
 		await clickAccessibleWithin('Review the work', 'button', 'Clear filters')
 		expect(readValue('searchbox', 'Find by title')).toBe('')
+		await waitForCondition(
+			'Records announces the restored page',
+			() => pagination.textContent?.includes('Page 1') === true,
+		)
 		expect(pagination.textContent).toContain('Page 1')
 		expect(readPerception('Records status')).not.toBe('0 matching records.')
 		JOURNAL.record(

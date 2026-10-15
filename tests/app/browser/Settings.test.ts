@@ -437,6 +437,35 @@ describe('Settings', () => {
 		}
 	})
 
+	it('defers blur feedback through a pointer Discard press and keeps keyboard blur immediate', async () => {
+		const database = `settings-${crypto.randomUUID()}`
+		const host = document.createElement('section')
+		document.body.append(host)
+		const settings = new Settings(host, { database })
+		const touches = createRecorder<readonly [boolean]>()
+		try {
+			await settings.ready
+			const email = requireValue(host.querySelector<HTMLInputElement>('[name=email]'))
+			const discard = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-discard]'))
+			discard.addEventListener('click', () =>
+				touches.handler(settings.document?.touched.has('email') === true),
+			)
+			await userEvent.fill(email, 'invalid')
+			await userEvent.click(discard)
+			expect(touches.calls).toEqual([[false]])
+			expect(email.value).toBe('')
+			expect(settings.document?.dirty).toBe(false)
+			await userEvent.fill(email, 'invalid')
+			await pressKeys('{Tab}')
+			expect(settings.document?.touched.has('email')).toBe(true)
+			expect(email.getAttribute('aria-invalid')).toBe('true')
+		} finally {
+			settings.destroy()
+			host.remove()
+			await removeDatabase(database)
+		}
+	})
+
 	it('lists one summary entry for an invalid email and one for each blank required field', async () => {
 		const database = `settings-${crypto.randomUUID()}`
 		const host = document.createElement('section')
@@ -446,8 +475,9 @@ describe('Settings', () => {
 			await settings.ready
 			const email = requireValue(host.querySelector<HTMLInputElement>('[name=email]'))
 			const name = requireValue(host.querySelector<HTMLInputElement>('[name=name]'))
-			expect(email.type).toBe('text')
-			expect(email.getAttribute('inputmode')).toBe('email')
+			expect(email.type).toBe('email')
+			expect(email.required).toBe(true)
+			expect(name.required).toBe(true)
 			await userEvent.fill(email, 'invalid')
 			await userEvent.fill(name, '')
 			await userEvent.click(
@@ -726,6 +756,7 @@ describe('Settings', () => {
 		const database = `settings-${crypto.randomUUID()}`
 		await writePreferenceFixture(database, { id: 'workspace', version: 99 })
 		const host = document.createElement('section')
+		host.className = 'contrast-focus contrast-check contrast-outline'
 		const style = document.createElement('style')
 		style.textContent = bootstrapSheet + stylesSheet
 		document.head.append(style)
@@ -960,7 +991,7 @@ describe('Settings', () => {
 		const style = document.createElement('style')
 		style.textContent = bootstrapSheet + stylesSheet
 		document.head.append(style)
-		host.className = 'container p-3'
+		host.className = 'container p-3 contrast-focus contrast-check contrast-outline'
 		document.body.append(host)
 		const settings = new Settings(host, { database })
 		try {
@@ -992,6 +1023,7 @@ describe('Settings', () => {
 			try {
 				for (const theme of ['light', 'dark']) {
 					document.documentElement.setAttribute('data-bs-theme', theme)
+					await waitForAnimations(retry)
 					expect(readContrast(control.refused), `${theme} control`).toBeLessThan(4.5)
 					expect(readContrast(retry), `${theme} Retry`).toBeGreaterThanOrEqual(4.5)
 				}
@@ -1012,11 +1044,10 @@ describe('Settings', () => {
 		const prior = document.documentElement.getAttribute('data-bs-theme')
 		const database = `settings-${crypto.randomUUID()}`
 		const host = document.createElement('section')
-		host.classList.add('contrast-outline')
 		const style = document.createElement('style')
 		style.textContent = bootstrapSheet + stylesSheet
 		document.head.append(style)
-		host.className = 'container p-3'
+		host.className = 'container p-3 contrast-focus contrast-check contrast-outline'
 		document.body.append(host)
 		const settings = new Settings(host, { database })
 		const other = new Preferences(database)
@@ -1062,6 +1093,7 @@ describe('Settings', () => {
 			try {
 				for (const theme of ['light', 'dark']) {
 					document.documentElement.setAttribute('data-bs-theme', theme)
+					await waitForAnimations(reload)
 					expect(readContrast(control.refused), `${theme} control`).toBeLessThan(4.5)
 					expect(readContrast(reload), `${theme} Reload`).toBeGreaterThanOrEqual(4.5)
 				}
