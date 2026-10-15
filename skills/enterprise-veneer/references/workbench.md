@@ -172,10 +172,19 @@ from the guide's Viewport heights section, and scroll inside it. The showcase's 
   region's border is the only bottom edge. The proof reads a rule under every row but the last
   at 1280 × 800 and 390 × 844, beside a last row that keeps Bootstrap's bottom rule as its
   control.
+- Records: the table region is `table-responsive position-relative border rounded-3 svh-50`
+  and carries the same top-edge rules. It folds the header and the rows into one `tfoot` row for
+  a filter that matches nothing, so the region keeps its height there too. Add `position-relative`
+  to a scrolling table region whose last header cell holds a `visually-hidden` label, because
+  the absolutely positioned label otherwise widens the document. A detail row splits its
+  spanning cell so the note starts under the titles, and the note's box takes
+  `position-sticky start-0` with a column class for its width, so the note stays in view where the
+  region scrolls sideways. The proof reads the note inside the region at the end of the scroll,
+  beside a note that does not stick.
 - Workspace and Files hold `svh-75`, as the preceding section states.
 - Every pane the preceding windows scroll carries `scroll-edge`: the Mail folders panel, list
   scroller, and reader panel; the Dispatch sidebar panel and pane scroller; the Workspace row
-  and each of its columns; each Files pane; and the Accounts region. The cue reads on the
+  and each of its columns; each Files pane; and the Accounts and Records regions. The cue reads on the
   scroller that overflows and on none that fits, so the proofs read it beside a scroller that
   fits.
 - Keep `vh-100` on the Contents rail's panel, which must be one visible viewport tall while

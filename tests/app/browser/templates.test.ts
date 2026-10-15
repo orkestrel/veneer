@@ -25,6 +25,8 @@ describe('ICONS', () => {
 			'calendar-event',
 			'check-circle-fill',
 			'check-lg',
+			'chevron-down',
+			'chevron-right',
 			'clock-history',
 			'cpu',
 			'device-ssd',

@@ -9,6 +9,8 @@ import braces from 'bootstrap-icons/icons/braces.svg?raw'
 import calendarEvent from 'bootstrap-icons/icons/calendar-event.svg?raw'
 import checkCircleFill from 'bootstrap-icons/icons/check-circle-fill.svg?raw'
 import checkLg from 'bootstrap-icons/icons/check-lg.svg?raw'
+import chevronDown from 'bootstrap-icons/icons/chevron-down.svg?raw'
+import chevronRight from 'bootstrap-icons/icons/chevron-right.svg?raw'
 import clockHistory from 'bootstrap-icons/icons/clock-history.svg?raw'
 import cpu from 'bootstrap-icons/icons/cpu.svg?raw'
 import deviceSsd from 'bootstrap-icons/icons/device-ssd.svg?raw'
@@ -87,6 +89,8 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			'calendar-event': calendarEvent,
 			'check-circle-fill': checkCircleFill,
 			'check-lg': checkLg,
+			'chevron-down': chevronDown,
+			'chevron-right': chevronRight,
 			'clock-history': clockHistory,
 			cpu,
 			'device-ssd': deviceSsd,
@@ -176,15 +180,21 @@ export const BOARD_TEMPLATE = `
  * Holds the records example's toolbar, bulk strip, native table, and pager.
  *
  * @remarks
- * Search, the status filter, Clear, and Reset share the toolbar. The polite Records status ends the
- * bulk strip beside the actions it reports, and stays the template's one `output`.
+ * Search, the status filter, Clear, and Reset share the toolbar, with Clear beside Reset at the
+ * trailing edge. The polite Records status ends the bulk strip beside the actions it reports, in
+ * the secondary color, and stays the template's one `output`. The table region holds `svh-50` and
+ * carries `scroll-edge`, so a page of any row count leaves the pager where it was and a row cut at
+ * the frame reads as more content. The Title column takes `w-100` and the rest take their content,
+ * so a page of different titles moves no column once the table fits. The filtered-empty state is
+ * the `tfoot` row `[data-record-empty]`, one spanning cell inside the frame that stands in for the
+ * folded header and rows. The pager is one row of the page size, the range, and a small pagination.
  */
 export const RECORDS_TEMPLATE = `
 <div class="row g-2 align-items-end mb-3">
  <div class="col-12 col-md"><label for="records-search" class="form-label">Find by title</label><div class="input-group"><span class="input-group-text">${ICONS.search ?? ''}</span><input id="records-search" type="search" class="form-control" autocomplete="off"></div></div>
  <div class="col-6 col-sm col-md-auto"><label for="records-status" class="form-label">Status</label><select id="records-status" class="form-select" autocomplete="off"><option value="">All statuses</option><option>Open</option><option>In progress</option><option>Reviewed</option></select></div>
- <div class="col-auto"><button type="button" class="btn btn-secondary" data-record-clear>Clear</button></div>
- <div class="col-auto ms-auto"><button type="button" class="btn btn-secondary" data-record-reset>Reset</button></div>
+ <div class="col-auto ms-auto"><button type="button" class="btn btn-secondary" data-record-clear>Clear</button></div>
+ <div class="col-auto"><button type="button" class="btn btn-secondary" data-record-reset>Reset</button></div>
 </div>
 <div class="border rounded-3 bg-body p-2 p-md-3 mb-3">
  <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
@@ -195,24 +205,32 @@ export const RECORDS_TEMPLATE = `
  </div>
  <div class="position-relative small mt-2">
   <span class="d-block invisible" aria-hidden="true">8 selected records marked reviewed. Undo is available.</span>
-  <output aria-label="Records status" class="position-absolute top-0 start-0 w-100" aria-live="polite">Records ready.</output>
+  <output aria-label="Records status" class="position-absolute top-0 start-0 w-100 text-body-secondary" aria-live="polite">Records ready.</output>
  </div>
 </div>
 <p id="records-table-help" class="form-text d-xl-none mb-2">Scroll sideways to compare all columns.</p>
-<div class="table-responsive border rounded-3" role="region" aria-label="Records comparison" aria-describedby="records-table-help" tabindex="0">
- <table class="table table-hover align-middle mb-0" data-vn-table><caption class="visually-hidden">Work records</caption><thead><tr>
+<div class="table-responsive position-relative border rounded-3 svh-50 scroll-edge" role="region" aria-label="Records comparison" aria-describedby="records-table-help" tabindex="0">
+ <table class="table table-hover align-middle mb-0" data-vn-table><caption class="visually-hidden">Work records</caption><thead class="text-nowrap"><tr>
   <th scope="col"><span class="visually-hidden">Selection</span></th>
-  <th scope="col"><button type="button" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="title">Title</button></th>
+  <th scope="col" class="w-100"><button type="button" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="title">Title</button></th>
   <th scope="col">Owner</th><th scope="col">Status</th>
   <th scope="col"><button type="button" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="updated">Updated</button></th>
-  <th scope="col" class="text-end"><button type="button" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="effort">Effort</button></th><th scope="col">Details</th>
- </tr></thead><tbody></tbody></table>
+  <th scope="col" class="text-end"><button type="button" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="effort">Effort</button></th><th scope="col"><span class="visually-hidden">Actions</span></th>
+ </tr></thead><tbody></tbody>
+ <tfoot data-record-empty class="border-top-0" hidden><tr><td colspan="7" class="border-0 px-3 py-5 text-center">
+  <span class="d-block fs-2 lh-1 mb-2 text-body-secondary">${ICONS.funnel ?? ''}</span>
+  <h2 class="fs-6 fw-semibold mb-1">No records match these filters</h2>
+  <p class="small text-body-secondary mb-3">Clear the filters to see every record.</p>
+  <button type="button" class="btn btn-secondary" data-record-clear>Clear filters</button>
+ </td></tr></tfoot></table>
 </div>
-<p data-record-empty class="bg-body-tertiary rounded p-3 mt-3" hidden>No records match these filters. Clear the filters to restore the sample records.</p>
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3">
- <label class="d-flex align-items-center gap-2 text-nowrap flex-shrink-0">Rows per page<select class="form-select form-select-sm w-auto" autocomplete="off" data-record-limit><option value="5">5</option><option value="10">10</option></select></label>
- <span class="small" data-record-page></span>
- <div class="d-flex gap-2"><button type="button" class="btn btn-secondary" data-record-previous>Previous</button><button type="button" class="btn btn-secondary" data-record-next>Next</button></div>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 gap-sm-3 mt-3">
+ <label class="col-12 col-sm-auto d-flex align-items-center gap-2 text-nowrap">Rows per page<select class="form-select form-select-sm w-auto" autocomplete="off" data-record-limit><option value="5">5</option><option value="10">10</option></select></label>
+ <span class="small text-body-secondary" data-record-page></span>
+ <nav aria-label="Record pages"><ul class="pagination pagination-sm mb-0">
+  <li class="page-item"><button type="button" class="page-link" data-record-previous>Previous</button></li>
+  <li class="page-item"><button type="button" class="page-link" data-record-next>Next</button></li>
+ </ul></nav>
 </div>`
 
 /**
@@ -274,8 +292,14 @@ export const FILES_TEMPLATE = `
  </div></div>
 </div>`
 
-/** Holds retained row controls whose labels are filled from record values. */
-export const RECORD_ROW_TEMPLATE = `<td><input type="checkbox" class="form-check-input" data-table-select></td><th scope="row"><span class="d-block text-nowrap" data-record-cell="title"></span><span class="d-block small fw-normal text-body-secondary" data-record-cell="id"></span></th><td data-record-cell="owner"></td><td><span class="d-inline-block rounded-pill px-2 py-1 small text-nowrap" data-record-cell="status"></span></td><td class="text-nowrap" data-record-cell="updated"></td><td class="text-end" data-record-cell="effort"></td><td><button type="button" class="btn btn-sm btn-secondary" data-table-expand>Details</button></td>`
+/**
+ * Holds retained row controls whose labels are filled from record values.
+ *
+ * @remarks
+ * The status is a `badge` that `renderRecordRow` tones, and Details ends in a chevron slot the
+ * Records controller keeps in step with the row's `aria-expanded`.
+ */
+export const RECORD_ROW_TEMPLATE = `<td><input type="checkbox" class="form-check-input" data-table-select></td><th scope="row"><span class="d-block text-nowrap" data-record-cell="title"></span><span class="d-block small fw-normal text-body-secondary" data-record-cell="id"></span></th><td data-record-cell="owner"></td><td><span class="badge rounded-pill border" data-record-cell="status"></span></td><td class="text-nowrap" data-record-cell="updated"></td><td class="text-end" data-record-cell="effort"></td><td><button type="button" class="btn btn-sm btn-secondary d-inline-flex align-items-center gap-1" data-table-expand>Details<span data-record-glyph>${ICONS['chevron-right'] ?? ''}</span></button></td>`
 
 /**
  * Holds the unknown-destination page in the reference index's chrome, with its recovery links.

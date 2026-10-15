@@ -1924,6 +1924,32 @@ export const RECORD_ROWS: readonly TableRow[] = Object.freeze([
 ])
 
 /**
+ * Maps each record status to the classes that tone its badge: a fill, the text on it, and the border
+ * around it.
+ *
+ * @remarks
+ * Each tone pairs adaptive classes, so a badge reads in both color modes and under a theme pack. The
+ * border keeps a badge apart from a selected row, whose surface a subtle fill alone can match. The
+ * Open tone fills with the body surface, which reads from 1.2:1 to 1.4:1 against a selected row in
+ * light, dark, and One Half, where Bootstrap's secondary fill reads under 1.1:1. A status the map
+ * does not name takes the Open tone.
+ *
+ * @example
+ * ```ts
+ * RECORD_TONES.Reviewed // ['bg-success-subtle', 'text-success-emphasis', 'border-success-subtle']
+ * ```
+ */
+export const RECORD_TONES: Readonly<Record<string, readonly string[]>> = Object.freeze({
+	Open: Object.freeze(['bg-body', 'text-body-secondary', 'border-secondary-subtle']),
+	'In progress': Object.freeze([
+		'bg-primary-subtle',
+		'text-primary-emphasis',
+		'border-primary-subtle',
+	]),
+	Reviewed: Object.freeze(['bg-success-subtle', 'text-success-emphasis', 'border-success-subtle']),
+})
+
+/**
  * Lists the color modes in button order, each with the label of the button that selects it.
  *
  * @example

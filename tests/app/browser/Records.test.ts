@@ -1,20 +1,33 @@
 import {
 	clickAccessibleWithin,
+	isRendered,
+	readContrast,
 	readPerception,
 	readStyle,
 	typeAccessible,
+	parseCSSColor,
+	waitForFrame,
 } from '@orkestrel/test/browser'
 import { requireValue, waitForCondition } from '@orkestrel/test'
+import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import {
+	applyPack,
 	applyTheme,
 	buildShowcase,
-	destroyShowcase,
+	enterExample,
+	readBadgeReading,
+	readLineBoxes,
+	recordBlockSizes,
+	resetShowcase,
 	settleShowcaseScroll,
 } from '../../setupBrowser.js'
 
-afterEach(destroyShowcase)
+const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
+const EDGE = CLASS_NAMES.veneer.components.scroll.edge
+
+afterEach(() => resetShowcase(VIEWPORT))
 
 describe('Records', () => {
 	it.each(['light', 'dark'])(
@@ -229,10 +242,11 @@ describe('Records', () => {
 					'Records filtered empty',
 					() => readPerception('Records status') === '0 matching records.',
 				)
+				expect(readPerception('Review the work')).toContain('No records match these filters')
 				expect(readPerception('Review the work')).toContain(
-					'No records match these filters. Clear the filters to restore the sample records.',
+					'Clear the filters to see every record.',
 				)
-				await clickAccessibleWithin('Review the work', 'button', 'Clear')
+				await clickAccessibleWithin('Review the work', 'button', 'Clear filters')
 				await waitForCondition(
 					'Records restored',
 					() => readPerception('Records status') === '8 matching records.',
@@ -261,32 +275,6 @@ describe('Records', () => {
 		expect(readPerception('Records status')).toBe('2 matching records.')
 		await clickAccessibleWithin('Review the work', 'checkbox', 'Select this page')
 		expect(region.element().textContent).toContain('2 selected across pages')
-		await clickAccessibleWithin('Review the work', 'button', 'Mark reviewed')
-		expect(
-			region
-				.getByRole('row', { name: /Narrow layout review/u })
-				.getByRole('cell', { name: 'Reviewed', exact: true })
-				.element().textContent,
-		).toBe('Reviewed')
-		expect(
-			region
-				.getByRole('row', { name: /Reference inventory/u })
-				.getByRole('cell', { name: 'Reviewed', exact: true })
-				.element().textContent,
-		).toBe('Reviewed')
-		await clickAccessibleWithin('Review the work', 'button', 'Undo')
-		expect(
-			region
-				.getByRole('row', { name: /Narrow layout review/u })
-				.getByRole('cell', { name: 'Reviewed', exact: true })
-				.element().textContent,
-		).toBe('Reviewed')
-		expect(
-			region
-				.getByRole('row', { name: /Reference inventory/u })
-				.getByRole('cell', { name: 'Reviewed', exact: true })
-				.element().textContent,
-		).toBe('Reviewed')
 		await clickAccessibleWithin('Review the work', 'button', 'Clear')
 		expect(region.element().textContent).toContain('2 selected across pages')
 		for (const title of ['Title', 'Updated']) {
@@ -479,9 +467,459 @@ describe('Records', () => {
 			page.getByRole('region', { name: 'Review the work', exact: true }).element().textContent,
 		).toContain('No records match these filters')
 		expect(readPerception('Records status')).toBe('0 matching records.')
-		await clickAccessibleWithin('Review the work', 'button', 'Clear')
+		await clickAccessibleWithin('Review the work', 'button', 'Clear filters')
 		expect(readPerception('Records status')).toBe('8 matching records.')
 		await page.getByRole('combobox', { name: 'Rows per page', exact: true }).selectOptions('10')
 		expect(page.getByRole('checkbox', { name: /^Select (?!this page)/ }).elements()).toHaveLength(8)
 	})
+
+	it.each([
+		{ theme: 'light', pack: false },
+		{ theme: 'dark', pack: false },
+		{ theme: 'light', pack: true },
+		{ theme: 'dark', pack: true },
+	])(
+		'sets each status badge off from a selected row by its border and its fill in $theme with the pack $pack',
+		async ({ theme, pack }) => {
+			await buildShowcase()
+			await applyTheme(theme)
+			if (pack) await applyPack(true)
+			await enterExample('Records')
+			await clickAccessibleWithin('Review the work', 'checkbox', 'Select this page')
+			await waitForFrame()
+			const rows = Array.from(
+				document.querySelectorAll<HTMLTableRowElement>('#records tbody > tr[data-table-key]'),
+			)
+			expect(rows).toHaveLength(5)
+			const readings = new Map<string, ReturnType<typeof readBadgeReading>>()
+			for (const row of rows) {
+				expect(row.classList.contains('table-active')).toBe(true)
+				const badge = requireValue(row.querySelector<HTMLElement>('[data-record-cell=status]'))
+				expect(readStyle(badge, 'border-top-width'), `${badge.textContent}: border`).toBe('1px')
+				readings.set(requireValue(badge.textContent), readBadgeReading(badge))
+			}
+			expect([...readings.keys()].sort()).toEqual(['In progress', 'Open', 'Reviewed'])
+			for (const [status, reading] of readings) {
+				const label = `${theme}/${pack}/${status}`
+				expect(reading.text, `${label}: text`).toBeGreaterThanOrEqual(4.5)
+				// The border or the fill sets the badge off from the selected row's surface.
+				expect(Math.max(reading.fill, reading.border), `${label}: set off`).toBeGreaterThanOrEqual(
+					1.2,
+				)
+			}
+			// The Open fill alone must differ from the selected row, the case the neutral fill lost.
+			expect(requireValue(readings.get('Open')).fill).toBeGreaterThanOrEqual(1.2)
+			// Control: Bootstrap's secondary fill without a border reads as the selected row.
+			const open = requireValue(
+				rows
+					.map((row) => row.querySelector<HTMLElement>('[data-record-cell=status]'))
+					.find((badge) => badge?.textContent === 'Open'),
+			)
+			const planted = open.className
+			open.className = 'badge rounded-pill bg-body-secondary'
+			const lost = readBadgeReading(open)
+			open.className = planted
+			console.info(
+				'Records badge readings',
+				JSON.stringify({ theme, pack, readings: Object.fromEntries(readings), lost }),
+			)
+			expect(lost.fill).toBeLessThan(1.1)
+			expect(lost.border).toBe(1)
+		},
+		60_000,
+	)
+
+	it.each([
+		{ width: 1280, height: 800, fits: true, overflows: false },
+		{ width: 1280, height: 600, fits: true, overflows: true },
+		{ width: 768, height: 800, fits: true, overflows: false },
+		{ width: 390, height: 844, fits: false, overflows: false },
+		{ width: 320, height: 844, fits: false, overflows: false },
+	])(
+		'holds the Records table region at one height across pages, details, and an empty search, and its columns at one position where the table fits, at $width × $height',
+		async ({ width, height, fits, overflows }) => {
+			await page.viewport(width, height)
+			await buildShowcase()
+			await enterExample('Records')
+			const region = page.getByRole('region', { name: 'Records comparison', exact: true }).element()
+			const table = requireValue(region.querySelector('table'))
+			const head = requireValue(table.tHead)
+			const pager = requireValue(document.querySelector<HTMLElement>('[data-record-page]'))
+			const columns = (): readonly number[] =>
+				Array.from(
+					head.rows[0]?.cells ?? [],
+					(cell) =>
+						cell.getBoundingClientRect().left -
+						region.getBoundingClientRect().left +
+						region.scrollLeft,
+				)
+			const offset = (): number =>
+				Math.round(pager.getBoundingClientRect().top - region.getBoundingClientRect().top)
+			const readCue = (): readonly string[] => [
+				readStyle(region, 'opacity', '::before'),
+				readStyle(region, 'opacity', '::after'),
+			]
+			// The region holds a fraction of the small viewport and fades the edge that hides rows.
+			expect(region.classList.contains('svh-50')).toBe(true)
+			expect(region.classList.contains(EDGE)).toBe(true)
+			// Sub-pixel layout rounds a fixed fraction of the viewport within half a pixel.
+			expect(region.getBoundingClientRect().height).toBeCloseTo(innerHeight * 0.5, 0)
+			const recording = recordBlockSizes([region])
+			await waitForFrame()
+			await waitForFrame()
+			const arrival = [...recording.sizes]
+			expect(arrival).toHaveLength(1)
+			const offsets = [offset()]
+			const first = columns()
+			expect(first).toHaveLength(7)
+			await waitForCondition(
+				'the region cue follows its overflow',
+				() => readCue()[1] === (overflows ? '1' : '0'),
+			)
+			const cues = [readCue()]
+			const rewound: number[] = []
+			if (overflows) {
+				// A sort and a filter that keep the rows open them at their top.
+				region.scrollTop = region.scrollHeight
+				await waitForCondition(
+					'the region cue marks its start edge',
+					() => readCue()[0] === '1' && readCue()[1] === '0',
+				)
+				cues.push(readCue())
+				requireValue(document.querySelector<HTMLElement>('[data-table-sort="effort"]')).click()
+				rewound.push(region.scrollTop)
+				region.scrollTop = region.scrollHeight
+				await page.getByRole('searchbox', { name: 'Find by title', exact: true }).fill('e')
+				rewound.push(region.scrollTop)
+				await page.getByRole('searchbox', { name: 'Find by title', exact: true }).fill('')
+				requireValue(document.querySelector<HTMLElement>('[data-table-sort="effort"]')).click()
+				requireValue(document.querySelector<HTMLElement>('[data-table-sort="effort"]')).click()
+				await waitForCondition(
+					'the sample order returns',
+					() => !head.rows[0]?.cells[5]?.hasAttribute('aria-sort'),
+				)
+			}
+			expect(cues).toEqual(
+				overflows
+					? [
+							['0', '1'],
+							['1', '0'],
+						]
+					: [['0', '0']],
+			)
+			expect(rewound).toEqual(overflows ? [0, 0] : [])
+			await clickAccessibleWithin('Review the work', 'button', 'Next')
+			await waitForCondition(
+				'the second page shows',
+				() => pager.textContent?.includes('Page 2') === true,
+			)
+			offsets.push(offset())
+			const second = columns()
+			await clickAccessibleWithin('Review the work', 'button', 'Previous')
+			await waitForCondition(
+				'the first page shows',
+				() => pager.textContent?.includes('Page 1') === true,
+			)
+			await clickAccessibleWithin('Review the work', 'button', 'Details Navigation labels')
+			await waitForCondition('the detail row opens', () => table.tBodies[0]?.rows.length === 6)
+			offsets.push(offset())
+			const expanded = columns()
+			await clickAccessibleWithin('Review the work', 'button', 'Details Navigation labels')
+			await waitForCondition('the detail row closes', () => table.tBodies[0]?.rows.length === 5)
+			await typeAccessible('Find by title', 'no such sample')
+			await waitForCondition(
+				'Records filtered empty',
+				() => readPerception('Records status') === '0 matching records.',
+			)
+			offsets.push(offset())
+			await clickAccessibleWithin('Review the work', 'button', 'Clear filters')
+			await waitForCondition(
+				'Records restored',
+				() => readPerception('Records status') === '8 matching records.',
+			)
+			offsets.push(offset())
+			const restored = columns()
+			await waitForFrame()
+			recording.disconnect()
+			expect(recording.sizes).toEqual(arrival)
+			expect(offsets).toEqual(offsets.map(() => offsets[0]))
+			// Where the table fits its region, a page, an open detail, and an emptied and restored page
+			// leave every column where it was. Where it scrolls sideways its content sets each column, so
+			// the second page moves them, which is the control that shows the reading can see a move.
+			const drift = Math.max(
+				...[second, expanded, restored].flatMap((positions) =>
+					positions.map((position, index) => Math.abs(position - (first[index] ?? Number.NaN))),
+				),
+			)
+			expect(region.scrollWidth > region.clientWidth, 'the region scrolls sideways').toBe(!fits)
+			expect(drift < 0.5, `columns hold where the table fits, drift ${drift}`).toBe(fits)
+			// Control: without the small viewport height the region follows the page's rows.
+			region.classList.remove('svh-50')
+			const full = region.getBoundingClientRect().height
+			await clickAccessibleWithin('Review the work', 'button', 'Next')
+			await waitForCondition(
+				'the second page shows',
+				() => pager.textContent?.includes('Page 2') === true,
+			)
+			expect(region.getBoundingClientRect().height).toBeLessThan(full)
+			region.classList.add('svh-50')
+		},
+		120_000,
+	)
+
+	it.each([1280, 390])(
+		'shows the filtered-empty state as one row inside the table frame, with its recovery, at %i',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterExample('Records')
+			const region = page.getByRole('region', { name: 'Records comparison', exact: true }).element()
+			const table = requireValue(region.querySelector('table'))
+			const empty = requireValue(
+				document.querySelector<HTMLTableSectionElement>('[data-record-empty]'),
+			)
+			const hint = requireValue(document.getElementById('records-table-help'))
+			const search = page.getByRole('searchbox', { name: 'Find by title', exact: true })
+			expect([empty.hidden, hint.hidden, isRendered(requireValue(table.tHead))]).toEqual([
+				true,
+				false,
+				true,
+			])
+			await typeAccessible('Find by title', 'no such sample')
+			await waitForCondition(
+				'Records filtered empty',
+				() => readPerception('Records status') === '0 matching records.',
+			)
+			// One spanning cell in a row of the table, which the region frames, with the header folded.
+			expect([empty.localName, empty.parentElement, empty.rows.length]).toEqual(['tfoot', table, 1])
+			const cell = requireValue(empty.rows[0]?.cells[0])
+			expect([empty.rows[0]?.cells.length, cell.colSpan]).toEqual([
+				1,
+				requireValue(table.tHead).rows[0]?.cells.length,
+			])
+			expect([isRendered(empty), isRendered(requireValue(table.tHead)), hint.hidden]).toEqual([
+				true,
+				false,
+				true,
+			])
+			const heading = requireValue(cell.querySelector('h2'))
+			expect([heading.textContent, heading.classList.contains('fs-6')]).toEqual([
+				'No records match these filters',
+				true,
+			])
+			expect(cell.querySelector('svg.bi')).not.toBeNull()
+			expect(cell.textContent).toContain('Clear the filters to see every record.')
+			expect(cell.textContent).not.toContain('restore the sample')
+			// The content stays inside the frame, so the region scrolls neither way.
+			expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth)
+			expect(cell.getBoundingClientRect().right).toBeLessThanOrEqual(
+				region.getBoundingClientRect().right,
+			)
+			await clickAccessibleWithin('Review the work', 'button', 'Clear filters')
+			await waitForCondition(
+				'Records restored',
+				() => readPerception('Records status') === '8 matching records.',
+			)
+			expect(document.activeElement).toBe(search.element())
+			expect([empty.hidden, hint.hidden, isRendered(requireValue(table.tHead))]).toEqual([
+				true,
+				false,
+				true,
+			])
+			// The toolbar's Clear recovers the same state.
+			await typeAccessible('Find by title', 'no such sample')
+			await waitForCondition(
+				'Records filtered empty',
+				() => readPerception('Records status') === '0 matching records.',
+			)
+			await page.getByRole('button', { name: 'Clear', exact: true }).click()
+			await waitForCondition(
+				'Records restored',
+				() => readPerception('Records status') === '8 matching records.',
+			)
+			expect(empty.hidden).toBe(true)
+		},
+		60_000,
+	)
+
+	it.each([
+		{ width: 1280, height: 800 },
+		{ width: 390, height: 844 },
+		{ width: 320, height: 844 },
+	])(
+		'ties an expanded record to its detail row by a chevron, a tint, and a note in view at $width × $height',
+		async ({ width, height }) => {
+			await page.viewport(width, height)
+			await buildShowcase()
+			await enterExample('Records')
+			const region = page.getByRole('region', { name: 'Records comparison', exact: true }).element()
+			const table = requireValue(region.querySelector('table'))
+			const body = requireValue(table.tBodies[0])
+			const toggle = (title: string): HTMLButtonElement => {
+				const button = page.getByRole('button', { name: `Details ${title}`, exact: true }).element()
+				if (!(button instanceof HTMLButtonElement)) throw new Error('Details is not a button')
+				return button
+			}
+			const glyph = (title: string): string | null =>
+				toggle(title).querySelector('svg.bi')?.getAttribute('class') ?? null
+			expect([glyph('Navigation labels'), glyph('Keyboard walkthrough')]).toEqual([
+				'bi bi-chevron-right',
+				'bi bi-chevron-right',
+			])
+			await clickAccessibleWithin('Review the work', 'button', 'Details Navigation labels')
+			await waitForCondition('the detail row opens', () => body.rows.length === 6)
+			// The glyph follows aria-expanded on the pressed row and on no other.
+			expect(toggle('Navigation labels').getAttribute('aria-expanded')).toBe('true')
+			expect([glyph('Navigation labels'), glyph('Keyboard walkthrough')]).toEqual([
+				'bi bi-chevron-down',
+				'bi bi-chevron-right',
+			])
+			const detail = requireValue(body.rows[1])
+			const [lead, note] = Array.from(detail.cells)
+			// The first column keeps its own cell, so the note starts under the titles.
+			expect([detail.cells.length, lead?.colSpan, note?.colSpan]).toEqual([2, 1, 6])
+			const tertiary = parseCSSColor(readStyle(requireValue(lead), '--bs-tertiary-bg'))
+			for (const cell of detail.cells) {
+				expect(parseCSSColor(readStyle(cell, 'background-color'))).toEqual(tertiary)
+				expect(readStyle(cell, 'border-bottom-width')).toBe('0px')
+			}
+			// The record row draws no rule under itself, so the detail row reads as its own.
+			for (const cell of requireValue(body.rows[0]).cells)
+				expect(readStyle(cell, 'border-bottom-width')).toBe('0px')
+			const box = requireValue(requireValue(note).firstElementChild)
+			expect(box.textContent).toBe('WK-101 · Review destination names with the task vocabulary.')
+			region.scrollLeft = 0
+			await waitForFrame()
+			const title = requireValue(
+				requireValue(body.rows[0]).querySelector<HTMLElement>('[data-record-cell=title]'),
+			)
+			expect(
+				Math.abs(
+					requireValue(readLineBoxes(box)[0]).left - requireValue(readLineBoxes(title)[0]).left,
+				),
+			).toBeLessThanOrEqual(1)
+			// The note fits the region at rest and after the region scrolls to its end.
+			const frame = (): readonly [number, number] => [
+				box.getBoundingClientRect().left - region.getBoundingClientRect().left,
+				region.getBoundingClientRect().right - box.getBoundingClientRect().right,
+			]
+			const rest = frame()
+			expect(rest[1], 'the note fits the region at rest').toBeGreaterThanOrEqual(0)
+			region.scrollLeft = region.scrollWidth
+			await waitForFrame()
+			const scrolled = region.scrollLeft > 0
+			expect(scrolled).toBe(width < 768)
+			const end = frame()
+			expect(Math.min(...end), 'the note stays in view at the end').toBeGreaterThanOrEqual(0)
+			// Control: a note that does not stick scrolls out of the region, where the region scrolls.
+			box.classList.remove('position-sticky')
+			await waitForFrame()
+			const unstuck = Math.min(...frame())
+			box.classList.add('position-sticky')
+			expect(unstuck < 0, 'without sticking the note leaves the region').toBe(scrolled)
+			await clickAccessibleWithin('Review the work', 'button', 'Details Navigation labels')
+			await waitForCondition('the detail row closes', () => body.rows.length === 5)
+			expect([
+				toggle('Navigation labels').getAttribute('aria-expanded'),
+				glyph('Navigation labels'),
+			]).toEqual(['false', 'bi bi-chevron-right'])
+		},
+		60_000,
+	)
+
+	it('disables Mark reviewed while every selected record is reviewed and hands focus to its partner', async () => {
+		await page.viewport(1280, 800)
+		await buildShowcase()
+		await enterExample('Records')
+		const region = page.getByRole('region', { name: 'Review the work', exact: true })
+		const review = page.getByRole('button', { name: 'Mark reviewed', exact: true })
+		const undo = page.getByRole('button', { name: 'Undo', exact: true })
+		expect(review.element()).toHaveProperty('disabled', true)
+		// Two reviewed records leave nothing to review.
+		await region.getByRole('combobox', { name: 'Status', exact: true }).selectOptions('Reviewed')
+		await clickAccessibleWithin('Review the work', 'checkbox', 'Select this page')
+		expect(region.element().textContent).toContain('2 selected across pages')
+		expect(review.element()).toHaveProperty('disabled', true)
+		// Control: an open record joins the selection and the action returns.
+		await region.getByRole('combobox', { name: 'Status', exact: true }).selectOptions('')
+		await clickAccessibleWithin('Review the work', 'checkbox', 'Select Navigation labels')
+		expect(region.element().textContent).toContain('3 selected across pages')
+		expect(review.element()).toHaveProperty('disabled', false)
+		await clickAccessibleWithin('Review the work', 'button', 'Mark reviewed')
+		expect(readPerception('Records status')).toBe(
+			'1 selected record marked reviewed. Undo is available.',
+		)
+		expect(review.element()).toHaveProperty('disabled', true)
+		// Focus leaves the control that went inactive for the one that answers it.
+		expect(document.activeElement).toBe(undo.element())
+		await clickAccessibleWithin('Review the work', 'button', 'Undo')
+		expect(readPerception('Records status')).toContain('Previous statuses restored')
+		expect(review.element()).toHaveProperty('disabled', false)
+		expect(document.activeElement).toBe(review.element())
+		// The pager hands focus across at its ends as well.
+		const next = page.getByRole('button', { name: 'Next', exact: true })
+		const previous = page.getByRole('button', { name: 'Previous', exact: true })
+		await clickAccessibleWithin('Review the work', 'button', 'Next')
+		await waitForCondition('the second page shows', () => next.element().hasAttribute('disabled'))
+		expect(document.activeElement).toBe(previous.element())
+		await clickAccessibleWithin('Review the work', 'button', 'Previous')
+		await waitForCondition('the first page shows', () =>
+			previous.element().hasAttribute('disabled'),
+		)
+		expect(document.activeElement).toBe(next.element())
+	})
+
+	it.each([1280, 576, 390, 320])(
+		'names the actions column, sets Clear beside Reset, and keeps the pager in one row with a quiet status at %i',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterExample('Records')
+			const region = page.getByRole('region', { name: 'Records comparison', exact: true }).element()
+			const table = requireValue(region.querySelector('table'))
+			expect(
+				Array.from(requireValue(table.tHead).rows[0]?.cells ?? [], (cell) =>
+					cell.textContent?.trim(),
+				),
+			).toEqual(['Selection', 'Title', 'Owner', 'Status', 'Updated', 'Effort', 'Actions'])
+			const clear = page.getByRole('button', { name: 'Clear', exact: true }).element()
+			const reset = page.getByRole('button', { name: 'Reset', exact: true }).element()
+			const gap = reset.getBoundingClientRect().left - clear.getBoundingClientRect().right
+			expect(gap, 'Reset follows Clear').toBeGreaterThanOrEqual(0)
+			expect(gap, 'Reset sits beside Clear').toBeLessThanOrEqual(12)
+			expect(reset.getBoundingClientRect().top).toBeCloseTo(clear.getBoundingClientRect().top, 0)
+			const select = page.getByRole('combobox', { name: 'Rows per page', exact: true }).element()
+			const label = requireValue(
+				select instanceof HTMLSelectElement ? select.labels?.item(0) : null,
+			)
+			const nav = page.getByRole('navigation', { name: 'Record pages', exact: true }).element()
+			const range = requireValue(document.querySelector<HTMLElement>('[data-record-page]'))
+			const list = requireValue(nav.querySelector('ul'))
+			expect([...list.classList]).toEqual(['pagination', 'pagination-sm', 'mb-0'])
+			expect(
+				Array.from(list.querySelectorAll('li > button.page-link'), (button) => button.textContent),
+			).toEqual(['Previous', 'Next'])
+			const middle = (element: Element): number => {
+				const box = element.getBoundingClientRect()
+				return box.top + box.height / 2
+			}
+			// From 576 px one row holds the page size, the range, and the pages. Under it the page size
+			// takes its own line, and the range and the pages share the one under that.
+			const centers = [label, range, nav].map(middle)
+			const one = Math.max(...centers) - Math.min(...centers) <= 2
+			const two =
+				label.getBoundingClientRect().bottom <= range.getBoundingClientRect().top &&
+				Math.abs(middle(range) - middle(nav)) <= 2 &&
+				nav.getBoundingClientRect().right <= region.getBoundingClientRect().right
+			expect(width >= 576 ? one : two, `one ${one}, two ${two}, centers ${centers}`).toBe(true)
+			// The status stays visible in the secondary color, which clears 4.5:1 on the strip.
+			const status = page.getByRole('status', { name: 'Records status', exact: true }).element()
+			expect(isRendered(status)).toBe(true)
+			expect(parseCSSColor(readStyle(status, 'color'))).toEqual(
+				parseCSSColor(readStyle(status, '--bs-secondary-color')),
+			)
+			expect(readContrast(status)).toBeGreaterThanOrEqual(4.5)
+		},
+		60_000,
+	)
 })

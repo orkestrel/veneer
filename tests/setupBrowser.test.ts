@@ -36,6 +36,7 @@ import {
 	readDestinations,
 	readShellSheets,
 	collectPageControls,
+	enterExample,
 	enterPage,
 	readArrivalOffset,
 	readStageOverflow,
@@ -144,6 +145,7 @@ import {
 	readPlaceholderContrast,
 	resolveContentsFrame,
 	fillStorage,
+	readBadgeReading,
 	readMarkContrast,
 	readPack,
 	BUTTON_SCENARIOS,
@@ -2639,6 +2641,40 @@ describe('sweep populations', () => {
 		expect(Number(readMarkContrast(requireValue(marks[0])).toFixed(2))).toBe(4.5)
 	})
 
+	it('reads a table badge against the state shadow its cell paints, beside a cell that paints none', () => {
+		const badge = (fill: string, border: string): string =>
+			`<span style="display: inline-block; padding: 2px 6px; color: #212529; background: ${fill}; border: ${border}">Open</span>`
+		const cell = (shadow: string, content: string): string =>
+			`<td style="background: #ffffff; box-shadow: inset 0 0 0 9999px ${shadow}">${content}</td>`
+		const root = render(
+			[
+				'<table><tbody><tr>',
+				cell('rgba(0, 0, 0, 0.1)', badge('#e9ecef', '0 solid transparent')),
+				cell('rgba(0, 0, 0, 0.1)', badge('#e9ecef', '1px solid #6c757d')),
+				cell('rgba(0, 0, 0, 0)', badge('#e9ecef', '0 solid transparent')),
+				'</tr></tbody></table>',
+				'<span id="orphan">Open</span>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		const [flat, ruled, plain] = Array.from(root.querySelectorAll('span:not(#orphan)'), (element) =>
+			readBadgeReading(element),
+		)
+		// A fill that matches the shaded surface reads as no fill at all, and draws no border.
+		expect(requireValue(flat).fill).toBeLessThan(1.1)
+		expect(requireValue(flat).border).toBe(1)
+		expect(requireValue(flat).text).toBeGreaterThanOrEqual(4.5)
+		// A drawn border sets the badge off by its own contrast against the same surface.
+		expect(requireValue(ruled).fill).toBeCloseTo(requireValue(flat).fill, 5)
+		expect(requireValue(ruled).border).toBeGreaterThan(3)
+		// Control: the same fill in a cell that paints no state shadow reads against the cell's own
+		// background, so the reading follows the shadow and not the fill alone.
+		expect(requireValue(plain).fill).toBeGreaterThan(requireValue(flat).fill + 0.1)
+		expect(() => readBadgeReading(requireValue(root.querySelector('#orphan')))).toThrow(
+			'Value is required',
+		)
+	})
+
 	it('collects rendered values, selected labels, and shown placeholders as text a person sees', () => {
 		const root = render(
 			[
@@ -4708,6 +4744,37 @@ describe('shell instruments', () => {
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
 			expect((await enterPage('Article')).id).toBe('article-title')
 			expect(document.title).toBe(`Article · ${TITLE}`)
+		} finally {
+			await parkShowcasePointer()
+		}
+	}, 60_000)
+
+	it('enters an example through the Examples switcher with its task heading focused at 1280 and 390', async () => {
+		try {
+			for (const variant of [
+				{ name: 'light-1280', width: 1280, height: 800 },
+				{ name: 'light-390', width: 390, height: 844 },
+			]) {
+				await buildJourney(variant, false)
+				const heading = await enterExample('Records')
+				expect(document.title).toBe(`Records · ${TITLE}`)
+				expect([readRole(heading), heading.id, document.activeElement]).toEqual([
+					'heading',
+					'records-title',
+					heading,
+				])
+				const switcher = page.getByRole('navigation', { name: 'Examples', exact: true })
+				expect(
+					switcher
+						.getByRole('link', { name: 'Records', exact: true })
+						.element()
+						.getAttribute('aria-current'),
+				).toBe('location')
+				expect((await enterExample('Settings')).id).toBe('settings-title')
+				// Control: a page title is no example, and the refusal moves nothing.
+				await expect(enterExample('Mail')).rejects.toThrow('No example is titled "Mail"')
+				expect(document.title).toBe(`Settings · ${TITLE}`)
+			}
 		} finally {
 			await parkShowcasePointer()
 		}

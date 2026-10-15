@@ -3932,12 +3932,58 @@ the [Settings proofs](../tests/app/browser/Settings.test.ts).
 
 Records, the Review the work task, delegates row data, sorting, filtering, selection, expansion, and
 pagination to Table managers. Each title sits on one line with its stable WK identity under it, and
-selection persists across pages. Mark reviewed updates the selected session rows and enables Undo,
-which restores their previous statuses; Reset restores the sample, and Clear empties the search and
-the status filter. The status sits under the bulk actions in a row that an `invisible` sizer holds
-at the height of the longest sentence the controller writes, so a sentence of any length leaves the
-table in place, as the `keeps Records bulk-state geometry stable at %i` case reads at 320, 390, and
-1280 px. See the [Records proofs](../tests/app/browser/Records.test.ts).
+selection persists across pages. Mark reviewed updates the selected records that are not yet
+reviewed and enables Undo, which restores their previous statuses. It stays disabled while every
+selected record is reviewed, and focus passes from a control that goes inactive to its partner, Undo
+for Mark reviewed and Previous for Next, as the
+`disables Mark reviewed while every selected record is reviewed and hands focus to its partner`
+case reads. Reset restores the sample, and Clear empties the search and the status filter. The
+status sits under the bulk actions in a row that an `invisible` sizer holds at the height of the
+longest sentence the controller writes, so a sentence of any length leaves the table in place, as
+the `keeps Records bulk-state geometry stable at %i` case reads at 320, 390, and 1280 px. The status
+and the range text read in `text-body-secondary`, which clears 4.5:1 on the strip. The toolbar sets
+Clear beside Reset, and the pager is one row of the page size, the range, and a `pagination-sm`
+from 576 px, and the page size on its own line over the range and the pages under 576 px, as the
+`names the actions column, sets Clear beside Reset, and keeps the pager in one row with a quiet status at %i`
+case reads at 1280, 576, 390, and 320 px.
+
+The table region is `table-responsive position-relative border rounded-3 svh-50 scroll-edge`, so
+it keeps half the small viewport at every page, open detail, and filter, and fades the edge that
+hides rows. `position-relative` holds the visually hidden Selection and Actions headers inside the
+region, because an absolutely positioned box with no positioned ancestor widens the document and
+not the scroller. A sort and a filter open the rows at their top. The Title column takes `w-100`
+and the other columns take their content, so a page of different titles moves no column while the
+table fits its region; where it scrolls sideways its content sets each column, and the visible
+hint stays. Each cell draws its rule on its top edge, so the region's border is the only bottom
+edge when a short page ends above it. The
+`holds the Records table region at one height across pages, details, and an empty search, and its columns at one position where the table fits, at $width × $height`
+case reads the region's height, the pager's offset, the cue, a sort and a filter that open the rows
+at their top, and the columns at 1280, 768, 390, and 320 px, beside a region without `svh-50` that
+follows its rows.
+
+Each status is a `badge rounded-pill border` toned by `RECORD_TONES`. The Open tone fills with the
+body surface, and In progress and Reviewed take a subtle fill, emphasis text, and a subtle border,
+so a badge keeps its edge on a selected row, where Bootstrap's secondary fill read under 1.1:1
+against it. The
+`sets each status badge off from a selected row by its border and its fill in $theme with the pack $pack`
+case reads each tone's fill, border, and 4.5:1 text in light and dark, with and without One Half,
+beside the secondary fill. Details ends in a chevron that follows the row's expansion, and the
+detail row splits its spanning cell so the note starts under the titles. Both cells take the
+tertiary surface and no rule, and the note's box sticks to the region's leading edge, so a table
+that scrolls sideways keeps the note in view. The
+`ties an expanded record to its detail row by a chevron, a tint, and a note in view at $width × $height`
+case reads the chevron on the pressed row alone, the surface, the missing rule, the note under the
+titles, and the note in view at the end of a sideways scroll at 1280, 390, and 320 px, beside a note
+that does not stick. A filter that matches nothing folds the header and the rows into one row of the
+table's `tfoot`, inside the frame, with a glyph, an `h2`, the sentence that names Clear filters, and
+that button, and the sideways hint hides with the columns. The
+`shows the filtered-empty state as one row inside the table frame, with its recovery, at %i` case
+reads that row, the folded header, the focus that returns to the search, and the toolbar's Clear at
+1280 and 390 px. The
+`splits the spanning cell so the note starts under the titles, and keeps its box across updates` and
+`draws each rule on the row top edge, so the last row leaves the region border as the only bottom edge`
+cases read the two row renderers; see the [row proofs](../tests/app/browser/helpers.test.ts) and the
+[Records proofs](../tests/app/browser/Records.test.ts).
 
 Files composes Intake and Splitter in one window, `div.card.shadow-sm.rounded-3[data-vn-intake]`,
 which is the Intake host, so a drop anywhere on the window admits through the engine and a file

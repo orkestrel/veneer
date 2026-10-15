@@ -4728,9 +4728,11 @@ describe('showcase journeys', () => {
 		placed.add('records-undo')
 		await typeAccessible('Find by title', 'no such sample')
 		expect(readPerception('Records status')).toBe('0 matching records.')
-		expect(readPerception('Review the work')).toContain('No records match these filters.')
+		expect(readPerception('Review the work')).toContain('No records match these filters')
 		expect(readValue('searchbox', 'Find by title')).toBe('no such sample')
-		expect(isReachable(resolveAccessibleWithin('Review the work', 'button', 'Clear'))).toBe(true)
+		expect(isReachable(resolveAccessibleWithin('Review the work', 'button', 'Clear filters'))).toBe(
+			true,
+		)
 		const empty = page.getByRole('region', { name: 'Review the work', exact: true }).element()
 		JOURNAL.record('observe', 'Records empty accessibility', describeTree(empty))
 		JOURNAL.record('observe', 'Records empty focus order', describeFocus(empty))
@@ -4745,7 +4747,7 @@ describe('showcase journeys', () => {
 				status: readPerception('Records status'),
 			}),
 		)
-		await clickAccessibleWithin('Review the work', 'button', 'Clear')
+		await clickAccessibleWithin('Review the work', 'button', 'Clear filters')
 		expect(readValue('searchbox', 'Find by title')).toBe('')
 		expect(pagination.textContent).toContain('Page 1')
 		expect(readPerception('Records status')).not.toBe('0 matching records.')

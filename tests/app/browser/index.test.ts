@@ -71,6 +71,7 @@ describe('app browser entry', () => {
 			'RECORD_ROWS',
 			'RECORD_ROW_TEMPLATE',
 			'RECORD_SCHEMA',
+			'RECORD_TONES',
 			'Records',
 			'Reference',
 			'SECTIONS',

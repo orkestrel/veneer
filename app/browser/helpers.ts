@@ -15,7 +15,7 @@ import type {
 	WakeReading,
 } from './types.js'
 import { isError } from '@orkestrel/contract'
-import { BREAKPOINTS, COPY_STATUS, PACKS, THEMES, WAKE_STATUS } from './constants.js'
+import { BREAKPOINTS, COPY_STATUS, PACKS, RECORD_TONES, THEMES, WAKE_STATUS } from './constants.js'
 import { RECORD_ROW_TEMPLATE } from './templates.js'
 
 /** Formats bytes without implying a content inspection.
@@ -115,32 +115,56 @@ export function selectSettingsPane(
 /** Patches a retained record row without replacing its focusable controls.
  * @param element - Binding-owned row.
  * @param row - Current document values.
+ * @remarks
+ * Each cell draws its rule on its top edge, so the last row leaves the region's border as the only
+ * bottom edge when a short page ends above it. The status badge takes the tone its status names in
+ * `RECORD_TONES`, and a status the map lacks takes the Open tone.
  */
 export function renderRecordRow(element: HTMLTableRowElement, row: TableRow): void {
-	if (element.cells.length === 0) element.innerHTML = RECORD_ROW_TEMPLATE
+	if (element.cells.length === 0) {
+		element.innerHTML = RECORD_ROW_TEMPLATE
+		for (const cell of element.cells) cell.classList.add('border-top', 'border-bottom-0')
+	}
 	for (const cell of element.querySelectorAll<HTMLElement>('[data-record-cell]')) {
 		const column = cell.getAttribute('data-record-cell')
 		if (column !== null) cell.textContent = String(row[column] ?? '')
 		if (column === 'status') {
-			cell.classList.toggle('bg-success-subtle', row.status === 'Reviewed')
-			cell.classList.toggle('bg-primary-subtle', row.status === 'In progress')
-			cell.classList.toggle(
-				'bg-body-secondary',
-				row.status !== 'Reviewed' && row.status !== 'In progress',
-			)
+			// The previous status leaves none of its tone behind.
+			cell.classList.remove(...Object.values(RECORD_TONES).flat())
+			cell.classList.add(...(RECORD_TONES[String(row.status)] ?? RECORD_TONES.Open ?? []))
 		}
 	}
 	element.querySelector('input')?.setAttribute('aria-label', `Select ${row.title}`)
 	element.querySelector('button')?.setAttribute('aria-label', `Details ${row.title}`)
 }
 
-/** Patches the binding-owned detail cell from the record's full notes.
+/** Patches the binding-owned detail row from the record's full notes.
  * @param element - Generated detail row with its spanning cell.
  * @param row - Current document values.
+ * @remarks
+ * The binding hands over one cell spanning the row. The first column keeps its own cell, so the note
+ * starts under the titles and not under the selection boxes, and the note's box sticks to the
+ * region's leading edge, so a table that scrolls sideways keeps it in view. Both cells carry the
+ * tertiary surface and no rule, so the detail reads as part of the record above it. A row with no
+ * cell is left alone.
  */
 export function renderRecordDetail(element: HTMLTableRowElement, row: TableRow): void {
-	const cell = element.cells[0]
-	if (cell !== undefined) cell.textContent = `${row.id} · ${row.notes}`
+	const lead = element.cells[0]
+	if (lead === undefined) return
+	if (element.cells.length === 1) {
+		const span = lead.colSpan
+		lead.colSpan = 1
+		element.insertCell().colSpan = Math.max(1, span - 1)
+	}
+	for (const cell of element.cells) cell.className = 'bg-body-tertiary border-0'
+	const note = element.cells[1]
+	if (note === undefined) return
+	// The box carries the padding the cell gives up, so the text aligns under the titles at rest and
+	// keeps a gap from the region's edge while the box sticks to it.
+	note.classList.add('ps-0')
+	const box = note.firstElementChild ?? note.appendChild(element.ownerDocument.createElement('div'))
+	box.className = 'position-sticky start-0 col-4 col-xl-6 ps-2'
+	box.textContent = `${row.id} · ${row.notes}`
 }
 
 /**

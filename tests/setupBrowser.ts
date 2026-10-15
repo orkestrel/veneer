@@ -1047,6 +1047,57 @@ export function readMarkContrast(mark: Element): number {
 	return measureContrast(blendColor(paint, backdrop), backdrop)
 }
 
+/** Carries how a badge in a table cell reads against the surface that cell paints. */
+export interface BadgeReading {
+	/** Holds the contrast of the badge's fill against the cell's surface. */
+	readonly fill: number
+	/** Holds the contrast of the badge's border against the cell's surface, or `1` where it draws none. */
+	readonly border: number
+	/** Holds the contrast of the badge's text against its own fill. */
+	readonly text: number
+}
+
+/**
+ * Reads a badge's fill, border, and text against the surface its table cell shows.
+ *
+ * @param badge - A rendered badge inside a table cell.
+ * @returns The fill and border contrast against the cell's surface, and the text contrast against
+ * the fill.
+ * @throws Thrown when the badge sits in no table cell, the cell paints no inset state shadow, or a
+ * color is unreadable.
+ *
+ * @remarks
+ * Bootstrap paints a hover, active, or striped row as an inset `box-shadow` over the cell's own
+ * background, and a background-only reading never sees it, so the surface is that shadow
+ * composited over the cell's backdrop, which ends on the body's color.
+ *
+ * @example
+ * ```ts
+ * readBadgeReading(resolveRendered('cell', 'Open')).fill >= 1.2
+ * ```
+ */
+export function readBadgeReading(badge: Element): BadgeReading {
+	const cell = requireValue(badge.closest('td, th'))
+	const floor = requireValue(parseCSSColor(readStyle(document.body, 'background-color')))
+	const shadow = requireValue(
+		parseCSSColor(
+			requireValue(/^(.+\)) 0px 0px 0px 9999px inset$/u.exec(readStyle(cell, 'box-shadow'))?.[1]),
+		),
+	)
+	const surface = blendColor(shadow, readBackdrop(cell, floor))
+	const fill = readBackdrop(badge, floor)
+	const rim = parseCSSColor(readStyle(badge, 'border-top-color'))
+	const drawn = Number.parseFloat(readStyle(badge, 'border-top-width')) > 0
+	return {
+		fill: measureContrast(fill, surface),
+		border:
+			drawn && rim !== undefined && rim[3] > 0
+				? measureContrast(blendColor(rim, fill), surface)
+				: 1,
+		text: readContrast(badge, floor),
+	}
+}
+
 /**
  * Lists specimen controls, by role and accessible name, that the showcase renders and refuses.
  *
@@ -1540,6 +1591,44 @@ export async function enterPage(title: string): Promise<HTMLElement> {
 		.click({ timeout: COMPONENT_WAIT.budget })
 	await waitForCondition(
 		`the ${title} page focuses its task heading`,
+		() =>
+			document.title === `${title} · ${TITLE}` &&
+			document.activeElement instanceof HTMLElement &&
+			readRole(document.activeElement) === 'heading' &&
+			document.activeElement.closest<HTMLElement>('[data-workbench-screen]')?.dataset
+				.workbenchTitle === title,
+		COMPONENT_WAIT,
+	)
+	await settleShowcaseScroll()
+	return requireValue(
+		document.activeElement instanceof HTMLElement ? document.activeElement : undefined,
+	)
+}
+
+/**
+ * Enters an example through the Examples switcher and waits until its task heading holds focus.
+ * @param title - The example's title, the exact name of its Examples switcher link, such as `Records`.
+ * @returns The focused task heading, after the arrival's scroll settles.
+ * @throws Thrown when the title names no example, the link is unreachable, or the arrival does not
+ * settle within `COMPONENT_WAIT`.
+ * @remarks
+ * The switcher shows on the opening and on every example, which is where a mounted showcase starts.
+ * @example
+ * ```ts
+ * await enterExample('Records')
+ * document.title // 'Records · Veneer showcase'
+ * ```
+ */
+export async function enterExample(title: string): Promise<HTMLElement> {
+	const { EXAMPLE_SECTIONS, TITLE } = await import('@app/browser')
+	if (!EXAMPLE_SECTIONS.some((section) => section.title === title))
+		throw new Error(`No example is titled "${title}"`)
+	await page
+		.getByRole('navigation', { name: 'Examples', exact: true })
+		.getByRole('link', { name: title, exact: true })
+		.click({ timeout: COMPONENT_WAIT.budget })
+	await waitForCondition(
+		`the ${title} example focuses its task heading`,
 		() =>
 			document.title === `${title} · ${TITLE}` &&
 			document.activeElement instanceof HTMLElement &&

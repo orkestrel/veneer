@@ -6,7 +6,7 @@ import { requireValue } from '@orkestrel/test'
 import { render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
-import { BREAKPOINTS } from '../../../app/browser/constants.js'
+import { BREAKPOINTS, RECORD_TONES } from '../../../app/browser/constants.js'
 import {
 	buildElement,
 	collectFamilies,
@@ -24,6 +24,7 @@ import {
 	matchOwner,
 	parseUtility,
 	renderPattern,
+	renderRecordDetail,
 	renderRecordRow,
 	renderWakeReading,
 	replaceRequired,
@@ -212,21 +213,71 @@ describe('renderRecordRow', () => {
 		renderRecordRow(row, { id: 'WK-101', title: 'Navigation labels', status: 'Open' })
 		const checkbox = row.querySelector('input')
 		const detail = row.querySelector('button')
+		const status = requireValue(row.querySelector('[data-record-cell=status]'))
 		expect(row.querySelector('[data-record-cell=id]')?.textContent).toBe('WK-101')
 		expect(row.querySelector('[data-record-cell=title]')?.textContent).toBe('Navigation labels')
+		// Each status draws one badge: a fill, the text on it, and a border, in one tone.
 		expect(
-			row.querySelector('[data-record-cell=status]')?.classList.contains('bg-body-secondary'),
+			['badge', 'rounded-pill', 'border'].every((name) => status.classList.contains(name)),
 		).toBe(true)
+		expect(RECORD_TONES.Open?.every((name) => status.classList.contains(name))).toBe(true)
 		renderRecordRow(row, { id: 'WK-101', title: 'Navigation labels', status: 'Reviewed' })
 		expect(row.querySelector('input')).toBe(checkbox)
 		expect(row.querySelector('button')).toBe(detail)
-		expect(row.querySelector('[data-record-cell=status]')?.textContent).toBe('Reviewed')
+		expect(status.textContent).toBe('Reviewed')
+		expect(RECORD_TONES.Reviewed?.every((name) => status.classList.contains(name))).toBe(true)
+		// The previous tone leaves no class behind, and an unknown status falls back to the Open tone.
+		expect(RECORD_TONES.Open?.some((name) => status.classList.contains(name))).toBe(false)
+		renderRecordRow(row, { id: 'WK-101', title: 'Navigation labels', status: 'Archived' })
+		expect(RECORD_TONES.Open?.every((name) => status.classList.contains(name))).toBe(true)
+		expect(RECORD_TONES.Reviewed?.some((name) => status.classList.contains(name))).toBe(false)
+	})
+
+	it('draws each rule on the row top edge, so the last row leaves the region border as the only bottom edge', () => {
+		const row = document.createElement('tr')
+		renderRecordRow(row, { id: 'WK-101', title: 'Navigation labels', status: 'Open' })
+		expect(row.cells).toHaveLength(7)
+		for (const cell of row.cells) {
+			expect(cell.classList.contains('border-top')).toBe(true)
+			expect(cell.classList.contains('border-bottom-0')).toBe(true)
+		}
+		// A second render keeps one pair of classes and the same cells.
+		const cells = Array.from(row.cells)
+		renderRecordRow(row, { id: 'WK-101', title: 'Navigation labels', status: 'Reviewed' })
+		expect(Array.from(row.cells)).toEqual(cells)
+		expect(row.cells[0]?.className).toBe('border-top border-bottom-0')
+	})
+})
+
+describe('renderRecordDetail', () => {
+	it('splits the spanning cell so the note starts under the titles, and keeps its box across updates', () => {
+		const row = document.createElement('tr')
+		row.insertCell().colSpan = 7
+		renderRecordDetail(row, { id: 'WK-101', notes: 'Review destination names.' })
+		const [lead, note] = Array.from(row.cells)
+		expect([row.cells.length, lead?.colSpan, note?.colSpan]).toEqual([2, 1, 6])
+		expect([lead?.className, note?.className]).toEqual([
+			'bg-body-tertiary border-0',
+			'bg-body-tertiary border-0 ps-0',
+		])
+		const box = requireValue(note?.firstElementChild)
+		expect(box.textContent).toBe('WK-101 · Review destination names.')
 		expect(
-			row.querySelector('[data-record-cell=status]')?.classList.contains('bg-success-subtle'),
+			['position-sticky', 'start-0', 'col-4', 'col-xl-6', 'ps-2'].every((name) =>
+				box.classList.contains(name),
+			),
 		).toBe(true)
-		expect(
-			row.querySelector('[data-record-cell=status]')?.classList.contains('bg-body-secondary'),
-		).toBe(false)
+		renderRecordDetail(row, { id: 'WK-101', notes: 'Notes changed.' })
+		expect(Array.from(row.cells)).toEqual([lead, note])
+		expect(note?.firstElementChild).toBe(box)
+		expect(box.textContent).toBe('WK-101 · Notes changed.')
+		expect(note?.children).toHaveLength(1)
+	})
+
+	it('leaves a row with no cell untouched', () => {
+		const row = document.createElement('tr')
+		expect(() => renderRecordDetail(row, { id: 'WK-101', notes: 'Unseen.' })).not.toThrow()
+		expect(row.cells).toHaveLength(0)
 	})
 })
 
