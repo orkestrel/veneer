@@ -434,15 +434,23 @@
 						aria-label="Shipment pages"
 						data-dispatch-pager
 					>
-						<span class="small text-body-secondary" data-dispatch-page></span>
-						<div class="d-flex gap-2">
-							<button class="btn btn-outline-secondary" type="button" data-dispatch-previous>
-								Previous
-							</button>
-							<button class="btn btn-outline-secondary" type="button" data-dispatch-next>
-								Next
-							</button>
-						</div>
+						<output class="small text-body-secondary" data-table-range></output>
+						<label class="d-flex align-items-center gap-2 small">
+							Shipments per page
+							<select class="form-select form-select-sm w-auto" autocomplete="off" data-table-limit>
+								<option value="5">5</option>
+								<option value="10">10</option>
+								<option value="">All</option>
+							</select>
+						</label>
+						<ul class="pagination mb-0">
+							<li class="page-item">
+								<button class="page-link" type="button" data-table-move="previous">Previous</button>
+							</li>
+							<li class="page-item">
+								<button class="page-link" type="button" data-table-move="next">Next</button>
+							</li>
+						</ul>
 					</nav>
 				</section>
 				<section
@@ -461,21 +469,28 @@
 			</div>
 		</div>
 	</div>
-	<div class="toast-container position-fixed bottom-0 end-0 p-3" data-dispatch-notifications>
-		<div class="toast bg-body" aria-label="Delivery update" role="group" data-dispatch-toast>
-			<div class="d-flex align-items-center gap-2 pe-2">
-				<p class="toast-body me-auto mb-0" data-dispatch-toast-text></p>
-				<button class="btn btn-sm btn-outline-secondary" type="button" data-dispatch-undo>
-					Undo
-				</button>
-				<button
-					class="btn-close"
-					type="button"
-					data-bs-dismiss="toast"
-					aria-label="Close notification"
-				></button>
+	<div
+		class="toast-container position-fixed bottom-0 end-0 z-3 p-3"
+		data-vn-toaster
+		data-vn-overlay
+		data-dispatch-notifications
+	>
+		<template data-vn-toast>
+			<div class="toast bg-body" aria-label="Delivery update" role="group" data-dispatch-toast>
+				<div class="d-flex align-items-center gap-2 pe-2">
+					<p class="toast-body me-auto mb-0" data-vn-toast-text></p>
+					<button class="btn btn-sm btn-outline-secondary" type="button" data-dispatch-undo>
+						Undo
+					</button>
+					<button
+						class="btn-close"
+						type="button"
+						data-bs-dismiss="toast"
+						aria-label="Close notification"
+					></button>
+				</div>
 			</div>
-		</div>
+		</template>
 	</div>
 	<template data-dispatch-row>
 		<td><input class="form-check-input" type="checkbox" data-table-select /></td>

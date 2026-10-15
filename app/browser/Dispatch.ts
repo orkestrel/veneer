@@ -3,7 +3,7 @@ import type {
 	OffcanvasInterface,
 	TabInterface,
 	TimeInterface,
-	ToastInterface,
+	ToasterInterface,
 	VeneerTableInterface,
 } from '@src/browser'
 import type { DispatchException, DispatchMetrics } from './types.js'
@@ -17,7 +17,7 @@ import {
 	createTab,
 	createTabPlugin,
 	createTime,
-	createToast,
+	createToaster,
 	createVeneerTable,
 } from '@src/browser'
 import {
@@ -56,7 +56,7 @@ export class Dispatch {
 	readonly #document: TableInterface
 	readonly #binding: VeneerTableInterface
 	readonly #drawer: OffcanvasInterface | undefined
-	readonly #toast: ToastInterface | undefined
+	readonly #toaster: ToasterInterface | undefined
 	readonly #tabs = new Set<TabInterface>()
 	readonly #times = new Set<TimeInterface>()
 	readonly #numbers = new Intl.NumberFormat('en')
@@ -65,6 +65,7 @@ export class Dispatch {
 	#view = 'all'
 	#undo: readonly TableRow[] | undefined
 	#origin: HTMLElement | undefined
+	#receipt: HTMLElement | undefined
 
 	/**
 	 * Mounts the Dispatch behavior on the page stage before shared engine discovery.
@@ -108,19 +109,33 @@ export class Dispatch {
 			},
 		})
 		this.#binding = createVeneerTable(table, this.#document, {
-			binding: { row: (element, row) => this.#draw(element, row), scope: stage },
+			binding: {
+				row: (element, row) => this.#draw(element, row),
+				scope: stage,
+				describe: {
+					sort: ({ column, direction, priority, count }) =>
+						`Sorted by ${this.#document.schema.columns.find((entry) => entry.key === column)?.label ?? column}, ${direction}. Sort priority ${priority} of ${count}.`,
+					range: ({ first, last, count, page, pages }) =>
+						count === 0
+							? 'No matching shipments'
+							: `${first}–${last} of ${count} shipments · Page ${page} of ${pages}`,
+				},
+			},
 		})
 		const sidebar = stage.querySelector<HTMLElement>('[data-dispatch-sidebar]')
 		this.#drawer = sidebar === null ? undefined : createOffcanvas(sidebar)
-		const toast = stage.querySelector<HTMLElement>('[data-dispatch-toast]')
-		this.#toast =
-			toast === null
+		const notifications = stage.querySelector<HTMLElement>('[data-dispatch-notifications]')
+		this.#toaster =
+			notifications === null
 				? undefined
-				: createToast(toast, {
-						dismiss: { automatic: false },
+				: createToaster(notifications, {
+						overlay: true,
 						on: {
-							close: () => {
+							release: (event) => {
+								if (event.detail.toast !== this.#receipt) return
 								this.#undo = undefined
+								this.#receipt = undefined
+								this.#origin = undefined
 							},
 						},
 					})
@@ -202,7 +217,7 @@ export class Dispatch {
 		this.#times.clear()
 		for (const tab of this.#tabs) tab.destroy()
 		this.#tabs.clear()
-		this.#toast?.destroy()
+		this.#toaster?.destroy()
 		this.#drawer?.destroy()
 		this.#binding.destroy()
 		this.#document.destroy()
@@ -222,10 +237,6 @@ export class Dispatch {
 		if (button.hasAttribute('data-dispatch-view'))
 			this.#choose(button.dataset.dispatchView ?? 'all')
 		else if (button.hasAttribute('data-dispatch-clear')) this.#clear()
-		else if (button.hasAttribute('data-dispatch-previous'))
-			table.pagination.move(table.pagination.page - 1)
-		else if (button.hasAttribute('data-dispatch-next'))
-			table.pagination.move(table.pagination.page + 1)
 		else if (button.hasAttribute('data-dispatch-deliver'))
 			this.#deliver(Array.from(table.selection.keys), button)
 		else if (button.hasAttribute('data-dispatch-deliver-row'))
@@ -343,11 +354,10 @@ export class Dispatch {
 		this.#origin = origin
 		this.#document.rows.update(prior.map((row) => ({ id: row.id ?? '', status: 'Delivered' })))
 		const message = `${prior.length} ${prior.length === 1 ? 'shipment' : 'shipments'} marked delivered.`
-		const text = this.#stage.querySelector('[data-dispatch-toast-text]')
-		if (text !== null) text.textContent = message
+		this.#receipt?.remove()
+		this.#receipt = this.#toaster?.push({ text: message })
 		this.#announce(`${message} Undo is in the notification.`)
 		this.#focus(origin)
-		if (this.#toast !== undefined && !this.#toast.visible) this.#toast.show()
 	}
 
 	#restore(): void {
@@ -360,7 +370,8 @@ export class Dispatch {
 		)
 		this.#focus(this.#origin)
 		this.#origin = undefined
-		this.#toast?.hide()
+		this.#receipt?.remove()
+		this.#receipt = undefined
 	}
 
 	#focus(origin: HTMLElement | undefined): void {
@@ -555,16 +566,6 @@ export class Dispatch {
 		if (deliver !== null) deliver.disabled = size === 0
 		const empty = this.#stage.querySelector<HTMLElement>('[data-dispatch-empty]')
 		if (empty !== null) empty.hidden = table.count !== 0
-		const page = this.#stage.querySelector('[data-dispatch-page]')
-		if (page !== null)
-			page.textContent =
-				table.count === 0
-					? 'No matching shipments'
-					: `${table.pagination.offset + 1}–${table.pagination.offset + table.view.length} of ${table.count} shipments · Page ${table.pagination.page} of ${table.pagination.count}`
-		const previous = this.#stage.querySelector<HTMLButtonElement>('[data-dispatch-previous]')
-		if (previous !== null) previous.disabled = table.pagination.page <= 1
-		const next = this.#stage.querySelector<HTMLButtonElement>('[data-dispatch-next]')
-		if (next !== null) next.disabled = table.pagination.page >= table.pagination.count
 		const checkbox = this.#stage.querySelector<HTMLInputElement>('[data-table-page]')
 		if (checkbox !== null) checkbox.disabled = table.view.length === 0
 		let name = 'All'

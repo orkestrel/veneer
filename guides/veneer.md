@@ -4909,7 +4909,7 @@ failure reason into that button's next sibling, as the
 `announces copying beside the matching button and retains the reference figure fallback` case
 reads; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
-Dispatch runs Offcanvas, Tab, Tooltip, Dropdown, Toast, Table with `createVeneerTable`, Relative
+Dispatch runs Offcanvas, Tab, Tooltip, Dropdown, Toaster, Table with `createVeneerTable`, Relative
 time, and Copy over the sample shipments. Its `offcanvas-lg` sidebar holds Overview, Shipments,
 and Exceptions as icon pills under `select-subtle`. Saved views labels its own subtle pill group
 of Delayed, Due today, and All. Below `lg`, Views opens the drawer; choosing a tab or saved view
@@ -5010,7 +5010,7 @@ dialog closes on the next. The
 cases drive it; see the [Mail proofs](../tests/app/browser/Mail.test.ts).
 
 Accounts runs Table with `createVeneerTable`, Form with `createVeneerForm`, Offcanvas, Tab,
-`createModal`, Toast, and Relative time over the sample accounts. Stage pills with derived counts,
+`createModal`, Toaster, and Relative time over the sample accounts. Stage pills with derived counts,
 Find account, and Owner filter the table, and Clear empties all three; the table sorts Account,
 Annual value, and Last contact, selects across pages, and pages through Previous and Next. Assign to
 me sets each selected account's owner to Dana Ortiz, and Move sets its stage. The polite Accounts
@@ -5207,15 +5207,34 @@ reads both, with a planted form whose summary follows its fields as its control;
 [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 Bootstrap stacks the toast container at 1090, above the modal at 1055 and the offcanvas at 1045,
-so a shown toast covers an open overlay's controls. Mail and Accounts hide their toast before they
-show a reader or detail drawer, and at 390 px the Accounts save toast covers the pager until it
-hides (library gap 24). The Dispatch, Mail, and Accounts toasts carry the `bg-body` class, because
+so a shown toast covers an open overlay's controls. Dispatch and Accounts use Toaster with overlay
+holding: an open overlay pauses admission and timers while visible receipts remain. Their page
+stacks carry `z-3` to stay below overlay controls, so a held receipt cannot cover the next drawer's
+Edit action. The `keeps a held save receipt below the next drawer action` case reads the pointer
+target in the [Accounts proofs](../tests/app/browser/Accounts.test.ts). Accounts no
+longer hides receipts before opening its drawer or editor (its adoption of library gap 24).
+The Dispatch, Mail, and Accounts toasts carry the `bg-body` class, because
 Bootstrap's toast surface resolves to an alpha of 0.85 and lets the footer and the pager show
 through its text; the Dispatch, Mail, and Accounts proofs read the resolved background alpha at 1
 with the class and below 1 without it, and the reference toasts keep Bootstrap's surface. Each of
 those three toasts closes through a control named Close notification, as the
 `names the close control of every Harborline page toast Close notification` case reads; see the
 [Showcase proofs](../tests/app/browser/Showcase.test.ts).
+
+Dispatch and Accounts delegate their page-size selects, Previous and Next bounds, focus handoff,
+and range outputs to Table. Their range formatters retain shipment and account wording; the
+Dispatch sort formatter names its column, direction, and priority. Neither table renders expandable
+detail rows. See `integrates the native pager with shipment wording and focus at both bounds` in
+the [Dispatch proofs](../tests/app/browser/Dispatch.test.ts) and
+`integrates the native pager with account wording and focus at both bounds` in the
+[Accounts proofs](../tests/app/browser/Accounts.test.ts).
+
+Accounts uses authored autofocus, overlay focus return with a table-region fallback, and Form's
+blur deferral through footer presses. Named rules supply Name's required message and Annual value's
+minimum and integer messages; the value's custom presence check retains its field-specific wording.
+Toaster owns the save receipt's live channel and retains receipts through another overlay, as
+`integrates editor focus fallback and retains receipts through another overlay` proves in the
+[Accounts proofs](../tests/app/browser/Accounts.test.ts).
 
 ### Lifecycle and continuity
 

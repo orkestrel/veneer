@@ -26,6 +26,104 @@ const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 afterEach(() => resetShowcase(VIEWPORT))
 
 describe('Accounts', () => {
+	it('uses named amount constraints without duplicate native feedback', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Accounts')
+		await page.getByRole('button', { name: 'New', exact: true }).click()
+		await page.getByRole('textbox', { name: 'Name (required)', exact: true }).fill('Harbor rules')
+		const value = page.getByRole('spinbutton', { name: 'Annual value (required)', exact: true })
+		await value.fill('-0.5')
+		await page.getByRole('button', { name: 'Save', exact: true }).click()
+		const feedback = requireValue(document.querySelector('[data-accounts-feedback="value"]'))
+		expect(value.element()).toHaveProperty('min', '0')
+		expect(readText(feedback)).toBe('Enter 0 or more dollars. Enter a whole number of dollars.')
+		await value.fill('0.5')
+		await page.getByRole('button', { name: 'Save', exact: true }).click()
+		expect(feedback.textContent).toBe('Enter a whole number of dollars.')
+		await value.fill('0')
+		await page.getByRole('button', { name: 'Save', exact: true }).click()
+		await expect
+			.element(page.getByRole('button', { name: 'Open Harbor rules', exact: true }))
+			.toBeVisible()
+	})
+
+	it('integrates the native pager with account wording and focus at both bounds', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Accounts')
+		const pager = page.getByRole('navigation', { name: 'Account pages', exact: true })
+		const limit = pager.getByRole('combobox', { name: 'Accounts per page', exact: true })
+		await expect.element(limit).toBeVisible()
+		await limit.selectOptions('10')
+		await expect.element(pager).toHaveTextContent('1–10 of 12 accounts · Page 1 of 2')
+		const next = pager.getByRole('button', { name: 'Next', exact: true })
+		const previous = pager.getByRole('button', { name: 'Previous', exact: true })
+		await next.click()
+		await expect.element(pager).toHaveTextContent('11–12 of 12 accounts · Page 2 of 2')
+		await expect.element(previous).toHaveFocus()
+		await previous.click()
+		await expect.element(next).toHaveFocus()
+		await limit.selectOptions('')
+		await expect.element(pager).toHaveTextContent('1–12 of 12 accounts · Page 1 of 1')
+		await expect.element(next).toBeDisabled()
+		await expect.element(previous).toBeDisabled()
+	})
+
+	it('integrates editor focus fallback and retains receipts through another overlay', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Accounts')
+		await page.getByRole('button', { name: 'New', exact: true }).click()
+		const name = page.getByRole('textbox', { name: 'Name (required)', exact: true })
+		await expect.element(name).toHaveFocus()
+		await name.fill('Harbor integration')
+		await page.getByRole('spinbutton', { name: 'Annual value (required)', exact: true }).fill('0')
+		await page.getByRole('button', { name: 'Save', exact: true }).click()
+		const receipt = page.elementLocator(
+			requireValue(document.querySelector('[data-accounts-toast]')),
+		)
+		await expect.element(receipt).toBeVisible()
+		expect(receipt.element().querySelector('[aria-live], [role="status"]')).toBeNull()
+		expect(receipt.element().hasAttribute('aria-live')).toBe(false)
+		await page.getByRole('button', { name: 'New', exact: true }).click()
+		await expect.element(name).toHaveFocus()
+		await expect.element(receipt).toBeVisible()
+		page.getByRole('button', { name: 'New', exact: true }).element().remove()
+		await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+		await expect
+			.element(page.getByRole('region', { name: 'Customer accounts', exact: true }))
+			.toHaveFocus()
+	})
+	it('keeps a held save receipt below the next drawer action', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Accounts')
+		await page.getByRole('button', { name: 'New', exact: true }).click()
+		await page.getByRole('textbox', { name: 'Name (required)', exact: true }).fill('Harbor receipt')
+		await page.getByRole('spinbutton', { name: 'Annual value (required)', exact: true }).fill('0')
+		await page.getByRole('button', { name: 'Save', exact: true }).click()
+		await expect
+			.element(page.getByRole('button', { name: 'Close notification', exact: true }))
+			.toBeVisible()
+		await page.getByRole('button', { name: 'Open Harbor receipt', exact: true }).click()
+		const drawer = page.getByRole('dialog', { name: 'Harbor receipt', exact: true })
+		await waitForAnimations(drawer.element())
+		const edit = drawer.getByRole('button', { name: 'Edit Harbor receipt', exact: true })
+		const bounds = edit.element().getBoundingClientRect()
+		expect(
+			edit
+				.element()
+				.contains(
+					document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2),
+				),
+		).toBe(true)
+		await edit.click()
+		await expect
+			.element(page.getByRole('dialog', { name: 'Edit account', exact: true }))
+			.toBeVisible()
+	})
+
 	it('D9 shows the same accounts as cards at 390 with Owner and Clear in Filters', async () => {
 		await page.viewport(390, 844)
 		await buildShowcase()
@@ -98,9 +196,9 @@ describe('Accounts', () => {
 			await page.getByRole('combobox', { name: 'Owner', exact: true }).selectOptions('Alex Morgan')
 			expect(readPerception('Accounts status')).toBe('No accounts match these filters.')
 			expect(screen.textContent).toContain('Clear the filters to see every account.')
-			expect(
-				readText(page.getByRole('navigation', { name: 'Account pages', exact: true }).element()),
-			).toContain('No matching accounts')
+			await expect
+				.element(page.getByRole('navigation', { name: 'Account pages', exact: true }))
+				.toHaveTextContent('No matching accounts')
 			expect(
 				page.getByRole('checkbox', { name: 'Select this page', exact: true }).element(),
 			).toHaveProperty('disabled', true)
@@ -841,7 +939,16 @@ describe('Accounts', () => {
 				// footer would move under the pointer before the click lands.
 				await name.fill('')
 				expect(document.activeElement).toBe(name.element())
+				expect(name.element()).toHaveProperty('required', true)
+				const presses: boolean[] = []
+				dialog
+					.element()
+					.addEventListener('mousedown', (event) => presses.push(event.defaultPrevented))
 				await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+				expect(presses).toEqual([false])
+				expect(
+					requireValue(document.querySelector('[data-accounts-feedback="name"]')).textContent,
+				).toBe('Enter a name for the account.')
 				// The blur writes only the Name entry, so the Annual value entry proves the press reached
 				// Save and submitted the form.
 				expect(readPerception('Check the account')).toContain('Name: Enter a name for the account.')

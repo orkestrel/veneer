@@ -1,4 +1,4 @@
-import { requireValue, waitForCondition } from '@orkestrel/test'
+import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
 	readContrast,
 	readPerception,
@@ -29,6 +29,29 @@ const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 afterEach(() => resetShowcase(VIEWPORT))
 
 describe('Dispatch', () => {
+	it('integrates the native pager with shipment wording and focus at both bounds', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Dispatch')
+		await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
+		const pager = page.getByRole('navigation', { name: 'Shipment pages', exact: true })
+		const limit = pager.getByRole('combobox', { name: 'Shipments per page', exact: true })
+		await expect.element(limit).toBeVisible()
+		await limit.selectOptions('10')
+		await expect.element(pager).toHaveTextContent('1–10 of 12 shipments · Page 1 of 2')
+		const next = pager.getByRole('button', { name: 'Next', exact: true })
+		const previous = pager.getByRole('button', { name: 'Previous', exact: true })
+		await next.click()
+		await expect.element(pager).toHaveTextContent('11–12 of 12 shipments · Page 2 of 2')
+		await expect.element(previous).toHaveFocus()
+		await previous.click()
+		await expect.element(next).toHaveFocus()
+		await limit.selectOptions('')
+		await expect.element(pager).toHaveTextContent('1–12 of 12 shipments · Page 1 of 1')
+		await expect.element(next).toBeDisabled()
+		await expect.element(previous).toBeDisabled()
+	})
+
 	it.each(['Baltic ports', 'North Sea ports', 'Nordic ports'])(
 		'D9 each route row carries a bar whose value equals its percentage: %s',
 		async (name) => {
@@ -694,9 +717,9 @@ describe('Dispatch', () => {
 					page.getByRole('checkbox', { name: 'Select HL-24076', exact: true }).elements().length ===
 					1,
 			)
-			expect(
-				readText(page.getByRole('navigation', { name: 'Shipment pages', exact: true }).element()),
-			).toContain('6–10 of 12 shipments · Page 2 of 3')
+			await expect
+				.element(page.getByRole('navigation', { name: 'Shipment pages', exact: true }))
+				.toHaveTextContent('6–10 of 12 shipments · Page 2 of 3')
 			await page.getByRole('checkbox', { name: 'Select this page', exact: true }).click()
 			for (const checkbox of page.getByRole('checkbox', { name: /^Select HL-/u }).elements())
 				expect(checkbox).toHaveProperty('checked', true)
@@ -731,9 +754,9 @@ describe('Dispatch', () => {
 			expect(readPerception('Dispatch status')).toBe(
 				'No shipments match these filters. Clear the filters to see every shipment.',
 			)
-			expect(
-				readText(page.getByRole('navigation', { name: 'Shipment pages', exact: true }).element()),
-			).toContain('No matching shipments')
+			await expect
+				.element(page.getByRole('navigation', { name: 'Shipment pages', exact: true }))
+				.toHaveTextContent('No matching shipments')
 			await page.getByRole('button', { name: 'Clear', exact: true }).click()
 			expect(readPerception('Dispatch status')).toBe('Filters cleared. 12 shipments.')
 		} finally {
@@ -864,6 +887,17 @@ describe('Dispatch', () => {
 			)
 			const toast = requireValue(document.querySelector<HTMLElement>('[data-dispatch-toast]'))
 			expect(toast.classList.contains('show')).toBe(true)
+			await parkShowcasePointer()
+			await waitForDelay(5100)
+			expect(toast.classList.contains('show')).toBe(true)
+			expect(toast.matches('[aria-live], [role="status"], [role="alert"]')).toBe(false)
+			await expect
+				.element(
+					page.elementLocator(
+						requireValue(document.querySelector('[data-dispatch-notifications] > output')),
+					),
+				)
+				.toHaveTextContent('1 shipment marked delivered.')
 			// The fixed toast lies over the table and the footer, so its surface paints opaque.
 			expect(readBackgroundAlpha(toast)).toBe(1)
 			// Control: without the page's `bg-body`, Bootstrap's toast surface lets the page show through.

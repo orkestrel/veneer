@@ -12,7 +12,7 @@ import type {
 	OffcanvasInterface,
 	TabInterface,
 	TimeInterface,
-	ToastInterface,
+	ToasterInterface,
 	VeneerFormInterface,
 	VeneerTableInterface,
 } from '@src/browser'
@@ -24,7 +24,8 @@ import {
 	createOffcanvas,
 	createTab,
 	createTime,
-	createToast,
+	createToaster,
+	returnFocus,
 	createVeneerForm,
 	createVeneerTable,
 	MODAL_EVENTS,
@@ -42,7 +43,7 @@ export class Accounts {
 	readonly #drawer: OffcanvasInterface
 	readonly #filters: OffcanvasInterface
 	readonly #dialog: ModalInterface
-	readonly #toast: ToastInterface
+	readonly #toaster: ToasterInterface
 	readonly #tab: TabInterface
 	readonly #form: HTMLFormElement
 	readonly #search: HTMLInputElement
@@ -79,7 +80,7 @@ export class Accounts {
 		const filters = stage.querySelector<HTMLElement>('[data-accounts-filters]')
 		const editor = stage.querySelector<HTMLElement>('[data-accounts-modal]')
 		const form = stage.querySelector<HTMLFormElement>('form[data-accounts-form]')
-		const toast = stage.querySelector<HTMLElement>('[data-accounts-toast]')
+		const notifications = stage.querySelector<HTMLElement>('[data-accounts-notifications]')
 		const tab = stage.querySelector<HTMLElement>('#accounts-overview-tab')
 		const search = stage.querySelector<HTMLInputElement>('input[data-accounts-search]')
 		const owner = stage.querySelector<HTMLSelectElement>('select[data-accounts-owner]')
@@ -93,7 +94,7 @@ export class Accounts {
 			filters === null ||
 			editor === null ||
 			form === null ||
-			toast === null ||
+			notifications === null ||
 			tab === null ||
 			search === null ||
 			owner === null ||
@@ -189,20 +190,23 @@ export class Accounts {
 			},
 		})
 		this.#binding = createVeneerTable(table, this.#table, {
-			binding: { row: (element, row) => this.#paint(element, row), scope: stage },
+			binding: {
+				row: (element, row) => this.#paint(element, row),
+				scope: stage,
+				describe: {
+					range: ({ first, last, count, page, pages }) =>
+						count === 0
+							? 'No matching accounts'
+							: `${first}–${last} of ${count} accounts · Page ${page} of ${pages}`,
+				},
+			},
 		})
-		this.#drawer = createOffcanvas(detail)
+		this.#drawer = createOffcanvas(detail, { returnFocus: { fallback: [region] } })
 		this.#filters = createOffcanvas(filters)
-		this.#dialog = createModal(editor)
-		this.#toast = createToast(toast)
+		this.#dialog = createModal(editor, { returnFocus: { fallback: [region] } })
+		this.#toaster = createToaster(notifications, { overlay: true })
 		this.#tab = createTab(tab)
 		const signal = this.#lifetime.signal
-		// Pressing Save or Cancel must not blur the field being edited: the blur shows its error, the
-		// dialog grows, the footer moves, and the press would end on the form instead of the button.
-		for (const button of form.querySelectorAll<HTMLButtonElement>(
-			'[data-accounts-cancel], button[type="submit"]',
-		))
-			button.addEventListener('mousedown', (event) => event.preventDefault(), { signal })
 		stage.addEventListener('click', (event) => this.#act(event), { signal })
 		stage.addEventListener(
 			'input',
@@ -224,11 +228,6 @@ export class Accounts {
 			{ signal },
 		)
 		detail.addEventListener(OFFCANVAS_EVENTS.close, () => this.#close(), { signal })
-		editor.addEventListener(
-			MODAL_EVENTS.open,
-			() => form.querySelector<HTMLInputElement>('input[name="name"]')?.focus(),
-			{ signal },
-		)
 		editor.addEventListener(MODAL_EVENTS.close, () => this.#dismiss(), { signal })
 		this.#render()
 		this.#output.value = this.#describe()
@@ -252,7 +251,7 @@ export class Accounts {
 		this.#drawer.destroy()
 		this.#filters.destroy()
 		this.#dialog.destroy()
-		this.#toast.destroy()
+		this.#toaster.destroy()
 		this.#tab.destroy()
 		this.#contacts.clear()
 		this.#activity.clear()
@@ -276,7 +275,6 @@ export class Accounts {
 		if (!(event.target instanceof Element)) return
 		const button = event.target.closest('button')
 		if (button === null || button.disabled || !this.#host.contains(button)) return
-		const pagination = this.#table.pagination
 		if (button.hasAttribute('data-accounts-filter')) {
 			this.#segment = button.getAttribute('data-accounts-filter') ?? ''
 			this.#filter()
@@ -298,9 +296,7 @@ export class Accounts {
 			const value = button.getAttribute('data-accounts-to') ?? ''
 			this.#update({ stage: value }, `moved to ${value}`)
 			this.#host.querySelector<HTMLButtonElement>('[data-accounts-move]')?.focus()
-		} else if (button.hasAttribute('data-accounts-previous')) pagination.move(pagination.page - 1)
-		else if (button.hasAttribute('data-accounts-next')) pagination.move(pagination.page + 1)
-		else if (button.hasAttribute('data-accounts-open'))
+		} else if (button.hasAttribute('data-accounts-open'))
 			this.#open(button.getAttribute('data-accounts-open') ?? '', button)
 		else if (button.hasAttribute('data-accounts-edit') && this.#opened !== undefined) {
 			this.#handoff = true
@@ -396,22 +392,6 @@ export class Accounts {
 		if (empty !== null) empty.hidden = table.count !== 0
 		const page = this.#host.querySelector<HTMLInputElement>('input[data-table-page]')
 		if (page !== null) page.disabled = table.view.length === 0
-		const pagination = table.pagination
-		const position = this.#host.querySelector('[data-accounts-page]')
-		if (position !== null)
-			position.textContent =
-				table.count === 0
-					? 'No matching accounts'
-					: `${pagination.offset + 1}–${pagination.offset + table.view.length} of ${table.count} accounts · Page ${pagination.page} of ${pagination.count}`
-		const previous = this.#host.querySelector<HTMLButtonElement>('[data-accounts-previous]')
-		const next = this.#host.querySelector<HTMLButtonElement>('[data-accounts-next]')
-		if (previous === null || next === null) return
-		const focused = this.#host.ownerDocument.activeElement
-		previous.disabled = pagination.page <= 1
-		next.disabled = pagination.page >= pagination.count
-		// A pager button that disables under focus hands focus to its surviving sibling.
-		if (focused === previous && previous.disabled) (next.disabled ? this.#region : next).focus()
-		if (focused === next && next.disabled) (previous.disabled ? this.#region : previous).focus()
 	}
 
 	#describe(): string {
@@ -625,8 +605,6 @@ export class Accounts {
 			edit.setAttribute('aria-label', `Edit ${String(row.name ?? 'account')}`)
 		}
 		this.#tab.show()
-		// The toast layer sits above overlays and would cover the drawer's footer.
-		this.#toast.hide()
 		this.#drawer.show(opener)
 	}
 
@@ -638,7 +616,6 @@ export class Accounts {
 				this.#compose(this.#opened, this.#opener)
 			return
 		}
-		this.#focus(this.#opener)
 	}
 
 	#compose(key: TableKey | undefined, opener: HTMLElement): void {
@@ -663,7 +640,12 @@ export class Accounts {
 		}
 		const document = new Form(this.#schema(), {
 			values,
-			messages: { maximum: 'Use {limit} characters or fewer.' },
+			messages: {
+				required: 'Enter a name for the account.',
+				maximum: 'Use {limit} characters or fewer.',
+				minimum: 'Enter 0 or more dollars.',
+				integer: 'Enter a whole number of dollars.',
+			},
 		})
 		const feedback = new Map<string, HTMLElement>()
 		for (const destination of this.#form.querySelectorAll<HTMLElement>(
@@ -677,6 +659,7 @@ export class Accounts {
 		try {
 			this.#adapter = createVeneerForm(this.#form, document, {
 				binding: {
+					defer: true,
 					feedback,
 					...(summary === null ? {} : { summary }),
 					on: { submit: (receipt) => this.#save(receipt) },
@@ -687,8 +670,6 @@ export class Accounts {
 			this.#document = undefined
 			throw error
 		}
-		// The toast layer sits above overlays and would cover the editor's footer.
-		this.#toast.hide()
 		this.#dialog.show(opener)
 	}
 
@@ -696,19 +677,13 @@ export class Accounts {
 		return {
 			label: 'Account',
 			fields: [
-				// Name and Annual value check presence through `custom` rather than `required` and
-				// `minimum`: the native binding projects those two rules onto the control and then
-				// prints the browser's own validation sentence beside the Form message.
 				{
 					control: 'text',
 					name: 'name',
 					label: 'Name',
 					rule: {
+						required: true,
 						maximum: 80,
-						custom: (value) =>
-							typeof value === 'string' && value.trim() !== ''
-								? true
-								: 'Enter a name for the account.',
 					},
 				},
 				{
@@ -737,10 +712,11 @@ export class Accounts {
 					name: 'value',
 					label: 'Annual value',
 					rule: {
+						minimum: 0,
+						integer: true,
+						// Form messages are keyed by rule, so value presence keeps its own sentence.
 						custom: (value) =>
-							typeof value === 'number' && Number.isInteger(value) && value >= 0
-								? true
-								: 'Enter a whole number of dollars, 0 or more.',
+							typeof value === 'number' ? true : 'Enter a whole number of dollars, 0 or more.',
 					},
 				},
 				{ control: 'editor', name: 'notes', label: 'Notes', rule: { maximum: 500 } },
@@ -812,9 +788,7 @@ export class Accounts {
 		])
 		if (previous === undefined) this.#contacts.set(key, [])
 		this.#locate(key, previous === undefined)
-		const body = this.#host.querySelector('[data-accounts-receipt]')
-		if (body !== null) body.textContent = `${name} saved.`
-		this.#toast.show()
+		this.#toaster.push({ text: `${name} saved.` })
 		this.#dialog.hide()
 	}
 
@@ -857,7 +831,8 @@ export class Accounts {
 	// Aborts an unsaved receipt, releases the editor document, and restores focus.
 	#dismiss(): void {
 		this.#release()
-		this.#focus(this.#restore ?? this.#opener)
+		if (this.#restore !== undefined)
+			returnFocus(this.#dialog.element, this.#restore, { fallback: [this.#region] })
 		this.#restore = undefined
 	}
 
@@ -868,17 +843,6 @@ export class Accounts {
 		document?.destroy()
 		this.#adapter = undefined
 		this.#document = undefined
-	}
-
-	// Focuses a surviving control: the target while it stays in view, otherwise the table region.
-	#focus(target: HTMLElement | undefined): void {
-		if (this.#lifetime.signal.aborted) return
-		const surviving =
-			target !== undefined &&
-			target.isConnected &&
-			!target.closest('[hidden]') &&
-			target.getClientRects().length > 0
-		;(surviving ? target : this.#region).focus()
 	}
 
 	#announce(message: string): void {
