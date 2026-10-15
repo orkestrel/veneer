@@ -762,7 +762,7 @@ describe('createSection', () => {
 		}
 	})
 
-	it('keeps overflow visible outside its frame and hints before the specimen scrollers', async () => {
+	it('keeps overflow visible outside its frame and hints before the specimen scrollers that scroll sideways, and before no other', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		try {
 			const adopted = adoptSheet(sheet + appSheet)
@@ -780,14 +780,39 @@ describe('createSection', () => {
 					expect(getComputedStyle(requireValue(visible.parentElement)).overflow).toBe('visible')
 					const scrollers = [...host.querySelectorAll('#overflow td [role="region"]')]
 					expect(scrollers.length).toBeGreaterThan(0)
+					// A person scrolls sideways where the resolved horizontal overflow scrolls.
+					const sideways = scrollers.filter((scroller) =>
+						['auto', 'scroll'].includes(getComputedStyle(scroller).overflowX),
+					)
+					const still = scrollers.filter((scroller) => !sideways.includes(scroller))
+					expect(sideways.length).toBeGreaterThan(0)
+					expect(still.length).toBeGreaterThan(0)
+					const hintText = 'Scroll sideways where the content exceeds the frame.'
+					const readReservation = (scroller: Element): Element =>
+						requireValue(scroller.closest('.ratio.ratio-1x1'))
+					const readLabels = (frames: readonly Element[]): ReadonlyArray<string | null> =>
+						frames.map((frame) => frame.getAttribute('aria-label'))
+					const readHinted = (): ReadonlyArray<string | null> =>
+						readLabels(
+							scrollers.filter(
+								(scroller) =>
+									readReservation(scroller).previousElementSibling?.textContent === hintText,
+							),
+						)
 					for (const scroller of scrollers) {
 						expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
 						expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth)
-						const reservation = requireValue(scroller.closest('.ratio.ratio-1x1'))
-						expect(reservation.previousElementSibling?.textContent).toBe(
-							'Scroll sideways where the content exceeds the frame.',
-						)
 						expect(getComputedStyle(requireValue(scroller.closest('td'))).paddingTop).toBe('48px')
+					}
+					expect(readHinted()).toStrictEqual(readLabels(sideways))
+					// Control: a hint planted before a row that does not scroll sideways breaks the reading.
+					const planted = document.createElement('p')
+					planted.textContent = hintText
+					readReservation(requireValue(still[0])).before(planted)
+					try {
+						expect(readHinted()).not.toStrictEqual(readLabels(sideways))
+					} finally {
+						planted.remove()
 					}
 					const clearances = scrollers
 						.filter((frame) => [...frame.classList].some((name) => name.endsWith('-visible')))

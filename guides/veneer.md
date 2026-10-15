@@ -4599,6 +4599,43 @@ empty, and their labels, not the placeholder, name them, as the
 `shows an example in the empty Autocomplete and Combobox port fields and the Mail To field, and leaves each name to its label`
 case reads; see the [reference proofs](../tests/app/browser/Reference.test.ts).
 
+A specimen's names say what its figure shows. Every tablist takes a name, the title of its figure
+where the figure holds one, such as Tabs with panes and Disabled tab selection, or the words of its
+content, such as Warehouse, and none reads an engine word such as refusal, as the
+`names every tablist in %s, after the title its figure shows where it has one, and in no engine vocabulary`
+case reads in Navs and tabs and List group. A dismiss control carries its action and its object,
+Close the shipment alert and Close the retained notification toast, and never its state, as the
+`names every dismiss control in %s for its action and never for its state` case reads in Alerts and
+Toasts. The retained notification status takes the name of its heading, as the
+`names the retained notification status of the Toasts section` case reads. The primary, success,
+warning, and danger alerts with icons draw an icon each, the danger alert's octagon beside the
+warning triangle, and every icon is `aria-hidden`, as the
+`draws each alert status with an icon of its own and keeps every icon out of the accessibility tree`
+case reads; see the [reference proofs](../tests/app/browser/Reference.test.ts). The Overflow
+specimens show their sideways hint before a frame whose overflow class scrolls sideways, `auto` and
+`scroll` on either axis and `hidden` on the block axis, and before no other, as the
+`keeps overflow visible outside its frame and hints before the specimen scrollers that scroll sideways, and before no other`
+case reads at 1280 and 390 px, with a hint planted before a frame that does not scroll sideways as
+its control; see the [factory proofs](../tests/app/browser/factories.test.ts).
+
+A figure whose caption says it carries Bootstrap's example markup keeps that markup as the
+documentation writes it, names and elements included. The Navbar text example stays a `nav` with no
+name, and the Display headings example keeps its six `h1` elements, because naming the one or
+setting the others as paragraphs would make the figure something other than Bootstrap's example. The
+named navbars and the Display headings on `p` elements beside them show the same classes with the
+names and levels a reader expects. The
+`names every Navbar landmark but the text example that Bootstrap writes without a name` and
+`keeps the six display headings of Bootstrap's own markup in their documented figure, beside the section title as the only other h1`
+cases pin both exceptions, so a name or a level added to either is a reported change; see the
+[reference proofs](../tests/app/browser/Reference.test.ts).
+
+A lead names the Engine-set states section by its title, as the
+`names the engine section by its title wherever a lead points at it` case reads. The group that
+holds the section keeps the title Engine states, because a group and a section each name a region
+on the Reference index and the `places every section in a declared group, every group holding one at least`
+case refuses a group title that a section carries; see the
+[constant proofs](../tests/app/browser/constants.test.ts).
+
 A card body whose specimens each fill its width carries the `vstack` class and a `row-gap-*` class,
 and those specimens carry no width class, because a `vstack` child takes the full width; a card
 body whose specimens sit side by side keeps the `d-flex` and `flex-wrap` classes.
@@ -4797,9 +4834,21 @@ open in its frame, the `showing`, `hiding`, and `collapsing` transition states, 
 transition classes, and the positioned tooltips and popovers, `bs-tooltip-auto` and
 `bs-popover-auto` included. Its controls carry no `data-bs-*` attribute, a frozen panel carries
 `showing` rather than `show` because the engine opens every `.offcanvas.show` on load, and its
-caption says it shows a frozen state while the specimen above or beside it is live. The
+caption calls it a static preview and names the live example beside it, because the page never
+shows its reader the word frozen: the
+`speaks no harness word in a caption, a lead, or an accessible name of any section` case reads every
+section's text and labels for it; see the [section proofs](../tests/app/browser/sections/integration.test.ts). The
 `leaves every frozen-state specimen where it was drawn when the engine runs` case presses the frozen
 buttons with the engine running and reads their announced states unchanged.
+
+A popover or tooltip preview draws its trigger beside the panel to show the placement. That trigger
+carries `tabindex="-1"` and `aria-hidden="true"`, the attributes Bootstrap's documentation writes for
+a control that does nothing and for a mark that is decorative, so a preview adds no tab stop and no
+repeated name, such as a row of buttons that all read Status. The panel stays in the accessibility tree, and the
+live triggers in the section's first figure keep their names and their place in the tab order. The
+`leaves the %s previews out of the tab order and the accessibility tree and keeps their live triggers`
+case reads the Popovers and Tooltips snapshots and focus orders, against a preview trigger left
+plain as its control; see the [reference proofs](../tests/app/browser/Reference.test.ts).
 
 The Engine-set states section opens with a table whose columns are Module, What it toggles, Shown
 in, and What the engine adds. Its rows cover the Alert, Button, Carousel, Collapse, Dropdown, Modal,

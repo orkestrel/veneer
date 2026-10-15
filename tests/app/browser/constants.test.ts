@@ -331,6 +331,21 @@ describe('SECTIONS', () => {
 		expect(titles).toEqual(expect.arrayContaining(['Position helpers', 'Position utilities']))
 	})
 
+	it('names the engine section by its title wherever a lead points at it', () => {
+		const title = requireValue(SECTIONS.find((section) => section.id === ENGINE_SECTION)).title
+		const readMentions = (leads: readonly string[]): readonly string[] =>
+			leads.flatMap((lead) => lead.match(/engine[- ](?:set )?states/giu) ?? [])
+		const mentions = readMentions(SECTIONS.map((section) => section.lead))
+		expect(mentions.length).toBeGreaterThan(0)
+		expect(mentions.filter((mention) => mention !== title)).toStrictEqual([])
+		// Control: a lead that calls the section by its group's name is caught by the same reading.
+		expect(
+			readMentions(['The Engine states section holds the frozen frame.']).filter(
+				(mention) => mention !== title,
+			),
+		).toStrictEqual(['Engine states'])
+	})
+
 	it('places every section in a declared group, every group holding one at least', () => {
 		const groups = GROUPS.map((group) => group.id)
 		expect(SECTIONS.filter((section) => !groups.includes(section.group))).toStrictEqual([])

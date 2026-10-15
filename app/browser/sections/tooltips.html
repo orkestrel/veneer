@@ -58,12 +58,26 @@
 								<div class="tooltip-arrow position-absolute start-0 end-0 mx-auto"></div>
 								<div class="tooltip-inner">Copy link</div>
 							</div>
-							<button type="button" class="btn btn-sm btn-secondary">Copy</button>
+							<button
+								type="button"
+								class="btn btn-sm btn-secondary"
+								tabindex="-1"
+								aria-hidden="true"
+							>
+								Copy
+							</button>
 						</div>
 					</div>
 					<div class="col">
 						<div class="d-flex flex-column align-items-center gap-2">
-							<button type="button" class="btn btn-sm btn-secondary">Share</button>
+							<button
+								type="button"
+								class="btn btn-sm btn-secondary"
+								tabindex="-1"
+								aria-hidden="true"
+							>
+								Share
+							</button>
 							<div class="tooltip bs-tooltip-bottom fade show position-relative" role="tooltip">
 								<div class="tooltip-arrow position-absolute start-0 end-0 mx-auto"></div>
 								<div class="tooltip-inner">Share by email</div>
@@ -72,7 +86,14 @@
 					</div>
 					<div class="col">
 						<div class="d-flex align-items-center justify-content-center gap-2">
-							<button type="button" class="btn btn-sm btn-secondary">Pin</button>
+							<button
+								type="button"
+								class="btn btn-sm btn-secondary"
+								tabindex="-1"
+								aria-hidden="true"
+							>
+								Pin
+							</button>
 							<div class="tooltip bs-tooltip-end fade show position-relative" role="tooltip">
 								<div class="tooltip-arrow position-absolute top-0 bottom-0 my-auto"></div>
 								<div class="tooltip-inner">Pin to top</div>
@@ -85,7 +106,14 @@
 								<div class="tooltip-arrow position-absolute top-0 bottom-0 my-auto"></div>
 								<div class="tooltip-inner">Remove</div>
 							</div>
-							<button type="button" class="btn btn-sm btn-secondary">Delete</button>
+							<button
+								type="button"
+								class="btn btn-sm btn-secondary"
+								tabindex="-1"
+								aria-hidden="true"
+							>
+								Delete
+							</button>
 						</div>
 					</div>
 				</div>
@@ -99,7 +127,7 @@
 					tooltip-arrow tooltip-inner</code
 				>
 				<span class="d-block text-body-secondary mt-1"
-					>Frozen placement preview. Use Hint above for the live example.</span
+					>Static placement preview. Use Hint above for the live example.</span
 				>
 			</figcaption>
 		</figure>
@@ -116,7 +144,9 @@
 						<div class="tooltip-arrow position-absolute start-0 end-0 mx-auto"></div>
 						<div class="tooltip-inner">Saved 2 minutes ago</div>
 					</div>
-					<button type="button" class="btn btn-sm btn-secondary">Draft</button>
+					<button type="button" class="btn btn-sm btn-secondary" tabindex="-1" aria-hidden="true">
+						Draft
+					</button>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
@@ -125,7 +155,7 @@
 				>
 				<code class="text-body-secondary">tooltip bs-tooltip-auto data-popper-placement</code>
 				<span class="d-block text-body-secondary mt-1"
-					>A frozen state: the engine resolves auto to the side with room and writes
+					>A static state: the engine resolves auto to the side with room and writes
 					<code>data-popper-placement</code>. The Live tooltips specimen above opens real
 					tooltips.</span
 				>

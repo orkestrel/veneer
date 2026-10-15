@@ -3,6 +3,8 @@ import { HIGHLIGHT_NAMES } from '@src/core'
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	clickAccessible,
+	describeFocus,
+	describeTree,
 	pressKeys,
 	readName,
 	resolveRendered,
@@ -19,6 +21,7 @@ import {
 	buildShowcase,
 	clickContents,
 	destroyShowcase,
+	enterShowcaseRegion,
 	readHighlightText,
 	readListboxOptions,
 } from '../../setupBrowser.js'
@@ -418,4 +421,223 @@ describe('Reference', () => {
 			}
 		},
 	)
+})
+
+describe('reference specimen names', () => {
+	it.each([
+		[
+			'Navs and tabs',
+			['Tabs with panes', 'Pills with panes', 'Disabled tab selection', 'Disabled pill selection'],
+		],
+		['List group', ['Warehouse', 'Disabled list selection']],
+	])(
+		'names every tablist in %s, after the title its figure shows where it has one, and in no engine vocabulary',
+		async (title, names) => {
+			await buildShowcase()
+			await enterShowcaseRegion(title)
+			const region = page.getByRole('region', { name: title, exact: true }).element()
+			const readTablists = (): readonly string[] =>
+				describeTree(region)
+					.split('\n')
+					.map((line) => line.trim())
+					.filter((line) => line === 'tablist' || line.startsWith('tablist '))
+			expect(readTablists()).toStrictEqual(names.map((name) => `tablist "${name}"`))
+			expect(readTablists().filter((line) => /refusal/iu.test(line))).toStrictEqual([])
+			const labelled = [...region.querySelectorAll('[role="tablist"][aria-labelledby]')]
+			expect(labelled.length).toBeGreaterThan(0)
+			for (const tablist of labelled)
+				expect(readName(tablist)).toBe(
+					requireValue(
+						document.getElementById(requireValue(tablist.getAttribute('aria-labelledby'))),
+					).textContent.trim(),
+				)
+			// Control: a tablist without a name reads as a bare line, so a missing name shows.
+			const planted = region.appendChild(document.createElement('div'))
+			planted.setAttribute('role', 'tablist')
+			try {
+				expect(readTablists()).toContain('tablist')
+			} finally {
+				planted.remove()
+			}
+		},
+	)
+
+	it.each([
+		['Popovers', ['Customs status', 'Delivery status', 'Billing status']],
+		['Tooltips', ['Hint above', 'Hint to the right', 'Hint below', 'Hint to the left']],
+	])(
+		'leaves the %s previews out of the tab order and the accessibility tree and keeps their live triggers',
+		async (title, live) => {
+			await buildShowcase()
+			await enterShowcaseRegion(title)
+			const region = page.getByRole('region', { name: title, exact: true }).element()
+			const readTree = (): readonly string[] =>
+				describeTree(region)
+					.split('\n')
+					.map((line) => line.trim())
+			const readStops = (): readonly string[] =>
+				describeFocus(region)
+					.split('\n')
+					.flatMap((line) => /^\d+\. (button ".*")$/u.exec(line)?.slice(1) ?? [])
+			const triggers = live.map((name) => `button "${name}"`)
+			const previews = [...region.querySelectorAll('figure button:not([data-bs-toggle])')]
+			expect(previews).toHaveLength(5)
+			expect(readTree().filter((line) => line.startsWith('button '))).toStrictEqual(triggers)
+			expect(readStops()).toStrictEqual(triggers)
+			// The panels the previews draw stay in the tree.
+			expect(readTree().filter((line) => line === 'tooltip')).toHaveLength(5)
+			// Control: a preview trigger left as a plain button joins both readings.
+			const trigger = requireValue(previews[0])
+			const kept = ['aria-hidden', 'tabindex'].map(
+				(name) => [name, trigger.getAttribute(name)] as const,
+			)
+			for (const [name] of kept) trigger.removeAttribute(name)
+			try {
+				const plain = `button "${trigger.textContent.trim()}"`
+				expect(readTree()).toContain(plain)
+				expect(readStops()).toContain(plain)
+			} finally {
+				for (const [name, value] of kept) if (value !== null) trigger.setAttribute(name, value)
+			}
+		},
+	)
+
+	it('names every Navbar landmark but the text example that Bootstrap writes without a name', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Navbar')
+		const region = page.getByRole('region', { name: 'Navbar', exact: true }).element()
+		const readTree = (): readonly string[] =>
+			describeTree(region)
+				.split('\n')
+				.map((line) => line.trim())
+		const readBare = (): readonly number[] =>
+			readTree().flatMap((line, index) => (line === 'navigation' ? [index] : []))
+		expect(readTree().filter((line) => line.startsWith('navigation "')).length).toBeGreaterThan(5)
+		expect(readBare()).toHaveLength(1)
+		expect(readTree()[requireValue(readBare()[0]) + 1]).toBe('link "Ines Duarte"')
+		// Control: a landmark planted without a name joins the bare readings.
+		const planted = region.appendChild(document.createElement('nav'))
+		try {
+			expect(readBare()).toHaveLength(2)
+		} finally {
+			planted.remove()
+		}
+	})
+
+	it('names the retained notification status of the Toasts section', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Toasts')
+		const region = page.getByRole('region', { name: 'Toasts', exact: true }).element()
+		const readStatus = (): readonly string[] =>
+			describeTree(region)
+				.split('\n')
+				.map((line) => line.trim())
+				.filter((line) => line.startsWith('status'))
+		expect(readStatus()).toStrictEqual(['status "Retained notification" [live=polite]'])
+		// Control: the same status without its label reads as a bare line.
+		const toast = requireValue(document.getElementById('toasts-refusal-toast'))
+		const label = toast.getAttribute('aria-labelledby')
+		toast.removeAttribute('aria-labelledby')
+		try {
+			expect(readStatus()).toStrictEqual(['status [live=polite]'])
+		} finally {
+			if (label !== null) toast.setAttribute('aria-labelledby', label)
+		}
+	})
+
+	it.each([
+		['Alerts', ['Close', 'Close the shipment alert', 'Close the notice']],
+		[
+			'Toasts',
+			[
+				'Close the build pipeline toast',
+				'Close the invoice toast',
+				'Close the Mira Patel toast',
+				'Close the calendar toast',
+				'Close the upload toast',
+				'Close the retained notification toast',
+			],
+		],
+	])(
+		'names every dismiss control in %s for its action and never for its state',
+		async (title, names) => {
+			await buildShowcase()
+			await enterShowcaseRegion(title)
+			const region = page.getByRole('region', { name: title, exact: true }).element()
+			const readControls = (): readonly string[] =>
+				[...region.querySelectorAll('.btn-close')].map((control) => readName(control))
+			const readStates = (): readonly string[] =>
+				readControls().filter((name) => /frozen|disabled|preview|dismissal/iu.test(name))
+			expect(readControls()).toStrictEqual(names)
+			expect(readStates()).toStrictEqual([])
+			// Control: a control named for its state is caught by the same reading.
+			const planted = region.appendChild(document.createElement('button'))
+			planted.className = 'btn-close'
+			planted.setAttribute('aria-label', 'Disabled alert dismissal')
+			try {
+				expect(readStates()).toStrictEqual(['Disabled alert dismissal'])
+			} finally {
+				planted.remove()
+			}
+		},
+	)
+
+	it('draws each alert status with an icon of its own and keeps every icon out of the accessibility tree', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Alerts')
+		const region = page.getByRole('region', { name: 'Alerts', exact: true }).element()
+		const figure = requireValue(
+			region.querySelector('figure[aria-labelledby="alerts-icons-title"]'),
+		)
+		const icons = [...figure.querySelectorAll('.alert')].map((alert) => [
+			[...alert.classList].find((token) =>
+				/^alert-(?:primary|success|warning|danger)$/u.test(token),
+			),
+			[...requireValue(alert.querySelector('svg')).classList].find((token) =>
+				token.startsWith('bi-'),
+			),
+		])
+		expect(icons).toStrictEqual([
+			['alert-primary', 'bi-info-circle-fill'],
+			['alert-success', 'bi-check-circle-fill'],
+			['alert-warning', 'bi-exclamation-triangle-fill'],
+			['alert-danger', 'bi-exclamation-octagon-fill'],
+		])
+		expect(new Set(icons.map(([, icon]) => icon)).size).toBe(icons.length)
+		const readExposed = (): readonly Element[] =>
+			[...region.querySelectorAll('svg')].filter(
+				(svg) => svg.closest('[aria-hidden="true"]') === null,
+			)
+		expect(region.querySelectorAll('svg').length).toBeGreaterThanOrEqual(icons.length)
+		expect(readExposed()).toStrictEqual([])
+		// Control: an icon planted without aria-hidden is exposed to the same reading.
+		const planted = region.appendChild(
+			document.createElementNS('http://www.w3.org/2000/svg', 'svg'),
+		)
+		try {
+			expect(readExposed()).toStrictEqual([planted])
+		} finally {
+			planted.remove()
+		}
+	})
+
+	it("keeps the six display headings of Bootstrap's own markup in their documented figure, beside the section title as the only other h1", async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Typography')
+		const region = page.getByRole('region', { name: 'Typography', exact: true }).element()
+		const documented = requireValue(
+			region.querySelector('figure[aria-labelledby="typography-documented-display-title"]'),
+		)
+		const headings = [...region.querySelectorAll('h1')]
+		expect(
+			headings
+				.filter((heading) => !documented.contains(heading))
+				.map((heading) => heading.textContent),
+		).toStrictEqual(['Typography'])
+		expect(
+			headings
+				.filter((heading) => documented.contains(heading))
+				.map((heading) => heading.textContent),
+		).toStrictEqual(['Display 1', 'Display 2', 'Display 3', 'Display 4', 'Display 5', 'Display 6'])
+	})
 })

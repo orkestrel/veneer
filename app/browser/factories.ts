@@ -128,7 +128,8 @@ export function createSpecimen(document: Document, template: Template, name: str
  * its own, and every other border class beside `border`, which supplies the style a width, color,
  * or removal class needs.
  * The `scroll` shape reserves a square around its wide frame so visible vertical overflow clears
- * the next matrix row. The `viewport` shape draws one bare bar, which `createViewport` stands
+ * the next matrix row, and it hints that the frame scrolls sideways only where its overflow class
+ * scrolls that axis. The `viewport` shape draws one bare bar, which `createViewport` stands
  * beside the other fractions of the viewport height.
  *
  * @example
@@ -250,14 +251,17 @@ export function createShape(document: Document, template: Template, name: string
 			const specimen = buildElement(document, 'div', 'col-12 col-sm-6 text-wrap')
 			const reservation = buildElement(document, 'div', 'ratio ratio-1x1')
 			const area = buildElement(document, 'div')
-			specimen.append(
-				buildElement(
-					document,
-					'p',
-					'small text-body-secondary mb-2',
-					'Scroll sideways where the content exceeds the frame.',
-				),
-			)
+			// A frame scrolls sideways when its horizontal overflow is auto or scroll, and when its
+			// vertical overflow is neither visible nor clipped, which makes the horizontal axis auto.
+			if (/^overflow-(?:(?:x-)?(?:auto|scroll)|y-(?:auto|hidden|scroll))$/u.test(name))
+				specimen.append(
+					buildElement(
+						document,
+						'p',
+						'small text-body-secondary mb-2',
+						'Scroll sideways where the content exceeds the frame.',
+					),
+				)
 			const scroller = buildElement(document, 'div', `ratio ratio-21x9 border rounded ${name}`)
 			const content = buildElement(document, 'div', 'p-2 small text-nowrap')
 			scroller.tabIndex = 0

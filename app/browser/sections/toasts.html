@@ -206,20 +206,21 @@
 					id="toasts-refusal-toast"
 					class="toast show mw-100"
 					role="status"
+					aria-labelledby="toasts-refusal-heading"
 					aria-live="polite"
 					aria-atomic="true"
 					data-bs-autohide="false"
 					data-bs-animation="false"
 				>
 					<div class="toast-header">
-						<strong class="me-auto">Retained notification</strong
+						<strong id="toasts-refusal-heading" class="me-auto">Retained notification</strong
 						><button
 							id="toasts-disabled-dismiss"
 							type="button"
 							class="btn-close disabled"
 							aria-disabled="true"
 							data-bs-dismiss="toast"
-							aria-label="Disabled toast dismissal"
+							aria-label="Close the retained notification toast"
 						></button>
 					</div>
 					<div class="toast-body">The disabled close control keeps this notification visible.</div>

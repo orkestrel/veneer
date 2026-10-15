@@ -240,6 +240,33 @@ describe('section census', () => {
 		expect(planted.querySelector(ROUTES)).not.toBeNull()
 	})
 
+	it('speaks no harness word in a caption, a lead, or an accessible name of any section', () => {
+		const readOffenders = (elements: readonly Element[]): readonly string[] =>
+			elements.flatMap((element) => {
+				const words = [
+					element.textContent,
+					...[...element.querySelectorAll('[aria-label]')].map((labelled) =>
+						labelled.getAttribute('aria-label'),
+					),
+				]
+				return words.some((word) => /\bfrozen\b/iu.test(word ?? '')) ? [element.id] : []
+			})
+		const sections = SECTIONS.map((section) => createSection(document, section, FAMILIES))
+		expect(sections.length).toBeGreaterThan(0)
+		expect(readOffenders(sections)).toStrictEqual([])
+		// Control: a caption and a label that use the word are caught by the same reading.
+		const planted = document.createElement('section')
+		planted.id = 'veneer-planted'
+		planted.append('Frozen placement preview.')
+		const labelled = document.createElement('button')
+		labelled.id = 'veneer-labelled'
+		labelled.setAttribute('aria-label', 'Frozen dismissal preview')
+		const host = document.createElement('div')
+		host.append(labelled)
+		host.id = 'veneer-host'
+		expect(readOffenders([planted, host])).toStrictEqual(['veneer-planted', 'veneer-host'])
+	})
+
 	it("runs the command palette specimen's copy, full-screen, and link actions after its dialog closes", async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		try {
