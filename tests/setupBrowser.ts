@@ -890,6 +890,7 @@ const UNCHECKED_BOX = '.form-check-input:not(:checked, [type="checkbox"]:indeter
 const SUBTLE_SELECTION = [
 	'.select-subtle :is(.list-group-item.active, .nav-link.active, button[aria-pressed="true"])',
 	'.select-subtle :is([data-vn-autocomplete] [role="option"], [data-vn-combobox] [role="option"], [data-vn-palette] [role="option"]):is([data-vn-active], [aria-selected="true"])',
+	'.select-subtle [data-vn-tree] > [role="treeitem"]:is([aria-selected="true"], [aria-current]:not([aria-current="false"], [aria-current=""]))',
 ].join(', ')
 
 /**
@@ -3411,6 +3412,62 @@ export function collectFaintRings(
 				reading.clipped ||
 				(!reading.owned &&
 					(reading.style !== 'solid' || reading.width !== 4 || reading.shadow !== 'none')),
+		),
+	)
+}
+
+/**
+ * Collects the readings that show no focus at all: a control that does not match `:focus-visible`,
+ * or one that paints neither an outline nor a shadow.
+ *
+ * @param readings - Ring readings taken after a keyboard focus.
+ * @returns Each reading that is not visible, or whose outline is `none`, `hidden`, or zero wide while
+ * its `box-shadow` is `none`. The browser's own `auto` outline counts as shown at any resolved width.
+ *
+ * @remarks
+ * Bootstrap's own focus treatment is a translucent shadow on its components and the browser's ring
+ * elsewhere, so this reading asks only that focus shows, not that it reaches a contrast bar.
+ *
+ * @example
+ * ```ts
+ * collectBareFocus(await readShowcaseRings()).map(({ name, label }) => `${name} ${label}`)
+ * ```
+ */
+export function collectBareFocus(readings: readonly RingReading[]): readonly RingReading[] {
+	return Object.freeze(
+		readings.filter(
+			(reading) =>
+				!reading.visible ||
+				(reading.style !== 'auto' &&
+					(reading.style === 'none' || reading.style === 'hidden' || reading.width === 0) &&
+					reading.shadow === 'none'),
+		),
+	)
+}
+
+/**
+ * Collects the readings that draw the `contrast-focus` scope's ring: one solid outline of
+ * Bootstrap's ring width in the control's own emphasis color.
+ *
+ * @param readings - Ring readings taken after a keyboard focus.
+ * @returns Each visible reading of a control the scope would draw for whose outline is solid, 4 px
+ * wide, and the color of its `--bs-emphasis-color`.
+ *
+ * @example
+ * ```ts
+ * collectHeavyRings(await readShowcaseRings()) // [] where no contrast-focus scope applies
+ * ```
+ */
+export function collectHeavyRings(readings: readonly RingReading[]): readonly RingReading[] {
+	return Object.freeze(
+		readings.filter(
+			(reading) =>
+				reading.visible &&
+				!reading.owned &&
+				reading.style === 'solid' &&
+				reading.width === 4 &&
+				reading.emphasis !== '' &&
+				matchesColor(reading.color, reading.emphasis),
 		),
 	)
 }

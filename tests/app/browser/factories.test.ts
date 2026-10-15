@@ -1143,7 +1143,14 @@ describe('page and overview composition', () => {
 			'K',
 		])
 		expect(shell.querySelectorAll('#go-to .modal-footer kbd.keycap')).toHaveLength(4)
+		// The Escape hint shows from sm; below it the header's close button stands for it.
+		expect(
+			[...shell.querySelectorAll('#go-to .modal-footer > span')].map((hint) => hint.className),
+		).toEqual(['', '', 'd-none d-sm-inline'])
 		expect(shell.classList.contains('contrast-outline')).toBe(true)
+		expect(shell.classList.contains('contrast-check')).toBe(true)
+		// The shell leaves focus to Bootstrap's own treatment; contrast-focus stays a page's opt-in.
+		expect(shell.classList.contains('contrast-focus')).toBe(false)
 		expect(shell.querySelector('#go-to-list')?.classList.contains('select-subtle')).toBe(true)
 		expect(shell.querySelector('#contents-panel nav')?.classList.contains('select-subtle')).toBe(
 			true,
@@ -1397,6 +1404,15 @@ describe('createContents', () => {
 		const clear = requireValue(shell.querySelector('#contents-clear'))
 		expect(clear.getAttribute('command')).toBe('--clear')
 		expect(clear.getAttribute('commandfor')).toBe('contents-search')
+		// Each row drops only the flush divider, so no border-0 refuses the current row's start edge.
+		for (const row of [...parents, ...leaves]) {
+			expect(row.classList.contains('border-bottom-0')).toBe(true)
+			expect(row.classList.contains('border-0')).toBe(false)
+		}
+		// The count under the field reserves no band while it is empty.
+		expect(requireValue(shell.querySelector('#contents-results')).className).toBe(
+			'd-block small text-body-secondary mt-2',
+		)
 	})
 	it('names its navigation Sections, apart from the Contents region that holds it', () => {
 		const navigation = createContents(document, GROUPS, SECTIONS)
@@ -1517,6 +1533,8 @@ describe('createGoTo', () => {
 		expect(options.map((option) => readName(option))).toEqual(
 			destinations.map((section) => section.title),
 		)
+		// Each option keeps the stock item inset, under its label's glyph and back from its text.
+		expect(options.every((option) => option.className === 'dropdown-item text-wrap')).toBe(true)
 		expect(links.map((link) => readName(link))).toEqual(SECTIONS.map((section) => section.title))
 		const named = groups.slice(1)
 		const populated = GROUPS.filter((group) => group.sections.length > 0)

@@ -1097,10 +1097,11 @@ export function createContents(
 	for (const group of groups) {
 		const members = sections.filter((section) => section.group === group.id)
 		if (members.length === 0) continue
+		// Each row drops only the flush divider, so the current row's subtle start edge can paint.
 		const label = buildElement(
 			document,
 			'p',
-			'list-group-item border-0 fw-semibold text-uppercase text-body-secondary mb-0 mt-2',
+			'list-group-item border-bottom-0 fw-semibold text-uppercase text-body-secondary mb-0 mt-2',
 		)
 		label.setAttribute('role', 'treeitem')
 		label.setAttribute('aria-level', '1')
@@ -1131,7 +1132,7 @@ export function createContents(
 				link.setAttribute('aria-describedby', provenance.id)
 				link.append(mark)
 			}
-			const item = buildElement(document, 'div', 'list-group-item border-0 py-0 pe-0 hstack')
+			const item = buildElement(document, 'div', 'list-group-item border-bottom-0 py-0 pe-0 hstack')
 			item.setAttribute('role', 'treeitem')
 			item.setAttribute('aria-level', '2')
 			item.dataset.contentsGroup = group.id
@@ -1159,12 +1160,13 @@ export function createContents(
  * The listbox opens with an empty `[data-vn-recent]` Recent group labelled with the
  * `clock-history` icon, then one group per contents group that holds a section, labelled with the
  * contents group label's type classes and icon, the icon set `gap-3` from the title. Each option is
- * an `a.dropdown-item.text-wrap.ps-5[role="option"]` linking to its section, so its text starts
- * under its group label's text while the label's icon hangs in the item inset; its text is the
- * section title, with provenance supplied through its description, so its
- * text equals the matching contents link. The empty row `No matching sections` sits beside the
- * listbox. The field carries `autocomplete="off"`, `autocapitalize="none"`, `spellcheck="false"`,
- * and `enterkeyhint="go"`.
+ * an `a.dropdown-item.text-wrap[role="option"]` linking to its section, so its text starts under
+ * its group label's glyph, set back from the label's text; its text is the section title, with
+ * provenance supplied through its description, so its text equals the matching contents link. The
+ * empty row `No matching sections` sits beside the listbox. The footer's key hints read
+ * `↑ ↓ to move` and `Enter to go` at every width and `Esc to close` from `sm`, beside the header's
+ * close button, so the hints keep one row from 320 px. The field carries `autocomplete="off"`,
+ * `autocapitalize="none"`, `spellcheck="false"`, and `enterkeyhint="go"`.
  *
  * @example
  * ```ts
@@ -1241,9 +1243,9 @@ export function createGoTo(
 		label.append(group.title)
 		entry.append(label)
 		for (const section of members) {
-			// The 3rem inset starts an option's text under its label's text, past the label's glyph and
-			// gap, so the glyph hangs in the item inset.
-			const option = buildElement(document, 'a', 'dropdown-item text-wrap ps-5', section.title)
+			// The stock item inset starts an option's text under its label's glyph, set back from the
+			// label's text, so each group label reads as a heading over its options.
+			const option = buildElement(document, 'a', 'dropdown-item text-wrap', section.title)
 			option.href = `#${section.id}`
 			option.setAttribute('role', 'option')
 			if (
@@ -1282,12 +1284,13 @@ export function createGoTo(
 		'div',
 		'modal-footer justify-content-start gap-3 small text-body-secondary',
 	)
-	for (const [keys, label] of [
-		[['↑', '↓'], ' to move'],
-		[['Enter'], ' to go'],
-		[['Esc'], ' to close'],
+	// Below sm the three hints overrun one row, and the header's close button already says how to close.
+	for (const [keys, label, classes] of [
+		[['↑', '↓'], ' to move', ''],
+		[['Enter'], ' to go', ''],
+		[['Esc'], ' to close', 'd-none d-sm-inline'],
 	] as const) {
-		const hint = buildElement(document, 'span')
+		const hint = buildElement(document, 'span', classes)
 		for (const key of keys) hint.append(buildElement(document, 'kbd', 'keycap', key), ' ')
 		hint.append(label)
 		footer.append(hint)
@@ -1966,9 +1969,9 @@ export function createFooter(document: Document): HTMLElement {
  * ```
  */
 export function createShell(document: Document, theme: Theme, pack?: Pack): HTMLElement {
-	// The root opts in to Veneer's contrast scopes, so every focusable control draws the one solid
-	// ring and every check box, radio, and switch draws a 3:1 rest boundary.
-	const page = buildElement(document, 'div', 'contrast-focus contrast-check contrast-outline')
+	// The root opts in to Veneer's boundary and outline contrast scopes, so every check box, radio,
+	// and switch draws a 3:1 rest boundary, and leaves focus to Bootstrap's own treatment.
+	const page = buildElement(document, 'div', 'contrast-check contrast-outline')
 	page.setAttribute('data-workbench', '')
 	page.setAttribute('data-workbench-area', 'examples')
 	const skip = buildElement(
@@ -2166,7 +2169,8 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	clear.setAttribute('commandfor', 'contents-search')
 	clear.hidden = true
 	searchGroup.append(clear)
-	const results = buildElement(document, 'output', 'd-block small text-body-secondary my-3')
+	// The count is empty until a query filters, so it reserves no band under the field at rest.
+	const results = buildElement(document, 'output', 'd-block small text-body-secondary mt-2')
 	results.id = 'contents-results'
 	results.setAttribute('aria-live', 'polite')
 	const empty = buildElement(document, 'div', 'text-center')

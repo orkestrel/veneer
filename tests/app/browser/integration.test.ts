@@ -5690,9 +5690,14 @@ describe('showcase journeys', () => {
 			if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 			try {
 				await startNativeDrag(session, resolveRendered('button', 'Move Review orders'))
-				await moveNativeDrag(session, resolveRendered('button', 'Move Prepare labels'), {
+				// The slot follows the row, which wraps taller than its handle on a phone, so the drag holds
+				// over the lower part of the Prepare labels row and not of its handle.
+				const prepare = page
+					.getByRole('listitem', { name: 'Prepare labels', exact: true })
+					.element()
+				await moveNativeDrag(session, prepare, {
 					x: 10,
-					y: resolveRendered('button', 'Move Prepare labels').getBoundingClientRect().height * 0.75,
+					y: prepare.getBoundingClientRect().height * 0.75,
 				})
 				await waitForCondition(
 					'the list marks the insertion edge under the held drag',
@@ -5741,18 +5746,10 @@ describe('showcase journeys', () => {
 			attributeOldValue: true,
 		})
 		try {
-			await userEvent.dragAndDrop(
-				resolveRendered('button', 'Move Review orders'),
-				resolveRendered('button', 'Move Prepare labels'),
-				{
-					targetPosition: {
-						x: 10,
-						y:
-							resolveRendered('button', 'Move Prepare labels').getBoundingClientRect().height *
-							0.75,
-					},
-				},
-			)
+			const prepare = page.getByRole('listitem', { name: 'Prepare labels', exact: true }).element()
+			await userEvent.dragAndDrop(resolveRendered('button', 'Move Review orders'), prepare, {
+				targetPosition: { x: 10, y: prepare.getBoundingClientRect().height * 0.75 },
+			})
 			const size = `${2 * Number.parseFloat(readRootToken('--bs-border-width'))}px`
 			expect(painted.at(-1)).toStrictEqual({
 				name: 'Pack parcels',
@@ -7128,6 +7125,9 @@ describe('showcase journeys', () => {
 		proven.add('Journey')
 	})
 
+	// J2 Tabs through the Overview and the Reference index at 1280 px. With Bootstrap's own focus
+	// shadows on each stop it measured 134 s on the shared host on 2026-10-15, against 103 s while the
+	// shell root carried contrast-focus, so the cap is four minutes.
 	it('J2 reaches the skip link, themes, navigation, and a specimen field by keyboard', async () => {
 		await buildJourney(OWN, false)
 		await traverseAccessible('Skip to content')
@@ -7174,7 +7174,21 @@ describe('showcase journeys', () => {
 		}
 		await traverseAccessible('Find a section')
 		await typeAccessible('Find a section', 'Form controls')
-		await traverseFocus('link', 'Form controls')
+		// Contents is a Tree: Tab reaches its one row stop, the filtered Forms group, and the arrow
+		// keys move between its rows.
+		await pressKeys('{Tab}')
+		const group = requireValue(
+			(await walkShowcaseFocus((focused) => readRole(focused) === 'treeitem')).at(-1),
+		)
+		expect(readRole(group)).toBe('treeitem')
+		expect(group.getAttribute('aria-level')).toBe('1')
+		expect(readText(group)).toBe('Forms')
+		await pressKeys('{ArrowDown}')
+		const row = requireValue(document.activeElement)
+		expect(readRole(row)).toBe('treeitem')
+		expect(row.getAttribute('aria-level')).toBe('2')
+		expect(readName(requireValue(row.querySelector('a')))).toBe('Form controls')
+		JOURNAL.record('arrow', 'Form controls', readFocus() ?? '')
 		await pressKeys('{Enter}')
 		await waitForCondition(
 			'Form controls is active',
@@ -7185,7 +7199,7 @@ describe('showcase journeys', () => {
 		expect(document.activeElement).toBe(field)
 		JOURNAL.record('tab', 'Email address', readFocus() ?? '')
 		proven.add('Journey')
-	}, 120_000)
+	}, 240_000)
 
 	// The 81-section capture sweep measured 342.35s at 390px on the shared host. Seven
 	// minutes gives that contended run room; ordinary traversal keeps its existing cap.

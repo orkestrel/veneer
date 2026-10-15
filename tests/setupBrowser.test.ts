@@ -142,6 +142,8 @@ import {
 	OVERLAID_CONTROLS,
 	collectBoundaryBoxes,
 	collectFaintRings,
+	collectBareFocus,
+	collectHeavyRings,
 	collectPlaceholderSubjects,
 	collectStateMarks,
 	collectTextSubjects,
@@ -2590,7 +2592,7 @@ describe('sweep populations', () => {
 
 	it('reads subtle selection edges against both row and surface and refuses faint or absent edges', () => {
 		const root = render(
-			'<section style="background: white"><div class="select-subtle"><button class="list-group-item active" style="background: #eeeeee; border-inline-start: 3px solid #222222">List</button><nav class="nav nav-pills"><button class="nav-link active" style="background: #eeeeee; border-inline-start: 3px solid #222222">Nav</button></nav><button class="btn" aria-pressed="true" style="background: #eeeeee; border-inline-start: 3px solid #222222">Pressed</button><div data-vn-combobox><button role="option" aria-selected="true" style="background: #eeeeee; border-inline-start: 3px solid #222222">Option</button></div><div data-files-list class="select-subtle"><div class="list-group-item active" style="background: #eeeeee; border-inline-start: 3px solid #222222"><button class="btn" aria-pressed="true">File</button></div></div></div></section>',
+			'<section style="background: white"><div class="select-subtle"><button class="list-group-item active" style="background: #eeeeee; border-inline-start: 3px solid #222222">List</button><nav class="nav nav-pills"><button class="nav-link active" style="background: #eeeeee; border-inline-start: 3px solid #222222">Nav</button></nav><button class="btn" aria-pressed="true" style="background: #eeeeee; border-inline-start: 3px solid #222222">Pressed</button><div data-vn-combobox><button role="option" aria-selected="true" style="background: #eeeeee; border-inline-start: 3px solid #222222">Option</button></div><div role="tree" data-vn-tree><div role="treeitem" aria-label="Row" aria-current="location" style="background: #eeeeee; border-inline-start: 3px solid #222222">Row</div><div role="treeitem" aria-label="Idle" aria-current="false">Idle</div></div><div data-files-list class="select-subtle"><div class="list-group-item active" style="background: #eeeeee; border-inline-start: 3px solid #222222"><button class="btn" aria-pressed="true">File</button></div></div></div></section>',
 		)
 		teardown.add(() => root.remove())
 		expect(collectStateMarks(root).map((mark) => readName(mark))).toEqual([
@@ -2598,11 +2600,12 @@ describe('sweep populations', () => {
 			'Nav',
 			'Pressed',
 			'Option',
+			'Row',
 			'',
 			'File',
 		])
 		for (const selection of root.querySelectorAll<HTMLElement>(
-			'.list-group-item.active, .nav-link.active, button[aria-pressed="true"], [role="option"]',
+			'.list-group-item.active, .nav-link.active, button[aria-pressed="true"], [role="option"], [role="treeitem"][aria-current="location"]',
 		)) {
 			expect(readMarkContrast(selection)).toBeGreaterThanOrEqual(3)
 		}
@@ -2903,6 +2906,63 @@ describe('focus ring readings', () => {
 		expect(collectFaintRings(planted)).toHaveLength(5)
 		expect(collectFaintRings(planted, 2.5)).toHaveLength(4)
 		expect(collectFaintRings([requireValue(whole)])).toEqual([])
+	})
+
+	it("names the readings that show no focus and the ones that draw the heavy ring, beside Bootstrap's own treatment", async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const controls =
+			'<button type="button" class="btn btn-secondary">Button</button><input class="form-control" aria-label="Field"><a href="#focus-link">Link</a>'
+		const stock = renderContrastLook(requireValue(CONTRAST_LOOKS[0]), '', controls)
+		teardown.add(() => stock.remove())
+		const heavy = renderContrastLook(requireValue(CONTRAST_LOOKS[0]), 'contrast-focus', controls)
+		teardown.add(() => heavy.remove())
+		// Bootstrap's shadow on the button and field and the browser's ring on the link all show focus.
+		const readings = await readFocusWalk(stock)
+		expect(readings.map(({ label }) => label)).toEqual([
+			'Button',
+			'Field',
+			'Link',
+			'Button',
+			'Field',
+			'Link',
+		])
+		expect(readings.map(({ shadow, style }) => (shadow === 'none' ? style : 'shadow'))).toEqual([
+			'shadow',
+			'shadow',
+			'auto',
+			'shadow',
+			'shadow',
+			'auto',
+		])
+		expect(collectBareFocus(readings)).toEqual([])
+		expect(collectHeavyRings(readings)).toEqual([])
+		// Control: the contrast-focus scope draws the heavy ring on every one of the same controls.
+		const scoped = await readFocusWalk(heavy)
+		expect(collectHeavyRings(scoped).map(({ label }) => label)).toEqual(
+			scoped.map(({ label }) => label),
+		)
+		expect(collectBareFocus(scoped)).toEqual([])
+		// A reading never shown, and one with no outline and no shadow, show no focus.
+		const [button] = readings
+		const planted = [
+			{ ...requireValue(button), visible: false },
+			{ ...requireValue(button), style: 'none', shadow: 'none' },
+			{ ...requireValue(button), style: 'solid', width: 0, shadow: 'none' },
+			{ ...requireValue(button), style: 'auto', shadow: 'none' },
+		]
+		expect(collectBareFocus(planted)).toEqual(planted.slice(0, 3))
+		// An owned ring and one in another color are not the heavy ring.
+		const [ring] = scoped
+		expect(
+			collectHeavyRings([
+				{ ...requireValue(ring), owned: true },
+				{ ...requireValue(ring), color: 'rgb(13, 110, 253)' },
+				{ ...requireValue(ring), width: 2 },
+			]),
+		).toEqual([])
 	})
 
 	it('reads every reachable control of the mounted page, leaving out the overlaid quote controls by default', async () => {

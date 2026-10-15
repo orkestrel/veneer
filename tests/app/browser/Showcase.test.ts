@@ -20,7 +20,9 @@ import {
 	readBackdrop,
 	readContrast,
 	readPerception,
+	readRole,
 	readStyle,
+	readToken,
 	waitForAnimations,
 	waitForFrame,
 	resolveAccessible,
@@ -75,7 +77,8 @@ import {
 	readFocusRing,
 	readMarkContrast,
 	readShowcaseRings,
-	collectFaintRings,
+	collectBareFocus,
+	collectHeavyRings,
 	openContents,
 	openGoTo,
 	clickContents,
@@ -445,12 +448,18 @@ describe('Showcase', () => {
 						const current = link.getAttribute('href') === `#${id}`
 						const inline =
 							id === 'overview' && nav === examples && link.getAttribute('href') === '#board'
-						expect(link.classList.contains('active')).toBe(current || inline)
+						const row = link.closest('#contents-panel [role="treeitem"]')
 						expect(link.getAttribute('aria-current')).toBe(
 							current ? 'location' : inline ? 'true' : null,
 						)
-						if (link.closest('#contents-panel'))
+						// The Contents row carries the current mark and its paint; the link takes the row's ink.
+						assert.equal(link.classList.contains('active'), row === null && (current || inline))
+						if (row !== null) {
+							assert.equal(row.getAttribute('aria-current'), current ? 'location' : null)
 							assert.equal(link.classList.contains('link-body-emphasis'), !current)
+							assert.equal(link.classList.contains('text-reset'), current)
+							assert.equal(link.classList.contains('fw-semibold'), current)
+						}
 					}
 				}
 				expect(document.getElementById('contents')?.classList.contains('d-lg-none')).toBe(
@@ -1964,7 +1973,7 @@ describe('Showcase', () => {
 		}
 	}, 300_000)
 
-	it('draws one solid focus ring at 3:1 on every control Tab reaches on the Overview, every example, and every page in light, dark, and One Half, beside a planted control outside the scope', async () => {
+	it("shows Bootstrap's own focus, never the heavy solid ring, on every control Tab reaches on the Overview, every example, and every page in light, dark, and One Half, beside a planted control inside a contrast-focus scope", async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		const showcase = new Showcase(document)
 		try {
@@ -1972,7 +1981,9 @@ describe('Showcase', () => {
 			showcase.start()
 			await showcase.ready
 			const root = requireValue(document.querySelector('[data-workbench]'))
-			expect(root.classList.contains('contrast-focus')).toBe(true)
+			// The shell leaves focus to Bootstrap; the contrast-focus class stays an opt-in for a page.
+			expect(root.classList.contains('contrast-focus')).toBe(false)
+			expect(root.closest('.contrast-focus')).toBeNull()
 			const failures: string[] = []
 			let reached = 0
 			for (const theme of THEMES) {
@@ -1995,23 +2006,27 @@ describe('Showcase', () => {
 						expect(readings.length, `${look} ${destination.id}`).toBeGreaterThan(5)
 						reached += readings.length
 						failures.push(
-							...collectFaintRings(readings).map(
-								({ name, label, ratio, style, shadow }) =>
-									`${look} ${destination.id} ${name} "${label}" ratio ${ratio?.toFixed(2)} ${style} ${shadow}`,
+							...[...collectBareFocus(readings), ...collectHeavyRings(readings)].map(
+								({ name, label, style, width, shadow }) =>
+									`${look} ${destination.id} ${name} "${label}" ${style} ${String(width)} ${shadow}`,
 							),
 						)
 					}
-					// Control: a button outside the scope draws the stock ring, which falls under the bar.
-					const planted = document.body.appendChild(document.createElement('button'))
+					// Control: a button inside a contrast-focus scope draws the heavy ring the shell leaves out.
+					const scope = document.body.appendChild(document.createElement('div'))
+					scope.className = 'contrast-focus'
+					const planted = scope.appendChild(document.createElement('button'))
 					planted.className = 'btn btn-primary'
 					planted.textContent = 'Planted'
 					try {
+						const readings = await readShowcaseRings()
 						expect(
-							collectFaintRings(await readShowcaseRings()).map(({ label }) => label),
+							collectHeavyRings(readings).map(({ label }) => label),
 							`${look}`,
 						).toEqual(['Planted'])
+						expect(collectBareFocus(readings), `${look}`).toEqual([])
 					} finally {
-						planted.remove()
+						scope.remove()
 					}
 				}
 				await applyPack(false)
@@ -2026,7 +2041,7 @@ describe('Showcase', () => {
 		}
 	}, 600_000)
 
-	it('draws the focused Contents result ring whole and at 3:1 in light, dark, and One Half at 1280 and 390 px', async () => {
+	it("draws Bootstrap's focus ring inside the focused Contents result and tree row in light, dark, and One Half at 1280 and 390 px", async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		try {
 			for (const width of [1280, 390]) {
@@ -2056,21 +2071,30 @@ describe('Showcase', () => {
 							.element()
 						const label = `${look.name} at ${width}`
 						expect(document.activeElement, `${label}`).toBe(result)
-						const ring = readFocusRing(result)
-						expect(ring.style, `${label}`).toBe('solid')
-						expect(ring.shadow, `${label}`).toBe('none')
-						expect(requireValue(ring.ratio), `${label}`).toBeGreaterThanOrEqual(3)
-						// The scroller clips the ring on its inline axis, which cannot scroll, so the row's edges
-						// keep the ring's reach from the scroller's edges.
-						expect(ring.clipped, `${label}`).toBe(false)
-						const scroller = requireValue(result.closest<HTMLElement>('.offcanvas-body'))
-						const reach = ring.offset + ring.width
-						const row = result.getBoundingClientRect()
-						const left = scroller.getBoundingClientRect().left + scroller.clientLeft
-						expect(row.left - reach, `${label}`).toBeGreaterThanOrEqual(left - 0.5)
-						expect(row.right + reach, `${label}`).toBeLessThanOrEqual(
-							left + scroller.clientWidth + 0.5,
-						)
+						const linked = readFocusRing(result)
+						// The arrow keys then move focus to the Forms group row above the result.
+						await pressKeys('{ArrowUp}')
+						const group = requireValue(document.activeElement)
+						expect(readRole(group), `${label}`).toBe('treeitem')
+						expect(group.getAttribute('aria-level'), `${label}`).toBe('1')
+						for (const [control, ring] of [
+							[result, linked],
+							[group, readFocusRing(group)],
+						] as const) {
+							expect(ring.visible, `${label}`).toBe(true)
+							// Bootstrap's 0.25rem translucent ring sits inside the row, so the scroller that clips its
+							// inline axis never cuts it, and no outline paints beside it.
+							expect(ring.style, `${label}`).toBe('none')
+							expect(ring.shadow, `${label}`).toMatch(/ 0px 0px 0px 4px inset$/)
+							expect(
+								matchesColor(
+									ring.shadow.slice(0, ring.shadow.indexOf(')') + 1),
+									readToken(control, '--bs-focus-ring-color'),
+								),
+								`${label}`,
+							).toBe(true)
+							expect(collectHeavyRings([ring]), `${label}`).toEqual([])
+						}
 						await clickAccessible('button', 'Clear')
 						if (width < 992) {
 							const summary = requireValue(
@@ -3526,7 +3550,7 @@ describe('Go to', () => {
 	})
 
 	it.each([1280, 390])(
-		'starts each Go to option under its group label text with the label glyph in the gutter at %i',
+		'starts each Go to option under its group label glyph, set back from the label text, at %i',
 		async (width) => {
 			const original = { width: innerWidth, height: innerHeight }
 			const showcase = new Showcase(document)
@@ -3543,14 +3567,14 @@ describe('Go to', () => {
 				const phases: Array<{
 					readonly options: number
 					readonly recent: number
-					readonly offsets: readonly number[]
-					readonly gutters: readonly number[]
+					readonly setbacks: readonly number[]
+					readonly glyphs: readonly number[]
 				}> = []
 				const controls: number[] = []
 				for (const phase of ['opened', 'recent']) {
 					await openGoTo()
-					const offsets: number[] = []
-					const gutters: number[] = []
+					const setbacks: number[] = []
+					const glyphs: number[] = []
 					let options = 0
 					let recent = 0
 					const groups = Array.from(modal.querySelectorAll('[role="group"]')).filter(isRendered)
@@ -3559,24 +3583,25 @@ describe('Go to', () => {
 						const glyph = requireValue(label.querySelector('svg'))
 						range.selectNodeContents(requireValue(label.lastChild))
 						const labelLeft = range.getBoundingClientRect().left
-						const glyphRight = glyph.getBoundingClientRect().right
+						const glyphLeft = glyph.getBoundingClientRect().left
 						for (const option of group.querySelectorAll('[role="option"]:not([hidden])')) {
 							range.selectNodeContents(requireValue(option.firstChild))
 							const left = range.getBoundingClientRect().left
-							offsets.push(left - labelLeft)
-							gutters.push(left - glyphRight)
+							setbacks.push(labelLeft - left)
+							glyphs.push(left - glyphLeft)
 							options += 1
 							if (group.hasAttribute('data-vn-recent')) recent += 1
 						}
 					}
-					phases.push({ options, recent, offsets, gutters })
+					phases.push({ options, recent, setbacks, glyphs })
 					if (phase === 'opened') {
 						const group = requireValue(groups[0])
 						const label = requireValue(group.querySelector('[role="presentation"]'))
 						range.selectNodeContents(requireValue(label.lastChild))
 						const labelLeft = range.getBoundingClientRect().left
 						const plain = group.appendChild(document.createElement('a'))
-						plain.className = 'dropdown-item'
+						// The former 3rem inset, which started an option's text under its label's text.
+						plain.className = 'dropdown-item ps-5'
 						plain.setAttribute('role', 'option')
 						plain.textContent = 'Plain option'
 						range.selectNodeContents(requireValue(plain.firstChild))
@@ -3593,9 +3618,9 @@ describe('Go to', () => {
 					}
 				}
 				await pressKeys('{Escape}')
-				// Control: a plain dropdown item starts left of its group label's text.
+				// Control: an item inset by ps-5 starts at or right of its group label's text, unstaggered.
 				expect(controls).toHaveLength(1)
-				expect(requireValue(controls[0])).toBeLessThan(0)
+				expect(requireValue(controls[0])).toBeGreaterThanOrEqual(0)
 				const [opened, again] = phases
 				// Every destination the Contents lists reads on the first open, and the Recent copy joins on
 				// the next.
@@ -3604,14 +3629,131 @@ describe('Go to', () => {
 				expect(requireValue(again).recent).toBe(1)
 				expect(requireValue(again).options).toBe(requireValue(opened).options + 1)
 				for (const reading of phases) {
-					// An option's text starts at or right of its label's text, less than one spacer step, and
-					// the label's glyph ends left of every option's text.
-					expect(Math.min(...reading.offsets)).toBeGreaterThanOrEqual(0)
-					expect(Math.max(...reading.offsets)).toBeLessThan(step)
-					expect(Math.min(...reading.gutters)).toBeGreaterThan(0)
+					// An option's text starts at its label's glyph, within the active option's start edge, and
+					// sits back from the label's text by at least four spacer steps, so the groups stagger.
+					expect(Math.min(...reading.glyphs)).toBeGreaterThanOrEqual(-0.5)
+					expect(Math.max(...reading.glyphs)).toBeLessThan(step)
+					expect(Math.min(...reading.setbacks)).toBeGreaterThanOrEqual(4 * step)
 				}
 			} finally {
 				showcase.destroy()
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
+
+	it.each([320, 360, 390, 440])(
+		'keeps the Go to key hints on one row and the Contents tree under its field without a blank band at %i',
+		async (width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			const showcase = new Showcase(document)
+			try {
+				await page.viewport(width, 844)
+				showcase.start()
+				await showcase.ready
+				page.getByRole('banner').getByRole('button').first().element().focus()
+				await openGoTo()
+				const modal = requireValue(document.getElementById('go-to'))
+				const hints = Array.from(modal.querySelectorAll('.modal-footer > span')).filter(isRendered)
+				// Below sm the header's close button stands for the Escape hint, so two hints remain.
+				expect(hints.map((hint) => hint.textContent.trim())).toEqual(
+					width < 576
+						? ['↑ ↓  to move', 'Enter  to go']
+						: ['↑ ↓  to move', 'Enter  to go', 'Esc  to close'],
+				)
+				const tops = hints.map((hint) => hint.getBoundingClientRect().top)
+				expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1)
+				// Control: the Escape hint, shown at this width, joins the row only where it fits.
+				const escape = requireValue(modal.querySelector<HTMLElement>('.modal-footer > span.d-none'))
+				escape.classList.remove('d-none')
+				// The footer grows upward under a full-height dialog, so both tops are read after the change.
+				const shown =
+					escape.getBoundingClientRect().top - requireValue(hints[0]).getBoundingClientRect().top
+				escape.classList.add('d-none')
+				expect(shown > 1).toBe(width < 390)
+				await pressKeys('{Escape}')
+				await waitForCondition(
+					'Go to closes',
+					() => readStyle(modal, 'display') === 'none',
+					COMPONENT_WAIT,
+				)
+				await openContents()
+				const field = requireValue(document.getElementById('contents-search')?.parentElement)
+				const first = requireValue(
+					document.querySelector('#contents-panel [role="treeitem"]:not([hidden])'),
+				)
+				// At rest the empty count reserves no line, so the tree's first group sits within one
+				// spacer of the field, the gap the count and the group's own margin make.
+				const gap = first.getBoundingClientRect().top - field.getBoundingClientRect().bottom
+				const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+				expect(requireValue(document.getElementById('contents-results')).textContent).toBe('')
+				expect(gap).toBeLessThanOrEqual(rem)
+				// Control: a query shows its count in that place, between the field and the tree.
+				await typeAccessible('Find a section', 'form')
+				const count = requireValue(document.getElementById('contents-results'))
+				expect(count.textContent).not.toBe('')
+				expect(count.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+					field.getBoundingClientRect().bottom,
+				)
+				await clickAccessible('button', 'Clear')
+			} finally {
+				showcase.destroy()
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
+
+	it.each(['light', 'dark'])(
+		'paints the current Contents row across its indent as Go to paints its active option in %s',
+		async (theme) => {
+			const original = { width: innerWidth, height: innerHeight }
+			try {
+				await page.viewport(390, 844)
+				await buildShowcase()
+				await applyTheme(theme)
+				await clickContents('Buttons')
+				await openContents()
+				const link = requireValue(
+					document.querySelector<HTMLElement>('#contents-panel a[aria-current="location"]'),
+				)
+				const row = requireValue(link.parentElement)
+				expect(row.getAttribute('aria-current')).toBe('location')
+				// The row's own box holds the indent, so its fill and start edge begin at the panel's edge.
+				const panel = requireValue(row.parentElement).getBoundingClientRect()
+				expect(Math.abs(row.getBoundingClientRect().left - panel.left)).toBeLessThan(1)
+				expect(
+					link.getBoundingClientRect().left - row.getBoundingClientRect().left,
+				).toBeGreaterThan(Number.parseFloat(readStyle(row, 'border-inline-start-width')))
+				expect(readStyle(link, 'background-color')).toBe('rgba(0, 0, 0, 0)')
+				const rowPaint = [
+					'background-color',
+					'border-inline-start-width',
+					'border-inline-start-color',
+				].map((property) => readStyle(row, property))
+				const ink = [readStyle(link, 'color'), readStyle(link, 'font-weight')]
+				await clickAccessible('button', 'Close contents')
+				await waitForCondition(
+					'the drawer closes',
+					() =>
+						readStyle(requireValue(document.getElementById('contents-panel')), 'visibility') ===
+						'hidden',
+					COMPONENT_WAIT,
+				)
+				page.getByRole('banner').getByRole('button').first().element().focus()
+				await openGoTo()
+				const active = requireValue(
+					document.querySelector<HTMLElement>('#go-to [role="option"][aria-selected="true"]'),
+				)
+				expect(rowPaint).toEqual(
+					['background-color', 'border-inline-start-width', 'border-inline-start-color'].map(
+						(property) => readStyle(active, property),
+					),
+				)
+				expect(ink).toEqual([readStyle(active, 'color'), readStyle(active, 'font-weight')])
+				await pressKeys('{Escape}')
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
 				await page.viewport(original.width, original.height)
 			}
 		},
@@ -3784,9 +3926,15 @@ describe('workbench styles', () => {
 				}
 				await clickContents('Containers')
 				const current = requireValue(
-					document.querySelector<HTMLElement>('#contents-panel a.active[aria-current="location"]'),
+					document.querySelector<HTMLElement>('#contents-panel a[aria-current="location"]'),
 				)
+				// The current row paints the subtle selection and its link reads in the row's ink.
+				const row = requireValue(current.parentElement)
+				expect(row.getAttribute('aria-current')).toBe('location')
 				await parkShowcasePointer()
+				// The link's color transition settles before its ink is read.
+				await waitForAnimations(current)
+				expect(matchesColor(readStyle(current, 'color'), readStyle(row, 'color'))).toBe(true)
 				expect(readContrast(current)).toBeGreaterThanOrEqual(4.5)
 				await userEvent.hover(current)
 				await waitForAnimations(current)
@@ -3795,7 +3943,7 @@ describe('workbench styles', () => {
 				await waitForAnimations(current)
 				expect(readContrast(current)).toBeGreaterThanOrEqual(4.5)
 				await releasePointer()
-				const idle = requireValue(document.querySelector('#contents-panel a:not(.active)'))
+				const idle = requireValue(document.querySelector('#contents-panel a:not([aria-current])'))
 				expect(idle.hasAttribute('aria-current')).toBe(false)
 				expect(idle.classList.contains('link-body-emphasis')).toBe(true)
 			} finally {

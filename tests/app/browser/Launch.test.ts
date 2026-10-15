@@ -15,6 +15,8 @@ import {
 	applyPack,
 	applyTheme,
 	buildShowcase,
+	collectBareFocus,
+	collectHeavyRings,
 	destroyShowcase,
 	enterPage,
 	readFocusRing,
@@ -319,7 +321,7 @@ describe('Launch', () => {
 		}
 	})
 
-	it('draws the one solid ring on the confirmation that takes focus after a keyboard send, beside the stock outline', async () => {
+	it("leaves the confirmation that takes focus after a keyboard send to the browser's own ring, beside the heavy ring of a contrast-focus scope", async () => {
 		try {
 			await page.viewport(1280, 900)
 			await buildShowcase()
@@ -342,19 +344,18 @@ describe('Launch', () => {
 			const sent = requireValue(dialog.getByRole('status').elements()[0])
 			if (!(sent instanceof HTMLElement)) throw new Error('The confirmation is not an HTML element')
 			expect(sent.matches(':focus-visible')).toBe(true)
+			// Bootstrap draws no ring on an alert, so the shell leaves it the browser's own ring.
 			const ring = readFocusRing(sent)
-			expect(ring.style).toBe('solid')
-			expect(ring.width).toBe(4)
-			expect(ring.shadow).toBe('none')
-			expect(requireValue(ring.ratio)).toBeGreaterThanOrEqual(3)
-			// Control: the same alert outside the scope keeps the browser's own outline, which no reading
-			// names a contrast for.
-			const unscoped = requireValue(document.querySelector('[data-workbench]'))
-			unscoped.classList.remove('contrast-focus')
+			expect(ring.style).toBe('auto')
+			expect(collectBareFocus([ring])).toEqual([])
+			expect(collectHeavyRings([ring])).toEqual([])
+			// Control: inside a contrast-focus scope the same alert draws the heavy solid ring.
+			const root = requireValue(document.querySelector('[data-workbench]'))
+			root.classList.add('contrast-focus')
 			try {
-				expect(readFocusRing(sent).ratio).toBeUndefined()
+				expect(collectHeavyRings([readFocusRing(sent)])).toHaveLength(1)
 			} finally {
-				unscoped.classList.add('contrast-focus')
+				root.classList.remove('contrast-focus')
 			}
 		} finally {
 			destroyShowcase()
@@ -362,7 +363,7 @@ describe('Launch', () => {
 		}
 	})
 
-	it('draws the quote controls ring at 3:1 in light, dark, and One Half', async () => {
+	it('shows focus on the quote controls without the heavy ring in light, dark, and One Half', async () => {
 		try {
 			await page.viewport(1280, 900)
 			for (const look of CONTRAST_LOOKS) {
@@ -380,14 +381,13 @@ describe('Launch', () => {
 				])
 				requireValue(controls[0]).focus({ preventScroll: true })
 				await pressKeys('{Tab}')
-				for (const control of controls) {
+				// The indicators keep the browser's own ring and the arrows Bootstrap's button shadow.
+				const readings = controls.map((control) => {
 					control.focus({ preventScroll: true })
-					const label = `${look.name} ${readName(control)}`
-					expect(control.matches(':focus-visible'), `${label}`).toBe(true)
-					const ring = readFocusRing(control)
-					expect(ring.style, `${label}`).toBe('solid')
-					expect(requireValue(ring.ratio), `${label}`).toBeGreaterThanOrEqual(3)
-				}
+					return readFocusRing(control)
+				})
+				expect(collectBareFocus(readings), `${look.name}`).toEqual([])
+				expect(collectHeavyRings(readings), `${look.name}`).toEqual([])
 				destroyShowcase()
 			}
 		} finally {

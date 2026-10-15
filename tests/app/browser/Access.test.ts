@@ -1,11 +1,13 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	isReachable,
+	matchesColor,
 	pressKeys,
 	readContrast,
 	readPerception,
 	readStyle,
 	readText,
+	readToken,
 	traverseAccessible,
 	waitForAnimations,
 } from '@orkestrel/test/browser'
@@ -13,6 +15,8 @@ import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import {
 	buildShowcase,
+	collectBareFocus,
+	collectHeavyRings,
 	destroyShowcase,
 	enterPage,
 	readFocusRing,
@@ -333,7 +337,7 @@ describe('Access', () => {
 		}
 	})
 
-	it('keeps the refused password focus ring inside the field, so no stroke reaches the Show button', async () => {
+	it("draws Bootstrap's focus shadow on the refused password field, with no outline beside it", async () => {
 		try {
 			await page.viewport(1280, 900)
 			await buildShowcase()
@@ -350,21 +354,26 @@ describe('Access', () => {
 			)
 			const password = field.element()
 			expect(password.matches(':focus-visible')).toBe(true)
+			// The shadow eases in, so the reading waits for it to settle.
+			await waitForAnimations(password)
 			const ring = readFocusRing(password)
-			expect(ring.style).toBe('solid')
-			expect(ring.shadow).toBe('none')
-			expect(requireValue(ring.ratio)).toBeGreaterThanOrEqual(3)
-			// The ring paints inside the field's border box by its own width, so its right stroke ends where
-			// the field does and the button beside it stays clear.
-			expect(ring.offset + ring.width).toBeLessThanOrEqual(0)
-			const toggle = page.getByRole('button', { name: 'Show password', exact: true }).element()
-			expect(password.getBoundingClientRect().right).toBeLessThanOrEqual(
-				toggle.getBoundingClientRect().left + 1,
-			)
-			// Control: the toggle's own ring paints outside its box.
+			expect(ring.style).toBe('none')
+			expect(ring.shadow).toMatch(/ 0px 0px 0px 4px$/)
+			// The field takes Bootstrap's translucent focus ring, a quarter of the primary.
+			expect(
+				matchesColor(
+					ring.shadow.slice(0, ring.shadow.indexOf(')') + 1),
+					readToken(password, '--bs-focus-ring-color'),
+				),
+			).toBe(true)
+			expect(collectHeavyRings([ring])).toEqual([])
+			// Control: the Show button beside it keeps Bootstrap's own button shadow.
 			await pressKeys('{Tab}')
+			const toggle = page.getByRole('button', { name: 'Show password', exact: true }).element()
 			expect(document.activeElement).toBe(toggle)
-			expect(readFocusRing(toggle).offset).toBeGreaterThan(0)
+			const shown = readFocusRing(toggle)
+			expect(collectBareFocus([shown])).toEqual([])
+			expect(collectHeavyRings([shown])).toEqual([])
 		} finally {
 			destroyShowcase()
 			history.replaceState(null, '', location.pathname)

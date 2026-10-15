@@ -570,15 +570,16 @@ export class Showcase {
 			else link.removeAttribute('aria-current')
 			if (link.closest('[data-workbench-primary]') !== null)
 				link.classList.toggle('active', link.hasAttribute('aria-current'))
-			if (
-				link.closest('[data-workbench-examples], [data-workbench-pages], #contents-panel nav') !==
-				null
-			)
+			if (link.closest('[data-workbench-examples], [data-workbench-pages]') !== null)
 				link.classList.toggle('active', link.hasAttribute('aria-current'))
+			// The current Contents row paints the subtle selection across its indent, as Go to's active
+			// option does, so its link takes the row's ink and weight and paints nothing of its own.
 			if (link.parentElement?.matches('[role="treeitem"]')) {
-				link.classList.toggle('active', link.hash === location)
-				link.classList.toggle('link-body-emphasis', link.hash !== location)
-				if (link.hash === location) link.parentElement.setAttribute('aria-current', 'location')
+				const here = link.hash === location
+				link.classList.toggle('link-body-emphasis', !here)
+				link.classList.toggle('text-reset', here)
+				link.classList.toggle('fw-semibold', here)
+				if (here) link.parentElement.setAttribute('aria-current', 'location')
 				else link.parentElement.removeAttribute('aria-current')
 			}
 		}

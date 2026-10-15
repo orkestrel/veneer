@@ -57,7 +57,7 @@ describe('design library integration', () => {
 				...THEME_KEYS.map((key) => `alert alert-${key}`),
 			]) {
 				const fixture = render(
-					`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body"><span tabindex="0">Park pointer</span><div class="${surface} contrast-outline"><button class="btn btn-outline-${variant}">Enabled</button><button class="btn btn-outline-${variant}" disabled>Disabled</button></div></section>`,
+					`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body contrast-focus"><span tabindex="0">Park pointer</span><div class="${surface} contrast-outline"><button class="btn btn-outline-${variant}">Enabled</button><button class="btn btn-outline-${variant}" disabled>Disabled</button></div></section>`,
 				)
 				try {
 					const button = requireValue(fixture.querySelector('button'))
@@ -155,8 +155,9 @@ describe('design library integration', () => {
 				button.classList.remove('active')
 				await page.getByText('Park pointer', { exact: true }).hover()
 				button.focus()
-				expect(readStyle(button, 'outline-style')).toBe('solid')
-				expect(Number.parseFloat(readStyle(button, 'outline-width'))).toBeGreaterThan(0)
+				// The scope lifts ink and borders only; focus keeps Bootstrap's own button shadow.
+				expect(readStyle(button, 'outline-style')).toBe('none')
+				expect(readStyle(button, 'box-shadow')).not.toBe('none')
 				const [red, green, blue, alpha] = requireValue(
 					parseCSSColor(readStyle(requireValue(disabled), 'color')),
 				)
@@ -238,7 +239,17 @@ describe('design library integration', () => {
 					}
 					expect(readContrast(option)).toBeGreaterThanOrEqual(4.5)
 					option.focus()
-					expect(readStyle(option, 'outline-style')).toBe('solid')
+					// Bootstrap's own 0.25rem focus ring, drawn inside the row, with no outline beside it.
+					expect(readStyle(option, 'outline-style')).toBe('none')
+					const shadow = readStyle(option, 'box-shadow')
+					expect(shadow).toMatch(/ 0px 0px 0px 4px inset$/)
+					expect(
+						matchesColor(
+							shadow.slice(0, shadow.indexOf(')') + 1),
+							readToken(option, '--bs-focus-ring-color'),
+						),
+					).toBe(true)
+					option.blur()
 				}
 				const stock = requireValue(
 					surface.querySelector(':scope > div:not(.select-subtle) .list-group-item'),

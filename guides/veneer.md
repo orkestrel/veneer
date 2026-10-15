@@ -2952,9 +2952,9 @@ page's sections and actions:
 
 Set each group label apart from its options: give the label a dropdown header's type in the
 body's secondary ink and indent its options with `ps-4`, as the preceding markup does. A label
-that leads with a `1em` glyph carries `d-flex align-items-center gap-3`, and its options take
-`ps-5`, so each option's text starts under the label's text while the glyph hangs in the item
-inset, as the showcase's Go to draws them. Bootstrap's `dropdown-header` reads
+that leads with a `1em` glyph carries `d-flex align-items-center gap-3`, and its options keep the
+stock item inset, so each option's text starts under the label's glyph, set back from the label's
+text, and the groups stagger, as the showcase's Go to draws them. Bootstrap's `dropdown-header` reads
 `--bs-dropdown-header-color`, which the styles sheet keeps at Bootstrap's `$gray-600` on every
 menu without `dropdown-menu-dark` in both color modes, 3.29:1 on the dark menu, so the label
 carries `text-body-secondary` instead.
@@ -3230,7 +3230,8 @@ role, level, focus, and expansion through `readAXNode`. Chromium's accessibility
 
 The sheet derives indentation from typed `attr(aria-level)` and `--vn-tree-indent`, with a 1.25rem
 default. Its empty border chevron adds no accessible text, follows RTL, and retains its stroke in
-forced colors. Disclosure has no animation. See the
+forced colors. A focused row draws Bootstrap's own ring as an inset shadow and no outline, and under
+forced colors a `Highlight` outline of twice the border width. Disclosure has no animation. See the
 [Tree engine proofs](../tests/src/browser/Tree.test.ts),
 [Tree style proofs](../tests/src/styles/composables/tree.test.ts), and the
 `navigates the Tree folder outline with disclosure keys and typeahead` journey.
@@ -3790,15 +3791,16 @@ Add `contrast-outline` to a container to lift its `btn-outline-secondary`, `btn-
 and `btn-outline-danger` descendants. Secondary ink and borders use `--bs-emphasis-color`;
 primary and danger mix their text-emphasis color equally with that emphasis color. Hover mixes
 92% body background with emphasis color, and active buttons pair the body background as ink with the resting ink
-as their fill. Keyboard focus adds a solid emphasis outline. Disabled
+as their fill. Keyboard focus keeps Bootstrap's own button shadow; a `contrast-focus` scope around
+the buttons draws its solid ring on them instead. Disabled
 buttons use secondary ink and Bootstrap's disabled opacity. Tokens resolve on each button,
 including inside a nested color mode. Outside the scope, Bootstrap's outline treatment stays
 unchanged. The `CLASS_NAMES.veneer.modifiers.contrast.outline` leaf names the scope. The
 `lifts scoped outline ink and borders in every look and distinguishes interactive and disabled states`
 case measures light, dark, One Half light, and One Half dark. The
 `lifts every showcased outline pairing in $name` case reads each variant on the body, tertiary,
-and every alert surface in those looks, including hover, active, keyboard focus, and disabled
-distinctions; see the
+and every alert surface in those looks, including hover, active, keyboard focus inside a
+`contrast-focus` scope, and disabled distinctions; see the
 [style integration proofs](../tests/src/styles/integration.test.ts).
 
 Add `contrast-focus` and `contrast-check` to a page root or to any container to lift two Bootstrap
@@ -3873,10 +3875,15 @@ each other state keeps the paint it has without the scope; see the
 ### Subtle selection
 
 Add `select-subtle` to a container to paint its active list-group items and nav links, pressed
-buttons, and Veneer listbox active or selected options with `--bs-primary-bg-subtle` and
-`--bs-primary-text-emphasis`. A border in `--bs-primary-text-emphasis` marks the logical start edge,
+buttons, Veneer listbox active or selected options, and the current or selected rows of a
+`data-vn-tree` host at every level with `--bs-primary-bg-subtle` and
+`--bs-primary-text-emphasis`. A tree row paints across its indent, so it reads as a listbox's
+active option does. A border in `--bs-primary-text-emphasis` marks the logical start edge,
 including in right-to-left layouts. The edge reads at least 3:1 against both the selected row and
-its surrounding surface in the light, dark, One Half light, and One Half dark looks. Keyboard focus keeps a solid inset outline. The class lives in the
+its surrounding surface in the light, dark, One Half light, and One Half dark looks. Keyboard focus
+draws Bootstrap's own ring, `--bs-focus-ring-width` of `--bs-focus-ring-color`, as an inset shadow,
+so a scroller or a neighbouring row never cuts it; under forced colors it returns as a `Highlight`
+outline. The class lives in the
 `components` layer and the `CLASS_NAMES.veneer.components.select.subtle` registry leaf.
 Without the scope, the existing solid selection treatment stays unchanged. The
 `paints scoped list, nav, pressed, and listbox selections subtly with a primary start edge and visible focus`
@@ -4442,7 +4449,7 @@ the Tree retains ownership of disclosure and roving focus. Its Clear button send
 search field, which clears, emits input and change, and takes focus. The
 `discloses Contents groups by keyboard, filters the Tree, and follows a leaf without losing current state`
 case proves the shell composition in the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
-The shell carries `contrast-outline` with its focus and check scopes. The
+The shell carries `contrast-outline` with its check scope and leaves focus to Bootstrap. The
 `shell design gives the %s header button an icon` case reads the icons; see the
 [factory proofs](../tests/app/browser/factories.test.ts).
 
@@ -4484,8 +4491,11 @@ destinations by their bare titles. The `names its navigation Sections, apart fro
 case reads the navigation's name; see the [factory proofs](../tests/app/browser/factories.test.ts).
 Find a section filters only the navigation; Clear, a `btn btn-outline-secondary` in the input group,
 restores it and returns focus to the field. The text input carries `role="searchbox"` so no native
-search clear duplicates the visible action. The `select-subtle` navigation indents entries under
-their group labels. A filtered-empty block shows its search icon, heading, and guidance. The
+search clear duplicates the visible action. The count under the field, `output#contents-results`,
+takes `mt-2` and stays empty at rest, so it reserves no band between the field and the tree. The
+`select-subtle` navigation indents entries under their group labels, and its current row paints
+the subtle selection across its indent while its link takes `text-reset` and `fw-semibold` in place
+of `link-body-emphasis`. A filtered-empty block shows its search icon, heading, and guidance. The
 filter matches a link's text through `computeMatch`, the engine's listbox matcher: it folds case and
 accents and matches when every word of the query occurs in any order, so `controls form` finds
 Form controls as `form controls` does. The field declares `autocomplete="off"`, `autocapitalize="none"`,
@@ -4531,9 +4541,11 @@ close button. The field has no label, so it takes the words it shows, `Find a se
 frame with a `select-subtle` listbox: an empty `[data-vn-recent]` Recent group labelled with the `clock-history` icon, then one
 group per populated registry group, labelled with the Contents label's type classes and icon, the icon set
 `gap-3` from the title, then the centred `No matching sections` icon, heading, and guidance block.
-The modal footer shows arrows to move, Enter to go, and Esc to close in `kbd` elements. Each option is an
-`a.dropdown-item.text-wrap.ps-5[role="option"]` linking to its section, so its text starts under
-its group label's text while the label's icon hangs in the item inset. Its accessible name is the
+The modal footer shows arrows to move and Enter to go in `kbd` elements at every width, and Esc to
+close from `sm`, where the header's close button stands for it below, so the hints keep one row
+from 320 px. Each option is an `a.dropdown-item.text-wrap[role="option"]` linking to its section,
+so its text starts under its group label's icon, set back from the label's text, and the groups
+stagger. Its accessible name is the
 section title, and its Veneer mark is described separately. The field declares
 `autocomplete="off"`, `autocapitalize="none"`, `spellcheck="false"`, and `enterkeyhint="go"`.
 
@@ -4557,8 +4569,12 @@ as the `dismisses Go to on Back before focusing the arriving page heading` case 
 `renders one Go to option per Contents destination in Contents order under the Contents group labels`
 case reads its anatomy, the field's name included, against the Contents; see the
 [factory proofs](../tests/app/browser/factories.test.ts). The
-`starts each Go to option under its group label text with the label glyph in the gutter at %i`
-case reads that alignment at 1280 and 390 px before and after a Recent pick; see the
+`starts each Go to option under its group label glyph, set back from the label text, at %i`
+case reads that alignment at 1280 and 390 px before and after a Recent pick, the
+`keeps the Go to key hints on one row and the Contents tree under its field without a blank band at %i`
+case reads the footer and the Contents field at 320, 360, 390, and 440 px, and the
+`paints the current Contents row across its indent as Go to paints its active option in %s` case
+compares the current row with the active option in both color modes; see the
 [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 The Dispatch page's own app bar carries a Switch to menu, a Bootstrap dropdown that links to Mail,
@@ -4625,28 +4641,29 @@ unfocused. The
 case measures Overview, every example, and every page in both modes; see the
 [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
-The shell root `[data-workbench]` carries `contrast-focus` and `contrast-check`, so every control a
-person reaches by Tab draws the one solid ring and every unchecked check box, radio, and switch
-draws a boundary that reads 3:1, in light, dark, One Half light, and One Half dark. The reference
-specimens sit inside that root and take the same scope, except a specimen that carries Bootstrap's
-`focus-ring` helper, which keeps the helper's ring. The
-`draws one solid focus ring at 3:1 on every control Tab reaches on the Overview, every example, and every page in light, dark, and One Half, beside a planted control outside the scope`
-case focuses each reachable control of those destinations after a key press and reads its ring
-through `readFocusRing`: one solid outline of the ring width, no box shadow, a reading of 3:1 or
-better against the surface its ancestors paint, and no cut by an ancestor that clips the inline
-axis. A button planted outside the root reads the stock ring and is the one reading the case
-reports. The case leaves out the Launch quote carousel's controls, which
-`OVERLAID_CONTROLS` names; the dedicated
-`draws the quote controls ring at 3:1 in light, dark, and One Half` case reads
-the controls against their ancestor surface. The
-`draws the focused Contents result ring whole and at 3:1 in light, dark, and One Half at 1280 and 390 px`
-case reads the first Contents result after Enter in the search field, in the rail from `lg` and in
-the drawer below it, the
-`keeps the refused password focus ring inside the field, so no stroke reaches the Show button`
+The shell root `[data-workbench]` carries `contrast-check` and `contrast-outline`, so every
+unchecked check box, radio, and switch draws a boundary that reads 3:1 in light, dark, One Half
+light, and One Half dark, and it leaves focus to Bootstrap's own treatment (user ruling,
+2026-10-15): a field shows its focus border and soft ring, a button or nav link its focus shadow, a
+plain link the browser's ring, and a Contents row or a `select-subtle` row Bootstrap's ring drawn
+inside the row. Bootstrap's translucent ring reads under the 3:1 that library gap 16 names, which
+the ruling accepts for the shell; a page that needs the bar opts in to `contrast-focus`. The
+`shows Bootstrap's own focus, never the heavy solid ring, on every control Tab reaches on the Overview, every example, and every page in light, dark, and One Half, beside a planted control inside a contrast-focus scope`
+case focuses each reachable control of those destinations after a key press and reads it through
+`readFocusRing`: `collectBareFocus` names a control that shows neither an outline nor a shadow, and
+`collectHeavyRings` names one that draws the solid emphasis ring of the ring width. A button planted
+inside a `contrast-focus` scope is the one heavy reading. The case leaves out the Launch quote
+carousel's controls, which `OVERLAID_CONTROLS` names; the dedicated
+`shows focus on the quote controls without the heavy ring in light, dark, and One Half` case reads
+them. The
+`draws Bootstrap's focus ring inside the focused Contents result and tree row in light, dark, and One Half at 1280 and 390 px`
+case reads the first Contents result after Enter in the search field and the group row the arrow
+keys reach, in the rail from `lg` and in the drawer below it, the
+`draws Bootstrap's focus shadow on the refused password field, with no outline beside it`
 case reads the Sign in password field after a refused check, and the
-`draws the one solid ring on the confirmation that takes focus after a keyboard send, beside the stock outline`
-case reads the Launch confirmation that takes focus after Send, beside the browser's own outline
-once the scope is off; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts), the
+`leaves the confirmation that takes focus after a keyboard send to the browser's own ring, beside the heavy ring of a contrast-focus scope`
+case reads the Launch confirmation that takes focus after Send; see the
+[Showcase proofs](../tests/app/browser/Showcase.test.ts), the
 [Access proofs](../tests/app/browser/Access.test.ts), and the
 [Launch proofs](../tests/app/browser/Launch.test.ts).
 
@@ -6006,7 +6023,8 @@ clearance. It places `arrival`, `overview-stack`, and `page-footer` before openi
 places `contents-panel` and asserts that it holds one rendered navigation. The J2 case tabs to Skip to content, places
 `visually-hidden-skip-focused` with the skip link in view, and then activates the link. It reaches
 Light, Dark, and One Half, opens Contents at narrow width or follows Reference at wide width,
-searches for Form controls, and tabs to its Email address field. J3 visits every declared reference
+searches for Form controls, tabs to the Contents Tree's one row stop, the Forms group, moves to Form
+controls with ArrowDown, follows it with Enter, and tabs to its Email address field. J3 visits every declared reference
 destination, reads its focused heading, checks its visible scroll hints, follows the section's first
 strip link, and places its section capture. It places `reference-composition` on the Reference index. The J6
 case reads page text and refuses the `undefined`, `NaN`, `null`, and `[object ` tokens in it. The

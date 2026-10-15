@@ -360,13 +360,17 @@ Take these answers from the Harborline pages:
   `small fw-semibold text-uppercase text-body-secondary d-flex align-items-center gap-3 px-3 pt-2 pb-1`
   with `role="presentation"`, a glyph first (`clock-history` for Recent and the Contents
   group's icon for every other group), then the title. Write each option as
-  `a.dropdown-item.text-wrap.ps-5[role=option]`, so its text starts under the label's text
-  while the glyph hangs in the item inset. Take `text-body-secondary` in place of
-  `dropdown-header`, whose menu ink reads 3.29:1 on a menu in the dark color mode.
+  `a.dropdown-item.text-wrap[role=option]` at the stock item inset, so its text starts under
+  the label's glyph, set back from the label's text, and the groups stagger. Take
+  `text-body-secondary` in place of `dropdown-header`, whose menu ink reads 3.29:1 on a menu
+  in the dark color mode.
+- Show the `↑ ↓ to move` and `Enter to go` hints at every width and `Esc to close` from
+  `sm`, beside the header's close button, so the footer keeps one row from 320 px.
 - Read the alignment through ranges at 1280 and 390 px, on the first open and after a Recent
-  pick: each option's text starts at or right of its label's text by less than one spacer
-  step, 0.25rem, and the label's glyph ends left of every option's text. Plant a plain
-  `dropdown-item` as the control, which starts left of the label's text. A grouped
+  pick: each option's text starts at its label's glyph, within the active option's start edge
+  and under one spacer step, 0.25rem, and sits back from the label's text by at least four
+  steps. Plant a `dropdown-item ps-5` as the control, which starts at or right of the label's
+  text. A grouped
   listbox the engine renders, as the Combobox does from an `optgroup`, takes no such inset
   from authored markup (library gap 44).
 - Show the header button from `md`, and bind Control+K and Meta+K at every width. Refuse
@@ -486,9 +490,10 @@ showcase's `tests/setupBrowser.ts` does; no package exports them.
 - Read a focus ring after a key press, so each control that script focuses matches
   `:focus-visible`: its outline style and width, its box shadow, and the contrast of its
   color against the surface behind it, and whether an ancestor that clips the inline axis
-  cuts it. Plant a control outside the `contrast-focus` scope as the control that reads the
-  stock ring under the bar. Read a control that overlays a surface only a sibling paints
-  against that surface.
+  cuts it. Where the shell leaves focus to Bootstrap, collect every reading that shows no
+  outline and no shadow, and every reading that draws the heavy solid emphasis ring, and plant
+  a control inside a `contrast-focus` scope as the one heavy reading. Read a control that
+  overlays a surface only a sibling paints against that surface.
 - Census each `input`, `textarea`, and `select` with its token and whether the HTML
   standard applies the `autocomplete` attribute to it.
 - Compare a mounted reference specimen with its counterpart under the published sheets

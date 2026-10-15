@@ -104,8 +104,9 @@ accents kept, and never a code. In the combobox the select holds the value and t
 the label.
 
 Where a listbox groups its options, give every group label a glyph, the Recent group's
-included, and hang the glyph in the option inset so each option's text starts under its
-label's text. Write the label in `text-body-secondary`, because Bootstrap's dropdown header
+included, and keep each option at the stock item inset, so its text starts under the label's
+glyph, set back from the label's text, and the groups stagger as command palettes set them.
+Write the label in `text-body-secondary`, because Bootstrap's dropdown header
 ink falls under the 4.5:1 bar on a menu in the dark color mode. Where the engine writes the group label and the
 options itself, as the combobox does from an `optgroup`, compose no inset in the markup and
 report the need to the owning package as a gap.
@@ -260,9 +261,10 @@ Include a field's typed value, a select's chosen label, a shown placeholder read
 its `::placeholder` color, a pressed or active button read by its fill, and the rest
 boundary of an unchecked check box, radio, or switch in the contrast population, and name
 each exclusion with its library gap: disabled controls and the rest boundary of a form
-control. Opt in to the `contrast-focus` and `contrast-check` classes on the page root, read
-the focus ring of every control Tab reaches against the surface behind it in every look,
-and read a control that overlays a surface only a sibling paints against that surface.
+control. Opt in to the `contrast-check` class on the page root and leave focus to
+Bootstrap's own treatment unless the owner asks for the heavy `contrast-focus` ring; read
+every control Tab reaches for a visible focus treatment in every look, and read a control
+that overlays a surface only a sibling paints against that surface.
 
 Capture the reached states in the declared themes, viewports, and theme packs, including
 narrow layouts and offcanvas breakpoint transitions. Place each section and whole-page
