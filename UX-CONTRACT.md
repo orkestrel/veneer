@@ -14,6 +14,17 @@ value in Themes, Color modes, Tokens, and Contrast without a reload. A subtree r
 mode. The Contrast ring reading names the focused control's outline after a keyboard focus and
 returns to its prompt when focus leaves the specimen; a pointer focus on a button draws no ring.
 
+## Getting started sections
+
+The Options menus close by the last source that set their behavior: defaults, configuration JSON,
+a data attribute, then script options. The Events log lists each dialog, menu, and tab event in
+dispatch order; while Cancel show events is on, each show is canceled and logged as canceled, and
+Clear log empties the list. The locked dialog stays open on Escape and on its backdrop and says so
+beside its opener; Release closes it. A command button with its target copies and reports Copied; a
+command button whose target is missing does nothing and keeps focus. The Environments wall keeps
+its marks in system colors under forced colors, stills its motion under reduced motion, mirrors in
+its right-to-left frame, and pads its suggestions for a touch pointer.
+
 ## Toast queue ownership
 
 The reference push controls enqueue ordinary, silent, and alert receipts. Its limit is 2; waiting

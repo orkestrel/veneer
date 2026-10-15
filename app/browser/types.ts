@@ -550,6 +550,31 @@ export interface EngineRow {
 }
 
 /**
+ * Describes one component's wire events for the Events reference table.
+ *
+ * @remarks
+ * `component` names the component, `events` is its published map from hook name to wire name,
+ * `payload` describes each hook's event detail, and `cancelable` lists the hooks whose
+ * `preventDefault` call stops the change the event announces.
+ *
+ * @example
+ * ```ts
+ * const row: EventRow = {
+ * 	component: 'Alert',
+ * 	events: { close: 'close.bs.alert', remove: 'closed.bs.alert' },
+ * 	payload: { close: 'None', remove: 'None' },
+ * 	cancelable: ['close'],
+ * }
+ * ```
+ */
+export interface EventRow {
+	readonly component: string
+	readonly events: Readonly<Record<string, string>>
+	readonly payload: Readonly<Record<string, string>>
+	readonly cancelable: readonly string[]
+}
+
+/**
  * Lays out one class family as rows of values against columns of infixes.
  *
  * @remarks

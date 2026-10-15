@@ -1717,7 +1717,16 @@ describe('createShell', () => {
 							first.getAttribute('data-contents-group'),
 					)
 					.map((link) => link.getAttribute('href')),
-			).toStrictEqual(['#live-components', '#engine-states', '#overlay-focus'])
+			).toStrictEqual([
+				'#stylesheets',
+				'#environments',
+				'#live-components',
+				'#options',
+				'#events',
+				'#commands',
+				'#engine-states',
+				'#overlay-focus',
+			])
 			expect(
 				[...host.querySelectorAll('#go-to [role="presentation"]')]
 					.map((label) => label.textContent)
@@ -1856,15 +1865,23 @@ describe('createShell', () => {
 		)
 		expect(references.length).toBeGreaterThan(0)
 		expect(references.filter((id) => !ids.includes(id))).toStrictEqual([])
+		// The Commands section's refused figure names a missing target on purpose, and nothing else may.
+		const refused = [...page.querySelectorAll('#commands-refused [commandfor]')]
+		expect(refused.map((element) => element.getAttribute('commandfor'))).toStrictEqual([
+			'commands-archived-reference',
+		])
+		expect(ids).not.toContain('commands-archived-reference')
 		const targets = [
 			...page.querySelectorAll('[aria-controls], [data-bs-target], [data-bs-parent], [commandfor]'),
-		].flatMap((element) => [
-			...(element.getAttribute('aria-controls') ?? '').split(' ').filter(Boolean),
-			...(element.getAttribute('commandfor') ?? '').split(' ').filter(Boolean),
-			...[element.getAttribute('data-bs-target'), element.getAttribute('data-bs-parent')].flatMap(
-				(selector) => (selector === null ? [] : [selector.slice(1)]),
-			),
-		])
+		]
+			.filter((element) => !refused.includes(element))
+			.flatMap((element) => [
+				...(element.getAttribute('aria-controls') ?? '').split(' ').filter(Boolean),
+				...(element.getAttribute('commandfor') ?? '').split(' ').filter(Boolean),
+				...[element.getAttribute('data-bs-target'), element.getAttribute('data-bs-parent')].flatMap(
+					(selector) => (selector === null ? [] : [selector.slice(1)]),
+				),
+			])
 		expect(targets.length).toBeGreaterThan(0)
 		expect(targets.filter((id) => !ids.includes(id))).toStrictEqual([])
 		expect(

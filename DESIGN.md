@@ -101,6 +101,13 @@ Contrast shows each scope's paint only, because the shell root carries all three
 opts a subtree out (library gap 55); the Default frames inside a One Half page keep One Half's
 inherited tokens (library gap 56).
 
+The Getting started sections stack full-width figures. Stylesheets, Options, Events, and Commands
+set their tables in `table-sm` inside a named `table-responsive` region with the sideways hint below
+`xl`, and code samples in `bg-body-tertiary` boxes whose `code` lines wrap rather than scroll.
+Environments groups its specimens in bordered cells with a small semibold label, four to a row
+from `xl`. The Events log is a bordered `role="log"` box with a numbered monospace list and a quiet
+empty sentence. Every section ends with a small Related line of section links.
+
 ## Color mode and theme
 
 Light and Dark set the root's `data-bs-theme`. One Half is a theme pack beside either color mode: it sets the root's `data-vn-theme="one-half"`, and the themes sheet retunes the root tokens under that attribute. The pack derives both of its maps at compile time from the One Half Light and One Half Dark palettes. Each role fill steps from its hue by the smallest 5% until Bootstrap's own label ink reads 4.5:1 on it, each text token steps away from its hue until it reads 4.5:1 on the body, tertiary, and secondary surfaces, and the component paint tokens follow Bootstrap's own button and table arithmetic from those fills. A bar that no step clears stops the compile with the token, the ratio, and the bar. Bootstrap's look is the absence of a pack. See the guide's [Theme packs](guides/veneer.md#theme-packs) section for the bars and the ratios.

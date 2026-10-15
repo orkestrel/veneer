@@ -5975,6 +5975,59 @@ case drives each plugin through the section's controls by role and name, then re
 destroyed after the page departs and the controls unanswered; see the
 [entry proof](../tests/app/browser/main.test.ts).
 
+### Getting started sections
+
+The Getting started group opens with Stylesheets and Environments, the CSS facts, and follows
+JavaScript with Options, Events, and Commands, the engine contracts. Each section ends with a
+Related line whose links name reference sections, as the
+`captions every %s figure with its titled span and ends with a Related line of reference links`
+case reads; see the [section proofs](../tests/app/browser/sections/integration.test.ts).
+
+Stylesheets tables the three imports, `./bootstrap`, `./styles`, and `./styles/themes`, lists
+the nine cascade layers in order, and shows an unclassed button whose rounded corners come from
+the `elements` layer over Reboot's square corners in the `bootstrap` layer. The
+`lists the layer order every loaded sheet declares and lets a later layer win over a more specific earlier rule`
+case reads the listed order against the layer statement of each loaded sheet, and an id rule
+adopted into the `bootstrap` layer still loses while the same rule outside every layer wins; see the
+[reference proofs](../tests/app/browser/Reference.test.ts).
+
+Environments is one wall of strips. Forced colors holds status dots, a disclosure, a tree, split
+panes, a drop line, a file drop, and a progress bar; Reduced motion holds placeholders, spinners,
+a collapse, and a carousel; Right to left holds a disclosure, a tree, pills, and pagination in a
+`dir="rtl"` frame; and Touch and short screens holds a suggestion field. The
+`mirrors the Environments disclosure marker, closed chevron, and link order inside the right-to-left frame`
+case reads the frame against a left-to-right copy, and the
+`adapts the Environments wall to reduced motion, forced colors, a touch pointer, and a short viewport`
+journey stages each medium, reads the system colors, the stilled animations, and the touch padding,
+and keeps the suggestion list inside a 480 px viewport.
+
+Options proves the merge order on four menus: defaults, a `data-bs-config` JSON object, a
+`data-bs-auto-close` attribute over it, and script options over that markup, each changing whether
+an item press or an outside press closes the menu. An index lists the option attributes each
+component reads. The
+`closes each Options menu by the source that set its behavior last, the script over the markup it shares`
+case and the `walks the option merge order through the four Options menus` journey read the four
+outcomes.
+
+Events renders one table row for every published wire event from `EVENT_ROWS` in
+`app/browser/constants.ts`, with its hook, detail, and whether `preventDefault` stops the change.
+A live log lists the events a dialog, a menu, and a tab dispatch, and a switch cancels every show
+event. A locked dialog reports its refused close through the `prevent` hook. The
+`generates one Events row for every published wire event and cancels a show while the switch is on`
+case reads the table against every map the browser entry exports, the
+`reports the refused close of the locked Events dialog through its prevent hook` case reads the
+hook, and the `logs the dialog, menu, and tab events in dispatch order and marks a canceled show`
+journey reads the log in order.
+
+Commands tables every invoker command with the plugin that honors it, its target, and what a
+missing target does. A copy button with its target copies, and a copy button that names no element
+does nothing. The
+`copies through a command with its target, runs nothing for a command whose target is missing, and lists every routed command`
+case and the `copies through a command with its target and runs nothing for one whose target is missing`
+journey read both; the refused button is the one `commandfor` reference on the page that resolves
+to nothing, as the `carries only registry, engine marker, and icon class tokens, no style attribute, and unique ids`
+case admits by its figure.
+
 ### Variants
 
 The `configs/app/vite.journey.config.ts` file declares the `light-1280` and `dark-1280` variants at
@@ -6393,6 +6446,11 @@ journey that places each:
 | `splitter-resizing`, `splitter-collapsed`, `splitter-vertical`, and `splitter-disabled`                                                                                                                                                                               | The side-by-side panes during a held pointer drag and collapsed by Enter, the stacked panes after an arrow key, and the disabled separator holding keyboard focus                                                               | Splitter journey            |
 | `reboot-invalid`                                                                                                                                                                                                                                                      | The Bare controls figure after Enter submits its form, every field marked invalid and the first field focused                                                                                                                   | Reboot journey              |
 | `file-drop-over`, `file-drop-accepted`, and `file-drop-refused`                                                                                                                                                                                                       | The drop area under a file dragged in from outside the page, after a keyboard choice of two files, and after a refused choice with its reason                                                                                   | File drop journey           |
+| `stylesheets-rest`                                                                                                                                                                                                                                                    | The Stylesheets section at rest                                                                                                                                                                                                 | Getting started journeys    |
+| `environments-rest`, `environments-reduced-motion`, `environments-forced`, and `environments-coarse`                                                                                                                                                                  | The Environments wall at rest, under reduced motion with the notes open, under forced colors with a suggestion active, and under a touch pointer with its suggestions open                                                      | Getting started journeys    |
+| `options-rest`                                                                                                                                                                                                                                                        | The Options section at rest                                                                                                                                                                                                     | Getting started journeys    |
+| `events-rest` and `events-logged`                                                                                                                                                                                                                                     | The Events section at rest, and with its log after a dialog, a menu, a tab, and a canceled show                                                                                                                                 | Getting started journeys    |
+| `commands-rest` and `commands-copied`                                                                                                                                                                                                                                 | The Commands section at rest, and after a copy with the refused button pressed                                                                                                                                                  | Getting started journeys    |
 | `one-half-arrival`, `one-half-board`, `one-half-dispatch`, and `one-half-settings`                                                                                                                                                                                    | Overview, Board, Dispatch, and Settings under One Half                                                                                                                                                                          | One Half matrix             |
 | `themes-one-half` and `SECTION-one-half`                                                                                                                                                                                                                              | Themes, and the first Veneer addition of each rail group that holds Bootstrap pages, under One Half                                                                                                                             | One Half matrix             |
 | `contrast-focused`                                                                                                                                                                                                                                                    | The Contrast section with Book the slot focused by Tab and its ring read                                                                                                                                                        | Customize journey           |

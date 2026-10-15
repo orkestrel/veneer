@@ -1,0 +1,222 @@
+<div class="row row-cols-1 g-4">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="stylesheets-sheets-title">
+			<div class="card-body vstack row-gap-3">
+				<p class="d-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-0">
+					<svg
+						aria-hidden="true"
+						xmlns="http://www.w3.org/2000/svg"
+						width="16"
+						height="16"
+						fill="currentColor"
+						class="bi bi-arrow-left-right"
+						viewBox="0 0 16 16"
+					>
+						<path
+							fill-rule="evenodd"
+							d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
+						/>
+					</svg>
+					Scroll sideways to read every column.
+				</p>
+				<div class="table-responsive" role="region" aria-label="Sheet imports" tabindex="0">
+					<table class="table table-sm align-middle mb-0">
+						<thead>
+							<tr>
+								<th scope="col">Import</th>
+								<th scope="col">Holds</th>
+								<th scope="col">Load it</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row"><code class="text-nowrap">@orkestrel/veneer/bootstrap</code></th>
+								<td>
+									Bootstrap 5.3.8's CSS with Reboot and the utilities. Every normal declaration sits
+									in the <code>bootstrap</code> layer, and every important declaration sits outside
+									every layer.
+								</td>
+								<td>In place of Bootstrap's own sheet, on every page.</td>
+							</tr>
+							<tr>
+								<th scope="row"><code class="text-nowrap">@orkestrel/veneer/styles</code></th>
+								<td>
+									Veneer's additions: the paint token defaults, the element defaults, the component
+									additions, the engine surfaces and their states, the modifiers, and the utilities.
+								</td>
+								<td>Beside the Bootstrap sheet, on every page.</td>
+							</tr>
+							<tr>
+								<th scope="row">
+									<code class="text-nowrap">@orkestrel/veneer/styles/themes</code>
+								</th>
+								<td>
+									The theme packs, each scoped to its <code>data-vn-theme</code> value and retuned
+									for light and dark.
+								</td>
+								<td>Only on a page that offers a theme pack.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<div class="vstack gap-1 bg-body-tertiary border rounded-2 p-3">
+					<code class="text-break">@import '@orkestrel/veneer/bootstrap';</code>
+					<code class="text-break">@import '@orkestrel/veneer/styles';</code>
+					<code class="text-break">@import '@orkestrel/veneer/styles/themes';</code>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="stylesheets-sheets-title" class="d-block fw-semibold">Sheets</span>
+				<span class="d-block text-body-secondary"
+					>Each sheet opens with the same layer statement, so the sheets resolve the same cascade in
+					any import order.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="stylesheets-layers-title">
+			<div class="card-body vstack row-gap-3">
+				<div class="bg-body-tertiary border rounded-2 p-3">
+					<code class="text-break"
+						>@layer reset, bootstrap, theme, elements, components, surfaces, composables, modifiers,
+						utilities;</code
+					>
+				</div>
+				<ol class="list-group list-group-numbered" aria-label="Cascade layers in order">
+					<li class="list-group-item">
+						<code>reset</code>
+						<span class="text-body-secondary"
+							>is empty in every sheet, so a page's own resets placed there lose to every later
+							layer.</span
+						>
+					</li>
+					<li class="list-group-item">
+						<code>bootstrap</code>
+						<span class="text-body-secondary"
+							>holds Bootstrap's normal declarations, Reboot included.</span
+						>
+					</li>
+					<li class="list-group-item">
+						<code>theme</code>
+						<span class="text-body-secondary"
+							>holds Veneer's paint token defaults and the theme packs.</span
+						>
+					</li>
+					<li class="list-group-item">
+						<code>elements</code>
+						<span class="text-body-secondary"
+							>holds defaults for unclassed buttons, fields, details, progress, and meters.</span
+						>
+					</li>
+					<li class="list-group-item">
+						<code>components</code>
+						<span class="text-body-secondary"
+							>holds additions to Bootstrap components, such as keycaps, chips, steps, and status
+							dots.</span
+						>
+					</li>
+					<li class="list-group-item">
+						<code>surfaces</code>
+						<span class="text-body-secondary"
+							>holds the layout of engine surfaces, such as suggestion lists and split panes.</span
+						>
+					</li>
+					<li class="list-group-item">
+						<code>composables</code>
+						<span class="text-body-secondary"
+							>holds the paint of states the engine writes, such as drop lines and resize
+							grips.</span
+						>
+					</li>
+					<li class="list-group-item">
+						<code>modifiers</code>
+						<span class="text-body-secondary"
+							>holds opt-in modifier classes, such as the contrast scopes and drag colors.</span
+						>
+					</li>
+					<li class="list-group-item">
+						<code>utilities</code>
+						<span class="text-body-secondary"
+							>holds Veneer's utilities, such as the small viewport heights and dashed
+							borders.</span
+						>
+					</li>
+				</ol>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="stylesheets-layers-title" class="d-block fw-semibold">Layer order</span>
+				<span class="d-block text-body-secondary"
+					>A rule in a later layer wins over a rule in an earlier one, whatever their
+					specificity.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="stylesheets-competing-title">
+			<div class="card-body vstack row-gap-3">
+				<div>
+					<button id="stylesheets-bare" type="button">Unclassed button</button>
+				</div>
+				<p class="d-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-0">
+					<svg
+						aria-hidden="true"
+						xmlns="http://www.w3.org/2000/svg"
+						width="16"
+						height="16"
+						fill="currentColor"
+						class="bi bi-arrow-left-right"
+						viewBox="0 0 16 16"
+					>
+						<path
+							fill-rule="evenodd"
+							d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
+						/>
+					</svg>
+					Scroll sideways to read every column.
+				</p>
+				<div class="table-responsive" role="region" aria-label="Competing rules" tabindex="0">
+					<table class="table table-sm align-middle mb-0">
+						<thead>
+							<tr>
+								<th scope="col">Layer</th>
+								<th scope="col">Selector</th>
+								<th scope="col">Specificity</th>
+								<th scope="col">Corner radius</th>
+								<th scope="col">Outcome</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row"><code>bootstrap</code></th>
+								<td><code class="text-nowrap">button</code></td>
+								<td>0, 0, 1</td>
+								<td><code>0</code></td>
+								<td>Loses</td>
+							</tr>
+							<tr>
+								<th scope="row"><code>elements</code></th>
+								<td><code class="text-nowrap">:where(button)</code></td>
+								<td>0, 0, 0</td>
+								<td><code class="text-nowrap">var(--bs-border-radius)</code></td>
+								<td>Wins</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="stylesheets-competing-title" class="d-block fw-semibold">A later layer wins</span>
+				<span class="d-block text-body-secondary"
+					>Reboot squares a button's corners with a type selector. Veneer's element default rounds
+					them with a selector of no specificity, and the button shows rounded corners, because the
+					elements layer follows the bootstrap layer.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#live-components">JavaScript</a>, <a href="#engine-states">State classes</a>.
+</p>

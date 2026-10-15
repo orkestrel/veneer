@@ -1,9 +1,17 @@
 import derived from '../../fixtures/styles/one-half.json'
 import styles from '../../../dist/src/styles/index.css?raw'
+import * as browser from '@src/browser'
 import {
+	COPIER_EVENTS,
+	createAutocompletePlugin,
+	createComboboxPlugin,
+	createCopierPlugin,
+	createFollowPlugin,
+	createFullscreenPlugin,
 	createTime,
 	createVeneer,
 	createWake,
+	createWakePlugin,
 	createFullscreen,
 	LISTBOX_SETTLE,
 	SPLITTER_EVENTS,
@@ -31,10 +39,18 @@ import {
 	traverseAccessibleWithin,
 	typeAccessible,
 	mount,
+	waitForFrame,
 } from '@orkestrel/test/browser'
+import { isObject, isString } from '@orkestrel/contract'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { BREAKPOINTS, FRAGMENTS, PACK_STORAGE, SECTIONS } from '../../../app/browser/constants.js'
+import {
+	BREAKPOINTS,
+	EVENT_ROWS,
+	FRAGMENTS,
+	PACK_STORAGE,
+	SECTIONS,
+} from '../../../app/browser/constants.js'
 import { createShell } from '../../../app/browser/factories.js'
 import { collectNames } from '../../../app/browser/helpers.js'
 import { Reference } from '../../../app/browser/Reference.js'
@@ -56,6 +72,7 @@ import {
 	readScrollspySelection,
 	readTheme,
 } from '../../setupBrowser.js'
+import { adoptSheet } from '../../setupStyles.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 
@@ -392,16 +409,15 @@ describe('Customize', () => {
 		expect(read(ring)).toContain(readStyle(berth, 'outline-color'))
 		await pressKeys('{Tab}')
 		expect(read(ring)).toBe('Tab to a control to read its ring.')
-		// No class takes a subtree out of a scope, so every specimen sits inside all three (gap 55).
+		// No class takes a subtree out of a scope, so every specimen sits inside the shell's check and
+		// outline scopes (gap 55); the shell keeps Bootstrap's focus, so only the ring specimen opts in.
 		for (const id of [
 			'contrast-ring-specimen',
 			'contrast-boundary-specimen',
 			'contrast-lift-specimen',
 		])
 			expect(
-				document
-					.getElementById(id)
-					?.parentElement?.closest('.contrast-focus.contrast-check.contrast-outline'),
+				document.getElementById(id)?.parentElement?.closest('.contrast-check.contrast-outline'),
 			).not.toBeNull()
 	})
 })
@@ -1100,6 +1116,298 @@ describe('reference specimen names', () => {
 				.filter((heading) => documented.contains(heading))
 				.map((heading) => heading.textContent),
 		).toStrictEqual(['Display 1', 'Display 2', 'Display 3', 'Display 4', 'Display 5', 'Display 6'])
+	})
+})
+
+describe('getting started sections', () => {
+	it('lists the layer order every loaded sheet declares and lets a later layer win over a more specific earlier rule', async () => {
+		await buildShowcase()
+		await clickContents('Stylesheets')
+		const section = requireValue(document.getElementById('stylesheets'))
+		const listed = [...section.querySelectorAll('#stylesheets-layers ol > li > code')].map(
+			(code) => code.textContent,
+		)
+		expect(listed).toStrictEqual([
+			'reset',
+			'bootstrap',
+			'theme',
+			'elements',
+			'components',
+			'surfaces',
+			'composables',
+			'modifiers',
+			'utilities',
+		])
+		const statements = [...document.styleSheets]
+			.filter(
+				(sheet) =>
+					sheet.ownerNode instanceof HTMLStyleElement &&
+					['veneer-bootstrap', 'veneer-styles', 'veneer-themes'].includes(sheet.ownerNode.id),
+			)
+			.map((sheet) =>
+				[...sheet.cssRules].flatMap((rule) =>
+					rule instanceof CSSLayerStatementRule ? [[...rule.nameList]] : [],
+				),
+			)
+		expect(statements).toStrictEqual([[listed], [listed], [listed]])
+		const bare = requireValue(document.getElementById('stylesheets-bare'))
+		expect(readStyle(bare, 'border-top-left-radius')).toBe('6px')
+		// An id rule in the earlier bootstrap layer loses to the element default's selector of no
+		// specificity, because the elements layer comes later.
+		const layered = adoptSheet('@layer bootstrap { #stylesheets-bare { border-radius: 0 } }')
+		try {
+			expect(readStyle(bare, 'border-top-left-radius')).toBe('6px')
+		} finally {
+			layered.release()
+		}
+		// Control: the same rule outside every layer wins, so the reading tells the cascades apart.
+		const unlayered = adoptSheet('#stylesheets-bare { border-radius: 0 }')
+		try {
+			expect(readStyle(bare, 'border-top-left-radius')).toBe('0px')
+		} finally {
+			unlayered.release()
+		}
+	})
+
+	it('mirrors the Environments disclosure marker, closed chevron, and link order inside the right-to-left frame', async () => {
+		await buildShowcase()
+		await clickContents('Environments')
+		const frame = requireValue(document.querySelector<HTMLElement>('#environments-rtl [dir="rtl"]'))
+		const summary = requireValue(frame.querySelector('summary'))
+		const branch = requireValue(frame.querySelector('[role="treeitem"][aria-expanded="false"]'))
+		const links = [...frame.querySelectorAll('.nav-link')]
+		const readFrame = (): readonly unknown[] => [
+			readStyle(summary, 'transform', '::before'),
+			readStyle(branch, 'transform', '::before'),
+			requireValue(links[0]).getBoundingClientRect().left >
+				requireValue(links.at(-1)).getBoundingClientRect().left,
+		]
+		const mirrored = readFrame()
+		expect(mirrored[0]).not.toBe('none')
+		expect(mirrored[2]).toBe(true)
+		// Control: a copy of the frame read left to right draws the unturned marks and the reverse order.
+		const copy = frame.cloneNode(true)
+		if (!(copy instanceof HTMLElement)) throw new TypeError('The frame copy is no element')
+		requireValue(frame.parentElement).append(copy)
+		try {
+			copy.dir = 'ltr'
+			const plain = [
+				readStyle(requireValue(copy.querySelector('summary')), 'transform', '::before'),
+				readStyle(
+					requireValue(copy.querySelector('[role="treeitem"][aria-expanded="false"]')),
+					'transform',
+					'::before',
+				),
+				requireValue(copy.querySelector('.nav-link')).getBoundingClientRect().left >
+					requireValue([...copy.querySelectorAll('.nav-link')].at(-1)).getBoundingClientRect().left,
+			]
+			expect(plain[0]).toBe('none')
+			expect(plain[1]).not.toBe(mirrored[1])
+			expect(plain[2]).toBe(false)
+		} finally {
+			copy.remove()
+		}
+	})
+
+	it('closes each Options menu by the source that set its behavior last, the script over the markup it shares', async () => {
+		await buildShowcase()
+		await clickContents('Options')
+		const heading = requireValue(document.getElementById('options-title'))
+		const readings: Array<readonly [string, boolean, boolean]> = []
+		for (const name of ['Defaults menu', 'Configuration menu', 'Attribute menu', 'Script menu']) {
+			const toggle = resolveRendered('button', name)
+			const menu = requireValue(toggle.nextElementSibling)
+			await clickAccessible('button', name)
+			await waitForCondition(`${name} opens`, () => menu.classList.contains('show'), COMPONENT_WAIT)
+			await page.elementLocator(menu).getByRole('button', { name: 'Hold shipment' }).click()
+			await waitForFrame()
+			const item = !menu.classList.contains('show')
+			if (item) await clickAccessible('button', name)
+			await waitForCondition(
+				`${name} is open`,
+				() => menu.classList.contains('show'),
+				COMPONENT_WAIT,
+			)
+			await page.elementLocator(heading).click()
+			await waitForFrame()
+			const outside = !menu.classList.contains('show')
+			if (!outside) await clickAccessible('button', name)
+			await waitForCondition(
+				`${name} closes`,
+				() => !menu.classList.contains('show'),
+				COMPONENT_WAIT,
+			)
+			readings.push([name, item, outside])
+		}
+		// The Attribute and Script menus carry the same markup, so only the script source separates them.
+		expect(readings).toStrictEqual([
+			['Defaults menu', true, true],
+			['Configuration menu', false, true],
+			['Attribute menu', true, false],
+			['Script menu', false, false],
+		])
+	})
+
+	it('generates one Events row for every published wire event and cancels a show while the switch is on', async () => {
+		await buildShowcase()
+		await clickContents('Events')
+		const table = requireValue(document.getElementById('events-table'))
+		const rendered = [...table.querySelectorAll('tbody tr')].map(
+			(row) => row.querySelector('td:nth-child(3)')?.textContent ?? '',
+		)
+		// The published maps are read from the entry, apart from the rows the table renders.
+		const published = Object.entries(browser)
+			.filter(([key]) => key.endsWith('_EVENTS'))
+			.flatMap(([, map]) => (isObject(map) ? Object.values(map) : []))
+			.flatMap((value) =>
+				isString(value) ? [value] : isObject(value) ? Object.values(value).filter(isString) : [],
+			)
+		expect(published).toContain('hidePrevented.bs.modal')
+		expect(published).toContain('inserted.bs.popover')
+		expect([...rendered].sort()).toStrictEqual([...published].sort())
+		for (const row of EVENT_ROWS) {
+			expect(Object.keys(row.payload).sort()).toStrictEqual(Object.keys(row.events).sort())
+			expect(row.cancelable.filter((hook) => !Object.hasOwn(row.events, hook))).toStrictEqual([])
+		}
+		const log = requireValue(document.getElementById('events-entries'))
+		const dialog = requireValue(document.getElementById('events-modal'))
+		await clickAccessible('switch', 'Cancel show events')
+		await clickAccessible('button', 'Open dialog')
+		await waitForCondition(
+			'the canceled show is logged',
+			() => log.textContent.includes('show.bs.modal canceled'),
+			COMPONENT_WAIT,
+		)
+		expect(dialog.classList.contains('show')).toBe(false)
+		expect([...log.children].map((entry) => entry.textContent)).toStrictEqual([
+			'show.bs.modal canceled',
+		])
+		// Control: with the switch off, the same press opens the dialog and logs an uncanceled show.
+		await clickAccessible('switch', 'Cancel show events')
+		await clickAccessible('button', 'Open dialog')
+		await waitForCondition(
+			'the dialog opens',
+			() => log.lastElementChild?.textContent === 'shown.bs.modal',
+			COMPONENT_WAIT,
+		)
+		await clickAccessible('button', 'Done')
+		await waitForCondition(
+			'the dialog closes',
+			() => log.lastElementChild?.textContent === 'hidden.bs.modal',
+			COMPONENT_WAIT,
+		)
+		expect([...log.children].map((entry) => entry.textContent).slice(0, 2)).toStrictEqual([
+			'show.bs.modal canceled',
+			'show.bs.modal',
+		])
+		await clickAccessible('button', 'Clear log')
+		expect(log.childElementCount).toBe(0)
+		const region = page.getByRole('log', { name: 'Event log', exact: true }).element()
+		expect(region instanceof HTMLElement ? region.innerText.trim() : '').toBe('No events yet.')
+	})
+
+	it('reports the refused close of the locked Events dialog through its prevent hook', async () => {
+		await buildShowcase()
+		await clickContents('Events')
+		const locked = requireValue(document.getElementById('events-locked'))
+		const status = requireValue(
+			document.querySelector<HTMLOutputElement>('output[aria-label="Locked dialog status"]'),
+		)
+		await clickAccessible('button', 'Open locked dialog')
+		await waitForCondition(
+			'the locked dialog opens',
+			() => locked.classList.contains('show') && locked.contains(document.activeElement),
+			COMPONENT_WAIT,
+		)
+		expect(status.value).toBe('')
+		await pressKeys('{Escape}')
+		await waitForCondition(
+			'the refusal bounces the dialog',
+			() => locked.classList.contains('modal-static'),
+			COMPONENT_WAIT,
+		)
+		expect(status.value).toBe('The dialog stayed open.')
+		expect(locked.classList.contains('show')).toBe(true)
+		await clickAccessible('button', 'Release')
+		await waitForCondition(
+			'the release closes the dialog',
+			() => status.value === 'Released.',
+			COMPONENT_WAIT,
+		)
+		expect(locked.classList.contains('show')).toBe(false)
+		// The close returns focus to the opener, outside the dialog, where the status now reads.
+		expect(readPerception('Locked dialog status')).toBe('Released.')
+	})
+
+	it('copies through a command with its target, runs nothing for a command whose target is missing, and lists every routed command', async () => {
+		await buildShowcase()
+		await clickContents('Commands')
+		const section = requireValue(document.getElementById('commands'))
+		const listed = [...section.querySelectorAll('#commands-table tbody th code')].map(
+			(code) => code.textContent,
+		)
+		expect(listed).toStrictEqual([
+			'--copy',
+			'--fullscreen',
+			'--wake',
+			'--clear',
+			'--follow',
+			'--first',
+			'--previous',
+			'--next',
+			'--last',
+			'--backward',
+			'--forward',
+		])
+		// Every command a plugin route names in its selector has a row.
+		const routed = [
+			createCopierPlugin(),
+			createFullscreenPlugin(),
+			createWakePlugin(),
+			createAutocompletePlugin(),
+			createComboboxPlugin(),
+			createFollowPlugin(),
+		].flatMap((plugin) =>
+			plugin.routes.flatMap(
+				(route) => /command="(--[a-z]+)"/u.exec(route.selector)?.slice(1) ?? [],
+			),
+		)
+		expect(new Set(routed)).toStrictEqual(
+			new Set(['--copy', '--fullscreen', '--wake', '--clear', '--follow']),
+		)
+		expect(routed.filter((command) => !listed.includes(command))).toStrictEqual([])
+		const copies: string[] = []
+		const recording = new AbortController()
+		document.addEventListener(
+			COPIER_EVENTS.copy,
+			(event) => {
+				const detail: unknown = event instanceof CustomEvent ? event.detail : undefined
+				const text: unknown = isObject(detail) ? Reflect.get(detail, 'text') : undefined
+				if (isString(text)) copies.push(text)
+			},
+			{ signal: recording.signal },
+		)
+		const [working, refused] = ['Reference copy status', 'Archived reference copy status'].map(
+			(label) =>
+				requireValue(section.querySelector<HTMLOutputElement>(`output[aria-label="${label}"]`)),
+		)
+		try {
+			await clickAccessible('button', 'Copy archived reference')
+			await waitForFrame()
+			expect(copies).toStrictEqual([])
+			expect(requireValue(refused).value).toBe('')
+			// Control: the button whose target exists copies that target's text and writes a result.
+			await clickAccessible('button', 'Copy reference')
+			await waitForCondition(
+				'the copy writes a result',
+				() => requireValue(working).value !== '',
+				COMPONENT_WAIT,
+			)
+			expect(copies).toStrictEqual(['NWF-55120-RT'])
+			expect(requireValue(refused).value).toBe('')
+		} finally {
+			recording.abort()
+		}
 	})
 })
 

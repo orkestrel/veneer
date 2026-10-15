@@ -130,6 +130,55 @@ describe('section census', () => {
 		expect(JOURNEYS.includes('`${describeTree(region)}\\n${describeFocus(region)}`')).toBe(true)
 	})
 
+	it('places the rest capture and the named states of each Getting started section the rewrite adds', () => {
+		for (const state of [
+			'stylesheets-rest',
+			'environments-rest',
+			'environments-reduced-motion',
+			'environments-forced',
+			'environments-coarse',
+			'options-rest',
+			'events-rest',
+			'events-logged',
+			'commands-rest',
+			'commands-copied',
+		]) {
+			expect(JOURNEYS.includes(`'${state}',`)).toBe(true)
+			expect(
+				new RegExp(`placeShowcaseCapture\\(PORTFOLIO, '${state}', CAPTURE, region\\)`, 'u').test(
+					JOURNEYS,
+				),
+			).toBe(true)
+		}
+	})
+
+	it.each(['stylesheets', 'environments', 'options', 'events', 'commands'])(
+		'captions every %s figure with its titled span and ends with a Related line of reference links',
+		(id) => {
+			const element = createSection(
+				document,
+				requireValue(SECTIONS.find((section) => section.id === id)),
+				FAMILIES,
+			)
+			const figures = [...element.querySelectorAll(':scope > .row > .col > figure.card')]
+			expect(figures.length).toBeGreaterThan(1)
+			for (const figure of figures) {
+				const title = figure.querySelector(':scope > figcaption > span:first-child')
+				expect(title?.id).toBe(`${figure.id}-title`)
+				expect(title?.className).toBe('d-block fw-semibold mb-1')
+				expect(figure.getAttribute('aria-labelledby')).toBe(`${figure.id}-title`)
+			}
+			expect(element.querySelectorAll('figcaption h3, figcaption h4')).toHaveLength(0)
+			const related = requireValue(element.lastElementChild)
+			expect(related.textContent.trim().startsWith('Related:')).toBe(true)
+			const links = [...related.querySelectorAll('a')].map((link) => link.getAttribute('href'))
+			expect(links.length).toBeGreaterThan(0)
+			expect(
+				links.filter((href) => !SECTIONS.some((section) => `#${section.id}` === href)),
+			).toStrictEqual([])
+		},
+	)
+
 	it.each(SECTIONS.map((section) => [section.title, section] as const))(
 		'%s shows every class it owns and only admitted classes',
 		(_title, section) => {

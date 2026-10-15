@@ -37,6 +37,8 @@ import {
 	createSplitter,
 	createSplitterPlugin,
 	SPLITTER_EVENTS,
+	createDropdown,
+	createModal,
 } from '@src/browser'
 import { TOKEN_NAMES } from '@src/core'
 import { isFunction, isObject } from '@orkestrel/contract'
@@ -47,6 +49,7 @@ import {
 	CONTACT_MESSAGES,
 	CONTACT_SCHEMA,
 	DISPATCH_SCHEMA,
+	EVENT_ROWS,
 	FILE_KINDS,
 	FILE_LIMITS,
 	TREE_FOLDERS,
@@ -600,6 +603,81 @@ export class Reference {
 				},
 				{ once: true },
 			)
+		}
+		// The script source of the Options merge order sits over the markup sources the toggle carries.
+		for (const toggle of root.querySelectorAll<HTMLElement>('#options-script')) {
+			const dropdown = createDropdown(toggle, { dismiss: { inside: false } })
+			lifetime.signal.addEventListener('abort', () => dropdown.destroy(), { once: true })
+		}
+		for (const section of root.querySelectorAll<HTMLElement>('#events')) {
+			const body = section.querySelector('#events-table > tbody')
+			for (const row of EVENT_ROWS)
+				for (const [hook, name] of Object.entries(row.events)) {
+					const line = buildElement(document, 'tr')
+					const component = buildElement(document, 'th', '', row.component)
+					component.setAttribute('scope', 'row')
+					const key = buildElement(document, 'td')
+					key.append(buildElement(document, 'code', '', hook))
+					const wire = buildElement(document, 'td')
+					wire.append(buildElement(document, 'code', 'text-nowrap', name))
+					line.append(
+						component,
+						key,
+						wire,
+						buildElement(document, 'td', '', row.payload[hook] ?? ''),
+						buildElement(document, 'td', '', row.cancelable.includes(hook) ? 'Yes' : 'No'),
+					)
+					body?.append(line)
+				}
+			const entries = section.querySelector('#events-entries')
+			const empty = section.querySelector<HTMLElement>('[data-events-empty]')
+			const cancel = section.querySelector<HTMLInputElement>('#events-cancel')
+			for (const name of new Set(EVENT_ROWS.flatMap((row) => Object.values(row.events)))) {
+				// The capture phase cancels before the component reads the event, and the bubble phase then
+				// logs the outcome the component acted on.
+				section.addEventListener(
+					name,
+					(event) => {
+						if (cancel?.checked === true && name.startsWith('show.')) event.preventDefault()
+					},
+					{ capture: true, signal: lifetime.signal },
+				)
+				section.addEventListener(
+					name,
+					(event) => {
+						entries?.append(
+							buildElement(document, 'li', '', event.defaultPrevented ? `${name} canceled` : name),
+						)
+						if (empty !== null) empty.hidden = true
+					},
+					{ signal: lifetime.signal },
+				)
+			}
+			section.querySelector('[data-events-clear]')?.addEventListener(
+				'click',
+				() => {
+					entries?.replaceChildren()
+					if (empty !== null) empty.hidden = false
+				},
+				{ signal: lifetime.signal },
+			)
+			const locked = section.querySelector<HTMLElement>('#events-locked')
+			const status = section.querySelector<HTMLOutputElement>(
+				'output[aria-label="Locked dialog status"]',
+			)
+			if (locked !== null && status !== null) {
+				const modal = createModal(locked, {
+					on: {
+						prevent: () => {
+							status.value = 'The dialog stayed open.'
+						},
+						close: () => {
+							status.value = 'Released.'
+						},
+					},
+				})
+				lifetime.signal.addEventListener('abort', () => modal.destroy(), { once: true })
+			}
 		}
 		lifetime.signal.addEventListener('abort', () => createVeneer(root).destroy(), {
 			once: true,

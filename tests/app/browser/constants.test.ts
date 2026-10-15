@@ -90,7 +90,7 @@ describe('run labels', () => {
 			'utilities',
 			'platform',
 		])
-		expect(SECTIONS[0]?.id).toBe('live-components')
+		expect(SECTIONS[0]?.id).toBe('stylesheets')
 		expect(SECTIONS.at(-1)?.id).toBe('keep-screen-on')
 		expect(SECTIONS.find((section) => section.id === 'engine-states')?.title).toBe('State classes')
 	})

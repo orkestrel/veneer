@@ -23,6 +23,7 @@ import type {
 	Breakpoint,
 	Choice,
 	EngineRow,
+	EventRow,
 	ExampleSection,
 	FileKind,
 	Group,
@@ -33,7 +34,36 @@ import type {
 	Template,
 	Theme,
 } from './types.js'
-import { createBootstrapPlugins } from '@src/browser'
+import {
+	ALERT_EVENTS,
+	AUTOCOMPLETE_EVENTS,
+	BUTTON_EVENTS,
+	CAROUSEL_EVENTS,
+	COLLAPSE_EVENTS,
+	COMBOBOX_EVENTS,
+	COPIER_EVENTS,
+	DRAG_EVENTS,
+	DROPDOWN_EVENTS,
+	FOLLOW_EVENTS,
+	FORM_EVENTS,
+	FULLSCREEN_EVENTS,
+	INTAKE_EVENTS,
+	MODAL_EVENTS,
+	OFFCANVAS_EVENTS,
+	PALETTE_EVENTS,
+	SCROLLSPY_EVENTS,
+	SPLITTER_EVENTS,
+	TABLE_EVENTS,
+	TAB_EVENTS,
+	TAGS_EVENTS,
+	TIME_EVENTS,
+	TIP_EVENTS,
+	TOASTER_EVENTS,
+	TOAST_EVENTS,
+	TREE_EVENTS,
+	WAKE_EVENTS,
+	createBootstrapPlugins,
+} from '@src/browser'
 
 /** Declares the mounted page destinations and their engine disclosures. */
 export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
@@ -2089,11 +2119,46 @@ export const GROUPS: readonly Group[] = Object.freeze([
 		icon: 'rocket-takeoff',
 		sections: Object.freeze([
 			Object.freeze({
+				id: 'stylesheets',
+				title: 'Stylesheets',
+				group: 'getting-started',
+				lead: 'The three published sheets and the cascade layer order they load into.',
+				kind: 'veneer-class',
+			}),
+			Object.freeze({
+				id: 'environments',
+				title: 'Environments',
+				group: 'getting-started',
+				lead: 'How parts adapt to forced colors, reduced motion, right-to-left text, touch pointers, and short viewports.',
+				kind: 'veneer-class',
+			}),
+			Object.freeze({
 				id: 'live-components',
 				title: 'JavaScript',
 				group: 'getting-started',
 				lead: "One Veneer scope that runs Bootstrap's components and Veneer's plugins on the page's own markup.",
 				kind: 'veneer-engine',
+			}),
+			Object.freeze({
+				id: 'options',
+				title: 'Options',
+				group: 'getting-started',
+				lead: 'Component options resolved from defaults, JSON configuration, data attributes, and script, in that order.',
+				kind: 'veneer-engine',
+			}),
+			Object.freeze({
+				id: 'events',
+				title: 'Events',
+				group: 'getting-started',
+				lead: "Named events and hooks that report each component's changes and let a handler cancel those that allow it.",
+				kind: 'veneer-engine',
+			}),
+			Object.freeze({
+				id: 'commands',
+				title: 'Commands',
+				group: 'getting-started',
+				lead: 'Invoker commands that run a Veneer behavior on a target element from a plain button.',
+				kind: 'native',
 			}),
 			Object.freeze({
 				id: 'engine-states',
@@ -3745,6 +3810,248 @@ export const ENGINE_ROWS: readonly EngineRow[] = Object.freeze([
 		classes: Object.freeze([]),
 		sections: Object.freeze(['collapse', 'navs-tabs', 'carousel']),
 		adds: 'Counts the owners of each class, attribute, and inline style the engine writes, and restores the original value when the last owner releases it.',
+	}),
+])
+
+/**
+ * Lists every published wire event map with the detail each hook carries and the hooks a handler can
+ * cancel, in component order, for the Events reference table.
+ *
+ * @remarks
+ * Each row takes its wire names from the map `@src/browser` publishes, so a renamed event renames
+ * its row. A hook is cancelable when its `preventDefault` call stops the change the event announces;
+ * the other hooks dispatch with nothing to stop.
+ *
+ * @example
+ * ```ts
+ * EVENT_ROWS.find((row) => row.component === 'Modal')?.cancelable // ['show', 'hide', 'prevent']
+ * ```
+ */
+export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
+	Object.freeze({
+		component: 'Alert',
+		events: ALERT_EVENTS,
+		payload: Object.freeze({ close: 'None', remove: 'None' }),
+		cancelable: Object.freeze(['close']),
+	}),
+	Object.freeze({
+		component: 'Autocomplete',
+		events: AUTOCOMPLETE_EVENTS,
+		payload: Object.freeze({
+			select: 'option, value, label, by',
+			query: 'query, signal',
+			change: 'option, value, label, by',
+		}),
+		cancelable: Object.freeze(['select']),
+	}),
+	Object.freeze({
+		component: 'Button',
+		events: BUTTON_EVENTS,
+		payload: Object.freeze({ toggle: 'active' }),
+		cancelable: Object.freeze([]),
+	}),
+	Object.freeze({
+		component: 'Carousel',
+		events: CAROUSEL_EVENTS,
+		payload: Object.freeze({
+			slide: 'related, direction, from, to',
+			change: 'related, direction, from, to',
+		}),
+		cancelable: Object.freeze(['slide']),
+	}),
+	Object.freeze({
+		component: 'Clipboard copy',
+		events: COPIER_EVENTS,
+		payload: Object.freeze({ copy: 'text', result: 'text, and error on a failure' }),
+		cancelable: Object.freeze(['copy']),
+	}),
+	Object.freeze({
+		component: 'Collapse',
+		events: COLLAPSE_EVENTS,
+		payload: Object.freeze({ show: 'None', open: 'None', hide: 'None', close: 'None' }),
+		cancelable: Object.freeze(['show', 'hide']),
+	}),
+	Object.freeze({
+		component: 'Combobox',
+		events: COMBOBOX_EVENTS,
+		payload: Object.freeze({
+			query: 'query, signal',
+			select: 'option, value, label, by',
+			change: 'from, to, by',
+		}),
+		cancelable: Object.freeze(['select']),
+	}),
+	Object.freeze({
+		component: 'Command palette',
+		events: PALETTE_EVENTS,
+		payload: Object.freeze({ select: 'option, value, label, by' }),
+		cancelable: Object.freeze(['select']),
+	}),
+	Object.freeze({
+		component: 'Data table',
+		events: TABLE_EVENTS,
+		payload: Object.freeze({ sort: 'The requested sort orders', render: 'None', error: 'error' }),
+		cancelable: Object.freeze(['sort']),
+	}),
+	Object.freeze({
+		component: 'Dropdown',
+		events: DROPDOWN_EVENTS,
+		payload: Object.freeze({
+			show: 'related',
+			open: 'related',
+			hide: 'related, and click when a page click closes the menu',
+			close: 'related, and click when a page click closes the menu',
+		}),
+		cancelable: Object.freeze(['show', 'hide']),
+	}),
+	Object.freeze({
+		component: 'File drop',
+		events: INTAKE_EVENTS,
+		payload: Object.freeze({
+			intake: 'files, by',
+			accept: 'files, by',
+			refuse: 'files, by, issues',
+		}),
+		cancelable: Object.freeze(['intake']),
+	}),
+	Object.freeze({
+		component: 'Form state',
+		events: FORM_EVENTS,
+		payload: Object.freeze({ dirty: 'None', clean: 'None', render: 'None' }),
+		cancelable: Object.freeze([]),
+	}),
+	Object.freeze({
+		component: 'Fullscreen',
+		events: FULLSCREEN_EVENTS,
+		payload: Object.freeze({ enter: 'None', exit: 'None', change: 'active', error: 'error' }),
+		cancelable: Object.freeze(['enter', 'exit']),
+	}),
+	Object.freeze({
+		component: 'Input tags',
+		events: TAGS_EVENTS,
+		payload: Object.freeze({ change: 'The chosen options' }),
+		cancelable: Object.freeze([]),
+	}),
+	Object.freeze({
+		component: 'Log tail',
+		events: FOLLOW_EVENTS,
+		payload: Object.freeze({ follow: 'None', leave: 'None' }),
+		cancelable: Object.freeze([]),
+	}),
+	Object.freeze({
+		component: 'Modal',
+		events: MODAL_EVENTS,
+		payload: Object.freeze({
+			show: 'related',
+			open: 'related',
+			hide: 'None',
+			close: 'None',
+			prevent: 'None',
+		}),
+		cancelable: Object.freeze(['show', 'hide', 'prevent']),
+	}),
+	Object.freeze({
+		component: 'Offcanvas',
+		events: OFFCANVAS_EVENTS,
+		payload: Object.freeze({
+			show: 'related',
+			open: 'related',
+			hide: 'None',
+			close: 'None',
+			prevent: 'None',
+		}),
+		cancelable: Object.freeze(['show', 'hide']),
+	}),
+	Object.freeze({
+		component: 'Popover',
+		events: TIP_EVENTS.popover,
+		payload: Object.freeze({
+			show: 'None',
+			open: 'None',
+			hide: 'None',
+			close: 'None',
+			insert: 'None',
+		}),
+		cancelable: Object.freeze(['show', 'hide']),
+	}),
+	Object.freeze({
+		component: 'Relative time',
+		events: TIME_EVENTS,
+		payload: Object.freeze({ change: 'value, unit', error: 'error' }),
+		cancelable: Object.freeze([]),
+	}),
+	Object.freeze({
+		component: 'Scrollspy',
+		events: SCROLLSPY_EVENTS,
+		payload: Object.freeze({ activate: 'related' }),
+		cancelable: Object.freeze([]),
+	}),
+	Object.freeze({
+		component: 'Sortable list',
+		events: DRAG_EVENTS,
+		payload: Object.freeze({
+			start: 'anchor, members',
+			move: 'anchor, members, source, from, to, by',
+			end: 'anchor, members, outcome',
+		}),
+		cancelable: Object.freeze(['start', 'move']),
+	}),
+	Object.freeze({
+		component: 'Splitter',
+		events: SPLITTER_EVENTS,
+		payload: Object.freeze({
+			start: 'size',
+			resize: 'from, to, by',
+			change: 'from, to, by',
+			end: 'from, to, canceled',
+		}),
+		cancelable: Object.freeze(['start', 'resize']),
+	}),
+	Object.freeze({
+		component: 'Tab',
+		events: TAB_EVENTS,
+		payload: Object.freeze({ show: 'related', open: 'related', hide: 'related', close: 'related' }),
+		cancelable: Object.freeze(['show', 'hide']),
+	}),
+	Object.freeze({
+		component: 'Toast',
+		events: TOAST_EVENTS,
+		payload: Object.freeze({ show: 'None', open: 'None', hide: 'None', close: 'None' }),
+		cancelable: Object.freeze(['show', 'hide']),
+	}),
+	Object.freeze({
+		component: 'Toast queue',
+		events: TOASTER_EVENTS,
+		payload: Object.freeze({ admit: 'toast', release: 'toast' }),
+		cancelable: Object.freeze(['admit']),
+	}),
+	Object.freeze({
+		component: 'Tooltip',
+		events: TIP_EVENTS.tooltip,
+		payload: Object.freeze({
+			show: 'None',
+			open: 'None',
+			hide: 'None',
+			close: 'None',
+			insert: 'None',
+		}),
+		cancelable: Object.freeze(['show', 'hide']),
+	}),
+	Object.freeze({
+		component: 'Tree',
+		events: TREE_EVENTS,
+		payload: Object.freeze({
+			request: 'node, signal, respond',
+			load: 'node, children',
+			error: 'node, error',
+		}),
+		cancelable: Object.freeze(['request']),
+	}),
+	Object.freeze({
+		component: 'Wake lock',
+		events: WAKE_EVENTS,
+		payload: Object.freeze({ acquire: 'None', release: 'None', change: 'active', error: 'error' }),
+		cancelable: Object.freeze(['acquire', 'release']),
 	}),
 ])
 

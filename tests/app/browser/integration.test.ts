@@ -46,6 +46,9 @@ import {
 	readText,
 	readStyle,
 	readValue,
+	parseColor,
+	parseCSSColor,
+	sendProtocol,
 	resolveAccessible,
 	resolveFileInput,
 	resolveAccessibleWithin,
@@ -365,6 +368,16 @@ const STATES: readonly string[] = Object.freeze([
 	'file-drop-accepted',
 	'file-drop-refused',
 	'contrast-focused',
+	'stylesheets-rest',
+	'environments-rest',
+	'environments-reduced-motion',
+	'environments-forced',
+	'environments-coarse',
+	'options-rest',
+	'events-rest',
+	'events-logged',
+	'commands-rest',
+	'commands-copied',
 	...PACKED.map(({ state }) => state),
 ])
 const PORTFOLIO = createPortfolio({
@@ -8654,6 +8667,334 @@ describe('showcase statecharts', () => {
 		// Rule R7: the bound grows with the longest table, so a table that gains rows gains time.
 		10_000 + Math.max(...COMPONENT_TABLES.map(({ scenarios }) => scenarios.length)) * 2500,
 	)
+})
+
+describe('getting started journeys', () => {
+	it('reads the sheets, the layer order, and a later layer winning in Stylesheets', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Stylesheets')
+		const region = page.getByRole('region', { name: 'Stylesheets', exact: true }).element()
+		const layers = page
+			.elementLocator(region)
+			.getByRole('list', { name: 'Cascade layers in order', exact: true })
+			.element()
+		assert.deepEqual(
+			[...layers.querySelectorAll(':scope > li > code')].map((code) => code.textContent),
+			[
+				'reset',
+				'bootstrap',
+				'theme',
+				'elements',
+				'components',
+				'surfaces',
+				'composables',
+				'modifiers',
+				'utilities',
+			],
+		)
+		// Reboot squares a button in the earlier layer; the element default rounds it in a later one.
+		assert.equal(
+			readStyle(resolveRendered('button', 'Unclassed button'), 'border-top-left-radius'),
+			'6px',
+		)
+		JOURNAL.record('observe', 'Stylesheets accessibility', describeTree(region))
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'stylesheets-rest', CAPTURE, region)
+		placed.add('stylesheets-rest')
+	})
+
+	it('adapts the Environments wall to reduced motion, forced colors, a touch pointer, and a short viewport', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Environments')
+		const region = page.getByRole('region', { name: 'Environments', exact: true }).element()
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'environments-rest', CAPTURE, region)
+		placed.add('environments-rest')
+
+		await stageMedia({ motion: false })
+		assert.equal(
+			readStyle(
+				requireValue(region.querySelector('#environments-motion .placeholder-glow .placeholder')),
+				'animation-name',
+			),
+			'none',
+		)
+		assert.equal(
+			readStyle(
+				requireValue(document.getElementById('environments-motion-border')),
+				'animation-duration',
+			),
+			'1.5s',
+		)
+		await clickAccessible('button', 'Route notes')
+		const notes = requireValue(document.getElementById('environments-motion-collapse'))
+		await waitForCondition(
+			'the route notes open without a transition',
+			() => notes.classList.contains('show') && !notes.classList.contains('collapsing'),
+			COMPONENT_WAIT,
+		)
+		await clickAccessible('button', 'Next stop')
+		const stops = [...region.querySelectorAll('#environments-motion-carousel .carousel-item')]
+		await waitForCondition(
+			'the second stop shows',
+			() => requireValue(stops[1]).classList.contains('active'),
+			COMPONENT_WAIT,
+		)
+		assert.equal(readStyle(requireValue(stops[1]), 'transition-duration'), '0s')
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'environments-reduced-motion', CAPTURE, region)
+		placed.add('environments-reduced-motion')
+
+		const forced = requireValue(document.getElementById('environments-forced'))
+		const rest = readStyle(
+			requireValue(forced.querySelector('[data-vn-insert]')),
+			'border-bottom-color',
+			'::after',
+		)
+		await stageMedia({ forced: true })
+		const text = requireValue(parseCSSColor('CanvasText'))
+		const highlight = requireValue(parseCSSColor('Highlight'))
+		// Control: at rest the drop line takes the list's own color, so the forced reading is a change.
+		assert.isFalse(matchesColor(requireValue(parseColor(rest)), highlight))
+		const readings = {
+			dot: readStyle(requireValue(forced.querySelector('.status-dot')), 'background-color'),
+			marker: readStyle(
+				requireValue(forced.querySelector('summary')),
+				'background-color',
+				'::before',
+			),
+			edge: readStyle(
+				requireValue(forced.querySelector('[data-vn-separator]')),
+				'border-left-color',
+				'::before',
+			),
+			line: readStyle(
+				requireValue(forced.querySelector('[data-vn-insert]')),
+				'border-bottom-color',
+				'::after',
+			),
+			outline: readStyle(requireValue(forced.querySelector('[data-vn-over]')), 'outline-color'),
+			progress: readStyle(requireValue(forced.querySelector('progress')), 'color'),
+		}
+		JOURNAL.record('observe', 'Environments forced colors', JSON.stringify(readings))
+		assert.deepEqual(
+			Object.entries(readings).map(([key, value]) => [
+				key,
+				matchesColor(
+					requireValue(parseColor(value)),
+					['dot', 'marker', 'edge'].includes(key) ? text : highlight,
+				),
+			]),
+			Object.keys(readings).map((key) => [key, true]),
+			JSON.stringify({ readings, text, highlight }),
+		)
+		const port = requireValue(document.getElementById('environments-port'))
+		const listbox = requireValue(
+			region.querySelector('[role="listbox"][aria-label="Ports of call"]'),
+		)
+		await typeAccessible('Port of call', 'g')
+		await pressKeys('{ArrowDown}')
+		const active = requireValue(listbox.querySelector('[role="option"][aria-selected="true"]'))
+		assert.isTrue(
+			matchesColor(requireValue(parseColor(readStyle(active, 'background-color'))), highlight),
+		)
+		assert.equal(document.activeElement, port)
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'environments-forced', CAPTURE, region)
+		placed.add('environments-forced')
+		await pressKeys('{Escape}')
+		await stageMedia({ forced: false })
+
+		const kiel = requireValue(
+			[...listbox.querySelectorAll<HTMLElement>('[role="option"]')].find(
+				(entry) => entry.textContent === 'Kiel',
+			),
+		)
+		// Below the medium breakpoint the touch padding applies to every pointer, so only a wide
+		// variant reads the fine pointer's smaller padding as the control.
+		await typeAccessible('Port of call', 'k')
+		if (OWN.width >= 768) assert.notEqual(readStyle(kiel, 'padding-top'), '10px')
+		else assert.equal(readStyle(kiel, 'padding-top'), '10px')
+		await pressKeys('{Escape}')
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		try {
+			await waitForCondition(
+				'the pointer reads coarse',
+				() => matchMedia('(pointer: coarse)').matches,
+				COMPONENT_WAIT,
+			)
+			await typeAccessible('Port of call', 'k')
+			assert.equal(readStyle(kiel, 'padding-top'), '10px')
+			await parkShowcasePointer()
+			await placeShowcaseCapture(PORTFOLIO, 'environments-coarse', CAPTURE, region)
+			placed.add('environments-coarse')
+			await pressKeys('{Escape}')
+		} finally {
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+		}
+
+		await page.viewport(OWN.width, 480)
+		try {
+			await typeAccessible('Port of call', 'a')
+			const frame = requireValue(port.parentElement?.querySelector<HTMLElement>('.dropdown-menu'))
+			await waitForCondition(
+				'the suggestions open',
+				() => frame.matches(':popover-open'),
+				COMPONENT_WAIT,
+			)
+			const box = frame.getBoundingClientRect()
+			JOURNAL.record('observe', 'Environments short viewport', JSON.stringify(box.toJSON()))
+			assert.isAtLeast(box.top, 0)
+			assert.isAtMost(box.bottom, innerHeight)
+			await pressKeys('{Escape}')
+		} finally {
+			await page.viewport(OWN.width, OWN.height)
+		}
+	}, 120_000)
+
+	it('walks the option merge order through the four Options menus', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Options')
+		const region = page.getByRole('region', { name: 'Options', exact: true }).element()
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'options-rest', CAPTURE, region)
+		placed.add('options-rest')
+		const heading = requireValue(document.getElementById('options-title'))
+		const readings: Array<readonly [string, boolean, boolean]> = []
+		for (const name of ['Defaults menu', 'Configuration menu', 'Attribute menu', 'Script menu']) {
+			const menu = requireValue(resolveRendered('button', name).nextElementSibling)
+			await clickAccessible('button', name)
+			await waitForCondition(`${name} opens`, () => menu.classList.contains('show'), COMPONENT_WAIT)
+			await clickAccessible('button', 'Hold shipment')
+			await waitForFrame()
+			const item = !menu.classList.contains('show')
+			if (item) await clickAccessible('button', name)
+			await waitForCondition(
+				`${name} is open`,
+				() => menu.classList.contains('show'),
+				COMPONENT_WAIT,
+			)
+			await page.elementLocator(heading).click()
+			await waitForFrame()
+			const outside = !menu.classList.contains('show')
+			if (!outside) await clickAccessible('button', name)
+			await waitForCondition(
+				`${name} closes`,
+				() => !menu.classList.contains('show'),
+				COMPONENT_WAIT,
+			)
+			readings.push([name, item, outside])
+		}
+		JOURNAL.record('observe', 'Options merge order', JSON.stringify(readings))
+		assert.deepEqual(readings, [
+			['Defaults menu', true, true],
+			['Configuration menu', false, true],
+			['Attribute menu', true, false],
+			['Script menu', false, false],
+		])
+	})
+
+	it('logs the dialog, menu, and tab events in dispatch order and marks a canceled show', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Events')
+		const region = page.getByRole('region', { name: 'Events', exact: true }).element()
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'events-rest', CAPTURE, region)
+		placed.add('events-rest')
+		const log = requireValue(document.getElementById('events-entries'))
+		const readLog = (): readonly string[] => [...log.children].map((entry) => entry.textContent)
+		await traverseAccessible('Open dialog')
+		await pressKeys('{Enter}')
+		await waitForCondition(
+			'the dialog opens',
+			() => readLog().at(-1) === 'shown.bs.modal',
+			COMPONENT_WAIT,
+		)
+		await pressKeys('{Escape}')
+		await waitForCondition(
+			'the dialog closes',
+			() => readLog().at(-1) === 'hidden.bs.modal',
+			COMPONENT_WAIT,
+		)
+		await traverseAccessible('Shipment menu')
+		await pressKeys('{Enter}')
+		await waitForCondition(
+			'the menu opens',
+			() => readLog().at(-1) === 'shown.bs.dropdown',
+			COMPONENT_WAIT,
+		)
+		await pressKeys('{Escape}')
+		await waitForCondition(
+			'the menu closes',
+			() => readLog().at(-1) === 'hidden.bs.dropdown',
+			COMPONENT_WAIT,
+		)
+		// The tab list follows the menu in the tab order, and its selected tab takes the stop.
+		await pressKeys('{Tab}')
+		assert.equal(document.activeElement, document.getElementById('events-summary-tab'))
+		await pressKeys('{ArrowRight}')
+		await waitForCondition(
+			'the History tab shows',
+			() => readLog().at(-1) === 'shown.bs.tab',
+			COMPONENT_WAIT,
+		)
+		await clickAccessible('switch', 'Cancel show events')
+		// The inactive tab takes no tab stop, so a pointer reaches it.
+		await page.getByRole('tab', { name: 'Summary', exact: true }).click()
+		await waitForCondition(
+			'the canceled show is logged',
+			() => readLog().at(-1) === 'show.bs.tab canceled',
+			COMPONENT_WAIT,
+		)
+		assert.include(readStates(resolveRendered('tab', 'History')), 'selected=true')
+		assert.deepEqual(readLog(), [
+			'show.bs.modal',
+			'shown.bs.modal',
+			'hide.bs.modal',
+			'hidden.bs.modal',
+			'show.bs.dropdown',
+			'shown.bs.dropdown',
+			'hide.bs.dropdown',
+			'hidden.bs.dropdown',
+			'hide.bs.tab',
+			'show.bs.tab',
+			'hidden.bs.tab',
+			'shown.bs.tab',
+			'hide.bs.tab',
+			'show.bs.tab canceled',
+		])
+		JOURNAL.record('observe', 'Events log', readLog().join(', '))
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'events-logged', CAPTURE, region)
+		placed.add('events-logged')
+	})
+
+	it('copies through a command with its target and runs nothing for one whose target is missing', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Commands')
+		const region = page.getByRole('region', { name: 'Commands', exact: true }).element()
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'commands-rest', CAPTURE, region)
+		placed.add('commands-rest')
+		const [working, refused] = ['Reference copy status', 'Archived reference copy status'].map(
+			(label) =>
+				requireValue(region.querySelector<HTMLOutputElement>(`output[aria-label="${label}"]`)),
+		)
+		await traverseAccessible('Copy reference')
+		await pressKeys('{Enter}')
+		await waitForText('the copy result', () => requireValue(working).value, 'Copied', {
+			exact: true,
+		})
+		assert.equal(readPerception('Reference copy status'), 'Copied')
+		await traverseAccessible('Copy archived reference')
+		await pressKeys('{Enter}')
+		await waitForFrame()
+		assert.equal(requireValue(refused).value, '')
+		assert.equal(document.activeElement, resolveRendered('button', 'Copy archived reference'))
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'commands-copied', CAPTURE, region)
+		placed.add('commands-copied')
+	})
 })
 
 describe('showcase portfolio', () => {

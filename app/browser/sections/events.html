@@ -1,0 +1,273 @@
+<div class="row row-cols-1 g-4">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="events-log-title">
+			<div class="card-body vstack row-gap-3">
+				<div class="d-flex flex-wrap align-items-center gap-2">
+					<button
+						type="button"
+						class="btn btn-primary"
+						data-bs-toggle="modal"
+						data-bs-target="#events-modal"
+					>
+						Open dialog
+					</button>
+					<div class="dropdown">
+						<button
+							id="events-dropdown"
+							class="btn btn-outline-secondary dropdown-toggle"
+							type="button"
+							data-bs-toggle="dropdown"
+							aria-expanded="false"
+						>
+							Shipment menu
+						</button>
+						<ul class="dropdown-menu">
+							<li><button class="dropdown-item" type="button">Hold shipment</button></li>
+							<li><button class="dropdown-item" type="button">Release shipment</button></li>
+						</ul>
+					</div>
+				</div>
+				<div>
+					<div class="nav nav-tabs" role="tablist" aria-label="Shipment views">
+						<button
+							id="events-summary-tab"
+							class="nav-link active"
+							type="button"
+							role="tab"
+							aria-selected="true"
+							aria-controls="events-summary-pane"
+							data-bs-toggle="tab"
+							data-bs-target="#events-summary-pane"
+						>
+							Summary
+						</button>
+						<button
+							id="events-history-tab"
+							class="nav-link"
+							type="button"
+							role="tab"
+							aria-selected="false"
+							aria-controls="events-history-pane"
+							data-bs-toggle="tab"
+							data-bs-target="#events-history-pane"
+						>
+							History
+						</button>
+					</div>
+					<div class="tab-content pt-3">
+						<div
+							id="events-summary-pane"
+							class="tab-pane active"
+							role="tabpanel"
+							aria-labelledby="events-summary-tab"
+							tabindex="0"
+						>
+							<p class="small mb-0">Two pallets leave the north gate at 09:30.</p>
+						</div>
+						<div
+							id="events-history-pane"
+							class="tab-pane"
+							role="tabpanel"
+							aria-labelledby="events-history-tab"
+							tabindex="0"
+						>
+							<p class="small mb-0">Booked on Oct 9, 2026, and confirmed the next morning.</p>
+						</div>
+					</div>
+				</div>
+				<div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+					<div class="form-check form-switch mb-0">
+						<input
+							id="events-cancel"
+							class="form-check-input"
+							type="checkbox"
+							role="switch"
+							aria-describedby="events-cancel-help"
+						/>
+						<label class="form-check-label" for="events-cancel">Cancel show events</label>
+					</div>
+					<button type="button" class="btn btn-sm btn-outline-secondary" data-events-clear>
+						Clear log
+					</button>
+				</div>
+				<p id="events-cancel-help" class="small text-body-secondary mb-0">
+					While the switch is on, a handler calls preventDefault on each show event, so the dialog,
+					the menu, and the tab stay as they are.
+				</p>
+				<div class="border rounded-2 p-3" role="log" aria-label="Event log" aria-live="polite">
+					<p class="small text-body-secondary mb-0" data-events-empty>No events yet.</p>
+					<ol id="events-entries" class="font-monospace small mb-0"></ol>
+				</div>
+				<div
+					id="events-modal"
+					class="modal fade"
+					tabindex="-1"
+					aria-labelledby="events-modal-title"
+					aria-hidden="true"
+				>
+					<div class="modal-dialog modal-dialog-centered">
+						<div class="modal-content">
+							<div class="modal-header">
+								<h4 id="events-modal-title" class="modal-title fs-5">Shipment details</h4>
+								<button
+									type="button"
+									class="btn-close"
+									data-bs-dismiss="modal"
+									aria-label="Close shipment details"
+								></button>
+							</div>
+							<div class="modal-body">
+								<p class="mb-0">Two pallets leave the north gate at 09:30.</p>
+							</div>
+							<div class="modal-footer">
+								<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+									Done
+								</button>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="events-log-title" class="d-block fw-semibold">Event log</span>
+				<span class="d-block text-body-secondary"
+					>Open the dialog, the menu, or a tab: the log lists each event name as the engine
+					dispatches it, and marks a show event that a handler canceled.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="events-refused-title">
+			<div class="card-body vstack row-gap-3">
+				<div class="d-flex flex-wrap align-items-center gap-2">
+					<button
+						type="button"
+						class="btn btn-primary"
+						data-bs-toggle="modal"
+						data-bs-target="#events-locked"
+					>
+						Open locked dialog
+					</button>
+					<output
+						class="small text-body-secondary"
+						aria-live="polite"
+						aria-label="Locked dialog status"
+					></output>
+				</div>
+				<div
+					id="events-locked"
+					class="modal fade"
+					tabindex="-1"
+					aria-labelledby="events-locked-title"
+					aria-describedby="events-locked-description"
+					aria-hidden="true"
+					data-bs-backdrop="static"
+					data-bs-keyboard="false"
+				>
+					<div class="modal-dialog modal-dialog-centered">
+						<div class="modal-content">
+							<div class="modal-header">
+								<h4 id="events-locked-title" class="modal-title fs-5">Customs hold</h4>
+							</div>
+							<div class="modal-body">
+								<p id="events-locked-description" class="mb-0">
+									Press Escape or the backdrop: the dialog refuses to close and bounces. Release
+									closes it.
+								</p>
+							</div>
+							<div class="modal-footer">
+								<button type="button" class="btn btn-primary" data-bs-dismiss="modal">
+									Release
+								</button>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="events-refused-title" class="d-block fw-semibold">Refused close</span>
+				<span class="d-block text-body-secondary"
+					>A static backdrop and a refused Escape dispatch <code>hidePrevented.bs.modal</code> in
+					place of a close, and the dialog takes <code>modal-static</code> while it bounces. A
+					handler that calls preventDefault on that event skips the bounce.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="events-hooks-title">
+			<div class="card-body">
+				<div class="vstack gap-1 bg-body-tertiary border rounded-2 p-3">
+					<code class="text-break">createModal(dialog, {</code>
+					<code class="text-break">&nbsp;&nbsp;on: {</code>
+					<code class="text-break"
+						>&nbsp;&nbsp;&nbsp;&nbsp;prevent: () =&gt; { status.value = 'The dialog stayed open.'
+						},</code
+					>
+					<code class="text-break"
+						>&nbsp;&nbsp;&nbsp;&nbsp;close: () =&gt; { status.value = 'Released.' },</code
+					>
+					<code class="text-break">&nbsp;&nbsp;},</code>
+					<code class="text-break">})</code>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="events-hooks-title" class="d-block fw-semibold">Hooks</span>
+				<span class="d-block text-body-secondary"
+					>Each key of the <code>on</code> option is a hook name from the event table. The factory
+					binds each hook to its event and unbinds it on destroy. This code writes the status beside
+					Open locked dialog.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="events-names-title">
+			<div class="card-body">
+				<p class="d-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2">
+					<svg
+						aria-hidden="true"
+						xmlns="http://www.w3.org/2000/svg"
+						width="16"
+						height="16"
+						fill="currentColor"
+						class="bi bi-arrow-left-right"
+						viewBox="0 0 16 16"
+					>
+						<path
+							fill-rule="evenodd"
+							d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
+						/>
+					</svg>
+					Scroll sideways to read every column.
+				</p>
+				<div class="table-responsive" role="region" aria-label="Event names" tabindex="0">
+					<table id="events-table" class="table table-sm align-middle mb-0">
+						<thead>
+							<tr>
+								<th scope="col">Component</th>
+								<th scope="col">Hook</th>
+								<th scope="col">Event</th>
+								<th scope="col">Detail</th>
+								<th scope="col">Cancelable</th>
+							</tr>
+						</thead>
+						<tbody></tbody>
+					</table>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="events-names-title" class="d-block fw-semibold">Event names</span>
+				<span class="d-block text-body-secondary"
+					>Every event bubbles from its component's element. A cancelable event is one whose
+					preventDefault call stops the change it announces.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#options">Options</a>, <a href="#engine-states">State classes</a>,
+	<a href="#modal">Modal</a>.
+</p>

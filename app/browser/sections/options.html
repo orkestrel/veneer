@@ -1,0 +1,239 @@
+<div class="row row-cols-1 g-4">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="options-order-title">
+			<div class="card-body">
+				<ol class="list-group" aria-label="Option sources in merge order">
+					<li class="list-group-item d-flex flex-wrap align-items-start gap-3">
+						<div class="me-auto">
+							<p class="fw-semibold mb-1">1. Defaults</p>
+							<p class="small text-body-secondary mb-1">
+								No input. Bootstrap's default closes on both.
+							</p>
+							<p id="options-defaults-outcome" class="small mb-0">
+								An item press closes the menu, and so does a press outside it.
+							</p>
+						</div>
+						<div class="dropdown">
+							<button
+								id="options-defaults"
+								class="btn btn-sm btn-outline-secondary dropdown-toggle"
+								type="button"
+								data-bs-toggle="dropdown"
+								aria-expanded="false"
+								aria-describedby="options-defaults-outcome"
+							>
+								Defaults menu
+							</button>
+							<ul class="dropdown-menu">
+								<li><button class="dropdown-item" type="button">Hold shipment</button></li>
+								<li><button class="dropdown-item" type="button">Release shipment</button></li>
+							</ul>
+						</div>
+					</li>
+					<li class="list-group-item d-flex flex-wrap align-items-start gap-3">
+						<div class="me-auto">
+							<p class="fw-semibold mb-1">2. Configuration</p>
+							<p class="small text-body-secondary mb-1">
+								<code class="text-break">data-bs-config='{"autoClose":"outside"}'</code>
+							</p>
+							<p id="options-config-outcome" class="small mb-0">
+								An item press leaves the menu open; a press outside closes it.
+							</p>
+						</div>
+						<div class="dropdown">
+							<button
+								id="options-config"
+								class="btn btn-sm btn-outline-secondary dropdown-toggle"
+								type="button"
+								data-bs-toggle="dropdown"
+								data-bs-config='{"autoClose":"outside"}'
+								aria-expanded="false"
+								aria-describedby="options-config-outcome"
+							>
+								Configuration menu
+							</button>
+							<ul class="dropdown-menu">
+								<li><button class="dropdown-item" type="button">Hold shipment</button></li>
+								<li><button class="dropdown-item" type="button">Release shipment</button></li>
+							</ul>
+						</div>
+					</li>
+					<li class="list-group-item d-flex flex-wrap align-items-start gap-3">
+						<div class="me-auto">
+							<p class="fw-semibold mb-1">3. Attribute</p>
+							<p class="small text-body-secondary mb-1">
+								The same configuration, then
+								<code class="text-break">data-bs-auto-close="inside"</code>
+							</p>
+							<p id="options-attribute-outcome" class="small mb-0">
+								An item press closes the menu; a press outside leaves it open.
+							</p>
+						</div>
+						<div class="dropdown">
+							<button
+								id="options-attribute"
+								class="btn btn-sm btn-outline-secondary dropdown-toggle"
+								type="button"
+								data-bs-toggle="dropdown"
+								data-bs-config='{"autoClose":"outside"}'
+								data-bs-auto-close="inside"
+								aria-expanded="false"
+								aria-describedby="options-attribute-outcome"
+							>
+								Attribute menu
+							</button>
+							<ul class="dropdown-menu">
+								<li><button class="dropdown-item" type="button">Hold shipment</button></li>
+								<li><button class="dropdown-item" type="button">Release shipment</button></li>
+							</ul>
+						</div>
+					</li>
+					<li class="list-group-item d-flex flex-wrap align-items-start gap-3">
+						<div class="me-auto">
+							<p class="fw-semibold mb-1">4. Script</p>
+							<p class="small text-body-secondary mb-1">
+								The same markup, then
+								<code class="text-break"
+									>createDropdown(toggle, { dismiss: { inside: false } })</code
+								>
+							</p>
+							<p id="options-script-outcome" class="small mb-0">
+								Neither press closes the menu; Escape and the toggle still do.
+							</p>
+						</div>
+						<div class="dropdown">
+							<button
+								id="options-script"
+								class="btn btn-sm btn-outline-secondary dropdown-toggle"
+								type="button"
+								data-bs-toggle="dropdown"
+								data-bs-config='{"autoClose":"outside"}'
+								data-bs-auto-close="inside"
+								aria-expanded="false"
+								aria-describedby="options-script-outcome"
+							>
+								Script menu
+							</button>
+							<ul class="dropdown-menu">
+								<li><button class="dropdown-item" type="button">Hold shipment</button></li>
+								<li><button class="dropdown-item" type="button">Release shipment</button></li>
+							</ul>
+						</div>
+					</li>
+				</ol>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="options-order-title" class="d-block fw-semibold">Merge order</span>
+				<span class="d-block text-body-secondary"
+					>Each menu adds one source to the one before it, and each later source overrides the
+					closing behavior the earlier ones set.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="options-forms-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-md-2 g-3">
+					<div class="col">
+						<div class="border rounded-2 p-3 h-100">
+							<p class="small fw-semibold mb-2">Markup</p>
+							<code class="text-break">data-bs-config='{"autoClose":"outside"}'</code>
+						</div>
+					</div>
+					<div class="col">
+						<div class="border rounded-2 p-3 h-100">
+							<p class="small fw-semibold mb-2">Script</p>
+							<code class="text-break"
+								>createDropdown(toggle, { dismiss: { inside: false, outside: true } })</code
+							>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="options-forms-title" class="d-block fw-semibold">One setting, two forms</span>
+				<span class="d-block text-body-secondary"
+					>The configuration attribute takes Bootstrap's option names as JSON; the factory takes
+					Veneer's grouped options. Both forms keep the menu open on an item press.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="options-index-title">
+			<div class="card-body">
+				<table class="table table-sm align-middle mb-0">
+					<thead>
+						<tr>
+							<th scope="col">Component</th>
+							<th scope="col">Reads configuration</th>
+							<th scope="col">Option attributes</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row"><a href="#carousel">Carousel</a></th>
+							<td>Yes</td>
+							<td>interval, keyboard, pause, ride, touch, wrap</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="#collapse">Collapse</a></th>
+							<td>Yes</td>
+							<td>parent, toggle</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="#dropdowns">Dropdowns</a></th>
+							<td>Yes</td>
+							<td>auto-close, boundary, display, offset, popper-config, reference, return-focus</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="#modal">Modal</a></th>
+							<td>Yes</td>
+							<td>backdrop, focus, keyboard, return-focus</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="#offcanvas">Offcanvas</a></th>
+							<td>Yes</td>
+							<td>backdrop, keyboard, return-focus, scroll</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="#popovers">Popovers</a></th>
+							<td>No</td>
+							<td>
+								animation, boundary, container, content, custom-class, delay, fallback-placements,
+								html, offset, persistent, placement, popper-config, selector, template, title,
+								trigger
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="#toasts">Toasts</a></th>
+							<td>Yes</td>
+							<td>animation, autohide, delay</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="#tooltips">Tooltips</a></th>
+							<td>No</td>
+							<td>
+								animation, boundary, container, custom-class, delay, fallback-placements, html,
+								offset, persistent, placement, popper-config, selector, template, title, trigger
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="options-index-title" class="d-block fw-semibold">Option inputs by component</span>
+				<span class="d-block text-body-secondary"
+					>Each attribute is <code>data-bs-</code> followed by the name in the table. Tooltips and
+					popovers read no configuration attribute, and neither reads the sanitizer options from
+					markup.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#dropdowns">Dropdowns</a>, <a href="#events">Events</a>,
+	<a href="#live-components">JavaScript</a>.
+</p>

@@ -1,0 +1,195 @@
+<div class="row row-cols-1 g-4">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="commands-routes-title">
+			<div class="card-body">
+				<p class="d-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2">
+					<svg
+						aria-hidden="true"
+						xmlns="http://www.w3.org/2000/svg"
+						width="16"
+						height="16"
+						fill="currentColor"
+						class="bi bi-arrow-left-right"
+						viewBox="0 0 16 16"
+					>
+						<path
+							fill-rule="evenodd"
+							d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
+						/>
+					</svg>
+					Scroll sideways to read every column.
+				</p>
+				<div class="table-responsive" role="region" aria-label="Command routes" tabindex="0">
+					<table id="commands-table" class="table table-sm align-middle mb-0">
+						<thead>
+							<tr>
+								<th scope="col">Command</th>
+								<th scope="col">Honored by</th>
+								<th scope="col">Target</th>
+								<th scope="col">Missing target</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row"><code>--copy</code></th>
+								<td>
+									<a href="#clipboard-copy">Clipboard copy</a>,
+									<code class="text-nowrap">createCopierPlugin</code>
+								</td>
+								<td>
+									Any element; a field gives its value and any other element its trimmed text.
+								</td>
+								<td>The press does nothing and no copy event fires.</td>
+							</tr>
+							<tr>
+								<th scope="row"><code>--fullscreen</code></th>
+								<td>
+									<a href="#fullscreen-toggle">Fullscreen</a>,
+									<code class="text-nowrap">createFullscreenPlugin</code>
+								</td>
+								<td>The element to show full screen; a second press exits.</td>
+								<td>The press does nothing and no enter event fires.</td>
+							</tr>
+							<tr>
+								<th scope="row"><code>--wake</code></th>
+								<td>
+									<a href="#keep-screen-on">Wake lock</a>,
+									<code class="text-nowrap">createWakePlugin</code>
+								</td>
+								<td>The element that holds the wake lock; a second press releases it.</td>
+								<td>The press does nothing and no acquire event fires.</td>
+							</tr>
+							<tr>
+								<th scope="row"><code>--clear</code></th>
+								<td>
+									<a href="#clear-command">Clear button</a>,
+									<code class="text-nowrap">createAutocompletePlugin</code> and
+									<code class="text-nowrap">createComboboxPlugin</code>
+								</td>
+								<td>
+									An autocomplete or combobox field, or a plain text or search field that is neither
+									read-only nor disabled.
+								</td>
+								<td>The press does nothing and the focus stays on the button.</td>
+							</tr>
+							<tr>
+								<th scope="row"><code>--follow</code></th>
+								<td>
+									<a href="#follow-log">Log tail</a>,
+									<code class="text-nowrap">createFollowPlugin</code>
+								</td>
+								<td>
+									A log marked <code>data-vn-follow</code>; the press jumps to its newest entry.
+								</td>
+								<td>The press does nothing, and the same holds for a target without the mark.</td>
+							</tr>
+							<tr>
+								<th scope="row">
+									<code>--first</code>, <code>--previous</code>, <code>--next</code>,
+									<code>--last</code>
+								</th>
+								<td>
+									<a href="#sortable-list">Sortable list</a>,
+									<code class="text-nowrap">createDragPlugin</code>
+								</td>
+								<td>
+									A list marked <code>data-vn-drag</code> that holds the button's item; the item
+									moves within the list.
+								</td>
+								<td>The press does nothing and no move event fires.</td>
+							</tr>
+							<tr>
+								<th scope="row"><code>--backward</code>, <code>--forward</code></th>
+								<td>
+									<a href="#sortable-list">Sortable list</a>,
+									<code class="text-nowrap">createDragPlugin</code>
+								</td>
+								<td>
+									A list of a named group; the item moves to the group's previous or next list.
+								</td>
+								<td>The press does nothing and no move event fires.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="commands-routes-title" class="d-block fw-semibold">Commands</span>
+				<span class="d-block text-body-secondary"
+					>A button takes a command in its <code>command</code> attribute and names its target's id
+					in its <code>commandfor</code> attribute. The plugin in the second column must be
+					installed in the page's scope.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="commands-working-title">
+			<div class="card-body">
+				<div class="d-flex flex-wrap align-items-center gap-2">
+					<code id="commands-reference" class="fs-6">NWF-55120-RT</code>
+					<button
+						id="commands-copy"
+						type="button"
+						class="btn btn-sm btn-outline-secondary"
+						command="--copy"
+						commandfor="commands-reference"
+					>
+						Copy reference
+					</button>
+					<output
+						class="small text-body-secondary"
+						aria-live="polite"
+						aria-label="Reference copy status"
+						for="commands-copy"
+					></output>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="commands-working-title" class="d-block fw-semibold"
+					>A command with its target</span
+				>
+				<span class="d-block text-body-secondary"
+					>The button names the reference beside it, so the press copies that text and the status
+					reads Copied.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="commands-refused-title">
+			<div class="card-body">
+				<div class="d-flex flex-wrap align-items-center gap-2">
+					<button
+						id="commands-missing"
+						type="button"
+						class="btn btn-sm btn-outline-secondary"
+						command="--copy"
+						commandfor="commands-archived-reference"
+					>
+						Copy archived reference
+					</button>
+					<output
+						class="small text-body-secondary"
+						aria-live="polite"
+						aria-label="Archived reference copy status"
+						for="commands-missing"
+					></output>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="commands-refused-title" class="d-block fw-semibold"
+					>A command without its target</span
+				>
+				<span class="d-block text-body-secondary"
+					>No element on the page has the id this button names, so the press copies nothing and its
+					status stays empty.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#clipboard-copy">Clipboard copy</a>, <a href="#events">Events</a>,
+	<a href="#live-components">JavaScript</a>.
+</p>

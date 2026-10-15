@@ -1,0 +1,383 @@
+<div class="row row-cols-1 g-4">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="environments-forced-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3">
+					<div class="col">
+						<div class="border rounded-2 p-3 h-100">
+							<p class="small fw-semibold mb-2">Status dots</p>
+							<ul class="list-unstyled small vstack gap-1 mb-0">
+								<li class="d-flex align-items-center gap-2">
+									<span class="status-dot status-dot-success" aria-hidden="true"></span>Delivered
+								</li>
+								<li class="d-flex align-items-center gap-2">
+									<span class="status-dot status-dot-warning" aria-hidden="true"></span>Delayed
+								</li>
+								<li class="d-flex align-items-center gap-2">
+									<span class="status-dot status-dot-danger" aria-hidden="true"></span>Held at
+									customs
+								</li>
+							</ul>
+						</div>
+					</div>
+					<div class="col">
+						<div class="border rounded-2 p-3 h-100">
+							<p class="small fw-semibold mb-2">Details</p>
+							<details id="environments-forced-details" class="small" open>
+								<summary>Collection</summary>
+								<p class="mt-2 mb-0">Use gate 4 after 18:00.</p>
+							</details>
+						</div>
+					</div>
+					<div class="col">
+						<div class="border rounded-2 p-3 h-100">
+							<p id="environments-forced-tree-label" class="small fw-semibold mb-2">Tree</p>
+							<div
+								class="list-group small"
+								role="tree"
+								aria-labelledby="environments-forced-tree-label"
+								data-vn-tree
+							>
+								<div
+									class="list-group-item list-group-item-action"
+									role="treeitem"
+									aria-level="1"
+									aria-setsize="2"
+									aria-posinset="1"
+									aria-expanded="false"
+								>
+									Routes
+								</div>
+								<div
+									class="list-group-item list-group-item-action"
+									role="treeitem"
+									aria-level="2"
+									aria-setsize="1"
+									aria-posinset="1"
+								>
+									Baltic loop
+								</div>
+								<div
+									class="list-group-item list-group-item-action"
+									role="treeitem"
+									aria-level="1"
+									aria-setsize="2"
+									aria-posinset="2"
+								>
+									Archive
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="border rounded-2 p-3 h-100">
+							<p class="small fw-semibold mb-2">Split panes</p>
+							<div class="border rounded-2 small" data-vn-splitter>
+								<div id="environments-forced-primary" class="p-2" data-vn-pane="primary">
+									Folders
+								</div>
+								<div
+									role="separator"
+									aria-orientation="vertical"
+									aria-label="Folder pane size"
+									data-vn-separator
+								></div>
+								<div class="p-2" data-vn-pane="secondary">Files</div>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="border rounded-2 p-3 h-100">
+							<p id="environments-forced-drag-label" class="small fw-semibold mb-2">Drop line</p>
+							<ul
+								class="list-group small"
+								aria-labelledby="environments-forced-drag-label"
+								data-vn-drag
+							>
+								<li class="list-group-item" data-vn-insert="bottom">Pack parcels</li>
+								<li class="list-group-item">Book collection</li>
+							</ul>
+						</div>
+					</div>
+					<div class="col">
+						<div
+							class="border rounded-2 p-3 h-100"
+							data-vn-intake="environments-forced-files"
+							data-vn-over
+						>
+							<label class="small fw-semibold form-label mb-2" for="environments-forced-files"
+								>File drop</label
+							>
+							<input
+								id="environments-forced-files"
+								class="form-control form-control-sm"
+								type="file"
+							/>
+						</div>
+					</div>
+					<div class="col">
+						<div class="border rounded-2 p-3 h-100">
+							<p id="environments-forced-progress-label" class="small fw-semibold mb-2">Progress</p>
+							<progress
+								value="60"
+								max="100"
+								aria-labelledby="environments-forced-progress-label"
+							></progress>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="environments-forced-title" class="d-block fw-semibold">Forced colors</span>
+				<span class="d-block text-body-secondary"
+					>Under forced colors, each mark keeps a system color: the status dots, the disclosure
+					marker, and the pane edges draw in the text color, and the drop line, the drop outline,
+					and the progress value draw in the highlight color. The drop line and the drop outline are
+					static state previews; Sortable list and File drop hold the live controls.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="environments-motion-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-md-2 g-3">
+					<div class="col">
+						<div class="border rounded-2 p-3 h-100">
+							<p class="small fw-semibold mb-2">Placeholders</p>
+							<div aria-hidden="true">
+								<p class="placeholder-glow mb-2"><span class="placeholder col-12"></span></p>
+								<p class="placeholder-wave mb-0"><span class="placeholder col-12"></span></p>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="border rounded-2 p-3 h-100">
+							<p class="small fw-semibold mb-2">Spinners</p>
+							<div class="d-flex align-items-center gap-3">
+								<div id="environments-motion-border" class="spinner-border" role="status">
+									<span class="visually-hidden">Loading routes</span>
+								</div>
+								<div id="environments-motion-grow" class="spinner-grow" role="status">
+									<span class="visually-hidden">Loading stops</span>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="border rounded-2 p-3 h-100">
+							<p class="small fw-semibold mb-2">Collapse</p>
+							<button
+								class="btn btn-sm btn-outline-secondary"
+								type="button"
+								data-bs-toggle="collapse"
+								data-bs-target="#environments-motion-collapse"
+								aria-expanded="false"
+								aria-controls="environments-motion-collapse"
+							>
+								Route notes
+							</button>
+							<div id="environments-motion-collapse" class="collapse">
+								<p class="small bg-body-tertiary rounded-2 p-2 mt-2 mb-0">
+									The driver collects at the north gate.
+								</p>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="border rounded-2 p-3 h-100">
+							<p class="small fw-semibold mb-2">Carousel</p>
+							<div
+								id="environments-motion-carousel"
+								class="carousel slide"
+								aria-label="Route stops"
+							>
+								<div class="carousel-inner bg-body-tertiary rounded-2">
+									<div class="carousel-item active p-3">
+										<p class="small mb-0">Stop 1: Gdańsk terminal</p>
+									</div>
+									<div class="carousel-item p-3">
+										<p class="small mb-0">Stop 2: Kiel canal</p>
+									</div>
+								</div>
+								<div class="d-flex gap-2 mt-2">
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										data-bs-target="#environments-motion-carousel"
+										data-bs-slide="prev"
+									>
+										Previous stop
+									</button>
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										data-bs-target="#environments-motion-carousel"
+										data-bs-slide="next"
+									>
+										Next stop
+									</button>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="environments-motion-title" class="d-block fw-semibold">Reduced motion</span>
+				<span class="d-block text-body-secondary"
+					>When the reader prefers reduced motion, the placeholders hold still, the spinners turn at
+					half speed, and the collapse and the slides change without a transition.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="environments-rtl-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-md-2 g-3" dir="rtl">
+					<div class="col">
+						<div class="border rounded-2 p-3 h-100">
+							<p class="small fw-semibold mb-2">Details</p>
+							<details class="small">
+								<summary>Delivery</summary>
+								<p class="mt-2 mb-0">Ring the bell twice</p>
+							</details>
+						</div>
+					</div>
+					<div class="col">
+						<div class="border rounded-2 p-3 h-100">
+							<p id="environments-rtl-tree-label" class="small fw-semibold mb-2">Tree</p>
+							<div
+								class="list-group small"
+								role="tree"
+								aria-labelledby="environments-rtl-tree-label"
+								data-vn-tree
+							>
+								<div
+									class="list-group-item list-group-item-action"
+									role="treeitem"
+									aria-level="1"
+									aria-setsize="2"
+									aria-posinset="1"
+									aria-expanded="false"
+								>
+									Depots
+								</div>
+								<div
+									class="list-group-item list-group-item-action"
+									role="treeitem"
+									aria-level="2"
+									aria-setsize="1"
+									aria-posinset="1"
+								>
+									North gate
+								</div>
+								<div
+									class="list-group-item list-group-item-action"
+									role="treeitem"
+									aria-level="1"
+									aria-setsize="2"
+									aria-posinset="2"
+								>
+									Yards
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="border rounded-2 p-3 h-100">
+							<p id="environments-rtl-nav-label" class="small fw-semibold mb-2">Navigation</p>
+							<nav aria-labelledby="environments-rtl-nav-label">
+								<ul class="nav nav-pills small">
+									<li class="nav-item">
+										<a class="nav-link" href="#environments" aria-current="page">Routes</a>
+									</li>
+									<li class="nav-item"><a class="nav-link" href="#environments">Depots</a></li>
+									<li class="nav-item"><a class="nav-link" href="#environments">Drivers</a></li>
+								</ul>
+							</nav>
+						</div>
+					</div>
+					<div class="col">
+						<div class="border rounded-2 p-3 h-100">
+							<p id="environments-rtl-pages-label" class="small fw-semibold mb-2">Pagination</p>
+							<nav aria-labelledby="environments-rtl-pages-label">
+								<ul class="pagination pagination-sm mb-0">
+									<li class="page-item">
+										<a class="page-link" href="#environments" aria-label="Previous page">
+											<span aria-hidden="true">&laquo;</span>
+										</a>
+									</li>
+									<li class="page-item">
+										<a class="page-link" href="#environments" aria-current="page">1</a>
+									</li>
+									<li class="page-item"><a class="page-link" href="#environments">2</a></li>
+									<li class="page-item">
+										<a class="page-link" href="#environments" aria-label="Next page">
+											<span aria-hidden="true">&raquo;</span>
+										</a>
+									</li>
+								</ul>
+							</nav>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="environments-rtl-title" class="d-block fw-semibold">Right to left</span>
+				<span class="d-block text-body-secondary"
+					>Inside a <code>dir="rtl"</code> frame the disclosure marker and the closed tree chevron
+					point left, the way the text runs, and the navigation and page links run from right to
+					left.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="environments-listbox-title">
+			<div class="card-body">
+				<label class="form-label" for="environments-port">Port of call</label>
+				<div data-vn-autocomplete>
+					<input
+						class="form-control"
+						id="environments-port"
+						type="text"
+						inputmode="text"
+						placeholder="e.g. Kiel"
+						autocomplete="off"
+						autocapitalize="none"
+						spellcheck="false"
+						enterkeyhint="done"
+					/>
+					<div class="dropdown-menu" popover="manual">
+						<div role="listbox" aria-label="Ports of call">
+							<div role="option" class="dropdown-item">Gdańsk</div>
+							<div role="option" class="dropdown-item">Gdynia</div>
+							<div role="option" class="dropdown-item">Kiel</div>
+							<div role="option" class="dropdown-item">Klaipėda</div>
+							<div role="option" class="dropdown-item">Rīga</div>
+							<div role="option" class="dropdown-item">Rotterdam</div>
+							<div role="option" class="dropdown-item">Tallinn</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="environments-listbox-title" class="d-block fw-semibold"
+					>Touch and short screens</span
+				>
+				<span class="d-block text-body-secondary"
+					>On a touch pointer, or below the medium breakpoint, each suggestion takes taller padding.
+					On a viewport shorter than 36rem the list opens on the side with more room and shrinks to
+					fit it. Under forced colors the active suggestion keeps the highlight colors.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#placeholders">Placeholders</a>, <a href="#native-disclosures">Details</a>,
+	<a href="#tree">Tree</a>, <a href="#sortable-list">Sortable list</a>,
+	<a href="#autocomplete">Autocomplete</a>.
+</p>
