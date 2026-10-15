@@ -2591,6 +2591,18 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		lead: 'Copy a text block, a field value, or a note with a command button; the status beside each button reports the result.',
 	}),
 	Object.freeze({
+		id: 'follow-log',
+		title: 'Follow log',
+		group: NATIVE_GROUP,
+		lead: 'Read dispatch activity in order and return to the newest entry.',
+	}),
+	Object.freeze({
+		id: 'clear-command',
+		title: 'Clear command',
+		group: NATIVE_GROUP,
+		lead: 'Clear a destination search and continue typing in the same field.',
+	}),
+	Object.freeze({
 		id: 'autocomplete',
 		title: 'Autocomplete',
 		group: NATIVE_GROUP,

@@ -47,6 +47,7 @@ describe('src core entry', () => {
 	})
 	it('exports the registries and coded error contract', () => {
 		expect(Object.keys(entry).sort()).toStrictEqual([
+			'ATTRIBUTE_NAMES',
 			'CLASS_NAMES',
 			'HIGHLIGHT_NAMES',
 			'TOKEN_NAMES',

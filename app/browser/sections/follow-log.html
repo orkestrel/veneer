@@ -1,0 +1,52 @@
+<figure class="card mb-0" aria-labelledby="follow-log-caption">
+	<div class="card-body">
+		<p class="small text-body-secondary">Sample dispatch activity, oldest first.</p>
+		<div
+			id="follow-activity"
+			class="overflow-auto svh-25 border rounded p-3"
+			role="log"
+			aria-label="Dispatch activity"
+			tabindex="0"
+			data-vn-follow
+		>
+			<article class="border-bottom py-2">
+				<h3 class="h6 mb-1">Manifest received</h3>
+				<p class="small text-body-secondary mb-0">
+					The morning manifest arrived from Harbor Express.
+				</p>
+			</article>
+			<article class="border-bottom py-2">
+				<h3 class="h6 mb-1">Documents checked</h3>
+				<p class="small text-body-secondary mb-0">
+					The loading team confirmed the shipment documents.
+				</p>
+			</article>
+			<article class="border-bottom py-2">
+				<h3 class="h6 mb-1">Berth assigned</h3>
+				<p class="small text-body-secondary mb-0">The vessel is expected at the north terminal.</p>
+			</article>
+			<article class="border-bottom py-2">
+				<h3 class="h6 mb-1">Loading started</h3>
+				<p class="small text-body-secondary mb-0">The first containers are ready for departure.</p>
+			</article>
+			<article class="border-bottom py-2">
+				<h3 class="h6 mb-1">Departure update</h3>
+				<p class="small text-body-secondary mb-0" data-follow-stream>
+					The loading team is preparing the departure update.
+				</p>
+			</article>
+			<div data-vn-follow-end></div>
+		</div>
+		<button
+			type="button"
+			class="btn btn-sm btn-outline-secondary mt-2"
+			command="--follow"
+			commandfor="follow-activity"
+		>
+			Jump to newest
+		</button>
+	</div>
+	<figcaption id="follow-log-caption" class="card-footer bg-transparent small">
+		Scroll up to read earlier activity. Jump to newest returns focus to the log.
+	</figcaption>
+</figure>

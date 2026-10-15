@@ -13,6 +13,8 @@ import type {
 	AutocompleteOptions,
 	PaletteOptions,
 	ComboboxOptions,
+	CopierOptions,
+	FollowOptions,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { VeneerError, isVeneerError } from '../core/errors.js'
@@ -37,6 +39,7 @@ import {
 	PALETTE_DEFAULTS,
 } from './constants.js'
 import { Copier } from './Copier.js'
+import { Follow } from './Follow.js'
 import { Drag } from './Drag.js'
 import { Fullscreen } from './Fullscreen.js'
 import {
@@ -46,6 +49,7 @@ import {
 	resolveDismiss,
 	resolveDropdownToggle,
 	activateOverlay,
+	resolveClearTargets,
 	focusDropdownItem,
 } from './helpers.js'
 import { parseDatum } from './parsers.js'
@@ -445,25 +449,57 @@ export function createBootstrapPlugins(): readonly PluginInterface[] {
  * that receives any other command gains no copier; the browser still dispatches the native
  * `command` event on the host for the page's own listeners.
  * @returns The frozen copy plugin.
+ * @param options - Result wording, timed feedback hook, and initial event hooks.
  * @example
  * createCopierPlugin()
  */
-export function createCopierPlugin(): PluginInterface<Copier> {
+export function createCopierPlugin(options: CopierOptions = {}): PluginInterface<Copier> {
 	return buildPlugin<Copier>({
 		name: 'copier',
 		is: (value): value is Copier => isInstance(value, Copier),
-		create: (element, context) => new Copier(element, context),
+		create: (element, context) => new Copier(element, context, options),
 		routes: [
 			{
 				event: 'click',
 				selector: 'button[command="--copy"][commandfor]',
+				restricted: true,
 				hosts: (trigger) => {
 					const host = trigger instanceof HTMLButtonElement ? trigger.commandForElement : null
 					return host instanceof HTMLElement ? [host] : []
 				},
-				execute: (component) => {
-					void component.copy()
+				execute: (component, { trigger }) => {
+					const realm = trigger.ownerDocument.defaultView ?? window
+					if (trigger instanceof realm.HTMLButtonElement) void component.copy(trigger)
 				},
+			},
+		],
+	})
+}
+
+/**
+ * Creates the following plugin with eager marked-host adoption and a Jump command route.
+ * @param options - Initial settled-transition hooks.
+ * @returns The frozen following plugin.
+ * @example
+ * createFollowPlugin()
+ */
+export function createFollowPlugin(options: FollowOptions = {}): PluginInterface<Follow> {
+	return buildPlugin<Follow>({
+		name: 'follow',
+		is: (value): value is Follow => isInstance(value, Follow),
+		create: (element, context) => new Follow(element, context, options),
+		boot: { selector: '[data-vn-follow]' },
+		routes: [
+			{
+				event: 'click',
+				selector: 'button[command="--follow"][commandfor]',
+				restricted: true,
+				hosts: (trigger) => {
+					const realm = trigger.ownerDocument.defaultView ?? window
+					const host = trigger instanceof realm.HTMLButtonElement ? trigger.commandForElement : null
+					return isBrowserElement(host) && host.hasAttribute('data-vn-follow') ? [host] : []
+				},
+				execute: (component) => component.jump(),
 			},
 		],
 	})
@@ -486,6 +522,7 @@ export function createDragPlugin(options: DragOptions = DRAG_DEFAULTS): PluginIn
 			{
 				event: 'click',
 				selector: 'button[command][commandfor]',
+				restricted: true,
 				hosts: (trigger) => {
 					const realm = trigger.ownerDocument.defaultView ?? window
 					if (!(trigger instanceof realm.HTMLButtonElement)) return []
@@ -578,6 +615,7 @@ export function createFullscreenPlugin(): PluginInterface<Fullscreen> {
 			{
 				event: 'click',
 				selector: 'button[command="--fullscreen"][commandfor]',
+				restricted: true,
 				hosts: (trigger) => {
 					const host = trigger instanceof HTMLButtonElement ? trigger.commandForElement : null
 					return host instanceof HTMLElement ? [host] : []
@@ -737,6 +775,7 @@ export function createWakePlugin(): PluginInterface<Wake> {
 			{
 				event: 'click',
 				selector: 'button[command="--wake"][commandfor]',
+				restricted: true,
 				hosts: (trigger) => {
 					if (!isBrowserElement(trigger)) return []
 					const realm = trigger.ownerDocument.defaultView ?? window
@@ -822,6 +861,28 @@ export function createAutocompletePlugin(
 		is: (value): value is Autocomplete => isInstance(value, Autocomplete),
 		create: (element, context) => new Autocomplete(element, context, options),
 		boot: { selector: '[data-vn-autocomplete]' },
+		routes: [
+			{
+				event: 'click',
+				selector: 'button[command="--clear"][commandfor]',
+				restricted: true,
+				gate: '[data-vn-autocomplete]',
+				hosts: resolveClearTargets,
+				execute: (component, { trigger }) => {
+					const input = component.input
+					const realm = input.ownerDocument.defaultView ?? window
+					if (!(trigger instanceof realm.HTMLButtonElement) || trigger.commandForElement !== input)
+						return
+					input.value = ''
+					input.dispatchEvent(
+						new realm.InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }),
+					)
+					if (component.destroyed) return
+					input.dispatchEvent(new realm.Event('change', { bubbles: true }))
+					if (!component.destroyed) input.focus()
+				},
+			},
+		],
 	})
 }
 
@@ -862,5 +923,26 @@ export function createComboboxPlugin(options: ComboboxOptions = {}): PluginInter
 		is: (value): value is Combobox => isInstance(value, Combobox),
 		create: (element, context) => new Combobox(element, context, options),
 		boot: { selector: '[data-vn-combobox]' },
+		routes: [
+			{
+				event: 'click',
+				selector: 'button[command="--clear"][commandfor]',
+				restricted: true,
+				gate: '[data-vn-combobox]',
+				hosts: resolveClearTargets,
+				execute: (component, { trigger }) => {
+					const input = component.input
+					const realm = input.ownerDocument.defaultView ?? window
+					if (
+						!(trigger instanceof realm.HTMLButtonElement) ||
+						trigger.commandForElement !== input ||
+						component.control.matches(':disabled')
+					)
+						return
+					component.clear()
+					if (!component.destroyed) input.focus()
+				},
+			},
+		],
 	})
 }

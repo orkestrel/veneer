@@ -4478,3 +4478,13 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 export const HIGHLIGHT_NAMES = /* @__PURE__ */ Object.freeze({
 	match: 'vn-match' as const,
 })
+
+/** Names the follow surface and copy feedback attributes shared by markup and the engine. */
+export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
+	follow: Object.freeze({
+		host: 'data-vn-follow',
+		end: 'data-vn-follow-end',
+		following: 'data-vn-following',
+	}),
+	copied: 'data-vn-copied',
+})

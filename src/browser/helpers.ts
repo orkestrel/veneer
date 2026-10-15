@@ -159,7 +159,7 @@ export function buildPlugin<T extends ComponentInterface>(
 								if (signal?.aborted) return
 								if (prevented) event.preventDefault()
 							}
-							if (restricted === true && isDisabled(trigger)) return
+							if (restricted === true && isDisabled(trigger, true)) return
 							for (const host of hosts) {
 								if (signal?.aborted) return
 								const existing = registry.component(plugin, host)
@@ -1428,19 +1428,58 @@ export function isVisible(value: HTMLElement): boolean {
 /**
  * Checks whether a DOM candidate has Bootstrap's disabled state.
  * @param value - Candidate DOM value.
+ * @param aria - If true, includes aria-disabled for engine routes; if false, keeps Bootstrap's reading.
  * @returns True if missing, not an element, or disabled; false otherwise.
  * @example
  * isDisabled(document.body) // false
  */
-export function isDisabled(value: Element): boolean {
+export function isDisabled(value: Element, aria = false): boolean {
 	try {
 		if (!isRealmElement(value)) return true
+		if (aria && value.getAttribute('aria-disabled') === 'true') return true
 		if (value.classList.contains(CLASS_NAMES.bootstrap.components.disabled)) return true
 		if ('disabled' in value && isBoolean(value.disabled)) return value.disabled
 		return value.hasAttribute('disabled') && value.getAttribute('disabled') !== 'false'
 	} catch {
 		return true
 	}
+}
+
+/**
+ * Describes a clipboard result with English wording derived from its platform error name.
+ * @param error - Platform failure, absent for success.
+ * @returns The result sentence.
+ * @example
+ * describeCopyResult(undefined) // 'Copied'
+ */
+export function describeCopyResult(error: DOMException | undefined): string {
+	if (!error) return 'Copied'
+	if (error.name === 'NotAllowedError')
+		return 'Clipboard access was denied. Select and copy the text instead.'
+	if (error.name === 'NotSupportedError')
+		return 'Clipboard copying is unavailable. Select and copy the text instead.'
+	return 'The text could not be copied. Select and copy the text instead.'
+}
+
+/**
+ * Resolves a clear command to the enabled input's nearest list-control host.
+ * @param trigger - Invoking button carrying a native command target.
+ * @returns The marked host, or an empty collection for a readonly, disabled, or unrelated target.
+ * @example
+ * resolveClearTargets(button)
+ */
+export function resolveClearTargets(trigger: Element): readonly HTMLElement[] {
+	const realm = trigger.ownerDocument.defaultView ?? window
+	const input = trigger instanceof realm.HTMLButtonElement ? trigger.commandForElement : null
+	if (
+		!(input instanceof realm.HTMLInputElement) ||
+		input.readOnly ||
+		input.matches(':disabled') ||
+		isDisabled(input, true)
+	)
+		return []
+	const host = input.closest('[data-vn-autocomplete], [data-vn-combobox]')
+	return isBrowserElement(host) ? [host] : []
 }
 
 /**

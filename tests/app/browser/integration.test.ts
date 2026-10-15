@@ -257,6 +257,9 @@ const STATES: readonly string[] = Object.freeze([
 	'reference-anchor',
 	'autocomplete-open',
 	'autocomplete-folded',
+	'follow-log-reading',
+	'clear-command-filled',
+	'clear-command-empty',
 	'combobox-open',
 	'command-palette-open',
 	'board-runs-open',
@@ -331,6 +334,37 @@ afterEach(async () => {
 })
 
 describe('showcase journeys', () => {
+	it('clears the destination search and reaches the chronological follow specimen', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Clear command')
+		const region = page.getByRole('region', { name: 'Clear command', exact: true }).element()
+		await page.getByRole('combobox', { name: 'Find a destination', exact: true }).fill('Rot')
+		await expect.element(page.getByRole('option', { name: 'Rotterdam', exact: true })).toBeVisible()
+		await placeShowcaseCapture(PORTFOLIO, 'clear-command-filled', CAPTURE, region)
+		placed.add('clear-command-filled')
+		await clickAccessible('button', 'Clear destination')
+		expect(readValue('combobox', 'Find a destination')).toBe('')
+		expect(document.activeElement).toBe(
+			page.getByRole('combobox', { name: 'Find a destination', exact: true }).element(),
+		)
+		expect(
+			page.getByRole('listbox', { name: 'Destination suggestions', exact: true }).elements(),
+		).toHaveLength(0)
+		await placeShowcaseCapture(PORTFOLIO, 'clear-command-empty', CAPTURE, region)
+		placed.add('clear-command-empty')
+		await clickContents('Follow log')
+		const log = page.getByRole('log', { name: 'Dispatch activity', exact: true })
+		await expect.element(log).toBeVisible()
+		await userEvent.click(log)
+		await pressKeys('{Control>}{Home}{/Control}')
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'follow-log-reading',
+			CAPTURE,
+			page.getByRole('region', { name: 'Follow log', exact: true }).element(),
+		)
+		placed.add('follow-log-reading')
+	}, 120_000)
 	it('accepts an accented port through Autocomplete and runs a filtered palette action', async () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Autocomplete Suggestions for typed text')

@@ -29,6 +29,8 @@ import type {
 	TooltipOptions,
 	CopierInterface,
 	CopierOptions,
+	FollowInterface,
+	FollowOptions,
 	DragInterface,
 	DragOptions,
 	FullscreenInterface,
@@ -75,6 +77,7 @@ import {
 	PALETTE_DEFAULTS,
 } from './constants.js'
 import { Copier } from './Copier.js'
+import { Follow } from './Follow.js'
 import { Drag } from './Drag.js'
 import { Fullscreen } from './Fullscreen.js'
 import {
@@ -91,6 +94,7 @@ import {
 	createToastPlugin,
 	createTooltipPlugin,
 	createCopierPlugin,
+	createFollowPlugin,
 	createDragPlugin,
 	createFullscreenPlugin,
 	createFormPlugin,
@@ -391,6 +395,24 @@ export function createCopier(
 		element,
 		options,
 		(context) => new Copier(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered following controller for a scroll host.
+ * @param element - Marked host with its final end sentinel.
+ * @param options - Initial settled-transition hooks.
+ * @returns The host's live following controller.
+ * @example
+ * createFollow(host).jump()
+ */
+export function createFollow(element: HTMLElement, options: FollowOptions = {}): FollowInterface {
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createFollowPlugin(),
+		element,
+		options,
+		(context) => new Follow(element, context, options),
 	)
 }
 

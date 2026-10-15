@@ -50,6 +50,8 @@ import {
 	resolveTargets,
 	resolveSelector,
 	isDisabled,
+	describeCopyResult,
+	resolveClearTargets,
 	isBrowserElement,
 	findNext,
 	findFocusable,
@@ -106,6 +108,93 @@ import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('touch workaround ownership', () => {
+	it('resolves clear targets outside an input group and refuses unavailable fields', () => {
+		const root = render(
+			'<div data-vn-autocomplete><fieldset><div class="input-group"><input id="clear-leaf" type="search"></div></fieldset><div popover="manual"></div></div><button command="--clear" commandfor="clear-leaf">Clear</button>',
+		)
+		const input = requireValue(root.querySelector('input'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-autocomplete]'))
+		const button = requireValue(root.querySelector('button'))
+		try {
+			expect(resolveClearTargets(button)).toEqual([host])
+			input.readOnly = true
+			expect(resolveClearTargets(button)).toEqual([])
+			input.readOnly = false
+			requireValue(root.querySelector('fieldset')).disabled = true
+			expect(resolveClearTargets(button)).toEqual([])
+			requireValue(root.querySelector('fieldset')).disabled = false
+			input.setAttribute('aria-disabled', 'true')
+			expect(resolveClearTargets(button)).toEqual([])
+			input.removeAttribute('aria-disabled')
+			host.removeAttribute('data-vn-autocomplete')
+			expect(resolveClearTargets(button)).toEqual([])
+		} finally {
+			root.remove()
+		}
+	})
+	it('records the aria-disabled restricted-route departure from Bootstrap', async () => {
+		const markup =
+			'<div class="alert show"><button data-bs-dismiss="alert" aria-disabled="true">Dismiss</button></div>'
+		const root = render(markup)
+		document.body.append(root)
+		const oracle = await createOracle({ plugin: 'Alert', markup })
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		try {
+			requireValue(oracle.root.querySelector('button')).click()
+			requireValue(root.querySelector('button')).click()
+			const label = 'helpers:aria-disabled'
+			const expected = [
+				{
+					label,
+					readings: [
+						{
+							path: '$',
+							property: 'retained',
+							value: String(oracle.root.querySelector('.alert') !== null),
+						},
+					],
+				},
+			]
+			const actual = [
+				{
+					label,
+					readings: [
+						{
+							path: '$',
+							property: 'retained',
+							value: String(root.querySelector('.alert') !== null),
+						},
+					],
+				},
+			]
+			const rows = ledger.rows.filter((row) => row.scenario === label)
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, []).differences).toHaveLength(1)
+			expect(ledger.compare(actual, actual, rows).unused).toHaveLength(1)
+		} finally {
+			scope.destroy()
+			root.remove()
+			oracle.destroy()
+		}
+	})
+	it('describes copy results by exception name and keeps aria-disabled opt-in', () => {
+		expect(describeCopyResult(undefined)).toBe('Copied')
+		expect(describeCopyResult(new DOMException('Untrusted wording', 'NotAllowedError'))).toBe(
+			'Clipboard access was denied. Select and copy the text instead.',
+		)
+		expect(describeCopyResult(new DOMException('Untrusted wording', 'NotSupportedError'))).toBe(
+			'Clipboard copying is unavailable. Select and copy the text instead.',
+		)
+		expect(describeCopyResult(new DOMException('Untrusted wording', 'UnknownError'))).toBe(
+			'The text could not be copied. Select and copy the text instead.',
+		)
+		const button = document.createElement('button')
+		button.setAttribute('aria-disabled', 'true')
+		expect(isDisabled(button)).toBe(false)
+		expect(isDisabled(button, true)).toBe(true)
+		button.setAttribute('aria-disabled', 'false')
+		expect(isDisabled(button, true)).toBe(false)
+	})
 	it('binds independent lifetimes and releases only the aborted owner', async () => {
 		const frame = await createOracle({ plugin: 'Tooltip', markup: '<section>Child</section>' })
 		const child = requireValue(frame.root.querySelector('section'))

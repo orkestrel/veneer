@@ -34,6 +34,7 @@ Import the registries, error contract, and their types from `@orkestrel/veneer`:
 | `ClassMap`        | type     | Describes the frozen tree of class names keyed by face, category, and hyphen segments.                                |
 | `ClassName`       | type     | Names one class declared in a style-rule selector, including compound-only names.                                     |
 | `HIGHLIGHT_NAMES` | const    | Names the CSS Custom Highlight API registrations the engine writes and the built styles sheet paints.                 |
+| `ATTRIBUTE_NAMES` | const    | Names the follow surface and copy feedback attributes shared by markup and the engine.                                |
 | `VeneerError`     | class    | Reports a browser engine failure with its machine-readable code and optional context.                                 |
 | `VeneerErrorCode` | type     | Names a browser engine failure that callers can distinguish by code.                                                  |
 | `isVeneerError`   | function | Checks whether a caught value is an error instance created by this package.                                           |
@@ -310,6 +311,15 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | Name                         | Kind      | Summary                                                                                                                                                                      |
 | ---------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Copier`                     | class     | Owns a host's cancelable clipboard writes and result notifications.                                                                                                          |
+| `describeCopyResult`         | function  | Describes a clipboard result with English wording derived from its platform error name.                                                                                      |
+| `resolveClearTargets`        | function  | Resolves a clear command to the enabled input's nearest list-control host.                                                                                                   |
+| `Follow`                     | class     | Owns settled following state and the focus handoff from a Jump control.                                                                                                      |
+| `FollowInterface`            | interface | Describes a scroller whose end sentinel anchors appended and streaming content.                                                                                              |
+| `FollowOptions`              | interface | Configures hooks for a following scroller.                                                                                                                                   |
+| `FollowEventMap`             | interface | Maps settled scroll transitions to their notifications.                                                                                                                      |
+| `FOLLOW_EVENTS`              | const     | Maps settled following hooks to their wire events.                                                                                                                           |
+| `createFollow`               | function  | Creates or returns the registered following controller for a scroll host.                                                                                                    |
+| `createFollowPlugin`         | function  | Creates the following plugin with eager marked-host adoption and a Jump command route.                                                                                       |
 | `CopierInterface`            | interface | Describes a host whose text can be copied to the clipboard.                                                                                                                  |
 | `CopierOptions`              | interface | Configures the initial copy and result hooks.                                                                                                                                |
 | `CopierEventMap`             | interface | Maps copy notifications to their payloads.                                                                                                                                   |
@@ -624,6 +634,13 @@ one table per interface, each row carrying the method's doc-block description.
 | Method    | Returns | Summary                                                                              |
 | --------- | ------- | ------------------------------------------------------------------------------------ |
 | `destroy` | `void`  | Removes the owned gesture listeners and the pointer-event class this lifetime added. |
+
+#### `FollowInterface`
+
+| Method    | Returns | Summary                                                                          |
+| --------- | ------- | -------------------------------------------------------------------------------- |
+| `jump`    | `void`  | Scrolls to the end sentinel and focuses the log before hiding its Jump controls. |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns.                    |
 
 #### `PlacementInterface`
 
@@ -1029,10 +1046,16 @@ The browser factory proofs execute this composition and verify that a click reac
 
 ### Engine departures
 
+Restricted engine routes and command routes include `aria-disabled="true"` in their disabled
+reading. Ordinary application listeners still receive clicks and native commands. Direct component
+methods and unrestricted Bootstrap routes retain their own contracts; the engine installs no
+scope-wide click guard.
+
 The following table records deliberate differences between Bootstrap’s JavaScript and the engine on identical markup through the data API and the component behavior that markup configures; factory contracts, teardown method refusals, and `VeneerError` messages remain in the browser entry prose. Read a row as: in the case the Scenario cell names, at the reading the Path cell names, Bootstrap records the Bootstrap value and the engine records the Engine value, for the reason given, as the case in the Proof cell consumes through `compareTranscripts`. The Proof cell names the test file and the consuming case title; a parameterized title names its literal prefix before the parameter. Each family proof checks that every row names a case that successfully consumed it. A family row names the checkpoint label its proof records. A label from the step runner joins the plugin, the case, the step number, and the step action, so `modal:overlap:2:click` is the overlap case's second step, a click. The Path cell joins an element path from the observed root `$` and a property after `::`, and `<absent>` marks a reading that one side does not record; `<unset>` marks a recorded reading with no value, and `<none>` marks a recorded node reference with no node. A family row can also carry a supplemental reading from a native recorder, such as `$::errors` under `alert-destroy`, which the proof compares through the same matcher. A shared-mechanics row, such as `mistyped-input` or `anchor-placement`, names its subject and reading. Its Proof case consumes a supplemental comparison using the oracle's reading, or a source reading cited in Reason when the oracle exposes no reading.
 
 | Scenario                                  | Path                                                       | Bootstrap                                                                                                                                                                                                                                                                                                                                                                 | Engine                                                                                                               | Reason                                                                                                                                                                                                          | Proof                                                                                                                |
 | ----------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| helpers:aria-disabled                     | $::retained                                                | false                                                                                                                                                                                                                                                                                                                                                                     | true                                                                                                                 | An aria-disabled dismiss trigger leaves its alert intact; application click listeners still run.                                                                                                                | helpers.test.ts: records the aria-disabled restricted-route departure from Bootstrap                                 |
 | tab:orphan                                | $::errors                                                  | 1                                                                                                                                                                                                                                                                                                                                                                         | 0                                                                                                                    | A missing tablist is treated as an unavailable selection.                                                                                                                                                       | bootstrap/Tab.test.ts: refuses activation for the orphan toggle                                                      |
 | tab:selector                              | $::errors                                                  | 1                                                                                                                                                                                                                                                                                                                                                                         | 0                                                                                                                    | An invalid pane selector cannot identify a pane, so the engine refuses selection without reporting an error.                                                                                                    | bootstrap/Tab.test.ts: refuses activation for the selector toggle                                                    |
 | toast:orphan-dismiss                      | $::errors                                                  | 1                                                                                                                                                                                                                                                                                                                                                                         | 0                                                                                                                    | A dismiss trigger without a toast host resolves no component, so the engine ignores the click without reporting an exception.                                                                                   | bootstrap/Toast.test.ts: records orphan dismiss errors against Bootstrap                                             |
@@ -1743,6 +1766,55 @@ command gains no copier; the browser also dispatches its native `command` event 
 the page's own listeners. An `input` or `textarea` supplies its current
 `value` unchanged. Every other host supplies `textContent` with leading and trailing whitespace
 trimmed. `createCopier(host).copy()` provides the same operation for a page's own control.
+
+Give each copy button an `id` and author an `<output for="BUTTON_ID">` beside it. The engine clears
+the output before each fill, writes `Copied` on success, and describes a failure from its
+`DOMException.name`. Pass `describe(error)` to the factory or plugin to translate those sentences;
+`error` is absent for success. Failure temporarily assigns `role="alert"`; success or teardown
+restores the authored role. `duration` opts into a timed `data-vn-copied` attribute on the button,
+in milliseconds, and defaults to `0` (off). A routed copy updates only its invoking button's
+outputs; `copy(button)` does the same from code, while `copy()` finds the host's bound copy buttons.
+An overlapping attempt supersedes earlier pending feedback for that host; each completed write
+still emits its result event. The
+`fills the invoking output after clearing repeat feedback and expires the copied hook` and
+`writes a named clipboard failure as an alert and restores its authored role` cases prove this
+feedback in the [copy proofs](../tests/src/browser/Copier.test.ts).
+
+### Follow log
+
+Compose `createFollowPlugin()` and load the styles sheet. Mark a focusable scroll host with
+`data-vn-follow` and give it a final direct child with `data-vn-follow-end`. The CSS excludes entries
+from scroll anchoring and makes the end sentinel the initial scroll target. Appended entries and
+streaming text stay followed while the reader is at the end; scrolling up leaves the reader alone.
+Keep chronological DOM order.
+
+Place a named `button[command="--follow"][commandfor="LOG_ID"]` outside the host. Jump scrolls to
+the sentinel and focuses the host before the engine hides that button. The surface's smooth scroll
+becomes instant under reduced motion. `following` and the present-only `data-vn-following` attribute
+reflect the last `scrollend` reading; arrival emits `follow.vn.follow`, and departure emits
+`leave.vn.follow`. `Hold` restores the outside buttons' authored `hidden` values on teardown.
+The page chooses `role="log"`, `aria-live`, and `aria-busy`; the engine writes none of them.
+An unmarked host or missing final sentinel throws `FOLLOW_ANATOMY`.
+
+The `follows appended and streaming content and leaves a reader above the end alone` and
+`jumps instantly with reduced motion and restores borrowed attributes on destroy` cases exercise
+the [follow controller](../tests/src/browser/Follow.test.ts). The reference fragment is
+`app/browser/sections/follow-log.html`; composing its controller and streaming sample belongs to
+the reference lane's `app/browser/Reference.ts` integration.
+
+### Clear command
+
+Lead with `type="search"` for an Autocomplete search field so the browser supplies its native clear
+affordance. An additional named button uses `command="--clear"` and `commandfor="INPUT_ID"`.
+The Autocomplete plugin empties the field and dispatches `input` and `change` through the existing
+settle path. The Combobox plugin calls `clear()` so the borrowed select and its input stay aligned.
+Both return focus to the input and ignore readonly or disabled inputs, including disabled fieldsets.
+The button can share an `.input-group` with the input; keep the popup frame outside that group.
+The `clears an autocomplete command through input settling and returns focus` and
+`clears a combobox command through its select and returns focus` cases pin the routes in the
+[plugin proofs](../tests/src/browser/plugins.test.ts).
+
+### Copy lifecycle
 
 | Event              | Detail                               | Behavior                                                                                                                                                                                                                                                                                                                                                                       |
 | ------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -2475,6 +2547,9 @@ the short viewport. See the [listbox proofs](../tests/src/browser/Listbox.test.t
 [listbox sheet proofs](../tests/src/styles/surfaces/listbox.test.ts).
 
 ### Autocomplete field
+
+For a search field, use `type="search"` and keep the browser's native clear affordance. The Clear
+command section describes an additional named clear button.
 
 Use `createAutocomplete(element, options)` on a `data-vn-autocomplete` host that wraps exactly the
 field's box and a `popover="manual"` frame holding the listbox, or compose

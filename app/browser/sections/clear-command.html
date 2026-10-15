@@ -1,0 +1,41 @@
+<div class="row row-cols-1 g-3">
+	<div class="col">
+		<figure class="card mb-0" aria-labelledby="clear-command-caption">
+			<div class="card-body">
+				<label class="form-label" for="clear-destination">Find a destination</label>
+				<div data-vn-autocomplete>
+					<div class="input-group">
+						<input
+							id="clear-destination"
+							name="destination-search"
+							type="search"
+							class="form-control"
+							autocomplete="off"
+							placeholder="Type a port"
+						/>
+						<button
+							type="button"
+							class="btn btn-outline-secondary"
+							command="--clear"
+							commandfor="clear-destination"
+							aria-label="Clear destination"
+						>
+							Clear
+						</button>
+					</div>
+					<div class="dropdown-menu" popover="manual">
+						<div role="listbox" aria-label="Destination suggestions">
+							<div role="option" class="dropdown-item">Rotterdam</div>
+							<div role="option" class="dropdown-item">Hamburg</div>
+							<div role="option" class="dropdown-item">Antwerp</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption id="clear-command-caption" class="card-footer bg-transparent small">
+				Clear empties the field, closes suggestions, and returns focus to the field. The search
+				field also has its native clear control.
+			</figcaption>
+		</figure>
+	</div>
+</div>

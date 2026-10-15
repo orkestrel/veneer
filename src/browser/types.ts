@@ -2501,7 +2501,7 @@ export interface SwipeInterface extends ComponentInterface {
 /** Describes a host whose text can be copied to the clipboard. */
 export interface CopierInterface extends ComponentInterface {
 	/** Copies the current host text after a cancelable notification and reports the settled write. */
-	copy(): Promise<void>
+	copy(trigger?: HTMLButtonElement): Promise<void>
 }
 
 /** Maps copy notifications to their payloads. */
@@ -2514,8 +2514,34 @@ export interface CopierEventMap {
 
 /** Configures the initial copy and result hooks. */
 export interface CopierOptions {
+	/** Describes success or a platform failure. Default: English wording derived from the error name. */
+	readonly describe?: (error: DOMException | undefined) => string
+	/** Keeps data-vn-copied on the invoking button for this duration in milliseconds. Default: 0 (off). */
+	readonly duration?: number
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<CopierEventMap>
+}
+
+/** Describes a scroller whose end sentinel anchors appended and streaming content. */
+export interface FollowInterface extends ComponentInterface {
+	/** Reports whether the scroller rests at its end. */
+	readonly following: boolean
+	/** Scrolls to the end sentinel and focuses the log before hiding its Jump controls. */
+	jump(): void
+}
+
+/** Maps settled scroll transitions to their notifications. */
+export interface FollowEventMap {
+	/** Reports arrival at the end. */
+	readonly follow: ComponentEvent<Record<string, never>>
+	/** Reports departure from the end. */
+	readonly leave: ComponentEvent<Record<string, never>>
+}
+
+/** Configures hooks for a following scroller. */
+export interface FollowOptions {
+	/** Supplies hooks for this component lifetime. Default: none. */
+	readonly on?: ComponentHooks<FollowEventMap>
 }
 
 /** Supplies ordered item geometry and a pointer for slot resolution. */

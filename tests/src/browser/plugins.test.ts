@@ -77,6 +77,86 @@ import { userEvent, cdp } from 'vitest/browser'
 import stylesheet from '../../../dist/src/bootstrap/index.css?raw'
 
 describe('plugin factories', () => {
+	it('refuses aria-disabled engine routes while delivering application clicks', async () => {
+		const root = render(
+			'<div class="alert show"><button data-bs-dismiss="alert" aria-disabled="true">Dismiss</button></div><pre id="disabled-copy">Text</pre><button command="--copy" commandfor="disabled-copy" aria-disabled="true">Copy</button>',
+		)
+		document.body.append(root)
+		const toggle = requireValue(root.querySelector('button'))
+		const copy = requireValue(root.querySelector<HTMLButtonElement>('[command]'))
+		const host = requireValue(root.querySelector('pre'))
+		const clicks = createRecorder<readonly [Event]>()
+		const copies = createRecorder<readonly [Event]>()
+		root.addEventListener('click', clicks.handler)
+		host.addEventListener(COPIER_EVENTS.copy, copies.handler)
+		const scope = createVeneer(root, { plugins: [createAlertPlugin(), createCopierPlugin()] })
+		try {
+			toggle.click()
+			copy.click()
+			expect(clicks.count).toBe(2)
+			expect(root.querySelector('.alert')).not.toBeNull()
+			expect(copies.count).toBe(0)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('clears an autocomplete command through input settling and returns focus', async () => {
+		const fixture = renderListboxFixture()
+		const button = document.createElement('button')
+		button.textContent = 'Clear destination'
+		button.setAttribute('command', '--clear')
+		button.setAttribute('commandfor', fixture.input.id)
+		fixture.root.append(button)
+		const scope = createVeneer(fixture.root, { plugins: [createAutocompletePlugin()] })
+		try {
+			await userEvent.fill(fixture.input, 'Gd')
+			await waitForCondition(
+				'suggestions open',
+				() => fixture.input.getAttribute('aria-expanded') === 'true',
+			)
+			await userEvent.click(button)
+			expect(fixture.input.value).toBe('')
+			expect(document.activeElement).toBe(fixture.input)
+			await waitForCondition(
+				'clear settles suggestions',
+				() => fixture.input.getAttribute('aria-expanded') === 'false',
+			)
+			fixture.input.value = 'Read only'
+			fixture.input.readOnly = true
+			await userEvent.click(button)
+			expect(fixture.input.value).toBe('Read only')
+			fixture.input.readOnly = false
+			fixture.input.disabled = true
+			await userEvent.click(button)
+			expect(fixture.input.value).toBe('Read only')
+		} finally {
+			scope.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('clears a combobox command through its select and returns focus', async () => {
+		const fixture = renderComboboxFixture({ value: 'gdansk' })
+		fixture.input.id = 'clear-combobox-input'
+		const button = document.createElement('button')
+		button.textContent = 'Clear selected port'
+		button.setAttribute('command', '--clear')
+		button.setAttribute('commandfor', fixture.input.id)
+		fixture.root.append(button)
+		const scope = createVeneer(fixture.root, { plugins: [createComboboxPlugin()] })
+		try {
+			expect(fixture.control.value).not.toBe('')
+			await userEvent.click(button)
+			expect(fixture.control.value).toBe('')
+			expect(fixture.input.value).toBe('')
+			expect(document.activeElement).toBe(fixture.input)
+		} finally {
+			scope.destroy()
+			fixture.root.remove()
+		}
+	})
 	it.each(['modal', 'offcanvas'])(
 		'matches Bootstrap direct SVG %s opener events',
 		async (family) => {

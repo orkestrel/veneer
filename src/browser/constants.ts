@@ -14,6 +14,7 @@ import type {
 	FloatingPlacement,
 	CopierEventMap,
 	CopierOptions,
+	FollowEventMap,
 	DragEventMap,
 	DragOptions,
 	FullscreenEventMap,
@@ -341,6 +342,12 @@ export const COPIER_EVENTS: Readonly<Record<keyof CopierEventMap, string>> = Obj
 
 /** Supplies copy options with no initial hooks. */
 export const COPIER_DEFAULTS: CopierOptions = Object.freeze({})
+
+/** Maps settled following hooks to their wire events. */
+export const FOLLOW_EVENTS: Readonly<Record<keyof FollowEventMap, string>> = Object.freeze({
+	follow: 'follow.vn.follow',
+	leave: 'leave.vn.follow',
+})
 
 /** Maps sortable-list hooks to their wire events. */
 export const DRAG_EVENTS: Readonly<Record<keyof DragEventMap, string>> = Object.freeze({

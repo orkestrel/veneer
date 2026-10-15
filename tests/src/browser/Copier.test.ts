@@ -7,6 +7,88 @@ import { describe, expect, it } from 'vitest'
 import { isCDPSender, parkShowcasePointer, readCDPPoint } from '../../setupBrowser.js'
 
 describe('Copier', () => {
+	it('keeps every overlapping result while only the last attempt fills feedback', async () => {
+		const root = render(
+			'<pre id="overlap-host">Dispatch note</pre><button id="overlap-first" command="--copy" commandfor="overlap-host">First copy</button><output for="overlap-first"></output><button id="overlap-last" command="--copy" commandfor="overlap-host">Last copy</button><output for="overlap-last"></output>',
+		)
+		const host = requireValue(root.querySelector('pre'))
+		const first = requireValue(root.querySelector<HTMLButtonElement>('#overlap-first'))
+		const last = requireValue(root.querySelector<HTMLButtonElement>('#overlap-last'))
+		const results = createRecorder<readonly [CopierEventMap['result']]>()
+		const copier = createCopier(host, { on: { result: results.handler } })
+		try {
+			await userEvent.click(first)
+			await Promise.all([copier.copy(first), copier.copy(last)])
+			expect(results.count).toBe(2)
+			expect(root.querySelector('output[for="overlap-first"]')?.textContent).toBe('')
+			expect(root.querySelector('output[for="overlap-last"]')?.textContent).toBe('Copied')
+		} finally {
+			copier.destroy()
+			root.remove()
+		}
+	})
+	it('fills the invoking output after clearing repeat feedback and expires the copied hook', async () => {
+		const root = render(
+			'<pre id="feedback-host">Dispatch note</pre><button id="feedback-copy" command="--copy" commandfor="feedback-host">Copy note</button><output for="feedback-copy">Earlier feedback</output><output for="another-copy">Keep this</output>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('pre'))
+		const button = requireValue(root.querySelector('button'))
+		const output = requireValue(root.querySelector('output'))
+		const mutations = createRecorder<readonly [readonly MutationRecord[]]>()
+		const observer = new MutationObserver((records) => mutations.handler(records))
+		const copier = createCopier(host, {
+			duration: 30,
+			describe: (error) => (error ? error.name : 'Note copied'),
+		})
+		try {
+			observer.observe(output, { childList: true })
+			await userEvent.click(button)
+			await copier.copy(button)
+			expect(output.value).toBe('Note copied')
+			expect(button.hasAttribute('data-vn-copied')).toBe(true)
+			await copier.copy(button)
+			expect(output.value).toBe('Note copied')
+			const records = [...mutations.calls.flatMap(([batch]) => batch), ...observer.takeRecords()]
+			expect(
+				records.some((record) => record.removedNodes.length > 0 && record.addedNodes.length === 0),
+			).toBe(true)
+			expect(root.querySelector('output[for="another-copy"]')?.textContent).toBe('Keep this')
+			await waitForCondition('copied hook expires', () => !button.hasAttribute('data-vn-copied'))
+		} finally {
+			observer.disconnect()
+			copier.destroy()
+			root.remove()
+		}
+	})
+
+	it('writes a named clipboard failure as an alert and restores its authored role', async () => {
+		const frame = document.createElement('iframe')
+		frame.allow = "clipboard-write 'none'"
+		frame.srcdoc =
+			'<pre id="denied-host">Denied text</pre><button id="denied-copy" command="--copy" commandfor="denied-host">Copy</button><output for="denied-copy" role="status"></output>'
+		const loaded = waitForEvent<readonly [Event]>((listener) => {
+			frame.addEventListener('load', listener)
+			return () => frame.removeEventListener('load', listener)
+		}, 'denied feedback frame loads')
+		document.body.append(frame)
+		await loaded
+		const root = requireValue(frame.contentDocument)
+		const host = requireValue(root.querySelector('pre'))
+		const button = requireValue(root.querySelector('button'))
+		const output = requireValue(root.querySelector('output'))
+		const copier = createCopier(host)
+		try {
+			await copier.copy(button)
+			expect(output.value).toBe('Clipboard access was denied. Select and copy the text instead.')
+			expect(output.getAttribute('role')).toBe('alert')
+			copier.destroy()
+			expect(output.getAttribute('role')).toBe('status')
+		} finally {
+			copier.destroy()
+			frame.remove()
+		}
+	})
 	it('copies through the selection fallback inside an active focus trap', async () => {
 		const frame = document.createElement('iframe')
 		frame.style.border = '0'
