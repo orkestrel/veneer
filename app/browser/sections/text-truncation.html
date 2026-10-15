@@ -43,4 +43,53 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col col-xl-12 d-flex">
+		<figure
+			id="text-truncation-shrink"
+			class="card flex-fill mb-0"
+			aria-labelledby="text-truncation-shrink-title"
+		>
+			<div class="card-body vstack gap-3">
+				<div class="row">
+					<div class="col-8 col-xl-4">
+						<p class="small text-body-secondary mb-1">
+							Without <code>min-w-0</code>, the child keeps its content width
+						</p>
+						<div class="d-flex border rounded p-2 overflow-hidden">
+							<div class="flex-grow-1">
+								<div class="text-truncate">
+									LF2041 Rotterdam to Gdańsk via Lisbon, consignment 0001
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="row">
+					<div class="col-8 col-xl-4">
+						<p class="small text-body-secondary mb-1">
+							With <code>min-w-0</code>, the child shrinks and truncates
+						</p>
+						<div class="d-flex border rounded p-2 overflow-hidden">
+							<div class="flex-grow-1 min-w-0">
+								<div class="text-truncate">
+									LF2041 Rotterdam to Gdańsk via Lisbon, consignment 0001
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="text-truncation-shrink-title" class="d-block fw-semibold"
+					>Shrinking a flex child</span
+				>
+				<code class="text-body-secondary">flex-grow-1 min-w-0 text-truncate</code>
+				<span class="d-block text-body-secondary mt-1"
+					>A flex child that holds truncated text needs <code>min-w-0</code>, because its automatic
+					minimum width is its content width. The same applies to <code>min-h-0</code> in a column.
+					<a href="#sizing">Sizing</a> lists both classes.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>

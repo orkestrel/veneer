@@ -5785,7 +5785,8 @@ breakpoint columns over value rows. Every responsive cell holds its own unclippe
 breakpoint the bar has its natural height. The responsive card fills its own grid row. The
 `shows responsive viewport heights in breakpoint columns over value rows beside the base baseline`
 case pins the arrangement. The Sizing grid aligns its cards to the top so the
-Minimum viewport size card keeps its own height. The
+Minimum viewport size card keeps its own height, and the Minimum size matrix follows the Small
+viewport height matrix so that card keeps its row beside the Small viewport height matrix. The
 `stands each Veneer viewport height at its own fraction of the viewport and leaves the card beside it at the height of its rows at $width × $height`
 case reads each bar's visible height against the viewport at 1280 × 800 and 390 × 844, beside a
 bar in a clipped frame that reads the frame's height for every fraction. Carousel images write `d-block w-100`. Percentage offsets
@@ -5901,7 +5902,10 @@ loses `z-0`; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 The `OWNERSHIP` table in `app/browser/constants.ts` routes each `CLASS_NAMES.bootstrap` name and
 each `CLASS_NAMES.veneer.utilities` name to one section; the Sizing section's
-`Small viewport height` matrix shows the `svh-KEY` classes. A row matches a name equal to its
+`Small viewport height` matrix shows the `svh-KEY` classes, and its `Minimum size` matrix shows
+`min-w-0` and `min-h-0` beside the `Minimum viewport size` matrix of `min-vw-100` and `min-vh-100`
+(the Text truncation section's Shrinking a flex child figure demonstrates the zero minimums, since
+a matrix section carries no hand-written fragment). A row matches a name equal to its
 prefix or followed by a hyphen, and a row with
 `values` only the names whose value it lists. The first matching row owns the name, so a narrower
 row such as `btn-check` precedes `btn`. A row with a template generates its family as a matrix

@@ -80,6 +80,8 @@ import {
 	walkShowcaseFocus,
 	readShowcasePointer,
 	settleShowcaseScroll,
+	pressScrollKey,
+	readScrollspySelection,
 	readShowcaseWindow,
 	observeShowcaseStability,
 	observeShowcaseRefusal,
@@ -93,6 +95,7 @@ import {
 	executeScenarios,
 	requireValue,
 	waitForCondition,
+	waitForEvent,
 	waitForDelay,
 } from '@orkestrel/test'
 import {
@@ -109,6 +112,7 @@ import {
 	hoverAccessible,
 	waitForAnimations,
 	waitForFrame,
+	isOutsideViewport,
 	createHarness,
 	createJournal,
 	createPointerEvent,
@@ -950,6 +954,137 @@ describe('component statechart setup', () => {
 			await parkShowcasePointer()
 		}
 	}, 30_000)
+	it.each([true, false])(
+		'fires scrollend on the voyage log for ArrowDown with motion=%s',
+		async (motion) => {
+			try {
+				await stageMedia({ motion })
+				await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
+				createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
+				const table = requireValue(
+					COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'),
+				)
+				const row = requireValue(table.scenarios[0])
+				await enterShowcaseRegion(row.specimen.region)
+				await row.arrange(row.specimen, 'Booked')
+				const region = page
+					.getByRole('region', { name: row.specimen.control, exact: true })
+					.element()
+				const before = region.scrollTop
+				expect(Math.ceil(before + region.clientHeight)).toBeLessThan(region.scrollHeight)
+				expect(document.activeElement).toBe(region)
+				const [events] = await Promise.all([
+					waitForEvent<readonly [Event]>(
+						(listener) => {
+							region.addEventListener('scrollend', listener)
+							return () => region.removeEventListener('scrollend', listener)
+						},
+						'the voyage log emits scrollend for ArrowDown',
+						COMPONENT_WAIT,
+					),
+					pressKeys('{ArrowDown}'),
+				])
+				expect(events[0].target).toBe(region)
+				expect(region.scrollTop).toBeGreaterThan(before)
+			} finally {
+				await parkShowcasePointer()
+				await releaseMedia()
+			}
+		},
+	)
+	it.each([true, false])(
+		'reads scrollspy selection after the intersection wait with motion=%s',
+		async (motion) => {
+			try {
+				await stageMedia({ motion })
+				await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
+				createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
+				const table = requireValue(
+					COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'),
+				)
+				const row = requireValue(table.scenarios[0])
+				await enterShowcaseRegion(row.specimen.region)
+				await row.arrange(row.specimen, 'Booked')
+				const region = page
+					.getByRole('region', { name: row.specimen.control, exact: true })
+					.element()
+				const navigation = requireValue(row.specimen.navigation)
+				if (!(region instanceof HTMLElement))
+					throw new Error('Scrollspy region is not an HTML element')
+				expect(readScrollspySelection(row.specimen)).toBe('Booked')
+				await pressScrollKey(region, '{End}', navigation)
+				expect(readScrollspySelection(row.specimen)).toBe('Berthed')
+				await pressScrollKey(region, '{Home}', navigation)
+				expect(readScrollspySelection(row.specimen)).toBe('Booked')
+				await pressScrollKey(region, '{PageDown}', navigation)
+				expect(region.scrollTop).toBeGreaterThan(0)
+				const top = region.scrollTop
+				await pressScrollKey(region, '{PageUp}', navigation)
+				expect(region.scrollTop).toBeLessThan(top)
+			} finally {
+				await parkShowcasePointer()
+				await releaseMedia()
+			}
+		},
+	)
+	it('settles a boundary End at the region edge and leaves Escape unchanged', async () => {
+		try {
+			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
+			createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
+			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'))
+			const row = requireValue(table.scenarios[0])
+			await enterShowcaseRegion(row.specimen.region)
+			await row.arrange(row.specimen, 'Berthed')
+			const region = page.getByRole('region', { name: row.specimen.control, exact: true }).element()
+			const navigation = requireValue(row.specimen.navigation)
+			if (!(region instanceof HTMLElement))
+				throw new Error('Scrollspy region is not an HTML element')
+			const top = region.scrollTop
+			expect(Math.ceil(top + region.clientHeight)).toBe(region.scrollHeight)
+			expect(document.activeElement).toBe(region)
+			await pressScrollKey(region, '{End}', navigation)
+			expect(region.scrollTop).toBe(top)
+			expect(document.activeElement).toBe(region)
+			await pressScrollKey(region, '{Escape}', navigation)
+			expect(region.scrollTop).toBe(top)
+			expect(readScrollspySelection(row.specimen)).toBe('Berthed')
+		} finally {
+			await parkShowcasePointer()
+			await releaseMedia()
+		}
+	})
+	it('refuses an unreachable scrollspy destination at the bottom before input or a scroll wait', async () => {
+		const recorder = createRecorder<readonly [Event]>()
+		const controller = new AbortController()
+		try {
+			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
+			createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
+			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'))
+			const row = requireValue(table.scenarios[0])
+			await enterShowcaseRegion(row.specimen.region)
+			await row.arrange(row.specimen, 'Berthed')
+			const region = page.getByRole('region', { name: row.specimen.control, exact: true }).element()
+			if (!(region instanceof HTMLElement))
+				throw new Error('Scrollspy region is not an HTML element')
+			const top = region.scrollTop
+			expect(Math.ceil(top + region.clientHeight)).toBe(region.scrollHeight)
+			region.blur()
+			document.addEventListener('keydown', recorder.handler, { signal: controller.signal })
+			await expect(row.act(row.specimen, 'down:Booked')).rejects.toThrow(
+				'Scrolling {ArrowDown} cannot reach Booked',
+			)
+			expect(recorder.count).toBe(0)
+			expect(region.scrollTop).toBe(top)
+			await expect(
+				pressScrollKey(region, '{ArrowUp}', requireValue(row.specimen.navigation)),
+			).rejects.toThrow('has focus outside its region: <body')
+			expect(recorder.count).toBe(0)
+		} finally {
+			controller.abort()
+			await parkShowcasePointer()
+			await releaseMedia()
+		}
+	})
 	it.each(
 		MODAL_SCENARIOS.filter(
 			({ specimen, transition }) =>
@@ -1394,8 +1529,10 @@ describe('component statechart setup', () => {
 			'carousel',
 			'offcanvas',
 			'modal',
+			'scrollspy-390',
 			'navbar-390',
 			'responsive-offcanvas-390',
+			'scrollspy-1280',
 			'navbar-1280',
 			'responsive-offcanvas-1280',
 		])
@@ -1422,7 +1559,7 @@ describe('component statechart setup', () => {
 		)
 		expect(
 			Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join(''),
-		).toBe('367f98860cdf3584695a36d31ebcf90203d68b60b7dff023ce5c3b794f169a7c')
+		).toBe('1e74293294eb3a66a7a9b83cd5f587554e507a709f357aaaab179d38795d7c73')
 	})
 	it('keeps wide navbar and drawer availability with an unchanged row in each table', () => {
 		expect(
@@ -3533,6 +3670,27 @@ describe('statechart tables', () => {
 		}
 	})
 
+	it('keeps the scrollspy keyboard route visible after a boundary key scrolls the voyage log', async () => {
+		try {
+			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
+			createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
+			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'))
+			for (const row of table.scenarios.slice(0, 3)) {
+				await enterShowcaseRegion(row.specimen.region)
+				await row.arrange(row.specimen, row.transition.from)
+				const region = page
+					.getByRole('region', { name: row.specimen.control, exact: true })
+					.element()
+				expect(document.activeElement).toBe(region)
+				expect(isOutsideViewport(region.getBoundingClientRect())).toBe(false)
+				await row.act(row.specimen, row.transition.event)
+				await row.assert(row.specimen, row.transition.to)
+			}
+		} finally {
+			await parkShowcasePointer()
+			await releaseMedia()
+		}
+	}, 30_000)
 	it('reads outline states, restores the active specimen, and detects a pinned foreground', async () => {
 		try {
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
@@ -5389,12 +5547,6 @@ describe('shell instruments', () => {
 			expect(Object.isFrozen(PACK_SCREENS)).toBe(true)
 			expect(PACK_SCREENS.map(({ id }) => id)).toEqual([
 				'overview',
-				'buttons',
-				'tables',
-				'checks-radios',
-				'validation',
-				'navs-tabs',
-				'list-group',
 				'board',
 				'dispatch',
 				'settings',

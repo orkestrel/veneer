@@ -43,7 +43,7 @@ import {
 } from '@orkestrel/test/browser'
 import { isObject, isString } from '@orkestrel/contract'
 import { afterEach, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import {
 	BREAKPOINTS,
 	EVENT_ROWS,
@@ -816,7 +816,13 @@ describe('reference specimen names', () => {
 	it.each([
 		[
 			'Navs and tabs',
-			['Tabs with panes', 'Pills with panes', 'Disabled tab selection', 'Disabled pill selection'],
+			[
+				'Tabs with panes',
+				'Pills with panes',
+				'Level panes',
+				'Disabled tab selection',
+				'Disabled pill selection',
+			],
 		],
 		['List group', ['Warehouse', 'Disabled list selection']],
 	])(
@@ -1735,6 +1741,115 @@ describe('Suggestion lists, Status dots, Scrollspy, and Quiet selection', () => 
 		} finally {
 			await page.viewport(VIEWPORT.width, VIEWPORT.height)
 		}
+	})
+
+	it('widens and narrows the Data tables reference columns from a header separator by keyboard and restores the authored widths', async () => {
+		await page.viewport(1280, 800)
+		await buildShowcase()
+		await enterShowcaseRegion('Data tables')
+		const table = requireValue(
+			document.querySelector<HTMLTableElement>('#column-sort table[data-vn-resizer]'),
+		)
+		const head = requireValue(table.tHead?.rows[0])
+		const widths = (): readonly number[] =>
+			Array.from(head.cells, (cell) => cell.getBoundingClientRect().width)
+		const authored = widths()
+		const names = page
+			.getByRole('separator')
+			.elements()
+			.filter((element) => table.contains(element))
+			.map((element) => readName(element))
+		expect(names).toEqual([
+			'Reference column width',
+			'Service column width',
+			'Parcels column width',
+			'Updated column width',
+		])
+		const separator = page.getByRole('separator', { name: 'Reference column width', exact: true })
+		// The separator is the Tab stop after the Reference sort button.
+		page.getByRole('button', { name: 'Reference', exact: true }).element().focus()
+		await userEvent.keyboard('{Tab}')
+		expect(document.activeElement).toBe(separator.element())
+		await userEvent.keyboard('{ArrowLeft}')
+		const narrowed = widths()
+		expect(requireValue(narrowed[0])).toBeLessThan(requireValue(authored[0]))
+		// Reference gives Service exactly what it loses.
+		expect(requireValue(narrowed[1]) - requireValue(authored[1])).toBeCloseTo(
+			requireValue(authored[0]) - requireValue(narrowed[0]),
+			0,
+		)
+		await userEvent.keyboard('{ArrowRight}{ArrowRight}')
+		expect(requireValue(widths()[0])).toBeGreaterThan(requireValue(authored[0]))
+		await userEvent.keyboard('{Enter}')
+		expect(widths().map(Math.round)).toEqual(authored.map(Math.round))
+		// Control: the selection table beside it carries no marker and no separator.
+		const plain = requireValue(
+			document.querySelector('#column-sort table[data-vn-table]:not([data-vn-resizer])'),
+		)
+		expect(plain.querySelector('[data-vn-separator]')).toBeNull()
+	})
+
+	it('keeps the Level panes figure at its longest pane, where the same panes without level change the height', async () => {
+		await page.viewport(1280, 800)
+		await buildShowcase()
+		await enterShowcaseRegion('Navs and tabs')
+		const short = requireValue(document.getElementById('navs-tabs-level-parcels'))
+		const long = requireValue(document.getElementById('navs-tabs-level-remarks'))
+		const content = requireValue(short.parentElement)
+		expect(content.classList.contains('level')).toBe(true)
+		requireValue(document.getElementById('navs-tabs-level-remarks-tab')).scrollIntoView({
+			block: 'center',
+			behavior: 'instant',
+		})
+		const reach = content.getBoundingClientRect().height
+		expect(reach).toBeGreaterThan(long.getBoundingClientRect().height)
+		expect(readStyle(short, 'visibility')).toBe('visible')
+		expect(readStyle(long, 'visibility')).toBe('hidden')
+		await page.getByRole('tab', { name: 'Remarks', exact: true }).click()
+		await waitForCondition(
+			'the Remarks pane takes the content',
+			() =>
+				readStyle(long, 'visibility') === 'visible' && readStyle(short, 'visibility') === 'hidden',
+			COMPONENT_WAIT,
+		)
+		expect(content.getBoundingClientRect().height).toBeCloseTo(reach, 0)
+		// Control: without level, the short pane stacks above the hidden long one and the height follows the active pane.
+		await page.getByRole('tab', { name: 'Parcels', exact: true }).click()
+		await waitForCondition(
+			'the Parcels pane takes the content',
+			() => readStyle(short, 'visibility') === 'visible',
+			COMPONENT_WAIT,
+		)
+		content.classList.remove('level')
+		try {
+			expect(content.getBoundingClientRect().height).toBeLessThan(reach)
+		} finally {
+			content.classList.add('level')
+		}
+	})
+
+	it('shows the zero minimums as the Minimum size matrix and truncates the flex child only with min-w-0', async () => {
+		await page.viewport(1280, 800)
+		await buildShowcase()
+		await enterShowcaseRegion('Sizing')
+		const matrix = requireValue(document.getElementById('sizing-minimum-size'))
+		expect([...matrix.querySelectorAll('code')].map((code) => code.textContent)).toEqual(
+			expect.arrayContaining(['w-0', 'h-0']),
+		)
+		// Control: the zero minimums leave the Minimum viewport size matrix.
+		const viewport = requireValue(document.getElementById('sizing-minimum-viewport-size'))
+		expect([...viewport.querySelectorAll('code')].map((code) => code.textContent)).not.toContain(
+			'w-0',
+		)
+		await enterShowcaseRegion('Text truncation')
+		const [without, shrinking] = [
+			...document.querySelectorAll<HTMLElement>('#text-truncation-shrink .overflow-hidden'),
+		].map((frame) => requireValue(frame.querySelector<HTMLElement>('.text-truncate')))
+		const frames = [without, shrinking].map(
+			(child) => requireValue(child).scrollWidth > requireValue(child).clientWidth,
+		)
+		expect(frames).toEqual([false, true])
+		expect(requireValue(shrinking).parentElement?.classList.contains('min-w-0')).toBe(true)
 	})
 
 	it('paints the scoped active row, current pill, pressed toggle, and active suggestions with the subtle fill beside the solid stock fill', async () => {

@@ -25,6 +25,7 @@ import {
 	createVeneerForm,
 	createTimePlugin,
 	createVeneerTable,
+	createResizer,
 	DRAG_EVENTS,
 	PALETTE_EVENTS,
 	TIME_EVENTS,
@@ -595,9 +596,12 @@ export class Reference {
 					{ signal: lifetime.signal },
 				)
 			}
+			// The sortable reference table also resizes its columns from the separators ending its headers.
+			const resizer = host.hasAttribute('data-vn-resizer') ? createResizer(host) : undefined
 			lifetime.signal.addEventListener(
 				'abort',
 				() => {
+					resizer?.destroy()
 					table.destroy()
 					model.destroy()
 				},

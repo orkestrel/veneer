@@ -307,6 +307,79 @@
 		</figure>
 	</div>
 	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="navs-tabs-level-title">
+			<div class="card-body vstack row-gap-3">
+				<div>
+					<ul class="nav nav-tabs" role="tablist" aria-labelledby="navs-tabs-level-title">
+						<li class="nav-item" role="presentation">
+							<button
+								class="nav-link active"
+								id="navs-tabs-level-parcels-tab"
+								type="button"
+								role="tab"
+								data-bs-toggle="tab"
+								data-bs-target="#navs-tabs-level-parcels"
+								aria-controls="navs-tabs-level-parcels"
+								aria-selected="true"
+							>
+								Parcels
+							</button>
+						</li>
+						<li class="nav-item" role="presentation">
+							<button
+								class="nav-link"
+								id="navs-tabs-level-remarks-tab"
+								type="button"
+								role="tab"
+								data-bs-toggle="tab"
+								data-bs-target="#navs-tabs-level-remarks"
+								aria-controls="navs-tabs-level-remarks"
+								aria-selected="false"
+							>
+								Remarks
+							</button>
+						</li>
+					</ul>
+					<div class="tab-content level border border-top-0 rounded-bottom p-3">
+						<div
+							class="tab-pane fade show active"
+							id="navs-tabs-level-parcels"
+							role="tabpanel"
+							aria-labelledby="navs-tabs-level-parcels-tab"
+							tabindex="0"
+						>
+							Two parcels.
+						</div>
+						<div
+							class="tab-pane fade"
+							id="navs-tabs-level-remarks"
+							role="tabpanel"
+							aria-labelledby="navs-tabs-level-remarks-tab"
+							tabindex="0"
+						>
+							The consignee asked for delivery before noon on the loading dock, with a call to the
+							gate office twenty minutes ahead. The second parcel holds fragile glass and travels
+							upright, so the driver must keep it on the lower deck.
+						</div>
+					</div>
+				</div>
+				<p class="small text-body-secondary mb-0">
+					The panel below the tabs keeps the height of its longest pane, so the page under it stays
+					where it is at each tab.
+				</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navs-tabs-level-title" class="d-block fw-semibold">Level panes</span>
+				<code class="text-body-secondary">tab-content level tab-pane</code>
+				<span class="d-block text-body-secondary mt-1"
+					><code>level</code> stacks the panes in one grid cell and hides the inactive ones with
+					<code>visibility</code>, so a short pane keeps the tallest pane's height and the content
+					below does not move.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
 		<figure
 			id="navs-tabs-tab-refusal"
 			class="card flex-fill mb-0"

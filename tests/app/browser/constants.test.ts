@@ -226,6 +226,31 @@ describe('OWNERSHIP', () => {
 		)
 	})
 
+	it('shows the zero minimums as their own Sizing matrix beside the viewport minimums', () => {
+		const zero = requireValue(OWNERSHIP.find((owner) => owner.title === 'Minimum size'))
+		const viewport = requireValue(
+			OWNERSHIP.find((owner) => owner.title === 'Minimum viewport size'),
+		)
+		expect([zero.section, viewport.section]).toStrictEqual(['sizing', 'sizing'])
+		expect(['min-w-0', 'min-h-0'].map((name) => matchOwner(name, OWNERSHIP))).toStrictEqual([
+			zero,
+			zero,
+		])
+		expect(['min-vw-100', 'min-vh-100'].map((name) => matchOwner(name, OWNERSHIP))).toStrictEqual([
+			viewport,
+			viewport,
+		])
+		// Control: the viewport row alone, with no row for the zero minimums, leaves them unrouted.
+		expect(
+			['min-w-0', 'min-h-0'].map((name) =>
+				matchOwner(
+					name,
+					OWNERSHIP.filter((owner) => owner !== zero),
+				),
+			),
+		).toStrictEqual([undefined, undefined])
+	})
+
 	it('gives every row at least one leaf it wins', () => {
 		const registry = collectLeaves(CLASS_NAMES).map(([, name]) => name)
 		expect(

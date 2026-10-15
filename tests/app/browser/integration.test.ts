@@ -8336,7 +8336,8 @@ describe('showcase matrix', () => {
 			expect(readRootToken('--workbench-header')).toBe('')
 			expect(readStyle(sticky, 'height')).toBe(`${innerHeight}px`)
 			expect(readStyle(sticky, 'position')).toBe(OWN.width >= 992 ? 'sticky' : 'fixed')
-			// Splitter projects its size on every host it runs: the Files panes and the Splitter specimens.
+			// Splitter projects its size on every host it runs: the Files panes, the Splitter specimens,
+			// and the Environments split-pane specimen the Reference scope's plugin boots.
 			const splitters = [...document.querySelectorAll<HTMLElement>('[data-vn-splitter]')]
 			const panes = requireValue(document.querySelector<HTMLElement>('#files [data-vn-splitter]'))
 			expect(splitters.length).toBeGreaterThan(1)

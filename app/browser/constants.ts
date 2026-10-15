@@ -51,6 +51,7 @@ import {
 	MODAL_EVENTS,
 	OFFCANVAS_EVENTS,
 	PALETTE_EVENTS,
+	RESIZER_EVENTS,
 	SCROLLSPY_EVENTS,
 	SPLITTER_EVENTS,
 	TABLE_EVENTS,
@@ -110,6 +111,12 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 				label: 'Table controls',
 				source: 'veneer',
 				role: 'The shipment table controls.',
+			}),
+			Object.freeze({
+				name: 'createResizer',
+				label: 'Column widths',
+				source: 'veneer',
+				role: 'The shipment columns you widen and narrow from their headers.',
 			}),
 			Object.freeze({
 				name: 'createTable',
@@ -238,6 +245,12 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 				label: 'Table controls',
 				source: 'veneer',
 				role: 'The account table controls.',
+			}),
+			Object.freeze({
+				name: 'createResizer',
+				label: 'Column widths',
+				source: 'veneer',
+				role: 'The account columns you widen and narrow from their headers.',
 			}),
 			Object.freeze({
 				name: 'createVeneerForm',
@@ -1676,7 +1689,13 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 				name: 'createVeneerTable',
 				label: 'Table controls',
 				source: 'veneer',
-				role: 'Binds the table, its sort buttons, and its selection.',
+				role: 'Binds the table, its sort buttons, its selection, and its opening details.',
+			}),
+			Object.freeze({
+				name: 'createResizer',
+				label: 'Column widths',
+				source: 'veneer',
+				role: 'The record columns you widen and narrow from their headers.',
 			}),
 			Object.freeze({
 				name: 'createTable',
@@ -3403,6 +3422,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	}),
 	Object.freeze({
 		prefix: 'min',
+		values: Object.freeze(['vw-100', 'vh-100']),
 		section: 'sizing',
 		template: 'size',
 		title: 'Minimum viewport size',
@@ -3412,6 +3432,13 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 		section: 'sizing',
 		template: 'viewport',
 		title: 'Small viewport height',
+	}),
+	Object.freeze({
+		prefix: 'min',
+		values: Object.freeze(['w-0', 'h-0']),
+		section: 'sizing',
+		template: 'size',
+		title: 'Minimum size',
 	}),
 	Object.freeze({
 		prefix: 'm',
@@ -3979,6 +4006,17 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 		events: TIME_EVENTS,
 		payload: Object.freeze({ change: 'value, unit', error: 'error' }),
 		cancelable: Object.freeze([]),
+	}),
+	Object.freeze({
+		component: 'Resizer',
+		events: RESIZER_EVENTS,
+		payload: Object.freeze({
+			start: 'column',
+			resize: 'from, to, by',
+			change: 'from, to, by',
+			end: 'column, canceled',
+		}),
+		cancelable: Object.freeze(['start', 'resize']),
 	}),
 	Object.freeze({
 		component: 'Scrollspy',

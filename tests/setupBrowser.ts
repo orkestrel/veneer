@@ -60,6 +60,7 @@ import {
 	releasePointer,
 	hoverAccessible,
 	createPointerEvent,
+	isOutsideViewport,
 	isReachable,
 	isRendered,
 	matchesColor,
@@ -1919,7 +1920,7 @@ export interface PackScreen {
 }
 
 /**
- * Lists the ten destinations the One Half journey reads, in visiting order.
+ * Lists the area destinations the One Half journey reads, in visiting order.
  * @example
  * ```ts
  * PACK_SCREENS[0] // { id: 'overview', title: 'Overview', area: 'Overview', state: 'one-half-arrival' }
@@ -1927,32 +1928,6 @@ export interface PackScreen {
  */
 export const PACK_SCREENS: readonly PackScreen[] = Object.freeze([
 	Object.freeze({ id: 'overview', title: 'Overview', area: 'Overview', state: 'one-half-arrival' }),
-	Object.freeze({ id: 'buttons', title: 'Buttons', area: 'Reference', state: 'one-half-buttons' }),
-	Object.freeze({ id: 'tables', title: 'Tables', area: 'Reference', state: 'one-half-tables' }),
-	Object.freeze({
-		id: 'checks-radios',
-		title: 'Checks and radios',
-		area: 'Reference',
-		state: 'one-half-checks-radios',
-	}),
-	Object.freeze({
-		id: 'validation',
-		title: 'Validation',
-		area: 'Reference',
-		state: 'one-half-validation',
-	}),
-	Object.freeze({
-		id: 'navs-tabs',
-		title: 'Navs and tabs',
-		area: 'Reference',
-		state: 'one-half-navs-tabs',
-	}),
-	Object.freeze({
-		id: 'list-group',
-		title: 'List group',
-		area: 'Reference',
-		state: 'one-half-list-group',
-	}),
 	Object.freeze({ id: 'board', title: 'Board', area: 'Examples', state: 'one-half-board' }),
 	Object.freeze({ id: 'dispatch', title: 'Dispatch', area: 'Pages', state: 'one-half-dispatch' }),
 	Object.freeze({
@@ -1977,7 +1952,7 @@ export const PACK_SCREENS: readonly PackScreen[] = Object.freeze([
  * @example
  * ```ts
  * await visitPackScreen(requireValue(PACK_SCREENS[1]))
- * document.title // 'Buttons · Veneer showcase'
+ * document.title // 'Board · Veneer showcase'
  * ```
  */
 export async function visitPackScreen(screen: PackScreen): Promise<void> {
@@ -5929,7 +5904,7 @@ export function readScrollspySelection(context: Pick<ComponentSpecimen, 'navigat
 
 /**
  * Presses a scroll key and waits for its scroll completion and the engine's intersection delivery.
- * @param region - The region that must contain focus while the document can scroll.
+ * @param region - The region that must contain focus while it, or the document, can scroll.
  * @param key - The keyboard input to send.
  * @param navigation - The accessible name of the navigation whose first link names a spied section.
  * @returns A promise that resolves after an intersection notification following the input.
@@ -5940,7 +5915,10 @@ export async function pressScrollKey(
 	key: string,
 	navigation: string,
 ): Promise<void> {
-	const scroller = requireValue(document.scrollingElement)
+	// A bounded region scrolls itself and emits scrollend on itself; an unbounded one scrolls the page.
+	const bounded = region.scrollHeight > region.clientHeight
+	const scroller = bounded ? region : requireValue(document.scrollingElement)
+	const emitter = bounded ? region : document
 	const down = key === '{ArrowDown}' || key === '{End}' || key === '{PageDown}'
 	const up = key === '{ArrowUp}' || key === '{Home}' || key === '{PageUp}'
 	if (down || up) {
@@ -5955,10 +5933,10 @@ export async function pressScrollKey(
 			await Promise.all([
 				waitForEvent<readonly [Event]>(
 					(listener) => {
-						document.addEventListener('scrollend', listener)
-						return () => document.removeEventListener('scrollend', listener)
+						emitter.addEventListener('scrollend', listener)
+						return () => emitter.removeEventListener('scrollend', listener)
 					},
-					'the document emits scrollend',
+					'the scrolling element emits scrollend',
 					COMPONENT_WAIT,
 				),
 				pressKeys(key),
@@ -5987,6 +5965,170 @@ export async function pressScrollKey(
 		observer.disconnect()
 	}
 }
+
+function requireScrollspyRegion(context: ComponentSpecimen): HTMLElement {
+	const region = page.getByRole('region', { name: context.control, exact: true }).element()
+	if (!(region instanceof HTMLElement)) throw new Error('Scrollspy region is not an HTML element')
+	return region
+}
+
+function describeScrollspyReach(
+	context: ComponentSpecimen,
+	destination: string,
+	key: string,
+	scroller: HTMLElement,
+): string {
+	return `Scrolling ${key} cannot reach ${destination}: active=${readScrollspySelection(context)}, top=${scroller.scrollTop}, height=${scroller.clientHeight}, extent=${scroller.scrollHeight}`
+}
+
+async function scrollComponentTo(
+	context: ComponentSpecimen,
+	destination: string,
+	key: '{ArrowUp}' | '{ArrowDown}',
+): Promise<void> {
+	const region = requireScrollspyRegion(context)
+	while (readScrollspySelection(context) !== destination) {
+		const movable =
+			key === '{ArrowUp}'
+				? region.scrollTop > 0
+				: Math.ceil(region.scrollTop + region.clientHeight) < region.scrollHeight
+		if (!movable) throw new Error(describeScrollspyReach(context, destination, key, region))
+		const before = region.scrollTop
+		await pressScrollKey(region, key, requireValue(context.navigation))
+		if (region.scrollTop === before)
+			throw new Error(describeScrollspyReach(context, destination, key, region))
+	}
+}
+
+async function assertScrollspySelection(context: ComponentSpecimen, state: string): Promise<void> {
+	await waitForCondition(
+		`Scrollspy selects ${state}`,
+		() => readScrollspySelection(context) === state,
+		COMPONENT_WAIT,
+	)
+	const link = page
+		.getByRole('navigation', { name: requireValue(context.navigation), exact: true })
+		.getByRole('link', { name: state, exact: true })
+		.element()
+	const section = requireValue(
+		document.getElementById(requireValue(link.getAttribute('href')).slice(1)),
+	)
+	// A boundary key at the region edge scrolls the page past it, so bring the region back before reading.
+	const region = requireScrollspyRegion(context)
+	if (isOutsideViewport(region.getBoundingClientRect())) {
+		region.scrollIntoView({ block: 'center', behavior: 'instant' })
+		await settleShowcaseScroll()
+	}
+	const box = section.getBoundingClientRect()
+	const frame = region.getBoundingClientRect()
+	if (
+		box.bottom <= frame.top ||
+		box.top >= frame.bottom ||
+		box.bottom <= 0 ||
+		box.top >= innerHeight
+	)
+		throw new Error(
+			`Scrollspy selects ${state} outside its scroll viewport: section ${box.top}-${box.bottom}, region ${frame.top}-${frame.bottom}, window ${innerHeight}`,
+		)
+}
+
+async function revealScrollspy(context: ComponentSpecimen): Promise<void> {
+	if (document.activeElement !== requireScrollspyRegion(context)) {
+		await enterShowcaseRegion(context.region)
+		await traverseAccessibleWithin(context.region, 'region', context.control)
+		await settleShowcaseScroll()
+	}
+	// A boundary key at the region edge scrolls the page past it; bring the focused region back.
+	const region = requireScrollspyRegion(context)
+	if (isOutsideViewport(region.getBoundingClientRect())) {
+		region.scrollIntoView({ block: 'center', behavior: 'instant' })
+		await settleShowcaseScroll()
+	}
+}
+
+async function arrangeScrollspySelection(context: ComponentSpecimen, state: string): Promise<void> {
+	await revealScrollspy(context)
+	const region = requireScrollspyRegion(context)
+	const navigation = requireValue(context.navigation)
+	// Active-link identity alone does not capture the observer's direction and intersection history.
+	// Restore the same boundary and approach for every row, including an already selected section.
+	// A key at the region edge would scroll the page, so a region already at its boundary stays put.
+	const settled =
+		state === 'Berthed'
+			? Math.ceil(region.scrollTop + region.clientHeight) >= region.scrollHeight
+			: region.scrollTop === 0
+	if (!settled) await pressScrollKey(region, state === 'Berthed' ? '{End}' : '{Home}', navigation)
+	if (state !== 'Booked' && state !== 'Berthed')
+		await scrollComponentTo(context, state, '{ArrowDown}')
+	await assertScrollspySelection(context, state)
+}
+
+async function actOnScrollspyControl(context: ComponentSpecimen, event: string): Promise<void> {
+	const region = requireScrollspyRegion(context)
+	const recorder = createRecorder<readonly [Event]>()
+	const before = readScrollspySelection(context)
+	const top = region.scrollTop
+	region.addEventListener('activate.bs.scrollspy', recorder.handler)
+	try {
+		const [door, destination] = event.split(':')
+		if (door === 'down' || door === 'up')
+			await scrollComponentTo(
+				context,
+				requireValue(destination),
+				door === 'down' ? '{ArrowDown}' : '{ArrowUp}',
+			)
+		else await pressScrollKey(region, event, requireValue(context.navigation))
+		await waitForCondition(
+			'scrollspy completes the input',
+			() =>
+				readScrollspySelection(context) ===
+				(destination ?? (event === '{Home}' ? 'Booked' : event === '{End}' ? 'Berthed' : before)),
+			COMPONENT_WAIT,
+		)
+		if (readScrollspySelection(context) !== before && recorder.count === 0)
+			throw new Error('Scrollspy changed without an activation event')
+		if (readScrollspySelection(context) !== before && top === region.scrollTop)
+			throw new Error('Scrollspy changed without keyboard scrolling')
+		if (event === '{Escape}' && (recorder.count !== 0 || top !== region.scrollTop))
+			throw new Error('Escape changed scrollspy')
+	} finally {
+		region.removeEventListener('activate.bs.scrollspy', recorder.handler)
+	}
+}
+
+/** Lists the width-dependent observer paths, boundary keys, and unchanged Escape through the voyage log. */
+export const SCROLLSPY_SCENARIOS: readonly ComponentScenario[] = Object.freeze(
+	[390, 1280].flatMap((width) =>
+		['Booked', 'Loaded', 'At sea', 'Berthed'].flatMap((from, index, stages) =>
+			[
+				{ event: '{Home}', to: 'Booked' },
+				{ event: '{End}', to: 'Berthed' },
+				{ event: '{Escape}', to: from },
+				...(index < stages.length - 1 && index > 0
+					? [{ event: 'down', to: requireValue(stages[index + 1]) }]
+					: []),
+				// The bounded log scrolls 159 px or less, so an upward step from At sea passes Loaded straight to Booked; only the step from Loaded is a single stage.
+				...(index === 1 ? [{ event: 'up', to: requireValue(stages[index - 1]) }] : []),
+			].map(({ event, to }): ComponentScenario => ({
+				specimen: {
+					region: 'Scrollspy',
+					control: 'Voyage log',
+					navigation: 'Voyage stages',
+					widths: [width],
+				},
+				transition: {
+					name: `Scrollspy ${from} through ${event}`,
+					from,
+					event: event === 'down' || event === 'up' ? `${event}:${to}` : event,
+					to,
+				},
+				arrange: arrangeScrollspySelection,
+				act: actOnScrollspyControl,
+				assert: assertScrollspySelection,
+			})),
+		),
+	),
+)
 
 /**
  * Chains rows whose destination supplies the next row's starting state on the same specimen.
@@ -6112,6 +6254,17 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 		state: readOverlayVisibility,
 	},
 	...['light-390', 'light-1280'].flatMap((variant) => [
+		{
+			family: `scrollspy-${variant.split('-')[1]}`,
+			motion: true,
+			variant,
+			scenarios: sequenceComponentScenarios(
+				SCROLLSPY_SCENARIOS.filter(({ specimen }) =>
+					specimen.widths?.includes(Number(variant.split('-')[1])),
+				),
+			),
+			state: readScrollspySelection,
+		},
 		{
 			family: `navbar-${variant.split('-')[1]}`,
 			motion: true,
