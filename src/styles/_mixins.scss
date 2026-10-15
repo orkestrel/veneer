@@ -275,3 +275,25 @@
 		transition: none;
 	}
 }
+
+// Emits the inline box of a border-drawn mark after a control's text. Its lengths follow the theme's
+// border width and Bootstrap's border-box sizing puts the stroke inside the extent; empty content
+// keeps the control's accessible name its text, and a border survives forced colors where a
+// box-shadow does not.
+@mixin mark {
+	display: inline-block;
+	inline-size: calc(var(--bs-border-width) * 7);
+	block-size: calc(var(--bs-border-width) * 7);
+	margin-inline-start: 0.375em;
+	vertical-align: middle;
+	pointer-events: none;
+	content: '';
+	border-style: solid;
+}
+
+// Draws a separator's keyboard focus ring: a solid outline of twice the border width, offset by
+// twice the border width, in the emphasis color.
+@mixin ring {
+	outline: calc(var(--bs-border-width) * 2) solid var(--bs-emphasis-color);
+	outline-offset: calc(var(--bs-border-width) * 2);
+}

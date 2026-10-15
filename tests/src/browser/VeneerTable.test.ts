@@ -3,9 +3,78 @@ import type { VeneerTableEventMap, PluginInterface, VeneerTable } from '@src/bro
 import { STRING_LIMIT } from '@orkestrel/table'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { render } from '@orkestrel/test/browser'
-import { createVeneerTable, createTablePlugin, Registry, TABLE_EVENTS } from '@src/browser'
+import {
+	createCollapsePlugin,
+	createVeneerTable,
+	createTablePlugin,
+	Registry,
+	TABLE_EVENTS,
+} from '@src/browser'
 import { userEvent } from 'vitest/browser'
 import { expect, it } from 'vitest'
+import 'bootstrap/dist/css/bootstrap.css'
+
+it('opens a newly expanded detail panel through Collapse, keeps a hidden open row open, and closes a collapsed row back to hidden', async () => {
+	const root = render(
+		'<table><thead><tr><th>Name</th><th>Open</th></tr></thead><tbody><tr><td>B</td><td><button type="button" data-table-expand>Details</button></td></tr><tr><td>A</td><td><button type="button" data-table-expand>Details</button></td></tr></tbody></table>',
+	)
+	const host = requireValue(root.querySelector('table'))
+	const body = requireValue(host.tBodies[0])
+	const model = createAdapterTableDocument(host)
+	const adapter = createVeneerTable(host, model, {
+		binding: {
+			detail: (element, row) => {
+				const cell = requireValue(element.cells[0])
+				if (cell.firstElementChild !== null) return
+				const panel = document.createElement('div')
+				panel.className = 'collapse'
+				panel.textContent = `Notes for ${String(row['0'])}`
+				cell.append(panel)
+			},
+		},
+	})
+	const button = requireValue(body.rows[0]?.querySelector('button'))
+	const collapses = new Registry(document)
+	try {
+		await userEvent.click(button)
+		await waitForCondition('the detail row opens', () => body.rows.length === 3)
+		const detail = requireValue(body.rows[1])
+		const panel = requireValue(detail.querySelector<HTMLElement>('div'))
+		// The panel opens through Collapse's measured height transition, which the binding's controls
+		// describe: the button keeps the binding's expanded state and points at the detail row.
+		expect(panel.classList.contains('collapsing')).toBe(true)
+		expect(collapses.component(createCollapsePlugin(), panel)?.phase).toBe('showing')
+		expect(button.getAttribute('aria-expanded')).toBe('true')
+		expect(button.getAttribute('aria-controls')).toBe(detail.id)
+		await waitForCondition('the panel settles open', () => panel.classList.contains('show'))
+		expect(panel.style.height).toBe('')
+		// A filter that hides the open row keeps its panel open, so the row returns without a transition.
+		model.filter.set({ column: '0', operator: 'equals', value: 'A' })
+		await waitForCondition('the open row leaves the view', () => body.rows.length === 1)
+		model.filter.remove()
+		await waitForCondition('the open row returns', () => body.rows.length === 3)
+		expect([panel.classList.contains('show'), panel.classList.contains('collapsing')]).toEqual([
+			true,
+			false,
+		])
+		// Collapsing the row returns its retained panel to the authored hidden state.
+		await userEvent.click(button)
+		await waitForCondition('the detail row closes', () => body.rows.length === 2)
+		expect(panel.className).toBe('collapse')
+		expect(collapses.component(createCollapsePlugin(), panel)).toBeUndefined()
+		await userEvent.click(button)
+		await waitForCondition('the detail row opens again', () => body.rows.length === 3)
+		expect(body.rows[1]).toBe(detail)
+		expect(panel.classList.contains('collapsing')).toBe(true)
+		adapter.destroy()
+		expect(collapses.component(createCollapsePlugin(), panel)).toBeUndefined()
+		expect(panel.className).toBe('collapse')
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
 
 it('accepts unambiguous spanned metadata and releases reentrant initial native rendering', () => {
 	const root = render(

@@ -1,3 +1,5 @@
+@use '../mixins' as *;
+
 @layer composables {
 	// The separator holds no content and its divider and grip mark it in every state, so it takes the
 	// host's surface: a tinted host, such as an intake window under a drag, tints the separator with
@@ -66,8 +68,7 @@
 	// The ring draws around the grip alone. A ring on the separator would run its whole length and meet
 	// the card, toolbar, and pane edges the hit area reaches.
 	[data-vn-splitter] > [data-vn-separator]:focus-visible::after {
-		outline: calc(var(--bs-border-width) * 2) solid var(--bs-emphasis-color);
-		outline-offset: calc(var(--bs-border-width) * 2);
+		@include ring;
 	}
 
 	// A collapsed splitter has no divider, because the card's own edge is the pane edge, and no resting

@@ -4576,6 +4576,22 @@ describe('showcase journeys', () => {
 		await pressKeys('{ArrowDown}')
 		expect(readValue('combobox', 'Rows per page')).toBe('10')
 		await clickAccessibleWithin('Review the work', 'button', 'Title')
+		// The separator is the Tab stop after the Title sort button. Where the table fits its region the
+		// Title column holds width above its content and narrows against Owner; a table at its content
+		// width keeps its columns. Enter restores the authored columns either way.
+		await pressKeys('{Tab}')
+		const separator = requireValue(document.activeElement)
+		expect([separator.getAttribute('role'), separator.getAttribute('aria-label')]).toEqual([
+			'separator',
+			'Title column width',
+		])
+		const authored = Number(separator.getAttribute('aria-valuenow'))
+		const slack = Number(separator.getAttribute('aria-valuemin')) < authored
+		expect(slack || innerWidth < 1200).toBe(true)
+		await pressKeys('{ArrowLeft}')
+		expect(Number(separator.getAttribute('aria-valuenow')) < authored).toBe(slack)
+		await pressKeys('{Enter}')
+		expect(Number(separator.getAttribute('aria-valuenow'))).toBe(authored)
 		await clickContents('Board')
 		await clickContents('Records')
 		expect(readValue('searchbox', 'Find by title')).toBe('Navigation')

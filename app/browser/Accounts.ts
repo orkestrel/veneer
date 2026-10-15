@@ -10,6 +10,7 @@ import type {
 import type {
 	ModalInterface,
 	OffcanvasInterface,
+	ResizerInterface,
 	TabInterface,
 	TimeInterface,
 	ToasterInterface,
@@ -22,6 +23,7 @@ import { createTable, filterRows, isTableError, sortRows } from '@orkestrel/tabl
 import {
 	createModal,
 	createOffcanvas,
+	createResizer,
 	createTab,
 	createTime,
 	createToaster,
@@ -40,6 +42,7 @@ export class Accounts {
 	readonly #lifetime = new AbortController()
 	readonly #table: TableInterface
 	readonly #binding: VeneerTableInterface
+	readonly #resizer: ResizerInterface
 	readonly #drawer: OffcanvasInterface
 	readonly #filters: OffcanvasInterface
 	readonly #dialog: ModalInterface
@@ -201,6 +204,7 @@ export class Accounts {
 				},
 			},
 		})
+		this.#resizer = createResizer(table)
 		this.#drawer = createOffcanvas(detail, { returnFocus: { fallback: [region] } })
 		this.#filters = createOffcanvas(filters)
 		this.#dialog = createModal(editor, { returnFocus: { fallback: [region] } })
@@ -239,13 +243,14 @@ export class Accounts {
 		for (const time of this.#times) time.write()
 	}
 
-	/** Aborts a pending save and releases the table, form, overlays, and relative times. */
+	/** Aborts a pending save and releases the table, its column resizer, form, overlays, and relative times. */
 	destroy(): void {
 		if (this.#lifetime.signal.aborted) return
 		this.#lifetime.abort()
 		this.#release()
 		for (const time of this.#times) time.destroy()
 		this.#times = []
+		this.#resizer.destroy()
 		this.#binding.destroy()
 		this.#table.destroy()
 		this.#drawer.destroy()

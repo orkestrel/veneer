@@ -7,18 +7,24 @@ import type {
 	VeneerTableOptions,
 } from './types.js'
 import { createTableBinding } from '@orkestrel/table/browser'
+import { CLASS_NAMES } from '../core/constants.js'
 import { VeneerError } from '../core/errors.js'
 import { TABLE_DEFAULTS, TABLE_EVENTS } from './constants.js'
 import { bindEventMap, emitEvent, projectVeneerClasses, restoreVeneerClasses } from './helpers.js'
+import { isBrowserElement } from './validators.js'
+import { Collapse } from './bootstrap/Collapse.js'
 
-/** Presents a native table binding with Bootstrap selection and cancelable sort notifications. */
+/** Presents a native table binding with Bootstrap selection, opening detail panels, and cancelable sort notifications. */
 export class VeneerTable implements VeneerTableInterface {
 	readonly #element: HTMLTableElement
 	readonly #document: TableInterface
 	readonly #context: ComponentContext<VeneerTable>
+	readonly #collapses: ComponentContext<Collapse>
 	readonly #options: VeneerTableOptions
 	readonly #lifetime = new AbortController()
 	readonly #classes = new Map<Element, VeneerClassState>()
+	readonly #panels = new Map<HTMLElement, string>()
+	readonly #owned = new Set<Collapse>()
 	readonly #unbind: () => void
 	readonly #render = this.#onRender.bind(this)
 	readonly #sort = this.#onSort.bind(this)
@@ -29,17 +35,20 @@ export class VeneerTable implements VeneerTableInterface {
 	 * @param element - The native table.
 	 * @param document - The caller-owned document.
 	 * @param context - Registry ownership for this component kind.
+	 * @param collapses - Collapse registry ownership, which supplies a detail panel's live disclosure or registers the one the adapter constructs.
 	 * @param options - Native binding and DOM hooks.
 	 */
 	constructor(
 		element: HTMLTableElement,
 		document: TableInterface,
 		context: ComponentContext<VeneerTable>,
+		collapses: ComponentContext<Collapse>,
 		options: VeneerTableOptions = TABLE_DEFAULTS,
 	) {
 		this.#element = element
 		this.#document = document
 		this.#context = context
+		this.#collapses = collapses
 		this.#options = { ...options }
 		this.#unbind = bindEventMap(element, TABLE_EVENTS, options.on)
 		try {
@@ -78,6 +87,7 @@ export class VeneerTable implements VeneerTableInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
+		for (const panel of [...this.#panels.keys()]) this.#release(panel)
 		this.#binding?.emitter.off('sort', this.#sort)
 		this.#binding?.emitter.off('render', this.#render)
 		this.#binding?.emitter.off('error', this.#error)
@@ -123,6 +133,50 @@ export class VeneerTable implements VeneerTableInterface {
 				restoreVeneerClasses(element, state)
 				this.#classes.delete(element)
 			}
+		this.#reveal()
+	}
+
+	// The binding places each detail row after its keyed row. A panel that arrives with a newly opened
+	// row opens through Collapse; a panel whose row left the expansion returns to its authored hidden
+	// state, so the binding's retained row opens again from closed. A paged-out open row keeps its
+	// open panel.
+	#reveal(): void {
+		const expansion = this.#document.expansion.keys
+		const present = new Map<HTMLElement, string>()
+		let key: string | null = null
+		for (const body of this.#element.tBodies)
+			for (const row of body.rows) {
+				if (row.hasAttribute('data-table-key')) {
+					key = row.getAttribute('data-table-key')
+					continue
+				}
+				if (key === null || !expansion.has(key)) continue
+				for (const cell of row.cells)
+					for (const panel of cell.children)
+						if (
+							isBrowserElement(panel) &&
+							panel.classList.contains(CLASS_NAMES.bootstrap.components.collapse.base)
+						)
+							present.set(panel, key)
+			}
+		for (const [panel, held] of [...this.#panels])
+			if (!present.has(panel) && !expansion.has(held)) this.#release(panel)
+		for (const [panel, held] of present) {
+			if (this.#panels.has(panel) || this.destroyed) continue
+			this.#panels.set(panel, held)
+			const existing = this.#collapses.component(panel)
+			const collapse = existing ?? new Collapse(panel, this.#collapses, { toggle: false })
+			if (existing === undefined) this.#owned.add(collapse)
+			collapse.show()
+		}
+	}
+
+	#release(panel: HTMLElement): void {
+		this.#panels.delete(panel)
+		const collapse = this.#collapses.component(panel)
+		if (collapse === undefined || !this.#owned.has(collapse)) return
+		this.#owned.delete(collapse)
+		collapse.destroy()
 	}
 
 	#onRender(): void {

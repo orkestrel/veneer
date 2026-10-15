@@ -3152,6 +3152,79 @@ export interface SplitterGesture {
 	readonly geometry: SplitterGeometry
 }
 
+/** Describes the resizable columns of a native table and the widths the user chose for them. */
+export interface ResizerInterface extends ComponentInterface {
+	/** Returns each header cell's percentage of the header row, absent while the table keeps its authored layout. */
+	readonly sizes: readonly number[] | undefined
+	/** Reports an active captured pointer gesture. */
+	readonly resizing: boolean
+	/**
+	 * Proposes a column percentage and gives the difference to the next column, within both columns' minimums.
+	 * @param column - Index of a header cell that holds a separator.
+	 * @param size - Requested percentage of the header row.
+	 * @returns Whether a change committed.
+	 */
+	resize(column: number, size: number): boolean
+	/**
+	 * Proposes the authored layout and drops every width the resizer holds.
+	 * @returns Whether a change committed.
+	 */
+	clear(): boolean
+}
+
+/**
+ * Configures column minimums, the keyboard step, and hooks.
+ * @remarks
+ * `min` is the narrowest column in CSS pixels, and a column never narrows past its content either.
+ * `step` is the keyboard step as a percentage of the header row.
+ */
+export interface ResizerOptions {
+	/** Sets the narrowest column in CSS pixels. Default: 48. */
+	readonly min?: number
+	/** Sets the keyboard percentage step. Default: 2. */
+	readonly step?: number
+	/** Supplies lifetime hooks. Start and resize are cancelable. */
+	readonly on?: ComponentHooks<ResizerEventMap>
+}
+
+/** Carries one proposed or committed transition of the column widths, absent for the authored layout. */
+export interface ResizerChange {
+	readonly from: readonly number[] | undefined
+	readonly to: readonly number[] | undefined
+	readonly by: 'pointer' | 'keyboard' | 'api' | 'restore'
+}
+
+/** Maps captured gesture and column-width transition notifications. */
+export interface ResizerEventMap {
+	readonly start: ComponentEvent<{ readonly column: number }>
+	readonly resize: ComponentEvent<ResizerChange>
+	readonly change: ComponentEvent<ResizerChange>
+	readonly end: ComponentEvent<{ readonly column: number; readonly canceled: boolean }>
+}
+
+/** Carries a table's validated header row and the column each separator resizes. */
+export interface ResizerAnatomy {
+	readonly cells: readonly HTMLTableCellElement[]
+	readonly separators: ReadonlyMap<HTMLElement, number>
+}
+
+/** Carries measured column percentages, content minimums, the header row width, and its physical order. */
+export interface ResizerGeometry {
+	readonly sizes: readonly number[]
+	readonly floors: readonly number[]
+	readonly width: number
+	readonly sign: number
+}
+
+/** Carries a captured pointer's column, the widths before it, and its starting geometry. */
+export interface ResizerGesture {
+	readonly pointer: number
+	readonly coordinate: number
+	readonly column: number
+	readonly sizes: readonly number[] | undefined
+	readonly geometry: ResizerGeometry
+}
+
 /** Records authored and latest projected values of an owned DOM property. */
 export interface EngineProjection {
 	readonly element: HTMLElement

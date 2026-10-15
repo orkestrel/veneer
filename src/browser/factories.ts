@@ -49,6 +49,8 @@ import type {
 	IntakeOptions,
 	SplitterInterface,
 	SplitterOptions,
+	ResizerInterface,
+	ResizerOptions,
 	AutocompleteInterface,
 	AutocompleteOptions,
 	PaletteInterface,
@@ -109,6 +111,7 @@ import {
 	createWakePlugin,
 	createIntakePlugin,
 	createSplitterPlugin,
+	createResizerPlugin,
 	createAutocompletePlugin,
 	createPalettePlugin,
 	createComboboxPlugin,
@@ -123,6 +126,7 @@ import { Wake } from './Wake.js'
 import { VeneerError } from '../core/errors.js'
 import { Intake } from './Intake.js'
 import { Splitter } from './Splitter.js'
+import { Resizer } from './Resizer.js'
 import { Autocomplete } from './Autocomplete.js'
 import { Palette } from './Palette.js'
 import { Combobox } from './Combobox.js'
@@ -522,7 +526,14 @@ export function createVeneerTable(
 		plugin,
 		element,
 		options,
-		(context) => new VeneerTable(element, document, context, options),
+		(context) =>
+			new VeneerTable(
+				element,
+				document,
+				context,
+				registry.context(createCollapsePlugin()),
+				options,
+			),
 	)
 }
 
@@ -617,6 +628,28 @@ export function createSplitter(
 		element,
 		options,
 		(context) => new Splitter(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered resizable-columns engine for a native table.
+ * @param element - Marked native table whose header cells hold separators.
+ * @param options - Initial column minimum, keyboard step, and hooks.
+ * @returns The table's live resizer.
+ * @throws Thrown for an invalid header anatomy, an unnamed separator, or invalid options.
+ * @example
+ * createResizer(table).resize(1, 30)
+ */
+export function createResizer(
+	element: HTMLTableElement,
+	options: ResizerOptions = {},
+): ResizerInterface {
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createResizerPlugin(),
+		element,
+		options,
+		(context) => new Resizer(element, context, options),
 	)
 }
 

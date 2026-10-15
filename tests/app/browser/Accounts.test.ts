@@ -8,7 +8,7 @@ import {
 	waitForFrame,
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import {
 	buildShowcase,
 	collectScrollRegions,
@@ -485,6 +485,58 @@ describe('Accounts', () => {
 			for (const cell of document.querySelectorAll('#accounts-table .text-end'))
 				cell.classList.remove('pe-4')
 			expect(gutter()).toBeLessThan(24)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it("resizes Account against Region from its separator at the region's width and restores the authored columns at 1280 × 800", async () => {
+		try {
+			await page.viewport(1280, 800)
+			await buildShowcase()
+			await enterPage('Accounts')
+			const region = page.getByRole('region', { name: 'Customer accounts', exact: true }).element()
+			const table = requireValue(region.querySelector('table'))
+			const head = requireValue(table.tHead?.rows[0])
+			const widths = (): readonly number[] =>
+				Array.from(head.cells, (cell) => cell.getBoundingClientRect().width)
+			const authored = widths()
+			const row = table.getBoundingClientRect().width
+			expect(
+				page
+					.getByRole('separator')
+					.elements()
+					.filter((element) => table.contains(element))
+					.map((element) => element.getAttribute('aria-label')),
+			).toEqual([
+				'Account column width',
+				'Region column width',
+				'Stage column width',
+				'Owner column width',
+				'Annual value column width',
+			])
+			// The Account column holds the table's slack, so Region can take some of it.
+			const separator = page.getByRole('separator', { name: 'Account column width', exact: true })
+			separator.element().focus()
+			await userEvent.keyboard('{ArrowLeft}{ArrowLeft}')
+			const resized = widths()
+			expect(requireValue(resized[1])).toBeLessThan(requireValue(authored[1]))
+			expect(requireValue(resized[2]) - requireValue(authored[2])).toBeCloseTo(
+				requireValue(authored[1]) - requireValue(resized[1]),
+				0,
+			)
+			expect(table.getBoundingClientRect().width).toBeCloseTo(row, 0)
+			expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth)
+			// The headers keep their names beside the separators the cells hold.
+			expect(
+				page
+					.getByRole('columnheader', { name: 'Account', exact: true })
+					.elements()
+					.includes(requireValue(head.cells[1])),
+			).toBe(true)
+			await userEvent.keyboard('{Enter}')
+			expect(widths().map(Math.round)).toEqual(authored.map(Math.round))
 		} finally {
 			destroyShowcase()
 			history.replaceState(null, '', location.pathname)

@@ -41,6 +41,8 @@ import type {
 	IntakeSnapshot,
 	SplitterAnatomy,
 	SplitterGeometry,
+	ResizerAnatomy,
+	ResizerGeometry,
 	ListboxAnatomy,
 	ListboxFolding,
 	ListboxOption,
@@ -1702,7 +1704,11 @@ export function emitEngineEvent<T>(
  * @param name - Attribute or inline style property.
  * @param value - Projection; null removes the property.
  * @param category - Attribute or style projection.
+ * @param priority - Inline style priority, `important` or empty; an attribute ignores it. Default: empty.
  * @returns The updated owned-property snapshots.
+ * @remarks
+ * A style snapshot holds the value as the element serializes it, such as `12.2051%` for a written
+ * `12.205128205%`, so restoration compares it with what the element reports.
  * @example
  * projectEngineProperty([], document.body, 'data-vn-over', '', 'attribute')
  */
@@ -1712,6 +1718,7 @@ export function projectEngineProperty(
 	name: string,
 	value: string | null,
 	category: EngineProjection['category'],
+	priority = '',
 ): readonly EngineProjection[] {
 	const previous = states.find(
 		(state) => state.element === element && state.name === name && state.category === category,
@@ -1719,20 +1726,20 @@ export function projectEngineProperty(
 	const original =
 		previous?.original ??
 		(category === 'attribute' ? element.getAttribute(name) : element.style.getPropertyValue(name))
-	const priority =
+	const authored =
 		previous?.priority ?? (category === 'style' ? element.style.getPropertyPriority(name) : '')
 	if (category === 'attribute') {
 		if (value === null) element.removeAttribute(name)
 		else element.setAttribute(name, value)
 	} else if (value === null) element.style.removeProperty(name)
-	else element.style.setProperty(name, value)
+	else element.style.setProperty(name, value, priority)
 	const state: EngineProjection = Object.freeze({
 		element,
 		name,
 		category,
 		original: previous ? previous.original : original,
-		priority,
-		value,
+		priority: authored,
+		value: category === 'style' && value !== null ? element.style.getPropertyValue(name) : value,
 		projected: category === 'style' ? element.style.getPropertyPriority(name) : '',
 	})
 	return Object.freeze([...states.filter((entry) => entry !== previous), state])
@@ -1908,14 +1915,28 @@ export function readSplitterAnatomy(element: HTMLElement): SplitterAnatomy {
 		).length !== 1
 	)
 		throw new VeneerError('SPLITTER_ID', 'The primary pane requires a unique document id')
-	const label = separator.getAttribute('aria-label')?.trim()
-	const labelled = separator.getAttribute('aria-labelledby')?.trim().split(/\s+/u)
-	if (
-		!label &&
-		!labelled?.some((id) => element.ownerDocument.getElementById(id)?.textContent.trim())
-	)
+	if (!hasAuthoredName(separator))
 		throw new VeneerError('SPLITTER_NAME', 'The separator requires an authored accessible name')
 	return Object.freeze({ primary: first, separator, secondary: second })
+}
+
+/**
+ * Checks whether an element carries an authored accessible name: a nonblank `aria-label`, or an
+ * `aria-labelledby` naming an element of its document with text.
+ * @param element - The element to name.
+ * @returns True if the element carries an authored name; false otherwise.
+ * @example
+ * hasAuthoredName(document.createElement('div')) // false
+ */
+export function hasAuthoredName(element: Element): boolean {
+	if (element.getAttribute('aria-label')?.trim()) return true
+	return (
+		element
+			.getAttribute('aria-labelledby')
+			?.trim()
+			.split(/\s+/u)
+			.some((id) => Boolean(element.ownerDocument.getElementById(id)?.textContent.trim())) === true
+	)
 }
 
 /**
@@ -1953,6 +1974,135 @@ export function readSplitterGeometry(
 		available,
 		sign,
 	})
+}
+
+/**
+ * Validates a resizable table's last header row and the authored separators its cells hold.
+ * @param element - Marked native table.
+ * @returns The header row's cells and the column each separator resizes.
+ * @throws Thrown when the marker, header row, or separator placement is invalid: VeneerError with
+ * code RESIZER_ANATOMY; when a separator has no authored accessible name: code RESIZER_NAME.
+ * @remarks
+ * A separator is a direct child of a header cell, and it resizes that cell's column against the
+ * next cell's column, so the cell has a next sibling and neither cell spans columns.
+ * @example
+ * readResizerAnatomy(document.querySelector('table[data-vn-resizer]'))
+ */
+export function readResizerAnatomy(element: HTMLTableElement): ResizerAnatomy {
+	const row = element.tHead?.rows[element.tHead.rows.length - 1]
+	if (!element.hasAttribute('data-vn-resizer') || row === undefined)
+		throw new VeneerError('RESIZER_ANATOMY', 'The table requires its marker and a header row')
+	const cells = Array.from(row.cells)
+	const separators = new Map<HTMLElement, number>()
+	for (const [index, cell] of cells.entries())
+		for (const child of cell.children) {
+			if (!child.hasAttribute('data-vn-separator')) continue
+			const next = cells[index + 1]
+			if (
+				!isBrowserElement(child) ||
+				next === undefined ||
+				cell.colSpan !== 1 ||
+				next.colSpan !== 1 ||
+				Array.from(separators.values()).includes(index)
+			)
+				throw new VeneerError(
+					'RESIZER_ANATOMY',
+					'A separator requires its own unspanned header cell and an unspanned next cell',
+				)
+			if (!hasAuthoredName(child))
+				throw new VeneerError('RESIZER_NAME', 'The separator requires an authored accessible name')
+			separators.set(child, index)
+		}
+	if (separators.size === 0)
+		throw new VeneerError('RESIZER_ANATOMY', 'The header row requires at least one separator')
+	return Object.freeze({ cells: Object.freeze(cells), separators })
+}
+
+/**
+ * Measures the header row's column percentages and the content minimum of each column.
+ * @param element - Resizable native table.
+ * @param anatomy - Its validated header row.
+ * @param min - The narrowest column in CSS pixels.
+ * @returns The percentages, the minimum percentages, the row width in CSS pixels, and 1 when the
+ * cells run left to right or -1 when they run right to left.
+ * @remarks
+ * A column's minimum is the larger of `min` and the width the table's automatic layout gives it at
+ * zero table width, which is its content minimum. The measurement writes an important zero width
+ * on the table and restores the authored value and priority before it returns. A hidden table
+ * measures a zero width.
+ * @example
+ * readResizerGeometry(table, readResizerAnatomy(table), 48).width
+ */
+export function readResizerGeometry(
+	element: HTMLTableElement,
+	anatomy: ResizerAnatomy,
+	min: number,
+): ResizerGeometry {
+	const widths = anatomy.cells.map((cell) => cell.getBoundingClientRect().width)
+	const width = widths.reduce((total, value) => total + value, 0)
+	const value = element.style.getPropertyValue('width')
+	const priority = element.style.getPropertyPriority('width')
+	element.style.setProperty('width', '0px', 'important')
+	const contents = anatomy.cells.map((cell) => cell.getBoundingClientRect().width)
+	if (value) element.style.setProperty('width', value, priority)
+	else element.style.removeProperty('width')
+	const first = anatomy.cells[0]?.getBoundingClientRect().left ?? 0
+	const last = anatomy.cells.at(-1)?.getBoundingClientRect().left ?? 0
+	return Object.freeze({
+		sizes: Object.freeze(widths.map((entry) => (width > 0 ? (entry * 100) / width : 0))),
+		floors: Object.freeze(
+			contents.map((entry) => (width > 0 ? (Math.max(entry, min) * 100) / width : 0)),
+		),
+		width,
+		sign: first <= last ? 1 : -1,
+	})
+}
+
+/**
+ * Computes the percentages a column can take while the next column keeps its minimum.
+ * @param sizes - Column percentages.
+ * @param floors - Column minimum percentages.
+ * @param column - Index of the resized column; the next index is its partner.
+ * @returns The lowest and highest percentage; a column already under its minimum keeps its size as
+ * the lowest, and a partner under its minimum gives up nothing.
+ * @example
+ * computeResizerRange([30, 50, 20], [10, 10, 10], 0) // [10, 70]
+ */
+export function computeResizerRange(
+	sizes: readonly number[],
+	floors: readonly number[],
+	column: number,
+): readonly [number, number] {
+	const current = sizes[column] ?? 0
+	const next = sizes[column + 1] ?? 0
+	return Object.freeze([
+		Math.min(floors[column] ?? 0, current),
+		current + next - Math.min(floors[column + 1] ?? 0, next),
+	] as const)
+}
+
+/**
+ * Computes the percentages after one column takes a size and its next column gives the difference.
+ * @param sizes - Column percentages.
+ * @param floors - Column minimum percentages.
+ * @param column - Index of the resized column.
+ * @param size - Requested percentage, clamped to `computeResizerRange`.
+ * @returns A frozen copy whose other columns keep their percentages.
+ * @example
+ * computeResizerSizes([30, 50, 20], [10, 10, 10], 0, 75) // [70, 10, 20]
+ */
+export function computeResizerSizes(
+	sizes: readonly number[],
+	floors: readonly number[],
+	column: number,
+	size: number,
+): readonly number[] {
+	const [low, high] = computeResizerRange(sizes, floors, column)
+	const to = Math.max(low, Math.min(high, size))
+	const pair = (sizes[column] ?? 0) + (sizes[column + 1] ?? 0)
+	return Object.freeze(
+		sizes.map((entry, index) => (index === column ? to : index === column + 1 ? pair - to : entry)),
+	)
 }
 
 /**

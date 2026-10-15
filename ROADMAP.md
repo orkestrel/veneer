@@ -219,6 +219,20 @@ every recipient. `validates every free-text recipient and sends the complete ope
 failed-value messages, sending, Reply, and Cancel.
 Gap 38's native validation bubble anchor and physical mobile IME readings remain open.
 
+Column widths and detail panels land on 2026-10-15 from the user's table rulings. `Resizer` is
+Veneer's engine because column widths are presentation over the binding's columns, which the Table
+document holds no state for: a named separator in a header cell trades its column's width with the
+next column's at the header row's width, never past either column's content minimum, so a table
+that fits its region keeps fitting and no region gains a nested scroll. Records, Dispatch Shipments,
+and the Accounts desktop table adopt it. `VeneerTable` opens a detail row's `collapse` panels
+through Collapse and the styles sheet turns a row toggle's chevron with `aria-expanded`. Closing
+stays instant: `@orkestrel/table` 0.0.10's browser binding removes the detail row on the render
+after its expansion clears and publishes no cancelable expansion request, so a closing transition
+waits on a Table release that lets an adapter hold the row through Collapse's hide, as the `sort`
+request lets it hold a sort. Dispatch's sidebar takes a sixth of the window from `xl`, so the
+Shipments columns hold one line at 1280 px with the selection and Actions columns set in by `ps-3`
+and `pe-3`.
+
 The redesign campaign of 2026-10-12 built the showcase on Bootstrap and Veneer classes alone, and each need those classes couldn't meet became a numbered library gap; the campaign's rulings number them while it runs. Each entry names the need, the proof or journey that wants it, the nearest stock answer the showcase uses meanwhile, and the smallest addition with its layer, or its package where the addition lies outside Veneer. The contrast ratios are the design lanes' and units' Chromium 153 readings of 2026-10-12 and 2026-10-13. Choose the styles phase's additions from this list.
 
 1. **Sticky offset and anchor clearance.** Need: keyboard focus scrolling and native fragment scrolls land below the fixed banner, and sticky parts clear it without a fixed band. Wanted by: J3's upper-quarter heading arrival and `keeps the stuck table of contents below the banner at 1280`; the arrival proofs read the computed `scroll-padding-top`. Nearest stock: `fixed-top` over a `mt-5` body, `sticky-lg-top` with a `pt-lg-5` band, and the shell's arrival offset; no stock class writes `scroll-padding-top`. Addition: a native module that writes `--vn-sticky-size` on the root from the banner's rendered height, a `composables/_sticky.scss` rule that sets `scroll-padding-top` from it, and a `sticky-below` class (`composables` and `modifiers`, the token in `_tokens.scss`).

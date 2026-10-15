@@ -5,7 +5,7 @@
 		data-dispatch-bar
 	>
 		<div class="row g-0 align-items-center">
-			<div class="col col-lg-3 d-flex align-items-center gap-2 px-3 py-2">
+			<div class="col col-lg-3 col-xl-2 d-flex align-items-center gap-2 px-3 pe-xl-2 py-2">
 				<a
 					class="d-flex align-items-center gap-2 fs-6 fw-semibold link-body-emphasis text-decoration-none text-nowrap"
 					href="#dispatch"
@@ -25,7 +25,7 @@
 					Views
 				</button>
 			</div>
-			<div class="col-auto col-lg-9 d-flex justify-content-end px-3 px-lg-4 py-2">
+			<div class="col-auto col-lg-9 col-xl-10 d-flex justify-content-end px-3 px-lg-4 py-2">
 				<div class="dropdown" data-dispatch-goto>
 					<button
 						class="btn btn-sm btn-outline-secondary dropdown-toggle"
@@ -45,7 +45,7 @@
 		</div>
 	</nav>
 	<div class="row g-0 flex-lg-nowrap svh-lg-75">
-		<div class="col-lg-3 border-end d-flex flex-column">
+		<div class="col-lg-3 col-xl-2 border-end d-flex flex-column">
 			<div
 				class="offcanvas-lg offcanvas-start flex-grow-1 overflow-y-auto"
 				id="dispatch-sidebar"
@@ -137,7 +137,7 @@
 				</div>
 			</div>
 		</div>
-		<div class="col-lg-9 min-w-0 min-h-0 d-flex flex-column">
+		<div class="col-lg-9 col-xl-10 min-w-0 min-h-0 d-flex flex-column">
 			<div class="tab-content level small text-body-secondary">
 				<span
 					class="tab-pane d-none d-lg-block invisible px-3 pt-3 px-lg-4 pt-lg-4"
@@ -370,6 +370,7 @@
 							class="table table-sm table-hover align-middle caption-top mb-0"
 							id="dispatch-table"
 							data-vn-table
+							data-vn-resizer
 							data-table-key="id"
 							data-dispatch-table
 						>
@@ -378,27 +379,36 @@
 							</caption>
 							<thead class="text-nowrap" data-dispatch-columns>
 								<tr>
-									<th scope="col"><span class="visually-hidden">Selection</span></th>
-									<th scope="col" data-table-column="id" data-table-cell="text">Tracking number</th>
+									<th class="ps-3" scope="col"><span class="visually-hidden">Selection</span></th>
+									<th scope="col" data-table-column="id" data-table-cell="text">
+										Tracking number<span
+											data-vn-separator
+											aria-label="Tracking number column width"
+										></span>
+									</th>
 									<th scope="col" data-table-column="destination" data-table-cell="text">
 										<button
 											class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-nowrap"
 											type="button"
 											data-table-sort="destination"
 										>
-											Destination
-										</button>
+											Destination</button
+										><span data-vn-separator aria-label="Destination column width"></span>
 									</th>
-									<th scope="col" data-table-column="carrier" data-table-cell="text">Carrier</th>
-									<th scope="col" data-table-column="status" data-table-cell="text">Status</th>
+									<th scope="col" data-table-column="carrier" data-table-cell="text">
+										Carrier<span data-vn-separator aria-label="Carrier column width"></span>
+									</th>
+									<th scope="col" data-table-column="status" data-table-cell="text">
+										Status<span data-vn-separator aria-label="Status column width"></span>
+									</th>
 									<th scope="col" data-table-column="ship" data-table-cell="text">
 										<button
 											class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-nowrap"
 											type="button"
 											data-table-sort="ship"
 										>
-											Ship by
-										</button>
+											Ship by</button
+										><span data-vn-separator aria-label="Ship by column width"></span>
 									</th>
 									<th scope="col" data-table-column="eta" data-table-cell="text">
 										<button
@@ -406,8 +416,8 @@
 											type="button"
 											data-table-sort="eta"
 										>
-											ETA
-										</button>
+											ETA</button
+										><span data-vn-separator aria-label="ETA column width"></span>
 									</th>
 									<th
 										class="text-end pe-4"
@@ -417,7 +427,7 @@
 									>
 										Parcels
 									</th>
-									<th scope="col">Actions</th>
+									<th class="pe-3" scope="col">Actions</th>
 								</tr>
 							</thead>
 							<tbody data-dispatch-rows></tbody>
@@ -498,7 +508,7 @@
 		</template>
 	</div>
 	<template data-dispatch-row>
-		<td><input class="form-check-input" type="checkbox" data-table-select /></td>
+		<td class="ps-3"><input class="form-check-input" type="checkbox" data-table-select /></td>
 		<th class="text-nowrap" scope="row"><span data-dispatch-cell="id"></span></th>
 		<td data-dispatch-cell="destination"></td>
 		<td class="text-nowrap" data-dispatch-cell="carrier"></td>
@@ -506,7 +516,7 @@
 		<td><time data-dispatch-cell="ship"></time></td>
 		<td><time data-dispatch-cell="eta"></time></td>
 		<td class="text-end pe-4" data-dispatch-cell="parcels"></td>
-		<td class="text-nowrap">
+		<td class="text-nowrap pe-3">
 			<div class="dropdown d-inline-block">
 				<button
 					class="btn btn-sm btn-outline-secondary dropdown-toggle"

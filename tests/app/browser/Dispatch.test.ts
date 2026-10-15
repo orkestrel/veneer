@@ -8,7 +8,7 @@ import {
 	waitForFrame,
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import {
 	COMPONENT_WAIT,
 	buildShowcase,
@@ -586,6 +586,140 @@ describe('Dispatch', () => {
 			for (const cell of document.querySelectorAll('#dispatch-shipments table .text-end'))
 				cell.classList.remove('pe-4')
 			expect(gutter()).toBeLessThan(24)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('sets the check boxes in from the region edge in line with Select this page and keeps every shipment cell on one line at 1280 × 800', async () => {
+		try {
+			await page.viewport(1280, 800)
+			await buildShowcase()
+			await enterPage('Dispatch')
+			await page
+				.getByRole('tablist', { name: 'Dispatch views', exact: true })
+				.getByRole('tab', { name: 'Shipments', exact: true })
+				.click()
+			await expect
+				.element(page.getByRole('tabpanel', { name: 'Shipments', exact: true }))
+				.toBeVisible()
+			const region = requireValue(
+				document.querySelector<HTMLElement>('#dispatch-shipments [role="region"]'),
+			)
+			const table = requireValue(region.querySelector('table'))
+			const pageBox = page
+				.getByRole('checkbox', { name: 'Select this page', exact: true })
+				.element()
+				.getBoundingClientRect()
+			const boxes = page
+				.getByRole('checkbox', { name: /^Select HL-/u })
+				.elements()
+				.map((box) => box.getBoundingClientRect())
+			const edge = region.getBoundingClientRect()
+			expect(boxes).toHaveLength(5)
+			for (const box of boxes) {
+				// A full step of the spacing scale sets each box in from the region's edge, in line with the
+				// page box in the bulk strip above, and the box sits in the middle of its row.
+				expect(box.left - edge.left).toBeGreaterThanOrEqual(16)
+				expect(Math.abs(box.left - pageBox.left)).toBeLessThanOrEqual(1)
+			}
+			const actions = requireValue(
+				page
+					.getByRole('button', { name: /^Actions for HL-/u })
+					.elements()
+					.at(0),
+			).getBoundingClientRect()
+			expect(edge.right - actions.right).toBeGreaterThanOrEqual(16)
+			// The data cells between the selection boxes and the Actions menus, whose items stay hidden.
+			const wrapped = (): readonly string[] =>
+				Array.from(requireValue(table.tBodies[0]).rows)
+					.flatMap((row) => Array.from(row.cells).slice(1, -1))
+					.filter(
+						(cell) => new Set(readLineBoxes(cell).map((line) => Math.round(line.top))).size > 1,
+					)
+					.map((cell) => readText(cell))
+			expect(wrapped()).toEqual([])
+			expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth)
+			// Control: the stock small-table padding sets the boxes against the region's edge.
+			for (const cell of table.querySelectorAll('.ps-3')) cell.classList.remove('ps-3')
+			expect(
+				requireValue(
+					page
+						.getByRole('checkbox', { name: /^Select HL-/u })
+						.elements()
+						.at(0),
+				).getBoundingClientRect().left - edge.left,
+			).toBeLessThan(8)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('narrows ETA against Parcels from its separator inside the fitted table and restores the authored columns at 1280 × 800', async () => {
+		try {
+			await page.viewport(1280, 800)
+			await buildShowcase()
+			await enterPage('Dispatch')
+			await page
+				.getByRole('tablist', { name: 'Dispatch views', exact: true })
+				.getByRole('tab', { name: 'Shipments', exact: true })
+				.click()
+			const region = requireValue(
+				document.querySelector<HTMLElement>('#dispatch-shipments [role="region"]'),
+			)
+			const table = requireValue(region.querySelector('table'))
+			const head = requireValue(table.tHead?.rows[0])
+			const widths = (): readonly number[] =>
+				Array.from(head.cells, (cell) => cell.getBoundingClientRect().width)
+			const authored = widths()
+			const row = table.getBoundingClientRect().width
+			// The column headers keep their own names beside the named separators.
+			expect(
+				page
+					.getByRole('columnheader')
+					.elements()
+					.filter((cell) => table.contains(cell))
+					.map((cell) => readText(cell)),
+			).toEqual([
+				'Selection',
+				'Tracking number',
+				'Destination',
+				'Carrier',
+				'Status',
+				'Ship by',
+				'ETA',
+				'Parcels',
+				'Actions',
+			])
+			const separator = page.getByRole('separator', { name: 'ETA column width', exact: true })
+			const eta = (): readonly number[] =>
+				Array.from(
+					requireValue(table.tBodies[0]).rows,
+					(entry) =>
+						new Set(readLineBoxes(requireValue(entry.cells[6])).map((line) => Math.round(line.top)))
+							.size,
+				)
+			expect(eta()).toEqual([1, 1, 1, 1, 1])
+			separator.element().focus()
+			const before = Number(separator.element().getAttribute('aria-valuenow'))
+			expect(Number(separator.element().getAttribute('aria-valuemin'))).toBeLessThan(before)
+			await userEvent.keyboard('{Home}')
+			const resized = widths()
+			// ETA gives Parcels everything above its content minimum, so its words wrap onto their own
+			// lines, and the table keeps the region's width.
+			expect(requireValue(resized[6])).toBeLessThan(requireValue(authored[6]))
+			expect(requireValue(resized[7]) - requireValue(authored[7])).toBeCloseTo(
+				requireValue(authored[6]) - requireValue(resized[6]),
+				0,
+			)
+			expect(eta().every((lines) => lines > 1)).toBe(true)
+			expect(table.getBoundingClientRect().width).toBeCloseTo(row, 0)
+			expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth)
+			await userEvent.keyboard('{Enter}')
+			expect(widths().map(Math.round)).toEqual(authored.map(Math.round))
+			expect(eta()).toEqual([1, 1, 1, 1, 1])
 		} finally {
 			destroyShowcase()
 			history.replaceState(null, '', location.pathname)

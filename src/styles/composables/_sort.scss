@@ -1,7 +1,6 @@
-// Both lengths follow the theme's border width, and Bootstrap's border-box sizing puts the stroke
-// inside the extent.
+@use '../mixins' as *;
+
 $stroke: calc(var(--bs-border-width) * 2);
-$extent: calc(var(--bs-border-width) * 7);
 
 @layer composables {
 	// A line can break before the mark's atomic inline box, so the sorted name keeps one line.
@@ -9,18 +8,10 @@ $extent: calc(var(--bs-border-width) * 7);
 		white-space: nowrap;
 	}
 
-	// Empty content keeps the button's accessible name the column name, and a border survives forced
-	// colors where a box-shadow does not. The borders are physical because the rotation is physical.
+	// The borders are physical because the rotation is physical.
 	[data-vn-table] th > button::after {
-		display: inline-block;
-		inline-size: $extent;
-		block-size: $extent;
-		margin-inline-start: 0.375em;
-		vertical-align: middle;
-		pointer-events: none;
-		content: '';
+		@include mark;
 		border-color: var(--bs-secondary-color);
-		border-style: solid;
 		border-width: $stroke 0;
 		clip-path: polygon(50% 0, 100% 40%, 0 40%, 0 60%, 100% 60%, 50% 100%, 0 60%, 0 40%);
 	}

@@ -11,6 +11,7 @@ import type {
 	VeneerTableOptions,
 	IntakeOptions,
 	SplitterOptions,
+	ResizerOptions,
 	AutocompleteOptions,
 	PaletteOptions,
 	ComboboxOptions,
@@ -70,6 +71,7 @@ import { isFormBindingError } from '@orkestrel/form/browser'
 import { isTableBindingError } from '@orkestrel/table/browser'
 import { Intake } from './Intake.js'
 import { Splitter } from './Splitter.js'
+import { Resizer } from './Resizer.js'
 import { Autocomplete } from './Autocomplete.js'
 import { Palette } from './Palette.js'
 import { Combobox } from './Combobox.js'
@@ -753,6 +755,7 @@ export function createTablePlugin(
 	resolve: VeneerTableDocumentHandler,
 	options?: VeneerTableOptions,
 ): PluginInterface<VeneerTable> {
+	const collapses = createCollapsePlugin()
 	const plugin = buildPlugin<VeneerTable>({
 		name: 'table',
 		is: (value): value is VeneerTable => isInstance(value, VeneerTable),
@@ -760,7 +763,13 @@ export function createTablePlugin(
 			const realm = element.ownerDocument.defaultView ?? window
 			if (!(element instanceof realm.HTMLTableElement))
 				throw new VeneerError('REGISTRY_COMPONENT', 'The table host must be a native table')
-			return new VeneerTable(element, resolve(element), context, options)
+			return new VeneerTable(
+				element,
+				resolve(element),
+				context,
+				new Registry(element.ownerDocument).context(collapses),
+				options,
+			)
 		},
 	})
 	const boot = Object.freeze<PluginBootInterface>({
@@ -889,6 +898,27 @@ export function createSplitterPlugin(options: SplitterOptions = {}): PluginInter
 		is: (value): value is Splitter => isInstance(value, Splitter),
 		create: (element, context) => new Splitter(element, context, options),
 		boot: { selector: '[data-vn-splitter]' },
+	})
+}
+
+/**
+ * Creates the resizable-columns plugin without registering components or listeners.
+ * @param options - Column minimum, keyboard step, and interaction hooks.
+ * @returns The frozen resizer plugin.
+ * @example
+ * createResizerPlugin({ step: 5 })
+ */
+export function createResizerPlugin(options: ResizerOptions = {}): PluginInterface<Resizer> {
+	return buildPlugin<Resizer>({
+		name: 'resizer',
+		is: (value): value is Resizer => isInstance(value, Resizer),
+		create: (element, context) => {
+			const realm = element.ownerDocument.defaultView ?? window
+			if (!(element instanceof realm.HTMLTableElement))
+				throw new VeneerError('RESIZER_ANATOMY', 'The resizer host must be a native table')
+			return new Resizer(element, context, options)
+		},
+		boot: { selector: 'table[data-vn-resizer]' },
 	})
 }
 

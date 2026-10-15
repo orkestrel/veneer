@@ -1,0 +1,26 @@
+@layer surfaces {
+	// A separator straddles its cell's trailing edge, so its cell anchors it.
+	[data-vn-resizer] > thead > tr > :has(> [data-vn-separator]) {
+		position: relative;
+	}
+
+	// The hit area is as wide as the splitter's handle, half on each side of the column edge, and it
+	// spans the header row's height.
+	[data-vn-resizer] > thead > tr > * > [data-vn-separator] {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-end: -0.75rem;
+		z-index: 1;
+		inline-size: 1.5rem;
+		padding: 0;
+		border: 0;
+		touch-action: none;
+	}
+
+	// A drag reads as one gesture across the table: the column cursor holds over every cell, and no
+	// text selects under the pointer.
+	[data-vn-resizer][data-vn-resizing] {
+		cursor: col-resize;
+		user-select: none;
+	}
+}

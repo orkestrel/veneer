@@ -132,8 +132,10 @@ export function renderRecordRow(element: HTMLTableRowElement, row: TableRow): vo
  * The binding hands over one cell spanning the row. The first column keeps its own cell, so the note
  * starts under the titles and not under the selection boxes, and the note's box sticks to the
  * region's leading edge, so a table that scrolls sideways keeps it in view. Both cells carry the
- * tertiary surface and no rule, so the detail reads as part of the record above it. A row with no
- * cell is left alone.
+ * tertiary surface and no rule, so the detail reads as part of the record above it. The note sits in
+ * a `collapse` panel that the table adapter opens through Collapse, and both cells give up their
+ * block padding to the box inside it, so the row grows from no height. A row with no cell is left
+ * alone.
  */
 export function renderRecordDetail(element: HTMLTableRowElement, row: TableRow): void {
 	const lead = element.cells[0]
@@ -143,14 +145,21 @@ export function renderRecordDetail(element: HTMLTableRowElement, row: TableRow):
 		lead.colSpan = 1
 		element.insertCell().colSpan = Math.max(1, span - 1)
 	}
-	for (const cell of element.cells) cell.className = 'bg-body-tertiary border-0'
+	for (const cell of element.cells) cell.className = 'bg-body-tertiary border-0 py-0'
 	const note = element.cells[1]
 	if (note === undefined) return
 	// The box carries the padding the cell gives up, so the text aligns under the titles at rest and
-	// keeps a gap from the region's edge while the box sticks to it.
+	// keeps a gap from the region's edge while the box sticks to it. Collapse owns the panel's classes
+	// after the first draw.
 	note.classList.add('ps-0')
-	const box = note.firstElementChild ?? note.appendChild(element.ownerDocument.createElement('div'))
-	box.className = 'position-sticky start-0 col-4 col-xl-6 ps-2'
+	let panel = note.firstElementChild
+	if (panel === null) {
+		panel = note.appendChild(element.ownerDocument.createElement('div'))
+		panel.className = 'collapse'
+	}
+	const box =
+		panel.firstElementChild ?? panel.appendChild(element.ownerDocument.createElement('div'))
+	box.className = 'position-sticky start-0 col-4 col-xl-6 ps-2 py-2'
 	box.textContent = `${row.id} · ${row.notes}`
 }
 

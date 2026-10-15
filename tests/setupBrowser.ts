@@ -3209,6 +3209,53 @@ export function renderSplitterLook(
 	})
 }
 
+/** Carries the elements of one resizable table that `renderResizerLook` rendered. */
+export interface ResizerLook {
+	/** Holds the mounted wrapper, which the caller removes. */
+	readonly fixture: HTMLDivElement
+	/** Holds the look's root, which paints the page surface and carries the `contrast-focus` scope. */
+	readonly surface: HTMLElement
+	/** Holds the 480 px Bootstrap table marked for the resizer. */
+	readonly table: HTMLTableElement
+	/** Holds the header cell whose trailing edge the separator straddles. */
+	readonly cell: HTMLTableCellElement
+	/** Holds the focusable separator, with the role and tab stop the engine projects. */
+	readonly separator: HTMLElement
+	/** Holds the focusable button that precedes the table, where a Tab walk begins. */
+	readonly start: HTMLElement
+}
+
+/**
+ * Renders one resizable table under a look, with the sheet's markup contract and a
+ * `contrast-focus` scope on the root.
+ *
+ * @param look - The color mode and pack the root applies.
+ * @returns The mounted table with its parts.
+ * @throws Thrown when a part is missing from the rendered markup.
+ *
+ * @example
+ * ```ts
+ * const { separator } = renderResizerLook(CONTRAST_LOOKS[1])
+ * ```
+ */
+export function renderResizerLook(look: ContrastLook): ResizerLook {
+	const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+	const fixture = render(
+		`<section data-bs-theme="${look.mode}"${pack} class="bg-body text-body contrast-focus"><button type="button" data-start>Start</button><table class="table" data-vn-resizer><thead><tr><th scope="col">Destination<span data-vn-separator tabindex="0" role="separator" aria-label="Destination column width"></span></th><th scope="col">Carrier</th></tr></thead><tbody><tr><td>Gdańsk</td><td>Baltic Cargo</td></tr></tbody></table></section>`,
+	)
+	const surface = requireValue(fixture.querySelector<HTMLElement>('section'))
+	const table = requireValue(surface.querySelector('table'))
+	table.style.width = '480px'
+	return Object.freeze({
+		fixture,
+		surface,
+		table,
+		cell: requireValue(table.tHead?.rows[0]?.cells[0]),
+		separator: requireValue(table.querySelector<HTMLElement>('[data-vn-separator]')),
+		start: requireValue(surface.querySelector<HTMLElement>('[data-start]')),
+	})
+}
+
 // The elements the `contrast-focus` scope leaves to their own focus treatment, as the guide lists them.
 const OWN_FOCUS = '.focus-ring, .modal, [class*="offcanvas"], [data-vn-separator]'
 
@@ -8956,6 +9003,62 @@ export function renderSplitterFixture(vertical = false): {
 	host.append(primary, separator, secondary)
 	document.body.append(host)
 	return Object.freeze({ host, primary, separator, secondary })
+}
+
+/**
+ * Builds a connected four-column Bootstrap table whose first three header cells end in named
+ * separators and whose one row wraps in every column. The source projects load no Veneer sheet, so
+ * the separator geometry the styles sheet contracts is written inline: a 24 px hit area centered on
+ * each column edge.
+ * @returns The 640 px host, the table, its header cells, and its separators in column order.
+ */
+export function renderResizerFixture(): {
+	readonly host: HTMLDivElement
+	readonly table: HTMLTableElement
+	readonly cells: readonly HTMLTableCellElement[]
+	readonly separators: readonly HTMLElement[]
+} {
+	const host = document.createElement('div')
+	host.style.cssText = 'width:640px'
+	const table = document.createElement('table')
+	table.className = 'table mb-0'
+	table.setAttribute('data-vn-resizer', '')
+	const head = table.createTHead().insertRow()
+	const separators: HTMLElement[] = []
+	for (const [index, label] of ['Shipment', 'Destination', 'Carrier', 'Notes'].entries()) {
+		const cell = document.createElement('th')
+		cell.scope = 'col'
+		cell.style.position = 'relative'
+		cell.append(label)
+		if (index < 3) {
+			const separator = document.createElement('span')
+			separator.setAttribute('data-vn-separator', '')
+			separator.setAttribute('aria-label', `${label} column width`)
+			separator.style.cssText =
+				'position:absolute;inset-block:0;inset-inline-end:-12px;z-index:1;width:24px;touch-action:none'
+			cell.append(separator)
+			separators.push(separator)
+		}
+		head.append(cell)
+	}
+	// Every value wraps and the row's one-line widths exceed the host, so every column holds width
+	// above its content minimum.
+	const row = table.createTBody().insertRow()
+	for (const text of [
+		'Harbor crane inspection',
+		'Gdańsk outer harbor',
+		'Baltic Cargo Lines',
+		'Inspect the hoist cable before the crane lifts the container onto the deck.',
+	])
+		row.insertCell().textContent = text
+	host.append(table)
+	document.body.append(host)
+	return Object.freeze({
+		host,
+		table,
+		cells: Object.freeze(Array.from(head.cells)),
+		separators: Object.freeze(separators),
+	})
 }
 /**
  * Records and prevents only reported errors carrying one machine-readable code, leaving other errors visible.

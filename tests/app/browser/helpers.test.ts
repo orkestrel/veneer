@@ -187,28 +187,35 @@ describe('renderRecordRow', () => {
 })
 
 describe('renderRecordDetail', () => {
-	it('splits the spanning cell so the note starts under the titles, and keeps its box across updates', () => {
+	it('splits the spanning cell so the note starts under the titles, and keeps its panel and box across updates', () => {
 		const row = document.createElement('tr')
 		row.insertCell().colSpan = 7
 		renderRecordDetail(row, { id: 'WK-101', notes: 'Review destination names.' })
 		const [lead, note] = Array.from(row.cells)
 		expect([row.cells.length, lead?.colSpan, note?.colSpan]).toEqual([2, 1, 6])
+		// The cells give up their block padding, so the row grows from the panel's height alone.
 		expect([lead?.className, note?.className]).toEqual([
-			'bg-body-tertiary border-0',
-			'bg-body-tertiary border-0 ps-0',
+			'bg-body-tertiary border-0 py-0',
+			'bg-body-tertiary border-0 py-0 ps-0',
 		])
-		const box = requireValue(note?.firstElementChild)
+		const panel = requireValue(note?.firstElementChild)
+		expect(panel.className).toBe('collapse')
+		const box = requireValue(panel.firstElementChild)
 		expect(box.textContent).toBe('WK-101 · Review destination names.')
 		expect(
-			['position-sticky', 'start-0', 'col-4', 'col-xl-6', 'ps-2'].every((name) =>
+			['position-sticky', 'start-0', 'col-4', 'col-xl-6', 'ps-2', 'py-2'].every((name) =>
 				box.classList.contains(name),
 			),
 		).toBe(true)
+		// Collapse owns the panel's classes once it opens, so a later draw leaves them alone.
+		panel.classList.add('show')
 		renderRecordDetail(row, { id: 'WK-101', notes: 'Notes changed.' })
 		expect(Array.from(row.cells)).toEqual([lead, note])
-		expect(note?.firstElementChild).toBe(box)
+		expect(note?.firstElementChild).toBe(panel)
+		expect(panel.className).toBe('collapse show')
+		expect(panel.firstElementChild).toBe(box)
 		expect(box.textContent).toBe('WK-101 · Notes changed.')
-		expect(note?.children).toHaveLength(1)
+		expect([note?.children.length, panel.children.length]).toEqual([1, 1])
 	})
 
 	it('leaves a row with no cell untouched', () => {

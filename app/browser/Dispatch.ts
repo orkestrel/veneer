@@ -1,6 +1,7 @@
 import type { TableCell, TableFilter, TableInterface, TableRow } from '@orkestrel/table'
 import type {
 	OffcanvasInterface,
+	ResizerInterface,
 	TabInterface,
 	TimeInterface,
 	ToasterInterface,
@@ -14,6 +15,7 @@ import {
 	Registry,
 	TAB_EVENTS,
 	createOffcanvas,
+	createResizer,
 	createTab,
 	createTabPlugin,
 	createTime,
@@ -37,9 +39,9 @@ import { describeDate } from './helpers.js'
  * @remarks
  * The controller is constructed before the shell's root Veneer scope boots, so the activity times
  * it stamps reach the scope's relative-time plugin. It owns the shipments Table document, its
- * Bootstrap binding, the delivery toast, the drawer, any tab it had to create, and the time
- * controllers of the entries it adds after boot. Shipment changes use the polite Dispatch status;
- * period changes use the Dispatch figures output beside Period.
+ * Bootstrap binding, its column resizer, the delivery toast, the drawer, any tab it had to create,
+ * and the time controllers of the entries it adds after boot. Shipment changes use the polite
+ * Dispatch status; period changes use the Dispatch figures output beside Period.
  *
  * @example
  * ```ts
@@ -55,6 +57,7 @@ export class Dispatch {
 	readonly #lifetime = new AbortController()
 	readonly #document: TableInterface
 	readonly #binding: VeneerTableInterface
+	readonly #resizer: ResizerInterface
 	readonly #drawer: OffcanvasInterface | undefined
 	readonly #toaster: ToasterInterface | undefined
 	readonly #tabs = new Set<TabInterface>()
@@ -127,6 +130,7 @@ export class Dispatch {
 				},
 			},
 		})
+		this.#resizer = createResizer(table)
 		const sidebar = stage.querySelector<HTMLElement>('[data-dispatch-sidebar]')
 		this.#drawer = sidebar === null ? undefined : createOffcanvas(sidebar)
 		const notifications = stage.querySelector<HTMLElement>('[data-dispatch-notifications]')
@@ -215,7 +219,7 @@ export class Dispatch {
 		if (!this.#lifetime.signal.aborted) this.#refresh()
 	}
 
-	/** Releases listeners, added time controllers, created tabs, the toast, the drawer, the Table binding, and the Table document. */
+	/** Releases listeners, added time controllers, created tabs, the toast, the drawer, the column resizer, the Table binding, and the Table document. */
 	destroy(): void {
 		this.#lifetime.abort()
 		for (const time of this.#times) time.destroy()
@@ -224,6 +228,7 @@ export class Dispatch {
 		this.#tabs.clear()
 		this.#toaster?.destroy()
 		this.#drawer?.destroy()
+		this.#resizer.destroy()
 		this.#binding.destroy()
 		this.#document.destroy()
 		this.#undo = undefined

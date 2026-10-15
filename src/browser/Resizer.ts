@@ -1,0 +1,447 @@
+import type {
+	ComponentContext,
+	EngineProjection,
+	ResizerAnatomy,
+	ResizerChange,
+	ResizerGeometry,
+	ResizerGesture,
+	ResizerInterface,
+	ResizerOptions,
+} from './types.js'
+import { attempt, isFiniteNumber } from '@orkestrel/contract'
+import { VeneerError } from '../core/errors.js'
+import { RESIZER_DEFAULTS, RESIZER_EVENTS } from './constants.js'
+import {
+	bindEventMap,
+	computeResizerRange,
+	computeResizerSizes,
+	emitEngineEvent,
+	isVisible,
+	projectEngineProperty,
+	readResizerAnatomy,
+	readResizerGeometry,
+	restoreEngineProperties,
+} from './helpers.js'
+
+/** Owns a table's resizable columns: paired width trades, accessible separators, and captured-gesture rollback. */
+export class Resizer implements ResizerInterface {
+	#element: HTMLTableElement
+	#context: ComponentContext<Resizer>
+	#anatomy: ResizerAnatomy
+	#options: Required<Omit<ResizerOptions, 'on'>>
+	#lifetime = new AbortController()
+	#unbind: (() => void) | undefined
+	#projections: readonly EngineProjection[] = []
+	#widths: readonly EngineProjection[] = []
+	#sizes: readonly number[] | undefined
+	#geometry: ResizerGeometry | undefined
+	#gesture: ResizerGesture | undefined
+	#busy = false
+
+	/**
+	 * Validates the header anatomy and projects each separator's accessible contract.
+	 * @param element - Marked native table, which may initially be hidden.
+	 * @param context - Component registry ownership.
+	 * @param options - Column minimum, keyboard step, and hooks.
+	 * @throws Thrown for invalid anatomy or options; partial projections are restored.
+	 */
+	constructor(
+		element: HTMLTableElement,
+		context: ComponentContext<Resizer>,
+		options: ResizerOptions = {},
+	) {
+		this.#element = element
+		this.#context = context
+		this.#anatomy = readResizerAnatomy(element)
+		this.#options = Object.freeze({ ...RESIZER_DEFAULTS, ...options })
+		const resolved = this.#options
+		if (
+			!isFiniteNumber(resolved.min) ||
+			resolved.min < 0 ||
+			!isFiniteNumber(resolved.step) ||
+			resolved.step <= 0 ||
+			resolved.step > 100
+		)
+			throw new VeneerError(
+				'RESIZER_OPTIONS',
+				'The resizer requires a finite nonnegative minimum and a positive step',
+			)
+		try {
+			context.own(this)
+			this.#unbind = bindEventMap(element, RESIZER_EVENTS, options.on)
+			// A focusable separator is a range control, which a browser reads into its cell's name from
+			// content, so a cell with no authored name keeps the name its text gives it.
+			for (const [separator] of this.#anatomy.separators) {
+				const cell = separator.parentElement
+				if (
+					cell !== null &&
+					!cell.hasAttribute('aria-label') &&
+					!cell.hasAttribute('aria-labelledby')
+				)
+					this.#write(cell, 'aria-label', cell.textContent.replace(/\s+/gu, ' ').trim())
+			}
+			this.#measure()
+			this.#project()
+			const realm = element.ownerDocument.defaultView ?? window
+			const settings = { signal: this.#lifetime.signal }
+			for (const [separator, column] of this.#anatomy.separators) {
+				separator.addEventListener('pointerdown', (event) => this.#start(event, column), settings)
+				separator.addEventListener('pointermove', (event) => this.#move(event), settings)
+				separator.addEventListener(
+					'pointerup',
+					(event) => {
+						if (event.pointerId === this.#gesture?.pointer) this.#finish(false)
+					},
+					settings,
+				)
+				for (const name of ['pointercancel', 'lostpointercapture'])
+					separator.addEventListener(
+						name,
+						(event) => {
+							if (event instanceof realm.PointerEvent && event.pointerId === this.#gesture?.pointer)
+								this.#finish(true)
+						},
+						settings,
+					)
+				separator.addEventListener('keydown', (event) => this.#keyboard(event, column), settings)
+				separator.addEventListener(
+					'dblclick',
+					() => {
+						if (!this.resizing && this.#available(separator)) this.#change(undefined, 'pointer')
+					},
+					settings,
+				)
+				separator.addEventListener(
+					'focus',
+					() => {
+						if (!this.#busy && !this.resizing && this.#measure() !== undefined) this.#project()
+					},
+					settings,
+				)
+			}
+			element.ownerDocument.addEventListener(
+				'keydown',
+				(event) => {
+					if (event.key === 'Escape' && this.resizing) {
+						event.preventDefault()
+						this.#finish(true)
+					}
+				},
+				settings,
+			)
+			realm.addEventListener('blur', () => this.#finish(true), settings)
+			realm.addEventListener('resize', () => this.#finish(true), settings)
+			element.ownerDocument.addEventListener(
+				'visibilitychange',
+				() => {
+					if (element.ownerDocument.hidden) this.#finish(true)
+				},
+				settings,
+			)
+		} catch (error) {
+			this.destroy()
+			throw error
+		}
+	}
+
+	/** Returns the resizable table. */
+	get element(): HTMLTableElement {
+		return this.#element
+	}
+	/** Reports whether teardown ran. */
+	get destroyed(): boolean {
+		return this.#lifetime.signal.aborted
+	}
+	/** Returns each header cell's percentage of the header row, absent while the table keeps its authored layout. */
+	get sizes(): readonly number[] | undefined {
+		return this.#sizes
+	}
+	/** Reports an active captured pointer gesture. */
+	get resizing(): boolean {
+		return this.#gesture !== undefined
+	}
+
+	/**
+	 * Proposes a column percentage and gives the difference to the next column, within both columns' minimums.
+	 * @param column - Index of a header cell that holds a separator.
+	 * @param size - Requested percentage of the header row.
+	 * @returns Whether a change committed.
+	 * @throws Thrown for a column that holds no separator or a nonfinite percentage.
+	 */
+	resize(column: number, size: number): boolean {
+		const separator = Array.from(this.#anatomy.separators).find(([, index]) => index === column)
+		if (separator === undefined)
+			throw new VeneerError('RESIZER_COLUMN', 'The column holds no separator', { column })
+		if (!isFiniteNumber(size))
+			throw new VeneerError('RESIZER_SIZE', 'The requested column percentage must be finite')
+		if (this.resizing || !this.#available(separator[0])) return false
+		const geometry = this.#measure()
+		return geometry !== undefined && this.#propose(geometry, column, size, 'api')
+	}
+
+	/**
+	 * Proposes the authored layout and drops every width the resizer holds.
+	 * @returns Whether a change committed.
+	 */
+	clear(): boolean {
+		if (this.resizing) return false
+		return this.#change(undefined, 'api')
+	}
+
+	/** Releases capture, listeners, registry, and still-owned projections without completion events. */
+	destroy(): void {
+		if (this.destroyed) return
+		this.#lifetime.abort()
+		const gesture = this.#gesture
+		this.#gesture = undefined
+		if (gesture)
+			for (const [separator, column] of this.#anatomy.separators)
+				if (column === gesture.column)
+					attempt(() => separator.releasePointerCapture(gesture.pointer))
+		this.#unbind?.()
+		restoreEngineProperties(this.#widths)
+		restoreEngineProperties(this.#projections)
+		this.#widths = []
+		this.#projections = []
+		this.#context.release(this)
+	}
+
+	#available(separator?: HTMLElement): boolean {
+		return (
+			!this.destroyed &&
+			this.#element.isConnected &&
+			isVisible(this.#element) &&
+			this.#element.getAttribute('aria-disabled') !== 'true' &&
+			(separator === undefined ||
+				(separator.isConnected &&
+					isVisible(separator) &&
+					separator.getAttribute('aria-disabled') !== 'true'))
+		)
+	}
+
+	// Reads the rendered columns. Held widths stand while the rendering matches them within subpixel
+	// rounding; a page of wider content that moved a column replaces them with what renders.
+	#measure(): ResizerGeometry | undefined {
+		if (!this.#available()) return undefined
+		const geometry = readResizerGeometry(this.#element, this.#anatomy, this.#options.min)
+		if (geometry.width <= 0) return undefined
+		const held = this.#sizes
+		this.#geometry =
+			held !== undefined &&
+			held.length === geometry.sizes.length &&
+			geometry.sizes.every((size, index) => Math.abs(size - (held[index] ?? 0)) < 0.25)
+				? Object.freeze({ ...geometry, sizes: held })
+				: geometry
+		return this.#geometry
+	}
+
+	#propose(
+		geometry: ResizerGeometry,
+		column: number,
+		size: number,
+		by: ResizerChange['by'],
+	): boolean {
+		const to = computeResizerSizes(geometry.sizes, geometry.floors, column, size)
+		if (this.#sizes === undefined && this.#same(to, geometry.sizes)) return false
+		return this.#change(to, by)
+	}
+
+	#same(first: readonly number[] | undefined, second: readonly number[] | undefined): boolean {
+		if (first === undefined || second === undefined) return first === second
+		return first.length === second.length && first.every((value, index) => value === second[index])
+	}
+
+	#change(to: readonly number[] | undefined, by: ResizerChange['by']): boolean {
+		if (this.#busy || !this.#available() || this.#same(to, this.#sizes)) return false
+		this.#busy = true
+		try {
+			const gesture = this.#gesture
+			const change: ResizerChange = Object.freeze({ from: this.#sizes, to, by })
+			if (
+				emitEngineEvent(this.#element, RESIZER_EVENTS.resize, change, true).defaultPrevented ||
+				!this.#available() ||
+				(by === 'pointer' && this.#gesture !== gesture)
+			)
+				return false
+			this.#commit(to)
+			if (!this.destroyed) emitEngineEvent(this.#element, RESIZER_EVENTS.change, change, false)
+			return !this.destroyed
+		} finally {
+			this.#busy = false
+		}
+	}
+
+	#commit(to: readonly number[] | undefined): void {
+		this.#sizes = to
+		if (to === undefined) {
+			restoreEngineProperties(this.#widths)
+			this.#widths = []
+			this.#measure()
+		} else {
+			for (const [index, cell] of this.#anatomy.cells.entries())
+				this.#widths = projectEngineProperty(
+					this.#widths,
+					cell,
+					'width',
+					`${to[index] ?? 0}%`,
+					'style',
+					'important',
+				)
+			if (this.#geometry !== undefined)
+				this.#geometry = Object.freeze({ ...this.#geometry, sizes: to })
+		}
+		this.#project()
+	}
+
+	#project(): void {
+		const geometry = this.#geometry
+		for (const [separator, column] of this.#anatomy.separators) {
+			this.#write(separator, 'role', 'separator')
+			this.#write(separator, 'tabindex', '0')
+			this.#write(separator, 'aria-orientation', 'vertical')
+			if (geometry === undefined) continue
+			const size = geometry.sizes[column] ?? 0
+			const [low, high] = computeResizerRange(geometry.sizes, geometry.floors, column)
+			this.#write(separator, 'aria-valuemin', String(Math.round(low)))
+			this.#write(separator, 'aria-valuemax', String(Math.round(high)))
+			this.#write(separator, 'aria-valuenow', String(Math.round(size)))
+			this.#write(separator, 'aria-valuetext', `${Math.round(size)}%`)
+		}
+	}
+
+	#write(element: HTMLElement, name: string, value: string | null): void {
+		if (!this.destroyed)
+			this.#projections = projectEngineProperty(
+				this.#projections,
+				element,
+				name,
+				value,
+				'attribute',
+			)
+	}
+
+	#separator(column: number): HTMLElement | undefined {
+		return Array.from(this.#anatomy.separators).find(([, index]) => index === column)?.[0]
+	}
+
+	#keyboard(event: KeyboardEvent, column: number): void {
+		const separator = this.#separator(column)
+		if (
+			this.#busy ||
+			this.resizing ||
+			separator === undefined ||
+			!this.#available(separator) ||
+			event.altKey ||
+			event.ctrlKey ||
+			event.metaKey ||
+			event.shiftKey ||
+			event.isComposing
+		)
+			return
+		if (event.key === 'Enter') {
+			event.preventDefault()
+			this.#change(undefined, 'keyboard')
+			return
+		}
+		if (!['Home', 'End', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return
+		event.preventDefault()
+		const geometry = this.#measure()
+		if (geometry === undefined) return
+		const [low, high] = computeResizerRange(geometry.sizes, geometry.floors, column)
+		const size = geometry.sizes[column] ?? 0
+		const positive = geometry.sign > 0 ? 'ArrowRight' : 'ArrowLeft'
+		const target =
+			event.key === 'Home'
+				? low
+				: event.key === 'End'
+					? high
+					: size + (event.key === positive ? 1 : -1) * this.#options.step
+		this.#propose(geometry, column, target, 'keyboard')
+	}
+
+	#start(event: PointerEvent, column: number): void {
+		const separator = this.#separator(column)
+		if (
+			this.#busy ||
+			this.resizing ||
+			separator === undefined ||
+			!this.#available(separator) ||
+			!event.isPrimary ||
+			event.button !== 0
+		)
+			return
+		const geometry = this.#measure()
+		if (geometry === undefined) return
+		this.#busy = true
+		try {
+			if (
+				emitEngineEvent(this.#element, RESIZER_EVENTS.start, { column }, true).defaultPrevented ||
+				!this.#available(separator)
+			)
+				return
+			const captured = attempt(() => separator.setPointerCapture(event.pointerId))
+			if (!captured.success || !separator.hasPointerCapture(event.pointerId)) return
+			if (this.destroyed) {
+				attempt(() => separator.releasePointerCapture(event.pointerId))
+				return
+			}
+			event.preventDefault()
+			this.#gesture = Object.freeze({
+				pointer: event.pointerId,
+				coordinate: event.clientX,
+				column,
+				sizes: this.#sizes,
+				geometry,
+			})
+			this.#write(this.#element, 'data-vn-resizing', '')
+			this.#write(separator, 'data-vn-resizing', '')
+		} finally {
+			this.#busy = false
+		}
+	}
+
+	#move(event: PointerEvent): void {
+		const gesture = this.#gesture
+		if (!gesture || event.pointerId !== gesture.pointer || this.#busy) return
+		event.preventDefault()
+		const { geometry, column } = gesture
+		const size =
+			(geometry.sizes[column] ?? 0) +
+			((event.clientX - gesture.coordinate) * geometry.sign * 100) / geometry.width
+		this.#propose(geometry, column, size, 'pointer')
+	}
+
+	#finish(canceled: boolean): void {
+		const gesture = this.#gesture
+		if (!gesture || this.destroyed) return
+		this.#gesture = undefined
+		const separator = this.#separator(gesture.column)
+		this.#write(this.#element, 'data-vn-resizing', null)
+		if (separator !== undefined) {
+			this.#write(separator, 'data-vn-resizing', null)
+			attempt(() => separator.releasePointerCapture(gesture.pointer))
+		}
+		const previous = this.#busy
+		this.#busy = true
+		try {
+			if (canceled && !this.#same(this.#sizes, gesture.sizes)) {
+				const change: ResizerChange = Object.freeze({
+					from: this.#sizes,
+					to: gesture.sizes,
+					by: 'restore',
+				})
+				this.#commit(gesture.sizes)
+				if (!this.destroyed) emitEngineEvent(this.#element, RESIZER_EVENTS.change, change, false)
+			}
+			if (!this.destroyed)
+				emitEngineEvent(
+					this.#element,
+					RESIZER_EVENTS.end,
+					{ column: gesture.column, canceled },
+					false,
+				)
+		} finally {
+			this.#busy = previous
+		}
+	}
+}

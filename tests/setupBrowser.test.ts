@@ -154,6 +154,7 @@ import {
 	readShowcaseRings,
 	renderContrastLook,
 	renderSplitterLook,
+	renderResizerLook,
 	fillStorage,
 	readBadgeReading,
 	readMarkContrast,
@@ -213,6 +214,7 @@ import {
 	dispatchFilesDrop,
 	renderIntakeFixture,
 	renderSplitterFixture,
+	renderResizerFixture,
 	LISTBOX_PORTS,
 	createCodeErrorListener,
 	readAXNode,
@@ -2821,6 +2823,26 @@ describe('focus ring readings', () => {
 		expect(() => readColorContrast(mark, 'not a color')).toThrow('Value is required')
 	})
 
+	it('renders one resizable table under each look with a named separator in its first header cell', () => {
+		for (const look of CONTRAST_LOOKS) {
+			const { fixture, surface, table, cell, separator, start } = renderResizerLook(look)
+			teardown.add(() => fixture.remove())
+			expect(surface.getAttribute('data-bs-theme'), `${look.name}`).toBe(look.mode)
+			expect(surface.getAttribute('data-vn-theme'), `${look.name}`).toBe(
+				look.pack ? 'one-half' : null,
+			)
+			expect(surface.classList.contains('contrast-focus'), `${look.name}`).toBe(true)
+			expect(table.hasAttribute('data-vn-resizer')).toBe(true)
+			expect(table.style.width).toBe('480px')
+			expect(cell).toBe(table.tHead?.rows[0]?.cells[0])
+			expect(separator.parentElement).toBe(cell)
+			expect(separator.getAttribute('role')).toBe('separator')
+			expect(separator.getAttribute('aria-label')).toBe('Destination column width')
+			expect(separator.tabIndex).toBe(0)
+			expect(start.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+		}
+	})
+
 	it('renders one splitter under each look with its parts, a hidden primary when collapsed, and an Intake window when tinted', () => {
 		for (const look of CONTRAST_LOOKS) {
 			const plain = renderSplitterLook(look)
@@ -4697,6 +4719,35 @@ describe('file and pane engine fixtures', () => {
 		} finally {
 			workspace.destroy()
 			plain.destroy()
+		}
+	})
+	it('builds a marked table whose leading header cells end in named separators centered on their edges', () => {
+		const { host, table, cells, separators } = renderResizerFixture()
+		try {
+			expect(table.hasAttribute('data-vn-resizer')).toBe(true)
+			expect(cells.map((cell) => cell.textContent)).toEqual([
+				'Shipment',
+				'Destination',
+				'Carrier',
+				'Notes',
+			])
+			expect(separators.map((separator) => separator.getAttribute('aria-label'))).toEqual([
+				'Shipment column width',
+				'Destination column width',
+				'Carrier column width',
+			])
+			expect(separators.map((separator) => separator.parentElement)).toEqual(cells.slice(0, 3))
+			expect(host.getBoundingClientRect().width).toBe(640)
+			for (const [index, separator] of separators.entries()) {
+				const box = separator.getBoundingClientRect()
+				expect(box.width).toBe(24)
+				expect(box.left + 12).toBeCloseTo(
+					requireValue(cells[index]).getBoundingClientRect().right,
+					1,
+				)
+			}
+		} finally {
+			host.remove()
 		}
 	})
 	it('builds direct named pane markers with measurable fixed-handle layout', () => {

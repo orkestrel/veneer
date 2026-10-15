@@ -15,6 +15,7 @@ import {
 	isCDPSender,
 	renderIntakeFixture,
 	renderSplitterFixture,
+	renderResizerFixture,
 	renderListboxFixture,
 	recordWindowErrors,
 } from '../../setupBrowser.js'
@@ -99,6 +100,11 @@ import {
 	readIntakeSnapshot,
 	readSplitterAnatomy,
 	readSplitterGeometry,
+	readResizerAnatomy,
+	readResizerGeometry,
+	computeResizerRange,
+	computeResizerSizes,
+	hasAuthoredName,
 	restoreEngineProperties,
 	computeFolding,
 	computeMatch,
@@ -2478,6 +2484,121 @@ describe('file and pane engine leaves', () => {
 		const completed = emitEngineEvent(host, 'completion', { size: 50 }, false)
 		expect(completed.defaultPrevented).toBe(false)
 		expect(Object.isFrozen(completed.detail)).toBe(true)
+	})
+
+	it('projects an important inline width and restores a value the element serializes in its own form', () => {
+		const host = document.createElement('div')
+		document.body.append(host)
+		try {
+			const owned = projectEngineProperty(
+				[],
+				host,
+				'width',
+				'12.205128205128205%',
+				'style',
+				'important',
+			)
+			expect(host.style.getPropertyValue('width')).not.toBe('12.205128205128205%')
+			expect(requireValue(owned[0]).value).toBe(host.style.getPropertyValue('width'))
+			expect(host.style.getPropertyPriority('width')).toBe('important')
+			restoreEngineProperties(owned)
+			expect(host.style.getPropertyValue('width')).toBe('')
+			// Control: an author write after the projection keeps the author's value.
+			const again = projectEngineProperty([], host, 'width', '40%', 'style', 'important')
+			host.style.setProperty('width', '50%')
+			restoreEngineProperties(again)
+			expect(host.style.getPropertyValue('width')).toBe('50%')
+		} finally {
+			host.remove()
+		}
+	})
+
+	it('reads named authored separators from the last header row and refuses unpaired, spanned, and unnamed ones', () => {
+		const { host, table, cells, separators } = renderResizerFixture()
+		try {
+			const anatomy = readResizerAnatomy(table)
+			expect(anatomy.cells).toEqual(cells)
+			expect([...anatomy.separators]).toEqual(
+				separators.map((separator, index) => [separator, index]),
+			)
+			expect(Object.isFrozen(anatomy)).toBe(true)
+			const grouped = requireValue(table.tHead).insertRow(0)
+			grouped.insertCell().colSpan = 4
+			expect(readResizerAnatomy(table).cells).toEqual(cells)
+			grouped.remove()
+			const name = document.createElement('span')
+			name.id = crypto.randomUUID()
+			name.textContent = 'Shipment width'
+			host.append(name)
+			const first = requireValue(separators[0])
+			first.removeAttribute('aria-label')
+			first.setAttribute('aria-labelledby', name.id)
+			expect(hasAuthoredName(first)).toBe(true)
+			name.textContent = ' '
+			expect(hasAuthoredName(first)).toBe(false)
+			expect(() => readResizerAnatomy(table)).toThrow(
+				expect.objectContaining({ code: 'RESIZER_NAME' }),
+			)
+			first.setAttribute('aria-label', 'Shipment column width')
+			expect(hasAuthoredName(first)).toBe(true)
+			const nested = document.createElement('span')
+			nested.append(requireValue(separators[2]))
+			requireValue(cells[2]).append(nested)
+			expect([...readResizerAnatomy(table).separators.values()]).toEqual([0, 1])
+		} finally {
+			host.remove()
+		}
+	})
+
+	it('measures column percentages, content floors, and physical order without leaving a width behind', () => {
+		const { host, table, cells } = renderResizerFixture()
+		table.style.setProperty('width', '90%', 'important')
+		try {
+			const anatomy = readResizerAnatomy(table)
+			const geometry = readResizerGeometry(table, anatomy, 0)
+			const widths = cells.map((cell) => cell.getBoundingClientRect().width)
+			const row = widths.reduce((total, width) => total + width, 0)
+			expect(geometry.width).toBeCloseTo(row, 3)
+			expect(geometry.sizes).toEqual(widths.map((width) => (width * 100) / row))
+			expect(geometry.sign).toBe(1)
+			expect(Object.isFrozen(geometry.sizes) && Object.isFrozen(geometry.floors)).toBe(true)
+			// Each floor is the column's content minimum: under its share, and over its longest word.
+			for (const [index, floor] of geometry.floors.entries()) {
+				expect(floor).toBeLessThan(requireValue(geometry.sizes[index]))
+				const word = document.createRange()
+				const text = requireValue(table.tBodies[0]?.rows[0]?.cells[index]?.firstChild)
+				const longest = requireValue(
+					text.textContent
+						?.split(' ')
+						.reduce((best, entry) => (entry.length > best.length ? entry : best), ''),
+				)
+				const start = requireValue(text.textContent).indexOf(longest)
+				word.setStart(text, start)
+				word.setEnd(text, start + longest.length)
+				expect((floor * row) / 100).toBeGreaterThanOrEqual(word.getBoundingClientRect().width)
+			}
+			expect(readResizerGeometry(table, anatomy, 200).floors[0]).toBeCloseTo((200 * 100) / row, 3)
+			expect(table.style.getPropertyValue('width')).toBe('90%')
+			expect(table.style.getPropertyPriority('width')).toBe('important')
+			host.dir = 'rtl'
+			expect(readResizerGeometry(table, anatomy, 0).sign).toBe(-1)
+			host.hidden = true
+			expect(readResizerGeometry(table, anatomy, 0).width).toBe(0)
+		} finally {
+			host.remove()
+		}
+	})
+
+	it('trades a column with the next one inside both floors and keeps every other column', () => {
+		expect(computeResizerRange([30, 50, 20], [10, 10, 10], 0)).toEqual([10, 70])
+		expect(computeResizerRange([30, 50, 20], [40, 60, 10], 0)).toEqual([30, 30])
+		expect(computeResizerRange([30, 50, 20], [10, 10, 10], 1)).toEqual([10, 60])
+		expect(computeResizerSizes([30, 50, 20], [10, 10, 10], 0, 75)).toEqual([70, 10, 20])
+		expect(computeResizerSizes([30, 50, 20], [10, 10, 10], 0, 0)).toEqual([10, 70, 20])
+		expect(computeResizerSizes([30, 50, 20], [10, 10, 10], 1, 55)).toEqual([30, 55, 15])
+		const sizes = computeResizerSizes([30, 50, 20], [10, 10, 10], 1, 40)
+		expect(Object.isFrozen(sizes)).toBe(true)
+		expect(sizes.reduce((total, size) => total + size, 0)).toBe(100)
 	})
 
 	it('reads direct named anatomy and actual axis placement for RTL and reversed order', () => {

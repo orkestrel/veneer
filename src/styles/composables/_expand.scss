@@ -1,0 +1,26 @@
+@use '../mixins' as *;
+
+$stroke: calc(var(--bs-border-width) * 2);
+$toggle: "[data-vn-table] > tbody > tr > * > button[data-table-expand]:not([data-table-expand='page'])";
+
+@layer composables {
+	// A row's expansion control ends in a chevron toward the reading direction that turns down as its
+	// detail row opens, over the transition Bootstrap's accordion chevron takes. The binding's
+	// `aria-expanded` drives it. The chevron's center sits a quarter diagonal from the box center, so
+	// each shift centers it.
+	#{$toggle}::after {
+		@include mark;
+		border-color: currentcolor;
+		border-width: 0 $stroke $stroke 0;
+		transform: translateX(-35%) rotate(-45deg);
+		@include transition(transform 0.2s ease-in-out);
+	}
+
+	#{$toggle}:dir(rtl)::after {
+		transform: translateX(35%) rotate(135deg);
+	}
+
+	#{$toggle}[aria-expanded='true']::after {
+		transform: translateY(-35%) rotate(45deg);
+	}
+}

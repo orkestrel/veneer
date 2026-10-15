@@ -8,23 +8,27 @@ import {
 	readStyle,
 	typeAccessible,
 	parseCSSColor,
+	waitForAnimations,
 	waitForFrame,
 } from '@orkestrel/test/browser'
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import { afterEach, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { cdp, page, userEvent } from 'vitest/browser'
 import {
 	applyPack,
 	applyTheme,
 	buildShowcase,
 	DOCUMENT_WIDTHS,
 	enterExample,
+	isCDPSender,
 	readBadgeReading,
+	readCDPPoint,
 	readLineBoxes,
 	recordBlockSizes,
 	resetShowcase,
 	settleShowcaseScroll,
 } from '../../setupBrowser.js'
+import { readSortMark } from '../../setupStyles.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 
@@ -837,19 +841,22 @@ describe('Records', () => {
 				if (!(button instanceof HTMLButtonElement)) throw new Error('Details is not a button')
 				return button
 			}
-			const glyph = (title: string): string | null =>
-				toggle(title).querySelector('svg.bi')?.getAttribute('class') ?? null
-			expect([glyph('Navigation labels'), glyph('Keyboard walkthrough')]).toEqual([
-				'bi bi-chevron-right',
-				'bi bi-chevron-right',
+			// The sheet's chevron points along the reading direction at rest and down while open.
+			const glyph = async (title: string): Promise<string | undefined> => {
+				await waitForAnimations(toggle(title))
+				return readSortMark(toggle(title)).vertex
+			}
+			expect([await glyph('Navigation labels'), await glyph('Keyboard walkthrough')]).toEqual([
+				'right',
+				'right',
 			])
 			await clickAccessibleWithin('Review the work', 'button', 'Details Navigation labels')
 			await waitForCondition('the detail row opens', () => body.rows.length === 6)
-			// The glyph follows aria-expanded on the pressed row and on no other.
+			// The chevron follows aria-expanded on the pressed row and on no other.
 			expect(toggle('Navigation labels').getAttribute('aria-expanded')).toBe('true')
-			expect([glyph('Navigation labels'), glyph('Keyboard walkthrough')]).toEqual([
-				'bi bi-chevron-down',
-				'bi bi-chevron-right',
+			expect([await glyph('Navigation labels'), await glyph('Keyboard walkthrough')]).toEqual([
+				'down',
+				'right',
 			])
 			const detail = requireValue(body.rows[1])
 			const [lead, note] = Array.from(detail.cells)
@@ -859,11 +866,19 @@ describe('Records', () => {
 			for (const cell of detail.cells) {
 				expect(parseCSSColor(readStyle(cell, 'background-color'))).toEqual(tertiary)
 				expect(readStyle(cell, 'border-bottom-width')).toBe('0px')
+				// The cells give their block padding to the panel's box, so the row opens from no height.
+				expect([readStyle(cell, 'padding-top'), readStyle(cell, 'padding-bottom')]).toEqual([
+					'0px',
+					'0px',
+				])
 			}
 			// The record row draws no rule under itself, so the detail row reads as its own.
 			for (const cell of requireValue(body.rows[0]).cells)
 				expect(readStyle(cell, 'border-bottom-width')).toBe('0px')
-			const box = requireValue(requireValue(note).firstElementChild)
+			const panel = requireValue(requireValue(note).firstElementChild)
+			await waitForCondition('the note panel settles open', () => panel.classList.contains('show'))
+			expect(panel.classList.contains('collapse')).toBe(true)
+			const box = requireValue(panel.firstElementChild)
 			expect(box.textContent).toBe('WK-101 · Review destination names with the task vocabulary.')
 			region.scrollLeft = 0
 			await waitForFrame()
@@ -898,11 +913,96 @@ describe('Records', () => {
 			await waitForCondition('the detail row closes', () => body.rows.length === 5)
 			expect([
 				toggle('Navigation labels').getAttribute('aria-expanded'),
-				glyph('Navigation labels'),
-			]).toEqual(['false', 'bi bi-chevron-right'])
+				await glyph('Navigation labels'),
+				panel.className,
+			]).toEqual(['false', 'right', 'collapse'])
 		},
 		60_000,
 	)
+
+	it("resizes Title against Owner from its separator by keyboard and pointer at the region's width and restores the authored columns", async () => {
+		await page.viewport(1280, 800)
+		await buildShowcase()
+		await enterExample('Records')
+		const region = page.getByRole('region', { name: 'Records comparison', exact: true }).element()
+		const table = requireValue(region.querySelector('table'))
+		const head = requireValue(table.tHead?.rows[0])
+		const widths = (): readonly number[] =>
+			Array.from(head.cells, (cell) => cell.getBoundingClientRect().width)
+		const authored = widths()
+		const row = table.getBoundingClientRect().width
+		const names = page
+			.getByRole('separator')
+			.elements()
+			.filter((element) => table.contains(element))
+			.map((element) => readName(element))
+		expect(names).toEqual([
+			'Title column width',
+			'Owner column width',
+			'Status column width',
+			'Updated column width',
+		])
+		const separator = page.getByRole('separator', { name: 'Title column width', exact: true })
+		// The separator is the Tab stop after the Title sort button.
+		page.getByRole('button', { name: 'Title', exact: true }).element().focus()
+		await userEvent.keyboard('{Tab}')
+		expect(document.activeElement).toBe(separator.element())
+		expect(separator.element().getAttribute('aria-valuenow')).toBe(
+			String(Math.round((requireValue(authored[1]) * 100) / row)),
+		)
+		await userEvent.keyboard('{ArrowLeft}')
+		const narrowed = widths()
+		// Title gives Owner exactly what it loses, and the table keeps the region's width.
+		expect(requireValue(narrowed[1])).toBeLessThan(requireValue(authored[1]))
+		expect(requireValue(narrowed[2]) - requireValue(authored[2])).toBeCloseTo(
+			requireValue(authored[1]) - requireValue(narrowed[1]),
+			0,
+		)
+		expect(table.getBoundingClientRect().width).toBeCloseTo(row, 0)
+		expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth)
+		// A pointer drags the same edge back toward the authored width.
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+		const box = separator.element().getBoundingClientRect()
+		const origin = readCDPPoint(separator.element(), { x: box.width / 2, y: box.height / 2 })
+		const destination = readCDPPoint(separator.element(), {
+			x: box.width / 2 + (requireValue(authored[1]) - requireValue(narrowed[1])),
+			y: box.height / 2,
+		})
+		try {
+			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...origin })
+			await session.send('Input.dispatchMouseEvent', {
+				type: 'mousePressed',
+				...origin,
+				button: 'left',
+				buttons: 1,
+				clickCount: 1,
+			})
+			await session.send('Input.dispatchMouseEvent', {
+				type: 'mouseMoved',
+				...destination,
+				button: 'left',
+				buttons: 1,
+			})
+			await session.send('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...destination,
+				button: 'left',
+				buttons: 0,
+				clickCount: 1,
+			})
+		} finally {
+			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+		}
+		expect(requireValue(widths()[1])).toBeCloseTo(requireValue(authored[1]), 0)
+		expect(requireValue(table.tHead?.rows[0]?.cells[1]).style.getPropertyValue('width')).not.toBe(
+			'',
+		)
+		separator.element().focus()
+		await userEvent.keyboard('{Enter}')
+		expect(requireValue(table.tHead?.rows[0]?.cells[1]).style.getPropertyValue('width')).toBe('')
+		expect(widths().map(Math.round)).toEqual(authored.map(Math.round))
+	})
 
 	it('disables Mark reviewed while every selected record is reviewed and hands focus to its partner', async () => {
 		await page.viewport(1280, 800)

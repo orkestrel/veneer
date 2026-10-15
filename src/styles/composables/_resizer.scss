@@ -1,0 +1,76 @@
+@use '../mixins' as *;
+
+$separator: '[data-vn-resizer] > thead > tr > * > [data-vn-separator]';
+$disabled: "[data-vn-resizer][aria-disabled='true'] > thead > tr > * > [data-vn-separator]";
+
+@layer composables {
+	// The separator holds no content and takes the header row's surface. A short divider on the column
+	// edge, in the secondary color the splitter's grip reads 3:1 in, marks it at rest and carries its
+	// focus ring, as the splitter's grip does.
+	#{$separator} {
+		cursor: col-resize;
+		background-color: transparent;
+	}
+
+	#{$separator}:focus-visible {
+		outline: 0;
+	}
+
+	#{$separator}::after {
+		position: absolute;
+		inset-block: 30%;
+		inset-inline-start: 50%;
+		content: '';
+		pointer-events: none;
+		border-inline-start: var(--bs-border-width) solid var(--bs-secondary-color);
+	}
+
+	// A pointer over the separator and a drag in progress thicken the divider in the primary emphasis
+	// color on the same edge. A device with no hover keeps no tint after a tap.
+	@media (hover: hover) {
+		#{$separator}:hover::after {
+			margin-inline-start: calc(var(--bs-border-width) * -1);
+			border-inline-start: calc(var(--bs-border-width) * 3) solid var(--bs-primary-text-emphasis);
+		}
+	}
+
+	#{$separator}[data-vn-resizing]::after {
+		margin-inline-start: calc(var(--bs-border-width) * -1);
+		border-inline-start: calc(var(--bs-border-width) * 3) solid var(--bs-primary-text-emphasis);
+	}
+
+	// The ring draws around the divider alone, so it never runs the header row's height.
+	#{$separator}:focus-visible::after {
+		@include ring;
+	}
+
+	#{$disabled},
+	#{$separator}[aria-disabled='true'] {
+		cursor: not-allowed;
+	}
+
+	// A disabled separator answers a hover and a drag with its resting divider in the tertiary color.
+	#{$disabled}::after,
+	#{$separator}[aria-disabled='true']::after {
+		margin-inline-start: 0;
+		border-inline-start: var(--bs-border-width) solid var(--bs-tertiary-color);
+	}
+
+	@media (forced-colors: active) {
+		#{$separator}::after {
+			border-color: CanvasText;
+		}
+
+		#{$separator}:hover::after,
+		#{$separator}[data-vn-resizing]::after,
+		#{$separator}:focus-visible::after {
+			border-color: Highlight;
+			outline-color: Highlight;
+		}
+
+		#{$disabled}::after,
+		#{$separator}[aria-disabled='true']::after {
+			border-color: GrayText;
+		}
+	}
+}

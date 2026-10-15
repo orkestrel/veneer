@@ -1,17 +1,17 @@
 import type { TableInterface, TableRow } from '@orkestrel/table'
-import type { VeneerTableInterface } from '@src/browser'
+import type { ResizerInterface, VeneerTableInterface } from '@src/browser'
 import { createTable } from '@orkestrel/table'
-import { createVeneerTable } from '@src/browser'
+import { createResizer, createVeneerTable } from '@src/browser'
 import { RECORD_ROWS, RECORD_SCHEMA } from './constants.js'
-import { createIcon } from './factories.js'
 import { renderRecordDetail, renderRecordRow } from './helpers.js'
 import { RECORDS_TEMPLATE } from './templates.js'
 
-/** Composes session records through Table managers and the native Bootstrap adapter. */
+/** Composes session records through Table managers, the native Bootstrap adapter, and resizable columns. */
 export class Records {
 	readonly #host: HTMLElement
 	readonly #document: TableInterface
 	readonly #binding: VeneerTableInterface
+	readonly #resizer: ResizerInterface
 	readonly #lifetime = new AbortController()
 	#undo: readonly TableRow[] | undefined
 
@@ -60,10 +60,11 @@ export class Records {
 							? 'No matching records'
 							: `${range.first}–${range.last} of ${range.count} records · Page ${range.page}`,
 				},
-				// The chevrons follow the rows the binding drew last, which are fresh on a page's first visit.
-				on: { render: () => this.#glyph() },
+				// The page items follow the buttons the binding drew last.
+				on: { render: () => this.#pager() },
 			},
 		})
+		this.#resizer = createResizer(table)
 		host.addEventListener(
 			'input',
 			(event) => {
@@ -89,9 +90,10 @@ export class Records {
 		this.#refresh()
 	}
 
-	/** Releases the borrowed binding before destroying the owned Table document. */
+	/** Releases the resizer and the borrowed binding before destroying the owned Table document. */
 	destroy(): void {
 		this.#lifetime.abort()
+		this.#resizer.destroy()
 		this.#binding.destroy()
 		this.#document.destroy()
 	}
@@ -195,20 +197,10 @@ export class Records {
 		}
 	}
 
-	// Draws each Details chevron from the document's expansion, which is also what sets `aria-expanded`.
-	#glyph(): void {
+	// Marks each page item disabled with the button the binding disabled.
+	#pager(): void {
 		for (const button of this.#host.querySelectorAll<HTMLButtonElement>('[data-table-move]'))
 			button.closest('.page-item')?.classList.toggle('disabled', button.disabled)
-		for (const button of this.#host.querySelectorAll<HTMLButtonElement>(
-			'button[data-table-expand]',
-		)) {
-			const key = button.closest('tr')?.getAttribute('data-table-key')
-			const slot = button.querySelector('[data-record-glyph]')
-			if (key === null || key === undefined || slot === null) continue
-			const name = this.#document.expansion.keys.has(key) ? 'chevron-down' : 'chevron-right'
-			if (slot.firstElementChild?.classList.contains(`bi-${name}`) !== true)
-				slot.replaceChildren(createIcon(this.#host.ownerDocument, name))
-		}
 	}
 
 	// Opens the rows from their top after a change that keeps the region's height and its sideways offset.

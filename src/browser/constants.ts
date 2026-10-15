@@ -32,6 +32,8 @@ import type {
 	SplitterEventMap,
 	TreeEventMap,
 	SplitterOptions,
+	ResizerEventMap,
+	ResizerOptions,
 	AutocompleteEventMap,
 	AutocompleteOptions,
 	PaletteEventMap,
@@ -452,6 +454,20 @@ export const SPLITTER_EVENTS: Readonly<Record<keyof SplitterEventMap, string>> =
 	resize: 'resize.vn.splitter',
 	change: 'change.vn.splitter',
 	end: 'end.vn.splitter',
+})
+
+/** Maps column-width interaction hooks to their wire events. */
+export const RESIZER_EVENTS: Readonly<Record<keyof ResizerEventMap, string>> = Object.freeze({
+	start: 'start.vn.resizer',
+	resize: 'resize.vn.resizer',
+	change: 'change.vn.resizer',
+	end: 'end.vn.resizer',
+})
+
+/** Supplies the column minimum in CSS pixels and the keyboard percentage step. */
+export const RESIZER_DEFAULTS: Required<Omit<ResizerOptions, 'on'>> = Object.freeze({
+	min: 48,
+	step: 2,
 })
 
 /** Maps lazy tree hooks to their wire events. */

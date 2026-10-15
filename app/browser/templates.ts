@@ -204,7 +204,8 @@ export const BOARD_TEMPLATE = `
  * trailing edge. The polite Records status ends the bulk strip beside the actions it reports, in
  * the secondary color, and stays the template's one `output`. The table region holds `svh-lg-50`, so a
  * page of any row count leaves the pager where it was from lg and follows its rows below lg. The Title column takes `w-100` and the rest take their content,
- * so a page of different titles moves no column once the table fits. The filtered-empty state is
+ * so a page of different titles moves no column once the table fits. The Title, Owner, Status, and
+ * Updated headers each end in a named separator that resizes the column against the next one. The filtered-empty state is
  * the `tfoot` row `[data-record-empty]`, one spanning cell inside the frame that stands in for the
  * folded header and rows. The pager is one row of the page size, the range, and a small pagination.
  */
@@ -229,11 +230,11 @@ export const RECORDS_TEMPLATE = `
 </div>
 <p id="records-table-help" class="form-text d-xl-none mb-2">Scroll sideways to compare all columns.</p>
 <div class="table-responsive position-relative border rounded-3 svh-lg-50" role="region" aria-label="Records comparison" aria-describedby="records-table-help" tabindex="0">
- <table class="table table-hover align-middle mb-0 caption-top" data-vn-table><caption class="visually-hidden">Work records</caption><thead class="text-nowrap"><tr>
+ <table class="table table-hover align-middle mb-0 caption-top" data-vn-table data-vn-resizer><caption class="visually-hidden">Work records</caption><thead class="text-nowrap"><tr>
   <th scope="col"><span class="visually-hidden">Selection</span></th>
-  <th scope="col" class="w-100"><button type="button" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="title">Title</button></th>
-  <th scope="col">Owner</th><th scope="col">Status</th>
-  <th scope="col"><button type="button" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="updated">Updated</button></th>
+  <th scope="col" class="w-100"><button type="button" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="title">Title</button><span data-vn-separator aria-label="Title column width"></span></th>
+  <th scope="col">Owner<span data-vn-separator aria-label="Owner column width"></span></th><th scope="col">Status<span data-vn-separator aria-label="Status column width"></span></th>
+  <th scope="col"><button type="button" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="updated">Updated</button><span data-vn-separator aria-label="Updated column width"></span></th>
   <th scope="col" class="text-end"><button type="button" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="effort">Effort</button></th><th scope="col"><span class="visually-hidden">Actions</span></th>
  </tr></thead><tbody></tbody>
  <tfoot data-record-empty class="border-top-0" hidden><tr><td colspan="7" class="border-0 px-3 py-0">
@@ -319,10 +320,10 @@ export const FILES_TEMPLATE = `
  * Holds retained row controls whose labels are filled from record values.
  *
  * @remarks
- * The status is a `badge` that `renderRecordRow` tones, and Details ends in a chevron slot the
- * Records controller keeps in step with the row's `aria-expanded`.
+ * The status is a `badge` that `renderRecordRow` tones, and the styles sheet ends Details in a
+ * chevron that turns with the row's `aria-expanded`.
  */
-export const RECORD_ROW_TEMPLATE = `<td><input type="checkbox" class="form-check-input" data-table-select></td><th scope="row"><span class="d-block text-nowrap" data-record-cell="title"></span><span class="d-block small fw-normal text-body-secondary" data-record-cell="id"></span></th><td data-record-cell="owner"></td><td><span class="badge rounded-pill border" data-record-cell="status"></span></td><td class="text-nowrap" data-record-cell="updated"></td><td class="text-end" data-record-cell="effort"></td><td><button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" data-table-expand>Details<span data-record-glyph>${ICONS['chevron-right'] ?? ''}</span></button></td>`
+export const RECORD_ROW_TEMPLATE = `<td><input type="checkbox" class="form-check-input" data-table-select></td><th scope="row"><span class="d-block text-nowrap" data-record-cell="title"></span><span class="d-block small fw-normal text-body-secondary" data-record-cell="id"></span></th><td data-record-cell="owner"></td><td><span class="badge rounded-pill border" data-record-cell="status"></span></td><td class="text-nowrap" data-record-cell="updated"></td><td class="text-end" data-record-cell="effort"></td><td><button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" data-table-expand>Details</button></td>`
 
 /**
  * Holds the unknown-destination page in the reference index's chrome, with its recovery links.

@@ -413,7 +413,7 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `FORM_DEFAULTS`              | const     | Supplies unsaved-changes options with no initial hooks.                                                                                                                      |
 | `createVeneerForm`           | function  | Creates or returns the registered Bootstrap adapter for a borrowed form document.                                                                                            |
 | `createFormPlugin`           | function  | Creates the form presentation plugin with an explicit document resolver.                                                                                                     |
-| `VeneerTable`                | class     | Presents a native table binding with Bootstrap selection and cancelable sort notifications.                                                                                  |
+| `VeneerTable`                | class     | Presents a native table binding with Bootstrap selection, opening detail panels, and cancelable sort notifications.                                                          |
 | `VeneerTableInterface`       | interface | Presents a borrowed table document through its native binding and Bootstrap selection.                                                                                       |
 | `VeneerTableEventMap`        | interface | Maps native sort requests, rendered selection, and failures to DOM notifications.                                                                                            |
 | `VeneerTableOptions`         | interface | Configures native table binding and presentation notifications.                                                                                                              |
@@ -464,6 +464,23 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `createSplitterPlugin`       | function  | Creates the paired-pane plugin without registering components or listeners.                                                                                                  |
 | `readSplitterAnatomy`        | function  | Validates the direct pane markers, primary identity, and authored separator name.                                                                                            |
 | `readSplitterGeometry`       | function  | Measures physical pane space and placement independently of logical direction.                                                                                               |
+| `hasAuthoredName`            | function  | Checks whether an element carries an authored accessible name: a nonblank `aria-label`, or an `aria-labelledby` naming an element of its document with text.                 |
+| `Resizer`                    | class     | Owns a table's resizable columns: paired width trades, accessible separators, and captured-gesture rollback.                                                                 |
+| `ResizerInterface`           | interface | Describes the resizable columns of a native table and the widths the user chose for them.                                                                                    |
+| `ResizerOptions`             | interface | Configures column minimums, the keyboard step, and hooks.                                                                                                                    |
+| `ResizerChange`              | interface | Carries one proposed or committed transition of the column widths, absent for the authored layout.                                                                           |
+| `ResizerEventMap`            | interface | Maps captured gesture and column-width transition notifications.                                                                                                             |
+| `ResizerAnatomy`             | interface | Carries a table's validated header row and the column each separator resizes.                                                                                                |
+| `ResizerGeometry`            | interface | Carries measured column percentages, content minimums, the header row width, and its physical order.                                                                         |
+| `ResizerGesture`             | interface | Carries a captured pointer's column, the widths before it, and its starting geometry.                                                                                        |
+| `RESIZER_EVENTS`             | const     | Maps column-width interaction hooks to their wire events.                                                                                                                    |
+| `RESIZER_DEFAULTS`           | const     | Supplies the column minimum in CSS pixels and the keyboard percentage step.                                                                                                  |
+| `createResizer`              | function  | Creates or returns the registered resizable-columns engine for a native table.                                                                                               |
+| `createResizerPlugin`        | function  | Creates the resizable-columns plugin without registering components or listeners.                                                                                            |
+| `readResizerAnatomy`         | function  | Validates a resizable table's last header row and the authored separators its cells hold.                                                                                    |
+| `readResizerGeometry`        | function  | Measures the header row's column percentages and the content minimum of each column.                                                                                         |
+| `computeResizerRange`        | function  | Computes the percentages a column can take while the next column keeps its minimum.                                                                                          |
+| `computeResizerSizes`        | function  | Computes the percentages after one column takes a size and its next column gives the difference.                                                                             |
 | `EngineProjection`           | interface | Records authored and latest projected values of an owned DOM property.                                                                                                       |
 | `emitEngineEvent`            | function  | Emits an engine event with explicit cancellation semantics and frozen detail.                                                                                                |
 | `projectEngineProperty`      | function  | Projects one DOM property while retaining its authored value and priority.                                                                                                   |
@@ -605,6 +622,18 @@ interaction. The controller exposes these methods.
 | `collapse` | `boolean` | Proposes primary collapse and preserves its expanded ratio.              |
 | `expand`   | `boolean` | Restores the last committed expanded ratio.                              |
 | `destroy`  | `void`    | Tears the component down and releases every resource it owns.            |
+
+#### `ResizerInterface`
+
+The readonly `sizes` property returns each header cell's percentage of the header row, absent while
+the table keeps its authored layout. The readonly `resizing` property reports captured pointer
+interaction. The controller exposes these methods.
+
+| Method    | Returns   | Summary                                                                                                  |
+| --------- | --------- | -------------------------------------------------------------------------------------------------------- |
+| `resize`  | `boolean` | Proposes a column percentage and gives the difference to the next column, within both columns' minimums. |
+| `clear`   | `boolean` | Proposes the authored layout and drops every width the resizer holds.                                    |
+| `destroy` | `void`    | Tears the component down and releases every resource it owns.                                            |
 
 #### `ListboxInterface`
 
@@ -984,7 +1013,7 @@ CLASS_NAMES.bootstrap.utilities.lh.base.base // 'lh-base'
 
 ## Core entry
 
-The core entry exports `VeneerError`, its `VeneerErrorCode` union, and `isVeneerError` for narrowing this package's own error instances. The guard uses `instanceof`; cross-realm errors are outside its contract, and hostile proxies return false. The error carries a readonly code and optional context. Scope, registry, and Bootstrap failures use `VENEER_DESTROY`, `VENEER_DESTROYED`, `VENEER_ROOT`, `REGISTRY_CONFLICT`, `REGISTRY_COMPONENT`, `TIP_HIDDEN`, and `DROPDOWN_MENU`. File intake uses `INTAKE_INPUT`, `INTAKE_LIMIT`, and `INTAKE_OWNER`; pane interaction uses `SPLITTER_ANATOMY`, `SPLITTER_ID`, `SPLITTER_NAME`, `SPLITTER_OPTIONS`, and `SPLITTER_SIZE`. See the [error contract proofs](../tests/src/core/errors.test.ts).
+The core entry exports `VeneerError`, its `VeneerErrorCode` union, and `isVeneerError` for narrowing this package's own error instances. The guard uses `instanceof`; cross-realm errors are outside its contract, and hostile proxies return false. The error carries a readonly code and optional context. Scope, registry, and Bootstrap failures use `VENEER_DESTROY`, `VENEER_DESTROYED`, `VENEER_ROOT`, `REGISTRY_CONFLICT`, `REGISTRY_COMPONENT`, `TIP_HIDDEN`, and `DROPDOWN_MENU`. File intake uses `INTAKE_INPUT`, `INTAKE_LIMIT`, and `INTAKE_OWNER`; pane interaction uses `SPLITTER_ANATOMY`, `SPLITTER_ID`, `SPLITTER_NAME`, `SPLITTER_OPTIONS`, and `SPLITTER_SIZE`; column resizing uses `RESIZER_ANATOMY`, `RESIZER_NAME`, `RESIZER_OPTIONS`, `RESIZER_COLUMN`, and `RESIZER_SIZE`. See the [error contract proofs](../tests/src/core/errors.test.ts).
 
 The `.` entry, imported as `@orkestrel/veneer`, ships the `TOKEN_NAMES` and `CLASS_NAMES` registries with their
 `TokenMap`, `TokenName`, `ClassMap`, `ClassName`, and `RegistryLeaf` types, as the preceding Surface table
@@ -1720,6 +1749,58 @@ keyboard and captured mouse input. Pointer cancellation and blur events are fixt
 lost capture, geometry changes, and disconnection use real browser operations. The document-hidden
 branch shares the same rollback path and awaits a genuine hidden-page transition proof.
 
+### Column widths
+
+Use `createResizer(table, options)` with a `table[data-vn-resizer]` whose last header row holds the
+separators. A separator is a direct child of a header cell, carries `data-vn-separator` and an
+authored `aria-label` or `aria-labelledby`, and resizes its cell's column against the next cell's
+column, so its cell has a next cell and neither cell spans columns. The
+`createResizerPlugin(options)` factory boots the same anatomy. A hidden table can be constructed,
+and operations become available when the table is connected and visible. Table or separator
+`aria-disabled` refuses operations.
+
+The table keeps its authored layout until the first change. A change writes every header cell's
+width as an important percentage of the header row, so a width utility such as `w-100` yields to
+the chosen widths, and the row keeps its width: the column takes exactly what the next column gives.
+The `clear()` method drops every width and the authored layout returns. A column never narrows past
+the larger of `min` and its content minimum, the width the table's automatic layout gives it at zero
+table width, so no content overflows its cell and a table that fits its container still fits after
+any change. A column whose next column sits at its content minimum has no width to take. Each
+operation reads the rendered columns again, so a page of wider content that moved a column starts
+the next trade from what renders.
+
+Defaults are a 48 CSS pixel `min` and a 2 percent `step`. A nonfinite API percentage throws
+`RESIZER_SIZE`, and a column that holds no separator throws `RESIZER_COLUMN`. The `resize()` method
+clamps to the trade range; unchanged, unavailable, vetoed, and competing pointer-gesture commands
+return false.
+
+The engine projects each separator's `separator` role, tab stop, and vertical orientation, and its
+column's range, value, and value text in whole percent, measured at construction when the table is
+visible and again when the separator takes focus. A browser reads a focusable separator's value into
+its header cell's name from content, so the engine names each separator's cell with its own text
+through `aria-label` where the author named the cell neither way, and the
+`keeps each header name its text while the separator in it reads as a named range` case reads both
+names from the browser's accessibility tree. Unmodified, non-composing ArrowLeft and
+ArrowRight step on the physical axis, Home and End reach the range bounds, and Enter clears the
+widths. A primary-button press starts one captured pointer with no initial jump, and a double click
+clears the widths. Escape, pointer cancellation, lost capture, blur, a hidden document, and a
+viewport resize restore the widths before the gesture. Cancelable start and resize events precede
+writes; noncancelable change follows the writes, and end follows capture cleanup. Transition
+records carry `from` and `to` percentage lists, absent for the authored layout, and `by`, whose
+value is pointer, keyboard, api, or restore. While a pointer resizes, the table and the separator
+carry `data-vn-resizing`.
+
+The sheet centers a 1.5rem hit area, the splitter's handle width, on the column edge across the
+header row. It draws a divider over the middle of the edge in the secondary color at rest, thickened
+in the primary emphasis color on hover and while resizing, with the keyboard ring around the
+divider alone, and system colors under forced colors. A disabled separator keeps its resting
+divider in the tertiary color. Destruction restores each projected attribute and inline width only
+while it still equals the engine's last projection. See the
+[resizer proofs](../tests/src/browser/Resizer.test.ts), the
+[engine leaf proofs](../tests/src/browser/helpers.test.ts), and the
+[resizer chrome proofs](../tests/src/styles/composables/resizer.test.ts) and
+[resizer geometry proofs](../tests/src/styles/surfaces/resizer.test.ts).
+
 ### Keep-screen-on toggle
 
 Compose `createWakePlugin()` to route a button's `command="--wake"` click through its native
@@ -1833,6 +1914,24 @@ columns refuse before document mutation. Declare collation through core comparat
 Veneer adds `table-active` to selected visible keyed rows and `form-check-input` to native
 selection controls. The sort indicator stylesheet reads `data-vn-table` and native `aria-sort`.
 Core rows, sort, filter, selection, expansion, and pagination managers remain the state authority.
+
+A detail row opens through Collapse. The detail renderer writes each panel as a `collapse` element
+that is a direct child of a detail cell, and moves the cell's block padding onto the panel's content
+so the row grows from no height. A panel that arrives with a newly opened row opens through its
+registered Collapse over Bootstrap's measured height transition, which reduced motion removes. A
+panel whose row stays open while a page or a filter hides it keeps its open state, so the row
+returns without a transition. When the row closes, the binding removes the detail row on its next
+render, and Veneer returns the panel it retains to its authored hidden state, so the next opening
+transitions again. Closing has no transition: the browser binding publishes no cancelable
+expansion request that would let the panel close before the row leaves. The binding keeps writing
+`aria-expanded` and `aria-controls` on the row control. Inside `data-vn-table`, a row's
+`data-table-expand` button ends in an empty border chevron toward the reading direction that turns
+down as its row opens, over the 0.2-second transform transition Bootstrap's accordion chevron takes,
+and holds still under reduced motion. The
+`opens a newly expanded detail panel through Collapse, keeps a hidden open row open, and closes a collapsed row back to hidden`
+case reads the panel; the
+`points a row toggle chevron toward the reading direction and down while open, in the button text color`
+case reads the chevron; see the [expand style proofs](../tests/src/styles/composables/expand.test.ts).
 
 Inside `data-vn-table`, a header button reserves one mark's width at rest. Its quiet both-ways
 cue becomes an upward or downward chevron when `aria-sort` reads `ascending` or `descending`.
@@ -4813,7 +4912,11 @@ region, because an absolutely positioned box with no positioned ancestor widens 
 not the scroller. A sort and a filter open the rows at their top. The Title column takes `w-100`
 and the other columns take their content, so a page of different titles moves no column while the
 table fits its region; where it scrolls sideways its content sets each column, and the visible
-hint stays. Each cell draws its rule on its top edge, so the region's border is the only bottom
+hint stays. The Title, Owner, Status, and Updated headers end in separators that resize each column
+against the next one through `createResizer`, at the region's width, and Enter or a double click on
+a separator restores the authored columns, as the
+`resizes Title against Owner from its separator by keyboard and pointer at the region's width and restores the authored columns`
+case reads at 1280 px. Each cell draws its rule on its top edge, so the region's border is the only bottom
 edge when a short page ends above it. The
 `holds the Records table region at one height across pages, details, and an empty search, and its columns at one position where the table fits, at $width × $height`
 case reads the region's height, the pager's offset, the cue, a sort and a filter that open the rows
@@ -4826,10 +4929,11 @@ so a badge keeps its edge on a selected row, where Bootstrap's secondary fill re
 against it. The
 `sets each status badge off from a selected row by its border and its fill in $theme with the pack $pack`
 case reads each tone's fill, border, and 4.5:1 text in light and dark, with and without One Half,
-beside the secondary fill. Details ends in a chevron that follows the row's expansion, and the
-detail row splits its spanning cell so the note starts under the titles. Both cells take the
-tertiary surface and no rule, and the note's box sticks to the region's leading edge, so a table
-that scrolls sideways keeps the note in view. The
+beside the secondary fill. Details ends in the sheet's row chevron, which turns with the row's
+expansion, and the detail row opens through Collapse and splits its spanning cell so the note starts
+under the titles. Both cells take the tertiary surface, no rule, and no block padding, and the
+note's box inside the panel carries that padding and sticks to the region's leading edge, so a
+table that scrolls sideways keeps the note in view. The
 `ties an expanded record to its detail row by a chevron, a tint, and a note in view at $width × $height`
 case reads the chevron on the pressed row alone, the surface, the missing rule, the note under the
 titles, and the note in view at the end of a sideways scroll at 1280, 390, and 320 px, beside a note
@@ -4843,7 +4947,7 @@ geometry at 1280 and 390 px. The
 `shows the filtered-empty state as one row inside the table frame, with its recovery, at %i` case
 reads that row, the folded header, the focus that returns to the search, and the toolbar's Clear at
 1280 and 390 px. The
-`splits the spanning cell so the note starts under the titles, and keeps its box across updates` and
+`splits the spanning cell so the note starts under the titles, and keeps its panel and box across updates` and
 `draws each rule on the row top edge, so the last row leaves the region border as the only bottom edge`
 cases read the two row renderers; see the [row proofs](../tests/app/browser/helpers.test.ts) and the
 [Records proofs](../tests/app/browser/Records.test.ts).
@@ -5061,9 +5165,11 @@ button and output a shared identity. The
 `announces copying beside the matching button through authored Copier outputs` case
 reads; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
-Dispatch runs Offcanvas, Tab, Tooltip, Dropdown, Toaster, Table with `createVeneerTable`, Relative
-time, and Copy over the sample shipments. Its `offcanvas-lg` sidebar holds Overview, Shipments,
-and Exceptions as icon pills under `select-subtle`. Saved views labels its own subtle pill group
+Dispatch runs Offcanvas, Tab, Tooltip, Dropdown, Toaster, Table with `createVeneerTable`, column
+widths with `createResizer`, Relative time, and Copy over the sample shipments. Its `offcanvas-lg`
+sidebar holds Overview, Shipments, and Exceptions as icon pills under `select-subtle`; it takes a
+quarter of the window from `lg` and a sixth from `xl`, as the app bar's brand column does, so the
+Shipments table takes the width its columns need at 1280 px. Saved views labels its own subtle pill group
 of Delayed, Due today, and All. Below `lg`, Views opens the drawer; choosing a tab or saved view
 closes it and returns focus to Views. Switch to keeps its links to Mail, Accounts, and Article.
 The `svh-lg-75` window holds its height from `lg`, with one scrolling pane under the reserved
@@ -5077,7 +5183,13 @@ Watch, or Behind badge. Activity writes relative times.
 Shipments searches tracking numbers and destinations, with the search hint directly under its
 input, filters by status, sorts Destination, Ship by, and ETA, and retains selection across pages.
 The table keeps its headers on one line and its Parcels gutter; below `lg`, cells stay on one line
-inside the table's horizontal scroller, while desktop dates can wrap. A small outline
+inside the table's horizontal scroller. From `lg` a date wraps only where the window is too narrow
+for it, and at 1280 px every cell holds one line. The selection column takes `ps-3` and the Actions
+column `pe-3`, so the check boxes line up with Select this page above the table and neither edge
+column sits on the region's border. The Tracking number, Destination, Carrier, Status, Ship by, and
+ETA headers end in separators that resize each column against the next one. At 1280 px most columns
+hold little more than their one-line width, so a trade moves the width a wrapping column such as
+ETA holds above its content minimum. A small outline
 Actions dropdown holds Mark delivered and Copy, whose feedback stays beside it in the open menu.
 Ship by
 and ETA print in the one date form, `Oct 10, 2026` and `Oct 12, 2026, 10:00 UTC`, with the instant in
@@ -5101,6 +5213,8 @@ Views beside Switch to by showing the brand glyph with its full accessible name.
 `holds every Shipments header on one line, Tracking number among them, in each view at $width × $height`,
 `shows the sideways hint wherever the Shipments table scrolls sideways, at every width, at $width × $height`,
 `keeps the Parcels figures a full gutter clear of the Actions column at 1280 × 800`,
+`sets the check boxes in from the region edge in line with Select this page and keeps every shipment cell on one line at 1280 × 800`,
+`narrows ETA against Parcels from its separator inside the fitted table and restores the authored columns at 1280 × 800`,
 `reprices every period metric while route performance stays fixed`,
 `filters and pages shipments while retaining selection outside the visible page`,
 `copies only beside its row and marks a delivery through Actions with Undo`, and
@@ -5180,8 +5294,9 @@ dialog closes on the next. The
 `paints the suggestions border over its own surface where the open list lies over the invalid Subject field at 390 × 844`
 cases drive it; see the [Mail proofs](../tests/app/browser/Mail.test.ts).
 
-Accounts runs Table with `createVeneerTable`, Form with `createVeneerForm`, Offcanvas, Tab,
-`createModal`, Toaster, and Relative time over the sample accounts. Stage pills with derived counts,
+Accounts runs Table with `createVeneerTable`, column widths with `createResizer`, Form with
+`createVeneerForm`, Offcanvas, Tab, `createModal`, Toaster, and Relative time over the sample
+accounts. Stage pills with derived counts,
 Find account, and Owner filter the table, and Clear empties all three; the table sorts Account,
 Annual value, and Last contact, selects across pages, and pages through Previous and Next. Assign to
 me sets each selected account's owner to Dana Ortiz, and Move sets its stage. The polite Accounts
@@ -5200,8 +5315,11 @@ row. Each row draws its rule above its cells (`border-top border-bottom-0`), so 
 border is the only bottom edge where the rows fill it. The header row holds one line
 (`text-nowrap` on the `thead`), and so do the Account, Region, and Owner cells. The Account column
 is `w-100`, so it takes the slack and the others take their content: where the table fits, as it
-does at 1280 px, a longer name moves no column. Between `md` and `xl` its hint explains sideways
-scrolling. Below `md` a `d-md-none` list-group shows the same accounts as cards with selection,
+does at 1280 px, a longer name moves no column. The Account, Region, Stage, Owner, and Annual value
+headers end in separators that resize each column against the next one, so the Account column's
+slack can widen the columns after it, as the
+`resizes Account against Region from its separator at the region's width and restores the authored columns at 1280 × 800`
+case reads. Between `md` and `xl` its hint explains sideways scrolling. Below `md` a `d-md-none` list-group shows the same accounts as cards with selection,
 Open, identity, stage, owner, region, annual value, and last contact. Owner and Clear sit behind
 Filters. The cards share the table model and take their natural height. The
 `D9 shows the same accounts as cards at 390 with Owner and Clear in Filters` case drives them. The Annual value header and cells take `pe-4`, which sets the figures

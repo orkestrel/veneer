@@ -150,6 +150,7 @@
 				class="table table-hover align-middle mb-0 d-none d-md-table"
 				id="accounts-table"
 				data-vn-table
+				data-vn-resizer
 				data-accounts-table
 			>
 				<caption class="visually-hidden">
@@ -164,20 +165,26 @@
 								type="button"
 								data-table-sort="name"
 							>
-								Account
-							</button>
+								Account</button
+							><span data-vn-separator aria-label="Account column width"></span>
 						</th>
-						<th scope="col">Region</th>
-						<th scope="col">Stage</th>
-						<th scope="col">Owner</th>
+						<th scope="col">
+							Region<span data-vn-separator aria-label="Region column width"></span>
+						</th>
+						<th scope="col">
+							Stage<span data-vn-separator aria-label="Stage column width"></span>
+						</th>
+						<th scope="col">
+							Owner<span data-vn-separator aria-label="Owner column width"></span>
+						</th>
 						<th scope="col" class="text-end pe-4">
 							<button
 								class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-end d-inline-flex flex-row-reverse align-items-center gap-1"
 								type="button"
 								data-table-sort="value"
 							>
-								Annual value
-							</button>
+								Annual value</button
+							><span data-vn-separator aria-label="Annual value column width"></span>
 						</th>
 						<th scope="col">
 							<button
