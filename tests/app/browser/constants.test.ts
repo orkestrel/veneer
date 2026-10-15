@@ -514,6 +514,9 @@ describe('ENGINE_ROWS', () => {
 			'Tooltip',
 			'Backdrop',
 			'Swipe',
+			'Lock',
+			'Placement',
+			'Hold',
 		])
 		const ids = new Set(SECTIONS.map((section) => section.id))
 		expect(ENGINE_ROWS.flatMap((row) => row.sections).filter((id) => !ids.has(id))).toStrictEqual(
@@ -670,10 +673,11 @@ describe('showcase metadata', () => {
 		)
 	})
 
-	it('lists the declared engine behaviors in module order without Backdrop or Swipe', () => {
-		const modules = ENGINE_ROWS.filter(
-			(row) => row.module !== 'Backdrop' && row.module !== 'Swipe',
-		).map((row) => row.module.toLowerCase())
+	it('lists the declared engine behaviors in module order without the shared utilities', () => {
+		const utilities = ['Backdrop', 'Swipe', 'Lock', 'Placement', 'Hold']
+		const modules = ENGINE_ROWS.filter((row) => !utilities.includes(row.module)).map((row) =>
+			row.module.toLowerCase(),
+		)
 		expect(BEHAVIORS).toStrictEqual(modules)
 		expect(Object.isFrozen(BEHAVIORS)).toBe(true)
 		expect(() => expect([...BEHAVIORS, 'veneer-absent']).toStrictEqual(modules)).toThrow(

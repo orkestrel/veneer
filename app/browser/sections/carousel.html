@@ -305,4 +305,121 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="carousel-options"
+			class="card flex-fill mb-0"
+			aria-labelledby="carousel-options-title"
+		>
+			<div class="card-body vstack row-gap-3">
+				<div
+					id="carousel-options-ride"
+					class="carousel slide"
+					data-bs-ride="true"
+					data-bs-interval="1500"
+					data-bs-pause="false"
+					data-bs-wrap="false"
+					aria-label="Cycling after the first interaction"
+					role="group"
+				>
+					<div class="carousel-inner rounded">
+						<div class="carousel-item active">
+							<div class="ratio ratio-21x9">
+								<div class="d-flex align-items-center justify-content-center bg-body-secondary">
+									Stage 1 of 3
+								</div>
+							</div>
+						</div>
+						<div class="carousel-item">
+							<div class="ratio ratio-21x9">
+								<div class="d-flex align-items-center justify-content-center bg-body-secondary">
+									Stage 2 of 3
+								</div>
+							</div>
+						</div>
+						<div class="carousel-item">
+							<div class="ratio ratio-21x9">
+								<div class="d-flex align-items-center justify-content-center bg-body-secondary">
+									Stage 3 of 3
+								</div>
+							</div>
+						</div>
+					</div>
+					<button
+						class="carousel-control-prev"
+						type="button"
+						data-bs-target="#carousel-options-ride"
+						data-bs-slide="prev"
+					>
+						<span class="carousel-control-prev-icon" aria-hidden="true"></span>
+						<span class="visually-hidden">Previous stage</span>
+					</button>
+					<button
+						class="carousel-control-next"
+						type="button"
+						data-bs-target="#carousel-options-ride"
+						data-bs-slide="next"
+					>
+						<span class="carousel-control-next-icon" aria-hidden="true"></span>
+						<span class="visually-hidden">Next stage</span>
+					</button>
+				</div>
+				<div
+					id="carousel-options-inert"
+					class="carousel slide"
+					data-bs-touch="false"
+					data-bs-keyboard="false"
+					aria-label="Controls only"
+					role="group"
+				>
+					<div class="carousel-inner rounded">
+						<div class="carousel-item active">
+							<div class="ratio ratio-21x9">
+								<div class="d-flex align-items-center justify-content-center bg-body-secondary">
+									Gate A
+								</div>
+							</div>
+						</div>
+						<div class="carousel-item">
+							<div class="ratio ratio-21x9">
+								<div class="d-flex align-items-center justify-content-center bg-body-secondary">
+									Gate B
+								</div>
+							</div>
+						</div>
+					</div>
+					<button
+						class="carousel-control-prev"
+						type="button"
+						data-bs-target="#carousel-options-inert"
+						data-bs-slide="prev"
+					>
+						<span class="carousel-control-prev-icon" aria-hidden="true"></span>
+						<span class="visually-hidden">Previous gate</span>
+					</button>
+					<button
+						class="carousel-control-next"
+						type="button"
+						data-bs-target="#carousel-options-inert"
+						data-bs-slide="next"
+					>
+						<span class="carousel-control-next-icon" aria-hidden="true"></span>
+						<span class="visually-hidden">Next gate</span>
+					</button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="carousel-options-title" class="d-block fw-semibold">Options</span>
+				<code class="text-body-secondary"
+					>data-bs-ride data-bs-interval data-bs-pause data-bs-wrap data-bs-touch
+					data-bs-keyboard</code
+				>
+				<span class="d-block text-body-secondary mt-1"
+					>The first carousel waits for a control, then advances every 1500 milliseconds without
+					pausing on hover and stops at the last stage because it does not wrap. The second ignores
+					swipes and the arrow keys, so only its controls move it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>

@@ -614,8 +614,38 @@ describe('reference specimen names', () => {
 	)
 
 	it.each([
-		['Popovers', ['Customs status', 'Delivery status', 'Billing status']],
-		['Tooltips', ['Hint above', 'Hint to the right', 'Hint below', 'Hint to the left']],
+		[
+			'Popovers',
+			[
+				'Customs status',
+				'Delivery status',
+				'Billing status',
+				'HTML content',
+				'Sanitized HTML',
+				'Container',
+				'Hover trigger and delay',
+				'Custom class',
+				'Delegated first',
+				'Delegated second',
+			],
+		],
+		[
+			'Tooltips',
+			[
+				'Hint above',
+				'Hint to the right',
+				'Hint below',
+				'Hint to the left',
+				'HTML content',
+				'Sanitized HTML',
+				'Container',
+				'Delay',
+				'Click trigger',
+				'Custom class',
+				'Delegated first',
+				'Delegated second',
+			],
+		],
 	])(
 		'leaves the %s previews out of the tab order and the accessibility tree and keeps their live triggers',
 		async (title, live) => {
@@ -631,7 +661,11 @@ describe('reference specimen names', () => {
 					.split('\n')
 					.flatMap((line) => /^\d+\. (button ".*")$/u.exec(line)?.slice(1) ?? [])
 			const triggers = live.map((name) => `button "${name}"`)
-			const previews = [...region.querySelectorAll('figure button:not([data-bs-toggle])')]
+			// The five previews are aria-hidden; the delegated children of the Options figure are live
+			// buttons that carry no toggle of their own.
+			const previews = [
+				...region.querySelectorAll('figure button:not([data-bs-toggle], [data-tip])'),
+			]
 			expect(previews).toHaveLength(5)
 			expect(readTree().filter((line) => line.startsWith('button '))).toStrictEqual(triggers)
 			expect(readStops()).toStrictEqual(triggers)

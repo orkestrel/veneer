@@ -438,4 +438,35 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure
+			id="navs-tabs-current"
+			class="card flex-fill mb-0"
+			aria-labelledby="navs-tabs-current-title"
+		>
+			<div class="card-body vstack gap-3">
+				<nav class="nav nav-tabs" aria-label="Current tab by attribute">
+					<a class="nav-link" href="#navs-tabs-current" aria-current="page">Overview</a>
+					<a class="nav-link" href="#navs-tabs-current">Activity</a>
+				</nav>
+				<nav class="nav nav-pills" aria-label="Current pill by attribute">
+					<a class="nav-link" href="#navs-tabs-current" aria-current="page">Overview</a>
+					<a class="nav-link" href="#navs-tabs-current">Activity</a>
+				</nav>
+				<nav class="nav nav-underline" aria-label="Current underline link by attribute">
+					<a class="nav-link" href="#navs-tabs-current" aria-current="page">Overview</a>
+					<a class="nav-link" href="#navs-tabs-current">Activity</a>
+				</nav>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navs-tabs-current-title" class="d-block fw-semibold">Current</span>
+				<code class="text-body-secondary">nav-tabs nav-pills nav-underline nav-link</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Each Overview link carries <code>aria-current="page"</code> and no
+					<code>active</code> class, and the sheet paints it as the current link in all three
+					styles.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>

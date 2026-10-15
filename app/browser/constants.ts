@@ -3512,6 +3512,8 @@ export const ENGINE_SECTION = 'engine-states'
  * records as written. That fixture cites one witness site per class, so a row's attribution reads
  * Bootstrap's module sources rather than that fixture: `tooltip.js` writes the placement class for
  * popovers too, and the backdrop and swipe utilities write for the modal, offcanvas, and carousel.
+ * The Lock, Placement, and Hold rows name engine modules that write inline values and attributes
+ * rather than registry classes, so their `classes` are empty.
  *
  * @example
  * ```ts
@@ -3608,6 +3610,24 @@ export const ENGINE_ROWS: readonly EngineRow[] = Object.freeze([
 		classes: Object.freeze(['pointer-event']),
 		sections: Object.freeze(['carousel']),
 		adds: 'Adds pointer-event to a carousel that reads pointer swipes.',
+	}),
+	Object.freeze({
+		module: 'Lock',
+		classes: Object.freeze([]),
+		sections: Object.freeze(['modal', 'offcanvas']),
+		adds: 'Writes overflow and compensating padding inline on the body and on fixed content such as fixed-top, fixed-bottom, and is-fixed while a dialog or panel shows, and restores each value when the last one closes.',
+	}),
+	Object.freeze({
+		module: 'Placement',
+		classes: Object.freeze([]),
+		sections: Object.freeze(['dropdowns', 'tooltips', 'popovers']),
+		adds: 'Anchors the menu or tip to its trigger, flips it when it does not fit, and writes the side it resolved to data-popper-placement.',
+	}),
+	Object.freeze({
+		module: 'Hold',
+		classes: Object.freeze([]),
+		sections: Object.freeze(['collapse', 'navs-tabs', 'carousel']),
+		adds: 'Counts the owners of each class, attribute, and inline style the engine writes, and restores the original value when the last owner releases it.',
 	}),
 ])
 

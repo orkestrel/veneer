@@ -1815,9 +1815,15 @@ describe('createShell', () => {
 
 	it('carries only registry, engine marker, and icon class tokens, no style attribute, and unique ids', () => {
 		const page = createShell(document, 'dark')
-		// The app authors no class of its own: every token is a registry class, the slide marker, or an
-		// icon token.
-		const admitted = new Set([...REGISTRY, UNDECLARED_CLASS_NAMES.slide, ...ICON_TOKENS])
+		// The app authors no class of its own: every token is a registry class, a marker the engine
+		// writes that no sheet rule declares, or an icon token.
+		const admitted = new Set([
+			...REGISTRY,
+			UNDECLARED_CLASS_NAMES.slide,
+			UNDECLARED_CLASS_NAMES.modal.open,
+			UNDECLARED_CLASS_NAMES.hide,
+			...ICON_TOKENS,
+		])
 		expect(
 			[...readClasses(createShell(document, 'light'))].filter((token) => !admitted.has(token)),
 		).toStrictEqual([])

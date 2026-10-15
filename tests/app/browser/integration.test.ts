@@ -178,6 +178,19 @@ const STATES: readonly string[] = Object.freeze([
 	'modal-entry-closed',
 	'overlay-focus-confirmation',
 	'overlay-focus-hint',
+	'overlay-focus-menus',
+	'overlay-focus-popover',
+	'overlay-focus-trap',
+	'dropdowns-options',
+	'offcanvas-options',
+	'carousel-options',
+	'modal-options',
+	'tooltips-options',
+	'popovers-options',
+	'navs-tabs-current',
+	'pagination-current',
+	'navbar-current',
+	'list-group-current',
 	'editor-entry-closed',
 	'contents-panel',
 	'board',
@@ -333,6 +346,19 @@ const JOURNAL = createJournal()
 const proven = new Set<string>()
 const placed = new Set<string>()
 const rows: string[] = []
+
+/**
+ * Opens a destination through Contents and captures one of its figures at rest.
+ * @param title - The destination's title in Contents.
+ * @param id - The id of the figure to capture.
+ * @param state - The capture state the figure places.
+ */
+async function frameFigure(title: string, id: string, state: string): Promise<void> {
+	await clickContents(title)
+	await parkShowcasePointer()
+	await placeShowcaseCapture(PORTFOLIO, state, CAPTURE, requireValue(document.getElementById(id)))
+	placed.add(state)
+}
 
 beforeAll(async () => {
 	JOURNAL.start()
@@ -3995,6 +4021,176 @@ describe('showcase journeys', () => {
 		expect(readFocus()).toBe('Draft storage help')
 		proven.add('Journey')
 	})
+
+	it('RF1 frames the Options figures, the focus figures, and the current marks through the interface', async () => {
+		await buildJourney(OWN, false)
+		await clickContents('Dropdowns')
+		await clickAccessible('button', 'Close outside')
+		await waitForState('button', 'Close outside', 'expanded')
+		await clickAccessible('button', 'Pin column')
+		expect(readStates(resolveAccessible('button', 'Close outside'))).toContain('expanded')
+		await waitForAnimations(document.body, COMPONENT_WAIT)
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'dropdowns-options',
+			CAPTURE,
+			requireValue(document.getElementById('dropdowns-options')),
+		)
+		placed.add('dropdowns-options')
+		await pressKeys('{Escape}')
+		await waitForCondition(
+			'Escape closes the menu',
+			() => !readStates(resolveAccessible('button', 'Close outside')).includes('expanded'),
+			COMPONENT_WAIT,
+		)
+
+		await clickContents('Offcanvas')
+		await clickAccessible('button', 'Static backdrop')
+		await waitForCondition(
+			'the static panel takes focus',
+			() =>
+				document.getElementById('offcanvas-options-static')?.contains(document.activeElement) ===
+				true,
+			COMPONENT_WAIT,
+		)
+		await waitForAnimations(document.body, COMPONENT_WAIT)
+		await placeViewportCapture(PORTFOLIO, 'offcanvas-options', CAPTURE)
+		placed.add('offcanvas-options')
+		await pressKeys('{Escape}')
+		await waitForCondition(
+			'Escape closes the static panel',
+			() => document.querySelector('#offcanvas-options-static.show') === null,
+			COMPONENT_WAIT,
+		)
+
+		await clickContents('Carousel')
+		await clickAccessible('button', 'Next stage')
+		await waitForCondition(
+			'the carousel rides to its last stage and stops',
+			() =>
+				document
+					.querySelector('#carousel-options-ride .carousel-item.active')
+					?.textContent.trim() === 'Stage 3 of 3',
+			{ budget: 8000 },
+		)
+		await waitForAnimations(document.body, COMPONENT_WAIT)
+		await parkShowcasePointer()
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'carousel-options',
+			CAPTURE,
+			requireValue(document.getElementById('carousel-options')),
+		)
+		placed.add('carousel-options')
+
+		await clickContents('Modal')
+		await clickAccessible('button', 'Open without moving focus')
+		await waitForCondition(
+			'the dialog opens',
+			() => document.querySelector('#modal-options-focus.show') !== null,
+			COMPONENT_WAIT,
+		)
+		await waitForAnimations(document.body, COMPONENT_WAIT)
+		expect(readFocus()).toBe('Open without moving focus')
+		await placeViewportCapture(PORTFOLIO, 'modal-options', CAPTURE)
+		placed.add('modal-options')
+		await clickAccessible('button', 'Done')
+		await waitForCondition(
+			'the dialog closes',
+			() => document.querySelector('#modal-options-focus.show') === null,
+			COMPONENT_WAIT,
+		)
+
+		await clickContents('Tooltips')
+		await hoverAccessible('button', 'HTML content')
+		await waitForState('button', 'HTML content', 'described')
+		await waitForAnimations(document.body, COMPONENT_WAIT)
+		expect(
+			page.getByRole('tooltip', { name: 'Ships first, arrives early', exact: true }).elements(),
+		).toHaveLength(1)
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'tooltips-options',
+			CAPTURE,
+			page.getByRole('region', { name: 'Tooltips', exact: true }).element(),
+		)
+		placed.add('tooltips-options')
+		await parkShowcasePointer()
+
+		await clickContents('Popovers')
+		await clickAccessible('button', 'HTML content')
+		await waitForState('button', 'HTML content', 'described')
+		await waitForAnimations(document.body, COMPONENT_WAIT)
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'popovers-options',
+			CAPTURE,
+			page.getByRole('region', { name: 'Popovers', exact: true }).element(),
+		)
+		placed.add('popovers-options')
+		await clickAccessible('button', 'HTML content')
+
+		await clickContents('Focus management')
+		await clickAccessible('button', 'Returning menu')
+		await clickAccessible('button', 'Choose Hamburg')
+		await waitForCondition(
+			'focus returns to the toggle',
+			() => readFocus() === 'Returning menu',
+			COMPONENT_WAIT,
+		)
+		await waitForAnimations(document.body, COMPONENT_WAIT)
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'overlay-focus-menus',
+			CAPTURE,
+			requireValue(document.getElementById('overlay-focus-menus')),
+		)
+		placed.add('overlay-focus-menus')
+		await hoverAccessible('button', 'Draft storage details')
+		await waitForState('button', 'Draft storage details', 'described')
+		await page.getByRole('tooltip', { name: /Removing a draft deletes its saved copy/u }).hover()
+		await waitForAnimations(document.body, COMPONENT_WAIT)
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'overlay-focus-popover',
+			CAPTURE,
+			page.getByRole('region', { name: 'Focus management', exact: true }).element(),
+		)
+		placed.add('overlay-focus-popover')
+		await pressKeys('{Escape}')
+		await waitForCondition(
+			'Escape dismisses the persistent popover',
+			() => page.getByRole('tooltip').elements().length === 0,
+			COMPONENT_WAIT,
+		)
+		await clickAccessible('button', 'Open a trapping dialog')
+		await waitForCondition(
+			'the trapping dialog takes focus',
+			() =>
+				document.getElementById('overlay-focus-trap-dialog')?.contains(document.activeElement) ===
+				true,
+			COMPONENT_WAIT,
+		)
+		await pressKeys('{Tab}{Tab}{Tab}{Tab}{Tab}')
+		expect(
+			document.getElementById('overlay-focus-trap-dialog')?.contains(document.activeElement),
+		).toBe(true)
+		await waitForAnimations(document.body, COMPONENT_WAIT)
+		await placeViewportCapture(PORTFOLIO, 'overlay-focus-trap', CAPTURE)
+		placed.add('overlay-focus-trap')
+		await pressKeys('{Escape}')
+		await waitForCondition(
+			'Escape closes the trapping dialog',
+			() => document.querySelector('#overlay-focus-trap-dialog.show') === null,
+			COMPONENT_WAIT,
+		)
+
+		await frameFigure('Navs and tabs', 'navs-tabs-current', 'navs-tabs-current')
+		await frameFigure('Pagination', 'pagination-current', 'pagination-current')
+		await frameFigure('Navbar', 'navbar-current', 'navbar-current')
+		await frameFigure('List group', 'list-group-current', 'list-group-current')
+		proven.add('Journey')
+	}, 180_000)
 
 	it('keeps mounted reference controls, cells, and a live overlay isolated from app styling', async () => {
 		await buildJourney(OWN, false)

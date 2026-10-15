@@ -176,4 +176,116 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="popovers-options"
+			class="card flex-fill mb-0"
+			aria-labelledby="popovers-options-title"
+		>
+			<div
+				id="popovers-options-body"
+				class="card-body d-flex flex-wrap align-content-start align-items-start gap-2"
+			>
+				<button
+					type="button"
+					class="btn btn-outline-secondary"
+					data-bs-toggle="popover"
+					data-bs-placement="top"
+					data-bs-html="true"
+					data-bs-title="Priority <em>freight</em>"
+					data-bs-content="Ships <strong>first</strong> and arrives <em>early</em>."
+				>
+					HTML content
+				</button>
+				<button
+					type="button"
+					class="btn btn-outline-secondary"
+					data-bs-toggle="popover"
+					data-bs-placement="top"
+					data-bs-html="true"
+					data-bs-title="Sanitized"
+					data-bs-content="Kept <em>text</em><button>Removed control</button>"
+				>
+					Sanitized HTML
+				</button>
+				<button
+					id="popovers-options-container"
+					type="button"
+					class="btn btn-outline-secondary"
+					data-bs-toggle="popover"
+					data-bs-placement="top"
+					data-bs-container="#popovers-options-body"
+					data-bs-title="Container"
+					data-bs-content="Inserted inside this figure."
+				>
+					Container
+				</button>
+				<button
+					type="button"
+					class="btn btn-outline-secondary"
+					data-bs-toggle="popover"
+					data-bs-placement="top"
+					data-bs-trigger="hover focus"
+					data-bs-delay='{"show":600,"hide":300}'
+					data-bs-title="Delay"
+					data-bs-content="Opens on hover or focus after 600 milliseconds."
+				>
+					Hover trigger and delay
+				</button>
+				<button
+					type="button"
+					class="btn btn-outline-secondary"
+					data-bs-toggle="popover"
+					data-bs-placement="top"
+					data-bs-custom-class="fw-bold"
+					data-bs-title="Custom class"
+					data-bs-content="Bold through a custom class."
+				>
+					Custom class
+				</button>
+				<div
+					id="popovers-options-delegate"
+					class="btn-group"
+					role="group"
+					aria-label="Delegated popovers"
+					data-bs-toggle="popover"
+					data-bs-placement="top"
+					data-bs-selector="[data-tip]"
+				>
+					<button
+						type="button"
+						class="btn btn-outline-secondary"
+						data-tip
+						data-bs-title="First child"
+						data-bs-content="Opened for the first child."
+					>
+						Delegated first
+					</button>
+					<button
+						type="button"
+						class="btn btn-outline-secondary"
+						data-tip
+						data-bs-title="Second child"
+						data-bs-content="Opened for the second child."
+					>
+						Delegated second
+					</button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="popovers-options-title" class="d-block fw-semibold">Options</span>
+				<code class="text-body-secondary"
+					>data-bs-html data-bs-container data-bs-delay data-bs-trigger data-bs-custom-class
+					data-bs-selector</code
+				>
+				<span class="d-block text-body-secondary mt-1"
+					>HTML content reads the title and body as markup. Sanitized HTML drops the button, and
+					markup cannot turn the sanitizer off. Container inserts the popover inside the figure.
+					Hover trigger and delay replaces the click trigger and waits before showing. Custom class
+					adds its classes to the popover. The delegated group opens a popover for each child its
+					selector matches.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>

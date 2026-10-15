@@ -34,11 +34,14 @@ const ICON_TOKENS: ReadonlySet<string> = new Set(
 		return [...readClasses(template.content)]
 	}),
 )
-// The engine reads `slide` from a carousel host's markup, and no sheet rule declares it.
+// The engine reads `slide` from a carousel host's markup and writes `modal-open` to the body and
+// `hide` to a closed toast, and no sheet rule declares any of the three.
 const ADMITTED: ReadonlySet<string> = new Set([
 	...REGISTRY,
 	...ICON_TOKENS,
 	UNDECLARED_CLASS_NAMES.slide,
+	UNDECLARED_CLASS_NAMES.modal.open,
+	UNDECLARED_CLASS_NAMES.hide,
 ])
 // A specimen drawn in an engine state the engine would otherwise move, close, or open on load.
 const FROZEN_STATES =
@@ -55,6 +58,9 @@ describe('section census', () => {
 	it('AF frames every open modal, drawer, and palette placement through the viewport', () => {
 		const states = [
 			'command-palette-open',
+			'offcanvas-options',
+			'modal-options',
+			'overlay-focus-trap',
 			'go-to-open',
 			'go-to-empty',
 			'go-to-filtered',
