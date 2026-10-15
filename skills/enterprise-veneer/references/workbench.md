@@ -256,10 +256,11 @@ Read these in the proofs:
   0.85 and lets the content under a toast show through its text. The Dispatch, Mail, and
   Accounts proofs read the resolved background alpha at 1 with the class and under 1 without
   it. The reference toast specimens keep Bootstrap's surface.
-- Prevent the default of the `mousedown` on each footer button under a validated body: the
-  Launch and Mail Send and Cancel and the Accounts Save and Cancel carry it. A press otherwise
-  blurs the field being edited, its feedback grows the dialog, and the click lands on the form
-  (library gap 40).
+- Set `binding: { defer: true }` on each Veneer form whose feedback can move an action during
+  a pointer press. Associate footer buttons with the form, using `form` for an external
+  footer. Keep native button focus and immediate keyboard blur feedback; remove `mousedown`
+  guards. Launch, Sign in, Create account, Accounts, Settings, and Mail Compose use the
+  binding's deferral (library gap 40 is closed).
 
 Lay each app bar's columns on the body's column classes, so the brand's leading edge meets
 the first column's content and the right-most control's trailing edge meets the last

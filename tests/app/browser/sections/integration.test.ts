@@ -347,6 +347,9 @@ describe('section census', () => {
 			const preview = requireValue(document.getElementById('command-palette-preview'))
 			const status = requireValue(section.querySelector('output[aria-label="Action status"]'))
 			const actions = resolveRendered('button', 'Actions')
+			const keys = [...palette.querySelectorAll('.modal-footer kbd')]
+			expect(keys.map((key) => key.textContent)).toEqual(['↑', '↓', 'Enter', 'Esc'])
+			expect(keys.every((key) => key.classList.contains('keycap'))).toBe(true)
 			// Control: the specimen claims no shortcut, so Control+K stays with Go to.
 			expect(field.hasAttribute('aria-keyshortcuts')).toBe(false)
 			expect(status.textContent).toBe('')

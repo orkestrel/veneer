@@ -179,30 +179,26 @@ Publication stays a separate decision, and the distribution proof blocks it unti
 
 ## Next
 
-The shell's visual-round implementation adds header icons and shortcut hints, compact intros,
-Overview component previews and a page gallery, and separated footer facts. Contents and Go to
-carry `select-subtle`, and the shell carries `contrast-outline`; their rendered selection and
-outline acceptance depends on the library lane's registry and stylesheet additions.
+The 2026-10-15 design round is integrated and undergoing final verification. The shell uses
+Tree-backed Contents with native links and Clear, subtle selection, outline contrast, header
+icons, shortcut hints, compact intros, Overview previews and a page gallery, and separated
+footer facts. The library's registries and sheets carry those treatments. The reference uses
+content-height frames, full-width tall specimens, grouped index cards, adjacent copy results,
+a native screen-lock switch, resting sort cues, and document scrolling for Live components.
 
-The commands lane implements E2's CSS anchoring and Follow controller, I15's authored Copier
-output and optional timed hook, I3's clear routes, and I9's restricted-route disabled reading.
-The Follow log and Clear command reference fragments are registered. `app/browser/Reference.ts`
-composes Follow and drives the finite streaming sample, and its Toaster push controls feed the
-bounded queue. Their journeys cover scroll departure and return, receipt count, silence, alert
-persistence, and dialog holding. The shell lane owns replacing its hand-written Copier feedback
-in `app/browser/Showcase.ts`.
+The application adopts Form's named constraint messages and pointer blur deferral, Table's native
+pager, Toaster receipts, overlay focus return, and the shared style additions. Follow log and
+Clear command are registered references; Follow drives its finite stream, and Toaster demonstrates
+queue limits, silence, persistent alerts, and overlay holding. Remote suggestions use debounced
+query events, abort signals, source-owned matching, and loading rows. Palette shortcuts include
+the physical letter-code fallback, and active-option styling retains the `data-vn-expanded` hook.
 
-The I2 remote-suggestion research item is implemented through debounced query events, abort signals,
-source-owned matching, loading rows, and native select options. N7 uses a physical letter-code
-fallback for Palette shortcuts. C3 retains the documented `data-vn-expanded` author hook; the
-active-option selector change belongs to the styles lane.
-
-The reference design lane now uses content-height frames, full-width tall and unpaired specimens,
-grouped index cards, adjacent copy readouts, a native screen-lock switch, and document scrolling
-for Live components. Its icon catalog integration and the library's resting sort indicator remain
-cross-lane work; final acceptance still requires the merged capture review and gates.
-
-The agreed engine scope is complete on 2026-10-12: Bootstrap-compatible mechanics, Form and Table integration, grouped Drag, Intake, Splitter, and the separate Workspace composition are locally accepted. No engine implementation item remains in this phase. The next product phase is the deferred styles work; preserve the tenets and choose additions through concrete showcase uses. It opens with a visual round over the accepted capture portfolio (user, 2026-10-14): the design verdict of that day ruled the showcase not yet beautiful and not yet clearly better than the Elements and Mailbox prior art, and the round's verdicts, library additions, examples, and captures land together as the phase's first work. Publication and formal agent-facing skill acceptance are separate open obligations.
+The final shell pass adopts Copier's authored output associations and the reference palette's
+keycap footer, reconciles application and capture-helper expectations with the merged behavior,
+and updates the form guidance. The final engine pass owns source verification, Toast parity,
+plain-field Clear, and Mail Compose's To field. The round remains open until the integrated gates
+and capture review accept the merged result. Publication and formal agent-facing skill acceptance
+remain separate obligations; the 2026-10-12 engine acceptance does not accept this visual round.
 
 ### Library gaps from the showcase redesign
 
@@ -290,7 +286,7 @@ The earlier pivot's completed implementation units are:
 
 Local acceptance covers the redesigned showcase's destination traversal, inactive-control refusal, state continuity, specimen cascade isolation, complete-screen and detail captures, independent rendered review, coordinated gates, and browser showcase rebuild. Board and Records remain page-session examples; Settings saves acknowledged preferences on this device. App treatment stays outside published specimen styling.
 
-The examples design lane implements the Board Move dropdown, card tags and identities, stage marks, selected-card tint and border, grouped Clear and Add card, and quiet visible status. Board, Settings, and Records use outlined secondary actions; Records retains pagination and centers its filtered-empty recovery inside the table frame. The dashed Board target awaits the library lane's `border-dashed` rule, and dark outline contrast awaits the library and shell lanes' `contrast-outline` integration.
+The examples design lane implements the Board Move dropdown, card tags and identities, stage marks, selected-card tint and border, grouped Clear and Add card, and quiet visible status. Board, Settings, and Records use outlined secondary actions; Records retains pagination and centers its filtered-empty recovery inside the table frame. The dashed Board target uses `border-dashed`, and the shell's `contrast-outline` scope supplies dark outline contrast.
 
 Publication remains deferred under the user's instruction to continue locally and publish later. Preserve the installed local candidates until registry integration is authorized. Delivery still requires publishing the upstream packages in dependency order when authorized, installing their registry-served artifacts, running release verification against those artifacts, rebuilding both showcase pages, and propagating Scaffold's canonical changes. Local development packs establish integration behavior, not a reproducible registry installation. Publication credentials remain a separate external prerequisite.
 
@@ -309,9 +305,9 @@ Native-dialog, top-layer tooltip/popover/toast, alternate select, intrinsic-coll
 The 2026-10-15 Tree authorization advances research E4 from its consumer gate. The flat navigation
 engine, abortable lazy children, indentation and disclosure styles, and `#tree` reference are
 implemented. Contents adopts the engine with reference groups as parents and section links inside
-leaf rows, filtered through the shared destination matcher. Its Clear command and the header and
-Go to footer keycaps are adopted. Copier feedback and the reference palette footer keycaps remain
-for the final integration pass. Selection modes and drag remain excluded. Chromium's
+leaf rows, filtered through the shared destination matcher. Its Clear command, the header and
+palette footer keycaps, and Copier's authored result outputs are adopted. Mail's tracking Copy
+output still needs its association in the final-engine lane's markup. Selection modes and drag remain excluded. Chromium's
 accessibility protocol reads level and expansion but omits set size and position; DOM proofs cover
 those attributes, and platform accessibility readings for them remain open.
 

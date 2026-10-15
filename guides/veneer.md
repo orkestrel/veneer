@@ -4936,10 +4936,10 @@ moves the controls off them; see the [Mail proofs](../tests/app/browser/Mail.tes
 [Dispatch proofs](../tests/app/browser/Dispatch.test.ts), the
 [Accounts proofs](../tests/app/browser/Accounts.test.ts), and the
 [Article proofs](../tests/app/browser/Article.test.ts). A
-copy button's result goes to the `output` that follows it: the copier reports on the host its
-button names, and `Showcase` finds the button that names that host and writes `Copied` or the
-failure reason into that button's next sibling, as the
-`announces copying beside the matching button and retains the reference figure fallback` case
+copy button's result goes to its authored `output[for]`: Copier writes `Copied` or the failure
+reason to the output associated with the invoking button's id. Dispatch assigns each row's
+button and output a shared identity. The
+`announces copying beside the matching button through authored Copier outputs` case
 reads; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 Dispatch runs Offcanvas, Tab, Tooltip, Dropdown, Toaster, Table with `createVeneerTable`, Relative
@@ -5634,18 +5634,18 @@ the policy answer or `unknown`, the visibility when the request started, the
 `navigator.userAgent` value, and the screen-wake-lock permission state after the permission query
 answers. The list stays empty until a refusal, and a later change event empties it.
 
-After a failed copy, the copy specimen's polite status names one reason, chosen in this order:
-Copy refused: this page isn't in a secure context; Copy unavailable: this browser has no clipboard
-API, read from a `NotSupportedError` exception or an undefined `navigator.clipboard` property;
-otherwise Copy refused by the browser, which covers the platform's rejection and an `UnknownError`
-exception. The copy status prints no detail list.
+After a failed copy, Copier temporarily makes the associated output an alert and names the
+reason from the exception. A `NotAllowedError` reports denied clipboard access; a
+`NotSupportedError` reports unavailable clipboard copying; another exception reports that the
+text could not be copied. Each sentence directs the reader to select and copy the text instead.
+A successful retry restores the authored role and reports `Copied`. The output prints no detail list.
 
 The [browser journey](../tests/app/browser/integration.test.ts) clicks the copy button, reads the
 live status, and pastes into a temporary textarea with Control+V to compare the clipboard with the
 copied text; it also reorders the sortable list by pointer and keyboard, reads the Returns queue's
 insertion line and drop tint in the success emphasis color, and drives the fullscreen
-toggle through the shipped entry, reading the pressed state, platform host, and status on entry and exit. `Showcase` removes its
-result listener on teardown. The
+toggle through the shipped entry, reading the pressed state, platform host, and status on entry and exit.
+Copier releases its result hooks on teardown. The
 `names a missing screen lock and prints the deciding facts when the browser has no wake lock API`
 case removes `Navigator.prototype.wakeLock`, and the
 `reports a plain refusal and the denied permission when the browser denies the screen lock` case

@@ -7,7 +7,7 @@ import { Registry, TIP_EVENTS, createPopoverPlugin, createScrollspy } from '@src
  * fullscreen plugins and its own scrollspy.
  *
  * @remarks
- * Restores the fixed sample link at mount and enables its copy button. The shell writes each copy result into
+ * Restores the fixed sample link at mount and enables its copy button. Copier writes each copy result into
  * the output beside the button that asked for it. The contents spy marks the first section at rest
  * and the last at the page end, so no spacer has to carry the last section to the band. Every other
  * behavior belongs to a plugin that discovers its markup.

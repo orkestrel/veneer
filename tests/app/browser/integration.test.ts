@@ -769,6 +769,9 @@ describe('showcase journeys', () => {
 		await page.getByRole('combobox', { name: 'Find an action', exact: true }).fill('copy')
 		expect(dialog.getByRole('option').elements().map(readName)).toEqual(['Copy the dispatch note'])
 		await pressKeys('{Enter}')
+		await expect
+			.element(page.getByRole('status', { name: 'Action status', exact: true }))
+			.toBeVisible()
 		await waitForText(
 			'copy action reports locally',
 			() => readPerception('Action status'),
@@ -4269,7 +4272,8 @@ describe('showcase journeys', () => {
 					() => readRows(table, 'tbody > tr').join('|') === original.join('|'),
 				)
 				expect(table.querySelectorAll('th[aria-sort]')).toHaveLength(0)
-				expect(readSortMark(button).content).toBe('none')
+				expect(readSortMark(button).content).toBe('""')
+				expect(readSortMark(button).vertex).toBeUndefined()
 				if (order === 0) {
 					await placeShowcaseCapture(PORTFOLIO, 'column-sort-restored', CAPTURE, section)
 					placed.add('column-sort-restored')
@@ -4900,6 +4904,7 @@ describe('showcase journeys', () => {
 				await pressKeys('{Control>}a{/Control}')
 				await pressKeys('{Control>}c{/Control}')
 				await clickAccessible('button', button)
+				await expect.element(page.getByRole('status', { name: status, exact: true })).toBeVisible()
 				await waitForText('copy succeeds', () => readPerception(status), 'Copied', {
 					exact: true,
 				})
@@ -4952,7 +4957,7 @@ describe('showcase journeys', () => {
 			await waitForText(
 				'the missing clipboard API is announced',
 				() => readPerception('Reference copy status'),
-				'Copy unavailable: this browser has no clipboard API',
+				'Clipboard copying is unavailable. Select and copy the text instead.',
 				{ exact: true },
 			)
 			await placeShowcaseCapture(
@@ -5079,7 +5084,7 @@ describe('showcase journeys', () => {
 			const contents = panel.innerText.replaceAll(/\s+/g, ' ').trim()
 			expect(contents).toContain('LAYOUT Containers Grid Columns Gutters')
 			expect(contents).toContain(
-				'NATIVE Sortable list Fullscreen toggle Relative time Form changes Table column sort Keep-screen-on toggle Clipboard copy',
+				'NATIVE Native disclosures Native meters Pending and unavailable Sortable list Toast stack Fullscreen toggle Relative time Form changes Table column sort Keep-screen-on toggle Clipboard copy Follow log Clear command Autocomplete Suggestions for typed text Combobox A select you can search Remote suggestions Results from a delayed source Command palette Actions in a searchable dialog Tree',
 			)
 			if (OWN.width === 390) {
 				await clickAccessible('button', 'Close contents')
@@ -5494,7 +5499,7 @@ describe('showcase transport', () => {
 				await page.getByRole('combobox', { name: 'Period', exact: true }).selectOptions('week')
 				await waitForText(
 					'Dispatch changes its reporting period',
-					() => readPerception('Dispatch status'),
+					() => readPerception('Dispatch figures'),
 					"Showing this week's figures.",
 					{ exact: true },
 				)
@@ -6140,13 +6145,16 @@ describe('showcase journeys', () => {
 				const census = new Set<string>()
 				await openContents()
 				const contents = page.getByRole('region', { name: 'Contents', exact: true })
+				// Contents demonstrates subtle selection while the specimen interiors keep their defaults.
+				for (const token of readCensus(contents.element()).tokens) census.add(token)
 				for (const section of SECTIONS) {
 					await openContents()
 					const label =
 						section.hint === undefined ? section.title : `${section.title} ${section.hint}`
-					expect(
-						isReachable(contents.getByRole('link', { name: label, exact: true }).element()),
-					).toBe(true)
+					const destination = contents.getByRole('link', { name: label, exact: true }).element()
+					// Tree items own keyboard focus; their native links remain visible pointer targets.
+					expect(destination.getAttribute('tabindex')).toBe('-1')
+					expect(isRendered(destination)).toBe(true)
 					const heading = requireValue(document.getElementById(`${section.id}-title`))
 					if (!CAPTURE && section === SECTIONS.at(-1)) {
 						if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()

@@ -552,9 +552,13 @@ export class Dispatch {
 			deliver.value = id
 			deliver.disabled = status === 'Delivered'
 		}
-		element
-			.querySelector('button[data-dispatch-copy]')
-			?.setAttribute('commandfor', `dispatch-tracking-${id}`)
+		const copy = element.querySelector('button[data-dispatch-copy]')
+		if (copy instanceof HTMLButtonElement) {
+			copy.id = `dispatch-copy-${id}`
+			copy.setAttribute('commandfor', `dispatch-tracking-${id}`)
+			const output = copy.nextElementSibling
+			if (output instanceof HTMLOutputElement) output.htmlFor.value = copy.id
+		}
 	}
 
 	#refresh(): void {

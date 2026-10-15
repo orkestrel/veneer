@@ -653,29 +653,6 @@ export interface WakeReading {
 	readonly permission: PermissionState | undefined
 }
 
-/**
- * Holds the page facts that explain a failed copy.
- *
- * @remarks
- * `error` is the exception the copier's result event carries. `secure` mirrors the host window's
- * `isSecureContext` property, and `missing` is true when its `navigator.clipboard` property is
- * undefined.
- *
- * @example
- * ```ts
- * const reading: CopyReading = {
- * 	error: new DOMException('This browser does not support the clipboard API', 'NotSupportedError'),
- * 	secure: true,
- * 	missing: true,
- * }
- * ```
- */
-export interface CopyReading {
-	readonly error: unknown
-	readonly secure: boolean
-	readonly missing: boolean
-}
-
 /** Names one visible board command group and its movement controls. */
 export interface BoardMovement {
 	readonly label: string

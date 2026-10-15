@@ -16,7 +16,6 @@ import bootstrap from '../../dist/src/bootstrap/index.css?raw'
 import styles from '../../dist/src/styles/index.css?raw'
 import themes from '../../dist/src/styles/themes/index.css?raw'
 import {
-	COPIER_EVENTS,
 	MODAL_EVENTS,
 	OFFCANVAS_EVENTS,
 	TOAST_EVENTS,
@@ -34,9 +33,7 @@ import {
 	createToastPlugin,
 } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
-import { isObject } from '@orkestrel/contract'
 import {
-	COPY_STATUS,
 	DIALOG_STATUS,
 	PACK_STORAGE,
 	PAGE_SECTIONS,
@@ -45,13 +42,7 @@ import {
 	THEME_STORAGE,
 } from './constants.js'
 import { createPages, createShell } from './factories.js'
-import {
-	describeCopyFailure,
-	describeSections,
-	describeState,
-	resolvePack,
-	resolveTheme,
-} from './helpers.js'
+import { describeSections, describeState, resolvePack, resolveTheme } from './helpers.js'
 
 /** Mounts the workbench, reference controllers, and persisted color mode and theme pack.
  * Owns one responsive Offcanvas navigation scope and releases every child on departure.
@@ -115,8 +106,8 @@ export class Showcase {
 	 * @remarks
 	 * Appends the Bootstrap sheet, the styles sheet, and the themes sheet to the head, sets the
 	 * document title, the root color mode, and the root theme pack, appends the page to the body, and
-	 * listens to the header's buttons, to clicks and submissions in the main region, to the copier's
-	 * results, and to the example dialog's open and close events.
+	 * listens to the header's buttons, to clicks and submissions in the main region, and to the
+	 * example dialog's open and close events. Copier owns its authored result outputs.
 	 * Composes real Offcanvas navigation, the Go to palette with its Control+K and Meta+K shortcut,
 	 * and the example and reference controllers. A `pagehide` event on the
 	 * document's window destroys the mount only when `persisted` is false.
@@ -168,7 +159,6 @@ export class Showcase {
 		main?.addEventListener('click', (event) => this.#guard(event), { signal })
 		main?.addEventListener('click', (event) => this.#notify(event.target), { signal })
 		main?.addEventListener('submit', (event) => event.preventDefault(), { signal })
-		main?.addEventListener(COPIER_EVENTS.result, (event) => this.#announce(event), { signal })
 		for (const name of [MODAL_EVENTS.open, MODAL_EVENTS.close])
 			page.addEventListener(name, (event) => this.#report(event), { signal })
 		const panel = page.querySelector<HTMLElement>('#contents-panel')
@@ -746,31 +736,6 @@ export class Showcase {
 		const component = existing ?? createToast(toast)
 		if (existing === undefined) this.#toasts.add(component)
 		component.show()
-	}
-
-	// The copier reports on the host a copy button names, so the sentence goes to the output that
-	// follows that button and sits beside the control it reports on; a copier specimen without one
-	// keeps its figure's output. The host's window holds the facts that name why a copy failed.
-	#announce(event: Event): void {
-		if (!(event instanceof CustomEvent) || !(event.target instanceof Element)) return
-		const host = event.target
-		const button = Array.from(
-			this.#document.querySelectorAll<HTMLButtonElement>('button[command="--copy"]'),
-		).find((candidate) => candidate.commandForElement === host)
-		const next = button?.nextElementSibling
-		const output =
-			next instanceof HTMLOutputElement ? next : host.closest('figure')?.querySelector('output')
-		if (!output) return
-		const detail: unknown = event.detail
-		const realm = host.ownerDocument.defaultView ?? window
-		output.textContent =
-			isObject(detail) && 'error' in detail
-				? describeCopyFailure({
-						error: detail.error,
-						secure: realm.isSecureContext,
-						missing: realm.navigator.clipboard === undefined,
-					})
-				: COPY_STATUS.copied
 	}
 
 	// Writes the dialog status sentence after the example dialog opens or closes.

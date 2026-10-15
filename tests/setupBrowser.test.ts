@@ -677,6 +677,21 @@ describe('showcase mount', () => {
 		await clickContents('Tables')
 		const cell = requireValue(page.getByRole('cell').elements().find(isRendered))
 		expect(await readReferenceIsolation(cell)).toEqual([])
+		await clickContents('Buttons')
+		const outline = page
+			.getByRole('figure', { name: 'Outline variants', exact: true })
+			.getByRole('button', { name: 'Secondary', exact: true })
+			.element()
+		expect(await readReferenceIsolation(outline)).toEqual([])
+		const outlineLeak = adoptSheet(
+			'[data-workbench] #buttons .btn-outline-secondary { letter-spacing: 7px !important }',
+		)
+		try {
+			expect(await readReferenceIsolation(outline)).toContain('letter-spacing: 7px != normal')
+		} finally {
+			outlineLeak.release()
+		}
+		expect(await readReferenceIsolation(outline)).toEqual([])
 	})
 
 	it('opens Contents idempotently and folds it after a section pick', async () => {
@@ -3603,11 +3618,8 @@ describe('statechart tables', () => {
 			const button = requireValue(document.querySelector<HTMLElement>('#engine-states .btn.active'))
 			const classes = button.className
 			const colors = await readOutlineColors(button)
-			expect([colors.hover, colors.press, colors.active]).toEqual([
-				colors.solid,
-				colors.solid,
-				colors.solid,
-			])
+			expect(colors.hover).toBe(colors.rest)
+			expect([colors.press, colors.active]).toEqual([colors.solid, colors.solid])
 			expect(colors.rest).not.toBe(colors.solid)
 			expect(button.className).toBe(classes)
 			button.classList.add('text-body-emphasis')

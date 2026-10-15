@@ -1307,9 +1307,12 @@ export function collectContrastSubjects(): readonly Element[] {
 		])
 			subjects.push(...region.querySelectorAll(selector))
 		if (region.hasAttribute('data-workbench-stage')) {
+			const intro = requireValue(
+				region.querySelector(`#${CSS.escape(region.id)}-title`)?.parentElement,
+			)
 			subjects.push(
-				...region.querySelectorAll(
-					':scope > .row > .col-lg-8 > p:first-child, :scope > .row > .col-lg-8 > p.small > span:first-child',
+				...intro.querySelectorAll(
+					':scope > p, :scope > h1, :scope > h2, :scope > div > p, :scope > div > span',
 				),
 			)
 		}
@@ -2026,6 +2029,9 @@ export async function readReferenceIsolation(element: Element): Promise<readonly
 		// with the mode, so a One Half reading compares against One Half's published values.
 		const pack = document.documentElement.getAttribute('data-vn-theme')
 		if (pack !== null) isolated.documentElement.setAttribute('data-vn-theme', pack)
+		// Published contrast scopes travel with the specimen; application selectors do not.
+		for (const name of Object.values(CLASS_NAMES.veneer.modifiers.contrast))
+			if (element.closest(`.${name}`) !== null) isolated.body.classList.add(name)
 		for (const id of ['veneer-bootstrap', 'veneer-styles', 'veneer-themes']) {
 			const sheet = document.getElementById(id)
 			if (sheet !== null) isolated.head.append(sheet.cloneNode(true))

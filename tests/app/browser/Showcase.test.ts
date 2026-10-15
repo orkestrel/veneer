@@ -195,9 +195,11 @@ describe('Showcase', () => {
 				),
 			]
 			expect(hosts).toHaveLength(3)
-			const closes = hosts.map((host) =>
-				requireValue(host.querySelector('[data-bs-dismiss="toast"]')),
-			)
+			const closes = hosts.map((host) => {
+				const template = host.querySelector('template[data-vn-toast]')
+				const root = template instanceof HTMLTemplateElement ? template.content : host
+				return requireValue(root.querySelector('[data-bs-dismiss="toast"]'))
+			})
 			expect(closes.map((close) => readName(close))).toStrictEqual([
 				'Close notification',
 				'Close notification',
@@ -674,7 +676,7 @@ describe('Showcase', () => {
 		}
 	})
 
-	it('announces copying beside the matching button and retains the reference figure fallback', async () => {
+	it('announces copying beside the matching button through authored Copier outputs', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		await page.viewport(1280, 900)
 		const showcase = new Showcase(document)
@@ -685,6 +687,13 @@ describe('Showcase', () => {
 			await page.getByRole('button', { name: 'Actions for HL-24071', exact: true }).click()
 			const copy = page.getByRole('button', { name: 'Copy HL-24071', exact: true })
 			const output = requireValue(copy.element().nextElementSibling)
+			for (const button of document.querySelectorAll<HTMLButtonElement>(
+				'[data-dispatch-copy], [data-article-copy], #clipboard-copy button[command="--copy"], #command-palette button[command="--copy"]',
+			)) {
+				expect(button.id).not.toBe('')
+				expect(document.querySelectorAll(`#${CSS.escape(button.id)}`)).toHaveLength(1)
+				expect(document.querySelector(`output[for="${CSS.escape(button.id)}"]`)).not.toBeNull()
+			}
 			const other = requireValue(
 				document.querySelector('[data-dispatch-copy][commandfor="dispatch-tracking-HL-24072"]')
 					?.nextElementSibling,
@@ -703,7 +712,7 @@ describe('Showcase', () => {
 			)
 			await clickAccessible('button', readName(button))
 			await waitForCondition(
-				'the reference figure reports the copy',
+				'the reference output reports the copy',
 				() => specimen.querySelector('output')?.textContent === 'Copied',
 			)
 			expect(other.textContent).toBe('')
@@ -2218,6 +2227,19 @@ describe('Showcase', () => {
 							COMPONENT_WAIT,
 						)
 					}
+					if (button.matches('[command="--follow"]')) {
+						const log = page.getByRole('log', { name: 'Dispatch activity', exact: true })
+						await clickAccessible('log', 'Dispatch activity')
+						await pressKeys('{Control>}{End}{/Control}')
+						await waitForCondition(
+							'the log reaches its newest entry before measuring Jump',
+							() =>
+								log.element().scrollHeight - log.element().clientHeight - log.element().scrollTop <=
+								1,
+							COMPONENT_WAIT,
+						)
+						await pressKeys('{Control>}{Home}{/Control}')
+					}
 					await waitForCondition(
 						`${screen?.id} ${readName(button)} is ready for outline measurement`,
 						() => isRendered(button),
@@ -2479,11 +2501,15 @@ describe('Showcase', () => {
 						await clickAccessible('button', name)
 					}
 					if (dialog !== undefined) {
-						assert.equal(page.getByRole('dialog', { name: dialog, exact: true }).element(), modal)
-						await page
-							.getByRole('dialog', { name: dialog, exact: true })
-							.getByRole('button', { name: 'Cancel', exact: true })
-							.click()
+						const overlay = page.getByRole(
+							dialog === 'Remove document' ? 'alertdialog' : 'dialog',
+							{
+								name: dialog,
+								exact: true,
+							},
+						)
+						assert.equal(overlay.element(), modal)
+						await overlay.getByRole('button', { name: 'Cancel', exact: true }).click()
 						await waitForCondition(
 							`${dialog} closes and returns focus`,
 							() =>

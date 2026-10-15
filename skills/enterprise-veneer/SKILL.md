@@ -75,10 +75,10 @@ cancellation, preserve the last acknowledged baseline and recoverable input. Use
 the installed Form contract for this lifecycle; keep terminal submission distinct
 from repeated editing.
 
-Where a dialog or drawer holds validated fields and a footer, make each footer button
-prevent the default of its `mousedown`, because the press blurs the field being edited, its
-feedback grows the dialog, and the footer moves before the click lands. Apply the guard to
-Compose's Send and Cancel as well as the Launch and Accounts footer actions.
+Where validation feedback can move a footer action during a pointer press, set
+`binding: { defer: true }` on the Veneer form, or `defer: true` on a direct Form binding.
+Associate each footer button with that form, using its `form` attribute when it sits outside
+the form. Keep native button focus and keyboard blur feedback; add no `mousedown` guard.
 
 Choose the honest list control before adding one:
 

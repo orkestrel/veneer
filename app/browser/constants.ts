@@ -2574,6 +2574,12 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		lead: 'Feedback, disclosure, overlays, and motion on Bootstrap markup, driven by the Veneer engine.',
 	}),
 	Object.freeze({
+		id: 'overlay-focus',
+		title: 'Overlay focus',
+		group: 'interactions',
+		lead: 'Try a confirmation with a safe starting action, a fallback destination, and a hint that stays under the pointer.',
+	}),
+	Object.freeze({
 		id: 'native-disclosures',
 		title: 'Native disclosures',
 		group: NATIVE_GROUP,
@@ -2590,12 +2596,6 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		title: 'Pending and unavailable',
 		group: NATIVE_GROUP,
 		lead: 'Focusable unavailable buttons and motion-aware placeholders.',
-	}),
-	Object.freeze({
-		id: 'overlay-focus',
-		title: 'Overlay focus',
-		group: 'interactions',
-		lead: 'Try a confirmation with a safe starting action, a fallback destination, and a hint that stays under the pointer.',
 	}),
 	Object.freeze({
 		id: 'sortable-list',
@@ -3580,22 +3580,6 @@ export const WAKE_STATUS = Object.freeze({
 	hidden: 'Screen lock refused: the page was hidden',
 	refused: 'Screen lock refused',
 	release: 'Screen lock release failed',
-})
-
-/**
- * Holds the Clipboard copy specimens' status sentences: the success and one sentence per failure
- * reason.
- *
- * @example
- * ```ts
- * COPY_STATUS.copied // 'Copied'
- * ```
- */
-export const COPY_STATUS = Object.freeze({
-	copied: 'Copied',
-	insecure: "Copy refused: this page isn't in a secure context",
-	unsupported: 'Copy unavailable: this browser has no clipboard API',
-	refused: 'Copy refused by the browser',
 })
 
 /** Names the device-local database, object store, and singleton record. */

@@ -195,6 +195,7 @@
   .sort((a, b) =&gt; b.weight - a.weight)[0]</code></pre>
 					<div class="position-absolute top-0 end-0 d-flex align-items-center gap-2 p-2">
 						<button
+							id="article-copy-snippet"
 							class="btn btn-sm btn-outline-secondary"
 							type="button"
 							commandfor="article-snippet"
@@ -202,7 +203,11 @@
 							data-article-copy="snippet"
 						>
 							Copy<span class="visually-hidden"> snippet</span></button
-						><output class="small text-body-secondary ms-2" aria-live="polite"></output>
+						><output
+							for="article-copy-snippet"
+							class="small text-body-secondary ms-2"
+							aria-live="polite"
+						></output>
 					</div>
 				</div>
 				<p class="mb-0">
@@ -294,6 +299,7 @@
 								data-article-link
 							/>
 							<button
+								id="article-copy-link"
 								class="btn btn-sm btn-primary"
 								type="button"
 								commandfor="article-link"
@@ -302,7 +308,11 @@
 								disabled
 							>
 								Copy<span class="visually-hidden"> link</span></button
-							><output class="small text-body-secondary w-100 mt-2" aria-live="polite"></output>
+							><output
+								for="article-copy-link"
+								class="small text-body-secondary w-100 mt-2"
+								aria-live="polite"
+							></output>
 						</div>
 					</div>
 				</section>

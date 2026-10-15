@@ -1,9 +1,7 @@
-import type { FieldValidator, FormField, FormSchema } from '@orkestrel/form'
 import type { TableRow } from '@orkestrel/table'
 import type { IntakeIssue } from '@src/browser'
 import type {
 	Breakpoint,
-	CopyReading,
 	Matrix,
 	MatrixRow,
 	Owner,
@@ -15,15 +13,7 @@ import type {
 	WakeReading,
 } from './types.js'
 import { isError } from '@orkestrel/contract'
-import {
-	BREAKPOINTS,
-	COPY_STATUS,
-	DATE_FORMS,
-	PACKS,
-	RECORD_TONES,
-	THEMES,
-	WAKE_STATUS,
-} from './constants.js'
+import { BREAKPOINTS, DATE_FORMS, PACKS, RECORD_TONES, THEMES, WAKE_STATUS } from './constants.js'
 import { RECORD_ROW_TEMPLATE } from './templates.js'
 
 /**
@@ -73,43 +63,6 @@ export function describeFileRefusal(issue: IntakeIssue, files: readonly File[]):
 	if (issue.reason === 'size') return `${subject} exceeds 5 MiB.`
 	if (issue.reason === 'format') return `${subject} must be PDF, PNG, JPEG, or plain text.`
 	return 'A dropped entry could not be read as a file. Choose files with Add files instead.'
-}
-
-/** Creates a field validator that reports one sentence for a blank answer and defers to another otherwise.
- * @param message - The sentence a blank answer reports.
- * @param next - The validator that judges a present answer. Default: accepts every present answer.
- * @returns A validator that returns `message` for an absent answer and `next`'s verdict otherwise.
- * @example
- * createPresence('Enter a name.')(undefined, {}) // 'Enter a name.'
- */
-export function createPresence(message: string, next?: FieldValidator): FieldValidator {
-	return (value, values) => (value === undefined ? message : (next?.(value, values) ?? true))
-}
-
-/** Replaces each `required` rule of a schema with a custom presence rule that reports one sentence.
- * @param schema - The schema to copy; it keeps its own rules.
- * @param message - The sentence a blank required field reports.
- * @returns A copy whose required fields read `required: false` and carry the presence validator.
- * @remarks
- * The native form binding writes the `required` attribute for a `required` rule, and the browser
- * then reports its own sentence beside the rule's, so a summary names one blank field twice.
- * @example
- * replaceRequired({ fields: [{ name: 'name', control: 'text', rule: { required: true } }] }, 'Enter a name.')
- */
-export function replaceRequired(schema: FormSchema, message: string): FormSchema {
-	const fields: FormField[] = []
-	for (const field of schema.fields) {
-		const rule = field.rule
-		fields.push(
-			rule?.required === true
-				? {
-						...field,
-						rule: { ...rule, required: false, custom: createPresence(message, rule.custom) },
-					}
-				: field,
-		)
-	}
-	return { ...schema, fields }
 }
 
 /** Chooses the pane that holds the one slot under the Settings control bar.
@@ -598,27 +551,6 @@ export function renderWakeReading(reading: WakeReading): readonly string[] {
 			? []
 			: [`permission screen-wake-lock: ${reading.permission}`]),
 	]
-}
-
-/**
- * Chooses the status sentence that names why a copy failed.
- *
- * @param reading - The page facts read when the copier reported the failure.
- * @returns The first reason that applies, in this order: an insecure context; a missing clipboard
- * API, read from an `Error` named `NotSupportedError` or from `missing`; otherwise a refusal by the
- * browser.
- *
- * @example
- * ```ts
- * const error = new DOMException('Write permission denied.', 'NotAllowedError')
- * describeCopyFailure({ error, secure: true, missing: false }) // 'Copy refused by the browser'
- * ```
- */
-export function describeCopyFailure(reading: CopyReading): string {
-	if (!reading.secure) return COPY_STATUS.insecure
-	if ((isError(reading.error) && reading.error.name === 'NotSupportedError') || reading.missing)
-		return COPY_STATUS.unsupported
-	return COPY_STATUS.refused
 }
 
 /**

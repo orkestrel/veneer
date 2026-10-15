@@ -151,18 +151,27 @@ describe('OWNERSHIP', () => {
 		).toStrictEqual(['veneer-unknown'])
 		const sized = requireValue(OWNERSHIP.find((owner) => owner.prefix === 'svh'))
 		expect(sized.section).toBe('sizing')
-		expect(UTILITIES).toStrictEqual(['svh-25', 'svh-50', 'svh-75', 'svh-100'])
-		expect(collectFamilies(ROUTED, OWNERSHIP).get(sized)).toStrictEqual(UTILITIES)
-		// Control: without the row, no owner takes a Veneer utility.
+		expect(UTILITIES).toStrictEqual([
+			'border-dashed',
+			'min-w-0',
+			'min-h-0',
+			...['', 'sm-', 'md-', 'lg-', 'xl-', 'xxl-'].flatMap((breakpoint) =>
+				[25, 50, 75, 100].map((height) => `svh-${breakpoint}${height}`),
+			),
+		])
+		const heights = UTILITIES.filter((name) => name.startsWith('svh-'))
+		expect(collectFamilies(ROUTED, OWNERSHIP).get(sized)).toStrictEqual(heights)
+		// Control: without the row, no owner takes a viewport-height utility.
 		const without = OWNERSHIP.filter((owner) => owner !== sized)
 		expect(UTILITIES.filter((name) => matchOwner(name, without) === undefined)).toStrictEqual(
-			UTILITIES,
+			heights,
 		)
 	})
 
 	it('gives every row at least one leaf it wins', () => {
+		const registry = collectLeaves(CLASS_NAMES).map(([, name]) => name)
 		expect(
-			[...collectFamilies(ROUTED, OWNERSHIP)]
+			[...collectFamilies(registry, OWNERSHIP)]
 				.filter(([, names]) => names.length === 0)
 				.map(([owner]) => owner.prefix),
 		).toStrictEqual([])
@@ -172,7 +181,7 @@ describe('OWNERSHIP', () => {
 			{ prefix: 'btn', section: 'card' },
 		]
 		expect(
-			[...collectFamilies(ROUTED, planted)]
+			[...collectFamilies(registry, planted)]
 				.filter(([, names]) => names.length === 0)
 				.map(([owner]) => `${owner.prefix} in ${owner.section}`),
 		).toStrictEqual(['veneer-dead in buttons', 'btn in card'])
@@ -328,16 +337,24 @@ describe('SECTIONS', () => {
 	it('closes the page with the native module sections, each read from its fragment', () => {
 		const native = SECTIONS.filter((section) => section.group === NATIVE_GROUP)
 		expect(native.map((section) => [section.id, section.title])).toStrictEqual([
+			['native-disclosures', 'Native disclosures'],
+			['native-meters', 'Native meters'],
+			['pending-paint', 'Pending and unavailable'],
 			['sortable-list', 'Sortable list'],
+			['toaster', 'Toast stack'],
 			['fullscreen-toggle', 'Fullscreen toggle'],
 			['relative-time', 'Relative time'],
 			['unsaved-changes', 'Form changes'],
 			['column-sort', 'Table column sort'],
 			['keep-screen-on', 'Keep-screen-on toggle'],
 			['clipboard-copy', 'Clipboard copy'],
+			['follow-log', 'Follow log'],
+			['clear-command', 'Clear command'],
 			['autocomplete', 'Autocomplete'],
 			['combobox', 'Combobox'],
+			['remote-suggestions', 'Remote suggestions'],
 			['command-palette', 'Command palette'],
+			['tree', 'Tree'],
 		])
 		expect(SECTIONS.slice(-native.length)).toStrictEqual(native)
 		expect(native.filter((section) => !Object.hasOwn(FRAGMENTS, section.id))).toStrictEqual([])
@@ -397,8 +414,8 @@ describe('SECTIONS', () => {
 		const live = SECTIONS.filter((section) => section.group === 'interactions').map(
 			(section) => section.id,
 		)
-		expect(live).toStrictEqual(['live-components'])
-		expect(Object.hasOwn(FRAGMENTS, 'live-components')).toBe(true)
+		expect(live).toStrictEqual(['live-components', 'overlay-focus'])
+		expect(live.every((id) => Object.hasOwn(FRAGMENTS, id))).toBe(true)
 		expect(OWNERSHIP.filter((owner) => live.includes(owner.section))).toStrictEqual([])
 	})
 
