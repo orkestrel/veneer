@@ -2405,13 +2405,18 @@ describe('showcase journeys', () => {
 				expect(resolveRendered('textbox', 'Document text').getAttribute('rows')).toBe('28')
 				await clickAccessible('button', 'Reduce')
 				await waitForState('button', 'Expand', 'collapsed')
-				for (const action of ['New', 'Rename', 'Remove', 'Save']) {
+				for (const action of ['New', 'Rename', 'Remove']) {
 					await traverseAccessibleWithin('Write session documents', 'button', action)
 					const button = resolveRendered('button', action)
 					expect(isReachable(button)).toBe(true)
 					expect(button.getBoundingClientRect().left).toBeGreaterThanOrEqual(-1)
 					expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(innerWidth + 1)
 				}
+				// Save and Discard have nothing to do while the draft matches the saved text.
+				for (const action of ['Save', 'Discard'])
+					expect(readRefusal('button', action)).toBe(
+						`Interactive target "${action}" is not visible and focus-reachable`,
+					)
 				const contrast = buildContrast(4.5)
 				workspace.append(contrast.root)
 				try {
@@ -2425,7 +2430,6 @@ describe('showcase journeys', () => {
 						resolveRendered('button', 'New'),
 						resolveRendered('button', 'Rename'),
 						resolveRendered('button', 'Remove'),
-						resolveRendered('button', 'Save'),
 					]
 					for (const subject of subjects) {
 						const ratio = readContrast(subject)
@@ -2439,6 +2443,23 @@ describe('showcase journeys', () => {
 				} finally {
 					contrast.root.remove()
 				}
+				// An unsaved line gives Save and Discard something to do, and the same reads apply.
+				const saved = readValue('textbox', 'Document text')
+				await fillAccessible('Document text', `${saved}\nUnsaved line.`)
+				for (const action of ['Save', 'Discard']) {
+					await traverseAccessibleWithin('Write session documents', 'button', action)
+					const button = resolveRendered('button', action)
+					expect(isReachable(button)).toBe(true)
+					expect(button.getBoundingClientRect().left).toBeGreaterThanOrEqual(-1)
+					expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(innerWidth + 1)
+					const ratio = readContrast(button)
+					expect(ratio, `${THEME}-${width} ${action}`).toBeGreaterThanOrEqual(4.5)
+					rows.push(
+						`${THEME}-${width} Workspace ${action} font=${readStyle(button, 'font-size')} color=${readStyle(button, 'color')} contrast=${ratio.toFixed(2)}`,
+					)
+				}
+				await clickAccessibleWithin('Write session documents', 'button', 'Discard')
+				expect(readValue('textbox', 'Document text')).toBe(saved)
 				JOURNAL.record(
 					'observe',
 					`Workspace ${THEME}-${width} layout`,

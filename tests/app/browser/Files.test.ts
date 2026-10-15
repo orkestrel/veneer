@@ -8,11 +8,17 @@ import {
 } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
+	CANVAS_COLOR,
 	clickAccessible,
 	createDragEvent,
+	matchesColor,
 	pressKeys,
+	readBackdrop,
+	readContrast,
 	readPerception,
 	readStates,
+	readStyle,
+	readToken,
 	traverseAccessibleWithin,
 	waitForFrame,
 } from '@orkestrel/test/browser'
@@ -75,9 +81,19 @@ describe('Files', () => {
 		expect(window.hasAttribute('data-vn-over')).toBe(true)
 		expect(getComputedStyle(window).outlineStyle).toBe('dashed')
 		expect(getComputedStyle(window).outlineWidth).toBe('2px')
-		expect(getComputedStyle(window).backgroundColor).not.toBe(
-			getComputedStyle(band).backgroundColor,
-		)
+		// The band paints a translucent surface, so the window's tint shows through it and covers the
+		// whole window; an opaque band would keep its own tone beside the tint.
+		const tint = readBackdrop(window, CANVAS_COLOR)
+		expect(matchesColor(tint, readToken(window, '--bs-primary-bg-subtle'))).toBe(true)
+		const list = page.getByRole('region', { name: 'File list', exact: true }).element()
+		expect(matchesColor(readBackdrop(list, CANVAS_COLOR), tint)).toBe(true)
+		const shown = readBackdrop(band, CANVAS_COLOR)
+		expect(
+			Math.max(
+				...tint.slice(0, 3).map((channel, index) => Math.abs(channel - requireValue(shown[index]))),
+			),
+		).toBeLessThanOrEqual(8)
+		expect(readContrast(band, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
 		expect(band.hasAttribute('data-vn-over')).toBe(false)
 		window.dispatchEvent(createDragEvent('dragleave', { dataTransfer: transfer, bubbles: true }))
 		expect(window.hasAttribute('data-vn-over')).toBe(false)
@@ -221,7 +237,7 @@ describe('Files', () => {
 					action === 'Reset' ? '0 files' : '1 file retained.txt',
 				)
 				expect(readPerception('File details')).toContain(
-					action === 'Reset' ? 'File details Select a file to review its details.' : 'retained.txt',
+					action === 'Reset' ? 'File details Add a file to see its details.' : 'retained.txt',
 				)
 				expect(readPerception('Files status')).toBe(
 					action === 'Reset'
@@ -306,9 +322,18 @@ describe('Files', () => {
 		})
 		dispatchIntakeSelection(input, [valid, invalid])
 		const status = page.getByRole('status', { name: 'Files status', exact: true }).element()
-		expect(status.classList.contains('text-danger-emphasis')).toBe(true)
-		expect(status.firstElementChild?.classList.contains('bi-exclamation-triangle-fill')).toBe(true)
+		expect(status.classList.contains('alert-danger')).toBe(true)
+		expect(status.firstElementChild?.classList.contains('bi-exclamation-octagon-fill')).toBe(true)
 		expect(status.firstElementChild?.getAttribute('aria-hidden')).toBe('true')
+		// A refusal paints as a danger alert whose text reads at 4.5:1 on its own surface, where the
+		// light-mode danger text color alone read 4.25:1 on the band.
+		expect(
+			matchesColor(
+				readStyle(status, 'background-color'),
+				readToken(status, '--bs-danger-bg-subtle'),
+			),
+		).toBe(true)
+		expect(readContrast(status, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
 		expect(readPerception('Files status')).toBe(
 			'No files added. unaccepted.exe must be PDF, PNG, JPEG, or plain text. unaccepted.exe exceeds 5 MiB.',
 		)
@@ -326,8 +351,9 @@ describe('Files', () => {
 		expect(readPerception('Files status')).toBe('No files added. Choose up to 5 files per batch.')
 		expect(readPerception('File list')).toContain('0 files')
 		dispatchIntakeSelection(input, [valid])
-		expect(status.classList.contains('text-danger-emphasis')).toBe(false)
+		expect(status.classList.contains('alert-danger')).toBe(false)
 		expect(status.children).toHaveLength(0)
+		expect(matchesColor(readStyle(status, 'background-color'), 'rgba(0, 0, 0, 0)')).toBe(true)
 		expect(readPerception('File list')).toContain('1 file')
 	})
 
@@ -353,9 +379,104 @@ describe('Files', () => {
 			page
 				.getByRole('status', { name: 'Files status', exact: true })
 				.element()
-				.classList.contains('text-danger-emphasis'),
+				.classList.contains('alert-danger'),
 		).toBe(true)
 	})
+
+	it.each(['Hide list', 'Larger list', 'Select planning.txt, file-1'])(
+		'returns the status to a count of held files after %s, where a refusal no longer holds',
+		async (action) => {
+			await buildShowcase()
+			await page
+				.getByRole('navigation', { name: 'Examples', exact: true })
+				.getByRole('link', { name: 'Files', exact: true })
+				.click()
+			const input = page.getByLabelText('Add files', { exact: true }).element()
+			if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
+			dispatchIntakeSelection(input, [new File(['plan'], 'planning.txt', { type: 'text/plain' })])
+			dispatchIntakeSelection(input, [new File(['bad'], 'unaccepted.exe')])
+			const status = page.getByRole('status', { name: 'Files status', exact: true }).element()
+			expect(status.classList.contains('alert-danger')).toBe(true)
+			await clickAccessible('button', action)
+			expect(readPerception('Files status')).toBe('1 file held on this page.')
+			expect(status.classList.contains('alert-danger')).toBe(false)
+			expect(status.children).toHaveLength(0)
+		},
+	)
+
+	it('returns the status to a count of held files after a keyboard resize of the panes', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		try {
+			await page.viewport(1280, 844)
+			await buildShowcase()
+			await page
+				.getByRole('navigation', { name: 'Examples', exact: true })
+				.getByRole('link', { name: 'Files', exact: true })
+				.click()
+			const input = page.getByLabelText('Add files', { exact: true }).element()
+			if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
+			dispatchIntakeSelection(input, [new File(['bad'], 'unaccepted.exe')])
+			expect(readPerception('Files status')).toBe(
+				'No files added. unaccepted.exe must be PDF, PNG, JPEG, or plain text.',
+			)
+			await traverseAccessibleWithin('Files', 'separator', 'File list size')
+			await pressKeys('{ArrowRight}')
+			expect(
+				page
+					.getByRole('separator', { name: 'File list size', exact: true })
+					.element()
+					.getAttribute('aria-valuenow'),
+			).toBe('50')
+			expect(readPerception('Files status')).toBe('No files added.')
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it.each([390, 1280])(
+		'holds the Files window at one height through a count and every kind of refusal at %i px',
+		async (width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			try {
+				await page.viewport(width, 844)
+				await buildShowcase()
+				await page
+					.getByRole('navigation', { name: 'Examples', exact: true })
+					.getByRole('link', { name: 'Files', exact: true })
+					.click()
+				const input = page.getByLabelText('Add files', { exact: true }).element()
+				if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
+				const window = requireValue(
+					page.getByRole('group', { name: 'Panes', exact: true }).element().parentElement,
+				)
+				const batch = Array.from(
+					{ length: 5 },
+					(_, index) => new File(['text'], `record-${index}.txt`, { type: 'text/plain' }),
+				)
+				const heights = [window.getBoundingClientRect().height]
+				dispatchIntakeSelection(input, [requireValue(batch[0])])
+				heights.push(window.getBoundingClientRect().height)
+				dispatchIntakeSelection(input, [new File(['bad'], 'unaccepted.exe')])
+				heights.push(window.getBoundingClientRect().height)
+				dispatchIntakeSelection(
+					input,
+					Array.from({ length: 6 }, () => requireValue(batch[0])),
+				)
+				heights.push(window.getBoundingClientRect().height)
+				dispatchIntakeSelection(input, batch)
+				dispatchIntakeSelection(input, batch.slice(0, 4))
+				expect(readPerception('Files status')).toBe('4 files added. 10 held on this page.')
+				dispatchIntakeSelection(input, [requireValue(batch[0])])
+				expect(readPerception('Files status')).toContain('No files added. Hold up to 10 files')
+				heights.push(window.getBoundingClientRect().height)
+				expect(heights.map((height) => Math.round(height))).toEqual(
+					heights.map(() => Math.round(requireValue(heights[0]))),
+				)
+			} finally {
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
 
 	it('renders safe metadata and independent duplicate identities with removal focus', async () => {
 		await buildShowcase()
@@ -432,7 +553,7 @@ describe('Files', () => {
 		expect(readPerception('File details')).toContain('last.txt')
 		await clickAccessible('button', 'Remove last.txt, file-3')
 		expect(document.activeElement).toBe(input)
-		expect(readPerception('File details')).toContain('Select a file to review its details.')
+		expect(readPerception('File details')).toContain('Add a file to see its details.')
 		dispatchIntakeSelection(input, [file])
 		expect(readPerception('Files status')).toBe('1 file added. 1 held on this page.')
 		await clickAccessible('button', 'Reset')

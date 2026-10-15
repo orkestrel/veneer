@@ -430,9 +430,14 @@ export class Documents {
 		if (workspace === undefined) return
 		const blocked = this.#blocked()
 		const files = workspace.files()
+		const held = this.#element.ownerDocument.activeElement
 		this.#renderSearch()
-		for (const button of this.#list.querySelectorAll<HTMLButtonElement>('button'))
+		// A withheld row dims, because Bootstrap's disabled list color equals its action color and
+		// leaves a row that cannot be chosen looking like one that can.
+		for (const button of this.#list.querySelectorAll<HTMLButtonElement>('button')) {
 			button.disabled = blocked && button.dataset.documentsPath !== this.#selected
+			button.classList.toggle('opacity-50', button.disabled)
+		}
 		const active = this.#content.querySelector('[data-documents-active]')
 		if (active !== null) active.textContent = this.#selected ?? ''
 		// The title bar, the commit buttons, and the text block hide together; the status between them
@@ -463,10 +468,13 @@ export class Documents {
 			state.classList.toggle('bg-success-subtle', !pending && !dirty)
 			state.classList.toggle('text-success-emphasis', !pending && !dirty)
 		}
+		// Save and Discard have nothing to do while the draft matches the saved text or a save runs.
 		const save = this.#content.querySelector<HTMLButtonElement>('[data-documents-save]')
-		if (save !== null) save.disabled = pending
 		const discard = this.#content.querySelector<HTMLButtonElement>('[data-documents-discard]')
-		if (discard !== null) discard.disabled = pending || !dirty
+		for (const button of [save, discard]) if (button !== null) button.disabled = pending || !dirty
+		// Focus moves to the text the person was editing before the action that holds it goes inactive.
+		if ((held === save || held === discard) && held instanceof HTMLButtonElement && held.disabled)
+			this.#textarea.focus()
 		const recovery = dirty
 			? 'Unsaved changes. Save or Discard before choosing, creating, renaming, or removing another document.'
 			: pending
@@ -478,13 +486,32 @@ export class Documents {
 		// what to do next, so the dirty-state sentence would only repeat it.
 		const failed =
 			this.#message === 'Changes could not be saved. Your draft is unchanged. Try Save again.'
-		this.#status.textContent =
+		const sentence =
 			this.#message === ''
 				? recovery
 				: blocked && !failed
 					? `${this.#message} ${recovery}`
 					: this.#message
-		this.#status.classList.toggle('text-danger-emphasis', failed)
+		// A failure is the one status that takes an alert; every other sentence stays quiet.
+		for (const token of [
+			'alert',
+			'alert-danger',
+			'd-flex',
+			'align-items-center',
+			'gap-2',
+			'py-2',
+			'mb-0',
+		])
+			this.#status.classList.toggle(token, failed)
+		this.#status.classList.toggle('d-block', !failed)
+		this.#status.classList.toggle('text-body-secondary', !failed)
+		if (!failed) {
+			this.#status.textContent = sentence
+			return
+		}
+		const glyph = createIcon(this.#element.ownerDocument, 'exclamation-octagon-fill')
+		glyph.classList.add('flex-shrink-0')
+		this.#status.replaceChildren(glyph, sentence)
 	}
 
 	#renderSearch(): void {

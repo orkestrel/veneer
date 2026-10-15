@@ -111,8 +111,13 @@ Read each example as one composition answer on stock classes:
   because a checked box's primary fill reads 3.43:1 on the dark body and 2.96:1 on
   `bg-body-tertiary` in the dark mode under Bootstrap's look, and the paint partial keeps
   Bootstrap's value.
-- Files: one `border rounded-3 shadow-sm` window is the Intake host and carries no `bg-*`
-  utility, whose important declaration would suppress the drag tint. The splitter frame is
+- Files: one `card shadow-sm rounded-3` window is the Intake host and carries no `bg-*`
+  utility, whose important declaration would suppress the drag tint. Its band is the card's
+  `card-header`, whose 3% body-color paint lets the tint show through, where a
+  `bg-body-tertiary` band kept its own tone beside the tint. The band's status shares one
+  `tab-content level` cell with an `invisible` alert-shaped sizer, so a count and a refusal
+  leave the window at one height, and a refusal is `alert alert-danger` with its glyph. The
+  first action that admits no file returns the status to a count. The splitter frame is
   `svh-75` at every width; under `md` the engine's vertical option stacks the panes in it,
   and an axis change recreates only the splitter. The separator keeps a transparent fill, so
   the tinted window's surface shows on both sides of its divider, a `::before` line in
@@ -126,10 +131,13 @@ Read each example as one composition answer on stock classes:
 - Workspace: one `border rounded-3 shadow-sm` editor window holds a
   `row g-0 flex-lg-nowrap align-content-start svh-75 overflow-y-auto` row. Its rail and its
   editor are `overflow-y-auto` columns separated by `hr.d-lg-none` and `vr.d-none.d-lg-block`,
-  and an `invisible` Clear keeps the results row's height while the query is empty. A list
-  glyph carries `flex-shrink-0`, so it keeps its size beside a wrapped name. From `lg` the
-  rail and the editor each scroll inside the window; under `lg` the row scrolls the stacked
-  pair as one, and `align-content-start` packs it at the row's top.
+  and an `invisible` Clear keeps the results row's height while the query is empty. The
+  results row is `align-items-baseline`, so Clear stays on the first line of a sentence that
+  wraps. A list glyph carries `flex-shrink-0`, so it keeps its size beside a wrapped name.
+  From `lg` the rail and the editor each scroll inside the window; under `lg` the row scrolls
+  the stacked pair as one, and `align-content-start` packs it at the row's top. Save and
+  Discard are disabled while they have nothing to do, with focus moved to the text first, and
+  a failed save is the status as `alert alert-danger` with its glyph.
 - Every example's header row carries the eyebrow, the task heading, the lead, a scope pill
   naming where its state lives, and a closed disclosure naming each export the example
   runs.

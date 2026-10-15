@@ -1387,7 +1387,12 @@ issues. An absent item list falls back to the file list. The engine leaves effec
 Owned hover uses the scoped data-vn-over attribute. Exit, document exterior leave, drop,
 Escape, blur, a hidden document, and destruction clear it. A child-owned drop clears prior
 parent hover. The sheet supplies a Bootstrap subtle-primary background and dashed emphasis
-outline, while background utilities retain their important declaration priority. Destruction
+outline, while background utilities retain their important declaration priority. A child surface
+shows that tint through only where its own paint is translucent: Bootstrap's `card-header` paints
+3% of the body color, so a header inside a `card` host reads as the tint, while a child with a
+`bg-*` utility keeps its own tone. The
+`shows the over tint through a translucent card header, where a background utility keeps its own tone, in light and dark`
+case reads both beside the host's tint. Destruction
 restores still-owned author attributes and releases registry, input ownership, and listeners.
 The engine provides no page-wide navigation guard or directory traversal.
 
@@ -3839,23 +3844,38 @@ at the height of the longest sentence the controller writes, so a sentence of an
 table in place, as the `keeps Records bulk-state geometry stable at %i` case reads at 320, 390, and
 1280 px. See the [Records proofs](../tests/app/browser/Records.test.ts).
 
-Files composes Intake and Splitter in one window, `div.border.rounded-3.shadow-sm[data-vn-intake]`,
+Files composes Intake and Splitter in one window, `div.card.shadow-sm.rounded-3[data-vn-intake]`,
 which is the Intake host, so a drop anywhere on the window admits through the engine and a file
 drag over it tints the whole window. The window carries no `bg-*` utility, because a background
-utility's important declaration would suppress the tint. Its intake band,
-`bg-body-tertiary border-bottom rounded-top-3 p-3`, holds a glyph disk, the Add files label and
-help, the visible native multiple input, and the polite Files status on the band's last row. Add
-files admits PDF, PNG, JPEG, and plain text, with 5 MiB per file and 5 files per batch. The
-application vetoes a valid batch when adding it would exceed 10 held files and says to remove files
-or press Reset to make room. Every rejected batch adds no files and reports its validation issues in
-the status's refused tone, `text-danger-emphasis` with a warning glyph. When an indexed unreadable
+utility's important declaration would suppress the tint. Its intake band, `card-header p-3`, holds
+a glyph disk, the Add files label and help, the visible native multiple input, and the polite Files
+status on the band's last row. The band's translucent paint lets the tint show through, so the
+band reads as part of the tinted window. Add files admits PDF, PNG, JPEG, and plain text, with
+5 MiB per file and 5 files per batch. The application vetoes a valid batch when adding it would
+exceed 10 held files and says to remove files or press Reset to make room. Every rejected batch
+adds no files and reports its validation issues as a danger alert, `alert alert-danger` with a
+`bi-exclamation-octagon-fill` glyph, whose text reads at 4.5:1 on its own surface, where the
+light-mode `text-danger` color alone read 4.25:1 on the band in the 2026-10-14 capture review. A
+count takes `small text-body-secondary`. The status shares one grid cell, a `tab-content level`,
+with an `invisible` sizer shaped as the alert and holding the capacity sentence, so a count and
+every refusal leave the window at one height at 390 and 1280 px, where a refusal that wrapped had
+added a line.
+The first action that admits no file, Hide list, Show list, Smaller list, Larger list, a list row,
+or a keyboard or pointer resize of the panes, returns a refusal to the count of held files, because
+the refusal described the batch and not the list a person now works on. When an indexed unreadable
 drop entry breaks filename correspondence, per-file constraints use an unnamed subject; picker and
 wholly readable drop batches retain filenames. Issue order and Add files recovery remain intact.
 Empty changes preserve the list and status. File references stay on this page; reloading, Reset, or
 final destruction clears the list. There is no upload, storage, content read, object URL, or preview
 processing. The `paints the whole intake window during a file drag and clears it on departure` and
 `vetoes additions beyond the held-list cap separately from the engine batch cap` cases read the
-window's tint and the veto.
+window's tint and the veto, the
+`refuses a mixed batch atomically and reports every issue from handler fixtures` case reads the
+alert, the `returns the status to a count of held files after %s, where a refusal no longer holds`
+and `returns the status to a count of held files after a keyboard resize of the panes` cases read
+the return to a count, and the
+`holds the Files window at one height through a count and every kind of refusal at %i px` case reads
+the window's height.
 
 The pane bar follows the band, outside the collapsing pane: Hide list or Show list, the List size
 group with Smaller list and Larger list, and Reset as a link button at the trailing edge. The
@@ -3866,7 +3886,8 @@ pressed, then a glyph-only Remove. Each attachment has a stable page-session ide
 filenames coexist, and each Remove name identifies both the filename and the identity. The
 inspector shows a glyph tile and a stacked definition list of the name, the declared type or
 Unknown type, the byte size with a readable unit, and the last-modified time as text; the declared
-type is native metadata, not inspected content. Removing the selection chooses the nearest
+type is native metadata, not inspected content. While no file is held, it reads "Add a file to see
+its details." Removing the selection chooses the nearest
 surviving neighbor and focuses its selector. Removing the last file and Reset return focus to Add
 files, as the `renders safe metadata and independent duplicate identities with removal focus` case
 reads.
@@ -3908,16 +3929,29 @@ Saved, Unsaved, or Saving in its subtle color pair, and Rename and Remove as lin
 commit row holds Save and Discard with the Workspace status on the next line; then the Document text
 label with Expand or Reduce over the textarea. New is `btn-secondary` while documents exist and
 `btn-primary` while the session is empty, where an empty state with a journal glyph replaces the
-editor.
+editor. Save and Discard are disabled while the draft matches the saved text and while a save runs,
+because neither has anything to do. When focus sits on the one that goes inactive, as it does on Save
+after an accepted save and on Discard after a discard, focus moves first to the text the person was
+editing. The
+`disables Save and Discard while the draft matches the saved text and moves focus to the text before the focused one goes inactive`
+and `shows Save and Discard as inactive when the draft is clean at open` cases read both. The status
+stays visible in every state as `small text-body-secondary`, with "No unsaved changes." while the
+draft is clean, and the rows a dirty draft withholds take `opacity-50`, because Bootstrap's
+disabled list color equals its action color; the
+`dims the document rows it withholds beside the selected row, so a withheld row reads as inactive`
+case reads the rows' opacity.
 
 New opens a Bootstrap modal with an editable unused `untitled-N.txt` name. Names are trimmed,
 nonblank, case-sensitive session keys without slash or backslash, and Create and Rename refuse
 collisions before writing or moving. Remove confirms the selected name and saved-text loss in its
 dialog, whose Remove is `btn-danger`, then selects the nearest surviving document or focuses New
 when none remain. Save writes the submitted Form receipt synchronously, verifies saved text, and
-accepts that receipt as the baseline. Empty text is valid. A failure keeps the draft, turns the
-status to the danger tone, and offers the same Save for retry; a later edit stays dirty if it occurs
-during the write. Discard restores the last acknowledged text. Dirty or preparing drafts withhold
+accepts that receipt as the baseline. Empty text is valid. A failure keeps the draft, shows the
+status as a danger alert, `alert alert-danger` with a `bi-exclamation-octagon-fill` glyph whose text
+reads at 4.5:1 on its own surface, and leaves Save available for the retry, as the
+`preserves the draft and baseline after a refused saved receipt and retries with actual Workspace`
+case reads; a later edit stays dirty if it occurs during the write. Discard restores the last
+acknowledged text. Dirty or preparing drafts withhold
 choosing another document, creating, renaming, and removing; the status explains the Save and
 Discard recovery. Contents navigation retains the mounted draft. Closing or reloading the page
 clears the session. There is no filesystem, directory, binary import, or persistence binding. The
@@ -3930,7 +3964,10 @@ Workspace transport journey hands a seeded store whose next save another writer 
 Find in saved text performs literal case-insensitive content search through Workspace, excluding
 names and unsaved edits. Repeated matches appear as one document in insertion order. Search waits
 for composition to end. Clear is `invisible` while the query is empty, so the results row keeps its
-height; it restores the list immediately and returns focus to the field. A filtered-out selected
+height, and the row's `align-items-baseline` keeps Clear on the first line of the results sentence
+whether it runs one line or two, as the
+`keeps Clear in place while the results sentence changes between one line and two` case reads; it
+restores the list immediately and returns focus to the field. A filtered-out selected
 document keeps its editor. Successful create, rename, and removal clear the query. The textarea
 starts at 14 rows, Expand sets 28 and reads Reduce until it restores 14, and the textarea keeps its
 stock resize grip. Pane resizing remains in Files. The

@@ -7,11 +7,15 @@ import { Workspace, createWorkspace } from '@orkestrel/workspace'
 import { createVeneer, createBootstrapPlugins } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
+	CANVAS_COLOR,
 	clickAccessible,
+	matchesColor,
 	mount,
 	pressKeys,
+	readContrast,
 	readPerception,
 	readStyle,
+	readToken,
 	waitForFrame,
 } from '@orkestrel/test/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -189,7 +193,21 @@ describe('Documents', () => {
 		expect(form.pending).toBeUndefined()
 		expect(readPerception('Workspace status')).toContain('could not be saved')
 		const status = page.getByRole('status', { name: 'Workspace status', exact: true }).element()
-		expect(status.classList.contains('text-danger-emphasis')).toBe(true)
+		expect(status.classList.contains('alert-danger')).toBe(true)
+		expect(status.firstElementChild?.classList.contains('bi-exclamation-octagon-fill')).toBe(true)
+		expect(status.firstElementChild?.getAttribute('aria-hidden')).toBe('true')
+		// A failure paints as a danger alert whose text reads at 4.5:1 on its own surface, and the
+		// failed draft stays savable, so Save keeps its place beside the sentence.
+		expect(
+			matchesColor(
+				readStyle(status, 'background-color'),
+				readToken(status, '--bs-danger-bg-subtle'),
+			),
+		).toBe(true)
+		expect(readContrast(status, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
+		expect(
+			page.getByRole('button', { name: 'Save', exact: true }).element().hasAttribute('disabled'),
+		).toBe(false)
 		expect(
 			page.getByRole('textbox', { name: 'Document text', exact: true }).element(),
 		).toHaveProperty('disabled', false)
@@ -202,7 +220,84 @@ describe('Documents', () => {
 		expect(workspace.read('release-notes.txt')).toBe('Retry this text')
 		expect(form.baseline.text).toBe('Retry this text')
 		expect(form.dirty).toBe(false)
-		expect(status.classList.contains('text-danger-emphasis')).toBe(false)
+		expect(status.classList.contains('alert-danger')).toBe(false)
+		expect(status.children).toHaveLength(0)
+		expect(matchesColor(readStyle(status, 'background-color'), 'rgba(0, 0, 0, 0)')).toBe(true)
+	})
+
+	it('disables Save and Discard while the draft matches the saved text and moves focus to the text before the focused one goes inactive', async () => {
+		const save = page.getByRole('button', { name: 'Save', exact: true }).element()
+		const discard = page.getByRole('button', { name: 'Discard', exact: true }).element()
+		const editor = page.getByRole('textbox', { name: 'Document text', exact: true })
+		// Control: a draft that differs from the saved text leaves both actions with something to do.
+		await editor.fill('A draft that differs')
+		expect([save, discard].map((button) => button.hasAttribute('disabled'))).toEqual([false, false])
+		await clickAccessible('button', 'Save')
+		expect([save, discard].map((button) => button.hasAttribute('disabled'))).toEqual([true, true])
+		expect(document.activeElement).toBe(editor.element())
+		await editor.fill('Another draft')
+		await clickAccessible('button', 'Discard')
+		expect([save, discard].map((button) => button.hasAttribute('disabled'))).toEqual([true, true])
+		expect(document.activeElement).toBe(editor.element())
+	})
+
+	it('shows Save and Discard as inactive when the draft is clean at open', () => {
+		expect(
+			['Save', 'Discard'].map((name) =>
+				page.getByRole('button', { name, exact: true }).element().hasAttribute('disabled'),
+			),
+		).toEqual([true, true])
+	})
+
+	it('dims the document rows it withholds beside the selected row, so a withheld row reads as inactive', async () => {
+		const names = ['release-notes.txt', 'accessibility-checklist.txt', 'handoff.txt']
+		expect(
+			names.map((name) =>
+				readStyle(page.getByRole('button', { name, exact: true }).element(), 'opacity'),
+			),
+		).toEqual(['1', '1', '1'])
+		await page.getByRole('textbox', { name: 'Document text', exact: true }).fill('Draft still here')
+		expect(page.getByRole('button', { name: 'handoff.txt', exact: true }).element()).toHaveProperty(
+			'disabled',
+			true,
+		)
+		expect(
+			names.map((name) =>
+				readStyle(page.getByRole('button', { name, exact: true }).element(), 'opacity'),
+			),
+		).toEqual(['1', '0.5', '0.5'])
+		await clickAccessible('button', 'Discard')
+		expect(
+			names.map((name) =>
+				readStyle(page.getByRole('button', { name, exact: true }).element(), 'opacity'),
+			),
+		).toEqual(['1', '1', '1'])
+	})
+
+	it('keeps Clear in place while the results sentence changes between one line and two', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		try {
+			await page.viewport(1280, 844)
+			const search = page.getByRole('searchbox', { name: 'Find in saved text', exact: true })
+			const results = page
+				.getByRole('status', { name: 'Document search results', exact: true })
+				.element()
+			const clear = requireValue(results.nextElementSibling)
+			const row = requireValue(results.parentElement)
+			await search.fill('keyboard focus')
+			const lines = results.getBoundingClientRect().height
+			const rest = clear.getBoundingClientRect().top - row.getBoundingClientRect().top
+			await search.fill('no such text anywhere')
+			expect(readPerception('Document search results')).toContain('No saved text matches')
+			// Control: the sentence now wraps onto a second line, which moved a centred Clear.
+			expect(results.getBoundingClientRect().height).toBeGreaterThan(lines)
+			expect(clear.getBoundingClientRect().top - row.getBoundingClientRect().top).toBeCloseTo(
+				rest,
+				1,
+			)
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
 	})
 
 	it('edits a handed store as found and leaves it to its caller, beside the seeded store it creates and releases', () => {

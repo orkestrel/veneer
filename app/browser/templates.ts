@@ -220,15 +220,19 @@ export const RECORDS_TEMPLATE = `
  * and the inspector.
  *
  * @remarks
- * The whole window is the Intake host and carries no background utility, because a `bg-*` utility's
- * important declaration would suppress the composable's over tint. The pane bar sits outside the
- * collapsing pane, so Hide list and Show list stay reachable. The polite Files status takes the
- * band's last row and stays the template's one `output`. The frame holds `svh-75` on both axes,
- * so an axis change recreates the splitter without changing its host's block size.
+ * The whole window is the Intake host, a `card`, and carries no background utility, because a
+ * `bg-*` utility's important declaration would suppress the composable's over tint. The band is the
+ * card's header, whose translucent paint lets that tint show through, so a file drag tints the band
+ * with the rest of the window. The pane bar sits outside the collapsing pane, so Hide list and Show
+ * list stay reachable. The polite Files status takes the band's last row and stays the template's
+ * one `output`; it shares one grid cell with an `invisible` alert-shaped sizer that holds the
+ * longest refusal, so a count and a refusal leave the window at one height. The frame holds
+ * `svh-75` on both axes, so an axis change recreates the splitter without changing its host's
+ * block size.
  */
 export const FILES_TEMPLATE = `
-<div class="border rounded-3 shadow-sm" data-vn-intake="files-input">
- <div class="bg-body-tertiary border-bottom rounded-top-3 p-3">
+<div class="card shadow-sm rounded-3" data-vn-intake="files-input">
+ <div class="card-header p-3">
   <div class="row g-3 align-items-center">
    <div class="col-12 col-md-7 col-xl-8">
     <div class="d-flex align-items-center gap-3">
@@ -240,7 +244,10 @@ export const FILES_TEMPLATE = `
     </div>
    </div>
    <div class="col-12 col-md-5 col-xl-4"><input class="form-control" id="files-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt,application/pdf,image/png,image/jpeg,text/plain" multiple aria-describedby="files-help"></div>
-   <div class="col-12"><output aria-label="Files status" class="d-block small" aria-live="polite">No files added.</output></div>
+   <div class="col-12"><div class="tab-content level">
+    <div class="tab-pane alert py-2 small mb-0 d-flex align-items-center gap-2 invisible" aria-hidden="true"><span class="flex-shrink-0">${ICONS['exclamation-octagon-fill'] ?? ''}</span><span>No files added. Hold up to 10 files on this page. Remove files or Reset to make room.</span></div>
+    <output aria-label="Files status" class="tab-pane active align-self-start py-2 small text-body-secondary" aria-live="polite">No files added.</output>
+   </div></div>
   </div>
  </div>
  <div class="d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-bottom" role="group" aria-label="Panes">
@@ -262,7 +269,7 @@ export const FILES_TEMPLATE = `
    <ul class="list-unstyled vstack gap-1 mb-0" data-files-list></ul>
   </section></div>
   <div data-vn-separator aria-label="File list size"></div>
-  <div data-vn-pane="secondary"><section class="h-100 overflow-auto p-3 text-break" aria-label="File details"><h2 class="h6 mb-3">File details</h2><div data-files-details><p class="text-body-secondary mb-0">Select a file to review its details.</p></div></section></div>
+  <div data-vn-pane="secondary"><section class="h-100 overflow-auto p-3 text-break" aria-label="File details"><h2 class="h6 mb-3">File details</h2><div data-files-details><p class="text-body-secondary mb-0">Add a file to see its details.</p></div></section></div>
  </div></div>
 </div>`
 

@@ -11,6 +11,7 @@ export class Files {
 	readonly #host: HTMLElement
 	readonly #nodes: readonly Node[]
 	readonly #input: HTMLInputElement
+	readonly #status: HTMLOutputElement
 	readonly #panes: HTMLElement
 	readonly #intake: IntakeInterface
 	readonly #media: MediaQueryList
@@ -32,12 +33,14 @@ export class Files {
 		host.insertAdjacentHTML('beforeend', FILES_TEMPLATE)
 		this.#nodes = Array.from(host.childNodes).slice(previous)
 		const input = host.querySelector<HTMLInputElement>('#files-input')
+		const status = host.querySelector<HTMLOutputElement>('output[aria-label="Files status"]')
 		const intake = host.querySelector<HTMLElement>('[data-vn-intake]')
 		const frame = host.querySelector<HTMLElement>('[data-files-frame]')
 		const panes = frame?.querySelector<HTMLElement>('[data-vn-splitter]') ?? null
-		if (input === null || intake === null || frame === null || panes === null)
+		if (input === null || status === null || intake === null || frame === null || panes === null)
 			throw new Error('Files template is incomplete')
 		this.#input = input
+		this.#status = status
 		this.#panes = panes
 		this.#media = (host.ownerDocument.defaultView ?? window).matchMedia('(max-width: 767.98px)')
 		this.#vertical = this.#media.matches
@@ -127,6 +130,7 @@ export class Files {
 				start: () => queueMicrotask(() => this.#refresh()),
 				change: (event) => {
 					if (event.detail.to > 0) this.#expanded = event.detail.to
+					this.#settle()
 					this.#refresh()
 				},
 				end: () => this.#refresh(),
@@ -139,6 +143,7 @@ export class Files {
 		const button = event.target.closest('button')
 		if (button === null || button.disabled || button.getAttribute('aria-disabled') === 'true')
 			return
+		this.#settle()
 		const selected = button.getAttribute('data-files-select')
 		const removed = button.getAttribute('data-files-remove')
 		if (selected !== null) {
@@ -254,12 +259,7 @@ export class Files {
 		if (details !== null) {
 			if (entry === undefined)
 				details.replaceChildren(
-					buildElement(
-						document,
-						'p',
-						'text-body-secondary mb-0',
-						'Select a file to review its details.',
-					),
+					buildElement(document, 'p', 'text-body-secondary mb-0', 'Add a file to see its details.'),
 				)
 			else {
 				const kind = FILE_KINDS.types[entry.file.type] ?? FILE_KINDS.unknown
@@ -320,16 +320,30 @@ export class Files {
 		}
 	}
 
+	// The first action that admits no file returns a refusal to the count of held files, because the
+	// refusal described the batch and not the list a person now works on.
+	#settle(): void {
+		if (!this.#status.hasAttribute('data-files-refused')) return
+		const held = this.#entries.length
+		this.#announce(
+			held === 0
+				? 'No files added.'
+				: `${held} ${held === 1 ? 'file' : 'files'} held on this page.`,
+		)
+	}
+
 	#announce(message: string, refused = false): void {
-		const output = this.#host.querySelector<HTMLOutputElement>('output[aria-label="Files status"]')
-		if (output === null) return
-		output.classList.toggle('text-danger-emphasis', refused)
+		const output = this.#status
+		output.toggleAttribute('data-files-refused', refused)
+		for (const token of ['alert', 'alert-danger', 'd-flex', 'align-items-center', 'gap-2', 'mb-0'])
+			output.classList.toggle(token, refused)
+		output.classList.toggle('text-body-secondary', !refused)
 		if (!refused) {
 			output.value = message
 			return
 		}
-		const glyph = createIcon(this.#host.ownerDocument, 'exclamation-triangle-fill')
-		glyph.classList.add('me-1')
+		const glyph = createIcon(this.#host.ownerDocument, 'exclamation-octagon-fill')
+		glyph.classList.add('flex-shrink-0')
 		output.replaceChildren(glyph, message)
 	}
 }
