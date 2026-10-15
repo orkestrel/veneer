@@ -12,6 +12,11 @@ Every element the app authors carries Bootstrap registry classes, Veneer's own c
 
 ## Visual direction
 
+The Overlay focus reference keeps the existing card and caption composition, stacked below xl.
+Removal options is its primary action. The confirmation gives Keep draft initial focus and uses
+the danger treatment only for Confirm preview. The companion storage hint stays under the
+pointer and dismisses on Escape. Both examples use the shipped type, spacing, and color classes.
+
 The Overview opening pairs the `display-3 fw-bold lh-1` headline “Bootstrap. Put to work.” with a lead, the primary Try the board link, and the outline Open the pages link. A sample dispatch uses real card, list-group, and badge components. The columns align at their tops. Beside the hero, the How this page is built plates lead with the class count, behavior count, and Bootstrap version, derived from the registry, plugin list, and installed manifest. They stack with `gap-3` and two-word links. A page gallery follows the hero, with one linked card and component preview per page; the working Board remains below it.
 
 Examples and pages share a compact intro: an Example or Page eyebrow from `md`, the task heading at `fs-3 mb-1`, then the lead, scope pill, and What runs here button in a wrapping `small` row. The pill reads Page session or This device; its note and the export descriptions open in a full-width Collapse beneath the row. Examples and Pages retain their pills with `py-1 small`. A page sits in a `border rounded-3 shadow-sm bg-body` frame and opens with its own app bar on `bg-body-tertiary border-bottom rounded-top-3`. The bar lays its controls out on the same column classes as the body below it, so the leading and trailing edges of its content align with the first and last columns. The `aligns the Mail bar controls with the window columns within one pixel at $width × $height`, `aligns the Dispatch bar controls with the window columns within one pixel at $width × $height`, `aligns the Accounts bar controls with the table region within one pixel at $width × $height`, and `aligns the Article bar controls with the body content edges within one pixel at $width × $height` cases read those bars at 1280 and 390 px wide, and each carries a control whose extra column padding moves the controls off the edges.

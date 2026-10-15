@@ -41,6 +41,8 @@ Import the registries, error contract, and their types from `@orkestrel/veneer`:
 | `VeneerError`     | class    | Reports a browser engine failure with its machine-readable code and optional context.                                 |
 | `VeneerErrorCode` | type     | Names a browser engine failure that callers can distinguish by code.                                                  |
 | `isVeneerError`   | function | Checks whether a caught value is an error instance created by this package.                                           |
+| `TIP_ATTRIBUTES`     | const    | Names the opt-in tooltip and popover markup attributes.                                                               |
+| `OVERLAY_ATTRIBUTES` | const    | Names the opt-in focus-return markup attribute.                                                                       |
 
 Both registries hold names, not CSS values. A `TOKEN_NAMES.bootstrap` member states that Bootstrap
 5.3.8's bundled CSS declares the custom property, and a `TOKEN_NAMES.veneer` member states that the
@@ -312,6 +314,12 @@ Import the engine's contract and the names it writes that no sheet rule declares
 | `HoldStyle`                    | interface | Carries an inline property's recorded value and priority.                                                                                                          |
 | `HoldGroup`                    | interface | Groups the held slots on one element by their shape.                                                                                                               |
 | `HoldRecord`                   | interface | Names an owner's acquisition for ordered release.                                                                                                                  |
+| `findOpener`                   | function  | Finds the focused opener outside an overlay, falling back to the related trigger.                                                                                  |
+| `returnFocus`                  | function  | Returns abandoned focus to an available opener or ordered fallback.                                                                                                |
+| `resolveFocusOptions`          | function  | Resolves the opt-in focus policy and its markup fallback selectors.                                                                                                |
+| `FocusReturnOptions`           | interface | Configures ordered focus destinations when an overlay's opener is unavailable.                                                                                     |
+| `FocusReturnInput`             | interface | Describes markup selectors for ordered focus fallbacks.                                                                                                            |
+| `TIP_HOVER_DELAY`              | const     | Sets the minimum pointer travel allowance between an opted-in trigger and its tip, in milliseconds.                                                                |
 
 The browser surface publishes the engine's typed contracts, the plugin families, and their shared mechanics.
 
@@ -1028,6 +1036,81 @@ The scrollspy keeps Bootstrap's intersection algorithm for scroll direction, its
 
 Delegated interactions carry an `Element` trigger; each component host stays an `HTMLElement`. Overlay methods accept an `Element` related target, carried by `RelatedDetail.related` and `ComponentEvent.relatedTarget`; the legacy member also admits `null` where Bootstrap supplies it. Focus restoration acts on visible HTML triggers.
 
+### Overlay focus and readable hints
+
+Pass `returnFocus: true` to Modal, Offcanvas, or Dropdown to return focus after a close.
+Dropdown applies this option only to item-click dismissal. The shared `returnFocus` helper
+acts only while focus is on the body or inside the closed surface. A deliberate focus move
+outside that surface wins. Pass `{ returnFocus: { fallback: [nextRow, createButton] } }` to try
+connected, visible, enabled targets in order when the opener is unavailable. Unfocusable
+targets, disabled fieldsets, and inert regions are skipped. The `returning` getter on Modal
+and Offcanvas tells the data API to leave focus return to the component. A canceled hide
+and destruction return no focus.
+
+Markup can opt in with `data-bs-return-focus="true"`, or with
+`data-bs-config='{"returnFocus":{"fallback":["#next-row","#create"]}}'`. Fallback selectors
+resolve in the host document at construction. Typed options override markup.
+
+Modal and Offcanvas preserve an authored role, including `alertdialog`, through opening,
+closing, and destruction. When initial focus is enabled, the trap selects the first visible,
+enabled `[autofocus]` descendant. Without authored role or autofocus, Bootstrap's default
+transcripts stay unchanged. The `records opted-in focus and authored dialog departures` cases
+in the Modal and Offcanvas proofs consume the corresponding departure rows.
+
+Tooltip and Popover accept `persistent: true`, also written `data-bs-persistent="true"`.
+Escape dismisses an open tip without moving focus. The panel stays open while the pointer
+is over it; leaving both trigger and panel starts the configured hide delay, with a minimum
+100 ms allowance for pointer travel. Focus and click triggers continue to hold the tip open
+until their own exit or Escape. Delegated tips inherit this option. The default remains
+Bootstrap's behavior. The `records persistent tip departures for %s` cases compare both profiles.
+
+The Overlay focus reference section demonstrates a menu opener that disappears, an
+`alertdialog` confirmation whose Keep draft button has `autofocus`, and a hoverable hint.
+Its journey places `overlay-focus-confirmation` and `overlay-focus-hint`.
+
+### Grouped dropdown sections
+
+Use a Collapse toggle inside a menu with `data-bs-auto-close="outside"`; no grouped-menu
+option is required. Hidden group items stay outside arrow navigation. During a Collapse
+transition, navigation follows Bootstrap's visibility reading. Placement observes menu
+growth and corrects its position. The `matches grouped collapse navigation and growth inside
+a scrollable modal body` case proves these paths and hit-tests the expanded Veneer menu.
+The existing fixed-position departure still applies to clipping ancestors.
+
+```text
+<div class="dropdown">
+	<button
+		type="button"
+		class="btn btn-outline-secondary dropdown-toggle"
+		data-bs-toggle="dropdown"
+		data-bs-auto-close="outside"
+		aria-expanded="false"
+	>
+		Projects
+	</button>
+	<div class="dropdown-menu">
+		<button
+			type="button"
+			class="dropdown-item"
+			data-bs-toggle="collapse"
+			data-bs-target="#project-actions"
+			aria-controls="project-actions"
+			aria-expanded="false"
+		>
+			Saved projects
+		</button>
+		<div class="collapse" id="project-actions">
+			<button type="button" class="dropdown-item">Archive project</button>
+			<button type="button" class="dropdown-item">Duplicate project</button>
+		</div>
+		<button type="button" class="dropdown-item">Settings</button>
+	</div>
+</div>
+```
+
+The `matches nested Escape inside a %s` cases compare Dropdown inside Modal and Offcanvas:
+Escape closes the menu and focuses its toggle; the next Escape closes the containing overlay.
+
 ### Hold
 
 Create one `Hold` per owner. Acquire the whole known restoration footprint before its first write, including an absent-only write, and acquire again before a later write reaches another slot. The `attributes`, `classes`, and `styles` groups each expose `acquire(element,name)`. Acquisition changes no DOM value. `release()` drops that owner's slots in acquisition order and restores only a slot with no remaining owner. Repeated acquisition and release are idempotent, and acquisition after release records again. An HTML element's attribute names share a slot regardless of ASCII case when its document's `contentType` is `text/html`; other namespaces and content types retain case. `Swipe` acquires its `pointer-event` class through a `Hold`, so the class remains while another owner lives and an author-supplied class survives release. Class restoration preserves other tokens; style restoration preserves other properties and restores priority. Collapse, Tab, and Carousel use this engine for teardown. Tab's dropdown coupling leaves Bootstrap's live writes on the dropdown toggle, menu, and outer item.
@@ -1403,6 +1486,19 @@ The following table records deliberate differences between Bootstrap’s JavaScr
 | horizontal-collapse-destroy               | panel::width                                               | 240px                                                                                                                                                                                                                                                                                                                                                                     | <unset>                                                                                                              | Teardown restores the pending expansion's inline width; Bootstrap dispose retains it.                                                                                                                           | bootstrap/Collapse.test.ts: restores horizontal width when destroyed during expansion                                |
 | tip-hover-description:tooltip             | host::hide                                                 | @panel                                                                                                                                                                                                                                                                                                                                                                    | <unset>                                                                                                              | Hide completion removes the hidden panel's token before the active-trigger return; Bootstrap returns at tooltip.js:269 before removal at :277.                                                                  | bootstrap/Tip.test.ts: removes a hidden description when hovered re-show is refused: true                            |
 | tip-hover-description:popover             | host::hide                                                 | @panel                                                                                                                                                                                                                                                                                                                                                                    | <unset>                                                                                                              | Hide completion removes the hidden panel's token before the active-trigger return; Bootstrap returns at tooltip.js:269 before removal at :277.                                                                  | bootstrap/Tip.test.ts: removes a hidden description when hovered re-show is refused: true                            |
+| modal:authored-focus                      | $::roles                                                   | ["dialog",null]                                                                                                                                                                                                                                                                                                                                                           | ["alertdialog","alertdialog"]                                                                                        | Authored roles survive opening and closing.                                                                                                                                                                     | bootstrap/Modal.test.ts: records opted-in focus and authored dialog departures                                       |
+| modal:authored-focus                      | $::focus                                                   | overlay                                                                                                                                                                                                                                                                                                                                                                   | safe                                                                                                                 | An eligible authored autofocus descendant receives initial focus.                                                                                                                                               | bootstrap/Modal.test.ts: records opted-in focus and authored dialog departures                                       |
+| modal:authored-focus                      | $::returned                                                | false                                                                                                                                                                                                                                                                                                                                                                     | true                                                                                                                 | Only an opted-in overlay returns abandoned focus to its opener or fallback.                                                                                                                                     | bootstrap/Modal.test.ts: records opted-in focus and authored dialog departures                                       |
+| offcanvas:authored-focus                  | $::roles                                                   | ["dialog",null]                                                                                                                                                                                                                                                                                                                                                           | ["alertdialog","alertdialog"]                                                                                        | Authored roles survive opening and closing.                                                                                                                                                                     | bootstrap/Offcanvas.test.ts: records opted-in focus and authored dialog departures                                   |
+| offcanvas:authored-focus                  | $::focus                                                   | overlay                                                                                                                                                                                                                                                                                                                                                                   | safe                                                                                                                 | An eligible authored autofocus descendant receives initial focus.                                                                                                                                               | bootstrap/Offcanvas.test.ts: records opted-in focus and authored dialog departures                                   |
+| offcanvas:authored-focus                  | $::returned                                                | false                                                                                                                                                                                                                                                                                                                                                                     | true                                                                                                                 | Only an opted-in overlay returns abandoned focus to its opener or fallback.                                                                                                                                     | bootstrap/Offcanvas.test.ts: records opted-in focus and authored dialog departures                                   |
+| dropdown:return-focus                     | $::returned                                                | false                                                                                                                                                                                                                                                                                                                                                                     | true                                                                                                                 | Item-click focus return is opt-in.                                                                                                                                                                              | bootstrap/Dropdown.test.ts: records opted-in item-click focus departure                                              |
+| tip-persistent:tooltip                    | $::hover                                                   | false                                                                                                                                                                                                                                                                                                                                                                     | true                                                                                                                 | An opted-in panel stays open under the pointer.                                                                                                                                                                 | bootstrap/Tip.test.ts: records persistent tip departures for                                                         |
+| tip-persistent:tooltip                    | $::escape                                                  | true                                                                                                                                                                                                                                                                                                                                                                      | false                                                                                                                | An opted-in tip dismisses on Escape without moving focus.                                                                                                                                                       | bootstrap/Tip.test.ts: records persistent tip departures for                                                         |
+| tip-persistent:popover                    | $::hover                                                   | false                                                                                                                                                                                                                                                                                                                                                                     | true                                                                                                                 | An opted-in panel stays open under the pointer.                                                                                                                                                                 | bootstrap/Tip.test.ts: records persistent tip departures for                                                         |
+| tip-persistent:popover                    | $::escape                                                  | true                                                                                                                                                                                                                                                                                                                                                                      | false                                                                                                                | An opted-in tip dismisses on Escape without moving focus.                                                                                                                                                       | bootstrap/Tip.test.ts: records persistent tip departures for                                                         |
+| offcanvas:load dialog:2:call | $/section[1]/div[1]::writes[5].role.after | <unset> | dialog | The role authored before boot is restored on hide. | bootstrap/Offcanvas.test.ts: matches Bootstrap for load dialog |
+| offcanvas:load dialog:2:call | $/section[1]/div[1]::role | <absent> | dialog | The role authored before boot is retained after hide. | bootstrap/Offcanvas.test.ts: matches Bootstrap for load dialog |
 
 Each family proof selects its rows by scenario prefix and reads the table in both directions: a difference that no row declares fails the comparison, and a row that no difference uses fails it as unused. The family proofs add controls that delete a row, alter its value, or plant an extra write or row, and each control fails the comparison. The destruction rows compare immediate disposal, and separate unit cases prove that no completion event fires late.
 

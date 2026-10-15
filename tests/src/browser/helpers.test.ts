@@ -55,6 +55,9 @@ import {
 	isBrowserElement,
 	findNext,
 	findFocusable,
+	findOpener,
+	returnFocus,
+	resolveFocusOptions,
 	bindEventMap,
 	bindTouch,
 	emitEvent,
@@ -194,6 +197,43 @@ describe('touch workaround ownership', () => {
 		expect(isDisabled(button, true)).toBe(true)
 		button.setAttribute('aria-disabled', 'false')
 		expect(isDisabled(button, true)).toBe(false)
+	})
+
+	it('returns abandoned focus through available targets without stealing outside focus', () => {
+		const root = render(
+			'<button id="opener">Open</button><button id="disabled" disabled>Disabled</button><div id="inert" inert><button>Inert</button></div><button id="hidden" hidden>Hidden</button><div id="plain">Plain</div><button id="fallback">Fallback</button><div id="surface" tabindex="-1"><button id="inside">Inside</button></div>',
+		)
+		document.body.append(root)
+		const surface = requireValue(root.querySelector<HTMLElement>('#surface'))
+		const opener = requireValue(root.querySelector<HTMLButtonElement>('#opener'))
+		const fallback = requireValue(root.querySelector<HTMLButtonElement>('#fallback'))
+		try {
+			opener.focus()
+			expect(findOpener(surface)).toBe(opener)
+			requireValue(surface.querySelector('button')).focus()
+			expect(findOpener(surface, opener)).toBe(opener)
+			opener.remove()
+			returnFocus(surface, opener, {
+				fallback: [
+					requireValue(root.querySelector<HTMLElement>('#disabled')),
+					requireValue(root.querySelector<HTMLElement>('#inert button')),
+					requireValue(root.querySelector<HTMLElement>('#hidden')),
+					requireValue(root.querySelector<HTMLElement>('#plain')),
+					fallback,
+				],
+			})
+			expect(document.activeElement).toBe(fallback)
+			root.prepend(opener)
+			returnFocus(surface, opener)
+			expect(document.activeElement).toBe(fallback)
+			expect(resolveFocusOptions({ fallback: ['#missing', '#fallback'] }, document)).toEqual({
+				fallback: [fallback],
+			})
+			expect(resolveFocusOptions(true, document)).toBe(true)
+			expect(resolveFocusOptions('true', document)).toBe(false)
+		} finally {
+			root.remove()
+		}
 	})
 	it('binds independent lifetimes and releases only the aborted owner', async () => {
 		const frame = await createOracle({ plugin: 'Tooltip', markup: '<section>Child</section>' })
@@ -1589,6 +1629,7 @@ describe('overlay activation', () => {
 		const overlay = {
 			element: host,
 			destroyed: false,
+			returning: false,
 			visible: false,
 			phase: 'hidden',
 			show: () => undefined,

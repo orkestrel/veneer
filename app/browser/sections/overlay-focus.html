@@ -1,0 +1,92 @@
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="overlay-focus-confirmation-title">
+			<div class="card-body">
+				<div class="dropdown">
+					<button
+						id="overlay-focus-fallback"
+						class="btn btn-primary dropdown-toggle"
+						type="button"
+						data-bs-toggle="dropdown"
+						aria-expanded="false"
+					>
+						Removal options
+					</button>
+					<div class="dropdown-menu">
+						<button
+							class="dropdown-item"
+							type="button"
+							data-bs-toggle="modal"
+							data-bs-target="#overlay-focus-confirmation"
+						>
+							Review removal
+						</button>
+					</div>
+				</div>
+				<div
+					id="overlay-focus-confirmation"
+					class="modal fade"
+					role="alertdialog"
+					tabindex="-1"
+					aria-labelledby="overlay-focus-heading"
+					aria-describedby="overlay-focus-description"
+					aria-hidden="true"
+					data-bs-config='{"returnFocus":{"fallback":["#overlay-focus-fallback"]}}'
+				>
+					<div class="modal-dialog modal-dialog-centered">
+						<div class="modal-content">
+							<div class="modal-header">
+								<h4 class="modal-title fs-5" id="overlay-focus-heading">
+									Remove the sample draft?
+								</h4>
+							</div>
+							<div class="modal-body">
+								<p id="overlay-focus-description" class="mb-0">
+									This is a confirmation preview. No document will be removed.
+								</p>
+							</div>
+							<div class="modal-footer">
+								<button class="btn btn-secondary" type="button" data-bs-dismiss="modal" autofocus>
+									Keep draft
+								</button>
+								<button class="btn btn-danger" type="button" data-bs-dismiss="modal">
+									Confirm preview
+								</button>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent">
+				<h3 class="h6 mb-1" id="overlay-focus-confirmation-title">Confirmation and focus return</h3>
+				<p class="small text-body-secondary mb-0">
+					Keep draft receives focus first. Closing returns to Removal options because the menu item
+					that opened the dialog is hidden.
+				</p>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="overlay-focus-hint-title">
+			<div class="card-body">
+				<button
+					class="btn btn-outline-secondary"
+					type="button"
+					data-bs-toggle="tooltip"
+					data-bs-persistent="true"
+					data-bs-placement="bottom"
+					title="Drafts stay on this device until you remove them."
+				>
+					Draft storage help
+				</button>
+			</div>
+			<figcaption class="card-footer bg-transparent">
+				<h3 class="h6 mb-1" id="overlay-focus-hint-title">A hint you can read</h3>
+				<p class="small text-body-secondary mb-0">
+					Hover over the button, then the hint. Press Escape to dismiss it while keeping focus in
+					place.
+				</p>
+			</figcaption>
+		</figure>
+	</div>
+</div>

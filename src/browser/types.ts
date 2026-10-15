@@ -620,6 +620,8 @@ export interface DropdownInterface extends ComponentInterface {
  * ```
  */
 export interface ModalInterface extends ComponentInterface {
+	/** Reports whether the component owns conditional focus return. */
+	readonly returning: boolean
 	/** If `true`, the modal is shown or showing; if `false`, it is hidden or hiding. */
 	readonly visible: boolean
 	/** Reports the modal's transition phase. */
@@ -653,6 +655,8 @@ export interface ModalInterface extends ComponentInterface {
  * ```
  */
 export interface OffcanvasInterface extends ComponentInterface {
+	/** Reports whether the component owns conditional focus return. */
+	readonly returning: boolean
 	/** If `true`, the panel is shown or showing; if `false`, it is hidden or hiding. */
 	readonly visible: boolean
 	/** Reports the panel's transition phase. */
@@ -1324,12 +1328,33 @@ export interface CollapseOptions {
  * ```
  */
 export interface DropdownOptions {
+	/** Returns focus after an item click when enabled. Default: false. */
+	readonly returnFocus?: boolean | FocusReturnOptions
 	/** Configures which clicks close the open menu. */
 	readonly dismiss?: DropdownDismissOptions
 	/** Configures where the menu is placed. */
 	readonly position?: DropdownPositionOptions
 	/** Lists the hooks the factory binds to the toggle's wire events. */
 	readonly on?: ComponentHooks<DropdownEventMap>
+}
+
+/**
+ * Configures ordered focus destinations when an overlay's opener is unavailable.
+ * @example
+ * const options: FocusReturnOptions = { fallback: [document.body] }
+ */
+export interface FocusReturnOptions {
+	/** Lists fallback targets in priority order after the opener. */
+	readonly fallback?: readonly HTMLElement[]
+}
+
+/** Describes markup selectors for ordered focus fallbacks.
+ * @example
+ * const input: FocusReturnInput = { fallback: ['#actions'] }
+ */
+export interface FocusReturnInput {
+	/** Lists selectors resolved in the host document at construction. */
+	readonly fallback?: readonly string[]
 }
 
 /**
@@ -1344,6 +1369,8 @@ export interface DropdownOptions {
  * ```
  */
 export interface ModalOptions {
+	/** Returns focus after closing when enabled. Default: false. */
+	readonly returnFocus?: boolean | FocusReturnOptions
 	/** Configures how the modal dismisses. */
 	readonly dismiss?: OverlayDismissOptions
 	/**
@@ -1368,6 +1395,8 @@ export interface ModalOptions {
  * ```
  */
 export interface OffcanvasOptions {
+	/** Returns focus after closing when enabled. Default: false. */
+	readonly returnFocus?: boolean | FocusReturnOptions
 	/** Configures how the panel dismisses. */
 	readonly dismiss?: OverlayDismissOptions
 	/**
@@ -1392,6 +1421,8 @@ export interface OffcanvasOptions {
  * ```
  */
 export interface PopoverOptions {
+	/** Hides on Escape and keeps the panel open under the pointer. Default: false. */
+	readonly persistent?: boolean
 	/**
 	 * If `true`, the tip fades with class `fade`; if `false`, it shows and hides without a transition. Projects Bootstrap's `animation` key.
 	 *
@@ -1505,6 +1536,8 @@ export interface ToastOptions {
  * ```
  */
 export interface TooltipOptions {
+	/** Hides on Escape and keeps the panel open under the pointer. Default: false. */
+	readonly persistent?: boolean
 	/**
 	 * If `true`, the tip fades with class `fade`; if `false`, it shows and hides without a transition. Projects Bootstrap's `animation` key.
 	 *
@@ -1662,6 +1695,8 @@ export interface CollapseInput {
  * ```
  */
 export interface DropdownInput {
+	/** Enables Veneer's item-click focus return through config or data-bs-return-focus. */
+	readonly returnFocus?: boolean | FocusReturnInput
 	/**
 	 * Mirrors Bootstrap's `autoClose` key (`node_modules/bootstrap/js/src/dropdown.js:72`, type `(boolean|string)` at `:81`), read from `data-bs-auto-close`; `'inside'` and `'outside'` close on that side alone, and another string reads as `true` (`node_modules/bootstrap/js/src/dropdown.js:365-377`).
 	 *
@@ -1712,6 +1747,8 @@ export interface DropdownInput {
  * ```
  */
 export interface ModalInput {
+	/** Enables Veneer's conditional focus return through config or data-bs-return-focus. */
+	readonly returnFocus?: boolean | FocusReturnInput
 	/**
 	 * Mirrors Bootstrap's `backdrop` key (`node_modules/bootstrap/js/src/modal.js:51`, type `(boolean|string)` at `:57`), read from `data-bs-backdrop`; `'static'` refuses backdrop dismissal and another truthy value allows it.
 	 *
@@ -1744,6 +1781,8 @@ export interface ModalInput {
  * ```
  */
 export interface OffcanvasInput {
+	/** Enables Veneer's conditional focus return through config or data-bs-return-focus. */
+	readonly returnFocus?: boolean | FocusReturnInput
 	/**
 	 * Mirrors Bootstrap's `backdrop` key (`node_modules/bootstrap/js/src/offcanvas.js:50`, type `(boolean|string)` at `:56`), read from `data-bs-backdrop`; `'static'` refuses backdrop dismissal and another truthy value allows it.
 	 *
@@ -1852,6 +1891,8 @@ export interface ToastInput {
  * ```
  */
 export interface TooltipInput {
+	/** Enables Veneer's Escape dismissal and hoverable panel through data-bs-persistent. */
+	readonly persistent?: boolean
 	/**
 	 * Mirrors Bootstrap's `allowList` key (`node_modules/bootstrap/js/src/tooltip.js:59`, type `object` at `:82`); stripped from markup.
 	 *

@@ -175,6 +175,8 @@ const STATES: readonly string[] = Object.freeze([
 	'arrival',
 	'overview-entry',
 	'modal-entry-closed',
+	'overlay-focus-confirmation',
+	'overlay-focus-hint',
 	'editor-entry-closed',
 	'contents-panel',
 	'board',
@@ -3620,6 +3622,66 @@ describe('showcase journeys', () => {
 			await removeDatabase(PREFERENCES_DATABASE)
 		}
 	}, 60_000)
+
+	it('returns confirmation focus to a fallback and holds an escapable hint', async () => {
+		await buildJourney(OWN, false)
+		await clickContents('Overlay focus')
+		await clickAccessible('button', 'Removal options')
+		await clickAccessible('button', 'Review removal')
+		await waitForCondition(
+			'confirmation focuses safe action',
+			() => readFocus() === 'Keep draft',
+			COMPONENT_WAIT,
+		)
+		const confirmation = page
+			.getByRole('alertdialog', { name: 'Remove the sample draft?', exact: true })
+			.element()
+		expect(readRole(confirmation)).toBe('alertdialog')
+		await placeViewportCapture(PORTFOLIO, 'overlay-focus-confirmation', CAPTURE)
+		placed.add('overlay-focus-confirmation')
+		await pressKeys('{Escape}')
+		await waitForCondition(
+			'fallback receives focus',
+			() => readFocus() === 'Removal options',
+			COMPONENT_WAIT,
+		)
+		await hoverAccessible('button', 'Draft storage help')
+		await waitForState('button', 'Draft storage help', 'described')
+		// The control-only hover verb refuses a non-focusable tooltip; the provider still drives its visible named panel.
+		await page
+			.getByRole('tooltip', {
+				name: 'Drafts stay on this device until you remove them.',
+				exact: true,
+			})
+			.hover()
+		await waitForAnimations(document.body, COMPONENT_WAIT)
+		expect(
+			isRendered(
+				page
+					.getByRole('tooltip', {
+						name: 'Drafts stay on this device until you remove them.',
+						exact: true,
+					})
+					.element(),
+			),
+		).toBe(true)
+		await traverseAccessible('Draft storage help')
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'overlay-focus-hint',
+			CAPTURE,
+			page.getByRole('region', { name: 'Overlay focus', exact: true }).element(),
+		)
+		placed.add('overlay-focus-hint')
+		await pressKeys('{Escape}')
+		await waitForCondition(
+			'Escape dismisses the persistent hint',
+			() => page.getByRole('tooltip').elements().length === 0,
+			COMPONENT_WAIT,
+		)
+		expect(readFocus()).toBe('Draft storage help')
+		proven.add('Journey')
+	})
 
 	it('keeps mounted reference controls, cells, and a live overlay isolated from app styling', async () => {
 		await buildJourney(OWN, false)

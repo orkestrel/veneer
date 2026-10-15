@@ -2585,6 +2585,12 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		lead: 'Focusable unavailable buttons and motion-aware placeholders.',
 	}),
 	Object.freeze({
+		id: 'overlay-focus',
+		title: 'Overlay focus',
+		group: 'interactions',
+		lead: 'Try a confirmation with a safe starting action, a fallback destination, and a hint that stays under the pointer.',
+	}),
+	Object.freeze({
 		id: 'sortable-list',
 		title: 'Sortable list',
 		group: NATIVE_GROUP,

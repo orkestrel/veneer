@@ -8,7 +8,7 @@ import {
 	createVeneer,
 	createTooltip,
 } from '@src/browser'
-import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForDelay, waitForCondition } from '@orkestrel/test'
 import { isObject } from '@orkestrel/contract'
 import { isVeneerError } from '@src/core'
 import { createPointerEvent, waitForFrame, render } from '@orkestrel/test/browser'
@@ -30,6 +30,175 @@ import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Dropdown oracle', () => {
+	it('matches grouped collapse navigation and growth inside a scrollable modal body', async () => {
+		const root = render(
+			'<button data-bs-toggle="modal" data-bs-target="#overlay">Open</button><div id="overlay" class="modal" tabindex="-1"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-body" style="height:140px"><div class="dropdown"><button id="toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside">Actions</button><div class="dropdown-menu"><button class="dropdown-item" id="group" data-bs-toggle="collapse" data-bs-target="#grouped" aria-expanded="false">Projects</button><div class="collapse" id="grouped"><button class="dropdown-item" id="nested">Archive project</button><button class="dropdown-item">Duplicate the archived project</button><button class="dropdown-item">Export project</button></div><button class="dropdown-item" id="tail">Settings</button></div></div></div></div></div></div>',
+		)
+		const oracle = await createOracle({ plugin: 'Dropdown', markup: root.innerHTML })
+		document.body.append(root)
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		const readings: string[][] = []
+		try {
+			for (const container of [oracle.root, root]) {
+				const host = requireValue(container.querySelector<HTMLElement>('#overlay'))
+				const shown = createRecorder<readonly [Event]>()
+				host.addEventListener('shown.bs.modal', shown.handler)
+				requireValue(container.querySelector<HTMLElement>('[data-bs-toggle="modal"]')).click()
+				await waitForCondition('modal shown', () => shown.count === 1)
+				requireValue(container.querySelector<HTMLElement>('#toggle')).click()
+				const menu = requireValue(container.querySelector<HTMLElement>('.dropdown-menu'))
+				const group = requireValue(container.querySelector<HTMLElement>('#group'))
+				const grouped = requireValue(container.querySelector<HTMLElement>('#grouped'))
+				const height = menu.getBoundingClientRect().height
+				const width = menu.getBoundingClientRect().width
+				group.focus()
+				group.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown' }))
+				expect(host.ownerDocument.activeElement?.id).toBe('tail')
+				group.click()
+				expect(grouped.classList.contains('collapsing')).toBe(true)
+				group.focus()
+				group.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown' }))
+				readings.push([
+					host.ownerDocument.activeElement?.id ?? '',
+					String(menu.classList.contains('show')),
+				])
+				await waitForCondition('group expanded', () => grouped.classList.contains('show'))
+				await waitForFrame()
+				await waitForFrame()
+				expect(menu.getBoundingClientRect().height).toBeGreaterThan(height)
+				expect(menu.getBoundingClientRect().width).toBeGreaterThan(width)
+				expect(menu.classList.contains('show')).toBe(true)
+				const target = requireValue(container.querySelector<HTMLElement>('#tail'))
+				const box = target.getBoundingClientRect()
+				expect(
+					target.contains(
+						host.ownerDocument.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
+					),
+				).toBe(container === root)
+				group.click()
+				expect(grouped.classList.contains('collapsing')).toBe(true)
+				group.focus()
+				group.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown' }))
+				readings.push([
+					host.ownerDocument.activeElement?.id ?? '',
+					String(menu.classList.contains('show')),
+				])
+				await waitForCondition('group collapsed', () => !grouped.classList.contains('collapsing'))
+				group.focus()
+				group.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown' }))
+				expect(host.ownerDocument.activeElement?.id).toBe('tail')
+			}
+			expect(readings.slice(2)).toEqual(readings.slice(0, 2))
+		} finally {
+			scope.destroy()
+			oracle.destroy()
+			root.remove()
+		}
+	})
+	it('records opted-in item-click focus departure', async () => {
+		const root = render(
+			'<div class="dropdown"><button id="toggle" data-bs-toggle="dropdown">Actions</button><div class="dropdown-menu"><button class="dropdown-item" id="item">Archive</button></div></div>',
+		)
+		const oracle = await createOracle({ plugin: 'Dropdown', markup: root.innerHTML })
+		document.body.append(root)
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		const dropdown = createDropdown(requireValue(root.querySelector<HTMLElement>('#toggle')), {
+			returnFocus: true,
+		})
+		const transcripts: Array<readonly TranscriptCheckpoint[]> = []
+		try {
+			for (const container of [oracle.root, root]) {
+				const toggle = requireValue(container.querySelector<HTMLElement>('#toggle'))
+				const item = requireValue(container.querySelector<HTMLElement>('#item'))
+				toggle.click()
+				item.focus()
+				item.click()
+				expect(toggle.getAttribute('aria-expanded')).toBe('false')
+				transcripts.push([
+					{
+						label: 'dropdown:return-focus',
+						readings: [
+							{
+								path: '$',
+								property: 'returned',
+								value: String(toggle.ownerDocument.activeElement === toggle),
+							},
+						],
+					},
+				])
+			}
+			const expected = requireValue(transcripts[0])
+			const actual = requireValue(transcripts[1])
+			const rows = ledger.rows.filter((row) => row.scenario === 'dropdown:return-focus')
+			expect(rows).toHaveLength(1)
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, []).differences.length).toBeGreaterThan(0)
+		} finally {
+			dropdown.destroy()
+			scope.destroy()
+			oracle.destroy()
+			root.remove()
+		}
+	})
+	it.each(['modal', 'offcanvas'])('matches nested Escape inside a %s', async (family) => {
+		const root = render(
+			`<button data-bs-toggle="${family}" data-bs-target="#overlay">Open</button><div id="overlay" class="${family}${family === 'offcanvas' ? ' offcanvas-start' : ''}" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="dropdown"><button id="toggle" data-bs-toggle="dropdown">Actions</button><div class="dropdown-menu"><button id="item" class="dropdown-item">Archive</button></div></div></div></div></div>`,
+		)
+		const oracle = await createOracle({ plugin: 'Dropdown', markup: root.innerHTML })
+		document.body.append(root)
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		const readings: string[][] = []
+		try {
+			for (const container of [oracle.root, root]) {
+				const host = requireValue(container.querySelector<HTMLElement>('#overlay'))
+				const toggle = requireValue(container.querySelector<HTMLElement>('#toggle'))
+				const item = requireValue(container.querySelector<HTMLElement>('#item'))
+				const shown = createRecorder<readonly [Event]>()
+				const hidden = createRecorder<readonly [Event]>()
+				host.addEventListener(`shown.bs.${family}`, shown.handler)
+				host.addEventListener(`hidden.bs.${family}`, hidden.handler)
+				requireValue(container.querySelector<HTMLElement>(`[data-bs-toggle="${family}"]`)).click()
+				await waitForCondition('outer shown', () => shown.count === 1)
+				toggle.click()
+				item.focus()
+				item.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }))
+				expect(host.classList.contains('show')).toBe(true)
+				expect(hidden.count).toBe(0)
+				expect(toggle.getAttribute('aria-expanded')).toBe('false')
+				expect(host.ownerDocument.activeElement).toBe(toggle)
+				readings.push([
+					host.className,
+					toggle.getAttribute('aria-expanded') ?? '',
+					host.ownerDocument.activeElement?.id ?? '',
+				])
+				toggle.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }))
+				await waitForCondition('outer hidden', () => hidden.count === 1)
+			}
+			expect(readings[1]).toEqual(readings[0])
+		} finally {
+			scope.destroy()
+			oracle.destroy()
+			root.remove()
+		}
+	})
+	it('returns item-click focus only when opted in', () => {
+		const fixture = buildDropdown()
+		document.body.append(fixture.element)
+		const scope = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
+		const dropdown = createDropdown(fixture.toggle, { returnFocus: true })
+		try {
+			dropdown.show()
+			const item = requireValue(fixture.menu.querySelector<HTMLElement>('.dropdown-item'))
+			item.focus()
+			item.click()
+			expect(dropdown.visible).toBe(false)
+			expect(document.activeElement).toBe(fixture.toggle)
+		} finally {
+			dropdown.destroy()
+			scope.destroy()
+			fixture.element.remove()
+		}
+	})
 	it.each(['virtual-reference', 'static-config', 'no-menu'])(
 		'records the dropdown refusal %s in both directions',
 		async (scenario) => {

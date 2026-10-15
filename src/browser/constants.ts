@@ -487,6 +487,9 @@ export const PALETTE_DEFAULTS: PaletteOptions = Object.freeze({})
 /** Sets how many chosen options a palette's recent group lists, most recent first. */
 export const PALETTE_RECENT = 5
 
+/** Sets the minimum pointer travel allowance between an opted-in trigger and its tip, in milliseconds. */
+export const TIP_HOVER_DELAY = 100
+
 /** Maps combobox hooks to their wire events. */
 export const COMBOBOX_EVENTS: Readonly<Record<keyof ComboboxEventMap, string>> = Object.freeze({
 	query: 'query.vn.combobox',

@@ -4562,3 +4562,16 @@ export const TOASTER_ATTRIBUTES = /* @__PURE__ */ Object.freeze({
 	silent: 'data-vn-silent',
 	overlay: 'data-vn-overlay',
 })
+})
+
+/** Names the opt-in tooltip and popover markup attributes.
+ * @example
+ * TIP_ATTRIBUTES.persistent // 'data-bs-persistent'
+ */
+export const TIP_ATTRIBUTES = Object.freeze({ persistent: 'data-bs-persistent' as const })
+
+/** Names the opt-in focus-return markup attribute.
+ * @example
+ * OVERLAY_ATTRIBUTES.return // 'data-bs-return-focus'
+ */
+export const OVERLAY_ATTRIBUTES = Object.freeze({ return: 'data-bs-return-focus' as const })

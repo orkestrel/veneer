@@ -45,6 +45,7 @@ import type {
 	ListboxFolding,
 	ListboxOption,
 	ListboxRange,
+	FocusReturnOptions,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import {
@@ -431,16 +432,22 @@ export function resolveCollapseOptions(
  * Projects Bootstrap modal keys into grouped typed options.
  * @param input - Untrusted Bootstrap record.
  * @param options - Explicit typed leaves overriding markup.
+ * @param root - Document containing fallback focus targets.
  * @returns Modal options with default dismissal and focus behavior.
  * @example
  * resolveModalOptions({ backdrop: 'static' })
  */
-export function resolveModalOptions(input: unknown, options: ModalOptions = {}): ModalOptions {
+export function resolveModalOptions(
+	input: unknown,
+	options: ModalOptions = {},
+	root: Document = document,
+): ModalOptions {
 	const record = isBrowserRecord(input) ? input : {}
 	const defaults = MODAL_DEFAULTS
 	return {
 		...options,
 		focus: options.focus ?? resolveScalar(record.focus, defaults.focus),
+		returnFocus: options.returnFocus ?? resolveFocusOptions(record.returnFocus, root),
 		dismiss: {
 			backdrop:
 				options.dismiss?.backdrop ??
@@ -458,6 +465,7 @@ export function resolveModalOptions(input: unknown, options: ModalOptions = {}):
  * Projects Bootstrap offcanvas keys into grouped typed options.
  * @param input - Untrusted Bootstrap record.
  * @param options - Explicit typed leaves overriding markup.
+ * @param root - Document containing fallback focus targets.
  * @returns Offcanvas options with default scrolling and dismissal behavior.
  * @example
  * resolveOffcanvasOptions({ scroll: true })
@@ -465,12 +473,14 @@ export function resolveModalOptions(input: unknown, options: ModalOptions = {}):
 export function resolveOffcanvasOptions(
 	input: unknown,
 	options: OffcanvasOptions = {},
+	root: Document = document,
 ): OffcanvasOptions {
 	const record = isBrowserRecord(input) ? input : {}
 	const defaults = OFFCANVAS_DEFAULTS
 	return {
 		...options,
 		scroll: options.scroll ?? resolveScalar(record.scroll, defaults.scroll),
+		returnFocus: options.returnFocus ?? resolveFocusOptions(record.returnFocus, root),
 		dismiss: {
 			backdrop:
 				options.dismiss?.backdrop ??
@@ -620,6 +630,7 @@ export function resolveDropdownOptions(
 			: supplied
 	return {
 		...options,
+		returnFocus: options.returnFocus ?? resolveFocusOptions(record.returnFocus, _root),
 		dismiss: {
 			inside: options.dismiss?.inside ?? (close !== false && close !== 'outside'),
 			outside: options.dismiss?.outside ?? (close !== false && close !== 'inside'),
@@ -712,6 +723,7 @@ export function resolveTipOptions(
 	return {
 		...options,
 		animation: options.animation ?? resolveScalar(record.animation, defaults.animation),
+		persistent: options.persistent ?? resolveScalar(record.persistent, false),
 		container: options.container ?? resolveElement(record.container, root) ?? root.body,
 		...(selector === undefined ? {} : { selector }),
 		position: {
@@ -767,6 +779,7 @@ export function resolveTipDelegate(
 	const sanitize = options.sanitize
 	return {
 		selector: '',
+		...(options.persistent === undefined ? {} : { persistent: options.persistent }),
 		trigger: { click: false, focus: false, hover: false },
 		...(options.container ? { container: options.container } : {}),
 		...(options.delay ? { delay: options.delay } : {}),
@@ -905,6 +918,72 @@ export function findFocusable(element: HTMLElement): readonly HTMLElement[] {
 		.filter((candidate) => !isDisabled(candidate))
 }
 
+/** Resolves the opt-in focus policy and its markup fallback selectors.
+ * @param input - Boolean or object with an ordered fallback selector list.
+ * @param root - Document containing fallback targets.
+ * @returns Disabled policy or resolved fallback targets.
+ * @example
+ * resolveFocusOptions(true, document)
+ */
+export function resolveFocusOptions(input: unknown, root: Document): boolean | FocusReturnOptions {
+	if (isBoolean(input)) return input
+	if (!isBrowserRecord(input)) return false
+	return {
+		fallback: isArray(input.fallback)
+			? input.fallback.map((target) => resolveElement(target, root)).filter(isBrowserElement)
+			: [],
+	}
+}
+
+/** Finds the focused opener outside an overlay, falling back to the related trigger.
+ * @param element - Surface about to open.
+ * @param related - Explicit opener if focus is inside the surface or on the body.
+ * @returns The opener when an HTML element is available.
+ * @example
+ * findOpener(document.body)
+ */
+export function findOpener(element: HTMLElement, related?: Element): HTMLElement | undefined {
+	const focused = element.ownerDocument.activeElement
+	return isBrowserElement(focused) &&
+		focused !== element.ownerDocument.body &&
+		!element.contains(focused)
+		? focused
+		: isBrowserElement(related)
+			? related
+			: undefined
+}
+
+/** Returns abandoned focus to an available opener or ordered fallback.
+ * @param element - Closed surface whose focus may be returned.
+ * @param opener - Previously focused trigger.
+ * @param options - Optional fallback targets, tried after the opener.
+ * @example
+ * returnFocus(document.body, document.querySelector('button') ?? undefined)
+ */
+export function returnFocus(
+	element: HTMLElement,
+	opener?: HTMLElement,
+	options: FocusReturnOptions = {},
+): void {
+	const root = element.ownerDocument
+	const focused = root.activeElement
+	if (focused !== null && focused !== root.body && !element.contains(focused)) return
+	for (const target of [opener, ...(options.fallback ?? [])]) {
+		if (
+			!target?.isConnected ||
+			target.ownerDocument !== root ||
+			element.contains(target) ||
+			!isVisible(target) ||
+			isDisabled(target) ||
+			target.matches(':disabled') ||
+			target.closest('[inert]')
+		)
+			continue
+		target.focus()
+		if (root.activeElement === target) return
+	}
+}
+
 /**
  * Dispatches a cancelable bubbling component event with typed detail and legacy own properties.
  * @typeParam T - Detail payload type.
@@ -982,6 +1061,7 @@ export function activateOverlay(
  * restoreFocus(modal, 'hidden.bs.modal', opener)
  */
 export function restoreFocus(component: ComponentInterface, name: string, trigger: Element): void {
+	if ('returning' in component && component.returning === true) return
 	component.element.addEventListener(
 		name,
 		() => {
