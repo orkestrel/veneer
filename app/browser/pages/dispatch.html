@@ -338,9 +338,7 @@
 						Mark delivered
 					</button>
 				</div>
-				<p class="form-text d-xl-none" id="dispatch-table-hint">
-					Scroll sideways to compare all columns.
-				</p>
+				<p class="form-text" id="dispatch-table-hint">Scroll sideways to compare all columns.</p>
 				<div
 					class="table-responsive border rounded-3"
 					role="region"
@@ -349,7 +347,7 @@
 					tabindex="0"
 				>
 					<table
-						class="table table-hover align-middle mb-0"
+						class="table table-hover align-middle caption-top mb-0"
 						id="dispatch-table"
 						data-vn-table
 						data-table-key="id"
@@ -358,7 +356,7 @@
 						<caption class="visually-hidden">
 							Sample shipments
 						</caption>
-						<thead data-dispatch-columns>
+						<thead class="text-nowrap" data-dispatch-columns>
 							<tr>
 								<th scope="col"><span class="visually-hidden">Selection</span></th>
 								<th scope="col" data-table-column="id" data-table-cell="text">Tracking number</th>
@@ -392,7 +390,7 @@
 									</button>
 								</th>
 								<th
-									class="text-end"
+									class="text-end pe-4"
 									scope="col"
 									data-table-column="parcels"
 									data-table-cell="number"
@@ -458,7 +456,7 @@
 	<td><span class="badge" data-dispatch-cell="status"></span></td>
 	<td class="text-nowrap"><time data-dispatch-cell="ship"></time></td>
 	<td class="text-nowrap"><time data-dispatch-cell="eta"></time></td>
-	<td class="text-end" data-dispatch-cell="parcels"></td>
+	<td class="text-end pe-4" data-dispatch-cell="parcels"></td>
 	<td class="text-nowrap">
 		<div class="dropdown d-inline-block">
 			<button

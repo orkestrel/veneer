@@ -1,15 +1,24 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
-import { readPerception, readText, waitForAnimations, waitForFrame } from '@orkestrel/test/browser'
+import {
+	isRendered,
+	readPerception,
+	readStyle,
+	readText,
+	waitForAnimations,
+	waitForFrame,
+} from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import {
 	COMPONENT_WAIT,
 	buildShowcase,
+	collectScrollRegions,
 	destroyShowcase,
 	enterPage,
 	parkShowcasePointer,
 	readBackgroundAlpha,
 	readBarEdges,
+	readLineBoxes,
 	readPanelReach,
 	recordBlockSizes,
 	resetShowcase,
@@ -291,6 +300,246 @@ describe('Dispatch', () => {
 		},
 		120_000,
 	)
+
+	it.each([
+		{ width: 1280, height: 800 },
+		{ width: 1280, height: 600 },
+		{ width: 390, height: 844 },
+	])(
+		'scrolls the Dispatch window through its pane alone while the Shipments table scrolls only sideways, at $width × $height',
+		async ({ width, height }) => {
+			try {
+				await page.viewport(width, height)
+				await buildShowcase()
+				await enterPage('Dispatch')
+				const drawn = width < 992
+				const panes = requireValue(document.querySelector<HTMLElement>('[data-dispatch-panes]'))
+				const sidebar = requireValue(document.getElementById('dispatch-sidebar'))
+				const dispatchWindow = requireValue(panes.closest<HTMLElement>('.row'))
+				const region = requireValue(
+					document.querySelector<HTMLElement>('#dispatch-shipments [role="region"]'),
+				)
+				const search = requireValue(document.querySelector<HTMLElement>('[data-dispatch-search]'))
+				const pager = requireValue(document.querySelector<HTMLElement>('[data-dispatch-pager]'))
+				if (drawn) {
+					await page.getByRole('button', { name: 'Menu', exact: true }).click()
+					await waitForAnimations(sidebar)
+				}
+				await page
+					.getByRole('tablist', { name: 'Dispatch views', exact: true })
+					.getByRole('tab', { name: 'Shipments', exact: true })
+					.click()
+				if (drawn) await waitForAnimations(sidebar)
+				await expect
+					.element(page.getByRole('tabpanel', { name: 'Shipments', exact: true }))
+					.toBeVisible()
+				const pages = page.getByRole('navigation', { name: 'Shipment pages', exact: true })
+				// A reading names each scroller the window holds, so a failure lists boxes and not subtrees.
+				const scrollers = (axis: 'inline' | 'block', root: HTMLElement): readonly string[] =>
+					collectScrollRegions(root, axis).map((box) =>
+						box === panes ? 'panes' : box === region ? 'table region' : box.className,
+					)
+				// Any rendered box of the window that clips a taller content box vertically, scrolling or not,
+				// apart from the labels a screen reader alone reads.
+				const clipped = (): readonly string[] =>
+					Array.from(dispatchWindow.querySelectorAll<HTMLElement>('*'))
+						.filter((box) => isRendered(box) && box.closest('.visually-hidden') === null)
+						.filter(
+							(box) =>
+								readStyle(box, 'overflow-y') !== 'visible' && box.scrollHeight > box.clientHeight,
+						)
+						.map((box) =>
+							box === panes ? 'panes' : box === region ? 'table region' : box.className,
+						)
+				// The pane is the one box in the window that scrolls vertically; the table scrolls sideways.
+				expect(scrollers('block', dispatchWindow)).toEqual(['panes'])
+				expect(clipped()).toEqual(['panes'])
+				expect(scrollers('inline', region)).toEqual(['table region'])
+				// Scrolling the pane alone brings the toolbar and then the pager into its visible box.
+				panes.scrollTop = 0
+				expect(search.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+					panes.getBoundingClientRect().top,
+				)
+				panes.scrollTop = panes.scrollHeight
+				expect(pager.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+					panes.getBoundingClientRect().bottom + 1,
+				)
+				panes.scrollTop = 0
+				// Control: a table box with a height of its own is a vertical scroller, nested in the pane.
+				region.style.height = '80px'
+				expect(scrollers('block', dispatchWindow)).toContain('table region')
+				expect(clipped()).toContain('table region')
+				region.style.height = ''
+				// No page, view, or empty search leaves the table a vertical overflow of its own, or any other
+				// box of the window apart from the pane.
+				const overflows: number[] = []
+				const nested: Array<readonly string[]> = []
+				const read = (): void => {
+					overflows.push(region.scrollHeight - region.clientHeight)
+					nested.push(
+						[...scrollers('block', dispatchWindow), ...clipped()].filter(
+							(name) => name !== 'panes',
+						),
+					)
+				}
+				read()
+				await pages.getByRole('button', { name: 'Next', exact: true }).click()
+				await expect.element(pages).toHaveTextContent('Page 2 of 3')
+				read()
+				await pages.getByRole('button', { name: 'Next', exact: true }).click()
+				await expect.element(pages).toHaveTextContent('Page 3 of 3')
+				read()
+				await page.getByRole('combobox', { name: 'Status', exact: true }).selectOptions('Delayed')
+				await expect.element(pages).toHaveTextContent('Page 1 of 1')
+				read()
+				await page
+					.getByRole('searchbox', { name: 'Find shipment', exact: true })
+					.fill('no such shipment')
+				await expect.element(pages).toHaveTextContent('No matching shipments')
+				read()
+				expect(overflows).toEqual([0, 0, 0, 0, 0])
+				expect(nested).toEqual([[], [], [], [], []])
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+			}
+		},
+		120_000,
+	)
+
+	it.each([
+		{ width: 1280, height: 800 },
+		{ width: 390, height: 844 },
+	])(
+		'holds every Shipments header on one line, Tracking number among them, in each view at $width × $height',
+		async ({ width, height }) => {
+			try {
+				await page.viewport(width, height)
+				await buildShowcase()
+				await enterPage('Dispatch')
+				const drawn = width < 992
+				const sidebar = requireValue(document.getElementById('dispatch-sidebar'))
+				const head = requireValue(
+					document.querySelector<HTMLTableSectionElement>('[data-dispatch-columns]'),
+				)
+				const region = requireValue(
+					document.querySelector<HTMLElement>('#dispatch-shipments [role="region"]'),
+				)
+				if (drawn) {
+					await page.getByRole('button', { name: 'Menu', exact: true }).click()
+					await waitForAnimations(sidebar)
+				}
+				await page
+					.getByRole('tablist', { name: 'Dispatch views', exact: true })
+					.getByRole('tab', { name: 'Shipments', exact: true })
+					.click()
+				if (drawn) await waitForAnimations(sidebar)
+				await expect
+					.element(page.getByRole('tabpanel', { name: 'Shipments', exact: true }))
+					.toBeVisible()
+				const wrapped = (): readonly string[] =>
+					Array.from(requireValue(head.rows[0]).cells)
+						.filter((cell) => cell.querySelector('.visually-hidden') === null)
+						.filter(
+							(cell) => new Set(readLineBoxes(cell).map((line) => Math.round(line.top))).size > 1,
+						)
+						.map((cell) => readText(cell))
+				expect(wrapped()).toEqual([])
+				await page.getByRole('combobox', { name: 'Status', exact: true }).selectOptions('Delayed')
+				await expect
+					.element(page.getByRole('navigation', { name: 'Shipment pages', exact: true }))
+					.toHaveTextContent('Page 1 of 1')
+				expect(wrapped()).toEqual([])
+				// Control: a region narrower than the table squeezes it, and a header that may wrap does.
+				region.style.width = '300px'
+				expect(wrapped()).toEqual([])
+				head.classList.remove('text-nowrap')
+				for (const cell of requireValue(head.rows[0]).cells) cell.classList.remove('text-nowrap')
+				expect(wrapped()).toContain('Tracking number')
+				head.classList.add('text-nowrap')
+				region.style.width = ''
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+			}
+		},
+		120_000,
+	)
+
+	it.each([
+		{ width: 1280, height: 800 },
+		{ width: 1440, height: 900 },
+		{ width: 390, height: 844 },
+	])(
+		'shows the sideways hint wherever the Shipments table scrolls sideways, at every width, at $width × $height',
+		async ({ width, height }) => {
+			try {
+				await page.viewport(width, height)
+				await buildShowcase()
+				await enterPage('Dispatch')
+				const drawn = width < 992
+				const sidebar = requireValue(document.getElementById('dispatch-sidebar'))
+				const region = requireValue(
+					document.querySelector<HTMLElement>('#dispatch-shipments [role="region"]'),
+				)
+				const hint = requireValue(document.getElementById('dispatch-table-hint'))
+				if (drawn) {
+					await page.getByRole('button', { name: 'Menu', exact: true }).click()
+					await waitForAnimations(sidebar)
+				}
+				await page
+					.getByRole('tablist', { name: 'Dispatch views', exact: true })
+					.getByRole('tab', { name: 'Shipments', exact: true })
+					.click()
+				if (drawn) await waitForAnimations(sidebar)
+				await expect
+					.element(page.getByRole('tabpanel', { name: 'Shipments', exact: true }))
+					.toBeVisible()
+				// The table's columns hold their one-line widths, wider than the pane at every width the
+				// frame reaches, so the hint is true at each.
+				expect(region.scrollWidth > region.clientWidth).toBe(true)
+				expect(getComputedStyle(hint).display).not.toBe('none')
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+			}
+		},
+		120_000,
+	)
+
+	it('keeps the Parcels figures a full gutter clear of the Actions column at 1280 × 800', async () => {
+		try {
+			await page.viewport(1280, 800)
+			await buildShowcase()
+			await enterPage('Dispatch')
+			await page
+				.getByRole('tablist', { name: 'Dispatch views', exact: true })
+				.getByRole('tab', { name: 'Shipments', exact: true })
+				.click()
+			await expect
+				.element(page.getByRole('tabpanel', { name: 'Shipments', exact: true }))
+				.toBeVisible()
+			const head = requireValue(
+				document.querySelector<HTMLTableSectionElement>('[data-dispatch-columns]'),
+			)
+			const actions = requireValue(Array.from(requireValue(head.rows[0]).cells).at(-1))
+			const figure = requireValue(
+				document.querySelector<HTMLElement>('[data-dispatch-cell="parcels"]'),
+			)
+			const gutter = (): number =>
+				requireValue(readLineBoxes(actions).at(0)).left -
+				requireValue(readLineBoxes(figure).at(-1)).right
+			// A full gutter is 1.5 rem, the `pe-4` step, beyond the cells' own padding.
+			expect(gutter()).toBeGreaterThanOrEqual(24)
+			// Control: the figures without the gutter sit one cell padding from the header.
+			for (const cell of document.querySelectorAll('#dispatch-shipments table .text-end'))
+				cell.classList.remove('pe-4')
+			expect(gutter()).toBeLessThan(24)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
 
 	it.each(['row Actions menu', 'metric tooltip'])(
 		'keeps a %s whole and under the pointer inside the scrolled panes at 1280 × 600',

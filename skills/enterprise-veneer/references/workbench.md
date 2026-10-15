@@ -164,14 +164,28 @@ from the guide's Viewport heights section, and scroll inside it. The showcase's 
   `tab-content flex-grow-1 overflow-y-auto` pane scroller, so each pane keeps its own height.
   Dispatch carries no `level`: the window bounds its panes, so a short pane leaves no blank
   space at 390 px. The Sign in tabs and the Accounts detail drawer's tabs, which
-  no fixed window bounds, keep `level`.
-- Accounts: the table region is `table-responsive border rounded-3 svh-50`. It holds the
-  no-match sentence and scrolls on both axes, so no stage, filter, sort, or page moves the
-  pager. Each row draws its rule on its top edge, with `border-top border-bottom-0` on the
-  cells the row paints, so a stage shorter than the region ends on its last row and the
-  region's border is the only bottom edge. The proof reads a rule under every row but the last
-  at 1280 × 800 and 390 × 844, beside a last row that keeps Bootstrap's bottom rule as its
-  control.
+  no fixed window bounds, keep `level`. The panes are the window's one vertical scroller. The
+  Shipments table's `table-responsive` region computes `overflow-y` as `auto`, so it scrolls
+  vertically on any overflow of its own, and the table's visually hidden caption, a 1 px box at
+  the bottom edge by Bootstrap's `caption-side`, is one: put `caption-top` on the table. Its
+  `thead` is `text-nowrap`, and its Parcels cells and header take `pe-4`. The columns then need
+  more than the pane holds at any width, so the hint has no `d-xl-none`. The proof reads
+  `collectScrollRegions` over the window for the panes alone, with a region given a height as
+  its control, and reads the region's overflow at zero across pages, a saved view, and an empty
+  search.
+- Accounts: the table region is `table-responsive border rounded-3 bg-body-tertiary svh-50`. It
+  holds the no-match sentence and scrolls on both axes, so no stage, filter, sort, or page moves
+  the pager, and it is the Accounts window's one vertical scroller. Its tertiary surface shows as
+  the band under a page shorter than the region, so the band reads as space and not as a
+  missing row. Each row draws its rule on its top edge, with `border-top border-bottom-0` on
+  the cells the row paints, so the region's border is the only bottom edge where the rows fill
+  it. The proof reads a rule under every row but the last at 1280 × 800 and 390 × 844, beside a
+  last row that keeps Bootstrap's bottom rule as its control. The `thead` and the Account,
+  Region, and Owner cells are `text-nowrap`, the Account header is `w-100`, and the Annual
+  value header and cells take `pe-4`: the Account column takes the slack, so a rename moves no
+  column where the table fits, and the other columns take their content. Save focuses the saved
+  row's selection box, because focusing Open scrolls a table that scrolls sideways away from
+  the saved name.
 - Records: the table region is `table-responsive position-relative border rounded-3 svh-50`
   and carries the same top-edge rules. It folds the header and the rows into one `tfoot` row for
   a filter that matches nothing, so the region keeps its height there too. Add `position-relative`
@@ -204,8 +218,8 @@ Read these in the proofs:
   (`recordBlockSizes`) across empty, one, and many items and every folder, tab, view, filter,
   sort, and page, and require the sizes to equal the arrival sizes. Mail, Dispatch, and
   Accounts read at 1280 × 800, where the content fits, at 1280 × 600, where it overflows, and
-  at 390 × 844, with Mail also at 992 × 700 and Accounts also at 320 × 844; Workspace reads at
-  1280, 390, and 320 px.
+  at 390 × 844, with Mail also at 992 × 700; Accounts' one-line rows fit at 390 × 844 and
+  320 × 844 and overflow at 390 × 600 and 320 × 600; Workspace reads at 1280, 390, and 320 px.
 - Plant the control by removing `svh-75` or `svh-50` and read the frame follow its content:
   Sent reads shorter than Inbox, and the Accounts frame reads shorter for Proposal than for
   All.
@@ -281,13 +295,15 @@ Take these answers from the Harborline pages:
   suggestions and whose next Escape closes the dialog. Its popup opens on the side with more
   room, which at 1280 px is the side over the field, where it covers the error summary while
   the list is open (library gap 42).
-- Accounts: the status row uses the Records sizer, and the detail drawer's tabs share a
+- Accounts: the status row uses the Records sizer with the sentence on its bottom edge
+  (`bottom-0`), so a short sentence leaves the reserved line above it and no gap before the
+  sideways hint. The detail drawer's tabs share a
   `tab-content level` height. The editor form carries no `h-100`, its summary sits ahead of
   its fields as Mail's does, and each field's feedback follows its control and precedes its
   help text. The Account and Last contact sort buttons carry `text-start` and the Annual value
-  button `text-end`. The proof reads each header's lines against its cells' edge at
-  1280 × 800 and 390 × 844, where the Annual value header wraps at 390, beside an Annual value button
-  swapped to `text-center` as its control.
+  button `text-end`. The proof reads each header's line against its cells' edge at
+  1280 × 800 and 390 × 844, where every header holds one line, beside a Last contact button
+  pushed off the edge with `ms-4` as its control.
 - Launch: the quotes carousel never cycles on its own, and its fixed `text-bg-dark` slides
   sit in a `data-bs-theme="light"` carousel, so its controls read on them in both color
   modes (library gap 17). Each quote slab is `text-bg-dark border rounded-3`, so it keeps its

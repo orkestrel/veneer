@@ -4070,21 +4070,33 @@ time, and Copy over the sample shipments. Its sidebar is an `offcanvas-lg offcan
 whose `list-group` tabs, Overview, Shipments, and Exceptions, switch the panes of a `tab-content`
 that scrolls under the pinned Dispatch status inside a `row g-0 flex-lg-nowrap svh-75` window, so
 the frame keeps one height at every tab, saved view, and count, and a tab switch or a saved view
-opens the panes at their top. Below `lg` Menu opens the sidebar as a drawer, and choosing a tab or
-a view closes the drawer and returns focus to Menu. Saved views, a collapse, offers Delayed, Due
+opens the panes at their top. The panes are the window's one vertical scroller at every width: the
+Shipments table sits in a `table-responsive` region that scrolls sideways only. A `table-responsive`
+region computes `overflow-y` as `auto`, so any overflow of its own makes a scroller nested in the
+pane. The table's visually hidden caption is a 1 px box that Bootstrap places at the table's
+bottom, where it overflows the region by one pixel; the `caption-top` class places it at the top,
+where it adds no overflow. Below `lg` Menu opens the sidebar as a drawer, and choosing a tab or a
+view closes the drawer and returns focus to Menu. Saved views, a collapse, offers Delayed, Due
 today, and All, each of which sets the shipment filters and opens Shipments. Overview reprices its
 four metric cards for the chosen Period, explains each metric in a tooltip on a glyph-only info
 button, and shows each change as a worded subtle badge. Route performance reads each route's
 on-time percentage as text in a `table table-sm` with an On target, Watch, or Behind badge in place
 of a progress bar (library gap 11), and Activity writes relative times. Shipments searches tracking numbers and destinations,
 filters by status, sorts Destination, Ship by, and ETA, keeps its selection across pages, and pages
-five rows at a time; Clear empties the filters and returns focus to the search. Mark delivered, in
+five rows at a time; its headers hold one line (`text-nowrap` on the `thead`) and the Parcels column
+takes `pe-4`, so the figures sit a full gutter clear of Actions. Those one-line columns measured 966
+px on 2026-10-14, more than the 903 px the region held at a 1920 px viewport with classic
+scrollbars, where the frame stops at 1272 px, so the sideways hint shows at every width. Clear empties the filters and returns focus to the search. Mark delivered, in
 the bulk strip and in each row's Actions menu, sets the chosen shipments to Delivered and shows a
 toast with Undo that restores their previous status, and each row's Copy writes its tracking number
 and reports beside itself. Exceptions lists each open exception as a warning alert with Resolve,
 which removes it and adds an Activity entry. The polite Dispatch status reports each change. The
 `applies each saved view and reaches Mail through Switch to`,
 `holds the Dispatch window at one height across tabs, saved views, and resolved exceptions at $width × $height and opens each pane at its top`,
+`scrolls the Dispatch window through its pane alone while the Shipments table scrolls only sideways, at $width × $height`,
+`holds every Shipments header on one line, Tracking number among them, in each view at $width × $height`,
+`shows the sideways hint wherever the Shipments table scrolls sideways, at every width, at $width × $height`,
+`keeps the Parcels figures a full gutter clear of the Actions column at 1280 × 800`,
 `reprices every period metric while route performance stays fixed`,
 `filters and pages shipments while retaining selection outside the visible page`,
 `copies only beside its row and marks a delivery through Actions with Undo`, and
@@ -4131,17 +4143,35 @@ Find account, and Owner filter the table, and Clear empties all three; the table
 Annual value, and Last contact, selects across pages, and pages through Previous and Next. Assign to
 me sets each selected account's owner to Dana Ortiz, and Move sets its stage. The polite Accounts
 status reports each change and how many changed accounts the filters no longer show, in a row an
-`invisible` sizer holds at the longest sentence, and the selection summary above it holds its
-longest sentence the same way, down to 320 px. The table region,
-`table-responsive border rounded-3 svh-50`, holds the no-match sentence and scrolls on both axes,
-so no stage, filter, or page moves the pager, and a page, filter, or sort change opens the rows at
-their top. Each row draws its rule above its cells (`border-top border-bottom-0`), so a stage
-shorter than the region ends on its last row and the region's own border is the only bottom edge,
-and the Account and Last contact sort buttons carry the `text-start` class and the Annual value
-button the `text-end` class, so a header that wraps keeps its lines on its cells' edge; the
-`draws a rule under every account row but the last, so the region border is the only bottom edge at $width × $height`
-and `sets every sortable header on the edge of its column cells at $width × $height, wrapped or not`
-cases read both. Each row's Open shows the account in an
+`invisible` sizer holds at the longest sentence, with the sentence on the row's bottom edge
+(`bottom-0`) so a short one leaves the reserved line above it and no gap before the sideways hint,
+and the selection summary above it holds its longest sentence the same way, down to 320 px. With no
+filter set the status reads `12 accounts, no filters set.`, because the pager states how many of
+them the page shows. The table region, `table-responsive border rounded-3 bg-body-tertiary svh-50`,
+holds the no-match sentence and scrolls on both axes, so no stage, filter, or page moves the pager,
+and a page, filter, or sort change opens the rows at their top. The region is the window's one
+vertical scroller, and nothing inside it scrolls vertically. Its `bg-body-tertiary` surface shows
+as the band under a page shorter than the region, so the band reads as space and not as a missing
+row. Each row draws its rule above its cells (`border-top border-bottom-0`), so the region's own
+border is the only bottom edge where the rows fill it. The header row holds one line
+(`text-nowrap` on the `thead`), and so do the Account, Region, and Owner cells. The Account column
+is `w-100`, so it takes the slack and the others take their content: where the table fits, as it
+does at 1280 px, a longer name moves no column, and at 390 px the table scrolls sideways under its
+hint, which `d-xl-none` shows below `xl`. The Annual value header and cells take `pe-4`, which sets the figures
+a full gutter clear of the dates, and the Account and Last contact sort buttons carry the
+`text-start` class and the Annual value button the `text-end` class, so each header sits on its
+cells' edge. Save returns focus to the saved row's selection box and not to its Open button,
+because the box lies at the table start while Open lies past the right edge of a table that scrolls
+sideways, so the saved name stays in view; the
+`draws a rule under every account row but the last, so the region border is the only bottom edge at $width × $height`,
+`sets every sortable header on the edge of its column cells, each on one line, at $width × $height`,
+`scrolls the Accounts window through its table region alone, nothing nested in it, at $width × $height`,
+`holds every account header, name, region, and owner on one line, and shows the sideways hint where the table scrolls sideways, at $width × $height`,
+`sets the Annual value figures a full gutter clear of the Last contact dates at 1280 × 800`,
+`paints the band under a short page as the region surface the rows sit on at 1280 × 800`,
+`sets the status sentence on the bottom edge of its reserved row, so a short sentence leaves no gap above the sideways hint at $width × $height`,
+and `keeps every column where it is across a rename where the table fits and shows the saved account at the table start at $width × $height`
+cases read them. Each row's Open shows the account in an
 `offcanvas offcanvas-end` drawer whose Overview, Contacts, and Activity tabs share a
 `tab-content level` height; Edit hands the account to the editor dialog, and New opens it empty.
 The editor validates a Name of up to 80 characters that no other account uses and an Annual value

@@ -396,7 +396,7 @@ export class Accounts {
 	#describe(): string {
 		const table = this.#table
 		const total = table.rows.rows().length
-		if (table.filter.filters().length === 0) return `All ${total} accounts shown.`
+		if (table.filter.filters().length === 0) return `${total} accounts, no filters set.`
 		return table.count === 0
 			? 'No accounts match these filters.'
 			: `${table.count} of ${total} accounts match these filters.`
@@ -410,7 +410,7 @@ export class Accounts {
 			box.type = 'checkbox'
 			box.setAttribute('data-table-select', '')
 			check.append(box)
-			const identity = buildElement(document, 'th')
+			const identity = buildElement(document, 'th', 'text-nowrap')
 			identity.scope = 'row'
 			for (const [key, classes] of [
 				['name', 'd-block'],
@@ -420,15 +420,15 @@ export class Accounts {
 				part.setAttribute('data-accounts-cell', key)
 				identity.append(part)
 			}
-			const region = buildElement(document, 'td')
+			const region = buildElement(document, 'td', 'text-nowrap')
 			region.setAttribute('data-accounts-cell', 'region')
 			const stage = buildElement(document, 'td')
 			const badge = buildElement(document, 'span', 'badge')
 			badge.setAttribute('data-accounts-cell', 'stage')
 			stage.append(badge)
-			const owner = buildElement(document, 'td')
+			const owner = buildElement(document, 'td', 'text-nowrap')
 			owner.setAttribute('data-accounts-cell', 'owner')
-			const value = buildElement(document, 'td', 'text-end text-nowrap')
+			const value = buildElement(document, 'td', 'text-end text-nowrap pe-4')
 			value.setAttribute('data-accounts-cell', 'value')
 			const contacted = buildElement(document, 'td', 'text-nowrap')
 			contacted.append(buildElement(document, 'time'))
@@ -796,11 +796,15 @@ export class Accounts {
 			table.pagination.move(page)
 			this.#announce(`Account ${created ? 'created' : 'saved'}. It is on page ${page}.`)
 		}
-		// The binding renders on a later task; render now so the row's Open button exists to focus.
+		// The binding renders on a later task; render now so the row's controls exist to focus. The
+		// row's selection box takes focus because it sits at the table start: where the table scrolls
+		// sideways, focusing Open would carry the saved name out of view.
 		this.#binding.binding.refresh()
 		this.#restore =
-			this.#host.querySelector<HTMLElement>(`[data-accounts-open="${CSS.escape(key)}"]`) ??
-			undefined
+			this.#host
+				.querySelector<HTMLElement>(`[data-accounts-open="${CSS.escape(key)}"]`)
+				?.closest('tr')
+				?.querySelector<HTMLElement>('input[data-table-select]') ?? undefined
 	}
 
 	// Aborts an unsaved receipt, releases the editor document, and restores focus.

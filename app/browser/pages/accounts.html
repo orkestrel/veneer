@@ -81,7 +81,7 @@
 		<span class="d-block invisible" aria-hidden="true" data-accounts-sizer
 			>Account saved. It no longer matches these filters. Clear the filters to see it.</span
 		><output
-			class="position-absolute top-0 start-0 w-100"
+			class="position-absolute bottom-0 start-0 w-100"
 			aria-label="Accounts status"
 			aria-live="polite"
 			data-accounts-status
@@ -91,7 +91,7 @@
 		Scroll sideways to compare all columns.
 	</p>
 	<div
-		class="table-responsive border rounded-3 svh-50"
+		class="table-responsive border rounded-3 bg-body-tertiary svh-50"
 		role="region"
 		aria-label="Customer accounts"
 		aria-describedby="accounts-table-hint"
@@ -107,10 +107,10 @@
 			<caption class="visually-hidden">
 				Customer accounts
 			</caption>
-			<thead data-accounts-columns>
+			<thead class="text-nowrap" data-accounts-columns>
 				<tr>
 					<th scope="col"><span class="visually-hidden">Selection</span></th>
-					<th scope="col">
+					<th class="w-100" scope="col">
 						<button
 							class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-start"
 							type="button"
@@ -122,7 +122,7 @@
 					<th scope="col">Region</th>
 					<th scope="col">Stage</th>
 					<th scope="col">Owner</th>
-					<th scope="col" class="text-end">
+					<th scope="col" class="text-end pe-4">
 						<button
 							class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-end"
 							type="button"
@@ -145,7 +145,7 @@
 			</thead>
 			<tbody data-accounts-rows></tbody>
 		</table>
-		<p class="bg-body-tertiary rounded-3 p-3 m-3" data-accounts-empty hidden>
+		<p class="bg-body rounded-3 p-3 m-3" data-accounts-empty hidden>
 			No accounts match these filters. Clear the filters to see every account.
 		</p>
 	</div>

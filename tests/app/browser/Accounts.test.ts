@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import {
 	buildShowcase,
+	collectScrollRegions,
 	destroyShowcase,
 	enterPage,
 	readBackgroundAlpha,
@@ -65,7 +66,7 @@ describe('Accounts', () => {
 				page.getByRole('checkbox', { name: 'Select this page', exact: true }).element(),
 			).toHaveProperty('disabled', true)
 			await page.getByRole('button', { name: 'Clear', exact: true }).click()
-			expect(readPerception('Accounts status')).toBe('All 12 accounts shown.')
+			expect(readPerception('Accounts status')).toBe('12 accounts, no filters set.')
 			expect(document.activeElement).toBe(
 				page.getByRole('searchbox', { name: 'Find account', exact: true }).element(),
 			)
@@ -81,8 +82,10 @@ describe('Accounts', () => {
 	it.each([
 		{ width: 1280, height: 800, overflows: false },
 		{ width: 1280, height: 600, overflows: true },
-		{ width: 390, height: 844, overflows: true },
-		{ width: 320, height: 844, overflows: true },
+		{ width: 390, height: 844, overflows: false },
+		{ width: 390, height: 600, overflows: true },
+		{ width: 320, height: 844, overflows: false },
+		{ width: 320, height: 600, overflows: true },
 	])(
 		'holds the accounts table region at one height across stages, pages, and an empty search at $width × $height',
 		async ({ width, height, overflows }) => {
@@ -143,7 +146,9 @@ describe('Accounts', () => {
 				}
 				// The filter kept a full page of accounts, then the search cleared.
 				expect(statuses).toEqual(
-					overflows ? ['10 of 12 accounts match these filters.', 'All 12 accounts shown.'] : [],
+					overflows
+						? ['10 of 12 accounts match these filters.', '12 accounts, no filters set.']
+						: [],
 				)
 				expect(overflowing).toEqual(overflows ? [true, true] : [])
 				expect(scrolled.map((offset) => offset > 0)).toEqual(overflows ? [true, true, true] : [])
@@ -198,6 +203,257 @@ describe('Accounts', () => {
 				await stages.getByRole('button', { name: /^Proposal/u }).click()
 				expect(frame.getBoundingClientRect().height).toBeLessThan(all)
 				region.classList.add('svh-50')
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+			}
+		},
+		120_000,
+	)
+
+	it.each([
+		{ width: 1280, height: 800, overflows: false },
+		{ width: 1280, height: 600, overflows: true },
+		{ width: 390, height: 844, overflows: false },
+		{ width: 390, height: 600, overflows: true },
+		{ width: 320, height: 600, overflows: true },
+	])(
+		'scrolls the Accounts window through its table region alone, nothing nested in it, at $width × $height',
+		async ({ width, height, overflows }) => {
+			try {
+				await page.viewport(width, height)
+				await buildShowcase()
+				await enterPage('Accounts')
+				const region = page
+					.getByRole('region', { name: 'Customer accounts', exact: true })
+					.element()
+				const frame = requireValue(region.closest<HTMLElement>('[data-workbench-frame]'))
+				const stages = requireValue(document.querySelector<HTMLElement>('[data-accounts-stages]'))
+				// A reading names each box that scrolls vertically, so a failure lists boxes and not subtrees.
+				const scrollers = (): readonly string[] =>
+					collectScrollRegions(frame, 'block').map(
+						(box) => box.getAttribute('aria-label') ?? box.className,
+					)
+				// The region is the window's one vertical scroller, and it scrolls where its rows exceed it.
+				expect(scrollers()).toEqual(overflows ? ['Customer accounts'] : [])
+				// Control: a stage list with a height of its own is a second vertical scroller.
+				stages.style.height = '20px'
+				stages.style.overflowY = 'auto'
+				expect(scrollers()).toEqual(
+					overflows ? ['Account stages', 'Customer accounts'] : ['Account stages'],
+				)
+				stages.style.height = ''
+				stages.style.overflowY = ''
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+			}
+		},
+		120_000,
+	)
+
+	it.each([
+		{ width: 1280, height: 800 },
+		{ width: 390, height: 844 },
+	])(
+		'holds every account header, name, region, and owner on one line, and shows the sideways hint where the table scrolls sideways, at $width × $height',
+		async ({ width, height }) => {
+			try {
+				await page.viewport(width, height)
+				await buildShowcase()
+				await enterPage('Accounts')
+				const region = page
+					.getByRole('region', { name: 'Customer accounts', exact: true })
+					.element()
+				const table = requireValue(region.querySelector('table'))
+				const head = requireValue(table.tHead)
+				const hint = requireValue(document.getElementById('accounts-table-hint'))
+				const lines = (element: Element): number =>
+					new Set(readLineBoxes(element).map((line) => Math.round(line.top))).size
+				const wrapped = (): readonly string[] => [
+					...Array.from(requireValue(head.rows[0]).cells)
+						.filter((cell) => cell.querySelector('.visually-hidden') === null && lines(cell) > 1)
+						.map((cell) => readText(cell)),
+					...Array.from(
+						document.querySelectorAll(
+							'[data-accounts-cell="name"], [data-accounts-cell="region"], [data-accounts-cell="owner"]',
+						),
+					)
+						.filter((cell) => lines(cell) > 1)
+						.map((cell) => readText(cell)),
+				]
+				expect(wrapped()).toEqual([])
+				// The hint promises a sideways scroll exactly where the table has one.
+				expect(getComputedStyle(hint).display !== 'none').toBe(
+					region.scrollWidth > region.clientWidth,
+				)
+				expect(region.scrollWidth > region.clientWidth).toBe(width === 390)
+				// Control: a header and a cell that may wrap do, because the flexible Account column leaves the
+				// others no more than their narrowest width.
+				head.classList.remove('text-nowrap')
+				for (const cell of document.querySelectorAll('[data-accounts-cell], th[scope="row"]'))
+					cell.closest('td, th')?.classList.remove('text-nowrap')
+				expect(wrapped().length).toBeGreaterThan(0)
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+			}
+		},
+		120_000,
+	)
+
+	it('sets the Annual value figures a full gutter clear of the Last contact dates at 1280 × 800', async () => {
+		try {
+			await page.viewport(1280, 800)
+			await buildShowcase()
+			await enterPage('Accounts')
+			const row = requireValue(document.querySelector('[data-accounts-rows] > tr'))
+			const figure = requireValue(row.querySelector('[data-accounts-cell="value"]'))
+			const date = requireValue(row.querySelector('time'))
+			const gutter = (): number =>
+				requireValue(readLineBoxes(date).at(0)).left -
+				requireValue(readLineBoxes(figure).at(-1)).right
+			// A full gutter is 1.5 rem, the `pe-4` step, beyond the cells' own padding.
+			expect(gutter()).toBeGreaterThanOrEqual(24)
+			// Control: figures without the gutter sit one cell padding from the date.
+			for (const cell of document.querySelectorAll('#accounts-table .text-end'))
+				cell.classList.remove('pe-4')
+			expect(gutter()).toBeLessThan(24)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('paints the band under a short page as the region surface the rows sit on at 1280 × 800', async () => {
+		try {
+			await page.viewport(1280, 800)
+			await buildShowcase()
+			await enterPage('Accounts')
+			const region = page.getByRole('region', { name: 'Customer accounts', exact: true }).element()
+			const table = requireValue(region.querySelector('table'))
+			const cell = requireValue(table.querySelector('tbody td'))
+			// The page's five rows leave a band of the region under the last row.
+			expect(region.clientHeight).toBeGreaterThan(table.getBoundingClientRect().height)
+			// The band shows a surface of its own, a different one from the rows', so it reads as space.
+			expect(readBackgroundAlpha(region)).toBe(1)
+			expect(readStyle(region, 'background-color')).not.toBe(readStyle(cell, 'background-color'))
+			// Control: the region without its own surface shows the page through the band.
+			region.classList.remove('bg-body-tertiary')
+			expect(readBackgroundAlpha(region)).toBe(0)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it.each([
+		{ width: 390, height: 844 },
+		{ width: 320, height: 844 },
+	])(
+		'sets the status sentence on the bottom edge of its reserved row, so a short sentence leaves no gap above the sideways hint at $width × $height',
+		async ({ width, height }) => {
+			try {
+				await page.viewport(width, height)
+				await buildShowcase()
+				await enterPage('Accounts')
+				const output = page.getByRole('status', { name: 'Accounts status', exact: true }).element()
+				const row = requireValue(output.parentElement)
+				const hint = requireValue(document.getElementById('accounts-table-hint'))
+				expect(readPerception('Accounts status')).toBe('12 accounts, no filters set.')
+				// The gap from the sentence to the hint is the stack's own margins, not a reserved blank line.
+				const rhythm =
+					Number.parseFloat(readStyle(row, 'margin-bottom')) +
+					Number.parseFloat(readStyle(hint, 'margin-top'))
+				const gap = (): number =>
+					hint.getBoundingClientRect().top - requireValue(readLineBoxes(output).at(-1)).bottom
+				expect(gap()).toBeLessThanOrEqual(rhythm + 4)
+				// Control: the sentence on the top edge leaves the reserved line under it.
+				output.classList.remove('bottom-0')
+				output.classList.add('top-0')
+				expect(gap()).toBeGreaterThan(rhythm + 4)
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+			}
+		},
+		120_000,
+	)
+
+	it.each([
+		{ width: 1280, height: 900, fits: true },
+		{ width: 390, height: 844, fits: false },
+	])(
+		'keeps every column where it is across a rename where the table fits and shows the saved account at the table start at $width × $height',
+		async ({ width, height, fits }) => {
+			try {
+				await page.viewport(width, height)
+				await buildShowcase()
+				await enterPage('Accounts')
+				const region = page
+					.getByRole('region', { name: 'Customer accounts', exact: true })
+					.element()
+				const table = requireValue(region.querySelector('table'))
+				const head = requireValue(table.tHead)
+				const edges = (): readonly number[] =>
+					Array.from(
+						requireValue(head.rows[0]).cells,
+						(cell) =>
+							cell.getBoundingClientRect().left -
+							region.getBoundingClientRect().left +
+							region.scrollLeft,
+					)
+				const drift = (from: readonly number[], to: readonly number[]): number =>
+					Math.max(...to.map((edge, index) => Math.abs(edge - (from[index] ?? Number.NaN))))
+				const reached: number[] = []
+				const rename = async (from: string, to: string): Promise<void> => {
+					await page.getByRole('button', { name: `Open ${from}`, exact: true }).click()
+					// The click reveals the Open column, which lies off the start of a table that scrolls sideways.
+					reached.push(region.scrollLeft)
+					const drawer = page.getByRole('dialog', { name: from, exact: true })
+					await expect.element(drawer).toBeVisible()
+					await waitForAnimations(drawer.element())
+					await drawer.getByRole('button', { name: `Edit ${from}`, exact: true }).click()
+					await expect
+						.element(page.getByRole('dialog', { name: 'Edit account', exact: true }))
+						.toBeVisible()
+					await page.getByRole('textbox', { name: 'Name (required)', exact: true }).fill(to)
+					await page.getByRole('button', { name: 'Save', exact: true }).click()
+					await waitForCondition(
+						'the editor closes',
+						() => page.getByRole('dialog').elements().length === 0,
+					)
+				}
+				const before = edges()
+				await rename('Northwind Freight', 'Northwind Freight Group')
+				const after = edges()
+				expect(reached.map((offset) => offset > 0)).toEqual([!fits])
+				// A longer name moves no column where the table fits; where it scrolls, content sets each column.
+				expect(
+					drift(before, after) < 0.5,
+					`columns hold where the table fits, drift ${String(drift(before, after))}`,
+				).toBe(fits)
+				// The saved account shows from the table start, with focus on its first control, where
+				// focusing Open would carry the name out of view.
+				await waitForCondition(
+					'focus returns into the page',
+					() => document.activeElement !== document.body,
+				)
+				expect(region.scrollLeft).toBe(0)
+				const name = requireValue(document.querySelector('[data-accounts-cell="name"]'))
+				const box = requireValue(readLineBoxes(name).at(0))
+				expect(box.left).toBeGreaterThanOrEqual(region.getBoundingClientRect().left)
+				expect(box.right).toBeLessThanOrEqual(region.getBoundingClientRect().right)
+				expect(document.activeElement).toBe(
+					page
+						.getByRole('checkbox', { name: 'Select Northwind Freight Group', exact: true })
+						.element(),
+				)
+				// Control: without the flexible Account column a longer name moves the columns after it.
+				requireValue(head.rows[0]?.cells[1]).classList.remove('w-100')
+				const plain = edges()
+				await rename('Northwind Freight Group', 'Northwind Freight Group Holdings International')
+				expect(drift(plain, edges())).toBeGreaterThan(0.5)
 			} finally {
 				destroyShowcase()
 				history.replaceState(null, '', location.pathname)
@@ -272,7 +528,7 @@ describe('Accounts', () => {
 		{ width: 1280, height: 800 },
 		{ width: 390, height: 844 },
 	])(
-		'sets every sortable header on the edge of its column cells at $width × $height, wrapped or not',
+		'sets every sortable header on the edge of its column cells, each on one line, at $width × $height',
 		async ({ width, height }) => {
 			await page.viewport(width, height)
 			await buildShowcase()
@@ -295,14 +551,12 @@ describe('Accounts', () => {
 						.filter((line) => Math.abs(line[side] - edge) > 1)
 						.map((line) => `${key} ${side} ${String(line[side])} against ${String(edge)}`),
 				)
-			// The headers wrap at 390 and stay on one line at 1280, so the claim covers both.
-			expect(header('value').length > 1).toBe(width === 390)
+			// Every header holds one line at both widths, and each sits on its cells' edge.
+			expect(header('value')).toHaveLength(1)
 			expect(misplaced()).toEqual([])
-			// Control: a centered header reads off its cells' edge where it wraps, and agrees with them where
-			// it holds one line.
-			const value = requireValue(document.querySelector('[data-table-sort="value"]'))
-			value.classList.replace('text-end', 'text-center')
-			expect(misplaced().length > 0).toBe(width === 390)
+			// Control: a header pushed off its column's edge reads as misplaced.
+			requireValue(document.querySelector('[data-table-sort="contacted"]')).classList.add('ms-4')
+			expect(misplaced()).toHaveLength(1)
 		},
 		120_000,
 	)

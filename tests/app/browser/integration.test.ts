@@ -1022,7 +1022,7 @@ describe('showcase journeys', () => {
 			await buildJourney(OWN, CAPTURE)
 			await applyPack(packed)
 			await enterPage('Accounts')
-			expect(readPerception('Accounts status')).toBe('All 12 accounts shown.')
+			expect(readPerception('Accounts status')).toBe('12 accounts, no filters set.')
 			expect(readRefusal('button', 'Assign to me')).toContain('not visible and focus-reachable')
 			// The frame keeps its arrival height through a stage, a move, and Clear, whatever the count.
 			const frame = requireValue(
@@ -1170,7 +1170,7 @@ describe('showcase journeys', () => {
 			expect(readPack()).toBe('one-half')
 			expect(readTheme()).toBe(THEME)
 			await enterPage('Accounts')
-			expect(readPerception('Accounts status')).toBe('All 12 accounts shown.')
+			expect(readPerception('Accounts status')).toBe('12 accounts, no filters set.')
 			expect(
 				page.getByRole('button', { name: 'Open Northwind Freight Group', exact: true }).elements(),
 			).toHaveLength(0)
@@ -4890,7 +4890,7 @@ describe('showcase transport', () => {
 				assert.equal(readPerception('Search results'), '6 messages in Inbox, 4 unread.')
 			} else if (section.id === 'accounts') {
 				assert.equal(readValue('searchbox', 'Find account'), '')
-				assert.equal(readPerception('Accounts status'), 'All 12 accounts shown.')
+				assert.equal(readPerception('Accounts status'), '12 accounts, no filters set.')
 			} else if (section.id === 'launch')
 				assert.notInclude(
 					readStates(resolveRendered('switch', 'Bill annually (two months free)')),
@@ -5929,7 +5929,7 @@ describe('showcase refusals', () => {
 		expect(countDialogs('New account')).toBe(1)
 		await clickDialogControl('New account', 'Cancel')
 		await waitForCondition('Cancel withholds the account editor', () => countDialogs() === 0)
-		expect(readPerception('Accounts status')).toBe('All 12 accounts shown.')
+		expect(readPerception('Accounts status')).toBe('12 accounts, no filters set.')
 		proven.add('Refusal')
 	})
 
