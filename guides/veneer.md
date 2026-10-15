@@ -3114,7 +3114,9 @@ hidden pane still sizes the cell, and it stays out of the tab order and the acce
 Tab engine keeps
 toggling `active` and `show`, and Bootstrap's `fade` keeps its own opacity transition. The zero
 track minimum keeps a pane's wide content, such as a scrolling table, inside the content's inline
-size. The `CLASS_NAMES.veneer.modifiers.level` member names the class.
+size. The `CLASS_NAMES.veneer.modifiers.level` member names the class. The class also holds a slot of
+in-place alternatives that no tabs switch, as the Settings alert slot does; the owner then toggles
+`active` on the pane to show and `inert` on the others, and the tallest alternative sets the height.
 
 With three panes of 100px, 300px, and 200px, the
 `holds a level content at its tallest pane at every tab and moves no pane, beside an unlevelled Bootstrap control`
@@ -3777,19 +3779,51 @@ and `commits a real pointer drag into an empty column` cases drive it; see the
 
 Settings, the Workspace preferences task, borrows a Form document through its native binding. Form
 owns values, validation, touched and dirty state, reset, and submitted receipts; Settings owns
-device persistence and acknowledges a receipt only after its readwrite transaction completes. Save,
-Discard, Cancel while a save runs, and the status line precede the field groups, and feedback flows
-under each field, so Save never moves when a blur reveals an error, as the
-`keeps Save stationary through invalid email blur at %s` case reads at 1280, 390, and 320 px.
-Concurrent revision conflicts preserve the draft and offer Reload; newer edits made during Save
-stay dirty. If initial storage access fails, Settings opens an editable default Form, disables Save,
-and reports that changes cannot be saved and will be lost when the page closes. Typing and Discard
-retain that status. Retry checks storage with the fields editable and Save, Retry, and Discard
-disabled. A successful Retry adopts saved values for a pristine draft; for a dirty draft it
-preserves the latest edits, cleared answers, and touched feedback against the loaded baseline
-without acknowledging a save. Reload explicitly replaces the draft. Malformed stored preferences
-remain protected until the recovery alert's Reset; recovery preserves an existing fallback draft. A
-failed save retains its draft, and Retry submits its current values. The contact email is a
+device persistence and acknowledges a receipt only after its readwrite transaction completes. One
+control bar of a single height precedes the field groups: the status leads it, Reload, Cancel,
+Discard, and Save close it, each appearing in its place, and Save shows a `spinner-border-sm` while a
+save runs. Under the bar, one slot holds the form summary, a failed save, a revision conflict,
+unavailable storage, or unreadable storage as an alert with its icon and its recovering action, and
+the `form-text` hint on editing where no alert shows. The slot is a `tab-content` with the `level`
+class, whose `tab-pane` children are in-place alternatives, not tabs; it takes the height of its
+tallest pane, which includes an `invisible` copy of the longest summary, so the first field, the bar,
+and the slot keep their places through every state, as the
+`holds the first field, the control bar, and the alert slot in place through every state at %i`
+case reads at 1280, 390, and 320 px. Feedback a blur reveals never moves Save, as the
+`keeps Save stationary through invalid email blur at %s` case reads. Settings toggles `active` and
+`inert` on the panes, so an inactive pane leaves the tab order and the accessibility tree whether or
+not a stylesheet loads, and the
+`shows the form summary in the slot under the control bar, ahead of the fields, with the alerts out of sight`
+case reads the summary there. A failed save shows its sentence in an `alert-danger` with Retry beside
+it, and a conflict shows an `alert-warning` with the one visible Reload, as the
+`shows a failed save as a danger alert that holds its icon, the error, and Retry` and
+`shows a revision conflict as a warning alert that holds its icon, the sentence, and the one visible Reload`
+cases read. Retry and Reset take `btn-danger` and Reload takes `btn-warning`, because Bootstrap's
+`btn-outline-danger` label measured 3.39:1 on `alert-danger` and 4.09:1 on `alert-warning` in the
+light mode and 3.99:1 and 3.24:1 in the dark mode on 2026-10-14, under the 4.5:1 the page holds for
+text; the same cases read each label against a planted control. The unavailable-storage, conflict,
+and unreadable-storage alerts keep the slot ahead of the summary, because Save cannot submit there
+and the alert holds the one control that recovers; a failed save leaves Save available, so the next
+refused submission takes the slot. The
+`holds the %s alert over a listed refusal, because Save cannot stand in for its action` case reads
+the order. An action with nothing to do is disabled: Save once the saved preferences match the draft,
+and Discard once the draft matches them. Focus moves to the field the person was editing before a
+control that holds it becomes disabled or leaves the slot, as the
+`disables Save while the saved draft is clean and returns focus to the field being edited` case
+reads, and the
+`shows a spinner inside Save while the save runs and removes it when the save settles` case reads
+the spinner. Concurrent revision conflicts preserve the draft and offer Reload; newer edits made
+during Save stay dirty. If initial storage access fails, Settings opens an editable default Form,
+disables Save, and its alert reports that changes cannot be saved and will be lost when the page
+closes. Typing and Discard retain that alert. Retry checks storage with the fields editable and
+Save, Retry, and Discard disabled. A successful Retry adopts saved values for a pristine draft; for
+a dirty draft it preserves the latest edits, cleared answers, and touched feedback against the
+loaded baseline without acknowledging a save. Reload explicitly replaces the draft. Malformed stored
+preferences remain protected until the recovery alert's Reset, while its disabled fields show their
+defaults, as the
+`shows unreadable preferences as a warning alert with its icon, a danger Reset, and the default digest cadence`
+case reads; recovery preserves an existing fallback draft. A failed save retains its draft, and
+Retry submits its current values. The contact email is a
 `type="text"` field with `inputmode="email"`, because `type="email"` adds the browser's own sentence
 beside the Form's, and presence is a custom rule for the same reason, so the form summary lists one
 entry for an invalid email and one for each blank required field, as the
@@ -4125,10 +4159,10 @@ reports a refused field once: presence is a custom rule in its Form schema, and 
 fields are `type="text"` with `inputmode="email"`, because a `required` rule or `type="email"` makes
 the binding add the browser's own sentence beside the Form's. Each form's summary region carries an
 `h2.fs-6` heading with the `bi-exclamation-octagon` glyph and the region's name, such as
-`Check your message`, and every summary but Settings' leads the fields of its form; the Settings
-summary follows them while the fields there must not move when feedback appears. The
-`heads every form summary with its icon and check name and leads each form but Settings with it`
-case reads both, with the Settings summary as its control; see the
+`Check your message`, and every summary leads the fields of its form; the Settings summary sits in
+the slot under its control bar, whose held height keeps the fields in place when feedback appears.
+The `heads every form summary with its icon and check name and leads the fields of its form` case
+reads both, with a planted form whose summary follows its fields as its control; see the
 [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 Bootstrap stacks the toast container at 1090, above the modal at 1055 and the offcanvas at 1045,

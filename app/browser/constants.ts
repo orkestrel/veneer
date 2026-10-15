@@ -29,6 +29,7 @@ import type {
 	Owner,
 	Pack,
 	Section,
+	SettingsPane,
 	Template,
 	Theme,
 } from './types.js'
@@ -3404,6 +3405,16 @@ export const COPY_STATUS = Object.freeze({
 export const PREFERENCES_DATABASE = 'veneer-workspace-preferences'
 export const PREFERENCES_STORE = 'preferences'
 export const PREFERENCES_ID = 'workspace'
+
+/** Lists the panes of the Settings slot, in their order in the markup. */
+export const SETTINGS_PANES: readonly SettingsPane[] = Object.freeze([
+	'rest',
+	'summary',
+	'failure',
+	'unavailable',
+	'conflict',
+	'recovery',
+])
 
 /** Owns the workspace preference controls and their validation. */
 export const PREFERENCES_SCHEMA: FormSchema = cloneFormSchema({

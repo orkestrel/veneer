@@ -82,6 +82,7 @@ import {
 	collectRequiredFields,
 	REQUIRED_FIELD_IDS,
 	SUMMARY_HOOKS,
+	listTrailingSummaries,
 	readListboxOptions,
 	countDialogs,
 	collectOverlays,
@@ -284,7 +285,7 @@ describe('Showcase', () => {
 		}
 	})
 
-	it('heads every form summary with its icon and check name and leads each form but Settings with it', async () => {
+	it('heads every form summary with its icon and check name and leads the fields of its form', async () => {
 		const showcase = new Showcase(document)
 		try {
 			showcase.start()
@@ -301,35 +302,20 @@ describe('Showcase', () => {
 				]
 			})
 			expect(headings).toStrictEqual(SUMMARY_HOOKS.map((hook) => [hook, true, true, true, 'none']))
-			// Settings keeps its summary at the foot until its control bar holds the slot, because the
-			// fields there must not move when feedback appears.
-			const leads = SUMMARY_HOOKS.filter((entry) => entry !== 'data-settings-summary')
-			const trailing = leads.flatMap((hook) => {
-				const host = requireValue(document.querySelector<HTMLElement>(`[${hook}]`))
-				const form = requireValue(host.closest('form'))
-				const fields = Array.from(form.elements).filter(
-					(control) =>
-						control instanceof HTMLInputElement ||
-						control instanceof HTMLSelectElement ||
-						control instanceof HTMLTextAreaElement,
-				)
-				return [
-					...(fields.length > 1 ? [] : [`${hook} holds fewer than two fields`]),
-					...fields
-						.filter(
-							(field) =>
-								(host.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING) === 0,
-						)
-						.map((field) => `${hook} follows ${field.id}`),
-				]
-			})
-			expect(trailing).toStrictEqual([])
-			// Control: the Settings summary follows its fields, so the order reading can fail.
-			const settings = requireValue(document.querySelector<HTMLElement>('[data-settings-summary]'))
-			const first = requireValue(settings.closest('form')?.querySelector('input'))
-			expect(
-				settings.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_PRECEDING,
-			).toBeTruthy()
+			expect(listTrailingSummaries(SUMMARY_HOOKS)).toStrictEqual([])
+			// Control: a planted form whose summary follows its two fields, so the order reading can fail.
+			const planted = document.createElement('form')
+			planted.innerHTML =
+				'<input id="planted-first" name="first"><input id="planted-second" name="second"><div data-planted-summary></div>'
+			document.body.append(planted)
+			try {
+				expect(listTrailingSummaries(['data-planted-summary'])).toStrictEqual([
+					'data-planted-summary follows planted-first',
+					'data-planted-summary follows planted-second',
+				])
+			} finally {
+				planted.remove()
+			}
 		} finally {
 			showcase.destroy()
 		}

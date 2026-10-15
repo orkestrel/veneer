@@ -8,6 +8,8 @@ import type {
 	MatrixRow,
 	Owner,
 	Pack,
+	SettingsPane,
+	SettingsState,
 	Theme,
 	Variant,
 	WakeReading,
@@ -79,6 +81,35 @@ export function replaceRequired(schema: FormSchema, message: string): FormSchema
 		)
 	}
 	return { ...schema, fields }
+}
+
+/** Chooses the pane that holds the one slot under the Settings control bar.
+ * @param state - The Settings feedback state.
+ * @param summary - True if the form summary lists a refusal; false otherwise.
+ * @param current - The pane the slot shows.
+ * @returns The alert of a state whose action Save cannot stand in for, then the summary while it
+ * lists a refusal, then the failure alert, then the rest text.
+ * @remarks
+ * Unreadable storage, a revision conflict, and unavailable storage disable Save, so a refusal
+ * cannot come from a submission there, and each alert keeps the one control that recovers. A failed
+ * save leaves Save available, so a refusal of its next submission takes the slot. A load in
+ * progress keeps the alert the slot shows, so the action that started the load stays in place,
+ * disabled, until the load settles.
+ * @example
+ * selectSettingsPane('failed', false, 'rest') // 'failure'
+ */
+export function selectSettingsPane(
+	state: SettingsState,
+	summary: boolean,
+	current: SettingsPane,
+): SettingsPane {
+	if (state === 'invalid') return 'recovery'
+	if (state === 'conflict') return 'conflict'
+	if (state === 'unavailable') return 'unavailable'
+	if (summary) return 'summary'
+	if (state === 'failed') return 'failure'
+	if (state === 'loading' && current !== 'summary') return current
+	return 'rest'
 }
 
 /** Patches a retained record row without replacing its focusable controls.

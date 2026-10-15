@@ -1,4 +1,5 @@
 import type { FormSubmission } from '@orkestrel/form'
+import type { PreferenceBlock } from '../../types.js'
 import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
@@ -12,6 +13,7 @@ import {
 	readContrast,
 	readLayers,
 	readStyle,
+	resolveAccessible,
 	traverseAccessible,
 	typeAccessible,
 	waitForAnimations,
@@ -21,10 +23,12 @@ import { page, userEvent } from 'vitest/browser'
 import { Settings } from '../../../app/browser/Settings.js'
 import { Preferences } from '../../../app/browser/Preferences.js'
 import {
+	SETTINGS_SCENARIOS,
 	buildShowcase,
 	destroyShowcase,
 	holdPreferenceFixture,
 	openPreferenceFixture,
+	readSettingsSlot,
 	writePreferenceFixture,
 } from '../../setupBrowser.js'
 
@@ -130,7 +134,8 @@ describe('Settings', () => {
 			const status = requireValue(host.querySelector('[data-settings-status]'))
 			const unavailable =
 				'Device storage is unavailable. You can edit, but changes cannot be saved and will be lost when this page closes.'
-			expect(status.textContent).toBe(unavailable)
+			expect(readSettingsSlot(host)).toContain(unavailable)
+			expect(status.textContent).toBe('No saved preferences on this device yet.')
 			expect(host.querySelector('[data-settings-fields]')?.hasAttribute('disabled')).toBe(false)
 			await typeAccessible('Workspace display name (required)', 'Unsaved draft')
 			await typeAccessible('Contact email (required)', 'draft@example.test')
@@ -149,15 +154,20 @@ describe('Settings', () => {
 			expect(requireValue(preparations.calls[0]?.[0]).signal.aborted).toBe(true)
 			expect(document.pending).toBeUndefined()
 			expect(document.baseline.name).toBe('My workspace')
-			expect(status.textContent).toBe(unavailable)
+			expect(readSettingsSlot(host)).toContain(unavailable)
+			expect(status.textContent).toBe('Unsaved changes')
 			await clickAccessible('Discard')
 			expect(readValue('textbox', 'Workspace display name (required)')).toBe('My workspace')
 			expect(document.dirty).toBe(false)
-			expect(status.textContent).toBe(unavailable)
+			expect(readSettingsSlot(host)).toContain(unavailable)
 			await typeAccessible('Workspace display name (required)', 'Retained retry draft')
 			for (const attempt of ['first', 'repeated']) {
 				await clickAccessible('Retry')
-				await waitForCondition(`${attempt} refused read`, () => status.textContent === unavailable)
+				await waitForCondition(
+					`${attempt} refused read`,
+					() => status.textContent !== 'Checking device storage… You can keep editing.',
+				)
+				expect(readSettingsSlot(host)).toContain(unavailable)
 				expect(settings.document).toBe(document)
 				expect(document.values.name).toBe('Retained retry draft')
 				expect(readValue('textbox', 'Workspace display name (required)')).toBe(
@@ -618,9 +628,8 @@ describe('Settings', () => {
 			await userEvent.click(
 				requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]')),
 			)
-			await waitForCondition(
-				'Settings outcome',
-				() => host.textContent?.includes('Changes could not be saved on this device') === true,
+			await waitForCondition('Settings outcome', () =>
+				readSettingsSlot(host).includes('Changes could not be saved on this device'),
 			)
 			expect(settings.document?.dirty).toBe(true)
 			await removeDatabase(database)
@@ -668,15 +677,17 @@ describe('Settings', () => {
 			await userEvent.click(
 				requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]')),
 			)
-			await waitForCondition(
-				'Settings outcome',
-				() =>
-					host.textContent?.includes('Saved preferences changed while you were editing') === true,
+			await waitForCondition('Settings outcome', () =>
+				readSettingsSlot(host).includes('Saved preferences changed while you were editing'),
 			)
 			expect(settings.document?.values.email).toBe('draft@example.com')
 			expect(settings.document?.dirty).toBe(true)
 			await userEvent.click(
-				requireValue(host.querySelector<HTMLButtonElement>('[data-settings-reload]')),
+				requireValue(
+					host.querySelector<HTMLButtonElement>(
+						'[data-settings-pane=conflict] [data-settings-reload]',
+					),
+				),
 			)
 			await waitForCondition(
 				'Settings outcome',
@@ -752,6 +763,402 @@ describe('Settings', () => {
 			style.remove()
 			if (prior === null) document.documentElement.removeAttribute('data-bs-theme')
 			else document.documentElement.setAttribute('data-bs-theme', prior)
+			await removeDatabase(database)
+		}
+	})
+
+	it.each([1280, 390, 320])(
+		'holds the first field, the control bar, and the alert slot in place through every state at %i',
+		async (width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			const style = document.createElement('style')
+			style.textContent = bootstrapSheet + stylesSheet
+			document.head.append(style)
+			const readings: Array<{
+				readonly scenario: string
+				readonly field: number
+				readonly bar: number
+				readonly slot: number
+			}> = []
+			try {
+				await page.viewport(width, 900)
+				for (const scenario of SETTINGS_SCENARIOS) {
+					const database = `settings-${crypto.randomUUID()}`
+					const host = document.createElement('section')
+					host.className = 'container p-3'
+					document.body.append(host)
+					let settings: Settings | undefined
+					let block: PreferenceBlock | undefined
+					let other: Preferences | undefined
+					try {
+						if (scenario === 'failed' || scenario === 'unavailable') {
+							const foreign =
+								scenario === 'failed'
+									? await openPreferenceFixture(database, 'foreign')
+									: await openPreferenceFixture(database, 'id', 2)
+							foreign.close()
+						}
+						if (scenario === 'recovery')
+							await writePreferenceFixture(database, { id: 'workspace', version: 99 })
+						settings = new Settings(host, { database })
+						await settings.ready
+						const name = requireValue(host.querySelector<HTMLInputElement>('[name=name]'))
+						const email = requireValue(host.querySelector<HTMLInputElement>('[name=email]'))
+						const save = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]'))
+						if (scenario === 'invalid' || scenario === 'invalid-both') {
+							await userEvent.fill(email, 'invalid')
+							if (scenario === 'invalid-both') await userEvent.fill(name, '')
+							await userEvent.click(save)
+							await waitForCondition(
+								`${scenario} lists its refusals`,
+								() =>
+									host.querySelectorAll('[data-form-summary] li').length ===
+									(scenario === 'invalid' ? 1 : 2),
+							)
+						}
+						if (scenario === 'pending') {
+							block = await holdPreferenceFixture(database)
+							await userEvent.fill(email, 'draft@example.test')
+							await userEvent.click(save)
+							await waitForCondition(
+								'the save is pending',
+								() => readRefusal('button', 'Cancel') === undefined,
+							)
+						}
+						if (scenario === 'failed') {
+							await userEvent.fill(email, 'retry@example.test')
+							await userEvent.click(save)
+							await waitForCondition(
+								'the save fails',
+								() => readRefusal('button', 'Retry') === undefined,
+							)
+						}
+						if (scenario === 'conflict') {
+							other = new Preferences(database)
+							await other.save({
+								id: 'workspace',
+								revision: undefined,
+								values: {
+									name: 'Another tab',
+									email: 'other@example.com',
+									summary: '',
+									cadence: 'daily',
+									notifications: ['assignments'],
+								},
+							})
+							await userEvent.fill(email, 'draft@example.com')
+							await userEvent.click(save)
+							await waitForCondition(
+								'the save conflicts',
+								() => readRefusal('button', 'Reload') === undefined,
+							)
+						}
+						readings.push({
+							scenario,
+							field: name.getBoundingClientRect().top - host.getBoundingClientRect().top,
+							bar: host.querySelector('[data-settings-bar]')?.getBoundingClientRect().height ?? 0,
+							slot: host.querySelector('[data-settings-slot]')?.getBoundingClientRect().height ?? 0,
+						})
+					} finally {
+						settings?.destroy()
+						block?.release()
+						await block?.done
+						other?.destroy()
+						host.remove()
+						await removeDatabase(database)
+					}
+				}
+				for (const axis of ['field', 'bar', 'slot'] as const) {
+					const values = readings.map((reading) => reading[axis])
+					expect(
+						Math.max(...values) - Math.min(...values),
+						`${axis}: ${JSON.stringify(readings)}`,
+					).toBeLessThan(1)
+				}
+				expect(readings.length).toBe(SETTINGS_SCENARIOS.length)
+				expect(readings.every(({ bar, slot }) => bar > 0 && slot > 0)).toBe(true)
+			} finally {
+				style.remove()
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
+
+	it('shows the form summary in the slot under the control bar, ahead of the fields, with the alerts out of sight', async () => {
+		const database = `settings-${crypto.randomUUID()}`
+		const host = document.createElement('section')
+		const style = document.createElement('style')
+		style.textContent = bootstrapSheet + stylesSheet
+		document.head.append(style)
+		host.className = 'container p-3'
+		document.body.append(host)
+		const settings = new Settings(host, { database })
+		try {
+			await settings.ready
+			await userEvent.fill(
+				requireValue(host.querySelector<HTMLInputElement>('[name=email]')),
+				'invalid',
+			)
+			await userEvent.click(
+				requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]')),
+			)
+			await waitForCondition(
+				'the summary lists the refusal',
+				() => host.querySelector('[data-form-summary] li') !== null,
+			)
+			const bar = requireValue(host.querySelector('[data-settings-bar]'))
+			const slot = requireValue(host.querySelector('[data-settings-slot]'))
+			const summary = requireValue(host.querySelector<HTMLElement>('[data-settings-summary]'))
+			const name = requireValue(host.querySelector('[name=name]'))
+			expect(bar.compareDocumentPosition(slot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+			expect(summary.parentElement).toBe(slot)
+			expect(summary.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+			expect(summary.classList.contains('active')).toBe(true)
+			expect(summary.classList.contains('alert-danger')).toBe(true)
+			expect(readStyle(summary, 'visibility')).toBe('visible')
+			expect(readSettingsSlot(host)).toContain('Contact email: Enter a valid email address.')
+			const others = Array.from(slot.children).filter((pane) => pane !== summary)
+			expect(others.length).toBeGreaterThan(1)
+			expect(others.map((pane) => readStyle(pane, 'visibility'))).toStrictEqual(
+				others.map(() => 'hidden'),
+			)
+		} finally {
+			settings.destroy()
+			host.remove()
+			style.remove()
+			await removeDatabase(database)
+		}
+	})
+
+	it('shows a failed save as a danger alert that holds its icon, the error, and Retry', async () => {
+		const prior = document.documentElement.getAttribute('data-bs-theme')
+		const database = `settings-${crypto.randomUUID()}`
+		const foreign = await openPreferenceFixture(database, 'foreign')
+		foreign.close()
+		const host = document.createElement('section')
+		const style = document.createElement('style')
+		style.textContent = bootstrapSheet + stylesSheet
+		document.head.append(style)
+		host.className = 'container p-3'
+		document.body.append(host)
+		const settings = new Settings(host, { database })
+		try {
+			await settings.ready
+			await userEvent.fill(
+				requireValue(host.querySelector<HTMLInputElement>('[name=email]')),
+				'retry@example.test',
+			)
+			await userEvent.click(
+				requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]')),
+			)
+			await waitForCondition('the save fails', () => readRefusal('button', 'Retry') === undefined)
+			const retry = resolveAccessible('button', 'Retry')
+			const alert = requireValue(retry.closest('.alert'))
+			expect(alert.classList.contains('alert-danger')).toBe(true)
+			expect(alert.classList.contains('d-flex')).toBe(true)
+			expect(alert.querySelector('svg.bi-exclamation-octagon-fill')).not.toBeNull()
+			expect(alert.textContent.replaceAll(/\s+/gu, ' ')).toContain(
+				'Changes could not be saved on this device. Your draft is unchanged.',
+			)
+			expect(retry.classList.contains('btn-sm')).toBe(true)
+			expect(retry.classList.contains('btn-danger')).toBe(true)
+			expect(readStyle(alert, 'visibility')).toBe('visible')
+			expect(readSettingsSlot(host)).toContain('Changes could not be saved on this device.')
+			expect(settings.document?.dirty).toBe(true)
+			// Bootstrap's outline danger label reads under 4.5:1 on the alert in both modes.
+			const control = buildContrast(4.5)
+			host.append(control.root)
+			try {
+				for (const theme of ['light', 'dark']) {
+					document.documentElement.setAttribute('data-bs-theme', theme)
+					expect(readContrast(control.refused), `${theme} control`).toBeLessThan(4.5)
+					expect(readContrast(retry), `${theme} Retry`).toBeGreaterThanOrEqual(4.5)
+				}
+			} finally {
+				control.root.remove()
+			}
+		} finally {
+			if (prior === null) document.documentElement.removeAttribute('data-bs-theme')
+			else document.documentElement.setAttribute('data-bs-theme', prior)
+			settings.destroy()
+			host.remove()
+			style.remove()
+			await removeDatabase(database)
+		}
+	})
+
+	it('shows a revision conflict as a warning alert that holds its icon, the sentence, and the one visible Reload', async () => {
+		const prior = document.documentElement.getAttribute('data-bs-theme')
+		const database = `settings-${crypto.randomUUID()}`
+		const host = document.createElement('section')
+		const style = document.createElement('style')
+		style.textContent = bootstrapSheet + stylesSheet
+		document.head.append(style)
+		host.className = 'container p-3'
+		document.body.append(host)
+		const settings = new Settings(host, { database })
+		const other = new Preferences(database)
+		try {
+			await settings.ready
+			await other.save({
+				id: 'workspace',
+				revision: undefined,
+				values: {
+					name: 'Another tab',
+					email: 'other@example.com',
+					summary: '',
+					cadence: 'daily',
+					notifications: ['assignments'],
+				},
+			})
+			await userEvent.fill(
+				requireValue(host.querySelector<HTMLInputElement>('[name=email]')),
+				'draft@example.com',
+			)
+			await userEvent.click(
+				requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]')),
+			)
+			await waitForCondition(
+				'the save conflicts',
+				() => readRefusal('button', 'Reload') === undefined,
+			)
+			const reload = resolveAccessible('button', 'Reload')
+			const alert = requireValue(reload.closest('.alert'))
+			expect(alert.classList.contains('alert-warning')).toBe(true)
+			expect(alert.querySelector('svg.bi-exclamation-triangle-fill')).not.toBeNull()
+			expect(alert.textContent.replaceAll(/\s+/gu, ' ')).toContain(
+				'Saved preferences changed while you were editing. Your draft is unchanged. Reload to use the saved preferences.',
+			)
+			expect(readStyle(alert, 'visibility')).toBe('visible')
+			expect(settings.document?.dirty).toBe(true)
+			expect(readRefusal('button', 'Save')).toBe(
+				'Interactive target "Save" is not visible and focus-reachable',
+			)
+			expect(reload.classList.contains('btn-warning')).toBe(true)
+			const control = buildContrast(4.5)
+			host.append(control.root)
+			try {
+				for (const theme of ['light', 'dark']) {
+					document.documentElement.setAttribute('data-bs-theme', theme)
+					expect(readContrast(control.refused), `${theme} control`).toBeLessThan(4.5)
+					expect(readContrast(reload), `${theme} Reload`).toBeGreaterThanOrEqual(4.5)
+				}
+			} finally {
+				control.root.remove()
+			}
+		} finally {
+			if (prior === null) document.documentElement.removeAttribute('data-bs-theme')
+			else document.documentElement.setAttribute('data-bs-theme', prior)
+			settings.destroy()
+			other.destroy()
+			host.remove()
+			style.remove()
+			await removeDatabase(database)
+		}
+	})
+
+	it('shows unreadable preferences as a warning alert with its icon, a danger Reset, and the default digest cadence', async () => {
+		const database = `settings-${crypto.randomUUID()}`
+		await writePreferenceFixture(database, { id: 'workspace', version: 99 })
+		const host = document.createElement('section')
+		const style = document.createElement('style')
+		style.textContent = bootstrapSheet + stylesSheet
+		document.head.append(style)
+		host.className = 'container p-3'
+		document.body.append(host)
+		const settings = new Settings(host, { database })
+		try {
+			await settings.ready
+			const reset = resolveAccessible('button', 'Reset')
+			const alert = requireValue(reset.closest('.alert'))
+			expect(alert.classList.contains('alert-warning')).toBe(true)
+			expect(alert.querySelector('svg.bi-exclamation-triangle-fill')).not.toBeNull()
+			expect(reset.classList.contains('btn-sm')).toBe(true)
+			expect(reset.classList.contains('btn-danger')).toBe(true)
+			const cadence = requireValue(host.querySelector<HTMLSelectElement>('[name=cadence]'))
+			expect(cadence.matches(':disabled')).toBe(true)
+			expect(cadence.selectedOptions[0]?.textContent).toBe('Weekly')
+			expect(host.querySelector('[data-settings-status]')?.textContent).toBe(
+				'Saved preferences are unreadable. They have not been changed.',
+			)
+		} finally {
+			settings.destroy()
+			host.remove()
+			style.remove()
+			await removeDatabase(database)
+		}
+	})
+
+	it('disables Save while the saved draft is clean and returns focus to the field being edited', async () => {
+		const database = `settings-${crypto.randomUUID()}`
+		const host = document.createElement('section')
+		document.body.append(host)
+		const settings = new Settings(host, { database })
+		try {
+			await settings.ready
+			const name = requireValue(host.querySelector<HTMLInputElement>('[name=name]'))
+			const email = requireValue(host.querySelector<HTMLInputElement>('[name=email]'))
+			const save = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]'))
+			const discard = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-discard]'))
+			expect(save.disabled).toBe(false)
+			await userEvent.fill(name, 'Delivery workspace')
+			await userEvent.fill(email, 'team@example.com')
+			await userEvent.click(save)
+			await waitForCondition(
+				'the save is acknowledged',
+				() => host.querySelector('[data-settings-status]')?.textContent === 'Saved on this device',
+			)
+			expect(save.disabled).toBe(true)
+			expect(document.activeElement).toBe(email)
+			await userEvent.fill(name, 'Second workspace')
+			expect(save.disabled).toBe(false)
+			expect(discard.disabled).toBe(false)
+			await userEvent.click(discard)
+			expect(name.value).toBe('Delivery workspace')
+			expect(discard.disabled).toBe(true)
+			expect(save.disabled).toBe(true)
+			expect(document.activeElement).toBe(name)
+		} finally {
+			settings.destroy()
+			host.remove()
+			await removeDatabase(database)
+		}
+	})
+
+	it('shows a spinner inside Save while the save runs and removes it when the save settles', async () => {
+		const database = `settings-${crypto.randomUUID()}`
+		const host = document.createElement('section')
+		const style = document.createElement('style')
+		style.textContent = bootstrapSheet + stylesSheet
+		document.head.append(style)
+		host.className = 'container p-3'
+		document.body.append(host)
+		const settings = new Settings(host, { database })
+		await settings.ready
+		const block = await holdPreferenceFixture(database)
+		try {
+			await userEvent.fill(
+				requireValue(host.querySelector<HTMLInputElement>('[name=email]')),
+				'team@example.com',
+			)
+			const save = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]'))
+			await userEvent.click(save)
+			await waitForCondition('the save is pending', () => settings.document?.pending !== undefined)
+			const spinner = requireValue(save.querySelector<HTMLElement>('.spinner-border'))
+			expect(spinner.classList.contains('spinner-border-sm')).toBe(true)
+			expect(spinner.checkVisibility()).toBe(true)
+			expect(save.getAttribute('aria-busy')).toBe('true')
+			block.release()
+			await block.done
+			await waitForCondition('the save settles', () => settings.document?.pending === undefined)
+			expect(spinner.checkVisibility()).toBe(false)
+			expect(save.getAttribute('aria-busy')).toBe('false')
+		} finally {
+			block.release()
+			await block.done
+			settings.destroy()
+			host.remove()
+			style.remove()
 			await removeDatabase(database)
 		}
 	})

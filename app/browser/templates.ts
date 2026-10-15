@@ -17,6 +17,7 @@ import download from 'bootstrap-icons/icons/download.svg?raw'
 import envelope from 'bootstrap-icons/icons/envelope.svg?raw'
 import envelopeOpen from 'bootstrap-icons/icons/envelope-open.svg?raw'
 import exclamationOctagon from 'bootstrap-icons/icons/exclamation-octagon.svg?raw'
+import exclamationOctagonFill from 'bootstrap-icons/icons/exclamation-octagon-fill.svg?raw'
 import exclamationTriangleFill from 'bootstrap-icons/icons/exclamation-triangle-fill.svg?raw'
 import fileEarmark from 'bootstrap-icons/icons/file-earmark.svg?raw'
 import fileEarmarkImage from 'bootstrap-icons/icons/file-earmark-image.svg?raw'
@@ -94,6 +95,7 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			envelope,
 			'envelope-open': envelopeOpen,
 			'exclamation-octagon': exclamationOctagon,
+			'exclamation-octagon-fill': exclamationOctagonFill,
 			'exclamation-triangle-fill': exclamationTriangleFill,
 			'file-earmark': fileEarmark,
 			'file-earmark-image': fileEarmarkImage,

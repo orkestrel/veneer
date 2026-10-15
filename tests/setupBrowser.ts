@@ -8173,6 +8173,63 @@ export async function holdPreferenceFixture(name: string): Promise<PreferenceBlo
 		request.addEventListener('error', () => reject(request.error))
 	})
 }
+
+/** Lists the Settings states the slot geometry proof drives, each from its own isolated store. */
+export const SETTINGS_SCENARIOS: readonly string[] = Object.freeze([
+	'clean',
+	'invalid',
+	'invalid-both',
+	'pending',
+	'failed',
+	'unavailable',
+	'conflict',
+	'recovery',
+])
+
+/**
+ * Reads the text the Settings slot under the control bar shows.
+ * @param root - Holds the mounted Settings section. Default: the document.
+ * @returns The active pane's text with its whitespace collapsed, or an empty string when no pane is active.
+ * @example
+ * ```ts
+ * readSettingsSlot() // 'Changes could not be saved on this device. Your draft is unchanged. Retry'
+ * ```
+ */
+export function readSettingsSlot(root: ParentNode = document): string {
+	const pane = root.querySelector('[data-settings-slot] > .active')
+	return pane === null ? '' : pane.textContent.replaceAll(/\s+/gu, ' ').trim()
+}
+
+/**
+ * Lists each form summary that follows one of its form's fields, or whose form holds fewer than two.
+ * @param hooks - The data hooks of the summary destinations to read, each of which must be mounted.
+ * @returns One reading per finding, empty when every summary leads its form's fields.
+ * @example
+ * ```ts
+ * listTrailingSummaries(['data-mail-summary']) // []
+ * ```
+ */
+export function listTrailingSummaries(hooks: readonly string[]): readonly string[] {
+	return hooks.flatMap((hook) => {
+		const host = requireValue(document.querySelector<HTMLElement>(`[${hook}]`))
+		const form = requireValue(host.closest('form'))
+		const fields = Array.from(form.elements).filter(
+			(control) =>
+				control instanceof HTMLInputElement ||
+				control instanceof HTMLSelectElement ||
+				control instanceof HTMLTextAreaElement,
+		)
+		return [
+			...(fields.length > 1 ? [] : [`${hook} holds fewer than two fields`]),
+			...fields
+				.filter(
+					(field) => (host.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING) === 0,
+				)
+				.map((field) => `${hook} follows ${field.id}`),
+		]
+	})
+}
+
 /** Builds a connected marked intake with a real native file input. */
 export function renderIntakeFixture(root: Document = document): {
 	readonly host: HTMLDivElement

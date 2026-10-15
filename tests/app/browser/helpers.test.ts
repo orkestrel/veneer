@@ -27,9 +27,49 @@ import {
 	renderRecordRow,
 	renderWakeReading,
 	replaceRequired,
+	selectSettingsPane,
 	selectSurface,
 } from '../../../app/browser/helpers.js'
 import { collectLeaves } from '../../setup.js'
+
+describe('selectSettingsPane', () => {
+	it.each([
+		['invalid', 'recovery'],
+		['conflict', 'conflict'],
+		['unavailable', 'unavailable'],
+	] as const)(
+		'holds the %s alert over a listed refusal, because Save cannot stand in for its action',
+		(state, pane) => {
+			expect(selectSettingsPane(state, true, 'rest')).toBe(pane)
+			expect(selectSettingsPane(state, true, 'summary')).toBe(pane)
+			expect(selectSettingsPane(state, false, 'summary')).toBe(pane)
+		},
+	)
+
+	it('shows the summary over the failure alert and over the rest text while it lists a refusal', () => {
+		expect(selectSettingsPane('failed', true, 'failure')).toBe('summary')
+		expect(selectSettingsPane('ready', true, 'rest')).toBe('summary')
+		expect(selectSettingsPane('saved', true, 'rest')).toBe('summary')
+		expect(selectSettingsPane('failed', false, 'summary')).toBe('failure')
+	})
+
+	it.each(['ready', 'saving', 'saved', 'canceled'] as const)(
+		'shows the rest text for the %s state without a refusal',
+		(state) => {
+			expect(selectSettingsPane(state, false, 'failure')).toBe('rest')
+			expect(selectSettingsPane(state, false, 'conflict')).toBe('rest')
+		},
+	)
+
+	it('keeps the alert a load found, and drops a summary that no longer lists a refusal', () => {
+		expect(
+			(['rest', 'failure', 'unavailable', 'conflict', 'recovery'] as const).map((current) =>
+				selectSettingsPane('loading', false, current),
+			),
+		).toStrictEqual(['rest', 'failure', 'unavailable', 'conflict', 'recovery'])
+		expect(selectSettingsPane('loading', false, 'summary')).toBe('rest')
+	})
+})
 
 describe('file metadata descriptions', () => {
 	it.each([

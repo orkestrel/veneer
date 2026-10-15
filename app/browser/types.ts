@@ -219,6 +219,9 @@ export type SettingsState =
 	| 'invalid'
 	| 'canceled'
 
+/** Names the panes that share the one slot under the Settings control bar, one active at a time. */
+export type SettingsPane = 'rest' | 'summary' | 'failure' | 'unavailable' | 'conflict' | 'recovery'
+
 /**
  * Names the Bootstrap color mode the document root carries in `data-bs-theme`.
  *

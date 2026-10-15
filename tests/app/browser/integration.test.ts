@@ -161,6 +161,7 @@ import {
 	readCDPField,
 	holdPreferenceFixture,
 	openPreferenceFixture,
+	readSettingsSlot,
 	writePreferenceFixture,
 } from '../../setupBrowser.js'
 import { DRAG_EDGES, readSortMark } from '../../setupStyles.js'
@@ -5001,19 +5002,16 @@ describe('showcase transport', () => {
 				.getByRole('textbox', { name: 'Contact email (required)', exact: true })
 				.fill('draft@example.test')
 			await clickAccessibleWithin('Workspace preferences', 'button', 'Save')
-			await waitForCondition(
-				'revision conflict is visible',
-				() =>
-					document
-						.querySelector('[data-settings-status]')
-						?.textContent?.includes('Saved preferences changed while you were editing') === true,
+			await waitForCondition('revision conflict is visible', () =>
+				readSettingsSlot().includes('Saved preferences changed while you were editing'),
 			)
 			expect(readValue('textbox', 'Contact email (required)')).toBe('draft@example.test')
-			JOURNAL.record(
-				'refuse',
-				'Save conflicting workspace preferences',
-				requireValue(document.querySelector('[data-settings-status]')?.textContent),
-			)
+			JOURNAL.record('refuse', 'Save conflicting workspace preferences', readSettingsSlot())
+			expect(
+				requireValue(resolveAccessible('button', 'Reload').closest('.alert')).classList.contains(
+					'alert-warning',
+				),
+			).toBe(true)
 			JOURNAL.record(
 				'observe',
 				'Settings conflict accessibility',
@@ -5139,19 +5137,16 @@ describe('showcase transport', () => {
 				.getByRole('textbox', { name: 'Contact email (required)', exact: true })
 				.fill('retry@example.test')
 			await clickAccessibleWithin('Workspace preferences', 'button', 'Save')
-			await waitForCondition(
-				'transaction failure is visible',
-				() =>
-					document
-						.querySelector('[data-settings-status]')
-						?.textContent?.includes('Changes could not be saved on this device') === true,
+			await waitForCondition('transaction failure is visible', () =>
+				readSettingsSlot().includes('Changes could not be saved on this device'),
 			)
 			expect(readValue('textbox', 'Contact email (required)')).toBe('retry@example.test')
-			JOURNAL.record(
-				'fail',
-				'Save workspace preferences',
-				requireValue(document.querySelector('[data-settings-status]')?.textContent),
-			)
+			JOURNAL.record('fail', 'Save workspace preferences', readSettingsSlot())
+			expect(
+				requireValue(resolveAccessible('button', 'Retry').closest('.alert')).classList.contains(
+					'alert-danger',
+				),
+			).toBe(true)
 			JOURNAL.record(
 				'observe',
 				'Settings error accessibility',

@@ -1,13 +1,13 @@
 import type { FormInterface, FormSubmission } from '@orkestrel/form'
 import type { VeneerFormInterface } from '@src/browser'
-import type { PreferenceRecord, SettingsOptions, SettingsState } from './types.js'
+import type { PreferenceRecord, SettingsOptions, SettingsPane, SettingsState } from './types.js'
 import template from './sections/settings.html?raw'
 import { Form } from '@orkestrel/form'
 import { createVeneerForm } from '@src/browser'
-import { PREFERENCES_ID, PREFERENCES_SCHEMA } from './constants.js'
+import { PREFERENCES_ID, PREFERENCES_SCHEMA, SETTINGS_PANES } from './constants.js'
 import { PreferenceError } from './errors.js'
 import { createIcon } from './factories.js'
-import { replaceRequired } from './helpers.js'
+import { replaceRequired, selectSettingsPane } from './helpers.js'
 import { Preferences } from './Preferences.js'
 
 /** Composes native preference editing with acknowledged device-local persistence. */
@@ -17,6 +17,10 @@ export class Settings {
 	#form: HTMLFormElement
 	#fields: HTMLFieldSetElement
 	#status: HTMLElement
+	#spinner: HTMLElement
+	#panes: ReadonlyMap<SettingsPane, HTMLElement>
+	#pane: SettingsPane = 'rest'
+	#editing: HTMLElement | undefined
 	#preferences: Preferences
 	#document: FormInterface | undefined
 	#adapter: VeneerFormInterface | undefined
@@ -29,7 +33,7 @@ export class Settings {
 	#listeners = new AbortController()
 	#ready: Promise<void>
 
-	/** Mounts the preferences form, its action bar, and its polite status, then starts the device read.
+	/** Mounts the preferences form, its control bar, its alert slot, and its polite status, then starts the device read.
 	 * @param element - Example region with its title and lead already mounted.
 	 * @param options - Optional IndexedDB database name for isolated proofs.
 	 */
@@ -40,20 +44,42 @@ export class Settings {
 		const form = content?.querySelector('form')
 		const fields = content?.querySelector('[data-settings-fields]')
 		const status = content?.querySelector('[data-settings-status]')
+		const spinner = content?.querySelector('[data-settings-spinner]')
 		if (
 			!(content instanceof HTMLElement) ||
 			!(form instanceof HTMLFormElement) ||
 			!(fields instanceof HTMLFieldSetElement) ||
-			!(status instanceof HTMLElement)
+			!(status instanceof HTMLElement) ||
+			!(spinner instanceof HTMLElement)
 		)
 			throw new Error('Settings template is incomplete')
+		const panes = new Map<SettingsPane, HTMLElement>()
+		for (const name of SETTINGS_PANES) {
+			const pane = content.querySelector(`[data-settings-slot] > [data-settings-pane="${name}"]`)
+			if (!(pane instanceof HTMLElement)) throw new Error('Settings template is incomplete')
+			panes.set(name, pane)
+		}
 		for (const slot of content.querySelectorAll<HTMLElement>('[data-workbench-icon]'))
 			slot.replaceWith(createIcon(element.ownerDocument, slot.dataset.workbenchIcon ?? ''))
 		this.#content = content
 		this.#form = form
 		this.#fields = fields
 		this.#status = status
+		this.#spinner = spinner
+		this.#panes = panes
 		this.#preferences = new Preferences(options.database)
+		fields.addEventListener(
+			'focusin',
+			(event) => {
+				if (
+					event.target instanceof HTMLInputElement ||
+					event.target instanceof HTMLSelectElement ||
+					event.target instanceof HTMLTextAreaElement
+				)
+					this.#editing = event.target
+			},
+			{ signal: this.#listeners.signal },
+		)
 		content.addEventListener(
 			'click',
 			(event) => {
@@ -176,6 +202,8 @@ export class Settings {
 					on: { submit: (receipt) => void this.#save(receipt) },
 				},
 			})
+			// The summary appears and clears with the binding's own render, which no state change drives.
+			this.#adapter.binding.emitter.on('render', () => this.#place())
 		} catch (error) {
 			document.destroy()
 			this.#document = undefined
@@ -257,68 +285,92 @@ export class Settings {
 	}
 
 	#render(): void {
+		const held = this.#content.ownerDocument.activeElement
 		const dirty = this.#document?.dirty === true
 		const pending = this.#saving !== undefined
-		this.#status.textContent =
-			this.#state === 'loading'
-				? this.#document === undefined
-					? 'Loading preferences…'
-					: 'Checking device storage… You can keep editing.'
-				: this.#state === 'unavailable'
-					? 'Device storage is unavailable. You can edit, but changes cannot be saved and will be lost when this page closes.'
-					: pending
-						? this.#canceling
-							? 'Canceling save…'
-							: 'Saving on this device… You can keep editing.'
-						: this.#state === 'failed'
-							? 'Changes could not be saved on this device. Your draft is unchanged.'
-							: this.#state === 'invalid'
-								? 'Saved preferences are unreadable. They have not been changed.'
-								: this.#state === 'conflict'
-									? 'Saved preferences changed while you were editing. Your draft is unchanged. Reload to use the saved preferences.'
-									: this.#state === 'canceled'
-										? 'Saving canceled. Your changes are still here.'
-										: this.#state === 'saved'
-											? dirty
-												? 'Saved on this device. Newer changes are not saved.'
-												: 'Saved on this device'
-											: dirty
-												? 'Unsaved changes'
-												: this.#record === undefined
-													? 'No saved preferences on this device yet.'
-													: 'No unsaved changes'
+		const loading = this.#state === 'loading'
+		// A failed, conflicting, or unavailable state names its sentence in the slot's alert, so the
+		// status carries the draft's own condition there.
+		this.#status.textContent = loading
+			? this.#document === undefined
+				? 'Loading preferences…'
+				: 'Checking device storage… You can keep editing.'
+			: pending
+				? this.#canceling
+					? 'Canceling save…'
+					: 'Saving on this device… You can keep editing.'
+				: this.#state === 'invalid'
+					? 'Saved preferences are unreadable. They have not been changed.'
+					: this.#state === 'canceled'
+						? 'Saving canceled. Your changes are still here.'
+						: this.#state === 'saved'
+							? dirty
+								? 'Saved on this device. Newer changes are not saved.'
+								: 'Saved on this device'
+							: dirty
+								? 'Unsaved changes'
+								: this.#record === undefined
+									? 'No saved preferences on this device yet.'
+									: 'No unsaved changes'
+		// Nothing is left to save once the saved record matches the draft.
+		const clean = this.#record !== undefined && !dirty
+		this.#spinner.hidden = !pending
 		for (const button of this.#content.querySelectorAll<HTMLButtonElement>('button')) {
 			if (button.hasAttribute('data-settings-save')) {
 				button.disabled =
 					pending ||
-					this.#state === 'loading' ||
+					loading ||
+					clean ||
 					this.#state === 'unavailable' ||
 					this.#state === 'invalid' ||
 					this.#state === 'conflict'
 				button.setAttribute('aria-busy', String(pending))
 			}
 			if (button.hasAttribute('data-settings-discard'))
-				button.disabled = pending || !dirty || this.#state === 'loading'
+				button.disabled = pending || !dirty || loading
 			if (button.hasAttribute('data-settings-cancel')) {
 				button.hidden = !pending
 				button.disabled = this.#canceling
 			}
-			if (button.hasAttribute('data-settings-retry')) {
-				button.hidden =
-					this.#state !== 'failed' &&
-					this.#state !== 'unavailable' &&
-					!(this.#state === 'loading' && this.#document !== undefined)
-				button.disabled = pending || this.#state === 'loading'
-			}
+			if (button.hasAttribute('data-settings-retry')) button.disabled = pending || loading
+			if (button.hasAttribute('data-settings-recover')) button.disabled = loading
 			if (button.hasAttribute('data-settings-reload')) {
-				button.hidden = this.#record === undefined && this.#state !== 'conflict'
-				button.disabled = pending || this.#state === 'loading'
+				// The conflict alert carries its own Reload, so the bar's steps aside for it.
+				if (button.closest('[data-settings-pane]') === null)
+					button.hidden = this.#record === undefined || this.#state === 'conflict'
+				button.disabled = pending || loading
 			}
 		}
-		const recovery = this.#content.querySelector<HTMLElement>('[data-settings-recovery]')
-		if (recovery !== null) recovery.hidden = this.#state !== 'invalid'
-		const conflict = this.#content.querySelector<HTMLElement>('[data-settings-conflict]')
-		if (conflict !== null)
-			conflict.hidden = this.#record === undefined && this.#state !== 'conflict'
+		const explanation = this.#content.querySelector<HTMLElement>('[data-settings-conflict]')
+		if (explanation !== null) explanation.hidden = this.#record === undefined
+		this.#place(held)
+	}
+
+	// Shows one pane in the slot under the control bar and moves focus off a control that left it.
+	#place(held = this.#content.ownerDocument.activeElement): void {
+		const list = this.#panes.get('summary')?.querySelector<HTMLElement>('[data-form-summary]')
+		this.#pane = selectSettingsPane(
+			this.#state,
+			list !== null && list !== undefined && !list.hidden,
+			this.#pane,
+		)
+		for (const [name, pane] of this.#panes) {
+			pane.classList.toggle('active', name === this.#pane)
+			pane.inert = name !== this.#pane
+		}
+		if (!(held instanceof HTMLElement) || !this.#content.contains(held) || this.#reaches(held))
+			return
+		const field =
+			this.#editing ?? this.#fields.querySelector<HTMLElement>('input, select, textarea')
+		if (field !== null && field !== undefined && this.#reaches(field)) field.focus()
+	}
+
+	// Reports whether a person can still focus the element: enabled, not inert, and not hidden.
+	#reaches(element: HTMLElement): boolean {
+		return (
+			!element.matches(':disabled') &&
+			element.closest('[inert]') === null &&
+			element.checkVisibility({ visibilityProperty: true })
+		)
 	}
 }
