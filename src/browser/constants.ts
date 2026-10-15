@@ -459,6 +459,7 @@ export const SPLITTER_DEFAULTS: Required<Omit<SplitterOptions, 'on'>> = Object.f
 export const AUTOCOMPLETE_EVENTS: Readonly<Record<keyof AutocompleteEventMap, string>> =
 	Object.freeze({
 		select: 'select.vn.autocomplete',
+		query: 'query.vn.autocomplete',
 		change: 'change.vn.autocomplete',
 	})
 
@@ -481,6 +482,7 @@ export const PALETTE_RECENT = 5
 
 /** Maps combobox hooks to their wire events. */
 export const COMBOBOX_EVENTS: Readonly<Record<keyof ComboboxEventMap, string>> = Object.freeze({
+	query: 'query.vn.combobox',
 	select: 'select.vn.combobox',
 	change: 'change.vn.combobox',
 })

@@ -1,4 +1,5 @@
 import type { WakeReading } from './types.js'
+import { createRemotePlugin } from './sections/plugins.js'
 import type { CarouselInterface } from '@src/browser'
 import {
 	createVeneer,
@@ -68,6 +69,7 @@ export class Reference {
 				createTooltipPlugin({ boot: true }),
 				createPopoverPlugin({ boot: true }),
 				createCopierPlugin(),
+				createRemotePlugin(),
 				createAutocompletePlugin(),
 				createComboboxPlugin(),
 				createPalettePlugin(),

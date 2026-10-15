@@ -35,6 +35,7 @@ Import the registries, error contract, and their types from `@orkestrel/veneer`:
 | `ClassName`       | type     | Names one class declared in a style-rule selector, including compound-only names.                                     |
 | `HIGHLIGHT_NAMES` | const    | Names the CSS Custom Highlight API registrations the engine writes and the built styles sheet paints.                 |
 | `ATTRIBUTE_NAMES` | const    | Names the follow surface and copy feedback attributes shared by markup and the engine.                                |
+| `LISTBOX_NAMES`   | const    | Names the author attributes configuring remote listbox suggestions.                                                   |
 | `VeneerError`     | class    | Reports a browser engine failure with its machine-readable code and optional context.                                 |
 | `VeneerErrorCode` | type     | Names a browser engine failure that callers can distinguish by code.                                                  |
 | `isVeneerError`   | function | Checks whether a caught value is an error instance created by this package.                                           |
@@ -432,6 +433,7 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `Listbox`                    | class     | Owns the input-driven listbox every listbox kind composes: filtering, the active option, the popup frame, and the status sentence.                                           |
 | `ListboxInterface`           | interface | Describes the input-driven listbox every listbox kind composes.                                                                                                              |
 | `ListboxOptions`             | interface | Configures the shared listbox engine.                                                                                                                                        |
+| `ListboxQuery`               | interface | Carries remote suggestion text and the signal that invalidates its response.                                                                                                 |
 | `ListboxAnatomy`             | interface | Carries the validated parts of one input-driven listbox.                                                                                                                     |
 | `ListboxOption`              | interface | Carries one option's submitted value and displayed label.                                                                                                                    |
 | `ListboxRange`               | interface | Carries one matched span in source text indices, end exclusive.                                                                                                              |
@@ -2472,7 +2474,12 @@ listbox and each option an ID where they lack one, from a counter, and marks the
 and forced-color treatment read `aria-selected="true"`; `data-vn-active` remains an author hook.
 It writes `hidden` on unmatched options, on groups left
 with no visible option, and on the empty row while anything matches, and it writes
-`data-vn-expanded` on the host while the list shows. Destruction restores each projected attribute
+`data-vn-expanded` on the host while the list shows. This documented author hook remains available
+for application selectors even though Veneer's sheet does not read it. Use the input's
+`aria-expanded` for accessibility and an option's `aria-selected` when selecting its active state.
+The `clears the active descendant after option replacement and retains the expanded author hook`
+case reads the removed descendant through the accessibility tree and pins the hook's lifecycle.
+Destruction restores each projected attribute
 only while it still equals the engine's last projection, as the
 `projects the combobox contract on the input and restores every authored attribute on destroy`
 case pins.
@@ -2593,6 +2600,39 @@ and `stays above an open modal and offcanvas panel and stops Escape at its open 
 the commit, the tap, and the overlays; see the
 [autocomplete proofs](../tests/src/browser/Autocomplete.test.ts).
 
+#### Remote suggestions
+
+On an Autocomplete or Combobox host, set `data-vn-filter="none"` to keep the source's ordering
+and matching. Set `data-vn-debounce` to the delay in milliseconds; omitted or invalid values use
+zero, negative values clamp to zero, and values beyond the browser timer limit clamp to that limit.
+Each typed query sets the host's `aria-busy="true"` immediately. After the debounce, the host emits
+`query.vn.autocomplete` or `query.vn.combobox` with a `ListboxQuery` detail containing the unmodified
+`query` and an abort `signal`. Both events bubble, are noncancelable, and are available as `on.query`.
+Another edit, composition start, dismissal, reset, or destruction aborts the preceding request.
+Composition text emits no query until committed, and picking a suggestion emits no query.
+
+Pass the signal to the source and check `signal.aborted` before changing the DOM. Replace the
+Autocomplete listbox's option nodes, or write Combobox results into its borrowed native select
+with `new Option(label, value)`. Preserve a selected option when the application needs its value
+to remain posted across searches; the browser owns selection and required validity. Remote select
+replacement preserves the focused query and leaves no option active until keyboard movement.
+Clear the host's `aria-busy` to `false` after rendering, including an empty response or failure.
+An aborted response must neither replace results nor clear the later query's busy state.
+
+Place a hidden `[data-vn-loading]` row beside the listbox inside its frame. The engine shows that
+row while busy, hides options and the empty row, and suspends its count sentence. The loading row
+can open an otherwise empty popup. The page owns its wording and any visible failure message.
+On completion, the engine reads the replaced options, clears a removed active descendant, hides
+the loading row, and announces the resulting count through `describe`. An empty result shows
+`[data-vn-empty]` where supplied. Dismissal aborts the source and prevents a late popup reopening.
+
+The `debounces remote queries, aborts superseded work, and suppresses counts until completion`,
+`cancels remote debounce on teardown and active work on dismissal or composition`, and
+`keeps remote results in the native select and preserves the query during replacement` cases
+cover the query lifecycle and native posting. The showcase's Remote suggestions section uses a
+delayed sample directory; its `replaces a pending directory search and chooses a remote suggestion`
+journey reaches loading, canceled, result, and empty states through the field.
+
 ### Command palette
 
 Use `createPalette(element, options)` on a `.modal[data-vn-palette]` host, or compose
@@ -2674,6 +2714,10 @@ focusable fragment target while it follows the link, before `hashchange`. The
 `activates a listener option once after the modal hides on Enter, a click, and a touch tap`, and
 `keeps the palette open and clicks nothing when select or the modal hide is prevented` cases pin
 the order.
+
+For letter shortcuts, the palette also accepts the matching physical `event.code`, such as
+`KeyK` when `event.key` is non-Latin. Digits still match `event.key` only. The
+`falls back to the physical letter code on a non-Latin keyboard layout` case pins the fallback.
 
 With `key`, a letter or digit, Control or Meta with that key opens and closes the palette from
 anywhere in the document and prevents the browser's own shortcut. The shortcut does nothing, and
@@ -5676,6 +5720,7 @@ journey that places each:
 | `overlay-screen`                                                                                                                                                                                                                                                      | The Tooltips section with a live tooltip                                                                                                                                                                                        | Style isolation             |
 | `autocomplete-open` and `autocomplete-folded`                                                                                                                                                                                                                         | The Autocomplete specimen's suggestions open, and narrowed by a folded spelling                                                                                                                                                 | Autocomplete journey        |
 | `combobox-open`                                                                                                                                                                                                                                                       | The Combobox specimen's list open under its field for a typed prefix                                                                                                                                                            | Autocomplete journey        |
+| `remote-loading`, `remote-aborted`, `remote-results`, and `remote-empty`                                                                                                                                                                                              | The delayed directory's loading row, canceled query, replacement suggestions, and empty response                                                                                                                                | Remote suggestions journey  |
 | `command-palette-open`                                                                                                                                                                                                                                                | The open Actions dialog in the Command palette specimen                                                                                                                                                                         | Autocomplete journey        |
 | `board`, `board-screen`, and `board-runs-open`                                                                                                                                                                                                                        | Board detail after two moves, the complete task screen as it arrives, and its open What runs here disclosure                                                                                                                    | Workflow and Board journeys |
 | `board-selection` and `board-group-moved`                                                                                                                                                                                                                             | Board with a selection in one stage and after the group moves                                                                                                                                                                   | Board journeys              |

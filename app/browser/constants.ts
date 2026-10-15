@@ -2653,6 +2653,13 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		hint: 'A select you can search',
 	}),
 	Object.freeze({
+		id: 'remote-suggestions',
+		title: 'Remote suggestions',
+		group: NATIVE_GROUP,
+		lead: 'Search a sample port directory while its suggestions load.',
+		hint: 'Results from a delayed source',
+	}),
+	Object.freeze({
 		id: 'command-palette',
 		title: 'Command palette',
 		group: NATIVE_GROUP,

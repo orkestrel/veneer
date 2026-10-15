@@ -50,6 +50,7 @@ describe('src core entry', () => {
 			'ATTRIBUTE_NAMES',
 			'CLASS_NAMES',
 			'HIGHLIGHT_NAMES',
+			'LISTBOX_NAMES',
 			'TOKEN_NAMES',
 			'VeneerError',
 			'isVeneerError',

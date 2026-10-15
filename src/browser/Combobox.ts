@@ -9,7 +9,7 @@ import type {
 	ListboxSelection,
 	VeneerClassState,
 } from './types.js'
-import { CLASS_NAMES } from '../core/constants.js'
+import { CLASS_NAMES, LISTBOX_NAMES } from '../core/constants.js'
 import { VeneerError } from '../core/errors.js'
 import { COMBOBOX_DEFAULTS, COMBOBOX_EVENTS, FORM_EVENTS } from './constants.js'
 import {
@@ -146,6 +146,9 @@ export class Combobox implements ComboboxInterface {
 				settings,
 			)
 			this.#listbox = new Listbox(anatomy, {
+				query: (query) => {
+					emitEngineEvent(element, COMBOBOX_EVENTS.query, query, false)
+				},
 				automatic: true,
 				...(options.describe ? { describe: options.describe } : {}),
 				select: (option, by) => {
@@ -329,7 +332,9 @@ export class Combobox implements ComboboxInterface {
 	}
 
 	#render(): void {
-		this.#listbox?.collapse()
+		if (this.#element.getAttribute(LISTBOX_NAMES.filter) === 'none')
+			this.#listbox?.activate(undefined)
+		else this.#listbox?.collapse()
 		for (const node of this.#nodes) node.remove()
 		const document = this.#element.ownerDocument
 		const realm = document.defaultView ?? window
@@ -424,7 +429,13 @@ export class Combobox implements ComboboxInterface {
 		}
 		if (rendered) {
 			this.#render()
-			this.#reflect(false)
+			if (
+				!(
+					this.#element.getAttribute(LISTBOX_NAMES.filter) === 'none' &&
+					this.input.ownerDocument.activeElement === this.input
+				)
+			)
+				this.#reflect(false)
 		}
 		if (changed) this.#mirror()
 	}

@@ -3131,6 +3131,8 @@ export type ListboxShowHandler = (count: number, query: string) => boolean
  * ```
  */
 export interface ListboxOptions {
+	/** Receives debounced remote queries when the host declares `data-vn-filter="none"`; complete a response by clearing the host's `aria-busy`. */
+	readonly query?: (query: ListboxQuery) => void
 	/** If `true`, the first visible enabled option stays active after every filter; if `false`, no option is active until the person moves to one. Default: false. */
 	readonly automatic?: boolean
 	/** Supplies the status sentence. Default: `describeListboxCount`. */
@@ -3139,6 +3141,19 @@ export interface ListboxOptions {
 	readonly show?: ListboxShowHandler
 	/** Receives every commit request. */
 	readonly select: ListboxSelectHandler
+}
+
+/** Carries remote suggestion text and the signal that invalidates its response.
+ * @example
+ * ```ts
+ * function canceled(query: ListboxQuery): boolean { return query.signal.aborted }
+ * ```
+ */
+export interface ListboxQuery {
+	/** Carries the unmodified field text. */
+	readonly query: string
+	/** Aborts when another input or composition supersedes this request, the field is dismissed, or the engine is destroyed. */
+	readonly signal: AbortSignal
 }
 
 /**
@@ -3255,6 +3270,8 @@ export interface AutocompleteInterface extends ComponentInterface {
  * ```
  */
 export interface AutocompleteEventMap {
+	/** Requests suggestions after the host's debounce; the next input or teardown aborts the signal. */
+	readonly query: ComponentEvent<ListboxQuery>
 	/** Proposes a commit before any write; prevention keeps the text and the popup. */
 	readonly select: ComponentEvent<ListboxSelection>
 	/** Reports the written value after the input and change events and the popup's closing. */
@@ -3418,6 +3435,8 @@ export interface ComboboxChange {
  * ```
  */
 export interface ComboboxEventMap {
+	/** Requests options for the borrowed select; complete through native Option nodes and clear the host's aria-busy. */
+	readonly query: ComponentEvent<ListboxQuery>
 	/** Proposes a commit before any write; prevention keeps the text, the select, and the popup. */
 	readonly select: ComponentEvent<ListboxSelection>
 	/** Reports a changed value after the select's input and change events and the popup's closing. */

@@ -339,7 +339,8 @@ export class Palette implements PaletteInterface {
 			event.altKey ||
 			event.shiftKey ||
 			!(event.ctrlKey || event.metaKey) ||
-			event.key.toLowerCase() !== this.#key
+			(event.key.toLowerCase() !== this.#key &&
+				!(/^[a-z]$/u.test(this.#key ?? '') && event.code.toLowerCase() === `key${this.#key}`))
 		)
 			return
 		const modal = this.#modal

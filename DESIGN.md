@@ -52,6 +52,10 @@ list-group geometry, and keycaps use adaptive body tokens. Native disclosures an
 element-local. Pending button samples retain their labels and their dimensions. These treatments
 live in the published styles sheet; page adoption is separate from the reference specimens.
 
+The Remote suggestions reference section follows the Autocomplete specimen's single-column card,
+field label, quiet status, and footer. Its loading and empty rows share the suggestion popup;
+the delayed sample directory changes no layout tokens and adds no application styles.
+
 The built Bootstrap sheet owns the `--bs-*` tokens and Bootstrap's component and utility rules. The built styles sheet owns Veneer's interaction-state paint, the component paint tokens it declares on `:where(:root)`, the `level` tab panes, the small viewport heights, the focus ring and rest boundary the contrast classes draw, and the suggestion popup's geometry: the popup is a manual popover that CSS anchor positioning alone places under its field, and the engine writes no inline style and only shows and hides it. The themes sheet owns each pack's retuned tokens. An engine owns its runtime writes, each named by engine and property: Splitter projects `--vn-splitter-size` on the Files host, which is the one `style` attribute on the page at rest; Placement writes position styles on a placed component's reference, panel, and arrow while it is open; and Bootstrap's component engines keep their transition and scrollbar-compensation styles. The app owns policy, copy, and sample data, and no paint.
 
 ## Responsive contract

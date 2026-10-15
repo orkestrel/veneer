@@ -263,6 +263,10 @@ const STATES: readonly string[] = Object.freeze([
 	'follow-log-reading',
 	'clear-command-filled',
 	'clear-command-empty',
+	'remote-loading',
+	'remote-aborted',
+	'remote-results',
+	'remote-empty',
 	'combobox-open',
 	'command-palette-open',
 	'board-runs-open',
@@ -416,6 +420,61 @@ describe('showcase journeys', () => {
 			}
 		}
 	}, 120_000)
+
+	it('replaces a pending directory search and chooses a remote suggestion', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Remote suggestions Results from a delayed source')
+		const region = page.getByRole('region', { name: 'Remote suggestions', exact: true }).element()
+		await traverseAccessible('Search the port directory')
+		await typeAccessible('Search the port directory', 'g')
+		await waitForText(
+			'directory query started',
+			() => readPerception('Directory status'),
+			'Searching for “g”…',
+			{ exact: true },
+		)
+		await expect.element(page.getByText('Loading ports…', { exact: true })).toBeVisible()
+		await placeShowcaseCapture(PORTFOLIO, 'remote-loading', CAPTURE, region)
+		placed.add('remote-loading')
+		await pressKeys('d')
+		await waitForText(
+			'outgoing query aborted',
+			() => readPerception('Canceled search'),
+			'Canceled search for “g”.',
+			{ exact: true },
+		)
+		await placeShowcaseCapture(PORTFOLIO, 'remote-aborted', CAPTURE, region)
+		placed.add('remote-aborted')
+		await waitForText(
+			'directory results arrive',
+			() => readPerception('Directory status'),
+			'2 ports found.',
+			{ exact: true, budget: 5000 },
+		)
+		expect(page.getByRole('option').elements().map(readName)).toEqual(['Gdańsk', 'Gdynia'])
+		await placeShowcaseCapture(PORTFOLIO, 'remote-results', CAPTURE, region)
+		placed.add('remote-results')
+		await pressKeys('{ArrowDown}{Enter}')
+		expect(readValue('combobox', 'Search the port directory')).toBe('Gdańsk')
+		await fillAccessible('Search the port directory', 'zz')
+		await waitForText(
+			'empty directory response',
+			() => readPerception('Directory status'),
+			'No matching ports. Try another name.',
+			{ exact: true, budget: 5000 },
+		)
+		await expect
+			.element(
+				page
+					.getByRole('region', { name: 'Remote suggestions', exact: true })
+					.getByText('No matching ports', { exact: true }),
+			)
+			.toBeVisible()
+		expect(page.getByRole('option').elements()).toHaveLength(0)
+		await placeShowcaseCapture(PORTFOLIO, 'remote-empty', CAPTURE, region)
+		placed.add('remote-empty')
+		await pressKeys('{Escape}')
+	})
 
 	it('accepts an accented port through Autocomplete and runs a filtered palette action', async () => {
 		await buildJourney(OWN, CAPTURE)

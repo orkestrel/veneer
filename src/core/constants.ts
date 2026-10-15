@@ -4537,3 +4537,15 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 	}),
 	copied: 'data-vn-copied',
 })
+
+/** Names the author attributes configuring remote listbox suggestions.
+ * @example
+ * ```ts
+ * LISTBOX_NAMES.filter // 'data-vn-filter'
+ * ```
+ */
+export const LISTBOX_NAMES = Object.freeze({
+	filter: 'data-vn-filter',
+	debounce: 'data-vn-debounce',
+	loading: 'data-vn-loading',
+})
