@@ -40,6 +40,7 @@ export class Accounts {
 	readonly #table: TableInterface
 	readonly #binding: VeneerTableInterface
 	readonly #drawer: OffcanvasInterface
+	readonly #filters: OffcanvasInterface
 	readonly #dialog: ModalInterface
 	readonly #toast: ToastInterface
 	readonly #tab: TabInterface
@@ -75,6 +76,7 @@ export class Accounts {
 		this.#host = stage
 		const table = stage.querySelector<HTMLTableElement>('table[data-accounts-table]')
 		const detail = stage.querySelector<HTMLElement>('[data-accounts-detail]')
+		const filters = stage.querySelector<HTMLElement>('[data-accounts-filters]')
 		const editor = stage.querySelector<HTMLElement>('[data-accounts-modal]')
 		const form = stage.querySelector<HTMLFormElement>('form[data-accounts-form]')
 		const toast = stage.querySelector<HTMLElement>('[data-accounts-toast]')
@@ -88,6 +90,7 @@ export class Accounts {
 		if (
 			table === null ||
 			detail === null ||
+			filters === null ||
 			editor === null ||
 			form === null ||
 			toast === null ||
@@ -189,6 +192,7 @@ export class Accounts {
 			binding: { row: (element, row) => this.#paint(element, row), scope: stage },
 		})
 		this.#drawer = createOffcanvas(detail)
+		this.#filters = createOffcanvas(filters)
 		this.#dialog = createModal(editor)
 		this.#toast = createToast(toast)
 		this.#tab = createTab(tab)
@@ -210,6 +214,15 @@ export class Accounts {
 		)
 		search.addEventListener('compositionend', () => this.#filter(), { signal })
 		owner.addEventListener('change', () => this.#filter(), { signal })
+		stage.addEventListener(
+			'change',
+			(event) => {
+				const input = event.target
+				if (input instanceof HTMLInputElement && input.hasAttribute('data-accounts-select'))
+					this.#table.selection.toggle(input.value)
+			},
+			{ signal },
+		)
 		detail.addEventListener(OFFCANVAS_EVENTS.close, () => this.#close(), { signal })
 		editor.addEventListener(
 			MODAL_EVENTS.open,
@@ -237,6 +250,7 @@ export class Accounts {
 		this.#binding.destroy()
 		this.#table.destroy()
 		this.#drawer.destroy()
+		this.#filters.destroy()
 		this.#dialog.destroy()
 		this.#toast.destroy()
 		this.#tab.destroy()
@@ -271,7 +285,13 @@ export class Accounts {
 			this.#owner.value = ''
 			this.#segment = ''
 			this.#filter()
-			this.#search.focus()
+			if (this.#filters.visible) {
+				this.#filters.element.addEventListener(OFFCANVAS_EVENTS.close, () => this.#search.focus(), {
+					once: true,
+					signal: this.#lifetime.signal,
+				})
+				this.#filters.hide()
+			} else this.#search.focus()
 		} else if (button.hasAttribute('data-accounts-assign'))
 			this.#update({ owner: ACCOUNT_OWNERS[0] ?? '' }, `assigned to ${ACCOUNT_OWNERS[0] ?? ''}`)
 		else if (button.hasAttribute('data-accounts-to')) {
@@ -337,6 +357,7 @@ export class Accounts {
 	#render(): void {
 		const table = this.#table
 		if (table.destroyed) return
+		this.#cards()
 		const rows = table.rows.rows()
 		const filters = table.filter.filters()
 		const visible = new Set(
@@ -433,7 +454,7 @@ export class Accounts {
 			const contacted = buildElement(document, 'td', 'text-nowrap')
 			contacted.append(buildElement(document, 'time'))
 			const action = buildElement(document, 'td', 'text-end')
-			const open = buildElement(document, 'button', 'btn btn-sm btn-secondary', 'Open')
+			const open = buildElement(document, 'button', 'btn btn-sm btn-outline-secondary', 'Open')
 			open.type = 'button'
 			action.append(open)
 			element.append(check, identity, region, stage, owner, value, contacted, action)
@@ -441,6 +462,38 @@ export class Accounts {
 			// region's own border when a short stage leaves a band between them.
 			for (const cell of element.cells) cell.classList.add('border-top', 'border-bottom-0')
 		}
+		this.#write(element, row)
+	}
+
+	#cards(): void {
+		const list = this.#host.querySelector('[data-accounts-cards]')
+		const template = this.#host.querySelector<HTMLTemplateElement>('template[data-accounts-card]')
+		if (list === null || template === null) return
+		const visible = new Set(this.#table.view.map((row) => String(row.id)))
+		for (const child of list.querySelectorAll<HTMLElement>('[data-accounts-card-key]'))
+			if (!visible.has(child.dataset.accountsCardKey ?? '')) child.remove()
+		for (const [index, row] of this.#table.view.entries()) {
+			const key = String(row.id)
+			let card = list.querySelector<HTMLElement>(`[data-accounts-card-key="${CSS.escape(key)}"]`)
+			if (card === null) {
+				const fragment = this.#host.ownerDocument.importNode(template.content, true)
+				card = fragment.querySelector('li')
+				if (card === null) continue
+				card.dataset.accountsCardKey = key
+				list.append(card)
+			}
+			const position = list.children.item(index)
+			if (position !== card) list.insertBefore(card, position)
+			this.#write(card, row)
+			const checkbox = card.querySelector('input')
+			if (checkbox !== null) {
+				checkbox.value = key
+				checkbox.checked = this.#table.selection.keys.has(key)
+			}
+		}
+	}
+
+	#write(element: HTMLElement, row: TableRow): void {
 		const name = String(row.name ?? '')
 		const stage = String(row.stage ?? '')
 		for (const cell of element.querySelectorAll<HTMLElement>('[data-accounts-cell]')) {
@@ -775,7 +828,9 @@ export class Accounts {
 		)
 		const clear = this.#host.querySelector<HTMLButtonElement>('[data-accounts-clear]')
 		if (index < 0) {
-			this.#restore = clear ?? this.#region
+			this.#restore = clear?.checkVisibility()
+				? clear
+				: (this.#host.querySelector<HTMLElement>('[data-accounts-filters-trigger]') ?? this.#region)
 			this.#announce(
 				created
 					? 'Account created. It does not match these filters. Clear the filters to see it.'
@@ -793,11 +848,10 @@ export class Accounts {
 		// row's selection box takes focus because it sits at the table start: where the table scrolls
 		// sideways, focusing Open would carry the saved name out of view.
 		this.#binding.binding.refresh()
-		this.#restore =
-			this.#host
-				.querySelector<HTMLElement>(`[data-accounts-open="${CSS.escape(key)}"]`)
-				?.closest('tr')
-				?.querySelector<HTMLElement>('input[data-table-select]') ?? undefined
+		const open = Array.from(
+			this.#host.querySelectorAll<HTMLElement>(`[data-accounts-open="${CSS.escape(key)}"]`),
+		).find((button) => button.checkVisibility())
+		this.#restore = open?.closest('tr, li')?.querySelector<HTMLElement>('input') ?? undefined
 	}
 
 	// Aborts an unsaved receipt, releases the editor document, and restores focus.

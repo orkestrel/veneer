@@ -27,6 +27,7 @@ import {
 	DISPATCH_ROUTES,
 	DISPATCH_SHIPMENTS,
 } from './constants.js'
+import { createIcon } from './factories.js'
 import { describeDate } from './helpers.js'
 
 /**
@@ -37,8 +38,8 @@ import { describeDate } from './helpers.js'
  * The controller is constructed before the shell's root Veneer scope boots, so the activity times
  * it stamps reach the scope's relative-time plugin. It owns the shipments Table document, its
  * Bootstrap binding, the delivery toast, the drawer, any tab it had to create, and the time
- * controllers of the entries it adds after boot. Every state change is reported through the one
- * polite `output[aria-label="Dispatch status"]`.
+ * controllers of the entries it adds after boot. Shipment changes use the polite Dispatch status;
+ * period changes use the Dispatch figures output beside Period.
  *
  * @example
  * ```ts
@@ -157,7 +158,7 @@ export class Dispatch {
 			'change',
 			(event) => {
 				if (!(event.target instanceof HTMLSelectElement)) return
-				if (event.target.hasAttribute('data-dispatch-period')) this.#measure(true)
+				if (event.target.hasAttribute('data-dispatch-period')) this.#measure()
 				if (event.target.hasAttribute('data-dispatch-status')) {
 					if (this.#view !== 'due')
 						this.#view = event.target.value === 'Delayed' ? 'delayed' : 'all'
@@ -395,7 +396,7 @@ export class Dispatch {
 		next?.focus()
 	}
 
-	#measure(announce = false): void {
+	#measure(): void {
 		const select = this.#stage.querySelector<HTMLSelectElement>('[data-dispatch-period]')
 		const period = select?.value ?? 'today'
 		const metrics: DispatchMetrics =
@@ -410,10 +411,9 @@ export class Dispatch {
 		this.#write('punctuality', `${metrics.punctuality}%`, comparison, metrics)
 		this.#write('exceptions', this.#numbers.format(metrics.exceptions), comparison, metrics)
 		this.#write('parcels', this.#numbers.format(metrics.parcels), comparison, metrics)
-		if (announce)
-			this.#announce(
-				`Showing ${period === 'week' ? "this week's" : period === 'month' ? "this month's" : "today's"} figures.`,
-			)
+		const note = this.#stage.querySelector('[data-dispatch-figures]')
+		if (note !== null)
+			note.textContent = `Showing ${period === 'week' ? "this week's" : period === 'month' ? "this month's" : "today's"} figures.`
 	}
 
 	#write(
@@ -454,6 +454,11 @@ export class Dispatch {
 			if (title !== null) title.textContent = route.title
 			const value = row.querySelector('[data-dispatch-route-value]')
 			if (value !== null) value.textContent = `${route.punctuality}%`
+			const progress = row.querySelector('progress')
+			if (progress !== null) {
+				progress.value = route.punctuality
+				progress.setAttribute('aria-label', `${route.title} on time`)
+			}
 			const band = row.querySelector('[data-dispatch-route-band]')
 			if (band !== null) {
 				band.textContent =
@@ -469,6 +474,9 @@ export class Dispatch {
 
 	#raise(exception: DispatchException): void {
 		const item = this.#clone('template[data-dispatch-exception]')
+		item
+			.querySelector('[data-workbench-icon]')
+			?.replaceWith(createIcon(this.#owner, 'exclamation-triangle-fill'))
 		const section = item.querySelector('[data-dispatch-exception-item]')
 		section?.setAttribute('aria-labelledby', `dispatch-exception-${exception.id}`)
 		const title = item.querySelector('[data-dispatch-exception-title]')

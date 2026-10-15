@@ -26,6 +26,45 @@ const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 afterEach(() => resetShowcase(VIEWPORT))
 
 describe('Accounts', () => {
+	it('D9 shows the same accounts as cards at 390 with Owner and Clear in Filters', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Accounts')
+		const list = page.getByRole('list', { name: 'Customer accounts', exact: true })
+		await expect.element(list).toBeVisible()
+		expect(list.getByRole('listitem').elements()).toHaveLength(5)
+		expect(list.element().scrollWidth).toBeLessThanOrEqual(list.element().clientWidth)
+		await page.getByRole('button', { name: 'Filters', exact: true }).click()
+		await expect.element(page.getByRole('dialog', { name: 'Filters', exact: true })).toBeVisible()
+		await page.getByRole('combobox', { name: 'Owner', exact: true }).selectOptions('Alex Morgan')
+		await page.getByRole('button', { name: 'Clear', exact: true }).click()
+		await expect
+			.element(page.getByRole('searchbox', { name: 'Find account', exact: true }))
+			.toHaveFocus()
+		await page.getByRole('checkbox', { name: 'Select Northwind Freight', exact: true }).click()
+		await page.getByRole('button', { name: 'Open Northwind Freight', exact: true }).click()
+		await expect
+			.element(page.getByRole('dialog', { name: 'Northwind Freight', exact: true }))
+			.toBeVisible()
+		await page.getByRole('button', { name: 'Edit Northwind Freight', exact: true }).click()
+		await page
+			.getByRole('textbox', { name: 'Name (required)', exact: true })
+			.fill('Northwind Freight Group')
+		await page.getByRole('button', { name: 'Save', exact: true }).click()
+		await expect
+			.element(page.getByRole('checkbox', { name: 'Select Northwind Freight Group', exact: true }))
+			.toHaveFocus()
+		await expect
+			.element(page.getByRole('checkbox', { name: 'Select Northwind Freight Group', exact: true }))
+			.toBeChecked()
+		await page.viewport(1280, 844)
+		await expect
+			.element(page.getByRole('button', { name: 'Open Northwind Freight Group', exact: true }))
+			.toBeVisible()
+		await expect
+			.element(page.getByRole('checkbox', { name: 'Select Northwind Freight Group', exact: true }))
+			.toBeChecked()
+	})
 	it('filters by name and owner, clears the empty result, and reserves the status sentence at 390', async () => {
 		try {
 			await page.viewport(390, 844)
@@ -55,11 +94,10 @@ describe('Accounts', () => {
 			expect(sizer.getBoundingClientRect().height).toBeGreaterThanOrEqual(
 				output.getBoundingClientRect().height,
 			)
+			await page.getByRole('button', { name: 'Filters', exact: true }).click()
 			await page.getByRole('combobox', { name: 'Owner', exact: true }).selectOptions('Alex Morgan')
 			expect(readPerception('Accounts status')).toBe('No accounts match these filters.')
-			expect(readText(screen)).toContain(
-				'No accounts match these filters. Clear the filters to see every account.',
-			)
+			expect(screen.textContent).toContain('Clear the filters to see every account.')
 			expect(
 				readText(page.getByRole('navigation', { name: 'Account pages', exact: true }).element()),
 			).toContain('No matching accounts')
@@ -68,9 +106,9 @@ describe('Accounts', () => {
 			).toHaveProperty('disabled', true)
 			await page.getByRole('button', { name: 'Clear', exact: true }).click()
 			expect(readPerception('Accounts status')).toBe('12 accounts, no filters set.')
-			expect(document.activeElement).toBe(
-				page.getByRole('searchbox', { name: 'Find account', exact: true }).element(),
-			)
+			await expect
+				.element(page.getByRole('searchbox', { name: 'Find account', exact: true }))
+				.toHaveFocus()
 			expect(sizer.getBoundingClientRect().height).toBeGreaterThanOrEqual(
 				output.getBoundingClientRect().height,
 			)
@@ -83,10 +121,8 @@ describe('Accounts', () => {
 	it.each([
 		{ width: 1280, height: 800, overflows: false },
 		{ width: 1280, height: 600, overflows: true },
-		{ width: 390, height: 844, overflows: false },
-		{ width: 390, height: 600, overflows: true },
-		{ width: 320, height: 844, overflows: false },
-		{ width: 320, height: 600, overflows: true },
+		{ width: 768, height: 844, overflows: false },
+		{ width: 768, height: 600, overflows: true },
 	])(
 		'holds the accounts table region at one height across stages, pages, and an empty search at $width × $height',
 		async ({ width, height, overflows }) => {
@@ -198,12 +234,12 @@ describe('Accounts', () => {
 				expect(recording.sizes).toEqual(arrival)
 				expect(offsets.map(Math.round)).toEqual(offsets.map(() => Math.round(offsets[0] ?? 0)))
 				// Control: without svh-50 the frame follows the stage's account count.
-				region.classList.remove('svh-50')
+				region.classList.remove('svh-md-50')
 				await stages.getByRole('button', { name: /^All/u }).click()
 				const all = frame.getBoundingClientRect().height
 				await stages.getByRole('button', { name: /^Proposal/u }).click()
 				expect(frame.getBoundingClientRect().height).toBeLessThan(all)
-				region.classList.add('svh-50')
+				region.classList.add('svh-md-50')
 			} finally {
 				destroyShowcase()
 				history.replaceState(null, '', location.pathname)
@@ -215,9 +251,8 @@ describe('Accounts', () => {
 	it.each([
 		{ width: 1280, height: 800, overflows: false },
 		{ width: 1280, height: 600, overflows: true },
-		{ width: 390, height: 844, overflows: false },
-		{ width: 390, height: 600, overflows: true },
-		{ width: 320, height: 600, overflows: true },
+		{ width: 768, height: 844, overflows: false },
+		{ width: 768, height: 600, overflows: true },
 	])(
 		'scrolls the Accounts window through its table region alone, nothing nested in it, at $width × $height',
 		async ({ width, height, overflows }) => {
@@ -255,7 +290,7 @@ describe('Accounts', () => {
 
 	it.each([
 		{ width: 1280, height: 800 },
-		{ width: 390, height: 844 },
+		{ width: 768, height: 844 },
 	])(
 		'holds every account header, name, region, and owner on one line, and shows the sideways hint where the table scrolls sideways, at $width × $height',
 		async ({ width, height }) => {
@@ -288,7 +323,7 @@ describe('Accounts', () => {
 				expect(getComputedStyle(hint).display !== 'none').toBe(
 					region.scrollWidth > region.clientWidth,
 				)
-				expect(region.scrollWidth > region.clientWidth).toBe(width === 390)
+				expect(region.scrollWidth > region.clientWidth).toBe(width === 768)
 				// Control: a header and a cell that may wrap do, because the flexible Account column leaves the
 				// others no more than their narrowest width.
 				head.classList.remove('text-nowrap')
@@ -352,7 +387,7 @@ describe('Accounts', () => {
 		{ width: 390, height: 844 },
 		{ width: 320, height: 844 },
 	])(
-		'sets the status sentence on the bottom edge of its reserved row, so a short sentence leaves no gap above the sideways hint at $width × $height',
+		'sets the status sentence on the bottom edge of its reserved row, so a short sentence leaves no gap above the account list at $width × $height',
 		async ({ width, height }) => {
 			try {
 				await page.viewport(width, height)
@@ -360,14 +395,14 @@ describe('Accounts', () => {
 				await enterPage('Accounts')
 				const output = page.getByRole('status', { name: 'Accounts status', exact: true }).element()
 				const row = requireValue(output.parentElement)
-				const hint = requireValue(document.getElementById('accounts-table-hint'))
+				const list = requireValue(document.querySelector('[data-accounts-cards]'))
 				expect(readPerception('Accounts status')).toBe('12 accounts, no filters set.')
-				// The gap from the sentence to the hint is the stack's own margins, not a reserved blank line.
+				// The gap from the sentence to the list is the stack's own margins, not a reserved blank line.
 				const rhythm =
 					Number.parseFloat(readStyle(row, 'margin-bottom')) +
-					Number.parseFloat(readStyle(hint, 'margin-top'))
+					Number.parseFloat(readStyle(list, 'margin-top'))
 				const gap = (): number =>
-					hint.getBoundingClientRect().top - requireValue(readLineBoxes(output).at(-1)).bottom
+					list.getBoundingClientRect().top - requireValue(readLineBoxes(output).at(-1)).bottom
 				expect(gap()).toBeLessThanOrEqual(rhythm + 4)
 				// Control: the sentence on the top edge leaves the reserved line under it.
 				output.classList.remove('bottom-0')
@@ -383,7 +418,7 @@ describe('Accounts', () => {
 
 	it.each([
 		{ width: 1280, height: 900, fits: true },
-		{ width: 390, height: 844, fits: false },
+		{ width: 768, height: 844, fits: false },
 	])(
 		'keeps every column where it is across a rename where the table fits and shows the saved account at the table start at $width × $height',
 		async ({ width, height, fits }) => {
@@ -436,10 +471,11 @@ describe('Accounts', () => {
 				).toBe(fits)
 				// The saved account shows from the table start, with focus on its first control, where
 				// focusing Open would carry the name out of view.
-				await waitForCondition(
-					'focus returns into the page',
-					() => document.activeElement !== document.body,
-				)
+				await expect
+					.element(
+						page.getByRole('checkbox', { name: 'Select Northwind Freight Group', exact: true }),
+					)
+					.toHaveFocus()
 				expect(region.scrollLeft).toBe(0)
 				const name = requireValue(document.querySelector('[data-accounts-cell="name"]'))
 				const box = requireValue(readLineBoxes(name).at(0))
@@ -492,7 +528,7 @@ describe('Accounts', () => {
 
 	it.each([
 		{ width: 1280, height: 800 },
-		{ width: 390, height: 844 },
+		{ width: 768, height: 844 },
 	])(
 		'draws a rule under every account row but the last, so the region border is the only bottom edge at $width × $height',
 		async ({ width, height }) => {
@@ -527,7 +563,7 @@ describe('Accounts', () => {
 
 	it.each([
 		{ width: 1280, height: 800 },
-		{ width: 390, height: 844 },
+		{ width: 768, height: 844 },
 	])(
 		'sets every sortable header on the edge of its column cells, each on one line, at $width × $height',
 		async ({ width, height }) => {

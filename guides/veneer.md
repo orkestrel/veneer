@@ -4544,27 +4544,23 @@ failure reason into that button's next sibling, as the
 reads; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 Dispatch runs Offcanvas, Tab, Tooltip, Dropdown, Toast, Table with `createVeneerTable`, Relative
-time, and Copy over the sample shipments. Its sidebar is an `offcanvas-lg offcanvas-start` panel
-whose `list-group` tabs, Overview, Shipments, and Exceptions, switch the panes of a `tab-content`
-that scrolls under the pinned Dispatch status inside a `row g-0 flex-lg-nowrap svh-75` window, so
-the frame keeps one height at every tab, saved view, and count, and a tab switch or a saved view
-opens the panes at their top. The panes are the window's one vertical scroller at every width: the
-Shipments table sits in a `table-responsive` region that scrolls sideways only. A `table-responsive`
-region computes `overflow-y` as `auto`, so any overflow of its own makes a scroller nested in the
-pane. The table's visually hidden caption is a 1 px box that Bootstrap places at the table's
-bottom, where it overflows the region by one pixel; the `caption-top` class places it at the top,
-where it adds no overflow. Below `lg` Views opens the sidebar as a drawer, and choosing a tab or a
-view closes the drawer and returns focus to Views. Saved views, a collapse, offers Delayed, Due
-today, and All, each of which sets the shipment filters and opens Shipments. Overview reprices its
-four metric cards for the chosen Period, explains each metric in a tooltip on a glyph-only info
-button, and shows each change as a worded subtle badge. Route performance reads each route's
-on-time percentage as text in a `table table-sm` with an On target, Watch, or Behind badge in place
-of a progress bar (library gap 11), and Activity writes relative times. Shipments searches tracking numbers and destinations,
-filters by status, sorts Destination, Ship by, and ETA, keeps its selection across pages, and pages
-five rows at a time; its headers hold one line (`text-nowrap` on the `thead`) and the Parcels column
-takes `pe-4`, so the figures sit a full gutter clear of Actions. Those one-line columns measured 966
-px on 2026-10-14, more than the 903 px the region held at a 1920 px viewport with classic
-scrollbars, where the frame stops at 1272 px, so the sideways hint shows at every width. Ship by
+time, and Copy over the sample shipments. Its `offcanvas-lg` sidebar holds Overview, Shipments,
+and Exceptions as icon pills under `select-subtle`. Saved views labels its own subtle pill group
+of Delayed, Due today, and All. Below `lg`, Views opens the drawer; choosing a tab or saved view
+closes it and returns focus to Views. Switch to keeps its links to Mail, Accounts, and Article.
+The `svh-lg-75` window holds its height from `lg`, with one scrolling pane under the reserved
+Dispatch status line. Below `lg` the pane takes its natural height. Shipments fits at 1280 without
+sideways scrolling. Below `lg` its table alone scrolls sideways under a hint. The `caption-top`
+class keeps the hidden caption from adding vertical overflow to that table region.
+Overview places the figures note beside Period and reprices its metric cards when Period changes.
+Its info buttons keep their tooltips, and `row-cols-2 g-2` keeps the cards inside the narrow frame.
+Each route carries its percentage, a named native `progress` with that value, and an On target,
+Watch, or Behind badge. Activity writes relative times.
+Shipments searches tracking numbers and destinations, with the search hint directly under its
+input, filters by status, sorts Destination, Ship by, and ETA, and retains selection across pages.
+The table keeps its headers on one line and its Parcels gutter; dates can wrap. A small outline
+Actions dropdown holds Mark delivered and Copy, whose feedback stays beside it in the open menu.
+Ship by
 and ETA print in the one date form, `Oct 10, 2026` and `Oct 12, 2026, 10:00 UTC`, with the instant in
 the cell's `datetime`, as the
 `shows Ship by and ETA in the one date form and keeps the instant in the datetime attribute` case
@@ -4579,7 +4575,9 @@ neither the panes under it nor the form in them. The
 `applies each saved view and reaches Mail through Switch to`,
 `holds the panes under the Dispatch status where they are through every status sentence, and sets the status quieter than the body, at $width × $height`,
 `holds the Dispatch window at one height across tabs, saved views, and resolved exceptions at $width × $height and opens each pane at its top`,
-`scrolls the Dispatch window through its pane alone while the Shipments table scrolls only sideways, at $width × $height`,
+`D9 Shipments has no nested scrolling at %s`,
+`D9 each route row carries a bar whose value equals its percentage: %s`,
+`D9 the fourth KPI is fully inside the 390 frame`,
 `holds every Shipments header on one line, Tracking number among them, in each view at $width × $height`,
 `shows the sideways hint wherever the Shipments table scrolls sideways, at every width, at $width × $height`,
 `keeps the Parcels figures a full gutter clear of the Actions column at 1280 × 800`,
@@ -4645,10 +4643,10 @@ Annual value, and Last contact, selects across pages, and pages through Previous
 me sets each selected account's owner to Dana Ortiz, and Move sets its stage. The polite Accounts
 status reports each change and how many changed accounts the filters no longer show, in a row an
 `invisible` sizer holds at the longest sentence, with the sentence on the row's bottom edge
-(`bottom-0`) so a short one leaves the reserved line above it and no gap before the sideways hint,
+(`bottom-0`) so a short one leaves the reserved line above it and no gap before the account list,
 and the selection summary above it holds its longest sentence the same way, down to 320 px. With no
 filter set the status reads `12 accounts, no filters set.`, because the pager states how many of
-them the page shows. The table region, `table-responsive border rounded-3 bg-body-tertiary svh-50`,
+them the page shows. From `md`, the table region, `table-responsive border rounded-3 bg-body-tertiary svh-md-50`,
 holds the no-match sentence and scrolls on both axes, so no stage, filter, or page moves the pager,
 and a page, filter, or sort change opens the rows at their top. The region is the window's one
 vertical scroller, and nothing inside it scrolls vertically. Its `bg-body-tertiary` surface shows
@@ -4657,8 +4655,11 @@ row. Each row draws its rule above its cells (`border-top border-bottom-0`), so 
 border is the only bottom edge where the rows fill it. The header row holds one line
 (`text-nowrap` on the `thead`), and so do the Account, Region, and Owner cells. The Account column
 is `w-100`, so it takes the slack and the others take their content: where the table fits, as it
-does at 1280 px, a longer name moves no column, and at 390 px the table scrolls sideways under its
-hint, which `d-xl-none` shows below `xl`. The Annual value header and cells take `pe-4`, which sets the figures
+does at 1280 px, a longer name moves no column. Between `md` and `xl` its hint explains sideways
+scrolling. Below `md` a `d-md-none` list-group shows the same accounts as cards with selection,
+Open, identity, stage, owner, region, annual value, and last contact. Owner and Clear sit behind
+Filters. The cards share the table model and take their natural height. The
+`D9 shows the same accounts as cards at 390 with Owner and Clear in Filters` case drives them. The Annual value header and cells take `pe-4`, which sets the figures
 a full gutter clear of the dates, and the Account and Last contact sort buttons carry the
 `text-start` class and the Annual value button the `text-end` class, so each header sits on its
 cells' edge. Save returns focus to the saved row's selection box and not to its Open button,
@@ -4670,7 +4671,7 @@ sideways, so the saved name stays in view; the
 `holds every account header, name, region, and owner on one line, and shows the sideways hint where the table scrolls sideways, at $width × $height`,
 `sets the Annual value figures a full gutter clear of the Last contact dates at 1280 × 800`,
 `paints the band under a short page as the region surface the rows sit on at 1280 × 800`,
-`sets the status sentence on the bottom edge of its reserved row, so a short sentence leaves no gap above the sideways hint at $width × $height`,
+`sets the status sentence on the bottom edge of its reserved row, so a short sentence leaves no gap above the account list at $width × $height`,
 and `keeps every column where it is across a rename where the table fits and shows the saved account at the table start at $width × $height`
 cases read them. Each row's Open shows the account in an
 `offcanvas offcanvas-end` drawer whose Overview, Contacts, and Activity tabs share a
@@ -5421,7 +5422,7 @@ class census, and resolved contrast over the contrast population the Color mode 
 subsection names, with its exclusions. Its at-rest markup checks admit no `style` attribute but
 Splitter's `--vn-splitter-size` on the Files host, and use planted inline paint and body style
 elements as controls. The
-`reads the One Half pack on ten destinations under its declared variant and returns to Bootstrap`
+`reads the One Half pack on the remaining destinations under its declared variant and returns to Bootstrap`
 case presses One Half, reads the root token and the body against the derived pack, visits Overview,
 Buttons, Tables, Checks and radios, Validation, Navs and tabs, List group, Board, Dispatch, and
 Settings at 4.5:1, places each `one-half-*` capture, and presses One Half again to read Bootstrap's
