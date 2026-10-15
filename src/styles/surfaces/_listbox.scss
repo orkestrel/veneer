@@ -5,6 +5,10 @@
 // declaration site on the autocomplete host and a page can still set it on either host.
 $height: 16rem;
 
+// A viewport shorter than two popup heights, a field, and the spacers on both sides cannot be sure
+// that either side of a field holds a popup of the default height.
+$short: 36rem;
+
 // One anchor name serves every field on a page, because `anchor-scope` keeps each frame on its own host.
 @layer surfaces {
 	[data-vn-autocomplete] {
@@ -16,9 +20,19 @@ $height: 16rem;
 		anchor-scope: --vn-listbox;
 	}
 
+	// The last resort above the field: the frame shrinks to the room there, so it never covers its field.
+	@position-try --vn-listbox-fit {
+		position-area: block-start span-inline-end;
+		margin-block: 0 var(--bs-dropdown-spacer, 0.125rem);
+		max-block-size: calc(100% - var(--bs-dropdown-spacer, 0.125rem));
+	}
+
 	// Bootstrap's `.dropdown-menu` hides the frame and places it absolutely, so the open frame
-	// restates both. The spacer sits only on the side facing the field, and `flip-block` carries it
-	// across, so the frame's margin box fits the room `position-area` leaves.
+	// restates both. The frame keeps its natural side under the field while that side holds its
+	// height, flips above when only the room above does, and shrinks into the room above when neither
+	// does. The spacer sits only on the side facing the field, and `flip-block` carries it across. The
+	// border paints over the frame's own surface, because it is translucent and a field under the
+	// frame's edge would otherwise tint it.
 	:is([data-vn-autocomplete], [data-vn-combobox]) :popover-open {
 		position: fixed;
 		inset: auto;
@@ -27,16 +41,26 @@ $height: 16rem;
 		margin-block-start: var(--bs-dropdown-spacer, 0.125rem);
 		position-anchor: --vn-listbox;
 		position-area: block-end span-inline-end;
-		position-try-fallbacks: flip-block;
-		position-try-order: most-block-size;
+		position-try-fallbacks: flip-block, --vn-listbox-fit;
 		position-visibility: anchors-visible;
 		inline-size: anchor-size(inline);
-		max-block-size: min(
-			var(--vn-listbox-height, #{$height}),
-			calc(100% - var(--bs-dropdown-spacer, 0.125rem))
-		);
+		max-block-size: var(--vn-listbox-height, #{$height});
+		background-clip: border-box;
 		overflow-y: auto;
 		overscroll-behavior: contain;
+	}
+
+	// On a short viewport the room decides: the frame takes the larger side and shrinks to it, so a
+	// popup lifted above a virtual keyboard keeps its height.
+	@media (height < #{$short}) {
+		:is([data-vn-autocomplete], [data-vn-combobox]) :popover-open {
+			position-try-fallbacks: flip-block;
+			position-try-order: most-block-size;
+			max-block-size: min(
+				var(--vn-listbox-height, #{$height}),
+				calc(100% - var(--bs-dropdown-spacer, 0.125rem))
+			);
+		}
 	}
 
 	// The palette's options share the pointer guard and the touch target; its list is in flow.

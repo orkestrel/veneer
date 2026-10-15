@@ -1,6 +1,7 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	isRendered,
+	readContrast,
 	readPerception,
 	readStyle,
 	readText,
@@ -760,6 +761,94 @@ describe('Dispatch', () => {
 			history.replaceState(null, '', location.pathname)
 		}
 	})
+
+	it.each([
+		{ width: 1280, height: 800 },
+		{ width: 390, height: 844 },
+	])(
+		'holds the panes under the Dispatch status where they are through every status sentence, and sets the status quieter than the body, at $width × $height',
+		async ({ width, height }) => {
+			try {
+				await page.viewport(width, height)
+				await buildShowcase()
+				await enterPage('Dispatch')
+				const drawn = width < 992
+				const panes = requireValue(document.querySelector<HTMLElement>('[data-dispatch-panes]'))
+				const status = requireValue(
+					document.querySelector<HTMLElement>('[data-dispatch-statusline]'),
+				)
+				const sidebar = requireValue(document.getElementById('dispatch-sidebar'))
+				const saved = requireValue(document.getElementById('dispatch-saved'))
+				const dispatchWindow = requireValue(panes.closest<HTMLElement>('.row'))
+				const tabs = page.getByRole('tablist', { name: 'Dispatch views', exact: true })
+				const tops: number[] = []
+				const sentences: string[] = []
+				// Each step reads the sentence the status shows and the place the panes hold under it,
+				// measured from the window's top so a page scroll between steps moves neither.
+				const record = async () => {
+					await waitForAnimations(document.body)
+					sentences.push(readPerception('Dispatch status'))
+					tops.push(panes.getBoundingClientRect().top - dispatchWindow.getBoundingClientRect().top)
+				}
+				const open = async () => {
+					if (!drawn) return
+					await page.getByRole('button', { name: 'Menu', exact: true }).click()
+					await waitForAnimations(sidebar)
+				}
+				await record()
+				await page.getByRole('combobox', { name: 'Period', exact: true }).selectOptions('week')
+				await record()
+				await open()
+				await tabs.getByRole('tab', { name: 'Shipments', exact: true }).click()
+				if (drawn) await waitForAnimations(sidebar)
+				await page.getByRole('searchbox', { name: 'Find shipment', exact: true }).fill('zzz')
+				await record()
+				await page.getByRole('button', { name: 'Clear', exact: true }).click()
+				await record()
+				await page.getByRole('checkbox', { name: 'Select HL-24071', exact: true }).click()
+				await page.getByRole('button', { name: 'Mark delivered', exact: true }).first().click()
+				await record()
+				await page.getByRole('button', { name: 'Undo', exact: true }).click()
+				await record()
+				await open()
+				await page.getByRole('button', { name: 'Saved views', exact: true }).click()
+				await waitForAnimations(saved)
+				await page.getByRole('button', { name: 'Due today', exact: true }).click()
+				if (drawn) await waitForAnimations(sidebar)
+				await record()
+				await open()
+				await tabs.getByRole('tab', { name: 'Exceptions', exact: true }).click()
+				if (drawn) await waitForAnimations(sidebar)
+				for (const task of [
+					'Customs document check',
+					'Carrier delay',
+					'Delivery contact missing',
+				]) {
+					await page.getByRole('button', { name: `Resolve ${task}`, exact: true }).click()
+					await record()
+				}
+				// The sentences span one line to the longest the page writes, and the panes held one place.
+				expect(sentences).toContain('Delivery undone. 1 shipment returns to the previous status.')
+				expect(sentences.some((sentence) => sentence.length > 80)).toBe(true)
+				expect(new Set(tops).size).toBe(1)
+				// The status stays visible and reads quieter than the body, at the readable bar.
+				const plant = document.createElement('span')
+				plant.className = 'text-body-secondary'
+				requireValue(status.parentElement).append(plant)
+				try {
+					expect(readStyle(status, 'color')).toBe(readStyle(plant, 'color'))
+					expect(readStyle(status, 'color')).not.toBe(readStyle(document.body, 'color'))
+					expect(readContrast(status)).toBeGreaterThanOrEqual(4.5)
+				} finally {
+					plant.remove()
+				}
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+			}
+		},
+		120_000,
+	)
 
 	it('copies only beside its row and marks a delivery through Actions with Undo', async () => {
 		try {

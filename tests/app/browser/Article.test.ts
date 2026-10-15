@@ -3,10 +3,12 @@ import { pressKeys, readText } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import {
+	COMPONENT_WAIT,
 	buildShowcase,
 	destroyShowcase,
 	enterPage,
 	readBarEdges,
+	readScrollspySelection,
 	settleShowcaseScroll,
 } from '../../setupBrowser.js'
 
@@ -49,6 +51,50 @@ describe('Article', () => {
 			expect(
 				Math.abs(toc.getBoundingClientRect().top - start.getBoundingClientRect().top),
 			).toBeLessThanOrEqual(1)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('marks Intake at rest and Lessons at the page end from lg, with nothing after the last section', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Article')
+			const contents = { navigation: 'In this article' }
+			await waitForCondition(
+				'the contents mark Intake at rest',
+				() => readScrollspySelection(contents) === 'Intake',
+				COMPONENT_WAIT,
+			)
+			// No spacer follows the last section, so the article ends with its last paragraph.
+			const lessons = requireValue(document.getElementById('article-lessons'))
+			const article = requireValue(document.querySelector('[data-article-body]'))
+			expect(lessons.nextElementSibling).toBeNull()
+			expect(
+				Math.abs(
+					article.getBoundingClientRect().bottom -
+						requireValue(lessons.lastElementChild).getBoundingClientRect().bottom,
+				),
+			).toBeLessThanOrEqual(1)
+			await pressKeys('{End}')
+			await settleShowcaseScroll()
+			await waitForCondition(
+				'the contents mark Lessons at the page end',
+				() => readScrollspySelection(contents) === 'Lessons',
+				COMPONENT_WAIT,
+			)
+			expect(Math.ceil(scrollY + innerHeight)).toBeGreaterThanOrEqual(
+				document.documentElement.scrollHeight - 1,
+			)
+			await pressKeys('{Home}')
+			await settleShowcaseScroll()
+			await waitForCondition(
+				'the contents mark Intake again at the top',
+				() => readScrollspySelection(contents) === 'Intake',
+				COMPONENT_WAIT,
+			)
 		} finally {
 			destroyShowcase()
 			history.replaceState(null, '', location.pathname)

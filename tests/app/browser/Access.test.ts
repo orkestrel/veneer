@@ -4,6 +4,7 @@ import {
 	pressKeys,
 	readContrast,
 	readPerception,
+	readStyle,
 	readText,
 	traverseAccessible,
 	waitForAnimations,
@@ -13,6 +14,103 @@ import { page } from 'vitest/browser'
 import { buildShowcase, destroyShowcase, enterPage, recordAttribute } from '../../setupBrowser.js'
 
 describe('Access', () => {
+	it.each([
+		{ width: 1280, height: 800 },
+		{ width: 390, height: 844 },
+	])(
+		'holds the Sign in frame at one height through its screen, invalid, refused, accepted, signed-out, and created states, and sets the status quieter than the body, at $width × $height',
+		async ({ width, height }) => {
+			try {
+				await page.viewport(width, height)
+				await buildShowcase()
+				await enterPage('Sign in')
+				const frame = requireValue(
+					document
+						.querySelector<HTMLElement>('[data-sign-in-bar]')
+						?.closest<HTMLElement>('[data-workbench-frame]'),
+				)
+				const status = requireValue(document.querySelector<HTMLElement>('[data-sign-in-status]'))
+				const heights: number[] = []
+				const names: string[] = []
+				// Each step reads the frame after its transitions settle.
+				const record = async (name: string) => {
+					await waitForAnimations(document.body)
+					names.push(name)
+					heights.push(frame.getBoundingClientRect().height)
+				}
+				const password = page
+					.getByRole('form', { name: 'Sign in', exact: true })
+					.getByLabelText('Password (required)', { exact: true })
+				await record('screen')
+				await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+				expect(readPerception('Check your sign-in')).toContain('Email: Enter your email address.')
+				await record('invalid')
+				await page.getByRole('button', { name: 'Fill', exact: true }).click()
+				await password.fill(crypto.randomUUID())
+				await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+				await waitForCondition(
+					'the check is refused',
+					() => document.querySelector<HTMLElement>('[data-sign-in-refused]')?.hidden === false,
+				)
+				await record('refused')
+				await password.fill('harbor-sample-2026')
+				await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+				await waitForCondition(
+					'the sample account is accepted',
+					() => page.getByRole('button', { name: 'Sign out', exact: true }).elements().length === 1,
+				)
+				await record('accepted')
+				await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+				expect(readPerception('Sign in status')).toBe('Signed out. Sign in again to continue.')
+				await record('signed-out')
+				await page.getByRole('tab', { name: 'Create account', exact: true }).click()
+				await waitForAnimations(document.body)
+				const credential = crypto.randomUUID()
+				await page.getByRole('textbox', { name: 'Name (required)', exact: true }).fill('Rui Costa')
+				await page
+					.getByRole('textbox', { name: 'Work email (required)', exact: true })
+					.fill('rui@harborline.test')
+				await page
+					.getByRole('form', { name: 'Create account', exact: true })
+					.getByLabelText('Password (required)', { exact: true })
+					.fill(credential)
+				await page
+					.getByRole('form', { name: 'Create account', exact: true })
+					.getByLabelText('Confirm password (required)', { exact: true })
+					.fill(credential)
+				await page.getByRole('button', { name: 'Create', exact: true }).click()
+				await waitForCondition(
+					'the account is created',
+					() =>
+						readPerception('Sign in status') ===
+						'Account created for this page session. Sign in to continue.',
+				)
+				await record('created')
+				expect(names).toEqual(['screen', 'invalid', 'refused', 'accepted', 'signed-out', 'created'])
+				expect(new Set(heights).size).toBe(1)
+				// The status stays visible and reads quieter than the body, at the readable bar.
+				const plant = document.createElement('span')
+				plant.className = 'text-body-secondary'
+				requireValue(status.parentElement).append(plant)
+				try {
+					expect(readStyle(status, 'color')).toBe(readStyle(plant, 'color'))
+					expect(readStyle(status, 'color')).not.toBe(readStyle(document.body, 'color'))
+					expect(readContrast(status)).toBeGreaterThanOrEqual(4.5)
+				} finally {
+					plant.remove()
+				}
+				// Control: the sizer is what holds the frame, so the frame shrinks without it.
+				requireValue(document.querySelector('[data-sign-in-sizer]')).remove()
+				await waitForAnimations(document.body)
+				expect(frame.getBoundingClientRect().height).toBeLessThan(requireValue(heights[0]))
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+			}
+		},
+		120_000,
+	)
+
 	it('fills the sample through the Form, focuses Sign in, accepts the check, and signs out', async () => {
 		try {
 			await page.viewport(1280, 900)

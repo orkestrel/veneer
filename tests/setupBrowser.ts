@@ -6841,6 +6841,37 @@ export async function settleScrollspy(
 	}
 }
 
+/**
+ * Builds a scrolling spy whose observer band holds no section at its start or at its end.
+ * @param gap - Height in CSS pixels of the space above the first section. Default: 120.
+ * @returns The detached fixture, its navigation, and the 200 px scrolling spy, whose root margin
+ * leaves the top quarter as the band; the scroll range is 0 to the gap plus 500.
+ * @remarks The first section starts below the band at rest, and the last section ends the
+ * content 100 px tall, so at the end it lies below the band while the section above it holds it.
+ */
+export function buildEdgeSpy(gap = 120) {
+	const element = build('div', { attributes: { id: 'edge-fixture' } })
+	element.style.cssText = 'position:fixed;top:0;left:0;width:600px'
+	const navigation = build('nav', {
+		classes: 'nav flex-column',
+		attributes: { id: 'edge-chapters' },
+	})
+	navigation.style.cssText = 'position:fixed;top:0;left:0;width:180px'
+	navigation.innerHTML =
+		'<a id="edge-first-link" class="nav-link" href="#edge-first">First</a><a id="edge-second-link" class="nav-link" href="#edge-second">Second</a><a id="edge-last-link" class="nav-link" href="#edge-last">Last</a>'
+	const spy = build('div', {
+		attributes: {
+			id: 'edge-spy',
+			'data-bs-target': '#edge-chapters',
+			'data-bs-root-margin': '0px 0px -75%',
+		},
+	})
+	spy.style.cssText = 'position:relative;left:200px;width:380px;height:200px;overflow:auto'
+	spy.innerHTML = `<div style="height:${gap}px"></div><section id="edge-first" style="height:300px">First section</section><section id="edge-second" style="height:300px">Second section</section><section id="edge-last" style="height:100px">Last section</section>`
+	element.append(navigation, spy)
+	return { element, navigation, spy }
+}
+
 /** Builds dropdown markup shared by the native placement and Bootstrap oracle.
  * @param options - Identity and menu text.
  * @returns Detached parent, toggle, menu, and serialized markup.

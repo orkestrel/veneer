@@ -162,7 +162,9 @@ from the guide's Viewport heights section, and scroll inside it. The showcase's 
 - Dispatch: the same row holds the sidebar column around an `offcanvas-lg` panel and a
   `col-lg-9 h-100 d-flex flex-column` main column. The pinned status line sits over a
   `tab-content flex-grow-1 overflow-y-auto` pane scroller, so each pane keeps its own height.
-  Dispatch carries no `level`: the window bounds its panes, so a short pane leaves no blank
+  The status line is `small text-body-secondary` in a `position-relative` row whose
+  `invisible` sizer holds the longest sentence, with the sentence on the row's `bottom-0`
+  edge, so a sentence that wraps at 390 px moves nothing under it. Dispatch carries no `level`: the window bounds its panes, so a short pane leaves no blank
   space at 390 px. The Sign in tabs and the Accounts detail drawer's tabs, which
   no fixed window bounds, keep `level`. The panes are the window's one vertical scroller. The
   Shipments table's `table-responsive` region computes `overflow-y` as `auto`, so it scrolls
@@ -290,11 +292,15 @@ Take these answers from the Harborline pages:
   a drawer from the panel's computed `position` being `fixed`, the test the Offcanvas
   engine's own resize listener uses, and call `show()` only then (library gap 45).
   `.offcanvas-lg` hides its `offcanvas-header` from `lg`, so the reader writes a second
-  heading with `d-none d-lg-block` where the title must show inline (library gap 46). The
+  heading with `d-none d-lg-block` where the title must show inline (library gap 46). A
+  search that leaves out the chosen message empties the reader, and Archive marks the
+  neighbour it selects read only where the reader is not a drawer. The
   compose dialog's To field is an autocomplete field whose first Escape closes the
-  suggestions and whose next Escape closes the dialog. Its popup opens on the side with more
-  room, which at 1280 px is the side over the field, where it covers the error summary while
-  the list is open (library gap 42).
+  suggestions and whose next Escape closes the dialog. Its popup opens under the field, below
+  the label and the error summary, while the room below holds the list, and flips above only
+  when only the room above does (library gap 42, closed in `surfaces/_listbox.scss`). The
+  proof opens the list after a refused Send at 1280 × 800, 1280 × 720, and 390 × 844 and reads
+  the popup's top against the field, the label, and the summary.
 - Accounts: the status row uses the Records sizer with the sentence on its bottom edge
   (`bottom-0`), so a short sentence leaves the reserved line above it and no gap before the
   sideways hint. The detail drawer's tabs share a
@@ -311,9 +317,15 @@ Take these answers from the Harborline pages:
   the card's corner, so the three prices and lists align.
 - Sign in: Fill writes the sample credentials through the Form document, and no password
   enters a URL, storage, a log, or a capture. The sample alert sits inside the entry form, so
-  it hides with the entry after sign-in and Fill never shows where it does nothing.
-- Article: the table of contents is a Scrollspy `list-group` in the sticky aside, and each
-  Copy reports beside itself. The share link truncates to one line with `text-truncate`,
+  it hides with the entry after sign-in and Fill never shows where it does nothing. The
+  `tab-content level` grid holds a third pane, an inert `aria-hidden` copy of the fullest
+  Sign in state, so the frame keeps one height through every outcome, and the status row
+  reserves its longest sentence in an `invisible` sizer. The proof reads the frame after the
+  screen, invalid, refused, accepted, signed-out, and created states at 1280 × 800 and
+  390 × 844, beside a frame whose sizer is removed.
+- Article: the table of contents is a Scrollspy `list-group` in the sticky aside, created
+  with the `edges` option so it marks Intake at rest and Lessons at the page end, with no
+  spacer after the last section, and each Copy reports beside itself. The share link truncates to one line with `text-truncate`,
   and the brand and the carrier table keep one line with `text-nowrap`, so the table
   scrolls sideways as its hint says.
 
@@ -434,10 +446,10 @@ Frame each state as a person sees it:
   `placeViewportCapture`: a transparent box fixed over the viewport, removed on every path,
   so the capture stages no taller pane and the page keeps its scroll. The Article states use
   it. A whole-page frame restages a viewport as tall as the page at the page top, where the
-  Scrollspy band rereads and the contents stop marking the section in view, and it takes in
-  the `vh-100` spacer, from `lg`, that lets the last section reach the band (library gap 22).
-  The viewport frame keeps the contents mark, and no Article state frames the article end,
-  so the spacer stays out of frame. The proofs read the box at the viewport's size with
+  Scrollspy band rereads and the contents mark only the first section. The viewport frame
+  keeps the contents mark, and the `article-end` state frames the article end, where the
+  spy's `edges` option marks the last section and no spacer follows it (library gap 22,
+  closed). The proofs read the box at the viewport's size with
   the scroll unchanged and removed after the placement, beside a whole-page frame that lies at
   the document top and restages a viewport as tall as the page.
 - A section capture is the element's box, so its width differs from the variant's: the

@@ -2,7 +2,7 @@ import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import partial from '../../../../src/styles/surfaces/_listbox.scss?inline'
 import { createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
-import { readStyle, render, waitForFrame } from '@orkestrel/test/browser'
+import { parseCSSColor, readStyle, render, waitForFrame } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { renderListboxOptions, LISTBOX_PORTS } from '../../../setupBrowser.js'
@@ -88,6 +88,83 @@ describe('listbox surfaces', () => {
 			lowered.left,
 			256,
 		])
+	})
+
+	it('keeps the popup under its field while the room below holds the list and flips above only when it does not, beside a planted larger-room order', async () => {
+		const width = innerWidth
+		const height = innerHeight
+		teardown.add(() => page.viewport(width, height))
+		await page.viewport(1280, 800)
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const sides: string[] = []
+		// A field at 434 px has 434 px above it and 328 px below, so an order that takes the larger room
+		// opens a two-option list, which needs 82 px, over the field.
+		for (const [top, count] of [
+			[434, 2],
+			[434, 16],
+			[200, 2],
+			[700, 2],
+			[700, 16],
+		] as const) {
+			const fixture = render(
+				`<div data-vn-autocomplete style="position:absolute;top:${top}px;left:200px;width:400px"><input class="form-control" autocomplete="off" aria-label="Port"><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Ports">${renderListboxOptions(LISTBOX_PORTS.slice(0, count))}</div></div></div>`,
+			)
+			try {
+				const host = requireValue(fixture.firstElementChild).getBoundingClientRect()
+				const frame = requireValue(fixture.querySelector<HTMLElement>('[popover]'))
+				frame.showPopover()
+				await waitForFrame()
+				await waitForFrame()
+				const box = frame.getBoundingClientRect()
+				sides.push(`${top} ${count} ${box.top >= host.bottom ? 'below' : 'above'}`)
+			} finally {
+				fixture.remove()
+			}
+		}
+		expect(sides).toEqual([
+			'434 2 below',
+			'434 16 below',
+			'200 2 below',
+			'700 2 above',
+			'700 16 above',
+		])
+		// Control: the larger-room order opens the same list over the field.
+		const planted = adoptSheet(
+			':is([data-vn-autocomplete], [data-vn-combobox]) :popover-open { position-try-fallbacks: flip-block; position-try-order: most-block-size; max-block-size: min(16rem, calc(100% - 0.125rem)) }',
+		)
+		teardown.add(() => planted.release())
+		const fixture = render(
+			`<div data-vn-autocomplete style="position:absolute;top:434px;left:200px;width:400px"><input class="form-control" autocomplete="off" aria-label="Port"><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Ports">${renderListboxOptions(LISTBOX_PORTS.slice(0, 2))}</div></div></div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const frame = requireValue(fixture.querySelector<HTMLElement>('[popover]'))
+		frame.showPopover()
+		await waitForFrame()
+		await waitForFrame()
+		expect(frame.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			requireValue(fixture.firstElementChild).getBoundingClientRect().top,
+		)
+	})
+
+	it('paints the open popup border over its own surface, so a control under its edge shows through no part of it, beside a stock dropdown menu', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			`<div data-vn-autocomplete style="position:absolute;top:100px;left:200px;width:400px"><input class="form-control" autocomplete="off" aria-label="Port"><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Ports">${renderListboxOptions(LISTBOX_PORTS.slice(0, 2))}</div></div></div><div class="dropdown-menu d-block position-static">Stock</div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const frame = requireValue(fixture.querySelector<HTMLElement>('[popover]'))
+		frame.showPopover()
+		const stock = requireValue(fixture.querySelector<HTMLElement>('.position-static'))
+		// The border is translucent, so what the background does not cover under it shows what lies beneath.
+		expect(parseCSSColor(readStyle(frame, 'border-top-color'))?.[3]).toBeLessThan(1)
+		expect(readStyle(frame, 'background-clip')).toBe('border-box')
+		expect(readStyle(stock, 'background-clip')).toBe('padding-box')
 	})
 
 	it('bounds the popup above a 300 px keyboard inset at 390 by the resized layout viewport', async () => {

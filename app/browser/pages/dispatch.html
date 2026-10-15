@@ -143,13 +143,21 @@
 		</div>
 	</div>
 	<div class="col-lg-9 h-100 d-flex flex-column">
-		<output
-			class="d-block small px-3 pt-3 px-lg-4 pt-lg-4"
-			aria-label="Dispatch status"
-			aria-live="polite"
-			data-dispatch-statusline
-			>Showing today's figures.</output
-		>
+		<div class="position-relative small text-body-secondary">
+			<span
+				class="d-block invisible px-3 pt-3 px-lg-4 pt-lg-4"
+				aria-hidden="true"
+				data-dispatch-sizer
+				>Delivery contact missing resolved. No open exceptions left; Activity lists the
+				change.</span
+			><output
+				class="position-absolute bottom-0 start-0 w-100 px-3 px-lg-4"
+				aria-label="Dispatch status"
+				aria-live="polite"
+				data-dispatch-statusline
+				>Showing today's figures.</output
+			>
+		</div>
 		<div class="tab-content flex-grow-1 overflow-y-auto p-3 px-lg-4 pb-lg-4" data-dispatch-panes>
 			<section
 				class="tab-pane fade show active"

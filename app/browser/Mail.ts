@@ -255,6 +255,7 @@ export class Mail implements PageInterface {
 			'input',
 			() => {
 				this.#query = search.value
+				this.#drop()
 				this.#render()
 				this.#scroller.scrollTop = 0
 			},
@@ -576,17 +577,20 @@ export class Mail implements PageInterface {
 		if (action === 'inbox') this.#move('inbox')
 	}
 
+	// A folder or a search that leaves out the chosen message empties the reader, so it never shows a
+	// message the list does not hold.
+	#drop(): void {
+		if (this.#selected === undefined || this.#view().some((entry) => entry.id === this.#selected))
+			return
+		this.#selected = undefined
+		this.#status.value = ''
+		this.#read()
+	}
+
 	// A folder or a query opens the list at its first message.
 	#open(folder: MailFolderEntry['id']): void {
 		this.#folder = folder
-		if (
-			this.#selected !== undefined &&
-			!this.#view('').some((entry) => entry.id === this.#selected)
-		) {
-			this.#selected = undefined
-			this.#status.value = ''
-			this.#read()
-		}
+		this.#drop()
 		this.#render()
 		this.#scroller.scrollTop = 0
 		if (this.#folders.phase !== 'hidden') this.#folders.hide()
@@ -635,7 +639,8 @@ export class Mail implements PageInterface {
 		if (!after.some((entry) => entry.id === message.id)) {
 			const nearest = after[Math.max(index, 0)] ?? after[index - 1]
 			this.#selected = nearest?.id
-			if (nearest !== undefined) this.#update(nearest.id, { unread: false })
+			// A closed drawer has shown the neighbour to no one, so it stays unread there.
+			if (nearest !== undefined && !this.#drawn()) this.#update(nearest.id, { unread: false })
 		}
 		this.#status.value = ''
 		this.#render()

@@ -66,12 +66,17 @@
 						</button>
 					</li>
 				</ul>
-				<output
-					class="d-block mb-3"
-					aria-live="polite"
-					aria-label="Sign in status"
-					data-sign-in-status
-				></output>
+				<div class="position-relative small text-body-secondary mb-3">
+					<span class="d-block invisible" aria-hidden="true"
+						>You left before the account was created, so nothing was added. Create it again to
+						continue.</span
+					><output
+						class="position-absolute bottom-0 start-0 w-100"
+						aria-live="polite"
+						aria-label="Sign in status"
+						data-sign-in-status
+					></output>
+				</div>
 				<div class="tab-content level">
 					<div
 						class="tab-pane fade show active"
@@ -266,6 +271,45 @@
 								Create
 							</button>
 						</form>
+					</div>
+					<div class="tab-pane" aria-hidden="true" inert data-sign-in-sizer>
+						<div class="alert alert-info">
+							<p class="mb-2">
+								Sample account: <code class="text-reset">dana@harborline.test</code> with the
+								password <code class="text-reset">harbor-sample-2026</code>.
+							</p>
+							<button class="btn btn-sm btn-secondary" type="button" tabindex="-1">Fill</button>
+						</div>
+						<div class="alert alert-danger text-break">
+							<h2 class="alert-heading fs-6 d-flex align-items-center gap-2">
+								<span data-workbench-icon="exclamation-octagon"></span>Check your sign-in
+							</h2>
+							<ul class="mb-0">
+								<li>
+									<span class="alert-link"
+										>Email: Enter an email address, like name@example.com.</span
+									>
+								</li>
+								<li><span class="alert-link">Password: Enter your password.</span></li>
+							</ul>
+						</div>
+						<div class="mb-3">
+							<span class="form-label d-block">Email (required)</span>
+							<div class="form-control">&nbsp;</div>
+							<div class="invalid-feedback d-block">
+								Enter an email address, like name@example.com.
+							</div>
+						</div>
+						<div class="mb-3">
+							<span class="form-label d-block">Password (required)</span>
+							<div class="input-group">
+								<div class="form-control">&nbsp;</div>
+								<span class="btn btn-secondary">Show password</span>
+							</div>
+							<div class="invalid-feedback d-block">Enter your password.</div>
+						</div>
+						<p class="mb-2"><span class="btn btn-link p-0">Forgot your password?</span></p>
+						<div class="btn btn-primary w-100 mt-2">Sign in</div>
 					</div>
 				</div>
 			</div>

@@ -28,6 +28,10 @@ export class Scrollspy implements ScrollspyInterface {
 	#processed: HTMLAnchorElement | HTMLAreaElement | undefined
 	#previousTop = 0
 	#previousScroll = 0
+	// The link the observer's band last chose, and the edge link shown over it while the scroll
+	// position sits at an edge.
+	#base: HTMLAnchorElement | HTMLAreaElement | undefined
+	#pinned: HTMLAnchorElement | HTMLAreaElement | undefined
 
 	/** Initializes the observer and binds the activation hooks.
 	 * @param element - Container whose descendant sections are observed.
@@ -56,6 +60,12 @@ export class Scrollspy implements ScrollspyInterface {
 				: (intersection?.margin ?? SCROLLSPY_DEFAULTS.margin),
 			threshold: [...(intersection?.threshold ?? SCROLLSPY_DEFAULTS.threshold)],
 		})
+		// Edges follow the scroll position, which the observer reports only when a section crosses the band.
+		if (options.edges)
+			(this.#root ?? realm).addEventListener('scroll', () => this.#settle(), {
+				passive: true,
+				signal: this.#controller.signal,
+			})
 		this.refresh()
 	}
 
@@ -103,6 +113,9 @@ export class Scrollspy implements ScrollspyInterface {
 		}
 		this.#observer.disconnect()
 		for (const section of this.#sections.values()) this.#observer.observe(section)
+		this.#pinned = undefined
+		this.#base = undefined
+		this.#settle()
 	}
 
 	/** Disconnects observation, removes listeners, and releases the registry entry. */
@@ -117,6 +130,11 @@ export class Scrollspy implements ScrollspyInterface {
 
 	#observe(entries: readonly IntersectionObserverEntry[]): void {
 		if (this.destroyed) return
+		this.#visit(entries)
+		this.#settle()
+	}
+
+	#visit(entries: readonly IntersectionObserverEntry[]): void {
 		const scroll = (this.#root ?? this.#element.ownerDocument.documentElement).scrollTop
 		const down = scroll >= this.#previousScroll
 		this.#previousScroll = scroll
@@ -131,10 +149,43 @@ export class Scrollspy implements ScrollspyInterface {
 			const lower = entry.target.offsetTop >= this.#previousTop
 			if ((down && lower) || (!down && !lower)) {
 				this.#previousTop = entry.target.offsetTop
-				this.#activate(link)
+				this.#base = link
+				// An edge link holds the mark until the position leaves its edge.
+				if (this.#pinned === undefined || this.#pinned === link) this.#activate(link)
 				if (this.destroyed || (down && !scroll)) return
 			}
 		}
+	}
+
+	// Shows the edge link while the position sits at an edge and hands the mark back to the band's link
+	// when it leaves.
+	#settle(): void {
+		if (!this.#options.edges || this.destroyed) return
+		const edge = this.#edge()
+		const previous = this.#pinned
+		this.#pinned = edge
+		if (edge !== undefined) {
+			if (edge !== previous || !edge.classList.contains(CLASS_NAMES.bootstrap.composables.active))
+				this.#activate(edge)
+		} else if (previous !== undefined && this.#base !== undefined) this.#activate(this.#base)
+	}
+
+	// The first link at the scroll start and the last at the scroll end, each while its section is in view.
+	#edge(): HTMLAnchorElement | HTMLAreaElement | undefined {
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		const scroller = this.#root ?? this.#element.ownerDocument.documentElement
+		const links = [...this.#links.values()]
+		const link =
+			scroller.scrollTop <= 0
+				? links.at(0)
+				: scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1
+					? links.at(-1)
+					: undefined
+		const section = link === undefined ? undefined : this.#sections.get(link.hash)
+		if (link === undefined || section === undefined) return undefined
+		const box = section.getBoundingClientRect()
+		const frame = this.#root?.getBoundingClientRect() ?? { top: 0, bottom: realm.innerHeight }
+		return box.bottom > frame.top && box.top < frame.bottom ? link : undefined
 	}
 
 	#activate(link: HTMLAnchorElement | HTMLAreaElement): void {

@@ -13,6 +13,7 @@ import { build, createPointerEvent, render } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
 	DepartureLedger,
+	buildEdgeSpy,
 	buildScrollspy,
 	settleScrollspy,
 	createOracle,
@@ -155,6 +156,102 @@ describe('Scrollspy lifetime', () => {
 		} finally {
 			component.destroy()
 			fixture.element.remove()
+		}
+	})
+})
+
+describe('Scrollspy edges', () => {
+	afterEach(() => createVeneer(document, { plugins: createBootstrapPlugins() }).destroy())
+
+	const SECTIONS = ['edge-first', 'edge-second', 'edge-last']
+	const BAND = { rootMargin: '0px 0px -75%' }
+
+	it('marks the first link at the start and the last link at the end where the band holds neither, and hands back to the band between them, beside a spy without edges', async () => {
+		const control = buildEdgeSpy()
+		document.body.append(control.element)
+		const plain = createScrollspy(control.spy)
+		try {
+			await settleScrollspy(control.spy, SECTIONS, BAND)
+			expect(plain.current).toBeUndefined()
+			control.spy.scrollTo({ top: 620, behavior: 'instant' })
+			await settleScrollspy(control.spy, SECTIONS, BAND)
+			// Without edges only the band marks a link, so the end leaves the section above the last marked.
+			expect(plain.current?.id).toBe('edge-second-link')
+		} finally {
+			plain.destroy()
+			control.element.remove()
+		}
+		const fixture = buildEdgeSpy()
+		document.body.append(fixture.element)
+		const activations = createRecorder<readonly [string | undefined]>()
+		const component = createScrollspy(fixture.spy, {
+			edges: true,
+			on: { activate: (event) => activations.handler(event.detail.related?.id) },
+		})
+		try {
+			await waitForCondition(
+				'the first link marks the start',
+				() => component.current?.id === 'edge-first-link',
+			)
+			fixture.spy.scrollTo({ top: 620, behavior: 'instant' })
+			await waitForCondition(
+				'the last link marks the end',
+				() => component.current?.id === 'edge-last-link',
+			)
+			// The band still holds the second section at the end, and the last link stays marked over it.
+			await settleScrollspy(fixture.spy, SECTIONS, BAND)
+			expect(component.current?.id).toBe('edge-last-link')
+			expect(fixture.navigation.querySelectorAll('.active')).toHaveLength(1)
+			fixture.spy.scrollTo({ top: 500, behavior: 'instant' })
+			await waitForCondition(
+				'the band link returns off the end',
+				() => component.current?.id === 'edge-second-link',
+			)
+			fixture.spy.scrollTo({ top: 0, behavior: 'instant' })
+			await waitForCondition(
+				'the first link returns at the start',
+				() => component.current?.id === 'edge-first-link',
+			)
+			expect(activations.calls.flat()).toContain('edge-first-link')
+			expect(activations.calls.flat()).toContain('edge-last-link')
+		} finally {
+			component.destroy()
+			fixture.element.remove()
+		}
+	})
+
+	it('marks an edge link only while its section is in view, and stops reading edges after destroy', async () => {
+		const fixture = buildEdgeSpy(400)
+		document.body.append(fixture.element)
+		const component = createScrollspy(fixture.spy, { edges: true })
+		try {
+			await settleScrollspy(fixture.spy, SECTIONS, BAND)
+			// The first section starts 400 px down a 200 px scroller, so the start edge marks nothing.
+			expect(component.current).toBeUndefined()
+		} finally {
+			component.destroy()
+			fixture.element.remove()
+		}
+		const near = buildEdgeSpy()
+		document.body.append(near.element)
+		const activations = createRecorder<readonly [string | undefined]>()
+		const watcher = createScrollspy(near.spy, {
+			edges: true,
+			on: { activate: (event) => activations.handler(event.detail.related?.id) },
+		})
+		try {
+			await waitForCondition(
+				'the start edge marks the first link',
+				() => watcher.current?.id === 'edge-first-link',
+			)
+			watcher.destroy()
+			const count = activations.count
+			near.spy.scrollTo({ top: 620, behavior: 'instant' })
+			await settleScrollspy(near.spy, SECTIONS, BAND)
+			expect(activations.count).toBe(count)
+		} finally {
+			watcher.destroy()
+			near.element.remove()
 		}
 	})
 })

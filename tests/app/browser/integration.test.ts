@@ -667,8 +667,13 @@ describe('showcase journeys', () => {
 						.filter((element) => readMarkContrast(element) < 3)
 						.map((element) => element.id),
 				).toEqual([])
-				// On arrival no section is in view yet, so the contents mark none.
-				if (OWN.width >= 992) assert.equal(readScrollspySelection(ARTICLE_CONTENTS), 'none')
+				// At rest the contents mark the first section, which lies in view.
+				if (OWN.width >= 992)
+					await waitForCondition(
+						'the contents mark Intake at rest',
+						() => readScrollspySelection(ARTICLE_CONTENTS) === 'Intake',
+						COMPONENT_WAIT,
+					)
 				if (!packed) {
 					await placeViewportCapture(PORTFOLIO, 'article-screen', CAPTURE)
 					placed.add('article-screen')
@@ -791,10 +796,23 @@ describe('showcase journeys', () => {
 						viewport: [innerWidth, innerHeight],
 					}),
 				)
+				// The last section holds the end of the page, and the contents mark it from lg.
+				if (OWN.width >= 992)
+					await waitForCondition(
+						'the contents mark Lessons at the page end',
+						() => readScrollspySelection(ARTICLE_CONTENTS) === 'Lessons',
+						COMPONENT_WAIT,
+					)
 				await placeViewportCapture(PORTFOLIO, 'article-end', CAPTURE)
 				placed.add('article-end')
 				await pressKeys('{Home}')
 				await settleShowcaseScroll()
+				if (OWN.width >= 992)
+					await waitForCondition(
+						'the contents mark Intake again at the top',
+						() => readScrollspySelection(ARTICLE_CONTENTS) === 'Intake',
+						COMPONENT_WAIT,
+					)
 			}
 			await enterPage('Mail')
 			await enterPage('Article')
@@ -832,6 +850,13 @@ describe('showcase journeys', () => {
 					.getByLabelText('Password (required)', { exact: true })
 					.element(),
 			).toHaveProperty('type', 'password')
+			// The frame keeps its arrival height through every outcome, so no capture jumps.
+			const frame = requireValue(
+				document
+					.querySelector<HTMLElement>('[data-sign-in-bar]')
+					?.closest<HTMLElement>('[data-workbench-frame]'),
+			)
+			const arrival = frame.getBoundingClientRect().height
 			{
 				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
@@ -847,6 +872,7 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
+					assert.equal(frame.getBoundingClientRect().height, arrival)
 					await placeShowcaseCapture(PORTFOLIO, 'sign-in-screen', CAPTURE)
 					placed.add('sign-in-screen')
 					JOURNAL.record('observe', 'Sign in page accessibility and focus order', describePage())
@@ -871,6 +897,7 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
+					assert.equal(frame.getBoundingClientRect().height, arrival)
 					await placeShowcaseCapture(PORTFOLIO, 'sign-in-invalid', CAPTURE)
 					placed.add('sign-in-invalid')
 				}
@@ -902,6 +929,7 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
+					assert.equal(frame.getBoundingClientRect().height, arrival)
 					await placeShowcaseCapture(PORTFOLIO, 'sign-in-refused', CAPTURE)
 					placed.add('sign-in-refused')
 				}
@@ -927,6 +955,7 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
+					assert.equal(frame.getBoundingClientRect().height, arrival)
 					await placeShowcaseCapture(PORTFOLIO, 'sign-in-accepted', CAPTURE)
 					placed.add('sign-in-accepted')
 				}
@@ -991,6 +1020,7 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
+					assert.equal(frame.getBoundingClientRect().height, arrival)
 					await placeShowcaseCapture(PORTFOLIO, 'sign-in-created', CAPTURE)
 					placed.add('sign-in-created')
 				}
@@ -1465,7 +1495,10 @@ describe('showcase journeys', () => {
 				},
 				COMPONENT_WAIT,
 			)
-			expect(readPerception('Search results')).toBe('5 messages in Inbox, 2 unread.')
+			// The neighbour Archive selects reads as read only where the reader shows it, so a drawer keeps it unread.
+			expect(readPerception('Search results')).toBe(
+				`5 messages in Inbox, ${OWN.width < 992 ? 3 : 2} unread.`,
+			)
 			{
 				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
@@ -1490,7 +1523,9 @@ describe('showcase journeys', () => {
 			await expect
 				.element(page.getByRole('status').filter({ hasText: 'Message returned to Inbox.' }))
 				.toBeVisible()
-			expect(readPerception('Search results')).toBe('6 messages in Inbox, 2 unread.')
+			expect(readPerception('Search results')).toBe(
+				`6 messages in Inbox, ${OWN.width < 992 ? 3 : 2} unread.`,
+			)
 			expect(frame.getBoundingClientRect().height).toBe(arrival)
 			expect(page.getByRole('button', { name: 'Undo', exact: true }).elements()).toHaveLength(0)
 			await page.getByRole('button', { name: 'Close notice', exact: true }).click()
@@ -1521,7 +1556,9 @@ describe('showcase journeys', () => {
 			}
 			await clickAccessible('button', 'Clear')
 			expect(readValue('searchbox', 'Search mail')).toBe('')
-			expect(readPerception('Search results')).toBe('6 messages in Inbox, 2 unread.')
+			expect(readPerception('Search results')).toBe(
+				`6 messages in Inbox, ${OWN.width < 992 ? 3 : 2} unread.`,
+			)
 			expect(frame.getBoundingClientRect().height).toBe(arrival)
 			await clickAccessible('button', 'Compose')
 			const dialog = page.getByRole('dialog', { name: 'Compose message', exact: true })
@@ -1588,9 +1625,10 @@ describe('showcase journeys', () => {
 							field: field.getBoundingClientRect().toJSON(),
 							menu: menu.getBoundingClientRect().toJSON(),
 							dialog: dialog.element().getBoundingClientRect().toJSON(),
-							placement: menu
-								.closest('[data-popper-placement]')
-								?.getAttribute('data-popper-placement'),
+							side:
+								menu.getBoundingClientRect().top >= field.getBoundingClientRect().bottom
+									? 'below'
+									: 'above',
 						}),
 					)
 					await placeShowcaseCapture(PORTFOLIO, 'mail-compose-suggestions', CAPTURE)

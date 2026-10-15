@@ -591,6 +591,94 @@ describe('Mail', () => {
 			history.replaceState(null, '', location.pathname)
 		}
 	})
+
+	it('returns the reader to its empty state when a search leaves out the opened message, and keeps the message while it still matches', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Mail')
+			const search = page.getByRole('searchbox', { name: 'Search mail', exact: true })
+			await page
+				.getByRole('region', { name: 'Inbox', exact: true })
+				.getByRole('button', { name: /Customs documents for Hamburg/u })
+				.click()
+			const heading = page.getByRole('heading', {
+				name: 'Customs documents for Hamburg',
+				exact: true,
+			})
+			await expect.element(heading).toBeVisible()
+			await page.getByRole('button', { name: 'More actions', exact: true }).click()
+			await page.getByRole('button', { name: 'Flag', exact: true }).click()
+			expect(readPerception('Mail status')).toBe('Flagged.')
+			// A search that still matches the opened message keeps it open and keeps what the reader said.
+			await search.fill('hamburg')
+			expect(readPerception('Search results')).toBe('1 of 6 messages in Inbox match “hamburg”.')
+			await expect.element(heading).toBeVisible()
+			await expect.element(page.getByRole('button', { name: 'Reply', exact: true })).toBeVisible()
+			expect(readPerception('Mail status')).toBe('Flagged.')
+			// A search that leaves it out leaves the reader with no message the list does not hold.
+			await search.fill('absent-mail')
+			expect(readPerception('Search results')).toBe('No messages in Inbox match “absent-mail”.')
+			await expect
+				.element(page.getByText('Choose a message to read it here.', { exact: true }))
+				.toBeVisible()
+			expect(
+				page.getByRole('heading', { name: 'Customs documents for Hamburg' }).elements(),
+			).toHaveLength(0)
+			expect(page.getByRole('button', { name: 'Reply', exact: true }).elements()).toHaveLength(0)
+			expect(
+				page.getByRole('button', { name: 'More actions', exact: true }).elements(),
+			).toHaveLength(0)
+			expect(
+				requireValue(document.querySelector<HTMLOutputElement>('[data-mail-status]')).value,
+			).toBe('')
+			await page.getByRole('button', { name: 'Clear', exact: true }).click()
+			expect(readPerception('Search results')).toBe('6 messages in Inbox, 3 unread.')
+			await expect
+				.element(page.getByText('Choose a message to read it here.', { exact: true }))
+				.toBeVisible()
+			expect(document.querySelectorAll('[data-mail-message][aria-current]')).toHaveLength(0)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it.each([
+		{ width: 1280, height: 900, unread: 2, shown: true },
+		{ width: 390, height: 844, unread: 3, shown: false },
+	])(
+		'marks the neighbour that Archive selects read only where the reader shows it at $width × $height',
+		async ({ width, height, unread, shown }) => {
+			try {
+				await page.viewport(width, height)
+				await buildShowcase()
+				await enterPage('Mail')
+				const reader = requireValue(document.getElementById('mail-reader'))
+				await page
+					.getByRole('region', { name: 'Inbox', exact: true })
+					.getByRole('button', { name: /Customs documents for Hamburg/u })
+					.click()
+				if (!shown) await waitForAnimations(reader)
+				expect(readPerception('Search results')).toBe('6 messages in Inbox, 3 unread.')
+				await page
+					.elementLocator(requireValue(document.querySelector('button[data-mail-archive]')))
+					.click()
+				await expect
+					.element(page.getByRole('status').filter({ hasText: 'Message archived.' }))
+					.toBeVisible()
+				await waitForAnimations(document.body)
+				// The neighbour is selected either way, and its row stays unread until a reader shows it.
+				const neighbour = requireValue(document.querySelector('[data-mail-message][aria-current]'))
+				expect(neighbour.textContent).toContain('Revised Rotterdam arrival')
+				expect(neighbour.textContent.includes('Unread.')).toBe(!shown)
+				expect(readPerception('Search results')).toBe(`5 messages in Inbox, ${unread} unread.`)
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+			}
+		},
+	)
 })
 
 describe('Mail compose recipient', () => {
@@ -912,6 +1000,96 @@ describe('Mail compose recipient', () => {
 			)
 		},
 	)
+
+	it.each([
+		{ width: 1280, height: 800 },
+		{ width: 1280, height: 720 },
+		{ width: 390, height: 844 },
+	])(
+		'opens the suggestions under the To field after a refused Send, leaving the error summary and the label uncovered, at $width × $height',
+		async ({ width, height }) => {
+			try {
+				await page.viewport(width, height)
+				await buildShowcase()
+				await enterPage('Mail')
+				await page.getByRole('button', { name: 'Compose', exact: true }).click()
+				const dialog = page.getByRole('dialog', { name: 'Compose message', exact: true })
+				await expect.element(dialog).toBeVisible()
+				await waitForAnimations(dialog.element())
+				await page.getByRole('button', { name: 'Send', exact: true }).click()
+				expect(readPerception('Check your message')).toContain(
+					'To: Enter the email address this message goes to.',
+				)
+				await typeAccessible('To (required)', 'desk')
+				const host = requireValue(
+					dialog.element().querySelector<HTMLElement>('[data-mail-recipient]'),
+				)
+				const frame = requireValue(host.querySelector<HTMLElement>('.dropdown-menu'))
+				await waitForCondition(
+					'the suggestions open',
+					() => frame.matches(':popover-open'),
+					COMPONENT_WAIT,
+				)
+				await waitForFrame()
+				await waitForFrame()
+				const field = host.getBoundingClientRect()
+				const box = frame.getBoundingClientRect()
+				const summary = requireValue(
+					dialog.element().querySelector<HTMLElement>('[data-mail-summary]'),
+				).getBoundingClientRect()
+				const label = requireValue(
+					dialog.element().querySelector<HTMLElement>('label[for="mail-compose-to"]'),
+				).getBoundingClientRect()
+				// The list lies under the field and below the label and the summary, which stay readable.
+				expect(box.top).toBeGreaterThanOrEqual(field.bottom)
+				expect(box.top - field.bottom).toBeLessThanOrEqual(4)
+				expect(box.top).toBeGreaterThanOrEqual(label.bottom)
+				expect(box.top).toBeGreaterThanOrEqual(summary.bottom)
+				expect(box.bottom).toBeLessThanOrEqual(innerHeight)
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+			}
+		},
+	)
+
+	it('paints the suggestions border over its own surface where the open list lies over the invalid Subject field at 390 × 844', async () => {
+		try {
+			await page.viewport(390, 844)
+			await buildShowcase()
+			await enterPage('Mail')
+			await page.getByRole('button', { name: 'Compose', exact: true }).click()
+			const dialog = page.getByRole('dialog', { name: 'Compose message', exact: true })
+			await expect.element(dialog).toBeVisible()
+			await waitForAnimations(dialog.element())
+			await page.getByRole('button', { name: 'Send', exact: true }).click()
+			await typeAccessible('To (required)', 'desk')
+			const frame = requireValue(
+				dialog.element().querySelector<HTMLElement>('[data-mail-recipient] .dropdown-menu'),
+			)
+			await waitForCondition(
+				'the suggestions open',
+				() => frame.matches(':popover-open'),
+				COMPONENT_WAIT,
+			)
+			await waitForFrame()
+			await waitForFrame()
+			const subject = page
+				.getByRole('textbox', { name: 'Subject (required)', exact: true })
+				.element()
+			const box = frame.getBoundingClientRect()
+			const field = subject.getBoundingClientRect()
+			// The invalid Subject field lies under the list, so its red border meets the list's edge.
+			expect(subject.classList.contains('is-invalid')).toBe(true)
+			expect(field.top).toBeGreaterThanOrEqual(box.top)
+			expect(field.bottom).toBeLessThanOrEqual(box.bottom)
+			expect(Math.abs(field.right - box.right)).toBeLessThanOrEqual(1)
+			expect(readStyle(frame, 'background-clip')).toBe('border-box')
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
 
 	it('releases the field with the page', async () => {
 		await buildShowcase()

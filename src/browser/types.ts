@@ -1444,6 +1444,12 @@ export interface ScrollspyOptions {
 	readonly intersection?: ScrollspyIntersectionOptions
 	/** Configures how a link click scrolls to its section. */
 	readonly scroll?: ScrollspyScrollOptions
+	/**
+	 * If `true`, the spy marks the first link while the scroll position is at its start and the last link while it is at its end, each only while its section is in view, and hands the mark back to the observer's link when the position leaves the edge; if `false`, only the observer's band marks a link, as in Bootstrap. A Veneer addition, with no Bootstrap key and no markup input.
+	 *
+	 * Default: `false`.
+	 */
+	readonly edges?: boolean
 	/** Lists the hooks the factory binds to the spied element's wire event. */
 	readonly on?: ComponentHooks<ScrollspyEventMap>
 }

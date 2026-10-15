@@ -1,19 +1,22 @@
+import type { ScrollspyInterface } from '@src/browser'
 import type { PageInterface } from './types.js'
-import { Registry, TIP_EVENTS, createPopoverPlugin } from '@src/browser'
+import { Registry, TIP_EVENTS, createPopoverPlugin, createScrollspy } from '@src/browser'
 
 /**
- * Composes the engineering journal page over the shared scope's scrollspy, popover, relative time,
- * copy, and fullscreen plugins.
+ * Composes the engineering journal page over the shared scope's popover, relative time, copy, and
+ * fullscreen plugins and its own scrollspy.
  *
  * @remarks
  * Writes the page link at mount and enables its copy button. The shell writes each copy result into
- * the output beside the button that asked for it. Every other behavior belongs to a plugin that
- * discovers its markup.
+ * the output beside the button that asked for it. The contents spy marks the first section at rest
+ * and the last at the page end, so no spacer has to carry the last section to the band. Every other
+ * behavior belongs to a plugin that discovers its markup.
  */
 export class Article implements PageInterface {
 	readonly #stage: HTMLElement
 	readonly #link: HTMLElement
 	readonly #copy: HTMLButtonElement
+	readonly #spy: ScrollspyInterface
 	readonly #lifetime = new AbortController()
 
 	/**
@@ -21,15 +24,18 @@ export class Article implements PageInterface {
 	 *
 	 * @param document - The owning document.
 	 * @param stage - The mounted Article page stage.
-	 * @throws Error when the stage lacks the page link or the link's copy button.
+	 * @throws Error when the stage lacks the page link, the link's copy button, or the article body.
 	 */
 	constructor(document: Document, stage: HTMLElement) {
 		const link = stage.querySelector<HTMLElement>('#article-link')
 		const copy = stage.querySelector<HTMLButtonElement>('[data-article-copy="link"]')
-		if (link === null || copy === null) throw new Error('Article fragment is incomplete')
+		const body = stage.querySelector<HTMLElement>('[data-article-body]')
+		if (link === null || copy === null || body === null)
+			throw new Error('Article fragment is incomplete')
 		this.#stage = stage
 		this.#link = link
 		this.#copy = copy
+		this.#spy = createScrollspy(body, { edges: true })
 		const settings = { signal: this.#lifetime.signal }
 		stage.addEventListener(
 			'click',
@@ -53,9 +59,10 @@ export class Article implements PageInterface {
 		this.#write(this.#stage.ownerDocument)
 	}
 
-	/** Releases the footnote listeners. */
+	/** Releases the contents spy and the footnote listeners. */
 	destroy(): void {
 		this.#lifetime.abort()
+		this.#spy.destroy()
 	}
 
 	#write(document: Document): void {
