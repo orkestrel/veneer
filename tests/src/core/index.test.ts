@@ -56,6 +56,7 @@ describe('src core entry', () => {
 			'TIP_ATTRIBUTES',
 			'TOASTER_ATTRIBUTES',
 			'TOKEN_NAMES',
+			'TREE_ATTRIBUTES',
 			'VeneerError',
 			'isVeneerError',
 		])
@@ -89,7 +90,8 @@ describe('src core entry', () => {
 		})
 		expect(TOKEN_NAMES.veneer.listbox).toStrictEqual({ height: '--vn-listbox-height' })
 		expectTypeOf(TOKEN_NAMES.veneer.listbox.height).toEqualTypeOf<'--vn-listbox-height'>()
-		expect(collectLeaves(TOKEN_NAMES.veneer)).toHaveLength(106)
+		expect(TOKEN_NAMES.veneer.tree).toStrictEqual({ indent: '--vn-tree-indent' })
+		expect(collectLeaves(TOKEN_NAMES.veneer)).toHaveLength(107)
 		expect(HIGHLIGHT_NAMES).toStrictEqual({ match: 'vn-match' })
 		expectTypeOf(HIGHLIGHT_NAMES.match).toEqualTypeOf<'vn-match'>()
 		expectTypeOf(

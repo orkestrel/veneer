@@ -2685,6 +2685,12 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		lead: 'Open the actions, then run one with Enter or a tap.',
 		hint: 'Actions in a searchable dialog',
 	}),
+	Object.freeze({
+		id: 'tree',
+		title: 'Tree',
+		group: NATIVE_GROUP,
+		lead: 'Explore project folders with the arrow keys, expand a branch, or jump to a name.',
+	}),
 ])
 
 /**

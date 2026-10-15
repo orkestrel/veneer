@@ -47,7 +47,9 @@ import type {
 	ListboxRange,
 	FocusReturnOptions,
 	TagsNotice,
+	TreeEntry,
 } from './types.js'
+
 import { CLASS_NAMES } from '../core/constants.js'
 import {
 	CAROUSEL_DEFAULTS,
@@ -2129,4 +2131,26 @@ export function describeTagsNotice(notice: TagsNotice): string {
 		case 'suggestions':
 			return describeListboxCount(notice.count, notice.label)
 	}
+}
+
+/**
+ * Reads flat tree rows and validates their preorder levels before projection.
+ * @param host - Tree host whose direct children carry treeitem roles.
+ * @returns Rows with their structural parents in document order.
+ * @throws Thrown when rows are nested or levels skip a parent.
+ */
+export function readTreeEntries(host: HTMLElement): readonly TreeEntry[] {
+	const entries: TreeEntry[] = []
+	const parents: HTMLElement[] = []
+	for (const node of host.querySelectorAll('[role="treeitem"]')) {
+		if (!isBrowserElement(node) || node.parentElement !== host)
+			throw new VeneerError('TREE_ANATOMY', 'Tree rows must be direct HTML children')
+		const level = Number(node.getAttribute('aria-level') ?? '1')
+		if (!Number.isSafeInteger(level) || level < 1 || level > parents.length + 1)
+			throw new VeneerError('TREE_LEVEL', 'Tree levels must be positive integers without gaps')
+		entries.push(Object.freeze({ node, level, parent: parents[level - 2] }))
+		parents.length = level - 1
+		parents.push(node)
+	}
+	return Object.freeze(entries)
 }

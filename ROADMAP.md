@@ -296,6 +296,13 @@ The app-only `@orkestrel/workspace` development dependency is pinned to `0.0.12`
 
 Native-dialog, top-layer tooltip/popover/toast, alternate select, intrinsic-collapse, and rewritten carousel proposals remain excluded where they replace Bootstrap behavior. Date/time picker grids, ratings, CSV export, and data-grid keyboard behavior remain deferred. Do not import Elements' inferred page shell or Mailbox's alternate Bootstrap mechanics.
 
+The 2026-10-15 Tree authorization advances research E4 from its consumer gate. The flat navigation
+engine, abortable lazy children, indentation and disclosure styles, and `#tree` reference are
+implemented. Selection modes and drag remain excluded. Adopt the engine in the Contents outline
+after the lane merge, with reference groups as parents and section links as leaves. Chromium's
+accessibility protocol reads level and expansion but omits set size and position; DOM proofs cover
+those attributes, and platform accessibility readings for them remain open.
+
 The styles face consumes only the admitted Bootstrap maps and lists through its existing bridge. Keep Bootstrap functions and mixins out of that boundary; write Veneer rules in their owning style kinds. The Bootstrap sheet, layer order, registries, theme boundaries, documented departures, and proof parity remain standing contracts.
 
 Maintenance triggers remain separate from product order: repair and prove the record writers before the next Bootstrap pin change; add nested selector resolution when the first sheet requires it; introduce Vue composables only after the browser engine's ownership contract is proven. Publication stays a separate decision.

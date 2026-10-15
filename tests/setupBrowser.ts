@@ -9191,6 +9191,28 @@ export function renderTagsFixture() {
 }
 
 /**
+ * Mounts a flat folder tree with nested branches and a lazy archive.
+ * @returns The host and its authored direct rows.
+ */
+export function renderTreeFixture(): {
+	readonly host: HTMLElement
+	readonly nodes: readonly HTMLElement[]
+} {
+	const host = document.createElement('div')
+	host.className = 'list-group'
+	host.setAttribute('role', 'tree')
+	host.setAttribute('aria-label', 'Folders')
+	host.setAttribute('data-vn-tree', '')
+	host.innerHTML =
+		'<div class="list-group-item" role="treeitem" aria-level="1" aria-expanded="false">Projects</div><div class="list-group-item" role="treeitem" aria-level="2" aria-expanded="false">Baltic</div><a class="list-group-item list-group-item-action" role="treeitem" aria-level="3" href="#tree-contract">Brief</a><div class="list-group-item" role="treeitem" aria-level="2">Reports</div><div class="list-group-item" role="treeitem" aria-level="1" aria-expanded="false">Ports</div><div class="list-group-item" role="treeitem" aria-level="2">Gdańsk</div><div class="list-group-item" role="treeitem" aria-level="1" data-vn-lazy aria-expanded="false">Archive</div>'
+	document.body.append(host)
+	return Object.freeze({
+		host,
+		nodes: Object.freeze(Array.from(host.querySelectorAll<HTMLElement>('[role="treeitem"]'))),
+	})
+}
+
+/**
  * Taps an element's center once with emulated touch through the browser protocol.
  * @param session - Browser protocol sender.
  * @param element - Connected element that locates the tap.

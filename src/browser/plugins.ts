@@ -17,8 +17,9 @@ import type {
 	FollowOptions,
 	ToasterOptions,
 	TagsOptions,
+	NavigationTreeOptions,
 } from './types.js'
-import { CLASS_NAMES } from '../core/constants.js'
+import { CLASS_NAMES, TREE_ATTRIBUTES } from '../core/constants.js'
 import { VeneerError, isVeneerError } from '../core/errors.js'
 import { Alert } from './bootstrap/Alert.js'
 import { Button } from './bootstrap/Button.js'
@@ -92,6 +93,24 @@ export function createToasterPlugin(options: ToasterOptions = {}): PluginInterfa
 				options,
 			),
 		boot: { selector: '[data-vn-toaster]' },
+	})
+}
+
+import { Tree } from './Tree.js'
+
+/**
+ * Creates the flat navigation tree plugin without binding a host.
+ * @param options - Lazy child event hooks.
+ * @returns The frozen tree plugin.
+ * @example
+ * createVeneer(document, { plugins: [createTreePlugin()] })
+ */
+export function createTreePlugin(options: NavigationTreeOptions = {}): PluginInterface<Tree> {
+	return buildPlugin<Tree>({
+		name: 'tree',
+		is: (value): value is Tree => isInstance(value, Tree),
+		create: (element, context) => new Tree(element, context, options),
+		boot: { selector: `[${TREE_ATTRIBUTES.host}]` },
 	})
 }
 

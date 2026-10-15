@@ -274,6 +274,7 @@ const STATES: readonly string[] = Object.freeze([
 	'input-tags-open',
 	'input-tags-committed',
 	'input-tags-duplicate',
+	'tree-expanded',
 	'command-palette-open',
 	'toaster-ready',
 	'toaster-dialog',
@@ -548,6 +549,38 @@ describe('showcase journeys', () => {
 		await expect
 			.element(page.getByRole('button', { name: 'Remove Harbor desk', exact: true }))
 			.toBeVisible()
+	})
+
+	it('navigates the Tree folder outline with disclosure keys and typeahead', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Tree')
+		const region = page.getByRole('region', { name: 'Tree', exact: true }).element()
+		await clickAccessible('treeitem', 'Projects')
+		await expect
+			.element(page.getByRole('treeitem', { name: 'Baltic service', exact: true }))
+			.toBeVisible()
+		await pressKeys('{ArrowRight}{ArrowRight}{ArrowRight}')
+		expect(document.activeElement).toBe(
+			page.getByRole('treeitem', { name: 'Sailing brief', exact: true }).element(),
+		)
+		await pressKeys('{ArrowLeft}{ArrowLeft}')
+		expect(
+			page.getByRole('treeitem', { name: 'Sailing brief', exact: true }).elements(),
+		).toHaveLength(0)
+		await pressKeys('{Home}*')
+		await expect
+			.element(page.getByRole('treeitem', { name: 'October sailings', exact: true }))
+			.toBeVisible()
+		await pressKeys('oc')
+		expect(document.activeElement).toBe(
+			page.getByRole('treeitem', { name: 'October sailings', exact: true }).element(),
+		)
+		await placeShowcaseCapture(PORTFOLIO, 'tree-expanded', CAPTURE, region)
+		placed.add('tree-expanded')
+		await pressKeys('{Home}{ArrowLeft}')
+		expect(
+			page.getByRole('treeitem', { name: 'Baltic service', exact: true }).elements(),
+		).toHaveLength(0)
 	})
 
 	it('accepts an accented port through Autocomplete and runs a filtered palette action', async () => {

@@ -1210,6 +1210,9 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 		listbox: /* @__PURE__ */ Object.freeze({
 			height: '--vn-listbox-height' as const,
 		} as const),
+		tree: /* @__PURE__ */ Object.freeze({
+			indent: '--vn-tree-indent' as const,
+		} as const),
 		splitter: /* @__PURE__ */ Object.freeze({
 			size: '--vn-splitter-size' as const,
 			handle: '--vn-splitter-handle' as const,
@@ -4588,4 +4591,11 @@ export const TAGS_ATTRIBUTES = /* @__PURE__ */ Object.freeze({
 	host: 'data-vn-tags' as const,
 	tokens: 'data-vn-tokens' as const,
 	status: 'data-vn-status' as const,
+})
+
+/** Names the flat navigation tree's host, lazy parent, and active row attributes. */
+export const TREE_ATTRIBUTES = /* @__PURE__ */ Object.freeze({
+	host: 'data-vn-tree' as const,
+	lazy: 'data-vn-lazy' as const,
+	active: 'data-vn-active' as const,
 })

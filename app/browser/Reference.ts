@@ -26,6 +26,7 @@ import {
 	Registry,
 	createCarouselPlugin,
 	createScrollspyPlugin,
+	createTreePlugin,
 } from '@src/browser'
 import { isFunction, isObject } from '@orkestrel/contract'
 import { createForm } from '@orkestrel/form'
@@ -81,6 +82,7 @@ export class Reference {
 				createFullscreenPlugin(),
 				createTimePlugin(),
 				createWakePlugin(),
+				createTreePlugin(),
 			],
 		})
 		for (const host of root.querySelectorAll<HTMLElement>('#dispatch-checklist')) {

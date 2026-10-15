@@ -76,3 +76,6 @@ export type VeneerErrorCode =
 	| 'COMBOBOX_CONTROL'
 	| 'TAGS_CONTROL'
 	| 'TAGS_LIMIT'
+	| 'TREE_ANATOMY'
+	| 'TREE_LEVEL'
+	| 'TREE_CHILDREN'

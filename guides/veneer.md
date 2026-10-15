@@ -523,6 +523,30 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `createTagsPlugin`           | function  | Creates the token-field plugin without registering components or listeners.                                                                                                  |
 | `describeTagsNotice`         | function  | Describes a token operation, remove button, or suggestion count in English.                                                                                                  |
 
+### Tree
+
+The core entry exports `TREE_ATTRIBUTES`, which names the flat navigation tree's host, lazy parent,
+and active row attributes. The sheet declares `TOKEN_NAMES.veneer.tree.indent` as `--vn-tree-indent`.
+
+| Name              | Kind  | Summary                                                                        |
+| ----------------- | ----- | ------------------------------------------------------------------------------ |
+| `TREE_ATTRIBUTES` | const | Names the flat navigation tree's host, lazy parent, and active row attributes. |
+
+Import the navigation engine from `@orkestrel/veneer/browser`:
+
+| Name                    | Kind      | Summary                                                                          |
+| ----------------------- | --------- | -------------------------------------------------------------------------------- |
+| `Tree`                  | class     | Owns flat tree disclosure, roving focus, typeahead, and abortable lazy children. |
+| `TreeInterface`         | interface | Describes a flat navigation tree and its owned focus and disclosure state.       |
+| `NavigationTreeOptions` | interface | Configures navigation tree event hooks.                                          |
+| `TreeRequest`           | interface | Carries a lazy parent and the lifetime of its child request.                     |
+| `TreeEventMap`          | interface | Maps lazy child requests and their settled outcomes to DOM notifications.        |
+| `TreeEntry`             | interface | Carries a validated flat row and its structural parent.                          |
+| `TREE_EVENTS`           | const     | Maps lazy tree hooks to their wire events.                                       |
+| `TREE_SETTLE`           | const     | Sets the idle milliseconds that clear a tree's typeahead prefix.                 |
+| `createTreePlugin`      | function  | Creates the flat navigation tree plugin without binding a host.                  |
+| `readTreeEntries`       | function  | Reads flat tree rows and validates their preorder levels before projection.      |
+
 ## Methods
 
 #### `ToasterInterface`
@@ -546,6 +570,19 @@ The token field exposes these operations.
 | `show`    | `boolean` | Opens the suggestions for the typed text.                                    |
 | `hide`    | `boolean` | Closes the suggestions without changing committed tokens.                    |
 | `destroy` | `void`    | Tears the component down and releases every resource it owns.                |
+
+#### `TreeInterface`
+
+The readonly `active` property returns the visible row holding the tab stop. The engine never
+writes `aria-selected` or `aria-current`.
+
+| Method     | Returns   | Summary                                                                        |
+| ---------- | --------- | ------------------------------------------------------------------------------ |
+| `refresh`  | `void`    | Reconciles authored direct rows, hierarchy metadata, and the visible tab stop. |
+| `activate` | `boolean` | Focuses a visible row without selecting it.                                    |
+| `expand`   | `boolean` | Expands a parent or requests its lazy children.                                |
+| `collapse` | `boolean` | Collapses a parent and aborts pending requests in its branch.                  |
+| `destroy`  | `void`    | Tears the component down and releases every resource it owns.                  |
 
 #### `IntakeInterface`
 
@@ -3075,6 +3112,57 @@ The `input-tags` reference section demonstrates recipients. The cases
 `submits token values through FormData and restores authored defaults on an uncanceled native reset`,
 and `splits paste and announces ordered additions, duplicate refusals, and maximum refusals`
 prove the interaction and form contract. See the [Tags proofs](../tests/src/browser/Tags.test.ts).
+
+### Navigation tree
+
+The Tree reference at `#tree` demonstrates a flat `.list-group` with direct `role="treeitem"`
+rows inside a named `role="tree"` host carrying `data-vn-tree`. Author preorder `aria-level`
+values, starting at 1 without skipping a parent. Rows carry `aria-setsize` and `aria-posinset`;
+the engine recomputes both across siblings, including collapsed rows. Parents carry
+`aria-expanded`; leaves do not. No nested list-groups, selection modes, or drag binding are used.
+Use a link row for navigation to a destination; Enter invokes its native click. A parent row's
+click or Enter toggles disclosure. Disabled rows remain discoverable but cannot expand or activate.
+
+Register the engine through the scope:
+
+```ts
+import { createTreePlugin, createVeneer } from '@orkestrel/veneer/browser'
+
+createVeneer(document, { plugins: [createTreePlugin()] })
+```
+
+Up and Down move through visible rows without wrapping. Right expands or enters a branch; Left
+collapses or climbs. Home and End reach visible ends, `*` expands siblings, and typeahead matches
+folded name prefixes. Repeated letters cycle matching rows; the prefix expires after 500 ms.
+Focus remains independent of authored selection and current-location attributes. The
+`drives every APG navigation key without wrapping or selecting` case follows the
+[APG Tree View keyboard pattern](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/).
+
+A parent carrying `data-vn-lazy` emits cancelable `request.vn.tree`. During that event, call
+`event.detail.respond(children)` with detached direct row elements or a promise of them. Pass
+`event.detail.signal` to the data loader. The first response wins; no response or prevention
+aborts the request. Pending parents carry `aria-busy`. Collapse, parent removal, and destruction
+abort pending work; stale fulfillment and rejection cannot commit. Failure emits `error.vn.tree`
+and leaves the parent retryable. Success emits `load.vn.tree`; an empty response makes a leaf.
+The engine writes no English status text; the application owns any loading or failure message.
+The `cancels requests, aborts collapse and destruction, and ignores stale completions` and
+`recovers from lazy rejection, refuses attached children, and turns an empty load into a leaf`
+cases prove those boundaries.
+
+The engine owns row `tabindex`, `hidden`, `data-vn-active`, hierarchy metadata, disclosure, and busy
+attributes. It observes direct child changes; call `refresh()` after changing authored levels.
+Teardown removes adopted lazy rows still in the host, restores still-owned attribute values, and
+releases listeners and registry ownership.
+The `projects flat hierarchy metadata and roving focus without changing selection` case reads
+role, level, focus, and expansion through `readAXNode`. Chromium's accessibility protocol omits
+`setsize` and `posinset`; those attributes have DOM assertions, not a platform accessibility reading.
+
+The sheet derives indentation from typed `attr(aria-level)` and `--vn-tree-indent`, with a 1.25rem
+default. Its empty border chevron adds no accessible text, follows RTL, and retains its stroke in
+forced colors. Disclosure has no animation. See the
+[Tree engine proofs](../tests/src/browser/Tree.test.ts),
+[Tree style proofs](../tests/src/styles/composables/tree.test.ts), and the
+`navigates the Tree folder outline with disclosure keys and typeahead` journey.
 
 ## Vue entry
 

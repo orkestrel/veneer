@@ -141,4 +141,9 @@ splits commas, semicolons, and line breaks. Duplicate and maximum refusals are a
 discarding text refused by the limit. Native reset restores authored recipients. Mail Compose
 adoption belongs to the Mail lane at merge.
 
+The Tree reference at `#tree` explores sample folders with roving focus. Arrow keys disclose and
+traverse branches, Home and End reach the visible ends, `*` opens sibling folders, and typing jumps
+to a name. Focus does not select a folder. Lazy loads carry an abort signal, retain the parent
+during loading, and remain retryable after refusal or failure. No drag or selection mode applies.
+
 Journeys drive rendered controls through the real application composition. Storage tests use real IndexedDB blockers and transaction refusal. Captures and resolved styles cover the declared theme and viewport variants under Bootstrap's look and under One Half. Desktop Chromium models a virtual keyboard by a resized viewport, which stands in for the `interactive-widget=resizes-content` viewport key Android Chrome applies; iOS Safari ignores that key. Desktop Chromium does not establish real-device touch, a physical virtual keyboard, a screen reader on a device, or another browser engine's behavior.

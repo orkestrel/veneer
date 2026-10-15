@@ -4,6 +4,60 @@ import type { FormBindingInterface, FormBindingOptions } from '@orkestrel/form/b
 import type { TableInterface, TableOrder } from '@orkestrel/table'
 import type { TableBindingInterface, TableBindingOptions } from '@orkestrel/table/browser'
 
+/** Describes a flat navigation tree and its owned focus and disclosure state. */
+export interface TreeInterface extends ComponentInterface {
+	/** Returns the row holding the tree's tab stop, independently of selection. */
+	readonly active: HTMLElement | undefined
+	/** Reconciles authored direct rows, hierarchy metadata, and the visible tab stop. */
+	refresh(): void
+	/** Focuses a visible row without selecting it.
+	 * @param node - Direct tree row.
+	 * @returns True if focus was admitted; false otherwise.
+	 */
+	activate(node: HTMLElement): boolean
+	/** Expands a parent or requests its lazy children.
+	 * @param node - Direct parent row.
+	 * @returns True if expansion or a request started; false otherwise.
+	 */
+	expand(node: HTMLElement): boolean
+	/** Collapses a parent and aborts pending requests in its branch.
+	 * @param node - Direct parent row.
+	 * @returns True if disclosure or pending work changed; false otherwise.
+	 */
+	collapse(node: HTMLElement): boolean
+}
+
+/** Configures navigation tree event hooks. */
+export interface NavigationTreeOptions {
+	/** Supplies request, load, and error hooks; request is cancelable. */
+	readonly on?: ComponentHooks<TreeEventMap>
+}
+
+/** Carries a lazy parent and the lifetime of its child request. */
+export interface TreeRequest {
+	readonly node: HTMLElement
+	readonly signal: AbortSignal
+	/** Supplies detached direct children during request dispatch; later calls are ignored. */
+	readonly respond: (children: readonly HTMLElement[] | Promise<readonly HTMLElement[]>) => void
+}
+
+/** Maps lazy child requests and their settled outcomes to DOM notifications. */
+export interface TreeEventMap {
+	readonly request: ComponentEvent<TreeRequest>
+	readonly load: ComponentEvent<{
+		readonly node: HTMLElement
+		readonly children: readonly HTMLElement[]
+	}>
+	readonly error: ComponentEvent<{ readonly node: HTMLElement; readonly error: unknown }>
+}
+
+/** Carries a validated flat row and its structural parent. */
+export interface TreeEntry {
+	readonly node: HTMLElement
+	readonly level: number
+	readonly parent: HTMLElement | undefined
+}
+
 /**
  * Names the transition phase of a component that shows and hides.
  *

@@ -218,6 +218,7 @@ import {
 	LISTBOX_PORTS,
 	createCodeErrorListener,
 	readAXNode,
+	renderTreeFixture,
 	readHighlightText,
 	readListboxOptions,
 	readListboxState,
@@ -308,6 +309,30 @@ it('names the pane of a tab content that holds each element, in the order given,
 	} finally {
 		root.remove()
 	}
+})
+
+describe('tree fixture', () => {
+	it('mounts flat preorder rows with a lazy parent and returns their authored identity', () => {
+		const { host, nodes } = renderTreeFixture()
+		try {
+			expect(host.isConnected).toBe(true)
+			expect(host.getAttribute('role')).toBe('tree')
+			expect([...host.children]).toEqual(nodes)
+			expect(nodes.map((node) => node.getAttribute('aria-level'))).toEqual([
+				'1',
+				'2',
+				'3',
+				'2',
+				'1',
+				'2',
+				'1',
+			])
+			expect(nodes.at(-1)?.hasAttribute('data-vn-lazy')).toBe(true)
+			expect(host.querySelector('[role="treeitem"] [role="treeitem"]')).toBeNull()
+		} finally {
+			host.remove()
+		}
+	})
 })
 
 describe('preference fixtures', () => {

@@ -30,6 +30,7 @@ import type {
 	WakeOptions,
 	IntakeEventMap,
 	SplitterEventMap,
+	TreeEventMap,
 	SplitterOptions,
 	AutocompleteEventMap,
 	AutocompleteOptions,
@@ -452,6 +453,16 @@ export const SPLITTER_EVENTS: Readonly<Record<keyof SplitterEventMap, string>> =
 	change: 'change.vn.splitter',
 	end: 'end.vn.splitter',
 })
+
+/** Maps lazy tree hooks to their wire events. */
+export const TREE_EVENTS: Readonly<Record<keyof TreeEventMap, string>> = Object.freeze({
+	request: 'request.vn.tree',
+	load: 'load.vn.tree',
+	error: 'error.vn.tree',
+})
+
+/** Sets the idle milliseconds that clear a tree's typeahead prefix. */
+export const TREE_SETTLE = 500
 
 /** Supplies expanded pane bounds and physical interaction defaults. */
 export const SPLITTER_DEFAULTS: Required<Omit<SplitterOptions, 'on'>> = Object.freeze({

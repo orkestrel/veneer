@@ -1,5 +1,10 @@
 # Veneer workbench
 
+The Tree reference uses the existing card and list-group treatment. A border chevron and logical
+indentation express folder depth; the focus outline stays distinct from selected or current paint.
+The list takes the card's width at narrow and wide viewports and remains in document flow, without
+a nested scroll region. Disclosure changes immediately and adds no decorative motion.
+
 Veneer's showcase is a developer workbench: five working examples, six full pages for one sample company, and the complete Bootstrap reference, all on Bootstrap's markup and classes run by Veneer's sheets and engine. Overview is the arrival, with the shared Board beneath its opening. Board, Settings, Records, Files, and Workspace each demonstrate one task. Dispatch, Mail, Accounts, Launch, Sign in, and Article are full pages for Harborline, a fictional freight dispatcher. The Reference index and its sections show every Bootstrap class on Bootstrap's own markup.
 
 ## Toast stack reference
