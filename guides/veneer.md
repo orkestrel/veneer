@@ -4969,7 +4969,7 @@ neither the panes under it nor the form in them. The
 [Dispatch proofs](../tests/app/browser/Dispatch.test.ts).
 
 Mail runs `createOffcanvas` for its folders and reader, Dropdown, `createModal` for Compose,
-`createAutocomplete` for the To field, Toast, Form with `createVeneerForm`, Relative time, and Copy
+`createAutocomplete` for the To field, `createToaster`, Form with `createVeneerForm`, Relative time, and Copy
 over the sample messages. The Inbox, Flagged, Sent, and Archive folders carry derived unread badges
 in an `offcanvas-lg offcanvas-start` panel that Folders opens below `lg`. The folders, the list, and
 the reader share one `row g-0 flex-lg-nowrap svh-lg-75` window from `lg`, with one scroller per pane.
@@ -4990,11 +4990,23 @@ tracking number has its own Copy. Reply opens Compose with the recipient and a
 reply subject filled; Compose validates To as an email address, Subject, and Message through a
 focusable summary, and Send saves the message to Sent with the receipt
 `Saved to Sent. Nothing left this page.` Cancel, Close, Escape, and a departure release the draft
-unsent. The scrollable dialog puts Cancel then Send in its footer; Send names the form through its
-`form` attribute, and both actions keep blur validation from moving the footer under a pointer press.
+unsent. The scrollable dialog puts Cancel then Send in its footer; both name the form through their
+`form` attributes. The binding's `defer: true` holds blur feedback through the pointer press.
 The footer keeps the sentence explaining that Send saves to Sent on this page. The
 `AF keeps Compose actions after the fields in a footer associated with the form` case reads this
 structure and presses both actions while a field holds focus.
+Compose and Reply focus the To field through its authored `autofocus`. Modal's `returnFocus`
+returns to the opener, or the folder heading when the opener is unavailable. Named `required` and
+`email` rules run over native `required` and `type="email"` markup; empty fields report
+`Complete this field.` without a second native sentence. The
+`uses authored autofocus and returns Compose to its opener or the folder heading` and
+`uses named native validation and accepts the first footer press at %s` cases prove these paths.
+Mail uses `createToaster` and its template for the latest receipt. Undo persists until dismissal,
+action, or replacement by another receipt. The stack's persistent announcer speaks each receipt;
+the visible toast is a named group with no live region. Its overlay hold keeps queued receipts and
+timers while Compose or a reader drawer is open. The container's `z-1` keeps existing receipts below
+those overlays. The `holds the Undo receipt through Compose and reader overlays with one persistent announcer`
+case proves retention, Undo, dismissal, and the persistent announcer.
 Mail rows carry initials, an announced unread dot, and badges derived from Flagged, Shipment, and
 Attachment state. Folder unread badges state their meaning visibly. Folder and message lists use
 `select-subtle`. Compose is the primary action and matches the search field height; Clear joins the
@@ -5208,12 +5220,11 @@ Every field a form requires ends its label text with `(required)`, on the Sign i
 Mail compose, Accounts editor, Contact sales, Settings, Board card, and Workspace name forms and on
 the Combobox and Browser validation specimens, so one convention names a required field. The
 `names every required field with (required) in its label across the mounted app` case censuses
-every `required` and `aria-required` field with a planted bare field as its control. Sign in,
-Create account, and Launch's contact form use native `required` and `type="email"` attributes.
-Form 0.0.11 keeps one named-rule message per failed constraint. Launch's binding also sets
-`defer: true` to hold blur feedback through Send and Cancel presses. Other forms retain their
-custom presence and text-email workarounds until their integration lanes adopt the binding.
-Each form's summary region carries an
+every `required` and `aria-required` field with a planted bare field as its control. Every form
+uses native `required` and `type="email"` attributes with named rule messages, and Form 0.0.11
+keeps one message per failed constraint; Accounts' Annual value keeps a custom presence
+sentence because rule messages are shared across fields. Each binding sets `defer: true` to
+hold blur feedback through a footer press. Each form's summary region carries an
 `h2.fs-6` heading with the `bi-exclamation-octagon` glyph and the region's name, such as
 `Check your message`, and every summary leads the fields of its form; the Settings summary sits in
 the slot under its control bar, whose held height keeps the fields in place when feedback appears.
@@ -5222,12 +5233,13 @@ reads both, with a planted form whose summary follows its fields as its control;
 [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 Bootstrap stacks the toast container at 1090, above the modal at 1055 and the offcanvas at 1045,
-so a shown toast covers an open overlay's controls. Dispatch and Accounts use Toaster with overlay
-holding: an open overlay pauses admission and timers while visible receipts remain. Their page
-stacks carry `z-3` to stay below overlay controls, so a held receipt cannot cover the next drawer's
-Edit action. The `keeps a held save receipt below the next drawer action` case reads the pointer
-target in the [Accounts proofs](../tests/app/browser/Accounts.test.ts). Accounts no
-longer hides receipts before opening its drawer or editor (its adoption of library gap 24).
+so a shown toast covers an open overlay's controls. Mail, Dispatch, and Accounts use Toaster with overlay
+holding: an open overlay pauses admission and timers while visible receipts remain. Mail places
+its Toaster at `z-1` and Dispatch and Accounts at `z-3`, below overlay controls, so a held receipt
+cannot cover the next drawer's Edit action. The
+`keeps a held save receipt below the next drawer action` case reads the pointer target in the
+[Accounts proofs](../tests/app/browser/Accounts.test.ts).
+No page hides its receipts before opening an overlay (their adoption of library gap 24).
 The Dispatch, Mail, and Accounts toasts carry the `bg-body` class, because
 Bootstrap's toast surface resolves to an alpha of 0.85 and lets the footer and the pager show
 through its text; the Dispatch, Mail, and Accounts proofs read the resolved background alpha at 1

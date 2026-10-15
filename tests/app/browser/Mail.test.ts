@@ -47,6 +47,159 @@ const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 afterEach(() => resetShowcase(VIEWPORT))
 
 describe('Mail', () => {
+	it('holds the Undo receipt through Compose and reader overlays with one persistent announcer', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Mail')
+		const stack = requireValue(document.querySelector<HTMLElement>('[data-mail-notifications]'))
+		const announcer = requireValue(stack.querySelector('output'))
+		expect(announcer.textContent).toBe('')
+		await page
+			.getByRole('region', { name: 'Inbox', exact: true })
+			.getByRole('button')
+			.nth(0)
+			.click()
+		await waitForAnimations(document.body)
+		await page.getByRole('button', { name: 'Archive', exact: true }).click()
+		await waitForAnimations(document.body)
+		await waitForCondition(
+			'the stack announces the archive',
+			() => announcer.textContent === 'Message archived.',
+		)
+		const receipt = requireValue(stack.querySelector<HTMLElement>('[data-mail-toast]'))
+		expect(receipt.matches('[aria-live], [role="status"], [role="alert"]')).toBe(false)
+		expect(receipt.querySelector('[aria-live], [role="status"], [role="alert"]')).toBeNull()
+		await page.getByRole('button', { name: 'Compose', exact: true }).click()
+		await waitForAnimations(document.body)
+		expect(receipt.classList.contains('show')).toBe(true)
+		await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+		await waitForAnimations(document.body)
+		await page
+			.getByRole('region', { name: 'Inbox', exact: true })
+			.getByRole('button')
+			.nth(0)
+			.click()
+		await waitForAnimations(document.body)
+		expect(receipt.classList.contains('show')).toBe(true)
+		await page.getByRole('button', { name: 'Close message', exact: true }).click()
+		await waitForAnimations(document.body)
+		await page.getByRole('button', { name: 'Undo', exact: true }).click()
+		await waitForCondition(
+			'the stack announces Undo',
+			() => announcer.textContent === 'Message returned to Inbox.',
+		)
+		expect(stack.querySelectorAll('[data-mail-toast]')).toHaveLength(1)
+		expect(receipt.isConnected).toBe(false)
+		await page.getByRole('button', { name: 'Close notification', exact: true }).click()
+		await waitForCondition(
+			'dismissal removes the receipt',
+			() => stack.querySelector('[data-mail-toast]') === null,
+		)
+		expect(announcer.isConnected).toBe(true)
+	})
+
+	it('uses authored autofocus and returns Compose to its opener or the folder heading', async () => {
+		await page.viewport(1280, 844)
+		await buildShowcase()
+		await enterPage('Mail')
+		const opener = page.getByRole('button', { name: 'Compose', exact: true })
+		const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
+		const modal = requireValue(new Registry(document).component(createModalPlugin(), dialog))
+		await opener.click()
+		await waitForCondition(
+			'Compose focuses its first field after opening',
+			() => modal.phase === 'shown',
+			COMPONENT_WAIT,
+		)
+		const to = page.getByRole('combobox', { name: 'To (required)', exact: true }).element()
+		expect(to.hasAttribute('autofocus')).toBe(true)
+		expect(document.activeElement).toBe(to)
+		await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+		await waitForCondition(
+			'Compose returns to its opener after closing',
+			() => modal.phase === 'hidden',
+			COMPONENT_WAIT,
+		)
+		expect(document.activeElement).toBe(opener.element())
+		await opener.click()
+		await waitForCondition(
+			'Compose opens before its opener becomes unavailable',
+			() => modal.phase === 'shown',
+			COMPONENT_WAIT,
+		)
+		opener.element().setAttribute('disabled', '')
+		await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+		await waitForCondition(
+			'Compose returns to the fallback after closing',
+			() => modal.phase === 'hidden',
+			COMPONENT_WAIT,
+		)
+		expect(document.activeElement).toBe(document.querySelector('[data-mail-foldername]'))
+	})
+
+	it.each([390, 1280])(
+		'uses named native validation and accepts the first footer press at %s',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterPage('Mail')
+			await page.getByRole('button', { name: 'Compose', exact: true }).click()
+			await waitForAnimations(document.body)
+			const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
+			const modal = requireValue(new Registry(document).component(createModalPlugin(), dialog))
+			await waitForCondition(
+				'Compose finishes opening',
+				() => modal.phase === 'shown',
+				COMPONENT_WAIT,
+			)
+			const presses = createRecorder<readonly [MouseEvent]>()
+			dialog.addEventListener('mousedown', presses.handler)
+			const releases = createRecorder<readonly [boolean]>()
+			dialog.addEventListener('pointerup', () =>
+				releases.handler(
+					dialog.querySelector('[name="to"]')?.classList.contains('is-invalid') ?? false,
+				),
+			)
+			const to = requireValue(dialog.querySelector<HTMLInputElement>('[name="to"]'))
+			expect(to.type).toBe('email')
+			expect(to.required).toBe(true)
+			expect(document.activeElement).toBe(to)
+			expect(to.classList.contains('is-invalid')).toBe(false)
+			await page.getByRole('button', { name: 'Send', exact: true }).click()
+			expect(releases.calls[0]).toEqual([false])
+			expect(presses.calls.at(-1)?.[0].defaultPrevented).toBe(false)
+			for (const name of ['to', 'subject', 'message']) {
+				const feedback = requireValue(dialog.querySelector(`[data-mail-feedback="${name}"]`))
+				expect(feedback.textContent).toBe('Complete this field.')
+			}
+			await typeAccessible('To (required)', 'invalid-address')
+			await page.getByRole('button', { name: 'Send', exact: true }).click()
+			expect(dialog.querySelector('[data-mail-feedback="to"]')?.textContent).toBe(
+				'Enter an email address such as name@example.com.',
+			)
+			await typeAccessible('Subject (required)', ' ')
+			await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+			await waitForCondition(
+				'Cancel completes on its first press',
+				() => modal.phase === 'hidden',
+				COMPONENT_WAIT,
+			)
+			expect(presses.calls.at(-1)?.[0].defaultPrevented).toBe(false)
+			expect(dialog.classList.contains('show')).toBe(false)
+			await page.getByRole('button', { name: 'Compose', exact: true }).click()
+			await waitForCondition('Compose opens again', () => modal.phase === 'shown', COMPONENT_WAIT)
+			await typeAccessible('To (required)', 'harbor@client.test')
+			await typeAccessible('Subject (required)', 'First press')
+			await typeAccessible('Message (required)', 'The message is ready.')
+			await page.getByRole('button', { name: 'Send', exact: true }).click()
+			await waitForAnimations(document.body)
+			expect(dialog.classList.contains('show')).toBe(false)
+			expect(document.querySelector('[data-mail-receipt]')?.textContent).toBe(
+				'Saved to Sent. Nothing left this page.',
+			)
+		},
+	)
+
 	it('D7 centres the empty reader block', async () => {
 		await page.viewport(1280, 800)
 		await buildShowcase()
@@ -334,12 +487,20 @@ describe('Mail', () => {
 					.elementLocator(requireValue(document.querySelector('button[data-mail-archive]')))
 					.click()
 				await expect
-					.element(page.getByRole('status').filter({ hasText: 'Message archived.' }))
+					.element(
+						page
+							.getByRole('group', { name: 'Mail notification' })
+							.filter({ hasText: 'Message archived.' }),
+					)
 					.toBeVisible()
 				await waitForAnimations(document.body)
 				await page.getByRole('button', { name: 'Undo', exact: true }).click()
 				await expect
-					.element(page.getByRole('status').filter({ hasText: 'Message returned to Inbox.' }))
+					.element(
+						page
+							.getByRole('group', { name: 'Mail notification' })
+							.filter({ hasText: 'Message returned to Inbox.' }),
+					)
 					.toBeVisible()
 				await waitForAnimations(document.body)
 				await page.getByRole('button', { name: 'Close notification', exact: true }).click()
@@ -356,7 +517,11 @@ describe('Mail', () => {
 				await page.getByRole('button', { name: 'More actions', exact: true }).click()
 				await page.getByRole('button', { name: 'Move to Inbox', exact: true }).click()
 				await expect
-					.element(page.getByRole('status').filter({ hasText: 'Message moved to Inbox.' }))
+					.element(
+						page
+							.getByRole('group', { name: 'Mail notification' })
+							.filter({ hasText: 'Message moved to Inbox.' }),
+					)
 					.toBeVisible()
 				if (drawn) await waitForAnimations(reader)
 				expect(readPerception('Search results')).toBe('No messages in Archive.')
@@ -547,7 +712,11 @@ describe('Mail', () => {
 			).toBe('')
 			await page.getByRole('button', { name: 'Archive', exact: true }).nth(1).click()
 			await expect
-				.element(page.getByRole('status').filter({ hasText: 'Message archived.' }))
+				.element(
+					page
+						.getByRole('group', { name: 'Mail notification' })
+						.filter({ hasText: 'Message archived.' }),
+				)
 				.toBeVisible()
 			const toast = requireValue(document.querySelector<HTMLElement>('[data-mail-toast]'))
 			expect(toast.classList.contains('show')).toBe(true)
@@ -563,7 +732,11 @@ describe('Mail', () => {
 				.toBeVisible()
 			await page.getByRole('button', { name: 'Undo', exact: true }).click()
 			await expect
-				.element(page.getByRole('status').filter({ hasText: 'Message returned to Inbox.' }))
+				.element(
+					page
+						.getByRole('group', { name: 'Mail notification' })
+						.filter({ hasText: 'Message returned to Inbox.' }),
+				)
 				.toBeVisible()
 			expect(readPerception('Search results')).toBe('6 messages in Inbox, 2 unread.')
 			expect(page.getByRole('button', { name: 'Undo', exact: true }).elements()).toHaveLength(0)
@@ -605,7 +778,11 @@ describe('Mail', () => {
 			await page.getByRole('button', { name: 'More actions', exact: true }).click()
 			await page.getByRole('button', { name: 'Move to Inbox', exact: true }).click()
 			await expect
-				.element(page.getByRole('status').filter({ hasText: 'Message moved to Inbox.' }))
+				.element(
+					page
+						.getByRole('group', { name: 'Mail notification' })
+						.filter({ hasText: 'Message moved to Inbox.' }),
+				)
 				.toBeVisible()
 			expect(readPerception('Search results')).toBe('No messages in Archive.')
 			await page
@@ -639,7 +816,7 @@ describe('Mail', () => {
 				.element(page.getByRole('textbox', { name: 'Subject (required)', exact: true }))
 				.toHaveValue('Re: Tracking for our delivery')
 			expect(document.activeElement).toBe(
-				page.getByRole('textbox', { name: 'Message (required)', exact: true }).element(),
+				page.getByRole('combobox', { name: 'To (required)', exact: true }).element(),
 			)
 			await page.getByRole('button', { name: 'Cancel', exact: true }).click()
 			await waitForCondition('the reply closes', () => dialog.elements().length === 0)
@@ -653,11 +830,9 @@ describe('Mail', () => {
 				.element(page.getByRole('textbox', { name: 'Subject (required)', exact: true }))
 				.toHaveValue('')
 			await page.getByRole('button', { name: 'Send', exact: true }).click()
-			expect(readPerception('Check your message')).toContain(
-				'To: Enter the email address this message goes to.',
-			)
-			expect(readPerception('Check your message')).toContain('Subject: Enter a subject.')
-			expect(readPerception('Check your message')).toContain('Message: Write a message.')
+			expect(readPerception('Check your message')).toContain('To: Complete this field.')
+			expect(readPerception('Check your message')).toContain('Subject: Complete this field.')
+			expect(readPerception('Check your message')).toContain('Message: Complete this field.')
 			await page
 				.getByRole('combobox', { name: 'To (required)', exact: true })
 				.fill('harbor@client.test')
@@ -671,7 +846,9 @@ describe('Mail', () => {
 			await waitForCondition('the sent compose closes', () => dialog.elements().length === 0)
 			await expect
 				.element(
-					page.getByRole('status').filter({ hasText: 'Saved to Sent. Nothing left this page.' }),
+					page
+						.getByRole('group', { name: 'Mail notification' })
+						.filter({ hasText: 'Saved to Sent. Nothing left this page.' }),
 				)
 				.toBeVisible()
 			await page.getByRole('searchbox', { name: 'Search mail', exact: true }).fill('')
@@ -776,7 +953,11 @@ describe('Mail', () => {
 					.elementLocator(requireValue(document.querySelector('button[data-mail-archive]')))
 					.click()
 				await expect
-					.element(page.getByRole('status').filter({ hasText: 'Message archived.' }))
+					.element(
+						page
+							.getByRole('group', { name: 'Mail notification' })
+							.filter({ hasText: 'Message archived.' }),
+					)
 					.toBeVisible()
 				await waitForAnimations(document.body)
 				// The neighbour is selected either way, and its row stays unread until a reader shows it.
@@ -1128,9 +1309,7 @@ describe('Mail compose recipient', () => {
 				await expect.element(dialog).toBeVisible()
 				await waitForAnimations(dialog.element())
 				await page.getByRole('button', { name: 'Send', exact: true }).click()
-				expect(readPerception('Check your message')).toContain(
-					'To: Enter the email address this message goes to.',
-				)
+				expect(readPerception('Check your message')).toContain('To: Complete this field.')
 				await typeAccessible('To (required)', 'desk')
 				const host = requireValue(
 					dialog.element().querySelector<HTMLElement>('[data-mail-recipient]'),
@@ -1212,6 +1391,6 @@ describe('Mail compose recipient', () => {
 		destroyShowcase()
 		expect(field.destroyed).toBe(true)
 		expect(input.hasAttribute('role')).toBe(false)
-		expect(input.getAttribute('type')).toBe('text')
+		expect(input.getAttribute('type')).toBe('email')
 	})
 })

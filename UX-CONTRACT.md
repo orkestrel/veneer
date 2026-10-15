@@ -75,7 +75,8 @@ is hidden. Its confirmation preserves the authored alertdialog role and focuses 
 Its storage hint stays open under the pointer and Escape dismisses it without moving focus.
 Workspace removal preserves an authored `alertdialog` role and focuses Cancel through `autofocus`.
 Its close handler uses `returnFocus` with the surviving document and New as ordered fallbacks.
-Accounts editor and Mail Compose adoption belongs to their owning page lanes.
+Mail Compose and the Accounts editor open on their first field through `autofocus` and return
+focus to their opener through `returnFocus`, Compose falling back to the folder heading.
 
 Workspace at #workspace holds saved text for this page session through the app-private Documents composition. It is one editor window: the rail with Documents and New, Find in saved text, the results line with Clear, and the document list, a group named Documents of buttons that press with the open document pressed; then the editor, whose title bar holds the document name, its Saved, Unsaved, or Saving pill, Rename, and Remove, whose commit row holds Save, Discard, and the Workspace status, and whose text block holds Expand or Reduce and the document text. Form owns the selected draft and acknowledged baseline. New opens a Bootstrap modal with an editable unused untitled-N.txt name, and its Create trims the name. Create and Rename refuse blank names, slash, backslash, and case-sensitive collisions before mutation. Names are flat session keys. Remove confirms the selected name and saved-text loss, selects the nearest surviving document, and returns focus to its selector, or to New for empty recovery, where the editor gives way to an empty state and New turns primary.
 
@@ -121,6 +122,8 @@ The To field suggests the session's correspondents as you type, one per distinct
 
 Mail rows show initials, announced unread dots, and state badges; folder counts visibly say unread. Folder and message selection use subtle tint. Compose matches the search field height and is the filled primary; Clear joins the input group, and the text search field has no native clear. Reply leads the outlined reader actions. Empty states center their icon, heading, and quiet sentence. Compose's footer keeps Cancel then Send.
 
+Mail's Toaster owns receipt admission and the persistent announcer; visible receipts have no live region. The latest Undo receipt persists until dismissal, Undo, or replacement. Overlay holding retains it while Compose or the reader drawer is open, and its container stays below overlays through `z-1`. Compose and Reply focus To through `autofocus`; closing returns to the available opener or the folder heading. Named required and email rules over native constraints report one sentence per constraint. Cancel and Send both associate with the form, whose `defer: true` binding keeps blur feedback from moving either button during its first pointer press. The To field remains a single-address Autocomplete; Input tags adoption is held for the upstream Form addition. The plain search input retains its Clear handler because the shipped `--clear` routes require Autocomplete or Combobox.
+
 ### Accounts
 
 Accounts runs Table with its binding, Form with its binding, Offcanvas, Tab, Modal, Toaster, and Relative time. The stage pills filter by stage with derived counts; Find account searches names and Owner filters by owner; Clear empties all three and returns focus to the search. The table sorts Account, Annual value, and Last contact, selects rows across pages, and pages through Previous and Next. Assign to me and Move set the owner or the stage of every selected account. The Accounts status reports the matching count, or that no filter is set, and each bulk change, including how many changed accounts the filters no longer show, and a sized row keeps the status from moving the table; the selection summary holds the line of its longest sentence the same way, down to 320 px. The table region keeps one height, half the visible viewport, at every stage, filter, and page, holds the no-match sentence, and scrolls inside when a page's rows exceed it, so the pager never moves; it is the window's one vertical scroller, and a page shorter than it shows the region's own surface under its last row. A page, filter, or sort change opens the rows at their top. The headers and the Account, Region, and Owner cells hold one line, the Account column takes the table's slack so a longer name moves no column where the table fits, and between md and xl the table scrolls sideways under its hint. Below md the same accounts render as list-group cards, with selection and Open. Owner and Clear sit behind Filters. Cards take their natural height and share filtering, paging, selection, and editing with the desktop table.
@@ -151,7 +154,7 @@ The Input tags reference accepts several recipient values through Enter or a sug
 suggestions open after a pick, and exposes chip removal by Left and the remove buttons. Paste
 splits commas, semicolons, and line breaks. Duplicate and maximum refusals are announced without
 discarding text refused by the limit. Native reset restores authored recipients. Mail Compose
-adoption belongs to the Mail lane at merge.
+adoption is held for the upstream Form addition beyond the closed checkbox binding in 0.0.11.
 
 The Tree reference at `#tree` explores sample folders with roving focus. Arrow keys disclose and
 traverse branches, Home and End reach the visible ends, `*` opens sibling folders, and typing jumps

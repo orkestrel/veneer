@@ -228,14 +228,15 @@
 								class="form-control"
 								id="mail-compose-to"
 								name="to"
-								type="text"
+								type="email"
+								autofocus
 								inputmode="email"
 								placeholder="e.g. marta@balticbroker.test"
 								autocomplete="off"
 								autocapitalize="none"
 								spellcheck="false"
 								enterkeyhint="next"
-								aria-required="true"
+								required
 								maxlength="254"
 							/>
 							<div class="dropdown-menu" popover="manual">
@@ -252,7 +253,7 @@
 							name="subject"
 							type="text"
 							autocomplete="off"
-							aria-required="true"
+							required
 							maxlength="120"
 						/>
 						<div class="text-break" data-mail-feedback="subject"></div>
@@ -265,7 +266,7 @@
 							name="message"
 							autocomplete="off"
 							rows="6"
-							aria-required="true"
+							required
 							maxlength="2000"
 						></textarea>
 						<div class="text-break" data-mail-feedback="message"></div>
@@ -281,6 +282,7 @@
 					type="button"
 					data-bs-dismiss="modal"
 					data-mail-cancel
+					form="mail-compose-form"
 				>
 					Cancel
 				</button>
@@ -292,26 +294,33 @@
 	</div>
 </div>
 <div
-	class="toast-container position-fixed bottom-0 end-0 p-3 contrast-outline"
+	class="toast-container position-fixed bottom-0 end-0 p-3 contrast-outline z-1"
 	data-mail-notifications
+	data-vn-toaster
+	data-vn-overlay
 >
-	<div
-		class="toast bg-body"
-		id="mail-toast"
-		role="status"
-		aria-live="polite"
-		aria-atomic="true"
-		data-mail-toast
-	>
-		<div class="d-flex align-items-center gap-2 pe-2">
-			<div class="toast-body me-auto small text-body-secondary" data-mail-receipt></div>
-			<button class="btn btn-sm btn-outline-secondary" type="button" data-mail-undo>Undo</button
-			><button
-				class="btn-close"
-				type="button"
-				data-bs-dismiss="toast"
-				aria-label="Close notification"
-			></button>
+	<template data-vn-toast>
+		<div
+			class="toast bg-body"
+			role="group"
+			aria-label="Mail notification"
+			data-mail-toast
+			data-bs-autohide="false"
+		>
+			<div class="d-flex align-items-center gap-2 pe-2">
+				<div
+					class="toast-body me-auto small text-body-secondary"
+					data-mail-receipt
+					data-vn-toast-text
+				></div>
+				<button class="btn btn-sm btn-outline-secondary" type="button" data-mail-undo>Undo</button
+				><button
+					class="btn-close"
+					type="button"
+					data-bs-dismiss="toast"
+					aria-label="Close notification"
+				></button>
+			</div>
 		</div>
-	</div>
+	</template>
 </div>

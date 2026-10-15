@@ -1825,7 +1825,11 @@ describe('showcase journeys', () => {
 			const action = archive.elements().find((element) => element.closest('nav') === null)
 			await userEvent.click(requireValue(action))
 			await expect
-				.element(page.getByRole('status').filter({ hasText: 'Message archived.' }))
+				.element(
+					page
+						.getByRole('group', { name: 'Mail notification' })
+						.filter({ hasText: 'Message archived.' }),
+				)
 				.toBeVisible()
 			await waitForAnimations(document.body)
 			await waitForCondition(
@@ -1870,7 +1874,11 @@ describe('showcase journeys', () => {
 			}
 			await clickAccessible('button', 'Undo')
 			await expect
-				.element(page.getByRole('status').filter({ hasText: 'Message returned to Inbox.' }))
+				.element(
+					page
+						.getByRole('group', { name: 'Mail notification' })
+						.filter({ hasText: 'Message returned to Inbox.' }),
+				)
 				.toBeVisible()
 			expect(readPerception('Search results')).toBe(
 				`6 messages in Inbox, ${OWN.width < 992 ? 3 : 2} unread.`,
@@ -1929,11 +1937,9 @@ describe('showcase journeys', () => {
 			await expect.element(dialog).toBeVisible()
 			await waitForAnimations(dialog.element())
 			await clickDialogControl('Compose message', 'Send')
-			expect(readPerception('Check your message')).toContain(
-				'To: Enter the email address this message goes to.',
-			)
-			expect(readPerception('Check your message')).toContain('Subject: Enter a subject.')
-			expect(readPerception('Check your message')).toContain('Message: Write a message.')
+			expect(readPerception('Check your message')).toContain('To: Complete this field.')
+			expect(readPerception('Check your message')).toContain('Subject: Complete this field.')
+			expect(readPerception('Check your message')).toContain('Message: Complete this field.')
 			{
 				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
@@ -2039,7 +2045,9 @@ describe('showcase journeys', () => {
 			)
 			await expect
 				.element(
-					page.getByRole('status').filter({ hasText: 'Saved to Sent. Nothing left this page.' }),
+					page
+						.getByRole('group', { name: 'Mail notification' })
+						.filter({ hasText: 'Saved to Sent. Nothing left this page.' }),
 				)
 				.toBeVisible()
 			await page.getByRole('button', { name: 'Close notification', exact: true }).click()
@@ -6464,7 +6472,7 @@ describe('showcase refusals', () => {
 		await waitForAnimations(document.body)
 		expect(readRefusal('button', 'Send')).toBeUndefined()
 		await clickDialogControl('Compose message', 'Send')
-		expect(readPerception('Check your message')).toContain('Subject: Enter a subject.')
+		expect(readPerception('Check your message')).toContain('Subject: Complete this field.')
 		expect(readPerception('Search results')).toBe('6 messages in Inbox, 4 unread.')
 		await clickDialogControl('Compose message', 'Cancel')
 		await waitForCondition('Cancel withholds the compose dialog', () => countDialogs() === 0)
