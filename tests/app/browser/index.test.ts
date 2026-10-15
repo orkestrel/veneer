@@ -74,6 +74,7 @@ describe('app browser entry', () => {
 			'Records',
 			'Reference',
 			'SECTIONS',
+			'SETTINGS_PANES',
 			'SPECIMEN_IMAGE',
 			'Settings',
 			'Showcase',
@@ -125,6 +126,7 @@ describe('app browser entry', () => {
 			'replaceRequired',
 			'resolvePack',
 			'resolveTheme',
+			'selectSettingsPane',
 			'selectSurface',
 		])
 		const examples: readonly ExampleSection[] = entry.EXAMPLE_SECTIONS
