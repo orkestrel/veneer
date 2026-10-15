@@ -1,4 +1,5 @@
 import type {
+	DragAnnouncement,
 	ComponentHooks,
 	VeneerInteraction,
 	RegistryInterface,
@@ -44,7 +45,11 @@ import type {
 	ListboxFolding,
 	ListboxOption,
 	ListboxRange,
+	FocusReturnOptions,
+	TagsNotice,
+	TreeEntry,
 } from './types.js'
+
 import { CLASS_NAMES } from '../core/constants.js'
 import {
 	CAROUSEL_DEFAULTS,
@@ -159,7 +164,7 @@ export function buildPlugin<T extends ComponentInterface>(
 								if (signal?.aborted) return
 								if (prevented) event.preventDefault()
 							}
-							if (restricted === true && isDisabled(trigger)) return
+							if (restricted === true && isDisabled(trigger, true)) return
 							for (const host of hosts) {
 								if (signal?.aborted) return
 								const existing = registry.component(plugin, host)
@@ -430,16 +435,22 @@ export function resolveCollapseOptions(
  * Projects Bootstrap modal keys into grouped typed options.
  * @param input - Untrusted Bootstrap record.
  * @param options - Explicit typed leaves overriding markup.
+ * @param root - Document containing fallback focus targets.
  * @returns Modal options with default dismissal and focus behavior.
  * @example
  * resolveModalOptions({ backdrop: 'static' })
  */
-export function resolveModalOptions(input: unknown, options: ModalOptions = {}): ModalOptions {
+export function resolveModalOptions(
+	input: unknown,
+	options: ModalOptions = {},
+	root: Document = document,
+): ModalOptions {
 	const record = isBrowserRecord(input) ? input : {}
 	const defaults = MODAL_DEFAULTS
 	return {
 		...options,
 		focus: options.focus ?? resolveScalar(record.focus, defaults.focus),
+		returnFocus: options.returnFocus ?? resolveFocusOptions(record.returnFocus, root),
 		dismiss: {
 			backdrop:
 				options.dismiss?.backdrop ??
@@ -457,6 +468,7 @@ export function resolveModalOptions(input: unknown, options: ModalOptions = {}):
  * Projects Bootstrap offcanvas keys into grouped typed options.
  * @param input - Untrusted Bootstrap record.
  * @param options - Explicit typed leaves overriding markup.
+ * @param root - Document containing fallback focus targets.
  * @returns Offcanvas options with default scrolling and dismissal behavior.
  * @example
  * resolveOffcanvasOptions({ scroll: true })
@@ -464,12 +476,14 @@ export function resolveModalOptions(input: unknown, options: ModalOptions = {}):
 export function resolveOffcanvasOptions(
 	input: unknown,
 	options: OffcanvasOptions = {},
+	root: Document = document,
 ): OffcanvasOptions {
 	const record = isBrowserRecord(input) ? input : {}
 	const defaults = OFFCANVAS_DEFAULTS
 	return {
 		...options,
 		scroll: options.scroll ?? resolveScalar(record.scroll, defaults.scroll),
+		returnFocus: options.returnFocus ?? resolveFocusOptions(record.returnFocus, root),
 		dismiss: {
 			backdrop:
 				options.dismiss?.backdrop ??
@@ -500,8 +514,34 @@ export function resolveToastOptions(input: unknown, options: ToastOptions = {}):
 		dismiss: {
 			automatic: options.dismiss?.automatic ?? resolveScalar(record.autohide, defaults.autohide),
 			delay: options.dismiss?.delay ?? resolveScalar(record.delay, defaults.delay),
+			overlay: options.dismiss?.overlay ?? false,
 		},
 	}
+}
+
+/** Describes a drag output or an accepted move in English.
+ * @param move - Accepted position, count, total, and destination; absent for the output name.
+ * @returns The output name or move sentence.
+ * @example
+ * describeDragMove() // 'Sort status'
+ */
+export function describeDragMove(move?: DragAnnouncement): string {
+	if (!move) return 'Sort status'
+	const position =
+		move.count === 1
+			? `position ${move.position} of ${move.total}`
+			: `${move.count} items, positions ${move.position}–${move.position + move.count - 1} of ${move.total}`
+	return move.label ? `Moved to ${move.label}, ${position}` : `Moved to ${position}`
+}
+
+/** Describes the waiting toast count in English.
+ * @param count - Toasts waiting for admission.
+ * @returns Empty text for zero or the waiting count.
+ * @example
+ * describeToasterCount(2) // '2 more'
+ */
+export function describeToasterCount(count: number): string {
+	return count ? `${count} more` : ''
 }
 
 /**
@@ -593,6 +633,7 @@ export function resolveDropdownOptions(
 			: supplied
 	return {
 		...options,
+		returnFocus: options.returnFocus ?? resolveFocusOptions(record.returnFocus, _root),
 		dismiss: {
 			inside: options.dismiss?.inside ?? (close !== false && close !== 'outside'),
 			outside: options.dismiss?.outside ?? (close !== false && close !== 'inside'),
@@ -685,6 +726,7 @@ export function resolveTipOptions(
 	return {
 		...options,
 		animation: options.animation ?? resolveScalar(record.animation, defaults.animation),
+		persistent: options.persistent ?? resolveScalar(record.persistent, false),
 		container: options.container ?? resolveElement(record.container, root) ?? root.body,
 		...(selector === undefined ? {} : { selector }),
 		position: {
@@ -740,6 +782,7 @@ export function resolveTipDelegate(
 	const sanitize = options.sanitize
 	return {
 		selector: '',
+		...(options.persistent === undefined ? {} : { persistent: options.persistent }),
 		trigger: { click: false, focus: false, hover: false },
 		...(options.container ? { container: options.container } : {}),
 		...(options.delay ? { delay: options.delay } : {}),
@@ -878,6 +921,72 @@ export function findFocusable(element: HTMLElement): readonly HTMLElement[] {
 		.filter((candidate) => !isDisabled(candidate))
 }
 
+/** Resolves the opt-in focus policy and its markup fallback selectors.
+ * @param input - Boolean or object with an ordered fallback selector list.
+ * @param root - Document containing fallback targets.
+ * @returns Disabled policy or resolved fallback targets.
+ * @example
+ * resolveFocusOptions(true, document)
+ */
+export function resolveFocusOptions(input: unknown, root: Document): boolean | FocusReturnOptions {
+	if (isBoolean(input)) return input
+	if (!isBrowserRecord(input)) return false
+	return {
+		fallback: isArray(input.fallback)
+			? input.fallback.map((target) => resolveElement(target, root)).filter(isBrowserElement)
+			: [],
+	}
+}
+
+/** Finds the focused opener outside an overlay, falling back to the related trigger.
+ * @param element - Surface about to open.
+ * @param related - Explicit opener if focus is inside the surface or on the body.
+ * @returns The opener when an HTML element is available.
+ * @example
+ * findOpener(document.body)
+ */
+export function findOpener(element: HTMLElement, related?: Element): HTMLElement | undefined {
+	const focused = element.ownerDocument.activeElement
+	return isBrowserElement(focused) &&
+		focused !== element.ownerDocument.body &&
+		!element.contains(focused)
+		? focused
+		: isBrowserElement(related)
+			? related
+			: undefined
+}
+
+/** Returns abandoned focus to an available opener or ordered fallback.
+ * @param element - Closed surface whose focus may be returned.
+ * @param opener - Previously focused trigger.
+ * @param options - Optional fallback targets, tried after the opener.
+ * @example
+ * returnFocus(document.body, document.querySelector('button') ?? undefined)
+ */
+export function returnFocus(
+	element: HTMLElement,
+	opener?: HTMLElement,
+	options: FocusReturnOptions = {},
+): void {
+	const root = element.ownerDocument
+	const focused = root.activeElement
+	if (focused !== null && focused !== root.body && !element.contains(focused)) return
+	for (const target of [opener, ...(options.fallback ?? [])]) {
+		if (
+			!target?.isConnected ||
+			target.ownerDocument !== root ||
+			element.contains(target) ||
+			!isVisible(target) ||
+			isDisabled(target) ||
+			target.matches(':disabled') ||
+			target.closest('[inert]')
+		)
+			continue
+		target.focus()
+		if (root.activeElement === target) return
+	}
+}
+
 /**
  * Dispatches a cancelable bubbling component event with typed detail and legacy own properties.
  * @typeParam T - Detail payload type.
@@ -955,6 +1064,7 @@ export function activateOverlay(
  * restoreFocus(modal, 'hidden.bs.modal', opener)
  */
 export function restoreFocus(component: ComponentInterface, name: string, trigger: Element): void {
+	if ('returning' in component && component.returning === true) return
 	component.element.addEventListener(
 		name,
 		() => {
@@ -1428,19 +1538,58 @@ export function isVisible(value: HTMLElement): boolean {
 /**
  * Checks whether a DOM candidate has Bootstrap's disabled state.
  * @param value - Candidate DOM value.
+ * @param aria - If true, includes aria-disabled for engine routes; if false, keeps Bootstrap's reading.
  * @returns True if missing, not an element, or disabled; false otherwise.
  * @example
  * isDisabled(document.body) // false
  */
-export function isDisabled(value: Element): boolean {
+export function isDisabled(value: Element, aria = false): boolean {
 	try {
 		if (!isRealmElement(value)) return true
+		if (aria && value.getAttribute('aria-disabled') === 'true') return true
 		if (value.classList.contains(CLASS_NAMES.bootstrap.components.disabled)) return true
 		if ('disabled' in value && isBoolean(value.disabled)) return value.disabled
 		return value.hasAttribute('disabled') && value.getAttribute('disabled') !== 'false'
 	} catch {
 		return true
 	}
+}
+
+/**
+ * Describes a clipboard result with English wording derived from its platform error name.
+ * @param error - Platform failure, absent for success.
+ * @returns The result sentence.
+ * @example
+ * describeCopyResult(undefined) // 'Copied'
+ */
+export function describeCopyResult(error: DOMException | undefined): string {
+	if (!error) return 'Copied'
+	if (error.name === 'NotAllowedError')
+		return 'Clipboard access was denied. Select and copy the text instead.'
+	if (error.name === 'NotSupportedError')
+		return 'Clipboard copying is unavailable. Select and copy the text instead.'
+	return 'The text could not be copied. Select and copy the text instead.'
+}
+
+/**
+ * Resolves a clear command to the enabled input's nearest list-control host.
+ * @param trigger - Invoking button carrying a native command target.
+ * @returns The marked host, or an empty collection for a readonly, disabled, or unrelated target.
+ * @example
+ * resolveClearTargets(button)
+ */
+export function resolveClearTargets(trigger: Element): readonly HTMLElement[] {
+	const realm = trigger.ownerDocument.defaultView ?? window
+	const input = trigger instanceof realm.HTMLButtonElement ? trigger.commandForElement : null
+	if (
+		!(input instanceof realm.HTMLInputElement) ||
+		input.readOnly ||
+		input.matches(':disabled') ||
+		isDisabled(input, true)
+	)
+		return []
+	const host = input.closest('[data-vn-autocomplete], [data-vn-combobox]')
+	return isBrowserElement(host) ? [host] : []
 }
 
 /**
@@ -1957,4 +2106,51 @@ export function describeListboxCount(count: number, query: string): string {
 	if (query.trim() === '') return ''
 	if (count === 0) return 'No results'
 	return count === 1 ? '1 result' : `${count} results`
+}
+
+/** Describes a token operation, remove button, or suggestion count in English.
+ * @param notice - Operation and its label, count, and optional maximum.
+ * @returns The accessible label or status sentence.
+ * @example
+ * describeTagsNotice({ reason: 'label', label: 'Harbor desk', count: 1 }) // 'Remove Harbor desk'
+ */
+export function describeTagsNotice(notice: TagsNotice): string {
+	switch (notice.reason) {
+		case 'label':
+			return `Remove ${notice.label}`
+		case 'add':
+			return `Added ${notice.label}.`
+		case 'remove':
+			return `Removed ${notice.label}.`
+		case 'duplicate':
+			return `${notice.label} is already added.`
+		case 'maximum':
+			return `A maximum of ${notice.maximum} tags is allowed.`
+		case 'reset':
+			return 'Tags reset.'
+		case 'suggestions':
+			return describeListboxCount(notice.count, notice.label)
+	}
+}
+
+/**
+ * Reads flat tree rows and validates their preorder levels before projection.
+ * @param host - Tree host whose direct children carry treeitem roles.
+ * @returns Rows with their structural parents in document order.
+ * @throws Thrown when rows are nested or levels skip a parent.
+ */
+export function readTreeEntries(host: HTMLElement): readonly TreeEntry[] {
+	const entries: TreeEntry[] = []
+	const parents: HTMLElement[] = []
+	for (const node of host.querySelectorAll('[role="treeitem"]')) {
+		if (!isBrowserElement(node) || node.parentElement !== host)
+			throw new VeneerError('TREE_ANATOMY', 'Tree rows must be direct HTML children')
+		const level = Number(node.getAttribute('aria-level') ?? '1')
+		if (!Number.isSafeInteger(level) || level < 1 || level > parents.length + 1)
+			throw new VeneerError('TREE_LEVEL', 'Tree levels must be positive integers without gaps')
+		entries.push(Object.freeze({ node, level, parent: parents[level - 2] }))
+		parents.length = level - 1
+		parents.push(node)
+	}
+	return Object.freeze(entries)
 }

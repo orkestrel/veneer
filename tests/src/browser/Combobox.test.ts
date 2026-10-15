@@ -36,6 +36,44 @@ afterAll(() => {
 })
 
 describe('Combobox', () => {
+	it('keeps remote results in the native select and preserves the query during replacement', async () => {
+		const fixture = renderComboboxFixture({ form: true, required: true })
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		fixture.host.setAttribute('data-vn-debounce', '0')
+		const queries = createRecorder<readonly [ComboboxEventMap['query']]>()
+		const combobox = createCombobox(fixture.host, { on: { query: queries.handler } })
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('gd')
+			await waitForCondition(
+				'remote select query',
+				() => queries.calls.at(-1)?.[0].detail.query === 'gd',
+			)
+			fixture.control.replaceChildren(
+				new Option('Choose a port', ''),
+				new Option('Remote recommendation', 'remote'),
+			)
+			fixture.host.setAttribute('aria-busy', 'false')
+			await waitForCondition(
+				'native options rendered',
+				() => combobox.listbox.textContent?.includes('Remote recommendation') === true,
+			)
+			expect(fixture.input.value).toBe('gd')
+			expect(combobox.visible).toBe(true)
+			expect(combobox.active).toBeUndefined()
+			expect((await readAXNode(fixture.input)).properties).not.toHaveProperty('activedescendant')
+			expect(fixture.control.checkValidity()).toBe(false)
+			await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}')
+			expect(combobox.value).toBe('remote')
+			expect(fixture.control.checkValidity()).toBe(true)
+			const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
+			expect(new FormData(form).get('port')).toBe('remote')
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('renders options and groups from the select and rereads on mutation', async () => {
 		const fixture = renderComboboxFixture({ groups: true, value: 'riga' })
 		const combobox = createCombobox(fixture.host)

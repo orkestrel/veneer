@@ -16,7 +16,6 @@ import bootstrap from '../../dist/src/bootstrap/index.css?raw'
 import styles from '../../dist/src/styles/index.css?raw'
 import themes from '../../dist/src/styles/themes/index.css?raw'
 import {
-	COPIER_EVENTS,
 	MODAL_EVENTS,
 	OFFCANVAS_EVENTS,
 	TOAST_EVENTS,
@@ -34,9 +33,7 @@ import {
 	createToastPlugin,
 } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
-import { isObject } from '@orkestrel/contract'
 import {
-	COPY_STATUS,
 	DIALOG_STATUS,
 	PACK_STORAGE,
 	PAGE_SECTIONS,
@@ -45,13 +42,7 @@ import {
 	THEME_STORAGE,
 } from './constants.js'
 import { createPages, createShell } from './factories.js'
-import {
-	describeCopyFailure,
-	describeSections,
-	describeState,
-	resolvePack,
-	resolveTheme,
-} from './helpers.js'
+import { describeSections, describeState, resolvePack, resolveTheme } from './helpers.js'
 
 /** Mounts the workbench, reference controllers, and persisted color mode and theme pack.
  * Owns one responsive Offcanvas navigation scope and releases every child on departure.
@@ -73,6 +64,7 @@ export class Showcase {
 
 	#navigation: OffcanvasInterface | undefined
 	#palette: PaletteInterface | undefined
+	#contents: readonly HTMLElement[] = []
 	#arrival: AbortController | undefined
 	#location = ''
 	#page: HTMLElement | undefined
@@ -114,8 +106,8 @@ export class Showcase {
 	 * @remarks
 	 * Appends the Bootstrap sheet, the styles sheet, and the themes sheet to the head, sets the
 	 * document title, the root color mode, and the root theme pack, appends the page to the body, and
-	 * listens to the header's buttons, to clicks and submissions in the main region, to the copier's
-	 * results, and to the example dialog's open and close events.
+	 * listens to the header's buttons, to clicks and submissions in the main region, and to the
+	 * example dialog's open and close events. Copier owns its authored result outputs.
 	 * Composes real Offcanvas navigation, the Go to palette with its Control+K and Meta+K shortcut,
 	 * and the example and reference controllers. A `pagehide` event on the
 	 * document's window destroys the mount only when `persisted` is false.
@@ -167,21 +159,50 @@ export class Showcase {
 		main?.addEventListener('click', (event) => this.#guard(event), { signal })
 		main?.addEventListener('click', (event) => this.#notify(event.target), { signal })
 		main?.addEventListener('submit', (event) => event.preventDefault(), { signal })
-		main?.addEventListener(COPIER_EVENTS.result, (event) => this.#announce(event), { signal })
 		for (const name of [MODAL_EVENTS.open, MODAL_EVENTS.close])
 			page.addEventListener(name, (event) => this.#report(event), { signal })
 		const panel = page.querySelector<HTMLElement>('#contents-panel')
 		const search = page.querySelector<HTMLInputElement>('#contents-search')
 		search?.addEventListener('input', () => this.#search(), { signal })
 		search?.addEventListener('keydown', (event) => this.#advance(event), { signal })
-		page.querySelector('#contents-clear')?.addEventListener(
+		search?.addEventListener(
+			'command',
+			(event) => {
+				if (
+					!('command' in event) ||
+					event.command !== '--clear' ||
+					search.disabled ||
+					search.readOnly
+				)
+					return
+				search.value = ''
+				search.dispatchEvent(
+					new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }),
+				)
+				search.dispatchEvent(new Event('change', { bubbles: true }))
+				search.focus()
+			},
+			{ signal },
+		)
+		const tree = page.querySelector('#contents-panel [data-vn-tree]')
+		this.#contents = [...(tree?.querySelectorAll<HTMLElement>(':scope > [role="treeitem"]') ?? [])]
+		tree?.addEventListener(
 			'click',
-			() => {
-				const input = page.querySelector<HTMLInputElement>('#contents-search')
-				if (input === null) return
-				input.value = ''
-				this.#search()
-				input.focus()
+			(event) => {
+				if (event.target instanceof HTMLElement && event.target.parentElement === tree)
+					event.target.querySelector<HTMLAnchorElement>('a')?.click()
+			},
+			{ signal },
+		)
+		// Search Enter focuses the native link; route its keys through the owning Tree row too.
+		tree?.addEventListener(
+			'keydown',
+			(event) => {
+				if (!(event instanceof KeyboardEvent) || !(event.target instanceof HTMLAnchorElement))
+					return
+				const row = event.target.parentElement
+				if (row?.parentElement === tree && !row.dispatchEvent(new KeyboardEvent('keydown', event)))
+					event.preventDefault()
 			},
 			{ signal },
 		)
@@ -273,6 +294,7 @@ export class Showcase {
 		this.#banner = undefined
 		this.#reference?.destroy()
 		this.#reference = undefined
+		this.#contents = []
 		this.#board?.destroy()
 		this.#board = undefined
 		this.#records?.destroy()
@@ -345,17 +367,27 @@ export class Showcase {
 		if (page === undefined || input === undefined || input === null) return
 		// Go to filters through the same matcher, so both find the same destinations for one query.
 		const query = input.value
-		let count = 0
-		for (const link of page.querySelectorAll<HTMLAnchorElement>('#contents-panel nav a')) {
-			const matches = computeMatch(link.textContent, query) !== undefined
-			if (link.parentElement !== null) link.parentElement.hidden = !matches
-			if (matches) count += 1
+		const matches = this.#contents.filter((row) => {
+			const link = row.querySelector('a')
+			return link !== null && computeMatch(link.textContent, query) !== undefined
+		})
+		const groups = new Set(matches.map((row) => row.dataset.contentsGroup))
+		const rows = this.#contents.filter(
+			(row) =>
+				matches.includes(row) ||
+				(row.getAttribute('aria-level') === '1' && groups.has(row.dataset.contentsGroup)),
+		)
+		// Filter the authored rows, so disclosure cannot restore a nonmatching destination.
+		for (const row of rows) {
+			if (row.getAttribute('aria-level') === '1') row.setAttribute('aria-expanded', 'true')
 		}
-		for (const group of page.querySelectorAll<HTMLElement>('#contents-panel nav .col'))
-			group.hidden = !Array.from(group.querySelectorAll('li')).some((entry) => !entry.hidden)
+		page.querySelector('#contents-panel [data-vn-tree]')?.replaceChildren(...rows)
+		const count = matches.length
 		const blank = query.trim() === ''
 		const clear = page.querySelector<HTMLButtonElement>('#contents-clear')
 		if (clear !== null) clear.hidden = blank
+		const empty = page.querySelector<HTMLElement>('#contents-empty')
+		if (empty !== null) empty.hidden = blank || count !== 0
 		const output = page.querySelector<HTMLOutputElement>('#contents-results')
 		if (output !== null)
 			output.value =
@@ -520,10 +552,19 @@ export class Showcase {
 					: reference
 						? '#reference'
 						: undefined
-		for (const link of page.querySelectorAll<HTMLAnchorElement>(
-			'[data-workbench-banner] a, [data-workbench-examples] a, [data-workbench-pages] a, #contents-panel nav a',
-		)) {
+		for (const link of [
+			...page.querySelectorAll<HTMLAnchorElement>(
+				'[data-workbench-banner] a, [data-workbench-examples] a, [data-workbench-pages] a',
+			),
+			...this.#contents.flatMap((row) => [...row.querySelectorAll('a')]),
+		]) {
 			if (link.hash === location) link.setAttribute('aria-current', 'location')
+			else if (
+				overview &&
+				link.hash === '#board' &&
+				link.closest('[data-workbench-examples]') !== null
+			)
+				link.setAttribute('aria-current', 'true')
 			else if (link.hash === area && link.closest('[data-workbench-primary]') !== null)
 				link.setAttribute('aria-current', 'true')
 			else link.removeAttribute('aria-current')
@@ -533,9 +574,13 @@ export class Showcase {
 				link.closest('[data-workbench-examples], [data-workbench-pages], #contents-panel nav') !==
 				null
 			)
+				link.classList.toggle('active', link.hasAttribute('aria-current'))
+			if (link.parentElement?.matches('[role="treeitem"]')) {
 				link.classList.toggle('active', link.hash === location)
-			if (link.closest('#contents-panel nav') !== null)
 				link.classList.toggle('link-body-emphasis', link.hash !== location)
+				if (link.hash === location) link.parentElement.setAttribute('aria-current', 'location')
+				else link.parentElement.removeAttribute('aria-current')
+			}
 		}
 		this.#pages.get(name)?.reveal()
 		this.#reference?.reveal(screen)
@@ -691,31 +736,6 @@ export class Showcase {
 		const component = existing ?? createToast(toast)
 		if (existing === undefined) this.#toasts.add(component)
 		component.show()
-	}
-
-	// The copier reports on the host a copy button names, so the sentence goes to the output that
-	// follows that button and sits beside the control it reports on; a copier specimen without one
-	// keeps its figure's output. The host's window holds the facts that name why a copy failed.
-	#announce(event: Event): void {
-		if (!(event instanceof CustomEvent) || !(event.target instanceof Element)) return
-		const host = event.target
-		const button = Array.from(
-			this.#document.querySelectorAll<HTMLButtonElement>('button[command="--copy"]'),
-		).find((candidate) => candidate.commandForElement === host)
-		const next = button?.nextElementSibling
-		const output =
-			next instanceof HTMLOutputElement ? next : host.closest('figure')?.querySelector('output')
-		if (!output) return
-		const detail: unknown = event.detail
-		const realm = host.ownerDocument.defaultView ?? window
-		output.textContent =
-			isObject(detail) && 'error' in detail
-				? describeCopyFailure({
-						error: detail.error,
-						secure: realm.isSecureContext,
-						missing: realm.navigator.clipboard === undefined,
-					})
-				: COPY_STATUS.copied
 	}
 
 	// Writes the dialog status sentence after the example dialog opens or closes.

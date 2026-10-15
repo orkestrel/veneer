@@ -1,0 +1,20 @@
+@use '../mixins' as *;
+
+@layer surfaces {
+	[data-vn-follow] {
+		scroll-behavior: smooth;
+		@include reduced-motion {
+			scroll-behavior: auto;
+		}
+
+		> :not([data-vn-follow-end]) {
+			overflow-anchor: none;
+		}
+
+		> [data-vn-follow-end] {
+			overflow-anchor: auto;
+			block-size: 1px;
+			scroll-initial-target: nearest;
+		}
+	}
+}

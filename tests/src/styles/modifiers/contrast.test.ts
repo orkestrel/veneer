@@ -60,7 +60,11 @@ describe('contrast modifiers', () => {
 		})
 		expect(requireValue(owned).layers).toEqual(['modifiers'])
 		expect(requireValue(planted).layers).toEqual(['bootstrap'])
-		expect(requireValue(owned).scopes).toEqual([`.${FOCUS}`, `.${CHECK}`])
+		expect(requireValue(owned).scopes).toEqual([
+			`.${CLASS_NAMES.veneer.modifiers.contrast.outline}`,
+			`.${FOCUS}`,
+			`.${CHECK}`,
+		])
 		expect(requireValue(planted).scopes).toEqual(requireValue(owned).scopes)
 		expect(requireValue(owned).blocks).toEqual([
 			{ keyword: '@layer', name: 'modifiers', layer: undefined },
@@ -76,7 +80,12 @@ describe('contrast modifiers', () => {
 		}
 		for (const look of CONTRAST_LOOKS) {
 			const scoped = renderContrastLook(look, FOCUS, FOCUS_CONTROLS)
-			const stock = renderContrastLook(look, '', FOCUS_CONTROLS)
+			// Only these stock families supply negative controls; the scoped walk covers every family.
+			const stock = renderContrastLook(
+				look,
+				'',
+				'<button type="button" class="btn btn-primary">Save</button><input class="form-control" aria-label="Berth"><ul class="nav nav-pills"><li class="nav-item"><a class="nav-link" href="#dock">Dock</a></li></ul>',
+			)
 			teardown.add(() => scoped.remove())
 			teardown.add(() => stock.remove())
 			const root = requireValue(scoped.firstElementChild)
@@ -105,14 +114,25 @@ describe('contrast modifiers', () => {
 					lowest: Math.min(...readings.map(({ ratio }) => requireValue(ratio))),
 				}),
 			)
-			// The same controls outside the scope read the stock ring, which falls under the bar.
+			// Each stock family reads under the bar on both surfaces.
 			const stockReadings = await readFocusWalk(stock)
-			expect(stockReadings.length, `${look.name}`).toBe(readings.length)
+			expect(
+				stockReadings.map(({ name }) => name),
+				`${look.name}`,
+			).toEqual([
+				'button.btn.btn-primary',
+				'input.form-control',
+				'a.nav-link',
+				'button.btn.btn-primary',
+				'input.form-control',
+				'a.nav-link',
+			])
 			for (const name of ['button.btn.btn-primary', 'input.form-control', 'a.nav-link']) {
-				const reading = requireValue(stockReadings.find((candidate) => candidate.name === name))
-				expect(reading.ratio === undefined || reading.ratio < 3, `${look.name} stock ${name}`).toBe(
-					true,
-				)
+				for (const reading of stockReadings.filter((candidate) => candidate.name === name))
+					expect(
+						reading.ratio === undefined || reading.ratio < 3,
+						`${look.name} stock ${name}`,
+					).toBe(true)
 			}
 			expect(
 				requireValue(stockReadings.find(({ name }) => name === 'button.btn.btn-primary')).shadow,
@@ -170,10 +190,17 @@ describe('contrast modifiers', () => {
 			expect(element.matches(':focus-visible'), `${owner}`).toBe(true)
 			expect(readFocusRing(element).width, `${owner}`).toBe(0)
 		}
-		// A focusable heading takes the ring, so the zero widths above read a ring that is withheld.
+		// Navigation keeps focus and its announcement without painting a control around the title.
 		const heading = requireValue(fixture.querySelector<HTMLElement>('[data-owner="heading"]'))
 		heading.focus()
 		expect(heading.matches(':focus-visible')).toBe(true)
+		expect(document.activeElement).toBe(heading)
+		expect(readFocusRing(heading).width).toBe(0)
+		// An operable heading and a heading in the tab order retain the control ring.
+		heading.setAttribute('role', 'button')
+		expect(readFocusRing(heading).width).toBe(4)
+		heading.removeAttribute('role')
+		heading.tabIndex = 0
 		expect(readFocusRing(heading).width).toBe(4)
 	})
 

@@ -6,6 +6,8 @@ import {
 	bindEventMap,
 	emitEvent,
 	reflow,
+	findOpener,
+	returnFocus,
 } from '../helpers.js'
 import { CLASS_NAMES } from '../../core/constants.js'
 import { Backdrop } from './Backdrop.js'
@@ -33,6 +35,8 @@ export class Modal implements ModalInterface {
 	#trap: Trap
 	#lock: Lock
 	#unbind: () => void
+	#role: string | undefined
+	#opener: HTMLElement | undefined
 
 	/**
 	 * Binds a modal to its owning scope without showing it.
@@ -42,12 +46,13 @@ export class Modal implements ModalInterface {
 	 */
 	constructor(element: HTMLElement, context: ComponentContext<Modal>, options: ModalOptions = {}) {
 		this.#element = element
+		this.#role = element.getAttribute('role') ?? undefined
 		this.#dialog =
 			element.querySelector<HTMLElement>(
 				`.${CLASS_NAMES.bootstrap.components.modal.dialog.base}`,
 			) ?? element
 		this.#context = context
-		options = resolveModalOptions(parseInput(element), options)
+		options = resolveModalOptions(parseInput(element), options, element.ownerDocument)
 		this.#options = options
 		this.#backdrop = new Backdrop({
 			root: element.ownerDocument.body,
@@ -95,6 +100,10 @@ export class Modal implements ModalInterface {
 	get element(): HTMLElement {
 		return this.#element
 	}
+	/** Reports whether this overlay owns conditional focus return. */
+	get returning(): boolean {
+		return Boolean(this.#options.returnFocus)
+	}
 	/** Reports whether teardown ran. */
 	get destroyed(): boolean {
 		return this.#lifetime.signal.aborted
@@ -124,6 +133,7 @@ export class Modal implements ModalInterface {
 		if (emitEvent(this.#element, MODAL_EVENTS.show, { related }).defaultPrevented || this.destroyed)
 			return
 		this.#showing = new AbortController()
+		this.#opener = findOpener(this.#element, related)
 		this.#lock.acquire()
 		this.#element.ownerDocument.body.classList.add(UNDECLARED_CLASS_NAMES.modal.open)
 		this.update()
@@ -182,7 +192,8 @@ export class Modal implements ModalInterface {
 		this.#element.style.display = 'none'
 		this.#element.setAttribute('aria-hidden', 'true')
 		this.#element.removeAttribute('aria-modal')
-		this.#element.removeAttribute('role')
+		if (this.#role === undefined) this.#element.removeAttribute('role')
+		else this.#element.setAttribute('role', this.#role)
 		this.#element.style.paddingLeft = ''
 		this.#element.style.paddingRight = ''
 		if (this.#overflow !== undefined) this.#element.style.overflowY = this.#overflow
@@ -211,7 +222,7 @@ export class Modal implements ModalInterface {
 		element.style.display = 'block'
 		element.removeAttribute('aria-hidden')
 		element.setAttribute('aria-modal', 'true')
-		element.setAttribute('role', 'dialog')
+		element.setAttribute('role', this.#role ?? 'dialog')
 		element.scrollTop = 0
 		const body = this.#dialog.querySelector(`.${CLASS_NAMES.bootstrap.components.modal.body}`)
 		if (body) body.scrollTop = 0
@@ -231,7 +242,8 @@ export class Modal implements ModalInterface {
 		this.#element.style.display = 'none'
 		this.#element.setAttribute('aria-hidden', 'true')
 		this.#element.removeAttribute('aria-modal')
-		this.#element.removeAttribute('role')
+		if (this.#role === undefined) this.#element.removeAttribute('role')
+		else this.#element.setAttribute('role', this.#role)
 		const backdrop = this.#backdrop.hide()
 		if (animated) await backdrop
 		if (transition.signal.aborted) return
@@ -241,6 +253,10 @@ export class Modal implements ModalInterface {
 		this.#lock.release()
 		this.#hiding = undefined
 		emitEvent(this.#element, MODAL_EVENTS.close)
+		if (!this.destroyed && !this.visible && this.returning) {
+			const options = this.#options.returnFocus
+			returnFocus(this.#element, this.#opener, typeof options === 'object' ? options : {})
+		}
 	}
 
 	async #prevent(): Promise<void> {

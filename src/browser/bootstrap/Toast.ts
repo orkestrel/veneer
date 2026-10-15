@@ -34,6 +34,11 @@ export class Toast implements ToastInterface {
 		this.#options = resolveToastOptions(parseInput(element), options)
 		context.own(this)
 		this.#unbind = bindEventMap(element, TOAST_EVENTS, options.on)
+		if (this.#options.dismiss?.overlay)
+			for (const name of ['show.bs.modal', 'show.bs.offcanvas'])
+				element.ownerDocument.addEventListener(name, () => this.hide(), {
+					signal: this.#lifetime.signal,
+				})
 		for (const name of ['mouseover', 'mouseout', 'focusin', 'focusout'])
 			element.addEventListener(name, (event) => this.#handleTrigger(event), {
 				signal: this.#lifetime.signal,

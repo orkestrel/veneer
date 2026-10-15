@@ -76,7 +76,7 @@ export interface MailMessage {
 	readonly id: string
 	readonly sender: string
 	readonly email: string
-	readonly recipient: string
+	readonly recipient: readonly string[]
 	readonly folder: MailFolder
 	readonly unread: boolean
 	readonly flagged: boolean
@@ -251,12 +251,14 @@ export interface BoardCard {
 	readonly id: string
 	readonly title: string
 	readonly notes: string
+	readonly tag: string
 }
 
 /** Describes an ordered board column. */
 export interface BoardColumn {
 	readonly id: string
 	readonly title: string
+	readonly mark: string
 	readonly cards: readonly BoardCard[]
 }
 
@@ -359,6 +361,7 @@ export interface Choice<TValue extends string> {
  * 	title: 'Utilities',
  * 	lead: 'Single-purpose classes at every breakpoint.',
  * 	icon: 'braces',
+ * 	sections: [],
  * }
  * ```
  */
@@ -367,6 +370,9 @@ export interface Group {
 	readonly title: string
 	readonly lead: string
 	readonly icon: string
+	readonly sections: readonly Section[]
+	/** Keeps showcase areas outside the reference rail. */
+	readonly area?: boolean
 }
 
 /**
@@ -466,7 +472,8 @@ export interface Section {
 	readonly title: string
 	readonly group: string
 	readonly lead: string
-	readonly hint?: string
+	/** Names the provenance of a reference section; area destinations omit it. */
+	readonly kind?: 'bootstrap-class' | 'veneer-engine' | 'veneer-class' | 'native'
 	readonly tabs?: readonly string[]
 }
 
@@ -651,31 +658,8 @@ export interface WakeReading {
 	readonly permission: PermissionState | undefined
 }
 
-/**
- * Holds the page facts that explain a failed copy.
- *
- * @remarks
- * `error` is the exception the copier's result event carries. `secure` mirrors the host window's
- * `isSecureContext` property, and `missing` is true when its `navigator.clipboard` property is
- * undefined.
- *
- * @example
- * ```ts
- * const reading: CopyReading = {
- * 	error: new DOMException('This browser does not support the clipboard API', 'NotSupportedError'),
- * 	secure: true,
- * 	missing: true,
- * }
- * ```
- */
-export interface CopyReading {
-	readonly error: unknown
-	readonly secure: boolean
-	readonly missing: boolean
-}
-
 /** Names one visible board command group and its movement controls. */
 export interface BoardMovement {
 	readonly label: string
-	readonly commands: ReadonlyArray<readonly [command: string, label: string, glyph: string]>
+	readonly commands: ReadonlyArray<readonly [command: string, label: string]>
 }

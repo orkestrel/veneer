@@ -1,5 +1,5 @@
 import type { TrapInterface, TrapOptions } from '../types.js'
-import { findFocusable } from '../helpers.js'
+import { findFocusable, isDisabled, isVisible } from '../helpers.js'
 
 /**
  * Wraps document focus through the visible enabled descendants of a container.
@@ -42,7 +42,16 @@ export class Trap implements TrapInterface {
 	activate(): void {
 		if (this.destroyed || this.active) return
 		const root = this.#element.ownerDocument
-		if (this.#options.autofocus !== false) this.#element.focus()
+		if (this.#options.autofocus !== false) {
+			const target = Array.from(this.#element.querySelectorAll<HTMLElement>('[autofocus]')).find(
+				(candidate) =>
+					isVisible(candidate) &&
+					!isDisabled(candidate) &&
+					!candidate.matches(':disabled') &&
+					!candidate.closest('[inert]'),
+			)
+			;(target ?? this.#element).focus()
+		}
 		if (this.destroyed) return
 		Trap.#owners.get(root)?.deactivate()
 		this.#listeners = new AbortController()

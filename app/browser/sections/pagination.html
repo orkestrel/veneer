@@ -125,4 +125,41 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure
+			id="pagination-current"
+			class="card flex-fill mb-0"
+			aria-labelledby="pagination-current-title"
+		>
+			<div class="card-body">
+				<nav aria-label="Current page by attribute">
+					<ul class="pagination mb-0">
+						<li class="page-item">
+							<a class="page-link" href="#pagination-current" aria-label="Page 1">1</a>
+						</li>
+						<li class="page-item">
+							<a
+								class="page-link"
+								href="#pagination-current"
+								aria-current="page"
+								aria-label="Page 2"
+								>2</a
+							>
+						</li>
+						<li class="page-item">
+							<a class="page-link" href="#pagination-current" aria-label="Page 3">3</a>
+						</li>
+					</ul>
+				</nav>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="pagination-current-title" class="d-block fw-semibold">Current</span>
+				<code class="text-body-secondary">pagination page-item page-link</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Page 2 carries <code>aria-current="page"</code> and no <code>active</code> class, and the
+					sheet paints it as the current page.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>

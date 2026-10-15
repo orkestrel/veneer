@@ -21,10 +21,126 @@ import {
 } from '../../setupBrowser.js'
 
 describe('Access', () => {
-	it.each([
-		{ width: 1280, height: 800 },
-		{ width: 390, height: 844 },
-	])(
+	it.each([320, 360, 390, 440, 991])(
+		'uses natural access pane and status heights below lg at %i px',
+		async (width) => {
+			try {
+				await page.viewport(width, 844)
+				await buildShowcase()
+				await enterPage('Sign in')
+				const pane = page.getByRole('tabpanel', { name: 'Sign in', exact: true }).element()
+				const content = requireValue(pane.parentElement)
+				const status = page.getByRole('status', { name: 'Sign in status', exact: true }).element()
+				expect.soft(requireValue(status.parentElement).getBoundingClientRect().height).toBe(0)
+				expect(content.getBoundingClientRect().height).toBe(
+					requireValue(pane.querySelector('form')).getBoundingClientRect().height,
+				)
+				const height = content.getBoundingClientRect().height
+				await page.getByRole('tab', { name: 'Create account', exact: true }).click()
+				await waitForAnimations(content)
+				const create = page.getByRole('tabpanel', { name: 'Create account', exact: true }).element()
+				expect(content.getBoundingClientRect().height).toBe(create.getBoundingClientRect().height)
+				expect(content.getBoundingClientRect().height).not.toBe(height)
+				await page.viewport(992, 844)
+				await waitForCondition(
+					'access panes level from lg',
+					() => getComputedStyle(content).display === 'grid',
+				)
+				await page.viewport(width, 844)
+				await waitForCondition(
+					'access panes return to natural flow',
+					() => getComputedStyle(content).display === 'block',
+				)
+				await page.getByRole('tab', { name: 'Sign in', exact: true }).click()
+				await page.getByRole('button', { name: 'Fill', exact: true }).click()
+				await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+				await waitForCondition(
+					'the natural pane accepts sign in',
+					() => page.getByRole('button', { name: 'Sign out', exact: true }).elements().length === 1,
+				)
+				const accepted = requireValue(content.querySelector('[data-sign-in-accepted]'))
+				expect(
+					requireValue(document.querySelector('[data-sign-in-tabs]')).getBoundingClientRect()
+						.height,
+				).toBe(0)
+				expect(accepted.getBoundingClientRect().left).toBe(content.getBoundingClientRect().left)
+				expect(accepted.getBoundingClientRect().top).toBe(content.getBoundingClientRect().top)
+				expect(accepted.getBoundingClientRect().right).toBeLessThanOrEqual(
+					content.getBoundingClientRect().right,
+				)
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+			}
+		},
+	)
+
+	it('binds native required fields and the revealed password with one message per constraint', async () => {
+		try {
+			await page.viewport(390, 844)
+			await buildShowcase()
+			await enterPage('Sign in')
+			const form = page.getByRole('form', { name: 'Sign in', exact: true })
+			const email = form.getByLabelText('Email (required)', { exact: true })
+			const password = form.getByLabelText('Password (required)', { exact: true })
+			expect(email.element()).toHaveProperty('type', 'email')
+			expect(email.element()).toHaveProperty('required', true)
+			expect(password.element()).toHaveProperty('name', 'password')
+			expect(password.element()).toHaveProperty('required', true)
+			await page.getByRole('button', { name: 'Show password', exact: true }).click()
+			await email.fill('not-an-email')
+			await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+			const summary = page.getByRole('region', { name: 'Check your sign-in', exact: true })
+			expect(summary.getByRole('link').elements().map(readText)).toEqual([
+				'Email: Enter an email address, like name@example.com.',
+				'Password: Enter a value for this field.',
+			])
+			await summary
+				.getByRole('link', { name: 'Password: Enter a value for this field.', exact: true })
+				.click()
+			expect(document.activeElement).toBe(password.element())
+			expect(password.element()).toHaveAttribute('aria-invalid', 'true')
+			await page.getByRole('button', { name: 'Fill', exact: true }).click()
+			await expect.element(password).toHaveValue('harbor-sample-2026')
+			await password.fill('incorrect-password')
+			await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+			await expect
+				.element(page.getByRole('alert'))
+				.toHaveTextContent("That email and password don't match an account on this page.")
+			await password.fill('harbor-sample-2026')
+			await page.getByRole('button', { name: 'Show password', exact: true }).click()
+			expect(password.element()).toHaveProperty('type', 'password')
+			await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+			await expect
+				.element(page.getByRole('button', { name: 'Sign out', exact: true }))
+				.toBeVisible()
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('keeps one filled primary in each access action view and outlines secondary actions', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Sign in')
+			const stage = requireValue(document.getElementById('sign-in'))
+			expect([...stage.querySelectorAll('.btn-primary')].filter(isReachable)).toHaveLength(1)
+			expect(stage.querySelectorAll('.btn-secondary')).toHaveLength(0)
+			await page.getByRole('tab', { name: 'Create account', exact: true }).click()
+			await waitForAnimations(stage)
+			await waitForCondition('Create is reachable after the tab transition', () =>
+				page.getByRole('button', { name: 'Create', exact: true }).elements().some(isReachable),
+			)
+			expect([...stage.querySelectorAll('.btn-primary')].filter(isReachable)).toHaveLength(1)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it.each([{ width: 1280, height: 800 }])(
 		'holds the Sign in frame at one height through its screen, invalid, refused, accepted, signed-out, and created states, and sets the status quieter than the body, at $width × $height',
 		async ({ width, height }) => {
 			try {
@@ -50,7 +166,9 @@ describe('Access', () => {
 					.getByLabelText('Password (required)', { exact: true })
 				await record('screen')
 				await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-				expect(readPerception('Check your sign-in')).toContain('Email: Enter your email address.')
+				expect(readPerception('Check your sign-in')).toContain(
+					'Email: Enter a value for this field.',
+				)
 				await record('invalid')
 				await page.getByRole('button', { name: 'Fill', exact: true }).click()
 				await password.fill(crypto.randomUUID())
@@ -70,6 +188,10 @@ describe('Access', () => {
 				await page.getByRole('button', { name: 'Sign out', exact: true }).click()
 				expect(readPerception('Sign in status')).toBe('Signed out. Sign in again to continue.')
 				await record('signed-out')
+				expect(readStyle(status, 'color')).toBe(
+					readStyle(requireValue(status.parentElement), 'color'),
+				)
+				expect(readStyle(status, 'color')).not.toBe(readStyle(document.body, 'color'))
 				await page.getByRole('tab', { name: 'Create account', exact: true }).click()
 				await waitForAnimations(document.body)
 				const credential = crypto.randomUUID()
@@ -95,9 +217,9 @@ describe('Access', () => {
 				await record('created')
 				expect(names).toEqual(['screen', 'invalid', 'refused', 'accepted', 'signed-out', 'created'])
 				expect(new Set(heights).size).toBe(1)
-				// The status stays visible and reads quieter than the body, at the readable bar.
+				// The created status takes the success alert's foreground; ordinary status inherits its quiet row.
 				const plant = document.createElement('span')
-				plant.className = 'text-body-secondary'
+				plant.className = 'alert alert-success'
 				requireValue(status.parentElement).append(plant)
 				try {
 					expect(readStyle(status, 'color')).toBe(readStyle(plant, 'color'))
@@ -155,8 +277,14 @@ describe('Access', () => {
 					.previousElementSibling,
 			)
 			expect(readText(welcome)).toBe('Signed in as Dana Ortiz for this page session.')
+			expect(
+				page.getByRole('tablist', { name: 'Account access', exact: true }).elements(),
+			).toHaveLength(0)
 			expect(page.getByRole('form', { name: 'Sign in', exact: true }).elements().length).toBe(0)
 			await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+			expect(
+				page.getByRole('tablist', { name: 'Account access', exact: true }).elements(),
+			).toHaveLength(1)
 			expect(readPerception('Sign in status')).toBe('Signed out. Sign in again to continue.')
 			expect(
 				document.activeElement ===
@@ -387,7 +515,7 @@ describe('Access', () => {
 		}
 	})
 
-	it('toggles Show password under one fixed label while aria-pressed carries the state and Email stays a text field', async () => {
+	it('toggles Show password under one fixed label while aria-pressed carries the state and Email uses its native type', async () => {
 		try {
 			await page.viewport(1280, 900)
 			await buildShowcase()
@@ -401,20 +529,33 @@ describe('Access', () => {
 			await toggle.click()
 			expect(field.element().getAttribute('type')).toBe('text')
 			expect(toggle.element().getAttribute('aria-pressed')).toBe('true')
-			expect(readText(toggle.element())).toBe('Show password')
+			expect(readText(toggle.element())).toBe('')
+			expect(toggle.element().getAttribute('aria-label')).toBe('Show password')
+			expect(toggle.element().querySelector('[data-sign-in-conceal]')).not.toBeNull()
+			expect(
+				requireValue(
+					toggle.element().querySelector('[data-sign-in-conceal]'),
+				).getBoundingClientRect().width,
+			).toBeGreaterThan(0)
 			expect(
 				page
 					.getByRole('textbox', { name: 'Email (required)', exact: true })
 					.element()
 					.getAttribute('type'),
-			).toBe('text')
+			).toBe('email')
 			await toggle.click()
 			expect(field.element().getAttribute('type')).toBe('password')
 			expect(toggle.element().getAttribute('aria-pressed')).toBe('false')
-			expect(readText(toggle.element())).toBe('Show password')
+			expect(readText(toggle.element())).toBe('')
+			expect(toggle.element().querySelector('[data-sign-in-eye]')).not.toBeNull()
 			await page.viewport(320, 700)
 			await waitForAnimations(document.body)
 			const form = page.getByRole('form', { name: 'Sign in', exact: true }).element()
+			const target = toggle.element().getBoundingClientRect()
+			expect(target.width).toBeGreaterThanOrEqual(24)
+			expect(target.height).toBeGreaterThanOrEqual(24)
+			expect(toggle.element().hasAttribute('title')).toBe(false)
+			expect(target.top).toBe(field.element().getBoundingClientRect().top)
 			expect(toggle.element().getBoundingClientRect().right).toBeLessThanOrEqual(
 				form.getBoundingClientRect().right,
 			)
@@ -437,14 +578,14 @@ describe('Access', () => {
 				.element()
 			await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 			expect(readPerception('Check your sign-in')).toBe(
-				'Check your sign-in Email: Enter your email address. Password: Enter your password.',
+				'Check your sign-in Email: Enter a value for this field. Password: Enter a value for this field.',
 			)
 			const entries = page
 				.getByRole('region', { name: 'Check your sign-in', exact: true })
 				.getByRole('link')
 			expect(entries.elements().map((entry) => readText(entry))).toStrictEqual([
-				'Email: Enter your email address.',
-				'Password: Enter your password.',
+				'Email: Enter a value for this field.',
+				'Password: Enter a value for this field.',
 			])
 			const link = entries.nth(1)
 			const hash = location.hash
@@ -474,12 +615,17 @@ describe('Access', () => {
 			await buildShowcase()
 			await enterPage('Sign in')
 			const email = page.getByRole('textbox', { name: 'Email (required)', exact: true })
+			const presses: boolean[] = []
+			requireValue(document.getElementById('sign-in')).addEventListener('mousedown', (event) => {
+				if (event.target instanceof Element && event.target.closest('button[type="submit"]'))
+					presses.push(event.defaultPrevented)
+			})
 			await email.fill('not-an-email')
 			expect(document.activeElement).toBe(email.element())
 			await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 			// Only a submission touches Password, so its entry shows that the press reached the button.
 			expect(readPerception('Check your sign-in')).toContain(
-				'Email: Enter an email address, like name@example.com. Password: Enter your password.',
+				'Email: Enter an email address, like name@example.com. Password: Enter a value for this field.',
 			)
 			await page.getByRole('tab', { name: 'Create account', exact: true }).click()
 			await waitForAnimations(document.body)
@@ -487,8 +633,11 @@ describe('Access', () => {
 			await work.fill('not-an-email')
 			expect(document.activeElement).toBe(work.element())
 			await page.getByRole('button', { name: 'Create', exact: true }).click()
+			expect(presses).toEqual([false, false])
+			expect(work.element()).toHaveProperty('type', 'email')
+			expect(work.element()).toHaveProperty('required', true)
 			expect(readPerception('Check your new account')).toContain(
-				'Name: Enter your name. Work email: Enter an email address, like name@example.com.',
+				'Name: Enter a value for this field. Work email: Enter an email address, like name@example.com.',
 			)
 		} finally {
 			destroyShowcase()
@@ -530,7 +679,21 @@ describe('Access', () => {
 			).toBe('false')
 			await traverseAccessible('Create')
 			await pressKeys('{Enter}')
-			expect(readPerception('Check your new account')).toContain('Name: Enter your name.')
+			expect(readPerception('Check your new account')).toContain(
+				'Name: Enter a value for this field.',
+			)
+			expect(
+				page
+					.getByRole('region', { name: 'Check your new account', exact: true })
+					.getByRole('link')
+					.elements()
+					.map(readText),
+			).toEqual([
+				'Name: Enter a value for this field.',
+				'Work email: Enter a value for this field.',
+				'Password: Enter a value for this field.',
+				'Confirm password: Enter a value for this field.',
+			])
 			expect(
 				page
 					.getByRole('textbox', { name: 'Name (required)', exact: true })
@@ -562,6 +725,12 @@ describe('Access', () => {
 					'Account created for this page session. Sign in to continue.',
 			)
 			busy.disconnect()
+			expect(
+				page
+					.getByRole('status', { name: 'Sign in status', exact: true })
+					.element()
+					.classList.contains('alert'),
+			).toBe(true)
 			expect(busy.calls).toStrictEqual(['true', 'false'])
 			expect(
 				page

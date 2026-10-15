@@ -1,8 +1,10 @@
 import type { ComponentContext } from './types.js'
 import type { CopierInterface, CopierOptions } from './types.js'
 import { attempt } from '@orkestrel/contract'
-import { bindEventMap, emitEvent } from './helpers.js'
+import { bindEventMap, describeCopyResult, emitEvent } from './helpers.js'
 import { COPIER_DEFAULTS, COPIER_EVENTS } from './constants.js'
+import { Hold } from './Hold.js'
+import { ATTRIBUTE_NAMES } from '../core/constants.js'
 
 /** Owns a host's cancelable clipboard writes and result notifications. */
 export class Copier implements CopierInterface {
@@ -10,6 +12,11 @@ export class Copier implements CopierInterface {
 	#context: ComponentContext<Copier>
 	#lifetime = new AbortController()
 	#unbind: () => void
+	#options: CopierOptions
+	#revision = 0
+	#alerts = new Map<HTMLOutputElement, Hold>()
+	#hooks = new Map<HTMLButtonElement, Hold>()
+	#timers = new Map<HTMLButtonElement, ReturnType<typeof setTimeout>>()
 
 	/**
 	 * Registers a text host and binds its initial hooks.
@@ -24,6 +31,7 @@ export class Copier implements CopierInterface {
 	) {
 		this.#element = element
 		this.#context = context
+		this.#options = options
 		context.own(this)
 		this.#unbind = bindEventMap(element, COPIER_EVENTS, options.on)
 	}
@@ -47,9 +55,10 @@ export class Copier implements CopierInterface {
 	 * `NotAllowedError` in an insecure context, a `NotSupportedError` when a secure context has no
 	 * clipboard API, the platform rejection, or an `UnknownError` that wraps any other rejection
 	 * value. Teardown suppresses pending results.
+	 * @param trigger - Invoking copy button; omission updates all copy buttons bound to this host.
 	 * @returns Completion of the attempt, including prevention or failure.
 	 */
-	async copy(): Promise<void> {
+	async copy(trigger?: HTMLButtonElement): Promise<void> {
 		if (this.destroyed) return
 		const element = this.#element
 		const realm = element.ownerDocument.defaultView ?? window
@@ -58,6 +67,14 @@ export class Copier implements CopierInterface {
 				? element.value
 				: element.textContent.trim()
 		if (emitEvent(element, COPIER_EVENTS.copy, { text }).defaultPrevented || this.destroyed) return
+		const revision = ++this.#revision
+		const buttons = trigger
+			? [trigger]
+			: Array.from(
+					element.ownerDocument.querySelectorAll<HTMLButtonElement>(
+						'button[command="--copy"][commandfor]',
+					),
+				).filter((button) => button.commandForElement === element)
 		try {
 			if (!realm.isSecureContext)
 				throw new realm.DOMException('The clipboard needs a secure context', 'NotAllowedError')
@@ -72,21 +89,81 @@ export class Copier implements CopierInterface {
 			if (realm.navigator.userActivation.isActive) {
 				const copied = attempt(() => this.#copySelection(text))
 				if (copied.success && copied.value) {
-					if (!this.destroyed) emitEvent(element, COPIER_EVENTS.result, { text })
+					await this.#result(text, buttons, revision)
 					return
 				}
 			}
-			if (!this.destroyed)
-				emitEvent(element, COPIER_EVENTS.result, {
-					text,
-					error:
-						error instanceof realm.DOMException
-							? error
-							: new realm.DOMException(String(error), 'UnknownError'),
-				})
+			await this.#result(
+				text,
+				buttons,
+				revision,
+				error instanceof realm.DOMException
+					? error
+					: new realm.DOMException(String(error), 'UnknownError'),
+			)
 			return
 		}
-		if (!this.destroyed) emitEvent(element, COPIER_EVENTS.result, { text })
+		await this.#result(text, buttons, revision)
+	}
+
+	async #result(
+		text: string,
+		buttons: readonly HTMLButtonElement[],
+		revision: number,
+		error?: DOMException,
+	): Promise<void> {
+		if (this.destroyed) return
+		try {
+			if (revision !== this.#revision) return
+			const document = this.#element.ownerDocument
+			const outputs = Array.from(
+				document.querySelectorAll<HTMLOutputElement>('output[for]'),
+			).filter((output) =>
+				buttons.some((button) => button.id !== '' && output.htmlFor.contains(button.id)),
+			)
+			for (const output of outputs) {
+				output.value = ''
+				if (error) {
+					if (!this.#alerts.has(output)) {
+						const hold = new Hold()
+						hold.attributes.acquire(output, 'role')
+						this.#alerts.set(output, hold)
+					}
+					output.setAttribute('role', 'alert')
+				} else {
+					this.#alerts.get(output)?.release()
+					this.#alerts.delete(output)
+				}
+			}
+			if (outputs.length) await new Promise<void>((resolve) => setTimeout(resolve, 0))
+			if (this.destroyed || revision !== this.#revision) return
+			for (const output of outputs)
+				output.value = (this.#options.describe ?? describeCopyResult)(error)
+			for (const button of buttons) {
+				clearTimeout(this.#timers.get(button))
+				this.#timers.delete(button)
+				this.#hooks.get(button)?.release()
+				this.#hooks.delete(button)
+				const duration = this.#options.duration ?? 0
+				if (!error && duration > 0 && Number.isFinite(duration)) {
+					const hold = new Hold()
+					hold.attributes.acquire(button, ATTRIBUTE_NAMES.copied)
+					this.#hooks.set(button, hold)
+					button.setAttribute(ATTRIBUTE_NAMES.copied, '')
+					this.#timers.set(
+						button,
+						setTimeout(() => {
+							hold.release()
+							this.#hooks.delete(button)
+							this.#timers.delete(button)
+						}, duration),
+					)
+				}
+			}
+		} finally {
+			if (!this.destroyed)
+				emitEvent(this.#element, COPIER_EVENTS.result, { text, ...(error ? { error } : {}) })
+		}
 	}
 
 	#copySelection(text: string): boolean {
@@ -135,6 +212,11 @@ export class Copier implements CopierInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
+		for (const timer of this.#timers.values()) clearTimeout(timer)
+		this.#timers.clear()
+		for (const hold of [...this.#hooks.values(), ...this.#alerts.values()]) hold.release()
+		this.#hooks.clear()
+		this.#alerts.clear()
 		this.#context.release(this)
 		this.#unbind()
 	}

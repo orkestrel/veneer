@@ -16,6 +16,7 @@ import {
 	emitEvent,
 	resolveDropdownOptions,
 	isDisabled,
+	returnFocus,
 } from '../helpers.js'
 import { isBrowserElement } from '../validators.js'
 import { Placement } from './Placement.js'
@@ -196,6 +197,16 @@ export class Dropdown implements DropdownInterface {
 	#close(event?: Event): void {
 		const menu = this.#menu
 		if (!menu) return
+		const item =
+			event?.type === 'click' &&
+			event
+				.composedPath()
+				.some(
+					(target) =>
+						isBrowserElement(target) &&
+						menu.contains(target) &&
+						target.matches(`.${CLASS_NAMES.bootstrap.components.dropdown.item.base}`),
+				)
 		const detail: MenuDetail = {
 			related: this.#element,
 			...(event instanceof MouseEvent ? { click: event } : {}),
@@ -215,5 +226,9 @@ export class Dropdown implements DropdownInterface {
 		this.#element.setAttribute('aria-expanded', 'false')
 		menu.removeAttribute('data-bs-popper')
 		emitEvent(this.#element, DROPDOWN_EVENTS.close, detail, legacy)
+		if (item && this.#options.returnFocus && !this.destroyed && !this.visible) {
+			const options = this.#options.returnFocus
+			returnFocus(menu, this.#element, typeof options === 'object' ? options : {})
+		}
 	}
 }

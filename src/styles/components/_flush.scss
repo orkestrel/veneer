@@ -1,0 +1,23 @@
+@layer components {
+	.form-control.form-control-flush {
+		border-radius: 0;
+		background-color: transparent;
+	}
+
+	.form-control-flush:not(.is-valid, .is-invalid, .was-validated :valid, .was-validated :invalid) {
+		border-color: transparent;
+		border-block-end-color: var(--bs-secondary-color);
+
+		&:focus {
+			border-color: var(--vn-form-focus-border);
+			box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+		}
+
+		&[readonly],
+		&:disabled {
+			color: var(--bs-body-color);
+			border-color: transparent;
+			box-shadow: none;
+		}
+	}
+}

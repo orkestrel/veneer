@@ -1,6 +1,10 @@
 import archive from 'bootstrap-icons/icons/archive.svg?raw'
+import arrowDown from 'bootstrap-icons/icons/arrow-down.svg?raw'
+import arrowLeft from 'bootstrap-icons/icons/arrow-left.svg?raw'
 import arrowLeftRight from 'bootstrap-icons/icons/arrow-left-right.svg?raw'
 import arrowRight from 'bootstrap-icons/icons/arrow-right.svg?raw'
+import arrowUp from 'bootstrap-icons/icons/arrow-up.svg?raw'
+import arrowsFullscreen from 'bootstrap-icons/icons/arrows-fullscreen.svg?raw'
 import bell from 'bootstrap-icons/icons/bell.svg?raw'
 import boxArrowInRight from 'bootstrap-icons/icons/box-arrow-in-right.svg?raw'
 import boxSeam from 'bootstrap-icons/icons/box-seam.svg?raw'
@@ -12,6 +16,7 @@ import checkLg from 'bootstrap-icons/icons/check-lg.svg?raw'
 import chevronDown from 'bootstrap-icons/icons/chevron-down.svg?raw'
 import chevronRight from 'bootstrap-icons/icons/chevron-right.svg?raw'
 import clockHistory from 'bootstrap-icons/icons/clock-history.svg?raw'
+import clipboard from 'bootstrap-icons/icons/clipboard.svg?raw'
 import cpu from 'bootstrap-icons/icons/cpu.svg?raw'
 import deviceSsd from 'bootstrap-icons/icons/device-ssd.svg?raw'
 import diagram3 from 'bootstrap-icons/icons/diagram-3.svg?raw'
@@ -42,7 +47,10 @@ import layersHalf from 'bootstrap-icons/icons/layers-half.svg?raw'
 import layoutSplit from 'bootstrap-icons/icons/layout-split.svg?raw'
 import lightningCharge from 'bootstrap-icons/icons/lightning-charge.svg?raw'
 import list from 'bootstrap-icons/icons/list.svg?raw'
+import listUl from 'bootstrap-icons/icons/list-ul.svg?raw'
+import moonStars from 'bootstrap-icons/icons/moon-stars.svg?raw'
 import newspaper from 'bootstrap-icons/icons/newspaper.svg?raw'
+import palette from 'bootstrap-icons/icons/palette.svg?raw'
 import people from 'bootstrap-icons/icons/people.svg?raw'
 import personCircle from 'bootstrap-icons/icons/person-circle.svg?raw'
 import plusLg from 'bootstrap-icons/icons/plus-lg.svg?raw'
@@ -53,6 +61,7 @@ import search from 'bootstrap-icons/icons/search.svg?raw'
 import send from 'bootstrap-icons/icons/send.svg?raw'
 import sliders from 'bootstrap-icons/icons/sliders.svg?raw'
 import starFill from 'bootstrap-icons/icons/star-fill.svg?raw'
+import sun from 'bootstrap-icons/icons/sun.svg?raw'
 import table from 'bootstrap-icons/icons/table.svg?raw'
 import truck from 'bootstrap-icons/icons/truck.svg?raw'
 import uiChecks from 'bootstrap-icons/icons/ui-checks.svg?raw'
@@ -79,8 +88,12 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 	Object.fromEntries(
 		Object.entries({
 			archive,
+			'arrow-down': arrowDown,
+			'arrow-left': arrowLeft,
 			'arrow-left-right': arrowLeftRight,
 			'arrow-right': arrowRight,
+			'arrow-up': arrowUp,
+			'arrows-fullscreen': arrowsFullscreen,
 			bell,
 			'box-arrow-in-right': boxArrowInRight,
 			'box-seam': boxSeam,
@@ -92,6 +105,7 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			'chevron-down': chevronDown,
 			'chevron-right': chevronRight,
 			'clock-history': clockHistory,
+			clipboard,
 			cpu,
 			'device-ssd': deviceSsd,
 			'diagram-3': diagram3,
@@ -122,7 +136,10 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			'layout-split': layoutSplit,
 			'lightning-charge': lightningCharge,
 			list,
+			'list-ul': listUl,
+			'moon-stars': moonStars,
 			newspaper,
+			palette,
 			people,
 			'person-circle': personCircle,
 			'plus-lg': plusLg,
@@ -133,6 +150,7 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			send,
 			sliders,
 			'star-fill': starFill,
+			sun,
 			table,
 			truck,
 			'ui-checks': uiChecks,
@@ -157,12 +175,14 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
  */
 export const BOARD_TEMPLATE = `
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
- <span class="small me-auto" data-board-selection aria-live="polite">No cards selected.</span>
- <button type="button" class="btn btn-secondary" data-board-clear disabled>Clear</button>
+ <span class="small text-body-secondary" data-board-selection aria-live="polite">No cards selected.</span>
+ <div class="d-flex align-items-center gap-2 ms-auto">
+ <button type="button" class="btn btn-outline-secondary" data-board-clear disabled>Clear</button>
  <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" data-board-add>${ICONS['plus-lg'] ?? ''}Add card</button>
+ </div>
 </div>
-<div class="row"><div class="col-lg-8"><p id="board-help" class="small text-body-secondary mb-2">Select cards in one stage to move them together. Drag a card's Move handle, press <kbd>Alt</kbd> + an arrow key on it, or use its buttons. An unselected card moves alone.</p></div></div>
-<output aria-label="Board status" class="d-block small mb-3" aria-live="polite">Board ready.</output>
+<div class="row"><div class="col-lg-8"><p id="board-help" class="small text-body-secondary mb-2">Select cards in one stage to move them together. Use a card's Move menu, drag its grip, or press <kbd class="keycap"><kbd class="keycap">Alt</kbd> + <kbd class="keycap">an arrow key</kbd></kbd> on the grip. An unselected card moves alone.</p></div></div>
+<output aria-label="Board status" class="d-block small text-body-secondary mb-3" aria-live="polite">Board ready.</output>
 <div class="row g-3" data-board-columns></div>
 <div class="modal fade" id="board-editor" tabindex="-1" aria-labelledby="board-editor-title">
  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
@@ -172,7 +192,7 @@ export const BOARD_TEMPLATE = `
     <div class="mb-3"><label class="form-label" for="board-card-title">Card title (required)</label><input class="form-control" id="board-card-title" name="title" autocomplete="off" maxlength="120" required aria-describedby="board-error"><div id="board-error" class="invalid-feedback">Enter a card title.</div></div>
     <div><label class="form-label" for="board-notes">Notes</label><textarea class="form-control" id="board-notes" name="notes" autocomplete="off" rows="4" maxlength="800"></textarea></div>
    </div>
-   <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+   <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
   </form>
  </div></div>
 </div>`
@@ -182,8 +202,8 @@ export const BOARD_TEMPLATE = `
  * @remarks
  * Search, the status filter, Clear, and Reset share the toolbar, with Clear beside Reset at the
  * trailing edge. The polite Records status ends the bulk strip beside the actions it reports, in
- * the secondary color, and stays the template's one `output`. The table region holds `svh-50`, so a
- * page of any row count leaves the pager where it was. The Title column takes `w-100` and the rest take their content,
+ * the secondary color, and stays the template's one `output`. The table region holds `svh-lg-50`, so a
+ * page of any row count leaves the pager where it was from lg and follows its rows below lg. The Title column takes `w-100` and the rest take their content,
  * so a page of different titles moves no column once the table fits. The filtered-empty state is
  * the `tfoot` row `[data-record-empty]`, one spanning cell inside the frame that stands in for the
  * folded header and rows. The pager is one row of the page size, the range, and a small pagination.
@@ -192,15 +212,15 @@ export const RECORDS_TEMPLATE = `
 <div class="row g-2 align-items-end mb-3">
  <div class="col-12 col-md"><label for="records-search" class="form-label">Find by title</label><div class="input-group"><span class="input-group-text">${ICONS.search ?? ''}</span><input id="records-search" type="search" class="form-control" autocomplete="off"></div></div>
  <div class="col-6 col-sm col-md-auto"><label for="records-status" class="form-label">Status</label><select id="records-status" class="form-select" autocomplete="off"><option value="">All statuses</option><option>Open</option><option>In progress</option><option>Reviewed</option></select></div>
- <div class="col-auto ms-auto"><button type="button" class="btn btn-secondary" data-record-clear>Clear</button></div>
- <div class="col-auto"><button type="button" class="btn btn-secondary" data-record-reset>Reset</button></div>
+ <div class="col-auto ms-auto"><button type="button" class="btn btn-outline-secondary" data-record-clear>Clear</button></div>
+ <div class="col-auto"><button type="button" class="btn btn-outline-secondary" data-record-reset>Reset</button></div>
 </div>
 <div class="border rounded-3 bg-body p-2 p-md-3 mb-3">
  <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
   <label class="form-check mb-0"><input type="checkbox" class="form-check-input" data-table-page><span class="form-check-label">Select this page</span></label>
-  <span data-record-selected class="small me-md-auto">0 selected across pages</span>
+  <span data-record-selected class="small text-body-secondary me-md-auto"><span class="badge rounded-pill text-bg-primary">0</span> selected across pages</span>
   <button type="button" class="btn btn-primary" data-record-review disabled>Mark reviewed</button>
-  <button type="button" class="btn btn-secondary" data-record-undo disabled>Undo</button>
+  <button type="button" class="btn btn-outline-secondary" data-record-undo disabled>Undo</button>
  </div>
  <div class="position-relative small mt-2">
   <span class="d-block invisible" aria-hidden="true">8 selected records marked reviewed. Undo is available.</span>
@@ -208,27 +228,29 @@ export const RECORDS_TEMPLATE = `
  </div>
 </div>
 <p id="records-table-help" class="form-text d-xl-none mb-2">Scroll sideways to compare all columns.</p>
-<div class="table-responsive position-relative border rounded-3 svh-50" role="region" aria-label="Records comparison" aria-describedby="records-table-help" tabindex="0">
- <table class="table table-hover align-middle mb-0" data-vn-table><caption class="visually-hidden">Work records</caption><thead class="text-nowrap"><tr>
+<div class="table-responsive position-relative border rounded-3 svh-lg-50" role="region" aria-label="Records comparison" aria-describedby="records-table-help" tabindex="0">
+ <table class="table table-hover align-middle mb-0 caption-top" data-vn-table><caption class="visually-hidden">Work records</caption><thead class="text-nowrap"><tr>
   <th scope="col"><span class="visually-hidden">Selection</span></th>
   <th scope="col" class="w-100"><button type="button" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="title">Title</button></th>
   <th scope="col">Owner</th><th scope="col">Status</th>
   <th scope="col"><button type="button" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="updated">Updated</button></th>
   <th scope="col" class="text-end"><button type="button" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="effort">Effort</button></th><th scope="col"><span class="visually-hidden">Actions</span></th>
  </tr></thead><tbody></tbody>
- <tfoot data-record-empty class="border-top-0" hidden><tr><td colspan="7" class="border-0 px-3 py-5 text-center">
-  <span class="d-block fs-2 lh-1 mb-2 text-body-secondary">${ICONS.funnel ?? ''}</span>
-  <h2 class="fs-6 fw-semibold mb-1">No records match these filters</h2>
-  <p class="small text-body-secondary mb-3">Clear the filters to see every record.</p>
-  <button type="button" class="btn btn-secondary" data-record-clear>Clear filters</button>
+ <tfoot data-record-empty class="border-top-0" hidden><tr><td colspan="7" class="border-0 px-3 py-0">
+ <div class="d-flex flex-column align-items-center justify-content-center text-center py-5">
+  <span class="fs-1 text-body-tertiary lh-1 mb-2">${ICONS.funnel ?? ''}</span>
+  <h2 class="h6 mb-1">No records match these filters</h2>
+  <p class="small text-body-secondary mb-0">Clear the filters to see every record.</p>
+  <button type="button" class="btn btn-outline-secondary mt-3" data-record-clear>Clear filters</button>
+ </div>
  </td></tr></tfoot></table>
 </div>
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 gap-sm-3 mt-3">
- <div class="col-12 col-sm-auto d-flex align-items-center gap-2 text-nowrap"><label for="records-limit">Rows per page</label><select id="records-limit" class="form-select form-select-sm w-auto" autocomplete="off" data-record-limit><option value="5">5</option><option value="10">10</option></select></div>
- <span class="small text-body-secondary" data-record-page></span>
+ <div class="col-12 col-sm-auto d-flex align-items-center gap-2 text-nowrap"><label for="records-limit">Rows per page</label><select id="records-limit" class="form-select form-select-sm w-auto" autocomplete="off" data-table-limit><option value="5">5</option><option value="10">10</option></select></div>
+ <span class="position-relative small text-body-secondary"><span class="invisible" aria-hidden="true">1–8 of 8 records · Page 1</span><output class="position-absolute top-0 start-0 w-100 h-100" data-table-range></output></span>
  <nav aria-label="Record pages"><ul class="pagination pagination-sm mb-0">
-  <li class="page-item"><button type="button" class="page-link" data-record-previous>Previous</button></li>
-  <li class="page-item"><button type="button" class="page-link" data-record-next>Next</button></li>
+  <li class="page-item"><button type="button" class="page-link" data-table-move="previous">Previous</button></li>
+  <li class="page-item"><button type="button" class="page-link" data-table-move="next">Next</button></li>
  </ul></nav>
 </div>`
 
@@ -246,12 +268,11 @@ export const RECORDS_TEMPLATE = `
  * is too narrow for all four, as at 320 px, so Reset never wraps alone. The polite Files status
  * takes the band's last row and stays the template's one `output`; it shares one grid cell with an
  * `invisible` alert-shaped sizer that holds the longest refusal, so a count and a refusal leave the
- * window at one height. The frame holds `svh-75` on both axes, so an axis change recreates the
- * splitter without changing its host's block size.
+ * window at one height from lg. Narrow panes take their natural height and scroll with the page.
  */
 export const FILES_TEMPLATE = `
-<div class="card shadow-sm rounded-3" data-vn-intake="files-input">
- <div class="card-header p-3">
+<div class="card shadow-sm rounded-3 svh-lg-75" data-vn-intake="files-input">
+ <div class="card-header p-3 flex-shrink-0">
   <div class="row g-3 align-items-center">
    <div class="col-12 col-md-7 col-xl-8">
     <div class="d-flex align-items-center gap-3">
@@ -264,31 +285,33 @@ export const FILES_TEMPLATE = `
    </div>
    <div class="col-12 col-md-5 col-xl-4"><input class="form-control" id="files-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt,application/pdf,image/png,image/jpeg,text/plain" multiple aria-describedby="files-help"></div>
    <div class="col-12"><div class="tab-content level">
-    <div class="tab-pane alert py-2 small mb-0 d-flex align-items-center gap-2 invisible" aria-hidden="true"><span class="flex-shrink-0">${ICONS['exclamation-octagon-fill'] ?? ''}</span><span>No files added. Hold up to 10 files on this page. Remove files or Reset to make room.</span></div>
+    <div class="tab-pane alert py-2 small mb-0 d-none d-lg-flex align-items-center gap-2 invisible" aria-hidden="true"><span class="flex-shrink-0">${ICONS['exclamation-octagon-fill'] ?? ''}</span><span>No files added. Hold up to 10 files on this page. Remove files or Reset to make room.</span></div>
     <output aria-label="Files status" class="tab-pane active align-self-start py-2 small text-body-secondary" aria-live="polite">No files added.</output>
    </div></div>
   </div>
  </div>
- <div class="d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-bottom" role="group" aria-label="Panes">
-  <button type="button" class="btn btn-sm btn-secondary" data-files-collapse aria-controls="files-primary" aria-expanded="true">Hide list</button>
+ <div class="d-flex flex-wrap flex-shrink-0 align-items-center gap-2 px-3 py-2 border-bottom" role="group" aria-label="Panes">
+  <button type="button" class="btn btn-sm btn-outline-secondary" data-files-collapse aria-controls="files-primary" aria-expanded="true">Hide list</button>
   <button type="button" class="btn btn-sm btn-link" data-files-reset>Reset</button>
-  <div class="d-flex gap-2 ms-auto" role="group" aria-label="List size">
-   <button type="button" class="btn btn-sm btn-secondary" data-files-smaller>Smaller list</button>
-   <button type="button" class="btn btn-sm btn-secondary" data-files-larger>Larger list</button>
+  <div class="col-12 col-sm-auto d-flex gap-2 ms-sm-auto" role="group" aria-label="List size">
+   <button type="button" class="btn btn-sm btn-outline-secondary flex-fill flex-sm-grow-0" data-files-smaller>Smaller list</button>
+   <button type="button" class="btn btn-sm btn-outline-secondary flex-fill flex-sm-grow-0" data-files-larger>Larger list</button>
   </div>
  </div>
- <div class="svh-75" data-files-frame><div class="h-100" data-vn-splitter>
-  <div id="files-primary" data-vn-pane="primary"><section class="h-100 overflow-auto p-3 text-break" aria-label="File list">
-   <div class="d-flex align-items-baseline justify-content-between gap-2 mb-3"><h2 class="h6 mb-0">Your files</h2><span class="small text-body-secondary" data-files-count>0 files</span></div>
-   <div class="text-center py-4" data-files-empty>
-    <span class="d-block fs-2 lh-1 mb-2 text-body-secondary">${ICONS['folder2-open'] ?? ''}</span>
-    <p class="fw-semibold mb-1">No files yet</p>
-    <p class="small text-body-secondary mb-0">Drop files here or choose them with Add files.</p>
+ <div class="flex-grow-1 min-h-0 d-flex flex-column" data-files-frame><div class="flex-grow-1 min-h-0" data-vn-splitter>
+  <div id="files-primary" data-vn-pane="primary"><section class="h-100 overflow-auto p-3 text-break d-flex flex-column" aria-label="File list">
+   <div class="d-flex align-items-baseline justify-content-between gap-2 mb-3"><h2 class="h6 mb-0">Your files</h2><span class="badge rounded-pill text-bg-secondary" data-files-count>0 files</span></div>
+   <div class="flex-grow-1" data-files-empty>
+    <div class="d-flex flex-column align-items-center justify-content-center text-center py-5 h-100"><div>
+    <span class="d-block fs-1 lh-1 mb-2 text-body-tertiary">${ICONS['folder2-open'] ?? ''}</span>
+    <h3 class="h6 mb-1">No files yet</h3>
+    <p class="small text-body-secondary mb-0">Choose Add files to get started.</p>
+    </div></div>
    </div>
-   <ul class="list-unstyled vstack gap-1 mb-0" data-files-list></ul>
+   <ul class="list-group select-subtle mb-0" data-files-list></ul>
   </section></div>
   <div data-vn-separator aria-label="File list size"></div>
-  <div data-vn-pane="secondary"><section class="h-100 overflow-auto p-3 text-break" aria-label="File details"><h2 class="h6 mb-3">File details</h2><div data-files-details><p class="text-body-secondary mb-0">Add a file to see its details.</p></div></section></div>
+  <div data-vn-pane="secondary"><section class="h-100 overflow-auto p-3 text-break d-flex flex-column" aria-label="File details"><h2 class="h6 mb-3">File details</h2><div data-files-details class="flex-grow-1"></div></section></div>
  </div></div>
 </div>`
 
@@ -299,7 +322,7 @@ export const FILES_TEMPLATE = `
  * The status is a `badge` that `renderRecordRow` tones, and Details ends in a chevron slot the
  * Records controller keeps in step with the row's `aria-expanded`.
  */
-export const RECORD_ROW_TEMPLATE = `<td><input type="checkbox" class="form-check-input" data-table-select></td><th scope="row"><span class="d-block text-nowrap" data-record-cell="title"></span><span class="d-block small fw-normal text-body-secondary" data-record-cell="id"></span></th><td data-record-cell="owner"></td><td><span class="badge rounded-pill border" data-record-cell="status"></span></td><td class="text-nowrap" data-record-cell="updated"></td><td class="text-end" data-record-cell="effort"></td><td><button type="button" class="btn btn-sm btn-secondary d-inline-flex align-items-center gap-1" data-table-expand>Details<span data-record-glyph>${ICONS['chevron-right'] ?? ''}</span></button></td>`
+export const RECORD_ROW_TEMPLATE = `<td><input type="checkbox" class="form-check-input" data-table-select></td><th scope="row"><span class="d-block text-nowrap" data-record-cell="title"></span><span class="d-block small fw-normal text-body-secondary" data-record-cell="id"></span></th><td data-record-cell="owner"></td><td><span class="badge rounded-pill border" data-record-cell="status"></span></td><td class="text-nowrap" data-record-cell="updated"></td><td class="text-end" data-record-cell="effort"></td><td><button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" data-table-expand>Details<span data-record-glyph>${ICONS['chevron-right'] ?? ''}</span></button></td>`
 
 /**
  * Holds the unknown-destination page in the reference index's chrome, with its recovery links.

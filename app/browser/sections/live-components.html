@@ -1,19 +1,22 @@
-<nav id="example-navigation" class="nav nav-pills gap-2 mb-3" aria-label="Examples">
+<nav
+	id="example-navigation"
+	class="nav nav-pills gap-2 mb-3 sticky-top bg-body pt-5 pb-2"
+	aria-label="Examples"
+>
 	<a class="nav-link" href="#feedback">Feedback</a>
 	<a class="nav-link" href="#disclosure">Disclosure</a>
 	<a class="nav-link" href="#overlays">Overlays</a>
 	<a class="nav-link" href="#motion">Motion</a>
 </nav>
-<div class="ratio ratio-4x3 border rounded">
+<div class="border rounded">
 	<div
 		id="engine-demo"
-		class="overflow-y-auto p-3"
+		class="p-3"
 		role="region"
 		aria-label="Live examples"
 		tabindex="0"
 		data-bs-spy="scroll"
 		data-bs-target="#example-navigation"
-		data-bs-smooth-scroll="true"
 	>
 		<div class="vstack gap-4">
 			<figure id="feedback" class="card mb-0" aria-labelledby="feedback-title">
@@ -31,7 +34,7 @@
 						<button
 							id="example-button"
 							type="button"
-							class="btn btn-secondary"
+							class="btn btn-outline-secondary"
 							data-bs-toggle="button"
 							aria-pressed="false"
 						>
@@ -112,7 +115,7 @@
 							tabindex="0"
 						>
 							<button
-								class="btn btn-secondary"
+								class="btn btn-outline-secondary"
 								type="button"
 								data-bs-toggle="collapse"
 								data-bs-target="#example-collapse"
@@ -159,7 +162,7 @@
 						</button>
 						<button
 							type="button"
-							class="btn btn-secondary"
+							class="btn btn-outline-secondary"
 							data-bs-toggle="offcanvas"
 							data-bs-target="#example-offcanvas"
 							aria-controls="example-offcanvas"
@@ -169,7 +172,7 @@
 						<button
 							id="example-popover"
 							type="button"
-							class="btn btn-secondary"
+							class="btn btn-outline-secondary"
 							data-bs-toggle="popover"
 							data-bs-title="More context"
 							data-bs-content="Click this button again to close the example."
@@ -204,7 +207,7 @@
 						<div class="d-flex gap-2 mt-3">
 							<button
 								type="button"
-								class="btn btn-secondary"
+								class="btn btn-outline-secondary"
 								data-bs-target="#example-carousel"
 								data-bs-slide="prev"
 							>
@@ -254,7 +257,7 @@
 							<div class="dropdown">
 								<button
 									id="example-dropdown"
-									class="btn btn-secondary dropdown-toggle"
+									class="btn btn-outline-secondary dropdown-toggle"
 									type="button"
 									data-bs-toggle="dropdown"
 									aria-expanded="false"
@@ -267,7 +270,7 @@
 							</div>
 							<button
 								id="example-tooltip"
-								class="btn btn-secondary"
+								class="btn btn-outline-secondary"
 								type="button"
 								data-bs-toggle="tooltip"
 								data-bs-trigger="hover focus click"
@@ -279,7 +282,9 @@
 						</div>
 					</div>
 					<div class="modal-footer">
-						<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Done</button>
+						<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+							Done
+						</button>
 					</div>
 				</div>
 			</div>

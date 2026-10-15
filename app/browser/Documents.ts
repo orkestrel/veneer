@@ -5,7 +5,7 @@ import type { DocumentsOptions } from './types.js'
 import template from './sections/workspace.html?raw'
 import { Form } from '@orkestrel/form'
 import { createWorkspace } from '@orkestrel/workspace'
-import { createModal, createVeneerForm, MODAL_EVENTS } from '@src/browser'
+import { createModal, createVeneerForm, MODAL_EVENTS, returnFocus } from '@src/browser'
 import { DOCUMENT_SCHEMA, DOCUMENT_SEEDS } from './constants.js'
 import { createIcon } from './factories.js'
 import { buildElement } from './helpers.js'
@@ -67,24 +67,23 @@ export class Documents {
 		this.#workspace = options.workspace ?? createWorkspace({ id: 'showcase-documents' })
 		if (options.workspace === undefined) this.#workspace.write(DOCUMENT_SEEDS)
 		const signal = this.#lifetime.signal
+		const media = (element.ownerDocument.defaultView ?? window).matchMedia('(min-width: 992px)')
+		media.addEventListener('change', () => this.#layout(media), { signal })
+		this.#layout(media)
 		for (const name of ['new', 'rename', 'remove']) {
 			const dialog = content.querySelector<HTMLElement>(`#documents-${name}`)
 			if (dialog === null) throw new Error('Workspace dialog is incomplete')
 			this.#dialogs.set(name, createModal(dialog))
 			dialog.addEventListener(
-				MODAL_EVENTS.open,
-				() => {
-					if (name === 'remove')
-						dialog.querySelector<HTMLElement>('[data-documents-cancel]')?.focus()
-					else dialog.querySelector<HTMLInputElement>('input')?.focus()
-				},
-				{ signal },
-			)
-			dialog.addEventListener(
 				MODAL_EVENTS.close,
 				() => {
 					this.#source = undefined
-					if (this.#opener?.isConnected && this.#opener.checkVisibility()) this.#opener.focus()
+					returnFocus(dialog, this.#opener, {
+						fallback: [
+							...this.#list.querySelectorAll<HTMLElement>('[aria-pressed="true"]'),
+							...this.#content.querySelectorAll<HTMLElement>('[data-documents-new]'),
+						],
+					})
 					this.#opener = undefined
 				},
 				{ signal },
@@ -126,12 +125,15 @@ export class Documents {
 		)
 		query.addEventListener(
 			'input',
-			() => {
+			(event) => {
+				if (query.value === '' && event instanceof InputEvent && !event.isComposing)
+					this.#composing = false
 				if (!this.#composing) this.#render()
 			},
 			{ signal },
 		)
 		this.#select('release-notes.txt')
+		this.#render()
 	}
 
 	/** Holds the caller's section. */
@@ -258,6 +260,13 @@ export class Documents {
 		}
 	}
 
+	#layout(media: MediaQueryList): void {
+		const expanded =
+			this.#content.querySelector('[data-documents-expand]')?.getAttribute('aria-expanded') ===
+			'true'
+		this.#textarea.rows = media.matches ? (expanded ? 28 : 14) : expanded ? 16 : 10
+	}
+
 	#act(event: MouseEvent): void {
 		if (this.#destroyed || !(event.target instanceof Element)) return
 		const button = event.target.closest('button')
@@ -270,17 +279,13 @@ export class Documents {
 			}
 			return
 		}
-		if (button.hasAttribute('data-documents-clear')) {
-			this.#query.value = ''
-			this.#composing = false
-			this.#render()
-			this.#query.focus()
-		}
 		if (button.hasAttribute('data-documents-expand')) {
 			const expanded = button.getAttribute('aria-expanded') !== 'true'
-			this.#textarea.rows = expanded ? 28 : 14
 			button.setAttribute('aria-expanded', String(expanded))
 			button.textContent = expanded ? 'Reduce' : 'Expand'
+			this.#layout(
+				(this.#element.ownerDocument.defaultView ?? window).matchMedia('(min-width: 992px)'),
+			)
 		}
 		if (button.hasAttribute('data-documents-new')) this.#openNew(button)
 		if (button.hasAttribute('data-documents-rename')) this.#openRename(button)
@@ -417,10 +422,7 @@ export class Documents {
 		if (next !== undefined) this.#select(next.path)
 		this.#message = `${source} removed.`
 		this.#render()
-		this.#opener =
-			next === undefined
-				? (this.#content.querySelector<HTMLElement>('[data-documents-new]') ?? undefined)
-				: (this.#list.querySelector<HTMLElement>('[aria-pressed="true"]') ?? this.#textarea)
+		this.#opener = undefined
 		this.#dialogs.get('remove')?.hide()
 	}
 
@@ -439,7 +441,11 @@ export class Documents {
 			button.classList.toggle('opacity-50', button.disabled)
 		}
 		const active = this.#content.querySelector('[data-documents-active]')
-		if (active !== null) active.textContent = this.#selected ?? ''
+		if (active !== null) {
+			active.textContent = this.#selected ?? ''
+			active.setAttribute('title', this.#selected ?? '')
+		}
+		this.#form.classList.toggle('flex-grow-1', this.#selected !== undefined)
 		// The title bar, the commit buttons, and the text block hide together; the status between them
 		// stays, so removal and recovery messages still read in the empty session.
 		for (const editor of this.#content.querySelectorAll<HTMLElement>('[data-documents-editor]'))
@@ -455,7 +461,7 @@ export class Documents {
 		// action dominates without a second button of the same name.
 		const create = this.#content.querySelector('[data-documents-new]')
 		create?.classList.toggle('btn-primary', files.length === 0)
-		create?.classList.toggle('btn-secondary', files.length !== 0)
+		create?.classList.toggle('btn-outline-secondary', files.length !== 0)
 		const pending = this.#preparing || this.#document?.pending !== undefined
 		const dirty = this.#document?.dirty === true
 		const state = this.#content.querySelector('[data-documents-state]')
@@ -519,10 +525,8 @@ export class Documents {
 		if (workspace === undefined || this.#composing) return
 		const files = workspace.files()
 		const query = this.#query.value
-		const matches =
-			query === ''
-				? undefined
-				: new Set(workspace.search(query, { sensitive: false }).map((match) => match.path))
+		const found = query === '' ? [] : workspace.search(query, { sensitive: false })
+		const matches = query === '' ? undefined : new Set(found.map((match) => match.path))
 		const visible = files.filter((file) => matches === undefined || matches.has(file.path))
 		this.#list.replaceChildren()
 		for (const file of visible) {
@@ -532,9 +536,41 @@ export class Documents {
 				`list-group-item list-group-item-action d-flex align-items-center gap-2${file.path === this.#selected ? ' active' : ''}`,
 			)
 			const glyph = createIcon(this.#element.ownerDocument, 'file-earmark-text')
-			// The glyph keeps its size beside a long name that wraps.
+			// The glyph keeps its size beside the truncating name.
 			glyph.classList.add('flex-shrink-0')
-			button.append(glyph, file.path)
+			const text = buildElement(this.#element.ownerDocument, 'span', 'flex-grow-1 min-w-0')
+			const name = buildElement(
+				this.#element.ownerDocument,
+				'span',
+				'd-block text-truncate',
+				file.path,
+			)
+			name.title = file.path
+			text.append(name)
+			const match = found.find((hit) => hit.path === file.path)
+			if (match !== undefined) {
+				const saved = match.content
+				const start = match.column - 1
+				const snippet = buildElement(
+					this.#element.ownerDocument,
+					'span',
+					'd-block small text-truncate',
+				)
+				snippet.dataset.documentsSnippet = ''
+				snippet.append(
+					saved.slice(Math.max(0, start - 24), start),
+					buildElement(
+						this.#element.ownerDocument,
+						'mark',
+						'',
+						saved.slice(start, start + match.length),
+					),
+					saved.slice(start + match.length, start + match.length + 48),
+				)
+				text.append(snippet)
+			}
+			button.append(glyph, text)
+			button.setAttribute('aria-label', file.path)
 			button.type = 'button'
 			button.dataset.documentsPath = file.path
 			// A row is a toggle that keeps the open document pressed, as the Files selector does.

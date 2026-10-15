@@ -4,7 +4,7 @@
 			<div
 				class="card-body d-flex flex-wrap align-content-start align-items-center row-gap-3 column-gap-3"
 			>
-				<ul class="nav nav-pills" aria-label="Report period">
+				<ul class="nav nav-pills" aria-label="Report period" aria-hidden="true">
 					<li class="nav-item">
 						<a class="nav-link active" aria-current="page" href="#" tabindex="-1" aria-hidden="true"
 							>Month</a
@@ -14,7 +14,7 @@
 						<a class="nav-link" href="#" tabindex="-1" aria-hidden="true">Quarter</a>
 					</li>
 				</ul>
-				<div class="btn-group" role="group" aria-label="Layout">
+				<div class="btn-group" role="group" aria-label="Layout" aria-hidden="true">
 					<button
 						type="button"
 						class="btn btn-outline-secondary active"
@@ -69,7 +69,7 @@
 			<div class="card-body vstack row-gap-3">
 				<div class="accordion">
 					<div class="accordion-item">
-						<h4 class="accordion-header">
+						<h4 class="accordion-header" aria-hidden="true">
 							<button
 								class="accordion-button"
 								type="button"
@@ -82,7 +82,7 @@
 						</h4>
 					</div>
 					<div class="accordion-item">
-						<h4 class="accordion-header">
+						<h4 class="accordion-header" aria-hidden="true">
 							<button
 								class="accordion-button collapsed"
 								type="button"
@@ -240,6 +240,84 @@
 				>
 				<span class="d-block text-body-secondary mt-1"
 					>Static state preview. Use the live controls in Carousel.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="engine-states-slide-title">
+			<div class="card-body vstack row-gap-3">
+				<div class="carousel slide">
+					<div class="carousel-inner rounded">
+						<div class="carousel-item active">
+							<div class="ratio ratio-21x9">
+								<div class="d-flex align-items-center justify-content-center bg-body-secondary">
+									Animated carousel
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="engine-states-slide-title" class="d-block fw-semibold"
+					>Carousel that animates</span
+				>
+				<code class="text-body-secondary">carousel slide</code>
+				<span class="d-block text-body-secondary mt-1"
+					>The engine reads <code>slide</code> from the carousel and waits for the item transition
+					before it finishes a change; no sheet rule declares the class. Without it the items swap
+					at once.</span
+				>
+				<span class="d-block text-body-secondary mt-1"
+					>Static state preview. Use the live controls in Carousel.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="engine-states-hide-title">
+			<div class="card-body vstack row-gap-3">
+				<div class="border rounded p-4">
+					<div class="toast hide">Dismissed toast</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="engine-states-hide-title" class="d-block fw-semibold">Dismissed toast</span>
+				<code class="text-body-secondary">toast hide</code>
+				<span class="d-block text-body-secondary mt-1"
+					>The Toast module adds <code>hide</code> when a toast finishes closing. No sheet rule
+					declares the class; the toast stays out of sight because it lacks <code>show</code>, so
+					the outlined slot holds the dismissed toast and shows none of it.</span
+				>
+				<span class="d-block text-body-secondary mt-1"
+					>Static state preview. Use the live controls in Toasts.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="engine-states-modal-open-title">
+			<div class="card-body vstack row-gap-3">
+				<div class="modal-open border rounded bg-body-tertiary p-3">
+					<p class="fw-semibold mb-1">Stand-in for the page body</p>
+					<p class="small text-body-secondary mb-0">
+						The Modal module adds <code>modal-open</code> to the body while a dialog shows.
+					</p>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="engine-states-modal-open-title" class="d-block fw-semibold"
+					>Body behind a dialog</span
+				>
+				<code class="text-body-secondary">modal-open</code>
+				<span class="d-block text-body-secondary mt-1"
+					>No sheet rule declares <code>modal-open</code>, so it changes no paint; it marks the page
+					for styles and scripts that react to an open dialog. The scroll lock itself is an inline
+					value that the Lock module writes.</span
+				>
+				<span class="d-block text-body-secondary mt-1"
+					>Static state preview. Use the live controls in Modal.</span
 				>
 			</figcaption>
 		</figure>

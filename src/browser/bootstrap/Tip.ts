@@ -17,6 +17,7 @@ import {
 	TIP_SLOTS,
 	TIP_CLASSES,
 	TIP_ARROWS,
+	TIP_HOVER_DELAY,
 } from '../constants.js'
 import {
 	awaitTransition,
@@ -49,7 +50,8 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 	#position: Placement | undefined
 	#timer: number | undefined
 	#hovered: boolean | undefined
-	#active = { click: false, hover: false, focus: false }
+	#active = { click: false, hover: false, focus: false, panel: false }
+	#panelListeners: AbortController | undefined
 	#touch: AbortController | undefined
 	#pending = new Map<AbortController, boolean>()
 	#content: PopoverContent | undefined
@@ -79,6 +81,17 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 		Tip.#hosts.set(element, tips)
 		this.#unbind = bindEventMap(element, TIP_EVENTS[profile], options.on)
 		const signal = this.#controller.signal
+		if (this.#options.persistent && !this.#options.selector)
+			element.ownerDocument.addEventListener(
+				'keydown',
+				(event) => {
+					if (event.key !== 'Escape' || !this.visible) return
+					event.preventDefault()
+					event.stopPropagation()
+					this.hide()
+				},
+				{ capture: true, signal },
+			)
 		const trigger = this.#options.trigger
 		if (trigger?.click)
 			element.addEventListener('click', (event) => this.#handleTrigger(event), {
@@ -184,6 +197,25 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 		}
 		const panel = this.#panel
 		if (!panel) return
+		if (this.#options.persistent) {
+			this.#panelListeners = new AbortController()
+			for (const name of ['mouseover', 'mouseout'] as const)
+				panel.addEventListener(
+					name,
+					(event) => {
+						const related = event.relatedTarget
+						if (isRealmElement(related) && panel.contains(related)) return
+						this.#active.panel = event.type === 'mouseover'
+						if (this.#active.panel) this.#enter()
+						else {
+							if (isRealmElement(related) && this.#element.contains(related))
+								this.#active.hover = true
+							this.#leave()
+						}
+					},
+					{ signal: this.#panelListeners.signal },
+				)
+		}
 		panel.classList.remove(
 			CLASS_NAMES.bootstrap.composables.fade,
 			CLASS_NAMES.bootstrap.composables.show,
@@ -235,7 +267,8 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 		this.#panel.classList.remove(CLASS_NAMES.bootstrap.composables.show)
 		this.#touch?.abort()
 		this.#touch = undefined
-		this.#active = { click: false, focus: false, hover: false }
+		if (this.#options.persistent) this.#element.ownerDocument.defaultView?.clearTimeout(this.#timer)
+		this.#active = { click: false, focus: false, hover: false, panel: false }
 		this.#hovered = undefined
 		this.#complete(false, this.#panel)
 	}
@@ -287,6 +320,9 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 	}
 
 	#disposePanel(describe = true): void {
+		this.#panelListeners?.abort()
+		this.#panelListeners = undefined
+		this.#active.panel = false
 		for (const controller of this.#pending.keys()) controller.abort()
 		this.#pending.clear()
 		this.#position?.destroy()
@@ -346,9 +382,12 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 		this.#hovered = false
 		const realm = this.#element.ownerDocument.defaultView ?? window
 		realm.clearTimeout(this.#timer)
-		this.#timer = realm.setTimeout(() => {
-			if (!this.destroyed && !this.#hovered) this.hide()
-		}, this.#options.delay?.hide ?? 0)
+		this.#timer = realm.setTimeout(
+			() => {
+				if (!this.destroyed && !this.#hovered) this.hide()
+			},
+			Math.max(this.#options.delay?.hide ?? 0, this.#options.persistent ? TIP_HOVER_DELAY : 0),
+		)
 	}
 	#resolveContext(event: Event): Tip<P> | undefined {
 		const selector = this.#options.selector
@@ -386,6 +425,13 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 				: undefined
 		if (event.type.startsWith('mouse') && related && context.element.contains(related)) return
 		const entering = event.type === 'mouseover' || event.type === 'focusin'
+		if (
+			context.#options.persistent &&
+			event.type === 'mouseout' &&
+			related &&
+			context.#panel?.contains(related)
+		)
+			context.#active.panel = true
 		context.#active[event.type.startsWith('focus') ? 'focus' : 'hover'] =
 			entering || Boolean(related && context.element.contains(related))
 		if (entering) context.#enter()

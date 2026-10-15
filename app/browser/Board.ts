@@ -3,10 +3,11 @@ import type {
 	DragProposal,
 	DragInterface,
 	DragSelectionHandler,
+	DropdownInterface,
 	ModalInterface,
 } from '@src/browser'
 import type { BoardColumn } from './types.js'
-import { createDrag, createModal, MODAL_EVENTS } from '@src/browser'
+import { createDrag, createDropdown, createModal, MODAL_EVENTS } from '@src/browser'
 import { BOARD_COLUMNS, BOARD_MOVEMENTS } from './constants.js'
 import { createIcon } from './factories.js'
 import { buildElement } from './helpers.js'
@@ -17,6 +18,7 @@ export class Board {
 	readonly #host: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #controllers: DragInterface[] = []
+	readonly #menus: DropdownInterface[] = []
 	readonly #nodes = new Map<string, HTMLElement>()
 	readonly #lists = new Map<string, HTMLElement>()
 	readonly #dialog: ModalInterface
@@ -55,7 +57,8 @@ export class Board {
 				'div',
 				'card-header bg-transparent d-flex justify-content-between align-items-center',
 			)
-			const heading = buildElement(document, 'h2', 'h6 mb-0', column.title)
+			const heading = buildElement(document, 'h2', 'h6 mb-0 d-flex align-items-center gap-2')
+			heading.append(createIcon(document, column.mark), column.title)
 			heading.id = `board-${column.id}-title`
 			const total = buildElement(document, 'span', 'badge text-bg-secondary rounded-pill')
 			total.id = `board-${column.id}-total`
@@ -64,12 +67,16 @@ export class Board {
 			// The badge shows the figure alone; the hidden noun lets the region name read "2 cards".
 			total.append(count, buildElement(document, 'span', 'visually-hidden'))
 			header.append(heading, total)
-			const body = buildElement(document, 'div', 'card-body d-flex flex-column gap-2')
+			const body = buildElement(
+				document,
+				'div',
+				'card-body d-flex flex-column gap-2 position-relative',
+			)
 			const hint = buildElement(
 				document,
 				'p',
-				'small text-body-secondary mb-0',
-				'Drop a card here, or move one with its buttons.',
+				'small text-body-secondary mb-0 position-absolute top-50 start-50 translate-middle w-100 px-4 text-center pe-none',
+				'Drop a card here or use its Move menu.',
 			)
 			hint.setAttribute('data-board-empty', column.id)
 			hint.hidden = true
@@ -115,6 +122,7 @@ export class Board {
 					},
 				}),
 			)
+			list.nextElementSibling?.classList.add('small', 'text-body-secondary')
 		}
 		host.addEventListener('click', (event) => this.#open(event), { signal: this.#lifetime.signal })
 		host.addEventListener('change', (event) => this.#select(event), {
@@ -145,6 +153,7 @@ export class Board {
 	destroy(): void {
 		this.#lifetime.abort()
 		for (const controller of this.#controllers) controller.destroy()
+		for (const menu of this.#menus) menu.destroy()
 		this.#dialog.destroy()
 		this.#selected = []
 		this.#nodes.clear()
@@ -236,11 +245,19 @@ export class Board {
 			column.cards.some((card) => this.#selected.includes(card.id)),
 		)
 		const selection = this.#host.querySelector('[data-board-selection]')
-		if (selection !== null)
-			selection.textContent =
-				this.#selected.length === 0
-					? 'No cards selected.'
-					: `${this.#selected.length} ${this.#selected.length === 1 ? 'card' : 'cards'} selected in ${scope?.title ?? 'the board'}.`
+		if (selection !== null) {
+			if (this.#selected.length === 0) selection.textContent = 'No cards selected.'
+			else
+				selection.replaceChildren(
+					buildElement(
+						document,
+						'span',
+						'badge rounded-pill text-bg-primary',
+						String(this.#selected.length),
+					),
+					` ${this.#selected.length === 1 ? 'card' : 'cards'} selected in ${scope?.title ?? 'the board'}.`,
+				)
+		}
 		const clear = this.#host.querySelector<HTMLButtonElement>('[data-board-clear]')
 		if (clear !== null) clear.disabled = this.#selected.length === 0
 		for (const [columnIndex, column] of this.#columns.entries()) {
@@ -255,9 +272,22 @@ export class Board {
 			for (const [index, card] of column.cards.entries()) {
 				let node = this.#nodes.get(card.id)
 				if (node === undefined) {
-					node = buildElement(document, 'li', 'card shadow-sm')
+					node = buildElement(document, 'li', 'card')
 					node.setAttribute('data-vn-key', card.id)
 					const body = buildElement(document, 'div', 'card-body p-3 text-break')
+					const metadata = buildElement(
+						document,
+						'div',
+						'd-flex flex-wrap align-items-center gap-2 mb-2',
+					)
+					const tag = buildElement(
+						document,
+						'span',
+						'badge rounded-pill bg-secondary-subtle text-secondary-emphasis',
+						card.tag,
+					)
+					tag.setAttribute('data-card-tag', '')
+					metadata.append(tag, buildElement(document, 'span', 'small text-body-secondary', card.id))
 					const notes = buildElement(document, 'p', 'small text-body-secondary mb-0')
 					notes.setAttribute('data-card-notes', '')
 					const check = buildElement(document, 'div', 'form-check mb-1')
@@ -281,41 +311,67 @@ export class Board {
 					const grip = buildElement(
 						document,
 						'button',
-						'btn btn-sm btn-secondary d-inline-flex align-items-center gap-1',
+						'btn btn-sm btn-outline-secondary d-inline-flex align-items-center',
 					)
-					grip.append(createIcon(document, 'grip-vertical'), 'Move')
+					grip.append(createIcon(document, 'grip-vertical'))
+					grip.setAttribute('data-board-label', 'Drag')
+					grip.title = 'Drag or use Alt and an arrow key'
 					grip.type = 'button'
 					grip.draggable = true
-					const edit = buildElement(document, 'button', 'btn btn-sm btn-link', 'Edit')
+					const edit = buildElement(document, 'button', 'btn btn-sm btn-outline-secondary', 'Edit')
 					edit.type = 'button'
 					edit.setAttribute('data-board-edit', card.id)
-					const movements = buildElement(document, 'div', 'ms-auto d-flex flex-wrap gap-2')
+					const movements = buildElement(document, 'div', 'dropdown ms-auto')
+					const toggle = buildElement(
+						document,
+						'button',
+						'btn btn-sm btn-outline-secondary dropdown-toggle',
+						'Move',
+					)
+					toggle.type = 'button'
+					toggle.setAttribute('data-bs-toggle', 'dropdown')
+					toggle.setAttribute('aria-expanded', 'false')
+					const menu = buildElement(document, 'ul', 'dropdown-menu dropdown-menu-end')
 					for (const group of BOARD_MOVEMENTS) {
-						const buttons = buildElement(document, 'div', 'btn-group btn-group-sm')
-						buttons.setAttribute('role', 'group')
-						buttons.setAttribute('aria-label', group.label)
-						for (const [command, label, glyph] of group.commands) {
+						const heading = buildElement(document, 'li')
+						heading.append(buildElement(document, 'h3', 'dropdown-header', group.label))
+						menu.append(heading)
+						for (const [command, label] of group.commands) {
 							if (command === undefined || label === undefined) continue
-							const button = buildElement(
-								document,
-								'button',
-								'btn btn-link text-decoration-none',
-								glyph,
-							)
+							const button = buildElement(document, 'button', 'dropdown-item', label)
 							button.type = 'button'
 							button.setAttribute('command', command)
 							button.setAttribute('data-board-label', label)
 							button.title = label
-							buttons.append(button)
+							const item = buildElement(document, 'li')
+							item.append(button)
+							menu.append(item)
 						}
-						movements.append(buttons)
 					}
+					movements.append(toggle, menu)
 					footer.append(grip, edit, movements)
-					body.append(check, notes)
+					body.append(metadata, check, notes)
 					node.append(body, footer)
+					this.#menus.push(
+						createDropdown(toggle, {
+							on: {
+								close: (event) => {
+									const target = event.detail.click?.target
+									if (
+										target instanceof Element &&
+										menu.contains(target) &&
+										target.closest('button[command]') !== null
+									)
+										grip.focus({ preventScroll: true })
+								},
+							},
+						}),
+					)
 					this.#nodes.set(card.id, node)
 				}
 				node.setAttribute('aria-label', card.title)
+				node.classList.toggle('border-primary', this.#selected.includes(card.id))
+				node.classList.toggle('bg-primary-subtle', this.#selected.includes(card.id))
 				const title = node.querySelector('[data-card-title]')
 				const notes = node.querySelector('[data-card-notes]')
 				if (title !== null) title.textContent = card.title
@@ -352,12 +408,13 @@ export class Board {
 			}
 			const vacant = column.cards.length === 0
 			list.classList.toggle('py-5', vacant)
+			for (const name of ['border', 'border-dashed', 'rounded']) list.classList.toggle(name, vacant)
 			const hint = this.#host.querySelector<HTMLElement>(`[data-board-empty="${column.id}"]`)
 			if (hint !== null) hint.hidden = !vacant
 		}
 		if (focused instanceof HTMLElement && focused.isConnected) {
 			if (focused instanceof HTMLButtonElement && focused.disabled)
-				focused.closest('li')?.querySelector<HTMLButtonElement>('[draggable]')?.focus()
+				focused.closest('[data-vn-key]')?.querySelector<HTMLButtonElement>('[draggable]')?.focus()
 			else focused.focus({ preventScroll: true })
 		}
 	}
@@ -396,7 +453,15 @@ export class Board {
 			return
 		}
 		const id = this.#editing ?? `card-${++this.#sequence}`
-		const card = { id, title: title.value.trim(), notes: notes.value.trim() }
+		const existing = this.#columns
+			.flatMap((column) => column.cards)
+			.find((candidate) => candidate.id === id)
+		const card = {
+			id,
+			title: title.value.trim(),
+			notes: notes.value.trim(),
+			tag: existing?.tag ?? 'Task',
+		}
 		this.#columns = this.#columns.map((column, index) => ({
 			...column,
 			cards:

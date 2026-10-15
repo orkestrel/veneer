@@ -44,6 +44,131 @@ import { readDepartures } from '../../../setup.js'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('tip engine audit', () => {
+	it('inherits persistent dismissal in delegated tips and respects a hide veto', async () => {
+		const root = render('<button title="Delegated help">Help</button>')
+		document.body.append(root)
+		const scope = createVeneer(root, { plugins: [createTooltipPlugin()] })
+		const parent = createTooltip(root, { selector: 'button', persistent: true, animation: false })
+		const trigger = requireValue(root.querySelector('button'))
+		try {
+			trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+			await waitForCondition('delegated tip shown', () => trigger.hasAttribute('aria-describedby'))
+			const child = createTooltip(trigger)
+			trigger.addEventListener('hide.bs.tooltip', (event) => event.preventDefault(), { once: true })
+			trigger.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }))
+			expect(child.visible).toBe(true)
+			trigger.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }))
+			expect(child.visible).toBe(false)
+			child.destroy()
+			const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Escape' })
+			trigger.dispatchEvent(event)
+			expect(event.defaultPrevented).toBe(false)
+		} finally {
+			parent.destroy()
+			scope.destroy()
+			root.remove()
+		}
+	})
+	it.each(['tooltip', 'popover'] as const)(
+		'records persistent tip departures for %s',
+		async (profile) => {
+			const root = render(
+				'<button id="trigger" title="Help" data-bs-content="Details" data-bs-trigger="hover" data-bs-animation="false">Help</button>',
+			)
+			const plugin = profile === 'tooltip' ? 'Tooltip' : 'Popover'
+			const oracle = await createOracle({ plugin, markup: root.innerHTML })
+			document.body.append(root)
+			const trigger = requireValue(root.querySelector('button'))
+			const tip =
+				profile === 'tooltip'
+					? createTooltip(trigger, { persistent: true })
+					: createPopover(trigger, { persistent: true })
+			const original = oracle.construct(requireValue(oracle.root.querySelector('button')), plugin)
+			const transcripts: Array<readonly TranscriptCheckpoint[]> = []
+			try {
+				for (const container of [oracle.root, root]) {
+					const button = requireValue(container.querySelector('button'))
+					button.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+					await waitForCondition(
+						'tip shown',
+						() => button.ownerDocument.querySelector(`.${profile}.show`) !== null,
+					)
+					const panel = requireValue(button.ownerDocument.querySelector(`.${profile}.show`))
+					button.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: panel }))
+					panel.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: button }))
+					await waitForDelay(150)
+					const hover = panel.classList.contains('show')
+					if (container === root) tip.show()
+					else original.call('show')
+					button.focus()
+					button.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }))
+					expect(button.ownerDocument.activeElement).toBe(button)
+					transcripts.push([
+						{
+							label: `tip-persistent:${profile}`,
+							readings: [
+								{ path: '$', property: 'hover', value: String(hover) },
+								{
+									path: '$',
+									property: 'escape',
+									value: String(button.ownerDocument.querySelector(`.${profile}.show`) !== null),
+								},
+							],
+						},
+					])
+				}
+				const expected = requireValue(transcripts[0])
+				const actual = requireValue(transcripts[1])
+				const rows = ledger.rows.filter((row) => row.scenario === `tip-persistent:${profile}`)
+				expect(rows).toHaveLength(2)
+				expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+				expect(ledger.compare(expected, actual, []).differences.length).toBeGreaterThan(0)
+			} finally {
+				tip.destroy()
+				original.call('dispose')
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
+	it.each(['tooltip', 'popover'] as const)(
+		'holds an opted-in %s under its panel and dismisses it on Escape',
+		async (profile) => {
+			const root = render('<button title="Help" data-bs-content="Details">Help</button>')
+			document.body.append(root)
+			const trigger = requireValue(root.querySelector('button'))
+			const tip =
+				profile === 'tooltip'
+					? createTooltip(trigger, { persistent: true, animation: false })
+					: createPopover(trigger, {
+							persistent: true,
+							animation: false,
+							trigger: { hover: true, click: false },
+						})
+			try {
+				trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+				await waitForCondition('tip shown', () => tip.visible)
+				const panel = requireValue(tip.panel)
+				trigger.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: panel }))
+				panel.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: trigger }))
+				await waitForDelay(150)
+				expect(tip.visible).toBe(true)
+				panel.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: root }))
+				await waitForCondition('leaving the panel dismisses the tip', () => !tip.visible)
+				trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+				await waitForCondition('tip reopens', () => tip.visible)
+				trigger.focus()
+				trigger.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }))
+				expect(tip.visible).toBe(false)
+				expect(document.activeElement).toBe(trigger)
+				await waitForDelay(30)
+				expect(tip.visible).toBe(false)
+			} finally {
+				tip.destroy()
+				root.remove()
+			}
+		},
+	)
 	it.each(TIP_AUDIT_SCENARIOS)('matches Bootstrap for %s', async (scenario) => {
 		const profile = scenario.includes('popover') ? 'popover' : 'tooltip'
 		const plugin = profile === 'tooltip' ? 'Tooltip' : 'Popover'

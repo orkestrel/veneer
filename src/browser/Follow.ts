@@ -1,0 +1,117 @@
+import type { ComponentContext, FollowInterface, FollowOptions } from './types.js'
+import { ATTRIBUTE_NAMES } from '../core/constants.js'
+import { VeneerError } from '../core/errors.js'
+import { FOLLOW_EVENTS } from './constants.js'
+import { bindEventMap, emitEngineEvent } from './helpers.js'
+import { Hold } from './Hold.js'
+
+/** Owns settled following state and the focus handoff from a Jump control. */
+export class Follow implements FollowInterface {
+	#element: HTMLElement
+	#end: HTMLElement
+	#context: ComponentContext<Follow>
+	#lifetime = new AbortController()
+	#hold = new Hold()
+	#unbind: () => void
+	#frame: number
+
+	/**
+	 * Binds a marked log and its direct end sentinel without assigning live-region semantics.
+	 * @param element - Scroll host carrying data-vn-follow and a final data-vn-follow-end child.
+	 * @param context - Registry ownership for this component.
+	 * @param options - Initial settled-transition hooks.
+	 * @throws Thrown when the marked host has no final sentinel: VeneerError with code FOLLOW_ANATOMY.
+	 */
+	constructor(
+		element: HTMLElement,
+		context: ComponentContext<Follow>,
+		options: FollowOptions = {},
+	) {
+		const realm = element.ownerDocument.defaultView ?? window
+		const end = element.lastElementChild
+		if (
+			!element.hasAttribute(ATTRIBUTE_NAMES.follow.host) ||
+			!(end instanceof realm.HTMLElement) ||
+			!end.hasAttribute(ATTRIBUTE_NAMES.follow.end)
+		)
+			throw new VeneerError('FOLLOW_ANATOMY', 'The follow host requires a final end sentinel')
+		this.#element = element
+		this.#end = end
+		this.#context = context
+		context.own(this)
+		this.#unbind = bindEventMap(element, FOLLOW_EVENTS, options.on)
+		this.#hold.attributes.acquire(element, ATTRIBUTE_NAMES.follow.following)
+		if (!element.hasAttribute('tabindex')) {
+			this.#hold.attributes.acquire(element, 'tabindex')
+			element.tabIndex = -1
+		}
+		element.addEventListener(
+			'scrollend',
+			(event) => {
+				if (event.target === element) this.#settle(true)
+			},
+			{
+				signal: this.#lifetime.signal,
+			},
+		)
+		this.#frame = realm.requestAnimationFrame(() => this.#settle(false))
+	}
+
+	/** Returns the scroll host. */
+	get element(): HTMLElement {
+		return this.#element
+	}
+	/** Reports whether teardown ran. */
+	get destroyed(): boolean {
+		return this.#lifetime.signal.aborted
+	}
+	/** Reports the following state read at the last settled scroll. */
+	get following(): boolean {
+		return this.#element.hasAttribute(ATTRIBUTE_NAMES.follow.following)
+	}
+
+	/** Scrolls to the sentinel using the surface's motion policy and focuses the log before hiding Jump. */
+	jump(): void {
+		if (this.destroyed) return
+		const options = {
+			block: 'end',
+			inline: 'nearest',
+			behavior: 'auto',
+			container: 'nearest',
+		} as const
+		this.#end.scrollIntoView(options)
+		this.#element.focus({ preventScroll: true })
+		// An already settled scroller emits no scrollend.
+		if (this.#element.scrollHeight - this.#element.clientHeight - this.#element.scrollTop <= 1)
+			this.#settle(true)
+	}
+
+	/** Releases listeners and restores the host's attributes and every borrowed Jump's hidden state. */
+	destroy(): void {
+		if (this.destroyed) return
+		this.#lifetime.abort()
+		;(this.#element.ownerDocument.defaultView ?? window).cancelAnimationFrame(this.#frame)
+		this.#unbind()
+		this.#hold.release()
+		this.#context.release(this)
+	}
+
+	#settle(notify: boolean): void {
+		if (this.destroyed) return
+		const host = this.#element
+		const following = host.scrollHeight - host.clientHeight - host.scrollTop <= 1
+		const changed = following !== this.following
+		host.toggleAttribute(ATTRIBUTE_NAMES.follow.following, following)
+		for (const button of host.ownerDocument.querySelectorAll<HTMLButtonElement>(
+			'button[command="--follow"][commandfor]',
+		)) {
+			if (button.commandForElement !== host || host.contains(button)) continue
+			this.#hold.attributes.acquire(button, 'hidden')
+			if (following && host.ownerDocument.activeElement === button)
+				host.focus({ preventScroll: true })
+			button.hidden = following
+		}
+		if (notify && changed)
+			emitEngineEvent(host, following ? FOLLOW_EVENTS.follow : FOLLOW_EVENTS.leave, {}, false)
+	}
+}

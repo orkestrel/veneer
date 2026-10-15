@@ -1,11 +1,8 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import {
-	measureContrast,
-	parseColor,
 	pressKeys,
 	readName,
 	readPerception,
-	readStyle,
 	readText,
 	typeAccessible,
 	waitForAnimations,
@@ -25,6 +22,87 @@ import {
 } from '../../setupBrowser.js'
 
 describe('Launch', () => {
+	it('uses native contact constraints and lands Send and Cancel on their first unguarded press', async () => {
+		try {
+			await page.viewport(390, 844)
+			await buildShowcase()
+			await enterPage('Launch')
+			await page.getByRole('button', { name: 'Contact sales', exact: true }).click()
+			const dialog = page.getByRole('dialog', { name: 'Contact sales', exact: true })
+			await expect.element(dialog).toBeVisible()
+			await waitForAnimations(dialog.element())
+			const email = dialog.getByLabelText('Work email (required)', { exact: true })
+			expect(email.element()).toHaveProperty('type', 'email')
+			expect(email.element()).toHaveProperty('required', true)
+			expect(dialog.getByLabelText('Name (required)', { exact: true }).element()).toHaveProperty(
+				'required',
+				true,
+			)
+			const presses: boolean[] = []
+			dialog
+				.element()
+				.addEventListener('mousedown', (event) => presses.push(event.defaultPrevented))
+			await email.fill('not-an-email')
+			await dialog.getByRole('button', { name: 'Send', exact: true }).click()
+			expect(presses).toEqual([false])
+			expect(
+				dialog
+					.getByRole('region', { name: 'Check your request', exact: true })
+					.getByRole('link')
+					.elements()
+					.map(readText),
+			).toEqual(['Name: Enter a value for this field.', 'Work email: Enter a valid email address.'])
+			await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+			await expect.element(dialog).not.toBeInTheDocument()
+			await page.getByRole('button', { name: 'Contact sales', exact: true }).click()
+			await expect.element(dialog).toBeVisible()
+			await waitForAnimations(dialog.element())
+			await email.fill('dana@harborline.test')
+			await email.fill('not-an-email')
+			const count = presses.length
+			await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+			expect(presses.slice(count)).toEqual([false])
+			await expect.element(dialog).not.toBeInTheDocument()
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('keeps one filled primary in each Launch action row and outlines secondary actions', async () => {
+		try {
+			await buildShowcase()
+			await enterPage('Launch')
+			const stage = requireValue(document.getElementById('launch'))
+			for (const selector of ['[data-launch-hero]', '[data-launch-plans]', '.modal-footer']) {
+				const row = requireValue(stage.querySelector(selector))
+				expect(row.querySelectorAll('.btn-primary')).toHaveLength(1)
+			}
+			expect(stage.querySelectorAll('.btn-secondary')).toHaveLength(0)
+			expect(stage.querySelectorAll('[data-launch-plans] .btn-outline-primary')).toHaveLength(2)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('matches the quote border to the pricing card border in dark mode', async () => {
+		try {
+			await buildShowcase()
+			await enterPage('Launch')
+			await applyTheme('dark')
+			const quote = requireValue(
+				document.querySelector('#launch-quotes .carousel-item.active > div'),
+			)
+			const card = requireValue(document.querySelector('[data-launch-plan="starter"]'))
+			expect(getComputedStyle(quote).borderTopColor).toBe(getComputedStyle(card).borderTopColor)
+		} finally {
+			await applyTheme('light')
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
 	it('reprices the paid plans annually and restores monthly prices while Enterprise stays custom', async () => {
 		try {
 			await page.viewport(1280, 900)
@@ -32,13 +110,22 @@ describe('Launch', () => {
 			await enterPage('Launch')
 			const pricing = page.getByRole('region', { name: 'Pricing', exact: true })
 			const starter = requireValue(
-				pricing.getByRole('heading', { name: 'Starter', exact: true }).element().parentElement,
+				pricing
+					.getByRole('heading', { name: 'Starter', exact: true })
+					.element()
+					.closest('[data-launch-plan]'),
 			)
 			const team = requireValue(
-				pricing.getByRole('heading', { name: 'Team', exact: true }).element().parentElement,
+				pricing
+					.getByRole('heading', { name: 'Team', exact: true })
+					.element()
+					.closest('[data-launch-plan]'),
 			)
 			const enterprise = requireValue(
-				pricing.getByRole('heading', { name: 'Enterprise', exact: true }).element().parentElement,
+				pricing
+					.getByRole('heading', { name: 'Enterprise', exact: true })
+					.element()
+					.closest('[data-launch-plan]'),
 			)
 			const control = readText(enterprise)
 			await page
@@ -83,12 +170,12 @@ describe('Launch', () => {
 			expect(names).toStrictEqual([
 				'See plans',
 				'Contact sales',
-				'Terms for Starter',
 				'Choose Starter',
-				'Terms for Team',
+				'Terms for Starter',
 				'Choose Team',
-				'Terms for Enterprise',
+				'Terms for Team',
 				'Contact sales for Enterprise',
+				'Terms for Enterprise',
 			])
 			expect(new Set(names).size).toBe(names.length)
 			// The name starts with the words the control shows, so a spoken command and a reader agree.
@@ -125,7 +212,10 @@ describe('Launch', () => {
 			for (const title of ['Starter', 'Team', 'Enterprise']) {
 				const card = page.elementLocator(
 					requireValue(
-						pricing.getByRole('heading', { name: title, exact: true }).element().parentElement,
+						pricing
+							.getByRole('heading', { name: title, exact: true })
+							.element()
+							.closest('[data-launch-plan]'),
 					),
 				)
 				await card.getByRole('button', { name: `Terms for ${title}`, exact: true }).click()
@@ -141,7 +231,10 @@ describe('Launch', () => {
 			for (const title of ['Starter', 'Team']) {
 				const card = page.elementLocator(
 					requireValue(
-						pricing.getByRole('heading', { name: title, exact: true }).element().parentElement,
+						pricing
+							.getByRole('heading', { name: title, exact: true })
+							.element()
+							.closest('[data-launch-plan]'),
 					),
 				)
 				await card.getByRole('link', { name: `Choose ${title}`, exact: true }).click()
@@ -187,6 +280,8 @@ describe('Launch', () => {
 				.toHaveTextContent(
 					'Thanks, Dana Ortiz. This sample keeps your request on this page; nobody will contact you.',
 				)
+			expect(dialog.getByRole('status').element().querySelector('svg')).not.toBeNull()
+			expect(getComputedStyle(dialog.getByRole('status').element()).display).toBe('flex')
 			expect(dialog.getByRole('button', { name: 'Send', exact: true }).elements()).toHaveLength(0)
 			await dialog.getByRole('button', { name: 'Close', exact: true }).click()
 			await waitForCondition(
@@ -267,7 +362,7 @@ describe('Launch', () => {
 		}
 	})
 
-	it('draws the quote controls ring over the dark slide at 3:1 in light, dark, and One Half', async () => {
+	it('draws the quote controls ring at 3:1 in light, dark, and One Half', async () => {
 		try {
 			await page.viewport(1280, 900)
 			for (const look of CONTRAST_LOOKS) {
@@ -275,12 +370,6 @@ describe('Launch', () => {
 				await applyTheme(look.mode)
 				await applyPack(look.pack)
 				await enterPage('Launch')
-				const slide = requireValue(
-					document.querySelector<HTMLElement>(
-						'#launch-quotes .carousel-item.active > .text-bg-dark',
-					),
-				)
-				const surface = requireValue(parseColor(readStyle(slide, 'background-color')))
 				const controls = Array.from(document.querySelectorAll<HTMLElement>('#launch-quotes button'))
 				expect(controls.map((control) => readName(control))).toEqual([
 					'Quote 1',
@@ -297,12 +386,7 @@ describe('Launch', () => {
 					expect(control.matches(':focus-visible'), `${label}`).toBe(true)
 					const ring = readFocusRing(control)
 					expect(ring.style, `${label}`).toBe('solid')
-					// The controls overlay the slide and no ancestor paints it, so the reading against the
-					// slide's own fill is the one a person sees.
-					expect(
-						measureContrast(requireValue(parseColor(ring.color)), surface),
-						`${label}`,
-					).toBeGreaterThanOrEqual(3)
+					expect(requireValue(ring.ratio), `${label}`).toBeGreaterThanOrEqual(3)
 				}
 				destroyShowcase()
 			}

@@ -1,0 +1,357 @@
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="overlay-focus-confirmation-title">
+			<div class="card-body">
+				<div class="dropdown">
+					<button
+						id="overlay-focus-fallback"
+						class="btn btn-primary dropdown-toggle"
+						type="button"
+						data-bs-toggle="dropdown"
+						aria-expanded="false"
+					>
+						Removal options
+					</button>
+					<div class="dropdown-menu">
+						<button
+							class="dropdown-item"
+							type="button"
+							data-bs-toggle="modal"
+							data-bs-target="#overlay-focus-confirmation"
+						>
+							Review removal
+						</button>
+					</div>
+				</div>
+				<div
+					id="overlay-focus-confirmation"
+					class="modal fade"
+					role="alertdialog"
+					tabindex="-1"
+					aria-labelledby="overlay-focus-heading"
+					aria-describedby="overlay-focus-description"
+					aria-hidden="true"
+					data-bs-config='{"returnFocus":{"fallback":["#overlay-focus-fallback"]}}'
+				>
+					<div class="modal-dialog modal-dialog-centered">
+						<div class="modal-content">
+							<div class="modal-header">
+								<h4 class="modal-title fs-5" id="overlay-focus-heading">
+									Remove the sample draft?
+								</h4>
+							</div>
+							<div class="modal-body">
+								<p id="overlay-focus-description" class="mb-0">
+									This is a confirmation preview. No document will be removed.
+								</p>
+							</div>
+							<div class="modal-footer">
+								<button class="btn btn-secondary" type="button" data-bs-dismiss="modal" autofocus>
+									Keep draft
+								</button>
+								<button class="btn btn-danger" type="button" data-bs-dismiss="modal">
+									Confirm preview
+								</button>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="overlay-focus-confirmation-title" class="d-block fw-semibold"
+					>Confirmation and fallback</span
+				>
+				<code class="text-body-secondary">data-bs-config returnFocus fallback autofocus</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Keep draft receives focus first. Closing returns to Removal options because the menu item
+					that opened the dialog is hidden.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="overlay-focus-menus"
+			class="card flex-fill mb-0"
+			aria-labelledby="overlay-focus-menus-title"
+		>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2">
+				<div class="dropdown">
+					<button
+						id="overlay-focus-plain"
+						class="btn btn-outline-secondary dropdown-toggle"
+						type="button"
+						data-bs-toggle="dropdown"
+						aria-expanded="false"
+					>
+						Default menu
+					</button>
+					<ul class="dropdown-menu">
+						<li><button type="button" class="dropdown-item">Choose Rotterdam</button></li>
+						<li><button type="button" class="dropdown-item">Choose Antwerp</button></li>
+					</ul>
+				</div>
+				<div class="dropdown">
+					<button
+						id="overlay-focus-returning"
+						class="btn btn-secondary dropdown-toggle"
+						type="button"
+						data-bs-toggle="dropdown"
+						data-bs-return-focus="true"
+						aria-expanded="false"
+					>
+						Returning menu
+					</button>
+					<ul class="dropdown-menu">
+						<li><button type="button" class="dropdown-item">Choose Hamburg</button></li>
+						<li><button type="button" class="dropdown-item">Choose Gdansk</button></li>
+					</ul>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="overlay-focus-menus-title" class="d-block fw-semibold">Menu focus return</span>
+				<code class="text-body-secondary">data-bs-return-focus</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Choosing an item closes either menu. Default menu leaves focus on the page; Returning
+					menu moves it back to its toggle. A deliberate focus move elsewhere always wins.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="overlay-focus-surfaces"
+			class="card flex-fill mb-0"
+			aria-labelledby="overlay-focus-surfaces-title"
+		>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2">
+				<button
+					id="overlay-focus-dialog-opener"
+					type="button"
+					class="btn btn-outline-secondary"
+					data-bs-toggle="modal"
+					data-bs-target="#overlay-focus-dialog"
+				>
+					Open a returning dialog
+				</button>
+				<button
+					id="overlay-focus-panel-opener"
+					type="button"
+					class="btn btn-outline-secondary"
+					data-bs-toggle="offcanvas"
+					data-bs-target="#overlay-focus-panel"
+					aria-controls="overlay-focus-panel"
+				>
+					Open a returning panel
+				</button>
+				<div
+					id="overlay-focus-dialog"
+					class="modal fade"
+					tabindex="-1"
+					aria-labelledby="overlay-focus-dialog-heading"
+					aria-hidden="true"
+					data-bs-return-focus="true"
+				>
+					<div class="modal-dialog">
+						<div class="modal-content">
+							<div class="modal-header">
+								<h4 id="overlay-focus-dialog-heading" class="modal-title fs-5">
+									Dialog that returns
+								</h4>
+								<button
+									type="button"
+									class="btn-close"
+									data-bs-dismiss="modal"
+									aria-label="Close"
+								></button>
+							</div>
+							<div class="modal-body">
+								<p class="mb-0">Closing this dialog returns focus to the button that opened it.</p>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div
+					id="overlay-focus-panel"
+					class="offcanvas offcanvas-end"
+					tabindex="-1"
+					aria-labelledby="overlay-focus-panel-heading"
+					data-bs-return-focus="true"
+				>
+					<div class="offcanvas-header">
+						<h4 id="overlay-focus-panel-heading" class="offcanvas-title h5">Panel that returns</h4>
+						<button
+							type="button"
+							class="btn-close"
+							data-bs-dismiss="offcanvas"
+							aria-label="Close"
+						></button>
+					</div>
+					<div class="offcanvas-body">
+						<p class="mb-0">Closing this panel returns focus to the button that opened it.</p>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="overlay-focus-surfaces-title" class="d-block fw-semibold"
+					>Dialog and panel focus return</span
+				>
+				<code class="text-body-secondary">data-bs-return-focus</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Both surfaces name the opener as their return target, so focus lands on it after Escape,
+					the close button, or a backdrop click. A canceled hide and a destroyed surface return no
+					focus.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="overlay-focus-helper"
+			class="card flex-fill mb-0"
+			aria-labelledby="overlay-focus-helper-title"
+		>
+			<div class="card-body">
+				<ul class="list-unstyled mb-0 vstack gap-2">
+					<li>
+						<code>returnFocus(surface)</code> returns focus to the element that held it before the
+						surface opened.
+					</li>
+					<li><code>returnFocus(surface, opener)</code> names the opener to return to.</li>
+					<li>
+						<code>returnFocus(surface, opener, { fallback })</code> tries each connected, visible,
+						enabled target in order when the opener is gone.
+					</li>
+				</ul>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="overlay-focus-helper-title" class="d-block fw-semibold">Exported helper</span>
+				<code class="text-body-secondary">returnFocus</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Modal, Offcanvas, and Dropdown call this helper for the attribute and option. The
+					<a href="#command-palette">Command palette</a> calls it directly when its dialog
+					closes.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="overlay-focus-hint-title">
+			<div class="card-body">
+				<button
+					class="btn btn-outline-secondary"
+					type="button"
+					data-bs-toggle="tooltip"
+					data-bs-persistent="true"
+					data-bs-placement="bottom"
+					title="Drafts stay on this device until you remove them."
+				>
+					Draft storage help
+				</button>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="overlay-focus-hint-title" class="d-block fw-semibold"
+					>A tooltip you can read</span
+				>
+				<code class="text-body-secondary">data-bs-persistent</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Hover over the button, then the hint. Press Escape to dismiss it while keeping focus in
+					place.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="overlay-focus-popover"
+			class="card flex-fill mb-0"
+			aria-labelledby="overlay-focus-popover-title"
+		>
+			<div class="card-body">
+				<button
+					id="overlay-focus-popover-trigger"
+					class="btn btn-outline-secondary"
+					type="button"
+					data-bs-toggle="popover"
+					data-bs-persistent="true"
+					data-bs-trigger="hover focus"
+					data-bs-placement="bottom"
+					data-bs-title="Storage"
+					data-bs-content="Removing a draft deletes its saved copy from this device."
+				>
+					Draft storage details
+				</button>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="overlay-focus-popover-title" class="d-block fw-semibold"
+					>A popover you can read</span
+				>
+				<code class="text-body-secondary">data-bs-persistent data-bs-trigger</code>
+				<span class="d-block text-body-secondary mt-1"
+					>The panel stays open while the pointer is over it and hides after the pointer leaves
+					both, with at least 100 milliseconds allowed for the pointer to cross the gap. Escape
+					dismisses it without moving focus.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="overlay-focus-trap"
+			class="card flex-fill mb-0"
+			aria-labelledby="overlay-focus-trap-title"
+		>
+			<div class="card-body">
+				<button
+					id="overlay-focus-trap-opener"
+					type="button"
+					class="btn btn-outline-secondary"
+					data-bs-toggle="modal"
+					data-bs-target="#overlay-focus-trap-dialog"
+				>
+					Open a trapping dialog
+				</button>
+				<div
+					id="overlay-focus-trap-dialog"
+					class="modal fade"
+					tabindex="-1"
+					aria-labelledby="overlay-focus-trap-heading"
+					aria-hidden="true"
+				>
+					<div class="modal-dialog">
+						<div class="modal-content">
+							<div class="modal-header">
+								<h4 id="overlay-focus-trap-heading" class="modal-title fs-5">Shipping details</h4>
+								<button
+									type="button"
+									class="btn-close"
+									data-bs-dismiss="modal"
+									aria-label="Close"
+								></button>
+							</div>
+							<div class="modal-body">
+								<label class="form-label" for="overlay-focus-trap-name">Recipient</label>
+								<input id="overlay-focus-trap-name" type="text" class="form-control" />
+							</div>
+							<div class="modal-footer">
+								<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+									Cancel
+								</button>
+								<button type="button" class="btn btn-primary" data-bs-dismiss="modal">Save</button>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="overlay-focus-trap-title" class="d-block fw-semibold">Trap</span>
+				<code class="text-body-secondary">Trap</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Tab and Shift+Tab wrap inside the open dialog instead of reaching the page behind it. One
+					trap owns the document at a time: opening another surface replaces it, and closing the
+					last one restores no earlier trap.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>

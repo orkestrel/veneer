@@ -1,0 +1,14 @@
+@use '../mixins' as *;
+
+@layer components {
+	@include reduced-motion {
+		.placeholder-glow .placeholder,
+		.placeholder-wave {
+			animation: none;
+		}
+
+		.placeholder-wave {
+			mask-image: none;
+		}
+	}
+}

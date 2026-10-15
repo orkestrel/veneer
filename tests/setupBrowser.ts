@@ -56,12 +56,12 @@ import {
 	describeFocus,
 	describeTree,
 	driveHold,
+	driveTraversal,
 	releasePointer,
 	hoverAccessible,
 	createPointerEvent,
 	isReachable,
 	isRendered,
-	isOutsideViewport,
 	matchesColor,
 	pressKeys,
 	readName,
@@ -886,6 +886,12 @@ export const SWEEP_EXCLUSIONS = [
 /** Matches a check box, radio, or switch at rest: neither checked nor, for a check box, indeterminate. */
 const UNCHECKED_BOX = '.form-check-input:not(:checked, [type="checkbox"]:indeterminate)'
 
+// Match the families that the selection partial paints, including a listbox host wearing the scope.
+const SUBTLE_SELECTION = [
+	'.select-subtle :is(.list-group-item.active, .nav-link.active, button[aria-pressed="true"])',
+	'.select-subtle :is([data-vn-autocomplete] [role="option"], [data-vn-combobox] [role="option"], [data-vn-palette] [role="option"]):is([data-vn-active], [aria-selected="true"])',
+].join(', ')
+
 /**
  * Matches the non-text state marks the primary fill or a validation border paints.
  *
@@ -913,6 +919,7 @@ export const STATE_MARKS = [
 	'.is-valid',
 	'.is-invalid',
 	UNCHECKED_BOX,
+	SUBTLE_SELECTION,
 ].join(', ')
 
 /** Matches the controls whose own `color` paints a rendered value or a selected label. */
@@ -1038,7 +1045,8 @@ export function collectStateMarks(root: Element): readonly Element[] {
  * @returns The contrast ratio of the mark's top border color for a valid or invalid field, and of
  * its background color otherwise, composited over its parent's backdrop, against that backdrop. An
  * unchecked box reads its top border color composited over the box's own fill, because the border
- * paints over that fill.
+ * paints over that fill. A subtle selection reads its start edge against both its row and the
+ * surrounding surface, returning the lower ratio, or `1` when the edge has no width or style.
  * @throws Thrown when the mark has no parent or paints an unreadable color.
  *
  * @remarks
@@ -1052,6 +1060,20 @@ export function collectStateMarks(root: Element): readonly Element[] {
  */
 export function readMarkContrast(mark: Element): number {
 	const backdrop = readBackdrop(requireValue(mark.parentElement), CANVAS_COLOR)
+	if (mark.matches(SUBTLE_SELECTION)) {
+		const row = mark.closest('.select-subtle .list-group-item.active') ?? mark
+		const style = getComputedStyle(row)
+		if (
+			style.borderInlineStartStyle === 'none' ||
+			style.borderInlineStartStyle === 'hidden' ||
+			Number.parseFloat(style.borderInlineStartWidth) === 0
+		)
+			return 1
+		const fill = readBackdrop(row, CANVAS_COLOR)
+		const surface = readBackdrop(requireValue(row.parentElement), CANVAS_COLOR)
+		const edge = blendColor(requireValue(parseCSSColor(style.borderInlineStartColor)), fill)
+		return Math.min(measureContrast(edge, fill), measureContrast(edge, surface))
+	}
 	if (mark.matches('.is-valid, .is-invalid')) {
 		const border = requireValue(parseCSSColor(readStyle(mark, 'border-top-color')))
 		return measureContrast(blendColor(border, backdrop), backdrop)
@@ -1286,9 +1308,12 @@ export function collectContrastSubjects(): readonly Element[] {
 		])
 			subjects.push(...region.querySelectorAll(selector))
 		if (region.hasAttribute('data-workbench-stage')) {
+			const intro = requireValue(
+				region.querySelector(`#${CSS.escape(region.id)}-title`)?.parentElement,
+			)
 			subjects.push(
-				...region.querySelectorAll(
-					':scope > .row > .col-lg-8 > p:first-child, :scope > .row > .col-lg-8 > p.small > span:first-child',
+				...intro.querySelectorAll(
+					':scope > p, :scope > h1, :scope > h2, :scope > div > p, :scope > div > span',
 				),
 			)
 		}
@@ -1369,7 +1394,7 @@ export async function openContents(): Promise<void> {
 }
 
 /**
- * Opens the mounted Contents index and follows one of its section links.
+ * Follows a reference link through Contents or an area destination through Go to.
  * @param name - The section link's exact accessible name.
  * @returns A promise that resolves after the drawer folds, or after the sidebar link is clicked.
  * @throws Thrown when the link is unreachable or the drawer does not settle within `COMPONENT_WAIT`.
@@ -1380,6 +1405,24 @@ export async function openContents(): Promise<void> {
  * ```
  */
 export async function clickContents(name: string): Promise<void> {
+	const { GROUPS } = await import('@app/browser')
+	const destination = GROUPS.filter((group) => group.area)
+		.flatMap((group) => group.sections)
+		.find((section) => section.title === name)
+	if (destination !== undefined) {
+		await openGoTo()
+		await page.getByRole('combobox', { name: 'Find a section', exact: true }).fill(name)
+		await page.getByRole('option', { name, exact: true }).first().click()
+		await waitForCondition(
+			'the area destination is active',
+			() =>
+				location.hash === `#${destination.id}` &&
+				document.activeElement?.id === `${destination.id}-title` &&
+				!document.getElementById('go-to')?.classList.contains('show'),
+			COMPONENT_WAIT,
+		)
+		return
+	}
 	await openContents()
 	// The shared scoped helper uses substring matching (Background also matches Color and background).
 	const link = page
@@ -1420,7 +1463,7 @@ export interface DestinationReading {
  * that no `hidden` element withholds, each list in document order.
  * @example
  * ```ts
- * readDestinations().contents // ['#files'] after a contents search for panes
+ * readDestinations().contents // ['#form-controls'] after a contents search for form controls
  * ```
  */
 export function readDestinations(): DestinationReading {
@@ -1456,8 +1499,18 @@ export function readDestinations(): DestinationReading {
  */
 export async function openGoTo(shortcut = true): Promise<void> {
 	const modal = requireValue(document.getElementById('go-to'))
-	if (shortcut) await pressKeys('{Control>}k{/Control}')
-	else await clickAccessible('button', 'Go to')
+	if (shortcut) {
+		if (document.activeElement === null || document.activeElement === document.body) {
+			const control = page
+				.getByRole('banner')
+				.getByRole('button', { name: 'Light', exact: true })
+				.element()
+			if (!(control instanceof HTMLElement))
+				throw new TypeError('The Light control is not an HTML element')
+			await driveTraversal(() => control, 'Light color mode')
+		}
+		await pressKeys('{Control>}k{/Control}')
+	} else await clickAccessible('button', 'Go to')
 	await waitForCondition(
 		'Go to shows with its field focused',
 		() =>
@@ -1472,11 +1525,9 @@ export async function openGoTo(shortcut = true): Promise<void> {
  * @param name - The specimen's accessible region name.
  */
 export async function enterShowcaseRegion(name: string): Promise<void> {
-	const { EXAMPLE_SECTIONS, SECTIONS, TITLE } = await import('@app/browser')
-	const title = name === 'Live examples' ? 'Live components' : name
-	const section = [...EXAMPLE_SECTIONS, ...SECTIONS].find((candidate) => candidate.title === title)
-	const label = section?.hint === undefined ? title : `${title} ${section.hint}`
-	if (document.title !== `${title} · ${TITLE}`) await clickContents(label)
+	const { TITLE } = await import('@app/browser')
+	const title = name === 'Live examples' ? 'JavaScript' : name
+	if (document.title !== `${title} · ${TITLE}`) await clickContents(title)
 }
 
 /**
@@ -2005,6 +2056,9 @@ export async function readReferenceIsolation(element: Element): Promise<readonly
 		// with the mode, so a One Half reading compares against One Half's published values.
 		const pack = document.documentElement.getAttribute('data-vn-theme')
 		if (pack !== null) isolated.documentElement.setAttribute('data-vn-theme', pack)
+		// Published contrast scopes travel with the specimen; application selectors do not.
+		for (const name of Object.values(CLASS_NAMES.veneer.modifiers.contrast))
+			if (element.closest(`.${name}`) !== null) isolated.body.classList.add(name)
 		for (const id of ['veneer-bootstrap', 'veneer-styles', 'veneer-themes']) {
 			const sheet = document.getElementById(id)
 			if (sheet !== null) isolated.head.append(sheet.cloneNode(true))
@@ -3447,9 +3501,25 @@ export function collectShowcaseReferences(): readonly string[] {
 
 /** Reads absent registry leaves after a real dismissal or close. */
 export async function collectMissingShowcaseClasses(): Promise<readonly string[]> {
-	const { collectNames } = await import('@app/browser')
 	const tokens = readClasses(document.body)
-	return collectNames(CLASS_NAMES.bootstrap).filter((name) => !tokens.has(name))
+	return readRegistryLeaves(CLASS_NAMES.bootstrap).filter((name) => !tokens.has(name))
+}
+
+/**
+ * Reads every class name a registry group holds, its nested groups included, in map order.
+ * @param tree - A registry leaf or group.
+ * @returns The group's class names.
+ * @example
+ * ```ts
+ * readRegistryLeaves({ '25': 'svh-25', lg: { '25': 'svh-lg-25' } }) // ['svh-25', 'svh-lg-25']
+ * ```
+ */
+export function readRegistryLeaves(tree: unknown): readonly string[] {
+	if (typeof tree === 'string') return [tree]
+	if (typeof tree !== 'object' || tree === null) {
+		throw new Error('A registry node is neither a class name nor a group')
+	}
+	return Object.values(tree).flatMap((node: unknown) => readRegistryLeaves(node))
 }
 
 /** Derives frozen engine states from the shipped markup, including static active navigation.
@@ -3776,7 +3846,7 @@ export async function buildComponent(
 ): Promise<ComponentSpecimen> {
 	if (mounted !== undefined) {
 		const title =
-			scenario.specimen.region === 'Live examples' ? 'Live components' : scenario.specimen.region
+			scenario.specimen.region === 'Live examples' ? 'JavaScript' : scenario.specimen.region
 		if (
 			document
 				.querySelector('[data-workbench-screen]:not([hidden])')
@@ -3915,7 +3985,7 @@ export function readAlertVisibility(
 }
 
 async function arrangeAlertVisibility(context: ComponentSpecimen, state: string): Promise<void> {
-	await clickContents(context.region === 'Alerts' ? 'Alerts' : 'Live components')
+	await clickContents(context.region === 'Alerts' ? 'Alerts' : 'JavaScript')
 	await traverseAccessibleWithin(context.region, 'button', context.control)
 	await assertAlertVisibility(context, state)
 }
@@ -4799,7 +4869,7 @@ async function actOnToastControl(context: ComponentSpecimen, event: string): Pro
 			? requireValue(context.opener)
 			: context.control
 	if (keys !== 'click' && document.activeElement !== context.buttons?.get(control)) {
-		await clickContents(context.region === 'Toasts' ? 'Toasts' : 'Live components')
+		await clickContents(context.region === 'Toasts' ? 'Toasts' : 'JavaScript')
 		await traverseAccessibleWithin(context.region, 'button', control)
 	}
 	const host = requireValue(requireValue(context.buttons?.get(context.control)).closest('.toast'))
@@ -5265,7 +5335,7 @@ async function actOnOverlayControl(context: ComponentSpecimen, event: string): P
 		keys !== 'click' &&
 		document.activeElement !== context.buttons?.get(context.control)
 	) {
-		await clickContents(context.region === 'Live examples' ? 'Live components' : context.region)
+		await clickContents(context.region === 'Live examples' ? 'JavaScript' : context.region)
 		await traverseAccessibleWithin(context.region, 'button', context.control)
 	}
 	const names = ['show', 'shown', 'hide', 'hidden', 'hidePrevented'].map(
@@ -5758,7 +5828,7 @@ export function readScrollspySelection(context: Pick<ComponentSpecimen, 'navigat
 
 /**
  * Presses a scroll key and waits for its scroll completion and the engine's intersection delivery.
- * @param region - The scroller that must contain focus when it can move in the key's direction.
+ * @param region - The Live examples region that must contain focus while the document can scroll.
  * @param key - The keyboard input to send.
  * @param navigation - The accessible name of the navigation whose first link names a spied section.
  * @returns A promise that resolves after an intersection notification following the input.
@@ -5769,12 +5839,13 @@ export async function pressScrollKey(
 	key: string,
 	navigation: string,
 ): Promise<void> {
+	const scroller = requireValue(document.scrollingElement)
 	const down = key === '{ArrowDown}' || key === '{End}' || key === '{PageDown}'
 	const up = key === '{ArrowUp}' || key === '{Home}' || key === '{PageUp}'
 	if (down || up) {
 		const movable = up
-			? region.scrollTop > 0
-			: Math.ceil(region.scrollTop + region.clientHeight) < region.scrollHeight
+			? scroller.scrollTop > 0
+			: Math.ceil(scroller.scrollTop + scroller.clientHeight) < scroller.scrollHeight
 		if (movable) {
 			if (!region.contains(document.activeElement))
 				throw new Error(
@@ -5783,10 +5854,10 @@ export async function pressScrollKey(
 			await Promise.all([
 				waitForEvent<readonly [Event]>(
 					(listener) => {
-						region.addEventListener('scrollend', listener)
-						return () => region.removeEventListener('scrollend', listener)
+						document.addEventListener('scrollend', listener)
+						return () => document.removeEventListener('scrollend', listener)
 					},
-					'the scroll container emits scrollend',
+					'the document emits scrollend',
 					COMPONENT_WAIT,
 				),
 				pressKeys(key),
@@ -5803,11 +5874,11 @@ export async function pressScrollKey(
 		document.getElementById(requireValue(link.getAttribute('href')).slice(1)),
 	)
 	const recorder = createRecorder<readonly [readonly IntersectionObserverEntry[]]>()
-	const observer = new IntersectionObserver(recorder.handler, { root: region })
+	const observer = new IntersectionObserver(recorder.handler)
 	try {
 		observer.observe(section)
 		await waitForCondition(
-			'the scroll container delivers intersections',
+			'the document viewport delivers intersections',
 			() => recorder.count > 0,
 			COMPONENT_WAIT,
 		)
@@ -5823,20 +5894,21 @@ async function scrollComponentTo(
 ): Promise<void> {
 	const region = page.getByRole('region', { name: context.region, exact: true }).element()
 	if (!(region instanceof HTMLElement)) throw new Error('Scrollspy region is not an HTML element')
+	const scroller = requireValue(document.scrollingElement)
 	while (readScrollspySelection(context) !== destination) {
 		const movable =
 			key === '{ArrowUp}'
-				? region.scrollTop > 0
-				: Math.ceil(region.scrollTop + region.clientHeight) < region.scrollHeight
+				? scroller.scrollTop > 0
+				: Math.ceil(scroller.scrollTop + scroller.clientHeight) < scroller.scrollHeight
 		if (!movable)
 			throw new Error(
-				`Scrolling ${key} cannot reach ${destination}: active=${readScrollspySelection(context)}, top=${region.scrollTop}, height=${region.clientHeight}, extent=${region.scrollHeight}`,
+				`Scrolling ${key} cannot reach ${destination}: active=${readScrollspySelection(context)}, top=${scroller.scrollTop}, height=${scroller.clientHeight}, extent=${scroller.scrollHeight}`,
 			)
-		const before = region.scrollTop
+		const before = scroller.scrollTop
 		await pressScrollKey(region, key, requireValue(context.navigation))
-		if (region.scrollTop === before)
+		if (scroller.scrollTop === before)
 			throw new Error(
-				`Scrolling ${key} cannot reach ${destination}: active=${readScrollspySelection(context)}, top=${region.scrollTop}, height=${region.clientHeight}, extent=${region.scrollHeight}`,
+				`Scrolling ${key} cannot reach ${destination}: active=${readScrollspySelection(context)}, top=${scroller.scrollTop}, height=${scroller.clientHeight}, extent=${scroller.scrollHeight}`,
 			)
 	}
 }
@@ -5847,7 +5919,6 @@ async function assertScrollspySelection(context: ComponentSpecimen, state: strin
 		() => readScrollspySelection(context) === state,
 		COMPONENT_WAIT,
 	)
-	const region = page.getByRole('region', { name: context.region, exact: true }).element()
 	const link = page
 		.getByRole('navigation', { name: requireValue(context.navigation), exact: true })
 		.getByRole('link', { name: state, exact: true })
@@ -5856,16 +5927,15 @@ async function assertScrollspySelection(context: ComponentSpecimen, state: strin
 		document.getElementById(requireValue(link.getAttribute('href')).slice(1)),
 	)
 	const box = section.getBoundingClientRect()
-	const viewport = region.getBoundingClientRect()
-	if (box.bottom <= viewport.top || box.top >= viewport.bottom)
+	if (box.bottom <= 0 || box.top >= innerHeight)
 		throw new Error(`Scrollspy selects ${state} outside its scroll viewport`)
 }
 
 async function revealScrollspy(context: ComponentSpecimen): Promise<void> {
 	const region = page.getByRole('region', { name: context.region, exact: true }).element()
-	if (document.activeElement !== region || isOutsideViewport(region.getBoundingClientRect())) {
-		await clickContents('Live components')
-		await traverseAccessibleWithin('Live components', 'region', context.region)
+	if (document.activeElement !== region) {
+		await clickContents('JavaScript')
+		await traverseAccessibleWithin('JavaScript', 'region', context.region)
 		await settleShowcaseScroll()
 	}
 }
@@ -5881,9 +5951,6 @@ async function arrangeScrollspySelection(context: ComponentSpecimen, state: stri
 		state === 'Motion' || (innerWidth === 1280 && state === 'Disclosure') ? '{End}' : '{Home}',
 		requireValue(context.navigation),
 	)
-	// A boundary Home/End can scroll the outer page while focus stays in the inner scroller.
-	// Restore its visible keyboard route before the next input.
-	await revealScrollspy(context)
 	if (state !== 'Feedback' && state !== 'Motion')
 		await scrollComponentTo(
 			context,
@@ -5898,7 +5965,8 @@ async function actOnScrollspyControl(context: ComponentSpecimen, event: string):
 	if (!(region instanceof HTMLElement)) throw new Error('Scrollspy region is not an HTML element')
 	const recorder = createRecorder<readonly [Event]>()
 	const before = readScrollspySelection(context)
-	const top = region.scrollTop
+	const scroller = requireValue(document.scrollingElement)
+	const top = scroller.scrollTop
 	region.addEventListener('activate.bs.scrollspy', recorder.handler)
 	try {
 		const [door, destination] = event.split(':')
@@ -5918,9 +5986,9 @@ async function actOnScrollspyControl(context: ComponentSpecimen, event: string):
 		)
 		if (readScrollspySelection(context) !== before && recorder.count === 0)
 			throw new Error('Scrollspy changed without an activation event')
-		if (readScrollspySelection(context) !== before && top === region.scrollTop)
+		if (readScrollspySelection(context) !== before && top === scroller.scrollTop)
 			throw new Error('Scrollspy changed without keyboard scrolling')
-		if (event === '{Escape}' && (recorder.count !== 0 || top !== region.scrollTop))
+		if (event === '{Escape}' && (recorder.count !== 0 || top !== scroller.scrollTop))
 			throw new Error('Escape changed scrollspy')
 	} finally {
 		region.removeEventListener('activate.bs.scrollspy', recorder.handler)
@@ -9164,6 +9232,45 @@ export function renderListboxFixture(options: ListboxFixtureOptions = {}): Listb
 	})
 }
 
+/** Renders a native recipient select beside a token editor and authored suggestions.
+ * @returns The connected form and its token anatomy.
+ */
+export function renderTagsFixture() {
+	const root = document.createElement('form')
+	const id = `recipients-${crypto.randomUUID()}`
+	root.innerHTML = `<label for="${id}">Recipients</label><div data-vn-tags><select id="${id}" name="recipients" multiple required autocomplete="off"><option value="desk@example.test" selected>Harbor desk</option></select><div class="form-control tags"><ul class="d-flex flex-wrap gap-1 list-unstyled m-0" data-vn-tokens aria-label="Recipients"></ul><input class="tags-input" autocomplete="off" type="text"></div><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Contacts"><div role="option" class="dropdown-item" data-vn-value="ops@example.test">Operations</div><div role="option" class="dropdown-item" data-vn-value="crew@example.test">Crew</div></div><p data-vn-empty class="dropdown-item-text mb-0">No matching contacts</p></div></div><button type="submit">Send</button><button type="reset">Reset</button>`
+	document.body.append(root)
+	return Object.freeze({
+		root,
+		host: requireValue(root.querySelector<HTMLElement>('[data-vn-tags]')),
+		control: requireValue(root.querySelector('select')),
+		input: requireValue(root.querySelector('input')),
+		frame: requireValue(root.querySelector<HTMLElement>('[popover]')),
+	})
+}
+
+/**
+ * Mounts a flat folder tree with nested branches and a lazy archive.
+ * @returns The host and its authored direct rows.
+ */
+export function renderTreeFixture(): {
+	readonly host: HTMLElement
+	readonly nodes: readonly HTMLElement[]
+} {
+	const host = document.createElement('div')
+	host.className = 'list-group'
+	host.setAttribute('role', 'tree')
+	host.setAttribute('aria-label', 'Folders')
+	host.setAttribute('data-vn-tree', '')
+	host.innerHTML =
+		'<div class="list-group-item" role="treeitem" aria-level="1" aria-expanded="false">Projects</div><div class="list-group-item" role="treeitem" aria-level="2" aria-expanded="false">Baltic</div><a class="list-group-item list-group-item-action" role="treeitem" aria-level="3" href="#tree-contract">Brief</a><div class="list-group-item" role="treeitem" aria-level="2">Reports</div><div class="list-group-item" role="treeitem" aria-level="1" aria-expanded="false">Ports</div><div class="list-group-item" role="treeitem" aria-level="2">Gdańsk</div><div class="list-group-item" role="treeitem" aria-level="1" data-vn-lazy aria-expanded="false">Archive</div>'
+	document.body.append(host)
+	return Object.freeze({
+		host,
+		nodes: Object.freeze(Array.from(host.querySelectorAll<HTMLElement>('[role="treeitem"]'))),
+	})
+}
+
 /**
  * Taps an element's center once with emulated touch through the browser protocol.
  * @param session - Browser protocol sender.
@@ -9519,7 +9626,7 @@ export function renderComboboxFixture(options: ComboboxFixtureOptions = {}): Com
  */
 export const VIEWPORT_FRAMES: string = [
 	CLASS_NAMES.bootstrap.utilities.vh['100'],
-	...Object.values(CLASS_NAMES.veneer.utilities.svh),
+	...readRegistryLeaves(CLASS_NAMES.veneer.utilities.svh),
 ]
 	.map((name) => `.${name}`)
 	.join(', ')

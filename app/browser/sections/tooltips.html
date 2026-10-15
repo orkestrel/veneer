@@ -4,7 +4,7 @@
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2">
 				<button
 					type="button"
-					class="btn btn-secondary"
+					class="btn btn-primary"
 					data-bs-toggle="tooltip"
 					data-bs-placement="top"
 					data-bs-title="Tooltip on top"
@@ -13,7 +13,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-secondary"
+					class="btn btn-outline-secondary"
 					data-bs-toggle="tooltip"
 					data-bs-placement="right"
 					data-bs-title="Tooltip on the right"
@@ -22,7 +22,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-secondary"
+					class="btn btn-outline-secondary"
 					data-bs-toggle="tooltip"
 					data-bs-placement="bottom"
 					data-bs-title="Tooltip below"
@@ -31,7 +31,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-secondary"
+					class="btn btn-outline-secondary"
 					data-bs-toggle="tooltip"
 					data-bs-placement="left"
 					data-bs-title="Tooltip on the left"
@@ -60,7 +60,7 @@
 							</div>
 							<button
 								type="button"
-								class="btn btn-sm btn-secondary"
+								class="btn btn-sm btn-outline-secondary"
 								tabindex="-1"
 								aria-hidden="true"
 							>
@@ -72,7 +72,7 @@
 						<div class="d-flex flex-column align-items-center gap-2">
 							<button
 								type="button"
-								class="btn btn-sm btn-secondary"
+								class="btn btn-sm btn-outline-secondary"
 								tabindex="-1"
 								aria-hidden="true"
 							>
@@ -88,7 +88,7 @@
 						<div class="d-flex align-items-center justify-content-center gap-2">
 							<button
 								type="button"
-								class="btn btn-sm btn-secondary"
+								class="btn btn-sm btn-outline-secondary"
 								tabindex="-1"
 								aria-hidden="true"
 							>
@@ -108,7 +108,7 @@
 							</div>
 							<button
 								type="button"
-								class="btn btn-sm btn-secondary"
+								class="btn btn-sm btn-outline-secondary"
 								tabindex="-1"
 								aria-hidden="true"
 							>
@@ -144,7 +144,12 @@
 						<div class="tooltip-arrow position-absolute start-0 end-0 mx-auto"></div>
 						<div class="tooltip-inner">Saved 2 minutes ago</div>
 					</div>
-					<button type="button" class="btn btn-sm btn-secondary" tabindex="-1" aria-hidden="true">
+					<button
+						type="button"
+						class="btn btn-sm btn-outline-secondary"
+						tabindex="-1"
+						aria-hidden="true"
+					>
 						Draft
 					</button>
 				</div>
@@ -158,6 +163,114 @@
 					>A static state: the engine resolves auto to the side with room and writes
 					<code>data-popper-placement</code>. The Live tooltips specimen above opens real
 					tooltips.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="tooltips-options"
+			class="card flex-fill mb-0"
+			aria-labelledby="tooltips-options-title"
+		>
+			<div
+				id="tooltips-options-body"
+				class="card-body d-flex flex-wrap align-content-start align-items-start gap-2"
+			>
+				<button
+					type="button"
+					class="btn btn-outline-secondary"
+					data-bs-toggle="tooltip"
+					data-bs-html="true"
+					data-bs-title="Ships <strong>first</strong>, arrives <em>early</em>"
+				>
+					HTML content
+				</button>
+				<button
+					type="button"
+					class="btn btn-outline-secondary"
+					data-bs-toggle="tooltip"
+					data-bs-html="true"
+					data-bs-title="Kept <em>text</em><button>Removed control</button>"
+				>
+					Sanitized HTML
+				</button>
+				<button
+					id="tooltips-options-container"
+					type="button"
+					class="btn btn-outline-secondary"
+					data-bs-toggle="tooltip"
+					data-bs-container="#tooltips-options-body"
+					data-bs-title="Inserted inside this figure"
+				>
+					Container
+				</button>
+				<button
+					type="button"
+					class="btn btn-outline-secondary"
+					data-bs-toggle="tooltip"
+					data-bs-delay='{"show":600,"hide":300}'
+					data-bs-title="Waited 600 milliseconds to appear"
+				>
+					Delay
+				</button>
+				<button
+					type="button"
+					class="btn btn-outline-secondary"
+					data-bs-toggle="tooltip"
+					data-bs-trigger="click"
+					data-bs-title="Opened by a click"
+				>
+					Click trigger
+				</button>
+				<button
+					type="button"
+					class="btn btn-outline-secondary"
+					data-bs-toggle="tooltip"
+					data-bs-custom-class="fw-bold"
+					data-bs-title="Bold through a custom class"
+				>
+					Custom class
+				</button>
+				<div
+					id="tooltips-options-delegate"
+					class="btn-group"
+					role="group"
+					aria-label="Delegated tooltips"
+					data-bs-toggle="tooltip"
+					data-bs-selector="[data-tip]"
+				>
+					<button
+						type="button"
+						class="btn btn-outline-secondary"
+						data-tip
+						data-bs-title="Opened for the first child"
+					>
+						Delegated first
+					</button>
+					<button
+						type="button"
+						class="btn btn-outline-secondary"
+						data-tip
+						data-bs-title="Opened for the second child"
+					>
+						Delegated second
+					</button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tooltips-options-title" class="d-block fw-semibold">Options</span>
+				<code class="text-body-secondary"
+					>data-bs-html data-bs-container data-bs-delay data-bs-trigger data-bs-custom-class
+					data-bs-selector</code
+				>
+				<span class="d-block text-body-secondary mt-1"
+					>HTML content reads the title as markup. Sanitized HTML drops the button because the
+					sanitizer admits no control; markup cannot turn the sanitizer off, because the engine
+					ignores <code>data-bs-sanitize</code>, so only a script option replaces it. Container
+					inserts the tooltip inside the figure. Delay waits before showing and hiding. Click
+					trigger opens on a click alone. Custom class adds its classes to the tooltip. The
+					delegated group opens a tooltip for each child its selector matches.</span
 				>
 			</figcaption>
 		</figure>

@@ -15,7 +15,7 @@ $short: 36rem;
 		--vn-listbox-height: #{$height};
 	}
 
-	:is([data-vn-autocomplete], [data-vn-combobox]) {
+	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-tags]) {
 		anchor-name: --vn-listbox;
 		anchor-scope: --vn-listbox;
 	}
@@ -33,7 +33,7 @@ $short: 36rem;
 	// does. The spacer sits only on the side facing the field, and `flip-block` carries it across. The
 	// border paints over the frame's own surface, because it is translucent and a field under the
 	// frame's edge would otherwise tint it.
-	:is([data-vn-autocomplete], [data-vn-combobox]) :popover-open {
+	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-tags]) :popover-open {
 		position: fixed;
 		inset: auto;
 		display: block;
@@ -53,7 +53,7 @@ $short: 36rem;
 	// On a short viewport the room decides: the frame takes the larger side and shrinks to it, so a
 	// popup lifted above a virtual keyboard keeps its height.
 	@media (height < #{$short}) {
-		:is([data-vn-autocomplete], [data-vn-combobox]) :popover-open {
+		:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-tags]) :popover-open {
 			position-try-fallbacks: flip-block;
 			position-try-order: most-block-size;
 			max-block-size: min(
@@ -64,14 +64,16 @@ $short: 36rem;
 	}
 
 	// The palette's options share the pointer guard and the touch target; its list is in flow.
-	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette]) [role='option'] {
+	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tags])
+		[role='option'] {
 		cursor: default;
 		user-select: none;
 		-webkit-touch-callout: none;
 	}
 
 	@media (pointer: coarse), (width < #{map.get(maps.$grid-breakpoints, md)}) {
-		:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette]) [role='option'] {
+		:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tags])
+			[role='option'] {
 			padding-block: 0.625rem;
 		}
 	}

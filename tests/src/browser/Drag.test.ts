@@ -39,6 +39,70 @@ import {
 	recordWindowErrors,
 } from '../../setupBrowser.js'
 
+it('clears before repeating a move sentence and describes the output and outcome', async () => {
+	const root = render(
+		'<ol data-vn-drag><li draggable="true" tabindex="0">First</li><li>Second</li></ol>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('ol'))
+	const first = requireValue(host.querySelector<HTMLElement>('li'))
+	const scope = createVeneer(root, {
+		plugins: [
+			createDragPlugin({
+				describe: (move) => (move ? `Place ${move.position}/${move.total}` : 'Ordre'),
+			}),
+		],
+	})
+	try {
+		const output = requireValue(root.querySelector('output'))
+		expect(output.getAttribute('aria-label')).toBe('Ordre')
+		await userEvent.click(first)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		await expect.poll(() => output.value).toBe('Place 2/2')
+		await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+		await expect.poll(() => output.value).toBe('Place 1/2')
+		const event = new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown', altKey: true })
+		first.dispatchEvent(event)
+		expect(output.value).toBe('')
+		await expect.poll(() => output.value).toBe('Place 2/2')
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('clears identical drag announcements and cancels a pending fill on destruction', async () => {
+	const root = render(
+		'<ol data-vn-drag><li draggable="true" tabindex="0">First</li><li>Second</li></ol>',
+	)
+	document.body.append(root)
+	const scope = createVeneer(root, {
+		plugins: [createDragPlugin({ describe: (move) => (move ? 'Moved' : 'Sort status') })],
+	})
+	const first = requireValue(root.querySelector<HTMLElement>('li'))
+	try {
+		const output = requireValue(root.querySelector('output'))
+		await userEvent.click(first)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		await expect.poll(() => output.value).toBe('Moved')
+		first.dispatchEvent(
+			new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowUp', altKey: true }),
+		)
+		expect(output.value).toBe('')
+		await expect.poll(() => output.value).toBe('Moved')
+		first.dispatchEvent(
+			new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown', altKey: true }),
+		)
+		expect(output.value).toBe('')
+		scope.destroy()
+		await waitForDelay(30)
+		expect(output.value).toBe('')
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
 it.each([false, true])(
 	'retains the frozen model anchor after detached key change=%s',
 	async (change) => {
@@ -305,9 +369,9 @@ it.each(DRAG_CLEANUP_CASES)(
 					? []
 					: [accepted ? 'moved' : reaction === 'original orders' ? 'unchanged' : 'interrupted'],
 			)
-			expect(target.nextElementSibling?.textContent ?? '').toBe(
-				accepted ? 'Moved to Loading dock, 2 items, positions 1–2 of 4' : '',
-			)
+			await expect
+				.poll(() => target.nextElementSibling?.textContent ?? '')
+				.toBe(accepted ? 'Moved to Loading dock, 2 items, positions 1–2 of 4' : '')
 			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 			expect(document.activeElement).toBe(grip)
 			const available = !sourceController.destroyed && !targetController.destroyed
@@ -1223,7 +1287,9 @@ it('moves an item into a group host by touch with the native event contract', as
 		expect(events.calls[2]?.[0]).toMatchObject({
 			detail: { anchor: item, members: [item], outcome: 'moved' },
 		})
-		expect(target.nextElementSibling?.textContent).toBe('Moved to Loading dock, position 2 of 3')
+		await expect
+			.poll(() => target.nextElementSibling?.textContent)
+			.toBe('Moved to Loading dock, position 2 of 3')
 		expect(source.hasPointerCapture(requireValue(pointers.calls[0])[0].pointerId)).toBe(false)
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 	} finally {
@@ -1279,7 +1345,9 @@ it('drops by touch into an empty group host and names the target in the announce
 			target,
 			detail: { anchor: item, members: [item], source, from: [0], to: 0, by: 'pointer' },
 		})
-		expect(target.nextElementSibling?.textContent).toBe('Moved to Loading dock, position 1 of 1')
+		await expect
+			.poll(() => target.nextElementSibling?.textContent)
+			.toBe('Moved to Loading dock, position 1 of 1')
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 	} finally {
 		await releaseTouch(session)
@@ -2511,7 +2579,7 @@ it('reorders by touch with start, move, and end while the source keeps its place
 		expect(ends.calls[0]?.[0].detail).toEqual({ anchor: first, members: [first], outcome: 'moved' })
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 		expect(host.hasPointerCapture(press.pointerId)).toBe(false)
-		expect(host.nextElementSibling?.textContent).toBe('Moved to position 3 of 6')
+		await expect.poll(() => host.nextElementSibling?.textContent).toBe('Moved to position 3 of 6')
 	} finally {
 		await session.send('Emulation.setTouchEmulationEnabled', { enabled: false })
 		drag.destroy()

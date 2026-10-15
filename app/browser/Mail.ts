@@ -1,22 +1,25 @@
 import type { FormInterface, FormSchema, FormSubmission, FormValues } from '@orkestrel/form'
 import type {
-	AutocompleteInterface,
+	TagsInterface,
+	TagsNotice,
 	ModalInterface,
 	OffcanvasInterface,
 	TimeInterface,
-	ToastInterface,
+	ToasterInterface,
 	VeneerFormInterface,
 } from '@src/browser'
 import type { MailFolder, MailFolderEntry, MailMessage, PageInterface } from './types.js'
 import { Form } from '@orkestrel/form'
+import { arrayOf, isString } from '@orkestrel/contract'
 import {
 	MODAL_EVENTS,
 	OFFCANVAS_EVENTS,
-	createAutocomplete,
+	createTags,
+	describeTagsNotice,
 	createModal,
 	createOffcanvas,
 	createTime,
-	createToast,
+	createToaster,
 	createVeneerForm,
 } from '@src/browser'
 import { ACCESS_ACCOUNT, MAIL_CONTACTS, MAIL_FOLDERS, MAIL_MESSAGES } from './constants.js'
@@ -44,7 +47,6 @@ export class Mail implements PageInterface {
 	readonly #list: HTMLElement
 	readonly #scroller: HTMLElement
 	readonly #empty: HTMLElement
-	readonly #search: HTMLInputElement
 	readonly #reader: HTMLElement
 	readonly #body: HTMLElement
 	readonly #subject: HTMLElement
@@ -59,33 +61,25 @@ export class Mail implements PageInterface {
 	readonly #menu: HTMLElement
 	readonly #status: HTMLOutputElement
 	readonly #form: HTMLFormElement
-	readonly #receipt: HTMLElement
-	readonly #undo: HTMLButtonElement
 	readonly #folders: OffcanvasInterface
 	readonly #drawer: OffcanvasInterface
 	readonly #modal: ModalInterface
-	readonly #recipient: AutocompleteInterface
-	readonly #toast: ToastInterface
+	readonly #recipient: TagsInterface
+	readonly #toaster: ToasterInterface
 	readonly #stamps = new Map<string, string>()
 	readonly #items = new Map<string, HTMLButtonElement>()
 	readonly #times = new Map<string, HTMLTimeElement>()
 	readonly #clocks = new Map<string, TimeInterface>()
-	// A `required` rule makes the binding write the native attribute, whose browser sentence then
-	// doubles the rule's own; a custom presence check keeps one sentence per empty field.
 	readonly #schema: FormSchema = {
 		label: 'Compose message',
 		fields: [
 			{
 				name: 'to',
 				label: 'To',
-				control: 'text',
+				control: 'list',
 				rule: {
+					required: true,
 					email: true,
-					maximum: 254,
-					custom: (value) =>
-						typeof value === 'string' && value.trim() !== ''
-							? true
-							: 'Enter the email address this message goes to.',
 				},
 			},
 			{
@@ -93,9 +87,8 @@ export class Mail implements PageInterface {
 				label: 'Subject',
 				control: 'text',
 				rule: {
+					required: true,
 					maximum: 120,
-					custom: (value) =>
-						typeof value === 'string' && value.trim() !== '' ? true : 'Enter a subject.',
 				},
 			},
 			{
@@ -103,9 +96,8 @@ export class Mail implements PageInterface {
 				label: 'Message',
 				control: 'editor',
 				rule: {
+					required: true,
 					maximum: 2000,
-					custom: (value) =>
-						typeof value === 'string' && value.trim() !== '' ? true : 'Write a message.',
 				},
 			},
 		],
@@ -119,7 +111,7 @@ export class Mail implements PageInterface {
 	#draft: FormInterface | undefined
 	#adapter: VeneerFormInterface | undefined
 	#clock: TimeInterface | undefined
-	#opener: HTMLElement | undefined
+	#notification: HTMLElement | undefined
 	#sequence = 0
 
 	/**
@@ -159,9 +151,7 @@ export class Mail implements PageInterface {
 		const form = stage.querySelector<HTMLFormElement>('form[data-mail-form]')
 		const recipient = stage.querySelector<HTMLElement>('[data-mail-recipient]')
 		const contacts = stage.querySelector<HTMLElement>('[data-mail-contacts]')
-		const toast = stage.querySelector<HTMLElement>('[data-mail-toast]')
-		const receipt = stage.querySelector<HTMLElement>('[data-mail-receipt]')
-		const undo = stage.querySelector<HTMLButtonElement>('button[data-mail-undo]')
+		const notifications = stage.querySelector<HTMLElement>('[data-mail-notifications]')
 		if (
 			folderList === null ||
 			title === null ||
@@ -188,9 +178,7 @@ export class Mail implements PageInterface {
 			form === null ||
 			recipient === null ||
 			contacts === null ||
-			toast === null ||
-			receipt === null ||
-			undo === null
+			notifications === null
 		)
 			throw new Error('Mail fragment is incomplete')
 		this.#stage = stage
@@ -200,7 +188,6 @@ export class Mail implements PageInterface {
 		this.#list = list
 		this.#scroller = scroller
 		this.#empty = empty
-		this.#search = search
 		this.#reader = reader
 		this.#body = body
 		this.#subject = subject
@@ -215,8 +202,6 @@ export class Mail implements PageInterface {
 		this.#menu = menu
 		this.#status = status
 		this.#form = form
-		this.#receipt = receipt
-		this.#undo = undo
 		const now = Date.now()
 		for (const message of MAIL_MESSAGES) {
 			this.#stamps.set(message.id, new Date(now - message.minutes * 60_000).toISOString())
@@ -230,7 +215,11 @@ export class Mail implements PageInterface {
 			)
 			button.type = 'button'
 			button.dataset.mailFolder = entry.id
-			const badge = buildElement(document, 'span', 'badge text-bg-secondary rounded-pill ms-auto')
+			const badge = buildElement(
+				document,
+				'span',
+				'badge bg-primary-subtle text-primary-emphasis rounded-pill ms-auto',
+			)
 			badge.dataset.mailUnread = ''
 			button.append(
 				createIcon(document, entry.icon),
@@ -243,16 +232,18 @@ export class Mail implements PageInterface {
 		}
 		this.#folders = createOffcanvas(folders)
 		this.#drawer = createOffcanvas(reader)
-		this.#modal = createModal(dialog)
+		this.#modal = createModal(dialog, { returnFocus: { fallback: [title] } })
 		contacts.replaceChildren(...MAIL_CONTACTS.map((contact) => this.#contact(contact)))
-		this.#recipient = createAutocomplete(recipient, {
-			describe: (count, query) => this.#describe(count, query),
+		this.#recipient = createTags(recipient, {
+			describe: (notice) => this.#describe(notice),
 		})
-		this.#toast = createToast(toast, { dismiss: { automatic: false } })
+		this.#toaster = createToaster(notifications)
 		const settings = { signal: this.#lifetime.signal }
-		// Keep blur feedback from moving the footer before the pointer's click lands.
-		for (const button of dialog.querySelectorAll('.modal-footer button'))
-			button.addEventListener('mousedown', (event) => event.preventDefault(), settings)
+		this.#recipient.input.addEventListener(
+			'blur',
+			() => this.#recipient.add(this.#recipient.input.value),
+			settings,
+		)
 		stage.addEventListener('click', (event) => this.#act(event), settings)
 		search.addEventListener(
 			'input',
@@ -268,7 +259,6 @@ export class Mail implements PageInterface {
 			.querySelector('[data-mail-searchbar]')
 			?.addEventListener('submit', (event) => event.preventDefault(), settings)
 		reader.addEventListener(OFFCANVAS_EVENTS.close, () => this.#return(), settings)
-		dialog.addEventListener(MODAL_EVENTS.open, () => this.#focus(), settings)
 		dialog.addEventListener(MODAL_EVENTS.close, () => this.#release(), settings)
 		// The stage hears a submit after the form's own binding has refused or prepared it.
 		stage.addEventListener(
@@ -309,9 +299,9 @@ export class Mail implements PageInterface {
 		this.#drawer.destroy()
 		this.#recipient.destroy()
 		this.#modal.destroy()
-		this.#toast.destroy()
+		this.#toaster.destroy()
 		this.#filed = undefined
-		this.#opener = undefined
+		this.#notification = undefined
 		this.#status.value = ''
 	}
 
@@ -373,15 +363,14 @@ export class Mail implements PageInterface {
 			'span',
 			message.unread ? 'text-truncate fw-semibold' : 'text-truncate',
 		)
-		if (message.unread) sender.append(buildElement(document, 'span', 'visually-hidden', 'Unread. '))
+		if (message.unread) {
+			const dot = buildElement(document, 'span', 'text-primary-emphasis me-1', '●')
+			dot.setAttribute('aria-hidden', 'true')
+			sender.append(dot, buildElement(document, 'span', 'visually-hidden', 'Unread. '))
+		}
 		sender.append(message.sender)
 		const when = buildElement(document, 'small', 'text-nowrap')
-		if (message.flagged)
-			when.append(
-				createIcon(document, 'flag'),
-				buildElement(document, 'span', 'visually-hidden', 'Flagged. '),
-				' ',
-			)
+		if (message.flagged) when.append(createIcon(document, 'flag'), ' ')
 		if (time !== undefined) when.append(time)
 		const head = buildElement(
 			document,
@@ -389,7 +378,7 @@ export class Mail implements PageInterface {
 			'd-flex justify-content-between align-items-baseline gap-2',
 		)
 		head.append(sender, when)
-		const body = buildElement(document, 'span', 'd-block flex-grow-1 overflow-hidden')
+		const body = buildElement(document, 'span', 'd-block flex-grow-1 min-w-0')
 		body.append(
 			head,
 			buildElement(
@@ -400,7 +389,34 @@ export class Mail implements PageInterface {
 			),
 			buildElement(document, 'span', 'd-block small text-truncate', message.body[0] ?? ''),
 		)
-		button.replaceChildren(body)
+		const labels = buildElement(document, 'span', 'd-flex flex-wrap gap-1 mt-1')
+		for (const label of [
+			...(message.flagged ? ['Flagged'] : []),
+			...(message.tracking === undefined ? [] : ['Shipment']),
+			...(message.attachment === undefined ? [] : ['Attachment']),
+		])
+			labels.append(
+				buildElement(
+					document,
+					'span',
+					'badge bg-secondary-subtle text-secondary-emphasis fw-normal',
+					label,
+				),
+			)
+		body.append(labels)
+		const avatar = buildElement(
+			document,
+			'span',
+			'd-inline-flex align-items-center justify-content-center flex-shrink-0 align-self-start rounded-circle bg-secondary-subtle text-secondary-emphasis small fw-semibold p-2',
+			message.sender
+				.split(/\s+/u)
+				.map((word) => word[0] ?? '')
+				.slice(0, 2)
+				.join('')
+				.toLocaleUpperCase('en'),
+		)
+		avatar.setAttribute('aria-hidden', 'true')
+		button.replaceChildren(avatar, body)
 		return button
 	}
 
@@ -422,7 +438,7 @@ export class Mail implements PageInterface {
 				badge.hidden = count === 0
 				badge.replaceChildren(
 					String(count),
-					buildElement(this.#stage.ownerDocument, 'span', 'visually-hidden', ' unread'),
+					buildElement(this.#stage.ownerDocument, 'span', '', ' unread'),
 				)
 			}
 		}
@@ -466,10 +482,11 @@ export class Mail implements PageInterface {
 	}
 
 	// Counts the contacts the typed text matches; a blank field says nothing.
-	#describe(count: number, query: string): string {
-		if (query.trim() === '') return ''
-		if (count === 0) return 'No matching contacts'
-		return count === 1 ? '1 contact' : `${count} contacts`
+	#describe(notice: TagsNotice): string {
+		if (notice.reason !== 'suggestions') return describeTagsNotice(notice)
+		if (notice.label.trim() === '') return ''
+		if (notice.count === 0) return 'No matching contacts'
+		return notice.count === 1 ? '1 contact' : `${notice.count} contacts`
 	}
 
 	#read(): void {
@@ -486,14 +503,24 @@ export class Mail implements PageInterface {
 		this.#clock = undefined
 		if (message === undefined) {
 			this.#subject.textContent = 'Select a message'
-			this.#content.replaceChildren(
+			const empty = buildElement(
+				document,
+				'div',
+				'd-flex flex-column flex-grow-1 align-items-center justify-content-center text-center py-5',
+			)
+			const icon = buildElement(document, 'span', 'fs-1 text-body-tertiary')
+			icon.append(createIcon(document, 'envelope-open'))
+			empty.append(
+				icon,
+				buildElement(document, 'h3', 'h6 mb-1', 'Select a message'),
 				buildElement(
 					document,
 					'p',
-					'text-body-secondary mb-0',
+					'small text-body-secondary mb-0',
 					'Choose a message to read it here.',
 				),
 			)
+			this.#content.replaceChildren(empty)
 			this.#track.hidden = true
 			this.#attachment.hidden = true
 			this.#actions.hidden = true
@@ -511,7 +538,7 @@ export class Mail implements PageInterface {
 		time.dateTime = this.#stamps.get(message.id) ?? ''
 		time.setAttribute('data-vn-time', '')
 		const to = buildElement(document, 'p', 'small text-body-secondary')
-		to.append(`To ${message.recipient} · `, time)
+		to.append(`To ${message.recipient.join(', ')} · `, time)
 		const nodes: HTMLElement[] = [
 			buildElement(document, 'h2', 'h5 d-none d-lg-block text-break', message.subject),
 			from,
@@ -563,13 +590,6 @@ export class Mail implements PageInterface {
 		if (folder !== undefined) this.#open(folder.id)
 		const message = button.dataset.mailMessage
 		if (message !== undefined) this.#choose(message, button)
-		if (button.hasAttribute('data-mail-clear')) {
-			this.#search.value = ''
-			this.#query = ''
-			this.#render()
-			this.#scroller.scrollTop = 0
-			this.#search.focus()
-		}
 		if (button.hasAttribute('data-mail-compose')) this.#write(undefined, button)
 		if (button.hasAttribute('data-mail-reply')) this.#write(this.#selected, button)
 		if (button.hasAttribute('data-mail-archive')) this.#move('archive')
@@ -606,8 +626,6 @@ export class Mail implements PageInterface {
 		this.#render()
 		this.#read()
 		if (!this.#drawn()) return
-		// The fixed toast stacks above the drawer and would cover its actions.
-		this.#toast.hide()
 		this.#drawer.show(button)
 	}
 
@@ -676,10 +694,10 @@ export class Mail implements PageInterface {
 	}
 
 	#notify(text: string, undoable: boolean): void {
-		this.#undo.hidden = !undoable
-		this.#toast.show()
-		// The receipt is written after the toast displays, so its live region announces it.
-		this.#receipt.textContent = text
+		this.#notification?.remove()
+		this.#notification = this.#toaster.push({ text })
+		const undo = this.#notification?.querySelector<HTMLButtonElement>('[data-mail-undo]')
+		if (undo !== null && undo !== undefined) undo.hidden = !undoable
 	}
 
 	// Focus returns to the chosen message, or to the list heading when no message remains in view.
@@ -702,16 +720,13 @@ export class Mail implements PageInterface {
 			message === undefined
 				? {}
 				: {
-						to: message.folder === 'sent' ? message.recipient : message.email,
+						to: message.folder === 'sent' ? message.recipient : [message.email],
 						subject: message.subject.startsWith('Re: ')
 							? message.subject
 							: `Re: ${message.subject}`,
 					}
 		this.#bind(values)
-		this.#opener = opener
 		if (this.#drawer.phase !== 'hidden') this.#drawer.hide()
-		// The fixed toast stacks above the dialog and would cover Send below lg.
-		this.#toast.hide()
 		this.#modal.show(opener)
 	}
 
@@ -721,7 +736,17 @@ export class Mail implements PageInterface {
 		this.#form.reset()
 		const draft = new Form(this.#schema, {
 			values,
-			messages: { email: 'Enter an email address such as name@example.com.' },
+			on: {
+				clear: () => {
+					this.#recipient.input.value = this.#recipient.input.defaultValue
+					this.#recipient.input.dispatchEvent(new Event('input', { bubbles: true }))
+					this.#recipient.hide()
+				},
+			},
+			messages: {
+				required: 'Complete this field.',
+				email: 'Enter an email address such as name@example.com.',
+			},
 		})
 		const feedback = new Map<string, HTMLElement>()
 		for (const destination of this.#form.querySelectorAll<HTMLElement>('[data-mail-feedback]')) {
@@ -732,16 +757,19 @@ export class Mail implements PageInterface {
 		this.#draft = draft
 		this.#adapter = createVeneerForm(this.#form, draft, {
 			binding: {
+				defer: true,
 				feedback,
+				presentations: new Map([[this.#recipient.control, this.#recipient.input]]),
 				...(summary === null ? {} : { summary }),
-				on: { submit: (receipt) => this.#send(receipt) },
+				on: {
+					submit: (receipt) => this.#send(receipt),
+					write: (control) => {
+						if (control === this.#recipient.control) this.#recipient.refresh()
+					},
+					render: () => this.#recipient.refresh(),
+				},
 			},
 		})
-	}
-
-	#focus(): void {
-		const field = this.#draft?.values.to === undefined ? 'to' : 'message'
-		this.#form.querySelector<HTMLElement>(`[name="${field}"]`)?.focus()
 	}
 
 	// A refused Send that left focus outside the fields moves it to the summary that names them.
@@ -749,7 +777,11 @@ export class Mail implements PageInterface {
 		const draft = this.#draft
 		if (draft === undefined || draft.pending !== undefined || draft.errors.length === 0) return
 		const focused = this.#stage.ownerDocument.activeElement
-		if (focused instanceof Element && this.#form.contains(focused) && focused.matches('[name]'))
+		if (
+			focused instanceof Element &&
+			this.#form.contains(focused) &&
+			(focused.matches('[name]') || focused === this.#recipient.input)
+		)
 			return
 		this.#form.querySelector<HTMLElement>('[data-mail-summary]')?.focus()
 	}
@@ -764,7 +796,7 @@ export class Mail implements PageInterface {
 		)
 			return
 		const { to, subject, message } = receipt.values
-		if (typeof to !== 'string' || typeof subject !== 'string' || typeof message !== 'string') {
+		if (!arrayOf(isString)(to) || typeof subject !== 'string' || typeof message !== 'string') {
 			draft.abort(receipt)
 			return
 		}
@@ -774,7 +806,7 @@ export class Mail implements PageInterface {
 			id: `mail-sent-${this.#sequence}`,
 			sender: ACCESS_ACCOUNT.name,
 			email: ACCESS_ACCOUNT.email,
-			recipient: to.trim(),
+			recipient: to,
 			folder: 'sent',
 			unread: false,
 			flagged: false,
@@ -801,15 +833,5 @@ export class Mail implements PageInterface {
 		this.#adapter = undefined
 		this.#draft = undefined
 		this.#form.reset()
-		if (this.#lifetime.signal.aborted) return
-		const opener = this.#opener
-		this.#opener = undefined
-		if (
-			opener !== undefined &&
-			opener.isConnected &&
-			opener.checkVisibility({ visibilityProperty: true })
-		)
-			opener.focus()
-		else this.#return()
 	}
 }

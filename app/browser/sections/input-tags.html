@@ -1,0 +1,90 @@
+<div class="row row-cols-1 g-3">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tags-recipients-title">
+			<div class="card-body">
+				<form>
+					<label class="form-label" for="tags-recipients">Recipients (required)</label>
+					<div data-vn-tags>
+						<select
+							class="form-select"
+							id="tags-recipients"
+							name="recipients"
+							multiple
+							required
+							autocomplete="off"
+							aria-describedby="tags-help"
+						>
+							<option value="desk@harborexpress.test" selected>Harbor desk</option>
+						</select>
+						<div class="form-control tags">
+							<ul
+								class="d-flex flex-wrap gap-1 list-unstyled m-0"
+								data-vn-tokens
+								aria-label="Recipients"
+							></ul>
+							<input
+								class="tags-input"
+								type="text"
+								autocomplete="off"
+								autocapitalize="none"
+								spellcheck="false"
+								enterkeyhint="done"
+								placeholder="e.g. crew@harborexpress.test"
+							/>
+						</div>
+						<div class="dropdown-menu" popover="manual">
+							<div role="listbox" aria-label="Contacts">
+								<div
+									role="option"
+									class="dropdown-item"
+									data-vn-value="operations@harborexpress.test"
+								>
+									Operations
+								</div>
+								<div role="option" class="dropdown-item" data-vn-value="crew@harborexpress.test">
+									Crew
+								</div>
+							</div>
+							<p class="dropdown-item-text mb-0" data-vn-empty>No matching contacts</p>
+						</div>
+					</div>
+					<p class="small text-body-secondary mt-2" id="tags-help">
+						Press Enter to add an address, or choose a contact. Paste addresses separated by commas,
+						semicolons, or line breaks. Press Left at the start of the field to reach the remove
+						buttons.
+					</p>
+					<button class="btn btn-outline-secondary" type="reset">Reset recipients</button>
+				</form>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tags-recipients-title" class="d-block fw-semibold">Several recipients</span>
+				<span class="d-block text-body-secondary"
+					>Each chip submits a separate recipient value. Reset restores Harbor desk.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tags-chip-title">
+			<div class="card-body">
+				<span class="chip"
+					><span>Archived recipient</span
+					><button
+						class="chip-remove"
+						type="button"
+						aria-label="Remove archived recipient"
+						disabled
+					>
+						×
+					</button></span
+				>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tags-chip-title" class="d-block fw-semibold">Unavailable removal</span>
+				<span class="d-block text-body-secondary"
+					>The chip's remove button keeps its 24 px target when disabled.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>

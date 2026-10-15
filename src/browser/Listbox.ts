@@ -5,8 +5,8 @@ import type {
 	ListboxOptions,
 	ListboxRange,
 } from './types.js'
-import { attempt } from '@orkestrel/contract'
-import { CLASS_NAMES, HIGHLIGHT_NAMES } from '../core/constants.js'
+import { attempt, parseNumber } from '@orkestrel/contract'
+import { CLASS_NAMES, HIGHLIGHT_NAMES, LISTBOX_NAMES } from '../core/constants.js'
 import { LISTBOX_SETTLE } from './constants.js'
 import {
 	computeMatch,
@@ -36,6 +36,9 @@ export class Listbox implements ListboxInterface {
 	#output: HTMLOutputElement | undefined
 	#timer: ReturnType<typeof setTimeout> | undefined
 	#observer: ResizeObserver | undefined
+	#mutations: MutationObserver | undefined
+	#request: AbortController | undefined
+	#debounce: ReturnType<typeof setTimeout> | undefined
 	#writing = false
 
 	/**
@@ -78,6 +81,7 @@ export class Listbox implements ListboxInterface {
 				settings,
 			)
 			input.addEventListener('compositionend', () => this.#type(), settings)
+			input.addEventListener('compositionstart', () => this.#cancel(), settings)
 			input.addEventListener('keydown', (event) => this.#keyboard(event), settings)
 			host.addEventListener(
 				'focusout',
@@ -93,6 +97,9 @@ export class Listbox implements ListboxInterface {
 			frame.addEventListener('click', (event) => this.#click(event), settings)
 			input.form?.addEventListener('reset', () => this.#dismiss(), settings)
 			realm.addEventListener('blur', () => this.#dismiss(), settings)
+			this.#mutations = new realm.MutationObserver(() => this.#refresh())
+			this.#mutations.observe(listbox, { childList: true, subtree: true, characterData: true })
+			this.#mutations.observe(host, { attributes: true, attributeFilter: ['aria-busy'] })
 		} catch (error) {
 			this.destroy()
 			throw error
@@ -162,6 +169,11 @@ export class Listbox implements ListboxInterface {
 	 * @returns True if the list was shown; false otherwise.
 	 */
 	collapse(): boolean {
+		this.#cancel()
+		return this.#close()
+	}
+
+	#close(): boolean {
 		if (this.destroyed || !this.#expanded) return false
 		const { host, input, frame } = this.#anatomy
 		this.#expanded = false
@@ -234,6 +246,9 @@ export class Listbox implements ListboxInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
+		this.#cancel()
+		this.#mutations?.disconnect()
+		this.#mutations = undefined
 		this.#silence()
 		this.#observer?.disconnect()
 		this.#observer = undefined
@@ -266,6 +281,7 @@ export class Listbox implements ListboxInterface {
 	}
 
 	#candidates(): readonly HTMLElement[] {
+		if (this.#pending()) return []
 		return this.#collect().filter(
 			(option) => !option.hidden && option.getAttribute('aria-disabled') !== 'true',
 		)
@@ -283,7 +299,7 @@ export class Listbox implements ListboxInterface {
 		this.#projections = projectEngineProperty(this.#projections, element, name, value, 'attribute')
 	}
 
-	#filter(query: string): number {
+	#filter(query: string, automatic = true): number {
 		const { listbox, empty } = this.#anatomy
 		this.#erase()
 		const realm = listbox.ownerDocument.defaultView ?? window
@@ -291,7 +307,9 @@ export class Listbox implements ListboxInterface {
 		let visible = 0
 		for (const option of this.#collect()) {
 			if (!option.id) this.#set(option, 'id', this.#identify(option.ownerDocument, listbox.id))
-			const matched = computeMatch(option.textContent, query)
+			const matched = this.#pending()
+				? undefined
+				: computeMatch(option.textContent, this.#remote() ? '' : query)
 			this.#set(option, 'hidden', matched === undefined ? '' : null)
 			if (matched === undefined) continue
 			visible++
@@ -304,7 +322,9 @@ export class Listbox implements ListboxInterface {
 					'hidden',
 					group.querySelector('[role="option"]:not([hidden])') === null ? '' : null,
 				)
-		if (empty) this.#set(empty, 'hidden', visible > 0 ? '' : null)
+		if (empty) this.#set(empty, 'hidden', visible > 0 || this.#pending() ? '' : null)
+		const loading = this.#anatomy.frame.querySelector(`[${LISTBOX_NAMES.loading}]`)
+		if (isBrowserElement(loading)) this.#set(loading, 'hidden', this.#pending() ? null : '')
 		if (ranges.length > 0) {
 			const registry = realm.CSS.highlights
 			const highlight = registry.get(HIGHLIGHT_NAMES.match) ?? new realm.Highlight()
@@ -313,7 +333,7 @@ export class Listbox implements ListboxInterface {
 			this.#ranges = Object.freeze(ranges)
 		}
 		const candidates = this.#candidates()
-		if (this.#options.automatic === true) this.#activate(candidates[0])
+		if (automatic && this.#options.automatic === true) this.#activate(candidates[0])
 		else if (this.#active && !candidates.includes(this.#active)) this.#activate(undefined)
 		return candidates.length
 	}
@@ -359,7 +379,12 @@ export class Listbox implements ListboxInterface {
 
 	#show(): boolean {
 		const { host, input, frame, empty } = this.#anatomy
-		if (this.#collect().every((option) => option.hidden) && empty === undefined) return false
+		if (
+			this.#collect().every((option) => option.hidden) &&
+			(empty === undefined || empty.hidden) &&
+			frame.querySelector(`[${LISTBOX_NAMES.loading}]:not([hidden])`) === null
+		)
+			return false
 		if (this.#expanded) return true
 		if (
 			this.#popup() &&
@@ -382,9 +407,10 @@ export class Listbox implements ListboxInterface {
 
 	#announce(count: number, query: string): void {
 		this.#silence()
+		if (this.#pending()) return
 		this.#timer = setTimeout(() => {
 			this.#timer = undefined
-			if (this.destroyed || !this.#output) return
+			if (this.destroyed || !this.#output || this.#pending()) return
 			this.#output.textContent = (this.#options.describe ?? describeListboxCount)(count, query)
 		}, LISTBOX_SETTLE)
 	}
@@ -431,17 +457,76 @@ export class Listbox implements ListboxInterface {
 	#type(): void {
 		if (this.destroyed) return
 		const query = this.#anatomy.input.value
+		if (this.#remote() && this.#options.query) this.#schedule(query)
+		if (this.destroyed) return
 		const count = this.#filter(query)
 		if (this.#options.automatic !== true) this.#activate(undefined)
 		const shown = this.#options.show ? this.#options.show(count, query) : true
 		if (shown && this.#available()) {
-			if (!this.#show()) this.collapse()
-		} else this.collapse()
+			if (!this.#show()) this.#close()
+		} else this.#close()
 		this.#announce(count, query)
 	}
 
 	#dismiss(): void {
+		this.#cancel()
 		if (this.#popup()) this.collapse()
+	}
+
+	#remote(): boolean {
+		return this.#anatomy.host.getAttribute(LISTBOX_NAMES.filter) === 'none'
+	}
+
+	#pending(): boolean {
+		return this.#anatomy.host.getAttribute('aria-busy') === 'true'
+	}
+
+	#cancel(): void {
+		if (this.#debounce !== undefined) clearTimeout(this.#debounce)
+		this.#debounce = undefined
+		const request = this.#request
+		this.#request = undefined
+		if (request && this.#pending()) this.#set(this.#anatomy.host, 'aria-busy', 'false')
+		request?.abort()
+	}
+
+	#schedule(query: string): void {
+		if (this.#debounce !== undefined) clearTimeout(this.#debounce)
+		this.#debounce = undefined
+		const previous = this.#request
+		const request = new AbortController()
+		this.#request = request
+		previous?.abort()
+		if (this.destroyed || this.#request !== request) return
+		this.#set(this.#anatomy.host, 'aria-busy', 'true')
+		this.#silence()
+		const delay = parseNumber(this.#anatomy.host.getAttribute(LISTBOX_NAMES.debounce)) ?? 0
+		this.#debounce = setTimeout(
+			() => {
+				this.#debounce = undefined
+				if (!this.destroyed && !request.signal.aborted)
+					this.#options.query?.(Object.freeze({ query, signal: request.signal }))
+			},
+			Math.max(0, Math.min(delay, 2147483647)),
+		)
+	}
+
+	#refresh(): void {
+		if (this.destroyed) return
+		if (this.#active && !this.#anatomy.listbox.contains(this.#active)) this.#activate(undefined)
+		if (!this.#expanded && !this.#request) return
+		const query = this.input.value
+		const count = this.#filter(query, false)
+		if (
+			this.#request &&
+			!this.#request.signal.aborted &&
+			this.input.ownerDocument.activeElement === this.input &&
+			this.#available() &&
+			(this.#options.show?.(count, query) ?? true)
+		) {
+			if (!this.#show()) this.#close()
+		}
+		this.#announce(count, query)
 	}
 
 	#keyboard(event: KeyboardEvent): void {
@@ -477,7 +562,7 @@ export class Listbox implements ListboxInterface {
 			if (!this.#expanded || !popup) return
 			event.preventDefault()
 			event.stopPropagation()
-			this.collapse()
+			this.#dismiss()
 		}
 	}
 

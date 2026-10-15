@@ -4,6 +4,60 @@ import type { FormBindingInterface, FormBindingOptions } from '@orkestrel/form/b
 import type { TableInterface, TableOrder } from '@orkestrel/table'
 import type { TableBindingInterface, TableBindingOptions } from '@orkestrel/table/browser'
 
+/** Describes a flat navigation tree and its owned focus and disclosure state. */
+export interface TreeInterface extends ComponentInterface {
+	/** Returns the row holding the tree's tab stop, independently of selection. */
+	readonly active: HTMLElement | undefined
+	/** Reconciles authored direct rows, hierarchy metadata, and the visible tab stop. */
+	refresh(): void
+	/** Focuses a visible row without selecting it.
+	 * @param node - Direct tree row.
+	 * @returns True if focus was admitted; false otherwise.
+	 */
+	activate(node: HTMLElement): boolean
+	/** Expands a parent or requests its lazy children.
+	 * @param node - Direct parent row.
+	 * @returns True if expansion or a request started; false otherwise.
+	 */
+	expand(node: HTMLElement): boolean
+	/** Collapses a parent and aborts pending requests in its branch.
+	 * @param node - Direct parent row.
+	 * @returns True if disclosure or pending work changed; false otherwise.
+	 */
+	collapse(node: HTMLElement): boolean
+}
+
+/** Configures navigation tree event hooks. */
+export interface NavigationTreeOptions {
+	/** Supplies request, load, and error hooks; request is cancelable. */
+	readonly on?: ComponentHooks<TreeEventMap>
+}
+
+/** Carries a lazy parent and the lifetime of its child request. */
+export interface TreeRequest {
+	readonly node: HTMLElement
+	readonly signal: AbortSignal
+	/** Supplies detached direct children during request dispatch; later calls are ignored. */
+	readonly respond: (children: readonly HTMLElement[] | Promise<readonly HTMLElement[]>) => void
+}
+
+/** Maps lazy child requests and their settled outcomes to DOM notifications. */
+export interface TreeEventMap {
+	readonly request: ComponentEvent<TreeRequest>
+	readonly load: ComponentEvent<{
+		readonly node: HTMLElement
+		readonly children: readonly HTMLElement[]
+	}>
+	readonly error: ComponentEvent<{ readonly node: HTMLElement; readonly error: unknown }>
+}
+
+/** Carries a validated flat row and its structural parent. */
+export interface TreeEntry {
+	readonly node: HTMLElement
+	readonly level: number
+	readonly parent: HTMLElement | undefined
+}
+
 /**
  * Names the transition phase of a component that shows and hides.
  *
@@ -620,6 +674,8 @@ export interface DropdownInterface extends ComponentInterface {
  * ```
  */
 export interface ModalInterface extends ComponentInterface {
+	/** Reports whether the component owns conditional focus return. */
+	readonly returning: boolean
 	/** If `true`, the modal is shown or showing; if `false`, it is hidden or hiding. */
 	readonly visible: boolean
 	/** Reports the modal's transition phase. */
@@ -653,6 +709,8 @@ export interface ModalInterface extends ComponentInterface {
  * ```
  */
 export interface OffcanvasInterface extends ComponentInterface {
+	/** Reports whether the component owns conditional focus return. */
+	readonly returning: boolean
 	/** If `true`, the panel is shown or showing; if `false`, it is hidden or hiding. */
 	readonly visible: boolean
 	/** Reports the panel's transition phase. */
@@ -913,6 +971,8 @@ export interface DropdownDismissOptions {
  * ```
  */
 export interface ToastDismissOptions {
+	/** If `true`, hides when a modal or offcanvas show event reaches the document. Default: `false`. */
+	readonly overlay?: boolean
 	/**
 	 * If `true`, the toast hides `delay` milliseconds after it shows, held while the pointer or focus is inside it; if `false`, it stays until hidden. Projects Bootstrap's `autohide` key.
 	 *
@@ -1322,12 +1382,33 @@ export interface CollapseOptions {
  * ```
  */
 export interface DropdownOptions {
+	/** Returns focus after an item click when enabled. Default: false. */
+	readonly returnFocus?: boolean | FocusReturnOptions
 	/** Configures which clicks close the open menu. */
 	readonly dismiss?: DropdownDismissOptions
 	/** Configures where the menu is placed. */
 	readonly position?: DropdownPositionOptions
 	/** Lists the hooks the factory binds to the toggle's wire events. */
 	readonly on?: ComponentHooks<DropdownEventMap>
+}
+
+/**
+ * Configures ordered focus destinations when an overlay's opener is unavailable.
+ * @example
+ * const options: FocusReturnOptions = { fallback: [document.body] }
+ */
+export interface FocusReturnOptions {
+	/** Lists fallback targets in priority order after the opener. */
+	readonly fallback?: readonly HTMLElement[]
+}
+
+/** Describes markup selectors for ordered focus fallbacks.
+ * @example
+ * const input: FocusReturnInput = { fallback: ['#actions'] }
+ */
+export interface FocusReturnInput {
+	/** Lists selectors resolved in the host document at construction. */
+	readonly fallback?: readonly string[]
 }
 
 /**
@@ -1342,6 +1423,8 @@ export interface DropdownOptions {
  * ```
  */
 export interface ModalOptions {
+	/** Returns focus after closing when enabled. Default: false. */
+	readonly returnFocus?: boolean | FocusReturnOptions
 	/** Configures how the modal dismisses. */
 	readonly dismiss?: OverlayDismissOptions
 	/**
@@ -1366,6 +1449,8 @@ export interface ModalOptions {
  * ```
  */
 export interface OffcanvasOptions {
+	/** Returns focus after closing when enabled. Default: false. */
+	readonly returnFocus?: boolean | FocusReturnOptions
 	/** Configures how the panel dismisses. */
 	readonly dismiss?: OverlayDismissOptions
 	/**
@@ -1390,6 +1475,8 @@ export interface OffcanvasOptions {
  * ```
  */
 export interface PopoverOptions {
+	/** Hides on Escape and keeps the panel open under the pointer. Default: false. */
+	readonly persistent?: boolean
 	/**
 	 * If `true`, the tip fades with class `fade`; if `false`, it shows and hides without a transition. Projects Bootstrap's `animation` key.
 	 *
@@ -1503,6 +1590,8 @@ export interface ToastOptions {
  * ```
  */
 export interface TooltipOptions {
+	/** Hides on Escape and keeps the panel open under the pointer. Default: false. */
+	readonly persistent?: boolean
 	/**
 	 * If `true`, the tip fades with class `fade`; if `false`, it shows and hides without a transition. Projects Bootstrap's `animation` key.
 	 *
@@ -1660,6 +1749,8 @@ export interface CollapseInput {
  * ```
  */
 export interface DropdownInput {
+	/** Enables Veneer's item-click focus return through config or data-bs-return-focus. */
+	readonly returnFocus?: boolean | FocusReturnInput
 	/**
 	 * Mirrors Bootstrap's `autoClose` key (`node_modules/bootstrap/js/src/dropdown.js:72`, type `(boolean|string)` at `:81`), read from `data-bs-auto-close`; `'inside'` and `'outside'` close on that side alone, and another string reads as `true` (`node_modules/bootstrap/js/src/dropdown.js:365-377`).
 	 *
@@ -1710,6 +1801,8 @@ export interface DropdownInput {
  * ```
  */
 export interface ModalInput {
+	/** Enables Veneer's conditional focus return through config or data-bs-return-focus. */
+	readonly returnFocus?: boolean | FocusReturnInput
 	/**
 	 * Mirrors Bootstrap's `backdrop` key (`node_modules/bootstrap/js/src/modal.js:51`, type `(boolean|string)` at `:57`), read from `data-bs-backdrop`; `'static'` refuses backdrop dismissal and another truthy value allows it.
 	 *
@@ -1742,6 +1835,8 @@ export interface ModalInput {
  * ```
  */
 export interface OffcanvasInput {
+	/** Enables Veneer's conditional focus return through config or data-bs-return-focus. */
+	readonly returnFocus?: boolean | FocusReturnInput
 	/**
 	 * Mirrors Bootstrap's `backdrop` key (`node_modules/bootstrap/js/src/offcanvas.js:50`, type `(boolean|string)` at `:56`), read from `data-bs-backdrop`; `'static'` refuses backdrop dismissal and another truthy value allows it.
 	 *
@@ -1850,6 +1945,8 @@ export interface ToastInput {
  * ```
  */
 export interface TooltipInput {
+	/** Enables Veneer's Escape dismissal and hoverable panel through data-bs-persistent. */
+	readonly persistent?: boolean
 	/**
 	 * Mirrors Bootstrap's `allowList` key (`node_modules/bootstrap/js/src/tooltip.js:59`, type `object` at `:82`); stripped from markup.
 	 *
@@ -2501,7 +2598,7 @@ export interface SwipeInterface extends ComponentInterface {
 /** Describes a host whose text can be copied to the clipboard. */
 export interface CopierInterface extends ComponentInterface {
 	/** Copies the current host text after a cancelable notification and reports the settled write. */
-	copy(): Promise<void>
+	copy(trigger?: HTMLButtonElement): Promise<void>
 }
 
 /** Maps copy notifications to their payloads. */
@@ -2514,8 +2611,34 @@ export interface CopierEventMap {
 
 /** Configures the initial copy and result hooks. */
 export interface CopierOptions {
+	/** Describes success or a platform failure. Default: English wording derived from the error name. */
+	readonly describe?: (error: DOMException | undefined) => string
+	/** Keeps data-vn-copied on the invoking button for this duration in milliseconds. Default: 0 (off). */
+	readonly duration?: number
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<CopierEventMap>
+}
+
+/** Describes a scroller whose end sentinel anchors appended and streaming content. */
+export interface FollowInterface extends ComponentInterface {
+	/** Reports whether the scroller rests at its end. */
+	readonly following: boolean
+	/** Scrolls to the end sentinel and focuses the log before hiding its Jump controls. */
+	jump(): void
+}
+
+/** Maps settled scroll transitions to their notifications. */
+export interface FollowEventMap {
+	/** Reports arrival at the end. */
+	readonly follow: ComponentEvent<Record<string, never>>
+	/** Reports departure from the end. */
+	readonly leave: ComponentEvent<Record<string, never>>
+}
+
+/** Configures hooks for a following scroller. */
+export interface FollowOptions {
+	/** Supplies hooks for this component lifetime. Default: none. */
+	readonly on?: ComponentHooks<FollowEventMap>
 }
 
 /** Supplies ordered item geometry and a pointer for slot resolution. */
@@ -2641,6 +2764,8 @@ export type DragCommitHandler = (proposal: DragProposal) => boolean
 
 /** Configures sortable-list ownership and initial hooks. */
 export interface DragOptions {
+	/** Supplies the output name and move sentences. Default: English sort status. */
+	readonly describe?: DragDescribeHandler
 	/** Resolves source selection at session preparation. Default: the anchor alone. */
 	readonly selection?: DragSelectionHandler
 	/**
@@ -2653,6 +2778,76 @@ export interface DragOptions {
 	readonly commit?: DragCommitHandler
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<DragEventMap>
+}
+
+/** Describes the accepted move, or the output's name when absent. */
+export type DragDescribeHandler = (move?: DragAnnouncement) => string
+
+/** Carries the position and destination of an accepted move. */
+export interface DragAnnouncement {
+	/** Counts moved members. */
+	readonly count: number
+	/** Names the first member's one-based destination position. */
+	readonly position: number
+	/** Counts all members in the destination. */
+	readonly total: number
+	/** Names a different destination list, or carries empty text for the same list. */
+	readonly label: string
+}
+
+/** Names the live channel of a toast. */
+export type ToasterSeverity = 'status' | 'alert'
+
+/** Supplies text and optional dismissal policy for a template clone. */
+export interface ToasterInput {
+	/** Supplies plain text for the template's marked slot. */
+	readonly text: string
+	/** Opts into automatic dismissal after this finite nonnegative duration in milliseconds. */
+	readonly delay?: number
+	/** Selects the live channel. Default: status. */
+	readonly severity?: ToasterSeverity
+	/** If true, suppresses announcement; if false, announces through the severity channel. Default: false. */
+	readonly silent?: boolean
+}
+
+/** Maps stack admission and completed dismissal to host events. */
+export interface ToasterEventMap {
+	readonly admit: CustomEvent<{ readonly toast: HTMLElement }>
+	readonly release: CustomEvent<{ readonly toast: HTMLElement }>
+}
+
+/** Configures stack capacity, timers, overlay holding, count wording, and hooks. */
+export interface ToasterOptions {
+	/** Sets a positive integer visible limit. Default: data-vn-limit or 3. */
+	readonly limit?: number
+	/** Sets the ordinary toast duration in milliseconds. Default: 5000. */
+	readonly delay?: number
+	/** If true, holds admission and timers under aria-modal; if false, leaves the queue running. Default: data-vn-overlay presence. */
+	readonly overlay?: boolean
+	/** Describes the waiting count. Default: English count text, empty at zero. */
+	readonly describe?: (count: number) => string
+	/** Supplies admission and release hooks. */
+	readonly on?: ComponentHooks<ToasterEventMap>
+}
+
+/** Describes a stack that adopts page toasts and clones its template. */
+export interface ToasterInterface extends ComponentInterface {
+	/** Clones and queues text.
+	 * @param input - Text and optional dismissal policy.
+	 * @returns The clone, or undefined after destruction or for invalid template anatomy.
+	 */
+	push(input: ToasterInput): HTMLElement | undefined
+}
+
+/** Retains one adopted toast's admission and remaining timer budget. */
+export interface ToasterEntry {
+	readonly toast: ToastInterface
+	readonly hold: HoldInterface
+	readonly cloned: boolean
+	readonly active: boolean
+	readonly remaining: number | undefined
+	readonly started: number | undefined
+	readonly timer: number | undefined
 }
 
 /** Describes a host's platform fullscreen session. */
@@ -3105,6 +3300,8 @@ export type ListboxShowHandler = (count: number, query: string) => boolean
  * ```
  */
 export interface ListboxOptions {
+	/** Receives debounced remote queries when the host declares `data-vn-filter="none"`; complete a response by clearing the host's `aria-busy`. */
+	readonly query?: (query: ListboxQuery) => void
 	/** If `true`, the first visible enabled option stays active after every filter; if `false`, no option is active until the person moves to one. Default: false. */
 	readonly automatic?: boolean
 	/** Supplies the status sentence. Default: `describeListboxCount`. */
@@ -3113,6 +3310,19 @@ export interface ListboxOptions {
 	readonly show?: ListboxShowHandler
 	/** Receives every commit request. */
 	readonly select: ListboxSelectHandler
+}
+
+/** Carries remote suggestion text and the signal that invalidates its response.
+ * @example
+ * ```ts
+ * function canceled(query: ListboxQuery): boolean { return query.signal.aborted }
+ * ```
+ */
+export interface ListboxQuery {
+	/** Carries the unmodified field text. */
+	readonly query: string
+	/** Aborts when another input or composition supersedes this request, the field is dismissed, or the engine is destroyed. */
+	readonly signal: AbortSignal
 }
 
 /**
@@ -3229,6 +3439,8 @@ export interface AutocompleteInterface extends ComponentInterface {
  * ```
  */
 export interface AutocompleteEventMap {
+	/** Requests suggestions after the host's debounce; the next input or teardown aborts the signal. */
+	readonly query: ComponentEvent<ListboxQuery>
 	/** Proposes a commit before any write; prevention keeps the text and the popup. */
 	readonly select: ComponentEvent<ListboxSelection>
 	/** Reports the written value after the input and change events and the popup's closing. */
@@ -3392,6 +3604,8 @@ export interface ComboboxChange {
  * ```
  */
 export interface ComboboxEventMap {
+	/** Requests options for the borrowed select; complete through native Option nodes and clear the host's aria-busy. */
+	readonly query: ComponentEvent<ListboxQuery>
 	/** Proposes a commit before any write; prevention keeps the text, the select, and the popup. */
 	readonly select: ComponentEvent<ListboxSelection>
 	/** Reports a changed value after the select's input and change events and the popup's closing. */
@@ -3413,4 +3627,57 @@ export interface ComboboxOptions {
 	readonly describe?: ListboxDescribeHandler
 	/** Supplies hooks for this component lifetime. Only select is cancelable. Default: none. */
 	readonly on?: ComponentHooks<ComboboxEventMap>
+}
+
+/** Carries a token operation or a suggestion count for localized wording. */
+export interface TagsNotice {
+	readonly reason: 'add' | 'remove' | 'duplicate' | 'maximum' | 'suggestions' | 'reset' | 'label'
+	readonly label: string
+	readonly count: number
+	readonly maximum?: number
+}
+
+/** Returns the wording for a token operation, remove button, or suggestion count. */
+export type TagsDescribeHandler = (notice: TagsNotice) => string
+
+/** Maps token changes to the committed values the native select holds. */
+export interface TagsEventMap {
+	readonly change: ComponentEvent<readonly ListboxOption[]>
+}
+
+/** Configures the token limit, localized wording, and change hooks. */
+export interface TagsOptions {
+	/** Limits committed tokens to a nonnegative integer. Default: no limit. */
+	readonly maximum?: number
+	/** Supplies every engine-written sentence and remove label. Default: `describeTagsNotice`. */
+	readonly describe?: TagsDescribeHandler
+	readonly on?: ComponentHooks<TagsEventMap>
+}
+
+/** Describes a token field backed by a borrowed native multiple select. */
+export interface TagsInterface extends ComponentInterface {
+	readonly input: HTMLInputElement
+	readonly control: HTMLSelectElement
+	readonly values: readonly ListboxOption[]
+	readonly visible: boolean
+	/** Adds a trimmed token, refusing an empty value, duplicate, or exceeded limit.
+	 * @param token - A free-text value or a value and displayed label.
+	 * @returns True if the token was committed; false otherwise.
+	 */
+	add(token: string | ListboxOption): boolean
+	/** Removes a selected value and returns focus to an adjacent chip or the input.
+	 * @param value - Submitted value to remove.
+	 * @returns True if the token was removed; false otherwise.
+	 */
+	remove(value: string): boolean
+	/** Rereads native selection and availability after a programmatic change. */
+	refresh(): void
+	/** Opens the suggestions for the typed text.
+	 * @returns True if the popup opened; false otherwise.
+	 */
+	show(): boolean
+	/** Closes the suggestions without changing committed tokens.
+	 * @returns True if the popup closed; false otherwise.
+	 */
+	hide(): boolean
 }

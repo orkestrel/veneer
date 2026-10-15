@@ -3,8 +3,8 @@
 	aria-label="Harborline Engineering"
 	data-article-bar
 >
-	<div class="row gx-4 gx-lg-5 align-items-center">
-		<div class="col col-lg-8">
+	<div class="row gx-4 gx-lg-5 gy-2 gy-sm-0 align-items-center">
+		<div class="col-12 col-sm col-lg-8">
 			<a
 				class="d-inline-flex align-items-center gap-2 fs-6 fw-semibold link-body-emphasis text-decoration-none text-nowrap"
 				href="#article"
@@ -13,12 +13,14 @@
 				>Harborline Engineering</a
 			>
 		</div>
-		<div class="col-auto col-lg-4 ms-auto d-flex justify-content-end">
-			<a class="btn btn-sm btn-secondary" href="#article-related">Related reading</a>
+		<div
+			class="col-12 col-sm-auto col-lg-4 ms-sm-auto d-flex justify-content-start justify-content-sm-end"
+		>
+			<a class="small link-body-emphasis" href="#article-related">Related reading</a>
 		</div>
 	</div>
 </nav>
-<div class="p-3 p-lg-5">
+<div class="p-3 p-lg-5 contrast-outline">
 	<div class="row g-4 gy-lg-5">
 		<article
 			class="col-lg-8"
@@ -36,13 +38,21 @@
 				dispatch floor taught us along the way.
 			</p>
 			<div class="d-flex align-items-center gap-2 mb-4" data-article-byline>
-				<span class="d-inline-flex fs-2"><span data-workbench-icon="person-circle"></span></span>
+				<span
+					class="d-inline-flex align-items-center justify-content-center rounded-circle bg-secondary-subtle text-secondary-emphasis fw-semibold p-3"
+					aria-hidden="true"
+					>MH</span
+				>
 				<div class="small">
 					<span class="d-block fw-semibold">Mira Haddad</span
 					><span class="text-body-secondary"
 						>Published <time datetime="2026-09-28T09:00:00Z" data-vn-time>2026-09-28</time></span
 					>
 				</div>
+			</div>
+			<div class="d-flex flex-wrap gap-2 mb-4" aria-label="Topics">
+				<span class="badge bg-primary-subtle text-primary-emphasis">Engineering</span>
+				<span class="badge bg-secondary-subtle text-secondary-emphasis">Shipment tracking</span>
 			</div>
 			<nav class="d-lg-none mb-4" aria-label="In this article">
 				<p class="small fw-semibold mb-2">In this article</p>
@@ -58,17 +68,20 @@
 				<p>
 					Carrier events used to arrive through four separate feeds, each with its own idea of what
 					a parcel was. A customs hold at Gdańsk and a scan at the Rotterdam dock could describe the
-					same parcel and never meet.<sup
-						><button
-							class="btn btn-link btn-sm p-0 align-baseline"
-							type="button"
-							data-bs-toggle="popover"
-							data-bs-title="Footnote 1"
-							data-bs-content="The four feeds were two carrier APIs, the customs broker's daily file, and the dock scanners."
-							aria-label="Footnote 1"
-						>
-							1
-						</button></sup
+					same parcel and never
+					<span class="text-nowrap"
+						>meet.<sup
+							><button
+								class="btn btn-outline-secondary btn-sm px-1 py-0 align-baseline"
+								type="button"
+								data-bs-toggle="popover"
+								data-bs-title="Footnote 1"
+								data-bs-content="The four feeds were two carrier APIs, the customs broker's daily file, and the dock scanners."
+								aria-label="Footnote 1"
+							>
+								1
+							</button></sup
+						></span
 					>
 				</p>
 				<p>
@@ -142,10 +155,10 @@
 						</table>
 					</div>
 					<figcaption
-						class="small d-flex flex-wrap align-items-center justify-content-between gap-2"
+						class="small d-flex flex-column flex-sm-row flex-wrap align-items-stretch align-items-sm-center justify-content-between gap-2"
 					>
 						Carrier events per shipment (sample)<button
-							class="btn btn-sm btn-secondary"
+							class="btn btn-sm btn-outline-secondary"
 							type="button"
 							commandfor="article-figure"
 							command="--fullscreen"
@@ -157,38 +170,48 @@
 				</figure>
 				<p>
 					We now show the one event that changes what someone should do next, and fold the rest
-					underneath it.<sup
-						><button
-							class="btn btn-link btn-sm p-0 align-baseline"
-							type="button"
-							data-bs-toggle="popover"
-							data-bs-title="Footnote 2"
-							data-bs-content="A customs hold or a delay notice always outranks a routine scan."
-							aria-label="Footnote 2"
-						>
-							2
-						</button></sup
+					underneath
+					<span class="text-nowrap"
+						>it.<sup
+							><button
+								class="btn btn-outline-secondary btn-sm px-1 py-0 align-baseline"
+								type="button"
+								data-bs-toggle="popover"
+								data-bs-title="Footnote 2"
+								data-bs-content="A customs hold or a delay notice always outranks a routine scan."
+								aria-label="Footnote 2"
+							>
+								2
+							</button></sup
+						></span
 					>
 				</p>
-				<pre
-					class="bg-body-tertiary border rounded-3 p-3"
-					role="region"
-					aria-label="Timeline snippet"
-					tabindex="0"
-				><code class="font-monospace" id="article-snippet">const next = events
+				<div class="position-relative bg-body-tertiary border rounded-3 mb-3 pt-5">
+					<pre
+						class="p-3 mb-0"
+						role="region"
+						aria-label="Timeline snippet"
+						tabindex="0"
+					><code class="font-monospace" id="article-snippet">const next = events
   .filter((event) =&gt; event.parcel === 'HL-24071')
   .sort((a, b) =&gt; b.weight - a.weight)[0]</code></pre>
-				<p class="mb-3">
-					<button
-						class="btn btn-sm btn-secondary"
-						type="button"
-						commandfor="article-snippet"
-						command="--copy"
-						data-article-copy="snippet"
-					>
-						Copy<span class="visually-hidden"> snippet</span></button
-					><output class="small text-body-secondary ms-2" aria-live="polite"></output>
-				</p>
+					<div class="position-absolute top-0 end-0 d-flex align-items-center gap-2 p-2">
+						<button
+							id="article-copy-snippet"
+							class="btn btn-sm btn-outline-secondary"
+							type="button"
+							commandfor="article-snippet"
+							command="--copy"
+							data-article-copy="snippet"
+						>
+							Copy<span class="visually-hidden"> snippet</span></button
+						><output
+							for="article-copy-snippet"
+							class="small text-body-secondary ms-2"
+							aria-live="polite"
+						></output>
+					</div>
+				</div>
 				<p class="mb-0">
 					The weights are tuned by the people who read the timeline every day. When two events tie,
 					the newer one wins, because the newest fact is the one that is still changing.
@@ -233,17 +256,20 @@
 				</ol>
 				<p class="mb-0">
 					Show the next step, not the history. People read the top of a timeline and act on it;
-					everything below is there for when they need to check.<sup
-						><button
-							class="btn btn-link btn-sm p-0 align-baseline"
-							type="button"
-							data-bs-toggle="popover"
-							data-bs-title="Footnote 3"
-							data-bs-content="This article and its figures describe a fictional company."
-							aria-label="Footnote 3"
-						>
-							3
-						</button></sup
+					everything below is there for when they need to
+					<span class="text-nowrap"
+						>check.<sup
+							><button
+								class="btn btn-outline-secondary btn-sm px-1 py-0 align-baseline"
+								type="button"
+								data-bs-toggle="popover"
+								data-bs-title="Footnote 3"
+								data-bs-content="This article and its figures describe a fictional company."
+								aria-label="Footnote 3"
+							>
+								3
+							</button></sup
+						></span
 					>
 				</p>
 			</section>
@@ -251,7 +277,7 @@
 		<aside class="col-lg-4 mt-lg-0" aria-label="Article tools">
 			<div class="sticky-lg-top pt-lg-5">
 				<nav
-					class="list-group d-none d-lg-block mb-4"
+					class="list-group select-subtle d-none d-lg-block mb-4"
 					id="article-toc"
 					aria-label="In this article"
 				>
@@ -263,21 +289,33 @@
 				<section class="card mb-3" aria-labelledby="article-share-title">
 					<div class="card-body">
 						<h2 class="h6" id="article-share-title">Share</h2>
-						<code
-							class="d-block user-select-all text-truncate mb-2"
-							id="article-link"
-							data-article-link
-						></code>
-						<button
-							class="btn btn-sm btn-secondary"
-							type="button"
-							commandfor="article-link"
-							command="--copy"
-							data-article-copy="link"
-							disabled
-						>
-							Copy<span class="visually-hidden"> link</span></button
-						><output class="small text-body-secondary ms-2" aria-live="polite"></output>
+						<label class="visually-hidden" for="article-link">Sample article address</label>
+						<div class="input-group input-group-sm">
+							<input
+								class="form-control form-control-sm"
+								id="article-link"
+								type="text"
+								value="https://harborline.example/journal/shipment-timeline"
+								autocomplete="off"
+								readonly
+								data-article-link
+							/>
+							<button
+								id="article-copy-link"
+								class="btn btn-sm btn-primary"
+								type="button"
+								commandfor="article-link"
+								command="--copy"
+								data-article-copy="link"
+								disabled
+							>
+								Copy<span class="visually-hidden"> link</span></button
+							><output
+								for="article-copy-link"
+								class="small text-body-secondary w-100 mt-2"
+								aria-live="polite"
+							></output>
+						</div>
 					</div>
 				</section>
 				<section class="card" id="article-related" aria-labelledby="article-related-title">

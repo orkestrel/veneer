@@ -1,13 +1,23 @@
-import { createTime, createVeneer, createWake, createFullscreen, Veneer } from '@src/browser'
+import {
+	createTime,
+	createVeneer,
+	createWake,
+	createFullscreen,
+	LISTBOX_SETTLE,
+	Veneer,
+} from '@src/browser'
 import { HIGHLIGHT_NAMES } from '@src/core'
-import { requireValue, waitForCondition } from '@orkestrel/test'
+import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
 	clickAccessible,
 	describeFocus,
 	describeTree,
+	fillAccessible,
 	pressKeys,
 	readName,
 	readPerception,
+	readStyle,
+	readToken,
 	render,
 	resolveRendered,
 	typeAccessible,
@@ -26,6 +36,7 @@ import {
 	enterShowcaseRegion,
 	readHighlightText,
 	readListboxOptions,
+	readScrollspySelection,
 } from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
@@ -33,6 +44,155 @@ const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 afterEach(() => {
 	destroyShowcase()
 	history.replaceState(null, '', `${location.pathname}${location.search}`)
+})
+
+describe('reference design', () => {
+	it.each(SECTIONS)(
+		'D10 keeps $title frames at content height and fills a final row',
+		async (section) => {
+			await page.viewport(1280, 800)
+			await buildShowcase()
+			await enterShowcaseRegion(section.title)
+			const root = requireValue(document.getElementById(section.id))
+			const gaps: string[] = []
+			const singles: string[] = []
+			for (const figure of root.querySelectorAll<HTMLElement>('figure.card')) {
+				if (figure.closest('.card-body') !== null || figure.getClientRects().length === 0) continue
+				const body = figure.querySelector(':scope > .card-body')
+				const footer = figure.querySelector(':scope > figcaption')
+				if (body === null || footer === null) continue
+				const ends = [...body.children]
+					.filter(
+						(child) =>
+							child.getClientRects().length > 0 && getComputedStyle(child).position !== 'fixed',
+					)
+					.map((child) => child.getBoundingClientRect().bottom)
+				if (ends.length > 0 && footer.getBoundingClientRect().top - Math.max(...ends) > 48)
+					gaps.push(figure.id)
+				const column = figure.parentElement
+				const row = column?.parentElement
+				if (
+					column === null ||
+					row === null ||
+					row === undefined ||
+					!row.classList.contains('row') ||
+					column !== row.lastElementChild
+				)
+					continue
+				const top = column.getBoundingClientRect().top
+				const partners = [...row.children].filter(
+					(child) => Math.abs(child.getBoundingClientRect().top - top) < 1,
+				)
+				if (
+					partners.length === 1 &&
+					column.getBoundingClientRect().width < row.getBoundingClientRect().width - 1
+				)
+					singles.push(figure.id)
+			}
+			expect(gaps).toEqual([])
+			expect(singles).toEqual([])
+		},
+	)
+
+	it('D11 composes native controls with adjacent readouts and document scrolling', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Clipboard copy')
+		expect(document.querySelectorAll('#clipboard-copy [command="--copy"]')).toHaveLength(3)
+		for (const button of document.querySelectorAll('#clipboard-copy [command="--copy"]')) {
+			expect.soft(button.nextElementSibling?.tagName).toBe('OUTPUT')
+			expect.soft(button.querySelector('.bi-clipboard')).not.toBeNull()
+		}
+		expect
+			.soft(
+				document
+					.querySelector('#clipboard-copy-consignment')
+					?.parentElement?.classList.contains('input-group'),
+			)
+			.toBe(true)
+		expect
+			.soft(document.querySelector('#live-components .ratio, #engine-demo.overflow-y-auto'))
+			.toBeNull()
+		expect
+			.soft(document.querySelector('#example-navigation')?.classList.contains('sticky-top'))
+			.toBe(true)
+		for (const button of document.querySelectorAll('#column-sort [data-table-sort]')) {
+			expect
+				.soft(
+					button.classList.contains(
+						button.getAttribute('data-table-sort') === 'parcels' ? 'text-end' : 'text-start',
+					),
+				)
+				.toBe(true)
+		}
+		expect(document.querySelectorAll('#column-sort [data-table-sort]')).toHaveLength(4)
+		expect(document.querySelectorAll('#range input')).toHaveLength(3)
+		for (const input of document.querySelectorAll('#range input'))
+			expect.soft(input.nextElementSibling?.tagName).toBe('OUTPUT')
+	})
+
+	it('D1 gives each live trigger row one primary action', async () => {
+		await buildShowcase()
+		for (const id of ['modal', 'offcanvas', 'popovers', 'tooltips']) {
+			const row = requireValue(document.querySelector(`#${id} figure .card-body`))
+			expect.soft(row.querySelectorAll(':scope > .btn-primary').length, id).toBe(1)
+			expect.soft(row.querySelectorAll(':scope > .btn-secondary').length, id).toBe(0)
+		}
+	})
+
+	it('D10 detects stretched cards and an isolated half-width final frame', async () => {
+		await page.viewport(1280, 800)
+		await buildShowcase()
+		await enterShowcaseRegion('Modal')
+		const figure = requireValue(document.getElementById('modal-fullscreen'))
+		const cell = requireValue(figure.parentElement)
+		const row = requireValue(cell.parentElement)
+		expect(cell.getBoundingClientRect().width).toBeGreaterThanOrEqual(
+			row.getBoundingClientRect().width - 1,
+		)
+		cell.classList.remove('col-xl-12')
+		expect(cell.getBoundingClientRect().width).toBeLessThan(row.getBoundingClientRect().width - 1)
+		cell.classList.add('col-xl-12')
+		await enterShowcaseRegion('Range')
+		const short = requireValue(document.querySelector('#range-default > .card-body'))
+		const footer = requireValue(document.querySelector('#range-default > figcaption'))
+		const pair = requireValue(short.closest('.row'))
+		const specimen = requireValue(short.lastElementChild)
+		expect(
+			footer.getBoundingClientRect().top - specimen.getBoundingClientRect().bottom,
+		).toBeLessThanOrEqual(48)
+		pair.classList.remove('align-items-start')
+		expect(
+			footer.getBoundingClientRect().top - specimen.getBoundingClientRect().bottom,
+		).toBeGreaterThan(48)
+		pair.classList.add('align-items-start')
+	})
+
+	it('D11 updates range readouts through keyboard input', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Range')
+		const input = requireValue(document.getElementById('range-pallets'))
+		const output = requireValue(input.nextElementSibling)
+		expect(output.textContent).toBe('18')
+		await page.getByRole('slider', { name: 'Pallet count', exact: true }).click()
+		await pressKeys('{Home}')
+		expect(output.textContent).toBe('0')
+		await pressKeys('{ArrowRight}')
+		expect(output.textContent).toBe('1')
+	})
+
+	it('D10 shows every fullscreen breakpoint preview inside its frame', async () => {
+		await page.viewport(1280, 800)
+		await buildShowcase()
+		await enterShowcaseRegion('Modal')
+		const dialogs = [...document.querySelectorAll('#modal-fullscreen .modal-dialog')]
+		expect(dialogs).toHaveLength(6)
+		for (const dialog of dialogs) {
+			const frame = requireValue(dialog.closest('.overflow-hidden'))
+			expect
+				.soft(dialog.getBoundingClientRect().bottom)
+				.toBeLessThanOrEqual(frame.getBoundingClientRect().bottom + 1)
+		}
+	})
 })
 
 describe('Reference', () => {
@@ -98,13 +258,13 @@ describe('Reference', () => {
 	it('shows an example in the empty Autocomplete and Combobox port fields and the Mail To field, and leaves each name to its label', async () => {
 		await buildShowcase()
 		const autocomplete = requireValue(SECTIONS.find((entry) => entry.id === 'autocomplete'))
-		await clickContents(`${autocomplete.title} ${requireValue(autocomplete.hint)}`)
+		await clickContents(autocomplete.title)
 		const suggested = resolveRendered('combobox', 'Destination port')
 		expect(suggested).toHaveProperty('value', '')
 		expect(suggested.getAttribute('placeholder')).toBe('e.g. Gdańsk')
 		expect(suggested.matches(':placeholder-shown')).toBe(true)
 		const combobox = requireValue(SECTIONS.find((entry) => entry.id === 'combobox'))
-		await clickContents(`${combobox.title} ${requireValue(combobox.hint)}`)
+		await clickContents(combobox.title)
 		const searchable = resolveRendered('combobox', 'Destination port (required)')
 		expect(searchable).toHaveProperty('value', '')
 		expect(searchable.getAttribute('placeholder')).toBe('e.g. Gdańsk')
@@ -120,7 +280,7 @@ describe('Reference', () => {
 	it('suggests ports for folded spellings, reports a pick, and keeps free text', async () => {
 		await buildShowcase()
 		const section = requireValue(SECTIONS.find((entry) => entry.id === 'autocomplete'))
-		await clickContents(`${section.title} ${requireValue(section.hint)}`)
+		await clickContents(section.title)
 		const host = requireValue(
 			document.querySelector<HTMLElement>('#autocomplete [data-vn-autocomplete]'),
 		)
@@ -168,7 +328,7 @@ describe('Reference', () => {
 			try {
 				await buildShowcase()
 				const section = requireValue(SECTIONS.find((entry) => entry.id === 'autocomplete'))
-				await clickContents(`${section.title} ${requireValue(section.hint)}`)
+				await clickContents(section.title)
 				const host = requireValue(
 					document.querySelector<HTMLElement>('#autocomplete [data-vn-autocomplete]'),
 				)
@@ -210,7 +370,7 @@ describe('Reference', () => {
 	it('picks a port through the keyboard and Check reports it, where a bare Check reports the required message', async () => {
 		await buildShowcase()
 		const section = requireValue(SECTIONS.find((entry) => entry.id === 'combobox'))
-		await clickContents(`${section.title} ${requireValue(section.hint)}`)
+		await clickContents(section.title)
 		const host = requireValue(document.querySelector<HTMLElement>('#combobox [data-vn-combobox]'))
 		const select = requireValue(host.querySelector<HTMLSelectElement>('select'))
 		const input = requireValue(host.querySelector<HTMLInputElement>('input'))
@@ -253,7 +413,7 @@ describe('Reference', () => {
 	it('keeps text that matches no port on Tab, marks the field invalid, and Check reports the message without a port', async () => {
 		await buildShowcase()
 		const section = requireValue(SECTIONS.find((entry) => entry.id === 'combobox'))
-		await clickContents(`${section.title} ${requireValue(section.hint)}`)
+		await clickContents(section.title)
 		const host = requireValue(document.querySelector<HTMLElement>('#combobox [data-vn-combobox]'))
 		const select = requireValue(host.querySelector<HTMLSelectElement>('select'))
 		const input = requireValue(host.querySelector<HTMLInputElement>('input'))
@@ -304,7 +464,7 @@ describe('Reference', () => {
 	it('commits a folded exact match on Tab and refuses a partial one that the list was not asked to complete', async () => {
 		await buildShowcase()
 		const section = requireValue(SECTIONS.find((entry) => entry.id === 'combobox'))
-		await clickContents(`${section.title} ${requireValue(section.hint)}`)
+		await clickContents(section.title)
 		const host = requireValue(document.querySelector<HTMLElement>('#combobox [data-vn-combobox]'))
 		const select = requireValue(host.querySelector<HTMLSelectElement>('select'))
 		const input = requireValue(host.querySelector<HTMLInputElement>('input'))
@@ -340,7 +500,7 @@ describe('Reference', () => {
 	it('opens the whole list on a press with the chosen port active, and narrows it for typed text', async () => {
 		await buildShowcase()
 		const section = requireValue(SECTIONS.find((entry) => entry.id === 'combobox'))
-		await clickContents(`${section.title} ${requireValue(section.hint)}`)
+		await clickContents(section.title)
 		const host = requireValue(document.querySelector<HTMLElement>('#combobox [data-vn-combobox]'))
 		const input = requireValue(host.querySelector<HTMLInputElement>('input'))
 		const frame = requireValue(host.querySelector<HTMLElement>('.dropdown-menu'))
@@ -377,7 +537,7 @@ describe('Reference', () => {
 			try {
 				await buildShowcase()
 				const section = requireValue(SECTIONS.find((entry) => entry.id === 'combobox'))
-				await clickContents(`${section.title} ${requireValue(section.hint)}`)
+				await clickContents(section.title)
 				const host = requireValue(
 					document.querySelector<HTMLElement>('#combobox [data-vn-combobox]'),
 				)
@@ -465,8 +625,38 @@ describe('reference specimen names', () => {
 	)
 
 	it.each([
-		['Popovers', ['Customs status', 'Delivery status', 'Billing status']],
-		['Tooltips', ['Hint above', 'Hint to the right', 'Hint below', 'Hint to the left']],
+		[
+			'Popovers',
+			[
+				'Customs status',
+				'Delivery status',
+				'Billing status',
+				'HTML content',
+				'Sanitized HTML',
+				'Container',
+				'Hover trigger and delay',
+				'Custom class',
+				'Delegated first',
+				'Delegated second',
+			],
+		],
+		[
+			'Tooltips',
+			[
+				'Hint above',
+				'Hint to the right',
+				'Hint below',
+				'Hint to the left',
+				'HTML content',
+				'Sanitized HTML',
+				'Container',
+				'Delay',
+				'Click trigger',
+				'Custom class',
+				'Delegated first',
+				'Delegated second',
+			],
+		],
 	])(
 		'leaves the %s previews out of the tab order and the accessibility tree and keeps their live triggers',
 		async (title, live) => {
@@ -482,7 +672,11 @@ describe('reference specimen names', () => {
 					.split('\n')
 					.flatMap((line) => /^\d+\. (button ".*")$/u.exec(line)?.slice(1) ?? [])
 			const triggers = live.map((name) => `button "${name}"`)
-			const previews = [...region.querySelectorAll('figure button:not([data-bs-toggle])')]
+			// The five previews are aria-hidden; the delegated children of the Options figure are live
+			// buttons that carry no toggle of their own.
+			const previews = [
+				...region.querySelectorAll('figure button:not([data-bs-toggle], [data-tip])'),
+			]
 			expect(previews).toHaveLength(5)
 			expect(readTree().filter((line) => line.startsWith('button '))).toStrictEqual(triggers)
 			expect(readStops()).toStrictEqual(triggers)
@@ -504,7 +698,7 @@ describe('reference specimen names', () => {
 		},
 	)
 
-	it.each(['Engine-set states', 'Alerts'])(
+	it.each(['State classes', 'Alerts'])(
 		'AF hides static controls in %s from the tree and tab order',
 		async (title) => {
 			await buildShowcase()
@@ -512,17 +706,32 @@ describe('reference specimen names', () => {
 			const region = page.getByRole('region', { name: title, exact: true }).element()
 			const previews = [
 				...region.querySelectorAll(
-					title === 'Engine-set states' ? 'button, a[href="#"]' : '#alerts-frozen .btn-close',
+					title === 'State classes' ? 'button, a[href="#"]' : '#alerts-frozen .btn-close',
 				),
 			]
-			expect(previews).toHaveLength(title === 'Engine-set states' ? 7 : 1)
+			expect(previews).toHaveLength(title === 'State classes' ? 7 : 1)
 			for (const preview of previews) {
 				expect(preview.getAttribute('tabindex')).toBe('-1')
 				expect(preview.getAttribute('aria-hidden')).toBe('true')
 			}
 			const trigger = requireValue(previews[0])
+			const containers = [
+				...region.querySelectorAll(
+					'ul[aria-label="Report period"], [role="group"][aria-label="Layout"], h4.accordion-header',
+				),
+			]
+			expect(containers).toHaveLength(title === 'State classes' ? 4 : 0)
+			for (const container of containers) {
+				expect(describeTree(container)).toBe('')
+				container.removeAttribute('aria-hidden')
+				expect(describeTree(container)).not.toBe('')
+				container.setAttribute('aria-hidden', 'true')
+			}
 			const hidden = describeTree(region)
 			const stops = describeFocus(region)
+			trigger
+				.closest('ul[aria-hidden], [role="group"][aria-hidden]')
+				?.removeAttribute('aria-hidden')
 			trigger.removeAttribute('aria-hidden')
 			trigger.removeAttribute('tabindex')
 			expect(describeTree(region)).not.toBe(hidden)
@@ -684,9 +893,45 @@ describe('reference specimen names', () => {
 })
 
 describe('reference actions with nothing to do', () => {
+	it('streams a new dispatch entry and releases its timer on teardown', async () => {
+		await buildShowcase()
+		await clickContents('Log tail')
+		const log = page.getByRole('log', { name: 'Dispatch activity', exact: true }).element()
+		await clickAccessible('button', 'Stream dispatch update')
+		await waitForCondition('streaming begins', () => log.getAttribute('aria-busy') === 'true')
+		await waitForCondition(
+			'streamed text arrives',
+			() => log.querySelector('article:last-of-type')?.textContent.includes('The loading') === true,
+		)
+		const count = log.querySelectorAll('article').length
+		expect(count).toBe(6)
+		destroyShowcase()
+		const text = log.textContent
+		await waitForDelay(160)
+		expect(log.textContent).toBe(text)
+		expect(log.hasAttribute('aria-busy')).toBe(false)
+	})
+
+	it('pushes reference receipts into the bounded stack', async () => {
+		await buildShowcase()
+		await clickContents('Toast queue')
+		const stack = page.getByRole('group', { name: 'Receipts', exact: true }).element()
+		await clickAccessible('button', 'Push receipt')
+		await waitForCondition(
+			'the receipt queues',
+			() => stack.getAttribute('data-vn-hidden-count') === '1',
+		)
+		expect(stack.textContent).toContain('1 more')
+		await clickAccessible('button', 'Close silent receipt')
+		await expect
+			.element(page.getByRole('button', { name: 'Close receipt', exact: true }))
+			.toBeVisible()
+		expect(stack.textContent).toContain('Receipt saved.')
+	})
+
 	it('holds Save and Reset disabled while the Form changes specimen is clean, and returns focus to the edited field when a press ends the edit', async () => {
 		await buildShowcase()
-		await clickContents('Form changes')
+		await clickContents('Form state')
 		const section = requireValue(document.getElementById('unsaved-changes'))
 		const read = (name: string): HTMLButtonElement =>
 			requireValue(
@@ -789,6 +1034,228 @@ describe('reference actions with nothing to do', () => {
 			expect(bare.querySelectorAll('button[command]').length).toBeGreaterThan(10)
 		} finally {
 			bare.remove()
+		}
+	})
+})
+
+describe('Suggestion lists, Status dots, Scrollspy, and Quiet selection', () => {
+	it('filters the tall port list by folded words, paints each match, writes the count sentence after the settle, and bounds the open list at its height token', async () => {
+		await buildShowcase()
+		await clickContents('Suggestion lists')
+		const section = requireValue(document.getElementById('suggestion-lists'))
+		const host = requireValue(
+			section.querySelector<HTMLElement>('[data-vn-autocomplete]:not([data-vn-filter])'),
+		)
+		const frame = requireValue(host.querySelector<HTMLElement>('.dropdown-menu'))
+		const listbox = requireValue(host.querySelector<HTMLElement>('[role="listbox"]'))
+		const status = requireValue(host.querySelector<HTMLOutputElement>(':scope > output'))
+		expect(readListboxOptions(listbox)).toHaveLength(24)
+		expect(readToken(host, '--vn-listbox-height')).toBe('16rem')
+		await typeAccessible('Port of call', 'hav')
+		expect(frame.matches(':popover-open')).toBe(true)
+		expect(readListboxOptions(listbox)).toStrictEqual(['Bremerhaven', 'Cuxhaven', 'Le Havre'])
+		expect(readHighlightText(HIGHLIGHT_NAMES.match)).toStrictEqual(['Hav', 'hav', 'hav'])
+		// The sentence waits out the settle, so it is still empty right after the last keystroke.
+		expect(status.textContent).toBe('')
+		await waitForDelay(LISTBOX_SETTLE)
+		await waitForCondition(
+			'the count sentence settles',
+			() => status.textContent === '3 results',
+			COMPONENT_WAIT,
+		)
+		// A plain spelling reaches the accented port, and the painted range keeps the accent.
+		await typeAccessible('Port of call', 'riga')
+		expect(readListboxOptions(listbox)).toStrictEqual(['Rīga'])
+		expect(readHighlightText(HIGHLIGHT_NAMES.match)).toStrictEqual(['Rīga'])
+		await pressKeys('{Escape}')
+		expect(frame.matches(':popover-open')).toBe(false)
+		// ArrowDown on blank text opens every port, and the frame stops at the token and scrolls.
+		await fillAccessible('Port of call', '')
+		await pressKeys('{ArrowDown}')
+		expect(frame.matches(':popover-open')).toBe(true)
+		expect(readListboxOptions(listbox)).toHaveLength(24)
+		expect(frame.getBoundingClientRect().height).toBeLessThanOrEqual(256)
+		expect(frame.scrollHeight).toBeGreaterThan(frame.clientHeight)
+		await pressKeys('{Escape}')
+	})
+
+	it('keeps the source order under the none filter and completes the busy search when the source clears aria-busy', async () => {
+		await buildShowcase()
+		await clickContents('Suggestion lists')
+		const section = requireValue(document.getElementById('suggestion-lists'))
+		const host = requireValue(section.querySelector<HTMLElement>('[data-vn-filter="none"]'))
+		const listbox = requireValue(host.querySelector<HTMLElement>('[role="listbox"]'))
+		const loading = requireValue(host.querySelector<HTMLElement>('[data-vn-loading]'))
+		expect(readListboxOptions(listbox, '')).toStrictEqual([])
+		await typeAccessible('Port directory', 'ro')
+		expect(host.getAttribute('aria-busy')).toBe('true')
+		await waitForCondition('the loading row shows', () => !loading.hidden, COMPONENT_WAIT)
+		await waitForCondition(
+			'the source completes the search',
+			() => host.getAttribute('aria-busy') === 'false',
+			COMPONENT_WAIT,
+		)
+		expect(loading.hidden).toBe(true)
+		// The directory ranks Rotterdam first, so the list reads in the source's order; the
+		// alphabetical reading is the control it departs from.
+		const shown = readListboxOptions(listbox)
+		expect(shown).toStrictEqual(['Rotterdam', 'Rostock', 'Rosyth'])
+		expect([...shown].sort((left, right) => left.localeCompare(right))).not.toStrictEqual(shown)
+		expect(readPerception('Port directory status')).toBe('3 ports found.')
+		await pressKeys('{Escape}')
+	})
+
+	it('flips the open list above its field when only the room above holds it', async () => {
+		await page.viewport(1280, 800)
+		try {
+			await buildShowcase()
+			await clickContents('Suggestion lists')
+			const field = resolveRendered('combobox', 'Vessel')
+			const host = requireValue(field.closest<HTMLElement>('[data-vn-autocomplete]'))
+			const frame = requireValue(host.querySelector<HTMLElement>('.dropdown-menu'))
+			// The field lands at the foot of the viewport the way a Tab to it lands there.
+			field.scrollIntoView({ block: 'end', behavior: 'instant' })
+			await clickAccessible('combobox', 'Vessel')
+			await pressKeys('{ArrowDown}')
+			await waitForCondition('the list opens', () => frame.matches(':popover-open'), COMPONENT_WAIT)
+			const box = frame.getBoundingClientRect()
+			const anchor = field.getBoundingClientRect()
+			expect(innerHeight - anchor.bottom).toBeLessThan(box.height)
+			expect(box.bottom).toBeLessThanOrEqual(anchor.top)
+			expect(box.width).toBe(anchor.width)
+			// Control: with the field at the top, the same list opens under it.
+			await pressKeys('{Escape}')
+			field.scrollIntoView({ block: 'center', behavior: 'instant' })
+			await pressKeys('{ArrowDown}')
+			await waitForCondition(
+				'the list reopens',
+				() => frame.matches(':popover-open'),
+				COMPONENT_WAIT,
+			)
+			expect(frame.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+				field.getBoundingClientRect().bottom,
+			)
+			await pressKeys('{Escape}')
+		} finally {
+			await page.viewport(VIEWPORT.width, VIEWPORT.height)
+		}
+	})
+
+	it('draws each status key in a shape of its own beside its word, names each mark that stands alone, and leaves Sequences its steps and timeline', async () => {
+		await buildShowcase()
+		await clickContents('Status dots')
+		const section = requireValue(document.getElementById('status-dots'))
+		const keys = ['primary', 'secondary', 'success', 'info', 'warning', 'danger', 'light', 'dark']
+		const worded = [...section.querySelectorAll<HTMLElement>('.status-dot[aria-hidden="true"]')]
+		expect(
+			worded.map((mark) => [...mark.classList].find((name) => name.startsWith('status-dot-'))),
+		).toStrictEqual(keys.map((key) => `status-dot-${key}`))
+		expect(worded.map((mark) => mark.parentElement?.textContent.trim())).toStrictEqual([
+			'Scheduled',
+			'Queued',
+			'Complete',
+			'Update',
+			'At risk',
+			'Failed',
+			'Draft',
+			'Paused',
+		])
+		expect(new Set(worded.map((mark) => readStyle(mark, 'clip-path'))).size).toBe(keys.length)
+		const named = [...section.querySelectorAll<HTMLElement>('.status-dot[role="img"]')]
+		expect(named.map(readName)).toStrictEqual(['Delivered', 'Delayed', 'Held at customs'])
+		// Control: Sequences keeps its steps and timeline and no status mark.
+		const sequences = render(requireValue(FRAGMENTS['sequence-marks']))
+		try {
+			expect(sequences.querySelectorAll('.status-dot')).toHaveLength(0)
+			expect(sequences.querySelector('.steps')).not.toBeNull()
+			expect(sequences.querySelector('.timeline')).not.toBeNull()
+		} finally {
+			sequences.remove()
+		}
+	})
+
+	it('marks the voyage stage in view, holds the last stage at the region end, follows a stage link, and reports each mark', async () => {
+		await page.viewport(1280, 800)
+		try {
+			await buildShowcase()
+			await clickContents('Scrollspy')
+			const region = resolveRendered('region', 'Voyage log')
+			const stages = { navigation: 'Voyage stages' }
+			await waitForCondition(
+				'the first stage is marked',
+				() => readScrollspySelection(stages) === 'Booked',
+				COMPONENT_WAIT,
+			)
+			expect(readPerception('Marked stage')).toBe('Booked')
+			region.scrollTo({ top: region.scrollHeight, behavior: 'instant' })
+			await waitForCondition(
+				'the region end marks the last stage',
+				() => readScrollspySelection(stages) === 'Berthed',
+				COMPONENT_WAIT,
+			)
+			expect(readPerception('Marked stage')).toBe('Berthed')
+			region.scrollTo({ top: 0, behavior: 'instant' })
+			await waitForCondition(
+				'the region start marks the first stage',
+				() => readScrollspySelection(stages) === 'Booked',
+				COMPONENT_WAIT,
+			)
+			await clickAccessible('link', 'At sea')
+			await waitForCondition(
+				'the stage link scrolls its section into the band',
+				() => readScrollspySelection(stages) === 'At sea' && region.scrollTop > 0,
+				COMPONENT_WAIT,
+			)
+			expect(readPerception('Marked stage')).toBe('At sea')
+			// The pills follow their own region from markup alone.
+			await waitForCondition(
+				'the pills mark their first hold',
+				() => readScrollspySelection({ navigation: 'Cargo holds' }) === 'Forward hold',
+				COMPONENT_WAIT,
+			)
+		} finally {
+			await page.viewport(VIEWPORT.width, VIEWPORT.height)
+		}
+	})
+
+	it('paints the scoped active row, current pill, pressed toggle, and active suggestions with the subtle fill beside the solid stock fill', async () => {
+		await buildShowcase()
+		await clickContents('Quiet selection')
+		const section = requireValue(document.getElementById('quiet-selection'))
+		const probe = section.appendChild(document.createElement('span'))
+		probe.className = 'bg-primary-subtle text-primary-emphasis'
+		const subtle = readStyle(probe, 'background-color')
+		const edge = readStyle(probe, 'color')
+		probe.remove()
+		const readFill = (element: Element): readonly string[] => [
+			readStyle(element, 'background-color'),
+			readStyle(element, 'border-inline-start-color'),
+		]
+		for (const selector of [
+			'.list-group-item.active',
+			'.nav-link.active',
+			'button[aria-pressed="true"]',
+		]) {
+			const stock = [...section.querySelectorAll(selector)].filter(
+				(element) => element.closest('.select-subtle') === null,
+			)
+			const quiet = [...section.querySelectorAll(selector)].filter(
+				(element) => element.closest('.select-subtle') !== null,
+			)
+			expect([selector, stock.length, quiet.length]).toStrictEqual([selector, 1, 1])
+			expect(readFill(requireValue(quiet[0]))).toStrictEqual([subtle, edge])
+			expect(readStyle(requireValue(stock[0]), 'background-color')).not.toBe(subtle)
+		}
+		for (const name of ['Port of loading', 'Carrier']) {
+			await clickAccessible('combobox', name)
+			await pressKeys('{ArrowDown}')
+			const field = resolveRendered('combobox', name)
+			const option = requireValue(
+				document.getElementById(requireValue(field.getAttribute('aria-activedescendant'))),
+			)
+			expect([name, option.closest('.select-subtle') !== null]).toStrictEqual([name, true])
+			expect(readStyle(option, 'background-color')).toBe(subtle)
+			await pressKeys('{Escape}')
 		}
 	})
 })

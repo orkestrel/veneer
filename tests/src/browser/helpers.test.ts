@@ -23,6 +23,7 @@ import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@o
 import { build, render } from '@orkestrel/test/browser'
 import {
 	readDragKeys,
+	describeTagsNotice,
 	parseInput,
 	parseAttributes,
 	createVeneer,
@@ -50,9 +51,14 @@ import {
 	resolveTargets,
 	resolveSelector,
 	isDisabled,
+	describeCopyResult,
+	resolveClearTargets,
 	isBrowserElement,
 	findNext,
 	findFocusable,
+	findOpener,
+	returnFocus,
+	resolveFocusOptions,
 	bindEventMap,
 	bindTouch,
 	emitEvent,
@@ -106,6 +112,130 @@ import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('touch workaround ownership', () => {
+	it('resolves clear targets outside an input group and refuses unavailable fields', () => {
+		const root = render(
+			'<div data-vn-autocomplete><fieldset><div class="input-group"><input id="clear-leaf" type="search"></div></fieldset><div popover="manual"></div></div><button command="--clear" commandfor="clear-leaf">Clear</button>',
+		)
+		const input = requireValue(root.querySelector('input'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-autocomplete]'))
+		const button = requireValue(root.querySelector('button'))
+		try {
+			expect(resolveClearTargets(button)).toEqual([host])
+			input.readOnly = true
+			expect(resolveClearTargets(button)).toEqual([])
+			input.readOnly = false
+			requireValue(root.querySelector('fieldset')).disabled = true
+			expect(resolveClearTargets(button)).toEqual([])
+			requireValue(root.querySelector('fieldset')).disabled = false
+			input.setAttribute('aria-disabled', 'true')
+			expect(resolveClearTargets(button)).toEqual([])
+			input.removeAttribute('aria-disabled')
+			host.removeAttribute('data-vn-autocomplete')
+			expect(resolveClearTargets(button)).toEqual([])
+		} finally {
+			root.remove()
+		}
+	})
+	it('records the aria-disabled restricted-route departure from Bootstrap', async () => {
+		const markup =
+			'<div class="alert show"><button data-bs-dismiss="alert" aria-disabled="true">Dismiss</button></div>'
+		const root = render(markup)
+		document.body.append(root)
+		const oracle = await createOracle({ plugin: 'Alert', markup })
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		try {
+			requireValue(oracle.root.querySelector('button')).click()
+			requireValue(root.querySelector('button')).click()
+			const label = 'helpers:aria-disabled'
+			const expected = [
+				{
+					label,
+					readings: [
+						{
+							path: '$',
+							property: 'retained',
+							value: String(oracle.root.querySelector('.alert') !== null),
+						},
+					],
+				},
+			]
+			const actual = [
+				{
+					label,
+					readings: [
+						{
+							path: '$',
+							property: 'retained',
+							value: String(root.querySelector('.alert') !== null),
+						},
+					],
+				},
+			]
+			const rows = ledger.rows.filter((row) => row.scenario === label)
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, []).differences).toHaveLength(1)
+			expect(ledger.compare(actual, actual, rows).unused).toHaveLength(1)
+		} finally {
+			scope.destroy()
+			root.remove()
+			oracle.destroy()
+		}
+	})
+	it('describes copy results by exception name and keeps aria-disabled opt-in', () => {
+		expect(describeCopyResult(undefined)).toBe('Copied')
+		expect(describeCopyResult(new DOMException('Untrusted wording', 'NotAllowedError'))).toBe(
+			'Clipboard access was denied. Select and copy the text instead.',
+		)
+		expect(describeCopyResult(new DOMException('Untrusted wording', 'NotSupportedError'))).toBe(
+			'Clipboard copying is unavailable. Select and copy the text instead.',
+		)
+		expect(describeCopyResult(new DOMException('Untrusted wording', 'UnknownError'))).toBe(
+			'The text could not be copied. Select and copy the text instead.',
+		)
+		const button = document.createElement('button')
+		button.setAttribute('aria-disabled', 'true')
+		expect(isDisabled(button)).toBe(false)
+		expect(isDisabled(button, true)).toBe(true)
+		button.setAttribute('aria-disabled', 'false')
+		expect(isDisabled(button, true)).toBe(false)
+	})
+
+	it('returns abandoned focus through available targets without stealing outside focus', () => {
+		const root = render(
+			'<button id="opener">Open</button><button id="disabled" disabled>Disabled</button><div id="inert" inert><button>Inert</button></div><button id="hidden" hidden>Hidden</button><div id="plain">Plain</div><button id="fallback">Fallback</button><div id="surface" tabindex="-1"><button id="inside">Inside</button></div>',
+		)
+		document.body.append(root)
+		const surface = requireValue(root.querySelector<HTMLElement>('#surface'))
+		const opener = requireValue(root.querySelector<HTMLButtonElement>('#opener'))
+		const fallback = requireValue(root.querySelector<HTMLButtonElement>('#fallback'))
+		try {
+			opener.focus()
+			expect(findOpener(surface)).toBe(opener)
+			requireValue(surface.querySelector('button')).focus()
+			expect(findOpener(surface, opener)).toBe(opener)
+			opener.remove()
+			returnFocus(surface, opener, {
+				fallback: [
+					requireValue(root.querySelector<HTMLElement>('#disabled')),
+					requireValue(root.querySelector<HTMLElement>('#inert button')),
+					requireValue(root.querySelector<HTMLElement>('#hidden')),
+					requireValue(root.querySelector<HTMLElement>('#plain')),
+					fallback,
+				],
+			})
+			expect(document.activeElement).toBe(fallback)
+			root.prepend(opener)
+			returnFocus(surface, opener)
+			expect(document.activeElement).toBe(fallback)
+			expect(resolveFocusOptions({ fallback: ['#missing', '#fallback'] }, document)).toEqual({
+				fallback: [fallback],
+			})
+			expect(resolveFocusOptions(true, document)).toBe(true)
+			expect(resolveFocusOptions('true', document)).toBe(false)
+		} finally {
+			root.remove()
+		}
+	})
 	it('binds independent lifetimes and releases only the aborted owner', async () => {
 		const frame = await createOracle({ plugin: 'Tooltip', markup: '<section>Child</section>' })
 		const child = requireValue(frame.root.querySelector('section'))
@@ -1500,6 +1630,7 @@ describe('overlay activation', () => {
 		const overlay = {
 			element: host,
 			destroyed: false,
+			returning: false,
 			visible: false,
 			phase: 'hidden',
 			show: () => undefined,
@@ -2574,5 +2705,18 @@ describe('listbox leaves', () => {
 		expect(describeListboxCount(0, 'zz')).toBe('No results')
 		expect(describeListboxCount(1, 'gda')).toBe('1 result')
 		expect(describeListboxCount(3, 'g')).toBe('3 results')
+	})
+	it('describes tag labels, accepted changes, and refusals without markup', () => {
+		expect(describeTagsNotice({ reason: 'label', label: '<Desk>', count: 1 })).toBe('Remove <Desk>')
+		expect(describeTagsNotice({ reason: 'add', label: 'Desk', count: 1 })).toBe('Added Desk.')
+		expect(describeTagsNotice({ reason: 'remove', label: 'Desk', count: 0 })).toBe('Removed Desk.')
+		expect(describeTagsNotice({ reason: 'duplicate', label: 'Desk', count: 1 })).toBe(
+			'Desk is already added.',
+		)
+		expect(describeTagsNotice({ reason: 'maximum', label: 'Desk', count: 0, maximum: 0 })).toBe(
+			'A maximum of 0 tags is allowed.',
+		)
+		expect(describeTagsNotice({ reason: 'reset', label: '', count: 1 })).toBe('Tags reset.')
+		expect(describeTagsNotice({ reason: 'suggestions', label: 'desk', count: 2 })).toBe('2 results')
 	})
 })

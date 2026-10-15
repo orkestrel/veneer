@@ -26,7 +26,180 @@ const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 afterEach(() => resetShowcase(VIEWPORT))
 
 describe('Accounts', () => {
-	it('filters by name and owner, clears the empty result, and reserves the status sentence at 390', async () => {
+	it.each([320, 360, 390, 440])(
+		'keeps phone account feedback compact and pager deliberately stacked at %s',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterPage('Accounts')
+			const selection = requireValue(
+				document.querySelector<HTMLElement>('[data-accounts-selected]'),
+			)
+			const assign = page.getByRole('button', { name: 'Assign to me', exact: true }).element()
+			const status = requireValue(document.querySelector<HTMLElement>('[data-accounts-status]'))
+			const slot = requireValue(status.parentElement)
+			const pager = page.getByRole('navigation', { name: 'Account pages', exact: true }).element()
+			const label = requireValue(pager.querySelector('label')).getBoundingClientRect()
+			const previous = page
+				.getByRole('button', { name: 'Previous', exact: true })
+				.element()
+				.getBoundingClientRect()
+			console.info('Phone Accounts geometry', {
+				width,
+				selectionGap: assign.getBoundingClientRect().top - selection.getBoundingClientRect().bottom,
+				slot: slot.clientHeight,
+				status: status.clientHeight,
+				label: label.width,
+				pager: pager.clientWidth,
+				previous: previous.width,
+			})
+			expect
+				.soft(assign.getBoundingClientRect().top - selection.getBoundingClientRect().bottom)
+				.toBeLessThanOrEqual(9)
+			expect.soft(slot.clientHeight).toBe(status.clientHeight)
+			expect.soft(label.width).toBe(pager.clientWidth)
+			expect.soft(previous.width).toBeGreaterThanOrEqual(pager.clientWidth / 2 - 1)
+		},
+	)
+
+	it('uses named amount constraints without duplicate native feedback', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Accounts')
+		await page.getByRole('button', { name: 'New', exact: true }).click()
+		await page.getByRole('textbox', { name: 'Name (required)', exact: true }).fill('Harbor rules')
+		const value = page.getByRole('spinbutton', { name: 'Annual value (required)', exact: true })
+		await value.fill('-0.5')
+		await page.getByRole('button', { name: 'Save', exact: true }).click()
+		const feedback = requireValue(document.querySelector('[data-accounts-feedback="value"]'))
+		expect(value.element()).toHaveProperty('min', '0')
+		expect(readText(feedback)).toBe('Enter 0 or more dollars. Enter a whole number of dollars.')
+		await value.fill('0.5')
+		await page.getByRole('button', { name: 'Save', exact: true }).click()
+		expect(feedback.textContent).toBe('Enter a whole number of dollars.')
+		await value.fill('0')
+		await page.getByRole('button', { name: 'Save', exact: true }).click()
+		await expect
+			.element(page.getByRole('button', { name: 'Open Harbor rules', exact: true }))
+			.toBeVisible()
+	})
+
+	it('integrates the native pager with account wording and focus at both bounds', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Accounts')
+		const pager = page.getByRole('navigation', { name: 'Account pages', exact: true })
+		const limit = pager.getByRole('combobox', { name: 'Accounts per page', exact: true })
+		await expect.element(limit).toBeVisible()
+		await limit.selectOptions('10')
+		await expect.element(pager).toHaveTextContent('1–10 of 12 accounts · Page 1 of 2')
+		const next = pager.getByRole('button', { name: 'Next', exact: true })
+		const previous = pager.getByRole('button', { name: 'Previous', exact: true })
+		await next.click()
+		await expect.element(pager).toHaveTextContent('11–12 of 12 accounts · Page 2 of 2')
+		await expect.element(previous).toHaveFocus()
+		await previous.click()
+		await expect.element(next).toHaveFocus()
+		await limit.selectOptions('')
+		await expect.element(pager).toHaveTextContent('1–12 of 12 accounts · Page 1 of 1')
+		await expect.element(next).toBeDisabled()
+		await expect.element(previous).toBeDisabled()
+	})
+
+	it('integrates editor focus fallback and retains receipts through another overlay', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Accounts')
+		await page.getByRole('button', { name: 'New', exact: true }).click()
+		const name = page.getByRole('textbox', { name: 'Name (required)', exact: true })
+		await expect.element(name).toHaveFocus()
+		await name.fill('Harbor integration')
+		await page.getByRole('spinbutton', { name: 'Annual value (required)', exact: true }).fill('0')
+		await page.getByRole('button', { name: 'Save', exact: true }).click()
+		const receipt = page.elementLocator(
+			requireValue(document.querySelector('[data-accounts-toast]')),
+		)
+		await expect.element(receipt).toBeVisible()
+		expect(receipt.element().querySelector('[aria-live], [role="status"]')).toBeNull()
+		expect(receipt.element().hasAttribute('aria-live')).toBe(false)
+		await page.getByRole('button', { name: 'New', exact: true }).click()
+		await expect.element(name).toHaveFocus()
+		await expect.element(receipt).toBeVisible()
+		page.getByRole('button', { name: 'New', exact: true }).element().remove()
+		await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+		await expect
+			.element(page.getByRole('region', { name: 'Customer accounts', exact: true }))
+			.toHaveFocus()
+	})
+	it('keeps a held save receipt below the next drawer action', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Accounts')
+		await page.getByRole('button', { name: 'New', exact: true }).click()
+		await page.getByRole('textbox', { name: 'Name (required)', exact: true }).fill('Harbor receipt')
+		await page.getByRole('spinbutton', { name: 'Annual value (required)', exact: true }).fill('0')
+		await page.getByRole('button', { name: 'Save', exact: true }).click()
+		await expect
+			.element(page.getByRole('button', { name: 'Close notification', exact: true }))
+			.toBeVisible()
+		await page.getByRole('button', { name: 'Open Harbor receipt', exact: true }).click()
+		const drawer = page.getByRole('dialog', { name: 'Harbor receipt', exact: true })
+		await waitForAnimations(drawer.element())
+		const edit = drawer.getByRole('button', { name: 'Edit Harbor receipt', exact: true })
+		const bounds = edit.element().getBoundingClientRect()
+		expect(
+			edit
+				.element()
+				.contains(
+					document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2),
+				),
+		).toBe(true)
+		await edit.click()
+		await expect
+			.element(page.getByRole('dialog', { name: 'Edit account', exact: true }))
+			.toBeVisible()
+	})
+
+	it('D9 shows the same accounts as cards at 390 with Owner and Clear in Filters', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Accounts')
+		const list = page.getByRole('list', { name: 'Customer accounts', exact: true })
+		await expect.element(list).toBeVisible()
+		expect(list.getByRole('listitem').elements()).toHaveLength(5)
+		expect(list.element().scrollWidth).toBeLessThanOrEqual(list.element().clientWidth)
+		await page.getByRole('button', { name: 'Filters', exact: true }).click()
+		await expect.element(page.getByRole('dialog', { name: 'Filters', exact: true })).toBeVisible()
+		await page.getByRole('combobox', { name: 'Owner', exact: true }).selectOptions('Alex Morgan')
+		await page.getByRole('button', { name: 'Clear', exact: true }).click()
+		await expect
+			.element(page.getByRole('searchbox', { name: 'Find account', exact: true }))
+			.toHaveFocus()
+		await page.getByRole('checkbox', { name: 'Select Northwind Freight', exact: true }).click()
+		await page.getByRole('button', { name: 'Open Northwind Freight', exact: true }).click()
+		await expect
+			.element(page.getByRole('dialog', { name: 'Northwind Freight', exact: true }))
+			.toBeVisible()
+		await page.getByRole('button', { name: 'Edit Northwind Freight', exact: true }).click()
+		await page
+			.getByRole('textbox', { name: 'Name (required)', exact: true })
+			.fill('Northwind Freight Group')
+		await page.getByRole('button', { name: 'Save', exact: true }).click()
+		await expect
+			.element(page.getByRole('checkbox', { name: 'Select Northwind Freight Group', exact: true }))
+			.toHaveFocus()
+		await expect
+			.element(page.getByRole('checkbox', { name: 'Select Northwind Freight Group', exact: true }))
+			.toBeChecked()
+		await page.viewport(1280, 844)
+		await expect
+			.element(page.getByRole('button', { name: 'Open Northwind Freight Group', exact: true }))
+			.toBeVisible()
+		await expect
+			.element(page.getByRole('checkbox', { name: 'Select Northwind Freight Group', exact: true }))
+			.toBeChecked()
+	})
+	it('filters by name and owner, clears the empty result, and keeps natural status height at 390', async () => {
 		try {
 			await page.viewport(390, 844)
 			await buildShowcase()
@@ -52,28 +225,23 @@ describe('Accounts', () => {
 			expect(
 				page.getByRole('button', { name: 'Open Baltic Reefer Lines', exact: true }).elements(),
 			).toHaveLength(0)
-			expect(sizer.getBoundingClientRect().height).toBeGreaterThanOrEqual(
-				output.getBoundingClientRect().height,
-			)
+			expect(sizer.getBoundingClientRect().height).toBe(0)
+			await page.getByRole('button', { name: 'Filters', exact: true }).click()
 			await page.getByRole('combobox', { name: 'Owner', exact: true }).selectOptions('Alex Morgan')
 			expect(readPerception('Accounts status')).toBe('No accounts match these filters.')
-			expect(readText(screen)).toContain(
-				'No accounts match these filters. Clear the filters to see every account.',
-			)
-			expect(
-				readText(page.getByRole('navigation', { name: 'Account pages', exact: true }).element()),
-			).toContain('No matching accounts')
+			expect(screen.textContent).toContain('Clear the filters to see every account.')
+			await expect
+				.element(page.getByRole('navigation', { name: 'Account pages', exact: true }))
+				.toHaveTextContent('No matching accounts')
 			expect(
 				page.getByRole('checkbox', { name: 'Select this page', exact: true }).element(),
 			).toHaveProperty('disabled', true)
 			await page.getByRole('button', { name: 'Clear', exact: true }).click()
 			expect(readPerception('Accounts status')).toBe('12 accounts, no filters set.')
-			expect(document.activeElement).toBe(
-				page.getByRole('searchbox', { name: 'Find account', exact: true }).element(),
-			)
-			expect(sizer.getBoundingClientRect().height).toBeGreaterThanOrEqual(
-				output.getBoundingClientRect().height,
-			)
+			await expect
+				.element(page.getByRole('searchbox', { name: 'Find account', exact: true }))
+				.toHaveFocus()
+			expect(sizer.getBoundingClientRect().height).toBe(0)
 		} finally {
 			destroyShowcase()
 			history.replaceState(null, '', location.pathname)
@@ -83,10 +251,8 @@ describe('Accounts', () => {
 	it.each([
 		{ width: 1280, height: 800, overflows: false },
 		{ width: 1280, height: 600, overflows: true },
-		{ width: 390, height: 844, overflows: false },
-		{ width: 390, height: 600, overflows: true },
-		{ width: 320, height: 844, overflows: false },
-		{ width: 320, height: 600, overflows: true },
+		{ width: 768, height: 844, overflows: false },
+		{ width: 768, height: 600, overflows: true },
 	])(
 		'holds the accounts table region at one height across stages, pages, and an empty search at $width × $height',
 		async ({ width, height, overflows }) => {
@@ -198,12 +364,12 @@ describe('Accounts', () => {
 				expect(recording.sizes).toEqual(arrival)
 				expect(offsets.map(Math.round)).toEqual(offsets.map(() => Math.round(offsets[0] ?? 0)))
 				// Control: without svh-50 the frame follows the stage's account count.
-				region.classList.remove('svh-50')
+				region.classList.remove('svh-md-50')
 				await stages.getByRole('button', { name: /^All/u }).click()
 				const all = frame.getBoundingClientRect().height
 				await stages.getByRole('button', { name: /^Proposal/u }).click()
 				expect(frame.getBoundingClientRect().height).toBeLessThan(all)
-				region.classList.add('svh-50')
+				region.classList.add('svh-md-50')
 			} finally {
 				destroyShowcase()
 				history.replaceState(null, '', location.pathname)
@@ -215,9 +381,8 @@ describe('Accounts', () => {
 	it.each([
 		{ width: 1280, height: 800, overflows: false },
 		{ width: 1280, height: 600, overflows: true },
-		{ width: 390, height: 844, overflows: false },
-		{ width: 390, height: 600, overflows: true },
-		{ width: 320, height: 600, overflows: true },
+		{ width: 768, height: 844, overflows: false },
+		{ width: 768, height: 600, overflows: true },
 	])(
 		'scrolls the Accounts window through its table region alone, nothing nested in it, at $width × $height',
 		async ({ width, height, overflows }) => {
@@ -255,7 +420,7 @@ describe('Accounts', () => {
 
 	it.each([
 		{ width: 1280, height: 800 },
-		{ width: 390, height: 844 },
+		{ width: 768, height: 844 },
 	])(
 		'holds every account header, name, region, and owner on one line, and shows the sideways hint where the table scrolls sideways, at $width × $height',
 		async ({ width, height }) => {
@@ -288,7 +453,7 @@ describe('Accounts', () => {
 				expect(getComputedStyle(hint).display !== 'none').toBe(
 					region.scrollWidth > region.clientWidth,
 				)
-				expect(region.scrollWidth > region.clientWidth).toBe(width === 390)
+				expect(region.scrollWidth > region.clientWidth).toBe(width === 768)
 				// Control: a header and a cell that may wrap do, because the flexible Account column leaves the
 				// others no more than their narrowest width.
 				head.classList.remove('text-nowrap')
@@ -352,7 +517,7 @@ describe('Accounts', () => {
 		{ width: 390, height: 844 },
 		{ width: 320, height: 844 },
 	])(
-		'sets the status sentence on the bottom edge of its reserved row, so a short sentence leaves no gap above the sideways hint at $width × $height',
+		'sets phone account status at its natural height with no reserved blank line at $width × $height',
 		async ({ width, height }) => {
 			try {
 				await page.viewport(width, height)
@@ -360,19 +525,21 @@ describe('Accounts', () => {
 				await enterPage('Accounts')
 				const output = page.getByRole('status', { name: 'Accounts status', exact: true }).element()
 				const row = requireValue(output.parentElement)
-				const hint = requireValue(document.getElementById('accounts-table-hint'))
+				const list = requireValue(document.querySelector('[data-accounts-cards]'))
 				expect(readPerception('Accounts status')).toBe('12 accounts, no filters set.')
-				// The gap from the sentence to the hint is the stack's own margins, not a reserved blank line.
+				// The gap from the sentence to the list is the stack's own margins, not a reserved blank line.
 				const rhythm =
 					Number.parseFloat(readStyle(row, 'margin-bottom')) +
-					Number.parseFloat(readStyle(hint, 'margin-top'))
+					Number.parseFloat(readStyle(list, 'margin-top'))
 				const gap = (): number =>
-					hint.getBoundingClientRect().top - requireValue(readLineBoxes(output).at(-1)).bottom
+					list.getBoundingClientRect().top - requireValue(readLineBoxes(output).at(-1)).bottom
 				expect(gap()).toBeLessThanOrEqual(rhythm + 4)
-				// Control: the sentence on the top edge leaves the reserved line under it.
-				output.classList.remove('bottom-0')
-				output.classList.add('top-0')
-				expect(gap()).toBeGreaterThan(rhythm + 4)
+				expect(row.clientHeight).toBe(output.clientHeight)
+				// Restoring the desktop reservation must add an unused line on a phone.
+				const sizer = requireValue(row.querySelector('[data-accounts-sizer]'))
+				sizer.classList.remove('d-none')
+				sizer.classList.add('d-block')
+				expect(row.clientHeight).toBeGreaterThan(output.clientHeight)
 			} finally {
 				destroyShowcase()
 				history.replaceState(null, '', location.pathname)
@@ -383,7 +550,7 @@ describe('Accounts', () => {
 
 	it.each([
 		{ width: 1280, height: 900, fits: true },
-		{ width: 390, height: 844, fits: false },
+		{ width: 768, height: 844, fits: false },
 	])(
 		'keeps every column where it is across a rename where the table fits and shows the saved account at the table start at $width × $height',
 		async ({ width, height, fits }) => {
@@ -436,10 +603,11 @@ describe('Accounts', () => {
 				).toBe(fits)
 				// The saved account shows from the table start, with focus on its first control, where
 				// focusing Open would carry the name out of view.
-				await waitForCondition(
-					'focus returns into the page',
-					() => document.activeElement !== document.body,
-				)
+				await expect
+					.element(
+						page.getByRole('checkbox', { name: 'Select Northwind Freight Group', exact: true }),
+					)
+					.toHaveFocus()
 				expect(region.scrollLeft).toBe(0)
 				const name = requireValue(document.querySelector('[data-accounts-cell="name"]'))
 				const box = requireValue(readLineBoxes(name).at(0))
@@ -492,7 +660,7 @@ describe('Accounts', () => {
 
 	it.each([
 		{ width: 1280, height: 800 },
-		{ width: 390, height: 844 },
+		{ width: 768, height: 844 },
 	])(
 		'draws a rule under every account row but the last, so the region border is the only bottom edge at $width × $height',
 		async ({ width, height }) => {
@@ -527,7 +695,7 @@ describe('Accounts', () => {
 
 	it.each([
 		{ width: 1280, height: 800 },
-		{ width: 390, height: 844 },
+		{ width: 768, height: 844 },
 	])(
 		'sets every sortable header on the edge of its column cells, each on one line, at $width × $height',
 		async ({ width, height }) => {
@@ -805,7 +973,16 @@ describe('Accounts', () => {
 				// footer would move under the pointer before the click lands.
 				await name.fill('')
 				expect(document.activeElement).toBe(name.element())
+				expect(name.element()).toHaveProperty('required', true)
+				const presses: boolean[] = []
+				dialog
+					.element()
+					.addEventListener('mousedown', (event) => presses.push(event.defaultPrevented))
 				await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+				expect(presses).toEqual([false])
+				expect(
+					requireValue(document.querySelector('[data-accounts-feedback="name"]')).textContent,
+				).toBe('Enter a name for the account.')
 				// The blur writes only the Name entry, so the Annual value entry proves the press reached
 				// Save and submitted the form.
 				expect(readPerception('Check the account')).toContain('Name: Enter a name for the account.')

@@ -21,7 +21,6 @@ import {
 	EXAMPLE_SECTIONS,
 	PAGE_SECTIONS,
 	PAGE_FRAGMENTS,
-	PAGE_GROUP,
 	ENGINE_SECTION,
 	FLUID_TEMPLATES,
 	FRAGMENTS,
@@ -459,13 +458,13 @@ export function createMatrix(
 		NAMED_TEMPLATES.has(template) && matrix.columns.every((column) => column === undefined)
 	const value = named ? 'd-none d-sm-table-cell' : ''
 	const heading = buildElement(document, 'tr')
-	heading.append(buildElement(document, 'th', value, 'Value'))
+	heading.append(buildElement(document, 'th', `${value} text-start`, 'Value'))
 	for (const column of matrix.columns) {
 		heading.append(
 			buildElement(
 				document,
 				'th',
-				`${FLUID_TEMPLATES.has(template) || template === 'float' || template === 'wrap' ? 'px-5' : ''}${column === undefined ? '' : ' font-monospace'}`,
+				`text-start ${FLUID_TEMPLATES.has(template) || template === 'float' || template === 'wrap' ? 'px-5' : ''}`,
 				column ?? 'Base',
 			),
 		)
@@ -513,11 +512,12 @@ export function createMatrix(
  * Creates the scrollable table that stands every height of a viewport family side by side.
  *
  * @param document - The document that owns the table.
- * @param matrix - The family's value rows; the table ignores any infix column.
+ * @param matrix - The family's value rows and breakpoint columns.
  * @param label - The id of the element that names the table's scroll region.
  * @returns A `div.table-responsive` region, focusable so the keyboard can scroll it, holding a
  * `table` whose header names each value across one row and whose single body row holds one
- * `viewport` bar in each value's column.
+ * `viewport` bar in each value's column, followed by a responsive table with breakpoint columns
+ * over value rows when the family includes responsive names.
  *
  * @remarks
  * A bar's height is a fraction of the viewport, so a bar in a frame shorter than the viewport fills
@@ -538,6 +538,7 @@ export function createViewport(document: Document, matrix: Matrix, label: string
 	const table = buildElement(document, 'table', 'table table-sm text-nowrap mb-0')
 	const heading = buildElement(document, 'tr')
 	const bars = buildElement(document, 'tr')
+	const base = matrix.columns.indexOf(undefined)
 	for (const row of matrix.rows) {
 		const header = buildElement(document, 'th', 'fw-normal')
 		header.setAttribute('scope', 'col')
@@ -551,8 +552,8 @@ export function createViewport(document: Document, matrix: Matrix, label: string
 		)
 		heading.append(header)
 		const cell = buildElement(document, 'td', 'align-bottom')
-		for (const name of row.names)
-			if (name !== undefined) cell.append(createSpecimen(document, 'viewport', name))
+		const name = row.names[base]
+		if (name !== undefined) cell.append(createSpecimen(document, 'viewport', name))
 		bars.append(cell)
 	}
 	const head = buildElement(document, 'thead')
@@ -560,7 +561,37 @@ export function createViewport(document: Document, matrix: Matrix, label: string
 	const body = buildElement(document, 'tbody')
 	body.append(bars)
 	table.append(head, body)
-	scroller.append(table)
+	if (base >= 0) scroller.append(table)
+	const columns = matrix.columns.flatMap((column, index) =>
+		column === undefined ? [] : [{ column, index }],
+	)
+	if (columns.length > 0) {
+		const responsive = buildElement(document, 'table', 'table table-sm text-nowrap mb-0 mt-3')
+		const header = buildElement(document, 'tr')
+		header.append(buildElement(document, 'th', '', 'Value'))
+		for (const { column } of columns)
+			header.append(buildElement(document, 'th', 'font-monospace', column))
+		for (const cell of header.children) cell.setAttribute('scope', 'col')
+		const responsiveHead = buildElement(document, 'thead')
+		responsiveHead.append(header)
+		const responsiveBody = buildElement(document, 'tbody')
+		for (const row of matrix.rows) {
+			const line = buildElement(document, 'tr')
+			const value = buildElement(document, 'th', 'fw-normal')
+			value.setAttribute('scope', 'row')
+			value.append(buildElement(document, 'code', 'text-body-secondary', row.value))
+			line.append(value)
+			for (const { index } of columns) {
+				const cell = buildElement(document, 'td', 'align-bottom')
+				const name = row.names[index]
+				if (name !== undefined) cell.append(createSpecimen(document, 'viewport', name))
+				line.append(cell)
+			}
+			responsiveBody.append(line)
+		}
+		responsive.append(responsiveHead, responsiveBody)
+		scroller.append(responsive)
+	}
 	return scroller
 }
 
@@ -640,7 +671,7 @@ export function createClassList(document: Document, classes: string): HTMLElemen
  *
  * @remarks
  * `input.id` is the figure id, and the caption's title span, its first child, takes the id
- * `ID-title`. The figure fills its grid column, so two figures in one grid row share one height.
+ * `ID-title`. The figure fills its column; the row aligns columns at their content height.
  *
  * @example
  * ```ts
@@ -794,9 +825,8 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
  * matrix figure titled `owner.title`, with the id `SECTION-TITLE` where `TITLE` is the title in
  * lowercase with each run of other characters as one hyphen. A matrix with an infix column spans
  * the grid and opens with a hint below the `xl` breakpoint that the table scrolls sideways.
- * Background and overflow matrices also span the grid to keep swatches and labels clear. A section
- * with a `viewport` matrix aligns its cards to the top of their row, so the card beside that tall
- * matrix keeps the height of its own rows.
+ * Background, overflow, and viewport matrices also span the grid. Every figure row aligns its
+ * columns at their content height; display headings and an unpaired final figure span the grid.
  * A section whose `tabs` name tab titles stands each matrix behind the tab its `Owner` row names,
  * through `createTabs`, so one tab's matrices show at a time, and it carries no `createStrip`
  * navigation, because a link to a figure in a hidden pane lands nowhere.
@@ -814,7 +844,7 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
  * @example
  * ```ts
  * const families = collectFamilies(collectNames(CLASS_NAMES.bootstrap), OWNERSHIP)
- * createSection(document, SECTIONS[0], families).id // 'containers'
+ * createSection(document, SECTIONS[0], families).id // 'live-components'
  * ```
  */
 export function createSection(
@@ -828,15 +858,17 @@ export function createSection(
 	const heading = buildElement(document, 'h1', 'h2 fw-semibold mb-2', section.title)
 	heading.id = `${section.id}-title`
 	const lead = buildElement(document, 'p', 'text-body-secondary mb-4')
-	if (section.id === ENGINE_SECTION) {
-		for (const part of section.lead.split(/(modal-open|hide)/u))
-			lead.append(
-				part === 'modal-open' || part === 'hide'
-					? buildElement(document, 'code', 'text-body-secondary text-nowrap', part)
-					: part,
-			)
-	} else lead.textContent = section.lead
-	element.append(heading, lead)
+	lead.textContent = section.lead
+	const provenance =
+		section.kind === 'veneer-engine'
+			? 'Bootstrap + engine'
+			: section.kind === 'veneer-class'
+				? 'Veneer styles'
+				: section.kind === 'native'
+					? 'Veneer engine'
+					: 'Bootstrap'
+	const badge = buildElement(document, 'span', 'badge text-bg-secondary mb-2', provenance)
+	element.append(heading, badge, lead)
 	if (section.id === ENGINE_SECTION) {
 		// The table fits its card from the `sm` breakpoint, so only a narrower card needs the hint.
 		const hint = buildElement(
@@ -854,13 +886,7 @@ export function createSection(
 		frame.append(body)
 		element.append(frame)
 	}
-	// A viewport matrix is as tall as the viewport, so the card beside it keeps its own height
-	// rather than stretching to the row.
-	const tall = [...families].some(
-		([owner, names]) =>
-			owner.section === section.id && owner.template === 'viewport' && names.length > 0,
-	)
-	const columns = `row row-cols-1 row-cols-xl-2 g-4${tall ? ' align-items-start' : ''}`
+	const columns = 'row row-cols-1 row-cols-xl-2 g-4 align-items-start'
 	const grid = buildElement(document, 'div', columns)
 	const tabs = section.tabs ?? []
 	const panes = new Map(tabs.map((tab) => [tab, buildElement(document, 'div', columns)]))
@@ -891,8 +917,8 @@ export function createSection(
 		const cell = buildElement(
 			document,
 			'div',
-			responsive || section.id === 'background' || template === 'scroll'
-				? 'col-xl-12 d-flex'
+			responsive || section.id === 'background' || template === 'scroll' || template === 'viewport'
+				? 'col-12 col-xl-12 d-flex'
 				: 'col d-flex',
 		)
 		cell.append(
@@ -939,6 +965,24 @@ export function createSection(
 			}
 		}
 		element.append(template.content)
+	}
+	// Specimen frames share one content-height policy, including authored fragments.
+	for (const row of element.querySelectorAll('.row')) {
+		const cells = [...row.children].filter(
+			(cell) => cell.querySelector(':scope > figure.card') !== null,
+		)
+		if (cells.length === 0 || row.closest('.card-body') !== null) continue
+		row.classList.add('align-items-start')
+		let pending: Element | undefined
+		for (const cell of cells) {
+			if (cell.querySelector('[class*="display-"]') !== null)
+				cell.classList.add('col-12', 'col-xl-12')
+			if (cell.classList.contains('col-12') || cell.classList.contains('col-xl-12')) {
+				pending?.classList.add('col-12', 'col-xl-12')
+				pending = undefined
+			} else pending = pending === undefined ? cell : undefined
+		}
+		pending?.classList.add('col-12', 'col-xl-12')
 	}
 	for (const figure of collectFigures(element)) {
 		if (figure.id !== '') continue
@@ -1002,7 +1046,7 @@ export function createStrip(
 	navigation.setAttribute('aria-labelledby', `${id}-contents-title`)
 	const label = buildElement(document, 'span', 'fw-semibold text-body-secondary', 'On this page')
 	label.id = `${id}-contents-title`
-	const list = buildElement(document, 'ul', 'list-inline mb-0')
+	const list = buildElement(document, 'ul', 'list-inline d-flex flex-wrap column-gap-3 mb-0')
 	for (const entry of entries) {
 		const link = buildElement(
 			document,
@@ -1011,7 +1055,7 @@ export function createStrip(
 			entry.title,
 		)
 		link.href = `#${entry.id}`
-		const item = buildElement(document, 'li', 'list-inline-item')
+		const item = buildElement(document, 'li', 'd-block')
 		item.append(link)
 		list.append(item)
 	}
@@ -1025,17 +1069,14 @@ export function createStrip(
  * @param document - The document that owns the navigation.
  * @param groups - The groups in page order; a group's `icon`, when given, precedes its label.
  * @param sections - The sections in page order.
- * @returns A `nav` named "Sections" whose groups sit in two columns below the `lg` breakpoint and in
- * one column with no horizontal gutter from it, so the row's margins never overflow an unpadded
- * scrolling parent; a group with no section is left out.
+ * @returns A `nav` named "Sections" containing a flat navigation Tree; empty groups are omitted.
  *
  * @remarks
- * Each group label is an uppercase `p` holding the group icon and title, so its text is the title
- * alone; it carries no count.
+ * Each group is an expanded parent row. Its leaf rows retain native destination links.
  *
  * @example
  * ```ts
- * createContents(document, GROUPS, SECTIONS).querySelector('a')?.getAttribute('href') // '#containers'
+ * createContents(document, GROUPS, SECTIONS).querySelector('a')?.getAttribute('href') // '#live-components'
  * ```
  */
 export function createContents(
@@ -1043,44 +1084,64 @@ export function createContents(
 	groups: ReadonlyArray<Pick<Group, 'id' | 'title'> & Partial<Pick<Group, 'icon'>>>,
 	sections: readonly Section[],
 ): HTMLElement {
-	const navigation = buildElement(document, 'nav')
+	const navigation = buildElement(document, 'nav', 'select-subtle')
+	const provenance = buildElement(document, 'span', 'visually-hidden', 'Veneer addition')
+	provenance.id = 'contents-provenance'
+	navigation.append(provenance)
 	// The Contents region names the drawer, so the navigation inside it names what it lists.
 	navigation.setAttribute('aria-label', 'Sections')
-	const columns = buildElement(document, 'div', 'row row-cols-1 gy-3 gx-0')
+	const tree = buildElement(document, 'div', 'list-group list-group-flush nav flex-column small')
+	tree.setAttribute('role', 'tree')
+	tree.setAttribute('aria-label', 'Sections')
+	tree.setAttribute('data-vn-tree', '')
 	for (const group of groups) {
 		const members = sections.filter((section) => section.group === group.id)
 		if (members.length === 0) continue
-		const column = buildElement(document, 'div', 'col')
-		const list = buildElement(document, 'ul', 'nav nav-pills flex-column small')
+		const label = buildElement(
+			document,
+			'p',
+			'list-group-item border-0 fw-semibold text-uppercase text-body-secondary mb-0 mt-2',
+		)
+		label.setAttribute('role', 'treeitem')
+		label.setAttribute('aria-level', '1')
+		label.setAttribute('aria-expanded', 'true')
+		label.dataset.contentsGroup = group.id
+		if (group.icon !== undefined) {
+			const icon = createIcon(document, group.icon)
+			icon.classList.add('me-2')
+			label.append(icon)
+		}
+		label.append(group.title)
+		tree.append(label)
 		for (const section of members) {
 			const link = buildElement(
 				document,
 				'a',
-				'nav-link link-body-emphasis py-1 px-2',
+				'nav-link link-body-emphasis py-1 pe-2 ps-0 flex-grow-1 min-w-0',
 				section.title,
 			)
 			link.href = `#${section.id}`
-			if (section.hint !== undefined) {
-				link.append(
-					document.createTextNode(' '),
-					buildElement(document, 'span', 'd-block small', section.hint),
-				)
+			link.tabIndex = -1
+			if (
+				['layout', 'content', 'forms', 'components', 'helpers', 'utilities'].includes(group.id) &&
+				(section.kind === 'veneer-class' || section.kind === 'native')
+			) {
+				const mark = buildElement(document, 'span', 'badge text-bg-secondary ms-2', 'Veneer')
+				mark.setAttribute('aria-hidden', 'true')
+				link.setAttribute('aria-describedby', provenance.id)
+				link.append(mark)
 			}
-			const item = buildElement(document, 'li', 'nav-item')
+			const item = buildElement(document, 'div', 'list-group-item border-0 py-0 pe-0 hstack')
+			item.setAttribute('role', 'treeitem')
+			item.setAttribute('aria-level', '2')
+			item.dataset.contentsGroup = group.id
+			if (link.hasAttribute('aria-describedby'))
+				item.setAttribute('aria-describedby', provenance.id)
 			item.append(link)
-			list.append(item)
+			tree.append(item)
 		}
-		const label = buildElement(
-			document,
-			'p',
-			'small fw-semibold text-uppercase text-body-secondary d-flex align-items-center gap-2 mb-2',
-		)
-		if (group.icon !== undefined) label.append(createIcon(document, group.icon))
-		label.append(group.title)
-		column.append(label, list)
-		columns.append(column)
 	}
-	navigation.append(columns)
+	navigation.append(tree)
 	return navigation
 }
 
@@ -1100,14 +1161,14 @@ export function createContents(
  * contents group label's type classes and icon, the icon set `gap-3` from the title. Each option is
  * an `a.dropdown-item.text-wrap.ps-5[role="option"]` linking to its section, so its text starts
  * under its group label's text while the label's icon hangs in the item inset; its text is the
- * section title and, where the section has one, its hint on a `span.d-block.small` line, so its
+ * section title, with provenance supplied through its description, so its
  * text equals the matching contents link. The empty row `No matching sections` sits beside the
  * listbox. The field carries `autocomplete="off"`, `autocapitalize="none"`, `spellcheck="false"`,
  * and `enterkeyhint="go"`.
  *
  * @example
  * ```ts
- * createGoTo(document, GROUPS, SECTIONS).querySelector('[role="option"]')?.getAttribute('href') // '#containers'
+ * createGoTo(document, GROUPS, SECTIONS).querySelector('[role="option"]')?.getAttribute('href') // '#live-components'
  * ```
  */
 export function createGoTo(
@@ -1120,6 +1181,9 @@ export function createGoTo(
 	modal.tabIndex = -1
 	modal.setAttribute('aria-labelledby', 'go-to-title')
 	modal.setAttribute('data-vn-palette', '')
+	const provenance = buildElement(document, 'span', 'visually-hidden', 'Veneer addition')
+	provenance.id = 'go-to-provenance'
+	modal.append(provenance)
 	const dialog = buildElement(document, 'div', 'modal-dialog modal-dialog-scrollable')
 	const content = buildElement(document, 'div', 'modal-content')
 	const header = buildElement(document, 'div', 'modal-header gap-2')
@@ -1147,7 +1211,7 @@ export function createGoTo(
 		'div',
 		'dropdown-menu position-static d-block w-100 border-0 rounded-0',
 	)
-	const listbox = buildElement(document, 'div')
+	const listbox = buildElement(document, 'div', 'select-subtle')
 	listbox.id = 'go-to-list'
 	listbox.setAttribute('role', 'listbox')
 	listbox.setAttribute('aria-labelledby', 'go-to-title')
@@ -1182,21 +1246,53 @@ export function createGoTo(
 			const option = buildElement(document, 'a', 'dropdown-item text-wrap ps-5', section.title)
 			option.href = `#${section.id}`
 			option.setAttribute('role', 'option')
-			if (section.hint !== undefined) {
-				option.append(
-					document.createTextNode(' '),
-					buildElement(document, 'span', 'd-block small', section.hint),
-				)
+			if (
+				['layout', 'content', 'forms', 'components', 'helpers', 'utilities'].includes(group.id) &&
+				(section.kind === 'veneer-class' || section.kind === 'native')
+			) {
+				const mark = buildElement(document, 'span', 'badge text-bg-secondary ms-2', 'Veneer')
+				mark.setAttribute('aria-hidden', 'true')
+				option.setAttribute('aria-describedby', provenance.id)
+				option.append(mark)
 			}
 			entry.append(option)
 		}
 		listbox.append(entry)
 	}
-	const empty = buildElement(document, 'p', 'dropdown-item-text mb-0', 'No matching sections')
+	const empty = buildElement(document, 'div', 'text-center')
+	const emptyBody = buildElement(
+		document,
+		'div',
+		'd-flex flex-column align-items-center justify-content-center text-center py-5',
+	)
+	const icon = createIcon(document, 'search')
+	icon.classList.add('fs-1', 'text-body-tertiary')
+	emptyBody.append(
+		icon,
+		buildElement(document, 'h3', 'h6 mb-1', 'No matching sections'),
+		buildElement(document, 'p', 'small text-body-secondary mb-0', 'Try another section name.'),
+	)
+	empty.append(emptyBody)
 	empty.setAttribute('data-vn-empty', '')
 	frame.append(listbox, empty)
+	for (const glyph of listbox.querySelectorAll('svg')) glyph.classList.add('fs-6')
 	body.append(frame)
-	content.append(header, body)
+	const footer = buildElement(
+		document,
+		'div',
+		'modal-footer justify-content-start gap-3 small text-body-secondary',
+	)
+	for (const [keys, label] of [
+		[['↑', '↓'], ' to move'],
+		[['Enter'], ' to go'],
+		[['Esc'], ' to close'],
+	] as const) {
+		const hint = buildElement(document, 'span')
+		for (const key of keys) hint.append(buildElement(document, 'kbd', 'keycap', key), ' ')
+		hint.append(label)
+		footer.append(hint)
+	}
+	content.append(header, body, footer)
 	dialog.append(content)
 	modal.append(dialog)
 	return modal
@@ -1258,10 +1354,10 @@ export function createChoices<TValue extends string>(
  * The thesis column holds the eyebrow, the display headline, the lead, the primary "Try the board"
  * link to `#board`, and the secondary "Open the pages" link to `#dispatch`. The plates column
  * holds `ol` labelled "How this page is built", with one plate per layer: the
- * class count `collectNames(CLASS_NAMES.bootstrap)` derives with "Browse every class", the
- * `BEHAVIORS` count with "Run them on one page", and `VERSIONS.bootstrap` with "Try the native
- * additions". Every number is derived; none is typed. The plates stack on one left edge and one
- * right edge at every width.
+ * class count `collectNames(CLASS_NAMES.bootstrap)` derives with "Browse classes", the
+ * `BEHAVIORS` count with "Run components", and `VERSIONS.bootstrap` with "Try additions".
+ * The plates stack on one left edge and one right edge at every width. A sample dispatch built
+ * from cards and list groups illustrates the hero; a gallery links each page through a component preview.
  *
  * @example
  * ```ts
@@ -1273,7 +1369,7 @@ export function createOverview(document: Document): HTMLElement {
 	opening.id = 'overview'
 	opening.setAttribute('data-workbench-overview', '')
 	opening.setAttribute('aria-labelledby', 'overview-title')
-	const row = buildElement(document, 'div', 'row g-4 g-lg-5 align-items-center')
+	const row = buildElement(document, 'div', 'row g-4 g-lg-5 align-items-start')
 	const thesis = buildElement(document, 'div', 'col-12 col-lg-7')
 	const eyebrow = buildElement(
 		document,
@@ -1292,7 +1388,7 @@ export function createOverview(document: Document): HTMLElement {
 		document,
 		'p',
 		'fs-5 mb-4',
-		"Keep Bootstrap's markup, classes, and data attributes. Veneer runs them on its own CSS and JavaScript, with no Bootstrap JavaScript on the page.",
+		GROUPS.flatMap((group) => group.sections).find((section) => section.id === 'overview')?.lead,
 	)
 	const actions = buildElement(document, 'div', 'd-grid d-sm-flex gap-2')
 	const primary = buildElement(
@@ -1303,10 +1399,41 @@ export function createOverview(document: Document): HTMLElement {
 	)
 	primary.href = '#board'
 	primary.append(createIcon(document, 'arrow-right'))
-	const secondary = buildElement(document, 'a', 'btn btn-secondary btn-lg', 'Open the pages')
+	const secondary = buildElement(
+		document,
+		'a',
+		'btn btn-outline-secondary btn-lg',
+		'Open the pages',
+	)
 	secondary.href = '#dispatch'
 	actions.append(primary, secondary)
 	thesis.append(eyebrow, headline, lead, actions)
+	const preview = buildElement(document, 'div', 'card mt-4')
+	preview.setAttribute('aria-label', 'Sample dispatch')
+	const previewHeader = buildElement(document, 'div', 'card-header d-flex align-items-center gap-2')
+	previewHeader.append(
+		createIcon(document, 'truck'),
+		buildElement(document, 'span', 'fw-semibold', 'Harborline dispatch'),
+		buildElement(document, 'span', 'badge rounded-pill text-bg-secondary ms-auto', 'Sample'),
+	)
+	const shipments = buildElement(document, 'ul', 'list-group list-group-flush')
+	for (const [route, status] of [
+		['Rotterdam → Hamburg', 'In transit'],
+		['Antwerp → Dover', 'Delivered'],
+	]) {
+		const shipment = buildElement(
+			document,
+			'li',
+			'list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2 small',
+		)
+		shipment.append(
+			buildElement(document, 'span', '', route),
+			buildElement(document, 'span', 'badge rounded-pill text-bg-secondary', status),
+		)
+		shipments.append(shipment)
+	}
+	preview.append(previewHeader, shipments)
+	thesis.append(preview)
 	const stack = buildElement(document, 'div', 'col-12 col-lg-5')
 	const heading = buildElement(
 		document,
@@ -1315,47 +1442,42 @@ export function createOverview(document: Document): HTMLElement {
 		'How this page is built',
 	)
 	heading.id = 'overview-stack-title'
-	const plates = buildElement(document, 'ol', 'list-unstyled vstack gap-2 mb-0')
+	const plates = buildElement(document, 'ol', 'list-unstyled vstack gap-3 mb-0')
 	plates.setAttribute('aria-labelledby', 'overview-stack-title')
 	for (const plate of [
 		{
-			classes: 'text-bg-primary rounded-3 shadow-sm p-3',
+			classes: 'text-bg-primary rounded-3 p-3',
 			title: "Bootstrap's surface",
-			before: '',
 			fact: collectNames(CLASS_NAMES.bootstrap).length.toLocaleString('en'),
 			after: " classes, each shown on Bootstrap's own markup.",
-			link: 'Browse every class',
+			link: 'Browse classes',
 			target: 'reference',
 			tone: 'text-white fw-semibold',
 		},
 		{
 			classes: 'bg-body-tertiary border rounded-3 p-3',
 			title: 'Veneer engine',
-			before: '',
 			fact: BEHAVIORS.length.toLocaleString('en'),
 			after: ' Bootstrap behaviors, run without Bootstrap JavaScript.',
-			link: 'Run them on one page',
+			link: 'Run components',
 			target: 'live-components',
 			tone: 'link-body-emphasis fw-semibold',
 		},
 		{
 			classes: 'bg-body-tertiary border rounded-3 p-3',
 			title: 'Veneer sheets',
-			before: 'Bootstrap ',
-			fact: VERSIONS.bootstrap,
-			after: ' CSS in its own cascade layer, plus native additions.',
-			link: 'Try the native additions',
-			target: 'sortable-list',
+			fact: SECTIONS.filter(
+				(section) => section.kind === 'veneer-class' || section.kind === 'native',
+			).length.toLocaleString('en'),
+			after: ' Veneer additions beside their Bootstrap counterparts.',
+			link: 'Try additions',
+			target: 'reference',
 			tone: 'link-body-emphasis fw-semibold',
 		},
 	]) {
 		const item = buildElement(document, 'li', plate.classes)
 		const fact = buildElement(document, 'p', 'mb-2')
-		fact.append(
-			plate.before,
-			buildElement(document, 'strong', 'fs-4 fw-bold', plate.fact),
-			plate.after,
-		)
+		fact.append(buildElement(document, 'strong', 'fs-4 fw-bold', plate.fact), plate.after)
 		const link = buildElement(document, 'a', plate.tone, plate.link)
 		link.href = `#${plate.target}`
 		item.append(buildElement(document, 'h3', 'h6 mb-2', plate.title), fact, link)
@@ -1364,6 +1486,131 @@ export function createOverview(document: Document): HTMLElement {
 	stack.append(heading, plates)
 	row.append(thesis, stack)
 	opening.append(row)
+	const gallery = buildElement(document, 'section', 'mt-4 mt-lg-5')
+	gallery.setAttribute('data-workbench-gallery', '')
+	gallery.setAttribute('aria-labelledby', 'overview-gallery-title')
+	const galleryTitle = buildElement(document, 'h2', 'h5 mb-3', 'Explore the pages')
+	galleryTitle.id = 'overview-gallery-title'
+	const cards = buildElement(document, 'div', 'row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3')
+	for (const section of PAGE_SECTIONS) {
+		const column = buildElement(document, 'div', 'col')
+		const card = buildElement(document, 'a', 'card h-100 text-decoration-none link-body-emphasis')
+		card.href = `#${section.id}`
+		card.setAttribute('aria-labelledby', `overview-preview-${section.id}`)
+		const body = buildElement(document, 'div', 'card-body')
+		const title = buildElement(
+			document,
+			'h3',
+			'h6 d-flex align-items-center gap-2 mb-3',
+			section.title,
+		)
+		title.id = `overview-preview-${section.id}`
+		title.prepend(createIcon(document, section.icon))
+		const sample = buildElement(document, 'div', 'bg-body-tertiary rounded p-3 small')
+		sample.setAttribute('aria-hidden', 'true')
+		switch (section.id) {
+			case 'dispatch': {
+				const list = buildElement(document, 'div', 'list-group')
+				for (const [port, status, tone] of [
+					['Hamburg', 'On time', 'success'],
+					['Rotterdam', 'Delayed', 'warning'],
+				]) {
+					const item = buildElement(
+						document,
+						'div',
+						'list-group-item d-flex justify-content-between gap-2',
+					)
+					item.append(
+						buildElement(document, 'span', '', port),
+						buildElement(document, 'span', `text-${tone}-emphasis`, status),
+					)
+					list.append(item)
+				}
+				sample.append(buildElement(document, 'p', 'fw-semibold mb-2', 'Today’s dispatch'), list)
+				break
+			}
+			case 'mail': {
+				const list = buildElement(document, 'div', 'list-group')
+				for (const [sender, subject] of [
+					['Port operations', 'Customs documents for Hamburg'],
+					['Harborline team', 'Your morning handoff'],
+				]) {
+					const item = buildElement(document, 'div', 'list-group-item')
+					item.append(
+						buildElement(document, 'strong', '', sender),
+						buildElement(document, 'div', 'text-body-secondary', subject),
+					)
+					list.append(item)
+				}
+				sample.append(list)
+				break
+			}
+			case 'accounts': {
+				const table = buildElement(document, 'table', 'table table-sm mb-0')
+				const head = buildElement(document, 'thead')
+				const labels = buildElement(document, 'tr')
+				for (const label of ['Account', 'Stage']) {
+					const cell = buildElement(document, 'th', '', label)
+					cell.scope = 'col'
+					labels.append(cell)
+				}
+				head.append(labels)
+				const rows = buildElement(document, 'tbody')
+				for (const [name, status] of [
+					['Northwind Freight', 'Active'],
+					['Baltic Reefer', 'Review'],
+				]) {
+					const entry = buildElement(document, 'tr')
+					const cell = buildElement(document, 'td')
+					cell.append(buildElement(document, 'span', 'badge text-bg-secondary', status))
+					entry.append(buildElement(document, 'td', '', name), cell)
+					rows.append(entry)
+				}
+				table.append(head, rows)
+				sample.append(table)
+				break
+			}
+			case 'launch':
+				sample.append(
+					buildElement(document, 'p', 'fw-semibold mb-2', 'Harborline Track'),
+					buildElement(document, 'p', 'mb-3', 'Every shipment, one clear view.'),
+					buildElement(document, 'span', 'badge border text-body me-2', 'Starter'),
+					buildElement(document, 'span', 'badge text-bg-primary me-2', 'Team'),
+					buildElement(document, 'span', 'badge border text-body', 'Custom'),
+				)
+				break
+			case 'sign-in':
+				sample.append(
+					buildElement(document, 'p', 'fw-semibold mb-2', 'Welcome to Harborline'),
+					buildElement(
+						document,
+						'div',
+						'border rounded bg-body px-2 py-1 mb-2',
+						'alex@harborline.example',
+					),
+					buildElement(document, 'div', 'alert alert-success py-2 mb-0', 'Your workspace is ready'),
+				)
+				break
+			case 'article':
+				sample.append(
+					buildElement(document, 'span', 'badge text-bg-secondary mb-2', 'Field notes'),
+					buildElement(document, 'p', 'fw-semibold mb-2', 'A calmer morning dispatch'),
+					buildElement(
+						document,
+						'blockquote',
+						'border-start border-3 ps-3 mb-0 text-body-secondary',
+						'Keep the next handoff in view.',
+					),
+				)
+				break
+		}
+		body.append(title, sample)
+		card.append(body)
+		column.append(card)
+		cards.append(column)
+	}
+	gallery.append(galleryTitle, cards)
+	opening.append(gallery)
 	return opening
 }
 
@@ -1378,9 +1625,9 @@ export function createOverview(document: Document): HTMLElement {
  * runs here" disclosure.
  *
  * @remarks
- * The scope line pairs a pill naming the storage boundary ("Page session" or "This device") with
- * `example.note`. The disclosure is a native `details` whose summary lists each run's
- * label; it names each run's export and package entry with its role, then links to each section in
+ * The compact row pairs the lead and a pill naming the storage boundary ("Page session" or "This device")
+ * with the What runs here button. Its full-width Collapse holds `example.note` and names each
+ * run's export and package entry with its role, then links to each section in
  * `example.links`. The stage holds no `output`, so a controller's first `output` stays its own
  * status. The heading is an `h1`; `Showcase` makes the Board's an `h2` while the Overview opening,
  * whose headline is the `h1`, shows beside it.
@@ -1395,49 +1642,48 @@ export function createExample(document: Document, example: ExampleSection): HTML
 	stage.setAttribute('data-workbench-stage', '')
 	stage.id = example.id
 	stage.setAttribute('aria-labelledby', `${example.id}-title`)
-	const row = buildElement(document, 'div', 'row g-3 align-items-start mb-3 mb-lg-4')
-	const intro = buildElement(document, 'div', 'col-12 col-lg-8')
+	const row = buildElement(document, 'div', 'mb-3')
 	// Below md the pill switcher already names the example with its icon, so the eyebrow waits for
 	// md and the first task row stays inside the first narrow viewport.
 	const eyebrow = buildElement(
 		document,
 		'p',
-		'd-none d-md-flex align-items-center gap-2 small fw-semibold text-body-secondary mb-2',
+		'd-none d-md-flex align-items-center gap-2 small fw-semibold text-body-secondary mb-1',
 	)
 	eyebrow.append(createIcon(document, example.icon), example.group === 'pages' ? 'Page' : 'Example')
-	const heading = buildElement(document, 'h1', 'h2 fw-semibold mb-2', example.heading)
+	const heading = buildElement(document, 'h1', 'fs-3 fw-semibold mb-1', example.heading)
 	heading.id = `${example.id}-title`
-	// The badge sits inline so the note flows beside it and wraps as text, which keeps the scope
-	// line to two lines at narrow widths.
-	const scope = buildElement(document, 'p', 'small mb-0')
+	const scope = buildElement(document, 'div', 'd-flex flex-wrap gap-2 small align-items-center')
 	const badge = buildElement(
 		document,
 		'span',
-		'd-inline-flex align-items-center gap-1 rounded-pill border px-2 py-1 fw-semibold me-2',
+		'd-inline-flex align-items-center gap-1 rounded-pill border px-2 py-1 fw-semibold',
 	)
 	badge.append(
 		createIcon(document, example.scope === 'device' ? 'device-ssd' : 'clock-history'),
 		example.scope === 'device' ? 'This device' : 'Page session',
 	)
-	scope.append(badge, buildElement(document, 'span', 'text-body-secondary', example.note))
-	intro.append(
-		eyebrow,
-		heading,
-		buildElement(document, 'p', 'text-body-secondary mb-2 mb-md-3', example.lead),
-		scope,
+	badge.title = example.note
+	const summary = buildElement(
+		document,
+		'button',
+		'btn btn-sm btn-outline-secondary',
+		'What runs here',
 	)
-	const aside = buildElement(document, 'div', 'col-12 col-lg-4')
-	const runs = buildElement(document, 'details', 'border rounded-3 bg-body-tertiary')
-	const summary = buildElement(document, 'summary', 'px-3 py-2 fw-semibold', 'What runs here: ')
-	summary.append(
-		buildElement(
-			document,
-			'span',
-			'fw-normal text-body-secondary',
-			example.runs.map((run) => run.label).join(', '),
-		),
+	summary.type = 'button'
+	summary.setAttribute('data-bs-toggle', 'collapse')
+	summary.setAttribute('data-bs-target', `#${example.id}-runs`)
+	summary.setAttribute('aria-controls', `${example.id}-runs`)
+	summary.setAttribute('aria-expanded', 'false')
+	scope.append(
+		buildElement(document, 'p', 'text-body-secondary mb-0', example.lead),
+		badge,
+		summary,
 	)
-	const body = buildElement(document, 'div', 'px-3 pb-3')
+	const runs = buildElement(document, 'div', 'collapse')
+	runs.id = `${example.id}-runs`
+	const body = buildElement(document, 'div', 'border rounded-3 bg-body-tertiary p-3 mt-2')
+	body.append(buildElement(document, 'p', 'small text-body-secondary mb-2', example.note))
 	const list = buildElement(document, 'dl', 'small mb-3')
 	for (const run of example.runs) {
 		const term = buildElement(document, 'dt')
@@ -1471,26 +1717,25 @@ export function createExample(document: Document, example: ExampleSection): HTML
 		buildElement(document, 'p', 'small fw-semibold mb-1', 'In the reference'),
 		links,
 	)
-	runs.append(summary, body)
-	aside.append(runs)
-	row.append(intro, aside)
+	runs.append(body)
+	row.append(eyebrow, heading, scope, runs)
 	stage.append(row)
 	return stage
 }
 
 /**
- * Creates the reference index: its heading and one row per group listing that group's pages.
+ * Creates the reference index: its heading and grouped cards listing the reference pages.
  *
  * @param document - The document that owns the index.
  * @returns A `section#reference` labelled by `h1#reference-title`, holding one
- * `section#reference-GROUP` per `GROUPS` entry, focusable with `tabindex="-1"` and labelled by its
+ * `section#reference-GROUP` per rail `GROUPS` entry, focusable with `tabindex="-1"` and labelled by its
  * `h2#reference-GROUP-title`.
  *
  * @remarks
- * The lead names `VERSIONS.bootstrap` and the page count `SECTIONS.length`. Each group row prints
- * the group icon, title, its derived page count ("1 page" or "N pages"), and `group.lead`, beside
- * one link per section of the group in page order. The group titles are the index's only `h2`
- * headings.
+ * The lead defines the reference. Each rail group derives page and Veneer addition counts and prints
+ * its icon, title, derived page count ("1 page" or "N pages"), and `group.lead`, followed by
+ * list-group links in page order. Each rail group has its own card. The group titles are the
+ * index's only `h2` headings.
  *
  * @example
  * ```ts
@@ -1516,18 +1761,19 @@ export function createReferenceIndex(document: Document): HTMLElement {
 			document,
 			'p',
 			'text-body-secondary mb-4',
-			`Every Bootstrap ${VERSIONS.bootstrap} class, shown on Bootstrap's own markup across ${SECTIONS.length} pages. Live parts run on Veneer's engine; still frames show the states it writes.`,
+			GROUPS.flatMap((group) => group.sections).find((section) => section.id === 'reference')?.lead,
 		),
 	)
 	reading.append(measure)
 	index.append(eyebrow, heading, reading)
-	for (const group of GROUPS) {
-		const members = SECTIONS.filter((section) => section.group === group.id)
-		const row = buildElement(document, 'section', 'row g-3 py-4 border-top')
+	const grid = buildElement(document, 'div', 'row row-cols-1 row-cols-md-2 g-4 align-items-start')
+	for (const group of GROUPS.filter((entry) => !entry.area)) {
+		const members = group.sections
+		const row = buildElement(document, 'section', 'card')
 		row.id = `reference-${group.id}`
 		row.tabIndex = -1
 		row.setAttribute('aria-labelledby', `reference-${group.id}-title`)
-		const header = buildElement(document, 'div', 'col-12 col-md-4 col-xl-3')
+		const header = buildElement(document, 'div', 'card-body')
 		const tile = buildElement(
 			document,
 			'span',
@@ -1543,32 +1789,31 @@ export function createReferenceIndex(document: Document): HTMLElement {
 				document,
 				'p',
 				'small text-body-secondary mb-1',
-				`${members.length} ${members.length === 1 ? 'page' : 'pages'}`,
+				`${members.length} ${members.length === 1 ? 'page' : 'pages'} · ${members.filter((section) => section.kind === 'veneer-class' || section.kind === 'native').length} Veneer additions`,
 			),
 			buildElement(document, 'p', 'small mb-0', group.lead),
 		)
-		const column = buildElement(document, 'div', 'col-12 col-md-8 col-xl-9')
-		const list = buildElement(
-			document,
-			'ul',
-			'list-unstyled row row-cols-2 row-cols-sm-3 row-cols-xl-4 g-2 mb-0',
-		)
+		const column = buildElement(document, 'div')
+		const list = buildElement(document, 'ul', 'list-group list-group-flush')
 		for (const section of members) {
 			const link = buildElement(
 				document,
 				'a',
-				'd-inline-block py-1 link-body-emphasis link-underline-opacity-0 link-underline-opacity-75-hover',
+				'list-group-item list-group-item-action',
 				section.title,
 			)
 			link.href = `#${section.id}`
-			const item = buildElement(document, 'li', 'col')
+			const item = buildElement(document, 'li', 'list-unstyled')
 			item.append(link)
 			list.append(item)
 		}
 		column.append(list)
 		row.append(header, column)
-		index.append(row)
+		const cell = buildElement(document, 'div', 'col')
+		cell.append(row)
+		grid.append(cell)
 	}
+	index.append(grid)
 	return index
 }
 
@@ -1578,8 +1823,8 @@ export function createReferenceIndex(document: Document): HTMLElement {
  * @param document - The document that owns the navigation.
  * @param section - The section whose neighbors in `SECTIONS` the navigation links.
  * @returns A `nav` named "TITLE reference navigation" holding one card link per neighbor, named
- * "Previous NEIGHBOR" and "Next NEIGHBOR"; the first section has no Previous link and the last no
- * Next link.
+ * "Previous NEIGHBOR" and "Next NEIGHBOR"; the first section links back to Reference and the last
+ * has no Next link. Area destinations have neither.
  *
  * @remarks
  * The two links sit side by side from the `sm` breakpoint and stack below it. A Next link that
@@ -1594,7 +1839,12 @@ export function createNeighbors(document: Document, section: Section): HTMLEleme
 	const navigation = buildElement(document, 'nav', 'row g-3 mt-4 pt-4 border-top')
 	navigation.setAttribute('aria-label', `${section.title} reference navigation`)
 	const position = SECTIONS.findIndex((candidate) => candidate.id === section.id)
-	const previous = position > 0 ? SECTIONS[position - 1] : undefined
+	const previous =
+		position > 0
+			? SECTIONS[position - 1]
+			: position === 0
+				? GROUPS.flatMap((group) => group.sections).find((entry) => entry.id === 'reference')
+				: undefined
 	const next = position < 0 ? undefined : SECTIONS[position + 1]
 	const entries: ReadonlyArray<readonly [Section | undefined, string, string]> = [
 		[previous, 'Previous', 'col-12 col-sm-6'],
@@ -1672,6 +1922,12 @@ export function createFooter(document: Document): HTMLElement {
 		buildElement(document, 'li', 'list-inline-item', `Bootstrap Icons ${VERSIONS.icons}`),
 		build,
 	)
+	for (const item of [...pins.children].slice(1)) {
+		const divider = buildElement(document, 'span', 'vr me-2')
+		divider.setAttribute('aria-hidden', 'true')
+		item.prepend(divider)
+		item.classList.add('d-inline-flex', 'align-items-center')
+	}
 	bar.append(identity, pins)
 	footer.append(bar)
 	return footer
@@ -1693,14 +1949,14 @@ export function createFooter(document: Document): HTMLElement {
  * `describeState(theme, pack)`. Its only `.btn` elements are the Light and Dark buttons, the One
  * Half button, Go to, and Contents. A pack with a description points its button at a visually hidden
  * `span` that follows the status line, and carries the sentence as the button's `title`. The first
- * contents group is named "Start here". The contents region `section#contents` renders search
+ * contents group is Getting started. The contents region `section#contents` renders search
  * and one navigation inside `div#contents-panel`, an `offcanvas-lg offcanvas-start` panel: below
  * the `lg` breakpoint it is a hidden fixed drawer that the header's `Contents` button controls.
  * From `lg` it is a sticky rail on reference destinations. The main region holds the
  * `createOverview` opening, the Examples switcher, one `createExample` stage per example, the
  * `createReferenceIndex` index, each section between its breadcrumb and its `createNeighbors`
  * navigation, and the missing page; `createFooter` closes the page, and the `createGoTo` palette
- * over the same destinations as the contents follows it. Native hidden wrappers keep inactive
+ * over area and reference destinations follows it. Native hidden wrappers keep inactive
  * destinations mounted while withholding their controls.
  *
  * @example
@@ -1712,7 +1968,7 @@ export function createFooter(document: Document): HTMLElement {
 export function createShell(document: Document, theme: Theme, pack?: Pack): HTMLElement {
 	// The root opts in to Veneer's contrast scopes, so every focusable control draws the one solid
 	// ring and every check box, radio, and switch draws a 3:1 rest boundary.
-	const page = buildElement(document, 'div', 'contrast-focus contrast-check')
+	const page = buildElement(document, 'div', 'contrast-focus contrast-check contrast-outline')
 	page.setAttribute('data-workbench', '')
 	page.setAttribute('data-workbench-area', 'examples')
 	const skip = buildElement(
@@ -1733,7 +1989,7 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	const bar = buildElement(
 		document,
 		'div',
-		'container-xxl d-flex flex-wrap flex-md-nowrap align-items-center column-gap-3 row-gap-2 py-1 py-md-0',
+		'container-xxl d-flex flex-wrap flex-md-nowrap align-items-center column-gap-1 column-gap-lg-3 row-gap-2 px-2 px-sm-3 py-1 py-md-0',
 	)
 	const brand = buildElement(document, 'div', 'd-flex align-items-center column-gap-2 text-nowrap')
 	const title = buildElement(
@@ -1747,7 +2003,10 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	// Below sm the mark stands for the name, which the link's label keeps at every width, so the
 	// one-row banner holds from 320 beside the three choices and the Contents glyph.
 	title.setAttribute('aria-label', 'Veneer')
-	title.append(mark, buildElement(document, 'span', 'd-none d-sm-inline', 'Veneer'))
+	title.append(
+		mark,
+		buildElement(document, 'span', 'd-none d-sm-inline d-md-none d-lg-inline', 'Veneer'),
+	)
 	brand.append(
 		title,
 		buildElement(
@@ -1758,7 +2017,11 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 		),
 	)
 	// gap-1 keeps the brand, the Light, Dark, and One Half choices, and Contents on one 390px row.
-	const controls = buildElement(document, 'div', 'd-flex align-items-center gap-1 ms-auto ms-md-0')
+	const controls = buildElement(
+		document,
+		'div',
+		'd-flex flex-shrink-0 align-items-center gap-1 gap-sm-2 ms-auto btn-group-sm text-nowrap',
+	)
 	const disclosure = buildElement(document, 'div', 'd-lg-none')
 	// The row has no room for the word at 320 or beside the nav at md, so the button shows the list
 	// glyph with its name visually hidden wherever it renders, and the one-row banner holds from 320.
@@ -1784,6 +2047,17 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 		`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'} d-none d-md-inline-block`,
 		'Go to',
 	)
+	const jumpIcon = createIcon(document, 'search')
+	jumpIcon.classList.add('me-1')
+	jump.prepend(jumpIcon)
+	const shortcut = buildElement(document, 'kbd', 'keycap ms-2 lh-1')
+	shortcut.append(
+		buildElement(document, 'kbd', '', 'Ctrl'),
+		' ',
+		buildElement(document, 'kbd', '', 'K'),
+	)
+	shortcut.setAttribute('aria-hidden', 'true')
+	jump.append(shortcut)
 	jump.setAttribute('type', 'button')
 	jump.setAttribute('data-bs-toggle', 'modal')
 	jump.setAttribute('data-bs-target', '#go-to')
@@ -1796,6 +2070,17 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	// carries the sentence as the title a pointer shows. The sentence sits beside the group because a
 	// sibling inside a button group would change which button Bootstrap rounds.
 	const themes = createChoices(document, 'Theme', PACKS, pack, theme)
+	for (const button of themes.querySelectorAll('button')) {
+		const icon = createIcon(document, 'palette')
+		icon.classList.add('me-1')
+		button.prepend(icon)
+	}
+	const modes = createChoices(document, 'Color mode', THEMES, theme, theme)
+	for (const button of modes.querySelectorAll('button')) {
+		const icon = createIcon(document, button.value === 'light' ? 'sun' : 'moon-stars')
+		icon.classList.add('me-1')
+		button.prepend(icon)
+	}
 	const notes = PACKS.flatMap((choice) => {
 		const button = themes.querySelector(`button[value="${choice.value}"]`)
 		if (button === null || choice.description === undefined) return []
@@ -1805,18 +2090,11 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 		button.setAttribute('title', choice.description)
 		return [note]
 	})
-	controls.append(
-		createChoices(document, 'Color mode', THEMES, theme, theme),
-		themes,
-		jump,
-		disclosure,
-		status,
-		...notes,
-	)
+	controls.append(modes, themes, jump, disclosure, status, ...notes)
 	const primary = buildElement(document, 'nav', 'd-none d-md-block mx-md-auto')
 	primary.setAttribute('aria-label', 'Primary')
 	primary.setAttribute('data-workbench-primary', '')
-	const areas = buildElement(document, 'ul', 'nav nav-underline')
+	const areas = buildElement(document, 'ul', 'nav nav-underline gap-1 gap-lg-3')
 	for (const [id, label] of [
 		['overview', 'Overview'],
 		['board', 'Examples'],
@@ -1873,42 +2151,61 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	searchIcon.append(createIcon(document, 'search'))
 	const search = buildElement(document, 'input', 'form-control')
 	search.id = 'contents-search'
-	search.type = 'search'
+	search.type = 'text'
+	search.setAttribute('role', 'searchbox')
 	search.name = 'query'
 	search.autocomplete = 'off'
 	search.spellcheck = false
 	search.setAttribute('autocapitalize', 'none')
 	search.setAttribute('enterkeyhint', 'next')
 	searchGroup.append(searchIcon, search)
-	const clear = buildElement(document, 'button', 'btn btn-sm btn-secondary mt-2', 'Clear')
+	const clear = buildElement(document, 'button', 'btn btn-outline-secondary', 'Clear')
 	clear.type = 'button'
 	clear.id = 'contents-clear'
+	clear.setAttribute('command', '--clear')
+	clear.setAttribute('commandfor', 'contents-search')
 	clear.hidden = true
-	const results = buildElement(document, 'output', 'd-block small my-3')
+	searchGroup.append(clear)
+	const results = buildElement(document, 'output', 'd-block small text-body-secondary my-3')
 	results.id = 'contents-results'
 	results.setAttribute('aria-live', 'polite')
+	const empty = buildElement(document, 'div', 'text-center')
+	const emptyBody = buildElement(
+		document,
+		'div',
+		'd-flex flex-column align-items-center justify-content-center text-center py-5',
+	)
+	empty.id = 'contents-empty'
+	empty.hidden = true
+	const emptyIcon = createIcon(document, 'search')
+	emptyIcon.classList.add('fs-1', 'text-body-tertiary')
+	emptyBody.append(
+		emptyIcon,
+		buildElement(document, 'h3', 'h6 mb-1', 'No matching sections'),
+		buildElement(
+			document,
+			'p',
+			'small text-body-secondary mb-0',
+			'Clear your search to see all sections.',
+		),
+	)
+	empty.append(emptyBody)
 	const panelBody = buildElement(
 		document,
 		'div',
 		'offcanvas-body d-block flex-grow-1 overflow-y-auto p-3 ps-lg-0',
 	)
-	// Contents and Go to read one list of destinations, so the two cannot drift.
-	// The first group holds Overview, the examples, and the Reference index, so it takes the name of
-	// a starting point and not the name of the examples it also holds.
-	const groups = [{ id: 'examples', title: 'Start here', icon: 'kanban' }, PAGE_GROUP, ...GROUPS]
-	const destinations: readonly Section[] = [
-		{ id: 'overview', title: 'Overview', group: 'examples', lead: '' },
-		...EXAMPLE_SECTIONS,
-		{ id: 'reference', title: 'Reference', group: 'examples', lead: '' },
-		...PAGE_SECTIONS,
-		...SECTIONS,
-	]
+	const destinations = GROUPS.flatMap((group) => group.sections)
 	panelBody.append(
 		searchLabel,
 		searchGroup,
-		clear,
 		results,
-		createContents(document, groups, destinations),
+		createContents(
+			document,
+			GROUPS.filter((group) => !group.area),
+			SECTIONS,
+		),
+		empty,
 	)
 	panel.append(panelHeader, panelBody)
 	contents.append(panel)
@@ -1916,26 +2213,38 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	const main = buildElement(document, 'main', 'col-12')
 	main.id = 'content'
 	main.tabIndex = -1
-	const examples = buildElement(document, 'nav', 'mb-3 mb-lg-4')
+	const examples = buildElement(document, 'nav', 'mb-3')
 	examples.setAttribute('data-workbench-examples', '')
 	examples.setAttribute('aria-label', 'Examples')
 	const switcher = buildElement(document, 'ul', 'nav nav-pills gap-1')
 	for (const example of EXAMPLE_SECTIONS) {
-		const link = buildElement(document, 'a', 'nav-link d-inline-flex align-items-center gap-2')
+		const link = buildElement(
+			document,
+			'a',
+			'nav-link d-inline-flex align-items-center gap-2 py-1 small',
+		)
 		link.href = `#${example.id}`
+		if (example.id === 'board') {
+			link.classList.add('active')
+			link.setAttribute('aria-current', 'true')
+		}
 		link.append(createIcon(document, example.icon), example.title)
 		const item = buildElement(document, 'li', 'nav-item')
 		item.append(link)
 		switcher.append(item)
 	}
 	examples.append(switcher)
-	const pages = buildElement(document, 'nav', 'mb-3 mb-lg-4')
+	const pages = buildElement(document, 'nav', 'mb-3')
 	pages.setAttribute('data-workbench-pages', '')
 	pages.setAttribute('aria-label', 'Pages')
 	pages.hidden = true
 	const pageLinks = buildElement(document, 'ul', 'nav nav-pills gap-1')
 	for (const section of PAGE_SECTIONS) {
-		const link = buildElement(document, 'a', 'nav-link d-inline-flex align-items-center gap-2')
+		const link = buildElement(
+			document,
+			'a',
+			'nav-link d-inline-flex align-items-center gap-2 py-1 small',
+		)
 		link.href = `#${section.id}`
 		link.append(createIcon(document, section.icon), section.title)
 		const entry = buildElement(document, 'li', 'nav-item')
@@ -1972,8 +2281,8 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 		[...collectNames(CLASS_NAMES.bootstrap), ...collectNames(CLASS_NAMES.veneer.utilities)],
 		OWNERSHIP,
 	)
-	for (const group of GROUPS) {
-		const members = SECTIONS.filter((section) => section.group === group.id)
+	for (const group of GROUPS.filter((entry) => !entry.area)) {
+		const members = group.sections
 		for (const section of members) {
 			const screen = buildElement(document, 'div')
 			screen.setAttribute('data-workbench-screen', section.id)
@@ -2009,7 +2318,7 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	main.append(missing)
 	row.append(contents, main)
 	body.append(row)
-	page.append(header, body, createFooter(document), createGoTo(document, groups, destinations))
+	page.append(header, body, createFooter(document), createGoTo(document, GROUPS, destinations))
 	return page
 }
 

@@ -26,6 +26,28 @@ afterAll(() => {
 })
 
 describe('Listbox', () => {
+	it('clears the active descendant after option replacement and retains the expanded author hook', async () => {
+		const fixture = renderListboxFixture()
+		const listbox = new Listbox(readListboxAnatomy(fixture.host), { select: () => undefined })
+		try {
+			fixture.input.focus()
+			listbox.expand()
+			listbox.next()
+			expect(fixture.host.hasAttribute('data-vn-expanded')).toBe(true)
+			expect(listbox.active).toBeDefined()
+			fixture.listbox.replaceChildren()
+			await waitForCondition('removed active option cleared', () => listbox.active === undefined)
+			expect(fixture.input.hasAttribute('aria-activedescendant')).toBe(false)
+			const reading = await readAXNode(fixture.input)
+			expect(reading.properties.activedescendant).toBeUndefined()
+			listbox.collapse()
+			expect(fixture.host.hasAttribute('data-vn-expanded')).toBe(false)
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('projects the combobox contract on the input and restores every authored attribute on destroy', () => {
 		const fixture = renderListboxFixture()
 		const authored = requireValue(fixture.options[1])

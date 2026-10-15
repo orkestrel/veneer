@@ -1,0 +1,38 @@
+@layer components {
+	$current: '[aria-current]:not([aria-current="false"], [aria-current=""], .disabled, :disabled)';
+
+	.nav-pills .nav-link#{$current} {
+		color: var(--bs-nav-pills-link-active-color);
+		background-color: var(--bs-nav-pills-link-active-bg);
+	}
+
+	.nav-tabs .nav-link#{$current} {
+		color: var(--bs-nav-tabs-link-active-color);
+		background-color: var(--bs-nav-tabs-link-active-bg);
+		border-color: var(--bs-nav-tabs-link-active-border-color);
+	}
+
+	.nav-underline .nav-link#{$current} {
+		font-weight: 700;
+		color: var(--bs-nav-underline-link-active-color);
+		border-bottom-color: currentColor;
+	}
+
+	.navbar-nav .nav-link#{$current} {
+		color: var(--bs-navbar-active-color);
+	}
+
+	.page-link#{$current}:not(.disabled > *) {
+		z-index: 3;
+		color: var(--bs-pagination-active-color);
+		background-color: var(--bs-pagination-active-bg);
+		border-color: var(--bs-pagination-active-border-color);
+	}
+
+	.list-group-item#{$current} {
+		z-index: 2;
+		color: var(--bs-list-group-active-color);
+		background-color: var(--bs-list-group-active-bg);
+		border-color: var(--bs-list-group-active-border-color);
+	}
+}

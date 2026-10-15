@@ -16,7 +16,9 @@
 
 	[data-vn-splitter] > [data-vn-pane='primary'],
 	[data-vn-splitter] > [data-vn-pane='secondary'] {
-		flex-basis: 0;
+		// An indefinite vertical host resolves a percentage basis to content, keeping its panes in flow.
+		// A definite host resolves it to zero, so its available space follows the declared ratio.
+		flex-basis: 0%;
 		flex-shrink: 1;
 		min-inline-size: 0;
 		min-block-size: 0;

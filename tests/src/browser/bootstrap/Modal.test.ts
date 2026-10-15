@@ -23,6 +23,132 @@ import {
 import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
+describe('Modal authored focus', () => {
+	it('records opted-in focus and authored dialog departures', async () => {
+		const hold = new Hold()
+		hold.attributes.acquire(document.body, 'class')
+		hold.attributes.acquire(document.body, 'style')
+		const root = render(
+			'<button id="opener">Open</button><div id="overlay" class="modal" role="alertdialog" tabindex="-1"><div class="modal-dialog"><button id="safe" autofocus>Keep</button></div></div>',
+		)
+		const oracle = await createOracle({ plugin: 'Modal', markup: root.innerHTML })
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('#overlay'))
+		const component = createModal(host, { returnFocus: true })
+		const transcripts: Array<readonly TranscriptCheckpoint[]> = []
+		try {
+			for (const container of [oracle.root, root]) {
+				const surface = requireValue(container.querySelector<HTMLElement>('#overlay'))
+				const opener = requireValue(container.querySelector<HTMLElement>('#opener'))
+				const shown = createRecorder<readonly [Event]>()
+				const hidden = createRecorder<readonly [Event]>()
+				surface.addEventListener('shown.bs.modal', shown.handler)
+				surface.addEventListener('hidden.bs.modal', hidden.handler)
+				opener.focus()
+				if (container === root) component.show(opener)
+				else oracle.call(surface, 'show', [opener])
+				await waitForCondition('shown', () => shown.count === 1)
+				const role = surface.getAttribute('role')
+				const focus = surface.ownerDocument.activeElement?.id
+				if (container === root) component.hide()
+				else oracle.call(surface, 'hide')
+				await waitForCondition('hidden', () => hidden.count === 1)
+				transcripts.push([
+					{
+						label: 'modal:authored-focus',
+						readings: [
+							{
+								path: '$',
+								property: 'roles',
+								value: JSON.stringify([role, surface.getAttribute('role')]),
+							},
+							{ path: '$', property: 'focus', value: focus },
+							{
+								path: '$',
+								property: 'returned',
+								value: String(surface.ownerDocument.activeElement === opener),
+							},
+						],
+					},
+				])
+			}
+			const expected = requireValue(transcripts[0])
+			const actual = requireValue(transcripts[1])
+			const rows = ledger.rows.filter((row) => row.scenario === 'modal:authored-focus')
+			expect(rows).toHaveLength(3)
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, []).differences.length).toBeGreaterThan(0)
+		} finally {
+			component.destroy()
+			oracle.destroy()
+			root.remove()
+			hold.release()
+		}
+	})
+	it('returns focus conditionally with ordered fallbacks', async () => {
+		const hold = new Hold()
+		hold.attributes.acquire(document.body, 'class')
+		hold.attributes.acquire(document.body, 'style')
+		const root = render(
+			'<button id="opener">Open</button><button id="fallback">Fallback</button><button id="outside">Outside</button><div class="modal" tabindex="-1"><div class="modal-dialog"><button id="inside">Inside</button></div></div>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('.modal'))
+		const opener = requireValue(root.querySelector<HTMLButtonElement>('#opener'))
+		const fallback = requireValue(root.querySelector<HTMLButtonElement>('#fallback'))
+		const outside = requireValue(root.querySelector<HTMLButtonElement>('#outside'))
+		const inside = requireValue(root.querySelector<HTMLButtonElement>('#inside'))
+		const component = createModal(host, { returnFocus: { fallback: [opener, fallback] } })
+		try {
+			opener.focus()
+			component.show(opener)
+			await waitForCondition('shown', () => component.phase === 'shown')
+			inside.focus()
+			opener.disabled = true
+			component.hide()
+			await waitForCondition('hidden', () => component.phase === 'hidden')
+			expect(document.activeElement).toBe(fallback)
+			opener.disabled = false
+			component.show(opener)
+			await waitForCondition('shown again', () => component.phase === 'shown')
+			component.hide()
+			outside.focus()
+			await waitForCondition('hidden again', () => component.phase === 'hidden')
+			expect(document.activeElement).toBe(outside)
+		} finally {
+			component.destroy()
+			root.remove()
+			hold.release()
+		}
+	})
+	it('preserves an authored alertdialog and selects eligible autofocus', async () => {
+		const hold = new Hold()
+		hold.attributes.acquire(document.body, 'class')
+		hold.attributes.acquire(document.body, 'style')
+		const root = render(
+			'<div class="modal" role="alertdialog" tabindex="-1"><div class="modal-dialog"><button autofocus hidden>Hidden</button><button autofocus disabled>Disabled</button><button autofocus id="safe">Keep</button></div></div>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('.modal'))
+		const component = createModal(host)
+		try {
+			component.show()
+			await waitForCondition('shown', () => component.phase === 'shown')
+			expect(host.getAttribute('role')).toBe('alertdialog')
+			expect(document.activeElement?.id).toBe('safe')
+			component.hide()
+			await waitForCondition('hidden', () => component.phase === 'hidden')
+			expect(host.getAttribute('role')).toBe('alertdialog')
+			component.destroy()
+			expect(host.getAttribute('role')).toBe('alertdialog')
+		} finally {
+			component.destroy()
+			root.remove()
+			hold.release()
+		}
+	})
+})
+
 describe('modal', () => {
 	it('appends a never-connected host before shown in both realms', async () => {
 		const hold = new Hold()

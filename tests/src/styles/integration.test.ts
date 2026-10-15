@@ -1,0 +1,752 @@
+import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
+import styles from '../../../dist/src/styles/index.css?raw'
+import themes from '../../../dist/src/styles/themes/index.css?raw'
+import { createTeardown, requireValue } from '@orkestrel/test'
+import {
+	blendColor,
+	captureFrame,
+	describeTree,
+	matchesColor,
+	measureContrast,
+	parseCSSColor,
+	pressKeys,
+	readContrast,
+	readStyle,
+	readToken,
+	releaseMedia,
+	render,
+	stageMedia,
+	waitForAnimations,
+} from '@orkestrel/test/browser'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
+import {
+	CONTRAST_LOOKS,
+	readAXNode,
+	readColorContrast,
+	renderContrastLook,
+} from '../../setupBrowser.js'
+import {
+	adoptSheet,
+	buildSortTable,
+	readSequences,
+	readSortMark,
+	THEME_KEYS,
+} from '../../setupStyles.js'
+
+const teardown = createTeardown()
+afterEach(() => teardown.destroy())
+
+describe('design library integration', () => {
+	beforeEach(async () => {
+		for (const text of [bootstrap, styles, themes]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		await stageMedia({ motion: false })
+		teardown.add(() => releaseMedia())
+	})
+
+	it.each(CONTRAST_LOOKS)('lifts every showcased outline pairing in $name', async (look) => {
+		for (const variant of THEME_KEYS.filter((key) =>
+			['secondary', 'primary', 'danger'].includes(key),
+		)) {
+			for (const surface of [
+				'bg-body',
+				'bg-body-tertiary',
+				...THEME_KEYS.map((key) => `alert alert-${key}`),
+			]) {
+				const fixture = render(
+					`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body"><span tabindex="0">Park pointer</span><div class="${surface} contrast-outline"><button class="btn btn-outline-${variant}">Enabled</button><button class="btn btn-outline-${variant}" disabled>Disabled</button></div></section>`,
+				)
+				try {
+					const button = requireValue(fixture.querySelector('button'))
+					const disabled = requireValue(fixture.querySelector('button:disabled'))
+					const backdrop = requireValue(
+						parseCSSColor(readStyle(requireValue(button.parentElement), 'background-color')),
+					)
+					const label = `${look.name} ${variant} ${surface}`
+					expect.soft(readContrast(button), `${label} rest`).toBeGreaterThanOrEqual(4.5)
+					expect
+						.soft(
+							measureContrast(
+								requireValue(parseCSSColor(readStyle(button, 'border-top-color'))),
+								backdrop,
+							),
+							`${label} boundary`,
+						)
+						.toBeGreaterThanOrEqual(3)
+					const rest = readStyle(button, 'background-color')
+					await page.getByRole('button', { name: 'Enabled', exact: true }).hover()
+					const hover = readStyle(button, 'background-color')
+					expect.soft(hover, `${label} hover fill`).not.toBe(rest)
+					expect.soft(matchesColor(hover, backdrop), `${label} visible hover`).toBe(false)
+					expect.soft(readContrast(button), `${label} hover`).toBeGreaterThanOrEqual(4.5)
+					button.classList.add('active')
+					expect.soft(readStyle(button, 'background-color'), `${label} active fill`).not.toBe(hover)
+					expect.soft(readContrast(button), `${label} active`).toBeGreaterThanOrEqual(4.5)
+					button.classList.remove('active')
+					await page.getByText('Park pointer', { exact: true }).hover()
+					requireValue(fixture.querySelector<HTMLElement>('span')).focus()
+					await pressKeys('Tab')
+					button.focus()
+					expect.soft(readContrast(button), `${label} focus`).toBeGreaterThanOrEqual(4.5)
+					expect.soft(readStyle(button, 'outline-style'), `${label} focus ring`).toBe('solid')
+					expect
+						.soft(
+							measureContrast(
+								requireValue(parseCSSColor(readStyle(button, 'outline-color'))),
+								backdrop,
+							),
+							`${label} focus boundary`,
+						)
+						.toBeGreaterThanOrEqual(3)
+					expect
+						.soft(readStyle(disabled, 'color'), `${label} disabled ink`)
+						.not.toBe(readStyle(button, 'color'))
+					expect
+						.soft(Number(readStyle(disabled, 'opacity')), `${label} disabled opacity`)
+						.toBeLessThan(1)
+					button.blur()
+				} finally {
+					fixture.remove()
+				}
+			}
+		}
+	})
+
+	it('lifts scoped outline ink and borders in every look and distinguishes interactive and disabled states', async () => {
+		const fixture = render(
+			'<section class="bg-body text-body"><span>Park pointer</span><div class="contrast-outline"><button class="btn btn-outline-secondary">Enabled</button><button class="btn btn-outline-secondary" disabled>Disabled</button></div><button class="btn btn-outline-secondary">Stock</button></section>',
+		)
+		teardown.add(() => fixture.remove())
+		const surface = requireValue(fixture.firstElementChild)
+		const [enabled, disabled, stock] = Array.from(fixture.querySelectorAll('button'))
+		const button = requireValue(enabled)
+		for (const pack of ['default', 'one-half']) {
+			surface.setAttribute('data-vn-theme', pack)
+			for (const mode of ['light', 'dark']) {
+				surface.setAttribute('data-bs-theme', mode)
+				const ink = readContrast(button)
+				const border = measureContrast(
+					requireValue(parseCSSColor(readStyle(button, 'border-top-color'))),
+					requireValue(parseCSSColor(readStyle(surface, 'background-color'))),
+				)
+				expect(ink, `${pack} ${mode} ink`).toBeGreaterThanOrEqual(4.5)
+				expect(border, `${pack} ${mode} border`).toBeGreaterThanOrEqual(4.5)
+				expect(readStyle(requireValue(disabled), 'color')).not.toBe(readStyle(button, 'color'))
+				expect(Number(readStyle(requireValue(disabled), 'opacity'))).toBeLessThan(1)
+				expect(
+					matchesColor(
+						readStyle(requireValue(stock), 'color'),
+						readToken(requireValue(stock), '--vn-btn-outline-secondary-ink'),
+					),
+				).toBe(true)
+				const rest = readStyle(button, 'background-color')
+				await page.getByRole('button', { name: 'Enabled', exact: true }).hover()
+				const hover = readStyle(button, 'background-color')
+				expect(hover).not.toBe(rest)
+				const hoverRatio = readContrast(button)
+				expect(hoverRatio).toBeGreaterThanOrEqual(4.5)
+				button.classList.add('active')
+				expect(readStyle(button, 'background-color')).not.toBe(hover)
+				const activeRatio = readContrast(button)
+				expect(activeRatio).toBeGreaterThanOrEqual(4.5)
+				button.classList.remove('active')
+				await page.getByText('Park pointer', { exact: true }).hover()
+				button.focus()
+				expect(readStyle(button, 'outline-style')).toBe('solid')
+				expect(Number.parseFloat(readStyle(button, 'outline-width'))).toBeGreaterThan(0)
+				const [red, green, blue, alpha] = requireValue(
+					parseCSSColor(readStyle(requireValue(disabled), 'color')),
+				)
+				const backdrop = requireValue(parseCSSColor(readStyle(surface, 'background-color')))
+				const disabledRatio = measureContrast(
+					blendColor(
+						[red, green, blue, alpha * Number(readStyle(requireValue(disabled), 'opacity'))],
+						backdrop,
+					),
+					backdrop,
+				)
+				console.info(
+					'Outline ratios',
+					JSON.stringify({
+						pack,
+						mode,
+						ink,
+						border,
+						hover: hoverRatio,
+						active: activeRatio,
+						focus: readContrast(button),
+						disabled: disabledRatio,
+						stock: readContrast(requireValue(stock)),
+					}),
+				)
+				button.blur()
+			}
+		}
+	})
+
+	it('paints scoped list, nav, pressed, and listbox selections subtly with a primary start edge and visible focus', () => {
+		const rows =
+			'<div class="card"><div class="list-group list-group-flush"><button class="list-group-item active" aria-current="true">List</button></div></div><nav class="nav nav-pills"><button class="nav-link active" aria-current="page">Nav</button></nav><div><button class="btn btn-outline-secondary" aria-pressed="true">Pressed</button></div><div data-vn-combobox><div class="dropdown-menu d-block position-static"><button class="dropdown-item" role="option" data-vn-active>Active</button><button class="dropdown-item" role="option" aria-selected="true">Selected</button></div></div>'
+		const fixture = render(
+			`<section class="bg-body text-body contrast-outline"><div class="select-subtle">${rows}</div><div>${rows}</div></section>`,
+		)
+		teardown.add(() => fixture.remove())
+		const surface = requireValue(fixture.firstElementChild)
+		const scope = requireValue(fixture.querySelector('.select-subtle'))
+		const options = Array.from(scope.querySelectorAll('button'))
+		expect(options).toHaveLength(5)
+		for (const pack of ['default', 'one-half']) {
+			surface.setAttribute('data-vn-theme', pack)
+			for (const mode of ['light', 'dark']) {
+				surface.setAttribute('data-bs-theme', mode)
+				const rowRatios: number[] = []
+				const surfaceRatios: number[] = []
+				for (const option of options) {
+					expect(
+						matchesColor(
+							readStyle(option, 'color'),
+							readToken(option, '--bs-primary-text-emphasis'),
+						),
+					).toBe(true)
+					expect(
+						matchesColor(
+							readStyle(option, 'background-color'),
+							readToken(option, '--bs-primary-bg-subtle'),
+						),
+					).toBe(true)
+					expect(
+						matchesColor(
+							readStyle(option, 'border-inline-start-color'),
+							readToken(option, '--bs-primary-text-emphasis'),
+						),
+					).toBe(true)
+					expect(readStyle(option, 'border-inline-start-width')).toBe('3px')
+					const edge = readStyle(option, 'border-inline-start-color')
+					for (const background of ['bg-body', 'bg-body-secondary', 'bg-body-tertiary']) {
+						surface.classList.remove('bg-body', 'bg-body-secondary', 'bg-body-tertiary')
+						surface.classList.add(background)
+						const row = readColorContrast(option, edge)
+						const surrounding = readColorContrast(requireValue(option.parentElement), edge)
+						const label = `${pack} ${mode} ${background} ${option.textContent}`
+						expect.soft(row, `${label} row`).toBeGreaterThanOrEqual(3)
+						expect.soft(surrounding, `${label} surface`).toBeGreaterThanOrEqual(3)
+						rowRatios.push(row)
+						surfaceRatios.push(surrounding)
+					}
+					expect(readContrast(option)).toBeGreaterThanOrEqual(4.5)
+					option.focus()
+					expect(readStyle(option, 'outline-style')).toBe('solid')
+				}
+				const stock = requireValue(
+					surface.querySelector(':scope > div:not(.select-subtle) .list-group-item'),
+				)
+				expect(
+					matchesColor(readStyle(stock, 'background-color'), readToken(stock, '--bs-primary')),
+				).toBe(true)
+				console.info('Selection ratio', pack, mode, readContrast(requireValue(options[0])))
+				console.info('Selection edge minimum', pack, mode, {
+					row: Math.min(...rowRatios),
+					surface: Math.min(...surfaceRatios),
+				})
+			}
+		}
+		// The final look is One Half dark, where the fixed primary edge misses the row's contrast bar.
+		for (const option of options)
+			expect(readColorContrast(option, readToken(option, '--bs-primary'))).toBeLessThan(3)
+		scope.setAttribute('dir', 'rtl')
+		expect(readStyle(requireValue(options[0]), 'border-right-width')).toBe('3px')
+		const host = requireValue(scope.querySelector('[data-vn-combobox]'))
+		scope.classList.remove('select-subtle')
+		host.classList.add('select-subtle')
+		const active = requireValue(host.querySelector('[data-vn-active]'))
+		expect(
+			matchesColor(
+				readStyle(active, 'background-color'),
+				readToken(active, '--bs-primary-bg-subtle'),
+			),
+		).toBe(true)
+	})
+
+	it('applies responsive svh scales only from each Bootstrap breakpoint', async () => {
+		teardown.add(() => page.viewport(1280, 720))
+		for (const [breakpoint, width] of [
+			['sm', 576],
+			['md', 768],
+			['lg', 992],
+			['xl', 1200],
+			['xxl', 1400],
+		] as const) {
+			const fixture = render(
+				[25, 50, 75, 100]
+					.map(
+						(height) =>
+							`<div class="svh-${breakpoint}-${height}"><div class="p-2">Natural</div></div>`,
+					)
+					.join('') + '<div><div class="p-2">Natural</div></div>',
+			)
+			try {
+				for (const viewport of [width - 1, width, width + 1]) {
+					await page.viewport(viewport, 800)
+					const natural = requireValue(fixture.lastElementChild).getBoundingClientRect().height
+					for (const [index, height] of [25, 50, 75, 100].entries()) {
+						const actual = requireValue(fixture.children[index]).getBoundingClientRect().height
+						expect(actual, `${breakpoint} ${viewport} ${height}`).toBe(
+							viewport < width ? natural : height * 8,
+						)
+					}
+				}
+			} finally {
+				fixture.remove()
+			}
+		}
+	})
+
+	it('lets flex children shrink only with the zero minimum utilities', () => {
+		const fixture = render(
+			'<div class="d-flex" style="width: 80px"><div class="min-w-0"><span class="text-nowrap">Long unbroken content</span></div></div><div class="d-flex flex-column" style="height: 20px"><div class="min-h-0"><div class="p-5">Tall</div></div></div>',
+		)
+		teardown.add(() => fixture.remove())
+		for (const [name, property] of [
+			['min-w-0', 'min-width'],
+			['min-h-0', 'min-height'],
+		]) {
+			const child = requireValue(fixture.querySelector(`.${name}`))
+			expect(readStyle(child, requireValue(property))).toBe('0px')
+			const held =
+				name === 'min-w-0'
+					? child.getBoundingClientRect().width
+					: child.getBoundingClientRect().height
+			expect(held).toBe(name === 'min-w-0' ? 80 : 20)
+			child.classList.remove(requireValue(name))
+			expect(readStyle(child, requireValue(property))).toBe('auto')
+			expect(
+				name === 'min-w-0'
+					? child.getBoundingClientRect().width
+					: child.getBoundingClientRect().height,
+			).toBeGreaterThan(held)
+		}
+	})
+
+	it('skins native progress with Bootstrap track geometry and mode tokens with a native forced-colors fallback', async () => {
+		const fixture = render(
+			'<section><progress value="35" max="100" aria-label="Route"></progress><div class="progress"><div class="progress-bar"></div></div></section>',
+		)
+		teardown.add(() => fixture.remove())
+		const surface = requireValue(fixture.firstElementChild)
+		const progress = requireValue(fixture.querySelector('progress'))
+		const stock = requireValue(fixture.querySelector('.progress'))
+		for (const pack of ['default', 'one-half']) {
+			surface.setAttribute('data-vn-theme', pack)
+			for (const mode of ['light', 'dark']) {
+				surface.setAttribute('data-bs-theme', mode)
+				for (const property of ['height', 'border-radius', 'background-color'])
+					expect(readStyle(progress, property), `${pack} ${mode} ${property}`).toBe(
+						readStyle(stock, property),
+					)
+				expect(readStyle(progress, 'appearance')).toBe('none')
+				expect(progress.position).toBe(0.35)
+				await captureFrame({
+					path: `../../../tmp/captures/lib/progress-${pack}-${mode}.png`,
+					width: 390,
+					height: 844,
+					element: surface,
+				})
+			}
+		}
+		await stageMedia({ forced: true })
+		expect(readStyle(progress, 'appearance')).toBe('none')
+		expect(readStyle(progress, 'forced-color-adjust')).toBe('none')
+		expect(readStyle(progress, 'border-top-style')).toBe('solid')
+		expect(readStyle(progress, 'border-top-width')).toBe('1px')
+		expect(
+			matchesColor(
+				readStyle(progress, 'border-top-color'),
+				requireValue(parseCSSColor('CanvasText')),
+			),
+		).toBe(true)
+		await captureFrame({
+			path: '../../../tmp/captures/lib/progress-forced.png',
+			width: 390,
+			height: 844,
+			element: surface,
+		})
+	})
+
+	it('keeps a quiet both-ways sort cue at rest and a stable header width across sort states', async () => {
+		const fixture = render(buildSortTable('light'))
+		teardown.add(() => fixture.remove())
+		const header = requireValue(fixture.querySelector('th'))
+		const button = requireValue(header.querySelector('button'))
+		const width = button.getBoundingClientRect().width
+		expect(readSortMark(button).content).toBe('""')
+		expect(readStyle(button, 'border-top-width', '::after')).not.toBe('0px')
+		expect(readStyle(button, 'border-bottom-width', '::after')).not.toBe('0px')
+		await captureFrame({
+			path: '../../../tmp/captures/lib/sort-rest.png',
+			width: 390,
+			height: 844,
+			element: fixture,
+		})
+		for (const value of ['ascending', 'descending', 'none']) {
+			header.setAttribute('aria-sort', value)
+			expect(button.getBoundingClientRect().width).toBe(width)
+			expect(readSortMark(button).vertex).toBe(
+				value === 'ascending' ? 'up' : value === 'descending' ? 'down' : undefined,
+			)
+		}
+		requireValue(fixture.querySelector('table')).removeAttribute('data-vn-table')
+		expect(readSortMark(button).content).toBe('none')
+	})
+
+	it('keeps match highlights at rest and removes their fill on semibold active options', () => {
+		const fixture = render(
+			'<div data-vn-combobox><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item">Rest</div><div role="option" class="dropdown-item" aria-selected="true">Active</div></div></div>',
+		)
+		teardown.add(() => fixture.remove())
+		const [rest, active] = Array.from(fixture.querySelectorAll('[role="option"]'))
+		expect(readStyle(requireValue(active), 'background-color', '::highlight(vn-match)')).toBe(
+			'rgba(0, 0, 0, 0)',
+		)
+		expect(readStyle(requireValue(active), 'font-weight')).toBe('600')
+		expect(
+			matchesColor(
+				readStyle(requireValue(rest), 'background-color', '::highlight(vn-match)'),
+				readToken(requireValue(rest), '--bs-highlight-bg'),
+			),
+		).toBe(true)
+	})
+
+	it('sets dashed borders only on an opted-in border', () => {
+		const fixture = render('<div class="border border-dashed"></div><div class="border"></div>')
+		teardown.add(() => fixture.remove())
+		expect(readStyle(requireValue(fixture.firstElementChild), 'border-top-style')).toBe('dashed')
+		expect(readStyle(requireValue(fixture.lastElementChild), 'border-top-style')).toBe('solid')
+	})
+})
+
+describe('style additions in the published cascade', () => {
+	beforeEach(() => {
+		for (const text of [bootstrap, styles, themes]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+	})
+
+	it('S15 keeps flush geometry, a contrasting rest edge, focus paint, and text states', async () => {
+		await stageMedia({ motion: false })
+		teardown.add(() => releaseMedia())
+		for (const look of CONTRAST_LOOKS) {
+			const fixture = renderContrastLook(
+				look,
+				'',
+				'<input class="form-control form-control-flush" aria-label="Route" value="North pier"><input class="form-control" aria-label="Stock" value="North pier">',
+			)
+			teardown.add(() => fixture.remove())
+			const input = requireValue(fixture.querySelector('input'))
+			const stock = requireValue(fixture.querySelectorAll('input')[1])
+			const surface = requireValue(parseCSSColor(readToken(input, '--bs-body-bg')))
+			const edge = requireValue(parseCSSColor(readStyle(input, 'border-bottom-color')))
+			expect(
+				measureContrast(blendColor(edge, surface), surface),
+				`${look.name}`,
+			).toBeGreaterThanOrEqual(3)
+			expect(readStyle(input, 'padding')).toBe(readStyle(stock, 'padding'))
+			const height = input.getBoundingClientRect().height
+			input.focus()
+			expect(
+				matchesColor(
+					readStyle(input, 'border-bottom-color'),
+					readToken(input, '--vn-form-focus-border'),
+				),
+			).toBe(true)
+			expect(readStyle(input, 'box-shadow')).not.toBe('none')
+			input.blur()
+			for (const attribute of ['readonly', 'disabled']) {
+				input.setAttribute(attribute, '')
+				expect(input.getBoundingClientRect().height).toBe(height)
+				expect(readStyle(input, 'background-color')).toBe('rgba(0, 0, 0, 0)')
+				expect(readStyle(input, 'border-bottom-color')).toBe('rgba(0, 0, 0, 0)')
+				input.removeAttribute(attribute)
+			}
+		}
+	})
+
+	it('S6 rotates the token marker and opens exclusive native disclosures by keyboard with reduced motion', async () => {
+		await stageMedia({ motion: false })
+		teardown.add(() => releaseMedia())
+		const fixture = render(
+			'<details name="route"><summary>Departure</summary><p>North pier</p></details><details name="route"><summary>Arrival</summary><p>South pier</p></details>',
+		)
+		teardown.add(() => fixture.remove())
+		const first = requireValue(fixture.querySelector('details'))
+		const second = requireValue(fixture.querySelectorAll('details')[1])
+		const summary = requireValue(first.querySelector('summary'))
+		expect(readToken(first, '--vn-details-marker')).not.toBe('')
+		expect(readStyle(summary, 'list-style-type')).toBe('none')
+		summary.focus()
+		await pressKeys('{Enter}')
+		expect(first.open).toBe(true)
+		expect(getComputedStyle(summary, '::before').transform).not.toBe('none')
+		expect(getComputedStyle(summary, '::before').transitionDuration).toBe('0s')
+		expect(getComputedStyle(first, '::details-content').transitionDuration).toBe('0s')
+		await pressKeys('{Tab}{Enter}')
+		expect(second.open).toBe(true)
+		expect(first.open).toBe(false)
+		expect(readStyle(first, 'interpolate-size')).toBe('allow-keywords')
+	})
+
+	it('S7 gives native meters progress tokens and semantic emphasis paints in every look', async () => {
+		for (const look of CONTRAST_LOOKS) {
+			const fixture = renderContrastLook(
+				look,
+				'',
+				'<meter min="0" max="100" low="30" high="70" optimum="90" value="80" aria-label="Capacity">80%</meter>',
+			)
+			teardown.add(() => fixture.remove())
+			const meter = requireValue(fixture.querySelector('meter'))
+			expect(readStyle(meter, 'appearance')).toBe('none')
+			expect(readToken(meter, '--bs-progress-height')).toBe('1rem')
+			expect((await readAXNode(meter)).role).toBe('meter')
+			const surface = requireValue(parseCSSColor(readToken(meter, '--bs-secondary-bg')))
+			for (const key of ['success', 'warning', 'danger']) {
+				const ink = requireValue(parseCSSColor(readToken(meter, `--bs-${key}-text-emphasis`)))
+				expect(measureContrast(ink, surface), `${look.name} ${key}`).toBeGreaterThanOrEqual(3)
+			}
+		}
+		const adopted = adoptSheet(styles)
+		teardown.add(() => adopted.release())
+		for (const [state, key] of [
+			['optimum', 'success'],
+			['suboptimum', 'warning'],
+			['even-less-good', 'danger'],
+		]) {
+			expect(
+				readSequences(adopted.sheet).normal.some(
+					({ selector, property, value }) =>
+						selector.includes(`::-webkit-meter-${state}-value`) &&
+						property === 'background-image' &&
+						value === 'none',
+				),
+			).toBe(true)
+			expect(
+				readSequences(adopted.sheet).normal.some(
+					({ selector, property, value }) =>
+						selector.includes(`::-webkit-meter-${state}-value`) &&
+						property === 'background-color' &&
+						value === `var(--bs-${key}-text-emphasis)`,
+				),
+			).toBe(true)
+		}
+	})
+
+	it('N4 paints current navigation, pages, and list items like active while false and empty stay at rest', () => {
+		for (const [parent, child, tag] of [
+			['nav nav-pills', 'nav-link', 'a'],
+			['nav nav-tabs', 'nav-link', 'a'],
+			['nav nav-underline', 'nav-link', 'a'],
+			['pagination', 'page-link', 'a'],
+			['list-group', 'list-group-item', 'li'],
+		]) {
+			const fixture = render(
+				`<div class="${parent}"><${tag} class="${child}" aria-current="step">Current</${tag}><${tag} class="${child} active">Active</${tag}><${tag} class="${child}" aria-current="false">False</${tag}><${tag} class="${child}" aria-current="">Empty</${tag}><${tag} class="${child}">Rest</${tag}></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const [current, active, falseItem, empty, rest] = Array.from(
+				requireValue(fixture.firstElementChild).children,
+			).map((element) =>
+				['color', 'background-color', 'border-bottom-color', 'font-weight'].map((property) =>
+					readStyle(element, property),
+				),
+			)
+			expect(current, `${parent}`).toEqual(active)
+			expect(falseItem, `${parent}`).toEqual(rest)
+			expect(empty, `${parent}`).toEqual(rest)
+			expect(current, `${parent}`).not.toEqual(rest)
+		}
+	})
+
+	it('S5 derives completed steps from the current step and keeps authored state text', async () => {
+		const fixture = render(
+			'<ol class="list-group list-group-numbered list-group-horizontal-sm steps"><li class="list-group-item">Booked<span class="visually-hidden"> Completed</span></li><li class="list-group-item" aria-current="step">Loading</li><li class="list-group-item">Delivered</li></ol>',
+		)
+		teardown.add(() => fixture.remove())
+		const [done, current, future] = Array.from(fixture.querySelectorAll('li'))
+		expect(
+			matchesColor(
+				readStyle(requireValue(done), 'background-color'),
+				readToken(requireValue(done), '--bs-success-bg-subtle'),
+			),
+		).toBe(true)
+		expect(describeTree(requireValue(done))).toContain('Completed')
+		requireValue(current).removeAttribute('aria-current')
+		expect(readStyle(requireValue(done), 'background-color')).toBe(
+			readStyle(requireValue(future), 'background-color'),
+		)
+	})
+
+	it('S2 gives each status a distinct shape, theme token, and accessible name', async () => {
+		for (const look of CONTRAST_LOOKS) {
+			const fixture = renderContrastLook(
+				look,
+				'',
+				THEME_KEYS.map(
+					(key) =>
+						`<span class="status-dot status-dot-${key}" role="img" aria-label="${key}"></span>`,
+				).join(''),
+			)
+			teardown.add(() => fixture.remove())
+			const shapes = new Set<string>()
+			for (const mark of fixture.querySelectorAll('[role="img"]')) {
+				shapes.add(readStyle(mark, 'clip-path'))
+				expect(readToken(mark, '--vn-status-color')).not.toBe('')
+				expect((await readAXNode(mark)).name).toBe(mark.getAttribute('aria-label'))
+				const surface = requireValue(parseCSSColor(readToken(mark, '--bs-body-bg')))
+				expect(
+					measureContrast(
+						requireValue(parseCSSColor(readStyle(mark, 'background-color'))),
+						surface,
+					),
+				).toBeGreaterThanOrEqual(3)
+			}
+			expect(shapes.size).toBe(THEME_KEYS.length)
+		}
+	})
+
+	it('S4 composes timeline markers with active, disabled, and flush list groups', () => {
+		const fixture = render(
+			'<ol class="list-group list-group-flush timeline"><li class="list-group-item">Booked</li><li class="list-group-item active">Loading</li><li class="list-group-item disabled">Delivered</li></ol>',
+		)
+		teardown.add(() => fixture.remove())
+		expect(
+			getComputedStyle(requireValue(fixture.querySelector('li:last-child')), '::after').content,
+		).toBe('""')
+		for (const item of fixture.querySelectorAll('li')) {
+			const marker = getComputedStyle(item, '::before')
+			expect(marker.content).toBe('""')
+			expect(marker.borderTopColor).toBe(readStyle(item, 'color'))
+			expect(parseFloat(marker.width)).toBeGreaterThan(0)
+			expect(readStyle(item, 'border-left-width')).toBe('0px')
+		}
+	})
+
+	it('S12 styles opt-in keycaps and nested combinations without changing plain kbd', () => {
+		const fixture = render(
+			'<kbd>Plain</kbd><kbd class="keycap"><kbd>Ctrl</kbd> + <kbd>K</kbd></kbd>',
+		)
+		teardown.add(() => fixture.remove())
+		const plain = requireValue(fixture.querySelector('kbd'))
+		const keycap = requireValue(fixture.querySelector('.keycap'))
+		expect(readStyle(keycap, 'border-bottom-width')).toBe('2px')
+		expect(readStyle(plain, 'border-bottom-width')).toBe('0px')
+		expect(matchesColor(readStyle(keycap, 'color'), readToken(keycap, '--bs-body-color'))).toBe(
+			true,
+		)
+		for (const key of keycap.children)
+			expect(readStyle(key, 'background-color')).toBe('rgba(0, 0, 0, 0)')
+	})
+
+	it('S8 stops glow and wave motion and removes the wave mask only for reduced motion', async () => {
+		teardown.add(() => releaseMedia())
+		const fixture = render(
+			'<span class="placeholder-glow"><span class="placeholder col-6"></span></span><span class="placeholder-wave"><span class="placeholder col-6"></span></span>',
+		)
+		teardown.add(() => fixture.remove())
+		const glow = requireValue(fixture.querySelector('.placeholder'))
+		const wave = requireValue(fixture.querySelector('.placeholder-wave'))
+		await stageMedia({ motion: true })
+		expect(readStyle(glow, 'animation-name')).not.toBe('none')
+		expect(readStyle(wave, 'mask-image')).not.toBe('none')
+		await stageMedia({ motion: false })
+		expect(readStyle(glow, 'animation-name')).toBe('none')
+		expect(readStyle(wave, 'animation-name')).toBe('none')
+		expect(readStyle(wave, 'mask-image')).toBe('none')
+	})
+
+	it('I9 paints aria-disabled and busy buttons from disabled variables while retaining pointer, width, and focus', async () => {
+		await stageMedia({ motion: false })
+		teardown.add(() => releaseMedia())
+		const fixture = render('<button class="btn btn-primary">Save route</button>')
+		teardown.add(() => fixture.remove())
+		const button = page.getByRole('button', { name: 'Save route' }).element()
+		button.focus()
+		const width = button.getBoundingClientRect().width
+		for (const attribute of ['aria-disabled', 'aria-busy']) {
+			button.setAttribute(attribute, 'true')
+			expect(readStyle(button, 'opacity')).toBe(readToken(button, '--bs-btn-disabled-opacity'))
+			expect(
+				matchesColor(
+					readStyle(button, 'background-color'),
+					readToken(button, '--bs-btn-disabled-bg'),
+				),
+			).toBe(true)
+			expect(readStyle(button, 'pointer-events')).toBe('auto')
+			expect(button.getBoundingClientRect().width).toBe(width)
+			expect(document.activeElement).toBe(button)
+			button.removeAttribute(attribute)
+		}
+	})
+
+	it('S6 animates intrinsic disclosure height and S2 preserves shapes in forced colors', async () => {
+		teardown.add(() => releaseMedia())
+		await stageMedia({ motion: true })
+		const fixture = render(
+			'<details><summary>Route notes</summary><p>Collect at North pier.</p></details><span class="status-dot status-dot-warning" role="img" aria-label="At risk"></span><meter value="0.6" aria-label="Capacity"></meter>',
+		)
+		teardown.add(() => fixture.remove())
+		const details = requireValue(fixture.querySelector('details'))
+		const summary = requireValue(fixture.querySelector('summary'))
+		const mark = requireValue(fixture.querySelector('[role="img"]'))
+		const closed = details.getBoundingClientRect().height
+		expect(getComputedStyle(details, '::details-content').transitionProperty).toContain(
+			'block-size',
+		)
+		expect(getComputedStyle(summary, '::before').transitionDuration).toBe('0.2s')
+		summary.focus()
+		await pressKeys('{Enter}')
+		await waitForAnimations(details)
+		expect(details.getBoundingClientRect().height).toBeGreaterThan(closed)
+		await pressKeys('{Enter}')
+		await waitForAnimations(details)
+		expect(details.getBoundingClientRect().height).toBe(closed)
+		const shape = readStyle(mark, 'clip-path')
+		await stageMedia({ forced: true })
+		expect(readStyle(mark, 'clip-path')).toBe(shape)
+		expect(matchesColor(readStyle(mark, 'background-color'), 'CanvasText')).toBe(true)
+		expect(matchesColor(getComputedStyle(summary, '::before').backgroundColor, 'CanvasText')).toBe(
+			true,
+		)
+		expect(readStyle(requireValue(fixture.querySelector('meter')), 'appearance')).toBe('auto')
+	})
+
+	it('S15 retains validation paint and N4 leaves disabled current controls at rest', async () => {
+		await stageMedia({ motion: false })
+		teardown.add(() => releaseMedia())
+		for (const look of CONTRAST_LOOKS) {
+			const fixture = renderContrastLook(
+				look,
+				'',
+				'<input class="form-control form-control-flush is-invalid" aria-label="Invalid flush"><input class="form-control is-invalid" aria-label="Invalid stock"><div class="nav nav-pills"><a class="nav-link disabled" aria-current="page">Unavailable current</a><a class="nav-link disabled">Unavailable stock</a></div><div class="list-group"><button class="list-group-item" disabled aria-current="step">Unavailable step</button><button class="list-group-item" disabled>Unavailable stock step</button></div>',
+			)
+			teardown.add(() => fixture.remove())
+			const inputs = Array.from(fixture.querySelectorAll('input'))
+			for (const input of inputs) {
+				input.focus()
+				expect(
+					matchesColor(
+						readStyle(input, 'border-bottom-color'),
+						readToken(input, '--bs-form-invalid-border-color'),
+					),
+				).toBe(true)
+			}
+			for (const selector of ['a.nav-link', 'button.list-group-item']) {
+				const [current, stock] = Array.from(fixture.querySelectorAll(selector)).map((element) =>
+					['color', 'background-color'].map((property) => readStyle(element, property)),
+				)
+				expect(current).toEqual(stock)
+			}
+		}
+	})
+})

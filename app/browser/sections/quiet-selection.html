@@ -1,0 +1,192 @@
+<div class="vstack gap-4">
+	<figure class="card mb-0" aria-labelledby="quiet-selection-list-title">
+		<div class="card-body">
+			<div class="row g-3">
+				<div class="col-12 col-sm-6">
+					<p class="small fw-semibold text-body-secondary mb-2">Bootstrap</p>
+					<nav class="list-group" aria-label="Folders with the solid fill">
+						<a class="list-group-item list-group-item-action active" href="#" aria-current="true"
+							>Inbox</a
+						>
+						<a class="list-group-item list-group-item-action" href="#">Flagged</a>
+						<a class="list-group-item list-group-item-action" href="#">Archive</a>
+					</nav>
+				</div>
+				<div class="col-12 col-sm-6">
+					<p class="small fw-semibold text-body-secondary mb-2"><code>select-subtle</code></p>
+					<nav class="list-group select-subtle" aria-label="Folders with the subtle fill">
+						<a class="list-group-item list-group-item-action active" href="#" aria-current="true"
+							>Inbox</a
+						>
+						<a class="list-group-item list-group-item-action" href="#">Flagged</a>
+						<a class="list-group-item list-group-item-action" href="#">Archive</a>
+					</nav>
+				</div>
+			</div>
+		</div>
+		<figcaption class="card-footer bg-transparent small">
+			<span id="quiet-selection-list-title" class="d-block fw-semibold">List group</span>
+			<code>select-subtle list-group-item active</code>
+			<span class="d-block text-body-secondary"
+				>Inside the scope the active row takes the primary subtle fill, the primary emphasis ink,
+				and a border on its start edge. Hover keeps Bootstrap's fill on the other rows, and keyboard
+				focus draws a solid inset outline.</span
+			>
+		</figcaption>
+	</figure>
+	<figure class="card mb-0" aria-labelledby="quiet-selection-nav-title">
+		<div class="card-body">
+			<div class="row g-3">
+				<div class="col-12 col-sm-6">
+					<p class="small fw-semibold text-body-secondary mb-2">Bootstrap</p>
+					<nav class="nav nav-pills" aria-label="Views with the solid fill">
+						<a class="nav-link active" href="#" aria-current="page">Today</a>
+						<a class="nav-link" href="#">Week</a>
+						<a class="nav-link" href="#">Month</a>
+					</nav>
+				</div>
+				<div class="col-12 col-sm-6">
+					<p class="small fw-semibold text-body-secondary mb-2"><code>select-subtle</code></p>
+					<nav class="nav nav-pills select-subtle" aria-label="Views with the subtle fill">
+						<a class="nav-link active" href="#" aria-current="page">Today</a>
+						<a class="nav-link" href="#">Week</a>
+						<a class="nav-link" href="#">Month</a>
+					</nav>
+				</div>
+			</div>
+		</div>
+		<figcaption class="card-footer bg-transparent small">
+			<span id="quiet-selection-nav-title" class="d-block fw-semibold">Nav pills</span>
+			<code>select-subtle nav-pills nav-link active</code>
+			<span class="d-block text-body-secondary"
+				>The current pill keeps its <code>aria-current</code> attribute, and the scope's paint takes
+				precedence over the current-state paint.</span
+			>
+		</figcaption>
+	</figure>
+	<figure class="card mb-0" aria-labelledby="quiet-selection-toggle-title">
+		<div class="card-body">
+			<div class="row g-3">
+				<div class="col-12 col-sm-6">
+					<p class="small fw-semibold text-body-secondary mb-2">Bootstrap</p>
+					<div class="d-flex flex-wrap gap-2">
+						<button
+							type="button"
+							class="btn btn-outline-secondary active"
+							data-bs-toggle="button"
+							aria-pressed="true"
+						>
+							Follow shipment
+						</button>
+						<button
+							type="button"
+							class="btn btn-outline-secondary"
+							data-bs-toggle="button"
+							aria-pressed="false"
+						>
+							Notify on delay
+						</button>
+					</div>
+				</div>
+				<div class="col-12 col-sm-6">
+					<p class="small fw-semibold text-body-secondary mb-2"><code>select-subtle</code></p>
+					<div class="d-flex flex-wrap gap-2 select-subtle">
+						<button
+							type="button"
+							class="btn btn-outline-secondary active"
+							data-bs-toggle="button"
+							aria-pressed="true"
+						>
+							Pin shipment
+						</button>
+						<button
+							type="button"
+							class="btn btn-outline-secondary"
+							data-bs-toggle="button"
+							aria-pressed="false"
+						>
+							Notify on arrival
+						</button>
+					</div>
+				</div>
+			</div>
+		</div>
+		<figcaption class="card-footer bg-transparent small">
+			<span id="quiet-selection-toggle-title" class="d-block fw-semibold">Toggle buttons</span>
+			<code>select-subtle btn active</code>
+			<span class="d-block text-body-secondary"
+				>A button with <code>aria-pressed="true"</code> takes the subtle fill inside the scope.
+				Press a button to toggle it.</span
+			>
+		</figcaption>
+	</figure>
+	<figure class="card mb-0" aria-labelledby="quiet-selection-options-title">
+		<div class="card-body select-subtle vstack row-gap-3">
+			<div>
+				<label class="form-label" for="quiet-selection-port">Port of loading</label>
+				<div data-vn-autocomplete>
+					<input
+						class="form-control"
+						id="quiet-selection-port"
+						type="text"
+						autocomplete="off"
+						autocapitalize="none"
+						spellcheck="false"
+						enterkeyhint="done"
+					/>
+					<div class="dropdown-menu" popover="manual">
+						<div role="listbox" aria-label="Ports of loading">
+							<div role="option" class="dropdown-item">Gdańsk</div>
+							<div role="option" class="dropdown-item">Gdynia</div>
+							<div role="option" class="dropdown-item">Klaipėda</div>
+							<div role="option" class="dropdown-item">Rīga</div>
+							<div role="option" class="dropdown-item">Tallinn</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div>
+				<label class="form-label" for="quiet-selection-carrier">Carrier</label>
+				<div data-vn-combobox>
+					<select
+						class="form-select"
+						id="quiet-selection-carrier"
+						name="carrier"
+						autocomplete="off"
+					>
+						<option value="">Choose a carrier</option>
+						<option value="baltic">Baltic Cargo</option>
+						<option value="harbor">Harbor Express</option>
+						<option value="north">North Sea Lines</option>
+						<option value="nordic">Nordic Freight</option>
+					</select>
+					<input
+						class="form-select"
+						type="text"
+						autocomplete="off"
+						autocapitalize="none"
+						spellcheck="false"
+						enterkeyhint="done"
+						hidden
+					/>
+					<div class="dropdown-menu" popover="manual">
+						<div role="listbox" aria-label="Carriers"></div>
+						<p class="dropdown-item-text mb-0" data-vn-empty>No matching carriers</p>
+					</div>
+				</div>
+			</div>
+		</div>
+		<figcaption class="card-footer bg-transparent small">
+			<span id="quiet-selection-options-title" class="d-block fw-semibold">Suggestion options</span>
+			<span class="d-block text-body-secondary"
+				>Inside the scope, the active option of an Autocomplete or a Combobox takes the subtle fill
+				where it would take the solid one; open either list with the Down Arrow key. The Go to
+				dialog in the header carries the scope on its palette list.</span
+			>
+		</figcaption>
+	</figure>
+	<p class="small text-body-secondary mb-0">
+		Related: <a href="#list-group">List group</a>, <a href="#navs-tabs">Navs and tabs</a>,
+		<a href="#buttons">Buttons</a>, and <a href="#suggestion-lists">Suggestion lists</a>.
+	</p>
+</div>

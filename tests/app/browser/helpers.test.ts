@@ -1,7 +1,4 @@
-import type { FormSchema } from '@orkestrel/form'
-import type { CopyReading, WakeReading } from '../../../app/browser/types.js'
-import { Form, evaluateForm } from '@orkestrel/form'
-import { createFormBinding } from '@orkestrel/form/browser'
+import type { WakeReading } from '../../../app/browser/types.js'
 import { requireValue } from '@orkestrel/test'
 import { render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
@@ -13,8 +10,6 @@ import {
 	collectIdleCommands,
 	collectMatrix,
 	collectNames,
-	createPresence,
-	describeCopyFailure,
 	describeDate,
 	describeFileSize,
 	describeFileRefusal,
@@ -30,7 +25,6 @@ import {
 	renderRecordDetail,
 	renderRecordRow,
 	renderWakeReading,
-	replaceRequired,
 	selectSettingsPane,
 	selectSurface,
 	syncCommands,
@@ -133,105 +127,6 @@ describe('describeDate', () => {
 		expect(describeDate('', true)).toBe('')
 		// Control: a valid date never takes this path.
 		expect(describeDate('2026-10-09')).not.toBe('2026-10-09')
-	})
-})
-
-describe('createPresence and replaceRequired', () => {
-	const schema: FormSchema = {
-		fields: [
-			{ name: 'name', control: 'text', label: 'Name', rule: { required: true, maximum: 8 } },
-			{
-				name: 'note',
-				control: 'text',
-				label: 'Note',
-				rule: { custom: (value) => (value === 'x' ? 'Write more than x.' : true) },
-			},
-			{
-				name: 'owner',
-				control: 'text',
-				label: 'Owner',
-				rule: { required: true, custom: (value) => (value === 'none' ? 'Name a person.' : true) },
-			},
-		],
-	}
-
-	it('reports one sentence for an absent answer and defers to the next validator for a present one', () => {
-		const missing = createPresence('Enter a value.')
-		expect([missing(undefined, {}), missing('', {}), missing('Dana', {})]).toStrictEqual([
-			'Enter a value.',
-			true,
-			true,
-		])
-		const named = createPresence('Enter a value.', (value) =>
-			value === 'none' ? 'Name a person.' : true,
-		)
-		expect([named(undefined, {}), named('none', {}), named('Dana', {})]).toStrictEqual([
-			'Enter a value.',
-			'Name a person.',
-			true,
-		])
-	})
-
-	it('swaps each required rule for the presence sentence, keeps every other rule, and leaves its input alone', () => {
-		const swapped = replaceRequired(schema, 'Enter a value.')
-		expect(swapped.fields.map((field) => field.rule?.required)).toStrictEqual([
-			false,
-			undefined,
-			false,
-		])
-		expect(schema.fields.map((field) => field.rule?.required)).toStrictEqual([
-			true,
-			undefined,
-			true,
-		])
-		expect(evaluateForm(swapped, {}).map((error) => [error.field, error.message])).toStrictEqual([
-			['name', 'Enter a value.'],
-			['owner', 'Enter a value.'],
-		])
-		expect(
-			evaluateForm(
-				swapped,
-				{ name: 'Dana Ortiz', note: 'x', owner: 'none' },
-				{ messages: { maximum: 'Use {limit} characters or fewer.' } },
-			).map((error) => [error.field, error.message]),
-		).toStrictEqual([
-			['name', 'Use 8 characters or fewer.'],
-			['note', 'Write more than x.'],
-			['owner', 'Name a person.'],
-		])
-	})
-
-	it('lists a blank field once through the native binding where a required rule lists it twice', () => {
-		const root = render('<form><input name="name"><input name="owner"><div></div></form>')
-		document.body.append(root)
-		try {
-			const readEntries = (candidate: FormSchema): readonly string[] => {
-				const form = requireValue(root.querySelector('form'))
-				const summary = requireValue(root.querySelector('div'))
-				const model = new Form(candidate, { messages: { required: 'Enter a value.' } })
-				const binding = createFormBinding(form, model, { summary })
-				try {
-					model.touch('name')
-					return Array.from(summary.querySelectorAll('li'), (entry) => entry.textContent)
-				} finally {
-					binding.destroy()
-					model.destroy()
-				}
-			}
-			// The sentence is the browser's own, so it is read from a bare required control.
-			const bare = document.createElement('input')
-			bare.required = true
-			expect(bare.validationMessage).not.toBe('')
-			expect(readEntries(schema)).toStrictEqual([
-				'Name: Enter a value.',
-				`Name: ${bare.validationMessage}`,
-			])
-			expect(readEntries(replaceRequired(schema, 'Enter a value.'))).toStrictEqual([
-				'Name: Enter a value.',
-			])
-		} finally {
-			root.remove()
-		}
 	})
 })
 
@@ -748,51 +643,6 @@ describe('renderWakeReading', () => {
 		expect(lines[8]).toBe('permission screen-wake-lock: denied')
 		expect(renderWakeReading({ ...reading, permission: 'granted' })[8]).toBe(
 			'permission screen-wake-lock: granted',
-		)
-	})
-})
-
-describe('describeCopyFailure', () => {
-	const reading: CopyReading = {
-		error: new DOMException('Write permission denied.', 'NotAllowedError'),
-		secure: true,
-		missing: false,
-	}
-	const unsupported = new DOMException(
-		'This browser does not support the clipboard API',
-		'NotSupportedError',
-	)
-
-	it('names an insecure context ahead of a missing clipboard API', () => {
-		expect(
-			describeCopyFailure({
-				error: new DOMException('The clipboard needs a secure context', 'NotAllowedError'),
-				secure: false,
-				missing: true,
-			}),
-		).toBe("Copy refused: this page isn't in a secure context")
-		expect(describeCopyFailure({ error: unsupported, secure: false, missing: true })).toBe(
-			"Copy refused: this page isn't in a secure context",
-		)
-	})
-
-	it('names a missing clipboard API from a NotSupportedError exception or an undefined API', () => {
-		const message = 'Copy unavailable: this browser has no clipboard API'
-		expect(describeCopyFailure({ ...reading, error: unsupported, missing: true })).toBe(message)
-		expect(describeCopyFailure({ ...reading, error: unsupported })).toBe(message)
-		expect(describeCopyFailure({ ...reading, missing: true })).toBe(message)
-	})
-
-	it('reads a refusal by the browser for a platform rejection or a wrapped value', () => {
-		expect(describeCopyFailure(reading)).toBe('Copy refused by the browser')
-		expect(
-			describeCopyFailure({
-				...reading,
-				error: new DOMException('Clipboard write blocked', 'UnknownError'),
-			}),
-		).toBe('Copy refused by the browser')
-		expect(describeCopyFailure({ ...reading, error: { name: 'NotSupportedError' } })).toBe(
-			'Copy refused by the browser',
 		)
 	})
 })

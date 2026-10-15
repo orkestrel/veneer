@@ -1,25 +1,85 @@
-// Two opt-in scopes. Each lifts a Bootstrap chrome that reads under 3:1 and changes no default value:
-// a page that adds neither class renders as Bootstrap renders it. A modifier rule wins over the
+@use 'sass:list';
+
+// Opt-in scopes lift Bootstrap chrome without changing a default value.
+// A page outside these scopes renders as Bootstrap renders it. A modifier rule wins over the
 // `components` paint by layer order, so no rule needs the specificity that the paint partial's focus
 // selectors carry. Each rule paints from Bootstrap's mode-aware root tokens on the element that wears
 // it, because a custom property declared on the scope would carry the scope's own color mode into a
 // nested `data-bs-theme` scope.
 @layer modifiers {
+	$rings: ();
+	@each $key in secondary, primary, danger {
+		// A selected button row owns its subtle pair even inside the page's contrast scope.
+		$outline: ".contrast-outline .btn-outline-#{$key}:not(:where(.select-subtle [aria-pressed='true']))";
+		$ink: var(--bs-emphasis-color);
+		@if $key != secondary {
+			// Retain semantic hue while lifting it across the other alert families' surfaces.
+			$ink: color-mix(in srgb, var(--bs-#{$key}-text-emphasis) 50%, var(--bs-emphasis-color));
+		}
+
+		#{$outline} {
+			color: $ink;
+			border-color: $ink;
+		}
+
+		#{$outline}:hover,
+		#{$outline}:focus-visible {
+			color: $ink;
+			// A body-derived tint stays distinct from the tertiary and alert surfaces.
+			background-color: color-mix(in srgb, var(--bs-body-bg) 92%, var(--bs-emphasis-color));
+			border-color: $ink;
+		}
+
+		#{$outline}:is(:active, .active),
+		.contrast-outline .btn-check:checked + .btn-outline-#{$key} {
+			color: var(--bs-body-bg);
+			background-color: $ink;
+			border-color: $ink;
+		}
+
+		#{$outline}:is(:disabled, .disabled),
+		.contrast-outline .btn-check:disabled + .btn-outline-#{$key} {
+			color: var(--bs-secondary-color);
+			background-color: transparent;
+			border-color: var(--bs-secondary-color);
+		}
+
+		#{$outline}:focus-visible,
+		.contrast-outline .btn-check:focus-visible + .btn-outline-#{$key} {
+			outline: var(--bs-focus-ring-width) solid var(--bs-emphasis-color);
+			outline-offset: calc(var(--bs-border-width) * 2);
+			box-shadow: none;
+		}
+
+		$rings: list.append($rings, '#{$outline}:focus-visible', comma);
+		$rings: list.append(
+			$rings,
+			'.contrast-outline .btn-check:focus-visible + .btn-outline-#{$key}',
+			comma
+		);
+	}
+
 	// These elements draw no ring or draw their own: Bootstrap's `focus-ring` helper, a modal root and
 	// every offcanvas root (`offcanvas` and each `offcanvas-BREAKPOINT`), which take script focus and
 	// write `outline: 0`, and the splitter's separator.
-	$exempt: ".focus-ring, .modal, [class*='offcanvas'], [data-vn-separator]";
+	$heading: ":is(h1, h2, h3, h4, h5, h6, [role='heading'])[tabindex='-1']:not([contenteditable], [role]:not([role='heading']))";
+	$exempt: ".focus-ring, .modal, [class*='offcanvas'], [data-vn-separator], #{$heading}";
+
+	// A navigation destination retains focus for announcement without an operable-control ring.
+	.contrast-focus #{$heading}:focus {
+		outline: 0;
+	}
 
 	// One solid outline replaces the translucent shadow ring Bootstrap draws, so two rings never stack.
 	// The ring is the emphasis color, the foreground Bootstrap sets furthest from the body in each mode
 	// and a theme pack steps to read 4.5:1 on every body surface; unlike a primary-hued ring it also
 	// reads on a solid primary fill. The offset leaves the surface between the ring and a filled
 	// control, so the ring reads against that surface and not against the control's own fill.
-	.contrast-focus :focus:not(#{$exempt}) {
+	.contrast-focus :focus:not(:where(#{$exempt})) {
 		box-shadow: none;
 	}
 
-	.contrast-focus :focus-visible:not(#{$exempt}) {
+	.contrast-focus :focus-visible:not(:where(#{$exempt})) {
 		outline: var(--bs-focus-ring-width) solid var(--bs-emphasis-color);
 		outline-offset: calc(var(--bs-border-width) * 2);
 	}
@@ -58,7 +118,8 @@
 	}
 
 	@media (forced-colors: active) {
-		.contrast-focus :focus-visible:not(#{$exempt}),
+		#{$rings},
+		.contrast-focus :focus-visible:not(:where(#{$exempt})),
 		.contrast-focus .btn-check:focus-visible + .btn {
 			outline-color: Highlight;
 		}

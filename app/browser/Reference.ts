@@ -1,10 +1,12 @@
 import type { WakeReading } from './types.js'
+import { createRemotePlugin } from './sections/plugins.js'
 import type { CarouselInterface } from '@src/browser'
 import {
 	createVeneer,
 	createAutocomplete,
 	createAutocompletePlugin,
 	createComboboxPlugin,
+	createTagsPlugin,
 	createWake,
 	createWakePlugin,
 	createBootstrapPlugins,
@@ -12,6 +14,9 @@ import {
 	createPopoverPlugin,
 	createCopierPlugin,
 	createDragPlugin,
+	createFollowPlugin,
+	createToaster,
+	createToasterPlugin,
 	createFullscreen,
 	createFullscreenPlugin,
 	createPalettePlugin,
@@ -23,6 +28,8 @@ import {
 	Registry,
 	createCarouselPlugin,
 	createScrollspyPlugin,
+	createTreePlugin,
+	createScrollspy,
 } from '@src/browser'
 import { isFunction, isObject } from '@orkestrel/contract'
 import { createForm } from '@orkestrel/form'
@@ -50,6 +57,36 @@ export class Reference {
 		this.#root = root
 		const document = root.ownerDocument
 		const lifetime = this.#lifetime
+		for (const host of root.querySelectorAll<HTMLElement>('#engine-demo')) {
+			const spy = createScrollspy(host, { edges: true })
+			lifetime.signal.addEventListener('abort', () => spy.destroy(), { once: true })
+		}
+		// The Scrollspy section's voyage log passes the script-only edges option and reports each mark.
+		for (const host of root.querySelectorAll<HTMLElement>('#scrollspy-voyage')) {
+			const output = host.closest('.card-body')?.querySelector<HTMLOutputElement>(':scope > output')
+			const spy = createScrollspy(host, {
+				edges: true,
+				on: {
+					activate: (event) => {
+						if (output !== null && output !== undefined)
+							output.value = event.detail.related?.textContent.trim() ?? ''
+					},
+				},
+			})
+			lifetime.signal.addEventListener('abort', () => spy.destroy(), { once: true })
+		}
+		for (const input of root.querySelectorAll<HTMLInputElement>('#range input[type="range"]')) {
+			const output = input.nextElementSibling
+			if (!(output instanceof HTMLOutputElement)) continue
+			output.value = input.value
+			input.addEventListener(
+				'input',
+				() => {
+					output.value = input.value
+				},
+				{ signal: lifetime.signal },
+			)
+		}
 		for (const section of root.querySelectorAll<HTMLElement>('#relative-time')) {
 			let count = 0
 			section.addEventListener(
@@ -68,16 +105,79 @@ export class Reference {
 				createTooltipPlugin({ boot: true }),
 				createPopoverPlugin({ boot: true }),
 				createCopierPlugin(),
+				createRemotePlugin(),
 				createAutocompletePlugin(),
 				createComboboxPlugin(),
+				createTagsPlugin(),
 				createPalettePlugin(),
 				createDragPlugin(),
+				createFollowPlugin(),
+				createToasterPlugin(),
 				createFullscreenPlugin(),
 				createTimePlugin(),
 				createWakePlugin(),
+				createTreePlugin(),
 			],
 		})
+		const stack = root.querySelector<HTMLElement>('#toaster-stack')
+		if (stack !== null) {
+			const toaster = createToaster(stack)
+			for (const button of root.querySelectorAll<HTMLButtonElement>('button[data-toaster-push]'))
+				button.addEventListener(
+					'click',
+					() => {
+						toaster.push({
+							text: button.getAttribute('data-toaster-push') ?? '',
+							severity: button.getAttribute('data-vn-severity') === 'alert' ? 'alert' : 'status',
+							silent: button.hasAttribute('data-vn-silent'),
+						})
+					},
+					{ signal: lifetime.signal },
+				)
+		}
+		const log = root.querySelector<HTMLElement>('#follow-activity')
+		const stream = root.querySelector<HTMLButtonElement>('[data-follow-start]')
+		const end = log?.lastElementChild
+		if (log !== null && stream !== null && end instanceof HTMLElement) {
+			let timer: number | undefined
+			stream.addEventListener(
+				'click',
+				() => {
+					if (timer !== undefined) return
+					const entry = buildElement(document, 'article', 'border-bottom py-2')
+					const title = buildElement(document, 'h3', 'h6 mb-1', 'Dispatch update')
+					const text = buildElement(document, 'p', 'small text-body-secondary mb-0')
+					entry.append(title, text)
+					end.before(entry)
+					log.setAttribute('aria-busy', 'true')
+					holdButton(stream, true, log)
+					const words =
+						'The loading team confirmed that every container is secured. The vessel is ready to depart from the north terminal.'.split(
+							' ',
+						)
+					timer = window.setInterval(() => {
+						text.append(`${text.textContent.length === 0 ? '' : ' '}${words.shift() ?? ''}`)
+						if (words.length > 0) return
+						window.clearInterval(timer)
+						timer = undefined
+						log.removeAttribute('aria-busy')
+						holdButton(stream, false)
+					}, 80)
+				},
+				{ signal: lifetime.signal },
+			)
+			lifetime.signal.addEventListener(
+				'abort',
+				() => {
+					window.clearInterval(timer)
+					log.removeAttribute('aria-busy')
+					holdButton(stream, false)
+				},
+				{ once: true },
+			)
+		}
 		for (const host of root.querySelectorAll<HTMLElement>('#dispatch-checklist')) {
+			const toggle = host.querySelector<HTMLInputElement>('#dispatch-screen-lock')
 			// A release clears the visibility read at acquisition, so an error that follows reads as a
 			// failed release rather than a refusal.
 			let started: DocumentVisibilityState | undefined
@@ -91,6 +191,7 @@ export class Reference {
 						started = undefined
 					},
 					change: (event) => {
+						if (toggle !== null) toggle.checked = wake.pressed
 						refusal = undefined
 						const output = host.querySelector('output')
 						if (output !== null)
@@ -102,6 +203,7 @@ export class Reference {
 						}
 					},
 					error: (event) => {
+						if (toggle !== null) toggle.checked = wake.pressed
 						const output = host.querySelector('output')
 						const detail = host.querySelector('#dispatch-checklist-detail')
 						if (output === null || !(detail instanceof HTMLElement)) return
@@ -147,6 +249,14 @@ export class Reference {
 					},
 				},
 			})
+			toggle?.addEventListener(
+				'change',
+				async () => {
+					await wake.toggle()
+					toggle.checked = wake.pressed
+				},
+				{ signal: lifetime.signal },
+			)
 			lifetime.signal.addEventListener('abort', () => wake.destroy(), { once: true })
 		}
 		for (const host of root.querySelectorAll<HTMLElement>('#autocomplete [data-vn-autocomplete]')) {
@@ -350,6 +460,8 @@ export class Reference {
 			const wake = registry.component(createWakePlugin(), element)
 			if (wake !== undefined && (wake.active || wake.pressed)) {
 				await wake.release()
+				const toggle = element.querySelector<HTMLInputElement>('#dispatch-screen-lock')
+				if (toggle !== null) toggle.checked = wake.pressed
 				if (wake.active || wake.pressed) return false
 			}
 			const fullscreen = registry.component(createFullscreenPlugin(), element)

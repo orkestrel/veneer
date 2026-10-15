@@ -11,7 +11,6 @@ import {
 	Registry,
 } from '@src/browser'
 import { LAUNCH_PLANS } from './constants.js'
-import { replaceRequired } from './helpers.js'
 
 /** Composes the product page: derived annual prices, plan terms, and a validated contact request. */
 export class Launch implements PageInterface {
@@ -85,10 +84,6 @@ export class Launch implements PageInterface {
 			},
 			{ signal },
 		)
-		// Pressing Send or Cancel must not blur the field being edited: the blur shows its error, the
-		// dialog grows, the footer moves, and the press would end on the form instead of the button.
-		for (const button of [send, cancel])
-			button.addEventListener('mousedown', (event) => event.preventDefault(), { signal })
 		stage.addEventListener('click', (event) => this.#act(event), { signal })
 		annual.addEventListener('change', () => this.#price(), { signal })
 		for (const button of stage.querySelectorAll<HTMLButtonElement>('[data-launch-contact]'))
@@ -167,44 +162,40 @@ export class Launch implements PageInterface {
 		this.#adapter = undefined
 		this.#contact = undefined
 		this.#form.reset()
-		// The binding would report the browser's own sentence beside a `required` rule's, so presence
-		// is a custom rule and each blank field names itself once in the summary.
 		const contact = new Form(
-			replaceRequired(
-				{
-					label: 'Contact sales',
-					fields: [
-						{
-							control: 'text',
-							name: 'name',
-							label: 'Name',
-							rule: { required: true, maximum: 80 },
-						},
-						{
-							control: 'text',
-							name: 'email',
-							label: 'Work email',
-							rule: { required: true, email: true, maximum: 254 },
-						},
-						{ control: 'text', name: 'company', label: 'Company', rule: { maximum: 80 } },
-						{
-							control: 'select',
-							name: 'fleet',
-							label: 'Fleet size',
-							default: 'small',
-							choices: [
-								{ value: 'small', label: 'Up to 20 vehicles' },
-								{ value: 'medium', label: '21 to 200 vehicles' },
-								{ value: 'large', label: 'More than 200 vehicles' },
-							],
-						},
-						{ control: 'editor', name: 'message', label: 'Message', rule: { maximum: 800 } },
-					],
-				},
-				'Enter a value for this field.',
-			),
+			{
+				label: 'Contact sales',
+				fields: [
+					{
+						control: 'text',
+						name: 'name',
+						label: 'Name',
+						rule: { required: true, maximum: 80 },
+					},
+					{
+						control: 'text',
+						name: 'email',
+						label: 'Work email',
+						rule: { required: true, email: true, maximum: 254 },
+					},
+					{ control: 'text', name: 'company', label: 'Company', rule: { maximum: 80 } },
+					{
+						control: 'select',
+						name: 'fleet',
+						label: 'Fleet size',
+						default: 'small',
+						choices: [
+							{ value: 'small', label: 'Up to 20 vehicles' },
+							{ value: 'medium', label: '21 to 200 vehicles' },
+							{ value: 'large', label: 'More than 200 vehicles' },
+						],
+					},
+					{ control: 'editor', name: 'message', label: 'Message', rule: { maximum: 800 } },
+				],
+			},
 			{
 				messages: {
+					required: 'Enter a value for this field.',
 					email: 'Enter a valid email address.',
 					maximum: 'Use {limit} characters or fewer.',
 				},
@@ -220,6 +211,7 @@ export class Launch implements PageInterface {
 		try {
 			this.#adapter = createVeneerForm(this.#form, contact, {
 				binding: {
+					defer: true,
 					feedback,
 					...(summary === null ? {} : { summary }),
 					on: { submit: (receipt) => this.#accept(receipt) },
@@ -248,7 +240,9 @@ export class Launch implements PageInterface {
 			contact.abort(receipt)
 			return
 		}
-		this.#sent.textContent = `Thanks, ${name}. This sample keeps your request on this page; nobody will contact you.`
+		const thanks = this.#sent.querySelector('[data-launch-thanks]')
+		if (thanks !== null)
+			thanks.textContent = `Thanks, ${name}. This sample keeps your request on this page; nobody will contact you.`
 		this.#show(true)
 		this.#sent.focus()
 		// The binding that reported this request is still on the stack, so the next form waits for it.
@@ -261,6 +255,7 @@ export class Launch implements PageInterface {
 	#show(thanked: boolean): void {
 		this.#thanked = thanked
 		this.#sent.hidden = !thanked
+		this.#sent.classList.toggle('d-none', !thanked)
 		this.#fields.hidden = thanked
 		this.#send.hidden = thanked
 		this.#cancel.textContent = thanked ? 'Close' : 'Cancel'

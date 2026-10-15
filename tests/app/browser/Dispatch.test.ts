@@ -1,6 +1,5 @@
-import { requireValue, waitForCondition } from '@orkestrel/test'
+import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
-	isRendered,
 	readContrast,
 	readPerception,
 	readStyle,
@@ -30,6 +29,124 @@ const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 afterEach(() => resetShowcase(VIEWPORT))
 
 describe('Dispatch', () => {
+	it.each([320, 360, 390, 440])(
+		'keeps phone dispatch controls grouped and shipment rows compact at %s',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterPage('Dispatch')
+			const views = page
+				.getByRole('button', { name: 'Views', exact: true })
+				.element()
+				.getBoundingClientRect()
+			const switcher = page
+				.getByRole('button', { name: 'Switch to', exact: true })
+				.element()
+				.getBoundingClientRect()
+			const label = requireValue(
+				document.querySelector('label[for="dispatch-period"]'),
+			).getBoundingClientRect()
+			const period = requireValue(
+				document.querySelector('[data-dispatch-period]'),
+			).getBoundingClientRect()
+			const sizer = requireValue(
+				document.querySelector('[data-dispatch-sizer]'),
+			).getBoundingClientRect()
+			console.info('Phone Dispatch geometry', {
+				width,
+				views: views.top,
+				switcher: switcher.top,
+				label: label.top,
+				period: period.top,
+				reservation: sizer.height,
+			})
+			expect.soft(Math.abs(views.top - switcher.top)).toBeLessThanOrEqual(1)
+			expect
+				.soft(Math.abs(label.top + label.height / 2 - period.top - period.height / 2))
+				.toBeLessThanOrEqual(1)
+			expect.soft(sizer.height).toBe(0)
+			await page.getByRole('button', { name: 'Views', exact: true }).click()
+			await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
+			await waitForAnimations(document.body)
+			const row = requireValue(document.querySelector('[data-dispatch-rows] tr'))
+			console.info('Phone shipment row', { width, height: row.getBoundingClientRect().height })
+			expect.soft(row.getBoundingClientRect().height).toBeLessThanOrEqual(56)
+		},
+	)
+
+	it('integrates the native pager with shipment wording and focus at both bounds', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Dispatch')
+		await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
+		const pager = page.getByRole('navigation', { name: 'Shipment pages', exact: true })
+		const limit = pager.getByRole('combobox', { name: 'Shipments per page', exact: true })
+		await expect.element(limit).toBeVisible()
+		await limit.selectOptions('10')
+		await expect.element(pager).toHaveTextContent('1–10 of 12 shipments · Page 1 of 2')
+		const next = pager.getByRole('button', { name: 'Next', exact: true })
+		const previous = pager.getByRole('button', { name: 'Previous', exact: true })
+		await next.click()
+		await expect.element(pager).toHaveTextContent('11–12 of 12 shipments · Page 2 of 2')
+		await expect.element(previous).toHaveFocus()
+		await previous.click()
+		await expect.element(next).toHaveFocus()
+		await limit.selectOptions('')
+		await expect.element(pager).toHaveTextContent('1–12 of 12 shipments · Page 1 of 1')
+		await expect.element(next).toBeDisabled()
+		await expect.element(previous).toBeDisabled()
+	})
+
+	it.each(['Baltic ports', 'North Sea ports', 'Nordic ports'])(
+		'D9 each route row carries a bar whose value equals its percentage: %s',
+		async (name) => {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Dispatch')
+			const row = page
+				.getByRole('row')
+				.filter({ has: page.getByRole('rowheader', { name, exact: true }) })
+			const bar = row.getByRole('progressbar').element()
+			expect(bar).toBeInstanceOf(HTMLProgressElement)
+			expect(bar.getAttribute('aria-label')).toBe(`${name} on time`)
+			expect(Number(bar.getAttribute('value'))).toBe(
+				Number(
+					row.element().querySelector('[data-dispatch-route-value]')?.textContent?.replace('%', ''),
+				),
+			)
+			expect(bar.getAttribute('max')).toBe('100')
+		},
+	)
+	it('D9 the fourth KPI is fully inside the 390 frame', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Dispatch')
+		const metrics = requireValue(document.querySelector('[data-dispatch-metrics]'))
+		const first = requireValue(metrics.firstElementChild).getBoundingClientRect()
+		const last = requireValue(metrics.lastElementChild).getBoundingClientRect()
+		const frame = requireValue(metrics.closest('[data-workbench-frame]')).getBoundingClientRect()
+		expect(last.right).toBeLessThanOrEqual(frame.right)
+		expect(last.bottom).toBeLessThanOrEqual(frame.bottom)
+		expect(last.left).toBeGreaterThan(first.left)
+		expect(last.top - first.top).toBeLessThanOrEqual(first.height + 9)
+	})
+	it.each([390, 1280])('D9 Shipments has no nested scrolling at %s', async (width) => {
+		await page.viewport(width, 844)
+		await buildShowcase()
+		await enterPage('Dispatch')
+		if (width < 992) await page.getByRole('button', { name: 'Views', exact: true }).click()
+		await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
+		const panes = requireValue(document.querySelector<HTMLElement>('[data-dispatch-panes]'))
+		const region = requireValue(
+			document.querySelector<HTMLElement>('#dispatch-shipments [role="region"]'),
+		)
+		expect(width < 992 || region.scrollWidth <= region.clientWidth).toBe(true)
+		expect(width >= 992 || panes.scrollHeight <= panes.clientHeight).toBe(true)
+		expect(collectScrollRegions(region, 'block')).toEqual([])
+		expect(panes.scrollHeight > panes.clientHeight && region.scrollWidth > region.clientWidth).toBe(
+			false,
+		)
+	})
 	it('AF names the narrow drawer and its trigger Views', async () => {
 		try {
 			await page.viewport(390, 844)
@@ -55,6 +172,7 @@ describe('Dispatch', () => {
 			await buildShowcase()
 			await enterPage('Dispatch')
 			await page.getByRole('tab', { name: 'Exceptions', exact: true }).click()
+			expect(document.querySelectorAll('[data-dispatch-exception-item] h3 svg')).toHaveLength(3)
 			await page
 				.getByRole('button', { name: 'Resolve Customs document check', exact: true })
 				.click()
@@ -118,7 +236,6 @@ describe('Dispatch', () => {
 			await page.viewport(1280, 900)
 			await buildShowcase()
 			await enterPage('Dispatch')
-			await page.getByRole('button', { name: 'Saved views', exact: true }).click()
 			await page.getByRole('button', { name: 'Delayed', exact: true }).click()
 			expect(readPerception('Dispatch status')).toBe('Delayed view: 3 shipments.')
 			await expect
@@ -161,7 +278,6 @@ describe('Dispatch', () => {
 	it.each([
 		{ width: 1280, height: 800, overflows: false },
 		{ width: 1280, height: 600, overflows: true },
-		{ width: 390, height: 844, overflows: true },
 	])(
 		'holds the Dispatch window at one height across tabs, saved views, and resolved exceptions at $width × $height and opens each pane at its top',
 		async ({ width, height, overflows }) => {
@@ -175,7 +291,6 @@ describe('Dispatch', () => {
 					document.querySelector<HTMLElement>('[data-dispatch-statusline]'),
 				)
 				const sidebar = requireValue(document.getElementById('dispatch-sidebar'))
-				const saved = requireValue(document.getElementById('dispatch-saved'))
 				const dispatchWindow = requireValue(panes.closest<HTMLElement>('.row'))
 				const frame = requireValue(dispatchWindow.closest<HTMLElement>('[data-workbench-frame]'))
 				const tabs = page.getByRole('tablist', { name: 'Dispatch views', exact: true })
@@ -249,10 +364,7 @@ describe('Dispatch', () => {
 						await page.getByRole('button', { name: 'Views', exact: true }).click()
 						await waitForAnimations(sidebar)
 					}
-					if (view === 'Delayed') {
-						await page.getByRole('button', { name: 'Saved views', exact: true }).click()
-						await waitForAnimations(saved)
-					}
+
 					await page.getByRole('button', { name: view, exact: true }).click()
 					if (drawn) await waitForAnimations(sidebar)
 				}
@@ -285,7 +397,7 @@ describe('Dispatch', () => {
 				recording.disconnect()
 				expect(recording.sizes).toEqual(arrival)
 				// Control: without svh-75 the frame follows the view's row count.
-				dispatchWindow.classList.remove('svh-75')
+				dispatchWindow.classList.remove('svh-lg-75')
 				const free: number[] = []
 				for (const view of ['All', 'Delayed']) {
 					if (drawn) {
@@ -297,7 +409,7 @@ describe('Dispatch', () => {
 					await waitForFrame()
 					free.push(frame.getBoundingClientRect().height)
 				}
-				dispatchWindow.classList.add('svh-75')
+				dispatchWindow.classList.add('svh-lg-75')
 				expect(requireValue(free[1])).toBeLessThan(requireValue(free[0]))
 			} finally {
 				destroyShowcase()
@@ -328,7 +440,9 @@ describe('Dispatch', () => {
 			// narrows its content, so the trailing edge reads from the panes' border box.
 			const text = document.createRange()
 			text.selectNodeContents(tab)
-			const lead = (wide ? text : pane).getBoundingClientRect().left
+			const lead =
+				(wide ? requireValue(tab.parentElement) : pane).getBoundingClientRect().left +
+				(wide ? 16 : 0)
 			const trail =
 				panes.getBoundingClientRect().right -
 				Number.parseFloat(getComputedStyle(panes).paddingRight)
@@ -338,112 +452,6 @@ describe('Dispatch', () => {
 			// Control: extra bar padding on both sides moves the controls inside the window's edges.
 			expect(padded.lead).toBeGreaterThan(1)
 			expect(padded.trail).toBeLessThan(-1)
-		},
-		120_000,
-	)
-
-	it.each([
-		{ width: 1280, height: 800 },
-		{ width: 1280, height: 600 },
-		{ width: 390, height: 844 },
-	])(
-		'scrolls the Dispatch window through its pane alone while the Shipments table scrolls only sideways, at $width × $height',
-		async ({ width, height }) => {
-			try {
-				await page.viewport(width, height)
-				await buildShowcase()
-				await enterPage('Dispatch')
-				const drawn = width < 992
-				const panes = requireValue(document.querySelector<HTMLElement>('[data-dispatch-panes]'))
-				const sidebar = requireValue(document.getElementById('dispatch-sidebar'))
-				const dispatchWindow = requireValue(panes.closest<HTMLElement>('.row'))
-				const region = requireValue(
-					document.querySelector<HTMLElement>('#dispatch-shipments [role="region"]'),
-				)
-				const search = requireValue(document.querySelector<HTMLElement>('[data-dispatch-search]'))
-				const pager = requireValue(document.querySelector<HTMLElement>('[data-dispatch-pager]'))
-				if (drawn) {
-					await page.getByRole('button', { name: 'Views', exact: true }).click()
-					await waitForAnimations(sidebar)
-				}
-				await page
-					.getByRole('tablist', { name: 'Dispatch views', exact: true })
-					.getByRole('tab', { name: 'Shipments', exact: true })
-					.click()
-				if (drawn) await waitForAnimations(sidebar)
-				await expect
-					.element(page.getByRole('tabpanel', { name: 'Shipments', exact: true }))
-					.toBeVisible()
-				const pages = page.getByRole('navigation', { name: 'Shipment pages', exact: true })
-				// A reading names each scroller the window holds, so a failure lists boxes and not subtrees.
-				const scrollers = (axis: 'inline' | 'block', root: HTMLElement): readonly string[] =>
-					collectScrollRegions(root, axis).map((box) =>
-						box === panes ? 'panes' : box === region ? 'table region' : box.className,
-					)
-				// Any rendered box of the window that clips a taller content box vertically, scrolling or not,
-				// apart from the labels a screen reader alone reads.
-				const clipped = (): readonly string[] =>
-					Array.from(dispatchWindow.querySelectorAll<HTMLElement>('*'))
-						.filter((box) => isRendered(box) && box.closest('.visually-hidden') === null)
-						.filter(
-							(box) =>
-								readStyle(box, 'overflow-y') !== 'visible' && box.scrollHeight > box.clientHeight,
-						)
-						.map((box) =>
-							box === panes ? 'panes' : box === region ? 'table region' : box.className,
-						)
-				// The pane is the one box in the window that scrolls vertically; the table scrolls sideways.
-				expect(scrollers('block', dispatchWindow)).toEqual(['panes'])
-				expect(clipped()).toEqual(['panes'])
-				expect(scrollers('inline', region)).toEqual(['table region'])
-				// Scrolling the pane alone brings the toolbar and then the pager into its visible box.
-				panes.scrollTop = 0
-				expect(search.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-					panes.getBoundingClientRect().top,
-				)
-				panes.scrollTop = panes.scrollHeight
-				expect(pager.getBoundingClientRect().bottom).toBeLessThanOrEqual(
-					panes.getBoundingClientRect().bottom + 1,
-				)
-				panes.scrollTop = 0
-				// Control: a table box with a height of its own is a vertical scroller, nested in the pane.
-				region.style.height = '80px'
-				expect(scrollers('block', dispatchWindow)).toContain('table region')
-				expect(clipped()).toContain('table region')
-				region.style.height = ''
-				// No page, view, or empty search leaves the table a vertical overflow of its own, or any other
-				// box of the window apart from the pane.
-				const overflows: number[] = []
-				const nested: Array<readonly string[]> = []
-				const read = (): void => {
-					overflows.push(region.scrollHeight - region.clientHeight)
-					nested.push(
-						[...scrollers('block', dispatchWindow), ...clipped()].filter(
-							(name) => name !== 'panes',
-						),
-					)
-				}
-				read()
-				await pages.getByRole('button', { name: 'Next', exact: true }).click()
-				await expect.element(pages).toHaveTextContent('Page 2 of 3')
-				read()
-				await pages.getByRole('button', { name: 'Next', exact: true }).click()
-				await expect.element(pages).toHaveTextContent('Page 3 of 3')
-				read()
-				await page.getByRole('combobox', { name: 'Status', exact: true }).selectOptions('Delayed')
-				await expect.element(pages).toHaveTextContent('Page 1 of 1')
-				read()
-				await page
-					.getByRole('searchbox', { name: 'Find shipment', exact: true })
-					.fill('no such shipment')
-				await expect.element(pages).toHaveTextContent('No matching shipments')
-				read()
-				expect(overflows).toEqual([0, 0, 0, 0, 0])
-				expect(nested).toEqual([[], [], [], [], []])
-			} finally {
-				destroyShowcase()
-				history.replaceState(null, '', location.pathname)
-			}
 		},
 		120_000,
 	)
@@ -495,9 +503,11 @@ describe('Dispatch', () => {
 				region.style.width = '300px'
 				expect(wrapped()).toEqual([])
 				head.classList.remove('text-nowrap')
+				requireValue(head.closest('table')).classList.remove('text-nowrap')
 				for (const cell of requireValue(head.rows[0]).cells) cell.classList.remove('text-nowrap')
 				expect(wrapped()).toContain('Tracking number')
 				head.classList.add('text-nowrap')
+				requireValue(head.closest('table')).classList.toggle('text-nowrap', width < 992)
 				region.style.width = ''
 			} finally {
 				destroyShowcase()
@@ -538,8 +548,8 @@ describe('Dispatch', () => {
 					.toBeVisible()
 				// The table's columns hold their one-line widths, wider than the pane at every width the
 				// frame reaches, so the hint is true at each.
-				expect(region.scrollWidth > region.clientWidth).toBe(true)
-				expect(getComputedStyle(hint).display).not.toBe('none')
+				expect(region.scrollWidth > region.clientWidth).toBe(drawn)
+				expect(getComputedStyle(hint).display !== 'none').toBe(drawn)
 			} finally {
 				destroyShowcase()
 				history.replaceState(null, '', location.pathname)
@@ -646,12 +656,12 @@ describe('Dispatch', () => {
 					)
 				}
 				expect(panes.scrollTop).toBeGreaterThan(0)
-				// The placed panel is fixed; the control drops its placement and sets it absolute inside the
-				// scroller, where it reads out of view or under the pane's clip.
+				// The control displaces the panel by a viewport height: the same reach reading must
+				// reject a panel placed beyond the visible viewport.
 				const placed = panel.getAttribute('style') ?? ''
 				const reach: boolean[] = []
 				for (const control of [false, true]) {
-					if (control) panel.style.cssText = 'position: absolute'
+					if (control) panel.style.setProperty('transform', 'translateY(100vh)', 'important')
 					reach.push(readPanelReach(panel))
 				}
 				panel.setAttribute('style', placed)
@@ -674,7 +684,7 @@ describe('Dispatch', () => {
 			})
 			const control = readText(routes.element())
 			await page.getByRole('combobox', { name: 'Period', exact: true }).selectOptions('week')
-			expect(readPerception('Dispatch status')).toBe("Showing this week's figures.")
+			expect(readPerception('Dispatch figures')).toBe("Showing this week's figures.")
 			expect(
 				readText(
 					requireValue(
@@ -708,7 +718,7 @@ describe('Dispatch', () => {
 				),
 			).toContain('12,340')
 			await page.getByRole('combobox', { name: 'Period', exact: true }).selectOptions('month')
-			expect(readPerception('Dispatch status')).toBe("Showing this month's figures.")
+			expect(readPerception('Dispatch figures')).toBe("Showing this month's figures.")
 			expect(
 				readText(
 					requireValue(
@@ -718,7 +728,7 @@ describe('Dispatch', () => {
 				),
 			).toContain('3,480')
 			await page.getByRole('combobox', { name: 'Period', exact: true }).selectOptions('today')
-			expect(readPerception('Dispatch status')).toBe("Showing today's figures.")
+			expect(readPerception('Dispatch figures')).toBe("Showing today's figures.")
 			expect(
 				readText(
 					requireValue(
@@ -754,9 +764,9 @@ describe('Dispatch', () => {
 					page.getByRole('checkbox', { name: 'Select HL-24076', exact: true }).elements().length ===
 					1,
 			)
-			expect(
-				readText(page.getByRole('navigation', { name: 'Shipment pages', exact: true }).element()),
-			).toContain('6–10 of 12 shipments · Page 2 of 3')
+			await expect
+				.element(page.getByRole('navigation', { name: 'Shipment pages', exact: true }))
+				.toHaveTextContent('6–10 of 12 shipments · Page 2 of 3')
 			await page.getByRole('checkbox', { name: 'Select this page', exact: true }).click()
 			for (const checkbox of page.getByRole('checkbox', { name: /^Select HL-/u }).elements())
 				expect(checkbox).toHaveProperty('checked', true)
@@ -791,9 +801,9 @@ describe('Dispatch', () => {
 			expect(readPerception('Dispatch status')).toBe(
 				'No shipments match these filters. Clear the filters to see every shipment.',
 			)
-			expect(
-				readText(page.getByRole('navigation', { name: 'Shipment pages', exact: true }).element()),
-			).toContain('No matching shipments')
+			await expect
+				.element(page.getByRole('navigation', { name: 'Shipment pages', exact: true }))
+				.toHaveTextContent('No matching shipments')
 			await page.getByRole('button', { name: 'Clear', exact: true }).click()
 			expect(readPerception('Dispatch status')).toBe('Filters cleared. 12 shipments.')
 		} finally {
@@ -851,7 +861,6 @@ describe('Dispatch', () => {
 				await page.getByRole('button', { name: 'Undo', exact: true }).click()
 				await record()
 				await open()
-				await page.getByRole('button', { name: 'Saved views', exact: true }).click()
 				await waitForAnimations(saved)
 				await page.getByRole('button', { name: 'Due today', exact: true }).click()
 				if (drawn) await waitForAnimations(sidebar)
@@ -870,7 +879,10 @@ describe('Dispatch', () => {
 				// The sentences span one line to the longest the page writes, and the panes held one place.
 				expect(sentences).toContain('Delivery undone. 1 shipment returns to the previous status.')
 				expect(sentences.some((sentence) => sentence.length > 80)).toBe(true)
-				expect(new Set(tops).size).toBe(1)
+				expect(new Set(tops).size === 1).toBe(width >= 992)
+				expect(
+					width >= 992 || requireValue(status.parentElement).clientHeight === status.clientHeight,
+				).toBe(true)
 				// The status stays visible and reads quieter than the body, at the readable bar.
 				const plant = document.createElement('span')
 				plant.className = 'text-body-secondary'
@@ -896,11 +908,12 @@ describe('Dispatch', () => {
 			await buildShowcase()
 			await enterPage('Dispatch')
 			await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
+			await page.getByRole('button', { name: 'Actions for HL-24071', exact: true }).click()
 			const copy = page.getByRole('button', { name: 'Copy HL-24071', exact: true })
 			const output = requireValue(copy.element().nextElementSibling)
 			const other = requireValue(
-				page.getByRole('button', { name: 'Copy HL-24072', exact: true }).element()
-					.nextElementSibling,
+				document.querySelector('[data-dispatch-copy][commandfor="dispatch-tracking-HL-24072"]')
+					?.nextElementSibling,
 			)
 			const status = readPerception('Dispatch status')
 			await copy.click()
@@ -911,7 +924,6 @@ describe('Dispatch', () => {
 			expect(readText(output)).toBe('Copied')
 			expect(readText(other)).toBe('')
 			expect(readPerception('Dispatch status')).toBe(status)
-			await page.getByRole('button', { name: 'Actions for HL-24071', exact: true }).click()
 			await page
 				.getByRole('row')
 				.filter({ has: page.getByRole('rowheader', { name: 'HL-24071', exact: true }) })
@@ -925,6 +937,17 @@ describe('Dispatch', () => {
 			)
 			const toast = requireValue(document.querySelector<HTMLElement>('[data-dispatch-toast]'))
 			expect(toast.classList.contains('show')).toBe(true)
+			await parkShowcasePointer()
+			await waitForDelay(5100)
+			expect(toast.classList.contains('show')).toBe(true)
+			expect(toast.matches('[aria-live], [role="status"], [role="alert"]')).toBe(false)
+			await expect
+				.element(
+					page.elementLocator(
+						requireValue(document.querySelector('[data-dispatch-notifications] > output')),
+					),
+				)
+				.toHaveTextContent('1 shipment marked delivered.')
 			// The fixed toast lies over the table and the footer, so its surface paints opaque.
 			expect(readBackgroundAlpha(toast)).toBe(1)
 			// Control: without the page's `bg-body`, Bootstrap's toast surface lets the page show through.

@@ -439,16 +439,18 @@ describe('createMatrix', () => {
 				).querySelectorAll('th:first-child'),
 			].map((cell) => cell.className)
 		expect(shown('text', ['text-body', 'text-reset'], 'text')).toStrictEqual([
-			'd-none d-sm-table-cell',
+			'd-none d-sm-table-cell text-start',
 			'fw-normal d-none d-sm-table-cell',
 			'fw-normal d-none d-sm-table-cell',
 		])
-		expect(shown('swatch', ['bg-body'], 'bg')).toStrictEqual(['', 'fw-normal'])
-		expect(shown('column', ['col-6', 'col-md-6'], 'col')).toStrictEqual(['', 'fw-normal'])
+		expect(shown('swatch', ['bg-body'], 'bg')).toStrictEqual(['text-start', 'fw-normal'])
+		expect(shown('column', ['col-6', 'col-md-6'], 'col')).toStrictEqual(['text-start', 'fw-normal'])
 	})
 
 	it('stands a viewport family across one body row under its values, where a sized family takes a row each', () => {
-		const heights = Object.values(CLASS_NAMES.veneer.utilities.svh)
+		const heights = Object.values(CLASS_NAMES.veneer.utilities.svh).filter(
+			(name) => typeof name === 'string',
+		)
 		const standing = createMatrix(
 			document,
 			'viewport',
@@ -481,6 +483,39 @@ describe('createMatrix', () => {
 		)
 		expect(sized.querySelectorAll('tbody tr')).toHaveLength(heights.length)
 		expect(sized.querySelector('thead th')?.textContent).toBe('Value')
+	})
+
+	it('shows responsive viewport heights in breakpoint columns over value rows beside the base baseline', () => {
+		const heights = collectNames(CLASS_NAMES.veneer.utilities.svh)
+		const standing = createMatrix(
+			document,
+			'viewport',
+			collectMatrix(heights, 'svh'),
+			'sizing-small-viewport-height-title',
+		)
+		const tables = standing.querySelectorAll('table')
+		expect(tables).toHaveLength(2)
+		const base = requireValue(tables[0])
+		expect(base.querySelectorAll('tbody tr')).toHaveLength(1)
+		expect([...base.querySelectorAll('td')].map((cell) => cell.children.length)).toEqual([
+			1, 1, 1, 1,
+		])
+		const responsive = requireValue(tables[1])
+		expect([...responsive.querySelectorAll('thead th')].map((cell) => cell.textContent)).toEqual([
+			'Value',
+			'sm',
+			'md',
+			'lg',
+			'xl',
+			'xxl',
+		])
+		for (const row of responsive.querySelectorAll('tbody tr')) {
+			const value = requireValue(row.querySelector('th')).textContent
+			expect(
+				[...row.querySelectorAll('td')].map((cell) => cell.firstElementChild?.textContent),
+			).toEqual(['sm', 'md', 'lg', 'xl', 'xxl'].map((breakpoint) => `svh-${breakpoint}-${value}`))
+		}
+		expect(responsive.querySelectorAll('tbody tr')).toHaveLength(4)
 	})
 
 	it('labels the empty value and leaves an absent cell empty', () => {
@@ -690,10 +725,13 @@ describe('createSection', () => {
 	it('renders every Veneer viewport height in the Sizing matrix of the shell, side by side in one row', () => {
 		const host = mount(createShell(document, 'light'))
 		try {
-			const names = Object.values(CLASS_NAMES.veneer.utilities.svh)
+			const names = Object.values(CLASS_NAMES.veneer.utilities.svh).filter(
+				(name) => typeof name === 'string',
+			)
 			const sizing = requireValue(host.querySelector('#sizing'))
-			const matrix = requireValue(sizing.querySelector('#sizing-small-viewport-height'))
-			expect(matrix.querySelector('#sizing-small-viewport-height-title')?.textContent).toBe(
+			const figure = requireValue(sizing.querySelector('#sizing-small-viewport-height'))
+			const matrix = requireValue(figure.querySelector('table'))
+			expect(figure.querySelector('#sizing-small-viewport-height-title')?.textContent).toBe(
 				'Small viewport height',
 			)
 			expect(names.map((name) => sizing.querySelectorAll(`.${name}`).length)).toStrictEqual(
@@ -709,7 +747,7 @@ describe('createSection', () => {
 			expect(
 				[...matrix.querySelectorAll('thead th')].map((header) => header.textContent),
 			).toStrictEqual(['25', '50', '75', '100'])
-			expect(matrix.querySelector('.ratio, .overflow-hidden')).toBeNull()
+			expect(figure.querySelector('.ratio, .overflow-hidden')).toBeNull()
 			// Control: Sizing over the Bootstrap registry alone routes no Veneer utility.
 			const bootstrap = collectFamilies(collectNames(CLASS_NAMES.bootstrap), OWNERSHIP)
 			const section = requireValue(SECTIONS.find((entry) => entry.id === 'sizing'))
@@ -735,7 +773,9 @@ describe('createSection', () => {
 			const host = mount(createSection(document, section, FAMILIES))
 			try {
 				await browserPage.viewport(width, height)
-				const entries = Object.entries(CLASS_NAMES.veneer.utilities.svh)
+				const entries = Object.entries(CLASS_NAMES.veneer.utilities.svh).flatMap(([key, name]) =>
+					typeof name === 'string' ? [[key, name] as const] : [],
+				)
 				const bars = entries.map(([, name]) =>
 					requireValue(host.querySelector<HTMLElement>(`.${name}`)),
 				)
@@ -771,9 +811,10 @@ describe('createSection', () => {
 					)
 				}
 				expect(reach()).toBeCloseTo(0, 0)
-				// Control: a grid that stretches its cards leaves the blank band where the viewport card is
-				// taller, and never where one card fills its row.
+				// Control: put the responsive card beside the minimum card, then stretch the row.
+				// The shipped responsive card occupies its own row.
 				const grid = requireValue(small.closest('.row'))
+				for (const column of grid.children) column.classList.remove('col-12', 'col-xl-12')
 				grid.classList.remove('align-items-start')
 				expect(reach() > 50).toBe(width === 1280)
 			} finally {
@@ -936,18 +977,18 @@ describe('createSection', () => {
 			expect(readRole(host)).toBe('region')
 			expect(readName(host)).toBe('Display')
 			expect(host.querySelector('h1')?.textContent).toBe('Display')
-			expect(host.querySelector('h1 + p')?.textContent).toBe(display.lead)
+			expect(host.querySelector(':scope > p')?.textContent).toBe(display.lead)
 			expect([...host.querySelectorAll('figure')].map((figure) => figure.id)).toStrictEqual([
 				'display-display-values',
 			])
-			expect(host.querySelector('figure')?.parentElement?.className).toBe('col-xl-12 d-flex')
+			expect(host.querySelector('figure')?.parentElement?.className).toBe('col-12 col-xl-12 d-flex')
 			expect(readName(requireValue(host.querySelector('figure')))).toBe('Display values')
 		} finally {
 			host.remove()
 		}
 	})
 
-	it('gives each templated row its figure and a base-only family a half-width column', () => {
+	it('gives each templated row its figure and an unpaired family a full-width column', () => {
 		const spacing = requireValue(SECTIONS.find((section) => section.id === 'spacing'))
 		const rows = OWNERSHIP.filter((owner) => owner.section === 'spacing')
 		const element = createSection(document, spacing, FAMILIES)
@@ -960,7 +1001,7 @@ describe('createSection', () => {
 		const shadows = requireValue(SECTIONS.find((section) => section.id === 'shadows'))
 		expect(
 			createSection(document, shadows, FAMILIES).querySelector('figure')?.parentElement?.className,
-		).toBe('col d-flex')
+		).toBe('col d-flex col-12 col-xl-12')
 	})
 
 	it('hints that a matrix with infix columns scrolls below the xl breakpoint, and no other', () => {
@@ -1052,11 +1093,113 @@ describe('createSection', () => {
 			{ id: 'veneer-absent', title: 'Absent', group: 'helpers', lead: 'Nothing renders here.' },
 			FAMILIES,
 		)
-		expect([...element.children].map((child) => child.tagName)).toStrictEqual(['H1', 'P'])
+		expect([...element.children].map((child) => child.tagName)).toStrictEqual(['H1', 'SPAN', 'P'])
 	})
 })
 
 describe('page and overview composition', () => {
+	it('shell design hides empty guidance while either navigation has matches', () => {
+		const adopted = adoptSheet(sheet + appSheet)
+		const shell = mount(createShell(document, 'light'))
+		try {
+			for (const selector of ['#go-to [data-vn-empty]', '#contents-empty']) {
+				const empty = requireValue(shell.querySelector<HTMLElement>(selector))
+				empty.hidden = true
+				expect(getComputedStyle(empty).display).toBe('none')
+				empty.hidden = false
+				expect(getComputedStyle(empty).display).not.toBe('none')
+			}
+		} finally {
+			shell.remove()
+			adopted.release()
+		}
+	})
+
+	it('shell design marks the inline Board current on Overview', () => {
+		const shell = createShell(document, 'light')
+		const current = shell.querySelectorAll('[data-workbench-examples] [aria-current]')
+		expect(current).toHaveLength(1)
+		expect(current[0]?.getAttribute('href')).toBe('#board')
+		expect(current[0]?.classList.contains('active')).toBe(true)
+	})
+
+	it.each(['Light', 'Dark', 'One Half', 'Go to'])(
+		'shell design gives the %s header button an icon',
+		(label) => {
+			const shell = createShell(document, 'light')
+			const button = requireValue(
+				[...shell.querySelectorAll('header button')].find((entry) => readName(entry) === label),
+			)
+			expect(button.querySelector('svg')).not.toBeNull()
+		},
+	)
+
+	it('shell design scopes selection and supplies palette key hints and empty guidance', () => {
+		const shell = createShell(document, 'light')
+		const shortcut = requireValue(shell.querySelector('header kbd'))
+		expect(shortcut.classList.contains('keycap')).toBe(true)
+		expect([...shortcut.querySelectorAll('kbd')].map((key) => key.textContent)).toEqual([
+			'Ctrl',
+			'K',
+		])
+		expect(shell.querySelectorAll('#go-to .modal-footer kbd.keycap')).toHaveLength(4)
+		expect(shell.classList.contains('contrast-outline')).toBe(true)
+		expect(shell.querySelector('#go-to-list')?.classList.contains('select-subtle')).toBe(true)
+		expect(shell.querySelector('#contents-panel nav')?.classList.contains('select-subtle')).toBe(
+			true,
+		)
+		expect(
+			[...shell.querySelectorAll('#go-to .modal-footer kbd')].map((key) => key.textContent),
+		).toEqual(['↑', '↓', 'Enter', 'Esc'])
+		for (const selector of ['#go-to [data-vn-empty]', '#contents-empty']) {
+			const empty = requireValue(shell.querySelector(selector))
+			expect(empty.querySelector('svg')).not.toBeNull()
+			expect(empty.querySelector('.h6')?.textContent).toBe('No matching sections')
+			expect(empty.classList.contains('text-center')).toBe(true)
+		}
+	})
+
+	it('shell design joins one Contents clear to the field and indents its links', () => {
+		const shell = createShell(document, 'light')
+		const field = requireValue(shell.querySelector('#contents-search'))
+		expect(field.getAttribute('type')).toBe('text')
+		expect(field.getAttribute('role')).toBe('searchbox')
+		expect(field.parentElement?.querySelectorAll('#contents-clear')).toHaveLength(1)
+		for (const link of shell.querySelectorAll('#contents-panel nav a'))
+			expect(link.parentElement?.getAttribute('aria-level')).toBe('2')
+	})
+
+	it('shell design keeps compact intros and opens their details at full width', () => {
+		const shell = createShell(document, 'light')
+		for (const stage of shell.querySelectorAll('[data-workbench-stage]')) {
+			expect(stage.querySelector('h1')?.classList.contains('fs-3')).toBe(true)
+			const toggle = requireValue(stage.querySelector('button[data-bs-toggle="collapse"]'))
+			const target = requireValue(toggle.getAttribute('aria-controls'))
+			expect(stage.querySelector(`#${target}`)?.classList.contains('collapse')).toBe(true)
+			expect(toggle.parentElement?.className).toContain('d-flex flex-wrap gap-2 small')
+		}
+	})
+
+	it('shell design shows component previews for every page and leads each plate with its figure', () => {
+		const overview = createOverview(document)
+		const gallery = requireValue(overview.querySelector('[data-workbench-gallery]'))
+		expect([...gallery.querySelectorAll('a')].map((link) => link.hash)).toEqual(
+			PAGE_SECTIONS.map((section) => `#${section.id}`),
+		)
+		expect(gallery.querySelectorAll('img, iframe, button, input')).toHaveLength(0)
+		for (const plate of overview.querySelectorAll('ol > li')) {
+			expect(plate.querySelector('a')?.textContent?.split(' ')).toHaveLength(2)
+			expect(plate.querySelector('p')?.firstElementChild?.tagName).toBe('STRONG')
+		}
+		expect(overview.querySelector('ol')?.classList.contains('gap-3')).toBe(true)
+	})
+
+	it('shell design separates footer facts with vertical rules', () => {
+		const shell = createShell(document, 'light')
+		expect(shell.querySelectorAll('footer .list-inline-item')).toHaveLength(3)
+		expect(shell.querySelectorAll('footer .vr[aria-hidden="true"]')).toHaveLength(2)
+	})
+
 	it('frames every page with a Page heading row and prefixed, resolving fragment ids', () => {
 		const shell = createShell(document, 'light')
 		const ids = [...shell.querySelectorAll('[id]')].map((element) => element.id)
@@ -1097,7 +1240,7 @@ describe('page and overview composition', () => {
 				expect(plates).toHaveLength(3)
 				for (const plate of plates) expect(getComputedStyle(plate).animationName).toBe('none')
 				expect(overview.querySelector('h1')?.className).toBe('display-3 fw-bold lh-1 mb-4')
-				const action = requireValue(overview.querySelector('a.btn-secondary'))
+				const action = requireValue(overview.querySelector('a.btn-outline-secondary'))
 				expect(readName(action)).toBe('Open the pages')
 				expect(action.getAttribute('href')).toBe('#dispatch')
 				const primary = requireValue(overview.querySelector('a.btn-primary'))
@@ -1184,6 +1327,77 @@ describe('createClassList', () => {
 })
 
 describe('createContents', () => {
+	it('keeps provenance in descriptions and navigation continuous across the rail', () => {
+		const shell = mount(createShell(document, 'light'))
+		try {
+			for (const [index, section] of SECTIONS.entries()) {
+				const link = requireValue(shell.querySelector(`#contents-panel a[href="#${section.id}"]`))
+				const option = requireValue(shell.querySelector(`#go-to a[href="#${section.id}"]`))
+				expect(readName(link)).toBe(section.title)
+				expect(readName(option)).toBe(section.title)
+				const marked =
+					['layout', 'content', 'forms', 'components', 'helpers', 'utilities'].includes(
+						section.group,
+					) &&
+					(section.kind === 'native' || section.kind === 'veneer-class')
+				for (const row of [link, option]) {
+					expect(row.hasAttribute('aria-describedby')).toBe(marked)
+					expect(
+						document.getElementById(row.getAttribute('aria-describedby') ?? '')?.textContent,
+					).toBe(marked ? 'Veneer addition' : undefined)
+				}
+				const screen = requireValue(shell.querySelector(`[data-workbench-screen="${section.id}"]`))
+				const navigation = requireValue(
+					screen.querySelector(`nav[aria-label="${section.title} reference navigation"]`),
+				)
+				expect(
+					[...navigation.querySelectorAll('a')].map((anchor) => anchor.getAttribute('href')),
+				).toEqual([
+					`#${SECTIONS[index - 1]?.id ?? 'reference'}`,
+					...(SECTIONS[index + 1] === undefined ? [] : [`#${SECTIONS[index + 1]?.id}`]),
+				])
+				const badge = requireValue(screen.querySelector('h1 + .badge'))
+				expect(badge.textContent).toBe(
+					section.kind === 'native'
+						? 'Veneer engine'
+						: section.kind === 'veneer-class'
+							? 'Veneer styles'
+							: section.kind === 'veneer-engine'
+								? 'Bootstrap + engine'
+								: 'Bootstrap',
+				)
+			}
+			for (const section of [...EXAMPLE_SECTIONS, ...PAGE_SECTIONS]) {
+				expect(shell.querySelector(`#contents-panel a[href="#${section.id}"]`)).toBeNull()
+				expect(
+					shell.querySelector(`nav[aria-label="${section.title} reference navigation"]`),
+				).toBeNull()
+			}
+		} finally {
+			shell.remove()
+		}
+	})
+
+	it('authors flat parent rows and leaf links for the Contents Tree and targets its clear command', () => {
+		const shell = createShell(document, 'light')
+		const tree = requireValue(shell.querySelector('#contents-panel [data-vn-tree]'))
+		expect(tree.getAttribute('role')).toBe('tree')
+		expect(readName(tree)).toBe('Sections')
+		const parents = [...tree.querySelectorAll(':scope > [aria-level="1"]')]
+		expect(parents.length).toBeGreaterThan(0)
+		expect(parents.every((parent) => parent.getAttribute('aria-expanded') === 'true')).toBe(true)
+		const leaves = [...tree.querySelectorAll(':scope > [aria-level="2"]')]
+		expect(leaves.length).toBeGreaterThan(90)
+		expect(
+			leaves.every(
+				(leaf) =>
+					leaf.getAttribute('role') === 'treeitem' && leaf.querySelector('a[href]') !== null,
+			),
+		).toBe(true)
+		const clear = requireValue(shell.querySelector('#contents-clear'))
+		expect(clear.getAttribute('command')).toBe('--clear')
+		expect(clear.getAttribute('commandfor')).toBe('contents-search')
+	})
 	it('names its navigation Sections, apart from the Contents region that holds it', () => {
 		const navigation = createContents(document, GROUPS, SECTIONS)
 		expect(readRole(navigation)).toBe('navigation')
@@ -1211,23 +1425,26 @@ describe('createContents', () => {
 			EXAMPLE_SECTIONS,
 		)
 		const files = requireValue(navigation.querySelector('a[href="#files"]'))
-		expect(readName(files)).toBe('Files Resizable and collapsible panes')
-		expect(files.querySelector('span')?.textContent).toBe('Resizable and collapsible panes')
+		expect(readName(files)).toBe('Files')
+		expect(files.querySelector('span')).toBeNull()
 		expect(navigation.querySelector('a[href="#workspace"]')?.textContent).toBe('Workspace')
 	})
 	it('links every section by title under its group label, in page order', () => {
 		const navigation = createContents(document, GROUPS, SECTIONS)
+		const grouped = GROUPS.flatMap((group) =>
+			SECTIONS.filter((section) => section.group === group.id),
+		)
 		expect(navigation.tagName).toBe('NAV')
 		expect(
 			[...navigation.querySelectorAll('a')].map((link) => link.getAttribute('href')),
-		).toStrictEqual(SECTIONS.map((section) => `#${section.id}`))
-		expect([...navigation.querySelectorAll('a')].map((link) => link.textContent)).toStrictEqual(
-			SECTIONS.map((section) =>
-				section.hint === undefined ? section.title : `${section.title} ${section.hint}`,
-			),
+		).toStrictEqual(grouped.map((section) => `#${section.id}`))
+		expect([...navigation.querySelectorAll('a')].map((link) => readName(link))).toStrictEqual(
+			grouped.map((section) => section.title),
 		)
 		expect([...navigation.querySelectorAll('p')].map((label) => label.textContent)).toStrictEqual(
-			GROUPS.map((group) => group.title),
+			GROUPS.filter((group) => !group.area && group.sections.length > 0).map(
+				(group) => group.title,
+			),
 		)
 	})
 
@@ -1237,7 +1454,9 @@ describe('createContents', () => {
 			[...GROUPS, { id: 'veneer-empty', title: 'Empty' }],
 			SECTIONS,
 		)
-		expect(navigation.querySelectorAll('p')).toHaveLength(GROUPS.length)
+		expect(navigation.querySelectorAll('p')).toHaveLength(
+			GROUPS.filter((group) => !group.area && group.sections.length > 0).length,
+		)
 	})
 })
 
@@ -1289,52 +1508,33 @@ describe('createGoTo', () => {
 		expect(recentLabel.className).toBe(labelClasses)
 		expect(recentLabel.querySelector('svg.bi-clock-history')).not.toBeNull()
 		expect(recent.getAttribute('aria-labelledby')).toBe(recentLabel.id)
-		// One option per contents link, in its order, with its text and destination.
+		const destinations = GROUPS.flatMap((group) => group.sections)
 		const links = [...contents.querySelectorAll('a')]
 		const options = [...listbox.querySelectorAll('[role="option"]')]
-		expect(links.length).toBeGreaterThan(90)
-		expect(options.map((option) => option.getAttribute('href'))).toStrictEqual(
-			links.map((link) => link.getAttribute('href')),
+		expect(options.map((option) => option.getAttribute('href'))).toEqual(
+			destinations.map((section) => `#${section.id}`),
 		)
-		expect(options.map((option) => option.textContent)).toStrictEqual(
-			links.map((link) => link.textContent),
+		expect(options.map((option) => readName(option))).toEqual(
+			destinations.map((section) => section.title),
 		)
-		expect(new Set(options.map((option) => option.className))).toStrictEqual(
-			new Set(['dropdown-item text-wrap ps-5']),
-		)
-		expect(
-			options.flatMap((option) =>
-				[...option.querySelectorAll('span')].map((span) => span.className),
-			),
-		).toStrictEqual(
-			links.flatMap((link) => [...link.querySelectorAll('span')].map(() => 'd-block small')),
-		)
-		// Each group carries its contents label, its classes, and its icon.
-		const labels = [...contents.querySelectorAll('p')]
+		expect(links.map((link) => readName(link))).toEqual(SECTIONS.map((section) => section.title))
 		const named = groups.slice(1)
-		expect(
-			named.map((group) => group.querySelector('[role="presentation"]')?.textContent),
-		).toStrictEqual(labels.map((label) => label.textContent))
+		const populated = GROUPS.filter((group) => group.sections.length > 0)
+		expect(named.map((group) => group.querySelector('[role="presentation"]')?.textContent)).toEqual(
+			populated.map((group) => group.title),
+		)
 		for (const [index, group] of named.entries()) {
+			const definition = requireValue(populated[index])
 			const label = requireValue(group.querySelector('[role="presentation"]'))
 			expect(group.getAttribute('aria-labelledby')).toBe(label.id)
 			expect(label.className).toBe(labelClasses)
-			expect(label.querySelector('svg')?.getAttribute('class')).toBe(
-				labels[index]?.querySelector('svg')?.getAttribute('class'),
-			)
-			expect(
-				[...group.querySelectorAll('[role="option"]')].map((option) => option.getAttribute('href')),
-			).toStrictEqual(
-				[...requireValue(labels[index]?.nextElementSibling).querySelectorAll('a')].map((link) =>
-					link.getAttribute('href'),
-				),
-			)
+			expect(label.querySelector(`svg.bi-${definition.icon}`)).not.toBeNull()
 		}
 		const empty = requireValue(frame.querySelector('[data-vn-empty]'))
 		expect([empty.tagName, empty.className, empty.textContent]).toStrictEqual([
-			'P',
-			'dropdown-item-text mb-0',
-			'No matching sections',
+			'DIV',
+			'text-center',
+			'No matching sectionsTry another section name.',
 		])
 		expect(listbox.contains(empty)).toBe(false)
 		// Control: a group with no section is left out, as the contents leave it out.
@@ -1344,7 +1544,7 @@ describe('createGoTo', () => {
 			SECTIONS,
 		)
 		expect(sparse.querySelectorAll('[role="listbox"] > [role="group"]')).toHaveLength(
-			GROUPS.length + 1,
+			GROUPS.filter((group) => !group.area && group.sections.length > 0).length + 1,
 		)
 	})
 })
@@ -1386,7 +1586,7 @@ describe('createShell', () => {
 			const pressed = [...page.querySelectorAll('header button[aria-pressed="true"]')]
 			expect(pressed.map((button) => button.getAttribute('value'))).toStrictEqual([theme])
 			const controls = [...page.querySelectorAll('header .btn')]
-			expect(controls.map((control) => control.textContent)).toStrictEqual([
+			expect(controls.map((control) => readName(control))).toStrictEqual([
 				'Light',
 				'Dark',
 				'One Half',
@@ -1395,11 +1595,11 @@ describe('createShell', () => {
 			])
 			for (const control of controls) {
 				expect(control.className).toBe(
-					`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'}${pressed.includes(control) ? ' active' : ''}${control.textContent === 'Go to' ? ' d-none d-md-inline-block' : ''}`,
+					`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'}${pressed.includes(control) ? ' active' : ''}${readName(control) === 'Go to' ? ' d-none d-md-inline-block' : ''}`,
 				)
 			}
 			// Go to opens the palette through the modal data API from md; Contents stays below lg.
-			const jump = requireValue(controls.find((control) => control.textContent === 'Go to'))
+			const jump = requireValue(controls.find((control) => readName(control) === 'Go to'))
 			expect(
 				['type', 'data-bs-toggle', 'data-bs-target', 'aria-keyshortcuts'].map((name) =>
 					jump.getAttribute(name),
@@ -1445,7 +1645,9 @@ describe('createShell', () => {
 			const controls = requireValue(
 				page.querySelector('header [aria-label="Color mode"]')?.parentElement,
 			)
-			expect(controls.className).toBe('d-flex align-items-center gap-1 ms-auto ms-md-0')
+			expect(controls.className).toBe(
+				'd-flex flex-shrink-0 align-items-center gap-1 gap-sm-2 ms-auto btn-group-sm text-nowrap',
+			)
 		} finally {
 			page.remove()
 			plain.remove()
@@ -1457,7 +1659,7 @@ describe('createShell', () => {
 		try {
 			const button = requireValue(host.querySelector('header [aria-label="Theme"] button'))
 			const explanation = requireValue(PACKS[0]?.description)
-			expect(button.textContent).toBe('One Half')
+			expect(button.textContent?.trim()).toBe('One Half')
 			expect(readName(button)).toBe('One Half')
 			expect(readStates(button)).toContain('described')
 			const note = requireValue(
@@ -1480,29 +1682,29 @@ describe('createShell', () => {
 		}
 	})
 
-	it('heads the opening group of Contents and Go to Start here, because it holds Overview, the examples, and Reference', () => {
+	it('separates area groups from the reference rail in Contents and Go to', () => {
 		const host = mount(createShell(document, 'light'))
 		try {
 			const labels = [...host.querySelectorAll('#contents-panel nav p')].map(
 				(label) => label.textContent,
 			)
-			expect(labels.slice(0, 3)).toStrictEqual(['Start here', 'Pages', 'Layout'])
+			expect(labels.slice(0, 3)).toStrictEqual(['Getting started', 'Layout', 'Content'])
 			expect(labels).not.toContain('Examples')
 			const first = requireValue(host.querySelector('#contents-panel nav p'))
 			expect(
-				[...requireValue(first.nextElementSibling).querySelectorAll('a')].map((link) =>
-					link.getAttribute('href'),
-				),
-			).toStrictEqual([
-				'#overview',
-				...EXAMPLE_SECTIONS.map((section) => '#' + section.id),
-				'#reference',
-			])
+				[...host.querySelectorAll('#contents-panel nav a')]
+					.filter(
+						(link) =>
+							link.parentElement?.getAttribute('data-contents-group') ===
+							first.getAttribute('data-contents-group'),
+					)
+					.map((link) => link.getAttribute('href')),
+			).toStrictEqual(['#live-components', '#engine-states', '#overlay-focus'])
 			expect(
 				[...host.querySelectorAll('#go-to [role="presentation"]')]
 					.map((label) => label.textContent)
 					.slice(0, 3),
-			).toStrictEqual(['Recent', 'Start here', 'Pages'])
+			).toStrictEqual(['Recent', 'Showcase', 'Examples'])
 		} finally {
 			host.remove()
 		}
@@ -1538,13 +1740,7 @@ describe('createShell', () => {
 			expect(panel.classList.contains('offcanvas-lg')).toBe(true)
 			expect(
 				[...panel.querySelectorAll('nav a')].map((link) => link.getAttribute('href')),
-			).toStrictEqual([
-				'#overview',
-				...EXAMPLE_SECTIONS.map((section) => '#' + section.id),
-				'#reference',
-				...PAGE_SECTIONS.map((section) => '#' + section.id),
-				...SECTIONS.map((section) => '#' + section.id),
-			])
+			).toStrictEqual(SECTIONS.map((section) => '#' + section.id))
 			const main = requireValue(host.querySelector('main'))
 			expect(main.id).toBe('content')
 			expect(main.tabIndex).toBe(-1)
@@ -1589,7 +1785,9 @@ describe('createShell', () => {
 			...EXAMPLE_SECTIONS.map((section) => section.id),
 			...PAGE_SECTIONS.map((section) => section.id),
 			'reference',
-			...SECTIONS.map((section) => section.id),
+			...GROUPS.flatMap((group) => SECTIONS.filter((section) => section.group === group.id)).map(
+				(section) => section.id,
+			),
 			'missing',
 		])
 		expect(
@@ -1609,7 +1807,7 @@ describe('createShell', () => {
 		}
 		expect(
 			[...host.querySelectorAll('#reference h2')].map((heading) => heading.textContent),
-		).toStrictEqual(GROUPS.map((group) => group.title))
+		).toStrictEqual(GROUPS.filter((group) => !group.area).map((group) => group.title))
 		expect(host.querySelector('[data-workbench-examples]')?.classList.contains('d-flex')).toBe(
 			false,
 		)
@@ -1617,9 +1815,15 @@ describe('createShell', () => {
 
 	it('carries only registry, engine marker, and icon class tokens, no style attribute, and unique ids', () => {
 		const page = createShell(document, 'dark')
-		// The app authors no class of its own: every token is a registry class, the slide marker, or an
-		// icon token.
-		const admitted = new Set([...REGISTRY, UNDECLARED_CLASS_NAMES.slide, ...ICON_TOKENS])
+		// The app authors no class of its own: every token is a registry class, a marker the engine
+		// writes that no sheet rule declares, or an icon token.
+		const admitted = new Set([
+			...REGISTRY,
+			UNDECLARED_CLASS_NAMES.slide,
+			UNDECLARED_CLASS_NAMES.modal.open,
+			UNDECLARED_CLASS_NAMES.hide,
+			...ICON_TOKENS,
+		])
 		expect(
 			[...readClasses(createShell(document, 'light'))].filter((token) => !admitted.has(token)),
 		).toStrictEqual([])

@@ -218,10 +218,12 @@ import {
 	LISTBOX_PORTS,
 	createCodeErrorListener,
 	readAXNode,
+	renderTreeFixture,
 	readHighlightText,
 	readListboxOptions,
 	readListboxState,
 	renderListboxFixture,
+	renderTagsFixture,
 	renderListboxOptions,
 	tapTouch,
 	releaseTouch,
@@ -231,6 +233,7 @@ import {
 	renderComboboxFixture,
 	renderComboboxOptions,
 	VIEWPORT_FRAMES,
+	readRegistryLeaves,
 	createCapturePortfolio,
 	placeShowcaseCapture,
 	placeViewportCapture,
@@ -307,6 +310,30 @@ it('names the pane of a tab content that holds each element, in the order given,
 	} finally {
 		root.remove()
 	}
+})
+
+describe('tree fixture', () => {
+	it('mounts flat preorder rows with a lazy parent and returns their authored identity', () => {
+		const { host, nodes } = renderTreeFixture()
+		try {
+			expect(host.isConnected).toBe(true)
+			expect(host.getAttribute('role')).toBe('tree')
+			expect([...host.children]).toEqual(nodes)
+			expect(nodes.map((node) => node.getAttribute('aria-level'))).toEqual([
+				'1',
+				'2',
+				'3',
+				'2',
+				'1',
+				'2',
+				'1',
+			])
+			expect(nodes.at(-1)?.hasAttribute('data-vn-lazy')).toBe(true)
+			expect(host.querySelector('[role="treeitem"] [role="treeitem"]')).toBeNull()
+		} finally {
+			host.remove()
+		}
+	})
 })
 
 describe('preference fixtures', () => {
@@ -589,7 +616,7 @@ describe('showcase mount', () => {
 	})
 	it('follows hinted Contents links with unchanged titles and enters Files by region name', async () => {
 		await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
-		await clickContents('Files Resizable and collapsible panes')
+		await clickContents('Files')
 		expect(location.hash).toBe('#files')
 		expect(document.title).toBe('Files · Veneer showcase')
 		expect(isRendered(page.getByRole('region', { name: 'Files', exact: true }).element())).toBe(
@@ -650,6 +677,21 @@ describe('showcase mount', () => {
 		await clickContents('Tables')
 		const cell = requireValue(page.getByRole('cell').elements().find(isRendered))
 		expect(await readReferenceIsolation(cell)).toEqual([])
+		await clickContents('Buttons')
+		const outline = page
+			.getByRole('figure', { name: 'Outline variants', exact: true })
+			.getByRole('button', { name: 'Secondary', exact: true })
+			.element()
+		expect(await readReferenceIsolation(outline)).toEqual([])
+		const outlineLeak = adoptSheet(
+			'[data-workbench] #buttons .btn-outline-secondary { letter-spacing: 7px !important }',
+		)
+		try {
+			expect(await readReferenceIsolation(outline)).toContain('letter-spacing: 7px != normal')
+		} finally {
+			outlineLeak.release()
+		}
+		expect(await readReferenceIsolation(outline)).toEqual([])
 	})
 
 	it('opens Contents idempotently and folds it after a section pick', async () => {
@@ -700,11 +742,12 @@ describe('showcase mount', () => {
 			expect(Object.isFrozen(all)).toBe(true)
 			expect(Object.isFrozen(all.contents)).toBe(true)
 			expect(Object.isFrozen(all.palette)).toBe(true)
-			expect(all.contents).toEqual(expect.arrayContaining(['#overview', '#files', '#accordion']))
-			expect(all.palette).toStrictEqual(all.contents)
+			expect(all.contents).toEqual(expect.arrayContaining(['#live-components', '#accordion']))
+			expect(all.contents).not.toContain('#files')
+			expect(all.palette).toEqual(expect.arrayContaining([...all.contents, '#overview', '#files']))
 			await openGoTo(false)
 			expect(document.activeElement?.id).toBe('go-to-input')
-			await pressKeys('panes')
+			await pressKeys('files')
 			expect(readDestinations()).toStrictEqual({ contents: all.contents, palette: ['#files'] })
 			await pressKeys('{Enter}')
 			await waitForCondition(
@@ -715,7 +758,7 @@ describe('showcase mount', () => {
 			// Control: the Recent copy of Files stays out of the reading, so Files counts once.
 			await openGoTo(false)
 			expect(document.querySelector('#go-to [data-vn-recent] [href="#files"]')).not.toBeNull()
-			expect(readDestinations().palette).toStrictEqual(all.contents)
+			expect(readDestinations().palette).toStrictEqual(all.palette)
 			await pressKeys('{Escape}')
 			await waitForCondition(
 				'Go to closes',
@@ -724,11 +767,11 @@ describe('showcase mount', () => {
 			)
 			// Control: a link inside a hidden element leaves the contents reading.
 			const item = requireValue(
-				document.querySelector('#contents-panel nav a[href="#files"]')?.parentElement,
+				document.querySelector('#contents-panel nav a[href="#accordion"]')?.parentElement,
 			)
 			item.hidden = true
 			expect(readDestinations().contents).toStrictEqual(
-				all.contents.filter((href) => href !== '#files'),
+				all.contents.filter((href) => href !== '#accordion'),
 			)
 			item.hidden = false
 			// Control: below md the button is not rendered, so the button route refuses.
@@ -917,22 +960,24 @@ describe('component statechart setup', () => {
 			await enterShowcaseRegion(row.specimen.region)
 			await row.arrange(row.specimen, 'Feedback')
 			const region = page.getByRole('region', { name: row.specimen.region, exact: true }).element()
-			const before = region.scrollTop
-			expect(Math.ceil(before + region.clientHeight)).toBeLessThan(region.scrollHeight)
+			const scroller = requireValue(document.scrollingElement)
+			const before = scroller.scrollTop
+			expect(Math.ceil(before + scroller.clientHeight)).toBeLessThan(scroller.scrollHeight)
+			expect(region.scrollHeight).toBe(region.clientHeight)
 			expect(document.activeElement).toBe(region)
 			const [events] = await Promise.all([
 				waitForEvent<readonly [Event]>(
 					(listener) => {
-						region.addEventListener('scrollend', listener)
-						return () => region.removeEventListener('scrollend', listener)
+						document.addEventListener('scrollend', listener)
+						return () => document.removeEventListener('scrollend', listener)
 					},
-					'the region emits scrollend for ArrowDown',
+					'the document emits scrollend for ArrowDown',
 					COMPONENT_WAIT,
 				),
 				pressKeys('{ArrowDown}'),
 			])
-			expect(events[0].target).toBe(region)
-			expect(region.scrollTop).toBeGreaterThan(before)
+			expect(events[0].target).toBe(document)
+			expect(scroller.scrollTop).toBeGreaterThan(before)
 		} finally {
 			await parkShowcasePointer()
 			await releaseMedia()
@@ -955,6 +1000,7 @@ describe('component statechart setup', () => {
 					.getByRole('region', { name: row.specimen.region, exact: true })
 					.element()
 				const navigation = requireValue(row.specimen.navigation)
+				const scroller = requireValue(document.scrollingElement)
 				if (!(region instanceof HTMLElement))
 					throw new Error('Scrollspy region is not an HTML element')
 				expect(readScrollspySelection(row.specimen)).toBe('Feedback')
@@ -963,26 +1009,23 @@ describe('component statechart setup', () => {
 				await pressScrollKey(region, '{Home}', navigation)
 				expect(readScrollspySelection(row.specimen)).toBe('Feedback')
 				await pressScrollKey(region, '{PageDown}', navigation)
-				expect(region.scrollTop).toBeGreaterThan(0)
-				const top = region.scrollTop
+				expect(scroller.scrollTop).toBeGreaterThan(0)
+				const top = scroller.scrollTop
 				await pressScrollKey(region, '{PageUp}', navigation)
-				expect(region.scrollTop).toBeLessThan(top)
+				expect(scroller.scrollTop).toBeLessThan(top)
 				await pressScrollKey(region, '{ArrowDown}', navigation)
-				const down = region.scrollTop
+				const down = scroller.scrollTop
 				await pressScrollKey(region, '{ArrowUp}', navigation)
-				expect(region.scrollTop).toBeLessThan(down)
+				expect(scroller.scrollTop).toBeLessThan(down)
 			} finally {
 				await parkShowcasePointer()
 				await releaseMedia()
 			}
 		},
 	)
-	it('settles a boundary End through the outer page and leaves Escape unchanged', async () => {
+	it('settles a boundary End at the document edge and leaves Escape unchanged', async () => {
 		try {
-			const tail = render('<div style="height: 120vh" aria-label="Outer scrolling fixture"></div>')
-			teardown.add(() => tail.remove())
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
-			document.body.append(tail)
 			createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
 			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'))
 			const row = requireValue(table.scenarios[0])
@@ -992,19 +1035,18 @@ describe('component statechart setup', () => {
 			const navigation = requireValue(row.specimen.navigation)
 			if (!(region instanceof HTMLElement))
 				throw new Error('Scrollspy region is not an HTML element')
-			const top = region.scrollTop
-			const before = scrollY
-			expect(Math.ceil(top + region.clientHeight)).toBe(region.scrollHeight)
+			const scroller = requireValue(document.scrollingElement)
+			const top = scroller.scrollTop
+			expect(Math.ceil(top + scroller.clientHeight)).toBe(scroller.scrollHeight)
 			expect(document.activeElement).toBe(region)
 			await pressScrollKey(region, '{End}', navigation)
-			expect(region.scrollTop).toBe(top)
-			expect(scrollY).toBeGreaterThan(before)
+			expect(scroller.scrollTop).toBe(top)
 			expect(document.activeElement).toBe(region)
 			const settled = scrollY
 			await settleShowcaseScroll()
 			expect(scrollY).toBe(settled)
 			await pressScrollKey(region, '{Escape}', navigation)
-			expect(region.scrollTop).toBe(top)
+			expect(scroller.scrollTop).toBe(top)
 			expect(readScrollspySelection(row.specimen)).toBe('Motion')
 		} finally {
 			await parkShowcasePointer()
@@ -1022,8 +1064,9 @@ describe('component statechart setup', () => {
 			await enterShowcaseRegion(row.specimen.region)
 			await row.arrange(row.specimen, 'Motion')
 			const region = page.getByRole('region', { name: row.specimen.region, exact: true }).element()
-			const top = region.scrollTop
-			expect(Math.ceil(top + region.clientHeight)).toBe(region.scrollHeight)
+			const scroller = requireValue(document.scrollingElement)
+			const top = scroller.scrollTop
+			expect(Math.ceil(top + scroller.clientHeight)).toBe(scroller.scrollHeight)
 			region.blur()
 			if (!(region instanceof HTMLElement))
 				throw new Error('Scrollspy region is not an HTML element')
@@ -1032,7 +1075,7 @@ describe('component statechart setup', () => {
 				'Scrolling {ArrowDown} cannot reach Feedback',
 			)
 			expect(recorder.count).toBe(0)
-			expect(region.scrollTop).toBe(top)
+			expect(scroller.scrollTop).toBe(top)
 			await expect(
 				pressScrollKey(region, '{ArrowUp}', requireValue(row.specimen.navigation)),
 			).rejects.toThrow('has focus outside its region: <body')
@@ -1774,6 +1817,15 @@ describe('pack readings', () => {
 })
 
 describe('capture frames', () => {
+	it('reads every class name a registry group holds, its nested breakpoint groups included, and refuses a node that is neither', () => {
+		expect(
+			readRegistryLeaves({ '25': 'svh-25', lg: { '25': 'svh-lg-25', '50': 'svh-lg-50' } }),
+		).toEqual(['svh-25', 'svh-lg-25', 'svh-lg-50'])
+		expect(readRegistryLeaves('svh-75')).toEqual(['svh-75'])
+		// Control: a non-string leaf is refused rather than turned into an object selector.
+		expect(() => readRegistryLeaves({ broken: 25 })).toThrow('neither a class name nor a group')
+	})
+
 	it('holds every rendered vh-100 and svh frame at its measured height through a capture viewport change and restores each style attribute, beside an unheld inline control', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		// Layout rounds a fraction of the viewport to a sub-pixel; the readings sit hundreds of pixels
@@ -1790,7 +1842,7 @@ describe('capture frames', () => {
 					'<div class="vh-100" data-box="vh-100"></div>',
 					'<div class="svh-75" data-box="svh-75"></div>',
 					'<div class="svh-50" data-box="svh-50" hidden></div>',
-					'<div class="svh-25" data-box="svh-25" style="color: rgb(10, 20, 30)"></div>',
+					'<div class="svh-lg-25" data-box="svh-25" style="color: rgb(10, 20, 30)"></div>',
 					'<div data-box="control" style="height: 75vh"></div>',
 				].join(''),
 			)
@@ -1844,6 +1896,26 @@ describe('capture frames', () => {
 				'.svh-50',
 				'.svh-75',
 				'.svh-100',
+				'.svh-sm-25',
+				'.svh-sm-50',
+				'.svh-sm-75',
+				'.svh-sm-100',
+				'.svh-md-25',
+				'.svh-md-50',
+				'.svh-md-75',
+				'.svh-md-100',
+				'.svh-lg-25',
+				'.svh-lg-50',
+				'.svh-lg-75',
+				'.svh-lg-100',
+				'.svh-xl-25',
+				'.svh-xl-50',
+				'.svh-xl-75',
+				'.svh-xl-100',
+				'.svh-xxl-25',
+				'.svh-xxl-50',
+				'.svh-xxl-75',
+				'.svh-xxl-100',
 			])
 		} finally {
 			await page.viewport(original.width, original.height)
@@ -2656,6 +2728,38 @@ describe('sweep populations', () => {
 		expect(ratios[4]).toBeLessThan(3)
 		expect(requireValue(ratios[6])).toBeLessThan(3)
 		expect(Number(readMarkContrast(requireValue(marks[0])).toFixed(2))).toBe(4.5)
+	})
+
+	it('reads subtle selection edges against both row and surface and refuses faint or absent edges', () => {
+		const root = render(
+			'<section style="background: white"><div class="select-subtle"><button class="list-group-item active" style="background: #eeeeee; border-inline-start: 3px solid #222222">List</button><nav class="nav nav-pills"><button class="nav-link active" style="background: #eeeeee; border-inline-start: 3px solid #222222">Nav</button></nav><button class="btn" aria-pressed="true" style="background: #eeeeee; border-inline-start: 3px solid #222222">Pressed</button><div data-vn-combobox><button role="option" aria-selected="true" style="background: #eeeeee; border-inline-start: 3px solid #222222">Option</button></div><div data-files-list class="select-subtle"><div class="list-group-item active" style="background: #eeeeee; border-inline-start: 3px solid #222222"><button class="btn" aria-pressed="true">File</button></div></div></div></section>',
+		)
+		teardown.add(() => root.remove())
+		expect(collectStateMarks(root).map((mark) => readName(mark))).toEqual([
+			'List',
+			'Nav',
+			'Pressed',
+			'Option',
+			'',
+			'File',
+		])
+		for (const selection of root.querySelectorAll<HTMLElement>(
+			'.list-group-item.active, .nav-link.active, button[aria-pressed="true"], [role="option"]',
+		)) {
+			expect(readMarkContrast(selection)).toBeGreaterThanOrEqual(3)
+		}
+		const selected = requireValue(root.querySelector<HTMLElement>('.list-group-item'))
+		selected.style.borderInlineStartColor = '#eeeeee'
+		expect(readMarkContrast(selected)).toBeLessThan(3)
+		selected.style.borderInlineStartColor = '#222222'
+		selected.style.backgroundColor = '#222222'
+		expect(readMarkContrast(selected)).toBeLessThan(3)
+		selected.style.backgroundColor = '#eeeeee'
+		selected.style.borderInlineStartWidth = '0'
+		expect(readMarkContrast(selected)).toBeLessThan(3)
+		selected.style.borderInlineStartWidth = '3px'
+		selected.style.borderInlineStartStyle = 'none'
+		expect(readMarkContrast(selected)).toBeLessThan(3)
 	})
 
 	it('reads an unchecked box by its rest boundary over its own fill, beside a box with a faint boundary', () => {
@@ -3511,15 +3615,12 @@ describe('statechart tables', () => {
 	it('reads outline states, restores the active specimen, and detects a pinned foreground', async () => {
 		try {
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
-			await clickContents('Engine-set states')
+			await clickContents('State classes')
 			const button = requireValue(document.querySelector<HTMLElement>('#engine-states .btn.active'))
 			const classes = button.className
 			const colors = await readOutlineColors(button)
-			expect([colors.hover, colors.press, colors.active]).toEqual([
-				colors.solid,
-				colors.solid,
-				colors.solid,
-			])
+			expect(colors.hover).toBe(colors.rest)
+			expect([colors.press, colors.active]).toEqual([colors.solid, colors.solid])
 			expect(colors.rest).not.toBe(colors.solid)
 			expect(button.className).toBe(classes)
 			button.classList.add('text-body-emphasis')
@@ -4778,6 +4879,13 @@ describe('listbox engine fixtures', () => {
 		)
 		expect(renderListboxOptions([])).toBe('')
 		expect(new Set(LISTBOX_PORTS.map(({ value }) => value)).size).toBe(LISTBOX_PORTS.length)
+		const tags = renderTagsFixture()
+		expect(tags.control.multiple).toBe(true)
+		expect(tags.control.required).toBe(true)
+		expect(new FormData(tags.root).getAll('recipients')).toEqual(['desk@example.test'])
+		expect(tags.input.autocomplete).toBe('off')
+		expect(tags.frame.getAttribute('popover')).toBe('manual')
+		tags.root.remove()
 		const flat = renderListboxFixture()
 		const grouped = renderListboxFixture({ groups: true, empty: true, form: true, popup: false })
 		try {
@@ -5405,14 +5513,37 @@ describe('shell instruments', () => {
 				await enterShowcaseRegion(region)
 				expect(readStates(resolveAccessibleWithin(region, 'button', name))).toEqual(states)
 			}
-			// Control: an ordinary modal trigger announces no expanded state.
-			expect(readStates(resolveAccessibleWithin('Modal', 'button', 'Archive project'))).not.toEqual(
-				['expanded'],
-			)
+			await enterShowcaseRegion('State classes')
+			const previews = [
+				...requireValue(document.getElementById('engine-states')).querySelectorAll(
+					'button[aria-expanded]',
+				),
+			]
+			expect(
+				previews.map((button) => [
+					button.textContent.trim(),
+					button.getAttribute('aria-expanded'),
+					button.classList.contains('collapsed'),
+				]),
+			).toEqual([
+				['Expanded trigger', 'true', false],
+				['Collapsed trigger', 'false', true],
+				['Order notes', 'true', false],
+			])
+			// Control: a lost state changes the same direct reading despite the hidden control.
+			const collapsed = requireValue(previews[1])
+			collapsed.removeAttribute('aria-expanded')
+			collapsed.classList.remove('collapsed')
+			expect([
+				collapsed.getAttribute('aria-expanded'),
+				collapsed.classList.contains('collapsed'),
+			]).toEqual([null, false])
+			collapsed.setAttribute('aria-expanded', 'false')
+			collapsed.classList.add('collapsed')
 			for (const [role, name] of REFUSED_CONTROLS) {
 				await clickContents(
 					name === 'Manifest LF-0412'
-						? 'Interaction utilities'
+						? 'Interactions'
 						: ['Submit order', 'Open invoice'].includes(name)
 							? 'Buttons'
 							: 'Form layout',
@@ -5423,7 +5554,7 @@ describe('shell instruments', () => {
 			}
 			// Control: a live control is not refused.
 			expect(readRefusal('button', 'Light')).toBeUndefined()
-			await clickContents('Files Resizable and collapsible panes')
+			await clickContents('Files')
 			expect(readName(resolveAccessibleWithin('Files', 'button', FILE_CAPTURE_ACTIONS[0]))).toBe(
 				'Reset',
 			)

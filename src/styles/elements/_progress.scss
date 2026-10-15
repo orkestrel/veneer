@@ -1,0 +1,48 @@
+@layer elements {
+	progress {
+		appearance: none;
+		display: block;
+		width: 100%;
+		height: var(--bs-progress-height, 1rem);
+		overflow: hidden;
+		border: 0;
+		border-radius: var(--bs-progress-border-radius, var(--bs-border-radius));
+		background-color: var(--bs-progress-bg, var(--bs-secondary-bg));
+		color: var(--bs-progress-bar-bg, var(--bs-primary));
+	}
+
+	progress::-webkit-progress-bar {
+		background-color: var(--bs-progress-bg, var(--bs-secondary-bg));
+		border-radius: inherit;
+	}
+
+	progress::-webkit-progress-value {
+		background-color: var(--bs-progress-bar-bg, var(--bs-primary));
+	}
+
+	progress::-moz-progress-bar {
+		background-color: var(--bs-progress-bar-bg, var(--bs-primary));
+	}
+
+	// Explicit system colors keep both the value and its track visible when colors are forced.
+	@media (forced-colors: active) {
+		progress {
+			forced-color-adjust: none;
+			color: Highlight;
+			background-color: Canvas;
+			border: var(--bs-border-width) solid CanvasText;
+		}
+
+		progress::-webkit-progress-bar {
+			background-color: Canvas;
+		}
+
+		progress::-webkit-progress-value {
+			background-color: Highlight;
+		}
+
+		progress::-moz-progress-bar {
+			background-color: Highlight;
+		}
+	}
+}

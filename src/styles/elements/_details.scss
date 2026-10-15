@@ -1,0 +1,53 @@
+@use '../mixins' as *;
+
+@layer elements {
+	:where(details) {
+		--vn-details-marker: polygon(25% 0, 85% 50%, 25% 100%);
+		interpolate-size: allow-keywords;
+	}
+
+	:where(summary) {
+		list-style: none;
+		cursor: pointer;
+	}
+
+	:where(summary)::marker {
+		content: '';
+	}
+
+	:where(summary)::before {
+		content: '';
+		display: inline-block;
+		inline-size: 0.75rem;
+		block-size: 0.75rem;
+		margin-inline-end: 0.5rem;
+		background-color: currentColor;
+		clip-path: var(--vn-details-marker);
+		@include transition(transform 0.2s ease-in-out);
+	}
+
+	:where(summary:dir(rtl))::before {
+		transform: rotate(180deg);
+	}
+
+	:where(details[open] > summary)::before {
+		transform: rotate(90deg);
+	}
+
+	:where(details)::details-content {
+		block-size: 0;
+		overflow: clip;
+		@include transition(block-size 0.2s ease-in-out, content-visibility 0.2s allow-discrete);
+	}
+
+	:where(details[open])::details-content {
+		block-size: auto;
+	}
+
+	@media (forced-colors: active) {
+		:where(summary)::before {
+			background-color: CanvasText;
+			forced-color-adjust: none;
+		}
+	}
+}

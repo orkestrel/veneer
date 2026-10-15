@@ -50,6 +50,9 @@ export class Autocomplete implements AutocompleteInterface {
 			context.own(this)
 			this.#unbind = bindEventMap(element, AUTOCOMPLETE_EVENTS, options.on)
 			this.#listbox = new Listbox(anatomy, {
+				query: (query) => {
+					emitEngineEvent(element, AUTOCOMPLETE_EVENTS.query, query, false)
+				},
 				...(options.describe ? { describe: options.describe } : {}),
 				// Free text needs no empty popup, and the listbox already refuses to show no option.
 				show: (_count, query) => query.trim() !== '',

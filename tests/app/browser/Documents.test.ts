@@ -4,7 +4,7 @@ import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
 import { Form } from '@orkestrel/form'
 import { Workspace, createWorkspace } from '@orkestrel/workspace'
-import { createVeneer, createBootstrapPlugins } from '@src/browser'
+import { createVeneer, createBootstrapPlugins, createAutocompletePlugin } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	CANVAS_COLOR,
@@ -24,7 +24,12 @@ import { page } from 'vitest/browser'
 import { Documents } from '../../../app/browser/Documents.js'
 import { DOCUMENT_SEEDS } from '../../../app/browser/constants.js'
 import { adoptSheet } from '../../setupStyles.js'
-import { DOCUMENT_WIDTHS, collectTabStops, recordBlockSizes } from '../../setupBrowser.js'
+import {
+	DOCUMENT_WIDTHS,
+	collectTabStops,
+	recordBlockSizes,
+	readMarkContrast,
+} from '../../setupBrowser.js'
 
 let documents: Documents | undefined
 let host: HTMLElement | undefined
@@ -36,7 +41,7 @@ beforeEach(() => {
 	host = mount(document.createElement('section'))
 	host.className = 'p-3'
 	documents = new Documents(host)
-	scope = createVeneer(host, { plugins: createBootstrapPlugins() })
+	scope = createVeneer(host, { plugins: [...createBootstrapPlugins(), createAutocompletePlugin()] })
 })
 
 afterEach(() => {
@@ -51,6 +56,159 @@ afterEach(() => {
 })
 
 describe('Documents', () => {
+	it.each([320, 360, 390, 440])(
+		'keeps the phone document title readable and expansion bounded at %s',
+		async (width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			try {
+				await page.viewport(width, 844)
+				const heading = requireValue(host?.querySelector<HTMLElement>('[data-documents-active]'))
+				const rename = page.getByRole('button', { name: 'Rename', exact: true }).element()
+				const editor = requireValue(host?.querySelector<HTMLTextAreaElement>('#documents-text'))
+				console.info('Phone Workspace title', {
+					width,
+					visible: heading.clientWidth,
+					content: heading.scrollWidth,
+				})
+				expect.soft(heading.clientWidth).toBeGreaterThanOrEqual(heading.scrollWidth)
+				expect
+					.soft(rename.getBoundingClientRect().top)
+					.toBeGreaterThanOrEqual(heading.getBoundingClientRect().bottom)
+				const compact = editor.getBoundingClientRect().height
+				await page.getByRole('button', { name: 'Expand', exact: true }).click()
+				console.info('Phone Workspace editor', {
+					width,
+					compact,
+					expanded: editor.getBoundingClientRect().height,
+				})
+				expect.soft(editor.getBoundingClientRect().height).toBeGreaterThan(compact)
+				expect.soft(editor.getBoundingClientRect().height).toBeLessThanOrEqual(innerHeight / 2)
+			} finally {
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
+
+	it('reads the subtle document selection through its accent edge beside a transparent control', () => {
+		const row = requireValue(host?.querySelector<HTMLElement>('[data-documents-list] > .active'))
+		expect(readMarkContrast(row)).toBeGreaterThanOrEqual(3)
+		row.style.borderInlineStartColor = 'transparent'
+		expect(readMarkContrast(row)).toBe(1)
+		row.style.removeProperty('border-inline-start-color')
+	})
+
+	it('keeps the 148-character document name on one line with its full title', async () => {
+		const name = `${'document-'.repeat(16)}.txt`
+		expect(name).toHaveLength(148)
+		await clickAccessible('button', 'Rename')
+		await page
+			.getByRole('dialog', { name: 'Rename document', exact: true })
+			.getByLabelText('Document name (required)', { exact: true })
+			.fill(name)
+		await page
+			.getByRole('dialog', { name: 'Rename document', exact: true })
+			.getByRole('button', { name: 'Rename', exact: true })
+			.click()
+		await waitForCondition('document renamed', () => documents?.selected === name)
+		const heading = requireValue(host?.querySelector<HTMLElement>('[data-documents-active]'))
+		expect(heading.getBoundingClientRect().height).toBeLessThanOrEqual(
+			parseFloat(getComputedStyle(heading).lineHeight) + 1,
+		)
+		expect(heading.title).toBe(name)
+		const row = requireValue(
+			host?.querySelector<HTMLElement>('[data-documents-path][aria-pressed="true"]'),
+		)
+		expect(row.querySelector('[title]')?.getAttribute('title')).toBe(name)
+	})
+
+	it('fills the editor to within 16 px of the pane bottom', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		try {
+			await page.viewport(1280, 844)
+			const editor = page.getByRole('textbox', { name: 'Document text', exact: true }).element()
+			const pane = requireValue(editor.closest('form')?.parentElement)
+			expect(
+				Math.abs(pane.getBoundingClientRect().bottom - editor.getBoundingClientRect().bottom),
+			).toBeLessThanOrEqual(16)
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('groups Rename and danger Remove on the header row', () => {
+		const rename = page.getByRole('button', { name: 'Rename', exact: true }).element()
+		const remove = page.getByRole('button', { name: 'Remove', exact: true }).element()
+		expect(remove.classList.contains('btn-outline-danger')).toBe(true)
+		expect(rename.classList.contains('btn-outline-secondary')).toBe(true)
+		expect(rename.parentElement).toBe(remove.parentElement)
+		expect(rename.parentElement?.classList.contains('btn-group-sm')).toBe(true)
+		expect(rename.querySelector('svg')).not.toBeNull()
+		expect(remove.querySelector('svg')).not.toBeNull()
+	})
+
+	it('shows the saved search match beneath its truncated document name with one clear', async () => {
+		await page.getByLabelText('Find in saved text', { exact: true }).fill('KEYBOARD FOCUS')
+		const list = requireValue(host?.querySelector('[data-documents-list]'))
+		expect(list.classList.contains('select-subtle')).toBe(true)
+		for (const row of list.children) {
+			const snippet = requireValue(row.querySelector('[data-documents-snippet]'))
+			expect(snippet.textContent?.toLowerCase()).toContain('keyboard focus')
+			expect(snippet.querySelector('mark')?.textContent?.toLowerCase()).toBe('keyboard focus')
+		}
+		expect(
+			page.getByLabelText('Find in saved text', { exact: true }).element().getAttribute('type'),
+		).toBe('text')
+	})
+
+	it.each([390, 1280])('keeps Workspace pane scrolling unnested at %i px', async (width) => {
+		const original = { width: innerWidth, height: innerHeight }
+		try {
+			await page.viewport(width, 844)
+			for (let index = 0; index < 30; index += 1)
+				documents?.workspace?.write(`review-${index}.txt`, 'review text')
+			await page.getByLabelText('Find in saved text', { exact: true }).fill('review')
+			const list = requireValue(host?.querySelector<HTMLElement>('[data-documents-list]'))
+			const rail = requireValue(list.parentElement?.parentElement)
+			const frame = requireValue(rail.parentElement)
+			expect(frame.scrollHeight).toBeLessThanOrEqual(frame.clientHeight + 1)
+			expect(rail.scrollHeight > rail.clientHeight + 1).toBe(width >= 992)
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
+			expect(frame.getBoundingClientRect().height).toBeCloseTo(
+				width >= 992 ? innerHeight * 0.75 : frame.scrollHeight,
+				0,
+			)
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it.each([390, 1280])(
+		'centres the Workspace empty block in its available pane at %i px',
+		async (width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			try {
+				await page.viewport(width, 844)
+				documents?.destroy()
+				const workspace = createWorkspace({ id: 'empty-layout' })
+				documents = new Documents(requireValue(host), { workspace })
+				const empty = requireValue(host?.querySelector<HTMLElement>('[data-documents-empty]'))
+				expect(empty.checkVisibility()).toBe(true)
+				const heading = requireValue(empty.querySelector('h2'))
+				const box = empty.getBoundingClientRect()
+				const content = requireValue(heading.parentElement).getBoundingClientRect()
+				expect(
+					Math.abs((content.top + content.bottom) / 2 - (box.top + box.bottom) / 2),
+				).toBeLessThanOrEqual(1)
+				expect(
+					Math.abs((content.left + content.right) / 2 - (box.left + box.right) / 2),
+				).toBeLessThanOrEqual(1)
+				workspace.destroy()
+			} finally {
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
+
 	it('loads actual Workspace core and Form with readable saved session seeds', async () => {
 		const composition = requireValue(documents)
 		const workspace = requireValue(composition.workspace)
@@ -81,10 +239,13 @@ describe('Documents', () => {
 		expect(newButton.previousElementSibling).toBe(
 			page.getByRole('heading', { name: 'Documents', exact: true }).element(),
 		)
-		expect(newButton.classList.contains('btn-secondary')).toBe(true)
+		expect(newButton.classList.contains('btn-outline-secondary')).toBe(true)
 		for (const name of ['Rename', 'Remove'])
 			expect(
-				page.getByRole('button', { name, exact: true }).element().classList.contains('btn-link'),
+				page
+					.getByRole('button', { name, exact: true })
+					.element()
+					.classList.contains(name === 'Remove' ? 'btn-outline-danger' : 'btn-outline-secondary'),
 			).toBe(true)
 		const save = page.getByRole('button', { name: 'Save', exact: true }).element()
 		const discard = page.getByRole('button', { name: 'Discard', exact: true }).element()
@@ -514,18 +675,19 @@ describe('Documents', () => {
 		const save = page.getByRole('button', { name: 'Save', exact: true }).element()
 		const editor = page.getByRole('textbox', { name: 'Document text', exact: true }).element()
 		const wrappers = [
-			requireValue(title.parentElement?.parentElement),
-			requireValue(save.parentElement?.parentElement),
-			requireValue(editor.parentElement),
+			requireValue(title.closest<HTMLElement>('[data-documents-editor]')),
+			requireValue(save.closest<HTMLElement>('[data-documents-editor]')),
+			requireValue(editor.closest<HTMLElement>('[data-documents-editor]')),
 		]
 		for (const wrapper of wrappers) expect(wrapper.hidden).toBe(false)
 		const composition = requireValue(documents)
 		await clickAccessible('button', 'Remove')
-		const dialog = page.getByRole('dialog', { name: 'Remove document', exact: true })
+		const dialog = page.getByRole('alertdialog', { name: 'Remove document', exact: true })
 		await waitForCondition(
 			'removal initially focuses Cancel',
 			() => document.activeElement?.hasAttribute('data-documents-cancel') === true,
 		)
+		expect(document.activeElement?.hasAttribute('autofocus')).toBe(true)
 		expect(dialog.element().textContent).toContain('Remove release-notes.txt?')
 		await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
 		await waitForCondition(
@@ -572,13 +734,12 @@ describe('Documents', () => {
 		}
 		const newButton = page.getByRole('button', { name: 'New', exact: true }).element()
 		expect(newButton.classList.contains('btn-primary')).toBe(true)
-		expect(newButton.classList.contains('btn-secondary')).toBe(false)
+		expect(newButton.classList.contains('btn-outline-secondary')).toBe(false)
 		const empty = requireValue(wrappers[0]?.parentElement?.lastElementChild)
-		expect(
-			[...empty.children]
-				.filter((child) => child.tagName === 'P')
-				.map((child) => child.textContent),
-		).toEqual(['No documents yet.', 'Choose New to start writing.'])
+		expect([...empty.querySelectorAll('h2, p')].map((child) => child.textContent)).toEqual([
+			'No documents yet',
+			'Choose New to start writing.',
+		])
 		expect(readPerception('Workspace status')).toContain('removed')
 		await clickAccessible('button', 'New')
 		await page
@@ -611,8 +772,8 @@ describe('Documents', () => {
 		expect(readPerception('Document search results')).toBe('2 documents match saved text')
 		expect(requireValue(host).querySelectorAll('[data-documents-list] button')).toHaveLength(2)
 		expect(
-			[...requireValue(host).querySelectorAll('[data-documents-list] button')].map(
-				(button) => button.textContent,
+			[...requireValue(host).querySelectorAll('[data-documents-list] button')].map((button) =>
+				button.getAttribute('aria-label'),
 			),
 		).toEqual(['release-notes.txt', 'accessibility-checklist.txt'])
 		await page
@@ -700,13 +861,14 @@ describe('Documents', () => {
 				} finally {
 					twin.remove()
 				}
-				expect(editor.element()).toHaveProperty('rows', 14)
+				expect(editor.element()).toHaveProperty('rows', width >= 992 ? 14 : 10)
 				const height = editor.element().getBoundingClientRect().height
 				await clickAccessible('button', 'Expand')
-				expect(editor.element()).toHaveProperty('rows', 28)
-				expect(editor.element().getBoundingClientRect().height).toBeGreaterThan(height)
+				expect(editor.element()).toHaveProperty('rows', width >= 992 ? 28 : 16)
+				expect(editor.element().getBoundingClientRect().height > height).toBe(width < 992)
+				expect(editor.element().getBoundingClientRect().height).toBeGreaterThanOrEqual(height)
 				await clickAccessible('button', 'Reduce')
-				expect(editor.element()).toHaveProperty('rows', 14)
+				expect(editor.element()).toHaveProperty('rows', width >= 992 ? 14 : 10)
 				expect(editor.element().getBoundingClientRect().height).toBe(height)
 				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
 				await clickAccessible('button', 'Save')
@@ -718,7 +880,7 @@ describe('Documents', () => {
 	)
 
 	it.each(DOCUMENT_WIDTHS)(
-		'holds the Workspace window at one height for zero, three, and many documents and through Expand at %s',
+		'holds the Workspace window from lg and flows naturally below it through document counts and Expand at %s',
 		async (width) => {
 			const original = { width: innerWidth, height: innerHeight }
 			try {
@@ -730,16 +892,19 @@ describe('Documents', () => {
 				const row = requireValue(rail.parentElement)
 				const frame = requireValue(row.parentElement)
 				const empty = requireValue(document.querySelector<HTMLElement>('[data-documents-empty]'))
-				const dialog = page.getByRole('dialog', { name: 'Remove document', exact: true })
-				expect(row.classList.contains('svh-75')).toBe(true)
+				const dialog = page.getByRole('alertdialog', { name: 'Remove document', exact: true })
+				expect(row.classList.contains('svh-lg-75')).toBe(true)
 				// Sub-pixel layout rounds a fixed fraction of the viewport within half a pixel.
-				expect(row.getBoundingClientRect().height).toBeCloseTo(innerHeight * 0.75, 0)
-				// Control: without svh-75 the window follows its documents, so the empty window is shorter
+				expect(row.getBoundingClientRect().height).toBeCloseTo(
+					width >= 992 ? innerHeight * 0.75 : row.scrollHeight,
+					0,
+				)
+				// Control: without svh-lg-75 the window follows its documents, so the empty window is shorter
 				// than the three-document window.
-				row.classList.remove('svh-75')
+				row.classList.remove('svh-lg-75')
 				await waitForFrame()
 				const three = frame.getBoundingClientRect().height
-				row.classList.add('svh-75')
+				row.classList.add('svh-lg-75')
 				await waitForFrame()
 				// The recording reports every size the window and its row take, so a change between two
 				// awaited steps cannot pass unseen.
@@ -767,17 +932,17 @@ describe('Documents', () => {
 				expect(empty.hidden).toBe(false)
 				await waitForFrame()
 				watcher.disconnect()
-				expect(watcher.sizes).toEqual(arrival)
-				row.classList.remove('svh-75')
+				expect(JSON.stringify(watcher.sizes) === JSON.stringify(arrival)).toBe(width >= 992)
+				row.classList.remove('svh-lg-75')
 				await waitForFrame()
 				const none = frame.getBoundingClientRect().height
-				row.classList.add('svh-75')
+				row.classList.add('svh-lg-75')
 				await waitForFrame()
 				expect(none).toBeLessThan(three)
 				const resumed = recordBlockSizes([frame, row])
 				await waitForFrame()
 				await waitForFrame()
-				expect(resumed.sizes).toEqual(arrival)
+				expect(JSON.stringify(resumed.sizes) === JSON.stringify(arrival)).toBe(width >= 992)
 				await clickAccessible('button', 'New')
 				await page
 					.getByRole('dialog', { name: 'New document', exact: true })
@@ -795,17 +960,16 @@ describe('Documents', () => {
 				await page
 					.getByRole('searchbox', { name: 'Find in saved text', exact: true })
 					.fill('review')
-				expect(navigation.getBoundingClientRect().height).toBeGreaterThan(row.clientHeight)
-				// From lg the rail scrolls inside the window and the row doesn't; below lg the row scrolls
-				// the stacked pair.
+				expect(navigation.getBoundingClientRect().height > row.clientHeight).toBe(width >= 992)
+				// Only the rail scrolls from lg; narrow panes remain in document flow.
 				expect(readStyle(rail, 'overflow-y')).toBe('auto')
 				expect([
 					rail.scrollHeight > rail.clientHeight,
 					row.scrollHeight > row.clientHeight,
-				]).toEqual(width >= 992 ? [true, false] : [false, true])
+				]).toEqual(width >= 992 ? [true, false] : [false, false])
 				await waitForFrame()
 				resumed.disconnect()
-				expect(resumed.sizes).toEqual(arrival)
+				expect(JSON.stringify(resumed.sizes) === JSON.stringify(arrival)).toBe(width >= 992)
 			} finally {
 				await page.viewport(original.width, original.height)
 			}
@@ -818,9 +982,8 @@ describe('Documents', () => {
 		try {
 			await page.viewport(390, 844)
 			const screen = requireValue(host)
-			const row = requireValue(screen.querySelector<HTMLElement>('.svh-75.overflow-y-auto'))
-			// Below lg the row scrolls the stacked rail and editor as one.
-			expect(row.scrollHeight).toBeGreaterThan(row.clientHeight)
+			const row = requireValue(screen.querySelector<HTMLElement>('.svh-lg-75'))
+			expect(row.scrollHeight).toBe(row.clientHeight)
 			const first = requireValue(screen.querySelector<HTMLElement>('h2'))
 			first.tabIndex = -1
 			const planted = document.createElement('div')

@@ -17,6 +17,7 @@ import {
 	applyPack,
 	applyTheme,
 	buildShowcase,
+	DOCUMENT_WIDTHS,
 	enterExample,
 	readBadgeReading,
 	readLineBoxes,
@@ -30,6 +31,55 @@ const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 afterEach(() => resetShowcase(VIEWPORT))
 
 describe('Records', () => {
+	it.each([320, 360, 390, 440, 768, 991])(
+		'lets the Records region follow its rows below lg at %i px',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterExample('Records')
+			const region = page.getByRole('region', { name: 'Records comparison', exact: true }).element()
+			const table = requireValue(region.querySelector('table'))
+			expect(region.getBoundingClientRect().height).toBeCloseTo(
+				table.getBoundingClientRect().height + 2,
+				0,
+			)
+			const full = region.getBoundingClientRect().height
+			await clickAccessibleWithin('Review the work', 'button', 'Next')
+			expect(region.getBoundingClientRect().height).toBeLessThan(full)
+			expect(region.scrollHeight).toBe(region.clientHeight)
+			await page.viewport(992, 844)
+			expect(region.getBoundingClientRect().height).toBeCloseTo(422, 0)
+			await page.viewport(width, 844)
+			expect(region.getBoundingClientRect().height).toBeLessThan(full)
+		},
+	)
+
+	it.each(DOCUMENT_WIDTHS.filter((width) => width >= 390))(
+		'centres the filtered empty block inside its table pane at %s',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterExample('Records')
+			await typeAccessible('Find by title', 'no such sample')
+			const region = page.getByRole('region', { name: 'Records comparison', exact: true }).element()
+			const empty = requireValue(region.querySelector('[data-record-empty]'))
+			const heading = requireValue(empty.querySelector('h2'))
+			const button = requireValue(empty.querySelector('button'))
+			const icon = requireValue(empty.querySelector('svg'))
+			const pane = region.getBoundingClientRect()
+			const top = icon.getBoundingClientRect().top
+			const bottom = button.getBoundingClientRect().bottom
+			expect(Math.abs((top + bottom) / 2 - (pane.top + pane.bottom) / 2)).toBeLessThan(8)
+			expect(
+				Math.abs(
+					(heading.getBoundingClientRect().left + heading.getBoundingClientRect().right) / 2 -
+						(pane.left + pane.right) / 2,
+				),
+			).toBeLessThan(1)
+			expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth)
+		},
+	)
+
 	it.each(['light', 'dark'])(
 		'shows record identity and selection on normal narrow arrival in %s',
 		async (theme) => {
@@ -583,9 +633,6 @@ describe('Records', () => {
 	it.each([
 		{ width: 1280, height: 800, fits: true, overflows: false },
 		{ width: 1280, height: 600, fits: true, overflows: true },
-		{ width: 768, height: 800, fits: true, overflows: false },
-		{ width: 390, height: 844, fits: false, overflows: false },
-		{ width: 320, height: 844, fits: false, overflows: false },
 	])(
 		'holds the Records table region at one height across pages, details, and an empty search, and its columns at one position where the table fits, at $width × $height',
 		async ({ width, height, fits, overflows }) => {
@@ -595,7 +642,7 @@ describe('Records', () => {
 			const region = page.getByRole('region', { name: 'Records comparison', exact: true }).element()
 			const table = requireValue(region.querySelector('table'))
 			const head = requireValue(table.tHead)
-			const pager = requireValue(document.querySelector<HTMLElement>('[data-record-page]'))
+			const pager = requireValue(document.querySelector<HTMLElement>('output[data-table-range]'))
 			const columns = (): readonly number[] =>
 				Array.from(
 					head.rows[0]?.cells ?? [],
@@ -607,7 +654,7 @@ describe('Records', () => {
 			const offset = (): number =>
 				Math.round(pager.getBoundingClientRect().top - region.getBoundingClientRect().top)
 			// The region holds a fraction of the small viewport.
-			expect(region.classList.contains('svh-50')).toBe(true)
+			expect(region.classList.contains('svh-lg-50')).toBe(true)
 			// Sub-pixel layout rounds a fixed fraction of the viewport within half a pixel.
 			expect(region.getBoundingClientRect().height).toBeCloseTo(innerHeight * 0.5, 0)
 			const recording = recordBlockSizes([region])
@@ -684,7 +731,7 @@ describe('Records', () => {
 			expect(region.scrollWidth > region.clientWidth, 'the region scrolls sideways').toBe(!fits)
 			expect(drift < 0.5, `columns hold where the table fits, drift ${drift}`).toBe(fits)
 			// Control: without the small viewport height the region follows the page's rows.
-			region.classList.remove('svh-50')
+			region.classList.remove('svh-lg-50')
 			const full = region.getBoundingClientRect().height
 			await clickAccessibleWithin('Review the work', 'button', 'Next')
 			await waitForCondition(
@@ -692,7 +739,7 @@ describe('Records', () => {
 				() => pager.textContent?.includes('Page 2') === true,
 			)
 			expect(region.getBoundingClientRect().height).toBeLessThan(full)
-			region.classList.add('svh-50')
+			region.classList.add('svh-lg-50')
 		},
 		120_000,
 	)
@@ -733,7 +780,7 @@ describe('Records', () => {
 				true,
 			])
 			const heading = requireValue(cell.querySelector('h2'))
-			expect([heading.textContent, heading.classList.contains('fs-6')]).toEqual([
+			expect([heading.textContent, heading.classList.contains('h6')]).toEqual([
 				'No records match these filters',
 				true,
 			])
@@ -889,6 +936,10 @@ describe('Records', () => {
 		// The pager hands focus across at its ends as well.
 		const next = page.getByRole('button', { name: 'Next', exact: true })
 		const previous = page.getByRole('button', { name: 'Previous', exact: true })
+		expect(next.element().getAttribute('data-table-move')).toBe('next')
+		expect(previous.element().getAttribute('data-table-move')).toBe('previous')
+		expect(document.querySelector('select[data-table-limit]')).not.toBeNull()
+		expect(document.querySelector('output[data-table-range]')?.textContent).toContain('Page 1')
 		await clickAccessibleWithin('Review the work', 'button', 'Next')
 		await waitForCondition('the second page shows', () => next.element().hasAttribute('disabled'))
 		expect(document.activeElement).toBe(previous.element())
@@ -923,7 +974,7 @@ describe('Records', () => {
 				select instanceof HTMLSelectElement ? select.labels?.item(0) : null,
 			)
 			const nav = page.getByRole('navigation', { name: 'Record pages', exact: true }).element()
-			const range = requireValue(document.querySelector<HTMLElement>('[data-record-page]'))
+			const range = requireValue(document.querySelector<HTMLElement>('output[data-table-range]'))
 			const list = requireValue(nav.querySelector('ul'))
 			expect([...list.classList]).toEqual(['pagination', 'pagination-sm', 'mb-0'])
 			expect(

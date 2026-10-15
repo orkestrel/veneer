@@ -7,7 +7,7 @@ import { createVeneerForm } from '@src/browser'
 import { PREFERENCES_ID, PREFERENCES_SCHEMA, SETTINGS_PANES } from './constants.js'
 import { PreferenceError } from './errors.js'
 import { createIcon } from './factories.js'
-import { replaceRequired, selectSettingsPane } from './helpers.js'
+import { selectSettingsPane } from './helpers.js'
 import { Preferences } from './Preferences.js'
 
 /** Composes native preference editing with acknowledged device-local persistence. */
@@ -160,28 +160,26 @@ export class Settings {
 		this.#document = undefined
 		this.#record = record
 		this.#fields.disabled = false
-		// The binding would report the browser's own sentence beside a `required` rule's, so presence
-		// is a custom rule and each blank field names itself once in the summary.
-		const document = new Form(
-			replaceRequired(PREFERENCES_SCHEMA, 'Enter a value for this field.'),
-			{
-				...(record === undefined ? {} : { values: record.values }),
-				messages: { email: 'Enter a valid email address.' },
-				on: {
-					fill: () => this.#render(),
-					clear: () => {
-						if (
-							this.#state !== 'conflict' &&
-							this.#state !== 'invalid' &&
-							this.#state !== 'unavailable' &&
-							this.#state !== 'loading'
-						)
-							this.#state = 'ready'
-						this.#render()
-					},
+		const document = new Form(PREFERENCES_SCHEMA, {
+			...(record === undefined ? {} : { values: record.values }),
+			messages: {
+				required: 'Enter a value for this field.',
+				email: 'Enter a valid email address.',
+			},
+			on: {
+				fill: () => this.#render(),
+				clear: () => {
+					if (
+						this.#state !== 'conflict' &&
+						this.#state !== 'invalid' &&
+						this.#state !== 'unavailable' &&
+						this.#state !== 'loading'
+					)
+						this.#state = 'ready'
+					this.#render()
 				},
 			},
-		)
+		})
 		this.#document = document
 		if (values !== undefined)
 			for (const field of document.schema.fields) document.fill(field.name, values[field.name])
@@ -197,6 +195,7 @@ export class Settings {
 		try {
 			this.#adapter = createVeneerForm(this.#form, document, {
 				binding: {
+					defer: true,
 					feedback,
 					...(summary === null ? {} : { summary }),
 					on: { submit: (receipt) => void this.#save(receipt) },
@@ -354,9 +353,11 @@ export class Settings {
 			list !== null && list !== undefined && !list.hidden,
 			this.#pane,
 		)
-		// The `level` content holds every pane without `active` at `visibility: hidden`, which takes
-		// its controls out of the tab order and the accessibility tree.
-		for (const [name, pane] of this.#panes) pane.classList.toggle('active', name === this.#pane)
+		// Desktop panes reserve space while visibility keeps their controls unreachable.
+		for (const [name, pane] of this.#panes) {
+			pane.classList.toggle('active', name === this.#pane)
+			pane.classList.toggle('d-none', name !== this.#pane)
+		}
 		if (!(held instanceof HTMLElement) || !this.#content.contains(held) || this.#reaches(held))
 			return
 		const field =

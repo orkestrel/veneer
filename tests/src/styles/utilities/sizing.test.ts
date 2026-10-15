@@ -43,11 +43,26 @@ describe('sizing utilities', () => {
 				adopted.release()
 			}
 		})
-		const selectors = HEIGHTS.map(({ selector }) => selector)
-		const declarations = HEIGHTS.map(({ selector, value }) => ({
-			selector,
-			declarations: [{ property: 'height', value, important: false }],
-		}))
+		const heights = ['', 'sm-', 'md-', 'lg-', 'xl-', 'xxl-'].flatMap((infix) =>
+			HEIGHTS.map(({ selector, value }) => ({
+				selector: selector.replace('svh-', `svh-${infix}`),
+				value,
+			})),
+		)
+		const selectors = [...heights.map(({ selector }) => selector), '.min-w-0', '.min-h-0']
+		const declarations = [
+			...heights.map(({ selector, value }) => ({
+				selector,
+				declarations: [{ property: 'height', value, important: false }],
+			})),
+			...[
+				['.min-w-0', 'min-width'],
+				['.min-h-0', 'min-height'],
+			].map(([selector, property]) => ({
+				selector,
+				declarations: [{ property, value: '0px', important: false }],
+			})),
+		]
 		expect(readings).toEqual([
 			{
 				blocks: [{ keyword: '@layer', name: 'utilities', layer: undefined }],
@@ -70,7 +85,9 @@ describe('sizing utilities', () => {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
 		}
-		const entries = Object.entries(CLASS_NAMES.veneer.utilities.svh)
+		const entries = Object.entries(CLASS_NAMES.veneer.utilities.svh).filter(
+			([, value]) => typeof value === 'string',
+		)
 		expect(entries).toHaveLength(HEIGHTS.length)
 		try {
 			for (const viewport of [

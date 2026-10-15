@@ -4,7 +4,7 @@ import { UNDECLARED_CLASS_NAMES } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { FRAGMENTS, OWNERSHIP, SECTIONS } from '../../../../app/browser/constants.js'
+import { ENGINE_ROWS, FRAGMENTS, OWNERSHIP, SECTIONS } from '../../../../app/browser/constants.js'
 import { createSection } from '../../../../app/browser/factories.js'
 import { collectFamilies, collectNames } from '../../../../app/browser/helpers.js'
 import { ICONS } from '../../../../app/browser/templates.js'
@@ -27,8 +27,6 @@ const JOURNEYS = requireValue(
 		}),
 	)[0],
 )
-// A live section shows registry classes its static specimens own, so it owns no row itself.
-const LIVE_GROUP = 'interactions'
 const ICON_TOKENS: ReadonlySet<string> = new Set(
 	Object.values(ICONS).flatMap((markup) => {
 		const template = document.createElement('template')
@@ -36,11 +34,14 @@ const ICON_TOKENS: ReadonlySet<string> = new Set(
 		return [...readClasses(template.content)]
 	}),
 )
-// The engine reads `slide` from a carousel host's markup, and no sheet rule declares it.
+// The engine reads `slide` from a carousel host's markup and writes `modal-open` to the body and
+// `hide` to a closed toast, and no sheet rule declares any of the three.
 const ADMITTED: ReadonlySet<string> = new Set([
 	...REGISTRY,
 	...ICON_TOKENS,
 	UNDECLARED_CLASS_NAMES.slide,
+	UNDECLARED_CLASS_NAMES.modal.open,
+	UNDECLARED_CLASS_NAMES.hide,
 ])
 // A specimen drawn in an engine state the engine would otherwise move, close, or open on load.
 const FROZEN_STATES =
@@ -52,11 +53,16 @@ const ROUTES =
 // engine reveals the input; no other element of a section is hidden.
 const PROGRESSIVE_INPUT = '[data-vn-combobox] > input[type="text"]'
 const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT})`
+// The sections that hold one Combobox: its own, and the subtle selection of its options.
+const COMBOBOX_SECTIONS: ReadonlySet<string> = new Set(['combobox', 'quiet-selection'])
 
 describe('section census', () => {
 	it('AF frames every open modal, drawer, and palette placement through the viewport', () => {
 		const states = [
 			'command-palette-open',
+			'offcanvas-options',
+			'modal-options',
+			'overlay-focus-trap',
 			'go-to-open',
 			'go-to-empty',
 			'go-to-filtered',
@@ -118,16 +124,7 @@ describe('section census', () => {
 			const owned = [...FAMILIES]
 				.filter(([owner]) => owner.section === section.id)
 				.flatMap(([, names]) => names)
-			expect(owned.length > 0).toBe(
-				section.group !== LIVE_GROUP &&
-					section.group !==
-						Object.values(
-							import.meta.glob<string>('../../../../app/browser/constants.ts', {
-								eager: true,
-								import: 'NATIVE_GROUP',
-							}),
-						)[0],
-			)
+			expect(owned.length > 0).toBe(OWNERSHIP.some((owner) => owner.section === section.id))
 			const matrix = OWNERSHIP.some(
 				(owner) => owner.section === section.id && owner.template !== undefined,
 			)
@@ -151,10 +148,36 @@ describe('section census', () => {
 			).toStrictEqual([])
 			expect(element.querySelectorAll(UNADMITTED_HIDDEN)).toHaveLength(0)
 			expect(element.querySelectorAll(`${PROGRESSIVE_INPUT}[hidden]`)).toHaveLength(
-				section.id === 'combobox' ? 1 : 0,
+				COMBOBOX_SECTIONS.has(section.id) ? 1 : 0,
 			)
 		},
 	)
+
+	it('gives the status marks to Status dots, the subtle selection to Quiet selection, and the Scrollspy state to the section that spies', () => {
+		expect(OWNERSHIP.find((owner) => owner.prefix === 'status-dot')?.section).toBe('status-dots')
+		expect(OWNERSHIP.find((owner) => owner.prefix === 'select-subtle')?.section).toBe(
+			'quiet-selection',
+		)
+		const spies = (id: string): boolean => (FRAGMENTS[id] ?? '').includes('data-bs-spy="scroll"')
+		const row = requireValue(ENGINE_ROWS.find((entry) => entry.module === 'Scrollspy'))
+		expect(row.sections).toStrictEqual(['scrollspy'])
+		expect(row.sections.filter((id) => !spies(id))).toStrictEqual([])
+		// Control: the sections the row named before hold no spied region, so the reading refuses them.
+		expect(['navs-tabs', 'list-group'].filter((id) => !spies(id))).toStrictEqual([
+			'navs-tabs',
+			'list-group',
+		])
+		expect(FRAGMENTS['sequence-marks']?.includes('status-dot')).toBe(false)
+	})
+
+	it('frames the flipped suggestion list through the viewport, where a section frame would restage the room it flips for', () => {
+		const viewport = /placeViewportCapture\(\s*PORTFOLIO,\s*'suggestion-lists-flipped'/u
+		expect(viewport.test(JOURNEYS)).toBe(true)
+		// Control: the same state placed as a section frame does not satisfy the reading.
+		expect(
+			viewport.test("placeShowcaseCapture(PORTFOLIO, 'suggestion-lists-flipped', CAPTURE, region)"),
+		).toBe(false)
+	})
 
 	it('places each documented specimen directly after the figure it complements', () => {
 		for (const [id, slug, title, preceding] of [
@@ -339,7 +362,7 @@ describe('section census', () => {
 		try {
 			await page.viewport(1280, 800)
 			await buildShowcase()
-			await clickContents('Command palette Actions in a searchable dialog')
+			await clickContents('Command palette')
 			const section = requireValue(document.getElementById('command-palette'))
 			const palette = requireValue(section.querySelector<HTMLElement>('.modal[data-vn-palette]'))
 			const field = requireValue(palette.querySelector('input'))
@@ -347,6 +370,9 @@ describe('section census', () => {
 			const preview = requireValue(document.getElementById('command-palette-preview'))
 			const status = requireValue(section.querySelector('output[aria-label="Action status"]'))
 			const actions = resolveRendered('button', 'Actions')
+			const keys = [...palette.querySelectorAll('.modal-footer kbd')]
+			expect(keys.map((key) => key.textContent)).toEqual(['↑', '↓', 'Enter', 'Esc'])
+			expect(keys.every((key) => key.classList.contains('keycap'))).toBe(true)
 			// Control: the specimen claims no shortcut, so Control+K stays with Go to.
 			expect(field.hasAttribute('aria-keyshortcuts')).toBe(false)
 			expect(status.textContent).toBe('')

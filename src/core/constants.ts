@@ -1179,6 +1179,13 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 				} as const),
 			} as const),
 		} as const),
+		details: /* @__PURE__ */ Object.freeze({
+			marker: '--vn-details-marker' as const,
+		} as const),
+		status: /* @__PURE__ */ Object.freeze({
+			color: '--vn-status-color' as const,
+			shape: '--vn-status-shape' as const,
+		} as const),
 		drag: /* @__PURE__ */ Object.freeze({
 			color: '--vn-drag-color' as const,
 			size: '--vn-drag-size' as const,
@@ -1202,6 +1209,9 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 		} as const),
 		listbox: /* @__PURE__ */ Object.freeze({
 			height: '--vn-listbox-height' as const,
+		} as const),
+		tree: /* @__PURE__ */ Object.freeze({
+			indent: '--vn-tree-indent' as const,
 		} as const),
 		splitter: /* @__PURE__ */ Object.freeze({
 			size: '--vn-splitter-size' as const,
@@ -4282,6 +4292,26 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 	}),
 	veneer: /* @__PURE__ */ Object.freeze({
 		components: /* @__PURE__ */ Object.freeze({
+			disabled: 'disabled' as const,
+			keycap: 'keycap' as const,
+			steps: 'steps' as const,
+			timeline: 'timeline' as const,
+			status: /* @__PURE__ */ Object.freeze({
+				dot: 'status-dot' as const,
+			}),
+			placeholder: /* @__PURE__ */ Object.freeze({
+				base: 'placeholder' as const,
+				glow: 'placeholder-glow' as const,
+				wave: 'placeholder-wave' as const,
+			}),
+			chip: /* @__PURE__ */ Object.freeze({
+				base: 'chip' as const,
+				remove: 'chip-remove' as const,
+			}),
+			tags: /* @__PURE__ */ Object.freeze({
+				base: 'tags' as const,
+				input: 'tags-input' as const,
+			}),
 			accordion: /* @__PURE__ */ Object.freeze({
 				base: 'accordion' as const,
 				button: 'accordion-button' as const,
@@ -4335,6 +4365,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				}),
 				control: /* @__PURE__ */ Object.freeze({
 					base: 'form-control' as const,
+					flush: 'form-control-flush' as const,
 				}),
 				floating: 'form-floating' as const,
 				range: 'form-range' as const,
@@ -4354,6 +4385,15 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			list: /* @__PURE__ */ Object.freeze({
 				group: /* @__PURE__ */ Object.freeze({
 					base: 'list-group' as const,
+					numbered: 'list-group-numbered' as const,
+					horizontal: /* @__PURE__ */ Object.freeze({
+						base: 'list-group-horizontal' as const,
+						sm: 'list-group-horizontal-sm' as const,
+						md: 'list-group-horizontal-md' as const,
+						lg: 'list-group-horizontal-lg' as const,
+						xl: 'list-group-horizontal-xl' as const,
+						xxl: 'list-group-horizontal-xxl' as const,
+					}),
 					item: /* @__PURE__ */ Object.freeze({
 						base: 'list-group-item' as const,
 					}),
@@ -4365,6 +4405,14 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			nav: /* @__PURE__ */ Object.freeze({
 				link: 'nav-link' as const,
 				pills: 'nav-pills' as const,
+				tabs: 'nav-tabs' as const,
+				underline: 'nav-underline' as const,
+			}),
+			navbar: /* @__PURE__ */ Object.freeze({
+				nav: 'navbar-nav' as const,
+			}),
+			page: /* @__PURE__ */ Object.freeze({
+				link: 'page-link' as const,
 			}),
 			pagination: /* @__PURE__ */ Object.freeze({
 				base: 'pagination' as const,
@@ -4372,6 +4420,9 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			progress: /* @__PURE__ */ Object.freeze({
 				base: 'progress' as const,
 				stacked: 'progress-stacked' as const,
+			}),
+			select: /* @__PURE__ */ Object.freeze({
+				subtle: 'select-subtle' as const,
 			}),
 			tab: /* @__PURE__ */ Object.freeze({
 				content: 'tab-content' as const,
@@ -4393,11 +4444,13 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 		}),
 		composables: /* @__PURE__ */ Object.freeze({
 			active: 'active' as const,
+			disabled: 'disabled' as const,
 		}),
 		modifiers: /* @__PURE__ */ Object.freeze({
 			contrast: /* @__PURE__ */ Object.freeze({
 				check: 'contrast-check' as const,
 				focus: 'contrast-focus' as const,
+				outline: 'contrast-outline' as const,
 			}),
 			drag: /* @__PURE__ */ Object.freeze({
 				primary: 'drag-primary' as const,
@@ -4410,13 +4463,62 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				dark: 'drag-dark' as const,
 			}),
 			level: 'level' as const,
+			status: /* @__PURE__ */ Object.freeze({
+				dot: /* @__PURE__ */ Object.freeze({
+					primary: 'status-dot-primary' as const,
+					secondary: 'status-dot-secondary' as const,
+					success: 'status-dot-success' as const,
+					info: 'status-dot-info' as const,
+					warning: 'status-dot-warning' as const,
+					danger: 'status-dot-danger' as const,
+					light: 'status-dot-light' as const,
+					dark: 'status-dot-dark' as const,
+				}),
+			}),
 		}),
 		utilities: /* @__PURE__ */ Object.freeze({
+			border: /* @__PURE__ */ Object.freeze({
+				dashed: 'border-dashed' as const,
+			}),
+			min: /* @__PURE__ */ Object.freeze({
+				w: /* @__PURE__ */ Object.freeze({ '0': 'min-w-0' as const }),
+				h: /* @__PURE__ */ Object.freeze({ '0': 'min-h-0' as const }),
+			}),
 			svh: /* @__PURE__ */ Object.freeze({
 				'25': 'svh-25' as const,
 				'50': 'svh-50' as const,
 				'75': 'svh-75' as const,
 				'100': 'svh-100' as const,
+				sm: /* @__PURE__ */ Object.freeze({
+					'25': 'svh-sm-25' as const,
+					'50': 'svh-sm-50' as const,
+					'75': 'svh-sm-75' as const,
+					'100': 'svh-sm-100' as const,
+				}),
+				md: /* @__PURE__ */ Object.freeze({
+					'25': 'svh-md-25' as const,
+					'50': 'svh-md-50' as const,
+					'75': 'svh-md-75' as const,
+					'100': 'svh-md-100' as const,
+				}),
+				lg: /* @__PURE__ */ Object.freeze({
+					'25': 'svh-lg-25' as const,
+					'50': 'svh-lg-50' as const,
+					'75': 'svh-lg-75' as const,
+					'100': 'svh-lg-100' as const,
+				}),
+				xl: /* @__PURE__ */ Object.freeze({
+					'25': 'svh-xl-25' as const,
+					'50': 'svh-xl-50' as const,
+					'75': 'svh-xl-75' as const,
+					'100': 'svh-xl-100' as const,
+				}),
+				xxl: /* @__PURE__ */ Object.freeze({
+					'25': 'svh-xxl-25' as const,
+					'50': 'svh-xxl-50' as const,
+					'75': 'svh-xxl-75' as const,
+					'100': 'svh-xxl-100' as const,
+				}),
 			}),
 		}),
 	}),
@@ -4435,4 +4537,65 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
  */
 export const HIGHLIGHT_NAMES = /* @__PURE__ */ Object.freeze({
 	match: 'vn-match' as const,
+})
+
+/** Names the follow surface and copy feedback attributes shared by markup and the engine. */
+export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
+	follow: Object.freeze({
+		host: 'data-vn-follow',
+		end: 'data-vn-follow-end',
+		following: 'data-vn-following',
+	}),
+	copied: 'data-vn-copied',
+})
+
+/** Names the author attributes configuring remote listbox suggestions.
+ * @example
+ * ```ts
+ * LISTBOX_NAMES.filter // 'data-vn-filter'
+ * ```
+ */
+export const LISTBOX_NAMES = Object.freeze({
+	filter: 'data-vn-filter',
+	debounce: 'data-vn-debounce',
+	loading: 'data-vn-loading',
+})
+
+/** Names the toast stack's authored attributes and projected count. */
+export const TOASTER_ATTRIBUTES = /* @__PURE__ */ Object.freeze({
+	host: 'data-vn-toaster',
+	limit: 'data-vn-limit',
+	template: 'data-vn-toast',
+	text: 'data-vn-toast-text',
+	more: 'data-vn-toaster-more',
+	count: 'data-vn-hidden-count',
+	severity: 'data-vn-severity',
+	silent: 'data-vn-silent',
+	overlay: 'data-vn-overlay',
+})
+
+/** Names the opt-in tooltip and popover markup attributes.
+ * @example
+ * TIP_ATTRIBUTES.persistent // 'data-bs-persistent'
+ */
+export const TIP_ATTRIBUTES = Object.freeze({ persistent: 'data-bs-persistent' as const })
+
+/** Names the opt-in focus-return markup attribute.
+ * @example
+ * OVERLAY_ATTRIBUTES.return // 'data-bs-return-focus'
+ */
+export const OVERLAY_ATTRIBUTES = Object.freeze({ return: 'data-bs-return-focus' as const })
+
+/** Names the token field's host, generated-chip list, and status markers. */
+export const TAGS_ATTRIBUTES = /* @__PURE__ */ Object.freeze({
+	host: 'data-vn-tags' as const,
+	tokens: 'data-vn-tokens' as const,
+	status: 'data-vn-status' as const,
+})
+
+/** Names the flat navigation tree's host, lazy parent, and active row attributes. */
+export const TREE_ATTRIBUTES = /* @__PURE__ */ Object.freeze({
+	host: 'data-vn-tree' as const,
+	lazy: 'data-vn-lazy' as const,
+	active: 'data-vn-active' as const,
 })

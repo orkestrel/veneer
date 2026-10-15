@@ -26,7 +26,6 @@ import {
 	ENGINE_SECTION,
 	FRAGMENTS,
 	GROUPS,
-	NATIVE_GROUP,
 	OWNERSHIP,
 	PACKS,
 	PACK_STORAGE,
@@ -48,6 +47,65 @@ const UTILITIES: readonly string[] = collectLeaves(CLASS_NAMES.veneer.utilities)
 const ROUTED: readonly string[] = [...REGISTRY, ...UTILITIES]
 
 describe('run labels', () => {
+	it('imports every named run through its page controller or the shared scope controller', () => {
+		const sources = import.meta.glob<string>('../../../app/browser/*.ts', {
+			query: '?raw',
+			import: 'default',
+			eager: true,
+		})
+		for (const stage of [...PAGE_SECTIONS, ...EXAMPLE_SECTIONS]) {
+			const controller =
+				stage.id === 'workspace' ? 'Documents' : stage.id === 'sign-in' ? 'Access' : stage.title
+			const imports = [controller, 'Reference', 'Showcase']
+				.map((name) => {
+					const source = requireValue(sources[`../../../app/browser/${name}.ts`])
+					return source.slice(0, source.indexOf('/**'))
+				})
+				.join('\n')
+			for (const run of stage.runs)
+				expect(imports, `${stage.id}: ${run.name}`).toMatch(new RegExp(`\\b${run.name}\\b`, 'u'))
+			for (const id of stage.links)
+				expect(
+					GROUPS.some(
+						(group) => !group.area && group.sections.some((section) => section.id === id),
+					),
+					`${stage.id}: ${id}`,
+				).toBe(true)
+		}
+	})
+
+	it('orders the reference rail by the approved information architecture', () => {
+		expect(GROUPS.map((group) => group.id)).toEqual([
+			'showcase',
+			'examples',
+			'pages',
+			'getting-started',
+			'customize',
+			'layout',
+			'content',
+			'forms',
+			'search-selection',
+			'components',
+			'helpers',
+			'utilities',
+			'platform',
+		])
+		expect(SECTIONS[0]?.id).toBe('live-components')
+		expect(SECTIONS.at(-1)?.id).toBe('keep-screen-on')
+		expect(SECTIONS.find((section) => section.id === 'engine-states')?.title).toBe('State classes')
+	})
+
+	it('names the tags and toaster implementations already used by the page controllers', () => {
+		for (const id of ['dispatch', 'mail', 'accounts']) {
+			const page = requireValue(PAGE_SECTIONS.find((section) => section.id === id))
+			expect(page.runs.some((run) => run.name === 'createToaster')).toBe(true)
+		}
+		const mail = requireValue(PAGE_SECTIONS.find((section) => section.id === 'mail'))
+		expect(mail.runs.some((run) => run.name === 'createTags')).toBe(true)
+		expect(mail.links).toContain('input-tags')
+		expect(Object.hasOwn(FRAGMENTS, 'workspace')).toBe(false)
+	})
+
 	it('names every run in the reader vocabulary, with no engine term and no repeat on one stage', () => {
 		const stages = [...PAGE_SECTIONS, ...EXAMPLE_SECTIONS]
 		const runs = stages.flatMap((stage) => stage.runs)
@@ -151,18 +209,27 @@ describe('OWNERSHIP', () => {
 		).toStrictEqual(['veneer-unknown'])
 		const sized = requireValue(OWNERSHIP.find((owner) => owner.prefix === 'svh'))
 		expect(sized.section).toBe('sizing')
-		expect(UTILITIES).toStrictEqual(['svh-25', 'svh-50', 'svh-75', 'svh-100'])
-		expect(collectFamilies(ROUTED, OWNERSHIP).get(sized)).toStrictEqual(UTILITIES)
-		// Control: without the row, no owner takes a Veneer utility.
+		expect(UTILITIES).toStrictEqual([
+			'border-dashed',
+			'min-w-0',
+			'min-h-0',
+			...['', 'sm-', 'md-', 'lg-', 'xl-', 'xxl-'].flatMap((breakpoint) =>
+				[25, 50, 75, 100].map((height) => `svh-${breakpoint}${height}`),
+			),
+		])
+		const heights = UTILITIES.filter((name) => name.startsWith('svh-'))
+		expect(collectFamilies(ROUTED, OWNERSHIP).get(sized)).toStrictEqual(heights)
+		// Control: without the row, no owner takes a viewport-height utility.
 		const without = OWNERSHIP.filter((owner) => owner !== sized)
 		expect(UTILITIES.filter((name) => matchOwner(name, without) === undefined)).toStrictEqual(
-			UTILITIES,
+			heights,
 		)
 	})
 
 	it('gives every row at least one leaf it wins', () => {
+		const registry = collectLeaves(CLASS_NAMES).map(([, name]) => name)
 		expect(
-			[...collectFamilies(ROUTED, OWNERSHIP)]
+			[...collectFamilies(registry, OWNERSHIP)]
 				.filter(([, names]) => names.length === 0)
 				.map(([owner]) => owner.prefix),
 		).toStrictEqual([])
@@ -172,7 +239,7 @@ describe('OWNERSHIP', () => {
 			{ prefix: 'btn', section: 'card' },
 		]
 		expect(
-			[...collectFamilies(ROUTED, planted)]
+			[...collectFamilies(registry, planted)]
 				.filter(([, names]) => names.length === 0)
 				.map(([owner]) => `${owner.prefix} in ${owner.section}`),
 		).toStrictEqual(['veneer-dead in buttons', 'btn in card'])
@@ -325,23 +392,17 @@ describe('OWNERSHIP', () => {
 })
 
 describe('SECTIONS', () => {
-	it('closes the page with the native module sections, each read from its fragment', () => {
-		const native = SECTIONS.filter((section) => section.group === NATIVE_GROUP)
-		expect(native.map((section) => [section.id, section.title])).toStrictEqual([
-			['sortable-list', 'Sortable list'],
-			['fullscreen-toggle', 'Fullscreen toggle'],
-			['relative-time', 'Relative time'],
-			['unsaved-changes', 'Form changes'],
-			['column-sort', 'Table column sort'],
-			['keep-screen-on', 'Keep-screen-on toggle'],
-			['clipboard-copy', 'Clipboard copy'],
-			['autocomplete', 'Autocomplete'],
-			['combobox', 'Combobox'],
-			['command-palette', 'Command palette'],
+	it('closes the rail with the platform sections, each read from its fragment', () => {
+		const platform = requireValue(GROUPS.find((group) => group.id === 'platform')).sections
+		expect(platform.map((section) => section.id)).toEqual([
+			'clipboard-copy',
+			'fullscreen-toggle',
+			'follow-log',
+			'relative-time',
+			'keep-screen-on',
 		])
-		expect(SECTIONS.slice(-native.length)).toStrictEqual(native)
-		expect(native.filter((section) => !Object.hasOwn(FRAGMENTS, section.id))).toStrictEqual([])
-		expect(OWNERSHIP.filter((owner) => owner.section === 'clipboard-copy')).toStrictEqual([])
+		expect(SECTIONS.slice(-platform.length)).toEqual(platform)
+		expect(platform.filter((section) => !Object.hasOwn(FRAGMENTS, section.id))).toEqual([])
 	})
 
 	it('carries unique ids and unique titles', () => {
@@ -356,49 +417,35 @@ describe('SECTIONS', () => {
 		expect(titles).toEqual(expect.arrayContaining(['Position helpers', 'Position utilities']))
 	})
 
-	it('names the engine section by its title wherever a lead points at it', () => {
-		const title = requireValue(SECTIONS.find((section) => section.id === ENGINE_SECTION)).title
-		const readMentions = (leads: readonly string[]): readonly string[] =>
-			leads.flatMap((lead) => lead.match(/engine[- ](?:set )?states/giu) ?? [])
-		const mentions = readMentions(SECTIONS.map((section) => section.lead))
-		expect(mentions.length).toBeGreaterThan(0)
-		expect(mentions.filter((mention) => mention !== title)).toStrictEqual([])
-		// Control: a lead that calls the section by its group's name is caught by the same reading.
-		expect(
-			readMentions(['The Engine states section holds the frozen frame.']).filter(
-				(mention) => mention !== title,
-			),
-		).toStrictEqual(['Engine states'])
+	it('defines each destination in one sentence without hints or lead cross-pointers', () => {
+		for (const section of GROUPS.flatMap((group) => group.sections)) {
+			expect(section.lead).toMatch(/^[A-Z].*\.$/u)
+			expect(section.lead.split(/\s+/u).length).toBeGreaterThanOrEqual(5)
+			expect(section.lead.split(/\s+/u).length).toBeLessThanOrEqual(22)
+			expect(section).not.toHaveProperty('hint')
+		}
 	})
 
-	it('places every section in a declared group, every group holding one at least', () => {
-		const groups = GROUPS.map((group) => group.id)
-		expect(SECTIONS.filter((section) => !groups.includes(section.group))).toStrictEqual([])
-		expect(groups.filter((id) => !SECTIONS.some((section) => section.group === id))).toStrictEqual(
-			[],
+	it('derives destinations from their owning groups without duplicate ids or titles', () => {
+		const destinations = GROUPS.flatMap((group) => group.sections)
+		expect(SECTIONS).toEqual(
+			GROUPS.filter((group) => !group.area).flatMap((group) => group.sections),
 		)
-		expect(new Set(groups).size).toBe(groups.length)
-		expect(GROUPS.map((group) => group.title)).toStrictEqual([
-			'Layout',
-			'Content',
-			'Forms',
-			'Components',
-			'Helpers',
-			'Utilities',
-			'Engine states',
-			'Interactions',
-			'Native',
-		])
-		const titles = new Set(SECTIONS.map((section) => section.title))
-		expect(GROUPS.filter((group) => titles.has(group.title))).toStrictEqual([])
+		for (const group of GROUPS) {
+			expect(group.sections.every((section) => section.group === group.id)).toBe(true)
+			expect(destinations.some((section) => section.id === group.id)).toBe(false)
+			expect(ICONS[group.icon]).toBeDefined()
+		}
+		expect(new Set(destinations.map((section) => section.id)).size).toBe(destinations.length)
+		expect(new Set(destinations.map((section) => section.title)).size).toBe(destinations.length)
 	})
 
 	it('routes no registry class to a section of the interactions group', () => {
-		const live = SECTIONS.filter((section) => section.group === 'interactions').map(
-			(section) => section.id,
-		)
-		expect(live).toStrictEqual(['live-components'])
-		expect(Object.hasOwn(FRAGMENTS, 'live-components')).toBe(true)
+		const live = SECTIONS.filter((section) =>
+			['live-components', 'overlay-focus'].includes(section.id),
+		).map((section) => section.id)
+		expect(live).toStrictEqual(['live-components', 'overlay-focus'])
+		expect(live.every((id) => Object.hasOwn(FRAGMENTS, id))).toBe(true)
 		expect(OWNERSHIP.filter((owner) => live.includes(owner.section))).toStrictEqual([])
 	})
 
@@ -448,7 +495,7 @@ describe('ENGINE_ROWS', () => {
 			.filter((name) => !REGISTERED.has(name))
 		expect(unstyled).toStrictEqual(['hide', 'modal-open'])
 		const lead = SECTIONS.find((section) => section.id === ENGINE_SECTION)?.lead ?? ''
-		expect(unstyled.filter((name) => !lead.includes(name))).toStrictEqual([])
+		expect(unstyled.filter((name) => lead.includes(name))).toStrictEqual([])
 	})
 
 	it('covers every module the proposal names and shows each in declared sections', () => {
@@ -467,6 +514,9 @@ describe('ENGINE_ROWS', () => {
 			'Tooltip',
 			'Backdrop',
 			'Swipe',
+			'Lock',
+			'Placement',
+			'Hold',
 		])
 		const ids = new Set(SECTIONS.map((section) => section.id))
 		expect(ENGINE_ROWS.flatMap((row) => row.sections).filter((id) => !ids.has(id))).toStrictEqual(
@@ -488,7 +538,7 @@ describe('choices', () => {
 			id: 'workspace',
 			title: 'Workspace',
 			group: 'examples',
-			lead: 'Write session documents, save your changes, and find text in saved documents.',
+			lead: 'A document editor that saves drafts, renames and removes documents, and searches saved text.',
 			heading: 'Write session documents',
 			icon: 'journal-text',
 			scope: 'session',
@@ -521,8 +571,7 @@ describe('choices', () => {
 			id: 'files',
 			title: 'Files',
 			group: 'examples',
-			lead: 'Choose files, review their details, and resize your workspace.',
-			hint: 'Resizable and collapsible panes',
+			lead: 'A file list with type, size, and count limits and resizable, collapsible panes.',
 			heading: 'Files',
 			icon: 'layout-split',
 			scope: 'session',
@@ -541,7 +590,7 @@ describe('choices', () => {
 					role: 'Resizes and collapses the panes by pointer and keyboard.',
 				},
 			],
-			links: ['form-controls'],
+			links: ['form-controls', 'list-group'],
 		})
 		expect(FILE_LIMITS).toEqual({ size: 5242880, count: 5, held: 10 })
 		expect(FILE_PANES).toEqual({ size: 45, min: 25, max: 55, step: 5 })
@@ -624,10 +673,11 @@ describe('showcase metadata', () => {
 		)
 	})
 
-	it('lists the declared engine behaviors in module order without Backdrop or Swipe', () => {
-		const modules = ENGINE_ROWS.filter(
-			(row) => row.module !== 'Backdrop' && row.module !== 'Swipe',
-		).map((row) => row.module.toLowerCase())
+	it('lists the declared engine behaviors in module order without the shared utilities', () => {
+		const utilities = ['Backdrop', 'Swipe', 'Lock', 'Placement', 'Hold']
+		const modules = ENGINE_ROWS.filter((row) => !utilities.includes(row.module)).map((row) =>
+			row.module.toLowerCase(),
+		)
 		expect(BEHAVIORS).toStrictEqual(modules)
 		expect(Object.isFrozen(BEHAVIORS)).toBe(true)
 		expect(() => expect([...BEHAVIORS, 'veneer-absent']).toStrictEqual(modules)).toThrow(

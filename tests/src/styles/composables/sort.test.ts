@@ -51,7 +51,7 @@ describe('sort composables', () => {
 		])
 	})
 
-	it('points the mark up for ascending and down for descending in the button text color, and draws none for any other state', () => {
+	it('points the mark up for ascending and down for descending in the button text color, and draws a quiet both-ways cue for other states', () => {
 		for (const text of [bootstrap, styles]) {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
@@ -78,20 +78,20 @@ describe('sort composables', () => {
 				fixture.remove()
 			}
 		}
-		const absent = {
-			generated: false,
-			widths: ['0px', '0px', '0px', '0px'],
+		const resting = {
+			generated: true,
+			widths: [stroke, '0px', stroke, '0px'],
 			current: false,
 			vertex: undefined,
 		}
 		const drawn = { generated: true, widths: ['0px', stroke, stroke, '0px'], current: true }
 		expect(readings).toEqual(
 			['light', 'dark'].flatMap((theme) => [
-				[`${theme} absent`, absent],
+				[`${theme} absent`, resting],
 				[`${theme} ascending`, { ...drawn, vertex: 'up' }],
 				[`${theme} descending`, { ...drawn, vertex: 'down' }],
-				[`${theme} none`, absent],
-				[`${theme} other`, absent],
+				[`${theme} none`, resting],
+				[`${theme} other`, resting],
 			]),
 		)
 		// WCAG 2.2 success criterion 1.4.11 sets 3:1 for a graphical object against its background.
@@ -176,7 +176,7 @@ describe('sort composables', () => {
 		for (const value of ['ascending', 'descending']) {
 			header.setAttribute('aria-sort', value)
 			const { width, height } = button.getBoundingClientRect()
-			boxes.push([width > rest.width, height === rest.height])
+			boxes.push([width === rest.width, height === rest.height])
 		}
 		expect(boxes).toEqual([
 			[true, true],

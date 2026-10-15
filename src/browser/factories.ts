@@ -25,10 +25,14 @@ import type {
 	TabOptions,
 	ToastInterface,
 	ToastOptions,
+	ToasterInterface,
+	ToasterOptions,
 	TooltipInterface,
 	TooltipOptions,
 	CopierInterface,
 	CopierOptions,
+	FollowInterface,
+	FollowOptions,
 	DragInterface,
 	DragOptions,
 	FullscreenInterface,
@@ -51,6 +55,8 @@ import type {
 	PaletteOptions,
 	ComboboxInterface,
 	ComboboxOptions,
+	TagsInterface,
+	TagsOptions,
 } from './types.js'
 import { Alert } from './bootstrap/Alert.js'
 import { Button } from './bootstrap/Button.js'
@@ -63,6 +69,7 @@ import { Scrollspy } from './bootstrap/Scrollspy.js'
 import { Tab } from './bootstrap/Tab.js'
 import { Tip } from './bootstrap/Tip.js'
 import { Toast } from './bootstrap/Toast.js'
+import { Toaster } from './Toaster.js'
 import {
 	COPIER_DEFAULTS,
 	DRAG_DEFAULTS,
@@ -75,6 +82,7 @@ import {
 	PALETTE_DEFAULTS,
 } from './constants.js'
 import { Copier } from './Copier.js'
+import { Follow } from './Follow.js'
 import { Drag } from './Drag.js'
 import { Fullscreen } from './Fullscreen.js'
 import {
@@ -89,8 +97,10 @@ import {
 	createScrollspyPlugin,
 	createTabPlugin,
 	createToastPlugin,
+	createToasterPlugin,
 	createTooltipPlugin,
 	createCopierPlugin,
+	createFollowPlugin,
 	createDragPlugin,
 	createFullscreenPlugin,
 	createFormPlugin,
@@ -102,6 +112,7 @@ import {
 	createAutocompletePlugin,
 	createPalettePlugin,
 	createComboboxPlugin,
+	createTagsPlugin,
 } from './plugins.js'
 import { Registry } from './Registry.js'
 import { VeneerForm } from './VeneerForm.js'
@@ -115,6 +126,7 @@ import { Splitter } from './Splitter.js'
 import { Autocomplete } from './Autocomplete.js'
 import { Palette } from './Palette.js'
 import { Combobox } from './Combobox.js'
+import { Tags } from './Tags.js'
 
 /** Creates or returns the registered popover with resolved markup and typed options.
  * @param element - Popover trigger.
@@ -395,6 +407,24 @@ export function createCopier(
 }
 
 /**
+ * Creates or returns the registered following controller for a scroll host.
+ * @param element - Marked host with its final end sentinel.
+ * @param options - Initial settled-transition hooks.
+ * @returns The host's live following controller.
+ * @example
+ * createFollow(host).jump()
+ */
+export function createFollow(element: HTMLElement, options: FollowOptions = {}): FollowInterface {
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createFollowPlugin(),
+		element,
+		options,
+		(context) => new Follow(element, context, options),
+	)
+}
+
+/**
  * Creates or returns the registered sortable-list controller for a host.
  * @param element - List whose direct children are sortable items.
  * @param options - Initial hooks, applied when configuring the lifetime.
@@ -652,5 +682,42 @@ export function createCombobox(
 		element,
 		options,
 		(context) => new Combobox(element, context, options),
+	)
+}
+
+/** Creates or returns the registered toast stack.
+ * @param element - Stack host.
+ * @param options - Capacity, timing, wording, and hooks.
+ * @returns The live stack.
+ * @example
+ * createToaster(host).push({ text: 'Saved.' })
+ */
+export function createToaster(
+	element: HTMLElement,
+	options: ToasterOptions = {},
+): ToasterInterface {
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createToasterPlugin(),
+		element,
+		options,
+		(context) => new Toaster(element, context, registry.context(createToastPlugin()), options),
+	)
+}
+
+/** Creates or returns the registered token field over a native multiple select.
+ * @param element - Marked `data-vn-tags` host.
+ * @param options - Initial token limit, wording, and hooks.
+ * @returns The host's live token field.
+ * @example
+ * createTags(host, { maximum: 5 }).add('desk@example.test')
+ */
+export function createTags(element: HTMLElement, options: TagsOptions = {}): TagsInterface {
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createTagsPlugin(),
+		element,
+		options,
+		(context) => new Tags(element, context, options),
 	)
 }

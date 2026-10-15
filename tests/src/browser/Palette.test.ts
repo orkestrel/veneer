@@ -37,6 +37,29 @@ afterAll(() => {
 })
 
 describe('Palette', () => {
+	it('falls back to the physical letter code on a non-Latin keyboard layout', () => {
+		const fixture = renderPaletteFixture()
+		const palette = createPalette(fixture.host, { key: 'k' })
+		try {
+			const shifted = createKeyboardEvent('keydown', {
+				key: 'л',
+				code: 'KeyK',
+				ctrlKey: true,
+				shiftKey: true,
+			})
+			fixture.opener.dispatchEvent(shifted)
+			expect(shifted.defaultPrevented).toBe(false)
+			expect(palette.modal.visible).toBe(false)
+			const event = createKeyboardEvent('keydown', { key: 'л', code: 'KeyK', ctrlKey: true })
+			fixture.opener.dispatchEvent(event)
+			expect(event.defaultPrevented).toBe(true)
+			expect(palette.modal.visible).toBe(true)
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('opens on Control+K and Meta+K, suppresses the default, and closes on the second press', async () => {
 		const fixture = renderPaletteFixture()
 		const bare = renderPaletteFixture()

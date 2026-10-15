@@ -5,7 +5,14 @@ import type {
 	VisibilityPhase,
 } from '../types.js'
 import { parseInput } from '../parsers.js'
-import { resolveOffcanvasOptions, awaitTransition, bindEventMap, emitEvent } from '../helpers.js'
+import {
+	resolveOffcanvasOptions,
+	awaitTransition,
+	bindEventMap,
+	emitEvent,
+	findOpener,
+	returnFocus,
+} from '../helpers.js'
 import { CLASS_NAMES } from '../../core/constants.js'
 import { Backdrop } from './Backdrop.js'
 import { OFFCANVAS_EVENTS } from '../constants.js'
@@ -30,6 +37,8 @@ export class Offcanvas implements OffcanvasInterface {
 	#trap: Trap
 	#lock: Lock
 	#unbind: () => void
+	#role: string | undefined
+	#opener: HTMLElement | undefined
 
 	/**
 	 * Binds a panel to its scope without opening it.
@@ -43,8 +52,9 @@ export class Offcanvas implements OffcanvasInterface {
 		options: OffcanvasOptions = {},
 	) {
 		this.#element = element
+		this.#role = element.getAttribute('role') ?? undefined
 		this.#context = context
-		options = resolveOffcanvasOptions(parseInput(element), options)
+		options = resolveOffcanvasOptions(parseInput(element), options, element.ownerDocument)
 		this.#options = options
 		this.#backdrop = new Backdrop({
 			root: element.parentElement ?? element.ownerDocument.body,
@@ -87,6 +97,10 @@ export class Offcanvas implements OffcanvasInterface {
 	get element(): HTMLElement {
 		return this.#element
 	}
+	/** Reports whether this overlay owns conditional focus return. */
+	get returning(): boolean {
+		return Boolean(this.#options.returnFocus)
+	}
 	/** Reports whether teardown ran. */
 	get destroyed(): boolean {
 		return this.#lifetime.signal.aborted
@@ -115,13 +129,14 @@ export class Offcanvas implements OffcanvasInterface {
 		)
 			return
 		this.#visible = true
+		this.#opener = findOpener(this.#element, related)
 		// Bootstrap's pending backdrop removal survives a superseding show.
 		if (this.#hiding && this.#backdrop.element?.isConnected)
 			this.#backdrop.element.classList.add(CLASS_NAMES.bootstrap.composables.show)
 		else void this.#backdrop.show()
 		if (!this.#options.scroll) this.#lock.acquire()
 		this.#element.setAttribute('aria-modal', 'true')
-		this.#element.setAttribute('role', 'dialog')
+		this.#element.setAttribute('role', this.#role ?? 'dialog')
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.showing)
 		this.#hiding = undefined
 		this.#showing = this.#open(related)
@@ -162,7 +177,8 @@ export class Offcanvas implements OffcanvasInterface {
 			CLASS_NAMES.bootstrap.composables.hiding,
 		)
 		this.#element.removeAttribute('aria-modal')
-		this.#element.removeAttribute('role')
+		if (this.#role === undefined) this.#element.removeAttribute('role')
+		else this.#element.setAttribute('role', this.#role)
 		this.#unbind()
 		this.#context.release(this)
 	}
@@ -184,10 +200,15 @@ export class Offcanvas implements OffcanvasInterface {
 			CLASS_NAMES.bootstrap.composables.hiding,
 		)
 		this.#element.removeAttribute('aria-modal')
-		this.#element.removeAttribute('role')
+		if (this.#role === undefined) this.#element.removeAttribute('role')
+		else this.#element.setAttribute('role', this.#role)
 		// Bootstrap restores the locked overflow saved by the superseding show.
 		if (!this.#options.scroll && !this.visible) this.#lock.release()
 		this.#hiding = undefined
 		emitEvent(this.#element, OFFCANVAS_EVENTS.close)
+		if (!this.destroyed && !this.visible && this.returning) {
+			const options = this.#options.returnFocus
+			returnFocus(this.#element, this.#opener, typeof options === 'object' ? options : {})
+		}
 	}
 }

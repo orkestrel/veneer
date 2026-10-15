@@ -428,4 +428,37 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure
+			id="list-group-current"
+			class="card flex-fill mb-0"
+			aria-labelledby="list-group-current-title"
+		>
+			<div class="card-body vstack gap-3">
+				<ul class="list-group" aria-label="Current item in a plain list">
+					<li class="list-group-item" aria-current="true">Booked</li>
+					<li class="list-group-item">Loaded</li>
+					<li class="list-group-item">Delivered</li>
+				</ul>
+				<div class="list-group" aria-label="Current link in a list of links" role="group">
+					<a
+						href="#list-group-current"
+						class="list-group-item list-group-item-action"
+						aria-current="true"
+						>Shipments</a
+					>
+					<a href="#list-group-current" class="list-group-item list-group-item-action">Invoices</a>
+					<a href="#list-group-current" class="list-group-item list-group-item-action">Returns</a>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="list-group-current-title" class="d-block fw-semibold">Current</span>
+				<code class="text-body-secondary">list-group list-group-item list-group-item-action</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Booked and Shipments carry <code>aria-current="true"</code> and no
+					<code>active</code> class, and the sheet paints each as the current item.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>

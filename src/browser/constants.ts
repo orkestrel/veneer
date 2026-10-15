@@ -9,11 +9,13 @@ import type {
 	ScrollspyEventMap,
 	TabEventMap,
 	ToastEventMap,
+	ToasterEventMap,
 	TooltipEventMap,
 	TipProfile,
 	FloatingPlacement,
 	CopierEventMap,
 	CopierOptions,
+	FollowEventMap,
 	DragEventMap,
 	DragOptions,
 	FullscreenEventMap,
@@ -28,6 +30,7 @@ import type {
 	WakeOptions,
 	IntakeEventMap,
 	SplitterEventMap,
+	TreeEventMap,
 	SplitterOptions,
 	AutocompleteEventMap,
 	AutocompleteOptions,
@@ -35,6 +38,7 @@ import type {
 	PaletteOptions,
 	ComboboxEventMap,
 	ComboboxOptions,
+	TagsEventMap,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 
@@ -166,6 +170,12 @@ export const TOAST_EVENTS: Readonly<Record<keyof ToastEventMap, string>> = Objec
 
 /** Supplies Bootstrap toast option defaults. */
 export const TOAST_DEFAULTS = Object.freeze({ animation: true, autohide: true, delay: 5000 })
+
+/** Maps stack hooks to their wire events. */
+export const TOASTER_EVENTS: Readonly<Record<keyof ToasterEventMap, string>> = Object.freeze({
+	admit: 'admit.vn.toaster',
+	release: 'release.vn.toaster',
+})
 
 /** Maps tip profile hooks to Bootstrap wire events. */
 export const TIP_EVENTS: Readonly<
@@ -342,6 +352,12 @@ export const COPIER_EVENTS: Readonly<Record<keyof CopierEventMap, string>> = Obj
 /** Supplies copy options with no initial hooks. */
 export const COPIER_DEFAULTS: CopierOptions = Object.freeze({})
 
+/** Maps settled following hooks to their wire events. */
+export const FOLLOW_EVENTS: Readonly<Record<keyof FollowEventMap, string>> = Object.freeze({
+	follow: 'follow.vn.follow',
+	leave: 'leave.vn.follow',
+})
+
 /** Maps sortable-list hooks to their wire events. */
 export const DRAG_EVENTS: Readonly<Record<keyof DragEventMap, string>> = Object.freeze({
 	start: 'start.vn.drag',
@@ -438,6 +454,16 @@ export const SPLITTER_EVENTS: Readonly<Record<keyof SplitterEventMap, string>> =
 	end: 'end.vn.splitter',
 })
 
+/** Maps lazy tree hooks to their wire events. */
+export const TREE_EVENTS: Readonly<Record<keyof TreeEventMap, string>> = Object.freeze({
+	request: 'request.vn.tree',
+	load: 'load.vn.tree',
+	error: 'error.vn.tree',
+})
+
+/** Sets the idle milliseconds that clear a tree's typeahead prefix. */
+export const TREE_SETTLE = 500
+
 /** Supplies expanded pane bounds and physical interaction defaults. */
 export const SPLITTER_DEFAULTS: Required<Omit<SplitterOptions, 'on'>> = Object.freeze({
 	size: 50,
@@ -452,11 +478,17 @@ export const SPLITTER_DEFAULTS: Required<Omit<SplitterOptions, 'on'>> = Object.f
 export const AUTOCOMPLETE_EVENTS: Readonly<Record<keyof AutocompleteEventMap, string>> =
 	Object.freeze({
 		select: 'select.vn.autocomplete',
+		query: 'query.vn.autocomplete',
 		change: 'change.vn.autocomplete',
 	})
 
 /** Supplies autocomplete options with the default status sentence and no initial hooks. */
 export const AUTOCOMPLETE_DEFAULTS: AutocompleteOptions = Object.freeze({})
+
+/** Maps token change hooks to their wire events. */
+export const TAGS_EVENTS: Readonly<Record<keyof TagsEventMap, string>> = Object.freeze({
+	change: 'change.vn.tags',
+})
 
 /** Sets the milliseconds a listbox waits after its last filter before writing the status sentence. */
 export const LISTBOX_SETTLE = 500
@@ -472,8 +504,12 @@ export const PALETTE_DEFAULTS: PaletteOptions = Object.freeze({})
 /** Sets how many chosen options a palette's recent group lists, most recent first. */
 export const PALETTE_RECENT = 5
 
+/** Sets the minimum pointer travel allowance between an opted-in trigger and its tip, in milliseconds. */
+export const TIP_HOVER_DELAY = 100
+
 /** Maps combobox hooks to their wire events. */
 export const COMBOBOX_EVENTS: Readonly<Record<keyof ComboboxEventMap, string>> = Object.freeze({
+	query: 'query.vn.combobox',
 	select: 'select.vn.combobox',
 	change: 'change.vn.combobox',
 })

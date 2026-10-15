@@ -2,6 +2,39 @@
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="clipboard-copy-text-title">
 			<div class="card-body">
+				<div class="d-flex flex-wrap align-items-center justify-content-end gap-2 mb-2">
+					<button
+						type="button"
+						class="btn btn-sm btn-outline-secondary"
+						commandfor="clipboard-copy-reference"
+						id="clipboard-copy-reference-button"
+						command="--copy"
+					>
+						<svg
+							aria-hidden="true"
+							xmlns="http://www.w3.org/2000/svg"
+							width="16"
+							height="16"
+							fill="currentColor"
+							class="bi bi-clipboard"
+							viewBox="0 0 16 16"
+						>
+							<path
+								d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1z"
+							/>
+							<path
+								d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0z"
+							/>
+						</svg>
+						Copy reference
+					</button>
+					<output
+						class="small text-body-secondary ms-2"
+						aria-live="polite"
+						aria-label="Reference copy status"
+						for="clipboard-copy-reference-button"
+					></output>
+				</div>
 				<pre
 					id="clipboard-copy-reference"
 					class="bg-body-tertiary border rounded-2 p-3 mb-3"
@@ -10,15 +43,6 @@
 				><code>DSP-2048
 Northwind Freight
 Collect 2026-10-08 09:30</code></pre>
-				<button
-					type="button"
-					class="btn btn-secondary"
-					commandfor="clipboard-copy-reference"
-					command="--copy"
-				>
-					Copy reference
-				</button>
-				<output class="ms-2" aria-live="polite" aria-label="Reference copy status"></output>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="clipboard-copy-text-title" class="d-block fw-semibold">Copy a text block</span>
@@ -32,26 +56,46 @@ Collect 2026-10-08 09:30</code></pre>
 		<figure class="card flex-fill mb-0" aria-labelledby="clipboard-copy-field-title">
 			<div class="card-body">
 				<label for="clipboard-copy-consignment" class="form-label">Consignment number</label>
-				<input
-					id="clipboard-copy-consignment"
-					class="form-control mb-3"
-					type="text"
-					value="NWF-55120-RT"
-					autocomplete="off"
-				/>
-				<button
-					type="button"
-					class="btn btn-secondary"
-					commandfor="clipboard-copy-consignment"
-					command="--copy"
-				>
-					Copy consignment number
-				</button>
-				<output
-					class="ms-2"
-					aria-live="polite"
-					aria-label="Consignment number copy status"
-				></output>
+				<div class="input-group">
+					<input
+						id="clipboard-copy-consignment"
+						class="form-control"
+						type="text"
+						value="NWF-55120-RT"
+						autocomplete="off"
+					/>
+					<button
+						type="button"
+						class="btn btn-sm btn-outline-secondary rounded-end"
+						commandfor="clipboard-copy-consignment"
+						id="clipboard-copy-consignment-button"
+						command="--copy"
+					>
+						<svg
+							aria-hidden="true"
+							xmlns="http://www.w3.org/2000/svg"
+							width="16"
+							height="16"
+							fill="currentColor"
+							class="bi bi-clipboard"
+							viewBox="0 0 16 16"
+						>
+							<path
+								d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1z"
+							/>
+							<path
+								d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0z"
+							/>
+						</svg>
+						<span class="visually-hidden">Copy consignment number</span>
+					</button>
+					<output
+						class="small text-body-secondary ms-2 align-self-center"
+						aria-live="polite"
+						aria-label="Consignment number copy status"
+						for="clipboard-copy-consignment-button"
+					></output>
+				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="clipboard-copy-field-title" class="d-block fw-semibold">Copy a field value</span>
@@ -70,13 +114,35 @@ Leave parcels at the gatehouse after 18:00.
 Ring the bell twice.</textarea>
 				<button
 					type="button"
-					class="btn btn-secondary"
+					class="btn btn-sm btn-outline-secondary"
 					commandfor="clipboard-copy-note"
+					id="clipboard-copy-note-button"
 					command="--copy"
 				>
+					<svg
+						aria-hidden="true"
+						xmlns="http://www.w3.org/2000/svg"
+						width="16"
+						height="16"
+						fill="currentColor"
+						class="bi bi-clipboard"
+						viewBox="0 0 16 16"
+					>
+						<path
+							d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1z"
+						/>
+						<path
+							d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0z"
+						/>
+					</svg>
 					Copy note
 				</button>
-				<output class="ms-2" aria-live="polite" aria-label="Note copy status"></output>
+				<output
+					class="small text-body-secondary ms-2"
+					aria-live="polite"
+					aria-label="Note copy status"
+					for="clipboard-copy-note-button"
+				></output>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="clipboard-copy-note-title" class="d-block fw-semibold">Copy a note</span>

@@ -1,0 +1,35 @@
+@layer components {
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.375rem;
+		cursor: text;
+
+		&:focus-within {
+			border-color: var(--vn-form-focus-border);
+			box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+		}
+
+		&:has(:disabled) {
+			background-color: var(--bs-secondary-bg);
+		}
+	}
+
+	.tags-input {
+		flex: 1 1 8rem;
+		min-inline-size: 0;
+		max-inline-size: 100%;
+		padding: 0;
+		font: inherit;
+		color: inherit;
+		background: transparent;
+		border: 0;
+		border-radius: 0;
+
+		&:focus {
+			outline: 0;
+			box-shadow: none;
+		}
+	}
+}

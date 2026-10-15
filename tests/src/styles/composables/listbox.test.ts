@@ -53,7 +53,7 @@ describe('listbox composables', () => {
 			teardown.add(() => adopted.release())
 		}
 		const fixture = render(
-			'<section><div data-vn-autocomplete><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" data-vn-active>Gdańsk</div><div role="option" class="dropdown-item" aria-selected="true">Gdynia</div></div></div><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" data-vn-active>Outside</div></div><div data-vn-combobox><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" data-vn-active>Kiel</div></div></div></section>',
+			'<section><div data-vn-autocomplete><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" aria-selected="true">Gdańsk</div><div role="option" class="dropdown-item" aria-selected="false" data-vn-active>Gdynia</div></div></div><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" aria-selected="true">Outside</div></div><div data-vn-combobox><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" aria-selected="true">Kiel</div></div></div></section>',
 		)
 		teardown.add(() => fixture.remove())
 		const surface = requireValue(fixture.firstElementChild)
@@ -78,10 +78,10 @@ describe('listbox composables', () => {
 					matchesColor(ink, readToken(option, '--bs-dropdown-link-active-color')),
 					matchesColor(fill, readToken(option, '--bs-dropdown-link-active-bg')),
 					matchesColor(fill, readToken(option, '--bs-primary')),
-					matchesColor(mark, readToken(option, '--bs-highlight-color')),
-					matchesColor(back, readToken(option, '--bs-highlight-bg')),
+					matchesColor(mark, ink),
+					matchesColor(back, 'transparent'),
 					measureContrast(ink, fill) >= 4.5,
-					measureContrast(mark, back) >= 4.5,
+					measureContrast(mark, fill) >= 4.5,
 					readStyle(requireValue(selected), 'background-color'),
 					readStyle(requireValue(outside), 'background-color'),
 					readStyle(requireValue(outside), 'background-color', '::highlight(vn-match)'),
@@ -118,7 +118,7 @@ describe('listbox composables', () => {
 			teardown.add(() => adopted.release())
 		}
 		const fixture = render(
-			'<section><div data-vn-palette><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" data-vn-active>Board</div></div><div class="list-group"><div role="option" class="list-group-item" data-vn-active>Files</div><div role="option" class="list-group-item">Records</div></div></div><div class="list-group"><div role="option" class="list-group-item" data-vn-active>Outside</div></div></section>',
+			'<section><div data-vn-palette><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" aria-selected="true">Board</div></div><div class="list-group"><div role="option" class="list-group-item" aria-selected="true">Files</div><div role="option" class="list-group-item" aria-selected="false" data-vn-active>Records</div></div></div><div class="list-group"><div role="option" class="list-group-item" aria-selected="true">Outside</div></div></section>',
 		)
 		teardown.add(() => fixture.remove())
 		const surface = requireValue(fixture.firstElementChild)
@@ -184,10 +184,10 @@ describe('listbox composables', () => {
 		const changed = adoptSheet(control)
 		teardown.add(() => changed.release())
 		const fixture = render(
-			'<div><div data-vn-autocomplete><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" data-vn-active>Gdańsk</div></div></div><div data-vn-palette><div class="list-group"><div role="option" class="list-group-item" data-vn-active>Files</div></div></div><div data-vn-combobox><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" data-vn-active>Kiel</div></div></div></div>',
+			'<div><div data-vn-autocomplete><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" aria-selected="true">Gdańsk</div></div></div><div data-vn-palette><div class="list-group"><div role="option" class="list-group-item" aria-selected="true">Files</div></div></div><div data-vn-combobox><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" aria-selected="true">Kiel</div></div></div></div>',
 		)
 		teardown.add(() => fixture.remove())
-		const options = Array.from(fixture.querySelectorAll<HTMLElement>('[data-vn-active]'))
+		const options = Array.from(fixture.querySelectorAll<HTMLElement>('[aria-selected="true"]'))
 		expect(options).toHaveLength(3)
 		await stageMedia({ forced: true })
 		for (const option of options)

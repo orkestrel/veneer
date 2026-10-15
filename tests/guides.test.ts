@@ -255,11 +255,9 @@ await new GuideCommand({
 
 		it('lists every small viewport height class in map order', () => {
 			const guide = requireValue(files['guides/veneer.md'])
-			const expected = Object.entries(CLASS_NAMES.veneer.utilities.svh).map(([key, name]) => [
-				name,
-				'utilities',
-				key + 'svh',
-			])
+			const expected = Object.entries(CLASS_NAMES.veneer.utilities.svh).flatMap(([key, name]) =>
+				typeof name === 'string' ? [[name, 'utilities', key + 'svh']] : [],
+			)
 			const planted = guide.replace(
 				/^(\| `svh-100` .*\r?\n)/mu,
 				'$1| `svh-90` | `utilities` | `90svh` |\n',

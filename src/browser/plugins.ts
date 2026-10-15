@@ -1,5 +1,6 @@
 import type {
 	PluginInterface,
+	VeneerInteraction,
 	TipPluginOptions,
 	PluginRouteInput,
 	PluginBootInterface,
@@ -13,8 +14,13 @@ import type {
 	AutocompleteOptions,
 	PaletteOptions,
 	ComboboxOptions,
+	CopierOptions,
+	FollowOptions,
+	ToasterOptions,
+	TagsOptions,
+	NavigationTreeOptions,
 } from './types.js'
-import { CLASS_NAMES } from '../core/constants.js'
+import { CLASS_NAMES, TREE_ATTRIBUTES } from '../core/constants.js'
 import { VeneerError, isVeneerError } from '../core/errors.js'
 import { Alert } from './bootstrap/Alert.js'
 import { Button } from './bootstrap/Button.js'
@@ -37,6 +43,7 @@ import {
 	PALETTE_DEFAULTS,
 } from './constants.js'
 import { Copier } from './Copier.js'
+import { Follow } from './Follow.js'
 import { Drag } from './Drag.js'
 import { Fullscreen } from './Fullscreen.js'
 import {
@@ -46,7 +53,9 @@ import {
 	resolveDismiss,
 	resolveDropdownToggle,
 	activateOverlay,
+	resolveClearTargets,
 	focusDropdownItem,
+	isDisabled,
 } from './helpers.js'
 import { parseDatum } from './parsers.js'
 import { VeneerForm } from './VeneerForm.js'
@@ -64,7 +73,48 @@ import { Splitter } from './Splitter.js'
 import { Autocomplete } from './Autocomplete.js'
 import { Palette } from './Palette.js'
 import { Combobox } from './Combobox.js'
+import { Tags } from './Tags.js'
 import { Registry } from './Registry.js'
+import { Toaster } from './Toaster.js'
+
+/** Creates the toast stack plugin without registering components or listeners.
+ * @param options - Capacity, timing, wording, and hooks.
+ * @returns The frozen stack plugin.
+ * @example
+ * createToasterPlugin({ overlay: true })
+ */
+export function createToasterPlugin(options: ToasterOptions = {}): PluginInterface<Toaster> {
+	return buildPlugin<Toaster>({
+		name: 'toaster',
+		is: (value): value is Toaster => isInstance(value, Toaster),
+		create: (element, context) =>
+			new Toaster(
+				element,
+				context,
+				new Registry(element.ownerDocument).context(createToastPlugin()),
+				options,
+			),
+		boot: { selector: '[data-vn-toaster]' },
+	})
+}
+
+import { Tree } from './Tree.js'
+
+/**
+ * Creates the flat navigation tree plugin without binding a host.
+ * @param options - Lazy child event hooks.
+ * @returns The frozen tree plugin.
+ * @example
+ * createVeneer(document, { plugins: [createTreePlugin()] })
+ */
+export function createTreePlugin(options: NavigationTreeOptions = {}): PluginInterface<Tree> {
+	return buildPlugin<Tree>({
+		name: 'tree',
+		is: (value): value is Tree => isInstance(value, Tree),
+		create: (element, context) => new Tree(element, context, options),
+		boot: { selector: `[${TREE_ATTRIBUTES.host}]` },
+	})
+}
 
 /**
  * Creates the alert plugin without registering components or listeners.
@@ -445,25 +495,57 @@ export function createBootstrapPlugins(): readonly PluginInterface[] {
  * that receives any other command gains no copier; the browser still dispatches the native
  * `command` event on the host for the page's own listeners.
  * @returns The frozen copy plugin.
+ * @param options - Result wording, timed feedback hook, and initial event hooks.
  * @example
  * createCopierPlugin()
  */
-export function createCopierPlugin(): PluginInterface<Copier> {
+export function createCopierPlugin(options: CopierOptions = {}): PluginInterface<Copier> {
 	return buildPlugin<Copier>({
 		name: 'copier',
 		is: (value): value is Copier => isInstance(value, Copier),
-		create: (element, context) => new Copier(element, context),
+		create: (element, context) => new Copier(element, context, options),
 		routes: [
 			{
 				event: 'click',
 				selector: 'button[command="--copy"][commandfor]',
+				restricted: true,
 				hosts: (trigger) => {
 					const host = trigger instanceof HTMLButtonElement ? trigger.commandForElement : null
 					return host instanceof HTMLElement ? [host] : []
 				},
-				execute: (component) => {
-					void component.copy()
+				execute: (component, { trigger }) => {
+					const realm = trigger.ownerDocument.defaultView ?? window
+					if (trigger instanceof realm.HTMLButtonElement) void component.copy(trigger)
 				},
+			},
+		],
+	})
+}
+
+/**
+ * Creates the following plugin with eager marked-host adoption and a Jump command route.
+ * @param options - Initial settled-transition hooks.
+ * @returns The frozen following plugin.
+ * @example
+ * createFollowPlugin()
+ */
+export function createFollowPlugin(options: FollowOptions = {}): PluginInterface<Follow> {
+	return buildPlugin<Follow>({
+		name: 'follow',
+		is: (value): value is Follow => isInstance(value, Follow),
+		create: (element, context) => new Follow(element, context, options),
+		boot: { selector: '[data-vn-follow]' },
+		routes: [
+			{
+				event: 'click',
+				selector: 'button[command="--follow"][commandfor]',
+				restricted: true,
+				hosts: (trigger) => {
+					const realm = trigger.ownerDocument.defaultView ?? window
+					const host = trigger instanceof realm.HTMLButtonElement ? trigger.commandForElement : null
+					return isBrowserElement(host) && host.hasAttribute('data-vn-follow') ? [host] : []
+				},
+				execute: (component) => component.jump(),
 			},
 		],
 	})
@@ -486,6 +568,7 @@ export function createDragPlugin(options: DragOptions = DRAG_DEFAULTS): PluginIn
 			{
 				event: 'click',
 				selector: 'button[command][commandfor]',
+				restricted: true,
 				hosts: (trigger) => {
 					const realm = trigger.ownerDocument.defaultView ?? window
 					if (!(trigger instanceof realm.HTMLButtonElement)) return []
@@ -578,6 +661,7 @@ export function createFullscreenPlugin(): PluginInterface<Fullscreen> {
 			{
 				event: 'click',
 				selector: 'button[command="--fullscreen"][commandfor]',
+				restricted: true,
 				hosts: (trigger) => {
 					const host = trigger instanceof HTMLButtonElement ? trigger.commandForElement : null
 					return host instanceof HTMLElement ? [host] : []
@@ -737,6 +821,7 @@ export function createWakePlugin(): PluginInterface<Wake> {
 			{
 				event: 'click',
 				selector: 'button[command="--wake"][commandfor]',
+				restricted: true,
 				hosts: (trigger) => {
 					if (!isBrowserElement(trigger)) return []
 					const realm = trigger.ownerDocument.defaultView ?? window
@@ -817,11 +902,71 @@ export function createSplitterPlugin(options: SplitterOptions = {}): PluginInter
 export function createAutocompletePlugin(
 	options: AutocompleteOptions = {},
 ): PluginInterface<Autocomplete> {
-	return buildPlugin<Autocomplete>({
+	const plugin = buildPlugin<Autocomplete>({
 		name: 'autocomplete',
 		is: (value): value is Autocomplete => isInstance(value, Autocomplete),
 		create: (element, context) => new Autocomplete(element, context, options),
 		boot: { selector: '[data-vn-autocomplete]' },
+		routes: [
+			{
+				event: 'click',
+				selector: 'button[command="--clear"][commandfor]',
+				restricted: true,
+				gate: '[data-vn-autocomplete]',
+				hosts: resolveClearTargets,
+				execute: (component, { trigger }) => {
+					const input = component.input
+					const realm = input.ownerDocument.defaultView ?? window
+					if (!(trigger instanceof realm.HTMLButtonElement) || trigger.commandForElement !== input)
+						return
+					input.value = ''
+					input.dispatchEvent(
+						new realm.InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }),
+					)
+					if (component.destroyed) return
+					input.dispatchEvent(new realm.Event('change', { bubbles: true }))
+					if (!component.destroyed) input.focus()
+				},
+			},
+		],
+	})
+	return Object.freeze({
+		...plugin,
+		routes: Object.freeze([
+			...plugin.routes,
+			Object.freeze({
+				event: 'click',
+				selector: 'button[command="--clear"][commandfor]',
+				execute: ({ trigger, registry, signal }: VeneerInteraction) => {
+					const realm = trigger.ownerDocument.defaultView ?? window
+					if (
+						signal?.aborted ||
+						!(trigger instanceof realm.HTMLButtonElement) ||
+						isDisabled(trigger, true)
+					)
+						return
+					const input = trigger.commandForElement
+					if (
+						!(input instanceof realm.HTMLInputElement) ||
+						(input.type !== 'text' && input.type !== 'search') ||
+						input.closest('[data-vn-autocomplete], [data-vn-combobox], [data-vn-tags]') ||
+						input.readOnly ||
+						input.matches(':disabled') ||
+						isDisabled(input, true) ||
+						!registry.context(plugin).admits(input)
+					)
+						return
+					input.value = ''
+					input.dispatchEvent(
+						new realm.InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }),
+					)
+					if (signal?.aborted) return
+					if (input.type === 'search')
+						input.dispatchEvent(new realm.Event('search', { bubbles: true }))
+					if (!signal?.aborted) input.focus()
+				},
+			}),
+		]),
 	})
 }
 
@@ -862,5 +1007,41 @@ export function createComboboxPlugin(options: ComboboxOptions = {}): PluginInter
 		is: (value): value is Combobox => isInstance(value, Combobox),
 		create: (element, context) => new Combobox(element, context, options),
 		boot: { selector: '[data-vn-combobox]' },
+		routes: [
+			{
+				event: 'click',
+				selector: 'button[command="--clear"][commandfor]',
+				restricted: true,
+				gate: '[data-vn-combobox]',
+				hosts: resolveClearTargets,
+				execute: (component, { trigger }) => {
+					const input = component.input
+					const realm = input.ownerDocument.defaultView ?? window
+					if (
+						!(trigger instanceof realm.HTMLButtonElement) ||
+						trigger.commandForElement !== input ||
+						component.control.matches(':disabled')
+					)
+						return
+					component.clear()
+					if (!component.destroyed) input.focus()
+				},
+			},
+		],
+	})
+}
+
+/** Creates the token-field plugin without registering components or listeners.
+ * @param options - Token limit, wording, and hooks shared by booted hosts.
+ * @returns The frozen token-field plugin.
+ * @example
+ * createTagsPlugin({ maximum: 5 })
+ */
+export function createTagsPlugin(options: TagsOptions = {}): PluginInterface<Tags> {
+	return buildPlugin<Tags>({
+		name: 'tags',
+		is: (value): value is Tags => isInstance(value, Tags),
+		create: (element, context) => new Tags(element, context, options),
+		boot: { selector: '[data-vn-tags]' },
 	})
 }

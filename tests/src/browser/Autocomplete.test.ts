@@ -2,7 +2,7 @@ import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../dist/src/styles/index.css?raw'
 import type { AutocompleteEventMap, AutocompleteInterface } from '@src/browser'
 import { createForm } from '@orkestrel/form'
-import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
 	AUTOCOMPLETE_EVENTS,
 	Autocomplete,
@@ -35,6 +35,110 @@ afterAll(() => {
 })
 
 describe('Autocomplete', () => {
+	it('cancels remote debounce on teardown and active work on dismissal or composition', async () => {
+		const fixture = renderListboxFixture()
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		fixture.host.setAttribute('data-vn-debounce', '80')
+		const queries = createRecorder<readonly [AutocompleteEventMap['query']]>()
+		const autocomplete = createAutocomplete(fixture.host, { on: { query: queries.handler } })
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('g')
+			autocomplete.destroy()
+			await waitForDelay(100)
+			expect(queries.count).toBe(0)
+			expect(fixture.host.hasAttribute('aria-busy')).toBe(false)
+		} finally {
+			autocomplete.destroy()
+			fixture.root.remove()
+		}
+		const active = renderListboxFixture({ empty: true })
+		active.host.setAttribute('data-vn-filter', 'none')
+		active.host.setAttribute('data-vn-debounce', 'invalid')
+		const field = createAutocomplete(active.host, { on: { query: queries.handler } })
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+		try {
+			active.input.focus()
+			await userEvent.keyboard('g')
+			await waitForCondition('query before composition', () => queries.count === 1)
+			await session.send('Input.imeSetComposition', {
+				text: 'gd',
+				selectionStart: 2,
+				selectionEnd: 2,
+			})
+			expect(queries.calls[0]?.[0].detail.signal.aborted).toBe(true)
+			await waitForDelay(20)
+			expect(queries.count).toBe(1)
+			await session.send('Input.insertText', { text: 'gd' })
+			await waitForCondition('query after composition', () => queries.count === 2)
+			field.hide()
+			expect(queries.calls[1]?.[0].detail.signal.aborted).toBe(true)
+			expect(active.host.getAttribute('aria-busy')).toBe('false')
+			await waitForDelay(20)
+			expect(field.visible).toBe(false)
+		} finally {
+			field.destroy()
+			active.root.remove()
+		}
+	})
+
+	it('debounces remote queries, aborts superseded work, and suppresses counts until completion', async () => {
+		const fixture = renderListboxFixture()
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		fixture.host.setAttribute('data-vn-debounce', '40')
+		fixture.listbox.replaceChildren()
+		const loading = document.createElement('p')
+		loading.setAttribute('data-vn-loading', '')
+		loading.textContent = 'Loading ports'
+		loading.hidden = true
+		fixture.frame.append(loading)
+		const queries = createRecorder<readonly [AutocompleteEventMap['query']]>()
+		const autocomplete = createAutocomplete(fixture.host, { on: { query: queries.handler } })
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('g')
+			expect(autocomplete.visible).toBe(true)
+			expect(loading.hidden).toBe(false)
+			await waitForCondition('first remote query', () => queries.count === 1)
+			const first = requireValue(queries.calls[0]?.[0])
+			expect(first.detail.query).toBe('g')
+			expect(first.cancelable).toBe(false)
+			await userEvent.keyboard('d')
+			expect(first.detail.signal.aborted).toBe(true)
+			await waitForCondition('replacement query', () => queries.count === 2)
+			await waitForDelay(550)
+			expect(fixture.host.querySelector('output')?.textContent).toBe('')
+			const option = document.createElement('div')
+			option.setAttribute('role', 'option')
+			option.textContent = 'Remote recommendation'
+			fixture.listbox.replaceChildren(option)
+			fixture.host.setAttribute('aria-busy', 'false')
+			await waitForCondition(
+				'remote result announced',
+				() => fixture.host.querySelector('output')?.textContent === '1 result',
+			)
+			expect(loading.hidden).toBe(true)
+			expect(option.hidden).toBe(false)
+			await userEvent.keyboard('{ArrowDown}{Enter}')
+			expect(fixture.input.value).toBe('Remote recommendation')
+			expect(queries.count).toBe(2)
+			await userEvent.keyboard('x')
+			await waitForCondition('query before empty response', () => queries.count === 3)
+			fixture.listbox.replaceChildren()
+			fixture.host.setAttribute('aria-busy', 'false')
+			await waitForCondition(
+				'empty remote popup closes without an empty row',
+				() => !autocomplete.visible,
+			)
+			autocomplete.destroy()
+			expect(queries.calls[2]?.[0].detail.signal.aborted).toBe(true)
+		} finally {
+			autocomplete.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('opens on typed matches, stays closed on a blank query, and closes when nothing matches', async () => {
 		const fixture = renderListboxFixture()
 		const autocomplete = createAutocomplete(fixture.host)
