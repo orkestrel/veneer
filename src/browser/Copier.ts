@@ -1,12 +1,19 @@
 import type { ComponentContext } from './types.js'
 import type { CopierInterface, CopierOptions } from './types.js'
 import { attempt } from '@orkestrel/contract'
-import { bindEventMap, describeCopyResult, emitEvent } from './helpers.js'
-import { COPIER_DEFAULTS, COPIER_EVENTS } from './constants.js'
+import {
+	bindEventMap,
+	buildButtonLabel,
+	describeCopyResult,
+	emitEvent,
+	holdWidth,
+	inferCopierPaint,
+} from './helpers.js'
+import { COPIER_DEFAULTS, COPIER_DURATION, COPIER_EVENTS } from './constants.js'
 import { Hold } from './Hold.js'
 import { ATTRIBUTE_NAMES } from '../core/constants.js'
 
-/** Owns a host's cancelable clipboard writes and result notifications. */
+/** Owns a host's cancelable clipboard writes, result notifications, and in-button success feedback. */
 export class Copier implements CopierInterface {
 	#element: HTMLElement
 	#context: ComponentContext<Copier>
@@ -16,6 +23,7 @@ export class Copier implements CopierInterface {
 	#revision = 0
 	#alerts = new Map<HTMLOutputElement, Hold>()
 	#hooks = new Map<HTMLButtonElement, Hold>()
+	#labels = new Map<HTMLButtonElement, readonly Node[]>()
 	#timers = new Map<HTMLButtonElement, ReturnType<typeof setTimeout>>()
 
 	/**
@@ -137,26 +145,35 @@ export class Copier implements CopierInterface {
 			}
 			if (outputs.length) await new Promise<void>((resolve) => setTimeout(resolve, 0))
 			if (this.destroyed || revision !== this.#revision) return
-			for (const output of outputs)
-				output.value = (this.#options.describe ?? describeCopyResult)(error)
+			const describe = this.#options.describe ?? describeCopyResult
+			for (const output of outputs) output.value = describe(error)
 			for (const button of buttons) {
-				clearTimeout(this.#timers.get(button))
-				this.#timers.delete(button)
-				this.#hooks.get(button)?.release()
-				this.#hooks.delete(button)
-				const duration = this.#options.duration ?? 0
-				if (!error && duration > 0 && Number.isFinite(duration)) {
+				this.#rest(button)
+				const duration = this.#options.duration ?? COPIER_DURATION
+				// A button that wears another role, such as a palette option, names an action and keeps it.
+				const role = button.getAttribute('role')
+				if (
+					!error &&
+					duration > 0 &&
+					Number.isFinite(duration) &&
+					(role === null || role === 'button')
+				) {
 					const hold = new Hold()
+					holdWidth(button, hold)
 					hold.attributes.acquire(button, ATTRIBUTE_NAMES.copied)
-					this.#hooks.set(button, hold)
 					button.setAttribute(ATTRIBUTE_NAMES.copied, '')
+					const paint = inferCopierPaint(button)
+					if (paint) {
+						hold.classes.acquire(button, paint.rest)
+						hold.classes.acquire(button, paint.success)
+						button.classList.replace(paint.rest, paint.success)
+					}
+					this.#labels.set(button, Array.from(button.childNodes))
+					button.replaceChildren(...buildButtonLabel(button, describe(undefined)))
+					this.#hooks.set(button, hold)
 					this.#timers.set(
 						button,
-						setTimeout(() => {
-							hold.release()
-							this.#hooks.delete(button)
-							this.#timers.delete(button)
-						}, duration),
+						setTimeout(() => this.#rest(button), duration),
 					)
 				}
 			}
@@ -208,16 +225,25 @@ export class Copier implements CopierInterface {
 		}
 	}
 
-	/** Releases hooks and registry ownership and suppresses pending result notifications. */
+	/** Restores every button's resting label and paint, releases hooks and registry ownership, and suppresses pending result notifications. */
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
-		for (const timer of this.#timers.values()) clearTimeout(timer)
-		this.#timers.clear()
-		for (const hold of [...this.#hooks.values(), ...this.#alerts.values()]) hold.release()
-		this.#hooks.clear()
+		for (const button of [...this.#hooks.keys()]) this.#rest(button)
+		for (const hold of this.#alerts.values()) hold.release()
 		this.#alerts.clear()
 		this.#context.release(this)
 		this.#unbind()
+	}
+
+	// Returns a button to its resting label, paint, and attributes.
+	#rest(button: HTMLButtonElement): void {
+		clearTimeout(this.#timers.get(button))
+		this.#timers.delete(button)
+		const label = this.#labels.get(button)
+		if (label !== undefined) button.replaceChildren(...label)
+		this.#labels.delete(button)
+		this.#hooks.get(button)?.release()
+		this.#hooks.delete(button)
 	}
 }

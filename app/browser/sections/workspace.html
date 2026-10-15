@@ -83,6 +83,8 @@
 							<button
 								type="button"
 								class="btn btn-outline-danger d-inline-flex align-items-center gap-1"
+								id="documents-remove"
+								data-vn-confirm
 								data-documents-remove
 							>
 								<span data-workbench-icon="x-lg"></span>Remove
@@ -242,41 +244,6 @@
 						><button type="submit" class="btn btn-primary">Rename</button>
 					</div>
 				</form>
-			</div>
-		</div>
-	</div>
-	<div
-		class="modal fade"
-		tabindex="-1"
-		id="documents-remove"
-		role="alertdialog"
-		aria-labelledby="documents-remove-title"
-		aria-describedby="documents-remove-help"
-		aria-hidden="true"
-	>
-		<div class="modal-dialog modal-dialog-scrollable">
-			<div class="modal-content">
-				<div class="modal-header">
-					<h2 class="modal-title fs-5" id="documents-remove-title">Remove document</h2>
-					<button
-						type="button"
-						class="btn-close"
-						data-bs-dismiss="modal"
-						aria-label="Close remove document"
-					></button>
-				</div>
-				<div class="modal-body"><p id="documents-remove-help" data-documents-consequence></p></div>
-				<div class="modal-footer">
-					<button
-						type="button"
-						class="btn btn-outline-secondary"
-						data-bs-dismiss="modal"
-						data-documents-cancel
-						autofocus
-					>
-						Cancel</button
-					><button type="button" class="btn btn-danger" data-documents-confirm>Remove</button>
-				</div>
 			</div>
 		</div>
 	</div>

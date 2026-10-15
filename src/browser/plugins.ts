@@ -16,12 +16,13 @@ import type {
 	PaletteOptions,
 	ComboboxOptions,
 	CopierOptions,
+	ConfirmOptions,
 	FollowOptions,
 	ToasterOptions,
 	TagsOptions,
 	NavigationTreeOptions,
 } from './types.js'
-import { CLASS_NAMES, TREE_ATTRIBUTES } from '../core/constants.js'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, TREE_ATTRIBUTES } from '../core/constants.js'
 import { VeneerError, isVeneerError } from '../core/errors.js'
 import { Alert } from './bootstrap/Alert.js'
 import { Button } from './bootstrap/Button.js'
@@ -42,7 +43,9 @@ import {
 	WAKE_EVENTS,
 	DRAG_DEFAULTS,
 	PALETTE_DEFAULTS,
+	CONFIRM_DEFAULTS,
 } from './constants.js'
+import { Confirm } from './Confirm.js'
 import { Copier } from './Copier.js'
 import { Follow } from './Follow.js'
 import { Drag } from './Drag.js'
@@ -497,7 +500,7 @@ export function createBootstrapPlugins(): readonly PluginInterface[] {
  * that receives any other command gains no copier; the browser still dispatches the native
  * `command` event on the host for the page's own listeners.
  * @returns The frozen copy plugin.
- * @param options - Result wording, timed feedback hook, and initial event hooks.
+ * @param options - Result and success-label wording, success feedback duration, and initial event hooks.
  * @example
  * createCopierPlugin()
  */
@@ -521,6 +524,39 @@ export function createCopierPlugin(options: CopierOptions = {}): PluginInterface
 				},
 			},
 		],
+	})
+}
+
+/**
+ * Creates the two-press confirmation plugin without registering components or listeners.
+ * @remarks
+ * Adopts every `button[data-vn-confirm]` at boot. A marked button the page adds later is adopted
+ * on its first pointer press, focus, or key press, so its gate already listens when the click
+ * arrives; a click that reaches a button with no earlier contact arms it through the click route.
+ * @param options - Armed label wording, window, and initial hooks shared by adopted buttons.
+ * @returns The frozen confirmation plugin.
+ * @example
+ * createConfirmPlugin({ describe: () => 'Remove now' })
+ */
+export function createConfirmPlugin(
+	options: ConfirmOptions = CONFIRM_DEFAULTS,
+): PluginInterface<Confirm> {
+	const selector = `button[${ATTRIBUTE_NAMES.confirm.host}]`
+	return buildPlugin<Confirm>({
+		name: 'confirm',
+		is: (value): value is Confirm => isInstance(value, Confirm),
+		create: (element, context) => new Confirm(element, context, options),
+		boot: { selector },
+		routes: ['pointerdown', 'focusin', 'keydown', 'click'].map<PluginRouteInput<Confirm>>(
+			(event) => ({
+				event,
+				selector,
+				restricted: true,
+				execute: (component, interaction) => {
+					if (interaction.event) component.receive(interaction.event)
+				},
+			}),
+		),
 	})
 }
 

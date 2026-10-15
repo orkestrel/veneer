@@ -62,6 +62,94 @@ describe('Copier', () => {
 		}
 	})
 
+	it('labels each invoking button with the success word in its success paint until the duration ends', async () => {
+		const root = render(
+			'<pre id="paint-host">Dispatch note</pre><button id="paint-outline" class="btn btn-sm btn-outline-secondary" command="--copy" commandfor="paint-host"><svg aria-hidden="true" width="16" height="16"></svg> Copy note</button><button id="paint-fill" class="btn btn-primary" command="--copy" commandfor="paint-host">Copy<span class="visually-hidden"> link</span></button><button id="paint-icon" class="btn btn-outline-secondary" command="--copy" commandfor="paint-host"><svg aria-hidden="true" width="16" height="16"></svg><span class="visually-hidden">Copy number</span></button><button id="paint-item" class="dropdown-item" command="--copy" commandfor="paint-host">Copy</button><button id="paint-option" role="option" class="btn btn-outline-secondary" command="--copy" commandfor="paint-host">Copy the note</button>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('pre'))
+		const [outline, fill, icon, item, option] = Array.from(root.querySelectorAll('button'))
+		if (!outline || !fill || !icon || !item || !option) throw new Error('Missing copy buttons')
+		const resting = new Map(
+			[outline, fill, icon, item].map((button) => [
+				button,
+				{ nodes: Array.from(button.childNodes), classes: button.className },
+			]),
+		)
+		const widths = new Map(
+			[outline, fill, icon, item].map((button) => [button, button.getBoundingClientRect().width]),
+		)
+		const copier = createCopier(host, { duration: 80, describe: () => 'Copied' })
+		try {
+			await userEvent.click(host)
+			for (const button of [outline, fill, icon, item, option]) await copier.copy(button)
+			// An option names its action, so it keeps its label and paint; its output reports the copy.
+			expect(option.textContent).toBe('Copy the note')
+			expect(option.className).toBe('btn btn-outline-secondary')
+			expect(option.hasAttribute('data-vn-copied')).toBe(false)
+			expect(outline.textContent).toBe(' Copied')
+			expect(outline.firstElementChild?.tagName.toLowerCase()).toBe('svg')
+			expect(outline.className).toBe('btn btn-sm btn-outline-success')
+			expect(fill.textContent).toBe('Copied')
+			expect(fill.className).toBe('btn btn-success')
+			expect(icon.firstElementChild?.tagName.toLowerCase()).toBe('svg')
+			expect(icon.querySelector('.visually-hidden')?.textContent).toBe('Copied')
+			expect(icon.className).toBe('btn btn-outline-success')
+			expect(item.textContent).toBe('Copied')
+			expect(item.className).toBe('dropdown-item')
+			for (const button of [outline, fill, icon, item]) {
+				expect(button.hasAttribute('data-vn-copied')).toBe(true)
+				expect(button.getBoundingClientRect().width).toBeGreaterThanOrEqual(
+					requireValue(widths.get(button)) - 0.5,
+				)
+			}
+			await waitForCondition('every button rests again', () =>
+				[outline, fill, icon, item].every((button) => !button.hasAttribute('data-vn-copied')),
+			)
+			for (const [button, rest] of resting) {
+				expect(Array.from(button.childNodes)).toEqual(rest.nodes)
+				expect(button.className).toBe(rest.classes)
+				expect(button.hasAttribute('style')).toBe(false)
+			}
+		} finally {
+			copier.destroy()
+			root.remove()
+			await parkShowcasePointer()
+		}
+	})
+
+	it('keeps success feedback off for a zero duration and restores an armed label on destroy', async () => {
+		const root = render(
+			'<pre id="quiet-host">Dispatch note</pre><button id="quiet-copy" class="btn btn-outline-secondary" command="--copy" commandfor="quiet-host">Copy</button>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('pre'))
+		const button = requireValue(root.querySelector('button'))
+		const quiet = createCopier(host, { duration: 0 })
+		try {
+			await userEvent.click(host)
+			await quiet.copy(button)
+			expect(button.textContent).toBe('Copy')
+			expect(button.hasAttribute('data-vn-copied')).toBe(false)
+		} finally {
+			quiet.destroy()
+		}
+		const lasting = createCopier(host)
+		try {
+			await lasting.copy(button)
+			expect(button.textContent).toBe('Copied')
+			expect(button.className).toBe('btn btn-outline-success')
+			lasting.destroy()
+			expect(button.textContent).toBe('Copy')
+			expect(button.className).toBe('btn btn-outline-secondary')
+			expect(button.hasAttribute('data-vn-copied')).toBe(false)
+		} finally {
+			lasting.destroy()
+			root.remove()
+			await parkShowcasePointer()
+		}
+	})
+
 	it('writes a named clipboard failure as an alert and restores its authored role', async () => {
 		const frame = document.createElement('iframe')
 		frame.allow = "clipboard-write 'none'"
@@ -82,6 +170,8 @@ describe('Copier', () => {
 			await copier.copy(button)
 			expect(output.value).toBe('Clipboard access was denied. Select and copy the text instead.')
 			expect(output.getAttribute('role')).toBe('alert')
+			expect(button.textContent).toBe('Copy')
+			expect(button.hasAttribute('data-vn-copied')).toBe(false)
 			copier.destroy()
 			expect(output.getAttribute('role')).toBe('status')
 		} finally {
@@ -408,7 +498,8 @@ describe('Copier', () => {
 		const button = requireValue(root.querySelector('button'))
 		const markup = root.documentElement.outerHTML
 		const results = createRecorder<readonly [CopierEventMap['result']]>()
-		const copier = createCopier(host, { on: { result: results.handler } })
+		// No success feedback, so the markup reading isolates the selection path's own trace.
+		const copier = createCopier(host, { duration: 0, on: { result: results.handler } })
 		button.addEventListener('click', () => void copier.copy())
 		const paste = document.createElement('textarea')
 		paste.setAttribute('aria-label', 'Paste without clipboard API')

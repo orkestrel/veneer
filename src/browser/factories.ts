@@ -31,6 +31,8 @@ import type {
 	TooltipOptions,
 	CopierInterface,
 	CopierOptions,
+	ConfirmInterface,
+	ConfirmOptions,
 	FollowInterface,
 	FollowOptions,
 	DragInterface,
@@ -74,6 +76,7 @@ import { Toast } from './bootstrap/Toast.js'
 import { Toaster } from './Toaster.js'
 import {
 	COPIER_DEFAULTS,
+	CONFIRM_DEFAULTS,
 	DRAG_DEFAULTS,
 	FULLSCREEN_DEFAULTS,
 	FORM_DEFAULTS,
@@ -83,6 +86,7 @@ import {
 	AUTOCOMPLETE_DEFAULTS,
 	PALETTE_DEFAULTS,
 } from './constants.js'
+import { Confirm } from './Confirm.js'
 import { Copier } from './Copier.js'
 import { Follow } from './Follow.js'
 import { Drag } from './Drag.js'
@@ -102,6 +106,7 @@ import {
 	createToasterPlugin,
 	createTooltipPlugin,
 	createCopierPlugin,
+	createConfirmPlugin,
 	createFollowPlugin,
 	createDragPlugin,
 	createFullscreenPlugin,
@@ -407,6 +412,28 @@ export function createCopier(
 		element,
 		options,
 		(context) => new Copier(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered two-press confirmation for a native button.
+ * @param element - Native button whose action waits for a second press.
+ * @param options - Armed label wording, window, and initial hooks, applied when configuring the lifetime.
+ * @returns The button's live confirmation.
+ * @throws Thrown when the element is not a native button: VeneerError with code CONFIRM_BUTTON.
+ * @example
+ * createConfirm(document.createElement('button')).armed // false
+ */
+export function createConfirm(
+	element: HTMLButtonElement,
+	options: ConfirmOptions = CONFIRM_DEFAULTS,
+): ConfirmInterface {
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createConfirmPlugin(),
+		element,
+		options,
+		(context) => new Confirm(element, context, options),
 	)
 }
 

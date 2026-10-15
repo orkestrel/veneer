@@ -329,20 +329,35 @@ describe('Article', () => {
 			const link = page
 				.getByRole('region', { name: 'Share', exact: true })
 				.getByRole('button', { name: 'Copy link', exact: true })
-			const snippetOutput = requireValue(snippet.element().nextElementSibling)
-			const linkOutput = requireValue(link.element().nextElementSibling)
+			const snippetButton = snippet.element()
+			const linkButton = link.element()
+			const snippetOutput = requireValue(snippetButton.nextElementSibling)
+			const linkOutput = requireValue(linkButton.nextElementSibling)
 			await snippet.click()
 			await waitForCondition(
 				'the snippet copy reports locally',
 				() => readText(snippetOutput) === 'Copied',
 			)
 			expect(readText(linkOutput)).toBe('')
+			// Each button reports its own copy in the success paint of its own fill or outline.
+			expect(readName(snippetButton)).toBe('Copied')
+			expect(snippetButton.classList.contains('btn-outline-success')).toBe(true)
+			expect(readName(linkButton)).toBe('Copy link')
 			await link.click()
 			await waitForCondition(
 				'the article link copy reports locally',
 				() => readText(linkOutput) === 'Copied',
 			)
 			expect(readText(snippetOutput)).toBe('Copied')
+			expect(readName(linkButton)).toBe('Copied')
+			expect(linkButton.classList.contains('btn-success')).toBe(true)
+			expect(linkButton.classList.contains('btn-primary')).toBe(false)
+			await waitForCondition(
+				'both copy buttons rest again',
+				() => readName(snippetButton) === 'Copy snippet' && readName(linkButton) === 'Copy link',
+				{ budget: 5_000 },
+			)
+			expect(linkButton.classList.contains('btn-primary')).toBe(true)
 			expect(
 				readText(page.getByRole('region', { name: 'Timeline snippet', exact: true }).element()),
 			).toContain(".filter((event) => event.parcel === 'HL-24071')")

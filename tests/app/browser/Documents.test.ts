@@ -670,10 +670,12 @@ describe('Documents', () => {
 		expect(dialog.element().textContent).toContain('no longer available')
 	})
 
-	it('confirms scalar removal, cancels safely, selects a neighbor, and recovers an empty workspace', async () => {
+	it('confirms scalar removal with a second press, disarms safely, selects a neighbor, and recovers an empty workspace', async () => {
 		const title = page.getByRole('heading', { name: 'release-notes.txt', exact: true }).element()
 		const save = page.getByRole('button', { name: 'Save', exact: true }).element()
 		const editor = page.getByRole('textbox', { name: 'Document text', exact: true }).element()
+		const remove = page.getByRole('button', { name: 'Remove', exact: true }).element()
+		const resting = remove.getBoundingClientRect().width
 		const wrappers = [
 			requireValue(title.closest<HTMLElement>('[data-documents-editor]')),
 			requireValue(save.closest<HTMLElement>('[data-documents-editor]')),
@@ -681,46 +683,34 @@ describe('Documents', () => {
 		]
 		for (const wrapper of wrappers) expect(wrapper.hidden).toBe(false)
 		const composition = requireValue(documents)
+		expect(page.getByRole('alertdialog').elements()).toHaveLength(0)
 		await clickAccessible('button', 'Remove')
-		const dialog = page.getByRole('alertdialog', { name: 'Remove document', exact: true })
-		await waitForCondition(
-			'removal initially focuses Cancel',
-			() => document.activeElement?.hasAttribute('data-documents-cancel') === true,
+		expect(composition.workspace?.count).toBe(3)
+		expect(remove.hasAttribute('data-vn-armed')).toBe(true)
+		expect(remove.textContent).toBe(' Confirm')
+		expect(remove.className).toContain('btn-outline-danger')
+		expect(remove.getBoundingClientRect().width).toBeGreaterThanOrEqual(resting - 0.5)
+		expect(document.activeElement).toBe(remove)
+		expect(readPerception('Workspace status')).toBe(
+			'Remove release-notes.txt? Its saved text will be removed from this page session. This cannot be undone. Choose Confirm to remove it.',
 		)
-		expect(document.activeElement?.hasAttribute('autofocus')).toBe(true)
-		expect(dialog.element().textContent).toContain('Remove release-notes.txt?')
-		await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
-		await waitForCondition(
-			'remove trigger regains focus',
-			() => document.activeElement?.hasAttribute('data-documents-remove') === true,
-		)
+		await pressKeys('{Escape}')
+		expect(remove.hasAttribute('data-vn-armed')).toBe(false)
+		expect(readPerception('Workspace status')).toBe('No unsaved changes.')
+		expect(document.activeElement).toBe(remove)
 		expect(composition.workspace?.count).toBe(3)
 		await clickAccessible('button', 'Remove')
-		await waitForCondition(
-			'Cancel focuses before confirmed removal',
-			() => document.activeElement?.hasAttribute('data-documents-cancel') === true,
-		)
-		await dialog.getByRole('button', { name: 'Remove', exact: true }).click()
+		await clickAccessible('button', 'Confirm')
 		await waitForCondition(
 			'neighbor receives focus',
 			() => document.activeElement?.textContent === 'accessibility-checklist.txt',
 		)
-		await waitForCondition(
-			'first removal settles',
-			() => document.getElementById('documents-remove')?.getAttribute('aria-hidden') === 'true',
-		)
 		expect(composition.selected).toBe('accessibility-checklist.txt')
+		expect(readPerception('Workspace status')).toBe('release-notes.txt removed.')
+		expect(remove.textContent.trim()).toBe('Remove')
 		while (requireValue(composition.workspace).count > 0) {
 			await clickAccessible('button', 'Remove')
-			await waitForCondition(
-				'removal confirmation receives focus',
-				() => document.activeElement?.hasAttribute('data-documents-cancel') === true,
-			)
-			await dialog.getByRole('button', { name: 'Remove', exact: true }).click()
-			await waitForCondition(
-				'removal dialog closes',
-				() => document.getElementById('documents-remove')?.getAttribute('aria-hidden') === 'true',
-			)
+			await clickAccessible('button', 'Confirm')
 		}
 		await waitForCondition(
 			'empty recovery receives focus',
@@ -892,7 +882,6 @@ describe('Documents', () => {
 				const row = requireValue(rail.parentElement)
 				const frame = requireValue(row.parentElement)
 				const empty = requireValue(document.querySelector<HTMLElement>('[data-documents-empty]'))
-				const dialog = page.getByRole('alertdialog', { name: 'Remove document', exact: true })
 				expect(row.classList.contains('svh-lg-75')).toBe(true)
 				// Sub-pixel layout rounds a fixed fraction of the viewport within half a pixel.
 				expect(row.getBoundingClientRect().height).toBeCloseTo(
@@ -918,16 +907,7 @@ describe('Documents', () => {
 				await clickAccessible('button', 'Reduce')
 				while (workspace.count > 0) {
 					await clickAccessible('button', 'Remove')
-					await waitForCondition(
-						'removal confirmation receives focus',
-						() => document.activeElement?.hasAttribute('data-documents-cancel') === true,
-					)
-					await dialog.getByRole('button', { name: 'Remove', exact: true }).click()
-					await waitForCondition(
-						'removal dialog closes',
-						() =>
-							document.getElementById('documents-remove')?.getAttribute('aria-hidden') === 'true',
-					)
+					await clickAccessible('button', 'Confirm')
 				}
 				expect(empty.hidden).toBe(false)
 				await waitForFrame()

@@ -36,6 +36,7 @@ import {
 	recordWindowErrors,
 	renderPaletteFixture,
 	renderComboboxFixture,
+	parkShowcasePointer,
 } from '../../setupBrowser.js'
 import { STRING_LIMIT } from '@orkestrel/table'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
@@ -53,6 +54,7 @@ import {
 	COPIER_EVENTS,
 	createCopier,
 	createCopierPlugin,
+	createConfirmPlugin,
 	createDrag,
 	createDragPlugin,
 	DRAG_EVENTS,
@@ -535,6 +537,50 @@ it('routes the native command to its host only when composed', async () => {
 	} finally {
 		scope.destroy()
 		root.remove()
+	}
+})
+
+it('adopts confirmation buttons at boot and on first contact and gates the first press', async () => {
+	const root = render('<button type="button" id="confirm-booted" data-vn-confirm>Remove</button>')
+	document.body.append(root)
+	const clicks = createRecorder<readonly [Event]>()
+	root.addEventListener('click', clicks.handler)
+	const scope = createVeneer(root, {
+		plugins: [createConfirmPlugin({ describe: () => 'Remove now' })],
+	})
+	const registry = new Registry(document)
+	try {
+		const booted = requireValue(root.querySelector<HTMLButtonElement>('#confirm-booted'))
+		expect(registry.component(createConfirmPlugin(), booted)?.armed).toBe(false)
+		await userEvent.click(booted)
+		expect(booted.textContent).toBe(' Remove now')
+		expect(clicks.count).toBe(0)
+		await userEvent.click(booted)
+		expect(booted.textContent).toBe('Remove')
+		expect(clicks.count).toBe(1)
+		root.insertAdjacentHTML(
+			'beforeend',
+			'<button type="button" id="confirm-later" data-vn-confirm>Delete</button><button type="button" id="confirm-scripted" data-vn-confirm>Discard</button>',
+		)
+		const later = requireValue(root.querySelector<HTMLButtonElement>('#confirm-later'))
+		const scripted = requireValue(root.querySelector<HTMLButtonElement>('#confirm-scripted'))
+		expect(registry.component(createConfirmPlugin(), later)).toBeUndefined()
+		await userEvent.click(later)
+		expect(registry.component(createConfirmPlugin(), later)?.armed).toBe(true)
+		expect(clicks.count).toBe(1)
+		scripted.click()
+		expect(registry.component(createConfirmPlugin(), scripted)?.armed).toBe(true)
+		expect(scripted.textContent).toBe(' Remove now')
+		expect(clicks.count).toBe(1)
+		scripted.click()
+		expect(clicks.count).toBe(2)
+		scope.destroy()
+		expect(later.textContent).toBe('Delete')
+		expect(registry.component(createConfirmPlugin(), later)).toBeUndefined()
+	} finally {
+		scope.destroy()
+		root.remove()
+		await parkShowcasePointer()
 	}
 })
 

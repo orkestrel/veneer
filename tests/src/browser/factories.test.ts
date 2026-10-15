@@ -24,6 +24,10 @@ import {
 	Copier,
 	createCopier,
 	createCopierPlugin,
+	CONFIRM_EVENTS,
+	Confirm,
+	createConfirm,
+	createConfirmPlugin,
 	DRAG_EVENTS,
 	Drag,
 	createDrag,
@@ -315,6 +319,28 @@ it('settles one configured lifetime and replaces it after destruction', () => {
 		configured.destroy()
 	}
 	const replacement = createCopier(host)
+	expect(replacement).not.toBe(configured)
+	replacement.destroy()
+})
+
+it('settles one configured confirmation and replaces it after destruction', () => {
+	const button = document.createElement('button')
+	const automatic = createConfirmPlugin().create(button, new Registry(document))
+	const first = createRecorder<readonly [Event]>()
+	const second = createRecorder<readonly [Event]>()
+	const configured = createConfirm(button, { on: { arm: first.handler } })
+	try {
+		expect(automatic.destroyed).toBe(true)
+		expect(configured).toBeInstanceOf(Confirm)
+		expect(createConfirm(button)).toBe(configured)
+		expect(createConfirm(button, { on: { arm: second.handler } })).toBe(configured)
+		button.dispatchEvent(new Event(CONFIRM_EVENTS.arm))
+		expect(first.count).toBe(1)
+		expect(second.count).toBe(0)
+	} finally {
+		configured.destroy()
+	}
+	const replacement = createConfirm(button)
 	expect(replacement).not.toBe(configured)
 	replacement.destroy()
 })

@@ -2609,14 +2609,72 @@ export interface CopierEventMap {
 	readonly result: ComponentEvent<{ readonly text: string; readonly error?: DOMException }>
 }
 
-/** Configures the initial copy and result hooks. */
+/**
+ * Configures the initial copy and result hooks.
+ * @remarks
+ * After a successful write, each copy button shows the success wording as its label, trades its
+ * theme variant class for the success class of the same fill, and carries `data-vn-copied` for
+ * `duration` milliseconds before its resting label and paint return. A button that wears a role
+ * other than `button`, such as a palette option, keeps its label and paint.
+ */
 export interface CopierOptions {
-	/** Describes success or a platform failure. Default: English wording derived from the error name. */
+	/** Describes success or a platform failure; the success wording also labels the button. Default: English wording derived from the error name. */
 	readonly describe?: (error: DOMException | undefined) => string
-	/** Keeps data-vn-copied on the invoking button for this duration in milliseconds. Default: 0 (off). */
+	/** Keeps the success label, the success paint, and data-vn-copied on the button for this duration in milliseconds. Default: 2000; zero or a value that is not finite turns the feedback off. */
 	readonly duration?: number
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<CopierEventMap>
+}
+
+/**
+ * Pairs a button's resting theme variant class with the success class of the same fill.
+ * @example
+ * const paint: CopierPaint = { rest: 'btn-outline-secondary', success: 'btn-outline-success' }
+ */
+export interface CopierPaint {
+	/** Names the resting variant class. */
+	readonly rest: string
+	/** Names the success class that replaces it while the button reports success. */
+	readonly success: string
+}
+
+/**
+ * Describes a button whose action waits for a second press.
+ * @remarks
+ * The first press arms the button: it shows a warning icon and the confirmation label in its own
+ * colors, at no less than its resting width, and holds back every listener, route, and native
+ * activation of that press. A second press within the window disarms the button and lets that
+ * press act. A press that belongs to a multi-click run, such as the second click of a double
+ * click, is held back without acting. Escape, focus leaving the button, and the window's end
+ * disarm it without acting.
+ * @example
+ * function readConfirmation(confirm: ConfirmInterface): boolean { return confirm.armed }
+ */
+export interface ConfirmInterface extends ComponentInterface {
+	/** Returns the gated button. */
+	readonly element: HTMLButtonElement
+	/** Reports whether the button shows its confirmation label and waits for the second press. */
+	readonly armed: boolean
+	/** Gates one click or Escape key press that reaches the button; an event the gate already read passes untouched. */
+	receive(event: Event): void
+}
+
+/** Maps confirmation transitions to their notifications. */
+export interface ConfirmEventMap {
+	/** Reports that the button shows its confirmation label and waits for the second press. */
+	readonly arm: ComponentEvent<Record<string, never>>
+	/** Reports that the button shows its resting label again, before a confirming press acts or without one. */
+	readonly disarm: ComponentEvent<Record<string, never>>
+}
+
+/** Configures the confirmation label, its window, and the initial hooks. */
+export interface ConfirmOptions {
+	/** Words the armed label for the button. Default: `Confirm`. */
+	readonly describe?: (button: HTMLButtonElement) => string
+	/** Keeps the button armed for this duration in milliseconds. Default: 5000; zero or a value that is not finite keeps it armed until Escape, focus leaving, or the second press. */
+	readonly duration?: number
+	/** Supplies hooks for this component lifetime. Default: none. */
+	readonly on?: ComponentHooks<ConfirmEventMap>
 }
 
 /** Describes a scroller whose end sentinel anchors appended and streaming content. */

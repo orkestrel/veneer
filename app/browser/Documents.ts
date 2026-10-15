@@ -1,16 +1,27 @@
 import type { FormInterface, FormSubmission } from '@orkestrel/form'
 import type { WorkspaceInterface } from '@orkestrel/workspace'
-import type { ModalInterface, VeneerFormInterface } from '@src/browser'
+import type { ConfirmInterface, ModalInterface, VeneerFormInterface } from '@src/browser'
 import type { DocumentsOptions } from './types.js'
 import template from './sections/workspace.html?raw'
 import { Form } from '@orkestrel/form'
 import { createWorkspace } from '@orkestrel/workspace'
-import { createModal, createVeneerForm, MODAL_EVENTS, returnFocus } from '@src/browser'
+import {
+	createConfirm,
+	createModal,
+	createVeneerForm,
+	MODAL_EVENTS,
+	returnFocus,
+} from '@src/browser'
 import { DOCUMENT_SCHEMA, DOCUMENT_SEEDS } from './constants.js'
 import { createIcon } from './factories.js'
 import { buildElement } from './helpers.js'
 
-/** Composes saved session text, one acknowledged draft, and guarded document actions. */
+/**
+ * Composes saved session text, one acknowledged draft, and guarded document actions.
+ * @remarks
+ * Remove confirms with a second press rather than a dialog: the first press arms the button, and
+ * the status line names the document and the consequence until the button disarms.
+ */
 export class Documents {
 	readonly #element: HTMLElement
 	readonly #content: HTMLElement
@@ -21,6 +32,7 @@ export class Documents {
 	readonly #status: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #dialogs = new Map<string, ModalInterface>()
+	readonly #confirm: ConfirmInterface
 	readonly #handed: WorkspaceInterface | undefined
 	#workspace: WorkspaceInterface | undefined
 	#document: FormInterface | undefined
@@ -46,13 +58,15 @@ export class Documents {
 		const query = content?.querySelector('#documents-query')
 		const list = content?.querySelector('[data-documents-list]')
 		const status = content?.querySelector('[data-documents-status]')
+		const remove = content?.querySelector('[data-documents-remove]')
 		if (
 			!(content instanceof HTMLElement) ||
 			!(form instanceof HTMLFormElement) ||
 			!(textarea instanceof HTMLTextAreaElement) ||
 			!(query instanceof HTMLInputElement) ||
 			!(list instanceof HTMLElement) ||
-			!(status instanceof HTMLElement)
+			!(status instanceof HTMLElement) ||
+			!(remove instanceof HTMLButtonElement)
 		)
 			throw new Error('Workspace template is incomplete')
 		for (const slot of content.querySelectorAll<HTMLElement>('[data-workbench-icon]'))
@@ -70,7 +84,20 @@ export class Documents {
 		const media = (element.ownerDocument.defaultView ?? window).matchMedia('(min-width: 992px)')
 		media.addEventListener('change', () => this.#layout(media), { signal })
 		this.#layout(media)
-		for (const name of ['new', 'rename', 'remove']) {
+		this.#confirm = createConfirm(remove, {
+			on: {
+				arm: () => {
+					this.#message = this.#warning()
+					this.#render()
+				},
+				disarm: () => {
+					if (this.#message !== this.#warning()) return
+					this.#message = ''
+					this.#render()
+				},
+			},
+		})
+		for (const name of ['new', 'rename']) {
 			const dialog = content.querySelector<HTMLElement>(`#documents-${name}`)
 			if (dialog === null) throw new Error('Workspace dialog is incomplete')
 			this.#dialogs.set(name, createModal(dialog))
@@ -157,11 +184,12 @@ export class Documents {
 		return this.#destroyed
 	}
 
-	/** Releases bindings, modals, and the draft, clears and releases a store it created, then removes owned markup. */
+	/** Releases bindings, modals, the removal confirmation, and the draft, clears and releases a store it created, then removes owned markup. */
 	destroy(): void {
 		if (this.#destroyed) return
 		this.#destroyed = true
 		this.#lifetime.abort()
+		this.#confirm.destroy()
 		this.#adapter?.destroy()
 		this.#document?.destroy()
 		this.#adapter = undefined
@@ -289,8 +317,8 @@ export class Documents {
 		}
 		if (button.hasAttribute('data-documents-new')) this.#openNew(button)
 		if (button.hasAttribute('data-documents-rename')) this.#openRename(button)
-		if (button.hasAttribute('data-documents-remove')) this.#openRemove(button)
-		if (button.hasAttribute('data-documents-confirm')) this.#remove()
+		// The confirmation lets only the second press of Remove reach this listener.
+		if (button.hasAttribute('data-documents-remove')) this.#remove()
 	}
 
 	#openNew(opener: HTMLElement): void {
@@ -316,14 +344,11 @@ export class Documents {
 		this.#dialogs.get('rename')?.show()
 	}
 
-	#openRemove(opener: HTMLElement): void {
-		if (this.#blocked() || this.#selected === undefined) return
-		this.#source = this.#selected
-		const consequence = this.#content.querySelector('[data-documents-consequence]')
-		if (consequence !== null)
-			consequence.textContent = `Remove ${this.#selected}? Its saved text will be removed from this page session. This cannot be undone.`
-		this.#opener = opener
-		this.#dialogs.get('remove')?.show()
+	// Names what the armed Remove would take, so the status line carries the consequence a dialog did.
+	#warning(): string {
+		return this.#selected === undefined
+			? ''
+			: `Remove ${this.#selected}? Its saved text will be removed from this page session. This cannot be undone. Choose Confirm to remove it.`
 	}
 
 	#name(dialog: string): string | undefined {
@@ -400,14 +425,8 @@ export class Documents {
 
 	#remove(): void {
 		const workspace = this.#workspace
-		const source = this.#source
-		if (
-			this.#blocked() ||
-			workspace === undefined ||
-			source === undefined ||
-			source !== this.#selected
-		)
-			return
+		const source = this.#selected
+		if (this.#blocked() || workspace === undefined || source === undefined) return
 		const files = workspace.files()
 		const index = files.findIndex((file) => file.path === source)
 		if (!workspace.remove(source)) return
@@ -422,8 +441,9 @@ export class Documents {
 		if (next !== undefined) this.#select(next.path)
 		this.#message = `${source} removed.`
 		this.#render()
-		this.#opener = undefined
-		this.#dialogs.get('remove')?.hide()
+		// Focus moves to the document that took the removed one's place, or to New in an empty session.
+		const pressed = this.#list.querySelector<HTMLElement>('[aria-pressed="true"]')
+		;(pressed ?? this.#content.querySelector<HTMLElement>('[data-documents-new]'))?.focus()
 	}
 
 	#render(): void {

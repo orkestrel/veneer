@@ -147,8 +147,16 @@ Visual acceptance requires captures in the light and dark color modes at 1280 an
 The Board help presents Alt and arrow keys as nested keycaps. Records retains its small pagination
 while Table's native binding owns its controls and range output. Settings uses native required and
 email fields with named rule messages and deferred blur feedback during pointer button presses.
-Its isolated recovery fixtures carry the shell's contrast scopes. Workspace's removal confirmation
-is an alertdialog with Cancel autofocus and ordered document/New focus fallbacks.
+Its isolated recovery fixtures carry the shell's contrast scopes. Workspace's Remove confirms with a
+second press, not a dialog: armed, it keeps its outlined danger paint and its width, trades its
+glyph for the warning triangle and its word for Confirm, and the status line names the document and
+the loss; removal moves focus to the surviving document, then New.
+
+A destructive button confirms with a second press through Confirm wherever the button and a status
+line carry the whole consequence; a dialog stays only where the confirmation must say more. A copy
+button reports success on itself for two seconds: its label reads Copied and its paint moves to the
+success variant of its own style, a fill to `btn-success` and an outline to `btn-outline-success`
+on the success surface, while its output carries the announcement.
 
 Settings opens with its control bar of one height from `lg`, with status directly above its actions below `lg`: the status leads it, Reload, Cancel, Discard, and Save close it, and Save carries a `spinner-border-sm` while a save runs. Under the bar one slot, a `tab-content level`, holds the summary, the failed-save, conflict, unavailable-storage, and unreadable-storage alerts, or the editing hint, each pane top-aligned at its own height inside the tallest pane's from `lg`. Below `lg`, the active pane takes its natural height and inactive panes reserve no space. The Workspace and Updates groups follow inside the fieldset, which stays disabled until the preferences load. From `lg` each group sets its heading and description in `col-lg-4` beside its fields in `col-lg-8`, and fields pair from `md`. Feedback is normal flow with `text-break`, so Save sits above the first field and never moves when a blur reveals an error. The summary textarea keeps its stock resize grip. Retry sits in the failed-save and unavailable-storage alerts, Reload in the conflict alert and in the bar while saved preferences exist, and Reset in the unreadable-storage alert. An action with nothing to do is disabled, and focus moves to the field being edited when its control goes. Board, Settings, and Records use outlined neutral secondary actions, including Retry, Reload, Reset, Discard, Clear, Undo, Edit, and Details; Add card, Save, and Mark reviewed retain primary emphasis in their respective tasks. The shared shell's `contrast-outline` treatment supplies dark-mode outline contrast when the parallel library and shell lanes merge.
 

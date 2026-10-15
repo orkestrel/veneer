@@ -1973,12 +1973,23 @@ describe('showcase journeys', () => {
 			const share = page
 				.getByRole('region', { name: 'Share', exact: true })
 				.getByRole('button', { name: 'Copy link', exact: true })
+			// The copied button carries its result as its own name for a moment, so the journey holds the
+			// element rather than finding it again by the name it rests under.
+			const copied = snippet.element()
+			const untouched = share.element()
+			const resting = copied.getBoundingClientRect().width
 			await snippet.click()
 			await waitForCondition(
 				'snippet copied',
-				() => readText(requireValue(snippet.element().nextElementSibling)) === 'Copied',
+				() => readText(requireValue(copied.nextElementSibling)) === 'Copied',
 			)
-			expect(readText(requireValue(share.element().nextElementSibling))).toBe('')
+			expect(readText(requireValue(untouched.nextElementSibling))).toBe('')
+			// The button reports the copy in the success paint of its own outline style.
+			expect(readName(copied)).toBe('Copied')
+			expect(copied.classList.contains('btn-outline-success')).toBe(true)
+			expect(copied.classList.contains('btn-outline-secondary')).toBe(false)
+			expect(copied.getBoundingClientRect().width).toBeGreaterThanOrEqual(resting - 0.5)
+			expect(readName(untouched)).toBe('Copy link')
 			// The copy leads up to the Timeline section, which the contents mark from lg.
 			if (OWN.width >= 992)
 				await waitForCondition(
@@ -1986,6 +1997,31 @@ describe('showcase journeys', () => {
 					() => readScrollspySelection(ARTICLE_CONTENTS) === 'Timeline',
 					COMPONENT_WAIT,
 				)
+			if (!packed) {
+				// The success label lasts two seconds, so the shot follows the copy before the sweeps.
+				JOURNAL.record(
+					'measure',
+					'Article copy buttons',
+					JSON.stringify({
+						clicked: copied.getBoundingClientRect().toJSON(),
+						untouched: untouched.getBoundingClientRect().toJSON(),
+					}),
+				)
+				await placeViewportCapture(PORTFOLIO, 'article-copied', CAPTURE)
+				placed.add('article-copied')
+			}
+			await waitForAnimations(copied, COMPONENT_WAIT)
+			// The success label may already have ended on a loaded host, so only a reading taken while it
+			// lasts is held to the bar.
+			const success = copied.hasAttribute('data-vn-copied') ? readContrast(copied) : undefined
+			expect(success ?? 4.5, 'the success label reads on its paint').toBeGreaterThanOrEqual(4.5)
+			// The sweep reads the page at rest, so no paint is caught between the success and resting fills.
+			await waitForCondition(
+				'the snippet copy rests again',
+				() => readName(copied) === 'Copy snippet' && !copied.hasAttribute('data-vn-copied'),
+				COMPONENT_WAIT,
+			)
+			expect(copied.classList.contains('btn-outline-secondary')).toBe(true)
 			{
 				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
@@ -2008,19 +2044,6 @@ describe('showcase journeys', () => {
 								`${describeSubject(element, readColorContrast(element, readStyle(element, 'border-inline-start-color')))} edge ${readStyle(element, 'border-inline-start-width')}`,
 						),
 				).toEqual([])
-				if (!packed) {
-					// Both Copy buttons sit in the frame, so the shot can be read for one resting fill on each.
-					JOURNAL.record(
-						'measure',
-						'Article copy buttons',
-						JSON.stringify({
-							clicked: snippet.element().getBoundingClientRect().toJSON(),
-							untouched: share.element().getBoundingClientRect().toJSON(),
-						}),
-					)
-					await placeViewportCapture(PORTFOLIO, 'article-copied', CAPTURE)
-					placed.add('article-copied')
-				}
 			}
 			await clickAccessible('button', 'Footnote 1')
 			await expect.element(page.getByRole('tooltip')).toHaveTextContent('Footnote 1')
@@ -2068,7 +2091,7 @@ describe('showcase journeys', () => {
 			}
 			await enterPage('Mail')
 			await enterPage('Article')
-			expect(readText(requireValue(snippet.element().nextElementSibling))).toBe('Copied')
+			expect(readText(requireValue(copied.nextElementSibling))).toBe('Copied')
 			await applyPack(true)
 			await buildShowcase()
 			expect(readPack()).toBe('one-half')
@@ -3550,63 +3573,60 @@ describe('showcase journeys', () => {
 		JOURNAL.record('rename', 'Workspace collision and success', readPerception('Workspace status'))
 	}, 120_000)
 
-	it('confirms Workspace saved-text removal and recovers an empty session through New document', async () => {
+	it('confirms Workspace saved-text removal with a second press and recovers an empty session through New document', async () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Workspace')
-		const confirmation = page.getByRole('alertdialog', { name: 'Remove document', exact: true })
+		const region = page.getByRole('region', { name: 'Write session documents', exact: true })
 		// Desktop keeps the arrival height; narrow panes follow their content through removal.
-		const frame = requireValue(
-			page
-				.getByRole('region', { name: 'Write session documents', exact: true })
-				.element()
-				.querySelector<HTMLElement>('.svh-lg-75'),
-		)
+		const frame = requireValue(region.element().querySelector<HTMLElement>('.svh-lg-75'))
 		const arrival = frame.getBoundingClientRect().height
+		const remove = resolveRendered('button', 'Remove')
+		const resting = {
+			width: remove.getBoundingClientRect().width,
+			color: readStyle(remove, 'color'),
+			border: readStyle(remove, 'border-top-color'),
+		}
 		await clickAccessible('button', 'Remove')
 		await waitForCondition(
-			'remove confirmation opens',
+			'Remove arms in place',
 			() =>
-				confirmation.elements().length === 1 &&
-				document.activeElement !== null &&
-				readName(document.activeElement) === 'Cancel' &&
-				isReachable(document.activeElement),
+				readName(remove) === 'Confirm' && document.activeElement === remove && isReachable(remove),
 			COMPONENT_WAIT,
 		)
-		expect(readPerception('Remove document')).toContain(
-			'Remove release-notes.txt? Its saved text will be removed from this page session. This cannot be undone.',
+		expect(countDialogs()).toBe(0)
+		expect(readPerception('Workspace status')).toBe(
+			'Remove release-notes.txt? Its saved text will be removed from this page session. This cannot be undone. Choose Confirm to remove it.',
 		)
-		expect(readFocus()).toBe('Cancel')
+		expect(remove.getBoundingClientRect().width).toBeGreaterThanOrEqual(resting.width - 0.5)
+		expect(remove.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
+		expect(readStates(resolveRendered('button', 'release-notes.txt'))).toContain('pressed=true')
+		await parkShowcasePointer()
+		await waitForAnimations(remove, COMPONENT_WAIT)
+		// The armed button keeps the danger outline it rests in; only its label and glyph change.
+		expect(readStyle(remove, 'color')).toBe(resting.color)
+		expect(readStyle(remove, 'border-top-color')).toBe(resting.border)
+		expect(readContrast(remove)).toBeGreaterThanOrEqual(4.5)
 		await placeViewportCapture(PORTFOLIO, 'workspace-remove-confirmation', CAPTURE)
 		placed.add('workspace-remove-confirmation')
 		JOURNAL.record(
 			'observe',
 			'Workspace removal confirmation tree and focus',
-			`${describeTree(page.getByRole('alertdialog', { name: 'Remove document', exact: true }).element())}\n${describeFocus(page.getByRole('alertdialog', { name: 'Remove document', exact: true }).element())}`,
+			`${describeTree(region.element())}\n${describeFocus(region.element())}`,
 		)
-		await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click()
+		await pressKeys('{Escape}')
 		await waitForCondition(
-			'removal canceled',
+			'Escape disarms Remove',
 			() =>
-				confirmation.elements().length === 0 &&
-				document.activeElement !== null &&
-				readName(document.activeElement) === 'Remove' &&
-				isReachable(document.activeElement),
+				readName(remove) === 'Remove' && document.activeElement === remove && isReachable(remove),
 			COMPONENT_WAIT,
 		)
+		expect(readPerception('Workspace status')).toBe('No unsaved changes.')
 		expect(readStates(resolveRendered('button', 'release-notes.txt'))).toContain('pressed=true')
 		for (const name of ['release-notes.txt', 'accessibility-checklist.txt', 'handoff.txt']) {
 			await clickAccessible('button', 'Remove')
-			await waitForCondition(
-				'removal dialog opens',
-				() =>
-					confirmation.elements().length === 1 &&
-					document.activeElement !== null &&
-					readName(document.activeElement) === 'Cancel' &&
-					isReachable(document.activeElement),
-				COMPONENT_WAIT,
-			)
-			expect(readPerception('Remove document')).toContain(`Remove ${name}?`)
-			await confirmation.getByRole('button', { name: 'Remove', exact: true }).click()
+			await waitForCondition('Remove arms', () => readName(remove) === 'Confirm', COMPONENT_WAIT)
+			expect(readPerception('Workspace status')).toContain(`Remove ${name}?`)
+			await clickAccessible('button', 'Confirm')
 			const destination =
 				name === 'release-notes.txt'
 					? 'accessibility-checklist.txt'
@@ -3615,7 +3635,7 @@ describe('showcase journeys', () => {
 						: 'New'
 			try {
 				await waitForCondition(
-					'confirmed removal closes and restores focus',
+					'confirmed removal moves focus on',
 					() =>
 						countDialogs() === 0 &&
 						document.activeElement !== null &&
@@ -3627,9 +3647,7 @@ describe('showcase journeys', () => {
 					name,
 					expected: destination,
 					active: document.activeElement?.outerHTML,
-					dialogs: countDialogs(),
-					overlays: collectOverlays().map((overlay) => overlay.outerHTML),
-					overflow: readStyle(document.body, 'overflow'),
+					remove: remove.outerHTML,
 				})
 				throw cause
 			}
@@ -5983,11 +6001,16 @@ describe('showcase journeys', () => {
 				await typeAccessible('Paste copy', `Uncopied ${button}`)
 				await pressKeys('{Control>}a{/Control}')
 				await pressKeys('{Control>}c{/Control}')
+				const control = resolveRendered('button', button)
 				await clickAccessible('button', button)
 				await expect.element(page.getByRole('status', { name: status, exact: true })).toBeVisible()
 				await waitForText('copy succeeds', () => readPerception(status), 'Copied', {
 					exact: true,
 				})
+				// The button names the result itself, in the success paint of its own outline style.
+				expect(readName(control)).toBe('Copied')
+				expect(control.classList.contains('btn-outline-success')).toBe(true)
+				expect(control.querySelector('svg')).not.toBeNull()
 				if (button === 'Copy reference') {
 					await placeShowcaseCapture(
 						PORTFOLIO,
@@ -6040,6 +6063,10 @@ describe('showcase journeys', () => {
 				'Clipboard copying is unavailable. Select and copy the text instead.',
 				{ exact: true },
 			)
+			// A failure leaves the button at rest; the alert beside it carries the reason.
+			const control = resolveRendered('button', 'Copy reference')
+			expect(control.hasAttribute('data-vn-copied')).toBe(false)
+			expect(control.classList.contains('btn-outline-secondary')).toBe(true)
 			await placeShowcaseCapture(
 				PORTFOLIO,
 				'clipboard-copy-unavailable',
@@ -6610,15 +6637,14 @@ describe('showcase transport', () => {
 					() => readRefusal('button', 'Sign out') === undefined,
 				)
 			} else {
+				// The copied button carries its result as its own name for a moment, so the receipt is read
+				// from the output that names the button.
 				await clickAccessibleWithin('Timeline', 'button', 'Copy snippet')
 				await waitForCondition(
 					'Article remembers its local copy receipt',
 					() =>
-						readText(
-							requireValue(
-								resolveAccessibleWithin('Timeline', 'button', 'Copy snippet').nextElementSibling,
-							),
-						) === 'Copied',
+						readText(requireValue(document.querySelector('output[for="article-copy-snippet"]'))) ===
+						'Copied',
 				)
 			}
 			await enterPage(section.id === 'mail' ? 'Launch' : 'Mail')
@@ -6636,11 +6662,7 @@ describe('showcase transport', () => {
 			else if (section.id === 'sign-in') assert.isUndefined(readRefusal('button', 'Sign out'))
 			else
 				assert.equal(
-					readText(
-						requireValue(
-							resolveAccessibleWithin('Timeline', 'button', 'Copy snippet').nextElementSibling,
-						),
-					),
+					readText(requireValue(document.querySelector('output[for="article-copy-snippet"]'))),
 					'Copied',
 				)
 			await applyPack(true)
@@ -6667,11 +6689,7 @@ describe('showcase transport', () => {
 				)
 			else
 				assert.equal(
-					readText(
-						requireValue(
-							resolveAccessibleWithin('Timeline', 'button', 'Copy snippet').nextElementSibling,
-						),
-					),
+					readText(requireValue(document.querySelector('output[for="article-copy-snippet"]'))),
 					'',
 				)
 			proven.add('Transport')

@@ -753,11 +753,16 @@ describe('Mail', () => {
 			expect(output.getAttribute('for')).toBe(copy.element().id)
 			expect(output.getAttribute('aria-live')).toBe('polite')
 			expect(readText(output)).toBe('')
+			const button = copy.element()
 			await copy.click()
 			await waitForCondition(
 				'Mail copy reports beside its button',
 				() => readText(output) === 'Copied',
 			)
+			// The button names the copy itself in the success paint of its outline.
+			expect(button.textContent).toBe('Copied')
+			expect(button.classList.contains('btn-outline-success')).toBe(true)
+			expect(button.hasAttribute('data-vn-copied')).toBe(true)
 			expect(
 				page.getByRole('status', { name: 'Mail status', exact: true }).element().textContent,
 			).toBe('')

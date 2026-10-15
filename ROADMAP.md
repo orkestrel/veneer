@@ -333,6 +333,16 @@ output still needs its association in the final-engine lane's markup. Selection 
 accessibility protocol reads level and expansion but omits set size and position; DOM proofs cover
 those attributes, and platform accessibility readings for them remain open.
 
+The user's ruling of 2026-10-15 replaces a button-triggered destructive confirmation dialog with a
+second press, and adds in-button success feedback. Confirm, `createConfirm`, and
+`createConfirmPlugin` arm a `data-vn-confirm` button on its first press with a warning glyph and the
+word Confirm in its own colors, act on the second, and disarm on Escape, focus leaving, or a
+five-second window; a double click never acts. Workspace's Remove adopts it and retires its
+`alertdialog`, and its status line carries the consequence the dialog stated. Copier labels a
+copy button `Copied` in the success variant of its own style for two seconds by default, and every
+`--copy` button in the showcase takes it through the shared Copier plugin. The Focus management
+reference keeps its confirmation dialog, because that dialog is the specimen.
+
 The styles face consumes only the admitted Bootstrap maps and lists through its existing bridge. Keep Bootstrap functions and mixins out of that boundary; write Veneer rules in their owning style kinds. The Bootstrap sheet, layer order, registries, theme boundaries, documented departures, and proof parity remain standing contracts.
 
 Maintenance triggers remain separate from product order: repair and prove the record writers before the next Bootstrap pin change; add nested selector resolution when the first sheet requires it; introduce Vue composables only after the browser engine's ownership contract is proven. Publication stays a separate decision.

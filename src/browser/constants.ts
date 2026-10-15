@@ -15,6 +15,8 @@ import type {
 	FloatingPlacement,
 	CopierEventMap,
 	CopierOptions,
+	ConfirmEventMap,
+	ConfirmOptions,
 	FollowEventMap,
 	DragEventMap,
 	DragOptions,
@@ -353,6 +355,29 @@ export const COPIER_EVENTS: Readonly<Record<keyof CopierEventMap, string>> = Obj
 
 /** Supplies copy options with no initial hooks. */
 export const COPIER_DEFAULTS: CopierOptions = Object.freeze({})
+
+/** Sets how long a copy button shows its success label and paint, in milliseconds. */
+export const COPIER_DURATION = 2000
+
+/** Maps confirmation hooks to their wire events. */
+export const CONFIRM_EVENTS: Readonly<Record<keyof ConfirmEventMap, string>> = Object.freeze({
+	arm: 'arm.vn.confirm',
+	disarm: 'disarm.vn.confirm',
+})
+
+/** Supplies confirmation options with no initial hooks. */
+export const CONFIRM_DEFAULTS: ConfirmOptions = Object.freeze({})
+
+/** Sets how long an armed button waits for its second press, in milliseconds. */
+export const CONFIRM_DURATION = 5000
+
+/**
+ * Draws the armed button's warning glyph, Bootstrap Icons 1.13.2 `exclamation-triangle-fill`, on a 16 by 16 view box.
+ * @example
+ * CONFIRM_ICON.startsWith('M8.982') // true
+ */
+export const CONFIRM_ICON =
+	'M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2'
 
 /** Maps settled following hooks to their wire events. */
 export const FOLLOW_EVENTS: Readonly<Record<keyof FollowEventMap, string>> = Object.freeze({

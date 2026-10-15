@@ -4539,7 +4539,7 @@ export const HIGHLIGHT_NAMES = /* @__PURE__ */ Object.freeze({
 	match: 'vn-match' as const,
 })
 
-/** Names the follow surface and copy feedback attributes shared by markup and the engine. */
+/** Names the follow surface, copy feedback, and confirmation attributes shared by markup and the engine. */
 export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 	follow: Object.freeze({
 		host: 'data-vn-follow',
@@ -4547,6 +4547,10 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		following: 'data-vn-following',
 	}),
 	copied: 'data-vn-copied',
+	confirm: Object.freeze({
+		host: 'data-vn-confirm',
+		armed: 'data-vn-armed',
+	}),
 })
 
 /** Names the author attributes configuring remote listbox suggestions.

@@ -36,7 +36,7 @@ Import the registries, error contract, and their types from `@orkestrel/veneer`:
 | `ClassMap`           | type     | Describes the frozen tree of class names keyed by face, category, and hyphen segments.                                |
 | `ClassName`          | type     | Names one class declared in a style-rule selector, including compound-only names.                                     |
 | `HIGHLIGHT_NAMES`    | const    | Names the CSS Custom Highlight API registrations the engine writes and the built styles sheet paints.                 |
-| `ATTRIBUTE_NAMES`    | const    | Names the follow surface and copy feedback attributes shared by markup and the engine.                                |
+| `ATTRIBUTE_NAMES`    | const    | Names the follow surface, copy feedback, and confirmation attributes shared by markup and the engine.                 |
 | `LISTBOX_NAMES`      | const    | Names the author attributes configuring remote listbox suggestions.                                                   |
 | `TAGS_ATTRIBUTES`    | const    | Names the token field's host, generated-chip list, and status markers.                                                |
 | `VeneerError`        | class    | Reports a browser engine failure with its machine-readable code and optional context.                                 |
@@ -349,8 +349,24 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 
 | Name                         | Kind      | Summary                                                                                                                                                                      |
 | ---------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Copier`                     | class     | Owns a host's cancelable clipboard writes and result notifications.                                                                                                          |
+| `Copier`                     | class     | Owns a host's cancelable clipboard writes, result notifications, and in-button success feedback.                                                                             |
 | `describeCopyResult`         | function  | Describes a clipboard result with English wording derived from its platform error name.                                                                                      |
+| `buildButtonLabel`           | function  | Builds the nodes that label a button with one word while keeping its icons.                                                                                                  |
+| `inferCopierPaint`           | function  | Infers the success class that replaces a button's resting theme variant.                                                                                                     |
+| `holdWidth`                  | function  | Keeps an element at no less than its rendered width until the owner releases its inline style.                                                                               |
+| `CopierPaint`                | interface | Pairs a button's resting theme variant class with the success class of the same fill.                                                                                        |
+| `COPIER_DURATION`            | const     | Sets how long a copy button shows its success label and paint, in milliseconds.                                                                                              |
+| `Confirm`                    | class     | Owns a button's two-press confirmation, its armed label, and the window that ends it.                                                                                        |
+| `ConfirmInterface`           | interface | Describes a button whose action waits for a second press.                                                                                                                    |
+| `ConfirmOptions`             | interface | Configures the confirmation label, its window, and the initial hooks.                                                                                                        |
+| `ConfirmEventMap`            | interface | Maps confirmation transitions to their notifications.                                                                                                                        |
+| `CONFIRM_EVENTS`             | const     | Maps confirmation hooks to their wire events.                                                                                                                                |
+| `CONFIRM_DEFAULTS`           | const     | Supplies confirmation options with no initial hooks.                                                                                                                         |
+| `CONFIRM_DURATION`           | const     | Sets how long an armed button waits for its second press, in milliseconds.                                                                                                   |
+| `CONFIRM_ICON`               | const     | Draws the armed button's warning glyph, Bootstrap Icons 1.13.2 `exclamation-triangle-fill`, on a 16 by 16 view box.                                                          |
+| `buildConfirmIcon`           | function  | Builds the warning glyph an armed confirmation button shows before its label.                                                                                                |
+| `createConfirm`              | function  | Creates or returns the registered two-press confirmation for a native button.                                                                                                |
+| `createConfirmPlugin`        | function  | Creates the two-press confirmation plugin without registering components or listeners.                                                                                       |
 | `resolveClearTargets`        | function  | Resolves a clear command to the enabled input's nearest list-control host.                                                                                                   |
 | `Follow`                     | class     | Owns settled following state and the focus handoff from a Jump control.                                                                                                      |
 | `FollowInterface`            | interface | Describes a scroller whose end sentinel anchors appended and streaming content.                                                                                              |
@@ -761,6 +777,16 @@ controller exposes the following methods.
 | --------- | --------------- | ------------------------------------------------------------------------------------------- |
 | `copy`    | `Promise<void>` | Copies the current host text after a cancelable notification and reports the settled write. |
 | `destroy` | `void`          | Tears the component down and releases every resource it owns.                               |
+
+#### `ConfirmInterface`
+
+The readonly `element` and `armed` properties expose the gated button and whether it waits for its
+second press.
+
+| Method    | Returns | Summary                                                                                                       |
+| --------- | ------- | ------------------------------------------------------------------------------------------------------------- |
+| `receive` | `void`  | Gates one click or Escape key press that reaches the button; an event the gate already read passes untouched. |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns.                                                 |
 
 The core entry exposes the token and class registries without public methods, as the
 `exports the registries and coded error contract` case pins; see the
@@ -2089,14 +2115,78 @@ Give each copy button an `id` and author an `<output for="BUTTON_ID">` beside it
 the output before each fill, writes `Copied` on success, and describes a failure from its
 `DOMException.name`. Pass `describe(error)` to the factory or plugin to translate those sentences;
 `error` is absent for success. Failure temporarily assigns `role="alert"`; success or teardown
-restores the authored role. `duration` opts into a timed `data-vn-copied` attribute on the button,
-in milliseconds, and defaults to `0` (off). A routed copy updates only its invoking button's
+restores the authored role.
+
+After a successful write, the button reports the copy itself for `duration` milliseconds,
+`COPIER_DURATION` (2000) by default. Its label becomes `describe(undefined)`, `Copied` by default:
+`buildButtonLabel` keeps every icon child and replaces the text, and an icon button whose name sits in
+a `visually-hidden` span keeps its look and takes the word in a new `visually-hidden` span.
+`inferCopierPaint` trades a `btn-KEY` class for `btn-success` and a `btn-outline-KEY` class for
+`btn-outline-success`, so a fill stays a fill and an outline stays an outline; a button without a
+theme variant, such as a `dropdown-item`, keeps its paint. The button carries `data-vn-copied`, and
+`holdWidth` keeps it at no less than its resting width. When the duration ends, `Hold` restores
+the resting label, classes, attribute, and inline style; a later copy, a failure, or teardown
+restores them at once. A zero or non-finite `duration` turns this feedback off. The authored output
+stays the accessible channel, and a failure leaves the button at rest beside the alert. With the
+styles sheet loaded, a copied `btn-outline-success` rests on `--bs-success-bg-subtle` with
+`--bs-success-text-emphasis` ink, under the pointer and inside `contrast-outline` as well, because
+the stock outline ink reads under 4.5:1 on a tertiary or dark surface. A button that wears a role
+other than `button`, such as a palette option, keeps its label and paint, because it names an
+action and its output alone reports the copy.
+A routed copy updates only its invoking button's
 outputs; `copy(button)` does the same from code, while `copy()` finds the host's bound copy buttons.
 An overlapping attempt supersedes earlier pending feedback for that host; each completed write
 still emits its result event. The
-`fills the invoking output after clearing repeat feedback and expires the copied hook` and
+`fills the invoking output after clearing repeat feedback and expires the copied hook`,
+`labels each invoking button with the success word in its success paint until the duration ends`,
+`keeps success feedback off for a zero duration and restores an armed label on destroy`, and
 `writes a named clipboard failure as an alert and restores its authored role` cases prove this
-feedback in the [copy proofs](../tests/src/browser/Copier.test.ts).
+feedback in the [copy proofs](../tests/src/browser/Copier.test.ts). The
+`paints a copied outline button on the success surface at 4.5:1, under the pointer too, in $name`
+case reads the success surface in every look; see the
+[copier style proofs](../tests/src/styles/composables/copier.test.ts).
+
+### Two-press confirmation
+
+Compose `createConfirmPlugin()` and mark a native button with `data-vn-confirm`, or call
+`createConfirm(button)` for a button your page owns. A press of a resting button arms it instead of
+acting: the gate holds back that press's page listeners, plugin routes, and native activation, such
+as a form submission or a command, because it listens in the window's capture phase ahead of all of
+them. The armed button shows `buildConfirmIcon`'s warning glyph and the word `describe(button)`
+returns, `Confirm` by default, keeps its own classes and colors, takes `data-vn-armed`, and keeps no
+less than its resting width through `holdWidth`. Its accessible name becomes the word, and
+`arm.vn.confirm` fires on it. A second press acts: the gate restores the resting label, fires
+`disarm.vn.confirm`, and lets that press reach the page. Escape, focus leaving the button, and the
+end of `duration`, `CONFIRM_DURATION` (5000) milliseconds by default, disarm it without acting and
+fire `disarm.vn.confirm`; Escape stops there, so an enclosing dialog stays open. A zero or
+non-finite `duration` keeps the button armed until one of the others. A press that belongs to a
+multi-click run, which a click's `detail` above 1 reads, stays held back, so a double click never
+acts; a keyboard press carries no such run, so Enter or Space confirms at any pace. A disabled or
+`aria-disabled` button passes untouched. The plugin adopts marked buttons at boot and a later one
+on its first pointer press, focus, or key press; a click that reaches a button the scope has not
+yet adopted arms it through the click route, after earlier plugins' routes for that click have run.
+A host that isn't a native button throws `CONFIRM_BUTTON`. Teardown restores the resting label
+without an event.
+
+The gate announces nothing itself beyond the changed name: subscribe to `arm` and `disarm` and
+write the consequence into a live region the page owns, as Workspace does in its status line. Keep a
+confirmation dialog only where the confirmation must say more than a button and a status line can.
+
+| Event               | Detail | Behavior                                                                             |
+| ------------------- | ------ | ------------------------------------------------------------------------------------ |
+| `arm.vn.confirm`    | none   | Fires on the button after it shows its confirmation label.                           |
+| `disarm.vn.confirm` | none   | Fires on the button after its resting label returns, before a confirming press acts. |
+
+The `arms on the first click, holds the press back, and acts on the second click`,
+`holds back the second click of a double click without acting`,
+`arms by Enter and acts on a later Space with no timing demand`,
+`disarms on Escape without acting or reaching an enclosing listener`,
+`disarms when focus leaves and when its window ends`,
+`keeps an armed button at least as wide as its resting label`, and
+`restores the resting label on destroy and stays inert` cases drive the
+[confirmation proofs](../tests/src/browser/Confirm.test.ts). The
+`adopts confirmation buttons at boot and on first contact and gates the first press` case reads the
+plugin; see the [plugin proofs](../tests/src/browser/plugins.test.ts).
 
 ### Follow log
 
@@ -3657,6 +3747,7 @@ The sheet holds the following partials:
 | `components/_selection.scss` | `components`  | Opt-in subtle selection with a primary start edge                                                                                                                |
 | `surfaces/_drag.scss`        | `surfaces`    | The sortable handle's cursor, touch action, and selection                                                                                                        |
 | `surfaces/_listbox.scss`     | `surfaces`    | The listbox popup's anchoring, room bound, option cursor, and touch-width targets                                                                                |
+| `composables/_copier.scss`   | `composables` | The copied outline button's success surface and emphasis ink                                                                                                     |
 | `composables/_drag.scss`     | `composables` | The sortable's dim, insertion line, over tint, and empty-host outline                                                                                            |
 | `composables/_intake.scss`   | `composables` | The intake host's over tint and outline while a file drag is over it                                                                                             |
 | `composables/_listbox.scss`  | `composables` | The active option's paint in a dropdown menu or list group, the matched-text highlight, and the forced-colors active mark                                        |
@@ -5080,12 +5171,16 @@ case reads the rows' opacity.
 
 New opens a Bootstrap modal with an editable unused `untitled-N.txt` name. Names are trimmed,
 nonblank, case-sensitive session keys without slash or backslash, and Create and Rename refuse
-collisions before writing or moving. Remove confirms the selected name and saved-text loss in an
-authored `alertdialog`, whose Remove is `btn-danger` and whose Cancel takes `autofocus`.
-The shared `returnFocus` helper returns to the opener on cancellation and tries the selected
-surviving document, then New, after removal. The
-`confirms scalar removal, cancels safely, selects a neighbor, and recovers an empty workspace`
-case proves the return paths. Save writes the submitted Form receipt synchronously, verifies saved text, and
+collisions before writing or moving. Remove confirms with a second press through `createConfirm`
+rather than a dialog: the first press arms it in place, its outline danger paint unchanged, with the
+warning glyph and the word Confirm, and the Workspace status names the selected document and the
+saved-text loss, "Remove NAME? Its saved text will be removed from this page session. This cannot
+be undone. Choose Confirm to remove it.", until it disarms. Escape, leaving the button, or the
+five-second window disarm it and restore the status; the second press removes the document and
+moves focus to the selected surviving document, then New. The shared `returnFocus` helper returns
+New and Rename's dialogs to their openers. The
+`confirms scalar removal with a second press, disarms safely, selects a neighbor, and recovers an empty workspace`
+case proves the arming, the disarming, and the focus paths. Save writes the submitted Form receipt synchronously, verifies saved text, and
 accepts that receipt as the baseline. Empty text is valid. A failure keeps the draft, shows the
 status as a danger alert, `alert alert-danger` with a `bi-exclamation-octagon-fill` glyph whose text
 reads at 4.5:1 on its own surface, and leaves Save available for the retry, as the
@@ -5117,7 +5212,7 @@ From `lg` the textarea
 fills the available editor height; below `lg` its rows set its natural height. It keeps its stock
 resize grip. Pane resizing remains in Files. The
 `searches literal saved text case-insensitively with deduplicated Workspace order and keeps a filtered editor`,
-`confirms scalar removal, cancels safely, selects a neighbor, and recovers an empty workspace`, and
+`confirms scalar removal with a second press, disarms safely, selects a neighbor, and recovers an empty workspace`, and
 `keeps long text, names, expansion, and navigation usable at %s` cases drive it; see the
 [Documents proofs](../tests/app/browser/Documents.test.ts). The
 `reads every Workspace secondary action through its usable state in $label mode` case reads each
@@ -5160,7 +5255,8 @@ moves the controls off them; see the [Mail proofs](../tests/app/browser/Mail.tes
 [Accounts proofs](../tests/app/browser/Accounts.test.ts), and the
 [Article proofs](../tests/app/browser/Article.test.ts). A
 copy button's result goes to its authored `output[for]`: Copier writes `Copied` or the failure
-reason to the output associated with the invoking button's id. Dispatch assigns each row's
+reason to the output associated with the invoking button's id, and a successful copy also labels
+the button `Copied` in its success paint for two seconds. Dispatch assigns each row's
 button and output a shared identity. The
 `announces copying beside the matching button through authored Copier outputs` case
 reads; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
@@ -5860,7 +5956,7 @@ The following specimens exercise the native modules:
 
 | Specimen                | Control                                                                                                                                                        | Result                                                                                                                                                                                                                                                                                                                                                                       |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Copy button             | The copy button, composed through `createCopierPlugin()` in `app/browser/Reference.ts`                                                                         | A polite `Copy status` output reads `Copied` after success, and after a failure it names the reason.                                                                                                                                                                                                                                                                         |
+| Copy button             | The copy button, composed through `createCopierPlugin()` in `app/browser/Reference.ts`                                                                         | A polite `Copy status` output reads `Copied` after success, and the button reads `Copied` in its success paint for two seconds; after a failure the output names the reason and the button stays at rest.                                                                                                                                                                    |
 | Native sortable list    | The `Dispatch priorities` list and the `Returns queue` list with the `drag-success` class, composed through `createDragPlugin()` in `app/browser/Reference.ts` | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The `./styles` sheet paints the dragged row and the insertion line, and on the Returns queue it draws the line and the drop tint in the success emphasis color, over its warning row too. A move with nowhere to go is disabled and hands focus to its row's grip. |
 | Wake lock               | The Keep screen on switch, composed through `createWake()` in `app/browser/Reference.ts`                                                                       | The polite Screen lock status output reads Screen stays on, Screen can sleep, a refusal with its reason, or Screen lock release failed. After a refusal, a detail list beside it prints the facts behind the reason.                                                                                                                                                         |
 | Fullscreen toggle       | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/Reference.ts`                                                               | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                                                                                                                                                                                                                |
@@ -6532,16 +6628,16 @@ journey that places each:
 | `records-selected`, `records-reviewed`, and `records-undo`                                                                                                                                                                                                            | Complete Records screens before review, after review, and after Undo                                                                                                                                                            | Workflow                    |
 | `records-details`                                                                                                                                                                                                                                                     | The complete screen with retained record details                                                                                                                                                                                | Records continuity          |
 | `files-empty`, `files-over`, `files-selected`, `files-rejected`, `files-full`, `files-collapsed`, and `files-restored`                                                                                                                                                | The Files window empty, under a file dragged in from outside the page, with a selection, after a refusal, at the held-list cap, collapsed, and restored                                                                         | Files journeys              |
-| `workspace-clean`, `workspace-dirty`, `workspace-saved`, `workspace-search-match`, `workspace-search-empty`, `workspace-expanded`, `workspace-long-name`, `workspace-rename-collision`, `workspace-remove-confirmation`, `workspace-empty`, and `workspace-recovered` | The Workspace window through its draft, search, expanded editor, long name, naming, removal, and empty-session states; the empty session frames before the Tab that moves focus on                                              | Workspace journeys          |
+| `workspace-clean`, `workspace-dirty`, `workspace-saved`, `workspace-search-match`, `workspace-search-empty`, `workspace-expanded`, `workspace-long-name`, `workspace-rename-collision`, `workspace-remove-confirmation`, `workspace-empty`, and `workspace-recovered` | The Workspace window through its draft, search, expanded editor, long name, naming, armed Remove with its consequence in the status, and empty-session states; the empty session frames before the Tab that moves focus on      | Workspace journeys          |
 | `workspace-failed`                                                                                                                                                                                                                                                    | The Workspace window after another writer replaced the saved text during Save, with the draft kept and Save offered again                                                                                                       | Workspace transport         |
 | `dispatch-screen`, `dispatch-shipments`, `dispatch-menu`, and `dispatch-undo`                                                                                                                                                                                         | Dispatch on arrival, the Shipments pane with a saved view and a selection, Views as a drawer below `lg` and a rail from `lg`, and a delivery toast with Undo                                                                    | Dispatch journey            |
 | `mail-screen`, `mail-reader`, `mail-archived`, `mail-empty`, `mail-compose-invalid`, and `mail-compose-suggestions`                                                                                                                                                   | Mail on arrival, an open message, an archive toast with Undo, a search with no match, a refused Compose, and the To suggestions by keyboard at 1280 px and by touch at 390 px                                                   | Mail journey                |
 | `accounts-screen`, `accounts-detail`, `accounts-editor-invalid`, and `accounts-saved`                                                                                                                                                                                 | Accounts on arrival, the detail drawer, a refused editor, and a saved account                                                                                                                                                   | Accounts journey            |
 | `launch-screen`, `launch-annual`, and `launch-contact-sent`                                                                                                                                                                                                           | Launch on arrival, annual prices, and the Contact sales thanks                                                                                                                                                                  | Launch journey              |
 | `sign-in-screen`, `sign-in-invalid`, `sign-in-refused`, `sign-in-accepted`, and `sign-in-created`                                                                                                                                                                     | Sign in on arrival, refused fields, a refused check, the welcome, and a created account, never with a revealed password                                                                                                         | Sign in journey             |
-| `article-screen`, `article-handover`, `article-copied`, and `article-end`                                                                                                                                                                                             | The Article viewport on arrival with Intake marked from `lg`, after following Handover with its contents entry marked from `lg`, after a copy with Timeline marked from `lg`, and at the page end with Lessons marked from `lg` | Article journey             |
+| `article-screen`, `article-handover`, `article-copied`, and `article-end`                                                                                                                                                                                             | The Article on arrival with Intake marked from `lg`, after following Handover with its entry marked from `lg`, after a copy, with Copied shown and Timeline marked from `lg`, and at the page end with Lessons marked from `lg` | Article journey             |
 | `focus-ring-focused`                                                                                                                                                                                                                                                  | The Focus ring section with the first link focused by Tab                                                                                                                                                                       | J3                          |
-| `clipboard-copy-copied` and `clipboard-copy-unavailable`                                                                                                                                                                                                              | The Clipboard copy section after a copy reports Copied, and after the missing clipboard API is named                                                                                                                            | Clipboard journeys          |
+| `clipboard-copy-copied` and `clipboard-copy-unavailable`                                                                                                                                                                                                              | The Clipboard copy section after a copy reports Copied in its output and on its button in the success paint, and after the missing clipboard API is named beside a button at rest                                               | Clipboard journeys          |
 | `column-sort-ascending`, `column-sort-descending`, and `column-sort-restored`                                                                                                                                                                                         | The Data tables section after the first, second, and third tap on one header                                                                                                                                                    | Column sort journey         |
 | `sortable-list-dragging`                                                                                                                                                                                                                                              | The Sortable list section with a native drag held over a row, the insertion edge painted                                                                                                                                        | Sortable list journey       |
 | `visually-hidden-skip-focused`                                                                                                                                                                                                                                        | The viewport at the page top with the skip link focused by forward Tab                                                                                                                                                          | J2                          |

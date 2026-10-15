@@ -50,6 +50,8 @@ import type {
 	FocusReturnOptions,
 	TagsNotice,
 	TreeEntry,
+	CopierPaint,
+	HoldInterface,
 } from './types.js'
 
 import { CLASS_NAMES } from '../core/constants.js'
@@ -71,6 +73,7 @@ import {
 	TIP_TEMPLATES,
 	DRAG_SCROLL,
 	INTAKE_MIME,
+	CONFIRM_ICON,
 } from './constants.js'
 import { parseIntakeAccept, parsePopper } from './parsers.js'
 import {
@@ -1571,6 +1574,107 @@ export function describeCopyResult(error: DOMException | undefined): string {
 	if (error.name === 'NotSupportedError')
 		return 'Clipboard copying is unavailable. Select and copy the text instead.'
 	return 'The text could not be copied. Select and copy the text instead.'
+}
+
+/**
+ * Builds the nodes that label a button with one word while keeping its icons.
+ * @remarks
+ * A direct child element that holds no text is an icon and stays. Every other child gives way to
+ * the word. When the button shows no text, as an icon button whose name sits in a
+ * `visually-hidden` span does, the word takes a `visually-hidden` span as well, so the button keeps
+ * its look. The returned icons are the button's own nodes, and the caller places them.
+ * @param button - Button whose children supply the icons and the visible-text reading.
+ * @param word - Label text.
+ * @returns The icons in order, then the word.
+ * @example
+ * const button = document.createElement('button')
+ * button.textContent = 'Copy'
+ * buildButtonLabel(button, 'Copied').map((node) => node.textContent) // ['Copied']
+ */
+export function buildButtonLabel(button: Element, word: string): readonly Node[] {
+	const document = button.ownerDocument
+	const icons = Array.from(button.children).filter((child) => child.textContent.trim() === '')
+	const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT)
+	let shown = false
+	for (let node = walker.nextNode(); node !== null && !shown; node = walker.nextNode()) {
+		const hidden = node.parentElement?.closest(
+			`.${CLASS_NAMES.bootstrap.components.visually.hidden.base}, [hidden]`,
+		)
+		shown = (node.textContent ?? '').trim() !== '' && !(hidden && button.contains(hidden))
+	}
+	if (shown)
+		return Object.freeze([...icons, document.createTextNode(icons.length ? ` ${word}` : word)])
+	const span = document.createElement('span')
+	span.className = CLASS_NAMES.bootstrap.components.visually.hidden.base
+	span.textContent = word
+	return Object.freeze([...icons, span])
+}
+
+/**
+ * Keeps an element at no less than its rendered width until the owner releases its inline style.
+ * @remarks
+ * The rule joins the authored inline style through the attribute, not the style property: after a
+ * property write, Chromium writes an empty `style` attribute back when the attribute is removed, so
+ * a release would leave a trace on an element the author gave no style.
+ * @param element - Element whose current width becomes its minimum.
+ * @param hold - Owner that restores the authored `style` attribute, or its absence, on release.
+ * @example
+ * const button = document.createElement('button')
+ * holdWidth(button, new Hold())
+ */
+export function holdWidth(element: HTMLElement, hold: HoldInterface): void {
+	const width = element.getBoundingClientRect().width
+	if (width <= 0) return
+	hold.attributes.acquire(element, 'style')
+	const authored = element.getAttribute('style')
+	element.setAttribute('style', `${authored ? `${authored}; ` : ''}min-width: ${width}px`)
+}
+
+/**
+ * Builds the warning glyph an armed confirmation button shows before its label.
+ * @param document - Document that owns the glyph.
+ * @returns A decorative 16 by 16 SVG drawn in the current text color.
+ * @example
+ * buildConfirmIcon(document).getAttribute('aria-hidden') // 'true'
+ */
+export function buildConfirmIcon(document: Document): SVGSVGElement {
+	const namespace = 'http://www.w3.org/2000/svg'
+	const icon = document.createElementNS(namespace, 'svg')
+	const path = document.createElementNS(namespace, 'path')
+	for (const [name, value] of Object.entries({
+		width: '16',
+		height: '16',
+		viewBox: '0 0 16 16',
+		fill: 'currentColor',
+		'aria-hidden': 'true',
+		focusable: 'false',
+	}))
+		icon.setAttribute(name, value)
+	path.setAttribute('d', CONFIRM_ICON)
+	icon.append(path)
+	return icon
+}
+
+/**
+ * Infers the success class that replaces a button's resting theme variant.
+ * @param button - Button whose classes are read.
+ * @returns The resting `btn-KEY` or `btn-outline-KEY` class and its success counterpart, or
+ * undefined when the button carries no theme variant or already carries a success one.
+ * @example
+ * const button = document.createElement('button')
+ * button.className = 'btn btn-outline-secondary'
+ * inferCopierPaint(button) // { rest: 'btn-outline-secondary', success: 'btn-outline-success' }
+ */
+export function inferCopierPaint(button: Element): CopierPaint | undefined {
+	const btn = CLASS_NAMES.bootstrap.components.btn
+	for (const [key, outline] of Object.entries(btn.outline)) {
+		if (button.classList.contains(outline))
+			return key === 'success' ? undefined : { rest: outline, success: btn.outline.success }
+		const fill = `${btn.base}-${key}`
+		if (button.classList.contains(fill))
+			return key === 'success' ? undefined : { rest: fill, success: btn.success }
+	}
+	return undefined
 }
 
 /**

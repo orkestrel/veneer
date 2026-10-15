@@ -53,6 +53,12 @@ import {
 	resolveSelector,
 	isDisabled,
 	describeCopyResult,
+	buildButtonLabel,
+	buildConfirmIcon,
+	inferCopierPaint,
+	holdWidth,
+	Hold,
+	CONFIRM_ICON,
 	resolveClearTargets,
 	isBrowserElement,
 	findNext,
@@ -204,6 +210,84 @@ describe('touch workaround ownership', () => {
 		expect(isDisabled(button, true)).toBe(true)
 		button.setAttribute('aria-disabled', 'false')
 		expect(isDisabled(button, true)).toBe(false)
+	})
+	it('builds a one-word button label that keeps icons and a hidden name hidden', () => {
+		const root = render(
+			'<button id="text">Copy<span class="visually-hidden"> link</span></button><button id="icon-text"><svg aria-hidden="true"></svg> Copy note</button><button id="icon-only"><svg aria-hidden="true"></svg><span class="visually-hidden">Copy number</span></button><button id="blank"></button>',
+		)
+		try {
+			const [text, iconText, iconOnly, blank] = ['text', 'icon-text', 'icon-only', 'blank'].map(
+				(id) => buildButtonLabel(requireValue(root.querySelector(`#${id}`)), 'Copied'),
+			)
+			expect(text?.map((node) => node.textContent)).toEqual(['Copied'])
+			expect(text?.[0]?.nodeType).toBe(Node.TEXT_NODE)
+			expect(iconText?.[0]).toBe(root.querySelector('#icon-text svg'))
+			expect(iconText?.[1]?.textContent).toBe(' Copied')
+			expect(iconOnly?.[0]).toBe(root.querySelector('#icon-only svg'))
+			expect(iconOnly?.[1]).toBeInstanceOf(HTMLSpanElement)
+			expect(iconOnly?.[1]?.textContent).toBe('Copied')
+			expect(iconOnly?.[1] instanceof Element && iconOnly[1].className).toBe('visually-hidden')
+			expect(blank?.map((node) => node.textContent)).toEqual(['Copied'])
+			expect(root.querySelector('#text')?.textContent).toBe('Copy link')
+		} finally {
+			root.remove()
+		}
+	})
+	it('builds the decorative confirmation glyph', () => {
+		const icon = buildConfirmIcon(document)
+		expect(icon.namespaceURI).toBe('http://www.w3.org/2000/svg')
+		expect(icon.getAttribute('aria-hidden')).toBe('true')
+		expect(icon.getAttribute('focusable')).toBe('false')
+		expect(icon.getAttribute('fill')).toBe('currentColor')
+		expect(icon.getAttribute('viewBox')).toBe('0 0 16 16')
+		expect(icon.querySelector('path')?.getAttribute('d')).toBe(CONFIRM_ICON)
+		expect(icon.textContent).toBe('')
+	})
+	it('infers the success class of the same fill for a theme button only', () => {
+		const cases = [
+			[
+				'btn btn-sm btn-outline-secondary',
+				{ rest: 'btn-outline-secondary', success: 'btn-outline-success' },
+			],
+			['btn btn-primary', { rest: 'btn-primary', success: 'btn-success' }],
+			['btn btn-danger', { rest: 'btn-danger', success: 'btn-success' }],
+			['btn btn-outline-success', undefined],
+			['btn btn-success', undefined],
+			['btn btn-link', undefined],
+			['dropdown-item', undefined],
+			['btn-outline-primary-subtle', undefined],
+		] as const
+		for (const [className, expected] of cases) {
+			const button = document.createElement('button')
+			button.className = className
+			expect(inferCopierPaint(button)).toEqual(expected)
+		}
+	})
+	it('holds a rendered width and restores an absent or authored style attribute', () => {
+		const root = render(
+			'<button id="bare" class="btn">Remove</button><button id="styled" class="btn" style="color: red">Remove</button><button id="hidden" hidden>Remove</button>',
+		)
+		try {
+			for (const id of ['bare', 'styled']) {
+				const button = requireValue(root.querySelector<HTMLElement>(`#${id}`))
+				const authored = button.getAttribute('style')
+				const width = button.getBoundingClientRect().width
+				const hold = new Hold()
+				holdWidth(button, hold)
+				expect(Number.parseFloat(button.style.minWidth)).toBeCloseTo(width, 3)
+				button.textContent = 'X'
+				expect(button.getBoundingClientRect().width).toBeCloseTo(width, 1)
+				hold.release()
+				expect(button.getAttribute('style')).toBe(authored)
+			}
+			const hidden = requireValue(root.querySelector<HTMLElement>('#hidden'))
+			const hold = new Hold()
+			holdWidth(hidden, hold)
+			expect(hidden.hasAttribute('style')).toBe(false)
+			hold.release()
+		} finally {
+			root.remove()
+		}
 	})
 
 	it('returns abandoned focus through available targets without stealing outside focus', () => {
