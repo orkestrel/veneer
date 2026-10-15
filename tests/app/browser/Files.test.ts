@@ -43,6 +43,75 @@ afterEach(() => {
 })
 
 describe('Files', () => {
+	it.each([390, 1280])(
+		'keeps Files pane scrolling unnested and centres its empty block at %i px',
+		async (width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			try {
+				await page.viewport(width, 844)
+				await buildShowcase()
+				await page
+					.getByRole('navigation', { name: 'Examples', exact: true })
+					.getByRole('link', { name: 'Files', exact: true })
+					.click()
+				const list = page.getByRole('region', { name: 'File list', exact: true }).element()
+				const empty = requireValue(list.querySelector<HTMLElement>('[data-files-empty]'))
+				const heading = requireValue(empty.querySelector('h3'))
+				const box = empty.getBoundingClientRect()
+				const content = requireValue(heading.parentElement).getBoundingClientRect()
+				expect(
+					Math.abs((box.top + box.bottom) / 2 - (content.top + content.bottom) / 2),
+				).toBeLessThanOrEqual(1)
+				const input = page.getByLabelText('Add files', { exact: true }).element()
+				if (!(input instanceof HTMLInputElement)) throw new Error('Missing file input')
+				for (let batch = 0; batch < 2; batch += 1)
+					dispatchIntakeSelection(
+						input,
+						Array.from(
+							{ length: 5 },
+							(_, index) =>
+								new File(['text'], `long-file-${batch}-${index}-${'name'.repeat(20)}.txt`, {
+									type: 'text/plain',
+								}),
+						),
+					)
+				const frame = requireValue(document.querySelector<HTMLElement>('[data-files-frame]'))
+				const window = requireValue(frame.closest<HTMLElement>('[data-vn-intake]'))
+				expect(frame.scrollHeight).toBeLessThanOrEqual(frame.clientHeight + 1)
+				expect(window.scrollHeight).toBeLessThanOrEqual(window.clientHeight + 1)
+				expect(list.scrollHeight > list.clientHeight + 1).toBe(width >= 992)
+				expect(window.clientHeight).toBeCloseTo(
+					width >= 992 ? innerHeight * 0.75 - 2 : window.scrollHeight,
+					0,
+				)
+				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
+			} finally {
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
+
+	it('paints the selected file row subtly around its Remove control', async () => {
+		await buildShowcase()
+		await page
+			.getByRole('navigation', { name: 'Examples', exact: true })
+			.getByRole('link', { name: 'Files', exact: true })
+			.click()
+		const input = page.getByLabelText('Add files', { exact: true }).element()
+		if (!(input instanceof HTMLInputElement)) throw new Error('Missing file input')
+		dispatchIntakeSelection(input, [new File(['text'], 'selected.txt', { type: 'text/plain' })])
+		const remove = page
+			.getByRole('button', { name: 'Remove selected.txt, file-1', exact: true })
+			.element()
+		const row = requireValue(remove.parentElement)
+		expect(row.closest('.select-subtle')).not.toBeNull()
+		expect(
+			matchesColor(readBackdrop(row, CANVAS_COLOR), readToken(row, '--bs-primary-bg-subtle')),
+		).toBe(true)
+		expect(remove.classList.contains('btn-outline-danger')).toBe(true)
+		expect(readContrast(row, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
+	})
+
 	it('paints the whole intake window during a file drag and clears it on departure', async () => {
 		await buildShowcase()
 		await applyTheme('light')
@@ -237,7 +306,9 @@ describe('Files', () => {
 					action === 'Reset' ? '0 files' : '1 file retained.txt',
 				)
 				expect(readPerception('File details')).toContain(
-					action === 'Reset' ? 'File details Add a file to see its details.' : 'retained.txt',
+					action === 'Reset'
+						? 'File details No file selected Add a file to see its details.'
+						: 'retained.txt',
 				)
 				expect(readPerception('Files status')).toBe(
 					action === 'Reset'
@@ -434,7 +505,7 @@ describe('Files', () => {
 	})
 
 	it.each([390, 1280])(
-		'holds the Files window at one height through a count and every kind of refusal at %i px',
+		'holds the Files window from lg and flows naturally below it through counts and refusals at %i px',
 		async (width) => {
 			const original = { width: innerWidth, height: innerHeight }
 			try {
@@ -469,9 +540,12 @@ describe('Files', () => {
 				dispatchIntakeSelection(input, [requireValue(batch[0])])
 				expect(readPerception('Files status')).toContain('No files added. Hold up to 10 files')
 				heights.push(window.getBoundingClientRect().height)
-				expect(heights.map((height) => Math.round(height))).toEqual(
-					heights.map(() => Math.round(requireValue(heights[0]))),
-				)
+				expect(
+					heights.every((height) => Math.round(height) === Math.round(requireValue(heights[0]))),
+				).toBe(width >= 992)
+				expect(heights[2]).toBe(heights[1])
+				expect(heights[3]).toBe(heights[1])
+				expect(requireValue(heights[4]) > requireValue(heights[1])).toBe(width < 992)
 			} finally {
 				await page.viewport(original.width, original.height)
 			}
@@ -517,7 +591,9 @@ describe('Files', () => {
 				const share = vertical
 					? details.getBoundingClientRect().height
 					: details.getBoundingClientRect().width
-				expect(share / (extent - 24)).toBeCloseTo(0.45, 2)
+				expect(
+					width >= 992 ? share / (extent - 24) : details.scrollHeight / details.clientHeight,
+				).toBeCloseTo(width >= 992 ? 0.45 : 1, 2)
 				// The header names the file, so the list reads the declared type, the size, and the time.
 				expect(Array.from(details.querySelectorAll('dt'), (term) => term.textContent)).toEqual([
 					'Declared type',
@@ -694,16 +770,16 @@ describe('Files', () => {
 		expect(first.firstElementChild?.firstElementChild?.classList.contains('bi-file-earmark')).toBe(
 			true,
 		)
-		for (const token of ['btn-link', 'link-body-emphasis', 'text-decoration-none']) {
-			expect(first.classList.contains(token)).toBe(false)
-			expect(second.classList.contains(token)).toBe(true)
-		}
-		expect(first.classList.contains('btn-primary')).toBe(true)
-		expect(second.classList.contains('btn-primary')).toBe(false)
-		expect(getComputedStyle(first).color).toBe('rgb(255, 255, 255)')
-		expect(getComputedStyle(first).backgroundColor).toBe('rgb(13, 110, 253)')
+		expect(first.parentElement?.classList.contains('active')).toBe(true)
+		expect(second.parentElement?.classList.contains('active')).toBe(false)
+		expect(
+			matchesColor(getComputedStyle(first).color, readToken(first, '--bs-primary-text-emphasis')),
+		).toBe(true)
+		expect(
+			matchesColor(readBackdrop(first, CANVAS_COLOR), readToken(first, '--bs-primary-bg-subtle')),
+		).toBe(true)
 		expect(getComputedStyle(requireValue(first.lastElementChild?.lastElementChild)).color).toBe(
-			'rgb(255, 255, 255)',
+			getComputedStyle(first).color,
 		)
 		const remove = page
 			.getByRole('button', { name: `Remove ${file.name}, file-1`, exact: true })
@@ -715,12 +791,8 @@ describe('Files', () => {
 		expect(document.activeElement).toBe(second)
 		expect(readStates(second)).toContain('pressed=true')
 		expect(readStates(first)).toContain('pressed=false')
-		for (const token of ['btn-link', 'link-body-emphasis', 'text-decoration-none']) {
-			expect(first.classList.contains(token)).toBe(true)
-			expect(second.classList.contains(token)).toBe(false)
-		}
-		expect(first.classList.contains('btn-primary')).toBe(false)
-		expect(second.classList.contains('btn-primary')).toBe(true)
+		expect(first.parentElement?.classList.contains('active')).toBe(false)
+		expect(second.parentElement?.classList.contains('active')).toBe(true)
 		await clickAccessible('button', `Remove ${file.name}, file-1`)
 		expect(readStates(second)).toContain('pressed=true')
 		expect(document.activeElement).toBe(second)
@@ -756,12 +828,11 @@ describe('Files', () => {
 				.element()
 			const panes = requireValue(separator.parentElement)
 			const frame = requireValue(panes.parentElement)
-			// The frame holds three quarters of the viewport on both axes; sub-pixel layout rounds a
-			// fixed fraction of the viewport within half a pixel.
-			expect(frame.classList.contains('svh-75')).toBe(true)
+			const window = requireValue(frame.closest<HTMLElement>('[data-vn-intake]'))
+			expect(window.classList.contains('svh-lg-75')).toBe(true)
 			for (const retired of ['ratio', 'ratio-21x9', 'vh-100'])
 				expect(frame.classList.contains(retired)).toBe(false)
-			expect(frame.getBoundingClientRect().height).toBeCloseTo(innerHeight * 0.75, 0)
+			expect(window.getBoundingClientRect().height).toBeCloseTo(innerHeight * 0.75, 0)
 			const originalEngine = requireValue(
 				new Registry(document).component(createSplitterPlugin(), panes),
 			)
@@ -777,10 +848,10 @@ describe('Files', () => {
 				() => separator.getAttribute('aria-orientation') === 'horizontal',
 			)
 			expect(originalEngine.destroyed).toBe(true)
-			expect(frame.classList.contains('svh-75')).toBe(true)
+			expect(window.classList.contains('svh-lg-75')).toBe(true)
 			for (const retired of ['ratio', 'ratio-21x9', 'vh-100'])
 				expect(frame.classList.contains(retired)).toBe(false)
-			expect(frame.getBoundingClientRect().height).toBeCloseTo(innerHeight * 0.75, 0)
+			expect(frame.scrollHeight).toBe(frame.clientHeight)
 			expect(separator.getAttribute('aria-valuenow')).toBe('50')
 			expect(document.activeElement).toBe(input)
 			await clickAccessible('button', 'Hide list')
@@ -798,15 +869,13 @@ describe('Files', () => {
 				'Files stacks immediately below md',
 				() => separator.getAttribute('aria-orientation') === 'horizontal',
 			)
-			// The frame holds one height across the axis change at md, where only the orientation differs.
-			const stacked = frame.getBoundingClientRect().height
+			expect(frame.scrollHeight).toBe(frame.clientHeight)
 			await page.viewport(768, 844)
 			await waitForCondition(
 				'Files uses adjacent panes at md',
 				() => separator.getAttribute('aria-orientation') === 'vertical',
 			)
-			expect(frame.getBoundingClientRect().height).toBe(stacked)
-			expect(stacked).toBeCloseTo(innerHeight * 0.75, 0)
+			expect(frame.scrollHeight).toBe(frame.clientHeight)
 			expect(separator.getAttribute('aria-valuenow')).toBe('50')
 			await page
 				.getByRole('navigation', { name: 'Examples', exact: true })
@@ -830,7 +899,7 @@ describe('Files', () => {
 				.getByRole('button', { name: 'Remove retained.txt, file-1', exact: true })
 				.element()
 			expect(list.scrollHeight).toBe(list.clientHeight)
-			expect(frame.getBoundingClientRect().height).toBeCloseTo(innerHeight * 0.75, 0)
+			expect(frame.scrollHeight).toBe(frame.clientHeight)
 			expect(remove.getBoundingClientRect().top).toBeGreaterThanOrEqual(
 				list.getBoundingClientRect().top,
 			)

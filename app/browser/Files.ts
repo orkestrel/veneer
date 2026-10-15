@@ -203,12 +203,12 @@ export class Files {
 			let row = retained.get(entry.id)
 			if (row === undefined) {
 				const kind = FILE_KINDS.types[entry.file.type] ?? FILE_KINDS.unknown
-				row = buildElement(document, 'li', 'd-flex align-items-center gap-1')
+				row = buildElement(document, 'li', 'list-group-item d-flex align-items-center gap-2 p-2')
 				row.setAttribute('data-files-entry', entry.id)
 				const selector = buildElement(
 					document,
 					'button',
-					'btn flex-grow-1 text-start text-break d-flex align-items-start gap-2',
+					'btn flex-grow-1 min-w-0 text-start text-break text-reset bg-transparent border-0 d-flex align-items-start gap-2 p-1',
 				)
 				selector.type = 'button'
 				selector.setAttribute('data-files-select', entry.id)
@@ -229,7 +229,7 @@ export class Files {
 				const remove = buildElement(
 					document,
 					'button',
-					'btn btn-sm btn-link link-body-emphasis text-decoration-none flex-shrink-0',
+					'btn btn-sm btn-outline-danger flex-shrink-0',
 				)
 				remove.type = 'button'
 				remove.setAttribute('data-files-remove', entry.id)
@@ -238,14 +238,10 @@ export class Files {
 				row.append(selector, remove)
 				list.append(row)
 			}
-			// The idle classes leave as one set: `link-body-emphasis` is important, so a pressed selector
-			// that kept it would paint emphasis text on the primary fill.
 			const pressed = entry.id === this.#selected
 			const selector = row.querySelector('[data-files-select]')
 			selector?.setAttribute('aria-pressed', String(pressed))
-			selector?.classList.toggle('btn-primary', pressed)
-			for (const token of ['btn-link', 'link-body-emphasis', 'text-decoration-none'])
-				selector?.classList.toggle(token, !pressed)
+			row.classList.toggle('active', pressed)
 			retained.delete(entry.id)
 		}
 		for (const node of retained.values()) node.remove()
@@ -257,11 +253,28 @@ export class Files {
 		const details = this.#host.querySelector('[data-files-details]')
 		const entry = this.#entries.find((attachment) => attachment.id === this.#selected)
 		if (details !== null) {
-			if (entry === undefined)
-				details.replaceChildren(
-					buildElement(document, 'p', 'text-body-secondary mb-0', 'Add a file to see its details.'),
+			if (entry === undefined) {
+				const placeholder = buildElement(
+					document,
+					'div',
+					'd-flex flex-column align-items-center justify-content-center text-center py-5 h-100',
 				)
-			else {
+				const content = buildElement(document, 'div')
+				const glyph = buildElement(document, 'span', 'd-block fs-1 text-body-tertiary mb-2')
+				glyph.append(createIcon(document, 'file-earmark-text'))
+				content.append(
+					glyph,
+					buildElement(document, 'h3', 'h6 mb-1', 'No file selected'),
+					buildElement(
+						document,
+						'p',
+						'small text-body-secondary mb-0',
+						'Add a file to see its details.',
+					),
+				)
+				placeholder.append(content)
+				details.replaceChildren(placeholder)
+			} else {
 				const kind = FILE_KINDS.types[entry.file.type] ?? FILE_KINDS.unknown
 				const size = describeFileSize(entry.file.size)
 				const tile = buildElement(

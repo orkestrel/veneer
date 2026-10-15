@@ -2158,7 +2158,7 @@ describe('Showcase', () => {
 				const workspace = requireValue(document.getElementById('workspace'))
 				const population = new Set(
 					workspace.querySelectorAll<HTMLElement>(
-						'.btn-secondary, [data-documents-rename], [data-documents-remove], [data-documents-clear], [data-documents-expand]',
+						'.btn-outline-secondary, [data-documents-rename], [data-documents-remove], [data-documents-clear], [data-documents-expand]',
 					),
 				)
 				const reached = new Set<HTMLElement>()

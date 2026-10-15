@@ -1611,6 +1611,11 @@ disabled, unavailable, reentrant, destroyed, and competing pointer-gesture comma
 Size is the primary share of actual available pane space, excluding separator and gaps.
 The sheet uses zero-basis flex tracks with growth size and 100 minus size. Pane wrappers have
 zero minimum dimensions, padding, and border; place padding on their content children.
+The panes use a percentage flex basis: an unconstrained vertical host keeps their natural
+content height, while a constrained host distributes its available extent by ratio. The
+`keeps natural pane heights in an unconstrained vertical host and ratios in a constrained host`
+case reads both sides of `lg`; see the [splitter geometry proofs](../tests/src/styles/surfaces/splitter.test.ts).
+
 The host's unitless --vn-splitter-size property defaults to 50. Its --vn-splitter-handle property
 defaults to 1.5rem. Vertical mode projects data-vn-splitter-vertical, stacks the panes, and uses
 a horizontal separator; the caller supplies a bounded container height. A native hidden host
@@ -4638,7 +4643,7 @@ window's tint and the veto, the
 alert, the `returns the status to a count of held files after %s, where a refusal no longer holds`
 and `returns the status to a count of held files after a keyboard resize of the panes` cases read
 the return to a count, and the
-`holds the Files window at one height through a count and every kind of refusal at %i px` case reads
+`holds the Files window from lg and flows naturally below it through counts and refusals at %i px` case reads
 the window's height.
 
 The pane bar follows the band, outside the collapsing pane: Hide list or Show list, Reset as a link
@@ -4649,8 +4654,8 @@ a second row and Reset keeps the row of Hide list, so no control wraps alone; th
 case reads the rows at 320, 390, and 1280 px. The
 splitter frame holds the file list and the File details inspector. Each list row holds a type glyph
 from `FILE_KINDS`, the name, and a kind, size, and identity line inside a native selector button
-that reads `btn-link link-body-emphasis text-decoration-none` while idle and `btn-primary` while
-pressed, then a glyph-only Remove. Each attachment has a stable page-session identity, so equal
+inside a `list-group select-subtle` row. The selected row carries `active` around its selector
+and glyph-only `btn-outline-danger` Remove. Each attachment has a stable page-session identity, so equal
 filenames coexist, and each Remove name identifies both the filename and the identity. The
 inspector shows a glyph tile with the name, kind, and byte size in its header, then a stacked
 definition list of the declared type or Unknown type, the byte size with a readable unit, and the
@@ -4663,8 +4668,8 @@ files, as the `renders safe metadata and independent duplicate identities with r
 reads.
 
 File list size is the separator's accessible name. Expanded list size starts at 45%, with 25–55%
-bounds and a 5% step. The cap leaves the details at least 45% of the frame, so the stacked frame at
-390 px and the narrow frame at 320 px read the declared type and size without a scroll, as the
+bounds and a 5% step. From `lg` the cap leaves the details at least 45% of the frame. Narrow panes
+take their natural height, so 390 px and 320 px read the declared type and size without a pane scroll, as the
 `caps the list at 55 percent and leaves the details the rest, with the declared type and size readable, at %i px`
 and `keeps the declared type and size readable beside a long file name at 320 px` cases read. With
 the list hidden, the details start at the toolbar's content edge, because the separator keeps no
@@ -4676,10 +4681,10 @@ active dragging disable them through that same path. Reset clears attachments an
 expanded 45% ratio. During a captured drag, Reset destroys and recreates the application-owned
 splitter on the same axis before restoring the empty list and Add files focus, and a late release
 from the retired capture changes no pane state, as the
-`%s retires native capture without late movement or completion` case reads. The frame is `svh-75`
-at every width, and below `md` the engine's vertical option stacks the panes in it. A host extent
-change cancels a live gesture, and neither a width change nor a mobile toolbar changes that frame's
-block size, so an axis change recreates only the splitter. Media-query changes recreate only the
+`%s retires native capture without late movement or completion` case reads. The whole intake window
+carries `svh-lg-75`; its frame uses `flex-grow-1 min-h-0`. From `lg` the panes scroll within the
+remaining height. Below `lg` their natural height leaves the page as the scroller; below `md`
+the engine stacks them. A host extent change cancels a live gesture. Media-query changes recreate only the
 splitter, preserve its last expanded ratio and collapse state, and retain attachments, selection,
 and input focus, as the
 `preserves expanded ratio, collapse, entries, and input focus across physical axes and hidden navigation`
@@ -4689,26 +4694,37 @@ browser barrel exposes the Files composition, the Attachment contract, `FILES_TE
 `Files.reveal` reconciles visible axis changes; `Files.destroy` releases its local and engine
 ownership. See the [Files proofs](../tests/app/browser/Files.test.ts).
 
+Files and Workspace empty panes centre an icon, a heading, and one quiet instruction. The
+`keeps Files pane scrolling unnested and centres its empty block at %i px`,
+`keeps Workspace pane scrolling unnested at %i px`, and
+`centres the Workspace empty block in its available pane at %i px` cases read their geometry.
+The `keeps the 148-character document name on one line with its full title`,
+`fills the editor to within 16 px of the pane bottom`,
+`groups Rename and danger Remove on the header row`, and
+`shows the saved search match beneath its truncated document name with one clear` cases read the
+Workspace layout. See the [Files proofs](../tests/app/browser/Files.test.ts) and
+[Documents proofs](../tests/app/browser/Documents.test.ts).
+
 Workspace at `#workspace` composes `@orkestrel/workspace` saved text and a Form draft for one page
 session through the app-private Documents class, and starts with release-notes.txt,
 accessibility-checklist.txt, and handoff.txt. It is one editor window, `border rounded-3 shadow-sm`
-around a `row g-0 flex-lg-nowrap align-content-start svh-75 overflow-y-auto` row that keeps one
-height at every document count and through Expand. The rail,
+around a `row g-0 flex-lg-nowrap svh-lg-75 min-h-0` row that holds its height from `lg`.
+Below `lg` the panes take their natural height and the page scrolls. The rail,
 `col-12 col-lg-4 col-xl-3 overflow-y-auto`, holds the Documents heading with New, Find in saved
 text with its help, the results line with Clear, and the document `list-group`, a `group` named
 Documents whose buttons press, with `aria-pressed` on the open document, so it is no navigation
 landmark made of buttons, as the
 `lists the documents as one labelled group of buttons that press, and not as a navigation landmark`
-case reads. From `lg` the rail
-and the `col-12 col-lg overflow-y-auto` editor each scroll inside the window; below `lg` the row
-scrolls the stacked pair as one, and `align-content-start` packs it at the row's top. The
-`holds the Workspace window at one height for zero, three, and many documents and through Expand at %s`
+case reads. From `lg` the rail scrolls inside the window and the textarea fills the editor pane.
+No pane scrolls inside another pane. The
+`holds the Workspace window from lg and flows naturally below it through document counts and Expand at %s`
 case reads it; see the [Documents proofs](../tests/app/browser/Documents.test.ts). An
 `hr.d-lg-none` separates the rail from the editor below `lg`, and a `vr.d-none.d-lg-block` from
 `lg`. The editor's title bar holds the document name, a pill reading
-Saved, Unsaved, or Saving in its subtle color pair, and Rename and Remove as link buttons; the
+Saved, Unsaved, or Saving in its subtle color pair, and a `btn-group-sm` containing icon-labelled
+Rename in `btn-outline-secondary` and Remove in `btn-outline-danger`; the
 commit row holds Save and Discard with the Workspace status on the next line; then the Document text
-label with Expand or Reduce over the textarea. New is `btn-secondary` while documents exist and
+label with Expand or Reduce over the textarea. New is `btn-outline-secondary` while documents exist and
 `btn-primary` while the session is empty, where an empty state with a journal glyph replaces the
 editor. Save and Discard are disabled while the draft matches the saved text and while a save runs,
 because neither has anything to do. When focus sits on the one that goes inactive, as it does on Save
@@ -4743,15 +4759,18 @@ hands a store through the `Showcase` entity. The `app/browser/main.ts` entry han
 Workspace transport journey hands a seeded store whose next save another writer replaces.
 
 Find in saved text performs literal case-insensitive content search through Workspace, excluding
-names and unsaved edits. Repeated matches appear as one document in insertion order. Search waits
+names and unsaved edits. Repeated matches appear as one document in insertion order, with a small
+snippet marking the first saved-text match. The `select-subtle` list and header truncate names on
+one line, with their full name in `title` inside `flex-grow-1 min-w-0` containers. Search waits
 for composition to end. Clear is `invisible` while the query is empty, so the results row keeps its
 height, and the row's `align-items-baseline` keeps Clear on the first line of the results sentence
 whether it runs one line or two, as the
 `keeps Clear in place while the results sentence changes between one line and two` case reads; it
 restores the list immediately and returns focus to the field. A filtered-out selected
 document keeps its editor. Successful create, rename, and removal clear the query. The textarea
-starts at 14 rows, Expand sets 28 and reads Reduce until it restores 14, and the textarea keeps its
-stock resize grip. Pane resizing remains in Files. The
+starts at 14 rows, Expand sets 28 and reads Reduce until it restores 14. From `lg` the textarea
+fills the available editor height; below `lg` its rows set its natural height. It keeps its stock
+resize grip. Pane resizing remains in Files. The
 `searches literal saved text case-insensitively with deduplicated Workspace order and keeps a filtered editor`,
 `confirms scalar removal, cancels safely, selects a neighbor, and recovers an empty workspace`, and
 `keeps long text, names, expansion, and navigation usable at %s` cases drive it; see the

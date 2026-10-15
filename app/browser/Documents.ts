@@ -132,6 +132,7 @@ export class Documents {
 			{ signal },
 		)
 		this.#select('release-notes.txt')
+		this.#render()
 	}
 
 	/** Holds the caller's section. */
@@ -439,7 +440,11 @@ export class Documents {
 			button.classList.toggle('opacity-50', button.disabled)
 		}
 		const active = this.#content.querySelector('[data-documents-active]')
-		if (active !== null) active.textContent = this.#selected ?? ''
+		if (active !== null) {
+			active.textContent = this.#selected ?? ''
+			active.setAttribute('title', this.#selected ?? '')
+		}
+		this.#form.classList.toggle('flex-grow-1', this.#selected !== undefined)
 		// The title bar, the commit buttons, and the text block hide together; the status between them
 		// stays, so removal and recovery messages still read in the empty session.
 		for (const editor of this.#content.querySelectorAll<HTMLElement>('[data-documents-editor]'))
@@ -455,7 +460,7 @@ export class Documents {
 		// action dominates without a second button of the same name.
 		const create = this.#content.querySelector('[data-documents-new]')
 		create?.classList.toggle('btn-primary', files.length === 0)
-		create?.classList.toggle('btn-secondary', files.length !== 0)
+		create?.classList.toggle('btn-outline-secondary', files.length !== 0)
 		const pending = this.#preparing || this.#document?.pending !== undefined
 		const dirty = this.#document?.dirty === true
 		const state = this.#content.querySelector('[data-documents-state]')
@@ -519,10 +524,8 @@ export class Documents {
 		if (workspace === undefined || this.#composing) return
 		const files = workspace.files()
 		const query = this.#query.value
-		const matches =
-			query === ''
-				? undefined
-				: new Set(workspace.search(query, { sensitive: false }).map((match) => match.path))
+		const found = query === '' ? [] : workspace.search(query, { sensitive: false })
+		const matches = query === '' ? undefined : new Set(found.map((match) => match.path))
 		const visible = files.filter((file) => matches === undefined || matches.has(file.path))
 		this.#list.replaceChildren()
 		for (const file of visible) {
@@ -532,9 +535,41 @@ export class Documents {
 				`list-group-item list-group-item-action d-flex align-items-center gap-2${file.path === this.#selected ? ' active' : ''}`,
 			)
 			const glyph = createIcon(this.#element.ownerDocument, 'file-earmark-text')
-			// The glyph keeps its size beside a long name that wraps.
+			// The glyph keeps its size beside the truncating name.
 			glyph.classList.add('flex-shrink-0')
-			button.append(glyph, file.path)
+			const text = buildElement(this.#element.ownerDocument, 'span', 'flex-grow-1 min-w-0')
+			const name = buildElement(
+				this.#element.ownerDocument,
+				'span',
+				'd-block text-truncate',
+				file.path,
+			)
+			name.title = file.path
+			text.append(name)
+			const match = found.find((hit) => hit.path === file.path)
+			if (match !== undefined) {
+				const saved = match.content
+				const start = match.column - 1
+				const snippet = buildElement(
+					this.#element.ownerDocument,
+					'span',
+					'd-block small text-truncate',
+				)
+				snippet.dataset.documentsSnippet = ''
+				snippet.append(
+					saved.slice(Math.max(0, start - 24), start),
+					buildElement(
+						this.#element.ownerDocument,
+						'mark',
+						'',
+						saved.slice(start, start + match.length),
+					),
+					saved.slice(start + match.length, start + match.length + 48),
+				)
+				text.append(snippet)
+			}
+			button.append(glyph, text)
+			button.setAttribute('aria-label', file.path)
 			button.type = 'button'
 			button.dataset.documentsPath = file.path
 			// A row is a toggle that keeps the open document pressed, as the Files selector does.

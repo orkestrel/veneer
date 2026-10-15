@@ -1052,6 +1052,15 @@ export function collectStateMarks(root: Element): readonly Element[] {
  */
 export function readMarkContrast(mark: Element): number {
 	const backdrop = readBackdrop(requireValue(mark.parentElement), CANVAS_COLOR)
+	// Files and Workspace mark selection with the start edge around their subtle row.
+	const selection = mark.closest(
+		'[data-documents-list].select-subtle > .active, [data-files-list].select-subtle > .active',
+	)
+	if (selection !== null) {
+		const surface = readBackdrop(requireValue(selection.parentElement), CANVAS_COLOR)
+		const edge = requireValue(parseCSSColor(readStyle(selection, 'border-inline-start-color')))
+		return measureContrast(blendColor(edge, surface), surface)
+	}
 	if (mark.matches('.is-valid, .is-invalid')) {
 		const border = requireValue(parseCSSColor(readStyle(mark, 'border-top-color')))
 		return measureContrast(blendColor(border, backdrop), backdrop)

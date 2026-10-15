@@ -17,6 +17,35 @@ const teardown = createTeardown()
 afterEach(() => teardown.destroy())
 
 describe('splitter surfaces', () => {
+	it('keeps natural pane heights in an unconstrained vertical host and ratios in a constrained host', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		teardown.add(() => page.viewport(original.width, original.height))
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			'<div data-vn-splitter data-vn-splitter-vertical class="svh-lg-75"><div data-vn-pane="primary"><div class="py-5">Primary content</div></div><div data-vn-separator></div><div data-vn-pane="secondary"><div class="py-3">Secondary content</div></div></div>',
+		)
+		teardown.add(() => fixture.remove())
+		const host = requireValue(fixture.querySelector<HTMLElement>('[data-vn-splitter]'))
+		const primary = requireValue(host.querySelector<HTMLElement>('[data-vn-pane="primary"]'))
+		const secondary = requireValue(host.querySelector<HTMLElement>('[data-vn-pane="secondary"]'))
+		host.style.setProperty('--vn-splitter-size', '25')
+		for (const width of [390, 991, 992, 1280]) {
+			await page.viewport(width, 844)
+			const available = host.getBoundingClientRect().height - 24
+			for (const pane of [primary, secondary])
+				expect(pane.getBoundingClientRect().height).toBeCloseTo(
+					width < 992
+						? requireValue(pane.firstElementChild).getBoundingClientRect().height
+						: available * (pane === primary ? 0.25 : 0.75),
+					1,
+				)
+			expect(host.scrollHeight).toBe(host.clientHeight)
+		}
+	})
+
 	it('places operating geometry and component tokens in surfaces', () => {
 		const adopted = adoptSheet(partial)
 		teardown.add(() => adopted.release())
@@ -86,7 +115,7 @@ describe('splitter surfaces', () => {
 					'padding',
 					'border-width',
 				].map((property) => readStyle(pane, property)),
-			).toEqual(['0px', '1', '0px', '0px', '0px', '0px'])
+			).toEqual(['0%', '1', '0px', '0px', '0px', '0px'])
 		expect(readStyle(separator, 'touch-action')).toBe('none')
 		expect(readStyle(requireValue(primary.firstElementChild), 'padding')).toBe('16px')
 	})

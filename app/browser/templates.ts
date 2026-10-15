@@ -256,12 +256,11 @@ export const RECORDS_TEMPLATE = `
  * is too narrow for all four, as at 320 px, so Reset never wraps alone. The polite Files status
  * takes the band's last row and stays the template's one `output`; it shares one grid cell with an
  * `invisible` alert-shaped sizer that holds the longest refusal, so a count and a refusal leave the
- * window at one height. The frame holds `svh-75` on both axes, so an axis change recreates the
- * splitter without changing its host's block size.
+ * window at one height from lg. Narrow panes take their natural height and scroll with the page.
  */
 export const FILES_TEMPLATE = `
-<div class="card shadow-sm rounded-3" data-vn-intake="files-input">
- <div class="card-header p-3">
+<div class="card shadow-sm rounded-3 svh-lg-75" data-vn-intake="files-input">
+ <div class="card-header p-3 flex-shrink-0">
   <div class="row g-3 align-items-center">
    <div class="col-12 col-md-7 col-xl-8">
     <div class="d-flex align-items-center gap-3">
@@ -279,26 +278,28 @@ export const FILES_TEMPLATE = `
    </div></div>
   </div>
  </div>
- <div class="d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-bottom" role="group" aria-label="Panes">
-  <button type="button" class="btn btn-sm btn-secondary" data-files-collapse aria-controls="files-primary" aria-expanded="true">Hide list</button>
+ <div class="d-flex flex-wrap flex-shrink-0 align-items-center gap-2 px-3 py-2 border-bottom" role="group" aria-label="Panes">
+  <button type="button" class="btn btn-sm btn-outline-secondary" data-files-collapse aria-controls="files-primary" aria-expanded="true">Hide list</button>
   <button type="button" class="btn btn-sm btn-link" data-files-reset>Reset</button>
   <div class="d-flex gap-2 ms-auto" role="group" aria-label="List size">
-   <button type="button" class="btn btn-sm btn-secondary" data-files-smaller>Smaller list</button>
-   <button type="button" class="btn btn-sm btn-secondary" data-files-larger>Larger list</button>
+   <button type="button" class="btn btn-sm btn-outline-secondary" data-files-smaller>Smaller list</button>
+   <button type="button" class="btn btn-sm btn-outline-secondary" data-files-larger>Larger list</button>
   </div>
  </div>
- <div class="svh-75" data-files-frame><div class="h-100" data-vn-splitter>
-  <div id="files-primary" data-vn-pane="primary"><section class="h-100 overflow-auto p-3 text-break" aria-label="File list">
-   <div class="d-flex align-items-baseline justify-content-between gap-2 mb-3"><h2 class="h6 mb-0">Your files</h2><span class="small text-body-secondary" data-files-count>0 files</span></div>
-   <div class="text-center py-4" data-files-empty>
-    <span class="d-block fs-2 lh-1 mb-2 text-body-secondary">${ICONS['folder2-open'] ?? ''}</span>
-    <p class="fw-semibold mb-1">No files yet</p>
-    <p class="small text-body-secondary mb-0">Drop files here or choose them with Add files.</p>
+ <div class="flex-grow-1 min-h-0 d-flex flex-column" data-files-frame><div class="flex-grow-1 min-h-0" data-vn-splitter>
+  <div id="files-primary" data-vn-pane="primary"><section class="h-100 overflow-auto p-3 text-break d-flex flex-column" aria-label="File list">
+   <div class="d-flex align-items-baseline justify-content-between gap-2 mb-3"><h2 class="h6 mb-0">Your files</h2><span class="badge rounded-pill text-bg-secondary" data-files-count>0 files</span></div>
+   <div class="flex-grow-1" data-files-empty>
+    <div class="d-flex flex-column align-items-center justify-content-center text-center py-5 h-100"><div>
+    <span class="d-block fs-1 lh-1 mb-2 text-body-tertiary">${ICONS['folder2-open'] ?? ''}</span>
+    <h3 class="h6 mb-1">No files yet</h3>
+    <p class="small text-body-secondary mb-0">Choose Add files to get started.</p>
+    </div></div>
    </div>
-   <ul class="list-unstyled vstack gap-1 mb-0" data-files-list></ul>
+   <ul class="list-group select-subtle mb-0" data-files-list></ul>
   </section></div>
   <div data-vn-separator aria-label="File list size"></div>
-  <div data-vn-pane="secondary"><section class="h-100 overflow-auto p-3 text-break" aria-label="File details"><h2 class="h6 mb-3">File details</h2><div data-files-details><p class="text-body-secondary mb-0">Add a file to see its details.</p></div></section></div>
+  <div data-vn-pane="secondary"><section class="h-100 overflow-auto p-3 text-break d-flex flex-column" aria-label="File details"><h2 class="h6 mb-3">File details</h2><div data-files-details class="flex-grow-1"></div></section></div>
  </div></div>
 </div>`
 

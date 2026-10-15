@@ -2280,15 +2280,16 @@ describe('showcase journeys', () => {
 		expect(readValue('textbox', 'Document text')).toBe(
 			'Release notes\nReview navigation labels and keyboard focus before the release.\nSave the release notes after the review.',
 		)
-		// The clean session's window holds three quarters of the viewport, the height the removal
-		// journey reads again at its empty and recovered states.
-		expect(
+		const window = requireValue(
 			page
 				.getByRole('region', { name: 'Write session documents', exact: true })
 				.element()
-				.querySelector<HTMLElement>('.svh-75')
-				?.getBoundingClientRect().height,
-		).toBeCloseTo(innerHeight * 0.75, 0)
+				.querySelector<HTMLElement>('.svh-lg-75'),
+		)
+		expect(window.getBoundingClientRect().height).toBeCloseTo(
+			innerWidth >= 992 ? innerHeight * 0.75 : window.scrollHeight,
+			0,
+		)
 		await placeShowcaseCapture(PORTFOLIO, 'workspace-clean', CAPTURE)
 		placed.add('workspace-clean')
 		await clickAccessibleWithin('Write session documents', 'button', 'Expand')
@@ -2572,13 +2573,12 @@ describe('showcase journeys', () => {
 	it('confirms Workspace saved-text removal and recovers an empty session through New document', async () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Workspace')
-		// The window keeps its arrival height, the clean three-document session's, through removal to
-		// the empty session and recovery.
+		// Desktop keeps the arrival height; narrow panes follow their content through removal.
 		const frame = requireValue(
 			page
 				.getByRole('region', { name: 'Write session documents', exact: true })
 				.element()
-				.querySelector<HTMLElement>('.svh-75'),
+				.querySelector<HTMLElement>('.svh-lg-75'),
 		)
 		const arrival = frame.getBoundingClientRect().height
 		await clickAccessible('button', 'Remove')
@@ -2661,9 +2661,10 @@ describe('showcase journeys', () => {
 				// Focus rests on New, where removal returns it, before the following Tab moves it on.
 				assert.include(
 					readPerception('Write session documents'),
-					'No documents yet. Choose New to start writing.',
+					'No documents yet Choose New to start writing.',
 				)
-				assert.equal(frame.getBoundingClientRect().height, arrival)
+				if (innerWidth >= 992) assert.equal(frame.getBoundingClientRect().height, arrival)
+				else assert.equal(frame.scrollHeight, frame.clientHeight)
 				await placeShowcaseCapture(PORTFOLIO, 'workspace-empty', CAPTURE)
 				placed.add('workspace-empty')
 			}
@@ -2671,13 +2672,16 @@ describe('showcase journeys', () => {
 			expect(document.activeElement).not.toBe(document.body)
 		}
 		expect(readPerception('Write session documents')).toContain(
-			'No documents yet. Choose New to start writing.',
+			'No documents yet Choose New to start writing.',
 		)
 		expect(readPerception('Document search results')).toBe('0 saved documents')
 		expect(readRefusal('textbox', 'Document text')).toBe(
 			'Interactive target "Document text" is not visible and focus-reachable',
 		)
-		expect(frame.getBoundingClientRect().height).toBe(arrival)
+		expect(frame.getBoundingClientRect().height).toBeCloseTo(
+			innerWidth >= 992 ? arrival : frame.scrollHeight,
+			0,
+		)
 		JOURNAL.record(
 			'observe',
 			'Workspace empty tree and focus',
@@ -2713,7 +2717,10 @@ describe('showcase journeys', () => {
 			'Changes saved for this page session.',
 			{ exact: true },
 		)
-		expect(frame.getBoundingClientRect().height).toBe(arrival)
+		expect(frame.getBoundingClientRect().height).toBeCloseTo(
+			innerWidth >= 992 ? arrival : frame.scrollHeight,
+			0,
+		)
 		await placeShowcaseCapture(PORTFOLIO, 'workspace-recovered', CAPTURE)
 		placed.add('workspace-recovered')
 		expect(readPerception('Document search results')).toBe('1 saved document')
@@ -2778,7 +2785,11 @@ describe('showcase journeys', () => {
 				expect(readStageOverflow(page.getByRole('main').element())).toBeLessThanOrEqual(1)
 				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth + 1)
 				expect(navigation.scrollWidth).toBeLessThanOrEqual(navigation.clientWidth + 1)
-				expect(heading.scrollWidth).toBeLessThanOrEqual(heading.clientWidth + 1)
+				expect(readStyle(heading, 'text-overflow')).toBe('ellipsis')
+				expect(heading.getAttribute('title')).toBe(name)
+				expect(heading.getBoundingClientRect().height).toBeLessThanOrEqual(
+					parseFloat(readStyle(heading, 'line-height')) + 1,
+				)
 				expect(Number.parseFloat(readStyle(text, 'font-size'))).toBeGreaterThanOrEqual(16)
 				expect(
 					width < 992
@@ -3081,10 +3092,11 @@ describe('showcase journeys', () => {
 		expect(separator.getAttribute('aria-valuenow')).toBe('0')
 		await pressKeys('{Enter}')
 		expect(separator.getAttribute('aria-valuenow')).toBe('55')
-		// The splitter's frame holds three quarters of the viewport at every width.
-		expect(
-			requireValue(separator.parentElement?.parentElement).getBoundingClientRect().height,
-		).toBeCloseTo(innerHeight * 0.75, 0)
+		const frame = requireValue(separator.closest<HTMLElement>('[data-vn-intake]'))
+		expect(frame.clientHeight).toBeCloseTo(
+			innerWidth >= 992 ? innerHeight * 0.75 - 2 : frame.scrollHeight,
+			0,
+		)
 		await placeShowcaseCapture(PORTFOLIO, 'files-restored', CAPTURE)
 		placed.add('files-restored')
 		const screen = page.getByRole('region', { name: 'Files', exact: true }).element()
@@ -3258,25 +3270,20 @@ describe('showcase journeys', () => {
 				expect(readName(requireValue(document.activeElement))).toBe('File list size')
 				await pressKeys('{Tab}')
 				const details = page.getByRole('region', { name: 'File details', exact: true }).element()
-				expect(document.activeElement).toBe(details)
-				await pressKeys('{End}')
+				expect(document.activeElement).not.toBe(details)
+				expect(details.scrollHeight).toBeLessThanOrEqual(details.clientHeight)
 				const modified = page
 					.getByRole('definition')
 					.elements()
 					.find((node) => node.previousElementSibling?.textContent === 'Last modified')
 				const value = requireValue(modified)
-				await waitForCondition(
-					'Files 320 Last modified reaches viewport and details scroller',
-					() => {
-						const bounds = value.getBoundingClientRect()
-						const frame = details.getBoundingClientRect()
-						return (
-							bounds.top >= Math.max(0, frame.top) &&
-							bounds.bottom <= Math.min(innerHeight, frame.bottom)
-						)
-					},
+				expect(value.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+					details.getBoundingClientRect().top,
 				)
-				expect(details.scrollTop).toBeGreaterThan(0)
+				expect(value.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+					details.getBoundingClientRect().bottom,
+				)
+				expect(details.scrollTop).toBe(0)
 			} finally {
 				await page.viewport(OWN.width, OWN.height)
 			}

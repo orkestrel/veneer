@@ -4,6 +4,14 @@ Sequenced plan of record for `@orkestrel/veneer`. Each chunk reaches green befor
 
 ## Product
 
+Files and Workspace use subtle selected rows and outlined secondary actions. Workspace names
+truncate with full titles, saved search matches show snippets, and the textarea fills its editor.
+Both windows use `svh-lg-75`: panes scroll inside the desktop frame and flow at natural height
+below `lg`. Splitter's percentage basis preserves natural vertical content and constrained ratios.
+Their empty panes use the shared centred icon, heading, and instruction pattern. Scoped geometry,
+whole-file tests, and journey captures carry the evidence; integrated acceptance remains with the
+design round.
+
 `@orkestrel/veneer` carries Bootstrap 5.3.8 contracts on its own CSS and its own JavaScript. Bootstrap, Veneer styles, Veneer theme packs, and the Vue face are separate published surfaces. The browser face owns the JavaScript engine. Extend that foundation with useful drag/drop, form, and table behavior and conservative semantic defaults. Preserve Bootstrap markup and interaction contracts wherever Bootstrap already covers the task. The consumer supplies Vue when the planned composables arrive.
 
 ## Tenets
