@@ -233,6 +233,7 @@ import {
 	renderComboboxFixture,
 	renderComboboxOptions,
 	VIEWPORT_FRAMES,
+	readRegistryLeaves,
 	createCapturePortfolio,
 	placeShowcaseCapture,
 	placeViewportCapture,
@@ -1800,6 +1801,15 @@ describe('pack readings', () => {
 })
 
 describe('capture frames', () => {
+	it('reads every class name a registry group holds, its nested breakpoint groups included, and refuses a node that is neither', () => {
+		expect(
+			readRegistryLeaves({ '25': 'svh-25', lg: { '25': 'svh-lg-25', '50': 'svh-lg-50' } }),
+		).toEqual(['svh-25', 'svh-lg-25', 'svh-lg-50'])
+		expect(readRegistryLeaves('svh-75')).toEqual(['svh-75'])
+		// Control: a non-string leaf is refused rather than turned into an object selector.
+		expect(() => readRegistryLeaves({ broken: 25 })).toThrow('neither a class name nor a group')
+	})
+
 	it('holds every rendered vh-100 and svh frame at its measured height through a capture viewport change and restores each style attribute, beside an unheld inline control', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		// Layout rounds a fraction of the viewport to a sub-pixel; the readings sit hundreds of pixels

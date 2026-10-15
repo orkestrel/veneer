@@ -121,7 +121,6 @@ import {
 	resolveTargets,
 } from '../src/browser/index.js'
 import { CLASS_NAMES } from '../src/core/constants.js'
-import { collectNames } from '../app/browser/helpers.js'
 
 /** Supplies DOM destinations for each sortable command. */
 export const DRAG_COMMAND_CASES = Object.freeze([
@@ -3470,7 +3469,24 @@ export function collectShowcaseReferences(): readonly string[] {
 /** Reads absent registry leaves after a real dismissal or close. */
 export async function collectMissingShowcaseClasses(): Promise<readonly string[]> {
 	const tokens = readClasses(document.body)
-	return collectNames(CLASS_NAMES.bootstrap).filter((name) => !tokens.has(name))
+	return readRegistryLeaves(CLASS_NAMES.bootstrap).filter((name) => !tokens.has(name))
+}
+
+/**
+ * Reads every class name a registry group holds, its nested groups included, in map order.
+ * @param tree - A registry leaf or group.
+ * @returns The group's class names.
+ * @example
+ * ```ts
+ * readRegistryLeaves({ '25': 'svh-25', lg: { '25': 'svh-lg-25' } }) // ['svh-25', 'svh-lg-25']
+ * ```
+ */
+export function readRegistryLeaves(tree: unknown): readonly string[] {
+	if (typeof tree === 'string') return [tree]
+	if (typeof tree !== 'object' || tree === null) {
+		throw new Error('A registry node is neither a class name nor a group')
+	}
+	return Object.values(tree).flatMap((node: unknown) => readRegistryLeaves(node))
 }
 
 /** Derives frozen engine states from the shipped markup, including static active navigation.
@@ -9577,7 +9593,7 @@ export function renderComboboxFixture(options: ComboboxFixtureOptions = {}): Com
  */
 export const VIEWPORT_FRAMES: string = [
 	CLASS_NAMES.bootstrap.utilities.vh['100'],
-	...collectNames(CLASS_NAMES.veneer.utilities.svh),
+	...readRegistryLeaves(CLASS_NAMES.veneer.utilities.svh),
 ]
 	.map((name) => `.${name}`)
 	.join(', ')
