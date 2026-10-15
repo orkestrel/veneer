@@ -9880,23 +9880,6 @@ export async function buildContendedWorkspace(): Promise<WorkspaceInterface> {
 	return workspace
 }
 
-/**
- * Resolves the Contents element a capture frames.
- * @returns The rail's scroller from `lg`, where the panel's top band sits under the fixed banner,
- * and the whole drawer below `lg`.
- * @throws Thrown when the Contents panel or its scroller is not mounted.
- * @example
- * ```ts
- * await placeShowcaseCapture(PORTFOLIO, 'contents-filtered', CAPTURE, resolveContentsFrame())
- * ```
- */
-export function resolveContentsFrame(): HTMLElement {
-	const panel = requireValue(document.getElementById('contents-panel'))
-	return matchMedia('(min-width: 992px)').matches
-		? requireValue(panel.querySelector<HTMLElement>('.offcanvas-body'))
-		: panel
-}
-
 /** Holds the block sizes a resize observer reports for the elements it watches. */
 export interface BlockSizeRecording {
 	readonly sizes: readonly number[]

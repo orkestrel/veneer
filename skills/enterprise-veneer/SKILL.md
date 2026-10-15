@@ -77,8 +77,8 @@ from repeated editing.
 
 Where a dialog or drawer holds validated fields and a footer, make each footer button
 prevent the default of its `mousedown`, because the press blurs the field being edited, its
-feedback grows the dialog, and the footer moves before the click lands. A button that sits
-ahead of the fields, as a compose dialog's Send and Cancel can, needs no guard.
+feedback grows the dialog, and the footer moves before the click lands. Apply the guard to
+Compose's Send and Cancel as well as the Launch and Accounts footer actions.
 
 Choose the honest list control before adding one:
 

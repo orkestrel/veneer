@@ -257,9 +257,9 @@ Read these in the proofs:
   Accounts proofs read the resolved background alpha at 1 with the class and under 1 without
   it. The reference toast specimens keep Bootstrap's surface.
 - Prevent the default of the `mousedown` on each footer button under a validated body: the
-  Launch Send and Cancel and the Accounts Save and Cancel carry it, and the Mail Send and
-  Cancel sit ahead of the fields and need none. A press otherwise blurs the field being
-  edited, its feedback grows the dialog, and the click lands on the form (library gap 40).
+  Launch and Mail Send and Cancel and the Accounts Save and Cancel carry it. A press otherwise
+  blurs the field being edited, its feedback grows the dialog, and the click lands on the form
+  (library gap 40).
 
 Lay each app bar's columns on the body's column classes, so the brand's leading edge meets
 the first column's content and the right-most control's trailing edge meets the last

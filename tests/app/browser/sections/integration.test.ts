@@ -63,8 +63,6 @@ describe('section census', () => {
 			'go-to-recent',
 			'accounts-detail',
 			'accounts-editor-invalid',
-			'dispatch-menu',
-			'mail-reader',
 			'mail-compose-invalid',
 			'mail-compose-suggestions',
 			'workspace-rename-collision',
@@ -75,7 +73,6 @@ describe('section census', () => {
 			'contents-empty',
 			'contents-panel',
 			'contents-current',
-			'contents-index',
 			'launch-contact-sent',
 		]
 		for (const state of states) {
@@ -87,6 +84,24 @@ describe('section census', () => {
 			).toBe(true)
 		}
 	})
+
+	it('AF2 retires the duplicate Contents index capture while keeping the navigation assertion', () => {
+		expect(JOURNEYS.includes("'contents-index'")).toBe(false)
+		expect(JOURNEYS.includes("'contents-panel'")).toBe(true)
+		expect(JOURNEYS.includes('expect(index).toHaveLength(1)')).toBe(true)
+	})
+
+	it.each(['dispatch-menu', 'mail-reader'])(
+		'AF2 frames %s as a viewport below lg and a whole page from lg',
+		(state) => {
+			expect(
+				new RegExp(
+					`if \\(OWN\\.width < 992\\)\\s*await placeViewportCapture\\(PORTFOLIO, '${state}', CAPTURE\\)\\s*else await placeShowcaseCapture\\(PORTFOLIO, '${state}', CAPTURE\\)`,
+					'u',
+				).test(JOURNEYS),
+			).toBe(true)
+		},
+	)
 
 	it('AF records the reference skip link focused through a keyboard journey', () => {
 		expect(JOURNEYS.includes("'visually-hidden-specimen-focused',")).toBe(true)

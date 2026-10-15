@@ -176,7 +176,6 @@ const STATES: readonly string[] = Object.freeze([
 	'modal-entry-closed',
 	'editor-entry-closed',
 	'contents-panel',
-	'contents-index',
 	'board',
 	'settings-invalid',
 	'records-empty',
@@ -430,8 +429,7 @@ describe('showcase journeys', () => {
 			await openGoTo()
 			expect(countDialogs('Go to')).toBe(1)
 			expect(readDestinations().palette.length).toBeGreaterThan(90)
-			// The palette is framed as its dialog, so the capture keeps the viewport-high dialog a
-			// person sees rather than one stretched to a whole-page frame.
+			// Viewport framing keeps the palette at the height and scroll position a person sees.
 			const palette = page.getByRole('dialog', { name: 'Go to', exact: true })
 			{
 				// Every group label and option reads at 4.5:1 or more in the look under test.
@@ -1277,8 +1275,9 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				expect(frame.getBoundingClientRect().height).toBe(arrival)
 				if (!packed) {
-					// The menu is the sidebar rail from lg and the open drawer below it.
-					await placeViewportCapture(PORTFOLIO, 'dispatch-menu', CAPTURE)
+					// Views is an inline sidebar from lg and an open drawer below it.
+					if (OWN.width < 992) await placeViewportCapture(PORTFOLIO, 'dispatch-menu', CAPTURE)
+					else await placeShowcaseCapture(PORTFOLIO, 'dispatch-menu', CAPTURE)
 					placed.add('dispatch-menu')
 				}
 			}
@@ -1472,7 +1471,8 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				expect(frame.getBoundingClientRect().height).toBe(arrival)
 				if (!packed) {
-					await placeViewportCapture(PORTFOLIO, 'mail-reader', CAPTURE)
+					if (OWN.width < 992) await placeViewportCapture(PORTFOLIO, 'mail-reader', CAPTURE)
+					else await placeShowcaseCapture(PORTFOLIO, 'mail-reader', CAPTURE)
 					placed.add('mail-reader')
 				}
 			}
@@ -4547,8 +4547,6 @@ describe('showcase journeys', () => {
 					.querySelectorAll('nav'),
 			].filter((navigation) => isRendered(navigation))
 			expect(index).toHaveLength(1)
-			placed.add('contents-index')
-			await placeViewportCapture(PORTFOLIO, 'contents-index', CAPTURE)
 			proven.add('Journey')
 		} finally {
 			await parkShowcasePointer()
