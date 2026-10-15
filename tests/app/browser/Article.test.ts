@@ -13,6 +13,41 @@ import {
 } from '../../setupBrowser.js'
 
 describe('Article', () => {
+	it('D7 keeps Copy and its following output in the code block wrapper', async () => {
+		try {
+			await buildShowcase()
+			await enterPage('Article')
+			const snippet = requireValue(document.getElementById('article-snippet'))
+			const wrapper = requireValue(snippet.closest('pre')?.parentElement)
+			const copy = requireValue(wrapper.querySelector('[data-article-copy="snippet"]'))
+			expect(wrapper.classList.contains('position-relative')).toBe(true)
+			expect(copy.nextElementSibling?.localName).toBe('output')
+			expect(copy.parentElement?.classList.contains('top-0')).toBe(true)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('D7 shares a fixed readonly sample address across navigation', async () => {
+		try {
+			await buildShowcase()
+			await enterPage('Article')
+			const link = requireValue(
+				document.querySelector<HTMLInputElement>('input[data-article-link]'),
+			)
+			expect(link.value).toBe('https://harborline.example/journal/shipment-timeline')
+			expect(link.readOnly).toBe(true)
+			expect(link.classList.contains('form-control-sm')).toBe(true)
+			expect(link.parentElement?.classList.contains('input-group')).toBe(true)
+			await page.getByRole('link', { name: 'Related reading', exact: true }).click()
+			expect(link.value).toBe('https://harborline.example/journal/shipment-timeline')
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
 	it('keeps the stuck table of contents below the banner at 1280', async () => {
 		try {
 			await page.viewport(1280, 900)

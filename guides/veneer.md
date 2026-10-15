@@ -4635,9 +4635,9 @@ Mail runs `createOffcanvas` for its folders and reader, Dropdown, `createModal` 
 `createAutocomplete` for the To field, Toast, Form with `createVeneerForm`, Relative time, and Copy
 over the sample messages. The Inbox, Flagged, Sent, and Archive folders carry derived unread badges
 in an `offcanvas-lg offcanvas-start` panel that Folders opens below `lg`. The folders, the list, and
-the reader share one `row g-0 flex-lg-nowrap svh-75` window from `lg`, and the list fills it below
-`lg`, where the folders and the reader are drawers; each scrolls inside it, so no folder, search, or
-message moves the frame. The folder name and the results line share one block above the list's
+the reader share one `row g-0 flex-lg-nowrap svh-lg-75` window from `lg`, with one scroller per pane.
+Below `lg` the list takes its natural height and the page scrolls; the folders and reader are drawers,
+each with one scroller. The folder name and the results line share one block above the list's
 scroller, a folder or a query opens the list at its first message, and another message opens the
 reader at its top, while Flag and Mark as unread keep the reader where it was. The app bar's search
 filters the current folder by sender, address, subject, and body, and the results line reports the
@@ -4658,6 +4658,13 @@ unsent. The scrollable dialog puts Cancel then Send in its footer; Send names th
 The footer keeps the sentence explaining that Send saves to Sent on this page. The
 `AF keeps Compose actions after the fields in a footer associated with the form` case reads this
 structure and presses both actions while a field holds focus.
+Mail rows carry initials, an announced unread dot, and badges derived from Flagged, Shipment, and
+Attachment state. Folder unread badges state their meaning visibly. Folder and message lists use
+`select-subtle`. Compose is the primary action and matches the search field height; Clear joins the
+text search input group. Reply leads the outlined reader actions. Empty states center an icon,
+heading, and quiet sentence. The `D7 centres the empty reader block`,
+`D7 matches Compose to the search field height with one grouped Clear`, and
+`D3 keeps Mail panes out of nested scrollers at %s` cases prove these layouts.
 The To field is an Autocomplete over `MAIL_CONTACTS`, one option per distinct correspondent
 in message order with the account's own address left out, and its empty field shows the example
 `e.g. marta@balticbroker.test`. It folds case and accents, matches every
@@ -4668,7 +4675,7 @@ dialog closes on the next. The
 `hides reader actions until selection and filters the named query within each folder`,
 `returns the reader to its empty state when a search leaves out the opened message, and keeps the message while it still matches`,
 `marks the neighbour that Archive selects read only where the reader shows it at $width × $height`,
-`holds the Mail panes at one window height across folders, searches, and messages at $width × $height, each pane scrolling inside`,
+`holds Mail at one height from lg and lets its list flow below lg at $width × $height`,
 `copies beside the tracking row and files a message with Archive and Undo`,
 `flags, unflags, marks unread, and moves an archived message through More actions`,
 `prefills Reply, clears Cancel, validates all required fields, and sends a fresh message`,
@@ -4827,8 +4834,12 @@ opening ends. Full screen shows the carrier event figure on its own. The snippet
 Share card's Copy each report beside themselves and keep the word Copy first in a name of their
 own, Copy snippet and Copy link, as the
 `names the snippet Copy and the Share card Copy apart while each still shows the word Copy` case
-reads, and `Article` writes the page's own `#article` address into the Share card on mount and on
-every arrival. The
+reads. The Share card holds the fixed sample address
+`https://harborline.example/journal/shipment-timeline` in a readonly small input group. The snippet
+Copy sits in its code wrapper's corner with its output immediately after it. Initials identify the
+author, badges name the topics, and each footnote stays with its preceding word. The
+`D7 keeps Copy and its following output in the code block wrapper` and
+`D7 shares a fixed readonly sample address across navigation` cases prove the copy composition. The
 `keeps the stuck table of contents below the banner at 1280`,
 `starts the table of contents level with the article at rest from lg`,
 `marks Intake at rest and Lessons at the page end from lg, with nothing after the last section`,

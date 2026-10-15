@@ -230,7 +230,11 @@ export class Mail implements PageInterface {
 			)
 			button.type = 'button'
 			button.dataset.mailFolder = entry.id
-			const badge = buildElement(document, 'span', 'badge text-bg-secondary rounded-pill ms-auto')
+			const badge = buildElement(
+				document,
+				'span',
+				'badge bg-primary-subtle text-primary-emphasis rounded-pill ms-auto',
+			)
 			badge.dataset.mailUnread = ''
 			button.append(
 				createIcon(document, entry.icon),
@@ -373,15 +377,14 @@ export class Mail implements PageInterface {
 			'span',
 			message.unread ? 'text-truncate fw-semibold' : 'text-truncate',
 		)
-		if (message.unread) sender.append(buildElement(document, 'span', 'visually-hidden', 'Unread. '))
+		if (message.unread) {
+			const dot = buildElement(document, 'span', 'text-primary-emphasis me-1', '●')
+			dot.setAttribute('aria-hidden', 'true')
+			sender.append(dot, buildElement(document, 'span', 'visually-hidden', 'Unread. '))
+		}
 		sender.append(message.sender)
 		const when = buildElement(document, 'small', 'text-nowrap')
-		if (message.flagged)
-			when.append(
-				createIcon(document, 'flag'),
-				buildElement(document, 'span', 'visually-hidden', 'Flagged. '),
-				' ',
-			)
+		if (message.flagged) when.append(createIcon(document, 'flag'), ' ')
 		if (time !== undefined) when.append(time)
 		const head = buildElement(
 			document,
@@ -389,7 +392,7 @@ export class Mail implements PageInterface {
 			'd-flex justify-content-between align-items-baseline gap-2',
 		)
 		head.append(sender, when)
-		const body = buildElement(document, 'span', 'd-block flex-grow-1 overflow-hidden')
+		const body = buildElement(document, 'span', 'd-block flex-grow-1 min-w-0')
 		body.append(
 			head,
 			buildElement(
@@ -400,7 +403,34 @@ export class Mail implements PageInterface {
 			),
 			buildElement(document, 'span', 'd-block small text-truncate', message.body[0] ?? ''),
 		)
-		button.replaceChildren(body)
+		const labels = buildElement(document, 'span', 'd-flex flex-wrap gap-1 mt-1')
+		for (const label of [
+			...(message.flagged ? ['Flagged'] : []),
+			...(message.tracking === undefined ? [] : ['Shipment']),
+			...(message.attachment === undefined ? [] : ['Attachment']),
+		])
+			labels.append(
+				buildElement(
+					document,
+					'span',
+					'badge bg-secondary-subtle text-secondary-emphasis fw-normal',
+					label,
+				),
+			)
+		body.append(labels)
+		const avatar = buildElement(
+			document,
+			'span',
+			'd-inline-flex align-items-center justify-content-center flex-shrink-0 align-self-start rounded-circle bg-secondary-subtle text-secondary-emphasis small fw-semibold p-2',
+			message.sender
+				.split(/\s+/u)
+				.map((word) => word[0] ?? '')
+				.slice(0, 2)
+				.join('')
+				.toLocaleUpperCase('en'),
+		)
+		avatar.setAttribute('aria-hidden', 'true')
+		button.replaceChildren(avatar, body)
 		return button
 	}
 
@@ -422,7 +452,7 @@ export class Mail implements PageInterface {
 				badge.hidden = count === 0
 				badge.replaceChildren(
 					String(count),
-					buildElement(this.#stage.ownerDocument, 'span', 'visually-hidden', ' unread'),
+					buildElement(this.#stage.ownerDocument, 'span', '', ' unread'),
 				)
 			}
 		}
@@ -486,14 +516,24 @@ export class Mail implements PageInterface {
 		this.#clock = undefined
 		if (message === undefined) {
 			this.#subject.textContent = 'Select a message'
-			this.#content.replaceChildren(
+			const empty = buildElement(
+				document,
+				'div',
+				'd-flex flex-column flex-grow-1 align-items-center justify-content-center text-center py-5',
+			)
+			const icon = buildElement(document, 'span', 'fs-1 text-body-tertiary')
+			icon.append(createIcon(document, 'envelope-open'))
+			empty.append(
+				icon,
+				buildElement(document, 'h3', 'h6 mb-1', 'Select a message'),
 				buildElement(
 					document,
 					'p',
-					'text-body-secondary mb-0',
+					'small text-body-secondary mb-0',
 					'Choose a message to read it here.',
 				),
 			)
+			this.#content.replaceChildren(empty)
 			this.#track.hidden = true
 			this.#attachment.hidden = true
 			this.#actions.hidden = true

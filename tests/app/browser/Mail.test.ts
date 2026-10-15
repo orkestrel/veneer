@@ -47,6 +47,82 @@ const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 afterEach(() => resetShowcase(VIEWPORT))
 
 describe('Mail', () => {
+	it('D7 centres the empty reader block', async () => {
+		await page.viewport(1280, 800)
+		await buildShowcase()
+		await enterPage('Mail')
+		const content = requireValue(document.querySelector('[data-mail-content]'))
+		const empty = requireValue(content.firstElementChild)
+		const reader = requireValue(
+			document.querySelector('[data-mail-reader]'),
+		).getBoundingClientRect()
+		const block = empty.getBoundingClientRect()
+		expect(
+			Math.abs(block.top + block.height / 2 - reader.top - reader.height / 2),
+		).toBeLessThanOrEqual(8)
+		expect(getComputedStyle(empty).alignItems).toBe('center')
+		expect(getComputedStyle(empty).justifyContent).toBe('center')
+		expect(getComputedStyle(empty).textAlign).toBe('center')
+		expect(empty.querySelector('h3')?.textContent).toBe('Select a message')
+		expect(
+			Math.abs(empty.getBoundingClientRect().height - content.getBoundingClientRect().height),
+		).toBeLessThanOrEqual(1)
+	})
+
+	it('D7 matches Compose to the search field height with one grouped Clear', async () => {
+		await buildShowcase()
+		await enterPage('Mail')
+		const search = page.getByRole('searchbox', { name: 'Search mail', exact: true }).element()
+		const compose = page.getByRole('button', { name: 'Compose', exact: true }).element()
+		expect(compose.getBoundingClientRect().height).toBe(search.getBoundingClientRect().height)
+		expect(search.getAttribute('type')).toBe('text')
+		expect(search.parentElement?.classList.contains('input-group')).toBe(true)
+		expect(search.parentElement?.querySelectorAll('[data-mail-clear]')).toHaveLength(1)
+	})
+
+	it.each([390, 1280])('D3 keeps Mail panes out of nested scrollers at %s', async (width) => {
+		await page.viewport(width, 800)
+		await buildShowcase()
+		await enterPage('Mail')
+		const scroller = requireValue(document.querySelector<HTMLElement>('[data-mail-scroller]'))
+		const window = requireValue(scroller.closest<HTMLElement>('.row'))
+		const navigation = page.getByRole('navigation', { name: 'Folders', exact: true })
+		for (const folder of ['Inbox', 'Flagged', 'Sent', 'Archive']) {
+			if (width < 992) {
+				await page.getByRole('button', { name: 'Folders', exact: true }).click()
+				await waitForAnimations(document.body)
+			}
+			await navigation.getByRole('button', { name: new RegExp(`^${folder}`, 'u') }).click()
+			await waitForAnimations(document.body)
+			expect(
+				width < 992
+					? scroller.scrollHeight - scroller.clientHeight
+					: Math.abs(window.getBoundingClientRect().height - 600),
+			).toBeLessThanOrEqual(1)
+			for (const pane of window.querySelectorAll<HTMLElement>('*')) {
+				if (!pane.checkVisibility({ visibilityProperty: true })) continue
+				if (
+					!/auto|scroll/u.test(getComputedStyle(pane).overflowY) ||
+					pane.scrollHeight <= pane.clientHeight
+				)
+					continue
+				let ancestor = pane.parentElement
+				while (ancestor !== null && ancestor !== document.body) {
+					expect(
+						/auto|scroll/u.test(getComputedStyle(ancestor).overflowY) &&
+							ancestor.scrollHeight > ancestor.clientHeight,
+					).toBe(false)
+					ancestor = ancestor.parentElement
+				}
+			}
+			const before = window.getBoundingClientRect().height
+			const search = page.getByRole('searchbox', { name: 'Search mail', exact: true })
+			await search.fill('absent-mail')
+			expect(window.getBoundingClientRect().height === before).toBe(width >= 992)
+			await page.getByRole('button', { name: 'Clear', exact: true }).click()
+		}
+	})
+
 	it('AF keeps Compose actions after the fields in a footer associated with the form', async () => {
 		await buildShowcase()
 		await enterPage('Mail')
@@ -106,7 +182,7 @@ describe('Mail', () => {
 			expect(readPerception('Search results')).toBe('1 of 6 messages in Inbox match “customs”.')
 			await search.fill('absent-mail')
 			expect(readPerception('Search results')).toBe('No messages in Inbox match “absent-mail”.')
-			expect(readText(screen)).toContain('No messages match. Clear the search to see the folder.')
+			expect(readText(screen)).toContain('Clear the search to see the folder.')
 			await page.getByRole('button', { name: 'Clear', exact: true }).click()
 			expect(readPerception('Search results')).toBe('6 messages in Inbox, 3 unread.')
 			await page
@@ -127,12 +203,12 @@ describe('Mail', () => {
 	})
 
 	it.each([
-		{ width: 1280, height: 800, overflows: false },
+		{ width: 1280, height: 800, overflows: true },
 		{ width: 1280, height: 600, overflows: true },
 		{ width: 992, height: 700, overflows: true },
 		{ width: 390, height: 844, overflows: false },
 	])(
-		'holds the Mail panes at one window height across folders, searches, and messages at $width × $height, each pane scrolling inside',
+		'holds Mail at one height from lg and lets its list flow below lg at $width × $height',
 		async ({ width, height, overflows }) => {
 			try {
 				await page.viewport(width, height)
@@ -146,14 +222,16 @@ describe('Mail', () => {
 				const frame = requireValue(mailWindow.closest<HTMLElement>('[data-workbench-frame]'))
 				const folders = requireValue(document.getElementById('mail-folders'))
 				const reader = requireValue(document.getElementById('mail-reader'))
-				const readerScroller = drawn
-					? requireValue(document.querySelector<HTMLElement>('[data-mail-body]'))
-					: reader
+				const readerScroller = reader
 				const search = page.getByRole('searchbox', { name: 'Search mail', exact: true })
 				const navigation = page.getByRole('navigation', { name: 'Folders', exact: true })
 				// Sub-pixel layout rounds a fixed fraction of the viewport within half a pixel.
 				const box = mailWindow.getBoundingClientRect()
-				expect(box.height).toBeCloseTo(innerHeight * 0.75, 0)
+				expect(
+					drawn
+						? scroller.scrollHeight - scroller.clientHeight
+						: Math.abs(box.height - innerHeight * 0.75),
+				).toBeLessThanOrEqual(1)
 				// Below 992 the folders and the reader are fixed drawers whose columns lay out zero tall, and
 				// the list fills the window; from 992 the three columns share the window's height.
 				expect(
@@ -317,13 +395,14 @@ describe('Mail', () => {
 				// The window held its arrival height through every step, and no step moved the list section.
 				await waitForFrame()
 				recording.disconnect()
-				expect(recording.sizes).toEqual(arrival)
-				// Control: without svh-75 the frame follows the folder's message count.
+				expect(recording.sizes.length > arrival.length).toBe(drawn)
+				expect(recording.sizes.slice(0, arrival.length)).toEqual(arrival)
+				// Control: without svh-lg-75 the frame follows the folder's message count.
 				if (drawn) {
 					await page.getByRole('button', { name: 'Close message', exact: true }).click()
 					await waitForAnimations(reader)
 				}
-				mailWindow.classList.remove('svh-75')
+				mailWindow.classList.remove('svh-lg-75')
 				const free: number[] = []
 				for (const folder of ['Inbox', 'Sent']) {
 					if (drawn) {
@@ -335,7 +414,7 @@ describe('Mail', () => {
 					await waitForFrame()
 					free.push(frame.getBoundingClientRect().height)
 				}
-				mailWindow.classList.add('svh-75')
+				mailWindow.classList.add('svh-lg-75')
 				expect(requireValue(free[1])).toBeLessThan(requireValue(free[0]))
 			} finally {
 				destroyShowcase()
@@ -362,7 +441,7 @@ describe('Mail', () => {
 				document.querySelector<HTMLElement>('[data-mail-folderlist] .nav-link'),
 			)
 			const body = requireValue(document.querySelector<HTMLElement>('[data-mail-body]'))
-			const search = requireValue(bar.querySelector<HTMLElement>('input[type="search"]'))
+			const search = requireValue(bar.querySelector<HTMLElement>('[data-mail-search]'))
 			// The window's content edges: the folders from lg and the list below it lead, and the reader
 			// body's inset from lg and the list's below it trail.
 			const lead = (wide ? pill : heading).getBoundingClientRect().left

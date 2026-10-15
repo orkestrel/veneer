@@ -7,14 +7,14 @@ import { Registry, TIP_EVENTS, createPopoverPlugin, createScrollspy } from '@src
  * fullscreen plugins and its own scrollspy.
  *
  * @remarks
- * Writes the page link at mount and enables its copy button. The shell writes each copy result into
+ * Restores the fixed sample link at mount and enables its copy button. The shell writes each copy result into
  * the output beside the button that asked for it. The contents spy marks the first section at rest
  * and the last at the page end, so no spacer has to carry the last section to the band. Every other
  * behavior belongs to a plugin that discovers its markup.
  */
 export class Article implements PageInterface {
 	readonly #stage: HTMLElement
-	readonly #link: HTMLElement
+	readonly #link: HTMLInputElement
 	readonly #copy: HTMLButtonElement
 	readonly #spy: ScrollspyInterface
 	readonly #lifetime = new AbortController()
@@ -22,12 +22,12 @@ export class Article implements PageInterface {
 	/**
 	 * Binds the page link and the footnote dismissal listeners.
 	 *
-	 * @param document - The owning document.
+	 * @param _document - The owning document, retained for the page constructor contract.
 	 * @param stage - The mounted Article page stage.
 	 * @throws Error when the stage lacks the page link, the link's copy button, or the article body.
 	 */
-	constructor(document: Document, stage: HTMLElement) {
-		const link = stage.querySelector<HTMLElement>('#article-link')
+	constructor(_document: Document, stage: HTMLElement) {
+		const link = stage.querySelector<HTMLInputElement>('input#article-link')
 		const copy = stage.querySelector<HTMLButtonElement>('[data-article-copy="link"]')
 		const body = stage.querySelector<HTMLElement>('[data-article-body]')
 		if (link === null || copy === null || body === null)
@@ -50,13 +50,13 @@ export class Article implements PageInterface {
 			},
 			settings,
 		)
-		this.#write(document)
+		this.#write()
 	}
 
-	/** Rewrites the page link so a copy carries the address the page has now. */
+	/** Restores the fixed sample address on arrival. */
 	reveal(): void {
 		if (this.#lifetime.signal.aborted) return
-		this.#write(this.#stage.ownerDocument)
+		this.#write()
 	}
 
 	/** Releases the contents spy and the footnote listeners. */
@@ -65,10 +65,8 @@ export class Article implements PageInterface {
 		this.#spy.destroy()
 	}
 
-	#write(document: Document): void {
-		const location = document.defaultView?.location
-		if (location === undefined) return
-		this.#link.textContent = `${location.origin}${location.pathname}${location.search}#article`
+	#write(): void {
+		this.#link.value = this.#link.defaultValue
 		this.#copy.disabled = false
 	}
 

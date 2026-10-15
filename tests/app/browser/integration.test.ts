@@ -78,6 +78,7 @@ import {
 	placeShowcaseCapture,
 	placeViewportCapture,
 	readScrollspySelection,
+	readColorContrast,
 	BODY_BACKGROUNDS,
 	BOARD_INPUTS,
 	DOCUMENT_WIDTHS,
@@ -852,8 +853,16 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				expect(
 					collectStateMarks(document.body)
-						.filter((element) => readMarkContrast(element) < 3)
-						.map((element) => element.id),
+						.filter((element) =>
+							element.closest('.select-subtle') === null
+								? readMarkContrast(element) < 3
+								: Number.parseFloat(readStyle(element, 'border-inline-start-width')) < 3 ||
+									readColorContrast(element, readStyle(element, 'border-inline-start-color')) < 3,
+						)
+						.map(
+							(element) =>
+								`${describeSubject(element, readColorContrast(element, readStyle(element, 'border-inline-start-color')))} edge ${readStyle(element, 'border-inline-start-width')}`,
+						),
 				).toEqual([])
 				// At rest the contents mark the first section, which lies in view.
 				if (OWN.width >= 992)
@@ -901,8 +910,16 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				expect(
 					collectStateMarks(document.body)
-						.filter((element) => readMarkContrast(element) < 3)
-						.map((element) => element.id),
+						.filter((element) =>
+							element.closest('.select-subtle') === null
+								? readMarkContrast(element) < 3
+								: Number.parseFloat(readStyle(element, 'border-inline-start-width')) < 3 ||
+									readColorContrast(element, readStyle(element, 'border-inline-start-color')) < 3,
+						)
+						.map(
+							(element) =>
+								`${describeSubject(element, readColorContrast(element, readStyle(element, 'border-inline-start-color')))} edge ${readStyle(element, 'border-inline-start-width')}`,
+						),
 				).toEqual([])
 				if (!packed) {
 					await placeViewportCapture(PORTFOLIO, 'article-handover', CAPTURE)
@@ -941,8 +958,16 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				expect(
 					collectStateMarks(document.body)
-						.filter((element) => readMarkContrast(element) < 3)
-						.map((element) => element.id),
+						.filter((element) =>
+							element.closest('.select-subtle') === null
+								? readMarkContrast(element) < 3
+								: Number.parseFloat(readStyle(element, 'border-inline-start-width')) < 3 ||
+									readColorContrast(element, readStyle(element, 'border-inline-start-color')) < 3,
+						)
+						.map(
+							(element) =>
+								`${describeSubject(element, readColorContrast(element, readStyle(element, 'border-inline-start-color')))} edge ${readStyle(element, 'border-inline-start-width')}`,
+						),
 				).toEqual([])
 				if (!packed) {
 					// Both Copy buttons sit in the frame, so the shot can be read for one resting fill on each.
@@ -1611,17 +1636,18 @@ describe('showcase journeys', () => {
 			await enterPage('Mail')
 			expect(readPerception('Search results')).toBe('6 messages in Inbox, 4 unread.')
 			expect(page.getByRole('button', { name: 'Reply', exact: true }).elements()).toHaveLength(0)
-			// The frame keeps its arrival height at every later placement point, and after the page
-			// scrolls to it the whole frame fits under the fixed banner.
+			// From lg the frame keeps its height; below lg the list follows its message count.
 			const frame = requireValue(
 				document
 					.querySelector<HTMLElement>('[data-mail-bar]')
 					?.closest<HTMLElement>('[data-workbench-frame]'),
 			)
 			const arrival = frame.getBoundingClientRect().height
-			expect(
-				arrival + page.getByRole('banner').element().getBoundingClientRect().height,
-			).toBeLessThanOrEqual(innerHeight)
+			if (OWN.width >= 992)
+				assert.isAtMost(
+					arrival + page.getByRole('banner').element().getBoundingClientRect().height,
+					innerHeight,
+				)
 			{
 				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
@@ -1633,10 +1659,18 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				expect(
 					collectStateMarks(document.body)
-						.filter((element) => readMarkContrast(element) < 3)
-						.map((element) => element.id),
+						.filter((element) =>
+							element.closest('.select-subtle') === null
+								? readMarkContrast(element) < 3
+								: Number.parseFloat(readStyle(element, 'border-inline-start-width')) < 3 ||
+									readColorContrast(element, readStyle(element, 'border-inline-start-color')) < 3,
+						)
+						.map(
+							(element) =>
+								`${describeSubject(element, readColorContrast(element, readStyle(element, 'border-inline-start-color')))} edge ${readStyle(element, 'border-inline-start-width')}`,
+						),
 				).toEqual([])
-				expect(frame.getBoundingClientRect().height).toBe(arrival)
+				if (OWN.width >= 992) assert.equal(frame.getBoundingClientRect().height, arrival)
 				if (!packed) {
 					await placeShowcaseCapture(PORTFOLIO, 'mail-screen', CAPTURE)
 					placed.add('mail-screen')
@@ -1662,10 +1696,18 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				expect(
 					collectStateMarks(document.body)
-						.filter((element) => readMarkContrast(element) < 3)
-						.map((element) => element.id),
+						.filter((element) =>
+							element.closest('.select-subtle') === null
+								? readMarkContrast(element) < 3
+								: Number.parseFloat(readStyle(element, 'border-inline-start-width')) < 3 ||
+									readColorContrast(element, readStyle(element, 'border-inline-start-color')) < 3,
+						)
+						.map(
+							(element) =>
+								`${describeSubject(element, readColorContrast(element, readStyle(element, 'border-inline-start-color')))} edge ${readStyle(element, 'border-inline-start-width')}`,
+						),
 				).toEqual([])
-				expect(frame.getBoundingClientRect().height).toBe(arrival)
+				if (OWN.width >= 992) assert.equal(frame.getBoundingClientRect().height, arrival)
 				if (!packed) {
 					if (OWN.width < 992) await placeViewportCapture(PORTFOLIO, 'mail-reader', CAPTURE)
 					else await placeShowcaseCapture(PORTFOLIO, 'mail-reader', CAPTURE)
@@ -1703,10 +1745,18 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				expect(
 					collectStateMarks(document.body)
-						.filter((element) => readMarkContrast(element) < 3)
-						.map((element) => element.id),
+						.filter((element) =>
+							element.closest('.select-subtle') === null
+								? readMarkContrast(element) < 3
+								: Number.parseFloat(readStyle(element, 'border-inline-start-width')) < 3 ||
+									readColorContrast(element, readStyle(element, 'border-inline-start-color')) < 3,
+						)
+						.map(
+							(element) =>
+								`${describeSubject(element, readColorContrast(element, readStyle(element, 'border-inline-start-color')))} edge ${readStyle(element, 'border-inline-start-width')}`,
+						),
 				).toEqual([])
-				expect(frame.getBoundingClientRect().height).toBe(arrival)
+				if (OWN.width >= 992) assert.equal(frame.getBoundingClientRect().height, arrival)
 				if (!packed) {
 					await placeShowcaseCapture(PORTFOLIO, 'mail-archived', CAPTURE)
 					placed.add('mail-archived')
@@ -1719,14 +1769,21 @@ describe('showcase journeys', () => {
 			expect(readPerception('Search results')).toBe(
 				`6 messages in Inbox, ${OWN.width < 992 ? 3 : 2} unread.`,
 			)
-			expect(frame.getBoundingClientRect().height).toBe(arrival)
+			if (OWN.width >= 992) assert.equal(frame.getBoundingClientRect().height, arrival)
 			expect(page.getByRole('button', { name: 'Undo', exact: true }).elements()).toHaveLength(0)
 			await page.getByRole('button', { name: 'Close notification', exact: true }).click()
 			await typeAccessible('Search mail', 'absent-mail')
 			expect(readPerception('Search results')).toBe('No messages in Inbox match “absent-mail”.')
 			expect(
 				page.getByRole('region', { name: 'Inbox', exact: true }).getByRole('button').elements(),
-			).toHaveLength(1)
+			).toHaveLength(0)
+			await expect
+				.element(
+					page
+						.getByRole('search', { name: 'Search mail', exact: true })
+						.getByRole('button', { name: 'Clear', exact: true }),
+				)
+				.toBeVisible()
 			{
 				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
@@ -1738,10 +1795,18 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				expect(
 					collectStateMarks(document.body)
-						.filter((element) => readMarkContrast(element) < 3)
-						.map((element) => element.id),
+						.filter((element) =>
+							element.closest('.select-subtle') === null
+								? readMarkContrast(element) < 3
+								: Number.parseFloat(readStyle(element, 'border-inline-start-width')) < 3 ||
+									readColorContrast(element, readStyle(element, 'border-inline-start-color')) < 3,
+						)
+						.map(
+							(element) =>
+								`${describeSubject(element, readColorContrast(element, readStyle(element, 'border-inline-start-color')))} edge ${readStyle(element, 'border-inline-start-width')}`,
+						),
 				).toEqual([])
-				expect(frame.getBoundingClientRect().height).toBe(arrival)
+				if (OWN.width >= 992) assert.equal(frame.getBoundingClientRect().height, arrival)
 				if (!packed) {
 					await placeShowcaseCapture(PORTFOLIO, 'mail-empty', CAPTURE)
 					placed.add('mail-empty')
@@ -1752,7 +1817,7 @@ describe('showcase journeys', () => {
 			expect(readPerception('Search results')).toBe(
 				`6 messages in Inbox, ${OWN.width < 992 ? 3 : 2} unread.`,
 			)
-			expect(frame.getBoundingClientRect().height).toBe(arrival)
+			if (OWN.width >= 992) assert.equal(frame.getBoundingClientRect().height, arrival)
 			await clickAccessible('button', 'Compose')
 			const dialog = page.getByRole('dialog', { name: 'Compose message', exact: true })
 			await expect.element(dialog).toBeVisible()
@@ -1774,10 +1839,18 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				expect(
 					collectStateMarks(document.body)
-						.filter((element) => readMarkContrast(element) < 3)
-						.map((element) => element.id),
+						.filter((element) =>
+							element.closest('.select-subtle') === null
+								? readMarkContrast(element) < 3
+								: Number.parseFloat(readStyle(element, 'border-inline-start-width')) < 3 ||
+									readColorContrast(element, readStyle(element, 'border-inline-start-color')) < 3,
+						)
+						.map(
+							(element) =>
+								`${describeSubject(element, readColorContrast(element, readStyle(element, 'border-inline-start-color')))} edge ${readStyle(element, 'border-inline-start-width')}`,
+						),
 				).toEqual([])
-				expect(frame.getBoundingClientRect().height).toBe(arrival)
+				if (OWN.width >= 992) assert.equal(frame.getBoundingClientRect().height, arrival)
 				if (!packed) {
 					await placeViewportCapture(PORTFOLIO, 'mail-compose-invalid', CAPTURE)
 					placed.add('mail-compose-invalid')
@@ -1802,10 +1875,18 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				expect(
 					collectStateMarks(document.body)
-						.filter((element) => readMarkContrast(element) < 3)
-						.map((element) => element.id),
+						.filter((element) =>
+							element.closest('.select-subtle') === null
+								? readMarkContrast(element) < 3
+								: Number.parseFloat(readStyle(element, 'border-inline-start-width')) < 3 ||
+									readColorContrast(element, readStyle(element, 'border-inline-start-color')) < 3,
+						)
+						.map(
+							(element) =>
+								`${describeSubject(element, readColorContrast(element, readStyle(element, 'border-inline-start-color')))} edge ${readStyle(element, 'border-inline-start-width')}`,
+						),
 				).toEqual([])
-				expect(frame.getBoundingClientRect().height).toBe(arrival)
+				if (OWN.width >= 992) assert.equal(frame.getBoundingClientRect().height, arrival)
 				if (!packed) {
 					const menu = page.getByRole('listbox', { name: 'Contacts', exact: true }).element()
 					const field = page.getByRole('combobox', { name: 'To (required)', exact: true }).element()

@@ -1,5 +1,5 @@
 <nav
-	class="bg-body-tertiary border-bottom rounded-top-3"
+	class="bg-body-tertiary border-bottom rounded-top-3 contrast-outline"
 	aria-label="Harborline Mail"
 	data-mail-bar
 >
@@ -13,7 +13,7 @@
 				>Harborline Mail</a
 			>
 			<button
-				class="btn btn-sm btn-secondary d-lg-none ms-auto"
+				class="btn btn-sm btn-outline-secondary d-lg-none ms-auto"
 				type="button"
 				data-bs-toggle="offcanvas"
 				data-bs-target="#mail-folders"
@@ -28,27 +28,31 @@
 			aria-label="Search mail"
 			data-mail-searchbar
 		>
-			<label class="visually-hidden" for="mail-search">Search mail</label
-			><input
-				class="form-control"
-				type="search"
-				id="mail-search"
-				name="query"
-				placeholder="Search mail"
-				autocomplete="off"
-				data-mail-search
-				disabled
-			/>
+			<label class="visually-hidden" for="mail-search">Search mail</label>
+			<div class="input-group">
+				<input
+					class="form-control"
+					type="text"
+					role="searchbox"
+					id="mail-search"
+					name="query"
+					placeholder="Search mail"
+					autocomplete="off"
+					data-mail-search
+					disabled
+				/>
+				<button class="btn btn-outline-secondary" type="button" data-mail-clear disabled>
+					Clear
+				</button>
+			</div>
 		</form>
 		<div class="col-auto col-lg-5 col-xl-6 d-flex justify-content-end ps-0 pe-3 px-lg-4 py-2">
-			<button class="btn btn-sm btn-primary" type="button" data-mail-compose disabled>
-				Compose
-			</button>
+			<button class="btn btn-primary" type="button" data-mail-compose disabled>Compose</button>
 		</div>
 	</div>
 </nav>
-<div class="row g-0 flex-lg-nowrap svh-75">
-	<div class="col-lg-3 col-xl-2 border-end d-flex flex-column">
+<div class="row g-0 flex-lg-nowrap svh-lg-75 contrast-outline">
+	<div class="col-lg-3 col-xl-2 border-end d-flex flex-column min-h-0">
 		<div
 			class="offcanvas-lg offcanvas-start flex-grow-1 overflow-y-auto"
 			id="mail-folders"
@@ -66,14 +70,14 @@
 					aria-label="Close folders"
 				></button>
 			</div>
-			<div class="offcanvas-body d-block p-0">
-				<nav aria-label="Folders">
+			<div class="offcanvas-body d-block overflow-visible p-0">
+				<nav class="select-subtle" aria-label="Folders">
 					<ul class="nav nav-pills flex-column gap-1 p-3" data-mail-folderlist></ul>
 				</nav>
 			</div>
 		</div>
 	</div>
-	<section class="col-lg-4 h-100 d-flex flex-column" aria-labelledby="mail-list-title">
+	<section class="col-lg-4 d-flex flex-column min-h-0" aria-labelledby="mail-list-title">
 		<div class="px-3 pt-3 pb-2 border-bottom">
 			<h2 class="h6 mb-1" id="mail-list-title" tabindex="-1" data-mail-foldername>Inbox</h2>
 			<output
@@ -84,16 +88,21 @@
 			></output>
 		</div>
 		<div class="flex-grow-1 overflow-y-auto" data-mail-scroller>
-			<div class="list-group list-group-flush" data-mail-messages></div>
-			<div class="p-3" data-mail-empty hidden>
-				<p>No messages match. Clear the search to see the folder.</p>
-				<button class="btn btn-secondary" type="button" data-mail-clear disabled>Clear</button>
+			<div class="list-group list-group-flush select-subtle" data-mail-messages></div>
+			<div data-mail-empty hidden>
+				<div
+					class="d-flex flex-column align-items-center justify-content-center text-center py-5 px-3"
+				>
+					<span class="fs-1 text-body-tertiary" data-workbench-icon="inbox"></span>
+					<h3 class="h6 mb-1">No messages match</h3>
+					<p class="small text-body-secondary mb-0">Clear the search to see the folder.</p>
+				</div>
 			</div>
 		</div>
 	</section>
-	<div class="col-lg-5 col-xl-6 border-start d-flex flex-column">
+	<div class="col-lg-5 col-xl-6 border-start d-flex flex-column min-h-0">
 		<div
-			class="offcanvas-lg offcanvas-end flex-grow-1 overflow-y-auto"
+			class="offcanvas-lg offcanvas-end d-flex flex-column flex-grow-1 overflow-y-auto"
 			id="mail-reader"
 			tabindex="-1"
 			aria-labelledby="mail-reader-title"
@@ -111,8 +120,11 @@
 					aria-label="Close message"
 				></button>
 			</div>
-			<div class="offcanvas-body d-block p-3 p-lg-4" data-mail-body>
-				<div data-mail-content>
+			<div
+				class="offcanvas-body d-flex flex-column flex-grow-1 overflow-visible p-3 p-lg-4"
+				data-mail-body
+			>
+				<div class="d-flex flex-column flex-grow-1" data-mail-content>
 					<p class="text-body-secondary mb-0">Choose a message to read it here.</p>
 				</div>
 				<div data-mail-track hidden>
@@ -121,7 +133,7 @@
 							>Tracking number
 							<span class="font-monospace" id="mail-tracking" data-mail-tracking></span></span
 						><button
-							class="btn btn-sm btn-link"
+							class="btn btn-sm btn-outline-secondary"
 							type="button"
 							commandfor="mail-tracking"
 							command="--copy"
@@ -132,7 +144,10 @@
 				</div>
 				<div data-mail-attachment hidden>
 					<p class="d-flex flex-wrap align-items-center gap-2">
-						<span class="badge text-bg-light border" data-mail-file></span
+						<span
+							class="badge bg-secondary-subtle text-secondary-emphasis border"
+							data-mail-file
+						></span
 						><span class="small text-body-secondary"
 							>Sample attachment. There is no file to open.</span
 						>
@@ -140,12 +155,20 @@
 				</div>
 				<div data-mail-actions hidden>
 					<div class="d-flex flex-wrap gap-2 pt-3 border-top">
-						<button class="btn btn-secondary" type="button" data-mail-archive disabled>
-							Archive</button
-						><button class="btn btn-primary" type="button" data-mail-reply disabled>Reply</button>
+						<button class="btn btn-sm btn-outline-secondary" type="button" data-mail-reply disabled>
+							Reply
+						</button>
+						<button
+							class="btn btn-sm btn-outline-secondary"
+							type="button"
+							data-mail-archive
+							disabled
+						>
+							Archive
+						</button>
 						<div class="dropdown">
 							<button
-								class="btn btn-secondary dropdown-toggle"
+								class="btn btn-sm btn-outline-secondary dropdown-toggle"
 								type="button"
 								data-bs-toggle="dropdown"
 								aria-expanded="false"
@@ -168,7 +191,7 @@
 	</div>
 </div>
 <div
-	class="modal fade"
+	class="modal fade contrast-outline"
 	id="mail-compose"
 	tabindex="-1"
 	aria-labelledby="mail-compose-title"
@@ -253,7 +276,12 @@
 				<p class="small text-body-secondary w-100">
 					Send saves this sample message to Sent on this page. Nothing leaves this page.
 				</p>
-				<button class="btn btn-secondary" type="button" data-bs-dismiss="modal" data-mail-cancel>
+				<button
+					class="btn btn-outline-secondary"
+					type="button"
+					data-bs-dismiss="modal"
+					data-mail-cancel
+				>
 					Cancel
 				</button>
 				<button class="btn btn-primary" type="submit" form="mail-compose-form" data-mail-send>
@@ -263,7 +291,10 @@
 		</div>
 	</div>
 </div>
-<div class="toast-container position-fixed bottom-0 end-0 p-3" data-mail-notifications>
+<div
+	class="toast-container position-fixed bottom-0 end-0 p-3 contrast-outline"
+	data-mail-notifications
+>
 	<div
 		class="toast bg-body"
 		id="mail-toast"
@@ -273,8 +304,8 @@
 		data-mail-toast
 	>
 		<div class="d-flex align-items-center gap-2 pe-2">
-			<div class="toast-body me-auto" data-mail-receipt></div>
-			<button class="btn btn-sm btn-secondary" type="button" data-mail-undo>Undo</button
+			<div class="toast-body me-auto small text-body-secondary" data-mail-receipt></div>
+			<button class="btn btn-sm btn-outline-secondary" type="button" data-mail-undo>Undo</button
 			><button
 				class="btn-close"
 				type="button"
