@@ -88,6 +88,17 @@ ends with a one-line Related paragraph.
 
 Reference cards end at their content. At `xl` short specimens pair; viewport-height specimens, display headings, and an unpaired final frame span the row. Matrix column headers use the body font and start alignment. The index gives each reference rail group its own card, with page and Veneer addition counts derived from the registry. Native examples use adjacent copy readouts, a screen-lock switch, grouped move icons, and numeric range readouts. JavaScript uses document scrolling: its two scope figures and four example figures are plain top-level figures under the standard On this page strip, with no sticky bar, no scroll-spy region, and no nested scroll. An Options and events figure is a definition list in a card body, so it adds no scroll region at any width.
 
+## Customize reference
+
+Themes, Color modes, Tokens, and Contrast stack their figures full width. A pack-and-mode frame is a
+`bg-body text-body border rounded p-3` group that carries its own `data-vn-theme` and
+`data-bs-theme`, labelled by a small semibold line, in a two-column grid from `md`. Readings are
+`code` values beside `small` secondary labels; long values break inside their cell, so no catalog
+table scrolls sideways. Each section ends with a one-line Related footer of body-emphasis links.
+Contrast shows each scope's paint only, because the shell root carries all three scopes and no class
+opts a subtree out (library gap 55); the Default frames inside a One Half page keep One Half's
+inherited tokens (library gap 56).
+
 ## Color mode and theme
 
 Light and Dark set the root's `data-bs-theme`. One Half is a theme pack beside either color mode: it sets the root's `data-vn-theme="one-half"`, and the themes sheet retunes the root tokens under that attribute. The pack derives both of its maps at compile time from the One Half Light and One Half Dark palettes. Each role fill steps from its hue by the smallest 5% until Bootstrap's own label ink reads 4.5:1 on it, each text token steps away from its hue until it reads 4.5:1 on the body, tertiary, and secondary surfaces, and the component paint tokens follow Bootstrap's own button and table arithmetic from those fills. A bar that no step clears stops the compile with the token, the ratio, and the bar. Bootstrap's look is the absence of a pack. See the guide's [Theme packs](guides/veneer.md#theme-packs) section for the bars and the ratios.

@@ -2116,7 +2116,36 @@ export const GROUPS: readonly Group[] = Object.freeze([
 		title: 'Customize',
 		lead: 'Themes, color modes, tokens, and contrast scopes that change how Veneer paints Bootstrap.',
 		icon: 'palette',
-		sections: Object.freeze([]),
+		sections: Object.freeze([
+			Object.freeze({
+				id: 'themes',
+				title: 'Themes',
+				group: 'customize',
+				lead: 'Theme packs that repaint every Bootstrap component, from the Default pack to One Half.',
+				kind: 'veneer-class',
+			}),
+			Object.freeze({
+				id: 'color-modes',
+				title: 'Color modes',
+				group: 'customize',
+				lead: 'Light and dark retunings of each pack, switched on a page or a subtree without changing the markup.',
+				kind: 'veneer-class',
+			}),
+			Object.freeze({
+				id: 'tokens',
+				title: 'Tokens',
+				group: 'customize',
+				lead: 'The custom properties Veneer paints with, grouped by the component they style.',
+				kind: 'veneer-class',
+			}),
+			Object.freeze({
+				id: 'contrast',
+				title: 'Contrast',
+				group: 'customize',
+				lead: 'Opt-in scopes that raise focus rings, check and radio boundaries, and outline buttons to higher contrast.',
+				kind: 'veneer-class',
+			}),
+		]),
 	}),
 	Object.freeze({
 		id: 'layout',

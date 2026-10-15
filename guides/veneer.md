@@ -5425,7 +5425,7 @@ deferred.
 The `GROUPS` constant in `app/browser/constants.ts` owns ordered section arrays. Showcase,
 Examples, and Pages are area groups outside Contents. The rail follows Getting started,
 Customize, Layout, Content, Forms, Search and selection, Components, Helpers, Utilities, and Platform.
-`SECTIONS` flattens the rail groups. Customize remains empty until its sections land.
+`SECTIONS` flattens the rail groups.
 Go to includes area destinations and the same reference order. J3 visits every retained reference
 destination and keeps its capture name; the Matrix family retains the registry census.
 
@@ -5495,6 +5495,47 @@ metadata shape in the [constant proofs](../tests/app/browser/constants.test.ts).
 A card body whose specimens each fill its width carries the `vstack` class and a `row-gap-*` class,
 and those specimens carry no width class, because a `vstack` child takes the full width; a card
 body whose specimens sit side by side keeps the `d-flex` and `flex-wrap` classes.
+
+### Customize
+
+The Customize group holds Themes, Color modes, Tokens, and Contrast, each a fragment with no
+ownership row. Each reading these sections show is a `code` element whose `data-workbench-read`
+attribute names a property and whose `data-workbench-probe` attribute names a selector; the reference controller
+writes the property the first matching element resolves, searched in the reading's section, then the
+page, then the document, and keeps the authored text while nothing resolves. A mutation observer on
+the root's `data-bs-theme` and `data-vn-theme` attributes rereads every reading, and focus, blur, and
+change inside Contrast reread that section.
+
+- Themes states that the Default pack is not retuned yet: `data-vn-theme="default"` declares no
+  token, so a Default frame inside a One Half page keeps every One Half value that Bootstrap's own
+  mode rules don't redeclare, the Veneer paint tokens among them (library gap 56). Seven figures
+  frame Buttons, Tables, Checks and radios, Validation, Navs and tabs, List group, and Status dots
+  in Default light, Default dark, One Half light, and One Half dark, each frame a labelled group
+  that carries its own `data-vn-theme` and `data-bs-theme` attributes.
+- Color modes reads the root's body tokens, a dark and a light subtree, and five tokens on four
+  pack-and-mode frames, and shows `text-bg-*`, the subtle classes, and a close button that takes
+  its surface's `data-bs-theme="dark"` in place of `btn-close-white`.
+- Tokens builds one row per `TOKEN_NAMES.veneer` leaf in the figure whose id is `tokens-KEY` for
+  the leaf's group. Each row names the first rule of the styles sheet that declares the token, the
+  value that rule sets, and the value the first element the rule matches resolves.
+- Contrast reads the focused control's outline, the unchecked box's boundary, and each outline
+  button's ink beside the Bootstrap token each scope replaces. The showcase root carries
+  `contrast-focus`, `contrast-check`, and `contrast-outline`, and no class takes a subtree out of
+  a scope, so no specimen shows the stock paint (library gap 55).
+
+The
+`catalogs every Veneer token with its rule, default, and resolved value, and follows the pack`,
+`frames each Themes specimen in both packs and both modes on a page with the pack %s`,
+`reads the color mode of the page and of each frame, and rereads the page after a mode change`,
+and `reads each contrast scope beside the Bootstrap value it replaces, and the ring of the focused control`
+cases read the rendered sections, the token rows against the built styles sheet's declarations and
+the One Half fixture; see the [reference proofs](../tests/app/browser/Reference.test.ts). The
+`frames the Customize specimens in every pack and mode, one catalog per token group, and one scope per contrast figure`
+case reads the static fragments; see the
+[section proofs](../tests/app/browser/sections/integration.test.ts). The
+`reads the Customize values that follow the pack, the color mode, and keyboard focus` journey
+presses One Half, Light or Dark, and Tab and reads the values that change; see the
+[browser journeys](../tests/app/browser/integration.test.ts).
 
 ### Specimen geometry
 
@@ -6334,7 +6375,9 @@ journey that places each:
 | `splitter-resizing`, `splitter-collapsed`, `splitter-vertical`, and `splitter-disabled`                                                                                                                                                                               | The side-by-side panes during a held pointer drag and collapsed by Enter, the stacked panes after an arrow key, and the disabled separator holding keyboard focus                                                               | Splitter journey            |
 | `reboot-invalid`                                                                                                                                                                                                                                                      | The Bare controls figure after Enter submits its form, every field marked invalid and the first field focused                                                                                                                   | Reboot journey              |
 | `file-drop-over`, `file-drop-accepted`, and `file-drop-refused`                                                                                                                                                                                                       | The drop area under a file dragged in from outside the page, after a keyboard choice of two files, and after a refused choice with its reason                                                                                   | File drop journey           |
-| `one-half-arrival`, `one-half-buttons`, `one-half-tables`, `one-half-checks-radios`, `one-half-validation`, `one-half-navs-tabs`, `one-half-list-group`, `one-half-board`, `one-half-dispatch`, and `one-half-settings`                                               | Overview, six reference sections, Board, Dispatch, and Settings under One Half                                                                                                                                                  | One Half matrix             |
+| `one-half-arrival`, `one-half-board`, `one-half-dispatch`, and `one-half-settings`                                                                                                                                                                                    | Overview, Board, Dispatch, and Settings under One Half                                                                                                                                                                          | One Half matrix             |
+| `themes-one-half` and `SECTION-one-half`                                                                                                                                                                                                                              | Themes, and the first Veneer addition of each rail group that holds Bootstrap pages, under One Half                                                                                                                             | One Half matrix             |
+| `contrast-focused`                                                                                                                                                                                                                                                    | The Contrast section with Book the slot focused by Tab and its ring read                                                                                                                                                        | Customize journey           |
 
 The foundations journeys are
 `reads the active breakpoint from the stock display strip as the viewport crosses each minimum width`,

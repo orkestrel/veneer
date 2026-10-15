@@ -38,6 +38,7 @@ import {
 	createSplitterPlugin,
 	SPLITTER_EVENTS,
 } from '@src/browser'
+import { TOKEN_NAMES } from '@src/core'
 import { isFunction, isObject } from '@orkestrel/contract'
 import { createForm } from '@orkestrel/form'
 import { createTable } from '@orkestrel/table'
@@ -54,6 +55,7 @@ import {
 import { createIcon } from './factories.js'
 import {
 	buildElement,
+	collectNames,
 	createTreeRows,
 	describeConsignments,
 	describeFileRefusal,
@@ -70,6 +72,7 @@ export class Reference {
 	readonly #lifetime = new AbortController()
 	readonly #root: HTMLElement
 	readonly #cycling = new Set<CarouselInterface>()
+	readonly #absent = new WeakMap<HTMLElement, string>()
 
 	/** Binds the reference within its owned page scope.
 	 * @param root - The mounted showcase page.
@@ -78,6 +81,19 @@ export class Reference {
 		this.#root = root
 		const document = root.ownerDocument
 		const lifetime = this.#lifetime
+		for (const section of root.querySelectorAll<HTMLElement>('#tokens')) this.#catalog(section)
+		this.#read(root)
+		// A color mode or a pack changes what every reading resolves, so each change rereads them.
+		const modes = new MutationObserver(() => this.#read(root))
+		modes.observe(document.documentElement, {
+			attributes: true,
+			attributeFilter: ['data-bs-theme', 'data-vn-theme'],
+		})
+		lifetime.signal.addEventListener('abort', () => modes.disconnect(), { once: true })
+		// The focus reading follows the focused control, and the boundary reading follows a check.
+		for (const section of root.querySelectorAll<HTMLElement>('#contrast'))
+			for (const name of ['focusin', 'focusout', 'change'])
+				section.addEventListener(name, () => this.#read(section), { signal: lifetime.signal })
 		// The Scrollspy section's voyage log passes the script-only edges option and reports each mark.
 		for (const host of root.querySelectorAll<HTMLElement>('#scrollspy-voyage')) {
 			const output = host.closest('.card-body')?.querySelector<HTMLOutputElement>(':scope > output')
@@ -727,5 +743,88 @@ export class Reference {
 		}
 		this.#lifetime.abort()
 		this.#cycling.clear()
+	}
+
+	// Lists each Veneer token in its component's figure with the first styles rule that declares it,
+	// and marks its resolved cell to read the token on the first element that rule matches.
+	#catalog(section: HTMLElement): void {
+		const document = section.ownerDocument
+		const declared = new Map<string, CSSStyleRule>()
+		const sheet = document.getElementById('veneer-styles')
+		if (sheet instanceof HTMLStyleElement && sheet.sheet !== null)
+			this.#declare(sheet.sheet.cssRules, declared)
+		for (const [key, group] of Object.entries(TOKEN_NAMES.veneer)) {
+			// The catalog is the figure's last table; a probe table can precede it.
+			const body = section.querySelector(`#tokens-${key} .card-body > table:last-child > tbody`)
+			if (body === null) continue
+			for (const name of collectNames(group)) {
+				const rule = declared.get(name)
+				const row = buildElement(document, 'tr')
+				const token = buildElement(document, 'th', 'fw-normal')
+				token.scope = 'row'
+				const scope = buildElement(document, 'span', 'd-block text-body-secondary', 'on ')
+				scope.append(
+					buildElement(
+						document,
+						'code',
+						'text-break',
+						rule?.selectorText.split(',')[0]?.trim() ?? 'no rule of the styles sheet',
+					),
+				)
+				token.append(buildElement(document, 'code', 'text-break', name), scope)
+				const value = buildElement(document, 'td')
+				value.append(
+					buildElement(
+						document,
+						'code',
+						'text-break',
+						rule?.style.getPropertyValue(name).trim() ?? 'Not declared',
+					),
+				)
+				const reading = buildElement(document, 'code', 'text-break', 'Not resolved on this page')
+				reading.dataset.workbenchRead = name
+				if (rule !== undefined) reading.dataset.workbenchProbe = rule.selectorText
+				const resolved = buildElement(document, 'td')
+				resolved.append(reading)
+				row.append(token, value, resolved)
+				body.append(row)
+			}
+		}
+	}
+
+	// Records the first rule that declares each Veneer token, through every layer and condition.
+	#declare(rules: CSSRuleList, declared: Map<string, CSSStyleRule>): void {
+		for (const rule of rules) {
+			// A pseudo-element rule matches no element a reading could resolve on.
+			if (rule instanceof CSSStyleRule && !rule.selectorText.includes('::'))
+				for (const property of rule.style)
+					if (property.startsWith('--vn-') && !declared.has(property)) declared.set(property, rule)
+			if (rule instanceof CSSGroupingRule) this.#declare(rule.cssRules, declared)
+		}
+	}
+
+	// Writes each reading's resolved value: the property named by `data-workbench-read` on the first
+	// element `data-workbench-probe` matches in the reading's section, the page, or the document, or
+	// on the reading itself. A reading with no value keeps the text it was authored with.
+	#read(scope: ParentNode): void {
+		const document = this.#root.ownerDocument
+		for (const reading of scope.querySelectorAll<HTMLElement>('[data-workbench-read]')) {
+			const absent = this.#absent.get(reading) ?? reading.textContent
+			this.#absent.set(reading, absent)
+			const selector = reading.dataset.workbenchProbe
+			const probe =
+				selector === undefined
+					? reading
+					: (reading.closest('section')?.querySelector(selector) ??
+						this.#root.querySelector(selector) ??
+						document.querySelector(selector))
+			const value =
+				probe === null
+					? ''
+					: getComputedStyle(probe)
+							.getPropertyValue(reading.dataset.workbenchRead ?? '')
+							.trim()
+			reading.textContent = value === '' ? absent : value
+		}
 	}
 }

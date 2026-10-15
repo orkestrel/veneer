@@ -62,8 +62,10 @@ import { UNDECLARED_CLASS_NAMES, createVeneer } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { cdp, commands, page, userEvent } from 'vitest/browser'
 import { afterAll, afterEach, assert, beforeAll, describe, expect, inject, it } from 'vitest'
+import type { PackScreen } from '../../setupBrowser.js'
 import {
 	BEHAVIORS,
+	GROUPS,
 	VERSIONS,
 	PACK_STORAGE,
 	PAGE_SECTIONS,
@@ -174,6 +176,22 @@ const VARIANTS = inject('variants')
 const CAPTURE = inject('capture')
 const OWN = requireValue(VARIANTS.find(({ name }) => name === VARIANT))
 const THEME = requireValue(parseTheme(VARIANT))
+// Themes frames every specimen in both packs, so One Half is read there and on the first Veneer
+// addition of each rail group that holds Bootstrap pages; the area destinations keep their readings.
+const PACKED: readonly PackScreen[] = Object.freeze([
+	...PACK_SCREENS.filter(({ area }) => area !== 'Reference'),
+	...[
+		requireValue(SECTIONS.find(({ id }) => id === 'themes')),
+		...GROUPS.filter(
+			(group) => !group.area && group.sections.some(({ kind }) => kind === 'bootstrap-class'),
+		).flatMap(
+			(group) =>
+				group.sections.find(({ kind }) => kind === 'veneer-class' || kind === 'native') ?? [],
+		),
+	].map(({ id, title }) =>
+		Object.freeze({ id, title, area: 'Reference' as const, state: `${id}-one-half` }),
+	),
+])
 const STATES: readonly string[] = Object.freeze([
 	'arrival',
 	'overview-entry',
@@ -346,7 +364,8 @@ const STATES: readonly string[] = Object.freeze([
 	'file-drop-over',
 	'file-drop-accepted',
 	'file-drop-refused',
-	...PACK_SCREENS.map(({ state }) => state),
+	'contrast-focused',
+	...PACKED.map(({ state }) => state),
 ])
 const PORTFOLIO = createPortfolio({
 	states: STATES,
@@ -7319,6 +7338,64 @@ describe('showcase journeys', () => {
 		CAPTURE ? 420_000 : 240_000,
 	)
 
+	it('reads the Customize values that follow the pack, the color mode, and keyboard focus', async () => {
+		try {
+			await buildJourney(OWN, CAPTURE)
+			const other = THEME === 'light' ? 'dark' : 'light'
+			await clickContents('Tokens')
+			const tokens = page.getByRole('region', { name: 'Tokens', exact: true }).element()
+			const readCatalog = (name: string): readonly string[] =>
+				[
+					...requireValue(
+						[...tokens.querySelectorAll('tbody > tr')].find(
+							(row) => row.querySelector('th > code')?.textContent === name,
+						),
+					).querySelectorAll('td > code'),
+				].map((cell) => cell.textContent)
+			const [stock, resting] = readCatalog('--vn-btn-primary-hover-bg')
+			expect(resting).toBe(stock)
+			// The One Half button retunes what the page resolves and leaves the sheet's default.
+			await applyPack(true)
+			const [kept, retuned] = readCatalog('--vn-btn-primary-hover-bg')
+			expect(kept).toBe(stock)
+			expect(retuned).not.toBe(stock)
+			await applyPack(false)
+			expect(readCatalog('--vn-btn-primary-hover-bg')).toStrictEqual([stock, stock])
+			JOURNAL.record('observe', 'Tokens pack reading', `${String(stock)} ${String(retuned)}`)
+
+			await clickContents('Color modes')
+			const modes = page.getByRole('region', { name: 'Color modes', exact: true }).element()
+			const readModes = (): readonly string[] =>
+				['#color-modes-page', '#color-modes-subtree-dark', '#color-modes-subtree-light'].map(
+					(id) =>
+						requireValue(modes.querySelector(`${id} [data-workbench-read="--bs-body-bg"]`))
+							.textContent,
+				)
+			const [before, dark, light] = readModes()
+			expect(matchesColor(requireValue(before), BODY_BACKGROUNDS[THEME])).toBe(true)
+			// The other mode button repaints the page reading, and each subtree keeps its own mode.
+			await applyTheme(other)
+			const [after, ...subtrees] = readModes()
+			expect(matchesColor(requireValue(after), BODY_BACKGROUNDS[other])).toBe(true)
+			expect(subtrees).toStrictEqual([dark, light])
+			await applyTheme(THEME)
+
+			await clickContents('Contrast')
+			const region = page.getByRole('region', { name: 'Contrast', exact: true }).element()
+			const ring = requireValue(region.querySelector('[data-workbench-read="outline"]'))
+			expect(ring.textContent).toBe('Tab to a control to read its ring.')
+			const button = await traverseFocus('button', 'Book the slot')
+			expect(ring.textContent).toContain('solid')
+			expect(ring.textContent).toContain(readStyle(button, 'outline-color'))
+			JOURNAL.record('observe', 'Contrast focus ring', ring.textContent)
+			await placeShowcaseCapture(PORTFOLIO, 'contrast-focused', CAPTURE, region)
+			placed.add('contrast-focused')
+			proven.add('Journey')
+		} finally {
+			await parkShowcasePointer()
+		}
+	}, 120_000)
+
 	it('J6 speaks no engine vocabulary', async () => {
 		try {
 			await buildJourney(OWN, false)
@@ -8281,7 +8358,7 @@ describe('showcase matrix', () => {
 				matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS[other]),
 			).toBe(false)
 
-			for (const screen of PACK_SCREENS.filter((entry) => entry.id !== 'dispatch')) {
+			for (const screen of PACKED.filter((entry) => entry.id !== 'dispatch')) {
 				await visitPackScreen(screen)
 				// The destination is the one screen showing, its heading renders, and the pack still applies.
 				const heading = requireValue(document.getElementById(`${screen.id}-title`))

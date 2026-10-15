@@ -1,0 +1,286 @@
+<div class="vstack gap-4">
+	<figure class="card mb-0" aria-labelledby="tokens-btn-title">
+		<div class="card-body vstack gap-3">
+			<div class="d-flex flex-wrap gap-2" role="group" aria-label="Button probes">
+				<button type="button" class="btn btn-primary">Save</button>
+				<button type="button" class="btn btn-outline-success">Approve</button>
+			</div>
+			<table class="table table-sm small mb-0">
+				<thead>
+					<tr>
+						<th scope="col" class="w-50">Token</th>
+						<th scope="col">Default</th>
+						<th scope="col">Resolved</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+		<figcaption class="card-footer bg-transparent small">
+			<span id="tokens-btn-title" class="d-block fw-semibold">Buttons</span>
+			<span class="d-block text-body-secondary"
+				>Under each token sits the first rule of the styles sheet that sets it. Default is the value
+				that rule sets, and Resolved is the value on the first element the rule matches on this
+				page, so a pack or a color mode changes it. Hover, press, or Tab to a probe to see the state
+				a token paints.</span
+			>
+		</figcaption>
+	</figure>
+	<figure class="card mb-0" aria-labelledby="tokens-table-title">
+		<div class="card-body vstack gap-3">
+			<table class="table table-sm table-striped table-hover mb-0" aria-label="Table probe">
+				<thead>
+					<tr>
+						<th scope="col">Shipment</th>
+						<th scope="col">Status</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr class="table-primary">
+						<td>LF-2041</td>
+						<td>Loading</td>
+					</tr>
+					<tr class="table-primary">
+						<td>LF-2042</td>
+						<td>Booked</td>
+					</tr>
+					<tr class="table-success">
+						<td>LF-2043</td>
+						<td>Delivered</td>
+					</tr>
+				</tbody>
+			</table>
+			<table class="table table-sm small mb-0">
+				<thead>
+					<tr>
+						<th scope="col" class="w-50">Token</th>
+						<th scope="col">Default</th>
+						<th scope="col">Resolved</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+		<figcaption class="card-footer bg-transparent small">
+			<span id="tokens-table-title" class="d-block fw-semibold">Tables</span>
+			<span class="d-block text-body-secondary"
+				>Each contextual row reads its surface, ink, border, stripe, press, and hover from these
+				tokens. Hover a probe row to see its hover fill.</span
+			>
+		</figcaption>
+	</figure>
+	<figure class="card mb-0" aria-labelledby="tokens-form-title">
+		<div class="card-body vstack gap-3">
+			<div class="row row-cols-1 row-cols-md-3 g-3" role="group" aria-label="Form probes">
+				<div class="col">
+					<label class="form-label" for="tokens-form-port">Port</label>
+					<input
+						class="form-control is-valid"
+						id="tokens-form-port"
+						type="text"
+						value="Gdańsk"
+						autocomplete="off"
+					/>
+				</div>
+				<div class="col">
+					<label class="form-label" for="tokens-form-berth">Berth</label>
+					<input
+						class="form-control is-invalid"
+						id="tokens-form-berth"
+						type="text"
+						value="B-99"
+						autocomplete="off"
+						aria-invalid="true"
+					/>
+				</div>
+				<div class="col">
+					<label class="form-label" for="tokens-form-pallets">Pallets</label>
+					<input
+						class="form-range"
+						id="tokens-form-pallets"
+						type="range"
+						min="0"
+						max="24"
+						value="12"
+					/>
+				</div>
+			</div>
+			<table class="table table-sm small mb-0">
+				<thead>
+					<tr>
+						<th scope="col" class="w-50">Token</th>
+						<th scope="col">Default</th>
+						<th scope="col">Resolved</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+		<figcaption class="card-footer bg-transparent small">
+			<span id="tokens-form-title" class="d-block fw-semibold">Forms</span>
+			<span class="d-block text-body-secondary"
+				>The focus border, the pressed range thumb, and the valid and invalid icons. Focus a field
+				or press the range thumb to see the state a token paints.</span
+			>
+		</figcaption>
+	</figure>
+	<figure class="card mb-0" aria-labelledby="tokens-details-title">
+		<div class="card-body vstack gap-3">
+			<details>
+				<summary>Seal check</summary>
+				<p class="small text-body-secondary mt-2 mb-0">Seal 4471 is intact.</p>
+			</details>
+			<table class="table table-sm small mb-0">
+				<thead>
+					<tr>
+						<th scope="col" class="w-50">Token</th>
+						<th scope="col">Default</th>
+						<th scope="col">Resolved</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+		<figcaption class="card-footer bg-transparent small">
+			<span id="tokens-details-title" class="d-block fw-semibold">Details</span>
+			<span class="d-block text-body-secondary"
+				>The disclosure marker's shape, which turns when the details open.</span
+			>
+		</figcaption>
+	</figure>
+	<figure class="card mb-0" aria-labelledby="tokens-status-title">
+		<div class="card-body vstack gap-3">
+			<div class="d-flex flex-wrap gap-3">
+				<span
+					><span class="status-dot status-dot-primary" aria-hidden="true"></span> Scheduled</span
+				>
+				<span><span class="status-dot status-dot-secondary" aria-hidden="true"></span> Queued</span>
+				<span><span class="status-dot status-dot-success" aria-hidden="true"></span> Complete</span>
+				<span><span class="status-dot status-dot-info" aria-hidden="true"></span> Update</span>
+				<span><span class="status-dot status-dot-warning" aria-hidden="true"></span> At risk</span>
+				<span><span class="status-dot status-dot-danger" aria-hidden="true"></span> Failed</span>
+				<span><span class="status-dot status-dot-light" aria-hidden="true"></span> Draft</span>
+				<span><span class="status-dot status-dot-dark" aria-hidden="true"></span> Paused</span>
+			</div>
+			<table class="table table-sm small mb-0">
+				<thead>
+					<tr>
+						<th scope="col" class="w-50">Token</th>
+						<th scope="col">Default</th>
+						<th scope="col">Resolved</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+		<figcaption class="card-footer bg-transparent small">
+			<span id="tokens-status-title" class="d-block fw-semibold">Status dots</span>
+			<span class="d-block text-body-secondary"
+				>Each <code>status-dot-{color}</code> class sets its own color and shape; the readings
+				follow the first, primary.</span
+			>
+		</figcaption>
+	</figure>
+	<figure class="card mb-0" aria-labelledby="tokens-drag-title">
+		<div class="card-body vstack gap-3">
+			<p class="small text-body-secondary mb-0">
+				The
+				<a class="link-body-emphasis" href="#sortable-list">Sortable list</a> section paints these
+				tokens on its live lists.
+			</p>
+			<table class="table table-sm small mb-0">
+				<thead>
+					<tr>
+						<th scope="col" class="w-50">Token</th>
+						<th scope="col">Default</th>
+						<th scope="col">Resolved</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+		<figcaption class="card-footer bg-transparent small">
+			<span id="tokens-drag-title" class="d-block fw-semibold">Drag</span>
+			<span class="d-block text-body-secondary"
+				>The insertion line's color and width and the dragged item's opacity.</span
+			>
+		</figcaption>
+	</figure>
+	<figure class="card mb-0" aria-labelledby="tokens-listbox-title">
+		<div class="card-body vstack gap-3">
+			<p class="small text-body-secondary mb-0">
+				The
+				<a class="link-body-emphasis" href="#autocomplete">Autocomplete</a> section opens a
+				suggestion list at this height.
+			</p>
+			<table class="table table-sm small mb-0">
+				<thead>
+					<tr>
+						<th scope="col" class="w-50">Token</th>
+						<th scope="col">Default</th>
+						<th scope="col">Resolved</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+		<figcaption class="card-footer bg-transparent small">
+			<span id="tokens-listbox-title" class="d-block fw-semibold">Suggestion lists</span>
+			<span class="d-block text-body-secondary"
+				>The tallest a suggestion list opens before it scrolls.</span
+			>
+		</figcaption>
+	</figure>
+	<figure class="card mb-0" aria-labelledby="tokens-tree-title">
+		<div class="card-body vstack gap-3">
+			<p class="small text-body-secondary mb-0">
+				The <a class="link-body-emphasis" href="#tree">Tree</a> section indents each level by this
+				step.
+			</p>
+			<table class="table table-sm small mb-0">
+				<thead>
+					<tr>
+						<th scope="col" class="w-50">Token</th>
+						<th scope="col">Default</th>
+						<th scope="col">Resolved</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+		<figcaption class="card-footer bg-transparent small">
+			<span id="tokens-tree-title" class="d-block fw-semibold">Tree</span>
+			<span class="d-block text-body-secondary">The indent of each nested level.</span>
+		</figcaption>
+	</figure>
+	<figure class="card mb-0" aria-labelledby="tokens-splitter-title">
+		<div class="card-body vstack gap-3">
+			<p class="small text-body-secondary mb-0">
+				The <a class="link-body-emphasis" href="#files">Files</a> example resizes its panes through
+				these tokens.
+			</p>
+			<table class="table table-sm small mb-0">
+				<thead>
+					<tr>
+						<th scope="col" class="w-50">Token</th>
+						<th scope="col">Default</th>
+						<th scope="col">Resolved</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+		<figcaption class="card-footer bg-transparent small">
+			<span id="tokens-splitter-title" class="d-block fw-semibold">Splitter</span>
+			<span class="d-block text-body-secondary"
+				>The primary pane's share of the host and the separator's handle size.</span
+			>
+		</figcaption>
+	</figure>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related:
+	<a class="link-body-emphasis" href="#themes">Themes</a>,
+	<a class="link-body-emphasis" href="#color-modes">Color modes</a>, and
+	<a class="link-body-emphasis" href="#contrast">Contrast</a>.
+</p>

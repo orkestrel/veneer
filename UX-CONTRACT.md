@@ -9,6 +9,11 @@ text; status marks have distinct shapes and visible names. Keyboard hints use ne
 Pending button specimens keep focus and their label; their paint does not guard application
 actions. Reduced motion stops the placeholder animations and disclosure transitions.
 
+The Customize readings follow the page: pressing Light, Dark, or One Half rereads every resolved
+value in Themes, Color modes, Tokens, and Contrast without a reload. A subtree reading keeps its own
+mode. The Contrast ring reading names the focused control's outline after a keyboard focus and
+returns to its prompt when focus leaves the specimen; a pointer focus on a button draws no ring.
+
 ## Toast queue ownership
 
 The reference push controls enqueue ordinary, silent, and alert receipts. Its limit is 2; waiting

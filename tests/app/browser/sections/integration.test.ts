@@ -1,7 +1,7 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import { clickAccessible, pressKeys, readClasses, resolveRendered } from '@orkestrel/test/browser'
 import { INTAKE_EVENTS, SPLITTER_EVENTS, UNDECLARED_CLASS_NAMES } from '@src/browser'
-import { CLASS_NAMES } from '@src/core'
+import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import {
@@ -189,6 +189,53 @@ describe('section census', () => {
 		expect(
 			viewport.test("placeShowcaseCapture(PORTFOLIO, 'suggestion-lists-flipped', CAPTURE, region)"),
 		).toBe(false)
+	})
+
+	it('frames the Customize specimens in every pack and mode, one catalog per token group, and one scope per contrast figure', () => {
+		const build = (id: string): HTMLElement =>
+			createSection(document, requireValue(SECTIONS.find((section) => section.id === id)), FAMILIES)
+		const themes = build('themes')
+		const figures = [...themes.querySelectorAll('figure')].filter(
+			(figure) => figure.id !== 'themes-packs',
+		)
+		expect(figures).toHaveLength(7)
+		for (const figure of figures)
+			expect(
+				[...figure.querySelectorAll<HTMLElement>('[data-vn-theme]')].map(
+					(frame) => `${frame.dataset.vnTheme ?? ''} ${frame.dataset.bsTheme ?? ''}`,
+				),
+			).toStrictEqual(['default light', 'default dark', 'one-half light', 'one-half dark'])
+		const tokens = build('tokens')
+		const groups = Object.keys(TOKEN_NAMES.veneer)
+		const catalogs = (root: HTMLElement): readonly string[] =>
+			groups.filter(
+				(key) =>
+					root.querySelector(`#tokens-${key} .card-body > table:last-child > tbody:empty`) !== null,
+			)
+		expect(catalogs(tokens)).toStrictEqual(groups)
+		// Control: a group whose figure is missing is reported.
+		requireValue(tokens.querySelector('#tokens-tree')).remove()
+		expect(groups.filter((key) => !catalogs(tokens).includes(key))).toStrictEqual(['tree'])
+		const contrast = build('contrast')
+		expect(
+			['contrast-ring', 'contrast-boundary', 'contrast-lift'].map((id) =>
+				contrast
+					.querySelector(`#${id}-specimen`)
+					?.className.split(' ')
+					.find((name) => name.startsWith('contrast-')),
+			),
+		).toStrictEqual(['contrast-focus', 'contrast-check', 'contrast-outline'])
+		// Every reading names a probe that the section or the document root renders.
+		const unmatched = [build('color-modes'), contrast].flatMap((section) =>
+			[...section.querySelectorAll<HTMLElement>('[data-workbench-read]')]
+				.map((reading) => requireValue(reading.dataset.workbenchProbe))
+				.filter(
+					(selector) =>
+						selector !== ':root' &&
+						section.querySelector(selector.replace(' :focus-visible', '')) === null,
+				),
+		)
+		expect(unmatched).toStrictEqual([])
 	})
 
 	it('places each documented specimen directly after the figure it complements', () => {

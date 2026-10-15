@@ -1688,7 +1688,7 @@ describe('createShell', () => {
 			const labels = [...host.querySelectorAll('#contents-panel nav p')].map(
 				(label) => label.textContent,
 			)
-			expect(labels.slice(0, 3)).toStrictEqual(['Getting started', 'Layout', 'Content'])
+			expect(labels.slice(0, 3)).toStrictEqual(['Getting started', 'Customize', 'Layout'])
 			expect(labels).not.toContain('Examples')
 			const first = requireValue(host.querySelector('#contents-panel nav p'))
 			expect(

@@ -1,3 +1,5 @@
+import derived from '../../fixtures/styles/one-half.json'
+import styles from '../../../dist/src/styles/index.css?raw'
 import {
 	createTime,
 	createVeneer,
@@ -7,7 +9,7 @@ import {
 	SPLITTER_EVENTS,
 	Veneer,
 } from '@src/browser'
-import { HIGHLIGHT_NAMES } from '@src/core'
+import { HIGHLIGHT_NAMES, TOKEN_NAMES } from '@src/core'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
 	MEDIA_STAGE,
@@ -32,11 +34,16 @@ import {
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { BREAKPOINTS, FRAGMENTS, SECTIONS } from '../../../app/browser/constants.js'
+import { BREAKPOINTS, FRAGMENTS, PACK_STORAGE, SECTIONS } from '../../../app/browser/constants.js'
 import { createShell } from '../../../app/browser/factories.js'
+import { collectNames } from '../../../app/browser/helpers.js'
 import { Reference } from '../../../app/browser/Reference.js'
 import {
+	BODY_BACKGROUNDS,
 	COMPONENT_WAIT,
+	PACK_BACKGROUNDS,
+	applyPack,
+	applyTheme,
 	buildShowcase,
 	clickContents,
 	destroyShowcase,
@@ -45,7 +52,9 @@ import {
 	enterShowcaseRegion,
 	readHighlightText,
 	readListboxOptions,
+	readMarkContrast,
 	readScrollspySelection,
+	readTheme,
 } from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
@@ -203,6 +212,197 @@ describe('reference design', () => {
 				.soft(dialog.getBoundingClientRect().bottom)
 				.toBeLessThanOrEqual(frame.getBoundingClientRect().bottom + 1)
 		}
+	})
+})
+
+describe('Customize', () => {
+	// The pack is remembered apart from the color mode, so a case that ends under One Half would open
+	// the next case under it.
+	afterEach(() => localStorage.removeItem(PACK_STORAGE))
+
+	it('catalogs every Veneer token with its rule, default, and resolved value, and follows the pack', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Tokens')
+		const readRows = (): ReadonlyMap<string, readonly string[]> =>
+			new Map(
+				[...document.querySelectorAll('#tokens .card-body > table:last-child > tbody > tr')].map(
+					(row) => [
+						row.querySelector('th > code')?.textContent ?? '',
+						[...row.querySelectorAll('th > span > code, td > code')].map(
+							(cell) => cell.textContent,
+						),
+					],
+				),
+			)
+		const rows = readRows()
+		const registry = collectNames(TOKEN_NAMES.veneer)
+		expect([...rows.keys()].sort()).toStrictEqual([...registry].sort())
+		expect(rows.size).toBe(registry.length)
+		// The built styles sheet is a second witness: every token it declares has a row.
+		const declared = new Set(styles.match(/--vn-[a-z0-9-]+(?=\s*:)/gu) ?? [])
+		expect(declared.size).toBeGreaterThan(0)
+		expect([...declared].filter((name) => !rows.has(name))).toStrictEqual([])
+		expect(rows.get('--vn-btn-primary-hover-bg')).toStrictEqual([
+			':where(:root)',
+			'#0b5ed7',
+			'#0b5ed7',
+		])
+		expect(rows.get('--vn-tree-indent')).toStrictEqual(['[data-vn-tree]', '1.25rem', '1.25rem'])
+		expect(rows.get('--vn-details-marker')?.[2]).toBe('polygon(25% 0, 85% 50%, 25% 100%)')
+		expect([...rows.values()].filter((cells) => cells.some((cell) => cell === ''))).toStrictEqual(
+			[],
+		)
+		// The pack retunes the resolved value and leaves the styles sheet's default in place.
+		await applyPack(true)
+		const theme = readTheme()
+		const packed = requireValue(readRows().get('--vn-btn-primary-hover-bg'))
+		expect(packed[1]).toBe('#0b5ed7')
+		expect(matchesColor(requireValue(packed[2]), derived[theme]['--vn-btn-primary-hover-bg'])).toBe(
+			true,
+		)
+		// Control: a removed row is a reported absence.
+		document.querySelector('#tokens-tree .card-body > table:last-child > tbody > tr')?.remove()
+		expect(registry.filter((name) => !readRows().has(name))).toStrictEqual(['--vn-tree-indent'])
+	})
+
+	it.each([false, true])(
+		'frames each Themes specimen in both packs and both modes on a page with the pack %s',
+		async (packed) => {
+			await buildShowcase()
+			await applyPack(packed)
+			await enterShowcaseRegion('Themes')
+			const theme = readTheme()
+			const figures = [...document.querySelectorAll('#themes figure')].filter(
+				(figure) => figure.id !== 'themes-packs',
+			)
+			expect(figures.map((figure) => figure.id)).toStrictEqual([
+				'themes-buttons',
+				'themes-tables',
+				'themes-checks',
+				'themes-validation',
+				'themes-navs',
+				'themes-list-group',
+				'themes-status',
+			])
+			for (const figure of figures) {
+				const frames = [...figure.querySelectorAll<HTMLElement>('[data-vn-theme][data-bs-theme]')]
+				expect(
+					frames.map((frame) => `${frame.dataset.vnTheme ?? ''} ${frame.dataset.bsTheme ?? ''}`),
+				).toStrictEqual(['default light', 'default dark', 'one-half light', 'one-half dark'])
+				const backgrounds = [
+					BODY_BACKGROUNDS.light,
+					BODY_BACKGROUNDS.dark,
+					PACK_BACKGROUNDS.light,
+					PACK_BACKGROUNDS.dark,
+				]
+				expect(
+					frames.map((frame, index) =>
+						matchesColor(readStyle(frame, 'background-color'), requireValue(backgrounds[index])),
+					),
+				).toStrictEqual([true, true, true, true])
+			}
+			// The Default pack declares no token, so its frame keeps the page's paint token: Bootstrap's
+			// on a Bootstrap page, and One Half's inside a One Half page (library gap 56).
+			const frame = requireValue(
+				document.querySelector('#themes-buttons [data-vn-theme="default"][data-bs-theme="dark"]'),
+			)
+			const hover = getComputedStyle(frame).getPropertyValue('--vn-btn-primary-hover-bg').trim()
+			expect(
+				matchesColor(hover, packed ? derived[theme]['--vn-btn-primary-hover-bg'] : '#0b5ed7'),
+			).toBe(true)
+		},
+	)
+
+	it('reads the color mode of the page and of each frame, and rereads the page after a mode change', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Color modes')
+		const theme = readTheme()
+		const other = theme === 'light' ? 'dark' : 'light'
+		const read = (selector: string): string =>
+			requireValue(document.querySelector(selector)).textContent
+		const root = '#color-modes-page [data-workbench-read="--bs-body-bg"]'
+		expect(matchesColor(read(root), BODY_BACKGROUNDS[theme])).toBe(true)
+		const cells = [
+			...document.querySelectorAll(
+				'#color-modes-packs tbody tr:first-child code[data-workbench-read]',
+			),
+		].map((cell) => cell.textContent)
+		expect(
+			cells.map((cell, index) =>
+				matchesColor(
+					cell,
+					requireValue(
+						[
+							BODY_BACKGROUNDS.light,
+							BODY_BACKGROUNDS.dark,
+							PACK_BACKGROUNDS.light,
+							PACK_BACKGROUNDS.dark,
+						][index],
+					),
+				),
+			),
+		).toStrictEqual([true, true, true, true])
+		await applyTheme(other)
+		expect(matchesColor(read(root), BODY_BACKGROUNDS[other])).toBe(true)
+		// A subtree keeps its own mode whatever the page's.
+		expect(
+			matchesColor(read('#color-modes-subtree-dark [data-workbench-read]'), BODY_BACKGROUNDS.dark),
+		).toBe(true)
+		expect(
+			matchesColor(
+				read('#color-modes-subtree-light [data-workbench-read]'),
+				BODY_BACKGROUNDS.light,
+			),
+		).toBe(true)
+	})
+
+	it('reads each contrast scope beside the Bootstrap value it replaces, and the ring of the focused control', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Contrast')
+		const read = (selector: string): string =>
+			requireValue(document.querySelector(selector)).textContent
+		const hold = requireValue(document.getElementById('contrast-boundary-hold'))
+		const boundary = read('[data-workbench-read="border-top-color"]')
+		expect(boundary).toBe(readStyle(hold, 'border-top-color'))
+		expect(matchesColor(boundary, read('[data-workbench-read="--bs-border-color"]'))).toBe(false)
+		expect(readMarkContrast(hold)).toBeGreaterThanOrEqual(3)
+		const cancel = requireValue(document.getElementById('contrast-lift-secondary'))
+		const ink = read(
+			'[data-workbench-probe="#contrast-lift-secondary"][data-workbench-read="color"]',
+		)
+		expect(ink).toBe(readStyle(cancel, 'color'))
+		expect(
+			matchesColor(
+				ink,
+				read(
+					'[data-workbench-probe="#contrast-lift-secondary"][data-workbench-read="--bs-btn-color"]',
+				),
+			),
+		).toBe(false)
+		const ring = '[data-workbench-read="outline"]'
+		expect(read(ring)).toBe('Tab to a control to read its ring.')
+		await clickAccessible('textbox', 'Berth')
+		const berth = requireValue(document.getElementById('contrast-ring-berth'))
+		await waitForCondition(
+			'the ring reading follows the focused field',
+			() => read(ring) !== 'Tab to a control to read its ring.',
+			COMPONENT_WAIT,
+		)
+		expect(read(ring)).toContain('solid')
+		expect(read(ring)).toContain(readStyle(berth, 'outline-color'))
+		await pressKeys('{Tab}')
+		expect(read(ring)).toBe('Tab to a control to read its ring.')
+		// No class takes a subtree out of a scope, so every specimen sits inside all three (gap 55).
+		for (const id of [
+			'contrast-ring-specimen',
+			'contrast-boundary-specimen',
+			'contrast-lift-specimen',
+		])
+			expect(
+				document
+					.getElementById(id)
+					?.parentElement?.closest('.contrast-focus.contrast-check.contrast-outline'),
+			).not.toBeNull()
 	})
 })
 
