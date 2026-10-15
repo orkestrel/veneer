@@ -486,6 +486,7 @@ export class Access {
 		})
 		this.#mark()
 		this.#entry.hidden = true
+		this.#stage.querySelector('[data-sign-in-tabs]')?.classList.add('invisible')
 		const welcome = this.#accepted.querySelector('[data-sign-in-welcome]')
 		if (welcome !== null)
 			welcome.textContent = `Signed in as ${account.name} for this page session.`
@@ -557,6 +558,7 @@ export class Access {
 		const tab = this.#stage.querySelector<HTMLElement>('#sign-in-tab')
 		if (tab !== null) new Registry(this.#document).component(createTabPlugin(), tab)?.show()
 		this.#announce('Account created for this page session. Sign in to continue.')
+		this.#status.classList.add('alert', 'alert-success', 'mb-0', 'py-2')
 		this.#password.focus()
 	}
 
@@ -571,6 +573,7 @@ export class Access {
 		this.#accepted.hidden = true
 		this.#refused.hidden = true
 		this.#entry.hidden = false
+		this.#stage.querySelector('[data-sign-in-tabs]')?.classList.remove('invisible')
 	}
 
 	#depart(): void {
@@ -598,6 +601,7 @@ export class Access {
 	}
 
 	#announce(message: string): void {
+		this.#status.classList.remove('alert', 'alert-success', 'mb-0', 'py-2')
 		this.#status.value = message
 	}
 

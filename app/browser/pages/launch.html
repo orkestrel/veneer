@@ -32,36 +32,74 @@
 		</div>
 	</div>
 </nav>
-<div class="px-3 py-5 text-center" data-launch-hero>
-	<span class="badge rounded-pill text-bg-primary mb-3">New · Live carrier events</span>
-	<h2 class="display-5 fw-bold">Every parcel, one timeline.</h2>
-	<p class="fs-5 text-body-secondary col-lg-8 mx-auto mb-4">
-		Harborline Track gathers every carrier event, customs hold, and handover for a shipment into one
-		timeline your whole dispatch team reads the same way.
-	</p>
-	<div class="d-grid gap-2 d-sm-flex justify-content-sm-center mb-5">
-		<a class="btn btn-primary btn-lg" href="#launch-pricing">See plans</a>
-		<button class="btn btn-secondary btn-lg" type="button" data-launch-contact disabled>
-			Contact sales
-		</button>
+<div class="px-3 px-lg-5 py-5" data-launch-hero>
+	<div class="row align-items-center g-5">
+		<div class="col-lg-6">
+			<span class="badge rounded-pill text-bg-primary mb-3">New · Live carrier events</span>
+			<h2 class="display-5 fw-bold">Every parcel, one timeline.</h2>
+			<p class="fs-5 text-body-secondary mb-4">
+				Harborline Track gathers every carrier event, customs hold, and handover for a shipment into
+				one timeline your whole dispatch team reads the same way.
+			</p>
+			<div class="d-grid gap-2 d-sm-flex mb-4">
+				<a class="btn btn-primary btn-lg" href="#launch-pricing">See plans</a>
+				<button class="btn btn-outline-secondary btn-lg" type="button" data-launch-contact disabled>
+					Contact sales
+				</button>
+			</div>
+			<dl class="row row-cols-3 g-3 mb-0">
+				<div>
+					<dt class="fs-3 fw-bold">14</dt>
+					<dd class="small text-body-secondary mb-0">sample carriers</dd>
+				</div>
+				<div>
+					<dt class="fs-3 fw-bold">2 min</dt>
+					<dd class="small text-body-secondary mb-0">sample event delay</dd>
+				</div>
+				<div>
+					<dt class="fs-3 fw-bold">96%</dt>
+					<dd class="small text-body-secondary mb-0">sample on-time handovers</dd>
+				</div>
+			</dl>
+		</div>
+		<div class="col-lg-6">
+			<figure class="card rounded-4 mb-0">
+				<div class="card-header bg-body-tertiary p-4">
+					<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+						<span class="small text-body-secondary">Sample shipment · HL-2048</span>
+						<span class="badge rounded-pill text-bg-success">On schedule</span>
+					</div>
+					<h3 class="h5 mb-0">Rotterdam to Hamburg</h3>
+				</div>
+				<ol class="list-group list-group-flush">
+					<li class="list-group-item d-flex gap-3 p-4">
+						<span data-workbench-icon="check-circle-fill"></span>
+						<div>
+							<strong class="d-block">Collected at Rotterdam</strong
+							><span class="small text-body-secondary">Oct 12, 2026, 08:15 UTC</span>
+						</div>
+					</li>
+					<li class="list-group-item d-flex gap-3 p-4">
+						<span data-workbench-icon="check-circle-fill"></span>
+						<div>
+							<strong class="d-block">Customs cleared</strong
+							><span class="small text-body-secondary">Oct 12, 2026, 09:40 UTC</span>
+						</div>
+					</li>
+					<li class="list-group-item d-flex gap-3 p-4">
+						<span data-workbench-icon="truck"></span>
+						<div>
+							<strong class="d-block">On the road to Hamburg</strong
+							><span class="small text-body-secondary">Oct 12, 2026, 10:00 UTC</span>
+						</div>
+					</li>
+				</ol>
+				<figcaption class="card-footer small text-body-secondary p-4">
+					Next shift: delivery notes are ready beside the carrier events.
+				</figcaption>
+			</figure>
+		</div>
 	</div>
-	<figure class="col-lg-8 mx-auto mb-0">
-		<dl class="row row-cols-3 g-3 mb-2">
-			<div>
-				<dt class="fs-3 fw-bold">14</dt>
-				<dd class="small text-body-secondary mb-0">carriers followed</dd>
-			</div>
-			<div>
-				<dt class="fs-3 fw-bold">2 min</dt>
-				<dd class="small text-body-secondary mb-0">from event to timeline</dd>
-			</div>
-			<div>
-				<dt class="fs-3 fw-bold">96%</dt>
-				<dd class="small text-body-secondary mb-0">handovers read on time</dd>
-			</div>
-		</dl>
-		<figcaption class="small text-body-secondary">Sample figures</figcaption>
-	</figure>
 </div>
 <section
 	class="px-3 px-lg-5 py-5 border-top"
@@ -104,27 +142,26 @@
 </section>
 <section class="px-3 px-lg-5 py-5 border-top" aria-labelledby="launch-quotes-title">
 	<h2 class="h3 mb-4" id="launch-quotes-title">What dispatch teams say</h2>
-	<div class="carousel slide" id="launch-quotes" data-bs-theme="light" data-launch-quotes>
-		<div class="carousel-indicators">
+	<div class="carousel slide d-flex flex-column gap-3" id="launch-quotes" data-launch-quotes>
+		<div class="carousel-indicators position-static m-0 order-1">
 			<button
-				class="active"
+				class="active bg-secondary"
 				type="button"
-				data-bs-theme="dark"
 				data-bs-target="#launch-quotes"
 				data-bs-slide-to="0"
 				aria-current="true"
 				aria-label="Quote 1"
 			></button>
 			<button
+				class="bg-secondary"
 				type="button"
-				data-bs-theme="dark"
 				data-bs-target="#launch-quotes"
 				data-bs-slide-to="1"
 				aria-label="Quote 2"
 			></button>
 			<button
+				class="bg-secondary"
 				type="button"
-				data-bs-theme="dark"
 				data-bs-target="#launch-quotes"
 				data-bs-slide-to="2"
 				aria-label="Quote 3"
@@ -132,56 +169,72 @@
 		</div>
 		<div class="carousel-inner">
 			<div class="carousel-item active">
-				<div class="text-bg-dark border rounded-3 px-5 pt-4 pb-5 py-lg-5">
+				<div class="card bg-body-tertiary rounded-4 px-5 pt-4 pb-5 py-lg-5">
 					<figure class="col-lg-8 mx-auto mb-0 text-center">
 						<blockquote class="blockquote">
 							<p>“Our next shift can read the whole shipment story in one place.”</p>
 						</blockquote>
-						<figcaption class="mb-0">Leah Chen, <cite>Northwind Freight</cite></figcaption>
+						<figcaption class="d-flex justify-content-center align-items-center gap-3 text-start">
+							<span class="rounded-circle bg-body fw-semibold p-3" aria-hidden="true">LC</span>
+							<span
+								><strong class="d-block">Leah Chen</strong
+								><span class="small text-body-secondary">Northwind Freight</span></span
+							>
+						</figcaption>
 					</figure>
 				</div>
 			</div>
 			<div class="carousel-item">
-				<div class="text-bg-dark border rounded-3 px-5 pt-4 pb-5 py-lg-5">
+				<div class="card bg-body-tertiary rounded-4 px-5 pt-4 pb-5 py-lg-5">
 					<figure class="col-lg-8 mx-auto mb-0 text-center">
 						<blockquote class="blockquote">
 							<p>“We spend less time asking which arrival update is the right one.”</p>
 						</blockquote>
-						<figcaption class="mb-0">Sofia Lind, <cite>Baltic Reefer Lines</cite></figcaption>
+						<figcaption class="d-flex justify-content-center align-items-center gap-3 text-start">
+							<span class="rounded-circle bg-body fw-semibold p-3" aria-hidden="true">SL</span>
+							<span
+								><strong class="d-block">Sofia Lind</strong
+								><span class="small text-body-secondary">Baltic Reefer Lines</span></span
+							>
+						</figcaption>
 					</figure>
 				</div>
 			</div>
 			<div class="carousel-item">
-				<div class="text-bg-dark border rounded-3 px-5 pt-4 pb-5 py-lg-5">
+				<div class="card bg-body-tertiary rounded-4 px-5 pt-4 pb-5 py-lg-5">
 					<figure class="col-lg-8 mx-auto mb-0 text-center">
 						<blockquote class="blockquote">
 							<p>“A shared timeline makes the morning dispatch meeting shorter.”</p>
 						</blockquote>
-						<figcaption class="mb-0">Tomas Weber, <cite>Kestrel Produce</cite></figcaption>
+						<figcaption class="d-flex justify-content-center align-items-center gap-3 text-start">
+							<span class="rounded-circle bg-body fw-semibold p-3" aria-hidden="true">TW</span>
+							<span
+								><strong class="d-block">Tomas Weber</strong
+								><span class="small text-body-secondary">Kestrel Produce</span></span
+							>
+						</figcaption>
 					</figure>
 				</div>
 			</div>
 		</div>
-		<button
-			class="carousel-control-prev"
-			type="button"
-			data-bs-theme="dark"
-			data-bs-target="#launch-quotes"
-			data-bs-slide="prev"
-		>
-			<span class="carousel-control-prev-icon" aria-hidden="true"></span
-			><span class="visually-hidden">Previous quote</span>
-		</button>
-		<button
-			class="carousel-control-next"
-			type="button"
-			data-bs-theme="dark"
-			data-bs-target="#launch-quotes"
-			data-bs-slide="next"
-		>
-			<span class="carousel-control-next-icon" aria-hidden="true"></span
-			><span class="visually-hidden">Next quote</span>
-		</button>
+		<div class="d-flex justify-content-between gap-2 order-2">
+			<button
+				class="btn btn-sm btn-outline-secondary"
+				type="button"
+				data-bs-target="#launch-quotes"
+				data-bs-slide="prev"
+			>
+				Previous quote
+			</button>
+			<button
+				class="btn btn-sm btn-outline-secondary"
+				type="button"
+				data-bs-target="#launch-quotes"
+				data-bs-slide="next"
+			>
+				Next quote
+			</button>
+		</div>
 	</div>
 	<p class="small text-body-secondary mt-2 mb-0">Sample quotes from fictional customers.</p>
 </section>
@@ -190,7 +243,7 @@
 	id="launch-pricing"
 	aria-labelledby="launch-pricing-title"
 >
-	<h2 class="h3" id="launch-pricing-title">Pricing</h2>
+	<h2 class="h3 mb-4" id="launch-pricing-title">Pricing</h2>
 	<div class="d-flex flex-wrap align-items-center column-gap-3 row-gap-2 mb-4">
 		<div class="form-check form-switch mb-0">
 			<input
@@ -230,28 +283,30 @@
 							<span data-workbench-icon="check-lg"></span>Email summaries
 						</li>
 					</ul>
-					<p class="small mb-4">
-						<button
-							class="btn btn-link p-0 align-baseline"
-							type="button"
-							data-bs-toggle="popover"
-							data-bs-title="Starter terms"
-							data-bs-content="Sample price per workspace. Annual billing charges ten monthly payments for twelve months."
-						>
-							Terms<span class="visually-hidden"> for Starter</span>
-						</button>
-					</p>
-					<a class="btn btn-secondary mt-auto" href="#sign-in"
+					<a class="btn btn-outline-primary mt-auto" href="#sign-in"
 						>Choose<span class="visually-hidden"> Starter</span></a
 					>
+				</div>
+				<div class="card-footer small">
+					<button
+						class="btn btn-link link-body-emphasis p-0 align-baseline"
+						type="button"
+						data-bs-toggle="popover"
+						data-bs-title="Starter terms"
+						data-bs-content="Sample price per workspace. Annual billing charges ten monthly payments for twelve months."
+					>
+						Terms<span class="visually-hidden"> for Starter</span>
+					</button>
 				</div>
 			</div>
 		</div>
 		<div class="col">
 			<div class="card h-100 border-primary" data-launch-plan="team">
 				<div class="card-body d-flex flex-column">
-					<span class="badge text-bg-primary position-absolute top-0 end-0 m-2">Most chosen</span>
-					<h3 class="h5">Team</h3>
+					<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+						<h3 class="h5 mb-0">Team</h3>
+						<span class="badge text-bg-primary">Most chosen</span>
+					</div>
 					<p class="mb-3">
 						<span class="fs-1 fw-bold" data-launch-price="team">$79</span>
 						<small class="text-body-secondary">/ month</small>
@@ -267,20 +322,20 @@
 							<span data-workbench-icon="check-lg"></span>Account handovers
 						</li>
 					</ul>
-					<p class="small mb-4">
-						<button
-							class="btn btn-link p-0 align-baseline"
-							type="button"
-							data-bs-toggle="popover"
-							data-bs-title="Team terms"
-							data-bs-content="Sample price per workspace. Annual billing charges ten monthly payments for twelve months."
-						>
-							Terms<span class="visually-hidden"> for Team</span>
-						</button>
-					</p>
 					<a class="btn btn-primary mt-auto" href="#sign-in"
 						>Choose<span class="visually-hidden"> Team</span></a
 					>
+				</div>
+				<div class="card-footer small">
+					<button
+						class="btn btn-link link-body-emphasis p-0 align-baseline"
+						type="button"
+						data-bs-toggle="popover"
+						data-bs-title="Team terms"
+						data-bs-content="Sample price per workspace. Annual billing charges ten monthly payments for twelve months."
+					>
+						Terms<span class="visually-hidden"> for Team</span>
+					</button>
 				</div>
 			</div>
 		</div>
@@ -300,19 +355,24 @@
 							<span data-workbench-icon="check-lg"></span>A named onboarding contact
 						</li>
 					</ul>
-					<p class="small mb-4">
-						<button
-							class="btn btn-link p-0 align-baseline"
-							type="button"
-							data-bs-toggle="popover"
-							data-bs-title="Enterprise terms"
-							data-bs-content="Custom sample pricing discussed through Contact sales."
-						>
-							Terms<span class="visually-hidden"> for Enterprise</span>
-						</button>
-					</p>
-					<button class="btn btn-secondary mt-auto" type="button" data-launch-contact disabled>
+					<button
+						class="btn btn-outline-primary mt-auto"
+						type="button"
+						data-launch-contact
+						disabled
+					>
 						Contact sales<span class="visually-hidden"> for Enterprise</span>
+					</button>
+				</div>
+				<div class="card-footer small">
+					<button
+						class="btn btn-link link-body-emphasis p-0 align-baseline"
+						type="button"
+						data-bs-toggle="popover"
+						data-bs-title="Enterprise terms"
+						data-bs-content="Custom sample pricing discussed through Contact sales."
+					>
+						Terms<span class="visually-hidden"> for Enterprise</span>
 					</button>
 				</div>
 			</div>
@@ -455,12 +515,15 @@
 			<form aria-label="Contact sales" novalidate data-launch-form>
 				<div class="modal-body">
 					<div
-						class="alert alert-success"
+						class="alert alert-success d-flex gap-2 mb-0 d-none"
 						role="status"
 						tabindex="-1"
 						data-launch-sent
 						hidden
-					></div>
+					>
+						<span data-workbench-icon="check-circle-fill"></span>
+						<p class="mb-0" data-launch-thanks></p>
+					</div>
 					<div data-launch-fields>
 						<div
 							class="text-break"
@@ -543,7 +606,7 @@
 				</div>
 				<div class="modal-footer">
 					<button
-						class="btn btn-secondary"
+						class="btn btn-outline-secondary"
 						type="button"
 						data-bs-dismiss="modal"
 						data-launch-cancel

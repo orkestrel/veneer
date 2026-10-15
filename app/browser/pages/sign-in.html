@@ -10,33 +10,61 @@
 			>
 		</div>
 		<div class="col-auto col-lg-7 d-flex justify-content-end ps-0 pe-4 px-lg-5 py-2">
-			<a class="btn btn-sm btn-secondary" href="#launch-pricing">See plans</a>
+			<a class="btn btn-sm btn-outline-secondary" href="#launch-pricing">See plans</a>
 		</div>
 	</div>
 </nav>
 <div class="row g-0 rounded-bottom-3 overflow-hidden">
-	<div class="col-lg-5 text-bg-primary p-4 p-lg-5" data-sign-in-aside>
-		<p class="d-flex align-items-center gap-2 fw-semibold mb-2">
-			<span data-workbench-icon="box-arrow-in-right"></span>Harborline
-		</p>
-		<h2 class="h3 mb-0">Every parcel, one timeline.</h2>
-		<ul class="list-unstyled vstack gap-3 d-none d-lg-flex mt-4 mb-0">
+	<div
+		class="col-lg-5 text-bg-primary p-4 p-lg-5 d-flex flex-column justify-content-between gap-4"
+		data-sign-in-aside
+	>
+		<div>
+			<h2 class="h3 mb-0">Every parcel, one timeline.</h2>
+			<ul class="list-unstyled vstack gap-3 d-none d-lg-flex mt-4 mb-0">
+				<li class="d-flex align-items-center gap-2">
+					<span data-workbench-icon="check-lg"></span>Follow every carrier event in one place.
+				</li>
+				<li class="d-flex align-items-center gap-2">
+					<span data-workbench-icon="check-lg"></span>Hand a shipment to the next shift with its
+					notes.
+				</li>
+				<li class="d-flex align-items-center gap-2">
+					<span data-workbench-icon="check-lg"></span>See holds and delays before a customer asks.
+				</li>
+			</ul>
+		</div>
+		<figure class="mb-0">
+			<blockquote class="blockquote mb-4">
+				<p class="mb-0">“Our next shift can read the whole shipment story in one place.”</p>
+			</blockquote>
+			<figcaption class="d-flex align-items-center gap-3">
+				<span class="rounded-circle bg-body text-body fw-semibold p-3" aria-hidden="true">LC</span>
+				<span
+					><strong class="d-block">Leah Chen</strong
+					><span class="small">Northwind Freight</span></span
+				>
+			</figcaption>
+			<p class="small mt-3 mb-0">Sample quote from a fictional customer.</p>
+		</figure>
+		<ul class="list-unstyled d-flex flex-wrap gap-3 small mb-0 border-top pt-4">
 			<li class="d-flex align-items-center gap-2">
-				<span data-workbench-icon="check-lg"></span>Follow every carrier event in one place.
+				<span data-workbench-icon="check-lg"></span>No password stored
 			</li>
 			<li class="d-flex align-items-center gap-2">
-				<span data-workbench-icon="check-lg"></span>Hand a shipment to the next shift with its
-				notes.
-			</li>
-			<li class="d-flex align-items-center gap-2">
-				<span data-workbench-icon="check-lg"></span>See holds and delays before a customer asks.
+				<span data-workbench-icon="check-lg"></span>Page session only
 			</li>
 		</ul>
 	</div>
-	<div class="col-lg-7 p-4 p-lg-5">
+	<div class="col-lg-7 p-4 p-lg-5 d-flex flex-column justify-content-center">
 		<div class="row justify-content-center">
 			<div class="col-12 col-xl-9">
-				<ul class="nav nav-underline mb-4" role="tablist" aria-label="Account access">
+				<ul
+					class="nav nav-underline mb-4"
+					role="tablist"
+					aria-label="Account access"
+					data-sign-in-tabs
+				>
 					<li class="nav-item" role="presentation">
 						<button
 							class="nav-link active"
@@ -79,7 +107,7 @@
 				</div>
 				<div class="tab-content level">
 					<div
-						class="tab-pane fade show active"
+						class="tab-pane fade show active position-relative"
 						id="sign-in-pane"
 						role="tabpanel"
 						aria-labelledby="sign-in-tab"
@@ -93,7 +121,12 @@
 									with the password
 									<code class="text-reset" data-sign-in-sample-password>harbor-sample-2026</code>.
 								</p>
-								<button class="btn btn-sm btn-secondary" type="button" data-sign-in-fill disabled>
+								<button
+									class="btn btn-sm btn-outline-secondary"
+									type="button"
+									data-sign-in-fill
+									disabled
+								>
 									Fill
 								</button>
 							</div>
@@ -134,7 +167,7 @@
 										aria-required="true"
 										data-sign-in-password
 									/><button
-										class="btn btn-secondary"
+										class="btn btn-outline-secondary"
 										type="button"
 										data-bs-toggle="button"
 										aria-pressed="false"
@@ -182,9 +215,18 @@
 						<div class="alert alert-danger mt-3 mb-0" role="alert" data-sign-in-refused hidden>
 							That email and password don't match an account on this page.
 						</div>
-						<div class="alert alert-success mt-3 mb-0" data-sign-in-accepted hidden>
+						<div
+							class="alert alert-success p-4 mb-0 position-absolute top-50 start-50 translate-middle w-100"
+							data-sign-in-accepted
+							hidden
+						>
+							<span class="d-block fs-3 mb-3"
+								><span data-workbench-icon="check-circle-fill"></span
+							></span>
 							<p class="mb-3" data-sign-in-welcome></p>
-							<button class="btn btn-secondary" type="button" data-sign-in-signout>Sign out</button>
+							<button class="btn btn-outline-secondary" type="button" data-sign-in-signout>
+								Sign out
+							</button>
 						</div>
 					</div>
 					<div
@@ -278,7 +320,9 @@
 								Sample account: <code class="text-reset">dana@harborline.test</code> with the
 								password <code class="text-reset">harbor-sample-2026</code>.
 							</p>
-							<button class="btn btn-sm btn-secondary" type="button" tabindex="-1">Fill</button>
+							<button class="btn btn-sm btn-outline-secondary" type="button" tabindex="-1">
+								Fill
+							</button>
 						</div>
 						<div class="alert alert-danger text-break">
 							<h2 class="alert-heading fs-6 d-flex align-items-center gap-2">
@@ -304,7 +348,7 @@
 							<span class="form-label d-block">Password (required)</span>
 							<div class="input-group">
 								<div class="form-control">&nbsp;</div>
-								<span class="btn btn-secondary">Show password</span>
+								<span class="btn btn-outline-secondary">Show password</span>
 							</div>
 							<div class="invalid-feedback d-block">Enter your password.</div>
 						</div>

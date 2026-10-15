@@ -248,7 +248,9 @@ export class Launch implements PageInterface {
 			contact.abort(receipt)
 			return
 		}
-		this.#sent.textContent = `Thanks, ${name}. This sample keeps your request on this page; nobody will contact you.`
+		const thanks = this.#sent.querySelector('[data-launch-thanks]')
+		if (thanks !== null)
+			thanks.textContent = `Thanks, ${name}. This sample keeps your request on this page; nobody will contact you.`
 		this.#show(true)
 		this.#sent.focus()
 		// The binding that reported this request is still on the stack, so the next form waits for it.
@@ -261,6 +263,7 @@ export class Launch implements PageInterface {
 	#show(thanked: boolean): void {
 		this.#thanked = thanked
 		this.#sent.hidden = !thanked
+		this.#sent.classList.toggle('d-none', !thanked)
 		this.#fields.hidden = thanked
 		this.#send.hidden = thanked
 		this.#cancel.textContent = thanked ? 'Close' : 'Cancel'

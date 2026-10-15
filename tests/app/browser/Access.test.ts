@@ -21,6 +21,26 @@ import {
 } from '../../setupBrowser.js'
 
 describe('Access', () => {
+	it('keeps one filled primary in each access action view and outlines secondary actions', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Sign in')
+			const stage = requireValue(document.getElementById('sign-in'))
+			expect([...stage.querySelectorAll('.btn-primary')].filter(isReachable)).toHaveLength(1)
+			expect(stage.querySelectorAll('.btn-secondary')).toHaveLength(0)
+			await page.getByRole('tab', { name: 'Create account', exact: true }).click()
+			await waitForAnimations(stage)
+			await waitForCondition('Create is reachable after the tab transition', () =>
+				page.getByRole('button', { name: 'Create', exact: true }).elements().some(isReachable),
+			)
+			expect([...stage.querySelectorAll('.btn-primary')].filter(isReachable)).toHaveLength(1)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
 	it.each([
 		{ width: 1280, height: 800 },
 		{ width: 390, height: 844 },
@@ -70,6 +90,10 @@ describe('Access', () => {
 				await page.getByRole('button', { name: 'Sign out', exact: true }).click()
 				expect(readPerception('Sign in status')).toBe('Signed out. Sign in again to continue.')
 				await record('signed-out')
+				expect(readStyle(status, 'color')).toBe(
+					readStyle(requireValue(status.parentElement), 'color'),
+				)
+				expect(readStyle(status, 'color')).not.toBe(readStyle(document.body, 'color'))
 				await page.getByRole('tab', { name: 'Create account', exact: true }).click()
 				await waitForAnimations(document.body)
 				const credential = crypto.randomUUID()
@@ -95,9 +119,9 @@ describe('Access', () => {
 				await record('created')
 				expect(names).toEqual(['screen', 'invalid', 'refused', 'accepted', 'signed-out', 'created'])
 				expect(new Set(heights).size).toBe(1)
-				// The status stays visible and reads quieter than the body, at the readable bar.
+				// The created status takes the success alert's foreground; ordinary status inherits its quiet row.
 				const plant = document.createElement('span')
-				plant.className = 'text-body-secondary'
+				plant.className = 'alert alert-success'
 				requireValue(status.parentElement).append(plant)
 				try {
 					expect(readStyle(status, 'color')).toBe(readStyle(plant, 'color'))
@@ -155,8 +179,14 @@ describe('Access', () => {
 					.previousElementSibling,
 			)
 			expect(readText(welcome)).toBe('Signed in as Dana Ortiz for this page session.')
+			expect(
+				page.getByRole('tablist', { name: 'Account access', exact: true }).elements(),
+			).toHaveLength(0)
 			expect(page.getByRole('form', { name: 'Sign in', exact: true }).elements().length).toBe(0)
 			await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+			expect(
+				page.getByRole('tablist', { name: 'Account access', exact: true }).elements(),
+			).toHaveLength(1)
 			expect(readPerception('Sign in status')).toBe('Signed out. Sign in again to continue.')
 			expect(
 				document.activeElement ===
@@ -562,6 +592,12 @@ describe('Access', () => {
 					'Account created for this page session. Sign in to continue.',
 			)
 			busy.disconnect()
+			expect(
+				page
+					.getByRole('status', { name: 'Sign in status', exact: true })
+					.element()
+					.classList.contains('alert'),
+			).toBe(true)
 			expect(busy.calls).toStrictEqual(['true', 'false'])
 			expect(
 				page

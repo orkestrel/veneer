@@ -16,6 +16,18 @@ Primary actions use `btn-primary`. Every secondary action the app authors outsid
 
 A form names a required field with `(required)` at the end of its label text and reports a refusal once, in a danger alert whose `h2.fs-6` heading carries the `bi-exclamation-octagon` glyph and the check's name, and whose list takes no bottom margin so its padding reads even. The alert leads the form's fields; Settings shows it in the slot under its control bar, whose held height keeps its fields in place. A submit button that sits after its fields prevents the default of its `mousedown`, so the press cannot blur a field and move the button.
 
+Sign in keeps the brand in its app bar and gives the primary panel a fictional testimonial with
+initials, a name, a company, and session facts. The form column centers its content. An accepted
+sign-in hides the tabs without changing the frame height and centers a success card; account
+creation uses a success alert. Its secondary actions use neutral outlines.
+
+Launch pairs its hero copy with a sample shipment card at lg and stacks copy before the card below
+lg, with natural document scrolling. The testimonial uses an adaptive tertiary card with initials
+and attribution. Carousel navigation follows the card in normal flow. Pricing keeps Team's filled
+primary action, outlines the other plan actions in primary, and puts Terms in the card footers.
+Other secondary actions use neutral outlines. The annual-price rounding sentence stays beside the
+billing switch, and the sent confirmation pairs its text with a check icon.
+
 ## Fixed banner and rest offset
 
 The banner is `header[data-workbench-banner].fixed-top.bg-body.border-bottom`. Bootstrap's fixed z-index of 1030 sits above every sticky element at 1020, so the rail and any sticky part of a page pass under the banner's opaque surface instead of painting over it. The skip link is the bar's first child, so it shows inside the banner when focused. The bar carries `py-1 py-md-0`: from `md` the banner is the underline navigation's link height plus its border, 43 px, and below `md` it is a 40 px brand row (measured on 2026-10-12).
@@ -28,7 +40,7 @@ An in-app arrival lands where the content starts at rest: the page scrolls to th
 
 Light and Dark set the root's `data-bs-theme`. One Half is a theme pack beside either color mode: it sets the root's `data-vn-theme="one-half"`, and the themes sheet retunes the root tokens under that attribute. The pack derives both of its maps at compile time from the One Half Light and One Half Dark palettes. Each role fill steps from its hue by the smallest 5% until Bootstrap's own label ink reads 4.5:1 on it, each text token steps away from its hue until it reads 4.5:1 on the body, tertiary, and secondary surfaces, and the component paint tokens follow Bootstrap's own button and table arithmetic from those fills. A bar that no step clears stops the compile with the token, the ratio, and the bar. Bootstrap's look is the absence of a pack. See the guide's [Theme packs](guides/veneer.md#theme-packs) section for the bars and the ratios.
 
-The default pack keeps Bootstrap's values, so the contrast repairs are opt-in classes. The shell root carries `contrast-focus` and `contrast-check`: every focusable control draws one solid outline in the emphasis color at Bootstrap's focus-ring width, offset from the control so the ring reads on the surface behind it, and every unchecked check box, radio, and switch draws its rest boundary in the secondary text color. Both read 3:1 or better in light, dark, One Half light, and One Half dark. A control over a fixed dark fill, such as the Launch quote carousel's indicators and arrows, carries its own `data-bs-theme="dark"` scope so the ring resolves light on it. See the guide's [Contrast classes](guides/veneer.md#contrast-classes) section for the rules, their exemptions, and their proofs.
+The default pack keeps Bootstrap's values, so the contrast repairs are opt-in classes. The shell root carries `contrast-focus` and `contrast-check`: every focusable control draws one solid outline in the emphasis color at Bootstrap's focus-ring width, offset from the control so the ring reads on the surface behind it, and every unchecked check box, radio, and switch draws its rest boundary in the secondary text color. Both read 3:1 or better in light, dark, One Half light, and One Half dark. Launch's carousel controls follow its adaptive testimonial card and inherit the page's mode. See the guide's [Contrast classes](guides/veneer.md#contrast-classes) section for the rules, their exemptions, and their proofs.
 
 ## Runtime ownership
 

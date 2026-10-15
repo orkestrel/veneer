@@ -3327,7 +3327,7 @@ A surface that stays dark or light in both color modes needs a scope of its own:
 `data-bs-theme="dark"` on a control over a fixed dark fill, so the emphasis color resolves light on
 it. The ring reads against the surface that a control's ancestors paint, so a control that overlays
 a surface only a sibling paints needs its own reading. The Launch quote carousel's indicators and
-arrows overlay a `text-bg-dark` slide and carry `data-bs-theme="dark"`.
+buttons follow the adaptive testimonial card in normal flow and inherit the page's color mode.
 
 The `draws one solid ring at 3:1 on every focusable control in four looks, where the stock ring reads under 3:1`
 case walks the Tab order through planted controls of each kind Bootstrap rings, on the page surface
@@ -3993,10 +3993,10 @@ case focuses each reachable control of those destinations after a key press and 
 through `readFocusRing`: one solid outline of the ring width, no box shadow, a reading of 3:1 or
 better against the surface its ancestors paint, and no cut by an ancestor that clips the inline
 axis. A button planted outside the root reads the stock ring and is the one reading the case
-reports. The case leaves out the Launch quote carousel's indicators and arrows, which
-`OVERLAID_CONTROLS` names, because they overlay a slide that no ancestor paints; the
-`draws the quote controls ring over the dark slide at 3:1 in light, dark, and One Half` case reads
-each of them against the slide's own fill. The
+reports. The case leaves out the Launch quote carousel's controls, which
+`OVERLAID_CONTROLS` names; the dedicated
+`draws the quote controls ring at 3:1 in light, dark, and One Half` case reads
+the controls against their ancestor surface. The
 `draws the focused Contents result ring whole and at 3:1 in light, dark, and One Half at 1280 and 390 px`
 case reads the first Contents result after Enter in the search field, in the rail from `lg` and in
 the drawer below it, the
@@ -4510,11 +4510,17 @@ control keeps those words first and adds a visually hidden subject: Terms for St
 Enterprise, Choose Starter and Choose Team, and Contact sales for Enterprise beside the hero's
 Contact sales, as the
 `gives every hero and Pricing control a name of its own that still starts with the words it shows`
-case reads. The quotes carousel never cycles on its own; its fixed `text-bg-dark`
-slides sit in a `data-bs-theme="light"` carousel, so its controls read on them in both color modes
-(library gap 17). Contact sales, from the hero or the Enterprise plan, opens a dialog whose Send
+case reads. The hero pairs its copy with a sample shipment card built from a list group. Stat labels
+identify the sample figures. Each quote has initials, a name, and a company on a
+`card bg-body-tertiary rounded-4` surface. The carousel inherits the page's color mode and never
+cycles on its own; its navigation buttons follow the card. Pricing puts Terms in each card footer,
+insets the featured badge, and fills only Team's action. The other pricing actions use
+`btn-outline-primary`, and secondary actions use `btn-outline-secondary`. The
+`matches the quote border to the pricing card border in dark mode` and
+`keeps one filled primary in each Launch action row and outlines secondary actions` cases read
+those treatments. Contact sales, from the hero or the Enterprise plan, opens a dialog whose Send
 validates Name and Work email and thanks the sender without contacting anyone; the next opening
-starts an empty form. The
+starts an empty form. Its sent alert pairs the confirmation with a check icon and has no bottom margin. The
 `reprices the paid plans annually and restores monthly prices while Enterprise stays custom`,
 `titles every Terms popover by plan and routes each Choose to Sign in`,
 `validates Contact sales, sends the request, and reopens an empty form from Enterprise`,
@@ -4538,11 +4544,15 @@ password and `aria-pressed` carries the state. A submit button prevents the defa
 `mousedown`, so a press never blurs the field being edited and the feedback that blur shows cannot
 move the button before the click lands. Each blank field has its own sentence, such as
 `Enter your password.`. A mismatch shows the refusal alert and selects
-the password; a match shows the welcome with Sign out; a departure while a check runs cancels it
+the password; a match hides the access tabs and centers the welcome card with Sign out; a departure while a check runs cancels it
 and says so; and without Web Crypto the page reports that it can't check the password and stays
 editable. The Create account tab validates a Name, a Work email no session account uses, a Password of at
 least 12 characters, and a matching confirmation, then adds the account to the session directory and
-returns to Sign in with the email filled. Both tab panes share a `tab-content level` height, and
+returns to Sign in with the email filled and a success alert. The brand appears in the app bar;
+the panel holds a fictional testimonial, initials, attribution, and session facts. Secondary actions
+use `btn-outline-secondary`, as the
+`keeps one filled primary in each access action view and outlines secondary actions` case reads.
+Both tab panes share a `tab-content level` height, and
 the grid holds a third pane, a copy of the fullest Sign in state with the summary and both messages
 showing, so the frame keeps one height through the screen, invalid,
 refused, accepted, signed-out, and created states and the page does not jump when a submission
@@ -4550,7 +4560,7 @@ fails. The copy carries no `inert` or `aria-hidden`, because the `level` content
 `visibility: hidden`: its Fill button takes no focus and neither that button nor its heading reaches
 the accessibility tree, and a planted `visibility: visible` rule on the panes shows both, as the
 `keeps the Sign in height sizer from taking focus or reaching the accessibility tree, beside a planted visible cascade`
-case reads. The status row reads in `text-body-secondary` and reserves the longest sentence the page
+case reads. Ordinary status reads in `text-body-secondary`; the created status takes the success alert's foreground. The row reserves the longest sentence the page
 writes in an `invisible` sizer, with the sentence on the row's bottom edge. The Create account
 tab's own invalid state, with its four messages, is taller than that copy and still lengthens the
 frame. No password enters
