@@ -9164,6 +9164,23 @@ export function renderListboxFixture(options: ListboxFixtureOptions = {}): Listb
 	})
 }
 
+/** Renders a native recipient select beside a token editor and authored suggestions.
+ * @returns The connected form and its token anatomy.
+ */
+export function renderTagsFixture() {
+	const root = document.createElement('form')
+	const id = `recipients-${crypto.randomUUID()}`
+	root.innerHTML = `<label for="${id}">Recipients</label><div data-vn-tags><select id="${id}" name="recipients" multiple required autocomplete="off"><option value="desk@example.test" selected>Harbor desk</option></select><div class="form-control tags"><ul class="d-flex flex-wrap gap-1 list-unstyled m-0" data-vn-tokens aria-label="Recipients"></ul><input class="tags-input" autocomplete="off" type="text"></div><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Contacts"><div role="option" class="dropdown-item" data-vn-value="ops@example.test">Operations</div><div role="option" class="dropdown-item" data-vn-value="crew@example.test">Crew</div></div><p data-vn-empty class="dropdown-item-text mb-0">No matching contacts</p></div></div><button type="submit">Send</button><button type="reset">Reset</button>`
+	document.body.append(root)
+	return Object.freeze({
+		root,
+		host: requireValue(root.querySelector<HTMLElement>('[data-vn-tags]')),
+		control: requireValue(root.querySelector('select')),
+		input: requireValue(root.querySelector('input')),
+		frame: requireValue(root.querySelector<HTMLElement>('[popover]')),
+	})
+}
+
 /**
  * Taps an element's center once with emulated touch through the browser protocol.
  * @param session - Browser protocol sender.

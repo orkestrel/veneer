@@ -1,0 +1,323 @@
+import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
+import styles from '../../../dist/src/styles/index.css?raw'
+import * as entry from '@src/browser'
+import { createRecorder, waitForCondition } from '@orkestrel/test'
+import { userEvent, page } from 'vitest/browser'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { readAXNode, renderTagsFixture } from '../../setupBrowser.js'
+import { adoptSheet } from '../../setupStyles.js'
+
+const sheets: Array<{ release(): void }> = []
+beforeAll(() => sheets.push(adoptSheet(bootstrap), adoptSheet(styles)))
+afterAll(() => {
+	for (const sheet of sheets) sheet.release()
+})
+
+describe('Tags', () => {
+	it('refuses a popup nested in an outer input group before borrowing controls', () => {
+		const fixture = renderTagsFixture()
+		fixture.root.classList.add('input-group')
+		try {
+			expect(() => entry.createTags(fixture.host).destroy()).toThrow(
+				expect.objectContaining({ code: 'LISTBOX_ANATOMY' }),
+			)
+			expect(fixture.control.hasAttribute('aria-hidden')).toBe(false)
+		} finally {
+			fixture.root.remove()
+		}
+	})
+	it('announces an Enter refusal without an obsolete suggestion count', async () => {
+		const fixture = renderTagsFixture()
+		const tags = entry.createTags(fixture.host)
+		try {
+			fixture.input.value = 'desk@example.test'
+			fixture.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+			fixture.input.dispatchEvent(
+				new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+			)
+			await waitForCondition(
+				'the refusal replaces the pending count',
+				() =>
+					fixture.host.querySelector('[data-vn-status]')?.textContent ===
+					'desk@example.test is already added.',
+			)
+			expect(fixture.host.querySelector('[data-vn-status]')?.textContent).toBe(
+				'desk@example.test is already added.',
+			)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('keeps tokens when a later listener cancels Backspace and falls back when beforeinput is absent', async () => {
+		const fixture = renderTagsFixture()
+		const tags = entry.createTags(fixture.host)
+		try {
+			fixture.input.focus()
+			fixture.input.addEventListener('keydown', (event) => event.preventDefault(), { once: true })
+			await userEvent.keyboard('{Backspace}')
+			expect(tags.values).toHaveLength(1)
+			fixture.input.dispatchEvent(
+				new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }),
+			)
+			await waitForCondition(
+				'the fallback removes without beforeinput',
+				() => tags.values.length === 0,
+			)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+	it('honors a canceled beforeinput deletion and cancels its pending keydown fallback', async () => {
+		const fixture = renderTagsFixture()
+		fixture.input.addEventListener('beforeinput', (event) => event.preventDefault())
+		const tags = entry.createTags(fixture.host)
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('{Backspace}')
+			expect(tags.values.map(({ value }) => value)).toEqual(['desk@example.test'])
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+	it('keeps chip order aligned with native option order when an earlier authored option is selected', async () => {
+		const fixture = renderTagsFixture()
+		fixture.control.prepend(new Option('Earlier recipient', 'earlier'))
+		const tags = entry.createTags(fixture.host)
+		try {
+			tags.add('earlier')
+			expect(
+				Array.from(fixture.host.querySelectorAll('.chip-remove'), (button) =>
+					button.getAttribute('aria-label'),
+				),
+			).toEqual(['Remove Earlier recipient', 'Remove Harbor desk'])
+			fixture.input.focus()
+			await userEvent.keyboard('{Backspace}')
+			expect(tags.values.map(({ value }) => value)).toEqual(['earlier'])
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+	it('borrows the native multiple select and exposes named chips and a required combobox', async () => {
+		const fixture = renderTagsFixture()
+		expect(entry).toHaveProperty('createTags')
+		const tags = entry.createTags(fixture.host)
+		try {
+			expect(tags.control).toBe(fixture.control)
+			expect(tags.values).toEqual([{ value: 'desk@example.test', label: 'Harbor desk' }])
+			expect(fixture.control.hidden).toBe(false)
+			expect(fixture.control.classList.contains('visually-hidden')).toBe(true)
+			expect(fixture.control.tabIndex).toBe(-1)
+			expect(fixture.control.getAttribute('aria-hidden')).toBe('true')
+			const input = await readAXNode(fixture.input)
+			expect([input.role, input.name, input.properties.required]).toEqual([
+				'combobox',
+				'Recipients',
+				true,
+			])
+			const button = page.getByRole('button', { name: 'Remove Harbor desk', exact: true })
+			expect((await readAXNode(button.element())).name).toBe('Remove Harbor desk')
+			fixture.control.focus()
+			expect(document.activeElement).toBe(fixture.input)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('adds with Enter, keeps suggestions open after a pick, and navigates and removes chips with keys', async () => {
+		const fixture = renderTagsFixture()
+		const tags = entry.createTags(fixture.host)
+		const submits = createRecorder<readonly [Event]>()
+		fixture.root.addEventListener('submit', (event) => {
+			event.preventDefault()
+			submits.handler(event)
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('pilot@example.test{Enter}')
+			expect(tags.values.map(({ value }) => value)).toEqual([
+				'desk@example.test',
+				'pilot@example.test',
+			])
+			expect(submits.count).toBe(0)
+			await userEvent.keyboard('Oper{ArrowDown}{Enter}')
+			expect(tags.values.at(-1)).toEqual({ value: 'ops@example.test', label: 'Operations' })
+			expect(tags.visible).toBe(true)
+			expect(fixture.input.value).toBe('')
+			await userEvent.keyboard('{Escape}{ArrowLeft}')
+			expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove Operations')
+			await userEvent.keyboard('{ArrowLeft}{ArrowRight}{Delete}')
+			expect(tags.values).toHaveLength(2)
+			expect(document.activeElement).toBe(fixture.input)
+			await userEvent.keyboard('{Backspace}')
+			expect(tags.values.map(({ value }) => value)).toEqual(['desk@example.test'])
+			await userEvent.keyboard('x{Backspace}')
+			expect(tags.values).toHaveLength(1)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('submits token values through FormData and restores authored defaults on an uncanceled native reset', async () => {
+		const fixture = renderTagsFixture()
+		const tags = entry.createTags(fixture.host)
+		try {
+			expect(tags.add({ value: 'ops@example.test', label: 'Operations' })).toBe(true)
+			expect(fixture.control.options[1]?.defaultSelected).toBe(true)
+			expect(new FormData(fixture.root).getAll('recipients')).toEqual([
+				'desk@example.test',
+				'ops@example.test',
+			])
+			tags.remove('desk@example.test')
+			fixture.root.addEventListener('reset', (event) => event.preventDefault(), { once: true })
+			fixture.root.reset()
+			await Promise.resolve()
+			expect(tags.values.map(({ value }) => value)).toEqual(['ops@example.test'])
+			fixture.root.reset()
+			await waitForCondition(
+				'authored tokens return',
+				() => tags.values[0]?.value === 'desk@example.test',
+			)
+			expect(new FormData(fixture.root).getAll('recipients')).toEqual(['desk@example.test'])
+			expect(fixture.control.options).toHaveLength(1)
+			tags.remove('desk@example.test')
+			expect(fixture.control.validity.valueMissing).toBe(true)
+			fixture.root.requestSubmit()
+			expect(document.activeElement).toBe(fixture.input)
+			expect(tags.add('crew@example.test')).toBe(true)
+			expect(fixture.control.checkValidity()).toBe(true)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('splits paste and announces ordered additions, duplicate refusals, and maximum refusals', async () => {
+		const fixture = renderTagsFixture()
+		const tags = entry.createTags(fixture.host, { maximum: 3 })
+		try {
+			fixture.input.focus()
+			const clipboard = new DataTransfer()
+			clipboard.setData(
+				'text/plain',
+				'crew@example.test, desk@example.test; pilot@example.test\r\nextra@example.test',
+			)
+			fixture.input.dispatchEvent(
+				new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: clipboard }),
+			)
+			expect(tags.values.map(({ value }) => value)).toEqual([
+				'desk@example.test',
+				'crew@example.test',
+				'pilot@example.test',
+			])
+			await waitForCondition(
+				'batch status is announced',
+				() =>
+					fixture.host.querySelector('[data-vn-status]')?.textContent ===
+					'Added crew@example.test. desk@example.test is already added. Added pilot@example.test. A maximum of 3 tags is allowed.',
+			)
+			expect(fixture.input.value).toBe('extra@example.test')
+			await userEvent.keyboard('{Enter}')
+			await waitForCondition(
+				'a repeated refusal is announced',
+				() =>
+					fixture.host.querySelector('[data-vn-status]')?.textContent ===
+					'A maximum of 3 tags is allowed.',
+			)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('observes empty-input beforeinput and retains a keydown fallback without deleting twice', async () => {
+		const fixture = renderTagsFixture()
+		const readings: string[] = []
+		fixture.input.addEventListener('beforeinput', (event) => readings.push(event.inputType))
+		fixture.input.focus()
+		await userEvent.keyboard('{Backspace}')
+		console.info('Empty input beforeinput:', JSON.stringify(readings))
+		const tags = entry.createTags(fixture.host)
+		try {
+			tags.add('crew@example.test')
+			await userEvent.keyboard('{Backspace}')
+			expect(tags.values.map(({ value }) => value)).toEqual(['desk@example.test'])
+			fixture.input.dispatchEvent(
+				new InputEvent('beforeinput', {
+					inputType: 'deleteContentBackward',
+					bubbles: true,
+					cancelable: true,
+				}),
+			)
+			expect(tags.values).toHaveLength(0)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('refuses disabled, readonly, composing, and reentrant changes and restores borrowed anatomy on destruction', async () => {
+		const fixture = renderTagsFixture()
+		const original = fixture.control.outerHTML
+		const tags = entry.createTags(fixture.host)
+		try {
+			fixture.control.disabled = true
+			tags.refresh()
+			expect(tags.add('crew@example.test')).toBe(false)
+			expect(fixture.input.disabled).toBe(true)
+			fixture.control.disabled = false
+			tags.refresh()
+			fixture.input.readOnly = true
+			expect(tags.remove('desk@example.test')).toBe(false)
+			fixture.input.readOnly = false
+			fixture.input.value = 'draft'
+			fixture.input.dispatchEvent(
+				new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, isComposing: true }),
+			)
+			expect(tags.values).toHaveLength(1)
+			fixture.control.addEventListener('input', () => expect(tags.add('reentrant')).toBe(false))
+			expect(tags.add('crew@example.test')).toBe(true)
+			tags.remove('crew@example.test')
+			tags.destroy()
+			expect(fixture.control.outerHTML).toBe(original)
+			expect(fixture.host.querySelectorAll('[data-vn-tokens] > *, output')).toHaveLength(0)
+			expect(fixture.input.hasAttribute('role')).toBe(false)
+			expect(tags.add('late')).toBe(false)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('boots through the shared registry and rejects malformed anatomy and limits without partial ownership', () => {
+		const fixture = renderTagsFixture()
+		try {
+			for (const maximum of [-1, NaN, Infinity, 1.5])
+				expect(() => entry.createTags(fixture.host, { maximum })).toThrow(
+					expect.objectContaining({ code: 'TAGS_LIMIT' }),
+				)
+			fixture.control.multiple = false
+			expect(() => entry.createTags(fixture.host)).toThrow(
+				expect.objectContaining({ code: 'TAGS_CONTROL' }),
+			)
+			fixture.control.multiple = true
+			const scope = entry.createVeneer(fixture.root, { plugins: [entry.createTagsPlugin()] })
+			const first = entry.createTags(fixture.host)
+			expect(first).toBeInstanceOf(entry.Tags)
+			expect(entry.createTags(fixture.host)).toBe(first)
+			scope.destroy()
+			expect(first.destroyed).toBe(true)
+			const second = entry.createTags(fixture.host)
+			expect(second).not.toBe(first)
+			second.destroy()
+		} finally {
+			fixture.root.remove()
+		}
+	})
+})

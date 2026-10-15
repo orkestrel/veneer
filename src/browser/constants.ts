@@ -37,6 +37,7 @@ import type {
 	PaletteOptions,
 	ComboboxEventMap,
 	ComboboxOptions,
+	TagsEventMap,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 
@@ -472,6 +473,11 @@ export const AUTOCOMPLETE_EVENTS: Readonly<Record<keyof AutocompleteEventMap, st
 
 /** Supplies autocomplete options with the default status sentence and no initial hooks. */
 export const AUTOCOMPLETE_DEFAULTS: AutocompleteOptions = Object.freeze({})
+
+/** Maps token change hooks to their wire events. */
+export const TAGS_EVENTS: Readonly<Record<keyof TagsEventMap, string>> = Object.freeze({
+	change: 'change.vn.tags',
+})
 
 /** Sets the milliseconds a listbox waits after its last filter before writing the status sentence. */
 export const LISTBOX_SETTLE = 500

@@ -3574,3 +3574,56 @@ export interface ComboboxOptions {
 	/** Supplies hooks for this component lifetime. Only select is cancelable. Default: none. */
 	readonly on?: ComponentHooks<ComboboxEventMap>
 }
+
+/** Carries a token operation or a suggestion count for localized wording. */
+export interface TagsNotice {
+	readonly reason: 'add' | 'remove' | 'duplicate' | 'maximum' | 'suggestions' | 'reset' | 'label'
+	readonly label: string
+	readonly count: number
+	readonly maximum?: number
+}
+
+/** Returns the wording for a token operation, remove button, or suggestion count. */
+export type TagsDescribeHandler = (notice: TagsNotice) => string
+
+/** Maps token changes to the committed values the native select holds. */
+export interface TagsEventMap {
+	readonly change: ComponentEvent<readonly ListboxOption[]>
+}
+
+/** Configures the token limit, localized wording, and change hooks. */
+export interface TagsOptions {
+	/** Limits committed tokens to a nonnegative integer. Default: no limit. */
+	readonly maximum?: number
+	/** Supplies every engine-written sentence and remove label. Default: `describeTagsNotice`. */
+	readonly describe?: TagsDescribeHandler
+	readonly on?: ComponentHooks<TagsEventMap>
+}
+
+/** Describes a token field backed by a borrowed native multiple select. */
+export interface TagsInterface extends ComponentInterface {
+	readonly input: HTMLInputElement
+	readonly control: HTMLSelectElement
+	readonly values: readonly ListboxOption[]
+	readonly visible: boolean
+	/** Adds a trimmed token, refusing an empty value, duplicate, or exceeded limit.
+	 * @param token - A free-text value or a value and displayed label.
+	 * @returns True if the token was committed; false otherwise.
+	 */
+	add(token: string | ListboxOption): boolean
+	/** Removes a selected value and returns focus to an adjacent chip or the input.
+	 * @param value - Submitted value to remove.
+	 * @returns True if the token was removed; false otherwise.
+	 */
+	remove(value: string): boolean
+	/** Rereads native selection and availability after a programmatic change. */
+	refresh(): void
+	/** Opens the suggestions for the typed text.
+	 * @returns True if the popup opened; false otherwise.
+	 */
+	show(): boolean
+	/** Closes the suggestions without changing committed tokens.
+	 * @returns True if the popup closed; false otherwise.
+	 */
+	hide(): boolean
+}

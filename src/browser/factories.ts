@@ -55,6 +55,8 @@ import type {
 	PaletteOptions,
 	ComboboxInterface,
 	ComboboxOptions,
+	TagsInterface,
+	TagsOptions,
 } from './types.js'
 import { Alert } from './bootstrap/Alert.js'
 import { Button } from './bootstrap/Button.js'
@@ -110,6 +112,7 @@ import {
 	createAutocompletePlugin,
 	createPalettePlugin,
 	createComboboxPlugin,
+	createTagsPlugin,
 } from './plugins.js'
 import { Registry } from './Registry.js'
 import { VeneerForm } from './VeneerForm.js'
@@ -123,6 +126,7 @@ import { Splitter } from './Splitter.js'
 import { Autocomplete } from './Autocomplete.js'
 import { Palette } from './Palette.js'
 import { Combobox } from './Combobox.js'
+import { Tags } from './Tags.js'
 
 /** Creates or returns the registered popover with resolved markup and typed options.
  * @param element - Popover trigger.
@@ -698,5 +702,22 @@ export function createToaster(
 		element,
 		options,
 		(context) => new Toaster(element, context, registry.context(createToastPlugin()), options),
+	)
+}
+
+/** Creates or returns the registered token field over a native multiple select.
+ * @param element - Marked `data-vn-tags` host.
+ * @param options - Initial token limit, wording, and hooks.
+ * @returns The host's live token field.
+ * @example
+ * createTags(host, { maximum: 5 }).add('desk@example.test')
+ */
+export function createTags(element: HTMLElement, options: TagsOptions = {}): TagsInterface {
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createTagsPlugin(),
+		element,
+		options,
+		(context) => new Tags(element, context, options),
 	)
 }

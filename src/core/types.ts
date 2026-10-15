@@ -74,3 +74,5 @@ export type VeneerErrorCode =
 	| 'PALETTE_KEY'
 	| 'PALETTE_MODAL'
 	| 'COMBOBOX_CONTROL'
+	| 'TAGS_CONTROL'
+	| 'TAGS_LIMIT'

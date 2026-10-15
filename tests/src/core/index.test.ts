@@ -52,6 +52,7 @@ describe('src core entry', () => {
 			'HIGHLIGHT_NAMES',
 			'LISTBOX_NAMES',
 			'OVERLAY_ATTRIBUTES',
+			'TAGS_ATTRIBUTES',
 			'TIP_ATTRIBUTES',
 			'TOASTER_ATTRIBUTES',
 			'TOKEN_NAMES',
@@ -122,8 +123,13 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(54)
-		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([])
+		expect(leaves).toHaveLength(58)
+		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
+			[['chip', 'base'], 'chip'],
+			[['chip', 'remove'], 'chip-remove'],
+			[['tags', 'base'], 'tags'],
+			[['tags', 'input'], 'tags-input'],
+		])
 		expect(paths.get('btn.close')).toBeUndefined()
 		expect(Object.keys(CLASS_NAMES.bootstrap).sort()).toStrictEqual([
 			'components',

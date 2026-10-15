@@ -222,6 +222,7 @@ import {
 	readListboxOptions,
 	readListboxState,
 	renderListboxFixture,
+	renderTagsFixture,
 	renderListboxOptions,
 	tapTouch,
 	releaseTouch,
@@ -4778,6 +4779,13 @@ describe('listbox engine fixtures', () => {
 		)
 		expect(renderListboxOptions([])).toBe('')
 		expect(new Set(LISTBOX_PORTS.map(({ value }) => value)).size).toBe(LISTBOX_PORTS.length)
+		const tags = renderTagsFixture()
+		expect(tags.control.multiple).toBe(true)
+		expect(tags.control.required).toBe(true)
+		expect(new FormData(tags.root).getAll('recipients')).toEqual(['desk@example.test'])
+		expect(tags.input.autocomplete).toBe('off')
+		expect(tags.frame.getAttribute('popover')).toBe('manual')
+		tags.root.remove()
 		const flat = renderListboxFixture()
 		const grouped = renderListboxFixture({ groups: true, empty: true, form: true, popup: false })
 		try {

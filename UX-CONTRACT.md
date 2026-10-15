@@ -135,4 +135,10 @@ Article runs Scrollspy, Popover, Relative time, Copy, and Fullscreen. From lg th
 
 ## Proof limits
 
+The Input tags reference accepts several recipient values through Enter or a suggestion, keeps
+suggestions open after a pick, and exposes chip removal by Left and the remove buttons. Paste
+splits commas, semicolons, and line breaks. Duplicate and maximum refusals are announced without
+discarding text refused by the limit. Native reset restores authored recipients. Mail Compose
+adoption belongs to the Mail lane at merge.
+
 Journeys drive rendered controls through the real application composition. Storage tests use real IndexedDB blockers and transaction refusal. Captures and resolved styles cover the declared theme and viewport variants under Bootstrap's look and under One Half. Desktop Chromium models a virtual keyboard by a resized viewport, which stands in for the `interactive-widget=resizes-content` viewport key Android Chrome applies; iOS Safari ignores that key. Desktop Chromium does not establish real-device touch, a physical virtual keyboard, a screen reader on a device, or another browser engine's behavior.

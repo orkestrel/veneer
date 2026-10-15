@@ -46,6 +46,7 @@ import type {
 	ListboxOption,
 	ListboxRange,
 	FocusReturnOptions,
+	TagsNotice,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import {
@@ -2103,4 +2104,29 @@ export function describeListboxCount(count: number, query: string): string {
 	if (query.trim() === '') return ''
 	if (count === 0) return 'No results'
 	return count === 1 ? '1 result' : `${count} results`
+}
+
+/** Describes a token operation, remove button, or suggestion count in English.
+ * @param notice - Operation and its label, count, and optional maximum.
+ * @returns The accessible label or status sentence.
+ * @example
+ * describeTagsNotice({ reason: 'label', label: 'Harbor desk', count: 1 }) // 'Remove Harbor desk'
+ */
+export function describeTagsNotice(notice: TagsNotice): string {
+	switch (notice.reason) {
+		case 'label':
+			return `Remove ${notice.label}`
+		case 'add':
+			return `Added ${notice.label}.`
+		case 'remove':
+			return `Removed ${notice.label}.`
+		case 'duplicate':
+			return `${notice.label} is already added.`
+		case 'maximum':
+			return `A maximum of ${notice.maximum} tags is allowed.`
+		case 'reset':
+			return 'Tags reset.'
+		case 'suggestions':
+			return describeListboxCount(notice.count, notice.label)
+	}
 }

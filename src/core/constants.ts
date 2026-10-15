@@ -4301,6 +4301,14 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				glow: 'placeholder-glow' as const,
 				wave: 'placeholder-wave' as const,
 			}),
+			chip: /* @__PURE__ */ Object.freeze({
+				base: 'chip' as const,
+				remove: 'chip-remove' as const,
+			}),
+			tags: /* @__PURE__ */ Object.freeze({
+				base: 'tags' as const,
+				input: 'tags-input' as const,
+			}),
 			accordion: /* @__PURE__ */ Object.freeze({
 				base: 'accordion' as const,
 				button: 'accordion-button' as const,
@@ -4574,3 +4582,10 @@ export const TIP_ATTRIBUTES = Object.freeze({ persistent: 'data-bs-persistent' a
  * OVERLAY_ATTRIBUTES.return // 'data-bs-return-focus'
  */
 export const OVERLAY_ATTRIBUTES = Object.freeze({ return: 'data-bs-return-focus' as const })
+
+/** Names the token field's host, generated-chip list, and status markers. */
+export const TAGS_ATTRIBUTES = /* @__PURE__ */ Object.freeze({
+	host: 'data-vn-tags' as const,
+	tokens: 'data-vn-tokens' as const,
+	status: 'data-vn-status' as const,
+})

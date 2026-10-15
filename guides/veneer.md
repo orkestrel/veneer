@@ -26,21 +26,22 @@ section in this guide, and the Composition section states how the sheets combine
 
 Import the registries, error contract, and their types from `@orkestrel/veneer`:
 
-| Name              | Kind     | Summary                                                                                                               |
-| ----------------- | -------- | --------------------------------------------------------------------------------------------------------------------- |
-| `TOKEN_NAMES`     | const    | Names custom properties by joining each key path with hyphens after its group prefix, omitting a terminal `base` key. |
-| `TokenMap`        | type     | Describes the grouped tree of custom-property names the registry pins.                                                |
-| `TokenName`       | type     | Names one custom property the registry pins.                                                                          |
-| `RegistryLeaf`    | type     | Reduces a registry group to the union of names at its leaves.                                                         |
-| `CLASS_NAMES`     | const    | Names classes by face, category, and hyphen segments, omitting a terminal `base` key.                                 |
-| `ClassMap`        | type     | Describes the frozen tree of class names keyed by face, category, and hyphen segments.                                |
-| `ClassName`       | type     | Names one class declared in a style-rule selector, including compound-only names.                                     |
-| `HIGHLIGHT_NAMES` | const    | Names the CSS Custom Highlight API registrations the engine writes and the built styles sheet paints.                 |
-| `ATTRIBUTE_NAMES` | const    | Names the follow surface and copy feedback attributes shared by markup and the engine.                                |
-| `LISTBOX_NAMES`   | const    | Names the author attributes configuring remote listbox suggestions.                                                   |
-| `VeneerError`     | class    | Reports a browser engine failure with its machine-readable code and optional context.                                 |
-| `VeneerErrorCode` | type     | Names a browser engine failure that callers can distinguish by code.                                                  |
-| `isVeneerError`   | function | Checks whether a caught value is an error instance created by this package.                                           |
+| Name                 | Kind     | Summary                                                                                                               |
+| -------------------- | -------- | --------------------------------------------------------------------------------------------------------------------- |
+| `TOKEN_NAMES`        | const    | Names custom properties by joining each key path with hyphens after its group prefix, omitting a terminal `base` key. |
+| `TokenMap`           | type     | Describes the grouped tree of custom-property names the registry pins.                                                |
+| `TokenName`          | type     | Names one custom property the registry pins.                                                                          |
+| `RegistryLeaf`       | type     | Reduces a registry group to the union of names at its leaves.                                                         |
+| `CLASS_NAMES`        | const    | Names classes by face, category, and hyphen segments, omitting a terminal `base` key.                                 |
+| `ClassMap`           | type     | Describes the frozen tree of class names keyed by face, category, and hyphen segments.                                |
+| `ClassName`          | type     | Names one class declared in a style-rule selector, including compound-only names.                                     |
+| `HIGHLIGHT_NAMES`    | const    | Names the CSS Custom Highlight API registrations the engine writes and the built styles sheet paints.                 |
+| `ATTRIBUTE_NAMES`    | const    | Names the follow surface and copy feedback attributes shared by markup and the engine.                                |
+| `LISTBOX_NAMES`      | const    | Names the author attributes configuring remote listbox suggestions.                                                   |
+| `TAGS_ATTRIBUTES`    | const    | Names the token field's host, generated-chip list, and status markers.                                                |
+| `VeneerError`        | class    | Reports a browser engine failure with its machine-readable code and optional context.                                 |
+| `VeneerErrorCode`    | type     | Names a browser engine failure that callers can distinguish by code.                                                  |
+| `isVeneerError`      | function | Checks whether a caught value is an error instance created by this package.                                           |
 | `TIP_ATTRIBUTES`     | const    | Names the opt-in tooltip and popover markup attributes.                                                               |
 | `OVERLAY_ATTRIBUTES` | const    | Names the opt-in focus-return markup attribute.                                                                       |
 
@@ -511,6 +512,16 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `COMBOBOX_DEFAULTS`          | const     | Supplies combobox options with the default refusal message and no initial hooks.                                                                                             |
 | `createCombobox`             | function  | Creates or returns the registered combobox for a native select and its searchable popup.                                                                                     |
 | `createComboboxPlugin`       | function  | Creates the combobox plugin without registering components or listeners.                                                                                                     |
+| `Tags`                       | class     | Owns token entry, chip removal, and suggestions over a borrowed native multiple select.                                                                                      |
+| `TagsInterface`              | interface | Describes a token field backed by a borrowed native multiple select.                                                                                                         |
+| `TagsOptions`                | interface | Configures the token limit, localized wording, and change hooks.                                                                                                             |
+| `TagsEventMap`               | interface | Maps token changes to the committed values the native select holds.                                                                                                          |
+| `TagsNotice`                 | interface | Carries a token operation or a suggestion count for localized wording.                                                                                                       |
+| `TagsDescribeHandler`        | type      | Returns the wording for a token operation, remove button, or suggestion count.                                                                                               |
+| `TAGS_EVENTS`                | const     | Maps token change hooks to their wire events.                                                                                                                                |
+| `createTags`                 | function  | Creates or returns the registered token field over a native multiple select.                                                                                                 |
+| `createTagsPlugin`           | function  | Creates the token-field plugin without registering components or listeners.                                                                                                  |
+| `describeTagsNotice`         | function  | Describes a token operation, remove button, or suggestion count in English.                                                                                                  |
 
 ## Methods
 
@@ -522,6 +533,19 @@ The stack owns the controllers it constructs and retains authored nodes.
 | --------- | -------------------------- | ------------------------------------------------------------- |
 | `push`    | `HTMLElement \| undefined` | Clones and queues text.                                       |
 | `destroy` | `void`                     | Tears the component down and releases every resource it owns. |
+
+#### `TagsInterface`
+
+The token field exposes these operations.
+
+| Method    | Returns   | Summary                                                                      |
+| --------- | --------- | ---------------------------------------------------------------------------- |
+| `add`     | `boolean` | Adds a trimmed token, refusing an empty value, duplicate, or exceeded limit. |
+| `remove`  | `boolean` | Removes a selected value and returns focus to an adjacent chip or the input. |
+| `refresh` | `void`    | Rereads native selection and availability after a programmatic change.       |
+| `show`    | `boolean` | Opens the suggestions for the typed text.                                    |
+| `hide`    | `boolean` | Closes the suggestions without changing committed tokens.                    |
+| `destroy` | `void`    | Tears the component down and releases every resource it owns.                |
 
 #### `IntakeInterface`
 
@@ -1497,8 +1521,8 @@ The following table records deliberate differences between Bootstrap’s JavaScr
 | tip-persistent:tooltip                    | $::escape                                                  | true                                                                                                                                                                                                                                                                                                                                                                      | false                                                                                                                | An opted-in tip dismisses on Escape without moving focus.                                                                                                                                                       | bootstrap/Tip.test.ts: records persistent tip departures for                                                         |
 | tip-persistent:popover                    | $::hover                                                   | false                                                                                                                                                                                                                                                                                                                                                                     | true                                                                                                                 | An opted-in panel stays open under the pointer.                                                                                                                                                                 | bootstrap/Tip.test.ts: records persistent tip departures for                                                         |
 | tip-persistent:popover                    | $::escape                                                  | true                                                                                                                                                                                                                                                                                                                                                                      | false                                                                                                                | An opted-in tip dismisses on Escape without moving focus.                                                                                                                                                       | bootstrap/Tip.test.ts: records persistent tip departures for                                                         |
-| offcanvas:load dialog:2:call | $/section[1]/div[1]::writes[5].role.after | <unset> | dialog | The role authored before boot is restored on hide. | bootstrap/Offcanvas.test.ts: matches Bootstrap for load dialog |
-| offcanvas:load dialog:2:call | $/section[1]/div[1]::role | <absent> | dialog | The role authored before boot is retained after hide. | bootstrap/Offcanvas.test.ts: matches Bootstrap for load dialog |
+| offcanvas:load dialog:2:call              | $/section[1]/div[1]::writes[5].role.after                  | <unset>                                                                                                                                                                                                                                                                                                                                                                   | dialog                                                                                                               | The role authored before boot is restored on hide.                                                                                                                                                              | bootstrap/Offcanvas.test.ts: matches Bootstrap for load dialog                                                       |
+| offcanvas:load dialog:2:call              | $/section[1]/div[1]::role                                  | <absent>                                                                                                                                                                                                                                                                                                                                                                  | dialog                                                                                                               | The role authored before boot is retained after hide.                                                                                                                                                           | bootstrap/Offcanvas.test.ts: matches Bootstrap for load dialog                                                       |
 
 Each family proof selects its rows by scenario prefix and reads the table in both directions: a difference that no row declares fails the comparison, and a row that no difference uses fails it as unused. The family proofs add controls that delete a row, alter its value, or plant an extra write or row, and each control fails the comparison. The destruction rows compare immediate disposal, and separate unit cases prove that no completion event fires late.
 
@@ -3011,6 +3035,42 @@ those proofs don't establish.
 | Combobox picker on touch devices                    | Real device touch                     | A `form-select` opens the platform's own picker.                  | The popup listbox replaces the platform's picker.                                                    | The field filters by typed text, which the platform's picker can't. Keep a short select native. Emulated touch through the browser protocol under desktop Chromium 153 is the proof that exists.                                                                        | `commits on Enter, click, tap, and Tab and writes the select for the binding`; see the [combobox proofs](../tests/src/browser/Combobox.test.ts).                                        |
 | Combobox validation bubble, Chromium 153            | Native submit with refused text       | No counterpart                                                    | Unestablished where the bubble shows.                                                                | Native validation focuses the first invalid control in tree order, the select in the documented markup, and the engine moves focus to the input. The proofs read `validity` and focus; a headless run draws no bubble.                                                  | `refuses a native submit through the mismatch's validity and the form binding focuses the field`; see the [combobox proofs](../tests/src/browser/Combobox.test.ts).                     |
 
+### Input tags
+
+Use `createTags` on a `data-vn-tags` host or compose `createTagsPlugin` to boot it. Supply one
+native `select multiple`, an empty `ul[data-vn-tokens]`, a text input with `autocomplete="off"`,
+and an authored listbox in a `popover="manual"` frame outside any input group. Put the list and
+input inside a `form-control tags` wrapper and give the input `tags-input`. The native select
+carries the name, labels, required constraint, and help references. The engine makes it visually
+hidden with `tabindex="-1"` and `aria-hidden="true"`, redirects focus to the input, and restores
+borrowed attributes on destruction. It never gives the select the `hidden` attribute. Native
+validation bubble anchoring remains gap 38.
+
+Enter adds trimmed text or the active suggestion. Backspace on an empty field removes the last
+token; Left at the start enters the chip remove buttons. Left and Right move between chips,
+Delete and Backspace remove the focused chip, and Escape returns to the input. Remove buttons
+read "Remove <label>" and have a 24 px target. A suggestion pick keeps the popup open. Native
+`beforeinput` handles empty-field deletion; a scheduled keydown fallback handles a missing
+event. The Chromium test observes `deleteContentBackward` on an empty input. Mobile IME behavior
+remains a device proof boundary.
+
+Paste splits commas, semicolons, and line breaks. Duplicate values are compared exactly after
+trimming. `maximum` limits committed values; refused text remains editable. `describe` supplies
+every generated remove label and status sentence through `TagsNotice`. The visible polite output
+announces batch operations in their input order, including duplicate and maximum refusals.
+Native input and change events precede `change.vn.tags` on the host.
+
+Each created token uses `new Option(label, value, true, true)`. FormData reads the selected native
+options. After an uncanceled form reset, a microtask removes options the engine created and
+reflects the authored native defaults; a canceled reset keeps the edits. Destroy retains selected
+values. Programmatic selected-property edits require `refresh` or a native change event.
+
+The `input-tags` reference section demonstrates recipients. The cases
+`adds with Enter, keeps suggestions open after a pick, and navigates and removes chips with keys`,
+`submits token values through FormData and restores authored defaults on an uncanceled native reset`,
+and `splits paste and announces ordered additions, duplicate refusals, and maximum refusals`
+prove the interaction and form contract. See the [Tags proofs](../tests/src/browser/Tags.test.ts).
+
 ## Vue entry
 
 The `./vue` entry, imported as `@orkestrel/veneer/vue`, exports no symbol, as the
@@ -3253,6 +3313,11 @@ describes. The
 case reads no such declaration.
 
 ## Styles sheet
+
+The `chip` component holds a label and a `chip-remove` button with a 24 px target. The
+`tags` class composes a wrapping token field on `form-control`; `tags-input` removes the
+inner input's chrome. Focus within the wrapper paints its border with
+`--vn-form-focus-border`, and each chip remove button retains its own focus outline.
 
 The `./styles` sheet is Veneer's own layer: it records additions against the Bootstrap pin and
 does not copy the Bootstrap cascade. It can declare a Bootstrap class name to

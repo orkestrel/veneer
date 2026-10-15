@@ -48,12 +48,13 @@ describe('src browser entry', () => {
 				'../../../src/browser/Autocomplete.ts',
 				'../../../src/browser/Palette.ts',
 				'../../../src/browser/Combobox.ts',
+				'../../../src/browser/Tags.ts',
 			],
 			{ query: '?raw', import: 'default', eager: true },
 		)
 		for (const source of Object.values(listbox))
 			expect(source.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//gu, '')).toMatch(additional)
-		expect(Object.keys(listbox)).toHaveLength(4)
+		expect(Object.keys(listbox)).toHaveLength(5)
 		expect(entry.createBootstrapPlugins().map(({ name }) => name)).toEqual([
 			'alert',
 			'button',
@@ -106,6 +107,11 @@ describe('src browser entry', () => {
 				'COMBOBOX_DEFAULTS',
 				'COMBOBOX_EVENTS',
 				'Combobox',
+				'Tags',
+				'TAGS_EVENTS',
+				'createTags',
+				'createTagsPlugin',
+				'describeTagsNotice',
 				'createCombobox',
 				'createComboboxPlugin',
 				'PALETTE_DEFAULTS',

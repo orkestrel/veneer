@@ -2203,6 +2203,13 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		lead: 'Inputs extended with text, icons, and buttons on either side.',
 	}),
 	Object.freeze({
+		id: 'input-tags',
+		title: 'Input tags',
+		group: 'forms',
+		lead: 'Add several recipients with suggestions or free text.',
+		hint: 'Several values in one field',
+	}),
+	Object.freeze({
 		id: 'floating-labels',
 		title: 'Floating labels',
 		group: 'forms',
@@ -2702,6 +2709,8 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'timeline', section: 'sequence-marks' }),
 	Object.freeze({ prefix: 'status-dot', section: 'sequence-marks' }),
 	Object.freeze({ prefix: 'keycap', section: 'keyboard-hints' }),
+	Object.freeze({ prefix: 'chip', section: 'input-tags' }),
+	Object.freeze({ prefix: 'tags', section: 'input-tags' }),
 	Object.freeze({ prefix: 'container', section: 'containers' }),
 	Object.freeze({
 		prefix: 'row-gap',

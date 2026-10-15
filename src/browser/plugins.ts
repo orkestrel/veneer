@@ -16,6 +16,7 @@ import type {
 	CopierOptions,
 	FollowOptions,
 	ToasterOptions,
+	TagsOptions,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { VeneerError, isVeneerError } from '../core/errors.js'
@@ -69,6 +70,7 @@ import { Splitter } from './Splitter.js'
 import { Autocomplete } from './Autocomplete.js'
 import { Palette } from './Palette.js'
 import { Combobox } from './Combobox.js'
+import { Tags } from './Tags.js'
 import { Registry } from './Registry.js'
 import { Toaster } from './Toaster.js'
 
@@ -967,5 +969,20 @@ export function createComboboxPlugin(options: ComboboxOptions = {}): PluginInter
 				},
 			},
 		],
+	})
+}
+
+/** Creates the token-field plugin without registering components or listeners.
+ * @param options - Token limit, wording, and hooks shared by booted hosts.
+ * @returns The frozen token-field plugin.
+ * @example
+ * createTagsPlugin({ maximum: 5 })
+ */
+export function createTagsPlugin(options: TagsOptions = {}): PluginInterface<Tags> {
+	return buildPlugin<Tags>({
+		name: 'tags',
+		is: (value): value is Tags => isInstance(value, Tags),
+		create: (element, context) => new Tags(element, context, options),
+		boot: { selector: '[data-vn-tags]' },
 	})
 }

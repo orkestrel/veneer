@@ -271,6 +271,9 @@ const STATES: readonly string[] = Object.freeze([
 	'remote-results',
 	'remote-empty',
 	'combobox-open',
+	'input-tags-open',
+	'input-tags-committed',
+	'input-tags-duplicate',
 	'command-palette-open',
 	'toaster-ready',
 	'toaster-dialog',
@@ -512,6 +515,41 @@ describe('showcase journeys', () => {
 				page.getByRole('dialog', { name: 'Hold receipts', exact: true }).elements().length === 0,
 		)
 	})
+
+	it('adds and removes recipients in Input tags and restores them with Reset', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Input tags Several values in one field')
+		const region = page.getByRole('region', { name: 'Input tags', exact: true }).element()
+		const field = page.getByRole('combobox', { name: 'Recipients (required)', exact: true })
+		await field.fill('Oper')
+		await expect.element(page.getByRole('listbox', { name: 'Contacts', exact: true })).toBeVisible()
+		await placeShowcaseCapture(PORTFOLIO, 'input-tags-open', CAPTURE, region)
+		placed.add('input-tags-open')
+		await pressKeys('{ArrowDown}{Enter}')
+		await expect
+			.element(page.getByRole('button', { name: 'Remove Operations', exact: true }))
+			.toBeVisible()
+		await expect.element(page.getByRole('listbox', { name: 'Contacts', exact: true })).toBeVisible()
+		await placeShowcaseCapture(PORTFOLIO, 'input-tags-committed', CAPTURE, region)
+		placed.add('input-tags-committed')
+		await field.fill('operations@harborexpress.test')
+		await pressKeys('{Enter}')
+		await expect
+			.element(page.getByText('operations@harborexpress.test is already added.', { exact: true }))
+			.toBeVisible()
+		await placeShowcaseCapture(PORTFOLIO, 'input-tags-duplicate', CAPTURE, region)
+		placed.add('input-tags-duplicate')
+		await field.fill('')
+		await pressKeys('{Escape}{ArrowLeft}{Delete}')
+		expect(
+			page.getByRole('button', { name: 'Remove Operations', exact: true }).elements(),
+		).toHaveLength(0)
+		await clickAccessible('button', 'Reset recipients')
+		await expect
+			.element(page.getByRole('button', { name: 'Remove Harbor desk', exact: true }))
+			.toBeVisible()
+	})
+
 	it('accepts an accented port through Autocomplete and runs a filtered palette action', async () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Autocomplete Suggestions for typed text')

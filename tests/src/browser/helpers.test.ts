@@ -23,6 +23,7 @@ import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@o
 import { build, render } from '@orkestrel/test/browser'
 import {
 	readDragKeys,
+	describeTagsNotice,
 	parseInput,
 	parseAttributes,
 	createVeneer,
@@ -2704,5 +2705,18 @@ describe('listbox leaves', () => {
 		expect(describeListboxCount(0, 'zz')).toBe('No results')
 		expect(describeListboxCount(1, 'gda')).toBe('1 result')
 		expect(describeListboxCount(3, 'g')).toBe('3 results')
+	})
+	it('describes tag labels, accepted changes, and refusals without markup', () => {
+		expect(describeTagsNotice({ reason: 'label', label: '<Desk>', count: 1 })).toBe('Remove <Desk>')
+		expect(describeTagsNotice({ reason: 'add', label: 'Desk', count: 1 })).toBe('Added Desk.')
+		expect(describeTagsNotice({ reason: 'remove', label: 'Desk', count: 0 })).toBe('Removed Desk.')
+		expect(describeTagsNotice({ reason: 'duplicate', label: 'Desk', count: 1 })).toBe(
+			'Desk is already added.',
+		)
+		expect(describeTagsNotice({ reason: 'maximum', label: 'Desk', count: 0, maximum: 0 })).toBe(
+			'A maximum of 0 tags is allowed.',
+		)
+		expect(describeTagsNotice({ reason: 'reset', label: '', count: 1 })).toBe('Tags reset.')
+		expect(describeTagsNotice({ reason: 'suggestions', label: 'desk', count: 2 })).toBe('2 results')
 	})
 })

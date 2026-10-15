@@ -37,6 +37,7 @@ tests, and showcase for each surface:
 - Autocomplete field: [Autocomplete field](veneer.md#autocomplete-field), [Autocomplete](../src/browser/Autocomplete.ts), [proofs](../tests/src/browser/Autocomplete.test.ts), [Browser](../showcase/browser.html).
 - Command palette: [Command palette](veneer.md#command-palette), [Palette](../src/browser/Palette.ts), [proofs](../tests/src/browser/Palette.test.ts), [Browser](../showcase/browser.html).
 - Combobox field: [Combobox field](veneer.md#combobox-field), [Combobox](../src/browser/Combobox.ts), [proofs](../tests/src/browser/Combobox.test.ts), [Browser](../showcase/browser.html).
+- Input tags and chips: [Input tags](veneer.md#input-tags), [Tags](../src/browser/Tags.ts), [proofs](../tests/src/browser/Tags.test.ts), [Browser](../showcase/browser.html).
 - Showcase pages: [Harborline pages](veneer.md#harborline-pages), [Dispatch](../app/browser/Dispatch.ts), [Mail](../app/browser/Mail.ts), [Accounts](../app/browser/Accounts.ts), [Launch](../app/browser/Launch.ts), [Access](../app/browser/Access.ts), and [Article](../app/browser/Article.ts), their [proofs](../tests/app/browser) with the [browser journeys](../tests/app/browser/integration.test.ts), [Browser](../showcase/browser.html).
 - Go to: [Go to](veneer.md#go-to), [createGoTo](../app/browser/factories.ts) composed by [Showcase](../app/browser/Showcase.ts), [Showcase proofs](../tests/app/browser/Showcase.test.ts), [Browser](../showcase/browser.html).
 - The `./vue` entry: [Vue entry](veneer.md#vue-entry), [src/vue](../src/vue),
