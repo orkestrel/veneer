@@ -18,6 +18,15 @@ import {
 
 const REGISTRY: readonly string[] = collectNames(CLASS_NAMES)
 const FAMILIES = collectFamilies(REGISTRY, OWNERSHIP)
+const JOURNEYS = requireValue(
+	Object.values(
+		import.meta.glob<string>('../integration.test.ts', {
+			query: '?raw',
+			import: 'default',
+			eager: true,
+		}),
+	)[0],
+)
 // A live section shows registry classes its static specimens own, so it owns no row itself.
 const LIVE_GROUP = 'interactions'
 const ICON_TOKENS: ReadonlySet<string> = new Set(
@@ -45,6 +54,49 @@ const PROGRESSIVE_INPUT = '[data-vn-combobox] > input[type="text"]'
 const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT})`
 
 describe('section census', () => {
+	it('AF frames every open modal, drawer, and palette placement through the viewport', () => {
+		const states = [
+			'command-palette-open',
+			'go-to-open',
+			'go-to-empty',
+			'go-to-filtered',
+			'go-to-recent',
+			'accounts-detail',
+			'accounts-editor-invalid',
+			'dispatch-menu',
+			'mail-reader',
+			'mail-compose-invalid',
+			'mail-compose-suggestions',
+			'workspace-rename-collision',
+			'workspace-remove-confirmation',
+			'card-editor-screen',
+			'contents-filtered',
+			'contents-first-focused',
+			'contents-empty',
+			'contents-panel',
+			'contents-current',
+			'contents-index',
+			'launch-contact-sent',
+		]
+		for (const state of states) {
+			expect(
+				new RegExp(
+					`placeViewportCapture\\(\\s*(?:PORTFOLIO|requireValue\\(DRAWER_PORTFOLIO\\)),\\s*'${state}'`,
+					'u',
+				).test(JOURNEYS),
+			).toBe(true)
+		}
+	})
+
+	it('AF records the reference skip link focused through a keyboard journey', () => {
+		expect(JOURNEYS.includes("'visually-hidden-specimen-focused',")).toBe(true)
+		expect(JOURNEYS.includes("await traverseFocus('link', 'Skip to the shipment list')")).toBe(true)
+		expect(
+			/placeShowcaseCapture\(\s*PORTFOLIO,\s*'visually-hidden-specimen-focused'/u.test(JOURNEYS),
+		).toBe(true)
+		expect(JOURNEYS.includes('`${describeTree(region)}\\n${describeFocus(region)}`')).toBe(true)
+	})
+
 	it.each(SECTIONS.map((section) => [section.title, section] as const))(
 		'%s shows every class it owns and only admitted classes',
 		(_title, section) => {

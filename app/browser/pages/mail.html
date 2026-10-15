@@ -187,20 +187,6 @@
 			</div>
 			<div class="modal-body">
 				<form id="mail-compose-form" aria-label="Compose message" novalidate data-mail-form>
-					<div class="d-flex flex-wrap align-items-center gap-2 pb-3 mb-3 border-bottom">
-						<button class="btn btn-primary" type="submit" data-mail-send>Send</button
-						><button
-							class="btn btn-secondary"
-							type="button"
-							data-bs-dismiss="modal"
-							data-mail-cancel
-						>
-							Cancel
-						</button>
-						<p class="small text-body-secondary mb-0 w-100">
-							Send saves this sample message to Sent on this page. Nothing leaves this page.
-						</p>
-					</div>
 					<div
 						class="text-break"
 						tabindex="-1"
@@ -262,6 +248,17 @@
 						<div class="text-break" data-mail-feedback="message"></div>
 					</div>
 				</form>
+			</div>
+			<div class="modal-footer">
+				<p class="small text-body-secondary w-100">
+					Send saves this sample message to Sent on this page. Nothing leaves this page.
+				</p>
+				<button class="btn btn-secondary" type="button" data-bs-dismiss="modal" data-mail-cancel>
+					Cancel
+				</button>
+				<button class="btn btn-primary" type="submit" form="mail-compose-form" data-mail-send>
+					Send
+				</button>
 			</div>
 		</div>
 	</div>

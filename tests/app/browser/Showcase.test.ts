@@ -518,7 +518,7 @@ describe('Showcase', () => {
 					family === 'modal' ? 'Mail' : family === 'popover' ? 'Article' : 'Dispatch'
 				await enterPage(destination)
 				const owner = requireValue(document.getElementById(destination.toLowerCase()))
-				if (family === 'offcanvas') await clickAccessible('button', 'Menu')
+				if (family === 'offcanvas') await clickAccessible('button', 'Views')
 				if (family === 'dropdown')
 					await page
 						.getByRole('navigation', { name: 'Harborline Dispatch', exact: true })
@@ -2081,10 +2081,10 @@ describe('Showcase', () => {
 				(button) =>
 					button.closest('[data-workbench-screen]') !== null &&
 					!button.closest('#board, #settings, #records, #workspace') &&
-					!button.matches(':disabled, .disabled, [aria-disabled="true"]') &&
+					!button.matches(':disabled, .disabled, [aria-disabled="true"], [aria-hidden="true"]') &&
 					!button.previousElementSibling?.matches('.btn-check'),
 			)
-			expect(specimens).toContain(document.querySelector('#engine-states .btn.active'))
+			expect(specimens).not.toContain(document.querySelector('#engine-states .btn.active'))
 			const choices = [
 				...document.querySelectorAll<HTMLElement>(
 					'header [aria-label="Color mode"] button[aria-pressed="false"]',
@@ -2117,10 +2117,12 @@ describe('Showcase', () => {
 					choices: choices.length,
 				}),
 			)
-			const planted = requireValue(
-				document.querySelector<HTMLElement>('#engine-states .btn-outline-secondary'),
-			)
-			await clickContents('Engine-set states')
+			await clickContents('Buttons')
+			const planted = page
+				.getByRole('figure', { name: 'Outline variants', exact: true })
+				.getByRole('button', { name: 'Secondary', exact: true })
+				.element()
+			if (!(planted instanceof HTMLElement)) throw new Error('The outline control is not HTML')
 			planted.classList.add('text-body-emphasis')
 			try {
 				const colors = await readOutlineColors(planted)

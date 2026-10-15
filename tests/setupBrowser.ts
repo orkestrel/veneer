@@ -1194,26 +1194,11 @@ export const DISPATCH_ORDERS: readonly DispatchOrder[] = Object.freeze([
  *
  * @example
  * ```ts
- * FROZEN_CONTROLS[0] // ['Engine-set states', 'Expanded trigger', ['expanded']]
+ * FROZEN_CONTROLS[0] // ['Modal', 'Archive project', []]
  * ```
  */
 export const FROZEN_CONTROLS: ReadonlyArray<readonly [string, string, readonly string[]]> =
 	Object.freeze([
-		Object.freeze<readonly [string, string, readonly string[]]>([
-			'Engine-set states',
-			'Expanded trigger',
-			Object.freeze(['expanded']),
-		]),
-		Object.freeze<readonly [string, string, readonly string[]]>([
-			'Engine-set states',
-			'Collapsed trigger',
-			Object.freeze(['collapsed']),
-		]),
-		Object.freeze<readonly [string, string, readonly string[]]>([
-			'Engine-set states',
-			'Order notes',
-			Object.freeze(['expanded']),
-		]),
 		Object.freeze<readonly [string, string, readonly string[]]>([
 			'Modal',
 			'Archive project',

@@ -154,7 +154,7 @@ export class Launch implements PageInterface {
 				price.textContent = `$${annual ? Math.round((plan.monthly * 10) / 12) : plan.monthly}`
 		}
 		this.#billing.textContent = annual
-			? `Prices shown per month, billed annually: ${priced
+			? `Prices rounded to the nearest dollar per month, billed annually: ${priced
 					.map((plan) => `${plan.title} $${(plan.monthly ?? 0) * 10} a year`)
 					.join(' and ')}.`
 			: 'Prices shown per month, billed monthly.'

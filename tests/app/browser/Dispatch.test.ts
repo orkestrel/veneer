@@ -30,6 +30,25 @@ const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 afterEach(() => resetShowcase(VIEWPORT))
 
 describe('Dispatch', () => {
+	it('AF names the narrow drawer and its trigger Views', async () => {
+		try {
+			await page.viewport(390, 844)
+			await buildShowcase()
+			await enterPage('Dispatch')
+			await page.getByRole('button', { name: 'Views', exact: true }).click()
+			await expect.element(page.getByRole('dialog', { name: 'Views', exact: true })).toBeVisible()
+			await page.getByRole('button', { name: 'Close views', exact: true }).click()
+			await waitForCondition(
+				'closing Views returns focus to its trigger',
+				() =>
+					document.activeElement ===
+					page.getByRole('button', { name: 'Views', exact: true }).element(),
+				COMPONENT_WAIT,
+			)
+		} finally {
+			destroyShowcase()
+		}
+	})
 	it('resolves every exception into Activity without changing shipment status', async () => {
 		try {
 			await page.viewport(1280, 900)
@@ -180,7 +199,7 @@ describe('Dispatch', () => {
 					// switch opens the incoming pane at its top. The check runs before any saved view,
 					// because a swap after one resets the offset whether or not the listener runs.
 					if (drawn) {
-						await page.getByRole('button', { name: 'Menu', exact: true }).click()
+						await page.getByRole('button', { name: 'Views', exact: true }).click()
 						await waitForAnimations(sidebar)
 					}
 					await tabs.getByRole('tab', { name: 'Shipments', exact: true }).click()
@@ -191,17 +210,17 @@ describe('Dispatch', () => {
 					offsets.push(panes.scrollTop)
 					statusTops.push(status.getBoundingClientRect().top)
 					if (drawn) {
-						await page.getByRole('button', { name: 'Menu', exact: true }).click()
+						await page.getByRole('button', { name: 'Views', exact: true }).click()
 						await waitForAnimations(sidebar)
 					}
 					await tabs.getByRole('tab', { name: 'Overview', exact: true }).click()
 					if (drawn) await waitForAnimations(sidebar)
 					rewound.push(panes.scrollTop)
 				}
-				// Below lg the sidebar is a drawer that Menu opens and a choice closes.
+				// Below lg the sidebar is a drawer that Views opens and a choice closes.
 				for (const tab of ['Shipments', 'Exceptions']) {
 					if (drawn) {
-						await page.getByRole('button', { name: 'Menu', exact: true }).click()
+						await page.getByRole('button', { name: 'Views', exact: true }).click()
 						await waitForAnimations(sidebar)
 					}
 					await tabs.getByRole('tab', { name: tab, exact: true }).click()
@@ -217,7 +236,7 @@ describe('Dispatch', () => {
 					expect(readPerception('Dispatch status')).toContain(`${task} resolved.`)
 				}
 				if (drawn) {
-					await page.getByRole('button', { name: 'Menu', exact: true }).click()
+					await page.getByRole('button', { name: 'Views', exact: true }).click()
 					await waitForAnimations(sidebar)
 				}
 				await tabs.getByRole('tab', { name: 'Overview', exact: true }).click()
@@ -227,7 +246,7 @@ describe('Dispatch', () => {
 					.toHaveTextContent('Resolved: Delivery contact missing')
 				for (const view of ['Delayed', 'Due today', 'All']) {
 					if (drawn) {
-						await page.getByRole('button', { name: 'Menu', exact: true }).click()
+						await page.getByRole('button', { name: 'Views', exact: true }).click()
 						await waitForAnimations(sidebar)
 					}
 					if (view === 'Delayed') {
@@ -241,7 +260,7 @@ describe('Dispatch', () => {
 					// A saved view that keeps Shipments active fires no tab event, so the view opens the pane
 					// at its top itself.
 					if (drawn) {
-						await page.getByRole('button', { name: 'Menu', exact: true }).click()
+						await page.getByRole('button', { name: 'Views', exact: true }).click()
 						await waitForAnimations(sidebar)
 					}
 					await tabs.getByRole('tab', { name: 'Shipments', exact: true }).click()
@@ -249,7 +268,7 @@ describe('Dispatch', () => {
 					panes.scrollTop = panes.scrollHeight
 					offsets.push(panes.scrollTop)
 					if (drawn) {
-						await page.getByRole('button', { name: 'Menu', exact: true }).click()
+						await page.getByRole('button', { name: 'Views', exact: true }).click()
 						await waitForAnimations(sidebar)
 					}
 					await page.getByRole('button', { name: 'Delayed', exact: true }).click()
@@ -270,7 +289,7 @@ describe('Dispatch', () => {
 				const free: number[] = []
 				for (const view of ['All', 'Delayed']) {
 					if (drawn) {
-						await page.getByRole('button', { name: 'Menu', exact: true }).click()
+						await page.getByRole('button', { name: 'Views', exact: true }).click()
 						await waitForAnimations(sidebar)
 					}
 					await page.getByRole('button', { name: view, exact: true }).click()
@@ -344,7 +363,7 @@ describe('Dispatch', () => {
 				const search = requireValue(document.querySelector<HTMLElement>('[data-dispatch-search]'))
 				const pager = requireValue(document.querySelector<HTMLElement>('[data-dispatch-pager]'))
 				if (drawn) {
-					await page.getByRole('button', { name: 'Menu', exact: true }).click()
+					await page.getByRole('button', { name: 'Views', exact: true }).click()
 					await waitForAnimations(sidebar)
 				}
 				await page
@@ -448,7 +467,7 @@ describe('Dispatch', () => {
 					document.querySelector<HTMLElement>('#dispatch-shipments [role="region"]'),
 				)
 				if (drawn) {
-					await page.getByRole('button', { name: 'Menu', exact: true }).click()
+					await page.getByRole('button', { name: 'Views', exact: true }).click()
 					await waitForAnimations(sidebar)
 				}
 				await page
@@ -506,7 +525,7 @@ describe('Dispatch', () => {
 				)
 				const hint = requireValue(document.getElementById('dispatch-table-hint'))
 				if (drawn) {
-					await page.getByRole('button', { name: 'Menu', exact: true }).click()
+					await page.getByRole('button', { name: 'Views', exact: true }).click()
 					await waitForAnimations(sidebar)
 				}
 				await page
@@ -813,7 +832,7 @@ describe('Dispatch', () => {
 				}
 				const open = async () => {
 					if (!drawn) return
-					await page.getByRole('button', { name: 'Menu', exact: true }).click()
+					await page.getByRole('button', { name: 'Views', exact: true }).click()
 					await waitForAnimations(sidebar)
 				}
 				await record()

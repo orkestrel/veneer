@@ -168,6 +168,23 @@ describe('createIcon', () => {
 })
 
 describe('createSpecimen', () => {
+	it.each(['light', 'dark'])('AF stages the gradient on a colored base in %s mode', (mode) => {
+		const adopted = adoptSheet(sheet)
+		const root = mount(document.createElement('div'))
+		root.setAttribute('data-bs-theme', mode)
+		const gradient = createShape(document, 'swatch', 'bg-gradient')
+		const control = createShape(document, 'swatch', 'bg-primary')
+		root.append(gradient, control)
+		try {
+			expect(readStyle(gradient, 'background-image')).toContain('linear-gradient')
+			expect(readStyle(gradient, 'background-color')).toBe(readStyle(control, 'background-color'))
+			expect(readStyle(control, 'background-image')).toBe('none')
+		} finally {
+			root.remove()
+			adopted.release()
+		}
+	})
+
 	const cases = TEMPLATES.map((template) => {
 		const owner = requireValue(OWNERSHIP.find((row) => row.template === template))
 		return [template, requireValue(FAMILIES.get(owner)?.[0])] as const

@@ -47,6 +47,38 @@ const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 afterEach(() => resetShowcase(VIEWPORT))
 
 describe('Mail', () => {
+	it('AF keeps Compose actions after the fields in a footer associated with the form', async () => {
+		await buildShowcase()
+		await enterPage('Mail')
+		await page.getByRole('button', { name: 'Compose', exact: true }).click()
+		const dialog = page.getByRole('dialog', { name: 'Compose message', exact: true })
+		await expect.element(dialog).toBeVisible()
+		await waitForAnimations(dialog.element())
+		const form = dialog.getByRole('form', { name: 'Compose message', exact: true }).element()
+		const send = dialog.getByRole('button', { name: 'Send', exact: true }).element()
+		const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true }).element()
+		const footer = requireValue(dialog.element().querySelector('.modal-footer'))
+		expect([...footer.querySelectorAll('button')]).toEqual([cancel, send])
+		expect(send).toHaveProperty('form', form)
+		expect(send.getAttribute('form')).toBe(form.id)
+		expect(form.contains(footer)).toBe(false)
+		expect(footer.previousElementSibling?.classList.contains('modal-body')).toBe(true)
+		expect(dialog.element().querySelector('.modal-dialog-scrollable')).not.toBeNull()
+		expect(readText(dialog.element())).toContain(
+			'Send saves this sample message to Sent on this page. Nothing leaves this page.',
+		)
+		await dialog.getByRole('textbox', { name: 'Message (required)', exact: true }).click()
+		await dialog.getByRole('button', { name: 'Send', exact: true }).click()
+		await expect.element(dialog.getByRole('region', { name: 'Check your message' })).toBeVisible()
+		await dialog.getByRole('textbox', { name: 'Subject (required)', exact: true }).click()
+		await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+		await waitForCondition(
+			'Cancel closes Compose',
+			() => dialog.elements().length === 0,
+			COMPONENT_WAIT,
+		)
+	})
+
 	it('hides reader actions until selection and filters the named query within each folder', async () => {
 		try {
 			await page.viewport(1280, 900)

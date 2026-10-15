@@ -154,7 +154,11 @@ export function createSpecimen(document: Document, template: Template, name: str
 export function createShape(document: Document, template: Template, name: string): HTMLElement {
 	switch (template) {
 		case 'swatch':
-			return buildElement(document, 'div', `${name} border rounded p-3`)
+			return buildElement(
+				document,
+				'div',
+				`${name === 'bg-gradient' ? 'bg-primary ' : ''}${name} border rounded p-3`,
+			)
 		case 'tint':
 			return buildElement(document, 'div', `bg-primary ${name} rounded p-3`)
 		case 'edge':

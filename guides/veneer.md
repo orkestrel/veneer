@@ -4290,8 +4290,8 @@ Shipments table sits in a `table-responsive` region that scrolls sideways only. 
 region computes `overflow-y` as `auto`, so any overflow of its own makes a scroller nested in the
 pane. The table's visually hidden caption is a 1 px box that Bootstrap places at the table's
 bottom, where it overflows the region by one pixel; the `caption-top` class places it at the top,
-where it adds no overflow. Below `lg` Menu opens the sidebar as a drawer, and choosing a tab or a
-view closes the drawer and returns focus to Menu. Saved views, a collapse, offers Delayed, Due
+where it adds no overflow. Below `lg` Views opens the sidebar as a drawer, and choosing a tab or a
+view closes the drawer and returns focus to Views. Saved views, a collapse, offers Delayed, Due
 today, and All, each of which sets the shipment filters and opens Shipments. Overview reprices its
 four metric cards for the chosen Period, explains each metric in a tooltip on a glyph-only info
 button, and shows each change as a worded subtle badge. Route performance reads each route's
@@ -4348,7 +4348,12 @@ tracking number has its own Copy. Reply opens Compose with the recipient and a
 reply subject filled; Compose validates To as an email address, Subject, and Message through a
 focusable summary, and Send saves the message to Sent with the receipt
 `Saved to Sent. Nothing left this page.` Cancel, Close, Escape, and a departure release the draft
-unsent. The To field is an Autocomplete over `MAIL_CONTACTS`, one option per distinct correspondent
+unsent. The scrollable dialog puts Cancel then Send in its footer; Send names the form through its
+`form` attribute, and both actions keep blur validation from moving the footer under a pointer press.
+The footer keeps the sentence explaining that Send saves to Sent on this page. The
+`AF keeps Compose actions after the fields in a footer associated with the form` case reads this
+structure and presses both actions while a field holds focus.
+The To field is an Autocomplete over `MAIL_CONTACTS`, one option per distinct correspondent
 in message order with the account's own address left out, and its empty field shows the example
 `e.g. marta@balticbroker.test`. It folds case and accents, matches every
 word in any order, counts the matches in a polite sentence, writes a picked address into the draft
@@ -4426,7 +4431,7 @@ Launch runs Collapse, Carousel, Popover, `createModal`, and Form with `createVen
 is a `navbar navbar-expand-lg` whose Menu toggler folds the Features, Pricing, Questions, and Sign in
 links below `lg`. Following a link folds the menu, and a link followed while the menu is still
 opening folds it after the opening ends. Bill annually reprices Starter and Team from `LAUNCH_PLANS`
-as ten monthly payments over twelve months, rounded, and names both yearly totals in its polite
+as ten monthly payments over twelve months, and names the nearest-dollar rounding beside both yearly totals in its polite
 output; Enterprise stays custom. Each plan's Terms opens a popover titled for its plan, and each
 Choose follows to `#sign-in`. The hero and the plans show the same words more than once, so each
 control keeps those words first and adds a visually hidden subject: Terms for Starter, Team, and
@@ -4961,8 +4966,8 @@ caption calls it a static preview and names the live example beside it, because 
 shows its reader the word frozen: the
 `speaks no harness word in a caption, a lead, or an accessible name of any section` case reads every
 section's text and labels for it; see the [section proofs](../tests/app/browser/sections/integration.test.ts). The
-`leaves every frozen-state specimen where it was drawn when the engine runs` case presses the frozen
-buttons with the engine running and reads their announced states unchanged.
+`leaves every frozen-state specimen where it was drawn when the engine runs` case refuses the
+Engine-set preview controls, presses the static dialog's buttons, and reads their states unchanged.
 
 A popover or tooltip preview draws its trigger beside the panel to show the placement. That trigger
 carries `tabindex="-1"` and `aria-hidden="true"`, the attributes Bootstrap's documentation writes for
@@ -4972,6 +4977,14 @@ live triggers in the section's first figure keep their names and their place in 
 `leaves the %s previews out of the tab order and the accessibility tree and keeps their live triggers`
 case reads the Popovers and Tooltips snapshots and focus orders, against a preview trigger left
 plain as its control; see the [reference proofs](../tests/app/browser/Reference.test.ts).
+
+The Engine-set states links and buttons and the Static dismissible alert's close preview carry
+the same two attributes and retain their Bootstrap classes. The
+`AF hides static controls in %s from the tree and tab order` case reads those specimens beside a
+plain control. The Command palette field is named Find an action, matching its prompt, while
+the dialog keeps Actions; the `AF names the action field by its visible prompt and keeps the dialog named`
+case reads both names. The Background matrix stages `bg-gradient` on `bg-primary`; the
+`AF stages the gradient on a colored base in %s mode` case reads its gradient and base in both modes.
 
 The Engine-set states section opens with a table whose columns are Module, What it toggles, Shown
 in, and What the engine adds. Its rows cover the Alert, Button, Carousel, Collapse, Dropdown, Modal,
@@ -5298,12 +5311,12 @@ the state name. Without that setting, the journeys write no PNG capture. Each st
 immediately after the assertion that proves its condition, and each family frames one way at
 every declared width:
 
-- A page family frames the whole page in every state: the Board, Settings, Records, Files, and
+- A page family frames the whole page in its ordinary states: the Board, Settings, Records, Files, and
   Workspace examples and the Dispatch, Mail, Accounts, Launch, and Sign in pages. A state that
-  shows a drawer or a dialog frames the page it opens over.
+  shows an open drawer, dialog, or palette frames the viewport at the journey's scroll position.
 - The Article states frame the viewport a person has, because the Scrollspy mark reads that
   viewport.
-- A reference section, the Contents panel, a Go to or Actions dialog, and the Overview plates and
+- A reference section and the Overview plates and
   footer frame their own element. A whole-page capture in the reference area from 992 px is a
   section capture, because the viewport-high rail lets no whole-page frame settle there.
 - At 320 px, the separate Files reading capture frames its screen.
@@ -5325,7 +5338,13 @@ cases read these; see the [setup proofs](../tests/setupBrowser.test.ts). Each pa
 records its accessible tree and focus order through `describePage`, so the
 per-variant artifact holds a tree for Dispatch, Mail, Accounts, Launch, Sign in, and Article.
 
-Contents filtered and empty capture the visible panel. Capture staging holds every rendered
+Contents states frame the viewport, including the rail at desktop and the drawer on a phone.
+The `AF frames every open modal, drawer, and palette placement through the viewport` case guards
+these placements. The `reveals the reference skip link by keyboard and records its focused state`
+journey Tabs to Skip to the shipment list, records its tree and focus, and places
+`visually-hidden-specimen-focused` as a reference section capture. The global skip link keeps
+its separate `visually-hidden-skip-focused` state.
+Capture staging holds every rendered
 `vh-100` and `svh-KEY` frame at its height in the declared viewport, the Files frame, the Mail,
 Dispatch, and Workspace windows, the Accounts table region, and the Sizing specimens among them,
 then restores it, as the
@@ -5378,7 +5397,7 @@ journey that places each:
 | `command-palette-open`                                                                                                                                                                                                                                                | The open Actions dialog in the Command palette specimen                                                                                                                                                                         | Autocomplete journey        |
 | `board`, `board-screen`, and `board-runs-open`                                                                                                                                                                                                                        | Board detail after two moves, the complete task screen as it arrives, and its open What runs here disclosure                                                                                                                    | Workflow and Board journeys |
 | `board-selection` and `board-group-moved`                                                                                                                                                                                                                             | Board with a selection in one stage and after the group moves                                                                                                                                                                   | Board journeys              |
-| `card-editor-screen`                                                                                                                                                                                                                                                  | The complete screen with the card editor open                                                                                                                                                                                   | Board continuity            |
+| `card-editor-screen`                                                                                                                                                                                                                                                  | The viewport with the card editor open                                                                                                                                                                                          | Board continuity            |
 | `settings-screen`                                                                                                                                                                                                                                                     | The complete Settings screen after a save                                                                                                                                                                                       | Workflow                    |
 | `settings-invalid`                                                                                                                                                                                                                                                    | Settings with refused input and associated validation feedback                                                                                                                                                                  | Workflow                    |
 | `settings-pending`, `settings-canceled`, `settings-conflict`, `settings-reloaded`, `settings-error`, `settings-retried`, `settings-recovery`, and `settings-recovered`                                                                                                | Settings transaction and explicit recovery details                                                                                                                                                                              | Settings transport          |
@@ -5400,6 +5419,7 @@ journey that places each:
 | `column-sort-ascending`, `column-sort-descending`, and `column-sort-restored`                                                                                                                                                                                         | The Table column sort section after the first, second, and third tap on one header                                                                                                                                              | Column sort journey         |
 | `sortable-list-dragging`                                                                                                                                                                                                                                              | The Sortable list section with a native drag held over a row, the insertion edge painted                                                                                                                                        | Sortable list journey       |
 | `visually-hidden-skip-focused`                                                                                                                                                                                                                                        | The viewport at the page top with the skip link focused by forward Tab                                                                                                                                                          | J2                          |
+| `visually-hidden-specimen-focused`                                                                                                                                                                                                                                    | The Visually hidden reference with Skip to the shipment list focused by Tab; its tree and focus are recorded beside the image                                                                                                   | Reference skip link journey |
 | `unsaved-changes-dirty`                                                                                                                                                                                                                                               | The Form changes section after an edit, with Unsaved changes read and Save and Reset enabled                                                                                                                                    | Form changes journey        |
 | `live-components-disclosure`, `live-components-overlays`, and `live-components-motion`                                                                                                                                                                                | The Live components cards with the details expanded, a popover open, and the second slide shown                                                                                                                                 | Live components journey     |
 | `one-half-arrival`, `one-half-buttons`, `one-half-tables`, `one-half-checks-radios`, `one-half-validation`, `one-half-navs-tabs`, `one-half-list-group`, `one-half-board`, `one-half-dispatch`, and `one-half-settings`                                               | Overview, six reference sections, Board, Dispatch, and Settings under One Half                                                                                                                                                  | One Half matrix             |

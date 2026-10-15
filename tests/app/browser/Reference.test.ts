@@ -504,6 +504,43 @@ describe('reference specimen names', () => {
 		},
 	)
 
+	it.each(['Engine-set states', 'Alerts'])(
+		'AF hides static controls in %s from the tree and tab order',
+		async (title) => {
+			await buildShowcase()
+			await enterShowcaseRegion(title)
+			const region = page.getByRole('region', { name: title, exact: true }).element()
+			const previews = [
+				...region.querySelectorAll(
+					title === 'Engine-set states' ? 'button, a[href="#"]' : '#alerts-frozen .btn-close',
+				),
+			]
+			expect(previews).toHaveLength(title === 'Engine-set states' ? 7 : 1)
+			for (const preview of previews) {
+				expect(preview.getAttribute('tabindex')).toBe('-1')
+				expect(preview.getAttribute('aria-hidden')).toBe('true')
+			}
+			const trigger = requireValue(previews[0])
+			const hidden = describeTree(region)
+			const stops = describeFocus(region)
+			trigger.removeAttribute('aria-hidden')
+			trigger.removeAttribute('tabindex')
+			expect(describeTree(region)).not.toBe(hidden)
+			expect(describeFocus(region)).not.toBe(stops)
+		},
+	)
+
+	it('AF names the action field by its visible prompt and keeps the dialog named', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Command palette')
+		await page.getByRole('button', { name: 'Actions', exact: true }).click()
+		const dialog = page.getByRole('dialog', { name: 'Actions', exact: true })
+		await expect.element(dialog).toBeVisible()
+		const field = requireValue(dialog.element().querySelector('input'))
+		expect(readName(field)).toBe('Find an action')
+		expect(field.placeholder).toBe('Find an action')
+	})
+
 	it('names every Navbar landmark but the text example that Bootstrap writes without a name', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Navbar')
@@ -548,7 +585,7 @@ describe('reference specimen names', () => {
 	})
 
 	it.each([
-		['Alerts', ['Close the unsaved changes alert', 'Close the shipment alert', 'Close the notice']],
+		['Alerts', ['Close the unsaved changes alert', 'Close the notice']],
 		[
 			'Toasts',
 			[
@@ -567,7 +604,9 @@ describe('reference specimen names', () => {
 			await enterShowcaseRegion(title)
 			const region = page.getByRole('region', { name: title, exact: true }).element()
 			const readControls = (): readonly string[] =>
-				[...region.querySelectorAll('.btn-close')].map((control) => readName(control))
+				[...region.querySelectorAll('.btn-close:not([aria-hidden="true"])')].map((control) =>
+					readName(control),
+				)
 			const readStates = (): readonly string[] =>
 				readControls().filter((name) => /frozen|disabled|preview|dismissal/iu.test(name))
 			expect(readControls()).toStrictEqual(names)

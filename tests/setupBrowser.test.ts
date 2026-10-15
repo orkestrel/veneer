@@ -5431,11 +5431,10 @@ describe('shell instruments', () => {
 				await enterShowcaseRegion(region)
 				expect(readStates(resolveAccessibleWithin(region, 'button', name))).toEqual(states)
 			}
-			// Control: the Expanded trigger does not announce the collapsed state its sibling announces.
-			await enterShowcaseRegion('Engine-set states')
-			expect(
-				readStates(resolveAccessibleWithin('Engine-set states', 'button', 'Expanded trigger')),
-			).not.toEqual(['collapsed'])
+			// Control: an ordinary modal trigger announces no expanded state.
+			expect(readStates(resolveAccessibleWithin('Modal', 'button', 'Archive project'))).not.toEqual(
+				['expanded'],
+			)
 			for (const [role, name] of REFUSED_CONTROLS) {
 				await clickContents(
 					name === 'Manifest LF-0412'

@@ -47,7 +47,7 @@ describe('Launch', () => {
 			expect(readText(starter)).toContain('$24')
 			expect(readText(team)).toContain('$66')
 			expect(readText(pricing.element())).toContain(
-				'Prices shown per month, billed annually: Starter $290 a year and Team $790 a year.',
+				'Prices rounded to the nearest dollar per month, billed annually: Starter $290 a year and Team $790 a year.',
 			)
 			expect(readText(enterprise)).toBe(control)
 			expect(

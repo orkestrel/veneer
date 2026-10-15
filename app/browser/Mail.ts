@@ -250,6 +250,9 @@ export class Mail implements PageInterface {
 		})
 		this.#toast = createToast(toast, { dismiss: { automatic: false } })
 		const settings = { signal: this.#lifetime.signal }
+		// Keep blur feedback from moving the footer before the pointer's click lands.
+		for (const button of dialog.querySelectorAll('.modal-footer button'))
+			button.addEventListener('mousedown', (event) => event.preventDefault(), settings)
 		stage.addEventListener('click', (event) => this.#act(event), settings)
 		search.addEventListener(
 			'input',
