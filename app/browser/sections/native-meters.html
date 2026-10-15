@@ -1,0 +1,26 @@
+<figure class="card mb-0" aria-labelledby="native-meters-caption">
+	<div class="card-body vstack gap-3">
+		<div>
+			<label for="meter-ready" class="form-label">Available capacity: 80% (healthy)</label
+			><meter id="meter-ready" min="0" max="100" low="30" high="70" optimum="90" value="80">
+				80%
+			</meter>
+		</div>
+		<div>
+			<label for="meter-watch" class="form-label">Available capacity: 50% (watch)</label
+			><meter id="meter-watch" min="0" max="100" low="30" high="70" optimum="90" value="50">
+				50%
+			</meter>
+		</div>
+		<div>
+			<label for="meter-low" class="form-label">Available capacity: 15% (low)</label
+			><meter id="meter-low" min="0" max="100" low="30" high="70" optimum="90" value="15">
+				15%
+			</meter>
+		</div>
+	</div>
+	<figcaption id="native-meters-caption" class="card-footer bg-transparent small">
+		Meters describe a measurement within a known range. The browser derives the state from low,
+		high, and optimum.
+	</figcaption>
+</figure>

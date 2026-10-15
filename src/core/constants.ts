@@ -1179,6 +1179,13 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 				} as const),
 			} as const),
 		} as const),
+		details: /* @__PURE__ */ Object.freeze({
+			marker: '--vn-details-marker' as const,
+		} as const),
+		status: /* @__PURE__ */ Object.freeze({
+			color: '--vn-status-color' as const,
+			shape: '--vn-status-shape' as const,
+		} as const),
 		drag: /* @__PURE__ */ Object.freeze({
 			color: '--vn-drag-color' as const,
 			size: '--vn-drag-size' as const,
@@ -4282,6 +4289,18 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 	}),
 	veneer: /* @__PURE__ */ Object.freeze({
 		components: /* @__PURE__ */ Object.freeze({
+			disabled: 'disabled' as const,
+			keycap: 'keycap' as const,
+			steps: 'steps' as const,
+			timeline: 'timeline' as const,
+			status: /* @__PURE__ */ Object.freeze({
+				dot: 'status-dot' as const,
+			}),
+			placeholder: /* @__PURE__ */ Object.freeze({
+				base: 'placeholder' as const,
+				glow: 'placeholder-glow' as const,
+				wave: 'placeholder-wave' as const,
+			}),
 			accordion: /* @__PURE__ */ Object.freeze({
 				base: 'accordion' as const,
 				button: 'accordion-button' as const,
@@ -4335,6 +4354,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				}),
 				control: /* @__PURE__ */ Object.freeze({
 					base: 'form-control' as const,
+					flush: 'form-control-flush' as const,
 				}),
 				floating: 'form-floating' as const,
 				range: 'form-range' as const,
@@ -4354,6 +4374,15 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			list: /* @__PURE__ */ Object.freeze({
 				group: /* @__PURE__ */ Object.freeze({
 					base: 'list-group' as const,
+					numbered: 'list-group-numbered' as const,
+					horizontal: /* @__PURE__ */ Object.freeze({
+						base: 'list-group-horizontal' as const,
+						sm: 'list-group-horizontal-sm' as const,
+						md: 'list-group-horizontal-md' as const,
+						lg: 'list-group-horizontal-lg' as const,
+						xl: 'list-group-horizontal-xl' as const,
+						xxl: 'list-group-horizontal-xxl' as const,
+					}),
 					item: /* @__PURE__ */ Object.freeze({
 						base: 'list-group-item' as const,
 					}),
@@ -4365,6 +4394,14 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			nav: /* @__PURE__ */ Object.freeze({
 				link: 'nav-link' as const,
 				pills: 'nav-pills' as const,
+				tabs: 'nav-tabs' as const,
+				underline: 'nav-underline' as const,
+			}),
+			navbar: /* @__PURE__ */ Object.freeze({
+				nav: 'navbar-nav' as const,
+			}),
+			page: /* @__PURE__ */ Object.freeze({
+				link: 'page-link' as const,
 			}),
 			pagination: /* @__PURE__ */ Object.freeze({
 				base: 'pagination' as const,
@@ -4415,6 +4452,18 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				dark: 'drag-dark' as const,
 			}),
 			level: 'level' as const,
+			status: /* @__PURE__ */ Object.freeze({
+				dot: /* @__PURE__ */ Object.freeze({
+					primary: 'status-dot-primary' as const,
+					secondary: 'status-dot-secondary' as const,
+					success: 'status-dot-success' as const,
+					info: 'status-dot-info' as const,
+					warning: 'status-dot-warning' as const,
+					danger: 'status-dot-danger' as const,
+					light: 'status-dot-light' as const,
+					dark: 'status-dot-dark' as const,
+				}),
+			}),
 		}),
 		utilities: /* @__PURE__ */ Object.freeze({
 			border: /* @__PURE__ */ Object.freeze({

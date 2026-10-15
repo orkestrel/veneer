@@ -3575,7 +3575,7 @@ dark, and reads Bootstrap's fixed `#198754` outside the pack; see the
 Chromium computes no style for a range thumb pseudo-element, so the state case reads the thumb
 rules where the sheet declares them. The `pins every Veneer token leaf to the built styles sheet both ways`
 case pins the paint tokens to the one `:where(:root)` site, and the
-`declares Bootstrap component properties only in the components layer under registered classes and never a Bootstrap root name, beside planted controls`
+`declares Bootstrap component properties on registered components or native meters and never a root name, beside planted controls`
 case pins every other property the sheet declares. The
 `emits the paint roots from the defaults partial alone, so the themes sheet carries none` and
 `refuses a theme-color key the paint defaults hold no Bootstrap data for` cases pin the roots and
@@ -3633,6 +3633,89 @@ The same-layer override proof detects raised admission specificity. This follows
 `enterprise-veneer` element-local composition procedure and `enterprise-bootstrap` component,
 token, native-affordance, and color-mode guidance. Application journeys and visual acceptance
 belong to the consuming interface.
+
+### Flush controls
+
+Add `form-control-flush` beside `form-control` for an editable field that keeps Bootstrap's padding
+and uses a secondary-color underline at rest. Focus restores `--vn-form-focus-border` and the
+standard focus shadow. Readonly and disabled fields keep their dimensions, transparent surface,
+and text color. Validation classes retain their validation paint. The underline clears 3:1 on the
+body in the default and One Half packs, in light and dark; a custom surface needs its own reading.
+The modifier lives in `components/_flush.scss`. The Flush controls reference shows each state.
+
+### Native disclosures and meters
+
+The `elements/_details.scss` partial styles `details` and `summary` through zero-specificity
+admission. The component-scoped `--vn-details-marker` token holds the marker's clip path. The
+marker rotates, and `::details-content` animates its intrinsic block size through `interpolate-size`.
+Both transitions use the motion mixin. A shared `name` gives native exclusive disclosures.
+These document disclosures do not replace Bootstrap Collapse or its events. The Native disclosures
+reference demonstrates the exclusive group by keyboard.
+
+The `elements/_meter.scss` partial gives `:where(meter)` the `--bs-progress-*` component tokens.
+Height and font size derive from the body font size; background, radius, and inset shadow read
+the root tokens. The native value, min, max, low, high, and optimum attributes own the measurement.
+Optimal, suboptimal, and adverse fills use success, warning, and danger text-emphasis tokens,
+which clear 3:1 on the secondary surface in the default and One Half modes. Write the state in
+the visible label too. Forced colors restores native appearance. Native meters shows each state;
+Chromium state paint is checked through the parsed sheet because its native pseudo-elements do
+not expose independent computed paint. Firefox branches are authored but not browser-verified.
+
+### Current state and sequences
+
+The `components/_current.scss` partial maps a nonempty, non-false `aria-current` to the owning
+active variables for pills, tabs, underline navigation, navbar links, page links, and list-group
+items. Disabled items keep their disabled treatment. This paint adds no routing behavior and
+does not replace `aria-selected` on tabs. A list item with `aria-current="step"` uses the same paint.
+
+Add `steps` to `list-group list-group-numbered` with `list-group-horizontal` or its responsive
+breakpoint variant. Earlier `li` siblings derive their completed paint through
+`li:has(~ [aria-current="step"])`. Add a `visually-hidden` span saying Completed to each completed
+step; update those spans when the current step changes. An `aria-invalid="true"` step uses danger
+paint and also needs authored error text. CSS cannot announce derived completion. The
+`components/_steps.scss` partial keeps Bootstrap's counter and responsive direction.
+
+Add `timeline` to a list group for a chronological list. The `components/_timeline.scss` partial
+reads list-group padding and border tokens and draws its marker and connecting line in
+`currentColor`. Flush, active, and disabled states retain their list-group paint. Use an ordered
+list when the sequence matters. The Sequences and status reference shows steps, a timeline,
+and current page links.
+
+### Status marks and keycaps
+
+Use `status-dot` with `status-dot-KEY`, where KEY is a Bootstrap theme-color key. The
+`components/_status.scss` partial reads the component's `--vn-status-color` and
+`--vn-status-shape` tokens. The `modifiers/_status.scss` partial generates the variants from the
+theme-color map and refuses a key without a shape. Each key has a distinct shape: primary circle,
+secondary square, success check, info diamond, warning triangle, danger cross, light hexagon,
+and dark pause bars. The color reads the matching text-emphasis token. Forced colors keeps the
+shape in CanvasText. No pulse runs. Give the mark adjacent visible words and `aria-hidden="true"`,
+or use `role="img"` and an `aria-label` when it stands alone. Sequences and status shows every key.
+
+Add `keycap` to `kbd` for adaptive body ink, a tertiary surface, and a secondary-color edge.
+Nested `kbd` elements describe key combinations; write modifier names as words or label a glyph.
+Plain `kbd` retains Bootstrap's treatment. The `components/_keycap.scss` partial owns this
+modifier, and Keyboard hints shows Ctrl + K and the Board's arrow shortcuts.
+
+### Pending paint and motion preference
+
+The `components/_paint.scss` partial paints `.btn[aria-disabled="true"]` and
+`.btn[aria-busy="true"]` from Bootstrap's disabled color, background, border, and opacity
+variables. It preserves pointer access and focus. Pair busy with aria-disabled and keep the
+button's label in place to retain its width; adding content can still change its dimensions.
+Applications must refuse their own unavailable actions. This style adds no click guard and
+changes no native disabled behavior. Explain the refusal through `aria-describedby`.
+
+The `components/_placeholder.scss` partial stops glow and wave animation under reduced motion
+and removes the wave mask. Ordinary motion keeps Bootstrap's behavior. Pending and unavailable
+shows the focusable button specimens and both placeholder treatments.
+
+The [published cascade proofs](../tests/src/styles/integration.test.ts) exercise these skins
+with the Bootstrap and theme sheets. The cases named with the S15, S6, S7, N4, S5, S2, S4, S12,
+S8, and I9 research identifiers cover geometry, state paint, native keyboard operation,
+accessible names, contrast, and reduced motion. The showcase journey
+`styles2 reaches flush fields, exclusive disclosures, meters, sequences, keycaps, and pending paint`
+places the reference sections plus `flush-controls-focused` and `native-disclosures-open`.
 
 ## Theme packs
 

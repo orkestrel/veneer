@@ -1,0 +1,40 @@
+@layer components {
+	.list-group.timeline > .list-group-item {
+		padding-inline-start: calc(var(--bs-list-group-item-padding-x) * 2 + 0.75rem);
+
+		&::before {
+			content: '';
+			position: absolute;
+			inset-inline-start: var(--bs-list-group-item-padding-x);
+			inset-block-start: calc(var(--bs-list-group-item-padding-y) + 0.375rem);
+			inline-size: 0.75rem;
+			block-size: 0.75rem;
+			border: var(--bs-list-group-border-width) solid currentColor;
+			border-radius: var(--bs-border-radius-pill);
+			background-color: inherit;
+			z-index: 1;
+		}
+
+		&::after {
+			content: '';
+			position: absolute;
+			inset-inline-start: calc(var(--bs-list-group-item-padding-x) + 0.375rem);
+			inset-block: 0;
+			border-inline-start: var(--bs-list-group-border-width) solid currentColor;
+			pointer-events: none;
+		}
+
+		&:first-child::after {
+			inset-block-start: calc(var(--bs-list-group-item-padding-y) + 0.75rem);
+		}
+
+		&:last-child::after {
+			inset-block-end: auto;
+			block-size: calc(var(--bs-list-group-item-padding-y) + 0.75rem);
+		}
+
+		&:only-child::after {
+			content: none;
+		}
+	}
+}

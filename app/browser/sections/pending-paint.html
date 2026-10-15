@@ -1,0 +1,57 @@
+<div class="vstack gap-4">
+	<figure class="card mb-0" aria-labelledby="pending-buttons-caption">
+		<div class="card-body vstack gap-3">
+			<div class="d-flex flex-wrap gap-2">
+				<button
+					type="button"
+					class="btn btn-primary"
+					aria-disabled="true"
+					aria-busy="true"
+					aria-describedby="pending-save-reason"
+				>
+					Save route
+				</button>
+				<button
+					type="button"
+					class="btn btn-outline-secondary"
+					aria-disabled="true"
+					aria-describedby="pending-export-reason"
+				>
+					Export route
+				</button>
+			</div>
+			<p id="pending-save-reason" class="small text-body-secondary mb-0">
+				Busy paint specimen. Keep the label in place while a save runs.
+			</p>
+			<p id="pending-export-reason" class="small text-body-secondary mb-0">
+				Unavailable paint specimen. Focus and pointer access keep this explanation reachable.
+			</p>
+		</div>
+		<figcaption class="card-footer bg-transparent small">
+			<span id="pending-buttons-caption" class="d-block fw-semibold"
+				>Busy and unavailable buttons</span
+			>
+			These samples have no action. Applications must refuse unavailable actions; paint alone does
+			not disable a button.
+		</figcaption>
+	</figure>
+	<figure class="card mb-0" aria-labelledby="pending-placeholders-caption">
+		<div class="card-body vstack gap-3">
+			<p class="placeholder-glow mb-0" aria-hidden="true">
+				<span class="placeholder col-8"></span>
+			</p>
+			<p class="placeholder-wave mb-0" aria-hidden="true">
+				<span class="placeholder col-6"></span>
+			</p>
+			<p class="small text-body-secondary mb-0">
+				Loading preview. Reduced motion stops the glow and wave and removes the wave mask.
+			</p>
+		</div>
+		<figcaption class="card-footer bg-transparent small">
+			<span id="pending-placeholders-caption" class="d-block fw-semibold"
+				>Motion-aware placeholders</span
+			>
+			Placeholder motion follows the reader's motion preference.
+		</figcaption>
+	</figure>
+</div>

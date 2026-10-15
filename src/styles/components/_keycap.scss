@@ -1,0 +1,15 @@
+@layer components {
+	kbd.keycap {
+		color: var(--bs-body-color);
+		background-color: var(--bs-tertiary-bg);
+		border: var(--bs-border-width) solid var(--bs-secondary-color);
+		border-block-end-width: calc(var(--bs-border-width) * 2);
+		border-radius: var(--bs-border-radius-sm);
+		white-space: nowrap;
+
+		kbd {
+			color: inherit;
+			background-color: transparent;
+		}
+	}
+}

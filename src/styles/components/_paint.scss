@@ -7,6 +7,14 @@
 // rendering until a theme pack retunes them. Every label ink stays Bootstrap's, because
 // `text-bg-KEY` writes the same ink as an important literal.
 @layer components {
+	.btn[aria-disabled='true'],
+	.btn[aria-busy='true'] {
+		color: var(--bs-btn-disabled-color);
+		background-color: var(--bs-btn-disabled-bg);
+		border-color: var(--bs-btn-disabled-border-color);
+		opacity: var(--bs-btn-disabled-opacity);
+	}
+
 	@each $key, $fill in maps.$theme-colors {
 		.btn-#{$key} {
 			--bs-btn-bg: #{$fill};

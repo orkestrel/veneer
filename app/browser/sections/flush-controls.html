@@ -1,0 +1,37 @@
+<figure class="card mb-0" aria-labelledby="flush-controls-caption">
+	<div class="card-body vstack gap-3">
+		<div>
+			<label for="flush-route" class="form-label">Route name</label>
+			<input
+				id="flush-route"
+				class="form-control form-control-flush"
+				value="North pier"
+				autocomplete="off"
+			/>
+		</div>
+		<div>
+			<label for="flush-booking" class="form-label">Booking reference (read only)</label>
+			<input
+				id="flush-booking"
+				class="form-control form-control-flush"
+				value="LF-2041"
+				readonly
+				autocomplete="off"
+			/>
+		</div>
+		<div>
+			<label for="flush-closed" class="form-label">Closed route (unavailable)</label>
+			<input
+				id="flush-closed"
+				class="form-control form-control-flush"
+				value="South pier"
+				disabled
+				autocomplete="off"
+			/>
+		</div>
+	</div>
+	<figcaption id="flush-controls-caption" class="card-footer bg-transparent small">
+		Flush fields keep their padding and show an underline until focused. Read-only and disabled
+		fields keep the same space.
+	</figcaption>
+</figure>

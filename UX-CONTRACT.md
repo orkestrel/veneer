@@ -1,5 +1,14 @@
 # Workbench behavior
 
+## Style reference additions
+
+Flush controls retain their geometry across editable, readonly, and disabled states. Native
+disclosures use the browser's keyboard and exclusive-group behavior. Meters expose a labelled
+native measurement. Sequence examples pair current-step paint with authored completed or error
+text; status marks have distinct shapes and visible names. Keyboard hints use nested keycaps.
+Pending button specimens keep focus and their label; their paint does not guard application
+actions. Reduced motion stops the placeholder animations and disclosure transitions.
+
 ## Ownership
 
 Showcase mounts and destroys the production composition used by browser proofs. Veneer owns Bootstrap interaction and presentation; Form owns values, validation, touched state, dirty state, reset, and acknowledged submissions; Table owns row data and its sort, filter, selection, expansion, and paging managers. Workspace owns saved text for the page-session document example. The app owns example and page policy, sample data, and persistence. Each page controller owns its page's state for the page session and releases it when the showcase is destroyed.

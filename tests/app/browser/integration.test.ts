@@ -15,6 +15,7 @@ import {
 	buildEscapes,
 	clickAccessible,
 	clickAccessibleWithin,
+	clickDisclosure,
 	chooseAccessible,
 	fillAccessible,
 	createHarness,
@@ -187,6 +188,8 @@ const STATES: readonly string[] = Object.freeze([
 	'settings-recovery',
 	'settings-recovered',
 	...SECTIONS.map(({ id }) => id),
+	'native-disclosures-open',
+	'flush-controls-focused',
 	'reference-composition',
 	'board-screen',
 	'board-selection',
@@ -365,6 +368,55 @@ describe('showcase journeys', () => {
 		)
 		placed.add('follow-log-reading')
 	}, 120_000)
+
+	it('styles2 reaches flush fields, exclusive disclosures, meters, sequences, keycaps, and pending paint', async () => {
+		await buildJourney(OWN, CAPTURE)
+		for (const title of [
+			'Flush controls',
+			'Native disclosures',
+			'Native meters',
+			'Sequences and status',
+			'Keyboard hints',
+			'Pending and unavailable',
+		]) {
+			await clickContents(title)
+			const section = requireValue(SECTIONS.find((entry) => entry.title === title))
+			const region = page.getByRole('region', { name: title, exact: true }).element()
+			expect(isRendered(region)).toBe(true)
+			await parkShowcasePointer()
+			await placeShowcaseCapture(PORTFOLIO, section.id, CAPTURE, region)
+			placed.add(section.id)
+			if (title === 'Flush controls') {
+				await traverseAccessible('Route name')
+				assert.equal(
+					document.activeElement,
+					page.getByRole('textbox', { name: 'Route name', exact: true }).element(),
+				)
+				await placeShowcaseCapture(PORTFOLIO, 'flush-controls-focused', CAPTURE, region)
+				placed.add('flush-controls-focused')
+			}
+			if (title === 'Native disclosures') {
+				await clickDisclosure('Collection instructions')
+				await waitForCondition(
+					'collection instructions render',
+					() => readPage().includes('Use gate 4.'),
+					{ budget: 5000 },
+				)
+				assert.include(readPage(), 'Use gate 4.')
+				await pressKeys('{Tab}{Enter}')
+				await waitForCondition(
+					'delivery instructions replace collection instructions',
+					() => readPage().includes('Check the seal') && !readPage().includes('Use gate 4.'),
+					{ budget: 5000 },
+				)
+				assert.include(readPage(), 'Check the seal')
+				assert.notInclude(readPage(), 'Use gate 4.')
+				await placeShowcaseCapture(PORTFOLIO, 'native-disclosures-open', CAPTURE, region)
+				placed.add('native-disclosures-open')
+			}
+		}
+	}, 120_000)
+
 	it('accepts an accented port through Autocomplete and runs a filtered palette action', async () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Autocomplete Suggestions for typed text')

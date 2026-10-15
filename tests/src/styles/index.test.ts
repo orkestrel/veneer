@@ -187,7 +187,7 @@ describe('styles entry', () => {
 		}
 	})
 
-	it('declares Bootstrap component properties only in the components layer under registered classes and never a Bootstrap root name, beside planted controls', () => {
+	it('declares Bootstrap component properties on registered components or native meters and never a root name, beside planted controls', () => {
 		const adopted = adoptSheet(sheet)
 		const stock = adoptSheet(bootstrap)
 		try {
@@ -203,9 +203,12 @@ describe('styles entry', () => {
 							roots.includes(name) ||
 							!sites.every(
 								({ layer, selector }) =>
-									layer === 'components' &&
-									collectSelectorClasses(selector).length > 0 &&
-									collectSelectorClasses(selector).every((entry) => components.includes(entry)),
+									(layer === 'elements' &&
+										selector === ':where(meter)' &&
+										name.startsWith('--bs-progress-')) ||
+									(layer === 'components' &&
+										collectSelectorClasses(selector).length > 0 &&
+										collectSelectorClasses(selector).every((entry) => components.includes(entry))),
 							),
 					)
 					.map(({ name }) => name)
@@ -221,6 +224,8 @@ describe('styles entry', () => {
 				['@layer components { .btn-primary { --bs-primary: red; } }', '--bs-primary'],
 				['@layer components { .vn-planted { --bs-invented: 1; } }', '--bs-invented'],
 				['@layer surfaces { .btn-primary { --bs-btn-color: red; } }', '--bs-btn-color'],
+				['@layer elements { :where(meter) { --bs-btn-color: red; } }', '--bs-btn-color'],
+				['@layer elements { :where(div) { --bs-progress-bg: red; } }', '--bs-progress-bg'],
 			] as const) {
 				const index = adopted.sheet.insertRule(control, adopted.sheet.cssRules.length)
 				expect(misplaced()).toEqual([name])

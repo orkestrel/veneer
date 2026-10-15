@@ -5,6 +5,7 @@ import { createTeardown, requireValue } from '@orkestrel/test'
 import {
 	blendColor,
 	captureFrame,
+	describeTree,
 	matchesColor,
 	measureContrast,
 	parseCSSColor,
@@ -15,24 +16,32 @@ import {
 	releaseMedia,
 	render,
 	stageMedia,
+	waitForAnimations,
 } from '@orkestrel/test/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { CONTRAST_LOOKS } from '../../setupBrowser.js'
-import { THEME_KEYS, adoptSheet, buildSortTable, readSortMark } from '../../setupStyles.js'
+import { CONTRAST_LOOKS, readAXNode, renderContrastLook } from '../../setupBrowser.js'
+import {
+	adoptSheet,
+	buildSortTable,
+	readSequences,
+	readSortMark,
+	THEME_KEYS,
+} from '../../setupStyles.js'
 
 const teardown = createTeardown()
-beforeEach(async () => {
-	for (const text of [bootstrap, styles, themes]) {
-		const adopted = adoptSheet(text)
-		teardown.add(() => adopted.release())
-	}
-	await stageMedia({ motion: false })
-	teardown.add(() => releaseMedia())
-})
 afterEach(() => teardown.destroy())
 
 describe('design library integration', () => {
+	beforeEach(async () => {
+		for (const text of [bootstrap, styles, themes]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		await stageMedia({ motion: false })
+		teardown.add(() => releaseMedia())
+	})
+
 	it.each(CONTRAST_LOOKS)('lifts every showcased outline pairing in $name', async (look) => {
 		for (const variant of THEME_KEYS.filter((key) =>
 			['secondary', 'primary', 'danger'].includes(key),
@@ -389,5 +398,329 @@ describe('design library integration', () => {
 		teardown.add(() => fixture.remove())
 		expect(readStyle(requireValue(fixture.firstElementChild), 'border-top-style')).toBe('dashed')
 		expect(readStyle(requireValue(fixture.lastElementChild), 'border-top-style')).toBe('solid')
+	})
+})
+
+describe('style additions in the published cascade', () => {
+	beforeEach(() => {
+		for (const text of [bootstrap, styles, themes]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+	})
+
+	it('S15 keeps flush geometry, a contrasting rest edge, focus paint, and text states', async () => {
+		await stageMedia({ motion: false })
+		teardown.add(() => releaseMedia())
+		for (const look of CONTRAST_LOOKS) {
+			const fixture = renderContrastLook(
+				look,
+				'',
+				'<input class="form-control form-control-flush" aria-label="Route" value="North pier"><input class="form-control" aria-label="Stock" value="North pier">',
+			)
+			teardown.add(() => fixture.remove())
+			const input = requireValue(fixture.querySelector('input'))
+			const stock = requireValue(fixture.querySelectorAll('input')[1])
+			const surface = requireValue(parseCSSColor(readToken(input, '--bs-body-bg')))
+			const edge = requireValue(parseCSSColor(readStyle(input, 'border-bottom-color')))
+			expect(
+				measureContrast(blendColor(edge, surface), surface),
+				`${look.name}`,
+			).toBeGreaterThanOrEqual(3)
+			expect(readStyle(input, 'padding')).toBe(readStyle(stock, 'padding'))
+			const height = input.getBoundingClientRect().height
+			input.focus()
+			expect(
+				matchesColor(
+					readStyle(input, 'border-bottom-color'),
+					readToken(input, '--vn-form-focus-border'),
+				),
+			).toBe(true)
+			expect(readStyle(input, 'box-shadow')).not.toBe('none')
+			input.blur()
+			for (const attribute of ['readonly', 'disabled']) {
+				input.setAttribute(attribute, '')
+				expect(input.getBoundingClientRect().height).toBe(height)
+				expect(readStyle(input, 'background-color')).toBe('rgba(0, 0, 0, 0)')
+				expect(readStyle(input, 'border-bottom-color')).toBe('rgba(0, 0, 0, 0)')
+				input.removeAttribute(attribute)
+			}
+		}
+	})
+
+	it('S6 rotates the token marker and opens exclusive native disclosures by keyboard with reduced motion', async () => {
+		await stageMedia({ motion: false })
+		teardown.add(() => releaseMedia())
+		const fixture = render(
+			'<details name="route"><summary>Departure</summary><p>North pier</p></details><details name="route"><summary>Arrival</summary><p>South pier</p></details>',
+		)
+		teardown.add(() => fixture.remove())
+		const first = requireValue(fixture.querySelector('details'))
+		const second = requireValue(fixture.querySelectorAll('details')[1])
+		const summary = requireValue(first.querySelector('summary'))
+		expect(readToken(first, '--vn-details-marker')).not.toBe('')
+		expect(readStyle(summary, 'list-style-type')).toBe('none')
+		summary.focus()
+		await pressKeys('{Enter}')
+		expect(first.open).toBe(true)
+		expect(getComputedStyle(summary, '::before').transform).not.toBe('none')
+		expect(getComputedStyle(summary, '::before').transitionDuration).toBe('0s')
+		expect(getComputedStyle(first, '::details-content').transitionDuration).toBe('0s')
+		await pressKeys('{Tab}{Enter}')
+		expect(second.open).toBe(true)
+		expect(first.open).toBe(false)
+		expect(readStyle(first, 'interpolate-size')).toBe('allow-keywords')
+	})
+
+	it('S7 gives native meters progress tokens and semantic emphasis paints in every look', async () => {
+		for (const look of CONTRAST_LOOKS) {
+			const fixture = renderContrastLook(
+				look,
+				'',
+				'<meter min="0" max="100" low="30" high="70" optimum="90" value="80" aria-label="Capacity">80%</meter>',
+			)
+			teardown.add(() => fixture.remove())
+			const meter = requireValue(fixture.querySelector('meter'))
+			expect(readStyle(meter, 'appearance')).toBe('none')
+			expect(readToken(meter, '--bs-progress-height')).toBe('1rem')
+			expect((await readAXNode(meter)).role).toBe('meter')
+			const surface = requireValue(parseCSSColor(readToken(meter, '--bs-secondary-bg')))
+			for (const key of ['success', 'warning', 'danger']) {
+				const ink = requireValue(parseCSSColor(readToken(meter, `--bs-${key}-text-emphasis`)))
+				expect(measureContrast(ink, surface), `${look.name} ${key}`).toBeGreaterThanOrEqual(3)
+			}
+		}
+		const adopted = adoptSheet(styles)
+		teardown.add(() => adopted.release())
+		for (const [state, key] of [
+			['optimum', 'success'],
+			['suboptimum', 'warning'],
+			['even-less-good', 'danger'],
+		]) {
+			expect(
+				readSequences(adopted.sheet).normal.some(
+					({ selector, property, value }) =>
+						selector.includes(`::-webkit-meter-${state}-value`) &&
+						property === 'background-image' &&
+						value === 'none',
+				),
+			).toBe(true)
+			expect(
+				readSequences(adopted.sheet).normal.some(
+					({ selector, property, value }) =>
+						selector.includes(`::-webkit-meter-${state}-value`) &&
+						property === 'background-color' &&
+						value === `var(--bs-${key}-text-emphasis)`,
+				),
+			).toBe(true)
+		}
+	})
+
+	it('N4 paints current navigation, pages, and list items like active while false and empty stay at rest', () => {
+		for (const [parent, child, tag] of [
+			['nav nav-pills', 'nav-link', 'a'],
+			['nav nav-tabs', 'nav-link', 'a'],
+			['nav nav-underline', 'nav-link', 'a'],
+			['pagination', 'page-link', 'a'],
+			['list-group', 'list-group-item', 'li'],
+		]) {
+			const fixture = render(
+				`<div class="${parent}"><${tag} class="${child}" aria-current="step">Current</${tag}><${tag} class="${child} active">Active</${tag}><${tag} class="${child}" aria-current="false">False</${tag}><${tag} class="${child}" aria-current="">Empty</${tag}><${tag} class="${child}">Rest</${tag}></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const [current, active, falseItem, empty, rest] = Array.from(
+				requireValue(fixture.firstElementChild).children,
+			).map((element) =>
+				['color', 'background-color', 'border-bottom-color', 'font-weight'].map((property) =>
+					readStyle(element, property),
+				),
+			)
+			expect(current, `${parent}`).toEqual(active)
+			expect(falseItem, `${parent}`).toEqual(rest)
+			expect(empty, `${parent}`).toEqual(rest)
+			expect(current, `${parent}`).not.toEqual(rest)
+		}
+	})
+
+	it('S5 derives completed steps from the current step and keeps authored state text', async () => {
+		const fixture = render(
+			'<ol class="list-group list-group-numbered list-group-horizontal-sm steps"><li class="list-group-item">Booked<span class="visually-hidden"> Completed</span></li><li class="list-group-item" aria-current="step">Loading</li><li class="list-group-item">Delivered</li></ol>',
+		)
+		teardown.add(() => fixture.remove())
+		const [done, current, future] = Array.from(fixture.querySelectorAll('li'))
+		expect(
+			matchesColor(
+				readStyle(requireValue(done), 'background-color'),
+				readToken(requireValue(done), '--bs-success-bg-subtle'),
+			),
+		).toBe(true)
+		expect(describeTree(requireValue(done))).toContain('Completed')
+		requireValue(current).removeAttribute('aria-current')
+		expect(readStyle(requireValue(done), 'background-color')).toBe(
+			readStyle(requireValue(future), 'background-color'),
+		)
+	})
+
+	it('S2 gives each status a distinct shape, theme token, and accessible name', async () => {
+		for (const look of CONTRAST_LOOKS) {
+			const fixture = renderContrastLook(
+				look,
+				'',
+				THEME_KEYS.map(
+					(key) =>
+						`<span class="status-dot status-dot-${key}" role="img" aria-label="${key}"></span>`,
+				).join(''),
+			)
+			teardown.add(() => fixture.remove())
+			const shapes = new Set<string>()
+			for (const mark of fixture.querySelectorAll('[role="img"]')) {
+				shapes.add(readStyle(mark, 'clip-path'))
+				expect(readToken(mark, '--vn-status-color')).not.toBe('')
+				expect((await readAXNode(mark)).name).toBe(mark.getAttribute('aria-label'))
+				const surface = requireValue(parseCSSColor(readToken(mark, '--bs-body-bg')))
+				expect(
+					measureContrast(
+						requireValue(parseCSSColor(readStyle(mark, 'background-color'))),
+						surface,
+					),
+				).toBeGreaterThanOrEqual(3)
+			}
+			expect(shapes.size).toBe(THEME_KEYS.length)
+		}
+	})
+
+	it('S4 composes timeline markers with active, disabled, and flush list groups', () => {
+		const fixture = render(
+			'<ol class="list-group list-group-flush timeline"><li class="list-group-item">Booked</li><li class="list-group-item active">Loading</li><li class="list-group-item disabled">Delivered</li></ol>',
+		)
+		teardown.add(() => fixture.remove())
+		expect(
+			getComputedStyle(requireValue(fixture.querySelector('li:last-child')), '::after').content,
+		).toBe('""')
+		for (const item of fixture.querySelectorAll('li')) {
+			const marker = getComputedStyle(item, '::before')
+			expect(marker.content).toBe('""')
+			expect(marker.borderTopColor).toBe(readStyle(item, 'color'))
+			expect(parseFloat(marker.width)).toBeGreaterThan(0)
+			expect(readStyle(item, 'border-left-width')).toBe('0px')
+		}
+	})
+
+	it('S12 styles opt-in keycaps and nested combinations without changing plain kbd', () => {
+		const fixture = render(
+			'<kbd>Plain</kbd><kbd class="keycap"><kbd>Ctrl</kbd> + <kbd>K</kbd></kbd>',
+		)
+		teardown.add(() => fixture.remove())
+		const plain = requireValue(fixture.querySelector('kbd'))
+		const keycap = requireValue(fixture.querySelector('.keycap'))
+		expect(readStyle(keycap, 'border-bottom-width')).toBe('2px')
+		expect(readStyle(plain, 'border-bottom-width')).toBe('0px')
+		expect(matchesColor(readStyle(keycap, 'color'), readToken(keycap, '--bs-body-color'))).toBe(
+			true,
+		)
+		for (const key of keycap.children)
+			expect(readStyle(key, 'background-color')).toBe('rgba(0, 0, 0, 0)')
+	})
+
+	it('S8 stops glow and wave motion and removes the wave mask only for reduced motion', async () => {
+		teardown.add(() => releaseMedia())
+		const fixture = render(
+			'<span class="placeholder-glow"><span class="placeholder col-6"></span></span><span class="placeholder-wave"><span class="placeholder col-6"></span></span>',
+		)
+		teardown.add(() => fixture.remove())
+		const glow = requireValue(fixture.querySelector('.placeholder'))
+		const wave = requireValue(fixture.querySelector('.placeholder-wave'))
+		await stageMedia({ motion: true })
+		expect(readStyle(glow, 'animation-name')).not.toBe('none')
+		expect(readStyle(wave, 'mask-image')).not.toBe('none')
+		await stageMedia({ motion: false })
+		expect(readStyle(glow, 'animation-name')).toBe('none')
+		expect(readStyle(wave, 'animation-name')).toBe('none')
+		expect(readStyle(wave, 'mask-image')).toBe('none')
+	})
+
+	it('I9 paints aria-disabled and busy buttons from disabled variables while retaining pointer, width, and focus', async () => {
+		await stageMedia({ motion: false })
+		teardown.add(() => releaseMedia())
+		const fixture = render('<button class="btn btn-primary">Save route</button>')
+		teardown.add(() => fixture.remove())
+		const button = page.getByRole('button', { name: 'Save route' }).element()
+		button.focus()
+		const width = button.getBoundingClientRect().width
+		for (const attribute of ['aria-disabled', 'aria-busy']) {
+			button.setAttribute(attribute, 'true')
+			expect(readStyle(button, 'opacity')).toBe(readToken(button, '--bs-btn-disabled-opacity'))
+			expect(
+				matchesColor(
+					readStyle(button, 'background-color'),
+					readToken(button, '--bs-btn-disabled-bg'),
+				),
+			).toBe(true)
+			expect(readStyle(button, 'pointer-events')).toBe('auto')
+			expect(button.getBoundingClientRect().width).toBe(width)
+			expect(document.activeElement).toBe(button)
+			button.removeAttribute(attribute)
+		}
+	})
+
+	it('S6 animates intrinsic disclosure height and S2 preserves shapes in forced colors', async () => {
+		teardown.add(() => releaseMedia())
+		await stageMedia({ motion: true })
+		const fixture = render(
+			'<details><summary>Route notes</summary><p>Collect at North pier.</p></details><span class="status-dot status-dot-warning" role="img" aria-label="At risk"></span><meter value="0.6" aria-label="Capacity"></meter>',
+		)
+		teardown.add(() => fixture.remove())
+		const details = requireValue(fixture.querySelector('details'))
+		const summary = requireValue(fixture.querySelector('summary'))
+		const mark = requireValue(fixture.querySelector('[role="img"]'))
+		const closed = details.getBoundingClientRect().height
+		expect(getComputedStyle(details, '::details-content').transitionProperty).toContain(
+			'block-size',
+		)
+		expect(getComputedStyle(summary, '::before').transitionDuration).toBe('0.2s')
+		summary.focus()
+		await pressKeys('{Enter}')
+		await waitForAnimations(details)
+		expect(details.getBoundingClientRect().height).toBeGreaterThan(closed)
+		await pressKeys('{Enter}')
+		await waitForAnimations(details)
+		expect(details.getBoundingClientRect().height).toBe(closed)
+		const shape = readStyle(mark, 'clip-path')
+		await stageMedia({ forced: true })
+		expect(readStyle(mark, 'clip-path')).toBe(shape)
+		expect(matchesColor(readStyle(mark, 'background-color'), 'CanvasText')).toBe(true)
+		expect(matchesColor(getComputedStyle(summary, '::before').backgroundColor, 'CanvasText')).toBe(
+			true,
+		)
+		expect(readStyle(requireValue(fixture.querySelector('meter')), 'appearance')).toBe('auto')
+	})
+
+	it('S15 retains validation paint and N4 leaves disabled current controls at rest', async () => {
+		await stageMedia({ motion: false })
+		teardown.add(() => releaseMedia())
+		for (const look of CONTRAST_LOOKS) {
+			const fixture = renderContrastLook(
+				look,
+				'',
+				'<input class="form-control form-control-flush is-invalid" aria-label="Invalid flush"><input class="form-control is-invalid" aria-label="Invalid stock"><div class="nav nav-pills"><a class="nav-link disabled" aria-current="page">Unavailable current</a><a class="nav-link disabled">Unavailable stock</a></div><div class="list-group"><button class="list-group-item" disabled aria-current="step">Unavailable step</button><button class="list-group-item" disabled>Unavailable stock step</button></div>',
+			)
+			teardown.add(() => fixture.remove())
+			const inputs = Array.from(fixture.querySelectorAll('input'))
+			for (const input of inputs) {
+				input.focus()
+				expect(
+					matchesColor(
+						readStyle(input, 'border-bottom-color'),
+						readToken(input, '--bs-form-invalid-border-color'),
+					),
+				).toBe(true)
+			}
+			for (const selector of ['a.nav-link', 'button.list-group-item']) {
+				const [current, stock] = Array.from(fixture.querySelectorAll(selector)).map((element) =>
+					['color', 'background-color'].map((property) => readStyle(element, property)),
+				)
+				expect(current).toEqual(stock)
+			}
+		}
 	})
 })

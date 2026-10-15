@@ -2137,6 +2137,12 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		lead: 'Horizontal and vertical gutters between the columns of a row.',
 	}),
 	Object.freeze({
+		id: 'keyboard-hints',
+		title: 'Keyboard hints',
+		group: 'content',
+		lead: 'Adaptive keycaps for shortcuts and key combinations.',
+	}),
+	Object.freeze({
 		id: 'typography',
 		title: 'Typography',
 		group: 'content',
@@ -2159,6 +2165,12 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		title: 'Figures',
 		group: 'content',
 		lead: 'Figures that pair an image with its caption.',
+	}),
+	Object.freeze({
+		id: 'flush-controls',
+		title: 'Flush controls',
+		group: 'forms',
+		lead: 'Editable fields with a rest underline and stable read-only geometry.',
 	}),
 	Object.freeze({
 		id: 'form-controls',
@@ -2207,6 +2219,12 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		title: 'Validation',
 		group: 'forms',
 		lead: 'Valid and invalid states with feedback text and tooltips.',
+	}),
+	Object.freeze({
+		id: 'sequence-marks',
+		title: 'Sequences and status',
+		group: 'components',
+		lead: 'Shipment steps, history, status marks, and current navigation.',
 	}),
 	Object.freeze({
 		id: 'accordion',
@@ -2549,6 +2567,24 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		lead: 'Feedback, disclosure, overlays, and motion on Bootstrap markup, driven by the Veneer engine.',
 	}),
 	Object.freeze({
+		id: 'native-disclosures',
+		title: 'Native disclosures',
+		group: NATIVE_GROUP,
+		lead: 'Exclusive document disclosures with native keyboard behavior.',
+	}),
+	Object.freeze({
+		id: 'native-meters',
+		title: 'Native meters',
+		group: NATIVE_GROUP,
+		lead: 'Measurements with a known range and visible state labels.',
+	}),
+	Object.freeze({
+		id: 'pending-paint',
+		title: 'Pending and unavailable',
+		group: NATIVE_GROUP,
+		lead: 'Focusable unavailable buttons and motion-aware placeholders.',
+	}),
+	Object.freeze({
 		id: 'sortable-list',
 		title: 'Sortable list',
 		group: NATIVE_GROUP,
@@ -2642,6 +2678,11 @@ export const SECTIONS: readonly Section[] = Object.freeze([
  * ```
  */
 export const OWNERSHIP: readonly Owner[] = Object.freeze([
+	Object.freeze({ prefix: 'form-control-flush', section: 'flush-controls' }),
+	Object.freeze({ prefix: 'steps', section: 'sequence-marks' }),
+	Object.freeze({ prefix: 'timeline', section: 'sequence-marks' }),
+	Object.freeze({ prefix: 'status-dot', section: 'sequence-marks' }),
+	Object.freeze({ prefix: 'keycap', section: 'keyboard-hints' }),
 	Object.freeze({ prefix: 'container', section: 'containers' }),
 	Object.freeze({
 		prefix: 'row-gap',

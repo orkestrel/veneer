@@ -1,0 +1,24 @@
+@layer components {
+	.list-group-numbered.steps:is(
+			.list-group-horizontal,
+			.list-group-horizontal-sm,
+			.list-group-horizontal-md,
+			.list-group-horizontal-lg,
+			.list-group-horizontal-xl,
+			.list-group-horizontal-xxl
+		) {
+		> .list-group-item {
+			flex: 1 1 0;
+		}
+
+		> li:has(~ [aria-current='step']):not(.disabled, [aria-invalid='true']) {
+			color: var(--bs-success-text-emphasis);
+			background-color: var(--bs-success-bg-subtle);
+		}
+
+		> li[aria-invalid='true'] {
+			color: var(--bs-danger-text-emphasis);
+			background-color: var(--bs-danger-bg-subtle);
+		}
+	}
+}
