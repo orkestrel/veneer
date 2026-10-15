@@ -35,6 +35,155 @@ afterEach(() => {
 	history.replaceState(null, '', `${location.pathname}${location.search}`)
 })
 
+describe('reference design', () => {
+	it.each(SECTIONS)(
+		'D10 keeps $title frames at content height and fills a final row',
+		async (section) => {
+			await page.viewport(1280, 800)
+			await buildShowcase()
+			await enterShowcaseRegion(section.title)
+			const root = requireValue(document.getElementById(section.id))
+			const gaps: string[] = []
+			const singles: string[] = []
+			for (const figure of root.querySelectorAll<HTMLElement>('figure.card')) {
+				if (figure.closest('.card-body') !== null || figure.getClientRects().length === 0) continue
+				const body = figure.querySelector(':scope > .card-body')
+				const footer = figure.querySelector(':scope > figcaption')
+				if (body === null || footer === null) continue
+				const ends = [...body.children]
+					.filter(
+						(child) =>
+							child.getClientRects().length > 0 && getComputedStyle(child).position !== 'fixed',
+					)
+					.map((child) => child.getBoundingClientRect().bottom)
+				if (ends.length > 0 && footer.getBoundingClientRect().top - Math.max(...ends) > 48)
+					gaps.push(figure.id)
+				const column = figure.parentElement
+				const row = column?.parentElement
+				if (
+					column === null ||
+					row === null ||
+					row === undefined ||
+					!row.classList.contains('row') ||
+					column !== row.lastElementChild
+				)
+					continue
+				const top = column.getBoundingClientRect().top
+				const partners = [...row.children].filter(
+					(child) => Math.abs(child.getBoundingClientRect().top - top) < 1,
+				)
+				if (
+					partners.length === 1 &&
+					column.getBoundingClientRect().width < row.getBoundingClientRect().width - 1
+				)
+					singles.push(figure.id)
+			}
+			expect(gaps).toEqual([])
+			expect(singles).toEqual([])
+		},
+	)
+
+	it('D11 composes native controls with adjacent readouts and document scrolling', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Clipboard copy')
+		expect(document.querySelectorAll('#clipboard-copy [command="--copy"]')).toHaveLength(3)
+		for (const button of document.querySelectorAll('#clipboard-copy [command="--copy"]')) {
+			expect.soft(button.nextElementSibling?.tagName).toBe('OUTPUT')
+			expect.soft(button.querySelector('.bi-clipboard')).not.toBeNull()
+		}
+		expect
+			.soft(
+				document
+					.querySelector('#clipboard-copy-consignment')
+					?.parentElement?.classList.contains('input-group'),
+			)
+			.toBe(true)
+		expect
+			.soft(document.querySelector('#live-components .ratio, #engine-demo.overflow-y-auto'))
+			.toBeNull()
+		expect
+			.soft(document.querySelector('#example-navigation')?.classList.contains('sticky-top'))
+			.toBe(true)
+		for (const button of document.querySelectorAll('#column-sort [data-table-sort]')) {
+			expect
+				.soft(
+					button.classList.contains(
+						button.getAttribute('data-table-sort') === 'parcels' ? 'text-end' : 'text-start',
+					),
+				)
+				.toBe(true)
+		}
+		expect(document.querySelectorAll('#column-sort [data-table-sort]')).toHaveLength(4)
+		expect(document.querySelectorAll('#range input')).toHaveLength(3)
+		for (const input of document.querySelectorAll('#range input'))
+			expect.soft(input.nextElementSibling?.tagName).toBe('OUTPUT')
+	})
+
+	it('D1 gives each live trigger row one primary action', async () => {
+		await buildShowcase()
+		for (const id of ['modal', 'offcanvas', 'popovers', 'tooltips']) {
+			const row = requireValue(document.querySelector(`#${id} figure .card-body`))
+			expect.soft(row.querySelectorAll(':scope > .btn-primary').length, id).toBe(1)
+			expect.soft(row.querySelectorAll(':scope > .btn-secondary').length, id).toBe(0)
+		}
+	})
+
+	it('D10 detects stretched cards and an isolated half-width final frame', async () => {
+		await page.viewport(1280, 800)
+		await buildShowcase()
+		await enterShowcaseRegion('Modal')
+		const figure = requireValue(document.getElementById('modal-fullscreen'))
+		const cell = requireValue(figure.parentElement)
+		const row = requireValue(cell.parentElement)
+		expect(cell.getBoundingClientRect().width).toBeGreaterThanOrEqual(
+			row.getBoundingClientRect().width - 1,
+		)
+		cell.classList.remove('col-xl-12')
+		expect(cell.getBoundingClientRect().width).toBeLessThan(row.getBoundingClientRect().width - 1)
+		cell.classList.add('col-xl-12')
+		await enterShowcaseRegion('Range')
+		const short = requireValue(document.querySelector('#range-default > .card-body'))
+		const footer = requireValue(document.querySelector('#range-default > figcaption'))
+		const pair = requireValue(short.closest('.row'))
+		const specimen = requireValue(short.lastElementChild)
+		expect(
+			footer.getBoundingClientRect().top - specimen.getBoundingClientRect().bottom,
+		).toBeLessThanOrEqual(48)
+		pair.classList.remove('align-items-start')
+		expect(
+			footer.getBoundingClientRect().top - specimen.getBoundingClientRect().bottom,
+		).toBeGreaterThan(48)
+		pair.classList.add('align-items-start')
+	})
+
+	it('D11 updates range readouts through keyboard input', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Range')
+		const input = requireValue(document.getElementById('range-pallets'))
+		const output = requireValue(input.nextElementSibling)
+		expect(output.textContent).toBe('18')
+		await page.getByRole('slider', { name: 'Pallet count', exact: true }).click()
+		await pressKeys('{Home}')
+		expect(output.textContent).toBe('0')
+		await pressKeys('{ArrowRight}')
+		expect(output.textContent).toBe('1')
+	})
+
+	it('D10 shows every fullscreen breakpoint preview inside its frame', async () => {
+		await page.viewport(1280, 800)
+		await buildShowcase()
+		await enterShowcaseRegion('Modal')
+		const dialogs = [...document.querySelectorAll('#modal-fullscreen .modal-dialog')]
+		expect(dialogs).toHaveLength(6)
+		for (const dialog of dialogs) {
+			const frame = requireValue(dialog.closest('.overflow-hidden'))
+			expect
+				.soft(dialog.getBoundingClientRect().bottom)
+				.toBeLessThanOrEqual(frame.getBoundingClientRect().bottom + 1)
+		}
+	})
+})
+
 describe('Reference', () => {
 	it('owns one root scope and releases acquired wake and fullscreen on destroy', async () => {
 		const root = mount(createShell(document, 'light'))
@@ -521,8 +670,23 @@ describe('reference specimen names', () => {
 				expect(preview.getAttribute('aria-hidden')).toBe('true')
 			}
 			const trigger = requireValue(previews[0])
+			const containers = [
+				...region.querySelectorAll(
+					'ul[aria-label="Report period"], [role="group"][aria-label="Layout"], h4.accordion-header',
+				),
+			]
+			expect(containers).toHaveLength(title === 'Engine-set states' ? 4 : 0)
+			for (const container of containers) {
+				expect(describeTree(container)).toBe('')
+				container.removeAttribute('aria-hidden')
+				expect(describeTree(container)).not.toBe('')
+				container.setAttribute('aria-hidden', 'true')
+			}
 			const hidden = describeTree(region)
 			const stops = describeFocus(region)
+			trigger
+				.closest('ul[aria-hidden], [role="group"][aria-hidden]')
+				?.removeAttribute('aria-hidden')
 			trigger.removeAttribute('aria-hidden')
 			trigger.removeAttribute('tabindex')
 			expect(describeTree(region)).not.toBe(hidden)

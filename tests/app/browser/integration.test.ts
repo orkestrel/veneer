@@ -3883,7 +3883,7 @@ describe('showcase journeys', () => {
 		}
 	})
 
-	it('requests the screen wake lock through the toggle button', async () => {
+	it('requests the screen wake lock through the switch', async () => {
 		await page.viewport(OWN.width, OWN.height)
 		await requireValue(
 			import.meta.glob('../../../app/browser/main.ts', { query: '?keep-screen-on' })[
@@ -3894,15 +3894,15 @@ describe('showcase journeys', () => {
 			await applyTheme(VARIANT)
 			await clickContents('Keep-screen-on toggle')
 			expect(readPerception('Screen lock status')).toBe('Screen can sleep')
-			await clickAccessible('button', 'Keep screen on')
+			await clickAccessible('switch', 'Keep screen on')
 			await waitForText(
 				'screen lock acquisition is announced',
 				() => readPerception('Screen lock status'),
 				'Screen stays on',
 				{ exact: true, absent: 'Screen can sleep' },
 			)
-			const button = resolveAccessible('button', 'Keep screen on')
-			expect(readStates(button)).toContain('pressed=true')
+			const button = resolveAccessible('switch', 'Keep screen on')
+			expect(readStates(button)).toContain('checked')
 			const detail = requireValue(
 				document.getElementById(requireValue(button.getAttribute('aria-describedby'))),
 			)
@@ -3910,16 +3910,17 @@ describe('showcase journeys', () => {
 			expect(detail.textContent).toBe('')
 			await clickContents('Records')
 			const focus = document.activeElement
-			await waitForCondition('departing releases the acquired screen lock', () =>
-				readStates(button).includes('pressed=false'),
+			await waitForCondition(
+				'departing releases the acquired screen lock',
+				() => !readStates(button).includes('checked'),
 			)
 			expect(document.activeElement).toBe(focus)
 			await clickContents('Keep-screen-on toggle')
 			expect(readPerception('Screen lock status')).toBe('Screen can sleep')
-			await clickAccessible('button', 'Keep screen on')
-			await waitForState('button', 'Keep screen on', 'pressed=true')
-			await clickAccessible('button', 'Keep screen on')
-			await waitForState('button', 'Keep screen on', 'pressed=false')
+			await clickAccessible('switch', 'Keep screen on')
+			await waitForState('switch', 'Keep screen on', 'checked')
+			await clickAccessible('switch', 'Keep screen on')
+			await waitForState('switch', 'Keep screen on', 'checked', { absent: true })
 		} finally {
 			window.dispatchEvent(new PageTransitionEvent('pagehide'))
 		}
@@ -3942,15 +3943,15 @@ describe('showcase journeys', () => {
 			expect(navigator.wakeLock).toBeUndefined()
 			// Vitest runs the page in a same-origin frame of its own runner page.
 			expect(self === top).toBe(false)
-			await clickAccessible('button', 'Keep screen on')
+			await clickAccessible('switch', 'Keep screen on')
 			await waitForText(
 				'the missing screen lock is announced',
 				() => readPerception('Screen lock status'),
 				'Screen lock unavailable: this browser has no screen lock',
 				{ exact: true, absent: 'Screen can sleep' },
 			)
-			const button = resolveAccessible('button', 'Keep screen on')
-			expect(readStates(button)).toContain('pressed=false')
+			const button = resolveAccessible('switch', 'Keep screen on')
+			expect(readStates(button)).not.toContain('checked')
 			const detail = requireValue(
 				document.getElementById(requireValue(button.getAttribute('aria-describedby'))),
 			)
@@ -3999,15 +4000,15 @@ describe('showcase journeys', () => {
 			})
 			await applyTheme(VARIANT)
 			await clickContents('Keep-screen-on toggle')
-			await clickAccessible('button', 'Keep screen on')
+			await clickAccessible('switch', 'Keep screen on')
 			await waitForText(
 				'the denied screen lock is announced',
 				() => readPerception('Screen lock status'),
 				'Screen lock refused',
 				{ exact: true, absent: 'Screen can sleep' },
 			)
-			const button = resolveAccessible('button', 'Keep screen on')
-			expect(readStates(button)).toContain('pressed=false')
+			const button = resolveAccessible('switch', 'Keep screen on')
+			expect(readStates(button)).not.toContain('checked')
 			const detail = requireValue(
 				document.getElementById(requireValue(button.getAttribute('aria-describedby'))),
 			)
@@ -4211,8 +4212,14 @@ describe('showcase journeys', () => {
 			expect(loaded.type).toBe('load')
 			await applyTheme(VARIANT)
 			await clickContents('Form changes')
-			const save = resolveRendered('button', 'Save dispatch preferences')
-			const reset = resolveRendered('button', 'Reset dispatch preferences')
+			const save = page
+				.getByRole('button', { name: 'Save dispatch preferences', exact: true })
+				.element()
+			const reset = page
+				.getByRole('button', { name: 'Reset dispatch preferences', exact: true })
+				.element()
+			expect(readStates(save)).toContain('disabled')
+			expect(readStates(reset)).toContain('disabled')
 			const status = page.getByRole('status', { name: 'Save status', exact: true }).element()
 			expect(save.nextElementSibling).toBe(reset)
 			expect(reset.nextElementSibling).toBe(status)
@@ -4696,9 +4703,12 @@ describe('showcase journeys', () => {
 				['Trail boots', 'Desk lamp'],
 				['Garden hose', 'Book bundle', 'Gift wrap'],
 			])
-			expect(document.activeElement).toBe(
-				resolveAccessible('button', 'Move Gift wrap to the next list'),
-			)
+			expect(document.activeElement).toBe(resolveAccessible('button', 'Move Gift wrap'))
+			expect(
+				page
+					.getByRole('button', { name: 'Move Gift wrap to the next list', exact: true })
+					.element(),
+			).toHaveProperty('disabled', true)
 			expect(dock.nextElementSibling?.textContent).toBe('Moved to Loading dock, position 3 of 3')
 			await clickAccessible('button', 'Move Gift wrap up')
 			expect(Array.from(dock.children, (item) => readName(item))).toEqual([
@@ -5950,148 +5960,154 @@ describe('showcase journeys', () => {
 		proven.add('Journey')
 	}, 120_000)
 
-	it('J3 browses every section through the contents', async () => {
-		try {
-			// The fragment landing reads the same rest position at reduced motion; the last section keeps the default-motion landing in every variant.
-			await buildJourney(OWN, CAPTURE)
-			createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
-			expect(document.getElementById('navs-tabs-disabled-tab')?.tabIndex).toBe(-1)
-			const visited = new Set<string>()
-			const census = new Set<string>()
-			await openContents()
-			const contents = page.getByRole('region', { name: 'Contents', exact: true })
-			for (const section of SECTIONS) {
+	// The 81-section capture sweep measured 342.35s at 390px on the shared host. Seven
+	// minutes gives that contended run room; ordinary traversal keeps its existing cap.
+	it(
+		'J3 browses every section through the contents',
+		async () => {
+			try {
+				// The fragment landing reads the same rest position at reduced motion; the last section keeps the default-motion landing in every variant.
+				await buildJourney(OWN, CAPTURE)
+				createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
+				expect(document.getElementById('navs-tabs-disabled-tab')?.tabIndex).toBe(-1)
+				const visited = new Set<string>()
+				const census = new Set<string>()
 				await openContents()
-				const label =
-					section.hint === undefined ? section.title : `${section.title} ${section.hint}`
-				expect(
-					isReachable(contents.getByRole('link', { name: label, exact: true }).element()),
-				).toBe(true)
-				const heading = requireValue(document.getElementById(`${section.id}-title`))
-				if (!CAPTURE && section === SECTIONS.at(-1)) {
-					if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
-				}
-				expect(
-					CAPTURE ||
-						section !== SECTIONS.at(-1) ||
-						getComputedStyle(document.documentElement).scrollBehavior === 'smooth',
-				).toBe(true)
-				await clickContents(label)
-				visited.add(section.id)
-				expect(document.title).toContain(section.title)
-				expect(readPage()).not.toMatch(LEAKED_VALUES)
-				expect(document.activeElement).toBe(heading)
-				expect(document.querySelectorAll('[data-workbench-screen]:not([hidden])')).toHaveLength(1)
-				if (OWN.width === 390) {
-					assert.include(
-						readStates(
-							requireValue(document.querySelector('button[aria-controls="contents-panel"]')),
-						),
-						'collapsed',
-					)
-					assert.equal(
-						readStyle(requireValue(document.getElementById('contents-panel')), 'visibility'),
-						'hidden',
-					)
-				}
-				await waitForCondition(
-					`the ${section.title} heading lands clear of the header`,
-					() => {
-						const top = heading.getBoundingClientRect().top
-						return (
-							isRendered(heading) &&
-							top >= page.getByRole('banner').element().getBoundingClientRect().bottom - 1 &&
-							top < innerHeight / 3
+				const contents = page.getByRole('region', { name: 'Contents', exact: true })
+				for (const section of SECTIONS) {
+					await openContents()
+					const label =
+						section.hint === undefined ? section.title : `${section.title} ${section.hint}`
+					expect(
+						isReachable(contents.getByRole('link', { name: label, exact: true }).element()),
+					).toBe(true)
+					const heading = requireValue(document.getElementById(`${section.id}-title`))
+					if (!CAPTURE && section === SECTIONS.at(-1)) {
+						if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
+					}
+					expect(
+						CAPTURE ||
+							section !== SECTIONS.at(-1) ||
+							getComputedStyle(document.documentElement).scrollBehavior === 'smooth',
+					).toBe(true)
+					await clickContents(label)
+					visited.add(section.id)
+					expect(document.title).toContain(section.title)
+					expect(readPage()).not.toMatch(LEAKED_VALUES)
+					expect(document.activeElement).toBe(heading)
+					expect(document.querySelectorAll('[data-workbench-screen]:not([hidden])')).toHaveLength(1)
+					if (OWN.width === 390) {
+						assert.include(
+							readStates(
+								requireValue(document.querySelector('button[aria-controls="contents-panel"]')),
+							),
+							'collapsed',
 						)
-					},
-					{ budget: 5000 },
-				)
-				JOURNAL.record('click', section.title, location.hash)
-				await settleShowcaseScroll()
-				const region = page.getByRole('region', { name: section.title, exact: true }).element()
-				JOURNAL.record('observe', `${section.title} accessibility`, describeTree(region))
-				JOURNAL.record('observe', `${section.title} focus order`, describeFocus(region))
-				for (const token of readCensus(region).tokens) census.add(token)
-				const scrollers = collectScrollRegions(region, 'inline')
-				if (section.id === 'overflow' && OWN.width === 390)
-					assert.include(
-						scrollers,
-						page.getByRole('region', { name: 'Overflow values', exact: true }).element(),
+						assert.equal(
+							readStyle(requireValue(document.getElementById('contents-panel')), 'visibility'),
+							'hidden',
+						)
+					}
+					await waitForCondition(
+						`the ${section.title} heading lands clear of the header`,
+						() => {
+							const top = heading.getBoundingClientRect().top
+							return (
+								isRendered(heading) &&
+								top >= page.getByRole('banner').element().getBoundingClientRect().bottom - 1 &&
+								top < innerHeight / 3
+							)
+						},
+						{ budget: 5000 },
 					)
-				const unhinted = scrollers
-					.filter((scroller) => {
-						const hint = scroller.previousElementSibling
-						return hint === null || hint.localName !== 'p' || !isRendered(hint)
-					})
-					.map((scroller) => scroller.getAttribute('aria-labelledby'))
-				expect(unhinted).toEqual([])
-				placed.add(section.id)
-				// The pointer parks first, so no hovered specimen paints its hover state into the capture.
-				await parkShowcasePointer()
-				await placeShowcaseCapture(PORTFOLIO, section.id, CAPTURE, region)
-				if (section.id === 'focus-ring') {
-					// A Tab to the link paints the ring the section teaches, so the frame shows it.
-					await traverseAccessible('Open shipment LF-2041')
-					await placeShowcaseCapture(PORTFOLIO, 'focus-ring-focused', CAPTURE, region)
-					placed.add('focus-ring-focused')
-				}
-				if (section.id === 'form-controls') {
-					await typeAccessible('Email address', 'reference@example.test')
-					assert.equal(readValue('textbox', 'Email address'), 'reference@example.test')
-					await placeShowcaseCapture(PORTFOLIO, 'form-controls-screen', CAPTURE, region)
-					placed.add('form-controls-screen')
-				}
-				const strip = page
-					.elementLocator(region)
-					.getByRole('navigation', { name: 'On this page', exact: true })
-				if (strip.elements().length > 0) {
-					// Buttons follows its Outline variants link by name and lands that figure at the rest
-					// clearance; the capture frames the landed figure, so it reads as the landing itself.
-					const link =
-						section.id === 'buttons'
-							? strip.getByRole('link', { name: 'Outline variants', exact: true })
-							: strip.getByRole('link').nth(0)
-					const href = requireValue(link.element().getAttribute('href'))
-					await link.click()
+					JOURNAL.record('click', section.title, location.hash)
 					await settleShowcaseScroll()
-					assert.equal(location.hash, href)
-					if (section.id === 'buttons') {
-						const target = requireValue(document.getElementById(href.slice(1)))
-						assert.closeTo(target.getBoundingClientRect().top, 72, 1)
-						// The click left the pointer over a specimen button, so it parks before the shot.
-						await parkShowcasePointer()
-						await waitForAnimations(target)
-						await placeShowcaseCapture(PORTFOLIO, 'reference-anchor', CAPTURE, target)
-						placed.add('reference-anchor')
+					const region = page.getByRole('region', { name: section.title, exact: true }).element()
+					JOURNAL.record('observe', `${section.title} accessibility`, describeTree(region))
+					JOURNAL.record('observe', `${section.title} focus order`, describeFocus(region))
+					for (const token of readCensus(region).tokens) census.add(token)
+					const scrollers = collectScrollRegions(region, 'inline')
+					if (section.id === 'overflow' && OWN.width === 390)
+						assert.include(
+							scrollers,
+							page.getByRole('region', { name: 'Overflow values', exact: true }).element(),
+						)
+					const unhinted = scrollers
+						.filter((scroller) => {
+							const hint = scroller.previousElementSibling
+							return hint === null || hint.localName !== 'p' || !isRendered(hint)
+						})
+						.map((scroller) => scroller.getAttribute('aria-labelledby'))
+					expect(unhinted).toEqual([])
+					placed.add(section.id)
+					// The pointer parks first, so no hovered specimen paints its hover state into the capture.
+					await parkShowcasePointer()
+					await placeShowcaseCapture(PORTFOLIO, section.id, CAPTURE, region)
+					if (section.id === 'focus-ring') {
+						// A Tab to the link paints the ring the section teaches, so the frame shows it.
+						await traverseAccessible('Open shipment LF-2041')
+						await placeShowcaseCapture(PORTFOLIO, 'focus-ring-focused', CAPTURE, region)
+						placed.add('focus-ring-focused')
+					}
+					if (section.id === 'form-controls') {
+						await typeAccessible('Email address', 'reference@example.test')
+						assert.equal(readValue('textbox', 'Email address'), 'reference@example.test')
+						await placeShowcaseCapture(PORTFOLIO, 'form-controls-screen', CAPTURE, region)
+						placed.add('form-controls-screen')
+					}
+					const strip = page
+						.elementLocator(region)
+						.getByRole('navigation', { name: 'On this page', exact: true })
+					if (strip.elements().length > 0) {
+						// Buttons follows its Outline variants link by name and lands that figure at the rest
+						// clearance; the capture frames the landed figure, so it reads as the landing itself.
+						const link =
+							section.id === 'buttons'
+								? strip.getByRole('link', { name: 'Outline variants', exact: true })
+								: strip.getByRole('link').nth(0)
+						const href = requireValue(link.element().getAttribute('href'))
+						await link.click()
+						await settleShowcaseScroll()
+						assert.equal(location.hash, href)
+						if (section.id === 'buttons') {
+							const target = requireValue(document.getElementById(href.slice(1)))
+							assert.closeTo(target.getBoundingClientRect().top, 72, 1)
+							// The click left the pointer over a specimen button, so it parks before the shot.
+							await parkShowcasePointer()
+							await waitForAnimations(target)
+							await placeShowcaseCapture(PORTFOLIO, 'reference-anchor', CAPTURE, target)
+							placed.add('reference-anchor')
+						}
 					}
 				}
+				expect(visited).toEqual(new Set(SECTIONS.map(({ id }) => id)))
+				expect(
+					REGISTRY.filter(
+						(token) =>
+							!collectNames(CLASS_NAMES.veneer.modifiers).includes(token) && !census.has(token),
+					),
+				).toEqual([])
+				await clickContents('Reference')
+				expect(isRendered(requireValue(document.getElementById('reference-title')))).toBe(true)
+				placed.add('reference-composition')
+				await placeShowcaseCapture(
+					PORTFOLIO,
+					'reference-composition',
+					CAPTURE,
+					page.getByRole('region', { name: 'Find the part you need', exact: true }).element(),
+				)
+				JOURNAL.record(
+					'observe',
+					'Reference accessibility',
+					describeTree(page.getByRole('main').element()),
+				)
+				proven.add('Journey')
+			} finally {
+				await parkShowcasePointer()
 			}
-			expect(visited).toEqual(new Set(SECTIONS.map(({ id }) => id)))
-			expect(
-				REGISTRY.filter(
-					(token) =>
-						!collectNames(CLASS_NAMES.veneer.modifiers).includes(token) && !census.has(token),
-				),
-			).toEqual([])
-			await clickContents('Reference')
-			expect(isRendered(requireValue(document.getElementById('reference-title')))).toBe(true)
-			placed.add('reference-composition')
-			await placeShowcaseCapture(
-				PORTFOLIO,
-				'reference-composition',
-				CAPTURE,
-				page.getByRole('region', { name: 'Find the part you need', exact: true }).element(),
-			)
-			JOURNAL.record(
-				'observe',
-				'Reference accessibility',
-				describeTree(page.getByRole('main').element()),
-			)
-			proven.add('Journey')
-		} finally {
-			await parkShowcasePointer()
-		}
-	}, 240_000)
+		},
+		CAPTURE ? 420_000 : 240_000,
+	)
 
 	it('J6 speaks no engine vocabulary', async () => {
 		try {
@@ -6693,6 +6709,7 @@ describe('showcase refusals', () => {
 				expect(frozen.some((element) => element.matches('.nav-link.active'))).toBe(true)
 				expect(frozen.some((element) => element.matches('.alert-dismissible'))).toBe(true)
 				const before = readFrozenShowcase(frozen)
+				const pressed = new Set<string>()
 				const engine = createVeneer(
 					requireValue(document.querySelector<HTMLElement>('[data-workbench]')),
 				)
@@ -6702,10 +6719,20 @@ describe('showcase refusals', () => {
 						const owner = requireValue(root.closest('[data-workbench-screen]'))
 						await clickContents(requireValue(owner.getAttribute('data-workbench-title')))
 						const controls = [root, ...root.querySelectorAll('button, a[href], [tabindex]')].filter(
-							(element) => isReachable(element),
+							(element) => {
+								const box = element.getBoundingClientRect()
+								return (
+									element.matches('button, a[href], [tabindex]') &&
+									element.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
+									box.width > 0 &&
+									box.height > 0
+								)
+							},
 						)
 						for (const control of controls) {
 							await page.elementLocator(control).click()
+							if (control.closest('#engine-states') !== null)
+								pressed.add(control.textContent.trim())
 							await waitForPaint()
 							expect(readFrozenShowcase(frozen)).toEqual(before)
 							await pressKeys('{Enter}')
@@ -6716,6 +6743,15 @@ describe('showcase refusals', () => {
 							expect(readFrozenShowcase(frozen)).toEqual(before)
 						}
 					}
+					expect([...pressed].sort()).toEqual([
+						'Collapsed trigger',
+						'Expanded trigger',
+						'Grid',
+						'List',
+						'Month',
+						'Order notes',
+						'Quarter',
+					])
 					await clickAccessible('button', THEME_LABELS[THEME])
 					await waitForPaint()
 					expect(readFrozenShowcase(frozen)).toEqual(before)
@@ -7228,6 +7264,21 @@ describe('showcase statecharts', () => {
 					state: table.state,
 				})
 				try {
+					if (table.family.startsWith('scrollspy')) {
+						// Keep the visible result panel out of the document's scroll extent: End must
+						// reach the application's footer, not the harness's transition list.
+						harness.root.classList.add(
+							'position-fixed',
+							'bottom-0',
+							'end-0',
+							'w-25',
+							'vh-25',
+							'overflow-auto',
+							'bg-body',
+							'border',
+							'small',
+						)
+					}
 					expect(table.scenarios.length).toBeGreaterThan(0)
 					expect(harness.total).toBe(table.scenarios.length)
 					expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.total)).toBe(

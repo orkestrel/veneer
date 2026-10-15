@@ -9,164 +9,374 @@
 					aria-label="Dispatch priorities"
 				>
 					<li
-						class="list-group-item d-flex align-items-center column-gap-3"
+						class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2"
 						aria-label="Review orders"
 					>
-						<button
-							type="button"
-							class="btn btn-link text-body text-decoration-none"
-							draggable="true"
-							aria-label="Move Review orders"
-						>
-							<span aria-hidden="true">⠿</span>
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline-secondary"
-							command="--previous"
-							commandfor="dispatch-priorities"
-							aria-label="Move Review orders up"
-						>
-							<span aria-hidden="true">↑</span>
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline-secondary"
-							command="--next"
-							commandfor="dispatch-priorities"
-							aria-label="Move Review orders down"
-						>
-							<span aria-hidden="true">↓</span>
-						</button>
-						<span>Review orders</span>
+						<div class="d-flex align-items-center gap-2 flex-grow-1">
+							<button
+								type="button"
+								class="btn btn-link text-body text-decoration-none"
+								draggable="true"
+								aria-label="Move Review orders"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-grip-vertical"
+									viewBox="0 0 16 16"
+								>
+									<path
+										d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+									/>
+								</svg>
+							</button>
+							<span class="flex-grow-1">Review orders</span>
+						</div>
+						<div class="btn-group btn-group-sm" role="group" aria-label="Move Review orders">
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-secondary"
+								command="--previous"
+								commandfor="dispatch-priorities"
+								aria-label="Move Review orders up"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-arrow-up"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+									/>
+								</svg>
+							</button>
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-secondary"
+								command="--next"
+								commandfor="dispatch-priorities"
+								aria-label="Move Review orders down"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-arrow-down"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+									/>
+								</svg>
+							</button>
+						</div>
 					</li>
 					<li
-						class="list-group-item d-flex align-items-center column-gap-3"
+						class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2"
 						aria-label="Prepare labels"
 					>
-						<button
-							type="button"
-							class="btn btn-link text-body text-decoration-none"
-							draggable="true"
-							aria-label="Move Prepare labels"
-						>
-							<span aria-hidden="true">⠿</span>
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline-secondary"
-							command="--previous"
-							commandfor="dispatch-priorities"
-							aria-label="Move Prepare labels up"
-						>
-							<span aria-hidden="true">↑</span>
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline-secondary"
-							command="--next"
-							commandfor="dispatch-priorities"
-							aria-label="Move Prepare labels down"
-						>
-							<span aria-hidden="true">↓</span>
-						</button>
-						<span>Prepare labels</span>
+						<div class="d-flex align-items-center gap-2 flex-grow-1">
+							<button
+								type="button"
+								class="btn btn-link text-body text-decoration-none"
+								draggable="true"
+								aria-label="Move Prepare labels"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-grip-vertical"
+									viewBox="0 0 16 16"
+								>
+									<path
+										d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+									/>
+								</svg>
+							</button>
+							<span class="flex-grow-1">Prepare labels</span>
+						</div>
+						<div class="btn-group btn-group-sm" role="group" aria-label="Move Prepare labels">
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-secondary"
+								command="--previous"
+								commandfor="dispatch-priorities"
+								aria-label="Move Prepare labels up"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-arrow-up"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+									/>
+								</svg>
+							</button>
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-secondary"
+								command="--next"
+								commandfor="dispatch-priorities"
+								aria-label="Move Prepare labels down"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-arrow-down"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+									/>
+								</svg>
+							</button>
+						</div>
 					</li>
 					<li
-						class="list-group-item d-flex align-items-center column-gap-3"
+						class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2"
 						aria-label="Pack parcels"
 					>
-						<button
-							type="button"
-							class="btn btn-link text-body text-decoration-none"
-							draggable="true"
-							aria-label="Move Pack parcels"
-						>
-							<span aria-hidden="true">⠿</span>
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline-secondary"
-							command="--previous"
-							commandfor="dispatch-priorities"
-							aria-label="Move Pack parcels up"
-						>
-							<span aria-hidden="true">↑</span>
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline-secondary"
-							command="--next"
-							commandfor="dispatch-priorities"
-							aria-label="Move Pack parcels down"
-						>
-							<span aria-hidden="true">↓</span>
-						</button>
-						<span>Pack parcels</span>
+						<div class="d-flex align-items-center gap-2 flex-grow-1">
+							<button
+								type="button"
+								class="btn btn-link text-body text-decoration-none"
+								draggable="true"
+								aria-label="Move Pack parcels"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-grip-vertical"
+									viewBox="0 0 16 16"
+								>
+									<path
+										d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+									/>
+								</svg>
+							</button>
+							<span class="flex-grow-1">Pack parcels</span>
+						</div>
+						<div class="btn-group btn-group-sm" role="group" aria-label="Move Pack parcels">
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-secondary"
+								command="--previous"
+								commandfor="dispatch-priorities"
+								aria-label="Move Pack parcels up"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-arrow-up"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+									/>
+								</svg>
+							</button>
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-secondary"
+								command="--next"
+								commandfor="dispatch-priorities"
+								aria-label="Move Pack parcels down"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-arrow-down"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+									/>
+								</svg>
+							</button>
+						</div>
 					</li>
 					<li
-						class="list-group-item d-flex align-items-center column-gap-3"
+						class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2"
 						aria-label="Book collection"
 					>
-						<button
-							type="button"
-							class="btn btn-link text-body text-decoration-none"
-							draggable="true"
-							aria-label="Move Book collection"
-						>
-							<span aria-hidden="true">⠿</span>
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline-secondary"
-							command="--previous"
-							commandfor="dispatch-priorities"
-							aria-label="Move Book collection up"
-						>
-							<span aria-hidden="true">↑</span>
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline-secondary"
-							command="--next"
-							commandfor="dispatch-priorities"
-							aria-label="Move Book collection down"
-						>
-							<span aria-hidden="true">↓</span>
-						</button>
-						<span>Book collection</span>
+						<div class="d-flex align-items-center gap-2 flex-grow-1">
+							<button
+								type="button"
+								class="btn btn-link text-body text-decoration-none"
+								draggable="true"
+								aria-label="Move Book collection"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-grip-vertical"
+									viewBox="0 0 16 16"
+								>
+									<path
+										d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+									/>
+								</svg>
+							</button>
+							<span class="flex-grow-1">Book collection</span>
+						</div>
+						<div class="btn-group btn-group-sm" role="group" aria-label="Move Book collection">
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-secondary"
+								command="--previous"
+								commandfor="dispatch-priorities"
+								aria-label="Move Book collection up"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-arrow-up"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+									/>
+								</svg>
+							</button>
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-secondary"
+								command="--next"
+								commandfor="dispatch-priorities"
+								aria-label="Move Book collection down"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-arrow-down"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+									/>
+								</svg>
+							</button>
+						</div>
 					</li>
 					<li
-						class="list-group-item d-flex align-items-center column-gap-3"
+						class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2"
 						aria-label="Confirm dispatch"
 					>
-						<button
-							type="button"
-							class="btn btn-link text-body text-decoration-none"
-							draggable="true"
-							aria-label="Move Confirm dispatch"
-						>
-							<span aria-hidden="true">⠿</span>
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline-secondary"
-							command="--previous"
-							commandfor="dispatch-priorities"
-							aria-label="Move Confirm dispatch up"
-						>
-							<span aria-hidden="true">↑</span>
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline-secondary"
-							command="--next"
-							commandfor="dispatch-priorities"
-							aria-label="Move Confirm dispatch down"
-						>
-							<span aria-hidden="true">↓</span>
-						</button>
-						<span>Confirm dispatch</span>
+						<div class="d-flex align-items-center gap-2 flex-grow-1">
+							<button
+								type="button"
+								class="btn btn-link text-body text-decoration-none"
+								draggable="true"
+								aria-label="Move Confirm dispatch"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-grip-vertical"
+									viewBox="0 0 16 16"
+								>
+									<path
+										d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+									/>
+								</svg>
+							</button>
+							<span class="flex-grow-1">Confirm dispatch</span>
+						</div>
+						<div class="btn-group btn-group-sm" role="group" aria-label="Move Confirm dispatch">
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-secondary"
+								command="--previous"
+								commandfor="dispatch-priorities"
+								aria-label="Move Confirm dispatch up"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-arrow-up"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+									/>
+								</svg>
+							</button>
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-secondary"
+								command="--next"
+								commandfor="dispatch-priorities"
+								aria-label="Move Confirm dispatch down"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-arrow-down"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+									/>
+								</svg>
+							</button>
+						</div>
 					</li>
 				</ul>
 			</div>
@@ -182,7 +392,7 @@
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="native-board-title">
 			<div class="card-body">
-				<div class="row g-3">
+				<div class="row row-cols-1 row-cols-md-2 g-3">
 					<div class="col">
 						<span class="d-block small fw-semibold mb-2" aria-hidden="true">Packing queue</span>
 						<ul
@@ -192,154 +402,358 @@
 							aria-label="Packing queue"
 						>
 							<li
-								class="list-group-item d-flex flex-wrap align-items-center gap-2"
+								class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2"
 								aria-label="Desk lamp"
 							>
-								<button
-									type="button"
-									class="btn btn-link text-body text-decoration-none"
-									draggable="true"
-									aria-label="Move Desk lamp"
-								>
-									<span aria-hidden="true">⠿</span>
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm btn-outline-secondary"
-									command="--previous"
-									commandfor="packing-queue"
-									aria-label="Move Desk lamp up"
-								>
-									<span aria-hidden="true">↑</span>
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm btn-outline-secondary"
-									command="--next"
-									commandfor="packing-queue"
-									aria-label="Move Desk lamp down"
-								>
-									<span aria-hidden="true">↓</span>
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm btn-outline-secondary"
-									command="--backward"
-									commandfor="packing-queue"
-									aria-label="Move Desk lamp to the previous list"
-								>
-									<span aria-hidden="true">←</span>
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm btn-outline-secondary"
-									command="--forward"
-									commandfor="packing-queue"
-									aria-label="Move Desk lamp to the next list"
-								>
-									<span aria-hidden="true">→</span>
-								</button>
-								<span>Desk lamp</span>
+								<div class="d-flex align-items-center gap-2 flex-grow-1">
+									<button
+										type="button"
+										class="btn btn-link text-body text-decoration-none"
+										draggable="true"
+										aria-label="Move Desk lamp"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-grip-vertical"
+											viewBox="0 0 16 16"
+										>
+											<path
+												d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+											/>
+										</svg>
+									</button>
+									<span class="flex-grow-1">Desk lamp</span>
+								</div>
+								<div class="btn-group btn-group-sm" role="group" aria-label="Move Desk lamp">
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										command="--previous"
+										commandfor="packing-queue"
+										aria-label="Move Desk lamp up"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-arrow-up"
+											viewBox="0 0 16 16"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+											/>
+										</svg>
+									</button>
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										command="--next"
+										commandfor="packing-queue"
+										aria-label="Move Desk lamp down"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-arrow-down"
+											viewBox="0 0 16 16"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+											/>
+										</svg>
+									</button>
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										command="--backward"
+										commandfor="packing-queue"
+										aria-label="Move Desk lamp to the previous list"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-arrow-left"
+											viewBox="0 0 16 16"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8"
+											/>
+										</svg>
+									</button>
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										command="--forward"
+										commandfor="packing-queue"
+										aria-label="Move Desk lamp to the next list"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-arrow-right"
+											viewBox="0 0 16 16"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8"
+											/>
+										</svg>
+									</button>
+								</div>
 							</li>
 							<li
-								class="list-group-item d-flex flex-wrap align-items-center gap-2"
+								class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2"
 								aria-label="Trail boots"
 							>
-								<button
-									type="button"
-									class="btn btn-link text-body text-decoration-none"
-									draggable="true"
-									aria-label="Move Trail boots"
-								>
-									<span aria-hidden="true">⠿</span>
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm btn-outline-secondary"
-									command="--previous"
-									commandfor="packing-queue"
-									aria-label="Move Trail boots up"
-								>
-									<span aria-hidden="true">↑</span>
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm btn-outline-secondary"
-									command="--next"
-									commandfor="packing-queue"
-									aria-label="Move Trail boots down"
-								>
-									<span aria-hidden="true">↓</span>
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm btn-outline-secondary"
-									command="--backward"
-									commandfor="packing-queue"
-									aria-label="Move Trail boots to the previous list"
-								>
-									<span aria-hidden="true">←</span>
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm btn-outline-secondary"
-									command="--forward"
-									commandfor="packing-queue"
-									aria-label="Move Trail boots to the next list"
-								>
-									<span aria-hidden="true">→</span>
-								</button>
-								<span>Trail boots</span>
+								<div class="d-flex align-items-center gap-2 flex-grow-1">
+									<button
+										type="button"
+										class="btn btn-link text-body text-decoration-none"
+										draggable="true"
+										aria-label="Move Trail boots"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-grip-vertical"
+											viewBox="0 0 16 16"
+										>
+											<path
+												d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+											/>
+										</svg>
+									</button>
+									<span class="flex-grow-1">Trail boots</span>
+								</div>
+								<div class="btn-group btn-group-sm" role="group" aria-label="Move Trail boots">
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										command="--previous"
+										commandfor="packing-queue"
+										aria-label="Move Trail boots up"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-arrow-up"
+											viewBox="0 0 16 16"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+											/>
+										</svg>
+									</button>
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										command="--next"
+										commandfor="packing-queue"
+										aria-label="Move Trail boots down"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-arrow-down"
+											viewBox="0 0 16 16"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+											/>
+										</svg>
+									</button>
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										command="--backward"
+										commandfor="packing-queue"
+										aria-label="Move Trail boots to the previous list"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-arrow-left"
+											viewBox="0 0 16 16"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8"
+											/>
+										</svg>
+									</button>
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										command="--forward"
+										commandfor="packing-queue"
+										aria-label="Move Trail boots to the next list"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-arrow-right"
+											viewBox="0 0 16 16"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8"
+											/>
+										</svg>
+									</button>
+								</div>
 							</li>
 							<li
-								class="list-group-item d-flex flex-wrap align-items-center gap-2"
+								class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2"
 								aria-label="Gift wrap"
 							>
-								<button
-									type="button"
-									class="btn btn-link text-body text-decoration-none"
-									draggable="true"
-									aria-label="Move Gift wrap"
-								>
-									<span aria-hidden="true">⠿</span>
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm btn-outline-secondary"
-									command="--previous"
-									commandfor="packing-queue"
-									aria-label="Move Gift wrap up"
-								>
-									<span aria-hidden="true">↑</span>
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm btn-outline-secondary"
-									command="--next"
-									commandfor="packing-queue"
-									aria-label="Move Gift wrap down"
-								>
-									<span aria-hidden="true">↓</span>
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm btn-outline-secondary"
-									command="--backward"
-									commandfor="packing-queue"
-									aria-label="Move Gift wrap to the previous list"
-								>
-									<span aria-hidden="true">←</span>
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm btn-outline-secondary"
-									command="--forward"
-									commandfor="packing-queue"
-									aria-label="Move Gift wrap to the next list"
-								>
-									<span aria-hidden="true">→</span>
-								</button>
-								<span>Gift wrap</span>
+								<div class="d-flex align-items-center gap-2 flex-grow-1">
+									<button
+										type="button"
+										class="btn btn-link text-body text-decoration-none"
+										draggable="true"
+										aria-label="Move Gift wrap"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-grip-vertical"
+											viewBox="0 0 16 16"
+										>
+											<path
+												d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+											/>
+										</svg>
+									</button>
+									<span class="flex-grow-1">Gift wrap</span>
+								</div>
+								<div class="btn-group btn-group-sm" role="group" aria-label="Move Gift wrap">
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										command="--previous"
+										commandfor="packing-queue"
+										aria-label="Move Gift wrap up"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-arrow-up"
+											viewBox="0 0 16 16"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+											/>
+										</svg>
+									</button>
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										command="--next"
+										commandfor="packing-queue"
+										aria-label="Move Gift wrap down"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-arrow-down"
+											viewBox="0 0 16 16"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+											/>
+										</svg>
+									</button>
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										command="--backward"
+										commandfor="packing-queue"
+										aria-label="Move Gift wrap to the previous list"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-arrow-left"
+											viewBox="0 0 16 16"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8"
+											/>
+										</svg>
+									</button>
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										command="--forward"
+										commandfor="packing-queue"
+										aria-label="Move Gift wrap to the next list"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-arrow-right"
+											viewBox="0 0 16 16"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8"
+											/>
+										</svg>
+									</button>
+								</div>
 							</li>
 						</ul>
 					</div>
@@ -352,104 +766,240 @@
 							aria-label="Loading dock"
 						>
 							<li
-								class="list-group-item d-flex flex-wrap align-items-center gap-2"
+								class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2"
 								aria-label="Garden hose"
 							>
-								<button
-									type="button"
-									class="btn btn-link text-body text-decoration-none"
-									draggable="true"
-									aria-label="Move Garden hose"
-								>
-									<span aria-hidden="true">⠿</span>
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm btn-outline-secondary"
-									command="--previous"
-									commandfor="loading-dock"
-									aria-label="Move Garden hose up"
-								>
-									<span aria-hidden="true">↑</span>
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm btn-outline-secondary"
-									command="--next"
-									commandfor="loading-dock"
-									aria-label="Move Garden hose down"
-								>
-									<span aria-hidden="true">↓</span>
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm btn-outline-secondary"
-									command="--backward"
-									commandfor="loading-dock"
-									aria-label="Move Garden hose to the previous list"
-								>
-									<span aria-hidden="true">←</span>
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm btn-outline-secondary"
-									command="--forward"
-									commandfor="loading-dock"
-									aria-label="Move Garden hose to the next list"
-								>
-									<span aria-hidden="true">→</span>
-								</button>
-								<span>Garden hose</span>
+								<div class="d-flex align-items-center gap-2 flex-grow-1">
+									<button
+										type="button"
+										class="btn btn-link text-body text-decoration-none"
+										draggable="true"
+										aria-label="Move Garden hose"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-grip-vertical"
+											viewBox="0 0 16 16"
+										>
+											<path
+												d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+											/>
+										</svg>
+									</button>
+									<span class="flex-grow-1">Garden hose</span>
+								</div>
+								<div class="btn-group btn-group-sm" role="group" aria-label="Move Garden hose">
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										command="--previous"
+										commandfor="loading-dock"
+										aria-label="Move Garden hose up"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-arrow-up"
+											viewBox="0 0 16 16"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+											/>
+										</svg>
+									</button>
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										command="--next"
+										commandfor="loading-dock"
+										aria-label="Move Garden hose down"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-arrow-down"
+											viewBox="0 0 16 16"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+											/>
+										</svg>
+									</button>
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										command="--backward"
+										commandfor="loading-dock"
+										aria-label="Move Garden hose to the previous list"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-arrow-left"
+											viewBox="0 0 16 16"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8"
+											/>
+										</svg>
+									</button>
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										command="--forward"
+										commandfor="loading-dock"
+										aria-label="Move Garden hose to the next list"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-arrow-right"
+											viewBox="0 0 16 16"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8"
+											/>
+										</svg>
+									</button>
+								</div>
 							</li>
 							<li
-								class="list-group-item d-flex flex-wrap align-items-center gap-2"
+								class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2"
 								aria-label="Book bundle"
 							>
-								<button
-									type="button"
-									class="btn btn-link text-body text-decoration-none"
-									draggable="true"
-									aria-label="Move Book bundle"
-								>
-									<span aria-hidden="true">⠿</span>
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm btn-outline-secondary"
-									command="--previous"
-									commandfor="loading-dock"
-									aria-label="Move Book bundle up"
-								>
-									<span aria-hidden="true">↑</span>
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm btn-outline-secondary"
-									command="--next"
-									commandfor="loading-dock"
-									aria-label="Move Book bundle down"
-								>
-									<span aria-hidden="true">↓</span>
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm btn-outline-secondary"
-									command="--backward"
-									commandfor="loading-dock"
-									aria-label="Move Book bundle to the previous list"
-								>
-									<span aria-hidden="true">←</span>
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm btn-outline-secondary"
-									command="--forward"
-									commandfor="loading-dock"
-									aria-label="Move Book bundle to the next list"
-								>
-									<span aria-hidden="true">→</span>
-								</button>
-								<span>Book bundle</span>
+								<div class="d-flex align-items-center gap-2 flex-grow-1">
+									<button
+										type="button"
+										class="btn btn-link text-body text-decoration-none"
+										draggable="true"
+										aria-label="Move Book bundle"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-grip-vertical"
+											viewBox="0 0 16 16"
+										>
+											<path
+												d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+											/>
+										</svg>
+									</button>
+									<span class="flex-grow-1">Book bundle</span>
+								</div>
+								<div class="btn-group btn-group-sm" role="group" aria-label="Move Book bundle">
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										command="--previous"
+										commandfor="loading-dock"
+										aria-label="Move Book bundle up"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-arrow-up"
+											viewBox="0 0 16 16"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+											/>
+										</svg>
+									</button>
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										command="--next"
+										commandfor="loading-dock"
+										aria-label="Move Book bundle down"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-arrow-down"
+											viewBox="0 0 16 16"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+											/>
+										</svg>
+									</button>
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										command="--backward"
+										commandfor="loading-dock"
+										aria-label="Move Book bundle to the previous list"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-arrow-left"
+											viewBox="0 0 16 16"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8"
+											/>
+										</svg>
+									</button>
+									<button
+										type="button"
+										class="btn btn-sm btn-outline-secondary"
+										command="--forward"
+										commandfor="loading-dock"
+										aria-label="Move Book bundle to the next list"
+									>
+										<svg
+											aria-hidden="true"
+											xmlns="http://www.w3.org/2000/svg"
+											width="16"
+											height="16"
+											fill="currentColor"
+											class="bi bi-arrow-right"
+											viewBox="0 0 16 16"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8"
+											/>
+										</svg>
+									</button>
+								</div>
 							</li>
 						</ul>
 					</div>
@@ -475,100 +1025,226 @@
 					aria-label="Returns queue"
 				>
 					<li
-						class="list-group-item d-flex align-items-center column-gap-3"
+						class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2"
 						aria-label="Inspect kettle"
 					>
-						<button
-							type="button"
-							class="btn btn-link text-body text-decoration-none"
-							draggable="true"
-							aria-label="Move Inspect kettle"
-						>
-							<span aria-hidden="true">⠿</span>
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline-secondary"
-							command="--previous"
-							commandfor="returns-queue"
-							aria-label="Move Inspect kettle up"
-						>
-							<span aria-hidden="true">↑</span>
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline-secondary"
-							command="--next"
-							commandfor="returns-queue"
-							aria-label="Move Inspect kettle down"
-						>
-							<span aria-hidden="true">↓</span>
-						</button>
-						<span>Inspect kettle</span>
+						<div class="d-flex align-items-center gap-2 flex-grow-1">
+							<button
+								type="button"
+								class="btn btn-link text-body text-decoration-none"
+								draggable="true"
+								aria-label="Move Inspect kettle"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-grip-vertical"
+									viewBox="0 0 16 16"
+								>
+									<path
+										d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+									/>
+								</svg>
+							</button>
+							<span class="flex-grow-1">Inspect kettle</span>
+						</div>
+						<div class="btn-group btn-group-sm" role="group" aria-label="Move Inspect kettle">
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-secondary"
+								command="--previous"
+								commandfor="returns-queue"
+								aria-label="Move Inspect kettle up"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-arrow-up"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+									/>
+								</svg>
+							</button>
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-secondary"
+								command="--next"
+								commandfor="returns-queue"
+								aria-label="Move Inspect kettle down"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-arrow-down"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+									/>
+								</svg>
+							</button>
+						</div>
 					</li>
 					<li
-						class="list-group-item list-group-item-warning d-flex align-items-center column-gap-3"
+						class="list-group-item list-group-item-warning d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2"
 						aria-label="Refund order"
 					>
-						<button
-							type="button"
-							class="btn btn-link text-body text-decoration-none"
-							draggable="true"
-							aria-label="Move Refund order"
-						>
-							<span aria-hidden="true">⠿</span>
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline-secondary"
-							command="--previous"
-							commandfor="returns-queue"
-							aria-label="Move Refund order up"
-						>
-							<span aria-hidden="true">↑</span>
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline-secondary"
-							command="--next"
-							commandfor="returns-queue"
-							aria-label="Move Refund order down"
-						>
-							<span aria-hidden="true">↓</span>
-						</button>
-						<span>Refund order</span>
+						<div class="d-flex align-items-center gap-2 flex-grow-1">
+							<button
+								type="button"
+								class="btn btn-link text-body text-decoration-none"
+								draggable="true"
+								aria-label="Move Refund order"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-grip-vertical"
+									viewBox="0 0 16 16"
+								>
+									<path
+										d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+									/>
+								</svg>
+							</button>
+							<span class="flex-grow-1">Refund order</span>
+						</div>
+						<div class="btn-group btn-group-sm" role="group" aria-label="Move Refund order">
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-secondary"
+								command="--previous"
+								commandfor="returns-queue"
+								aria-label="Move Refund order up"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-arrow-up"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+									/>
+								</svg>
+							</button>
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-secondary"
+								command="--next"
+								commandfor="returns-queue"
+								aria-label="Move Refund order down"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-arrow-down"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+									/>
+								</svg>
+							</button>
+						</div>
 					</li>
 					<li
-						class="list-group-item d-flex align-items-center column-gap-3"
+						class="list-group-item d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2"
 						aria-label="Restock shelf"
 					>
-						<button
-							type="button"
-							class="btn btn-link text-body text-decoration-none"
-							draggable="true"
-							aria-label="Move Restock shelf"
-						>
-							<span aria-hidden="true">⠿</span>
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline-secondary"
-							command="--previous"
-							commandfor="returns-queue"
-							aria-label="Move Restock shelf up"
-						>
-							<span aria-hidden="true">↑</span>
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline-secondary"
-							command="--next"
-							commandfor="returns-queue"
-							aria-label="Move Restock shelf down"
-						>
-							<span aria-hidden="true">↓</span>
-						</button>
-						<span>Restock shelf</span>
+						<div class="d-flex align-items-center gap-2 flex-grow-1">
+							<button
+								type="button"
+								class="btn btn-link text-body text-decoration-none"
+								draggable="true"
+								aria-label="Move Restock shelf"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-grip-vertical"
+									viewBox="0 0 16 16"
+								>
+									<path
+										d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"
+									/>
+								</svg>
+							</button>
+							<span class="flex-grow-1">Restock shelf</span>
+						</div>
+						<div class="btn-group btn-group-sm" role="group" aria-label="Move Restock shelf">
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-secondary"
+								command="--previous"
+								commandfor="returns-queue"
+								aria-label="Move Restock shelf up"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-arrow-up"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+									/>
+								</svg>
+							</button>
+							<button
+								type="button"
+								class="btn btn-sm btn-outline-secondary"
+								command="--next"
+								commandfor="returns-queue"
+								aria-label="Move Restock shelf down"
+							>
+								<svg
+									aria-hidden="true"
+									xmlns="http://www.w3.org/2000/svg"
+									width="16"
+									height="16"
+									fill="currentColor"
+									class="bi bi-arrow-down"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+									/>
+								</svg>
+							</button>
+						</div>
 					</li>
 				</ul>
 			</div>

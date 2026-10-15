@@ -439,12 +439,12 @@ describe('createMatrix', () => {
 				).querySelectorAll('th:first-child'),
 			].map((cell) => cell.className)
 		expect(shown('text', ['text-body', 'text-reset'], 'text')).toStrictEqual([
-			'd-none d-sm-table-cell',
+			'd-none d-sm-table-cell text-start',
 			'fw-normal d-none d-sm-table-cell',
 			'fw-normal d-none d-sm-table-cell',
 		])
-		expect(shown('swatch', ['bg-body'], 'bg')).toStrictEqual(['', 'fw-normal'])
-		expect(shown('column', ['col-6', 'col-md-6'], 'col')).toStrictEqual(['', 'fw-normal'])
+		expect(shown('swatch', ['bg-body'], 'bg')).toStrictEqual(['text-start', 'fw-normal'])
+		expect(shown('column', ['col-6', 'col-md-6'], 'col')).toStrictEqual(['text-start', 'fw-normal'])
 	})
 
 	it('stands a viewport family across one body row under its values, where a sized family takes a row each', () => {
@@ -814,7 +814,7 @@ describe('createSection', () => {
 				// Control: put the responsive card beside the minimum card, then stretch the row.
 				// The shipped responsive card occupies its own row.
 				const grid = requireValue(small.closest('.row'))
-				requireValue(requireValue(bars[0]).closest('.col-xl-12')).className = 'col d-flex'
+				for (const column of grid.children) column.classList.remove('col-12', 'col-xl-12')
 				grid.classList.remove('align-items-start')
 				expect(reach() > 50).toBe(width === 1280)
 			} finally {
@@ -981,14 +981,14 @@ describe('createSection', () => {
 			expect([...host.querySelectorAll('figure')].map((figure) => figure.id)).toStrictEqual([
 				'display-display-values',
 			])
-			expect(host.querySelector('figure')?.parentElement?.className).toBe('col-xl-12 d-flex')
+			expect(host.querySelector('figure')?.parentElement?.className).toBe('col-12 col-xl-12 d-flex')
 			expect(readName(requireValue(host.querySelector('figure')))).toBe('Display values')
 		} finally {
 			host.remove()
 		}
 	})
 
-	it('gives each templated row its figure and a base-only family a half-width column', () => {
+	it('gives each templated row its figure and an unpaired family a full-width column', () => {
 		const spacing = requireValue(SECTIONS.find((section) => section.id === 'spacing'))
 		const rows = OWNERSHIP.filter((owner) => owner.section === 'spacing')
 		const element = createSection(document, spacing, FAMILIES)
@@ -1001,7 +1001,7 @@ describe('createSection', () => {
 		const shadows = requireValue(SECTIONS.find((section) => section.id === 'shadows'))
 		expect(
 			createSection(document, shadows, FAMILIES).querySelector('figure')?.parentElement?.className,
-		).toBe('col d-flex')
+		).toBe('col d-flex col-12 col-xl-12')
 	})
 
 	it('hints that a matrix with infix columns scrolls below the xl breakpoint, and no other', () => {

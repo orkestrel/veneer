@@ -14,17 +14,20 @@
 				</ul>
 			</div>
 			<figcaption class="card-footer bg-transparent">
-				<button
-					type="button"
-					class="btn btn-secondary"
-					commandfor="dispatch-checklist"
-					command="--wake"
-					aria-pressed="false"
-					aria-describedby="dispatch-checklist-detail"
-				>
-					Keep screen on
-				</button>
-				<output class="ms-2" aria-live="polite" aria-label="Screen lock status"
+				<div class="form-check form-switch">
+					<input
+						id="dispatch-screen-lock"
+						class="form-check-input"
+						type="checkbox"
+						role="switch"
+						aria-describedby="dispatch-checklist-detail"
+					/>
+					<label class="form-check-label" for="dispatch-screen-lock">Keep screen on</label>
+				</div>
+				<output
+					class="d-block small text-body-secondary mt-2"
+					aria-live="polite"
+					aria-label="Screen lock status"
 					>Screen can sleep</output
 				>
 				<ul

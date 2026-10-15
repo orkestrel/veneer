@@ -5505,7 +5505,7 @@ The following specimens exercise the native modules:
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Copy button             | The copy button, composed through `createCopierPlugin()` in `app/browser/Reference.ts`                                                                         | A polite `Copy status` output reads `Copied` after success, and after a failure it names the reason.                                                                                                                                                                                                                                                                         |
 | Native sortable list    | The `Dispatch priorities` list and the `Returns queue` list with the `drag-success` class, composed through `createDragPlugin()` in `app/browser/Reference.ts` | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The `./styles` sheet paints the dragged row and the insertion line, and on the Returns queue it draws the line and the drop tint in the success emphasis color, over its warning row too. A move with nowhere to go is disabled and hands focus to its row's grip. |
-| Keep-screen-on toggle   | The Keep screen on button, composed through `createWakePlugin()` in `app/browser/Reference.ts`                                                                 | The polite Screen lock status output reads Screen stays on, Screen can sleep, a refusal with its reason, or Screen lock release failed. After a refusal, a detail list beside it prints the facts behind the reason.                                                                                                                                                         |
+| Keep-screen-on toggle   | The Keep screen on switch, composed through `createWake()` in `app/browser/Reference.ts`                                                                       | The polite Screen lock status output reads Screen stays on, Screen can sleep, a refusal with its reason, or Screen lock release failed. After a refusal, a detail list beside it prints the facts behind the reason.                                                                                                                                                         |
 | Fullscreen toggle       | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/Reference.ts`                                                               | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                                                                                                                                                                                                                |
 | Relative time           | The card footer and dispatch table, composed through `createTimePlugin()` in `app/browser/Reference.ts`                                                        | Fixed ISO instants gain relative text at runtime. The polite Relative time changes output counts the section's change events.                                                                                                                                                                                                                                                |
 | Acknowledged form edits | The Dispatch preferences form, composed through `createVeneerForm()` in `app/browser/Reference.ts`                                                             | The session-only specimen acknowledges a Form receipt on Save and restores its baseline on Reset, and holds both disabled while the form is clean. Settings demonstrates actual device persistence; submitting alone never acknowledges a save.                                                                                                                              |
@@ -5516,6 +5516,14 @@ The `runs the command palette specimen's copy, full-screen, and link actions aft
 case runs each option by keyboard through the mounted showcase and reads the status, the
 full-screen element, and the arrival; see the
 [section proofs](../tests/app/browser/sections/integration.test.ts).
+
+Reference cards end at their content, and tall specimens and the final unpaired frame fill a row.
+The index uses cards with list-group links. Copy readouts follow their icon buttons, the Column sort
+table explains its blank count, and Live components scrolls with the document beneath sticky pills.
+The `D11 composes native controls with adjacent readouts and document scrolling`,
+`D10 detects stretched cards and an isolated half-width final frame`, and
+`D11 updates range readouts through keyboard input` cases pin the composition and range feedback;
+see the [reference proofs](../tests/app/browser/Reference.test.ts).
 
 An action with nothing to do is disabled in the reference as it is on the pages. The Form changes
 specimen disables Save and Reset while its form is clean, enables both on the first edit, and moves
@@ -5547,7 +5555,7 @@ same policy blocks it on the top-level page itself; the page was hidden when the
 otherwise a plain Screen lock refused. The page reads the policy from the `allowsFeature` method of
 `document.featurePolicy` where the browser provides it, and treats a missing answer as unknown,
 never as a refusal. A failed release reads Screen lock release failed. The detail list isn't a
-live region; the button names it through `aria-describedby`, and its `user-select-all` class makes
+live region; the switch names it through `aria-describedby`, and its `user-select-all` class makes
 a selection inside it take the whole list for copying. It prints the error's name and message, the `location.protocol` value, the
 `isSecureContext` value, whether `navigator.wakeLock` is undefined, whether `self` is `top`,
 the policy answer or `unknown`, the visibility when the request started, the
@@ -5621,7 +5629,8 @@ shows its reader the word frozen: the
 `speaks no harness word in a caption, a lead, or an accessible name of any section` case reads every
 section's text and labels for it; see the [section proofs](../tests/app/browser/sections/integration.test.ts). The
 `leaves every frozen-state specimen where it was drawn when the engine runs` case refuses the
-Engine-set preview controls, presses the static dialog's buttons, and reads their states unchanged.
+Engine-set preview controls in the accessibility tree, clicks the visible static previews by their
+geometry, and reads their states unchanged.
 
 A popover or tooltip preview draws its trigger beside the panel to show the placement. That trigger
 carries `tabindex="-1"` and `aria-hidden="true"`, the attributes Bootstrap's documentation writes for
@@ -5633,7 +5642,8 @@ case reads the Popovers and Tooltips snapshots and focus orders, against a previ
 plain as its control; see the [reference proofs](../tests/app/browser/Reference.test.ts).
 
 The Engine-set states links and buttons and the Static dismissible alert's close preview carry
-the same two attributes and retain their Bootstrap classes. The
+the same two attributes and retain their Bootstrap classes. Control-only lists, groups, and accordion
+headings also carry `aria-hidden="true"`, so they add no empty structure to the tree. The
 `AF hides static controls in %s from the tree and tab order` case reads those specimens beside a
 plain control. The Command palette field is named Find an action, matching its prompt, while
 the dialog keeps Actions; the `AF names the action field by its visible prompt and keeps the dialog named`
@@ -5654,8 +5664,8 @@ row; see the [constant proofs](../tests/app/browser/constants.test.ts).
 
 ### Live components
 
-The Live components section of the Interactions group gathers one example of each plugin in a
-scrolling frame. The `app/browser/main.ts` entry starts the `Showcase` entity, which owns its reference
+The Live components section of the Interactions group gathers one example of each plugin under a
+sticky pill bar and uses the document's scroll. The `app/browser/main.ts` entry starts the `Showcase` entity, which owns its reference
 Veneer scope on the mounted page element. A `pagehide` event whose `persisted` value is false
 destroys the engine scope and the mount, and a page that the back/forward cache stores and
 restores keeps both, as the `keeps the restored page interactive until a later departure` case
@@ -5922,7 +5932,10 @@ so the 1280 px tables keep only the rows that prove the control is available the
 `keeps wide navbar and drawer availability with an unchanged row in each table` case pins; see the
 [setup proofs](../tests/setupBrowser.test.ts).
 
-The `scrollspy` tables hold the destinations the observer reaches at their width. At 1280 px,
+Live components enables Scrollspy's `edges` option so the first and last visible sections keep
+their marks at the document boundaries. The `scrollspy` tables drive the document with native scroll
+keys while focus stays in Live examples, and read document scroll completion and viewport intersections. They hold the
+destinations the observer reaches at their width. At 1280 px,
 scrolling down from Feedback activates Overlays and other down rows land on Motion, and scrolling
 up from Motion activates Disclosure and other up rows land on Feedback. At 390 px, each row moves
 one section, except that scrolling up from Overlays lands on Feedback.

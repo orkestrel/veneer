@@ -943,22 +943,24 @@ describe('component statechart setup', () => {
 			await enterShowcaseRegion(row.specimen.region)
 			await row.arrange(row.specimen, 'Feedback')
 			const region = page.getByRole('region', { name: row.specimen.region, exact: true }).element()
-			const before = region.scrollTop
-			expect(Math.ceil(before + region.clientHeight)).toBeLessThan(region.scrollHeight)
+			const scroller = requireValue(document.scrollingElement)
+			const before = scroller.scrollTop
+			expect(Math.ceil(before + scroller.clientHeight)).toBeLessThan(scroller.scrollHeight)
+			expect(region.scrollHeight).toBe(region.clientHeight)
 			expect(document.activeElement).toBe(region)
 			const [events] = await Promise.all([
 				waitForEvent<readonly [Event]>(
 					(listener) => {
-						region.addEventListener('scrollend', listener)
-						return () => region.removeEventListener('scrollend', listener)
+						document.addEventListener('scrollend', listener)
+						return () => document.removeEventListener('scrollend', listener)
 					},
-					'the region emits scrollend for ArrowDown',
+					'the document emits scrollend for ArrowDown',
 					COMPONENT_WAIT,
 				),
 				pressKeys('{ArrowDown}'),
 			])
-			expect(events[0].target).toBe(region)
-			expect(region.scrollTop).toBeGreaterThan(before)
+			expect(events[0].target).toBe(document)
+			expect(scroller.scrollTop).toBeGreaterThan(before)
 		} finally {
 			await parkShowcasePointer()
 			await releaseMedia()
@@ -981,6 +983,7 @@ describe('component statechart setup', () => {
 					.getByRole('region', { name: row.specimen.region, exact: true })
 					.element()
 				const navigation = requireValue(row.specimen.navigation)
+				const scroller = requireValue(document.scrollingElement)
 				if (!(region instanceof HTMLElement))
 					throw new Error('Scrollspy region is not an HTML element')
 				expect(readScrollspySelection(row.specimen)).toBe('Feedback')
@@ -989,26 +992,23 @@ describe('component statechart setup', () => {
 				await pressScrollKey(region, '{Home}', navigation)
 				expect(readScrollspySelection(row.specimen)).toBe('Feedback')
 				await pressScrollKey(region, '{PageDown}', navigation)
-				expect(region.scrollTop).toBeGreaterThan(0)
-				const top = region.scrollTop
+				expect(scroller.scrollTop).toBeGreaterThan(0)
+				const top = scroller.scrollTop
 				await pressScrollKey(region, '{PageUp}', navigation)
-				expect(region.scrollTop).toBeLessThan(top)
+				expect(scroller.scrollTop).toBeLessThan(top)
 				await pressScrollKey(region, '{ArrowDown}', navigation)
-				const down = region.scrollTop
+				const down = scroller.scrollTop
 				await pressScrollKey(region, '{ArrowUp}', navigation)
-				expect(region.scrollTop).toBeLessThan(down)
+				expect(scroller.scrollTop).toBeLessThan(down)
 			} finally {
 				await parkShowcasePointer()
 				await releaseMedia()
 			}
 		},
 	)
-	it('settles a boundary End through the outer page and leaves Escape unchanged', async () => {
+	it('settles a boundary End at the document edge and leaves Escape unchanged', async () => {
 		try {
-			const tail = render('<div style="height: 120vh" aria-label="Outer scrolling fixture"></div>')
-			teardown.add(() => tail.remove())
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
-			document.body.append(tail)
 			createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
 			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'))
 			const row = requireValue(table.scenarios[0])
@@ -1018,19 +1018,18 @@ describe('component statechart setup', () => {
 			const navigation = requireValue(row.specimen.navigation)
 			if (!(region instanceof HTMLElement))
 				throw new Error('Scrollspy region is not an HTML element')
-			const top = region.scrollTop
-			const before = scrollY
-			expect(Math.ceil(top + region.clientHeight)).toBe(region.scrollHeight)
+			const scroller = requireValue(document.scrollingElement)
+			const top = scroller.scrollTop
+			expect(Math.ceil(top + scroller.clientHeight)).toBe(scroller.scrollHeight)
 			expect(document.activeElement).toBe(region)
 			await pressScrollKey(region, '{End}', navigation)
-			expect(region.scrollTop).toBe(top)
-			expect(scrollY).toBeGreaterThan(before)
+			expect(scroller.scrollTop).toBe(top)
 			expect(document.activeElement).toBe(region)
 			const settled = scrollY
 			await settleShowcaseScroll()
 			expect(scrollY).toBe(settled)
 			await pressScrollKey(region, '{Escape}', navigation)
-			expect(region.scrollTop).toBe(top)
+			expect(scroller.scrollTop).toBe(top)
 			expect(readScrollspySelection(row.specimen)).toBe('Motion')
 		} finally {
 			await parkShowcasePointer()
@@ -1048,8 +1047,9 @@ describe('component statechart setup', () => {
 			await enterShowcaseRegion(row.specimen.region)
 			await row.arrange(row.specimen, 'Motion')
 			const region = page.getByRole('region', { name: row.specimen.region, exact: true }).element()
-			const top = region.scrollTop
-			expect(Math.ceil(top + region.clientHeight)).toBe(region.scrollHeight)
+			const scroller = requireValue(document.scrollingElement)
+			const top = scroller.scrollTop
+			expect(Math.ceil(top + scroller.clientHeight)).toBe(scroller.scrollHeight)
 			region.blur()
 			if (!(region instanceof HTMLElement))
 				throw new Error('Scrollspy region is not an HTML element')
@@ -1058,7 +1058,7 @@ describe('component statechart setup', () => {
 				'Scrolling {ArrowDown} cannot reach Feedback',
 			)
 			expect(recorder.count).toBe(0)
-			expect(region.scrollTop).toBe(top)
+			expect(scroller.scrollTop).toBe(top)
 			await expect(
 				pressScrollKey(region, '{ArrowUp}', requireValue(row.specimen.navigation)),
 			).rejects.toThrow('has focus outside its region: <body')
@@ -5438,10 +5438,33 @@ describe('shell instruments', () => {
 				await enterShowcaseRegion(region)
 				expect(readStates(resolveAccessibleWithin(region, 'button', name))).toEqual(states)
 			}
-			// Control: an ordinary modal trigger announces no expanded state.
-			expect(readStates(resolveAccessibleWithin('Modal', 'button', 'Archive project'))).not.toEqual(
-				['expanded'],
-			)
+			await enterShowcaseRegion('Engine-set states')
+			const previews = [
+				...requireValue(document.getElementById('engine-states')).querySelectorAll(
+					'button[aria-expanded]',
+				),
+			]
+			expect(
+				previews.map((button) => [
+					button.textContent.trim(),
+					button.getAttribute('aria-expanded'),
+					button.classList.contains('collapsed'),
+				]),
+			).toEqual([
+				['Expanded trigger', 'true', false],
+				['Collapsed trigger', 'false', true],
+				['Order notes', 'true', false],
+			])
+			// Control: a lost state changes the same direct reading despite the hidden control.
+			const collapsed = requireValue(previews[1])
+			collapsed.removeAttribute('aria-expanded')
+			collapsed.classList.remove('collapsed')
+			expect([
+				collapsed.getAttribute('aria-expanded'),
+				collapsed.classList.contains('collapsed'),
+			]).toEqual([null, false])
+			collapsed.setAttribute('aria-expanded', 'false')
+			collapsed.classList.add('collapsed')
 			for (const [role, name] of REFUSED_CONTROLS) {
 				await clickContents(
 					name === 'Manifest LF-0412'

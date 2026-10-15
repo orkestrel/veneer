@@ -195,6 +195,11 @@ source-owned matching, loading rows, and native select options. N7 uses a physic
 fallback for Palette shortcuts. C3 retains the documented `data-vn-expanded` author hook; the
 active-option selector change belongs to the styles lane.
 
+The reference design lane now uses content-height frames, full-width tall and unpaired specimens,
+grouped index cards, adjacent copy readouts, a native screen-lock switch, and document scrolling
+for Live components. Its icon catalog integration and the library's resting sort indicator remain
+cross-lane work; final acceptance still requires the merged capture review and gates.
+
 The agreed engine scope is complete on 2026-10-12: Bootstrap-compatible mechanics, Form and Table integration, grouped Drag, Intake, Splitter, and the separate Workspace composition are locally accepted. No engine implementation item remains in this phase. The next product phase is the deferred styles work; preserve the tenets and choose additions through concrete showcase uses. It opens with a visual round over the accepted capture portfolio (user, 2026-10-14): the design verdict of that day ruled the showcase not yet beautiful and not yet clearly better than the Elements and Mailbox prior art, and the round's verdicts, library additions, examples, and captures land together as the phase's first work. Publication and formal agent-facing skill acceptance are separate open obligations.
 
 ### Library gaps from the showcase redesign

@@ -14,29 +14,34 @@
 		</article>
 	</div>
 	<div class="col">
-		<table class="table mb-0">
-			<caption>
-				Dispatch updates
-			</caption>
-			<thead>
-				<tr>
-					<th scope="col">Consignment</th>
-					<th scope="col">Updated</th>
-				</tr>
-			</thead>
-			<tbody>
-				<tr>
-					<th scope="row">Rotterdam</th>
-					<td><time datetime="2026-09-16T14:00:00Z" data-vn-time>2026-09-16</time></td>
-				</tr>
-				<tr>
-					<th scope="row">Antwerp</th>
-					<td><time datetime="2025-05-12T08:00:00Z" data-vn-time>2025-05-12</time></td>
-				</tr>
-			</tbody>
-		</table>
-	</div>
-	<div class="col">
-		<output aria-live="polite" aria-label="Relative time changes">0 changes</output>
+		<div class="card card-body">
+			<table class="table mb-0">
+				<caption>
+					Dispatch updates
+				</caption>
+				<thead>
+					<tr>
+						<th scope="col">Consignment</th>
+						<th scope="col">Updated</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">Rotterdam</th>
+						<td><time datetime="2026-09-16T14:00:00Z" data-vn-time>2026-09-16</time></td>
+					</tr>
+					<tr>
+						<th scope="row">Antwerp</th>
+						<td><time datetime="2025-05-12T08:00:00Z" data-vn-time>2025-05-12</time></td>
+					</tr>
+				</tbody>
+			</table>
+			<output
+				class="small text-body-secondary mt-2"
+				aria-live="polite"
+				aria-label="Relative time changes"
+				>0 changes</output
+			>
+		</div>
 	</div>
 </div>

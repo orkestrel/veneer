@@ -459,13 +459,13 @@ export function createMatrix(
 		NAMED_TEMPLATES.has(template) && matrix.columns.every((column) => column === undefined)
 	const value = named ? 'd-none d-sm-table-cell' : ''
 	const heading = buildElement(document, 'tr')
-	heading.append(buildElement(document, 'th', value, 'Value'))
+	heading.append(buildElement(document, 'th', `${value} text-start`, 'Value'))
 	for (const column of matrix.columns) {
 		heading.append(
 			buildElement(
 				document,
 				'th',
-				`${FLUID_TEMPLATES.has(template) || template === 'float' || template === 'wrap' ? 'px-5' : ''}${column === undefined ? '' : ' font-monospace'}`,
+				`text-start ${FLUID_TEMPLATES.has(template) || template === 'float' || template === 'wrap' ? 'px-5' : ''}`,
 				column ?? 'Base',
 			),
 		)
@@ -672,7 +672,7 @@ export function createClassList(document: Document, classes: string): HTMLElemen
  *
  * @remarks
  * `input.id` is the figure id, and the caption's title span, its first child, takes the id
- * `ID-title`. The figure fills its grid column, so two figures in one grid row share one height.
+ * `ID-title`. The figure fills its column; the row aligns columns at their content height.
  *
  * @example
  * ```ts
@@ -826,9 +826,8 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
  * matrix figure titled `owner.title`, with the id `SECTION-TITLE` where `TITLE` is the title in
  * lowercase with each run of other characters as one hyphen. A matrix with an infix column spans
  * the grid and opens with a hint below the `xl` breakpoint that the table scrolls sideways.
- * Background and overflow matrices also span the grid to keep swatches and labels clear. A section
- * with a `viewport` matrix aligns its cards to the top of their row, so the card beside that tall
- * matrix keeps the height of its own rows.
+ * Background, overflow, and viewport matrices also span the grid. Every figure row aligns its
+ * columns at their content height; display headings and an unpaired final figure span the grid.
  * A section whose `tabs` name tab titles stands each matrix behind the tab its `Owner` row names,
  * through `createTabs`, so one tab's matrices show at a time, and it carries no `createStrip`
  * navigation, because a link to a figure in a hidden pane lands nowhere.
@@ -886,13 +885,7 @@ export function createSection(
 		frame.append(body)
 		element.append(frame)
 	}
-	// A viewport matrix is as tall as the viewport, so the card beside it keeps its own height
-	// rather than stretching to the row.
-	const tall = [...families].some(
-		([owner, names]) =>
-			owner.section === section.id && owner.template === 'viewport' && names.length > 0,
-	)
-	const columns = `row row-cols-1 row-cols-xl-2 g-4${tall ? ' align-items-start' : ''}`
+	const columns = 'row row-cols-1 row-cols-xl-2 g-4 align-items-start'
 	const grid = buildElement(document, 'div', columns)
 	const tabs = section.tabs ?? []
 	const panes = new Map(tabs.map((tab) => [tab, buildElement(document, 'div', columns)]))
@@ -923,8 +916,8 @@ export function createSection(
 		const cell = buildElement(
 			document,
 			'div',
-			responsive || section.id === 'background' || template === 'scroll'
-				? 'col-xl-12 d-flex'
+			responsive || section.id === 'background' || template === 'scroll' || template === 'viewport'
+				? 'col-12 col-xl-12 d-flex'
 				: 'col d-flex',
 		)
 		cell.append(
@@ -971,6 +964,24 @@ export function createSection(
 			}
 		}
 		element.append(template.content)
+	}
+	// Specimen frames share one content-height policy, including authored fragments.
+	for (const row of element.querySelectorAll('.row')) {
+		const cells = [...row.children].filter(
+			(cell) => cell.querySelector(':scope > figure.card') !== null,
+		)
+		if (cells.length === 0 || row.closest('.card-body') !== null) continue
+		row.classList.add('align-items-start')
+		let pending: Element | undefined
+		for (const cell of cells) {
+			if (cell.querySelector('[class*="display-"]') !== null)
+				cell.classList.add('col-12', 'col-xl-12')
+			if (cell.classList.contains('col-12') || cell.classList.contains('col-xl-12')) {
+				pending?.classList.add('col-12', 'col-xl-12')
+				pending = undefined
+			} else pending = pending === undefined ? cell : undefined
+		}
+		pending?.classList.add('col-12', 'col-xl-12')
 	}
 	for (const figure of collectFigures(element)) {
 		if (figure.id !== '') continue
@@ -1034,7 +1045,7 @@ export function createStrip(
 	navigation.setAttribute('aria-labelledby', `${id}-contents-title`)
 	const label = buildElement(document, 'span', 'fw-semibold text-body-secondary', 'On this page')
 	label.id = `${id}-contents-title`
-	const list = buildElement(document, 'ul', 'list-inline mb-0')
+	const list = buildElement(document, 'ul', 'list-inline d-flex flex-wrap column-gap-3 mb-0')
 	for (const entry of entries) {
 		const link = buildElement(
 			document,
@@ -1043,7 +1054,7 @@ export function createStrip(
 			entry.title,
 		)
 		link.href = `#${entry.id}`
-		const item = buildElement(document, 'li', 'list-inline-item')
+		const item = buildElement(document, 'li', 'd-block')
 		item.append(link)
 		list.append(item)
 	}
@@ -1686,7 +1697,7 @@ export function createExample(document: Document, example: ExampleSection): HTML
 }
 
 /**
- * Creates the reference index: its heading and one row per group listing that group's pages.
+ * Creates the reference index: its heading and grouped cards listing the reference pages.
  *
  * @param document - The document that owns the index.
  * @returns A `section#reference` labelled by `h1#reference-title`, holding one
@@ -1694,10 +1705,10 @@ export function createExample(document: Document, example: ExampleSection): HTML
  * `h2#reference-GROUP-title`.
  *
  * @remarks
- * The lead names `VERSIONS.bootstrap` and the page count `SECTIONS.length`. Each group row prints
- * the group icon, title, its derived page count ("1 page" or "N pages"), and `group.lead`, beside
- * one link per section of the group in page order. The group titles are the index's only `h2`
- * headings.
+ * The lead names `VERSIONS.bootstrap` and the page count `SECTIONS.length`. Each group prints
+ * its icon, title, derived page count ("1 page" or "N pages"), and `group.lead`, followed by
+ * list-group links in page order. Single-page groups share a card. The group titles are the
+ * index's only `h2` headings.
  *
  * @example
  * ```ts
@@ -1728,13 +1739,17 @@ export function createReferenceIndex(document: Document): HTMLElement {
 	)
 	reading.append(measure)
 	index.append(eyebrow, heading, reading)
+	const grid = buildElement(document, 'div', 'row row-cols-1 row-cols-md-2 g-4 align-items-start')
+	const singles = buildElement(document, 'div', 'card')
+	const shared = buildElement(document, 'div', 'col')
+	shared.append(singles)
 	for (const group of GROUPS) {
 		const members = SECTIONS.filter((section) => section.group === group.id)
-		const row = buildElement(document, 'section', 'row g-3 py-4 border-top')
+		const row = buildElement(document, 'section', members.length === 1 ? 'card-body' : 'card')
 		row.id = `reference-${group.id}`
 		row.tabIndex = -1
 		row.setAttribute('aria-labelledby', `reference-${group.id}-title`)
-		const header = buildElement(document, 'div', 'col-12 col-md-4 col-xl-3')
+		const header = buildElement(document, 'div', members.length === 1 ? 'mb-3' : 'card-body')
 		const tile = buildElement(
 			document,
 			'span',
@@ -1754,28 +1769,32 @@ export function createReferenceIndex(document: Document): HTMLElement {
 			),
 			buildElement(document, 'p', 'small mb-0', group.lead),
 		)
-		const column = buildElement(document, 'div', 'col-12 col-md-8 col-xl-9')
-		const list = buildElement(
-			document,
-			'ul',
-			'list-unstyled row row-cols-2 row-cols-sm-3 row-cols-xl-4 g-2 mb-0',
-		)
+		const column = buildElement(document, 'div')
+		const list = buildElement(document, 'ul', 'list-group list-group-flush')
 		for (const section of members) {
 			const link = buildElement(
 				document,
 				'a',
-				'd-inline-block py-1 link-body-emphasis link-underline-opacity-0 link-underline-opacity-75-hover',
+				'list-group-item list-group-item-action',
 				section.title,
 			)
 			link.href = `#${section.id}`
-			const item = buildElement(document, 'li', 'col')
+			const item = buildElement(document, 'li', 'list-unstyled')
 			item.append(link)
 			list.append(item)
 		}
 		column.append(list)
 		row.append(header, column)
-		index.append(row)
+		if (members.length === 1) {
+			if (singles.childElementCount === 0) grid.append(shared)
+			singles.append(row)
+		} else {
+			const cell = buildElement(document, 'div', 'col')
+			cell.append(row)
+			grid.append(cell)
+		}
 	}
+	index.append(grid)
 	return index
 }
 

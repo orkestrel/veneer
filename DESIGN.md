@@ -56,6 +56,10 @@ The body container `[data-workbench-body]` carries `mt-5 py-4`, so the page cont
 
 An in-app arrival lands where the content starts at rest: the page scrolls to the destination's document position less the larger of the banner's rendered height and the body's rest offset, so the destination's top reads 72 px at 1280 and at 390 px after every arrival. A fresh load scrolls the destination into place and moves no focus. Keyboard focus scrolling and a native fragment scroll have no `scroll-padding-top`, which no stock class writes; that limit is library gap 1.
 
+## Reference frames
+
+Reference cards end at their content. At `xl` short specimens pair; viewport-height specimens, display headings, and an unpaired final frame span the row. Matrix column headers use the body font and start alignment. The index groups links into cards and combines its single-page groups in one card. Native examples use adjacent copy readouts, a screen-lock switch, grouped move icons, and numeric range readouts. Live components uses document scrolling beneath its sticky pill bar.
+
 ## Color mode and theme
 
 Light and Dark set the root's `data-bs-theme`. One Half is a theme pack beside either color mode: it sets the root's `data-vn-theme="one-half"`, and the themes sheet retunes the root tokens under that attribute. The pack derives both of its maps at compile time from the One Half Light and One Half Dark palettes. Each role fill steps from its hue by the smallest 5% until Bootstrap's own label ink reads 4.5:1 on it, each text token steps away from its hue until it reads 4.5:1 on the body, tertiary, and secondary surfaces, and the component paint tokens follow Bootstrap's own button and table arithmetic from those fills. A bar that no step clears stops the compile with the token, the ratio, and the bar. Bootstrap's look is the absence of a pack. See the guide's [Theme packs](guides/veneer.md#theme-packs) section for the bars and the ratios.

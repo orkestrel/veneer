@@ -7,25 +7,47 @@
 				role="region"
 				aria-label="Dispatch preview"
 			>
-				<div class="ratio ratio-16x9 mb-3">
-					<div
-						class="bg-body-tertiary border rounded-2 d-flex align-items-center justify-content-center"
-						role="img"
-						aria-label="Dispatch preview placeholder"
-					>
-						<span class="fs-1 text-body-secondary" aria-hidden="true">▧</span>
-					</div>
+				<div class="border rounded-2 p-4 mb-3 bg-body-tertiary">
+					<h3 class="h5">Northbound dispatch</h3>
+					<p class="text-body-secondary">Rotterdam to Oslo · 8 October 2026</p>
+					<dl class="row mb-0">
+						<dt class="col-6">Consignment</dt>
+						<dd class="col-6">NWF-55120-RT</dd>
+						<dt class="col-6">Parcels</dt>
+						<dd class="col-6">24 ready</dd>
+						<dt class="col-6">Collection</dt>
+						<dd class="col-6 mb-0">09:30 at loading bay 2</dd>
+					</dl>
 				</div>
 				<button
 					type="button"
-					class="btn btn-secondary"
+					class="btn btn-primary"
 					commandfor="fullscreen-preview"
 					command="--fullscreen"
 					aria-pressed="false"
 				>
+					<svg
+						aria-hidden="true"
+						xmlns="http://www.w3.org/2000/svg"
+						width="16"
+						height="16"
+						fill="currentColor"
+						class="bi bi-arrows-fullscreen"
+						viewBox="0 0 16 16"
+					>
+						<path
+							fill-rule="evenodd"
+							d="M5.828 10.172a.5.5 0 0 0-.707 0l-4.096 4.096V11.5a.5.5 0 0 0-1 0v3.975a.5.5 0 0 0 .5.5H4.5a.5.5 0 0 0 0-1H1.732l4.096-4.096a.5.5 0 0 0 0-.707m4.344 0a.5.5 0 0 1 .707 0l4.096 4.096V11.5a.5.5 0 1 1 1 0v3.975a.5.5 0 0 1-.5.5H11.5a.5.5 0 0 1 0-1h2.768l-4.096-4.096a.5.5 0 0 1 0-.707m0-4.344a.5.5 0 0 0 .707 0l4.096-4.096V4.5a.5.5 0 1 0 1 0V.525a.5.5 0 0 0-.5-.5H11.5a.5.5 0 0 0 0 1h2.768l-4.096 4.096a.5.5 0 0 0 0 .707m-4.344 0a.5.5 0 0 1-.707 0L1.025 1.732V4.5a.5.5 0 0 1-1 0V.525a.5.5 0 0 1 .5-.5H4.5a.5.5 0 0 1 0 1H1.732l4.096 4.096a.5.5 0 0 1 0 .707"
+						/>
+					</svg>
 					Fullscreen
 				</button>
-				<output class="ms-2" aria-live="polite" aria-label="Fullscreen status">Windowed</output>
+				<output
+					class="small text-body-secondary ms-2"
+					aria-live="polite"
+					aria-label="Fullscreen status"
+					>Windowed</output
+				>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="fullscreen-preview-title" class="d-block fw-semibold">Dispatch preview</span>
