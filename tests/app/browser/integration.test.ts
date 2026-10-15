@@ -50,6 +50,7 @@ import {
 	resolveFileInput,
 	resolveAccessibleWithin,
 	resolveRendered,
+	stageMedia,
 	traverseAccessible,
 	traverseAccessibleWithin,
 	typeAccessible,
@@ -151,6 +152,7 @@ import {
 	traverseFocus,
 	waitForPaint,
 	isCDPSender,
+	readCDPPoint,
 	sendTouch,
 	tapTouch,
 	sendPen,
@@ -323,6 +325,18 @@ const STATES: readonly string[] = Object.freeze([
 	'quiet-selection-hover',
 	'quiet-selection-focused',
 	'quiet-selection-highlight',
+	'breakpoints-rest',
+	'splitter-rest',
+	'splitter-resizing',
+	'splitter-collapsed',
+	'splitter-vertical',
+	'splitter-disabled',
+	'reboot-rest',
+	'reboot-invalid',
+	'file-drop-rest',
+	'file-drop-over',
+	'file-drop-accepted',
+	'file-drop-refused',
 	...PACK_SCREENS.map(({ state }) => state),
 ])
 const PORTFOLIO = createPortfolio({
@@ -598,6 +612,276 @@ describe('showcase journeys', () => {
 				placed.add('native-disclosures-open')
 			}
 		}
+	}, 120_000)
+
+	it('reads the active breakpoint from the stock display strip as the viewport crosses each minimum width', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Breakpoints')
+		const region = page.getByRole('region', { name: 'Breakpoints', exact: true }).element()
+		const strip = requireValue(document.getElementById('breakpoints-active'))
+		const readActive = (): readonly string[] =>
+			[...strip.children].filter(isRendered).map((mark) => mark.textContent.trim())
+		expect(readActive()).toStrictEqual([
+			OWN.width >= 1200 ? 'xl, 1200 px and up' : 'Base, under 576 px',
+		])
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'breakpoints-rest', CAPTURE, region)
+		placed.add('breakpoints-rest')
+		const readings: string[] = []
+		try {
+			for (const [width, mark] of [
+				[575, 'Base, under 576 px'],
+				[576, 'sm, 576 px and up'],
+				[768, 'md, 768 px and up'],
+				[992, 'lg, 992 px and up'],
+				[1200, 'xl, 1200 px and up'],
+				[1400, 'xxl, 1400 px and up'],
+			] as const) {
+				await page.viewport(width, OWN.height)
+				expect(readActive(), `at ${width} px`).toStrictEqual([mark])
+				readings.push(`${width}: ${mark}`)
+			}
+		} finally {
+			await page.viewport(OWN.width, OWN.height)
+		}
+		JOURNAL.record('observe', 'Breakpoints strip', readings.join('\n'))
+		proven.add('Journey')
+	}, 120_000)
+
+	it('resizes Splitter panes by pointer and keyboard, collapses the list, stacks the route panes, and refuses the disabled separator', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Splitter')
+		const region = page.getByRole('region', { name: 'Splitter', exact: true }).element()
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'splitter-rest', CAPTURE, region)
+		placed.add('splitter-rest')
+		const separator = resolveRendered('separator', 'Shipment list size')
+		const host = requireValue(separator.parentElement)
+		const primary = requireValue(document.getElementById('splitter-horizontal-primary'))
+		const output = requireValue(host.parentElement?.querySelector(':scope > output'))
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Chromium exposes no CDP sender')
+		// The default-motion journey scrolls smoothly, so the grip lands in place before its point is read.
+		separator.scrollIntoView({ block: 'center', behavior: 'instant' })
+		await waitForFrame()
+		const box = separator.getBoundingClientRect()
+		const grip = readCDPPoint(separator, { x: box.width / 2, y: box.height / 2 })
+		try {
+			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...grip })
+			await session.send('Input.dispatchMouseEvent', {
+				type: 'mousePressed',
+				...grip,
+				button: 'left',
+				buttons: 1,
+				clickCount: 1,
+			})
+			await session.send('Input.dispatchMouseEvent', {
+				type: 'mouseMoved',
+				x: grip.x + 40,
+				y: grip.y,
+				button: 'left',
+				buttons: 1,
+			})
+			await waitForCondition(
+				'the drag moves the panes',
+				() => separator.getAttribute('aria-valuenow') !== '50',
+			)
+			expect(host.hasAttribute('data-vn-resizing')).toBe(true)
+			expect(
+				matchesColor(
+					readStyle(separator, 'border-left-color', '::after'),
+					readToken(separator, '--bs-primary-text-emphasis'),
+				),
+			).toBe(true)
+			await placeShowcaseCapture(
+				PORTFOLIO,
+				'splitter-resizing',
+				CAPTURE,
+				requireValue(document.getElementById('splitter-horizontal')),
+				false,
+			)
+			placed.add('splitter-resizing')
+			// The drag holds through the placement, so the frame pictures the tinted grip.
+			expect(host.hasAttribute('data-vn-resizing')).toBe(true)
+		} finally {
+			await session.send('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				x: grip.x + 40,
+				y: grip.y,
+				button: 'left',
+				buttons: 0,
+				clickCount: 1,
+			})
+			await parkShowcasePointer()
+		}
+		expect(host.hasAttribute('data-vn-resizing')).toBe(false)
+		expect(output.textContent.startsWith('end.vn.splitter {"from":50,')).toBe(true)
+		const dragged = requireValue(separator.getAttribute('aria-valuenow'))
+		await traverseAccessibleWithin('Splitter', 'separator', 'Shipment list size')
+		await pressKeys('{Enter}')
+		expect(separator.getAttribute('aria-valuetext')).toBe('Collapsed')
+		expect(readPerception('Splitter')).not.toContain('LF-2041 to Gdańsk')
+		expect(isRendered(primary)).toBe(false)
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'splitter-collapsed',
+			CAPTURE,
+			requireValue(document.getElementById('splitter-horizontal')),
+		)
+		placed.add('splitter-collapsed')
+		await pressKeys('{Enter}')
+		expect(separator.getAttribute('aria-valuenow')).toBe(dragged)
+		expect(isRendered(primary)).toBe(true)
+		const route = resolveRendered('separator', 'Route map size')
+		expect(readStyle(requireValue(route.parentElement), 'flex-direction')).toBe('column')
+		await traverseAccessibleWithin('Splitter', 'separator', 'Route map size')
+		await pressKeys('{ArrowDown}')
+		expect(route.getAttribute('aria-valuenow')).toBe('50')
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'splitter-vertical',
+			CAPTURE,
+			requireValue(document.getElementById('splitter-vertical')),
+		)
+		placed.add('splitter-vertical')
+		// The disabled separator keeps its tab stop and refuses every key.
+		await pressKeys('{Tab}')
+		const disabled = requireValue(document.activeElement)
+		expect([readName(disabled), disabled.getAttribute('aria-disabled')]).toStrictEqual([
+			'Archive list size',
+			'true',
+		])
+		await pressKeys('{ArrowRight}{End}{Enter}')
+		expect(disabled.getAttribute('aria-valuenow')).toBe('50')
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'splitter-disabled',
+			CAPTURE,
+			requireValue(document.getElementById('splitter-disabled')),
+		)
+		placed.add('splitter-disabled')
+		// Forced colors draw the divider and the grip in the canvas text color.
+		const probe = mount(document.createElement('span'))
+		probe.style.setProperty('color', 'CanvasText')
+		await stageMedia({ forced: true })
+		try {
+			expect(
+				[
+					readStyle(separator, 'border-left-color', '::before'),
+					readStyle(separator, 'border-left-color', '::after'),
+				].map((color) => matchesColor(color, readStyle(probe, 'color'))),
+			).toStrictEqual([true, true])
+		} finally {
+			await releaseMedia()
+			probe.remove()
+		}
+		JOURNAL.record('observe', 'Splitter accessibility', describeTree(region))
+		proven.add('Journey')
+		proven.add('Refusal')
+	}, 120_000)
+
+	it('shows Reboot element defaults and every bare control neutral at rest, invalid after a check, and focused by keyboard', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Reboot')
+		const region = page.getByRole('region', { name: 'Reboot', exact: true }).element()
+		const figure = requireValue(document.getElementById('reboot-controls'))
+		const fields = [...figure.querySelectorAll<HTMLElement>('input, select, textarea')]
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'reboot-rest', CAPTURE, region)
+		placed.add('reboot-rest')
+		// Tab reaches the first field and marks none: a pristine field stays neutral.
+		const first = await traverseAccessible('Port name (required)')
+		expect(first).toBe(fields[0])
+		expect(fields.filter((field) => field.matches(':user-invalid'))).toStrictEqual([])
+		// Enter in a text field submits its form, so the browser validates every field at once.
+		await pressKeys('{Enter}')
+		expect(fields.filter((field) => !field.matches(':user-invalid'))).toStrictEqual([])
+		expect(document.activeElement).toBe(first)
+		expect(first.matches(':focus-visible')).toBe(true)
+		await placeShowcaseCapture(PORTFOLIO, 'reboot-invalid', CAPTURE, figure)
+		placed.add('reboot-invalid')
+		await typeAccessible('Port name (required)', 'Gdańsk')
+		expect(first.matches(':user-invalid')).toBe(false)
+		JOURNAL.record('observe', 'Reboot focus order', describeFocus(figure))
+		proven.add('Journey')
+		proven.add('Refusal')
+	}, 120_000)
+
+	it('admits files into the File drop by keyboard, paints it under a dragged file, and lists each refusal with its reason', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('File drop')
+		const region = page.getByRole('region', { name: 'File drop', exact: true }).element()
+		const figure = requireValue(document.getElementById('file-drop-area'))
+		const drop = requireValue(figure.querySelector<HTMLElement>('[data-vn-intake]'))
+		expect(readPerception('Intake status')).toBe('No files accepted.')
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'file-drop-rest', CAPTURE, region)
+		placed.add('file-drop-rest')
+		const rest = readStyle(drop, 'background-color')
+		await sendFileDrag('dragEnter', 'status', 'Intake status', ['over.txt'])
+		try {
+			await sendFileDrag('dragOver', 'status', 'Intake status', ['over.txt'])
+			await waitForCondition(
+				'File drop marks its area under a dragged file',
+				() => readStyle(drop, 'outline-style') === 'dashed',
+			)
+			expect(drop.hasAttribute('data-vn-over')).toBe(true)
+			expect(readStyle(drop, 'background-color')).not.toBe(rest)
+			await placeShowcaseCapture(PORTFOLIO, 'file-drop-over', CAPTURE, figure)
+			placed.add('file-drop-over')
+			// The drag holds through the placement, so the frame pictures the marked area.
+			expect(readStyle(drop, 'outline-style')).toBe('dashed')
+		} finally {
+			await sendFileDrag('dragCancel', 'status', 'Intake status', ['over.txt'])
+		}
+		await waitForCondition(
+			'File drop clears the mark when the drag leaves without a drop',
+			() => !drop.hasAttribute('data-vn-over'),
+		)
+		expect(readPerception('Intake status')).toBe('No files accepted.')
+		await chooseAccessible(
+			'Add files here',
+			[
+				{ name: 'manifest.txt', mime: 'text/plain', bytes: [77, 97, 110] },
+				{ name: 'label.pdf', mime: 'application/pdf', bytes: [37, 80, 68, 70] },
+			],
+			{ keyboard: true },
+		)
+		await waitForText(
+			'File drop admits a keyboard choice',
+			() => readPerception('Intake status'),
+			'2 files accepted from the file picker.',
+			{ exact: true },
+		)
+		const accepted = requireValue(document.getElementById('file-drop-accepted'))
+		expect([...accepted.children].map((item) => item.textContent.trim())).toStrictEqual([
+			'manifest.txt Text · 3 bytes',
+			'label.pdf PDF · 4 bytes',
+		])
+		await placeShowcaseCapture(PORTFOLIO, 'file-drop-accepted', CAPTURE, figure)
+		placed.add('file-drop-accepted')
+		await chooseAccessible('Add files here', [
+			{ name: 'manifest.txt', mime: 'text/plain', bytes: [77] },
+			{ name: 'unaccepted.exe', mime: 'application/octet-stream', bytes: [0] },
+		])
+		await waitForText(
+			'File drop refuses a mixed choice',
+			() => readPerception('Intake status'),
+			'No files accepted from the file picker.',
+			{ exact: true },
+		)
+		const refused = requireValue(document.getElementById('file-drop-refused'))
+		expect([...refused.children].map((item) => item.textContent.trim())).toStrictEqual([
+			'unaccepted.exe must be PDF, PNG, JPEG, or plain text.',
+		])
+		expect([...accepted.children].map((item) => item.textContent.trim())).toStrictEqual([
+			'None yet',
+		])
+		await placeShowcaseCapture(PORTFOLIO, 'file-drop-refused', CAPTURE, figure)
+		placed.add('file-drop-refused')
+		JOURNAL.record('observe', 'File drop accessibility', describeTree(region))
+		proven.add('Journey')
+		proven.add('Refusal')
 	}, 120_000)
 
 	it('replaces a pending directory search and chooses a remote suggestion', async () => {
@@ -7664,21 +7948,30 @@ describe('showcase matrix', () => {
 			expect(readRootToken('--workbench-header')).toBe('')
 			expect(readStyle(sticky, 'height')).toBe(`${innerHeight}px`)
 			expect(readStyle(sticky, 'position')).toBe(OWN.width >= 992 ? 'sticky' : 'fixed')
-			const panes = requireValue(document.querySelector<HTMLElement>('[data-vn-splitter]'))
-			expect([...panes.style]).toEqual(['--vn-splitter-size'])
+			// Splitter projects its size on every host it runs: the Files panes and the Splitter specimens.
+			const splitters = [...document.querySelectorAll<HTMLElement>('[data-vn-splitter]')]
+			const panes = requireValue(document.querySelector<HTMLElement>('#files [data-vn-splitter]'))
+			expect(splitters.length).toBeGreaterThan(1)
+			expect(splitters.map((host) => [...host.style])).toEqual(
+				splitters.map(() => ['--vn-splitter-size']),
+			)
 			expect(panes.style.getPropertyValue('--vn-splitter-size')).toBe('45')
-			expect(panes.style.getPropertyPriority('--vn-splitter-size')).toBe('')
+			expect(splitters.map((host) => host.style.getPropertyPriority('--vn-splitter-size'))).toEqual(
+				splitters.map(() => ''),
+			)
 			const palette = requireValue(document.getElementById('go-to'))
 			expect([...palette.style]).toEqual(['display'])
 			expect(palette.style.getPropertyValue('display')).toBe('none')
 			expect(palette.style.getPropertyPriority('display')).toBe('')
-			expect(extractStyles(document.body)).toEqual([panes.outerHTML, palette.outerHTML])
+			const styled = [...document.querySelectorAll('[data-vn-splitter], #go-to')].map(
+				(element) => element.outerHTML,
+			)
+			expect(extractStyles(document.body)).toEqual(styled)
 			const escapes = buildEscapes('veneer-bootstrap')
 			mount(escapes.root)
 			try {
 				expect(extractStyles(document.body)).toEqual([
-					panes.outerHTML,
-					palette.outerHTML,
+					...styled,
 					escapes.inline.outerHTML,
 					escapes.embedded.outerHTML,
 					escapes.permitted.outerHTML,

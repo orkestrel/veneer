@@ -1,0 +1,165 @@
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col-12 col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="file-drop-area-title">
+			<div class="card-body">
+				<div class="border border-dashed rounded-3 p-3" data-vn-intake="file-drop-input">
+					<div class="d-flex align-items-start gap-3">
+						<span
+							class="d-inline-flex flex-shrink-0 rounded-circle bg-primary-subtle text-primary-emphasis p-2 fs-4 lh-1"
+							><svg
+								aria-hidden="true"
+								xmlns="http://www.w3.org/2000/svg"
+								width="16"
+								height="16"
+								fill="currentColor"
+								class="bi bi-file-earmark-plus"
+								viewBox="0 0 16 16"
+							>
+								<path
+									d="M8 6.5a.5.5 0 0 1 .5.5v1.5H10a.5.5 0 0 1 0 1H8.5V11a.5.5 0 0 1-1 0V9.5H6a.5.5 0 0 1 0-1h1.5V7a.5.5 0 0 1 .5-.5"
+								/>
+								<path
+									d="M14 4.5V14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h5.5zm-3 0A1.5 1.5 0 0 1 9.5 3V1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4.5z"
+								/></svg
+						></span>
+						<div class="flex-grow-1 min-w-0">
+							<label for="file-drop-input" class="form-label fw-semibold mb-1"
+								>Add files here</label
+							>
+							<p id="file-drop-help" class="small text-body-secondary mb-2">
+								Drop files on this area or choose them. PDF, PNG, JPEG, or plain text, up to 5 MiB
+								each and 5 at a time.
+							</p>
+							<input
+								id="file-drop-input"
+								class="form-control"
+								type="file"
+								accept=".pdf,.png,.jpg,.jpeg,.txt,application/pdf,image/png,image/jpeg,text/plain"
+								multiple
+								aria-describedby="file-drop-help"
+							/>
+						</div>
+					</div>
+					<output class="d-block small text-body-secondary mt-3" aria-label="Intake status"
+						>No files accepted.</output
+					>
+					<div class="row row-cols-1 row-cols-md-2 g-3 mt-0">
+						<div class="col">
+							<p id="file-drop-accepted-title" class="small fw-semibold mb-2">Accepted files</p>
+							<ul
+								id="file-drop-accepted"
+								class="list-group"
+								aria-labelledby="file-drop-accepted-title"
+							>
+								<li class="list-group-item small text-body-secondary">None yet</li>
+							</ul>
+						</div>
+						<div class="col">
+							<p id="file-drop-refused-title" class="small fw-semibold mb-2">Refused files</p>
+							<ul
+								id="file-drop-refused"
+								class="list-group"
+								aria-labelledby="file-drop-refused-title"
+							>
+								<li class="list-group-item small text-body-secondary">None yet</li>
+							</ul>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="file-drop-area-title" class="d-block fw-semibold">Drop area</span>
+				<code>border border-dashed rounded-3</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Drag files over the area to tint it, or reach Add files here with Tab and press Enter to
+					choose them. Each batch is admitted whole or refused whole, and every refused file lists
+					its reason.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="file-drop-events-title">
+			<div class="card-body">
+				<table class="table table-sm mb-0">
+					<thead>
+						<tr>
+							<th scope="col">Event</th>
+							<th scope="col">Detail</th>
+							<th scope="col">Cancelable</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td><code>intake.vn.intake</code></td>
+							<td><code>files</code>, <code>by</code></td>
+							<td>Yes</td>
+						</tr>
+						<tr>
+							<td><code>accept.vn.intake</code></td>
+							<td><code>files</code>, <code>by</code></td>
+							<td>No</td>
+						</tr>
+						<tr>
+							<td><code>refuse.vn.intake</code></td>
+							<td><code>files</code>, <code>by</code>, <code>issues</code></td>
+							<td>No</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="file-drop-events-title" class="d-block fw-semibold">Events</span>
+				<span class="d-block text-body-secondary"
+					>A valid batch reports intake, which a handler can prevent, and then accept. A refused
+					batch reports refuse alone. The <code>by</code> value names the picker or the drop.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="file-drop-reasons-title">
+			<div class="card-body">
+				<table class="table table-sm mb-0">
+					<thead>
+						<tr>
+							<th scope="col">Reason</th>
+							<th scope="col">Message</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td><code>format</code></td>
+							<td>NAME must be PDF, PNG, JPEG, or plain text.</td>
+						</tr>
+						<tr>
+							<td><code>size</code></td>
+							<td>NAME exceeds 5 MiB.</td>
+						</tr>
+						<tr>
+							<td><code>count</code></td>
+							<td>Choose up to 5 files per batch.</td>
+						</tr>
+						<tr>
+							<td><code>payload</code></td>
+							<td>
+								A dropped entry could not be read as a file. Choose files with Add files instead.
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="file-drop-reasons-title" class="d-block fw-semibold">Refusal reasons</span>
+				<span class="d-block text-body-secondary"
+					>The input's <code>accept</code> list decides the format; a family token such as
+					<code>image/*</code> admits only a well-formed declared type. The size and count limits
+					come from the intake's options, and <code>multiple</code> left off allows one file.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#files">Files</a> and <a href="#form-controls">Form controls</a>.
+</p>

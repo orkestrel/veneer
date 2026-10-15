@@ -1,12 +1,24 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import { clickAccessible, pressKeys, readClasses, resolveRendered } from '@orkestrel/test/browser'
-import { UNDECLARED_CLASS_NAMES } from '@src/browser'
+import { INTAKE_EVENTS, SPLITTER_EVENTS, UNDECLARED_CLASS_NAMES } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { ENGINE_ROWS, FRAGMENTS, OWNERSHIP, SECTIONS } from '../../../../app/browser/constants.js'
+import {
+	BREAKPOINTS,
+	ENGINE_ROWS,
+	EXAMPLE_SECTIONS,
+	FRAGMENTS,
+	GROUPS,
+	OWNERSHIP,
+	SECTIONS,
+} from '../../../../app/browser/constants.js'
 import { createSection } from '../../../../app/browser/factories.js'
-import { collectFamilies, collectNames } from '../../../../app/browser/helpers.js'
+import {
+	collectFamilies,
+	collectNames,
+	describeFileRefusal,
+} from '../../../../app/browser/helpers.js'
 import { ICONS } from '../../../../app/browser/templates.js'
 import {
 	COMPONENT_WAIT,
@@ -437,5 +449,164 @@ describe('section census', () => {
 		)
 		expect(ADMITTED.has('bi-house')).toBe(true)
 		expect(ADMITTED.has('bi-veneer-absent')).toBe(false)
+	})
+})
+
+describe('reference foundations', () => {
+	// The element sheet admits these input types, a select, a textarea, and an unclassed button.
+	const BARE_TYPES = [
+		'text',
+		'search',
+		'email',
+		'url',
+		'tel',
+		'password',
+		'number',
+		'date',
+		'time',
+		'datetime-local',
+	]
+	const readSection = (id: string): HTMLElement =>
+		createSection(document, requireValue(SECTIONS.find((section) => section.id === id)), FAMILIES)
+	const readCells = (root: Element, selector: string): ReadonlyArray<readonly string[]> =>
+		[...root.querySelectorAll(`${selector} tbody tr`)].map((row) =>
+			[...row.children].map((cell) => cell.textContent.replaceAll(/\s+/gu, ' ').trim()),
+		)
+
+	it('places Breakpoints and Splitter around Layout, Reboot first in Content, and File drop after Flush controls, and links Files to both engines', () => {
+		const readGroup = (id: string): readonly string[] =>
+			requireValue(GROUPS.find((group) => group.id === id)).sections.map((section) => section.id)
+		expect(readGroup('layout')).toStrictEqual([
+			'breakpoints',
+			'containers',
+			'grid',
+			'columns',
+			'gutters',
+			'splitter',
+		])
+		expect(readGroup('content')[0]).toBe('reboot')
+		const forms = readGroup('forms')
+		expect(forms.slice(0, 3)).toStrictEqual(['form-controls', 'flush-controls', 'file-drop'])
+		expect(
+			['breakpoints', 'splitter', 'reboot', 'file-drop'].map((id) => {
+				const section = requireValue(SECTIONS.find((entry) => entry.id === id))
+				return [section.title, section.group, section.kind]
+			}),
+		).toStrictEqual([
+			['Breakpoints', 'layout', 'bootstrap-class'],
+			['Splitter', 'layout', 'native'],
+			['Reboot', 'content', 'bootstrap-class'],
+			['File drop', 'forms', 'native'],
+		])
+		expect(
+			requireValue(EXAMPLE_SECTIONS.find((example) => example.id === 'files')).links,
+		).toStrictEqual(['form-controls', 'file-drop', 'splitter', 'list-group'])
+	})
+
+	it('builds the Breakpoints strip from display classes alone, one mark for each row of its table', () => {
+		const element = readSection('breakpoints')
+		const rows = readCells(element, '#breakpoints-widths')
+		expect(rows.map((row) => row[1])).toStrictEqual(['None', ...BREAKPOINTS])
+		const marks = [...requireValue(element.querySelector('#breakpoints-active')).children]
+		expect(marks.map((mark) => mark.textContent.split(',')[0])).toStrictEqual([
+			'Base',
+			...BREAKPOINTS,
+		])
+		const readForeign = (): readonly string[] =>
+			marks.flatMap((mark) => [...mark.classList].filter((token) => !token.startsWith('d-')))
+		expect(readForeign()).toStrictEqual([])
+		expect(marks.filter((mark) => mark.attributes.length !== 1)).toStrictEqual([])
+		// Control: a class outside the display utilities is caught by the same reading.
+		requireValue(marks[0]).classList.add('fw-bold')
+		expect(readForeign()).toStrictEqual(['fw-bold'])
+	})
+
+	it('shows every bare control the element sheet admits with no class, required at rest, disabled, and read-only', () => {
+		const element = readSection('reboot')
+		const readTypes = (id: string): readonly string[] =>
+			[
+				...requireValue(element.querySelector(`#${id}`)).querySelectorAll(
+					'input, select, textarea, button',
+				),
+			].map((control) => (control instanceof HTMLInputElement ? control.type : control.localName))
+		expect(readTypes('reboot-controls')).toStrictEqual([
+			...BARE_TYPES,
+			'select',
+			'textarea',
+			'button',
+		])
+		expect(readTypes('reboot-disabled')).toStrictEqual([
+			...BARE_TYPES,
+			'select',
+			'textarea',
+			'button',
+		])
+		expect(readTypes('reboot-readonly')).toStrictEqual([...BARE_TYPES, 'textarea'])
+		const controls = [
+			...element.querySelectorAll('#reboot-controls, #reboot-disabled, #reboot-readonly'),
+		].flatMap((figure) => [...figure.querySelectorAll('input, select, textarea, button')])
+		const readClassed = (): readonly Element[] =>
+			controls.filter((control) => control.hasAttribute('class'))
+		expect(readClassed()).toStrictEqual([])
+		const fields = controls.filter(
+			(control) =>
+				control instanceof HTMLInputElement ||
+				control instanceof HTMLSelectElement ||
+				control instanceof HTMLTextAreaElement,
+		)
+		// The rendered section is detached, so a label is read by its `for` attribute.
+		expect(
+			fields.filter((field) => element.querySelectorAll(`label[for="${field.id}"]`).length !== 1),
+		).toStrictEqual([])
+		const rest = [
+			...requireValue(element.querySelector('#reboot-controls')).querySelectorAll(
+				'input, select, textarea',
+			),
+		]
+		expect(rest.filter((field) => !field.hasAttribute('required'))).toStrictEqual([])
+		expect(
+			requireValue(element.querySelector('#reboot-controls form')).getAttribute('method'),
+		).toBe('dialog')
+		expect(
+			[
+				...requireValue(element.querySelector('#reboot-disabled')).querySelectorAll(
+					'input, select, textarea, button',
+				),
+			].filter((control) => !control.hasAttribute('disabled')),
+		).toStrictEqual([])
+		expect(
+			[
+				...requireValue(element.querySelector('#reboot-readonly')).querySelectorAll(
+					'input, textarea',
+				),
+			].filter((control) => !control.hasAttribute('readonly')),
+		).toStrictEqual([])
+		// Control: a component class on one control is caught by the same reading.
+		requireValue(controls[0]).classList.add('form-control')
+		expect(readClassed()).toStrictEqual([controls[0]])
+	})
+
+	it.each([
+		['Splitter', 'splitter', '#splitter-events', SPLITTER_EVENTS],
+		['File drop', 'file-drop', '#file-drop-events', INTAKE_EVENTS],
+	] as const)('lists every %s event in the order of its map', (_title, id, selector, events) => {
+		const element = readSection(id)
+		const rows = readCells(element, selector)
+		expect(rows.map((row) => row[0])).toStrictEqual(Object.values(events))
+		expect(rows.every((row) => row[2] === 'Yes' || row[2] === 'No')).toBe(true)
+	})
+
+	it('words each File drop refusal reason as the page reports it', () => {
+		const rows = readCells(readSection('file-drop'), '#file-drop-reasons')
+		const files = [new File([''], 'NAME')]
+		expect(rows).toStrictEqual(
+			(['format', 'size', 'count', 'payload'] as const).map((reason) => [
+				reason,
+				describeFileRefusal(
+					reason === 'format' || reason === 'size' ? { reason, index: 0 } : { reason },
+					files,
+				),
+			]),
+		)
 	})
 })

@@ -1655,7 +1655,7 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 				role: 'Resizes and collapses the panes by pointer and keyboard.',
 			}),
 		]),
-		links: Object.freeze(['form-controls', 'list-group']),
+		links: Object.freeze(['form-controls', 'file-drop', 'splitter', 'list-group']),
 	}),
 	Object.freeze({
 		id: 'workspace',
@@ -2100,6 +2100,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 		icon: 'grid-1x2',
 		sections: Object.freeze([
 			Object.freeze({
+				id: 'breakpoints',
+				title: 'Breakpoints',
+				group: 'layout',
+				lead: 'The viewport widths at which every responsive class and matrix column changes.',
+				kind: 'bootstrap-class',
+			}),
+			Object.freeze({
 				id: 'containers',
 				title: 'Containers',
 				group: 'layout',
@@ -2127,6 +2134,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				lead: 'Horizontal and vertical gutters between the columns of a row.',
 				kind: 'bootstrap-class',
 			}),
+			Object.freeze({
+				id: 'splitter',
+				title: 'Splitter',
+				group: 'layout',
+				lead: 'Panes that resize and collapse by pointer or keyboard within minimum and maximum sizes.',
+				kind: 'native',
+			}),
 		]),
 	}),
 	Object.freeze({
@@ -2135,6 +2149,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 		lead: "Reboot, typography, images, tables, and figures, with Veneer's keycaps and data tables.",
 		icon: 'file-earmark-text',
 		sections: Object.freeze([
+			Object.freeze({
+				id: 'reboot',
+				title: 'Reboot',
+				group: 'content',
+				lead: 'Element defaults for code, rules, addresses, and unclassed controls, set before any class applies.',
+				kind: 'bootstrap-class',
+			}),
 			Object.freeze({
 				id: 'typography',
 				title: 'Typography',
@@ -2198,6 +2219,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				group: 'forms',
 				lead: 'Editable fields with a rest underline and stable read-only geometry.',
 				kind: 'veneer-class',
+			}),
+			Object.freeze({
+				id: 'file-drop',
+				title: 'File drop',
+				group: 'forms',
+				lead: 'A drop area that admits files by type, size, and count and reports each one it refuses.',
+				kind: 'native',
 			}),
 			Object.freeze({
 				id: 'select',

@@ -1,0 +1,392 @@
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="reboot-code-title">
+			<div class="card-body vstack row-gap-3">
+				<p class="mb-0">
+					Set <code>data-bs-theme</code> on the root element to change the color mode.
+				</p>
+				<pre class="mb-0"><code>&lt;html lang="en" data-bs-theme="dark"&gt;
+  &lt;body&gt;Harborline dispatch&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+				<p class="mb-0">The terminal printed <samp>Shipment LF-2041 booked.</samp></p>
+				<p class="mb-0">A crate holds <var>l</var> × <var>w</var> × <var>h</var> cubic meters.</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="reboot-code-title" class="d-block fw-semibold">Text and code</span>
+				<span class="d-block text-body-secondary"
+					><code>pre</code>, <code>code</code>, and <code>samp</code> take the monospace stack,
+					inline <code>code</code> takes the code color, and <code>var</code> keeps the browser's
+					italic.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="reboot-rules-title">
+			<div class="card-body">
+				<address class="mb-0">
+					<strong>Harborline Freight</strong><br />
+					Pier 4, North Quay<br />
+					Gdańsk 80-001<br />
+					<a href="mailto:dispatch@harborline.example">dispatch@harborline.example</a>
+				</address>
+				<hr />
+				<p class="mb-0">Open from 06:00 to 22:00 every day.</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="reboot-rules-title" class="d-block fw-semibold">Rules and addresses</span>
+				<span class="d-block text-body-secondary"
+					>An <code>hr</code> draws one border-width rule in the text color at a quarter opacity,
+					and an <code>address</code> drops the browser's italic.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="reboot-edits-title">
+			<div class="card-body vstack row-gap-2">
+				<p class="mb-0">Departure moved from <del>09:30</del> to <ins>10:15</ins>.</p>
+				<p class="mb-0"><del>This line was removed from the manifest.</del></p>
+				<p class="mb-0"><ins>This line was added to the manifest.</ins></p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="reboot-edits-title" class="d-block fw-semibold">Edits</span>
+				<span class="d-block text-body-secondary"
+					>The browser strikes <code>del</code> through and underlines <code>ins</code>. Neither is
+					announced, so the sentence around each edit says what changed.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-12 col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="reboot-controls-title">
+			<div class="card-body">
+				<form method="dialog">
+					<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3">
+						<div class="col">
+							<label for="reboot-text">Port name (required)</label>
+							<input id="reboot-text" type="text" required autocomplete="off" />
+						</div>
+						<div class="col">
+							<label for="reboot-search">Port search (required)</label>
+							<input id="reboot-search" type="search" required autocomplete="off" />
+						</div>
+						<div class="col">
+							<label for="reboot-email">Contact email (required)</label>
+							<input id="reboot-email" type="email" required autocomplete="off" />
+						</div>
+						<div class="col">
+							<label for="reboot-url">Tracking link (required)</label>
+							<input id="reboot-url" type="url" required autocomplete="off" />
+						</div>
+						<div class="col">
+							<label for="reboot-tel">Phone (required)</label>
+							<input id="reboot-tel" type="tel" required autocomplete="off" />
+						</div>
+						<div class="col">
+							<label for="reboot-password">Gate code (required)</label>
+							<input id="reboot-password" type="password" required autocomplete="off" />
+						</div>
+						<div class="col">
+							<label for="reboot-number">Pallets (required)</label>
+							<input
+								id="reboot-number"
+								type="number"
+								min="1"
+								max="40"
+								required
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-date">Collection date (required)</label>
+							<input id="reboot-date" type="date" required autocomplete="off" />
+						</div>
+						<div class="col">
+							<label for="reboot-time">Collection time (required)</label>
+							<input id="reboot-time" type="time" required autocomplete="off" />
+						</div>
+						<div class="col">
+							<label for="reboot-datetime">Departure (required)</label>
+							<input id="reboot-datetime" type="datetime-local" required autocomplete="off" />
+						</div>
+						<div class="col">
+							<label for="reboot-select">Destination (required)</label>
+							<select id="reboot-select" required autocomplete="off">
+								<option value="">Choose a port</option>
+								<option value="gdansk">Gdańsk</option>
+								<option value="kiel">Kiel</option>
+								<option value="rotterdam">Rotterdam</option>
+							</select>
+						</div>
+						<div class="col">
+							<label for="reboot-textarea">Handling notes (required)</label>
+							<textarea id="reboot-textarea" rows="2" required autocomplete="off"></textarea>
+						</div>
+					</div>
+					<div class="mt-3"><button type="submit">Check the controls</button></div>
+				</form>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="reboot-controls-title" class="d-block fw-semibold">Bare controls</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Every field and the button carry no class. Each field stays neutral until Check the
+					controls asks the browser to validate, then shows its invalid border, and focus lands on
+					the first field with a visible ring.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="reboot-disabled-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-sm-2 g-3">
+					<div class="col">
+						<label for="reboot-disabled-text">Port name (disabled)</label>
+						<input
+							id="reboot-disabled-text"
+							type="text"
+							value="Gdańsk"
+							disabled
+							autocomplete="off"
+						/>
+					</div>
+					<div class="col">
+						<label for="reboot-disabled-search">Port search (disabled)</label>
+						<input
+							id="reboot-disabled-search"
+							type="search"
+							value="Kiel"
+							disabled
+							autocomplete="off"
+						/>
+					</div>
+					<div class="col">
+						<label for="reboot-disabled-email">Contact email (disabled)</label>
+						<input
+							id="reboot-disabled-email"
+							type="email"
+							value="dispatch@harborline.example"
+							disabled
+							autocomplete="off"
+						/>
+					</div>
+					<div class="col">
+						<label for="reboot-disabled-url">Tracking link (disabled)</label>
+						<input
+							id="reboot-disabled-url"
+							type="url"
+							value="https://harborline.example/t/LF-2041"
+							disabled
+							autocomplete="off"
+						/>
+					</div>
+					<div class="col">
+						<label for="reboot-disabled-tel">Phone (disabled)</label>
+						<input
+							id="reboot-disabled-tel"
+							type="tel"
+							value="+48 58 000 0000"
+							disabled
+							autocomplete="off"
+						/>
+					</div>
+					<div class="col">
+						<label for="reboot-disabled-password">Gate code (disabled)</label>
+						<input
+							id="reboot-disabled-password"
+							type="password"
+							value="4471"
+							disabled
+							autocomplete="off"
+						/>
+					</div>
+					<div class="col">
+						<label for="reboot-disabled-number">Pallets (disabled)</label>
+						<input
+							id="reboot-disabled-number"
+							type="number"
+							value="12"
+							disabled
+							autocomplete="off"
+						/>
+					</div>
+					<div class="col">
+						<label for="reboot-disabled-date">Collection date (disabled)</label>
+						<input
+							id="reboot-disabled-date"
+							type="date"
+							value="2026-10-15"
+							disabled
+							autocomplete="off"
+						/>
+					</div>
+					<div class="col">
+						<label for="reboot-disabled-time">Collection time (disabled)</label>
+						<input
+							id="reboot-disabled-time"
+							type="time"
+							value="09:30"
+							disabled
+							autocomplete="off"
+						/>
+					</div>
+					<div class="col">
+						<label for="reboot-disabled-datetime">Departure (disabled)</label>
+						<input
+							id="reboot-disabled-datetime"
+							type="datetime-local"
+							value="2026-10-15T10:15"
+							disabled
+							autocomplete="off"
+						/>
+					</div>
+					<div class="col">
+						<label for="reboot-disabled-select">Destination (disabled)</label>
+						<select id="reboot-disabled-select" disabled autocomplete="off">
+							<option value="gdansk" selected>Gdańsk</option>
+						</select>
+					</div>
+					<div class="col">
+						<label for="reboot-disabled-textarea">Handling notes (disabled)</label>
+						<textarea id="reboot-disabled-textarea" rows="2" disabled autocomplete="off">
+Keep upright.</textarea>
+					</div>
+				</div>
+				<div class="mt-3"><button type="button" disabled>Send manifest</button></div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="reboot-disabled-title" class="d-block fw-semibold">Disabled bare controls</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<span class="d-block text-body-secondary mt-1"
+					>A disabled control takes the secondary surface and text color and keeps its size.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="reboot-readonly-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-sm-2 g-3">
+					<div class="col">
+						<label for="reboot-readonly-text">Port name (read only)</label>
+						<input
+							id="reboot-readonly-text"
+							type="text"
+							value="Gdańsk"
+							readonly
+							autocomplete="off"
+						/>
+					</div>
+					<div class="col">
+						<label for="reboot-readonly-search">Port search (read only)</label>
+						<input
+							id="reboot-readonly-search"
+							type="search"
+							value="Kiel"
+							readonly
+							autocomplete="off"
+						/>
+					</div>
+					<div class="col">
+						<label for="reboot-readonly-email">Contact email (read only)</label>
+						<input
+							id="reboot-readonly-email"
+							type="email"
+							value="dispatch@harborline.example"
+							readonly
+							autocomplete="off"
+						/>
+					</div>
+					<div class="col">
+						<label for="reboot-readonly-url">Tracking link (read only)</label>
+						<input
+							id="reboot-readonly-url"
+							type="url"
+							value="https://harborline.example/t/LF-2041"
+							readonly
+							autocomplete="off"
+						/>
+					</div>
+					<div class="col">
+						<label for="reboot-readonly-tel">Phone (read only)</label>
+						<input
+							id="reboot-readonly-tel"
+							type="tel"
+							value="+48 58 000 0000"
+							readonly
+							autocomplete="off"
+						/>
+					</div>
+					<div class="col">
+						<label for="reboot-readonly-password">Gate code (read only)</label>
+						<input
+							id="reboot-readonly-password"
+							type="password"
+							value="4471"
+							readonly
+							autocomplete="off"
+						/>
+					</div>
+					<div class="col">
+						<label for="reboot-readonly-number">Pallets (read only)</label>
+						<input
+							id="reboot-readonly-number"
+							type="number"
+							value="12"
+							readonly
+							autocomplete="off"
+						/>
+					</div>
+					<div class="col">
+						<label for="reboot-readonly-date">Collection date (read only)</label>
+						<input
+							id="reboot-readonly-date"
+							type="date"
+							value="2026-10-15"
+							readonly
+							autocomplete="off"
+						/>
+					</div>
+					<div class="col">
+						<label for="reboot-readonly-time">Collection time (read only)</label>
+						<input
+							id="reboot-readonly-time"
+							type="time"
+							value="09:30"
+							readonly
+							autocomplete="off"
+						/>
+					</div>
+					<div class="col">
+						<label for="reboot-readonly-datetime">Departure (read only)</label>
+						<input
+							id="reboot-readonly-datetime"
+							type="datetime-local"
+							value="2026-10-15T10:15"
+							readonly
+							autocomplete="off"
+						/>
+					</div>
+					<div class="col">
+						<label for="reboot-readonly-textarea">Handling notes (read only)</label>
+						<textarea id="reboot-readonly-textarea" rows="2" readonly autocomplete="off">
+Keep upright.</textarea>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="reboot-readonly-title" class="d-block fw-semibold">Read-only bare controls</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<span class="d-block text-body-secondary mt-1"
+					>A read-only field takes the tertiary surface and keeps its size. A select and a button
+					have no read-only state.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#typography">Typography</a> and <a href="#form-controls">Form controls</a>.
+</p>

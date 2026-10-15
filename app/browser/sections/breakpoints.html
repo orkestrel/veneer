@@ -1,0 +1,118 @@
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col-12 col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="breakpoints-widths-title">
+			<div class="card-body">
+				<table class="table table-sm mb-0">
+					<thead>
+						<tr>
+							<th scope="col">Breakpoint</th>
+							<th scope="col">Infix</th>
+							<th scope="col">Minimum width</th>
+							<th scope="col">Container width</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">Base</th>
+							<td>None</td>
+							<td>0</td>
+							<td>Full width</td>
+						</tr>
+						<tr>
+							<th scope="row">Small</th>
+							<td><code>sm</code></td>
+							<td>576 px</td>
+							<td>540 px</td>
+						</tr>
+						<tr>
+							<th scope="row">Medium</th>
+							<td><code>md</code></td>
+							<td>768 px</td>
+							<td>720 px</td>
+						</tr>
+						<tr>
+							<th scope="row">Large</th>
+							<td><code>lg</code></td>
+							<td>992 px</td>
+							<td>960 px</td>
+						</tr>
+						<tr>
+							<th scope="row">Extra large</th>
+							<td><code>xl</code></td>
+							<td>1200 px</td>
+							<td>1140 px</td>
+						</tr>
+						<tr>
+							<th scope="row">Extra extra large</th>
+							<td><code>xxl</code></td>
+							<td>1400 px</td>
+							<td>1320 px</td>
+						</tr>
+						<tr>
+							<th scope="row">Print</th>
+							<td><code>print</code></td>
+							<td>Printed page</td>
+							<td>Page width</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="breakpoints-widths-title" class="d-block fw-semibold">Breakpoint widths</span>
+				<span class="d-block text-body-secondary"
+					>Each minimum width is the sheet's <code>--bs-breakpoint-KEY</code> token. A class with an
+					infix applies from that width up, and a <code>container</code> holds the width beside
+					it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="breakpoints-here-title">
+			<div class="card-body">
+				<p id="breakpoints-active" class="fs-5 fw-semibold mb-0">
+					<span class="d-sm-none d-print-none">Base, under 576 px</span>
+					<span class="d-none d-sm-inline d-md-none d-print-none">sm, 576 px and up</span>
+					<span class="d-none d-md-inline d-lg-none d-print-none">md, 768 px and up</span>
+					<span class="d-none d-lg-inline d-xl-none d-print-none">lg, 992 px and up</span>
+					<span class="d-none d-xl-inline d-xxl-none d-print-none">xl, 1200 px and up</span>
+					<span class="d-none d-xxl-inline d-print-none">xxl, 1400 px and up</span>
+					<span class="d-none d-print-inline">print, the printed page</span>
+				</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="breakpoints-here-title" class="d-block fw-semibold">You are here</span>
+				<code>d-none d-sm-inline d-md-none d-print-inline d-print-none</code>
+				<span class="d-block text-body-secondary mt-1"
+					>One mark for each breakpoint and one for print share the line, and display classes show
+					only the mark for the page's width. Resize the window or print the page to move it; no
+					script runs.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="breakpoints-infixes-title">
+			<div class="card-body">
+				<ul class="list-unstyled vstack row-gap-2 mb-0">
+					<li><code>d-none</code> hides an element at every width.</li>
+					<li><code>d-md-block</code> shows it from 768 px up.</li>
+					<li><code>col-12 col-lg-6</code> fills the row, then takes half of it from 992 px up.</li>
+					<li><code>d-print-none</code> hides it on the printed page alone.</li>
+				</ul>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="breakpoints-infixes-title" class="d-block fw-semibold">Infix forms</span>
+				<code>d-none d-md-block col-12 col-lg-6 d-print-none</code>
+				<span class="d-block text-body-secondary mt-1"
+					>A class without an infix applies from 0. The infix sits after the property, and a larger
+					infix overrides a smaller one from its own width up.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<p class="small text-body-secondary mt-4 mb-0">
+	Related: <a href="#containers">Containers</a>, <a href="#grid">Grid</a>, and
+	<a href="#display">Display</a>.
+</p>

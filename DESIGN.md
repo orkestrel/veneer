@@ -75,6 +75,17 @@ below it while the reader is away from the end. Its end sentinel has no trailing
 stack keeps its receipt count beside the bounded stack and uses the existing dialog to demonstrate
 holding queued receipts.
 
+Breakpoints lays its widths table across the row, then pairs the You are here strip, one `fs-5`
+mark for each breakpoint and print that display classes alone show, with the infix list. Splitter
+sets each specimen in a `border rounded` host whose panes clip and truncate their lines, so a
+narrow pane never spills into the next; the stacked pair sits in a `ratio-4x3` box, the bounded
+height its vertical axis needs, and no pane scrolls. Reboot sets its bare controls in a responsive
+grid with no class on any control and a `Veneer` badge after each of their captions. File drop is
+one `border border-dashed rounded-3` area holding the glyph disk, the Add files here label, help, and
+input, the Intake status, and the Accepted files and Refused files lists, each opening on a None yet
+row; a refusal row takes `list-group-item-danger` with its octagon icon. Each of these sections
+ends with a one-line Related paragraph.
+
 Reference cards end at their content. At `xl` short specimens pair; viewport-height specimens, display headings, and an unpaired final frame span the row. Matrix column headers use the body font and start alignment. The index gives each reference rail group its own card, with page and Veneer addition counts derived from the registry. Native examples use adjacent copy readouts, a screen-lock switch, grouped move icons, and numeric range readouts. JavaScript uses document scrolling beneath its sticky pill bar until the figures lane restructures its specimens.
 
 ## Color mode and theme
@@ -101,7 +112,7 @@ Input tags uses the shared Listbox popup and a wrapping `form-control tags` fiel
 chip has a 24 px remove target. The wrapper reads the form focus token on focus within; the
 popup sits outside input groups. Long labels wrap without forcing page overflow.
 
-The built Bootstrap sheet owns the `--bs-*` tokens and Bootstrap's component and utility rules. The built styles sheet owns Veneer's interaction-state paint, the component paint tokens it declares on `:where(:root)`, the `level` tab panes, the small viewport heights, the focus ring and rest boundary the contrast classes draw, and the suggestion popup's geometry: the popup is a manual popover that CSS anchor positioning alone places under its field, and the engine writes no inline style and only shows and hides it. The themes sheet owns each pack's retuned tokens. An engine owns its runtime writes, each named by engine and property: Splitter projects `--vn-splitter-size` on the Files host, which is the one `style` attribute on the page at rest; Placement writes position styles on a placed component's reference, panel, and arrow while it is open; and Bootstrap's component engines keep their transition and scrollbar-compensation styles. The app owns policy, copy, and sample data, and no paint.
+The built Bootstrap sheet owns the `--bs-*` tokens and Bootstrap's component and utility rules. The built styles sheet owns Veneer's interaction-state paint, the component paint tokens it declares on `:where(:root)`, the `level` tab panes, the small viewport heights, the focus ring and rest boundary the contrast classes draw, and the suggestion popup's geometry: the popup is a manual popover that CSS anchor positioning alone places under its field, and the engine writes no inline style and only shows and hides it. The themes sheet owns each pack's retuned tokens. An engine owns its runtime writes, each named by engine and property: Splitter projects `--vn-splitter-size` on each host it runs, the Files panes and the Splitter reference specimens, which with the Go to dialog's `display` are the `style` attributes on the page at rest; Placement writes position styles on a placed component's reference, panel, and arrow while it is open; and Bootstrap's component engines keep their transition and scrollbar-compensation styles. The app owns policy, copy, and sample data, and no paint.
 
 ## Responsive contract
 

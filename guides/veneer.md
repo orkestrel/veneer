@@ -5605,9 +5605,9 @@ The following cases pin the coverage:
 - The matrix case reads the class tokens of the complete mounted population, pages included, equal
   to the `CLASS_NAMES` registry, Bootstrap's names and Veneer's `drag-KEY`, `level`, and `svh-KEY`
   classes, plus the `UNDECLARED_CLASS_NAMES.slide` marker and the icon tokens, with a planted
-  census fixture as the control. At rest the one `style` attribute on the page is Splitter's
-  `--vn-splitter-size` on the Files host; see the
-  [browser journeys](../tests/app/browser/integration.test.ts).
+  census fixture as the control. At rest the `style` attributes on the page are Splitter's
+  `--vn-splitter-size` on each host it runs, the Files panes and the Splitter specimens, and the
+  Go to dialog's `display`; see the [browser journeys](../tests/app/browser/integration.test.ts).
 
 The page places Bootstrap Icons where Bootstrap's documentation shows them in components: icon
 links, alerts, buttons, nav and list group items, input group text, toasts, breadcrumbs, and cards.
@@ -5632,11 +5632,42 @@ The following specimens exercise the native modules:
 | Acknowledged form edits | The Dispatch preferences form, composed through `createVeneerForm()` in `app/browser/Reference.ts`                                                             | The session-only specimen acknowledges a Form receipt on Save and restores its baseline on Reset, and holds both disabled while the form is clean. Settings demonstrates actual device persistence; submitting alone never acknowledges a save.                                                                                                                              |
 | Table column sort       | The Dispatch table, composed through `createVeneerTable()` in `app/browser/Reference.ts`                                                                       | Header buttons cycle ascending, descending, and store order. The polite Dispatch sort status output names the column and direction, or reads Unsorted.                                                                                                                                                                                                                       |
 | Command palette         | The Actions button and its palette, composed through `createPalettePlugin()` in `app/browser/Reference.ts`, with no shortcut                                   | Enter, a click, or a tap closes the palette and runs the option: Copy the dispatch note copies the note and the polite Action status output reads `Copied`; Full screen toggles the preview, which holds the palette, and the output reads Fullscreen or Windowed; Go to Sortable list follows its link.                                                                     |
+| Splitter                | The three separators, composed through `createSplitterPlugin({ collapsible: true })` and `createSplitter()` in `app/browser/Reference.ts`                      | Arrows, Home, End, Enter, and a drag resize or collapse the side-by-side panes, and the Last splitter event output reads each event; the stacked pair keeps its own bounds and step, and the disabled separator refuses every key.                                                                                                                                           |
+| File drop               | The Add files here input and its drop area, composed through `createIntakePlugin()` in `app/browser/Reference.ts` with the Files limits                        | The polite Intake status output counts the accepted files and names the picker or the drop; Accepted files lists each name, kind, and size, and Refused files gives each refused file its reason.                                                                                                                                                                            |
 
 The `runs the command palette specimen's copy, full-screen, and link actions after its dialog closes`
 case runs each option by keyboard through the mounted showcase and reads the status, the
 full-screen element, and the arrival; see the
 [section proofs](../tests/app/browser/sections/integration.test.ts).
+
+Layout opens with Breakpoints and closes with Splitter, Content opens with Reboot, and File drop
+follows Flush controls in Forms; Files links to File drop and Splitter. The Breakpoints section
+names the active breakpoint with no script: each breakpoint and print has one mark, which carries
+the display classes that show it in its own range, and the table states each minimum width and
+container width. The Reboot section shows every control the element defaults admit with no class,
+at rest in a `method="dialog"` form whose fields are all required, disabled, and read-only. The
+reference scope boots the side-by-side and disabled Splitter specimens from markup, and composes
+the stacked specimen, whose axis and bounds no markup carries, before the boot; that limit is
+library gap 53, and the File drop limits, which the scope's plugin carries, are gap 54. The
+`places Breakpoints and Splitter around Layout, Reboot first in Content, and File drop after Flush controls, and links Files to both engines`,
+`builds the Breakpoints strip from display classes alone, one mark for each row of its table`,
+`shows every bare control the element sheet admits with no class, required at rest, disabled, and read-only`,
+`lists every %s event in the order of its map`, and
+`words each File drop refusal reason as the page reports it` cases read the markup; see the
+[section proofs](../tests/app/browser/sections/integration.test.ts). The
+`names the active breakpoint from display classes alone at each minimum width and on the printed page`
+and `lists each breakpoint at the minimum width and the container width the Bootstrap sheet resolves`
+cases resize the viewport and read the marks, the `--bs-breakpoint-KEY` tokens, and a container's
+width. The
+`leaves every bare control neutral until Check the controls validates its form, then marks each invalid and focuses the first`
+and
+`paints the disabled bare controls on the secondary surface and the read-only fields on the tertiary surface`
+cases read the `:user-invalid` border, the focus ring, and both surfaces. The
+`resizes the side-by-side panes by keyboard, reports each change, and collapses and restores them on Enter`,
+`stacks the route panes within their own bounds and step, and refuses every key on the disabled separator`,
+and
+`lists an accepted batch, refuses a mixed batch with a reason for each file, and refuses a batch over the count`
+cases drive the live specimens; see the [reference proofs](../tests/app/browser/Reference.test.ts).
 
 Reference cards end at their content, and tall specimens and the final unpaired frame fill a row.
 The index uses cards with list-group links. Copy readouts follow their icon buttons, the Column sort
@@ -6234,7 +6265,22 @@ journey that places each:
 | `status-dots-rest`                                                                                                                                                                                                                                                    | The Shapes and colors figure with every key beside its word                                                                                                                                                                     | Status dots journey         |
 | `scrollspy-rest` and `scrollspy-end`                                                                                                                                                                                                                                  | The List group figure with Booked marked at rest, and with Berthed marked at the end of the voyage log                                                                                                                          | Scrollspy journey           |
 | `quiet-selection-rest`, `quiet-selection-hover`, `quiet-selection-focused`, and `quiet-selection-highlight`                                                                                                                                                           | The List group figure at rest, under the pointer, and with keyboard focus on the subtle active row, and the Suggestion options figure with its first port active                                                                | Quiet selection journey     |
+| `breakpoints-rest`, `splitter-rest`, `reboot-rest`, and `file-drop-rest`                                                                                                                                                                                              | The Breakpoints, Splitter, Reboot, and File drop sections at rest, each placed by the journey that then drives it                                                                                                               | Foundations journeys        |
+| `splitter-resizing`, `splitter-collapsed`, `splitter-vertical`, and `splitter-disabled`                                                                                                                                                                               | The side-by-side panes during a held pointer drag and collapsed by Enter, the stacked panes after an arrow key, and the disabled separator holding keyboard focus                                                               | Splitter journey            |
+| `reboot-invalid`                                                                                                                                                                                                                                                      | The Bare controls figure after Enter submits its form, every field marked invalid and the first field focused                                                                                                                   | Reboot journey              |
+| `file-drop-over`, `file-drop-accepted`, and `file-drop-refused`                                                                                                                                                                                                       | The drop area under a file dragged in from outside the page, after a keyboard choice of two files, and after a refused choice with its reason                                                                                   | File drop journey           |
 | `one-half-arrival`, `one-half-buttons`, `one-half-tables`, `one-half-checks-radios`, `one-half-validation`, `one-half-navs-tabs`, `one-half-list-group`, `one-half-board`, `one-half-dispatch`, and `one-half-settings`                                               | Overview, six reference sections, Board, Dispatch, and Settings under One Half                                                                                                                                                  | One Half matrix             |
+
+The foundations journeys are
+`reads the active breakpoint from the stock display strip as the viewport crosses each minimum width`,
+`resizes Splitter panes by pointer and keyboard, collapses the list, stacks the route panes, and refuses the disabled separator`,
+`shows Reboot element defaults and every bare control neutral at rest, invalid after a check, and focused by keyboard`,
+and
+`admits files into the File drop by keyboard, paints it under a dragged file, and lists each refusal with its reason`.
+The Splitter journey holds a real mouse drag on the grip through the `splitter-resizing` placement,
+which leaves the pointer where the journey holds it, and reads the grip in the canvas text color
+under forced colors. The File drop journey carries a file over the area through `sendFileDrag`, as
+the Files journey does, and chooses files through Tab and Enter on Add files here.
 
 Every capture comes from a journey. The Files journey places `files-over` after it carries a file
 over the window through the browser protocol's external drag, through `sendFileDrag` in the

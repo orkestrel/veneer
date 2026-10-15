@@ -21,6 +21,18 @@ Jump to newest returns focus to the log before hiding. Teardown cancels the fini
 
 The Toaster engine owns queue admission, shared hover and focus pauses, dismissal timers, and persistent announcement channels. A page owns receipt wording and severity and keeps ownership of the nodes it renders. The engine removes its template clones and destroys a controller when its renderer removes the host. The opt-in overlay hold pauses admission and timers without moving focus. The reference section is `toaster`; Mail, Accounts, and Dispatch adopt this mechanism in their page lanes.
 
+## Foundations reference
+
+Breakpoints names the active breakpoint from the page's width, and print from the printed page,
+with no script. Each Splitter separator takes a tab stop: an arrow moves it by its step, Home and
+End reach its bounds, Enter collapses and restores a collapsible pane, a drag resizes, and Escape
+cancels a drag. The disabled separator keeps its tab stop and refuses every key. The last-event
+readout isn't announced. Reboot's bare controls stay neutral until their form is checked; then each
+invalid field shows its border and focus lands on the first. File drop admits a batch whole or
+refuses it whole, from Add files here by keyboard or pointer or from a drop on the area. Its polite
+Intake status counts the accepted files and names their path, and every refused file shows its own
+reason.
+
 ## Ownership
 
 Showcase mounts and destroys the production composition used by browser proofs. Veneer owns Bootstrap interaction and presentation; Form owns values, validation, touched state, dirty state, reset, and acknowledged submissions; Table owns row data and its sort, filter, selection, expansion, and paging managers. Workspace owns saved text for the page-session document example. The app owns example and page policy, sample data, and persistence. Each page controller owns its page's state for the page session and releases it when the showcase is destroyed.

@@ -590,7 +590,7 @@ describe('choices', () => {
 					role: 'Resizes and collapses the panes by pointer and keyboard.',
 				},
 			],
-			links: ['form-controls', 'list-group'],
+			links: ['form-controls', 'file-drop', 'splitter', 'list-group'],
 		})
 		expect(FILE_LIMITS).toEqual({ size: 5242880, count: 5, held: 10 })
 		expect(FILE_PANES).toEqual({ size: 45, min: 25, max: 55, step: 5 })

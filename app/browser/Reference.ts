@@ -1,6 +1,6 @@
 import type { WakeReading } from './types.js'
 import { createRemotePlugin } from './sections/plugins.js'
-import type { CarouselInterface } from '@src/browser'
+import type { CarouselInterface, IntakeBatch, IntakeIssue } from '@src/browser'
 import {
 	createVeneer,
 	createAutocomplete,
@@ -30,14 +30,21 @@ import {
 	createScrollspyPlugin,
 	createTreePlugin,
 	createScrollspy,
+	createIntakePlugin,
+	createSplitter,
+	createSplitterPlugin,
+	SPLITTER_EVENTS,
 } from '@src/browser'
 import { isFunction, isObject } from '@orkestrel/contract'
 import { createForm } from '@orkestrel/form'
 import { createTable } from '@orkestrel/table'
 import { readTable } from '@orkestrel/table/browser'
-import { DISPATCH_SCHEMA, WAKE_STATUS } from './constants.js'
+import { DISPATCH_SCHEMA, FILE_KINDS, FILE_LIMITS, WAKE_STATUS } from './constants.js'
+import { createIcon } from './factories.js'
 import {
 	buildElement,
+	describeFileRefusal,
+	describeFileSize,
 	describeWakeRefusal,
 	holdButton,
 	renderWakeReading,
@@ -99,6 +106,32 @@ export class Reference {
 				{ signal: lifetime.signal },
 			)
 		}
+		// The scope's plugin boots every splitter with one set of options, because markup carries none
+		// (library gap 53), so the stacked specimen is composed first with its own axis and bounds, and
+		// the boot keeps it.
+		for (const host of root.querySelectorAll<HTMLElement>('#splitter-vertical-host')) {
+			const splitter = createSplitter(host, {
+				vertical: true,
+				size: 40,
+				min: 25,
+				max: 75,
+				step: 10,
+			})
+			lifetime.signal.addEventListener('abort', () => splitter.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('#splitter-horizontal-host')) {
+			const output = host.parentElement?.querySelector(':scope > output')
+			if (!(output instanceof HTMLOutputElement)) continue
+			for (const name of Object.values(SPLITTER_EVENTS))
+				host.addEventListener(
+					name,
+					(event) => {
+						const detail: unknown = event instanceof CustomEvent ? event.detail : undefined
+						output.value = `${event.type} ${JSON.stringify(detail)}`
+					},
+					{ signal: lifetime.signal },
+				)
+		}
 		createVeneer(root, {
 			plugins: [
 				...createBootstrapPlugins(),
@@ -117,6 +150,19 @@ export class Reference {
 				createTimePlugin(),
 				createWakePlugin(),
 				createTreePlugin(),
+				createSplitterPlugin({ collapsible: true }),
+				createIntakePlugin({
+					limit: { size: FILE_LIMITS.size, count: FILE_LIMITS.count },
+					on: {
+						accept: (event) => {
+							if (event.target instanceof HTMLElement) this.#settle(event.target, event.detail)
+						},
+						refuse: (event) => {
+							if (event.target instanceof HTMLElement)
+								this.#settle(event.target, event.detail, event.detail.issues)
+						},
+					},
+				}),
 			],
 		})
 		const stack = root.querySelector<HTMLElement>('#toaster-stack')
@@ -432,6 +478,70 @@ export class Reference {
 				carousel.pause()
 			}
 		}
+	}
+
+	/** Reports one batch a reference intake settled: its status, then its files or its reasons.
+	 * @param host - The intake host that reported the batch.
+	 * @param batch - The batch's files and the path they arrived by.
+	 * @param issues - The refusal's issues; absent for an accepted batch.
+	 */
+	#settle(host: HTMLElement, batch: IntakeBatch, issues?: readonly IntakeIssue[]): void {
+		const document = host.ownerDocument
+		const status = host.querySelector('output')
+		const accepted = host.querySelector('#file-drop-accepted')
+		const refused = host.querySelector('#file-drop-refused')
+		if (status === null || accepted === null || refused === null) return
+		const source = batch.by === 'drop' ? 'the drop' : 'the file picker'
+		const count = batch.files.length
+		status.value =
+			issues === undefined
+				? `${count} ${count === 1 ? 'file' : 'files'} accepted from ${source}.`
+				: `No files accepted from ${source}.`
+		// An unreadable dropped entry breaks the match between issue indexes and files, so no reason
+		// names a file then.
+		const files = issues?.some((issue) => issue.reason === 'payload' && issue.index !== undefined)
+			? []
+			: batch.files
+		const rows =
+			issues === undefined
+				? batch.files.map((file) => {
+						const kind = FILE_KINDS.types[file.type] ?? FILE_KINDS.unknown
+						const row = buildElement(
+							document,
+							'li',
+							'list-group-item d-flex align-items-center gap-2 small',
+						)
+						const glyph = createIcon(document, kind.icon)
+						glyph.classList.add('flex-shrink-0')
+						row.append(
+							glyph,
+							buildElement(document, 'span', 'fw-semibold text-break min-w-0', file.name),
+							' ',
+							buildElement(
+								document,
+								'span',
+								'ms-auto text-body-secondary text-nowrap',
+								`${kind.label} · ${describeFileSize(file.size)}`,
+							),
+						)
+						return row
+					})
+				: issues.map((issue) => {
+						const row = buildElement(
+							document,
+							'li',
+							'list-group-item list-group-item-danger d-flex align-items-start gap-2 small',
+						)
+						const glyph = createIcon(document, 'exclamation-octagon-fill')
+						glyph.classList.add('flex-shrink-0', 'mt-1')
+						row.append(glyph, buildElement(document, 'span', '', describeFileRefusal(issue, files)))
+						return row
+					})
+		const [filled, emptied] = issues === undefined ? [accepted, refused] : [refused, accepted]
+		filled.replaceChildren(...rows)
+		emptied.replaceChildren(
+			buildElement(document, 'li', 'list-group-item small text-body-secondary', 'None yet'),
+		)
 	}
 
 	/** Refreshes visibility-sensitive engines for example, page, and reference destinations.
