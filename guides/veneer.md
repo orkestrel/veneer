@@ -1432,11 +1432,40 @@ retains its hidden layout. Physical pane placement decides pointer and arrow sig
 RTL and reversed flex order. Arbitrary grid replacements and writing modes are outside this contract.
 
 The sheet draws the separator as a divider in the border color along its whole length, with a grip
-of twice the border width in the secondary color across the middle half of that length. The
+on it: a pill two rem long and three border widths thick, centered on the separator by automatic
+margins, in the secondary color at rest. A pointer over the separator and a drag in progress paint
+the grip in the primary emphasis color, the text color that pairs with the primary subtle fill that
+tints a host under a file drag, and a disabled separator paints it in the tertiary color. The
 separator keeps no fill, so both marks draw over the host's surface and a tinted host, such as an
 Intake window under a file drag, shows through on each side of the divider. See the
 [splitter style proofs](../tests/src/styles/composables/splitter.test.ts), which read the divider
-and the grip under each theme and axis, in forced colors, and over a tinted host.
+and the grip in light, dark, One Half light, and One Half dark, in both axes, in forced colors, and
+over a tinted host. The `draws a small grip centered on the divider, quiet at rest and in the primary emphasis color on hover and while resizing, in four looks and both axes`
+case reads the grip's size, centering, and 3:1 contrast, and the
+`draws a full-length divider in the border color over a tinted host in four looks and both axes`
+case reads the grip against the tint.
+
+A keyboard-focused separator draws one ring around the grip alone: a solid outline of twice the
+border width, offset by twice the border width, in the emphasis color. The separator paints no
+outline of its own, so no stroke runs its length and meets the edges of the card, the toolbar, or
+the pane beside it, and the `contrast-focus` scope leaves the separator to this treatment. The
+ring reads 3:1 in the four looks, and a proof reads it from the grip's `::after` box. Under forced
+colors the divider and the resting grip take `CanvasText`, a hovered or dragged grip and the ring
+take `Highlight`, and a disabled grip takes `GrayText`. The
+`draws one ring around the grip alone when the separator takes keyboard focus, in four looks and both axes`
+and `draws truthful disabled chrome and keeps every mark in a system color under forced colors`
+cases read each.
+
+While the primary pane is hidden, as after a collapse, the separator keeps no footprint on the main
+axis, so the secondary pane starts at the host's own edge. The separator stays rendered, takes
+keyboard focus, and reads visible to the engine. It draws no divider, because the card's own edge
+is the pane edge, and no resting grip; the grip shows only to carry the ring, half a rem inside the
+pane's leading edge so the ring clears that edge. With no footprint the separator has no hit area,
+so a pointer cannot start a drag from it; Enter, an API call, and the application's own control
+restore the pane. The
+`leaves a collapsed separator no divider and no resting grip, and draws its ring inside the pane edge, in both axes and directions`
+and `keeps a hidden primary hidden and leaves the separator no footprint, so the secondary takes the host in either axis`
+cases read the mark, the ring, and the geometry.
 
 Unmodified, non-composing arrows operate on the physical axis. Home and End reach the expanded
 bounds. Enter toggles collapse when configured. Collapse keeps the separator reachable and moves
@@ -2997,21 +3026,21 @@ that every at-rule the sheet writes sits inside an owned layer and that no owned
 
 The sheet holds the following partials:
 
-| Partial                      | Layer         | Rules                                                                                                                                         |
-| ---------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `elements/_controls.scss`    | `elements`    | Neutral defaults on admitted individual controls                                                                                              |
-| `components/_tabs.scss`      | `components`  | The `level` tab content's shared pane cell and pane visibility                                                                                |
-| `components/_paint.scss`     | `components`  | Bootstrap's compiled variant and state paint, read through tokens                                                                             |
-| `surfaces/_drag.scss`        | `surfaces`    | The sortable handle's cursor, touch action, and selection                                                                                     |
-| `surfaces/_listbox.scss`     | `surfaces`    | The listbox popup's anchoring, room bound, option cursor, and touch-width targets                                                             |
-| `composables/_drag.scss`     | `composables` | The sortable's dim, insertion line, over tint, and empty-host outline                                                                         |
-| `composables/_intake.scss`   | `composables` | The intake host's over tint and outline while a file drag is over it                                                                          |
-| `composables/_listbox.scss`  | `composables` | The active option's paint in a dropdown menu or list group, the matched-text highlight, and the forced-colors active mark                     |
-| `composables/_splitter.scss` | `composables` | The separator's resize cursor, its full-length divider, its grip, its focus outline, and its transparent fill, which takes the host's surface |
-| `composables/_sort.scss`     | `composables` | The sorted table header's direction mark                                                                                                      |
-| `modifiers/_contrast.scss`   | `modifiers`   | The `contrast-focus` ring and the `contrast-check` rest boundary                                                                              |
-| `modifiers/_drag.scss`       | `modifiers`   | The sortable's `drag-KEY` variant classes                                                                                                     |
-| `utilities/_sizing.scss`     | `utilities`   | The `svh-KEY` heights in fractions of the small viewport height                                                                               |
+| Partial                      | Layer         | Rules                                                                                                                                                            |
+| ---------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `elements/_controls.scss`    | `elements`    | Neutral defaults on admitted individual controls                                                                                                                 |
+| `components/_tabs.scss`      | `components`  | The `level` tab content's shared pane cell and pane visibility                                                                                                   |
+| `components/_paint.scss`     | `components`  | Bootstrap's compiled variant and state paint, read through tokens                                                                                                |
+| `surfaces/_drag.scss`        | `surfaces`    | The sortable handle's cursor, touch action, and selection                                                                                                        |
+| `surfaces/_listbox.scss`     | `surfaces`    | The listbox popup's anchoring, room bound, option cursor, and touch-width targets                                                                                |
+| `composables/_drag.scss`     | `composables` | The sortable's dim, insertion line, over tint, and empty-host outline                                                                                            |
+| `composables/_intake.scss`   | `composables` | The intake host's over tint and outline while a file drag is over it                                                                                             |
+| `composables/_listbox.scss`  | `composables` | The active option's paint in a dropdown menu or list group, the matched-text highlight, and the forced-colors active mark                                        |
+| `composables/_splitter.scss` | `composables` | The separator's resize cursor, its full-length divider, its centered grip, the focus ring on that grip, and its transparent fill, which takes the host's surface |
+| `composables/_sort.scss`     | `composables` | The sorted table header's direction mark                                                                                                                         |
+| `modifiers/_contrast.scss`   | `modifiers`   | The `contrast-focus` ring and the `contrast-check` rest boundary                                                                                                 |
+| `modifiers/_drag.scss`       | `modifiers`   | The sortable's `drag-KEY` variant classes                                                                                                                        |
+| `utilities/_sizing.scss`     | `utilities`   | The `svh-KEY` heights in fractions of the small viewport height                                                                                                  |
 
 § Listbox states the listbox selectors, the `--vn-listbox-height` property, and the listbox proofs,
 § Sortable list states the drag selectors, the `--vn-drag-*` properties, and the drag proofs,
@@ -4039,23 +4068,35 @@ the return to a count, and the
 `holds the Files window at one height through a count and every kind of refusal at %i px` case reads
 the window's height.
 
-The pane bar follows the band, outside the collapsing pane: Hide list or Show list, the List size
-group with Smaller list and Larger list, and Reset as a link button at the trailing edge. The
+The pane bar follows the band, outside the collapsing pane: Hide list or Show list, Reset as a link
+button, and the List size group with Smaller list and Larger list at the trailing edge, in the
+order Tab reaches them. Where the bar is too narrow for all four, as at 320 px, the group wraps to
+a second row and Reset keeps the row of Hide list, so no control wraps alone; the
+`keeps Reset on the row of Hide list and wraps only the list size group at %i px, over %i rows`
+case reads the rows at 320, 390, and 1280 px. The
 splitter frame holds the file list and the File details inspector. Each list row holds a type glyph
 from `FILE_KINDS`, the name, and a kind, size, and identity line inside a native selector button
 that reads `btn-link link-body-emphasis text-decoration-none` while idle and `btn-primary` while
 pressed, then a glyph-only Remove. Each attachment has a stable page-session identity, so equal
 filenames coexist, and each Remove name identifies both the filename and the identity. The
-inspector shows a glyph tile and a stacked definition list of the name, the declared type or
-Unknown type, the byte size with a readable unit, and the last-modified time as text; the declared
-type is native metadata, not inspected content. While no file is held, it reads "Add a file to see
-its details." Removing the selection chooses the nearest
+inspector shows a glyph tile with the name, kind, and byte size in its header, then a stacked
+definition list of the declared type or Unknown type, the byte size with a readable unit, and the
+last-modified time as text. The header names the file once, so the list holds no Name row to repeat
+it; the declared type is native metadata, not inspected content. While no file is held, it reads
+"Add a file to see its details." Removing the selection chooses the nearest
 surviving neighbor and focuses its selector. Removing the last file and Reset return focus to Add
 files, as the `renders safe metadata and independent duplicate identities with removal focus` case
 reads.
 
-File list size is the separator's accessible name. Expanded list size starts at 45%, with 25–70%
-bounds and a 5% step. Smaller list and Larger list call the engine API and keep focus at a bound
+File list size is the separator's accessible name. Expanded list size starts at 45%, with 25–55%
+bounds and a 5% step. The cap leaves the details at least 45% of the frame, so the stacked frame at
+390 px and the narrow frame at 320 px read the declared type and size without a scroll, as the
+`caps the list at 55 percent and leaves the details the rest, with the declared type and size readable, at %i px`
+and `keeps the declared type and size readable beside a long file name at 320 px` cases read. With
+the list hidden, the details start at the toolbar's content edge, because the separator keeps no
+footprint, and the separator keeps focus, as the
+`starts the details at the toolbar content edge with the list hidden, and keeps the handle focusable, at %i px`
+case reads. Smaller list and Larger list call the engine API and keep focus at a bound
 through Bootstrap's disabled treatment and `aria-disabled`, with guarded actions; collapse and
 active dragging disable them through that same path. Reset clears attachments and restores the
 expanded 45% ratio. During a captured drag, Reset destroys and recreates the application-owned

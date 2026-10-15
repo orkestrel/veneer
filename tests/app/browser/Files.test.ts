@@ -68,7 +68,7 @@ describe('Files', () => {
 				.getByRole('button')
 				.elements()
 				.map((button) => button.textContent),
-		).toEqual(['Hide list', 'Smaller list', 'Larger list', 'Reset'])
+		).toEqual(['Hide list', 'Reset', 'Smaller list', 'Larger list'])
 		expect(window.hasAttribute('data-vn-over')).toBe(false)
 		const transfer = new DataTransfer()
 		transfer.items.add(new File(['over'], 'over.txt', { type: 'text/plain' }))
@@ -478,6 +478,183 @@ describe('Files', () => {
 		},
 	)
 
+	it.each([390, 1280])(
+		'caps the list at 55 percent and leaves the details the rest, with the declared type and size readable, at %i px',
+		async (width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			try {
+				await page.viewport(width, 844)
+				await buildShowcase()
+				await page
+					.getByRole('navigation', { name: 'Examples', exact: true })
+					.getByRole('link', { name: 'Files', exact: true })
+					.click()
+				const input = page.getByLabelText('Add files', { exact: true }).element()
+				if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
+				dispatchIntakeSelection(input, [new File(['plan'], 'planning.txt', { type: 'text/plain' })])
+				const vertical = width < 768
+				const separator = page
+					.getByRole('separator', { name: 'File list size', exact: true })
+					.element()
+				await traverseAccessibleWithin('Files', 'separator', 'File list size')
+				await pressKeys('{End}')
+				expect(separator.getAttribute('aria-valuenow')).toBe('55')
+				expect(separator.getAttribute('aria-valuemax')).toBe('55')
+				await pressKeys(vertical ? '{ArrowDown}' : '{ArrowRight}')
+				expect(separator.getAttribute('aria-valuenow')).toBe('55')
+				expect(
+					page
+						.getByRole('button', { name: 'Larger list', exact: true })
+						.element()
+						.getAttribute('aria-disabled'),
+				).toBe('true')
+				// The cap leaves the details the larger part of what the handle does not take.
+				const host = requireValue(separator.parentElement)
+				const details = page.getByRole('region', { name: 'File details', exact: true }).element()
+				const extent = vertical
+					? host.getBoundingClientRect().height
+					: host.getBoundingClientRect().width
+				const share = vertical
+					? details.getBoundingClientRect().height
+					: details.getBoundingClientRect().width
+				expect(share / (extent - 24)).toBeCloseTo(0.45, 2)
+				// The header names the file, so the list reads the declared type, the size, and the time.
+				expect(Array.from(details.querySelectorAll('dt'), (term) => term.textContent)).toEqual([
+					'Declared type',
+					'Size',
+					'Last modified',
+				])
+				// At 390 the cap keeps the declared type and the size inside the pane without a scroll.
+				const frame = details.getBoundingClientRect()
+				for (const term of Array.from(details.querySelectorAll('dt')).slice(0, 2)) {
+					const value = requireValue(term.nextElementSibling).getBoundingClientRect()
+					expect(value.bottom, `${term.textContent}`).toBeLessThanOrEqual(frame.bottom)
+				}
+				expect(details.scrollTop).toBe(0)
+			} finally {
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
+
+	it('keeps the declared type and size readable beside a long file name at 320 px', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		try {
+			await page.viewport(320, 844)
+			await buildShowcase()
+			await page
+				.getByRole('navigation', { name: 'Examples', exact: true })
+				.getByRole('link', { name: 'Files', exact: true })
+				.click()
+			const input = page.getByLabelText('Add files', { exact: true }).element()
+			if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
+			dispatchIntakeSelection(input, [
+				new File(
+					['Note'],
+					'Planning notes for the October workspace review and the follow-up file intake and pane sizing checks.txt',
+					{ type: 'text/plain' },
+				),
+			])
+			const details = page.getByRole('region', { name: 'File details', exact: true }).element()
+			const frame = details.getBoundingClientRect()
+			const terms = Array.from(details.querySelectorAll('dt'))
+			expect(terms.map((term) => term.textContent)).toEqual([
+				'Declared type',
+				'Size',
+				'Last modified',
+			])
+			// The name wraps over several lines in the header and appears nowhere else in the pane.
+			expect(details.textContent?.split('Planning notes').length).toBe(2)
+			for (const term of terms.slice(0, 2)) {
+				const value = requireValue(term.nextElementSibling).getBoundingClientRect()
+				expect(value.bottom, `${term.textContent}`).toBeLessThanOrEqual(frame.bottom)
+			}
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it.each([
+		[320, 2],
+		[390, 1],
+		[1280, 1],
+	])(
+		'keeps Reset on the row of Hide list and wraps only the list size group at %i px, over %i rows',
+		async (width, rows) => {
+			const original = { width: innerWidth, height: innerHeight }
+			try {
+				await page.viewport(width, 844)
+				await buildShowcase()
+				await page
+					.getByRole('navigation', { name: 'Examples', exact: true })
+					.getByRole('link', { name: 'Files', exact: true })
+					.click()
+				const bar = page.getByRole('group', { name: 'Panes', exact: true }).element()
+				const [hide, reset, smaller, larger] = Array.from(bar.querySelectorAll('button'))
+				const middles = [hide, reset, smaller, larger].map((button) => {
+					const box = requireValue(button).getBoundingClientRect()
+					return Math.round((box.top + box.bottom) / 2)
+				})
+				// Reset shares Hide list's row at every width, and the group holds the second row alone.
+				expect(middles[1]).toBe(middles[0])
+				expect(middles[3]).toBe(middles[2])
+				expect(new Set(middles).size).toBe(rows)
+				expect(Math.sign(requireValue(middles[2]) - requireValue(middles[0]))).toBe(
+					rows === 2 ? 1 : 0,
+				)
+				// The group sits at the trailing edge of the bar's content, as Reset did.
+				const content = bar.getBoundingClientRect().right - 16
+				expect(requireValue(larger).getBoundingClientRect().right).toBeCloseTo(content, 0)
+			} finally {
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
+
+	it.each([1280, 390])(
+		'starts the details at the toolbar content edge with the list hidden, and keeps the handle focusable, at %i px',
+		async (width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			try {
+				await page.viewport(width, 844)
+				await buildShowcase()
+				await page
+					.getByRole('navigation', { name: 'Examples', exact: true })
+					.getByRole('link', { name: 'Files', exact: true })
+					.click()
+				const input = page.getByLabelText('Add files', { exact: true }).element()
+				if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
+				dispatchIntakeSelection(input, [new File(['plan'], 'planning.txt', { type: 'text/plain' })])
+				await clickAccessible('button', 'Hide list')
+				const show = page.getByRole('button', { name: 'Show list', exact: true }).element()
+				const separator = page
+					.getByRole('separator', { name: 'File list size', exact: true })
+					.element()
+				const details = page.getByRole('region', { name: 'File details', exact: true }).element()
+				const heading = requireValue(details.querySelector('h2'))
+				// The toolbar pads its content by one step and the pane by one step, so the two content
+				// edges meet only when the separator takes no room.
+				expect(heading.getBoundingClientRect().left).toBeCloseTo(
+					show.getBoundingClientRect().left,
+					0,
+				)
+				const vertical = width < 768
+				const handle = separator.getBoundingClientRect()
+				expect(vertical ? handle.height : handle.width).toBe(0)
+				const host = requireValue(separator.parentElement)
+				expect(
+					vertical ? details.getBoundingClientRect().top : details.getBoundingClientRect().left,
+				).toBe(vertical ? host.getBoundingClientRect().top : host.getBoundingClientRect().left)
+				separator.focus()
+				expect(document.activeElement).toBe(separator)
+				await clickAccessible('button', 'Show list')
+				expect(separator.getBoundingClientRect()[vertical ? 'height' : 'width']).toBe(24)
+			} finally {
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
+
 	it('renders safe metadata and independent duplicate identities with removal focus', async () => {
 		await buildShowcase()
 		await page
@@ -500,9 +677,11 @@ describe('Files', () => {
 		expect(readPerception('File details')).toContain(
 			new Date(1700000000000).toLocaleString('en-US'),
 		)
+		// The header names the file once, so the list that follows it holds no Name row to repeat it.
 		expect(readPerception('File details')).toContain(
-			`Name ${file.name} Declared type Unknown Size 4 bytes Last modified ${new Date(1700000000000).toLocaleString('en-US')}`,
+			`${file.name} Unknown type · 4 bytes Declared type Unknown Size 4 bytes Last modified ${new Date(1700000000000).toLocaleString('en-US')}`,
 		)
+		expect(readPerception('File details')).not.toContain('Name ')
 		expect(document.querySelector('#files img')).toBeNull()
 		const first = page
 			.getByRole('button', { name: `Select ${file.name}, file-1`, exact: true })

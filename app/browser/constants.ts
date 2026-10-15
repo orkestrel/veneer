@@ -1746,8 +1746,14 @@ export const DOCUMENT_SEEDS: Readonly<Record<string, string>> = Object.freeze({
 /** Bounds admitted file bytes, batch count, and the page-session attachment count. */
 export const FILE_LIMITS = Object.freeze({ size: 5 * 1024 * 1024, count: 5, held: 10 })
 
-/** Fixes the file list's expanded percentage bounds and keyboard step. */
-export const FILE_PANES = Object.freeze({ size: 45, min: 25, max: 70, step: 5 })
+/**
+ * Fixes the file list's expanded percentage bounds and keyboard step.
+ *
+ * @remarks
+ * The list stops at 55 percent, so the details pane keeps the other 45 percent of the frame, which
+ * reads the declared type and size of the open file in a stacked frame.
+ */
+export const FILE_PANES = Object.freeze({ size: 45, min: 25, max: 55, step: 5 })
 
 /**
  * Maps each declared MIME type the Files intake admits to its kind label and `ICONS` glyph name.

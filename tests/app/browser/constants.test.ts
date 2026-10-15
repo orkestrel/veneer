@@ -469,7 +469,7 @@ describe('choices', () => {
 			links: ['form-controls'],
 		})
 		expect(FILE_LIMITS).toEqual({ size: 5242880, count: 5, held: 10 })
-		expect(FILE_PANES).toEqual({ size: 45, min: 25, max: 70, step: 5 })
+		expect(FILE_PANES).toEqual({ size: 45, min: 25, max: 55, step: 5 })
 	})
 	it('labels the color-mode and theme buttons, keys each choice apart, and titles the page', () => {
 		expect(THEMES).toStrictEqual([

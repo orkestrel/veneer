@@ -241,11 +241,13 @@ export const RECORDS_TEMPLATE = `
  * `bg-*` utility's important declaration would suppress the composable's over tint. The band is the
  * card's header, whose translucent paint lets that tint show through, so a file drag tints the band
  * with the rest of the window. The pane bar sits outside the collapsing pane, so Hide list and Show
- * list stay reachable. The polite Files status takes the band's last row and stays the template's
- * one `output`; it shares one grid cell with an `invisible` alert-shaped sizer that holds the
- * longest refusal, so a count and a refusal leave the window at one height. The frame holds
- * `svh-75` on both axes, so an axis change recreates the splitter without changing its host's
- * block size.
+ * list stay reachable. It holds Hide list and Reset, then the List size group at its trailing edge,
+ * in the order Tab reaches them: the group is the one part that wraps to a second row where the bar
+ * is too narrow for all four, as at 320 px, so Reset never wraps alone. The polite Files status
+ * takes the band's last row and stays the template's one `output`; it shares one grid cell with an
+ * `invisible` alert-shaped sizer that holds the longest refusal, so a count and a refusal leave the
+ * window at one height. The frame holds `svh-75` on both axes, so an axis change recreates the
+ * splitter without changing its host's block size.
  */
 export const FILES_TEMPLATE = `
 <div class="card shadow-sm rounded-3" data-vn-intake="files-input">
@@ -269,11 +271,11 @@ export const FILES_TEMPLATE = `
  </div>
  <div class="d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-bottom" role="group" aria-label="Panes">
   <button type="button" class="btn btn-sm btn-secondary" data-files-collapse aria-controls="files-primary" aria-expanded="true">Hide list</button>
-  <div class="d-flex gap-2" role="group" aria-label="List size">
+  <button type="button" class="btn btn-sm btn-link" data-files-reset>Reset</button>
+  <div class="d-flex gap-2 ms-auto" role="group" aria-label="List size">
    <button type="button" class="btn btn-sm btn-secondary" data-files-smaller>Smaller list</button>
    <button type="button" class="btn btn-sm btn-secondary" data-files-larger>Larger list</button>
   </div>
-  <button type="button" class="btn btn-sm btn-link ms-auto" data-files-reset>Reset</button>
  </div>
  <div class="svh-75" data-files-frame><div class="h-100" data-vn-splitter>
   <div id="files-primary" data-vn-pane="primary"><section class="h-100 overflow-auto p-3 text-break" aria-label="File list">

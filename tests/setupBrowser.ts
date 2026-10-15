@@ -3006,6 +3006,71 @@ export function renderContrastLook(
 	)
 }
 
+/** Carries the elements of one splitter that `renderSplitterLook` rendered. */
+export interface SplitterLook {
+	/** Holds the mounted wrapper, which the caller removes. */
+	readonly fixture: HTMLDivElement
+	/** Holds the look's root, which paints the page surface and carries the `contrast-focus` scope. */
+	readonly surface: HTMLElement
+	/** Holds the paired-pane host, 400 px wide and 240 px tall. */
+	readonly host: HTMLElement
+	/** Holds the first pane, hidden where the splitter is collapsed. */
+	readonly primary: HTMLElement
+	/** Holds the focusable separator. */
+	readonly separator: HTMLElement
+	/** Holds the second pane. */
+	readonly secondary: HTMLElement
+	/** Holds the focusable button that precedes the splitter, where a Tab walk begins. */
+	readonly start: HTMLElement
+}
+
+/** Configures the splitter that `renderSplitterLook` renders. */
+export interface SplitterLookOptions {
+	/** If `true`, the primary pane is hidden as a collapsed engine projects it; if `false`, both panes show. Default: `false`. */
+	readonly collapsed?: boolean
+	/** If `true`, the host sits in an Intake window that a file drag tints; if `false`, it sits on the page surface. Default: `false`. */
+	readonly over?: boolean
+}
+
+/**
+ * Renders one paired-pane splitter under a look, with the sheet's own markup contract and a
+ * `contrast-focus` scope on the root.
+ *
+ * @param look - The color mode and pack the root applies.
+ * @param options - The collapsed and tinted states. Default: an expanded splitter on the surface.
+ * @returns The mounted splitter with its parts.
+ * @throws Thrown when a part is missing from the rendered markup.
+ *
+ * @example
+ * ```ts
+ * const { separator } = renderSplitterLook(CONTRAST_LOOKS[1], { collapsed: true })
+ * ```
+ */
+export function renderSplitterLook(
+	look: ContrastLook,
+	options: SplitterLookOptions = {},
+): SplitterLook {
+	const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+	const hidden = options.collapsed === true ? ' hidden' : ''
+	const host = `<div data-vn-splitter><div data-vn-pane="primary"${hidden}>Attachments</div><div data-vn-separator tabindex="0" role="separator" aria-label="Attachment details"></div><div data-vn-pane="secondary">Details</div></div>`
+	const fixture = render(
+		`<section data-bs-theme="${look.mode}"${pack} class="bg-body text-body contrast-focus"><button type="button" data-start>Start</button>${options.over === true ? `<div data-vn-intake data-vn-over>${host}</div>` : host}</section>`,
+	)
+	const surface = requireValue(fixture.querySelector<HTMLElement>('section'))
+	const splitter = requireValue(surface.querySelector<HTMLElement>('[data-vn-splitter]'))
+	splitter.style.width = '400px'
+	splitter.style.height = '240px'
+	return Object.freeze({
+		fixture,
+		surface,
+		host: splitter,
+		primary: requireValue(splitter.querySelector<HTMLElement>('[data-vn-pane="primary"]')),
+		separator: requireValue(splitter.querySelector<HTMLElement>('[data-vn-separator]')),
+		secondary: requireValue(splitter.querySelector<HTMLElement>('[data-vn-pane="secondary"]')),
+		start: requireValue(surface.querySelector<HTMLElement>('[data-start]')),
+	})
+}
+
 // The elements the `contrast-focus` scope leaves to their own focus treatment, as the guide lists them.
 const OWN_FOCUS = '.focus-ring, .modal, [class*="offcanvas"], [data-vn-separator]'
 
@@ -3068,6 +3133,24 @@ function readRingClip(target: Element, reach: number): boolean {
 }
 
 /**
+ * Reads the contrast a resolved color reaches against the surface behind an element.
+ *
+ * @param element - The element whose own and ancestor backgrounds paint the surface.
+ * @param color - A resolved CSS color, such as the `border-left-color` of a pseudo-element.
+ * @returns The contrast ratio of the color composited over the surface, against that surface.
+ * @throws Thrown when the color is unreadable.
+ *
+ * @example
+ * ```ts
+ * readColorContrast(separator, readStyle(separator, 'border-left-color', '::after')) >= 3
+ * ```
+ */
+export function readColorContrast(element: Element, color: string): number {
+	const backdrop = readBackdrop(element, CANVAS_COLOR)
+	return measureContrast(blendColor(requireValue(parseCSSColor(color)), backdrop), backdrop)
+}
+
+/**
  * Reads the ring one focused control paints: its contrast against the surface behind it, and the
  * resolved outline and shadow that paint it.
  *
@@ -3078,7 +3161,9 @@ function readRingClip(target: Element, reach: number): boolean {
  *
  * @remarks
  * The reading never moves focus: it asks `:focus-visible` of the control, so a control that took
- * focus without a keyboard reads `visible` as `false` and carries no ring.
+ * focus without a keyboard reads `visible` as `false` and carries no ring. A splitter separator wears
+ * its ring on the `::after` grip, which the reading takes in place of the separator's own box, so the
+ * ring of a separator that paints none on its grip reads as none.
  *
  * @example
  * ```ts
@@ -3088,15 +3173,22 @@ function readRingClip(target: Element, reach: number): boolean {
  */
 export function readFocusRing(control: Element, worn?: Element): RingReading {
 	const target = worn ?? control
-	const style = getComputedStyle(target)
+	const grip = control.matches('[data-vn-separator]')
+	const style = getComputedStyle(target, grip ? '::after' : undefined)
 	const classes = [...control.classList].join('.')
-	const painted = style.outlineStyle !== 'none' && style.outlineStyle !== 'auto'
+	const painted =
+		style.outlineStyle !== 'none' &&
+		style.outlineStyle !== 'auto' &&
+		(!grip || Number.parseFloat(style.outlineWidth) > 0)
+	const visible = control.matches(':focus-visible')
+	const gripRatio =
+		grip && visible && painted ? readColorContrast(control, style.outlineColor) : undefined
 	return Object.freeze({
 		name: `${control.localName}${classes === '' ? '' : `.${classes}`}`,
 		label: readName(control),
 		owned: control.matches(OWN_FOCUS),
-		visible: control.matches(':focus-visible'),
-		ratio: readRing(control, worn),
+		visible,
+		ratio: grip ? gripRatio : readRing(control, worn),
 		style: style.outlineStyle,
 		color: style.outlineColor,
 		emphasis: style.getPropertyValue('--bs-emphasis-color').trim(),

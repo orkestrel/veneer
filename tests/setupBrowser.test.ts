@@ -149,11 +149,13 @@ import {
 	collectPlaceholderSubjects,
 	collectStateMarks,
 	collectTextSubjects,
+	readColorContrast,
 	readFocusRing,
 	readFocusWalk,
 	readPlaceholderContrast,
 	readShowcaseRings,
 	renderContrastLook,
+	renderSplitterLook,
 	resolveContentsFrame,
 	fillStorage,
 	readBadgeReading,
@@ -2856,6 +2858,74 @@ describe('focus ring readings', () => {
 		const unfocused = readFocusRing(idle)
 		expect(unfocused.visible).toBe(false)
 		expect(unfocused.ratio).toBeUndefined()
+	})
+
+	it('reads the contrast a resolved color reaches against the surface behind an element', () => {
+		const adopted = adoptSheet(bootstrap)
+		teardown.add(() => adopted.release())
+		const fixture = render('<div class="bg-body text-body"><span>Mark</span></div>')
+		teardown.add(() => fixture.remove())
+		const mark = requireValue(fixture.querySelector('span'))
+		// Black on the white body reads the ceiling, white on white the floor, and a clear color the same
+		// floor, because the surface shows through it.
+		expect(readColorContrast(mark, 'rgb(0, 0, 0)')).toBeCloseTo(21, 1)
+		expect(readColorContrast(mark, 'rgb(255, 255, 255)')).toBeCloseTo(1, 5)
+		expect(readColorContrast(mark, 'rgba(0, 0, 0, 0)')).toBeCloseTo(1, 5)
+		// A half-opaque black blends with the surface first, so it reads between the two.
+		const half = readColorContrast(mark, 'rgba(0, 0, 0, 0.5)')
+		expect(half).toBeGreaterThan(3.5)
+		expect(half).toBeLessThan(4.5)
+		expect(() => readColorContrast(mark, 'not a color')).toThrow('Value is required')
+	})
+
+	it('renders one splitter under each look with its parts, a hidden primary when collapsed, and an Intake window when tinted', () => {
+		for (const look of CONTRAST_LOOKS) {
+			const plain = renderSplitterLook(look)
+			const collapsed = renderSplitterLook(look, { collapsed: true })
+			const over = renderSplitterLook(look, { over: true })
+			for (const fixture of [plain, collapsed, over]) teardown.add(() => fixture.fixture.remove())
+			expect(plain.surface.getAttribute('data-bs-theme'), `${look.name}`).toBe(look.mode)
+			expect(plain.surface.getAttribute('data-vn-theme'), `${look.name}`).toBe(
+				look.pack ? 'one-half' : null,
+			)
+			expect(plain.surface.classList.contains('contrast-focus'), `${look.name}`).toBe(true)
+			expect(plain.host.style.width).toBe('400px')
+			expect(plain.host.style.height).toBe('240px')
+			expect(plain.host.children).toHaveLength(3)
+			expect(plain.separator.getAttribute('role')).toBe('separator')
+			expect(plain.separator.tabIndex).toBe(0)
+			expect(plain.start.hasAttribute('data-start')).toBe(true)
+			expect(plain.primary.hasAttribute('hidden')).toBe(false)
+			expect(collapsed.primary.hasAttribute('hidden')).toBe(true)
+			expect(plain.host.parentElement).toBe(plain.surface)
+			expect(over.host.parentElement?.hasAttribute('data-vn-intake')).toBe(true)
+			expect(over.host.parentElement?.hasAttribute('data-vn-over')).toBe(true)
+		}
+	})
+
+	it('reads a splitter separator ring from its grip, and none where the grip paints no ring', async () => {
+		const bare = adoptSheet(bootstrap)
+		teardown.add(() => bare.release())
+		const { fixture } = renderSplitterLook(requireValue(CONTRAST_LOOKS[0]))
+		teardown.add(() => fixture.remove())
+		// Without the Veneer sheet the separator's own box keeps the browser's ring and its grip paints
+		// none, so the reading carries no ratio: the control a ring reading must be able to fail on.
+		const [stock] = await readFocusWalk(fixture)
+		expect(requireValue(stock).owned).toBe(true)
+		expect(requireValue(stock).visible).toBe(true)
+		expect(requireValue(stock).style).toBe('none')
+		expect(requireValue(stock).ratio).toBeUndefined()
+		const veneer = adoptSheet(styles)
+		teardown.add(() => veneer.release())
+		const [ring] = await readFocusWalk(fixture)
+		expect(requireValue(ring).visible).toBe(true)
+		expect(requireValue(ring).style).toBe('solid')
+		expect(requireValue(ring).width).toBe(2)
+		expect(requireValue(ring).offset).toBe(2)
+		expect(requireValue(ring).shadow).toBe('none')
+		expect(matchesColor(requireValue(ring).color, requireValue(ring).emphasis)).toBe(true)
+		// The emphasis color is black on the white body, which reads the ceiling.
+		expect(requireValue(ring).ratio).toBeCloseTo(21, 1)
 	})
 
 	it('names the readings that miss the ring: a stock ring, a clipped ring, an unfocused control, and a second ring', async () => {

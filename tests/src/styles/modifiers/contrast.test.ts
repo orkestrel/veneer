@@ -162,7 +162,7 @@ describe('contrast modifiers', () => {
 		// The helper keeps Bootstrap's own ring: no outline, and its own shadow.
 		expect(helper.width).toBe(0)
 		expect(helper.shadow).not.toBe('none')
-		// The splitter keeps its own two-pixel outline.
+		// The splitter draws its own two-pixel ring, around its grip.
 		expect(requireValue(readings.find(({ name }) => name === 'div')).width).toBe(2)
 		for (const owner of ['modal', 'offcanvas', 'drawer']) {
 			const element = requireValue(fixture.querySelector<HTMLElement>(`[data-owner="${owner}"]`))

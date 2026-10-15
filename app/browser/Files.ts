@@ -277,11 +277,11 @@ export class Files {
 				)
 				const header = buildElement(document, 'div', 'd-flex align-items-center gap-3 mb-3')
 				header.append(tile, summary)
-				// A stacked list holds at every pane width; viewport-keyed `dl.row` columns would crush
-				// the values in a narrow pane.
+				// The header names the file, so the list holds what the header does not. A stacked list
+				// holds at every pane width; viewport-keyed `dl.row` columns would crush the values in a
+				// narrow pane.
 				const values = buildElement(document, 'dl', 'mb-0')
 				const pairs: ReadonlyArray<readonly [string, string]> = [
-					['Name', entry.file.name],
 					['Declared type', entry.file.type || 'Unknown'],
 					['Size', size],
 					['Last modified', new Date(entry.file.lastModified).toLocaleString('en-US')],

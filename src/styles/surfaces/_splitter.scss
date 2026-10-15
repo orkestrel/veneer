@@ -42,4 +42,11 @@
 		border: 0;
 		touch-action: none;
 	}
+
+	// A hidden primary leaves the separator no footprint on the main axis, so the secondary starts at
+	// the host's own edge, in line with the content that precedes the host. The separator stays
+	// rendered and focusable.
+	[data-vn-splitter] > [data-vn-pane='primary'][hidden] + [data-vn-separator] {
+		flex-basis: 0;
+	}
 }

@@ -121,9 +121,11 @@ Read each example as one composition answer on stock classes:
   `svh-75` at every width; under `md` the engine's vertical option stacks the panes in it,
   and an axis change recreates only the splitter. The separator keeps a transparent fill, so
   the tinted window's surface shows on both sides of its divider, a `::before` line in
-  `--bs-border-color` that runs the separator's full length with the grip on it. The
-  splitter style proofs read the divider's color and length, beside the grip at half of it,
-  over a tinted host in each color mode and axis. Prove the first row's Remove by a document
+  `--bs-border-color` that runs the separator's full length with the grip on it. The grip
+  is a short pill centered on that line, and the one focus ring draws around it, so no
+  outline runs the separator's length and doubles the card's edges. The splitter style
+  proofs read the divider's color and length, beside the grip's size, centering, and
+  contrast, over a tinted host in each color mode, pack, and axis. Prove the first row's Remove by a document
   `scrollIntoView` that leaves the list's `scrollTop` at 0 and an `elementFromPoint` at the
   button's center that resolves to it, and assert no first-viewport fit, because where the
   window starts at 320 px depends on the banner, the wrapped switcher, the intro, the help

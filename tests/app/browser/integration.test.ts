@@ -2657,7 +2657,7 @@ describe('showcase journeys', () => {
 		expect(input.value).toBe('')
 		expect(input.files?.length).toBe(0)
 		expect(readPerception('File details')).toContain(
-			'Name planning.txt Declared type text/plain Size 4 bytes Last modified',
+			'planning.txt Text · 4 bytes Declared type text/plain Size 4 bytes Last modified',
 		)
 		await waitForState('button', 'Select planning.txt, file-1', 'pressed=true')
 		await placeShowcaseCapture(PORTFOLIO, 'files-selected', CAPTURE)
@@ -2693,18 +2693,18 @@ describe('showcase journeys', () => {
 		expect(separator.getAttribute('aria-valuenow')).toBe('25')
 		await traverseAccessibleWithin('Files', 'separator', 'File list size')
 		await pressKeys('{End}')
-		expect(separator.getAttribute('aria-valuenow')).toBe('70')
+		expect(separator.getAttribute('aria-valuenow')).toBe('55')
 		expect(readRefusal('button', 'Larger list')).toBe(
 			'Interactive target "Larger list" is not visible and focus-reachable',
 		)
 		await clickAccessible('button', 'Smaller list')
-		expect(separator.getAttribute('aria-valuenow')).toBe('65')
+		expect(separator.getAttribute('aria-valuenow')).toBe('50')
 		expect(readName(requireValue(document.activeElement))).toBe('Smaller list')
 		await clickAccessible('button', 'Larger list')
-		expect(separator.getAttribute('aria-valuenow')).toBe('70')
+		expect(separator.getAttribute('aria-valuenow')).toBe('55')
 		expect(readName(requireValue(document.activeElement))).toBe('Larger list')
 		await pressKeys('{Enter}')
-		expect(separator.getAttribute('aria-valuenow')).toBe('70')
+		expect(separator.getAttribute('aria-valuenow')).toBe('55')
 		await clickAccessible('button', 'Hide list')
 		await waitForState('button', 'Show list', 'collapsed')
 		expect(separator.getAttribute('aria-valuetext')).toBe('Collapsed')
@@ -2724,12 +2724,12 @@ describe('showcase journeys', () => {
 		placed.add('files-collapsed')
 		await clickAccessible('button', 'Show list')
 		await waitForState('button', 'Hide list', 'expanded')
-		expect(separator.getAttribute('aria-valuenow')).toBe('70')
+		expect(separator.getAttribute('aria-valuenow')).toBe('55')
 		await traverseAccessibleWithin('Files', 'separator', 'File list size')
 		await pressKeys('{Enter}')
 		expect(separator.getAttribute('aria-valuenow')).toBe('0')
 		await pressKeys('{Enter}')
-		expect(separator.getAttribute('aria-valuenow')).toBe('70')
+		expect(separator.getAttribute('aria-valuenow')).toBe('55')
 		// The splitter's frame holds three quarters of the viewport at every width.
 		expect(
 			requireValue(separator.parentElement?.parentElement).getBoundingClientRect().height,

@@ -91,7 +91,7 @@ describe('splitter surfaces', () => {
 		expect(readStyle(requireValue(primary.firstElementChild), 'padding')).toBe('16px')
 	})
 
-	it('keeps a hidden primary hidden and leaves the separator and secondary distributed in either axis', () => {
+	it('keeps a hidden primary hidden and leaves the separator no footprint, so the secondary takes the host in either axis', () => {
 		for (const text of [bootstrap, styles]) {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
@@ -105,14 +105,29 @@ describe('splitter surfaces', () => {
 		host.style.width = '400px'
 		host.style.height = '240px'
 		const primary = requireValue(host.firstElementChild)
+		const separator = requireValue(host.querySelector('[data-vn-separator]'))
 		const secondary = requireValue(host.lastElementChild)
 		for (const vertical of [false, true]) {
 			host.toggleAttribute('data-vn-splitter-vertical', vertical)
 			expect(readStyle(primary, 'display')).toBe('none')
 			expect(primary.getBoundingClientRect().width).toBe(0)
 			expect(primary.getBoundingClientRect().height).toBe(0)
+			// The separator holds the host's cross extent and none of its main extent, so the secondary
+			// starts at the host's own edge, where the toolbar and the card's content begin.
+			const hostBox = host.getBoundingClientRect()
+			const handle = separator.getBoundingClientRect()
+			expect(vertical ? handle.height : handle.width).toBe(0)
+			expect(vertical ? handle.width : handle.height).toBe(vertical ? 400 : 240)
 			const bounds = secondary.getBoundingClientRect()
-			expect(vertical ? bounds.height : bounds.width).toBe((vertical ? 240 : 400) - 24)
+			expect(vertical ? bounds.height : bounds.width).toBe(vertical ? 240 : 400)
+			expect(vertical ? bounds.top : bounds.left).toBe(vertical ? hostBox.top : hostBox.left)
+			// The separator stays rendered, so it takes keyboard focus and the engine reads it visible.
+			expect(separator.getClientRects()).toHaveLength(1)
+			// Showing the primary again gives the separator its handle.
+			primary.removeAttribute('hidden')
+			const shown = separator.getBoundingClientRect()
+			expect(vertical ? shown.height : shown.width).toBe(24)
+			primary.setAttribute('hidden', '')
 			host.hidden = true
 			expect(readStyle(host, 'display')).toBe('none')
 			expect(host.getBoundingClientRect().width).toBe(0)

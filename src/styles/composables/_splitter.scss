@@ -1,11 +1,15 @@
 @layer composables {
 	// The separator holds no content and its divider and grip mark it in every state, so it takes the
 	// host's surface: a tinted host, such as an intake window under a drag, tints the separator with
-	// it. The divider is the pane edge and runs the separator's whole length; the grip marks the
-	// handle on it.
+	// it. The divider is the pane edge and runs the separator's whole length; the grip is a short pill
+	// centered on it, which marks the handle and carries its focus ring.
 	[data-vn-splitter] > [data-vn-separator] {
 		cursor: col-resize;
 		background-color: transparent;
+	}
+
+	[data-vn-splitter] > [data-vn-separator]:focus-visible {
+		outline: 0;
 	}
 
 	[data-vn-splitter] > [data-vn-separator]::before {
@@ -25,26 +29,71 @@
 		border-block-start: var(--bs-border-width) solid var(--bs-border-color);
 	}
 
+	// Automatic margins on a box with a definite size center it on both axes in either direction.
 	[data-vn-splitter] > [data-vn-separator]::after {
 		position: absolute;
-		inset-block: 25%;
-		inset-inline-start: 50%;
+		inset: 0;
+		inline-size: 0;
+		block-size: 2rem;
+		margin: auto;
 		content: '';
 		pointer-events: none;
-		border-inline-start: calc(var(--bs-border-width) * 2) solid var(--bs-secondary-color);
+		border-inline-start: calc(var(--bs-border-width) * 3) solid var(--bs-secondary-color);
+		border-radius: var(--bs-border-radius-pill);
 	}
 
 	[data-vn-splitter][data-vn-splitter-vertical] > [data-vn-separator]::after {
-		inset-block: auto;
-		inset-block-start: 50%;
-		inset-inline: 25%;
+		inline-size: 2rem;
+		block-size: 0;
 		border-inline-start: 0;
-		border-block-start: calc(var(--bs-border-width) * 2) solid var(--bs-secondary-color);
+		border-block-start: calc(var(--bs-border-width) * 3) solid var(--bs-secondary-color);
 	}
 
-	[data-vn-splitter] > [data-vn-separator]:focus-visible {
+	// A pointer over the handle and a drag in progress tint the grip, which says the handle answers. A
+	// device with no hover keeps no tint after a tap. The primary emphasis color pairs with the primary
+	// subtle fill that tints a host under a file drag, so the grip reads there as it reads on the page
+	// surface.
+	@media (hover: hover) {
+		[data-vn-splitter] > [data-vn-separator]:hover::after {
+			border-color: var(--bs-primary-text-emphasis);
+		}
+	}
+
+	[data-vn-splitter][data-vn-resizing] > [data-vn-separator]::after {
+		border-color: var(--bs-primary-text-emphasis);
+	}
+
+	// The ring draws around the grip alone. A ring on the separator would run its whole length and meet
+	// the card, toolbar, and pane edges the hit area reaches.
+	[data-vn-splitter] > [data-vn-separator]:focus-visible::after {
 		outline: calc(var(--bs-border-width) * 2) solid var(--bs-emphasis-color);
-		outline-offset: calc(var(--bs-border-width) * -2);
+		outline-offset: calc(var(--bs-border-width) * 2);
+	}
+
+	// A collapsed splitter has no divider, because the card's own edge is the pane edge, and no resting
+	// grip, because the separator keeps no footprint to mark. The grip shows only to carry the ring,
+	// half a rem inside the pane's leading edge so the ring clears that edge.
+	[data-vn-splitter] > [data-vn-pane='primary'][hidden] + [data-vn-separator]::before {
+		display: none;
+	}
+
+	[data-vn-splitter] > [data-vn-pane='primary'][hidden] + [data-vn-separator]::after {
+		inset-inline: 0.5rem auto;
+		margin-inline: 0;
+		visibility: hidden;
+	}
+
+	[data-vn-splitter][data-vn-splitter-vertical]
+		> [data-vn-pane='primary'][hidden]
+		+ [data-vn-separator]::after {
+		inset-inline: 0;
+		inset-block: 0.5rem auto;
+		margin-inline: auto;
+		margin-block: 0;
+	}
+
+	[data-vn-splitter] > [data-vn-pane='primary'][hidden] + [data-vn-separator]:focus-visible::after {
+		visibility: visible;
 	}
 
 	[data-vn-splitter][data-vn-resizing],
@@ -77,7 +126,12 @@
 			border-color: CanvasText;
 		}
 
-		[data-vn-splitter] > [data-vn-separator]:focus-visible {
+		[data-vn-splitter] > [data-vn-separator]:hover::after,
+		[data-vn-splitter][data-vn-resizing] > [data-vn-separator]::after {
+			border-color: Highlight;
+		}
+
+		[data-vn-splitter] > [data-vn-separator]:focus-visible::after {
 			outline-color: Highlight;
 		}
 
