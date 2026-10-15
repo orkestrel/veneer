@@ -166,8 +166,8 @@ export class Records {
 		const table = this.#document
 		const held = this.#host.ownerDocument.activeElement
 		const selected = this.#host.querySelector('[data-record-selected]')
-		if (selected !== null)
-			selected.textContent = `${table.selection.keys.size} selected across pages`
+		const count = selected?.querySelector('.badge')
+		if (count !== null && count !== undefined) count.textContent = String(table.selection.keys.size)
 		const review = this.#host.querySelector<HTMLButtonElement>('[data-record-review]')
 		if (review !== null) review.disabled = this.#pending().length === 0
 		const undo = this.#host.querySelector<HTMLButtonElement>('[data-record-undo]')
@@ -175,6 +175,9 @@ export class Records {
 		// A filter that matches nothing folds the header and the rows into one row inside the frame, and
 		// the sideways hint goes with the columns it describes.
 		const none = table.count === 0
+		this.#host.querySelector('table')?.classList.toggle('h-100', none)
+		const body = this.#host.querySelector('tbody')
+		if (body !== null) body.hidden = none
 		const empty = this.#host.querySelector<HTMLElement>('[data-record-empty]')
 		if (empty !== null) empty.hidden = !none
 		const header = this.#host.querySelector('table')?.tHead

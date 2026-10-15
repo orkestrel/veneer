@@ -1798,22 +1798,22 @@ export const FILE_KINDS = Object.freeze({
 	unknown: Object.freeze<FileKind>({ label: 'Unknown type', icon: 'file-earmark' }),
 })
 
-/** Declares grouped movement commands with their visible glyphs and complete labels. */
+/** Declares grouped movement commands with their worded labels. */
 export const BOARD_MOVEMENTS: readonly BoardMovement[] = Object.freeze([
 	{
 		label: 'Order',
 		commands: [
-			['--first', 'First', '⇈'],
-			['--previous', 'Up', '↑'],
-			['--next', 'Down', '↓'],
-			['--last', 'Last', '⇊'],
+			['--first', 'First'],
+			['--previous', 'Up'],
+			['--next', 'Down'],
+			['--last', 'Last'],
 		],
 	},
 	{
 		label: 'Stage',
 		commands: [
-			['--backward', 'Previous stage', '←'],
-			['--forward', 'Next stage', '→'],
+			['--backward', 'Previous stage'],
+			['--forward', 'Next stage'],
 		],
 	},
 ])
@@ -1823,14 +1823,17 @@ export const BOARD_COLUMNS: readonly BoardColumn[] = Object.freeze([
 	{
 		id: 'planned',
 		title: 'Planned',
+		mark: 'calendar-event',
 		cards: [
 			{
 				id: 'navigation',
+				tag: 'Content',
 				title: 'Review navigation labels',
 				notes: 'Check that each destination names the task clearly.',
 			},
 			{
 				id: 'keyboard',
+				tag: 'Accessibility',
 				title: 'Walk the keyboard flow',
 				notes: 'Reach every action with Tab and Enter.',
 			},
@@ -1839,15 +1842,17 @@ export const BOARD_COLUMNS: readonly BoardColumn[] = Object.freeze([
 	{
 		id: 'progress',
 		title: 'In progress',
+		mark: 'clock-history',
 		cards: [
 			{
 				id: 'preferences',
+				tag: 'Quality',
 				title: 'Test preference recovery',
 				notes: 'Keep the draft when a save is refused.',
 			},
 		],
 	},
-	{ id: 'complete', title: 'Complete', cards: [] },
+	{ id: 'complete', title: 'Complete', mark: 'check-circle-fill', cards: [] },
 ])
 
 /** Declares the records example's typed columns and stable identity. */

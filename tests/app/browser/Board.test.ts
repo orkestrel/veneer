@@ -15,6 +15,117 @@ import { buildShowcase, destroyShowcase, DOCUMENT_WIDTHS } from '../../setupBrow
 afterEach(destroyShowcase)
 
 describe('Board', () => {
+	it('distinguishes a selected card by its border and surface', async () => {
+		await buildShowcase()
+		const selected = page
+			.getByRole('listitem', { name: 'Review navigation labels', exact: true })
+			.element()
+		const resting = page
+			.getByRole('listitem', { name: 'Walk the keyboard flow', exact: true })
+			.element()
+		await page
+			.getByRole('checkbox', { name: 'Select Review navigation labels', exact: true })
+			.click()
+		expect(getComputedStyle(selected).borderTopColor).not.toBe(
+			getComputedStyle(resting).borderTopColor,
+		)
+		expect(getComputedStyle(selected).backgroundColor).not.toBe(
+			getComputedStyle(resting).backgroundColor,
+		)
+		await clickAccessibleWithin('Plan a release', 'button', 'Clear')
+		expect(getComputedStyle(selected).borderTopColor).toBe(getComputedStyle(resting).borderTopColor)
+		expect(getComputedStyle(selected).backgroundColor).toBe(
+			getComputedStyle(resting).backgroundColor,
+		)
+	})
+
+	it('offers worded moves in one dropdown and preserves keyboard movement', async () => {
+		await buildShowcase()
+		const card = page
+			.getByRole('listitem', { name: 'Review navigation labels', exact: true })
+			.element()
+		const toggle = requireValue(card.querySelector<HTMLButtonElement>('.dropdown-toggle'))
+		expect(toggle.textContent).toBe('Move')
+		expect(card.querySelector('[role="group"]')).toBeNull()
+		await clickAccessibleWithin('Plan a release', 'button', 'Move Review navigation labels')
+		const commands = [...card.querySelectorAll<HTMLButtonElement>('.dropdown-item')]
+		expect(commands.map((button) => button.textContent)).toEqual([
+			'First',
+			'Up',
+			'Down',
+			'Last',
+			'Previous stage',
+			'Next stage',
+		])
+		expect(commands.map((button) => button.disabled)).toEqual([
+			true,
+			true,
+			false,
+			false,
+			true,
+			false,
+		])
+		await pressKeys('{ArrowDown}{Enter}')
+		expect(
+			[...requireValue(document.getElementById('board-planned')).children].map((node) =>
+				node.getAttribute('data-vn-key'),
+			),
+		).toEqual(['keyboard', 'navigation'])
+		expect(document.activeElement).toBe(card.querySelector('[draggable]'))
+		await clickAccessibleWithin('Plan a release', 'button', 'Move Review navigation labels')
+		await pressKeys('{ArrowDown}{Enter}')
+		expect(card.parentElement?.firstElementChild).toBe(card)
+		await clickAccessibleWithin('Plan a release', 'button', 'Move Review navigation labels')
+		await pressKeys('{ArrowDown}{ArrowDown}{Enter}')
+		expect(card.parentElement?.lastElementChild).toBe(card)
+		await clickAccessibleWithin('Plan a release', 'button', 'Move Review navigation labels')
+		await pressKeys('{ArrowDown}{ArrowDown}{Enter}')
+		expect(card.parentElement?.firstElementChild).toBe(card)
+		await clickAccessibleWithin('Plan a release', 'button', 'Move Review navigation labels')
+		await pressKeys('{ArrowDown}{ArrowDown}{ArrowDown}{Enter}')
+		expect(card.parentElement?.id).toBe('board-progress')
+		await clickAccessibleWithin('Plan a release', 'button', 'Move Review navigation labels')
+		await pressKeys('{ArrowDown}{ArrowDown}{ArrowDown}{Enter}')
+		expect(card.parentElement?.id).toBe('board-planned')
+		expect(card.querySelector('[data-card-tag]')?.textContent).toBe('Content')
+		expect(card.textContent).toContain('navigation')
+		expect(document.getElementById('board-planned-title')?.querySelector('svg.bi')).not.toBeNull()
+		await pressKeys('{Alt>}{ArrowUp}{/Alt}')
+		expect(card.parentElement?.firstElementChild).toBe(card)
+		await pressKeys('{Alt>}{ArrowRight}{/Alt}')
+		expect(card.parentElement?.id).toBe('board-progress')
+		await pressKeys('{Alt>}{ArrowLeft}{/Alt}')
+		expect(card.parentElement?.id).toBe('board-planned')
+		await pressKeys('{Alt>}{ArrowDown}{/Alt}')
+		expect(card.parentElement?.lastElementChild).toBe(card)
+	})
+
+	it('keeps Clear and Add card together at 390 with a selection sentence', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		try {
+			await page.viewport(390, 844)
+			await buildShowcase()
+			await page
+				.getByRole('checkbox', { name: 'Select Review navigation labels', exact: true })
+				.click()
+			const clear = page.getByRole('button', { name: 'Clear', exact: true }).element()
+			const add = page.getByRole('button', { name: 'Add card', exact: true }).element()
+			expect(clear.getBoundingClientRect().top).toBe(add.getBoundingClientRect().top)
+			expect(clear.parentElement?.classList.contains('ms-auto')).toBe(true)
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('keeps example secondary actions outlined and one filled primary per task', async () => {
+		await buildShowcase()
+		for (const id of ['board', 'settings', 'records']) {
+			const host = requireValue(document.getElementById(id))
+			expect(host.querySelectorAll('.btn-secondary, .btn-danger, .btn-warning')).toHaveLength(0)
+			expect(host.querySelectorAll('.btn-primary:not(.modal .btn-primary)')).toHaveLength(1)
+		}
+	})
+
 	it('selects native checkboxes without dragging, replaces column scope, and clears the last selection', async () => {
 		await buildShowcase()
 		const board = page.getByRole('region', { name: 'Plan a release', exact: true }).element()
@@ -102,16 +213,36 @@ describe('Board', () => {
 			.getByRole('checkbox', { name: 'Select Review navigation labels', exact: true })
 			.click()
 		expect(
-			page.getByRole('button', { name: 'Up Check release handoff', exact: true }).element(),
+			page
+				.getByRole('button', { name: 'Up Check release handoff', exact: true, includeHidden: true })
+				.element(),
 		).toHaveProperty('disabled', true)
 		expect(
-			page.getByRole('button', { name: 'Down Review navigation labels', exact: true }).element(),
+			page
+				.getByRole('button', {
+					name: 'Down Review navigation labels',
+					exact: true,
+					includeHidden: true,
+				})
+				.element(),
 		).toHaveProperty('disabled', true)
 		expect(
-			page.getByRole('button', { name: 'First Check release handoff', exact: true }).element(),
+			page
+				.getByRole('button', {
+					name: 'First Check release handoff',
+					exact: true,
+					includeHidden: true,
+				})
+				.element(),
 		).toHaveProperty('disabled', false)
 		expect(
-			page.getByRole('button', { name: 'Last Review navigation labels', exact: true }).element(),
+			page
+				.getByRole('button', {
+					name: 'Last Review navigation labels',
+					exact: true,
+					includeHidden: true,
+				})
+				.element(),
 		).toHaveProperty('disabled', false)
 		const starts = createRecorder<readonly [Event]>()
 		const moves = createRecorder<readonly [Event]>()
@@ -121,6 +252,7 @@ describe('Board', () => {
 		board.addEventListener(DRAG_EVENTS.move, moves.handler, { signal: lifetime.signal })
 		board.addEventListener(DRAG_EVENTS.end, ends.handler, { signal: lifetime.signal })
 		try {
+			await clickAccessibleWithin('Plan a release', 'button', 'Move Check release handoff')
 			await clickAccessibleWithin('Plan a release', 'button', 'First Check release handoff')
 			expect(
 				[...requireValue(document.getElementById('board-planned')).children].map((card) =>
@@ -148,8 +280,15 @@ describe('Board', () => {
 			})
 			expect(document.activeElement).toBe(handoff.querySelector('[draggable]'))
 			expect(
-				page.getByRole('button', { name: 'First Review navigation labels', exact: true }).element(),
+				page
+					.getByRole('button', {
+						name: 'First Review navigation labels',
+						exact: true,
+						includeHidden: true,
+					})
+					.element(),
 			).toHaveProperty('disabled', true)
+			await clickAccessibleWithin('Plan a release', 'button', 'Move Review navigation labels')
 			await clickAccessibleWithin('Plan a release', 'button', 'Last Review navigation labels')
 			expect(
 				[...requireValue(document.getElementById('board-planned')).children].map((card) =>
@@ -157,21 +296,29 @@ describe('Board', () => {
 				),
 			).toStrictEqual(['keyboard', 'navigation', 'card-1'])
 			expect(
-				page.getByRole('button', { name: 'Last Check release handoff', exact: true }).element(),
+				page
+					.getByRole('button', {
+						name: 'Last Check release handoff',
+						exact: true,
+						includeHidden: true,
+					})
+					.element(),
 			).toHaveProperty('disabled', true)
+			await clickAccessibleWithin('Plan a release', 'button', 'Move Check release handoff')
 			await clickAccessibleWithin('Plan a release', 'button', 'Up Check release handoff')
 			expect(
 				[...requireValue(document.getElementById('board-planned')).children].map((card) =>
 					card.getAttribute('data-vn-key'),
 				),
 			).toStrictEqual(['navigation', 'card-1', 'keyboard'])
+			await clickAccessibleWithin('Plan a release', 'button', 'Move Review navigation labels')
 			await clickAccessibleWithin('Plan a release', 'button', 'Down Review navigation labels')
 			expect(
 				[...requireValue(document.getElementById('board-planned')).children].map((card) =>
 					card.getAttribute('data-vn-key'),
 				),
 			).toStrictEqual(['keyboard', 'navigation', 'card-1'])
-			await clickAccessibleWithin('Plan a release', 'button', 'Move Check release handoff')
+			await clickAccessibleWithin('Plan a release', 'button', 'Drag Check release handoff')
 			await pressKeys('{Alt>}{ArrowRight}{/Alt}')
 			expect(
 				[...requireValue(document.getElementById('board-progress')).children].map((card) =>
@@ -189,6 +336,7 @@ describe('Board', () => {
 			expect(
 				page.getByRole('listitem', { name: 'Check release handoff', exact: true }).element(),
 			).toBe(handoff)
+			await clickAccessibleWithin('Plan a release', 'button', 'Move Check release handoff')
 			await clickAccessibleWithin('Plan a release', 'button', 'Next stage Check release handoff')
 			expect(
 				[...requireValue(document.getElementById('board-complete')).children].map((card) =>
@@ -201,10 +349,22 @@ describe('Board', () => {
 				'2 cards selected in Complete.',
 			)
 			expect(
-				page.getByRole('button', { name: 'First Check release handoff', exact: true }).element(),
+				page
+					.getByRole('button', {
+						name: 'First Check release handoff',
+						exact: true,
+						includeHidden: true,
+					})
+					.element(),
 			).toHaveProperty('disabled', true)
 			expect(
-				page.getByRole('button', { name: 'Last Review navigation labels', exact: true }).element(),
+				page
+					.getByRole('button', {
+						name: 'Last Review navigation labels',
+						exact: true,
+						includeHidden: true,
+					})
+					.element(),
 			).toHaveProperty('disabled', true)
 		} finally {
 			lifetime.abort()
@@ -216,6 +376,7 @@ describe('Board', () => {
 		await page
 			.getByRole('checkbox', { name: 'Select Test preference recovery', exact: true })
 			.click()
+		await clickAccessibleWithin('Plan a release', 'button', 'Move Review navigation labels')
 		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
 		expect(
 			[...requireValue(document.getElementById('board-progress')).children].map((card) =>
@@ -236,6 +397,8 @@ describe('Board', () => {
 			'1 card selected in In progress.',
 		)
 		expect(readPerception('Board status')).toBe('Review navigation labels moved to In progress.')
+		expect(document.activeElement?.getAttribute('aria-label')).toBe('Drag Review navigation labels')
+		await clickAccessibleWithin('Plan a release', 'button', 'Move Review navigation labels')
 		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
 		expect(
 			[...requireValue(document.getElementById('board-progress')).children].map((card) =>
@@ -264,7 +427,7 @@ describe('Board', () => {
 				.getByRole('checkbox', { name: 'Select Walk the keyboard flow', exact: true })
 				.click()
 			await userEvent.dragAndDrop(
-				page.getByRole('button', { name: 'Move Walk the keyboard flow', exact: true }),
+				page.getByRole('button', { name: 'Drag Walk the keyboard flow', exact: true }),
 				page.getByRole('list', { name: 'Complete', exact: true }),
 			)
 			expect([...requireValue(document.getElementById('board-planned')).children]).toStrictEqual([])
@@ -293,6 +456,7 @@ describe('Board', () => {
 			signal: lifetime.signal,
 		})
 		try {
+			await clickAccessibleWithin('Plan a release', 'button', 'Move Review navigation labels')
 			await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
 			expect(readPerception('Board status')).toBe(
 				'Move interrupted. Check the card positions and try again.',
@@ -307,6 +471,7 @@ describe('Board', () => {
 			lifetime.abort()
 			planned.prepend(navigation)
 		}
+		await clickAccessibleWithin('Plan a release', 'button', 'Move Review navigation labels')
 		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
 		expect(readPerception('Board status')).toBe('Review navigation labels moved to In progress.')
 	})
@@ -324,7 +489,7 @@ describe('Board', () => {
 			const hint = requireValue(complete.previousElementSibling)
 			expect(hint.tagName).toBe('P')
 			expect(hint.hasAttribute('data-board-empty')).toBe(true)
-			expect(hint.textContent).toBe('Drop a card here, or move one with its buttons.')
+			expect(hint.textContent).toBe('Drop a card here or use its Move menu.')
 			expect(hint).toHaveProperty('hidden', false)
 			expect(planned.previousElementSibling).toHaveProperty('hidden', true)
 			expect(complete.classList.contains('py-5')).toBe(true)
@@ -338,7 +503,7 @@ describe('Board', () => {
 				requireValue(complete.parentElement?.parentElement).getBoundingClientRect().height,
 			).toBe(requireValue(planned.parentElement?.parentElement).getBoundingClientRect().height)
 			await userEvent.dragAndDrop(
-				page.getByRole('button', { name: 'Move Review navigation labels', exact: true }),
+				page.getByRole('button', { name: 'Drag Review navigation labels', exact: true }),
 				page.getByRole('list', { name: 'Complete', exact: true }),
 			)
 			expect(hint).toHaveProperty('hidden', true)
@@ -364,6 +529,7 @@ describe('Board', () => {
 			'region "In progress 1 card"',
 			'region "Complete 0 cards"',
 		])
+		await clickAccessibleWithin('Plan a release', 'button', 'Move Test preference recovery')
 		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Test preference recovery')
 		expect(columns()).toStrictEqual([
 			'region "Planned 2 cards"',
@@ -383,10 +549,14 @@ describe('Board', () => {
 			.getByRole('listitem', { name: 'Review navigation labels', exact: true })
 			.element()
 		const command = page
-			.getByRole('button', { name: 'Next stage Review navigation labels', exact: true })
+			.getByRole('button', {
+				name: 'Next stage Review navigation labels',
+				exact: true,
+				includeHidden: true,
+			})
 			.element()
-		expect(command.classList.contains('text-decoration-none')).toBe(true)
-		expect(command.textContent).toBe('→')
+		expect(command.classList.contains('dropdown-item')).toBe(true)
+		expect(command.textContent).toBe('Next stage')
 		expect(getComputedStyle(command).textDecorationLine).toBe('none')
 		expect(
 			page
@@ -397,11 +567,13 @@ describe('Board', () => {
 		expect(
 			[...document.querySelectorAll('[data-board-count]')].map((count) => count.textContent),
 		).toStrictEqual(['2', '1', '0'])
+		await clickAccessibleWithin('Plan a release', 'button', 'Move Review navigation labels')
 		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
 		expect(card.parentElement?.getAttribute('aria-label')).toBe('In progress')
 		expect(
 			[...document.querySelectorAll('[data-board-count]')].map((count) => count.textContent),
 		).toStrictEqual(['1', '2', '0'])
+		await clickAccessibleWithin('Plan a release', 'button', 'Move Review navigation labels')
 		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
 		expect(card.parentElement?.getAttribute('aria-label')).toBe('Complete')
 		expect(
@@ -423,6 +595,7 @@ describe('Board', () => {
 			signal: lifetime.signal,
 		})
 		try {
+			await clickAccessibleWithin('Plan a release', 'button', 'Move Review navigation labels')
 			await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
 			expect(
 				page
@@ -434,6 +607,7 @@ describe('Board', () => {
 		} finally {
 			lifetime.abort()
 		}
+		await clickAccessibleWithin('Plan a release', 'button', 'Move Review navigation labels')
 		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
 		expect(readPerception('Board status')).toContain('moved to In progress')
 	})

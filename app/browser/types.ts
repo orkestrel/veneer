@@ -251,12 +251,14 @@ export interface BoardCard {
 	readonly id: string
 	readonly title: string
 	readonly notes: string
+	readonly tag: string
 }
 
 /** Describes an ordered board column. */
 export interface BoardColumn {
 	readonly id: string
 	readonly title: string
+	readonly mark: string
 	readonly cards: readonly BoardCard[]
 }
 
@@ -677,5 +679,5 @@ export interface CopyReading {
 /** Names one visible board command group and its movement controls. */
 export interface BoardMovement {
 	readonly label: string
-	readonly commands: ReadonlyArray<readonly [command: string, label: string, glyph: string]>
+	readonly commands: ReadonlyArray<readonly [command: string, label: string]>
 }

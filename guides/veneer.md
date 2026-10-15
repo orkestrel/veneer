@@ -4022,23 +4022,38 @@ reads every stage's labels; see the [constant proofs](../tests/app/browser/const
 example's controller renders the task below that row.
 
 Board, the Plan a release task, retains card identity through a shared synchronous Drag commit
-across cross-column moves, empty targets, keyboard movement, and the Order and Stage buttons.
+across cross-column moves, empty targets, keyboard movement, and the Move dropdown.
 Labelled native checkboxes select cards within one stage; checking a card in another stage replaces
 the selection, and Clear removes it. A selected anchor moves the ordered group; an unselected anchor
 moves alone. Checked identities survive accepted transfers. Up and Down cross the selected span,
 First and Last compact it at an edge, and Previous stage and Next stage move it between columns.
-Each glyph button carries `text-decoration-none`, its accessible name adds the card title, and a
-disabled boundary command remains visible. Column counts derive from accepted cards. A column's
+The dropdown groups worded commands under Order and Stage, adds the card title to each command's
+accessible name, and keeps unavailable moves disabled. The separate grip supports dragging and Alt
+arrows; a menu move returns focus to that grip. Cards show a tag and their stable id, and each
+column title has a stage mark. Selection takes `border-primary bg-primary-subtle`. Clear and Add
+card share one trailing group at narrow widths. The
+`distinguishes a selected card by its border and surface`,
+`offers worded moves in one dropdown and preserves keyboard movement`, and
+`keeps Clear and Add card together at 390 with a selection sentence` cases read these treatments.
+Column counts derive from accepted cards. A column's
 badge shows its figure and holds a visually hidden noun, singular for one, and the column region is
 named by its title and that badge, such as Planned 2 cards and Complete 1 card, as the
 `names each column region by its title and its card count, with the noun in the singular for one`
 case reads. An empty
-column's `drag-primary` list takes `py-5` and shows its own hint, so it stays at least 96 px tall.
+column's `drag-primary` list takes `py-5 border border-dashed rounded` and shows one centered hint,
+so it stays at least 96 px tall. Status sentences stay visible in secondary text, and the selection
+number is a primary badge.
 Group feedback reports the accepted card count, stage, and occupied positions; interrupted movement
 requests a position check and retry. Add card and Edit use the Bootstrap modal, whose Save refuses
 a blank title. The `selects native checkboxes without dragging, replaces column scope, and clears the last selection`
 and `commits a real pointer drag into an empty column` cases drive it; see the
 [Board proofs](../tests/app/browser/Board.test.ts).
+
+Board, Settings, and Records reserve filled primary buttons for Add card, Save, and Mark reviewed
+in their respective tasks. Their secondary actions, including Retry, Reload, Reset, Discard,
+Clear, Undo, Edit, and Details, use `btn-outline-secondary`; the Records pager retains its small
+pagination. The `keeps example secondary actions outlined and one filled primary per task` case
+checks the action census in the [Board proofs](../tests/app/browser/Board.test.ts).
 
 Settings, the Workspace preferences task, borrows a Form document through its native binding. Form
 owns values, validation, touched and dirty state, reset, and submitted receipts; Settings owns
@@ -4068,10 +4083,8 @@ case reads the summary there. A failed save shows its sentence in an `alert-dang
 it, and a conflict shows an `alert-warning` with the one visible Reload, as the
 `shows a failed save as a danger alert that holds its icon, the error, and Retry` and
 `shows a revision conflict as a warning alert that holds its icon, the sentence, and the one visible Reload`
-cases read. Retry and Reset take `btn-danger` and Reload takes `btn-warning`, because Bootstrap's
-`btn-outline-danger` label measured 3.39:1 on `alert-danger` and 4.09:1 on `alert-warning` in the
-light mode and 3.99:1 and 3.24:1 in the dark mode on 2026-10-14, under the 4.5:1 the page holds for
-text; the same cases read each label against a planted control. The unavailable-storage, conflict,
+cases read. Retry, Reset, and Reload take `btn-outline-secondary` under the shell's
+`contrast-outline` scope; the same cases read each label against a planted control. The unavailable-storage, conflict,
 and unreadable-storage alerts keep the slot ahead of the summary, because Save cannot submit there
 and the alert holds the one control that recovers; a failed save leaves Save available, so the next
 refused submission takes the slot. The
@@ -4091,7 +4104,7 @@ a dirty draft it preserves the latest edits, cleared answers, and touched feedba
 loaded baseline without acknowledging a save. Reload explicitly replaces the draft. Malformed stored
 preferences remain protected until the recovery alert's Reset, while its disabled fields show their
 defaults, as the
-`shows unreadable preferences as a warning alert with its icon, a danger Reset, and the default digest cadence`
+`shows unreadable preferences as a warning alert with its icon, an outline Reset, and the default digest cadence`
 case reads; recovery preserves an existing fallback draft. A failed save retains its draft, and
 Retry submits its current values. The contact email is a
 `type="text"` field with `inputmode="email"`, because `type="email"` adds the browser's own sentence
@@ -4150,7 +4163,11 @@ case reads the chevron on the pressed row alone, the surface, the missing rule, 
 titles, and the note in view at the end of a sideways scroll at 1280, 390, and 320 px, beside a note
 that does not stick. A filter that matches nothing folds the header and the rows into one row of the
 table's `tfoot`, inside the frame, with a glyph, an `h2`, the sentence that names Clear filters, and
-that button, and the sideways hint hides with the columns. The
+that button, and the sideways hint hides with the columns. While empty, the table fills its frame
+and folds its empty body so the recovery block centers in the pane. The block uses a tertiary
+icon, an `h6`-styled heading, and a quiet sentence; the selected count stays a primary badge in the
+bulk strip. The `centres the filtered empty block inside its table pane at %s` case reads the
+geometry at 1280 and 390 px. The
 `shows the filtered-empty state as one row inside the table frame, with its recovery, at %i` case
 reads that row, the folded header, the focus that returns to the search, and the toolbar's Clear at
 1280 and 390 px. The

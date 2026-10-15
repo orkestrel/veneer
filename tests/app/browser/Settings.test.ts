@@ -129,6 +129,7 @@ describe('Settings', () => {
 		const foreign = await openPreferenceFixture(database, 'id', 2)
 		foreign.close()
 		const host = document.createElement('section')
+		host.classList.add('contrast-outline')
 		const style = document.createElement('style')
 		style.textContent = bootstrapSheet + stylesSheet
 		document.head.append(style)
@@ -804,7 +805,7 @@ describe('Settings', () => {
 				for (const scenario of SETTINGS_SCENARIOS) {
 					const database = `settings-${crypto.randomUUID()}`
 					const host = document.createElement('section')
-					host.className = 'container p-3'
+					host.className = 'container p-3 contrast-outline'
 					document.body.append(host)
 					let settings: Settings | undefined
 					let block: PreferenceBlock | undefined
@@ -906,6 +907,7 @@ describe('Settings', () => {
 	it('shows the form summary in the slot under the control bar, ahead of the fields, with the alerts out of sight', async () => {
 		const database = `settings-${crypto.randomUUID()}`
 		const host = document.createElement('section')
+		host.classList.add('contrast-outline')
 		const style = document.createElement('style')
 		style.textContent = bootstrapSheet + stylesSheet
 		document.head.append(style)
@@ -980,7 +982,7 @@ describe('Settings', () => {
 				'Changes could not be saved on this device. Your draft is unchanged.',
 			)
 			expect(retry.classList.contains('btn-sm')).toBe(true)
-			expect(retry.classList.contains('btn-danger')).toBe(true)
+			expect(retry.classList.contains('btn-outline-secondary')).toBe(true)
 			expect(readStyle(alert, 'visibility')).toBe('visible')
 			expect(readSettingsSlot(host)).toContain('Changes could not be saved on this device.')
 			expect(settings.document?.dirty).toBe(true)
@@ -1010,6 +1012,7 @@ describe('Settings', () => {
 		const prior = document.documentElement.getAttribute('data-bs-theme')
 		const database = `settings-${crypto.randomUUID()}`
 		const host = document.createElement('section')
+		host.classList.add('contrast-outline')
 		const style = document.createElement('style')
 		style.textContent = bootstrapSheet + stylesSheet
 		document.head.append(style)
@@ -1053,7 +1056,7 @@ describe('Settings', () => {
 			expect(readRefusal('button', 'Save')).toBe(
 				'Interactive target "Save" is not visible and focus-reachable',
 			)
-			expect(reload.classList.contains('btn-warning')).toBe(true)
+			expect(reload.classList.contains('btn-outline-secondary')).toBe(true)
 			const control = buildContrast(4.5)
 			host.append(control.root)
 			try {
@@ -1076,10 +1079,11 @@ describe('Settings', () => {
 		}
 	})
 
-	it('shows unreadable preferences as a warning alert with its icon, a danger Reset, and the default digest cadence', async () => {
+	it('shows unreadable preferences as a warning alert with its icon, an outline Reset, and the default digest cadence', async () => {
 		const database = `settings-${crypto.randomUUID()}`
 		await writePreferenceFixture(database, { id: 'workspace', version: 99 })
 		const host = document.createElement('section')
+		host.classList.add('contrast-outline')
 		const style = document.createElement('style')
 		style.textContent = bootstrapSheet + stylesSheet
 		document.head.append(style)
@@ -1093,7 +1097,7 @@ describe('Settings', () => {
 			expect(alert.classList.contains('alert-warning')).toBe(true)
 			expect(alert.querySelector('svg.bi-exclamation-triangle-fill')).not.toBeNull()
 			expect(reset.classList.contains('btn-sm')).toBe(true)
-			expect(reset.classList.contains('btn-danger')).toBe(true)
+			expect(reset.classList.contains('btn-outline-secondary')).toBe(true)
 			const cadence = requireValue(host.querySelector<HTMLSelectElement>('[name=cadence]'))
 			expect(cadence.matches(':disabled')).toBe(true)
 			expect(cadence.selectedOptions[0]?.textContent).toBe('Weekly')

@@ -17,6 +17,7 @@ import {
 	applyPack,
 	applyTheme,
 	buildShowcase,
+	DOCUMENT_WIDTHS,
 	enterExample,
 	readBadgeReading,
 	readLineBoxes,
@@ -30,6 +31,32 @@ const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 afterEach(() => resetShowcase(VIEWPORT))
 
 describe('Records', () => {
+	it.each(DOCUMENT_WIDTHS.filter((width) => width >= 390))(
+		'centres the filtered empty block inside its table pane at %s',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterExample('Records')
+			await typeAccessible('Find by title', 'no such sample')
+			const region = page.getByRole('region', { name: 'Records comparison', exact: true }).element()
+			const empty = requireValue(region.querySelector('[data-record-empty]'))
+			const heading = requireValue(empty.querySelector('h2'))
+			const button = requireValue(empty.querySelector('button'))
+			const icon = requireValue(empty.querySelector('svg'))
+			const pane = region.getBoundingClientRect()
+			const top = icon.getBoundingClientRect().top
+			const bottom = button.getBoundingClientRect().bottom
+			expect(Math.abs((top + bottom) / 2 - (pane.top + pane.bottom) / 2)).toBeLessThan(8)
+			expect(
+				Math.abs(
+					(heading.getBoundingClientRect().left + heading.getBoundingClientRect().right) / 2 -
+						(pane.left + pane.right) / 2,
+				),
+			).toBeLessThan(1)
+			expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth)
+		},
+	)
+
 	it.each(['light', 'dark'])(
 		'shows record identity and selection on normal narrow arrival in %s',
 		async (theme) => {
@@ -733,7 +760,7 @@ describe('Records', () => {
 				true,
 			])
 			const heading = requireValue(cell.querySelector('h2'))
-			expect([heading.textContent, heading.classList.contains('fs-6')]).toEqual([
+			expect([heading.textContent, heading.classList.contains('h6')]).toEqual([
 				'No records match these filters',
 				true,
 			])

@@ -1749,6 +1749,7 @@ describe('showcase journeys', () => {
 		expect(readPerception('Plan a release')).toContain('2 cards selected in Planned.')
 		await placeShowcaseCapture(PORTFOLIO, 'board-selection', CAPTURE)
 		placed.add('board-selection')
+		await clickAccessibleWithin('Plan a release', 'button', 'Move Verify grouped movement')
 		await clickAccessible('button', 'Next stage Verify grouped movement')
 		await waitForText(
 			'ordered command group arrives',
@@ -1770,10 +1771,8 @@ describe('showcase journeys', () => {
 		).toEqual(['Walk the keyboard flow'])
 		for (const name of ['Select Review navigation labels', 'Select Verify grouped movement'])
 			await waitForState('checkbox', name, 'checked')
-		expect(document.activeElement).toBe(
-			resolveRendered('button', 'Next stage Verify grouped movement'),
-		)
-		await traverseAccessible('Move Verify grouped movement')
+		expect(document.activeElement).toBe(resolveRendered('button', 'Drag Verify grouped movement'))
+		await traverseAccessible('Drag Verify grouped movement')
 		await pressKeys('{Alt>}{ArrowRight}{/Alt}')
 		await waitForText(
 			'ordered keyboard group arrives',
@@ -1787,10 +1786,11 @@ describe('showcase journeys', () => {
 				readName,
 			),
 		).toEqual(['Review navigation labels', 'Verify grouped movement'])
-		expect(document.activeElement).toBe(resolveRendered('button', 'Move Verify grouped movement'))
+		expect(document.activeElement).toBe(resolveRendered('button', 'Drag Verify grouped movement'))
 		expect(readPerception('Plan a release')).toContain('2 cards selected in Complete.')
 		await placeShowcaseCapture(PORTFOLIO, 'board-group-moved', CAPTURE)
 		placed.add('board-group-moved')
+		await clickAccessibleWithin('Plan a release', 'button', 'Move Walk the keyboard flow')
 		await clickAccessible('button', 'Next stage Walk the keyboard flow')
 		await waitForText(
 			'unselected anchor moves alone',
@@ -1832,8 +1832,8 @@ describe('showcase journeys', () => {
 			try {
 				await page.viewport(1280, 800)
 				await waitForPaint()
-				await traverseAccessible('Move Walk the keyboard flow')
-				const grip = resolveAccessible('button', 'Move Walk the keyboard flow')
+				await traverseAccessible('Drag Walk the keyboard flow')
+				const grip = resolveAccessible('button', 'Drag Walk the keyboard flow')
 				const destination = page.getByRole('list', { name: 'Complete', exact: true }).element()
 				const handle = grip.getBoundingClientRect()
 				const target = destination.getBoundingClientRect()
@@ -1891,7 +1891,7 @@ describe('showcase journeys', () => {
 				for (const name of ['Select Review navigation labels', 'Select Walk the keyboard flow'])
 					await waitForState('checkbox', name, 'checked')
 				expect(document.activeElement).toBe(
-					resolveRendered('button', 'Move Walk the keyboard flow'),
+					resolveRendered('button', 'Drag Walk the keyboard flow'),
 				)
 				JOURNAL.record(
 					'move',
@@ -3152,7 +3152,9 @@ describe('showcase journeys', () => {
 			'edited card restores focus',
 			() => readName(requireValue(document.activeElement)) === 'Edit Verify route continuity',
 		)
+		await clickAccessibleWithin('Plan a release', 'button', 'Move Verify route continuity')
 		await clickAccessible('button', 'Next stage Verify route continuity')
+		await clickAccessibleWithin('Plan a release', 'button', 'Move Verify route continuity')
 		await clickAccessible('button', 'Next stage Verify route continuity')
 		expect(card.parentElement?.getAttribute('aria-label')).toBe('Complete')
 		for (const destination of ['Settings', 'Records', 'Reference', 'Overview', 'Board', 'Board']) {
@@ -4564,9 +4566,11 @@ describe('showcase journeys', () => {
 		expect(readPerception('Board status')).toBe('Board ready.')
 		await placeShowcaseCapture(PORTFOLIO, 'board-screen', CAPTURE)
 		placed.add('board-screen')
+		await clickAccessibleWithin('Plan a release', 'button', 'Move Review navigation labels')
 		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
 		expect(readPerception('Board status')).toContain('moved to In progress')
 		JOURNAL.record('move', 'Next stage Review navigation labels', readPerception('Board status'))
+		await clickAccessibleWithin('Plan a release', 'button', 'Move Review navigation labels')
 		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
 		expect(readPerception('Board status')).toContain('moved to Complete')
 		JOURNAL.record('move', 'Next stage Review navigation labels', readPerception('Board status'))
