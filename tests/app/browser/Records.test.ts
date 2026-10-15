@@ -1,7 +1,9 @@
 import {
 	clickAccessibleWithin,
+	describeTree,
 	isRendered,
 	readContrast,
+	readName,
 	readPerception,
 	readStyle,
 	typeAccessible,
@@ -441,6 +443,57 @@ describe('Records', () => {
 		} finally {
 			await page.viewport(original.width, original.height)
 		}
+	})
+
+	it('names the Rows per page select by its label alone and not by the options it wraps', async () => {
+		await buildShowcase()
+		await enterExample('Records')
+		const select = page.getByRole('combobox', { name: 'Rows per page', exact: true }).element()
+		if (!(select instanceof HTMLSelectElement)) throw new Error('Rows per page is not native')
+		const label = requireValue(select.labels?.item(0))
+		expect(select.labels).toHaveLength(1)
+		expect(label.htmlFor).toBe(select.id)
+		expect(select.id).not.toBe('')
+		// The label holds its words only, so the options never join the name.
+		expect(label.contains(select)).toBe(false)
+		expect(readName(select)).toBe('Rows per page')
+		expect(
+			describeTree(select.closest('section') ?? document.body)
+				.split('\n')
+				.map((line) => line.trim()),
+		).toContain('combobox "Rows per page"')
+		// Control: a select wrapped by its label reads the options into its name.
+		const wrapped = document.createElement('label')
+		wrapped.append('Rows per page', document.createElement('select'))
+		wrapped.querySelector('select')?.append(new Option('5'), new Option('10'))
+		document.body.append(wrapped)
+		try {
+			expect(readName(requireValue(wrapped.querySelector('select')))).toBe('Rows per page 5 10')
+		} finally {
+			wrapped.remove()
+		}
+	})
+
+	it('shows each updated date in the one date form and sorts by the date underneath', async () => {
+		await buildShowcase()
+		await enterExample('Records')
+		const cells = (): ReadonlyArray<string | null> =>
+			[...document.querySelectorAll('[data-record-cell="updated"]')].map((cell) => cell.textContent)
+		expect(cells()).toStrictEqual([
+			'Oct 9, 2026',
+			'Oct 10, 2026',
+			'Oct 8, 2026',
+			'Oct 7, 2026',
+			'Oct 6, 2026',
+		])
+		await clickAccessibleWithin('Review the work', 'button', 'Updated')
+		expect(cells()).toStrictEqual([
+			'Oct 4, 2026',
+			'Oct 5, 2026',
+			'Oct 6, 2026',
+			'Oct 7, 2026',
+			'Oct 8, 2026',
+		])
 	})
 
 	it('sorts stable rows, expands notes, filters to empty and recovers without losing controls', async () => {

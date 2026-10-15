@@ -15,8 +15,37 @@ import type {
 	WakeReading,
 } from './types.js'
 import { isError } from '@orkestrel/contract'
-import { BREAKPOINTS, COPY_STATUS, PACKS, RECORD_TONES, THEMES, WAKE_STATUS } from './constants.js'
+import {
+	BREAKPOINTS,
+	COPY_STATUS,
+	DATE_FORMS,
+	PACKS,
+	RECORD_TONES,
+	THEMES,
+	WAKE_STATUS,
+} from './constants.js'
 import { RECORD_ROW_TEMPLATE } from './templates.js'
+
+/**
+ * Describes a date, or a date with its time of day, in the one form every page reads.
+ *
+ * @param value - An ISO date or date-time text, an epoch millisecond count, or a `Date`.
+ * @param time - If `true`, the 24-hour time follows the date and `UTC` ends the text; if `false`,
+ * the date alone. Default: `false`.
+ * @returns The medium English date in UTC, such as `Oct 9, 2026`, or with its time such as
+ * `Oct 12, 2026, 10:00 UTC`; the value as text when it names no date.
+ * @example
+ * ```ts
+ * describeDate('2026-10-09') // 'Oct 9, 2026'
+ * describeDate('2026-10-12T10:00:00Z', true) // 'Oct 12, 2026, 10:00 UTC'
+ * ```
+ */
+export function describeDate(value: string | number | Date, time = false): string {
+	const date = value instanceof Date ? value : new Date(value)
+	if (Number.isNaN(date.getTime())) return String(value)
+	const text = new Intl.DateTimeFormat('en', time ? DATE_FORMS.moment : DATE_FORMS.day).format(date)
+	return time ? `${text} UTC` : text
+}
 
 /** Formats bytes without implying a content inspection.
  * @param size - Native file byte length.
@@ -118,7 +147,8 @@ export function selectSettingsPane(
  * @remarks
  * Each cell draws its rule on its top edge, so the last row leaves the region's border as the only
  * bottom edge when a short page ends above it. The status badge takes the tone its status names in
- * `RECORD_TONES`, and a status the map lacks takes the Open tone.
+ * `RECORD_TONES`, and a status the map lacks takes the Open tone. The Updated cell reads the
+ * record's date through `describeDate`, while the document keeps the sortable ISO value.
  */
 export function renderRecordRow(element: HTMLTableRowElement, row: TableRow): void {
 	if (element.cells.length === 0) {
@@ -127,7 +157,10 @@ export function renderRecordRow(element: HTMLTableRowElement, row: TableRow): vo
 	}
 	for (const cell of element.querySelectorAll<HTMLElement>('[data-record-cell]')) {
 		const column = cell.getAttribute('data-record-cell')
-		if (column !== null) cell.textContent = String(row[column] ?? '')
+		if (column !== null) {
+			const value = String(row[column] ?? '')
+			cell.textContent = column === 'updated' ? describeDate(value) : value
+		}
 		if (column === 'status') {
 			// The previous status leaves none of its tone behind.
 			cell.classList.remove(...Object.values(RECORD_TONES).flat())

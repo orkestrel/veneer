@@ -1,5 +1,5 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
-import { pressKeys, readText } from '@orkestrel/test/browser'
+import { describeTree, pressKeys, readName, readText } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import {
@@ -203,6 +203,42 @@ describe('Article', () => {
 		}
 	})
 
+	it('names the snippet Copy and the Share card Copy apart while each still shows the word Copy', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Article')
+			const copies = [...document.querySelectorAll('[data-article-copy]')]
+			expect(copies.map((copy) => copy.getAttribute('data-article-copy'))).toStrictEqual([
+				'snippet',
+				'link',
+			])
+			expect(copies.map((copy) => readName(copy))).toStrictEqual(['Copy snippet', 'Copy link'])
+			expect(
+				copies.map((copy) =>
+					[...copy.childNodes]
+						.filter(
+							(node) => !(node instanceof Element && node.classList.contains('visually-hidden')),
+						)
+						.map((node) => node.textContent)
+						.join('')
+						.trim(),
+				),
+			).toStrictEqual(['Copy', 'Copy'])
+			const tree = describeTree(page.getByRole('main').element())
+				.split('\n')
+				.map((line) => line.trim())
+			expect(
+				tree.flatMap((line) => /^button "(Copy[^"]*)"/u.exec(line)?.slice(1) ?? []),
+			).toStrictEqual(['Copy snippet', 'Copy link'])
+			// Control: the same two buttons without their subjects would share one name.
+			expect(new Set(copies.map((copy) => copy.textContent?.trim().split(/\s+/u)[0])).size).toBe(1)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
 	it('writes each Copy result only beside the button that requested it', async () => {
 		try {
 			await page.viewport(1280, 900)
@@ -210,10 +246,10 @@ describe('Article', () => {
 			await enterPage('Article')
 			const snippet = page
 				.getByRole('region', { name: 'Timeline', exact: true })
-				.getByRole('button', { name: 'Copy', exact: true })
+				.getByRole('button', { name: 'Copy snippet', exact: true })
 			const link = page
 				.getByRole('region', { name: 'Share', exact: true })
-				.getByRole('button', { name: 'Copy', exact: true })
+				.getByRole('button', { name: 'Copy link', exact: true })
 			const snippetOutput = requireValue(snippet.element().nextElementSibling)
 			const linkOutput = requireValue(link.element().nextElementSibling)
 			await snippet.click()

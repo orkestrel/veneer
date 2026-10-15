@@ -76,6 +76,7 @@ import {
 	openContents,
 	openGoTo,
 	clickContents,
+	enterExample,
 	enterShowcaseRegion,
 	readDestinations,
 	readArrivalOffset,
@@ -130,6 +131,81 @@ describe('Showcase', () => {
 			}
 		},
 	)
+
+	it('shows one h1 on every destination and heads the Board with an h2 only beside the Overview opening', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		try {
+			await page.viewport(1280, 800)
+			history.replaceState(null, '', '#overview')
+			showcase.start()
+			await showcase.ready
+			const readHeadings = (): readonly string[] =>
+				[...document.querySelectorAll('main h1')]
+					.filter((heading) => isRendered(heading))
+					.map((heading) => heading.id)
+			expect(readHeadings()).toStrictEqual(['overview-title'])
+			expect(requireValue(document.getElementById('board-title')).localName).toBe('h2')
+			expect(requireValue(document.getElementById('board-title')).className).toBe(
+				'h2 fw-semibold mb-2',
+			)
+			// The Board alone is its own page, so its heading is the h1 there.
+			await page
+				.getByRole('navigation', { name: 'Primary', exact: true })
+				.getByRole('link', { name: 'Examples', exact: true })
+				.click()
+			await waitForCondition(
+				'the Board arrival focuses its heading',
+				() => document.activeElement?.id === 'board-title' && location.hash === '#board',
+				COMPONENT_WAIT,
+			)
+			expect(readHeadings()).toStrictEqual(['board-title'])
+			expect(requireValue(document.getElementById('board-title')).localName).toBe('h1')
+			await enterExample('Settings')
+			expect(readHeadings()).toStrictEqual(['settings-title'])
+			// Back at the Overview, the opening takes the h1 again and the Board returns to an h2.
+			await page
+				.getByRole('navigation', { name: 'Primary', exact: true })
+				.getByRole('link', { name: 'Overview', exact: true })
+				.click()
+			await waitForCondition(
+				'the Overview arrival focuses its heading',
+				() => document.activeElement?.id === 'overview-title',
+				COMPONENT_WAIT,
+			)
+			expect(readHeadings()).toStrictEqual(['overview-title'])
+			expect(requireValue(document.getElementById('board-title')).localName).toBe('h2')
+		} finally {
+			showcase.destroy()
+			history.replaceState(null, '', location.pathname + location.search)
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('names the close control of every Harborline page toast Close notification', async () => {
+		try {
+			await buildShowcase()
+			const hosts = [
+				...document.querySelectorAll(
+					'[data-mail-notifications], [data-dispatch-notifications], [data-accounts-notifications]',
+				),
+			]
+			expect(hosts).toHaveLength(3)
+			const closes = hosts.map((host) =>
+				requireValue(host.querySelector('[data-bs-dismiss="toast"]')),
+			)
+			expect(closes.map((close) => readName(close))).toStrictEqual([
+				'Close notification',
+				'Close notification',
+				'Close notification',
+			])
+			// Control: a reference toast names its own toast, so the reading can tell the two apart.
+			const reference = requireValue(document.querySelector('#toasts [data-bs-dismiss="toast"]'))
+			expect(readName(reference)).not.toBe('Close notification')
+		} finally {
+			destroyShowcase()
+		}
+	})
 
 	it.each([
 		['board', 'Examples'],
@@ -2089,9 +2165,7 @@ describe('Showcase', () => {
 				if (!(search instanceof HTMLInputElement))
 					throw new Error('Saved-text search is not an input')
 				const baseline = editor.value
-				const navigation = page
-					.getByRole('navigation', { name: 'Documents', exact: true })
-					.element()
+				const navigation = page.getByRole('group', { name: 'Documents', exact: true }).element()
 				if (!(navigation instanceof HTMLElement))
 					throw new Error('Documents navigation is not HTML')
 				const documents = navigation.innerText
@@ -2982,11 +3056,11 @@ describe('Go to', () => {
 				'Go to opens from its header button with its field focused',
 				() =>
 					modal.classList.contains('show') &&
-					document.activeElement === resolveRendered('combobox', 'Go to'),
+					document.activeElement === resolveRendered('combobox', 'Find a section'),
 				COMPONENT_WAIT,
 			)
 			expect(countDialogs('Go to')).toBe(1)
-			const field = resolveRendered('combobox', 'Go to')
+			const field = resolveRendered('combobox', 'Find a section')
 			expect(field.getAttribute('aria-keyshortcuts')).toBe('Control+K Meta+K')
 			const everything = readDestinations()
 			expect(everything.palette.length).toBeGreaterThan(90)
@@ -3129,7 +3203,7 @@ describe('Go to', () => {
 				)
 			}
 			await openGoTo(false)
-			const field = resolveRendered('combobox', 'Go to')
+			const field = resolveRendered('combobox', 'Find a section')
 			expect(recent.hidden).toBe(false)
 			expect(readListboxOptions(recent)).toStrictEqual(['Tooltips', 'Accordion'])
 			expect(field.getAttribute('aria-activedescendant')).toBe(

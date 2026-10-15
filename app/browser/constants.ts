@@ -77,13 +77,13 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 			}),
 			Object.freeze({
 				name: 'createVeneerTable',
-				label: 'Table binding',
+				label: 'Table controls',
 				source: 'veneer',
 				role: 'The shipment table controls.',
 			}),
 			Object.freeze({
 				name: 'createTable',
-				label: 'Table',
+				label: 'Table rows',
 				source: 'table',
 				role: 'Shipment filtering, selection, sorting, and paging.',
 			}),
@@ -152,13 +152,13 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 			}),
 			Object.freeze({
 				name: 'createVeneerForm',
-				label: 'Form binding',
+				label: 'Form fields and feedback',
 				source: 'veneer',
 				role: 'The compose fields and feedback.',
 			}),
 			Object.freeze({
 				name: 'Form',
-				label: 'Form',
+				label: 'Form validation',
 				source: 'form',
 				role: 'Compose validation.',
 			}),
@@ -199,25 +199,25 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 		runs: Object.freeze([
 			Object.freeze({
 				name: 'createTable',
-				label: 'Table',
+				label: 'Table rows',
 				source: 'table',
 				role: 'Account filtering, sorting, selection, and paging.',
 			}),
 			Object.freeze({
 				name: 'createVeneerTable',
-				label: 'Table binding',
+				label: 'Table controls',
 				source: 'veneer',
 				role: 'The account table controls.',
 			}),
 			Object.freeze({
 				name: 'createVeneerForm',
-				label: 'Form binding',
+				label: 'Form fields and feedback',
 				source: 'veneer',
 				role: 'The editor fields and feedback.',
 			}),
 			Object.freeze({
 				name: 'Form',
-				label: 'Form',
+				label: 'Form validation',
 				source: 'form',
 				role: 'Account validation.',
 			}),
@@ -298,13 +298,13 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 			}),
 			Object.freeze({
 				name: 'createVeneerForm',
-				label: 'Form binding',
+				label: 'Form fields and feedback',
 				source: 'veneer',
 				role: 'Contact fields and feedback.',
 			}),
 			Object.freeze({
 				name: 'Form',
-				label: 'Form',
+				label: 'Form validation',
 				source: 'form',
 				role: 'Contact validation.',
 			}),
@@ -349,13 +349,13 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 			}),
 			Object.freeze({
 				name: 'createVeneerForm',
-				label: 'Form binding',
+				label: 'Form fields and feedback',
 				source: 'veneer',
 				role: 'Account fields and feedback.',
 			}),
 			Object.freeze({
 				name: 'Form',
-				label: 'Form',
+				label: 'Form validation',
 				source: 'form',
 				role: 'Sign-in and account validation.',
 			}),
@@ -1602,13 +1602,13 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 		runs: Object.freeze([
 			Object.freeze({
 				name: 'createVeneerForm',
-				label: 'Form binding',
+				label: 'Form fields and feedback',
 				source: 'veneer',
 				role: 'Binds the fields and shows validation.',
 			}),
 			Object.freeze({
 				name: 'Form',
-				label: 'Form',
+				label: 'Form validation',
 				source: 'form',
 				role: 'Values, validation, unsaved changes, and acknowledged saves.',
 			}),
@@ -1627,13 +1627,13 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 		runs: Object.freeze([
 			Object.freeze({
 				name: 'createVeneerTable',
-				label: 'Table binding',
+				label: 'Table controls',
 				source: 'veneer',
 				role: 'Binds the table, its sort buttons, and its selection.',
 			}),
 			Object.freeze({
 				name: 'createTable',
-				label: 'Table',
+				label: 'Table rows',
 				source: 'table',
 				role: 'Search, filter, sort, selection across pages, details, and paging.',
 			}),
@@ -1653,13 +1653,13 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 		runs: Object.freeze([
 			Object.freeze({
 				name: 'createIntake',
-				label: 'Intake',
+				label: 'File checks',
 				source: 'veneer',
 				role: 'Checks chosen and dropped files before any are added.',
 			}),
 			Object.freeze({
 				name: 'createSplitter',
-				label: 'Splitter',
+				label: 'Resizable panes',
 				source: 'veneer',
 				role: 'Resizes and collapses the panes by pointer and keyboard.',
 			}),
@@ -1684,7 +1684,7 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 			}),
 			Object.freeze({
 				name: 'createVeneerForm',
-				label: 'Form binding',
+				label: 'Form fields and feedback',
 				source: 'veneer',
 				role: 'The draft and its last saved text.',
 			}),
@@ -1742,6 +1742,26 @@ export const DOCUMENT_SEEDS: Readonly<Record<string, string>> = Object.freeze({
 	'handoff.txt':
 		'Handoff\nShare the release notes with the next reviewer.\nConfirm that saved documents are ready for the handoff.',
 })
+
+/**
+ * Fixes the one date form every page reads: a medium English date in UTC, and the same date with a
+ * 24-hour time of day.
+ *
+ * @example
+ * ```ts
+ * new Intl.DateTimeFormat('en', DATE_FORMS.day).format(new Date('2026-10-09')) // 'Oct 9, 2026'
+ * ```
+ */
+export const DATE_FORMS: Readonly<Record<'day' | 'moment', Intl.DateTimeFormatOptions>> =
+	Object.freeze({
+		day: Object.freeze({ dateStyle: 'medium', timeZone: 'UTC' }),
+		moment: Object.freeze({
+			dateStyle: 'medium',
+			timeStyle: 'short',
+			hourCycle: 'h23',
+			timeZone: 'UTC',
+		}),
+	})
 
 /** Bounds admitted file bytes, batch count, and the page-session attachment count. */
 export const FILE_LIMITS = Object.freeze({ size: 5 * 1024 * 1024, count: 5, held: 10 })
@@ -1969,7 +1989,8 @@ export const THEMES: ReadonlyArray<Choice<Theme>> = Object.freeze([
 ])
 
 /**
- * Lists the theme packs in button order, each with the label of the button that toggles it.
+ * Lists the theme packs in button order, each with the label of the button that toggles it and a
+ * sentence that explains the pack to a reader who does not know its name.
  *
  * @example
  * ```ts
@@ -1977,7 +1998,11 @@ export const THEMES: ReadonlyArray<Choice<Theme>> = Object.freeze([
  * ```
  */
 export const PACKS: ReadonlyArray<Choice<Pack>> = Object.freeze([
-	Object.freeze({ value: 'one-half', label: 'One Half' }),
+	Object.freeze({
+		value: 'one-half',
+		label: 'One Half',
+		description: 'A second color palette that works with Light or Dark.',
+	}),
 ])
 
 /**

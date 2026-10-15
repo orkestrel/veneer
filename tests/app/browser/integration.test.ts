@@ -457,7 +457,7 @@ describe('showcase journeys', () => {
 				await placeShowcaseCapture(PORTFOLIO, 'go-to-empty', CAPTURE, palette.element())
 				placed.add('go-to-empty')
 			}
-			await page.getByRole('combobox', { name: 'Go to', exact: true }).fill('sortable')
+			await page.getByRole('combobox', { name: 'Find a section', exact: true }).fill('sortable')
 			expect(readDestinations().palette).toEqual(['#sortable-list'])
 			if (!packed) {
 				await placeShowcaseCapture(PORTFOLIO, 'go-to-filtered', CAPTURE, palette.element())
@@ -564,7 +564,7 @@ describe('showcase journeys', () => {
 					placed.add('launch-annual')
 				}
 			}
-			await page.getByRole('button', { name: 'Contact sales', exact: true }).nth(0).click()
+			await page.getByRole('button', { name: 'Contact sales', exact: true }).click()
 			const dialog = page.getByRole('dialog', { name: 'Contact sales', exact: true })
 			await expect.element(dialog).toBeVisible()
 			await waitForAnimations(dialog.element())
@@ -608,7 +608,7 @@ describe('showcase journeys', () => {
 					.getByRole('switch', { name: 'Bill annually (two months free)', exact: true })
 					.element(),
 			).toHaveProperty('checked', true)
-			await page.getByRole('button', { name: 'Contact sales', exact: true }).nth(1).click()
+			await page.getByRole('button', { name: 'Contact sales for Enterprise', exact: true }).click()
 			await expect
 				.element(page.getByRole('textbox', { name: 'Name (required)', exact: true }))
 				.toHaveValue('')
@@ -725,10 +725,10 @@ describe('showcase journeys', () => {
 			}
 			const snippet = page
 				.getByRole('region', { name: 'Timeline', exact: true })
-				.getByRole('button', { name: 'Copy', exact: true })
+				.getByRole('button', { name: 'Copy snippet', exact: true })
 			const share = page
 				.getByRole('region', { name: 'Share', exact: true })
-				.getByRole('button', { name: 'Copy', exact: true })
+				.getByRole('button', { name: 'Copy link', exact: true })
 			await snippet.click()
 			await waitForCondition(
 				'snippet copied',
@@ -1528,7 +1528,7 @@ describe('showcase journeys', () => {
 			)
 			expect(frame.getBoundingClientRect().height).toBe(arrival)
 			expect(page.getByRole('button', { name: 'Undo', exact: true }).elements()).toHaveLength(0)
-			await page.getByRole('button', { name: 'Close notice', exact: true }).click()
+			await page.getByRole('button', { name: 'Close notification', exact: true }).click()
 			await typeAccessible('Search mail', 'absent-mail')
 			expect(readPerception('Search results')).toBe('No messages in Inbox match “absent-mail”.')
 			expect(
@@ -1662,7 +1662,7 @@ describe('showcase journeys', () => {
 					page.getByRole('status').filter({ hasText: 'Saved to Sent. Nothing left this page.' }),
 				)
 				.toBeVisible()
-			await page.getByRole('button', { name: 'Close notice', exact: true }).click()
+			await page.getByRole('button', { name: 'Close notification', exact: true }).click()
 			if (OWN.width < 992) await clickAccessible('button', 'Folders')
 			await page
 				.getByRole('navigation', { name: 'Folders', exact: true })
@@ -2030,7 +2030,7 @@ describe('showcase journeys', () => {
 		expect(readPerception('Document search results')).toBe('2 documents match saved text')
 		expect(
 			page
-				.getByRole('navigation', { name: 'Documents', exact: true })
+				.getByRole('group', { name: 'Documents', exact: true })
 				.getByRole('button')
 				.elements()
 				.map(readName),
@@ -2065,7 +2065,7 @@ describe('showcase journeys', () => {
 		expect(readPerception('Document search results')).toBe('1 document matches saved text')
 		expect(
 			page
-				.getByRole('navigation', { name: 'Documents', exact: true })
+				.getByRole('group', { name: 'Documents', exact: true })
 				.getByRole('button')
 				.elements()
 				.map(readName),
@@ -2077,7 +2077,7 @@ describe('showcase journeys', () => {
 		await typeAccessible('Find in saved text', 'Handoff')
 		expect(
 			page
-				.getByRole('navigation', { name: 'Documents', exact: true })
+				.getByRole('group', { name: 'Documents', exact: true })
 				.getByRole('button')
 				.elements()
 				.map(readName),
@@ -2086,7 +2086,7 @@ describe('showcase journeys', () => {
 			'Literal [release]\nLiteral [release]\nOther saved line',
 		)
 		await clickAccessible('button', 'Clear')
-		expect(readStates(resolveRendered('button', 'release-notes.txt'))).toContain('current')
+		expect(readStates(resolveRendered('button', 'release-notes.txt'))).toContain('pressed=true')
 		JOURNAL.record(
 			'search',
 			'Workspace saved literal text',
@@ -2144,13 +2144,13 @@ describe('showcase journeys', () => {
 		await clickDialogControl('Rename document', 'Rename')
 		expect(
 			page
-				.getByRole('navigation', { name: 'Documents', exact: true })
+				.getByRole('group', { name: 'Documents', exact: true })
 				.getByRole('button', { name: 'accepted-name.txt', exact: true })
 				.elements(),
 		).toHaveLength(1)
 		expect(
 			page
-				.getByRole('navigation', { name: 'Documents', exact: true })
+				.getByRole('group', { name: 'Documents', exact: true })
 				.getByRole('button', { name: 'handoff.txt', exact: true })
 				.elements(),
 		).toHaveLength(1)
@@ -2210,7 +2210,7 @@ describe('showcase journeys', () => {
 		expect(readRefusal('button', 'accepted-name.txt')).toBe(
 			'No interactive element has the accessible name "accepted-name.txt"',
 		)
-		expect(readStates(resolveRendered('button', 'renamed-name.txt'))).toContain('current')
+		expect(readStates(resolveRendered('button', 'renamed-name.txt'))).toContain('pressed=true')
 		expect(readValue('textbox', 'Document text')).toBe('Created text survives a name collision')
 		JOURNAL.record('rename', 'Workspace collision and success', readPerception('Workspace status'))
 	}, 120_000)
@@ -2258,7 +2258,7 @@ describe('showcase journeys', () => {
 				isReachable(document.activeElement),
 			COMPONENT_WAIT,
 		)
-		expect(readStates(resolveRendered('button', 'release-notes.txt'))).toContain('current')
+		expect(readStates(resolveRendered('button', 'release-notes.txt'))).toContain('pressed=true')
 		for (const name of ['release-notes.txt', 'accessibility-checklist.txt', 'handoff.txt']) {
 			await clickAccessible('button', 'Remove')
 			await waitForCondition(
@@ -2418,9 +2418,7 @@ describe('showcase journeys', () => {
 				const workspace = page
 					.getByRole('region', { name: 'Write session documents', exact: true })
 					.element()
-				const navigation = page
-					.getByRole('navigation', { name: 'Documents', exact: true })
-					.element()
+				const navigation = page.getByRole('group', { name: 'Documents', exact: true }).element()
 				const text = resolveRendered('textbox', 'Document text')
 				const heading = page.getByRole('heading', { name, exact: true }).element()
 				expect(readStageOverflow(page.getByRole('main').element())).toBeLessThanOrEqual(1)
@@ -2462,7 +2460,7 @@ describe('showcase journeys', () => {
 						heading,
 						text,
 						...page
-							.getByRole('navigation', { name: 'Documents', exact: true })
+							.getByRole('group', { name: 'Documents', exact: true })
 							.getByRole('button')
 							.elements(),
 						resolveRendered('button', 'New'),
@@ -4886,13 +4884,13 @@ describe('showcase transport', () => {
 					() => readRefusal('button', 'Sign out') === undefined,
 				)
 			} else {
-				await clickAccessibleWithin('Timeline', 'button', 'Copy')
+				await clickAccessibleWithin('Timeline', 'button', 'Copy snippet')
 				await waitForCondition(
 					'Article remembers its local copy receipt',
 					() =>
 						readText(
 							requireValue(
-								resolveAccessibleWithin('Timeline', 'button', 'Copy').nextElementSibling,
+								resolveAccessibleWithin('Timeline', 'button', 'Copy snippet').nextElementSibling,
 							),
 						) === 'Copied',
 				)
@@ -4913,7 +4911,9 @@ describe('showcase transport', () => {
 			else
 				assert.equal(
 					readText(
-						requireValue(resolveAccessibleWithin('Timeline', 'button', 'Copy').nextElementSibling),
+						requireValue(
+							resolveAccessibleWithin('Timeline', 'button', 'Copy snippet').nextElementSibling,
+						),
 					),
 					'Copied',
 				)
@@ -4942,7 +4942,9 @@ describe('showcase transport', () => {
 			else
 				assert.equal(
 					readText(
-						requireValue(resolveAccessibleWithin('Timeline', 'button', 'Copy').nextElementSibling),
+						requireValue(
+							resolveAccessibleWithin('Timeline', 'button', 'Copy snippet').nextElementSibling,
+						),
 					),
 					'',
 				)
@@ -5974,7 +5976,7 @@ describe('showcase refusals', () => {
 	it('refuses an empty Launch request and withholds its fields after Cancel', async () => {
 		await buildJourney(OWN, false)
 		await enterPage('Launch')
-		await page.getByRole('button', { name: 'Contact sales', exact: true }).nth(0).click()
+		await page.getByRole('button', { name: 'Contact sales', exact: true }).click()
 		await expect
 			.element(page.getByRole('dialog', { name: 'Contact sales', exact: true }))
 			.toBeVisible()

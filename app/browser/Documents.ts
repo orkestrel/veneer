@@ -420,7 +420,7 @@ export class Documents {
 		this.#opener =
 			next === undefined
 				? (this.#content.querySelector<HTMLElement>('[data-documents-new]') ?? undefined)
-				: (this.#list.querySelector<HTMLElement>('[aria-current="true"]') ?? this.#textarea)
+				: (this.#list.querySelector<HTMLElement>('[aria-pressed="true"]') ?? this.#textarea)
 		this.#dialogs.get('remove')?.hide()
 	}
 
@@ -537,7 +537,8 @@ export class Documents {
 			button.append(glyph, file.path)
 			button.type = 'button'
 			button.dataset.documentsPath = file.path
-			if (file.path === this.#selected) button.setAttribute('aria-current', 'true')
+			// A row is a toggle that keeps the open document pressed, as the Files selector does.
+			button.setAttribute('aria-pressed', String(file.path === this.#selected))
 			this.#list.append(button)
 		}
 		const results = this.#content.querySelector('[data-documents-results]')

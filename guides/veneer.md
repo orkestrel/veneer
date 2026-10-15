@@ -3668,7 +3668,11 @@ statement before it imports anything; see
 
 The browser showcase is a workbench on Bootstrap's markup and classes alone, run by Veneer's sheets
 and engine. It opens on Overview with “Bootstrap. Put to work.” and the actual Board. An empty hash
-or `#overview` shows that opening; `#board` shows the same mounted Board without it. Five examples
+or `#overview` shows that opening; `#board` shows the same mounted Board without it. Each
+destination shows one `h1`: the opening's headline on Overview, where the Board's task heading
+becomes an `h2` beside it, and the Board's own heading, an `h1` again, on `#board`, as the
+`shows one h1 on every destination and heads the Board with an h2 only beside the Overview opening`
+case reads. Five examples
 (Board, Settings, Records, Files, and Workspace), six pages for Harborline, a fictional freight
 dispatcher (Dispatch, Mail, Accounts, Launch, Sign in, and Article), the Reference index, and each
 retained reference section have focused destinations. Settings saves real workspace preferences on
@@ -3713,7 +3717,14 @@ Half, the Go to button from `md`, the Contents button below `lg`, and the visual
 and a color mode press repaints each of them with that mode's outline variant, `btn-outline-dark`
 or `btn-outline-light`. Bootstrap supplies their hover, pressed, and focus states. The bar carries
 `py-1 py-md-0`, so the banner is 43 px tall from `md` and a 40 px row below it; at 390 px the
-brand, Light, Dark, One Half, and Contents share that one row.
+brand, Light, Dark, One Half, and Contents share that one row. The One Half button keeps its name
+and explains the pack to a reader who does not know it: the button takes `PACKS`' description, A
+second color palette that works with Light or Dark, as its `title` and as an `aria-describedby`
+sentence in a visually hidden `span` beside the group, because a sibling inside a button group would
+change which button Bootstrap rounds. The
+`explains the One Half pack to a reader who does not know the name, beside the button that selects it`
+case reads the description against the Color mode buttons, which carry none; see the
+[factory proofs](../tests/app/browser/factories.test.ts).
 
 The Primary navigation's Overview, Examples, Pages, and Reference links open `#overview`,
 `#board`, `#dispatch`, and `#reference`. The exact destination link reads
@@ -3729,11 +3740,17 @@ Destroy restores the previous root attributes and inline style.
 
 ### Contents
 
-One searchable navigation lists the Examples group (Overview, Board, Settings, Records, Files,
-Workspace, and Reference), the Pages group with the six pages in order, and every reference group
-with its retained sections. The Files link includes the visible hint Resizable and collapsible
-panes, so searches for panes, resizable, or collapsible find that destination. Its heading, example
-link, and `#files` hash keep the Files name.
+One searchable navigation, named Sections inside the Contents region, lists the Start here group
+(Overview, Board, Settings, Records, Files, Workspace, and Reference), the Pages group with the six
+pages in order, and every reference group with its retained sections. The first group takes the
+name of a starting point because it holds Overview and the Reference index beside the examples, as
+the `heads the opening group of Contents and Go to Start here, because it holds Overview, the examples, and Reference`
+case reads, and the `names its navigation Sections, apart from the Contents region that holds it`
+case reads the navigation's name; see the [factory proofs](../tests/app/browser/factories.test.ts).
+The Files link includes the visible hint Resizable and collapsible
+panes in its name, because the link shows that text, so searches for panes, resizable, or
+collapsible find that destination. Its heading, example link, and `#files` hash keep the Files
+name.
 Find a section filters only the navigation; Clear, a `btn btn-secondary`, restores it and returns
 focus to the field. The
 filter matches a link's text through `computeMatch`, the engine's listbox matcher: it folds case and
@@ -3776,7 +3793,8 @@ navigation. `createGoTo(document, groups, sections)` builds it from the groups a
 `createContents` takes, and `createShell` passes both the same lists, so the two can't drift. The
 shell appends it after the footer as `div#go-to.modal[data-vn-palette]` without `fade`, with a
 `modal-dialog-scrollable` dialog, a visually hidden `Go to` title, and the search field beside the
-close button. The list is a static `dropdown-menu position-static d-block w-100 border-0 rounded-0`
+close button. The field has no label, so it takes the words it shows, `Find a section`, as its
+`aria-label`, and the dialog keeps the name Go to. The list is a static `dropdown-menu position-static d-block w-100 border-0 rounded-0`
 frame: an empty `[data-vn-recent]` Recent group labelled with the `clock-history` icon, then one
 group per Contents group, labelled with the Contents label's type classes and icon, the icon set
 `gap-3` from the title, then the `No matching sections` empty row. Each option is an
@@ -3803,7 +3821,7 @@ reference's frozen `.modal.show` specimens drawn in flow don't block it. A depar
 start, such as Back, Forward, or a typed hash, dismisses it before the arriving heading takes focus,
 as the `dismisses Go to on Back before focusing the arriving page heading` case reads. The
 `renders one Go to option per Contents destination in Contents order under the Contents group labels`
-case reads its anatomy against the Contents; see the
+case reads its anatomy, the field's name included, against the Contents; see the
 [factory proofs](../tests/app/browser/factories.test.ts). The
 `starts each Go to option under its group label text with the label glyph in the gutter at %i`
 case reads that alignment at 1280 and 390 px before and after a Recent pick; see the
@@ -3903,8 +3921,13 @@ once the scope is off; see the [Showcase proofs](../tests/app/browser/Showcase.t
 `EXAMPLE_SECTIONS` declares the five examples, and `createExample` renders each stage's header row:
 the Example eyebrow from `md`, the task heading, the lead, the scope pill reading Page session or
 This device beside its note, and the closed What runs here disclosure, which names each export with
-its package entry and role and links into the reference. The example's controller renders the task
-below that row.
+its package entry and role and links into the reference. The disclosure's summary lists each run's
+label in the reader's vocabulary, so the engine's own terms grow into plain phrases: Form fields and
+feedback and Form validation for the form binding and Form, Table controls and Table rows for the
+table binding and Table, File checks for Intake, and Resizable panes for the Splitter. The
+`names every run in the reader vocabulary, with no engine term and no repeat on one stage` case
+reads every stage's labels; see the [constant proofs](../tests/app/browser/constants.test.ts). The
+example's controller renders the task below that row.
 
 Board, the Plan a release task, retains card identity through a shared synchronous Drag commit
 across cross-column moves, empty targets, keyboard movement, and the Order and Stage buttons.
@@ -3913,7 +3936,11 @@ the selection, and Clear removes it. A selected anchor moves the ordered group; 
 moves alone. Checked identities survive accepted transfers. Up and Down cross the selected span,
 First and Last compact it at an edge, and Previous stage and Next stage move it between columns.
 Each glyph button carries `text-decoration-none`, its accessible name adds the card title, and a
-disabled boundary command remains visible. Column counts derive from accepted cards. An empty
+disabled boundary command remains visible. Column counts derive from accepted cards. A column's
+badge shows its figure and holds a visually hidden noun, singular for one, and the column region is
+named by its title and that badge, such as Planned 2 cards and Complete 1 card, as the
+`names each column region by its title and its card count, with the noun in the singular for one`
+case reads. An empty
 column's `drag-primary` list takes `py-5` and shows its own hint, so it stays at least 96 px tall.
 Group feedback reports the accepted card count, stage, and occupied positions; interrupted movement
 requests a position check and retry. Add card and Edit use the Bootstrap modal, whose Save refuses
@@ -3996,7 +4023,12 @@ and the range text read in `text-body-secondary`, which clears 4.5:1 on the stri
 Clear beside Reset, and the pager is one row of the page size, the range, and a `pagination-sm`
 from 576 px, and the page size on its own line over the range and the pages under 576 px, as the
 `names the actions column, sets Clear beside Reset, and keeps the pager in one row with a quiet status at %i`
-case reads at 1280, 576, 390, and 320 px.
+case reads at 1280, 576, 390, and 320 px. The page size select is named by a `label` that points at
+it with `for`, and not by a label that wraps it, so its name reads `Rows per page` without its
+options, as the `names the Rows per page select by its label alone and not by the options it wraps`
+case reads. The Updated cell prints the record's date in the one date form, `Oct 9, 2026`, while
+the document keeps the ISO value that sorts, as the
+`shows each updated date in the one date form and sorts by the date underneath` case reads.
 
 The table region is `table-responsive position-relative border rounded-3 svh-50`, so it keeps half
 the small viewport at every page, open detail, and filter. `position-relative` holds the visually hidden Selection and Actions headers inside the
@@ -4081,7 +4113,8 @@ pressed, then a glyph-only Remove. Each attachment has a stable page-session ide
 filenames coexist, and each Remove name identifies both the filename and the identity. The
 inspector shows a glyph tile with the name, kind, and byte size in its header, then a stacked
 definition list of the declared type or Unknown type, the byte size with a readable unit, and the
-last-modified time as text. The header names the file once, so the list holds no Name row to repeat
+last-modified time as text in the one date form with its time in UTC, such as
+`Nov 14, 2023, 22:13 UTC`. The header names the file once, so the list holds no Name row to repeat
 it; the declared type is native metadata, not inspected content. While no file is held, it reads
 "Add a file to see its details." Removing the selection chooses the nearest
 surviving neighbor and focuses its selector. Removing the last file and Reset return focus to Add
@@ -4121,7 +4154,11 @@ accessibility-checklist.txt, and handoff.txt. It is one editor window, `border r
 around a `row g-0 flex-lg-nowrap align-content-start svh-75 overflow-y-auto` row that keeps one
 height at every document count and through Expand. The rail,
 `col-12 col-lg-4 col-xl-3 overflow-y-auto`, holds the Documents heading with New, Find in saved
-text with its help, the results line with Clear, and the document `list-group`. From `lg` the rail
+text with its help, the results line with Clear, and the document `list-group`, a `group` named
+Documents whose buttons press, with `aria-pressed` on the open document, so it is no navigation
+landmark made of buttons, as the
+`lists the documents as one labelled group of buttons that press, and not as a navigation landmark`
+case reads. From `lg` the rail
 and the `col-12 col-lg overflow-y-auto` editor each scroll inside the window; below `lg` the row
 scrolls the stacked pair as one, and `align-content-start` packs it at the row's top. The
 `holds the Workspace window at one height for zero, three, and many documents and through Expand at %s`
@@ -4244,7 +4281,11 @@ filters by status, sorts Destination, Ship by, and ETA, keeps its selection acro
 five rows at a time; its headers hold one line (`text-nowrap` on the `thead`) and the Parcels column
 takes `pe-4`, so the figures sit a full gutter clear of Actions. Those one-line columns measured 966
 px on 2026-10-14, more than the 903 px the region held at a 1920 px viewport with classic
-scrollbars, where the frame stops at 1272 px, so the sideways hint shows at every width. Clear empties the filters and returns focus to the search. Mark delivered, in
+scrollbars, where the frame stops at 1272 px, so the sideways hint shows at every width. Ship by
+and ETA print in the one date form, `Oct 10, 2026` and `Oct 12, 2026, 10:00 UTC`, with the instant in
+the cell's `datetime`, as the
+`shows Ship by and ETA in the one date form and keeps the instant in the datetime attribute` case
+reads. Clear empties the filters and returns focus to the search. Mark delivered, in
 the bulk strip and in each row's Actions menu, sets the chosen shipments to Delivered and shows a
 toast with Undo that restores their previous status, and each row's Copy writes its tracking number
 and reports beside itself. Exceptions lists each open exception as a warning alert with Resolve,
@@ -4288,7 +4329,8 @@ reply subject filled; Compose validates To as an email address, Subject, and Mes
 focusable summary, and Send saves the message to Sent with the receipt
 `Saved to Sent. Nothing left this page.` Cancel, Close, Escape, and a departure release the draft
 unsent. The To field is an Autocomplete over `MAIL_CONTACTS`, one option per distinct correspondent
-in message order with the account's own address left out. It folds case and accents, matches every
+in message order with the account's own address left out, and its empty field shows the example
+`e.g. marta@balticbroker.test`. It folds case and accents, matches every
 word in any order, counts the matches in a polite sentence, writes a picked address into the draft
 the form validates, admits any other address, opens under the field at its width, below its label and
 the error summary, while the room below holds the list, and closes on the first Escape before the
@@ -4344,7 +4386,12 @@ sideways, so the saved name stays in view; the
 and `keeps every column where it is across a rename where the table fits and shows the saved account at the table start at $width × $height`
 cases read them. Each row's Open shows the account in an
 `offcanvas offcanvas-end` drawer whose Overview, Contacts, and Activity tabs share a
-`tab-content level` height; Edit hands the account to the editor dialog, and New opens it empty.
+`tab-content level` height and which closes from its header control, Close account, so Edit is the
+one footer action, as the
+`closes the account drawer from its header alone and keeps Edit as the one footer action` case
+reads; Last contact prints in the one date form in the table and the drawer, as the
+`shows Last contact in the one date form in the table and in the drawer` case reads. Edit hands the
+account to the editor dialog, and New opens it empty.
 The editor validates a Name of up to 80 characters that no other account uses and an Annual value
 in whole dollars of 0 or more. Save writes through the Form into the Table, shows a receipt toast,
 and reports the page that holds the account or that the filters hide it. The
@@ -4361,7 +4408,12 @@ links below `lg`. Following a link folds the menu, and a link followed while the
 opening folds it after the opening ends. Bill annually reprices Starter and Team from `LAUNCH_PLANS`
 as ten monthly payments over twelve months, rounded, and names both yearly totals in its polite
 output; Enterprise stays custom. Each plan's Terms opens a popover titled for its plan, and each
-Choose follows to `#sign-in`. The quotes carousel never cycles on its own; its fixed `text-bg-dark`
+Choose follows to `#sign-in`. The hero and the plans show the same words more than once, so each
+control keeps those words first and adds a visually hidden subject: Terms for Starter, Team, and
+Enterprise, Choose Starter and Choose Team, and Contact sales for Enterprise beside the hero's
+Contact sales, as the
+`gives every hero and Pricing control a name of its own that still starts with the words it shows`
+case reads. The quotes carousel never cycles on its own; its fixed `text-bg-dark`
 slides sit in a `data-bs-theme="light"` carousel, so its controls read on them in both color modes
 (library gap 17). Contact sales, from the hero or the Enterprise plan, opens a dialog whose Send
 validates Name and Work email and thanks the sender without contacting anyone; the next opening
@@ -4429,8 +4481,11 @@ Below `lg` an inline contents list leads the article and the aside adds nothing 
 beyond the row gutter. Footnotes are popovers that stay open until their own trigger, Escape, or a click
 elsewhere closes them, and a close that arrives while one is still opening hides it when the
 opening ends. Full screen shows the carrier event figure on its own. The snippet's Copy and the
-Share card's Copy each report beside themselves, and `Article` writes the page's own `#article`
-address into the Share card on mount and on every arrival. The
+Share card's Copy each report beside themselves and keep the word Copy first in a name of their
+own, Copy snippet and Copy link, as the
+`names the snippet Copy and the Share card Copy apart while each still shows the word Copy` case
+reads, and `Article` writes the page's own `#article` address into the Share card on mount and on
+every arrival. The
 `keeps the stuck table of contents below the banner at 1280`,
 `starts the table of contents level with the article at rest from lg`,
 `marks Intake at rest and Lessons at the page end from lg, with nothing after the last section`,
@@ -4448,6 +4503,15 @@ never reads like a credential. Checkbox, radio, file, submit, image, reset, and 
 none. The `declares autocomplete only on applicable fields across the mounted app` case censuses
 the mounted app with a planted bare field as its control; see the
 [Showcase proofs](../tests/app/browser/Showcase.test.ts).
+
+Every date the examples and pages print reads through `describeDate(value, time)`: a medium English
+date in UTC, such as `Oct 9, 2026`, and with `time` set a 24-hour time of day that ends in `UTC`,
+such as `Oct 12, 2026, 10:00 UTC`. Records, Dispatch, Accounts, and Files share it, so one date
+reads one way on every page. A value that names no date prints as written. The
+`reads %s as the one English date %s in UTC`,
+`reads %s with its time on a 24-hour clock that names UTC`, and
+`hands back text that names no date, so a bad value shows rather than reading Invalid Date` cases
+read both forms and the fallback; see the [row proofs](../tests/app/browser/helpers.test.ts).
 
 Every field a form requires ends its label text with `(required)`, on the Sign in, Create account,
 Mail compose, Accounts editor, Contact sales, Settings, Board card, and Workspace name forms and on
@@ -4470,7 +4534,10 @@ show a reader or detail drawer, and at 390 px the Accounts save toast covers the
 hides (library gap 24). The Dispatch, Mail, and Accounts toasts carry the `bg-body` class, because
 Bootstrap's toast surface resolves to an alpha of 0.85 and lets the footer and the pager show
 through its text; the Dispatch, Mail, and Accounts proofs read the resolved background alpha at 1
-with the class and below 1 without it, and the reference toasts keep Bootstrap's surface.
+with the class and below 1 without it, and the reference toasts keep Bootstrap's surface. Each of
+those three toasts closes through a control named Close notification, as the
+`names the close control of every Harborline page toast Close notification` case reads; see the
+[Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 ### Lifecycle and continuity
 
@@ -4526,6 +4593,11 @@ renders on a fixed frame of the opposite tone, so it shows in both color modes, 
 `keeps the licensed light, white, dark, and black text frames readable in the %s color mode` case measures. In every variant, the
 J3 case requires each table that scrolls sideways inside a specimen to show a visible scroll hint
 above it. The matrix hints hide from the `xl` breakpoint, so no matrix scrolls at 1280 px.
+
+The Autocomplete and Combobox port specimens show the example `e.g. Gdańsk` while their field is
+empty, and their labels, not the placeholder, name them, as the
+`shows an example in the empty Autocomplete and Combobox port fields and the Mail To field, and leaves each name to its label`
+case reads; see the [reference proofs](../tests/app/browser/Reference.test.ts).
 
 A card body whose specimens each fill its width carries the `vstack` class and a `row-gap-*` class,
 and those specimens carry no width class, because a `vstack` child takes the full width; a card

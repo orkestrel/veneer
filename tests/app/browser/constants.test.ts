@@ -47,6 +47,41 @@ const UTILITIES: readonly string[] = collectLeaves(CLASS_NAMES.veneer.utilities)
 )
 const ROUTED: readonly string[] = [...REGISTRY, ...UTILITIES]
 
+describe('run labels', () => {
+	it('names every run in the reader vocabulary, with no engine term and no repeat on one stage', () => {
+		const stages = [...PAGE_SECTIONS, ...EXAMPLE_SECTIONS]
+		const runs = stages.flatMap((stage) => stage.runs)
+		const engine = /binding|intake|splitter/iu
+		expect(runs.map((run) => run.label).filter((label) => engine.test(label))).toStrictEqual([])
+		for (const stage of stages)
+			expect([stage.id, new Set(stage.runs.map((run) => run.label)).size]).toStrictEqual([
+				stage.id,
+				stage.runs.length,
+			])
+		// Each export keeps one label wherever it runs, so the summary reads the same on every stage.
+		const labels = new Map<string, Set<string>>()
+		for (const run of runs) {
+			const key = `${run.source}/${run.name}`
+			labels.set(key, (labels.get(key) ?? new Set<string>()).add(run.label))
+		}
+		expect([...labels.values()].filter((set) => set.size > 1)).toStrictEqual([])
+		expect(labels.get('veneer/createVeneerForm')).toStrictEqual(
+			new Set(['Form fields and feedback']),
+		)
+		expect(labels.get('form/Form')).toStrictEqual(new Set(['Form validation']))
+		expect(labels.get('veneer/createVeneerTable')).toStrictEqual(new Set(['Table controls']))
+		expect(labels.get('table/createTable')).toStrictEqual(new Set(['Table rows']))
+		expect(labels.get('veneer/createIntake')).toStrictEqual(new Set(['File checks']))
+		expect(labels.get('veneer/createSplitter')).toStrictEqual(new Set(['Resizable panes']))
+		// Control: the engine terms the rule refuses are found where planted.
+		expect(
+			['Form binding', 'Table binding', 'Intake', 'Splitter', 'Tab'].filter((label) =>
+				engine.test(label),
+			),
+		).toStrictEqual(['Form binding', 'Table binding', 'Intake', 'Splitter'])
+	})
+})
+
 describe('page metadata', () => {
 	it('declares six session pages with installed icons, exported engines, and resolving reference links', () => {
 		const ids = PAGE_SECTIONS.map((page) => page.id)
@@ -427,7 +462,7 @@ describe('choices', () => {
 				},
 				{
 					name: 'createVeneerForm',
-					label: 'Form binding',
+					label: 'Form fields and feedback',
 					source: 'veneer',
 					role: 'The draft and its last saved text.',
 				},
@@ -455,13 +490,13 @@ describe('choices', () => {
 			runs: [
 				{
 					name: 'createIntake',
-					label: 'Intake',
+					label: 'File checks',
 					source: 'veneer',
 					role: 'Checks chosen and dropped files before any are added.',
 				},
 				{
 					name: 'createSplitter',
-					label: 'Splitter',
+					label: 'Resizable panes',
 					source: 'veneer',
 					role: 'Resizes and collapses the panes by pointer and keyboard.',
 				},
@@ -476,7 +511,13 @@ describe('choices', () => {
 			{ value: 'light', label: 'Light' },
 			{ value: 'dark', label: 'Dark' },
 		])
-		expect(PACKS).toStrictEqual([{ value: 'one-half', label: 'One Half' }])
+		expect(PACKS).toStrictEqual([
+			{
+				value: 'one-half',
+				label: 'One Half',
+				description: 'A second color palette that works with Light or Dark.',
+			},
+		])
 		expect(Object.isFrozen(PACKS)).toBe(true)
 		expect(Object.isFrozen(PACKS[0])).toBe(true)
 		expect(THEME_STORAGE).toBe('veneer.workbench.theme')

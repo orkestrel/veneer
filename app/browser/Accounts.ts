@@ -31,7 +31,7 @@ import {
 	OFFCANVAS_EVENTS,
 } from '@src/browser'
 import { ACCOUNT_OWNERS, ACCOUNT_ROWS, ACCOUNT_SCHEMA } from './constants.js'
-import { buildElement } from './helpers.js'
+import { buildElement, describeDate } from './helpers.js'
 
 /** Composes the customer page: a managed table, a detail drawer, and a validated editor. */
 export class Accounts {
@@ -455,7 +455,7 @@ export class Accounts {
 		if (time !== null) {
 			if (typeof row.contacted === 'string') {
 				time.dateTime = row.contacted
-				time.textContent = this.#date(row.contacted)
+				time.textContent = describeDate(row.contacted)
 			} else {
 				time.removeAttribute('datetime')
 				time.textContent = 'No contact yet'
@@ -486,13 +486,6 @@ export class Accounts {
 			: ''
 	}
 
-	#date(value: string): string {
-		const date = new Date(`${value}T00:00:00Z`)
-		return Number.isNaN(date.getTime())
-			? value
-			: new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(date)
-	}
-
 	#open(key: TableKey, opener: HTMLElement): void {
 		const row = this.#table.rows.row(key)
 		if (row === undefined || this.#drawer.phase !== 'hidden') return
@@ -512,7 +505,7 @@ export class Accounts {
 				['Annual value', this.#money(row.value)],
 				[
 					'Last contact',
-					typeof row.contacted === 'string' ? this.#date(row.contacted) : 'No contact yet',
+					typeof row.contacted === 'string' ? describeDate(row.contacted) : 'No contact yet',
 				],
 				['Notes', String(row.notes ?? '') || 'No notes.'],
 			] as const) {

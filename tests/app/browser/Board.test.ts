@@ -3,6 +3,7 @@ import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	clickAccessibleWithin,
 	clickAccessible,
+	describeTree,
 	pressKeys,
 	readPerception,
 	typeAccessible,
@@ -347,6 +348,33 @@ describe('Board', () => {
 		} finally {
 			await page.viewport(original.width, original.height)
 		}
+	})
+
+	it('names each column region by its title and its card count, with the noun in the singular for one', async () => {
+		await buildShowcase()
+		const board = page.getByRole('region', { name: 'Plan a release', exact: true }).element()
+		const columns = (): readonly string[] =>
+			describeTree(board)
+				.split('\n')
+				.map((line) => line.trim())
+				.filter((line) => line.startsWith('region '))
+				.slice(1)
+		expect(columns()).toStrictEqual([
+			'region "Planned 2 cards"',
+			'region "In progress 1 card"',
+			'region "Complete 0 cards"',
+		])
+		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Test preference recovery')
+		expect(columns()).toStrictEqual([
+			'region "Planned 2 cards"',
+			'region "In progress 0 cards"',
+			'region "Complete 1 card"',
+		])
+		// The visible badge keeps its figure alone, and no generic element carries a name of its own.
+		expect(
+			[...board.querySelectorAll('[data-board-count]')].map((count) => count.textContent),
+		).toStrictEqual(['2', '0', '1'])
+		expect(board.querySelectorAll('.badge[aria-label]')).toHaveLength(0)
 	})
 
 	it('moves keyed cards through commands and keyboard into an empty column while retaining focus', async () => {

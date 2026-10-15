@@ -224,7 +224,7 @@ export const RECORDS_TEMPLATE = `
  </td></tr></tfoot></table>
 </div>
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 gap-sm-3 mt-3">
- <label class="col-12 col-sm-auto d-flex align-items-center gap-2 text-nowrap">Rows per page<select class="form-select form-select-sm w-auto" autocomplete="off" data-record-limit><option value="5">5</option><option value="10">10</option></select></label>
+ <div class="col-12 col-sm-auto d-flex align-items-center gap-2 text-nowrap"><label for="records-limit">Rows per page</label><select id="records-limit" class="form-select form-select-sm w-auto" autocomplete="off" data-record-limit><option value="5">5</option><option value="10">10</option></select></div>
  <span class="small text-body-secondary" data-record-page></span>
  <nav aria-label="Record pages"><ul class="pagination pagination-sm mb-0">
   <li class="page-item"><button type="button" class="page-link" data-record-previous>Previous</button></li>

@@ -869,9 +869,9 @@ export function createStrip(
  * @param document - The document that owns the navigation.
  * @param groups - The groups in page order; a group's `icon`, when given, precedes its label.
  * @param sections - The sections in page order.
- * @returns A `nav` whose groups sit in two columns below the `lg` breakpoint and in one column with
- * no horizontal gutter from it, so the row's margins never overflow an unpadded scrolling parent; a
- * group with no section is left out.
+ * @returns A `nav` named "Sections" whose groups sit in two columns below the `lg` breakpoint and in
+ * one column with no horizontal gutter from it, so the row's margins never overflow an unpadded
+ * scrolling parent; a group with no section is left out.
  *
  * @remarks
  * Each group label is an uppercase `p` holding the group icon and title, so its text is the title
@@ -888,6 +888,8 @@ export function createContents(
 	sections: readonly Section[],
 ): HTMLElement {
 	const navigation = buildElement(document, 'nav')
+	// The Contents region names the drawer, so the navigation inside it names what it lists.
+	navigation.setAttribute('aria-label', 'Sections')
 	const columns = buildElement(document, 'div', 'row row-cols-1 gy-3 gx-0')
 	for (const group of groups) {
 		const members = sections.filter((section) => section.group === group.id)
@@ -933,8 +935,8 @@ export function createContents(
  * @param groups - The groups in page order, as `createContents` takes them.
  * @param sections - The sections in page order, as `createContents` takes them.
  * @returns A detached `div#go-to.modal[data-vn-palette]` without `fade`, labelled by its visually
- * hidden `h2#go-to-title`, that holds the search field beside the close button and one static
- * `dropdown-menu` list.
+ * hidden `h2#go-to-title`, that holds the search field, named "Find a section" like the words it
+ * shows, beside the close button and one static `dropdown-menu` list.
  *
  * @remarks
  * The listbox opens with an empty `[data-vn-recent]` Recent group labelled with the
@@ -975,7 +977,9 @@ export function createGoTo(
 	input.spellcheck = false
 	input.setAttribute('autocapitalize', 'none')
 	input.setAttribute('enterkeyhint', 'go')
-	input.setAttribute('aria-labelledby', 'go-to-title')
+	// The field shows its placeholder and no label, so its name is the placeholder's words; the
+	// dialog keeps the name Go to.
+	input.setAttribute('aria-label', 'Find a section')
 	const close = buildElement(document, 'button', 'btn-close flex-shrink-0')
 	close.type = 'button'
 	close.setAttribute('data-bs-dismiss', 'modal')
@@ -1222,7 +1226,8 @@ export function createOverview(document: Document): HTMLElement {
  * `example.note`. The disclosure is a native `details` whose summary lists each run's
  * label; it names each run's export and package entry with its role, then links to each section in
  * `example.links`. The stage holds no `output`, so a controller's first `output` stays its own
- * status.
+ * status. The heading is an `h1`; `Showcase` makes the Board's an `h2` while the Overview opening,
+ * whose headline is the `h1`, shows beside it.
  *
  * @example
  * ```ts
@@ -1530,7 +1535,9 @@ export function createFooter(document: Document): HTMLElement {
  * Primary navigation from `md`, the Color mode group and the Theme group from `createChoices`, the
  * Go to button from `md`, the Contents button below `lg`, and the status line that reads
  * `describeState(theme, pack)`. Its only `.btn` elements are the Light and Dark buttons, the One
- * Half button, Go to, and Contents. The contents region `section#contents` renders search
+ * Half button, Go to, and Contents. A pack with a description points its button at a visually hidden
+ * `span` that follows the status line, and carries the sentence as the button's `title`. The first
+ * contents group is named "Start here". The contents region `section#contents` renders search
  * and one navigation inside `div#contents-panel`, an `offcanvas-lg offcanvas-start` panel: below
  * the `lg` breakpoint it is a hidden fixed drawer that the header's `Contents` button controls.
  * From `lg` it is a sticky rail on reference destinations. The main region holds the
@@ -1628,12 +1635,27 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	const status = buildElement(document, 'p', 'visually-hidden', describeState(theme, pack))
 	status.setAttribute('role', 'status')
 	status.setAttribute('aria-label', 'Showcase state')
+	// A pack's name says little to a reader who does not know it, so each pack with a description
+	// points its button at a hidden sentence that a screen reader announces after the name, and
+	// carries the sentence as the title a pointer shows. The sentence sits beside the group because a
+	// sibling inside a button group would change which button Bootstrap rounds.
+	const themes = createChoices(document, 'Theme', PACKS, pack, theme)
+	const notes = PACKS.flatMap((choice) => {
+		const button = themes.querySelector(`button[value="${choice.value}"]`)
+		if (button === null || choice.description === undefined) return []
+		const note = buildElement(document, 'span', 'visually-hidden', choice.description)
+		note.id = `theme-${choice.value}-description`
+		button.setAttribute('aria-describedby', note.id)
+		button.setAttribute('title', choice.description)
+		return [note]
+	})
 	controls.append(
 		createChoices(document, 'Color mode', THEMES, theme, theme),
-		createChoices(document, 'Theme', PACKS, pack, theme),
+		themes,
 		jump,
 		disclosure,
 		status,
+		...notes,
 	)
 	const primary = buildElement(document, 'nav', 'd-none d-md-block mx-md-auto')
 	primary.setAttribute('aria-label', 'Primary')
@@ -1715,7 +1737,9 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 		'offcanvas-body d-block flex-grow-1 overflow-y-auto p-3 ps-lg-0',
 	)
 	// Contents and Go to read one list of destinations, so the two cannot drift.
-	const groups = [{ id: 'examples', title: 'Examples', icon: 'kanban' }, PAGE_GROUP, ...GROUPS]
+	// The first group holds Overview, the examples, and the Reference index, so it takes the name of
+	// a starting point and not the name of the examples it also holds.
+	const groups = [{ id: 'examples', title: 'Start here', icon: 'kanban' }, PAGE_GROUP, ...GROUPS]
 	const destinations: readonly Section[] = [
 		{ id: 'overview', title: 'Overview', group: 'examples', lead: '' },
 		...EXAMPLE_SECTIONS,

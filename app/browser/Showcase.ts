@@ -491,6 +491,8 @@ export class Showcase {
 		for (const entry of page.querySelectorAll<HTMLElement>('[data-workbench-screen]'))
 			entry.hidden = entry !== screen
 		if (opening !== null) opening.hidden = !overview
+		const stage = this.#document.getElementById('board-title')
+		if (stage !== null) this.#level(stage, overview ? 'h2' : 'h1')
 		const examples = ['board', 'settings', 'records', 'files', 'workspace'].includes(name)
 		const pages = PAGE_SECTIONS.some((entry) => entry.id === name)
 		page.dataset.workbenchArea =
@@ -559,6 +561,17 @@ export class Showcase {
 							: screen,
 				initial,
 			)
+	}
+
+	// Beside the Overview opening, whose headline is the page's h1, the Board heads a section of that
+	// page, so its heading is an h2; the Board alone is the page, so its heading is the h1.
+	#level(heading: HTMLElement, name: 'h1' | 'h2'): void {
+		if (heading.localName === name) return
+		const replacement = heading.ownerDocument.createElement(name)
+		for (const attribute of heading.attributes)
+			replacement.setAttribute(attribute.name, attribute.value)
+		replacement.append(...heading.childNodes)
+		heading.replaceWith(replacement)
 	}
 
 	#restore(): void {

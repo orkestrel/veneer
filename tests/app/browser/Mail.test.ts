@@ -168,7 +168,7 @@ describe('Mail', () => {
 						() => dialog.elements().length === 0,
 						COMPONENT_WAIT,
 					)
-					await page.getByRole('button', { name: 'Close notice', exact: true }).click()
+					await page.getByRole('button', { name: 'Close notification', exact: true }).click()
 				}
 				// A folder opens the list at its first message, and the active folder opens it there again.
 				const offsets: number[] = []
@@ -232,7 +232,7 @@ describe('Mail', () => {
 					.element(page.getByRole('status').filter({ hasText: 'Message returned to Inbox.' }))
 					.toBeVisible()
 				await waitForAnimations(document.body)
-				await page.getByRole('button', { name: 'Close notice', exact: true }).click()
+				await page.getByRole('button', { name: 'Close notification', exact: true }).click()
 				if (drawn) await waitForAnimations(reader)
 				if (drawn) {
 					await page.getByRole('button', { name: 'Folders', exact: true }).click()
@@ -250,7 +250,7 @@ describe('Mail', () => {
 					.toBeVisible()
 				if (drawn) await waitForAnimations(reader)
 				expect(readPerception('Search results')).toBe('No messages in Archive.')
-				await page.getByRole('button', { name: 'Close notice', exact: true }).click()
+				await page.getByRole('button', { name: 'Close notification', exact: true }).click()
 				if (drawn) {
 					await page.getByRole('button', { name: 'Folders', exact: true }).click()
 					await waitForAnimations(folders)

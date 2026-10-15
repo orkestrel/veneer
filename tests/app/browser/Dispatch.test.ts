@@ -73,6 +73,27 @@ describe('Dispatch', () => {
 		}
 	})
 
+	it('shows Ship by and ETA in the one date form and keeps the instant in the datetime attribute', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Dispatch')
+			await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
+			const row = requireValue(
+				document.getElementById('dispatch-tracking-HL-24071')?.closest('tr') ?? undefined,
+			)
+			const ship = requireValue(row.querySelector('[data-dispatch-cell="ship"]'))
+			const eta = requireValue(row.querySelector('[data-dispatch-cell="eta"]'))
+			expect(ship.textContent).toBe('Oct 10, 2026')
+			expect(eta.textContent).toBe('Oct 12, 2026, 10:00 UTC')
+			expect(ship.getAttribute('datetime')).toBe('2026-10-10')
+			expect(eta.getAttribute('datetime')).toBe('2026-10-12T10:00:00Z')
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
 	it('applies each saved view and reaches Mail through Switch to', async () => {
 		try {
 			await page.viewport(1280, 900)
@@ -89,7 +110,7 @@ describe('Dispatch', () => {
 			).toHaveLength(0)
 			await page.getByRole('button', { name: 'Due today', exact: true }).click()
 			expect(readPerception('Dispatch status')).toBe(
-				"Due today: 3 shipments with an ETA on 12 Oct, the sample's dispatch day.",
+				"Due today: 3 shipments with an ETA on Oct 12, 2026, the sample's dispatch day.",
 			)
 			await expect
 				.element(page.getByRole('checkbox', { name: 'Select HL-24071', exact: true }))

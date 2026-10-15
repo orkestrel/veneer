@@ -1,5 +1,6 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import {
+	describeTree,
 	readPerception,
 	readStyle,
 	readText,
@@ -599,6 +600,62 @@ describe('Accounts', () => {
 			expect(
 				page.getByRole('checkbox', { name: 'Select Baltic Reefer Lines', exact: true }).element(),
 			).toHaveProperty('checked', true)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('shows Last contact in the one date form in the table and in the drawer', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Accounts')
+			const row = requireValue(
+				page
+					.getByRole('button', { name: 'Open Northwind Freight', exact: true })
+					.element()
+					.closest('tr') ?? undefined,
+			)
+			const cell = requireValue(row.querySelector('time'))
+			expect(cell.textContent).toBe('Oct 12, 2026')
+			expect(cell.dateTime).toBe('2026-10-12')
+			await page.getByRole('button', { name: 'Open Northwind Freight', exact: true }).click()
+			const drawer = page.getByRole('dialog', { name: 'Northwind Freight', exact: true })
+			await expect.element(drawer).toBeVisible()
+			expect(
+				readText(page.getByRole('tabpanel', { name: 'Overview', exact: true }).element()),
+			).toContain('Last contact Oct 12, 2026')
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('closes the account drawer from its header alone and keeps Edit as the one footer action', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Accounts')
+			await page.getByRole('button', { name: 'Open Northwind Freight', exact: true }).click()
+			const drawer = page.getByRole('dialog', { name: 'Northwind Freight', exact: true })
+			await expect.element(drawer).toBeVisible()
+			await waitForAnimations(drawer.element())
+			const buttons = describeTree(drawer.element())
+				.split('\n')
+				.map((line) => line.trim())
+				.filter((line) => line.startsWith('button '))
+			expect(buttons).toContain('button "Close account"')
+			expect(buttons).toContain('button "Edit Northwind Freight"')
+			expect(buttons.filter((line) => /^button "Close\b/u.test(line))).toStrictEqual([
+				'button "Close account"',
+			])
+			expect(drawer.getByRole('button', { name: 'Close', exact: true }).elements()).toHaveLength(0)
+			await drawer.getByRole('button', { name: 'Close account', exact: true }).click()
+			await waitForCondition(
+				'the drawer closes from its header control',
+				() => page.getByRole('dialog').elements().length === 0,
+			)
 		} finally {
 			destroyShowcase()
 			history.replaceState(null, '', location.pathname)

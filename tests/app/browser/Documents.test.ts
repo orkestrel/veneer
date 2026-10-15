@@ -9,6 +9,7 @@ import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	CANVAS_COLOR,
 	clickAccessible,
+	describeTree,
 	matchesColor,
 	mount,
 	pressKeys,
@@ -96,10 +97,36 @@ describe('Documents', () => {
 		expect(status.getBoundingClientRect().bottom).toBeLessThan(editor.getBoundingClientRect().top)
 		expect(
 			page
-				.getByRole('navigation', { name: 'Documents', exact: true })
+				.getByRole('group', { name: 'Documents', exact: true })
 				.element()
-				.firstElementChild?.classList.contains('list-group'),
+				.classList.contains('list-group'),
 		).toBe(true)
+	})
+
+	it('lists the documents as one labelled group of buttons that press, and not as a navigation landmark', async () => {
+		const readTree = (): readonly string[] =>
+			describeTree(requireValue(host))
+				.split('\n')
+				.map((line) => line.trim())
+		expect(readTree()).toContain('group "Documents"')
+		expect(readTree()).toContain('button "release-notes.txt" [pressed=true]')
+		expect(readTree()).toContain('button "accessibility-checklist.txt" [pressed=false]')
+		expect(readTree().filter((line) => line.startsWith('navigation'))).toStrictEqual([])
+		expect(
+			requireValue(host).querySelectorAll('[data-documents-list] [aria-current]'),
+		).toHaveLength(0)
+		await clickAccessible('button', 'accessibility-checklist.txt')
+		expect(readTree()).toContain('button "release-notes.txt" [pressed=false]')
+		expect(readTree()).toContain('button "accessibility-checklist.txt" [pressed=true]')
+		// Control: the reading names a navigation landmark when one is planted.
+		const planted = document.createElement('nav')
+		planted.setAttribute('aria-label', 'Planted')
+		requireValue(host).append(planted)
+		try {
+			expect(readTree()).toContain('navigation "Planted"')
+		} finally {
+			planted.remove()
+		}
 	})
 
 	it('acknowledges exact receipts repeatedly and discards to the accepted baseline, including empty text', async () => {
@@ -641,9 +668,7 @@ describe('Documents', () => {
 				await page
 					.getByRole('searchbox', { name: 'Find in saved text', exact: true })
 					.fill('review')
-				const navigation = page
-					.getByRole('navigation', { name: 'Documents', exact: true })
-					.element()
+				const navigation = page.getByRole('group', { name: 'Documents', exact: true }).element()
 				const rail = requireValue(navigation.parentElement?.parentElement)
 				const horizontal = requireValue(rail.nextElementSibling)
 				const vertical = requireValue(horizontal.nextElementSibling)
@@ -700,9 +725,7 @@ describe('Documents', () => {
 				await page.viewport(width, 844)
 				const composition = requireValue(documents)
 				const workspace = requireValue(composition.workspace)
-				const navigation = page
-					.getByRole('navigation', { name: 'Documents', exact: true })
-					.element()
+				const navigation = page.getByRole('group', { name: 'Documents', exact: true }).element()
 				const rail = requireValue(navigation.parentElement?.parentElement)
 				const row = requireValue(rail.parentElement)
 				const frame = requireValue(row.parentElement)

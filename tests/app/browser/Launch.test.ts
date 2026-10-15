@@ -68,6 +68,54 @@ describe('Launch', () => {
 		}
 	})
 
+	it('gives every hero and Pricing control a name of its own that still starts with the words it shows', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Launch')
+			const stage = requireValue(document.getElementById('launch'))
+			const controls = [
+				...stage.querySelectorAll(
+					'[data-launch-hero] .btn, #launch-pricing a.btn, #launch-pricing button[data-bs-toggle="popover"], #launch-pricing [data-launch-contact]',
+				),
+			]
+			const names = controls.map((control) => readName(control))
+			expect(names).toStrictEqual([
+				'See plans',
+				'Contact sales',
+				'Terms for Starter',
+				'Choose Starter',
+				'Terms for Team',
+				'Choose Team',
+				'Terms for Enterprise',
+				'Contact sales for Enterprise',
+			])
+			expect(new Set(names).size).toBe(names.length)
+			// The name starts with the words the control shows, so a spoken command and a reader agree.
+			const shown = controls.map((control) =>
+				[...control.childNodes]
+					.filter(
+						(node) => !(node instanceof Element && node.classList.contains('visually-hidden')),
+					)
+					.map((node) => node.textContent)
+					.join('')
+					.trim(),
+			)
+			for (const [index, control] of controls.entries()) {
+				expect(requireValue(shown[index])).not.toBe('')
+				expect([
+					readName(control),
+					readName(control).startsWith(requireValue(shown[index])),
+				]).toStrictEqual([readName(control), true])
+			}
+			// Control: the shown words alone repeat, so a name made of them would share one reading.
+			expect(new Set(shown).size).toBeLessThan(shown.length)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
 	it('titles every Terms popover by plan and routes each Choose to Sign in', async () => {
 		try {
 			await page.viewport(1280, 900)
@@ -80,11 +128,11 @@ describe('Launch', () => {
 						pricing.getByRole('heading', { name: title, exact: true }).element().parentElement,
 					),
 				)
-				await card.getByRole('button', { name: 'Terms', exact: true }).click()
+				await card.getByRole('button', { name: `Terms for ${title}`, exact: true }).click()
 				await expect.element(page.getByRole('tooltip')).toHaveTextContent(`${title} terms`)
 				await waitForAnimations(page.getByRole('tooltip').element())
 				expect(page.getByRole('tooltip').elements()).toHaveLength(1)
-				await card.getByRole('button', { name: 'Terms', exact: true }).click()
+				await card.getByRole('button', { name: `Terms for ${title}`, exact: true }).click()
 				await waitForCondition(
 					'the terms close',
 					() => page.getByRole('tooltip').elements().length === 0,
@@ -96,7 +144,7 @@ describe('Launch', () => {
 						pricing.getByRole('heading', { name: title, exact: true }).element().parentElement,
 					),
 				)
-				await card.getByRole('link', { name: 'Choose', exact: true }).click()
+				await card.getByRole('link', { name: `Choose ${title}`, exact: true }).click()
 				await waitForCondition(
 					'Choose arrives at Sign in',
 					() =>
@@ -119,7 +167,7 @@ describe('Launch', () => {
 			await page.viewport(1280, 900)
 			await buildShowcase()
 			await enterPage('Launch')
-			await page.getByRole('button', { name: 'Contact sales', exact: true }).nth(0).click()
+			await page.getByRole('button', { name: 'Contact sales', exact: true }).click()
 			const dialog = page.getByRole('dialog', { name: 'Contact sales', exact: true })
 			await expect.element(dialog).toBeVisible()
 			await waitForAnimations(dialog.element())
@@ -145,7 +193,7 @@ describe('Launch', () => {
 				'the contact dialog closes',
 				() => page.getByRole('dialog').elements().length === 0,
 			)
-			await page.getByRole('button', { name: 'Contact sales', exact: true }).nth(1).click()
+			await page.getByRole('button', { name: 'Contact sales for Enterprise', exact: true }).click()
 			await expect
 				.element(page.getByRole('textbox', { name: 'Name (required)', exact: true }))
 				.toHaveValue('')
@@ -181,7 +229,7 @@ describe('Launch', () => {
 			await page.viewport(1280, 900)
 			await buildShowcase()
 			await enterPage('Launch')
-			await page.getByRole('button', { name: 'Contact sales', exact: true }).nth(0).click()
+			await page.getByRole('button', { name: 'Contact sales', exact: true }).click()
 			const dialog = page.getByRole('dialog', { name: 'Contact sales', exact: true })
 			await expect.element(dialog).toBeVisible()
 			await waitForAnimations(dialog.element())
@@ -268,7 +316,7 @@ describe('Launch', () => {
 			await page.viewport(1280, 900)
 			await buildShowcase()
 			await enterPage('Launch')
-			await page.getByRole('button', { name: 'Contact sales', exact: true }).nth(0).click()
+			await page.getByRole('button', { name: 'Contact sales', exact: true }).click()
 			const dialog = page.getByRole('dialog', { name: 'Contact sales', exact: true })
 			await expect.element(dialog).toBeVisible()
 			await waitForAnimations(dialog.element())

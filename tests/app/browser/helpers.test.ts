@@ -14,6 +14,7 @@ import {
 	collectNames,
 	createPresence,
 	describeCopyFailure,
+	describeDate,
 	describeFileSize,
 	describeFileRefusal,
 	describeSections,
@@ -105,6 +106,30 @@ describe('file metadata descriptions', () => {
 		expect(describeFileRefusal({ reason: 'format', index: 0 }, [bad, good])).toBe(
 			'bad.exe must be PDF, PNG, JPEG, or plain text.',
 		)
+	})
+})
+
+describe('describeDate', () => {
+	it.each([
+		['2026-10-09', 'Oct 9, 2026'],
+		['2026-12-31', 'Dec 31, 2026'],
+		[Date.UTC(2023, 10, 14, 22, 13, 20), 'Nov 14, 2023'],
+		[new Date('2026-10-12T10:00:00Z'), 'Oct 12, 2026'],
+	])('reads %s as the one English date %s in UTC', (value, text) => {
+		expect(describeDate(value)).toBe(text)
+	})
+	it.each([
+		['2026-10-12T10:00:00Z', 'Oct 12, 2026, 10:00 UTC'],
+		['2026-10-12T00:05:00Z', 'Oct 12, 2026, 00:05 UTC'],
+		[Date.UTC(2023, 10, 14, 22, 13, 20), 'Nov 14, 2023, 22:13 UTC'],
+	])('reads %s with its time on a 24-hour clock that names UTC', (value, text) => {
+		expect(describeDate(value, true)).toBe(text)
+	})
+	it('hands back text that names no date, so a bad value shows rather than reading Invalid Date', () => {
+		expect(describeDate('soon')).toBe('soon')
+		expect(describeDate('', true)).toBe('')
+		// Control: a valid date never takes this path.
+		expect(describeDate('2026-10-09')).not.toBe('2026-10-09')
 	})
 })
 
@@ -231,6 +256,17 @@ describe('renderRecordRow', () => {
 		renderRecordRow(row, { id: 'WK-101', title: 'Navigation labels', status: 'Archived' })
 		expect(RECORD_TONES.Open?.every((name) => status.classList.contains(name))).toBe(true)
 		expect(RECORD_TONES.Reviewed?.some((name) => status.classList.contains(name))).toBe(false)
+	})
+
+	it('reads the Updated cell in the one date form and an absent date as empty text', () => {
+		const row = document.createElement('tr')
+		renderRecordRow(row, { id: 'WK-101', title: 'Navigation labels', status: 'Open' })
+		const cell = requireValue(row.querySelector('[data-record-cell=updated]'))
+		expect(cell.textContent).toBe('')
+		renderRecordRow(row, { id: 'WK-101', status: 'Open', updated: '2026-10-09' })
+		expect(cell.textContent).toBe('Oct 9, 2026')
+		// Control: the other cells keep the document value as written.
+		expect(row.querySelector('[data-record-cell=id]')?.textContent).toBe('WK-101')
 	})
 
 	it('draws each rule on the row top edge, so the last row leaves the region border as the only bottom edge', () => {

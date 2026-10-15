@@ -674,12 +674,11 @@ describe('Files', () => {
 		expect(readPerception('File details')).toContain(file.name)
 		expect(readPerception('File details')).toContain('Declared type Unknown')
 		expect(readPerception('File details')).toContain('Size 4 bytes')
-		expect(readPerception('File details')).toContain(
-			new Date(1700000000000).toLocaleString('en-US'),
-		)
+		// The last-modified time reads in the one date form every page uses, in UTC.
+		expect(readPerception('File details')).toContain('Nov 14, 2023, 22:13 UTC')
 		// The header names the file once, so the list that follows it holds no Name row to repeat it.
 		expect(readPerception('File details')).toContain(
-			`${file.name} Unknown type · 4 bytes Declared type Unknown Size 4 bytes Last modified ${new Date(1700000000000).toLocaleString('en-US')}`,
+			`${file.name} Unknown type · 4 bytes Declared type Unknown Size 4 bytes Last modified Nov 14, 2023, 22:13 UTC`,
 		)
 		expect(readPerception('File details')).not.toContain('Name ')
 		expect(document.querySelector('#files img')).toBeNull()

@@ -4,6 +4,7 @@ import { requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	clickAccessible,
 	pressKeys,
+	readName,
 	resolveRendered,
 	typeAccessible,
 	mount,
@@ -87,6 +88,28 @@ describe('Reference', () => {
 		window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }))
 		expect(time.destroyed).toBe(true)
 		expect(document.querySelector('main')).toBeNull()
+	})
+
+	it('shows an example in the empty Autocomplete and Combobox port fields and the Mail To field, and leaves each name to its label', async () => {
+		await buildShowcase()
+		const autocomplete = requireValue(SECTIONS.find((entry) => entry.id === 'autocomplete'))
+		await clickContents(`${autocomplete.title} ${requireValue(autocomplete.hint)}`)
+		const suggested = resolveRendered('combobox', 'Destination port')
+		expect(suggested).toHaveProperty('value', '')
+		expect(suggested.getAttribute('placeholder')).toBe('e.g. Gdańsk')
+		expect(suggested.matches(':placeholder-shown')).toBe(true)
+		const combobox = requireValue(SECTIONS.find((entry) => entry.id === 'combobox'))
+		await clickContents(`${combobox.title} ${requireValue(combobox.hint)}`)
+		const searchable = resolveRendered('combobox', 'Destination port (required)')
+		expect(searchable).toHaveProperty('value', '')
+		expect(searchable.getAttribute('placeholder')).toBe('e.g. Gdańsk')
+		expect(searchable.matches(':placeholder-shown')).toBe(true)
+		const recipient = requireValue(document.getElementById('mail-compose-to'))
+		expect(recipient.getAttribute('placeholder')).toBe('e.g. marta@balticbroker.test')
+		// Control: the placeholder never joins a name, so a label-less field reads no name.
+		const bare = document.createElement('input')
+		bare.placeholder = 'e.g. Gdańsk'
+		expect(readName(bare)).toBe('')
 	})
 
 	it('suggests ports for folded spellings, reports a pick, and keeps free text', async () => {

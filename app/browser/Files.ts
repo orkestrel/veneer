@@ -3,7 +3,7 @@ import type { Attachment } from './types.js'
 import { createIntake, createSplitter } from '@src/browser'
 import { FILE_KINDS, FILE_LIMITS, FILE_PANES } from './constants.js'
 import { createIcon } from './factories.js'
-import { buildElement, describeFileRefusal, describeFileSize } from './helpers.js'
+import { buildElement, describeDate, describeFileRefusal, describeFileSize } from './helpers.js'
 import { FILES_TEMPLATE } from './templates.js'
 
 /** Composes page-session attachments over native Intake and responsive Splitter lifetimes. */
@@ -284,7 +284,7 @@ export class Files {
 				const pairs: ReadonlyArray<readonly [string, string]> = [
 					['Declared type', entry.file.type || 'Unknown'],
 					['Size', size],
-					['Last modified', new Date(entry.file.lastModified).toLocaleString('en-US')],
+					['Last modified', describeDate(entry.file.lastModified, true)],
 				]
 				for (const [index, [name, value]] of pairs.entries())
 					values.append(

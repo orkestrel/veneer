@@ -326,7 +326,8 @@ export type Template =
 	| 'viewport'
 
 /**
- * Pairs a selectable value with the visible label of the button that selects it.
+ * Pairs a selectable value with the visible label of the button that selects it and, where the
+ * label alone does not say what the choice does, a sentence that explains it.
  *
  * @typeParam TValue - The value the button selects.
  * @example
@@ -337,6 +338,8 @@ export type Template =
 export interface Choice<TValue extends string> {
 	readonly value: TValue
 	readonly label: string
+	/** The explanation a screen reader announces after the label and a pointer shows as a title. */
+	readonly description?: string
 }
 
 /**

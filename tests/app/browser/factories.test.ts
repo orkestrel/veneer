@@ -3,6 +3,7 @@ import sheet from '../../../dist/src/bootstrap/index.css?raw'
 import appSheet from '../../../dist/src/styles/index.css?raw'
 import { requireValue } from '@orkestrel/test'
 import {
+	describeTree,
 	mount,
 	readClasses,
 	readContrast,
@@ -24,6 +25,7 @@ import {
 	GROUPS,
 	NAMED_TEMPLATES,
 	OWNERSHIP,
+	PACKS,
 	PAGE_SECTIONS,
 	SECTIONS,
 	SPECIMEN_IMAGE,
@@ -1060,6 +1062,26 @@ describe('createClassList', () => {
 })
 
 describe('createContents', () => {
+	it('names its navigation Sections, apart from the Contents region that holds it', () => {
+		const navigation = createContents(document, GROUPS, SECTIONS)
+		expect(readRole(navigation)).toBe('navigation')
+		expect(readName(navigation)).toBe('Sections')
+		const page = mount(createShell(document, 'light'))
+		try {
+			const tree = describeTree(requireValue(page.querySelector('section#contents')))
+				.split('\n')
+				.map((line) => line.trim())
+			expect(tree.filter((line) => line.startsWith('navigation'))).toStrictEqual([
+				'navigation "Sections"',
+			])
+			expect(tree).toContain('region "Contents"')
+		} finally {
+			page.remove()
+		}
+		// Control: a navigation with no label reads with no name.
+		expect(readName(document.createElement('nav'))).toBe('')
+	})
+
 	it('includes visible Files pane discovery inside its accessible Contents name', () => {
 		const navigation = createContents(
 			document,
@@ -1118,15 +1140,15 @@ describe('createGoTo', () => {
 		])
 		const field = requireValue(palette.querySelector('input'))
 		expect(
-			[
-				'type',
-				'autocomplete',
-				'autocapitalize',
-				'spellcheck',
-				'enterkeyhint',
-				'aria-labelledby',
-			].map((name) => field.getAttribute(name)),
-		).toStrictEqual(['search', 'off', 'none', 'false', 'go', 'go-to-title'])
+			['type', 'autocomplete', 'autocapitalize', 'spellcheck', 'enterkeyhint', 'aria-label'].map(
+				(name) => field.getAttribute(name),
+			),
+		).toStrictEqual(['search', 'off', 'none', 'false', 'go', 'Find a section'])
+		// The field is named by the words it shows, and the dialog keeps its own name.
+		expect(readName(field)).toBe(field.placeholder)
+		expect(readName(field)).toBe('Find a section')
+		expect(field.hasAttribute('aria-labelledby')).toBe(false)
+		expect(palette.getAttribute('aria-labelledby')).toBe('go-to-title')
 		expect(field.parentElement?.className).toBe('modal-header gap-2')
 		expect(readName(requireValue(palette.querySelector('.btn-close')))).toBe('Close')
 		const frame = requireValue(palette.querySelector('.dropdown-menu'))
@@ -1305,6 +1327,62 @@ describe('createShell', () => {
 		} finally {
 			page.remove()
 			plain.remove()
+		}
+	})
+
+	it('explains the One Half pack to a reader who does not know the name, beside the button that selects it', () => {
+		const host = mount(createShell(document, 'light'))
+		try {
+			const button = requireValue(host.querySelector('header [aria-label="Theme"] button'))
+			const explanation = requireValue(PACKS[0]?.description)
+			expect(button.textContent).toBe('One Half')
+			expect(readName(button)).toBe('One Half')
+			expect(readStates(button)).toContain('described')
+			const note = requireValue(
+				document.getElementById(requireValue(button.getAttribute('aria-describedby'))),
+			)
+			expect(note.textContent).toBe(explanation)
+			expect(note.classList.contains('visually-hidden')).toBe(true)
+			expect(note.closest('header')).not.toBeNull()
+			expect(button.getAttribute('title')).toBe(explanation)
+			expect(explanation).toMatch(/palette/u)
+			// Control: the color mode buttons name themselves and carry no description.
+			expect(
+				host.querySelectorAll('header [aria-label="Color mode"] [aria-describedby]'),
+			).toHaveLength(0)
+			expect(
+				readStates(requireValue(host.querySelector('header [aria-label="Color mode"] button'))),
+			).not.toContain('described')
+		} finally {
+			host.remove()
+		}
+	})
+
+	it('heads the opening group of Contents and Go to Start here, because it holds Overview, the examples, and Reference', () => {
+		const host = mount(createShell(document, 'light'))
+		try {
+			const labels = [...host.querySelectorAll('#contents-panel nav p')].map(
+				(label) => label.textContent,
+			)
+			expect(labels.slice(0, 3)).toStrictEqual(['Start here', 'Pages', 'Layout'])
+			expect(labels).not.toContain('Examples')
+			const first = requireValue(host.querySelector('#contents-panel nav p'))
+			expect(
+				[...requireValue(first.nextElementSibling).querySelectorAll('a')].map((link) =>
+					link.getAttribute('href'),
+				),
+			).toStrictEqual([
+				'#overview',
+				...EXAMPLE_SECTIONS.map((section) => '#' + section.id),
+				'#reference',
+			])
+			expect(
+				[...host.querySelectorAll('#go-to [role="presentation"]')]
+					.map((label) => label.textContent)
+					.slice(0, 3),
+			).toStrictEqual(['Recent', 'Start here', 'Pages'])
+		} finally {
+			host.remove()
 		}
 	})
 

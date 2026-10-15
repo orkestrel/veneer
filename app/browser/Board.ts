@@ -48,7 +48,8 @@ export class Board {
 		for (const column of this.#columns) {
 			const frame = buildElement(document, 'div', 'col-12 col-lg-4')
 			const panel = buildElement(document, 'section', 'card bg-body-tertiary h-100')
-			panel.setAttribute('aria-labelledby', `board-${column.id}-title`)
+			// The region reads its title and its count, so a reader entering a column hears how full it is.
+			panel.setAttribute('aria-labelledby', `board-${column.id}-title board-${column.id}-total`)
 			const header = buildElement(
 				document,
 				'div',
@@ -56,9 +57,13 @@ export class Board {
 			)
 			const heading = buildElement(document, 'h2', 'h6 mb-0', column.title)
 			heading.id = `board-${column.id}-title`
-			const count = buildElement(document, 'span', 'badge text-bg-secondary rounded-pill')
+			const total = buildElement(document, 'span', 'badge text-bg-secondary rounded-pill')
+			total.id = `board-${column.id}-total`
+			const count = document.createElement('span')
 			count.setAttribute('data-board-count', column.id)
-			header.append(heading, count)
+			// The badge shows the figure alone; the hidden noun lets the region name read "2 cards".
+			total.append(count, buildElement(document, 'span', 'visually-hidden'))
+			header.append(heading, total)
 			const body = buildElement(document, 'div', 'card-body d-flex flex-column gap-2')
 			const hint = buildElement(
 				document,
@@ -242,7 +247,8 @@ export class Board {
 			const count = this.#host.querySelector(`[data-board-count="${column.id}"]`)
 			if (count !== null) {
 				count.textContent = String(column.cards.length)
-				count.setAttribute('aria-label', `${column.cards.length} cards`)
+				const noun = count.nextElementSibling
+				if (noun !== null) noun.textContent = column.cards.length === 1 ? ' card' : ' cards'
 			}
 			const list = this.#lists.get(column.id)
 			if (list === undefined) continue

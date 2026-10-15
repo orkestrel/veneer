@@ -27,6 +27,7 @@ import {
 	DISPATCH_ROUTES,
 	DISPATCH_SHIPMENTS,
 } from './constants.js'
+import { describeDate } from './helpers.js'
 
 /**
  * Runs the operations page: period metrics, the shipments Table with saved views and delivery
@@ -58,18 +59,6 @@ export class Dispatch {
 	readonly #tabs = new Set<TabInterface>()
 	readonly #times = new Set<TimeInterface>()
 	readonly #numbers = new Intl.NumberFormat('en')
-	readonly #days = new Intl.DateTimeFormat('en-GB', {
-		day: 'numeric',
-		month: 'short',
-		timeZone: 'UTC',
-	})
-	readonly #moments = new Intl.DateTimeFormat('en-GB', {
-		day: 'numeric',
-		month: 'short',
-		hour: '2-digit',
-		minute: '2-digit',
-		timeZone: 'UTC',
-	})
 	// The sample's dispatch day is its latest ship date, so "Due today" stays stable on any clock.
 	readonly #day: string
 	#view = 'all'
@@ -283,7 +272,7 @@ export class Dispatch {
 			this.#view === 'delayed'
 				? `Delayed view: ${shipments}.`
 				: this.#view === 'due'
-					? `Due today: ${shipments} with an ETA on ${this.#days.format(new Date(`${this.#day}T00:00:00Z`))}, the sample's dispatch day.`
+					? `Due today: ${shipments} with an ETA on ${describeDate(this.#day)}, the sample's dispatch day.`
 					: `All shipments: ${shipments}.`,
 		)
 	}
@@ -515,10 +504,7 @@ export class Dispatch {
 			const value = row[column]
 			if (column === 'ship' || column === 'eta') {
 				cell.setAttribute('datetime', String(value ?? ''))
-				cell.textContent =
-					column === 'ship'
-						? this.#days.format(new Date(`${String(value)}T00:00:00Z`))
-						: `${this.#moments.format(new Date(String(value)))} UTC`
+				cell.textContent = describeDate(String(value ?? ''), column === 'eta')
 			} else if (column === 'parcels')
 				cell.textContent = typeof value === 'number' ? this.#numbers.format(value) : ''
 			else cell.textContent = String(value ?? '')
