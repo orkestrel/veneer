@@ -4328,6 +4328,13 @@ the page with the stamp line omitted, so you can recompute it from the page alon
 
 Light, Dark, One Half, and Go to pair their words with sun, moon-stars, palette, and search icons.
 Go to shows an `aria-hidden` Ctrl K keycap beside its existing `aria-keyshortcuts` declaration.
+Its combination nests `kbd` elements inside `kbd.keycap`; the Go to footer uses `keycap` on each key.
+Contents adopts a flat `data-vn-tree` host with expanded group parents and native section links
+inside its leaf rows. Search replaces the active row set with matching leaves and their parents;
+the Tree retains ownership of disclosure and roving focus. Its Clear button sends `--clear` to the
+search field, which clears, emits input and change, and takes focus. The
+`discloses Contents groups by keyboard, filters the Tree, and follows a leaf without losing current state`
+case proves the shell composition in the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 The shell carries `contrast-outline` with its focus and check scopes. The
 `shell design gives the %s header button an icon` case reads the icons; see the
 [factory proofs](../tests/app/browser/factories.test.ts).

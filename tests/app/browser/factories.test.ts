@@ -1136,6 +1136,13 @@ describe('page and overview composition', () => {
 
 	it('shell design scopes selection and supplies palette key hints and empty guidance', () => {
 		const shell = createShell(document, 'light')
+		const shortcut = requireValue(shell.querySelector('header kbd'))
+		expect(shortcut.classList.contains('keycap')).toBe(true)
+		expect([...shortcut.querySelectorAll('kbd')].map((key) => key.textContent)).toEqual([
+			'Ctrl',
+			'K',
+		])
+		expect(shell.querySelectorAll('#go-to .modal-footer kbd.keycap')).toHaveLength(4)
 		expect(shell.classList.contains('contrast-outline')).toBe(true)
 		expect(shell.querySelector('#go-to-list')?.classList.contains('select-subtle')).toBe(true)
 		expect(shell.querySelector('#contents-panel nav')?.classList.contains('select-subtle')).toBe(
@@ -1159,7 +1166,7 @@ describe('page and overview composition', () => {
 		expect(field.getAttribute('role')).toBe('searchbox')
 		expect(field.parentElement?.querySelectorAll('#contents-clear')).toHaveLength(1)
 		for (const link of shell.querySelectorAll('#contents-panel nav a'))
-			expect(link.classList.contains('ps-5')).toBe(true)
+			expect(link.parentElement?.getAttribute('aria-level')).toBe('2')
 	})
 
 	it('shell design keeps compact intros and opens their details at full width', () => {
@@ -1320,6 +1327,26 @@ describe('createClassList', () => {
 })
 
 describe('createContents', () => {
+	it('authors flat parent rows and leaf links for the Contents Tree and targets its clear command', () => {
+		const shell = createShell(document, 'light')
+		const tree = requireValue(shell.querySelector('#contents-panel [data-vn-tree]'))
+		expect(tree.getAttribute('role')).toBe('tree')
+		expect(readName(tree)).toBe('Sections')
+		const parents = [...tree.querySelectorAll(':scope > [aria-level="1"]')]
+		expect(parents.length).toBeGreaterThan(0)
+		expect(parents.every((parent) => parent.getAttribute('aria-expanded') === 'true')).toBe(true)
+		const leaves = [...tree.querySelectorAll(':scope > [aria-level="2"]')]
+		expect(leaves.length).toBeGreaterThan(90)
+		expect(
+			leaves.every(
+				(leaf) =>
+					leaf.getAttribute('role') === 'treeitem' && leaf.querySelector('a[href]') !== null,
+			),
+		).toBe(true)
+		const clear = requireValue(shell.querySelector('#contents-clear'))
+		expect(clear.getAttribute('command')).toBe('--clear')
+		expect(clear.getAttribute('commandfor')).toBe('contents-search')
+	})
 	it('names its navigation Sections, apart from the Contents region that holds it', () => {
 		const navigation = createContents(document, GROUPS, SECTIONS)
 		expect(readRole(navigation)).toBe('navigation')
@@ -1353,12 +1380,15 @@ describe('createContents', () => {
 	})
 	it('links every section by title under its group label, in page order', () => {
 		const navigation = createContents(document, GROUPS, SECTIONS)
+		const grouped = GROUPS.flatMap((group) =>
+			SECTIONS.filter((section) => section.group === group.id),
+		)
 		expect(navigation.tagName).toBe('NAV')
 		expect(
 			[...navigation.querySelectorAll('a')].map((link) => link.getAttribute('href')),
-		).toStrictEqual(SECTIONS.map((section) => `#${section.id}`))
+		).toStrictEqual(grouped.map((section) => `#${section.id}`))
 		expect([...navigation.querySelectorAll('a')].map((link) => link.textContent)).toStrictEqual(
-			SECTIONS.map((section) =>
+			grouped.map((section) =>
 				section.hint === undefined ? section.title : `${section.title} ${section.hint}`,
 			),
 		)
@@ -1450,20 +1480,30 @@ describe('createGoTo', () => {
 		const named = groups.slice(1)
 		expect(
 			named.map((group) => group.querySelector('[role="presentation"]')?.textContent),
-		).toStrictEqual(labels.map((label) => label.textContent))
+		).toStrictEqual(labels.map((label) => label.textContent.trim()))
 		for (const [index, group] of named.entries()) {
 			const label = requireValue(group.querySelector('[role="presentation"]'))
 			expect(group.getAttribute('aria-labelledby')).toBe(label.id)
 			expect(label.className).toBe(labelClasses)
-			expect(label.querySelector('svg')?.getAttribute('class')).toBe(
-				labels[index]?.querySelector('svg')?.getAttribute('class'),
+			expect(
+				[...requireValue(label.querySelector('svg')).classList].filter((token) =>
+					token.startsWith('bi-'),
+				),
+			).toEqual(
+				[...requireValue(labels[index]?.querySelector('svg')).classList].filter((token) =>
+					token.startsWith('bi-'),
+				),
 			)
 			expect(
 				[...group.querySelectorAll('[role="option"]')].map((option) => option.getAttribute('href')),
 			).toStrictEqual(
-				[...requireValue(labels[index]?.nextElementSibling).querySelectorAll('a')].map((link) =>
-					link.getAttribute('href'),
-				),
+				links
+					.filter(
+						(link) =>
+							link.parentElement?.getAttribute('data-contents-group') ===
+							labels[index]?.getAttribute('data-contents-group'),
+					)
+					.map((link) => link.getAttribute('href')),
 			)
 		}
 		const empty = requireValue(frame.querySelector('[data-vn-empty]'))
@@ -1628,9 +1668,13 @@ describe('createShell', () => {
 			expect(labels).not.toContain('Examples')
 			const first = requireValue(host.querySelector('#contents-panel nav p'))
 			expect(
-				[...requireValue(first.nextElementSibling).querySelectorAll('a')].map((link) =>
-					link.getAttribute('href'),
-				),
+				[...host.querySelectorAll('#contents-panel nav a')]
+					.filter(
+						(link) =>
+							link.parentElement?.getAttribute('data-contents-group') ===
+							first.getAttribute('data-contents-group'),
+					)
+					.map((link) => link.getAttribute('href')),
 			).toStrictEqual([
 				'#overview',
 				...EXAMPLE_SECTIONS.map((section) => '#' + section.id),
@@ -1681,7 +1725,9 @@ describe('createShell', () => {
 				...EXAMPLE_SECTIONS.map((section) => '#' + section.id),
 				'#reference',
 				...PAGE_SECTIONS.map((section) => '#' + section.id),
-				...SECTIONS.map((section) => '#' + section.id),
+				...GROUPS.flatMap((group) => SECTIONS.filter((section) => section.group === group.id)).map(
+					(section) => '#' + section.id,
+				),
 			])
 			const main = requireValue(host.querySelector('main'))
 			expect(main.id).toBe('content')
@@ -1727,7 +1773,9 @@ describe('createShell', () => {
 			...EXAMPLE_SECTIONS.map((section) => section.id),
 			...PAGE_SECTIONS.map((section) => section.id),
 			'reference',
-			...SECTIONS.map((section) => section.id),
+			...GROUPS.flatMap((group) => SECTIONS.filter((section) => section.group === group.id)).map(
+				(section) => section.id,
+			),
 			'missing',
 		])
 		expect(

@@ -5,6 +5,8 @@ import derived from '../../fixtures/styles/one-half.json'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	buildContrast,
+	blendColor,
+	measureContrast,
 	driveHold,
 	sendProtocol,
 	mount,
@@ -46,9 +48,11 @@ import { page, userEvent } from 'vitest/browser'
 import {
 	DIALOG_STATUS,
 	EXAMPLE_SECTIONS,
+	GROUPS,
 	LAUNCH_PLANS,
 	PACK_STORAGE,
 	PAGE_SECTIONS,
+	SECTIONS,
 	TITLE,
 	PREFERENCES_DATABASE,
 	THEMES,
@@ -619,6 +623,8 @@ describe('Showcase', () => {
 			)
 			await clickAccessible('button', readName(message))
 			await pressKeys('{Tab}{Tab}')
+			expect(readName(requireValue(document.activeElement))).toBe('Reply')
+			await pressKeys('{Tab}')
 			expect(readName(requireValue(document.activeElement))).toBe('Archive')
 			await pressKeys('{Enter}')
 			expect(readPerception('Search results')).toContain('No messages')
@@ -676,11 +682,12 @@ describe('Showcase', () => {
 			showcase.start()
 			await enterPage('Dispatch')
 			await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
+			await page.getByRole('button', { name: 'Actions for HL-24071', exact: true }).click()
 			const copy = page.getByRole('button', { name: 'Copy HL-24071', exact: true })
 			const output = requireValue(copy.element().nextElementSibling)
 			const other = requireValue(
-				page.getByRole('button', { name: 'Copy HL-24072', exact: true }).element()
-					.nextElementSibling,
+				document.querySelector('[data-dispatch-copy][commandfor="dispatch-tracking-HL-24072"]')
+					?.nextElementSibling,
 			)
 			await copy.click()
 			await waitForCondition(
@@ -1873,10 +1880,26 @@ describe('Showcase', () => {
 							bootstrap: undefined,
 						})),
 					]
-					const marks = collectStateMarks(root).map((mark) => ({
-						mark: `${mark.localName}.${[...mark.classList].join('.')} "${readName(mark)}"`,
-						ratio: readMarkContrast(mark),
-					}))
+					const marks = collectStateMarks(root).map((mark) => {
+						const selected = mark.closest(
+							'.select-subtle .active, .select-subtle [aria-pressed="true"]',
+						)
+						const backdrop =
+							selected === null
+								? surface
+								: readBackdrop(requireValue(selected.parentElement), surface)
+						const edge =
+							selected === null
+								? undefined
+								: requireValue(parseCSSColor(readStyle(selected, 'border-inline-start-color')))
+						return {
+							mark: `${mark.localName}.${[...mark.classList].join('.')} "${readName(mark)}"`,
+							ratio:
+								edge === undefined
+									? readMarkContrast(mark)
+									: measureContrast(blendColor(edge, backdrop), backdrop),
+						}
+					})
 					const heading = requireValue(document.getElementById(`${destination.id}-title`))
 					// The destination heading is in the population, so an empty reading cannot pass.
 					expect([destination.id, collectTextSubjects(heading).length > 0]).toStrictEqual([
@@ -2072,80 +2095,249 @@ describe('Showcase', () => {
 		}
 	}, 240_000)
 
-	// The cited 414px probe took 254.9s for 64 outlines; this reduced population still exceeds 15s.
-	it("switches every outline button's text to its filled color on hover, press, and active", async () => {
-		const original = { width: innerWidth, height: innerHeight }
-		const showcase = new Showcase(document)
-		try {
-			await page.viewport(414, 896)
-			showcase.start()
-			const specimens = [
-				...document.querySelectorAll<HTMLElement>('main .btn[class*="btn-outline-"]'),
-			].filter(
-				(button) =>
-					button.closest('[data-workbench-screen]') !== null &&
-					!button.closest('#board, #settings, #records, #workspace') &&
-					!button.matches(':disabled, .disabled, [aria-disabled="true"], [aria-hidden="true"]') &&
-					!button.previousElementSibling?.matches('.btn-check'),
-			)
-			expect(specimens).not.toContain(document.querySelector('#engine-states .btn.active'))
-			const choices = [
-				...document.querySelectorAll<HTMLElement>(
-					'header [aria-label="Color mode"] button[aria-pressed="false"]',
-				),
-			]
-			expect(choices).toHaveLength(1)
-			for (const button of [...specimens, ...choices]) {
-				const screen = button.closest<HTMLElement>('[data-workbench-screen]')
-				if (screen?.hidden) await enterShowcaseRegion(requireValue(screen.dataset.workbenchTitle))
-				expect(
-					isRendered(button),
-					`${readName(button)} rendered (${button.getClientRects().length} rectangles)`,
-				).toBe(true)
-				const colors = await readOutlineColors(button)
-				expect(colors.hover, `${readName(button)} hover`).not.toBe(colors.rest)
-				expect(colors.press, `${readName(button)} press`).not.toBe(colors.rest)
-				expect(colors.active, `${readName(button)} active`).not.toBe(colors.rest)
-				expect([colors.hover, colors.press, colors.active]).toEqual([
-					colors.solid,
-					colors.solid,
-					colors.solid,
-				])
-			}
-			expect(readPerception('Showcase state')).toBe('Light color mode')
-			console.info(
-				'Outline states',
-				JSON.stringify({
-					width: innerWidth,
-					specimens: specimens.length,
-					choices: choices.length,
-				}),
-			)
-			await clickContents('Buttons')
-			const planted = page
-				.getByRole('figure', { name: 'Outline variants', exact: true })
-				.getByRole('button', { name: 'Secondary', exact: true })
-				.element()
-			if (!(planted instanceof HTMLElement)) throw new Error('The outline control is not HTML')
-			planted.classList.add('text-body-emphasis')
+	// Keep the complete census, partitioned by the existing groups as reference sections grow.
+	it.each(['shell', 'pages', 'examples', ...GROUPS.map((group) => group.id)])(
+		'paints every outline button through its contrast scope on hover, press, and active in %s',
+		async (group) => {
+			const original = { width: innerWidth, height: innerHeight }
+			const showcase = new Showcase(document)
 			try {
-				const colors = await readOutlineColors(planted)
-				expect([colors.hover, colors.press, colors.active]).toEqual([
-					colors.rest,
-					colors.rest,
-					colors.rest,
-				])
-				expect(colors.hover).not.toBe(colors.solid)
+				await page.viewport(414, 896)
+				showcase.start()
+				const specimens = [
+					...document.querySelectorAll<HTMLElement>('main .btn[class*="btn-outline-"]'),
+				].filter(
+					(button) =>
+						([...PAGE_SECTIONS, ...EXAMPLE_SECTIONS, ...SECTIONS].find(
+							(section) =>
+								section.id ===
+								button.closest<HTMLElement>('[data-workbench-screen]')?.dataset.workbenchScreen,
+						)?.group ?? 'shell') === group &&
+						button.closest('[data-workbench-screen]') !== null &&
+						!button.closest('#board, #settings, #records, #workspace') &&
+						!button.closest('[data-sign-in-sizer]') &&
+						!button.matches(':disabled, .disabled, [aria-disabled="true"], [aria-hidden="true"]') &&
+						!button.previousElementSibling?.matches('.btn-check'),
+				)
+				expect(specimens).not.toContain(document.querySelector('#engine-states .btn.active'))
+				const choices =
+					group === 'shell'
+						? [
+								...document.querySelectorAll<HTMLElement>(
+									'header [aria-label="Color mode"] button[aria-pressed="false"]',
+								),
+							]
+						: []
+				expect(choices).toHaveLength(group === 'shell' ? 1 : 0)
+				for (const button of [...specimens, ...choices]) {
+					const screen = button.closest<HTMLElement>('[data-workbench-screen]')
+					if (screen?.hidden) await enterShowcaseRegion(requireValue(screen.dataset.workbenchTitle))
+					const referenceDialog = button.closest<HTMLElement>(
+						'[data-workbench-screen] > * .modal[id]',
+					)
+					const referenceOpener =
+						referenceDialog === null
+							? null
+							: screen?.querySelector<HTMLElement>(
+									`[data-bs-toggle="modal"][data-bs-target="#${CSS.escape(referenceDialog.id)}"]`,
+								)
+					if (referenceOpener && referenceDialog !== null && !isRendered(button)) {
+						await page
+							.getByRole('button', { name: readName(referenceOpener), exact: true })
+							.click({ timeout: COMPONENT_WAIT.budget })
+						await waitForAnimations(referenceDialog, COMPONENT_WAIT)
+					}
+					if (button.closest('[data-accounts-table]') !== null) await page.viewport(1280, 896)
+					const pane = button.closest('#dispatch .tab-pane')
+					if (pane !== null && !isRendered(pane)) {
+						await page
+							.getByRole('button', { name: 'Views', exact: true })
+							.click({ timeout: COMPONENT_WAIT.budget })
+						const tab = requireValue(
+							document.getElementById(requireValue(pane.getAttribute('aria-labelledby'))),
+						)
+						await page
+							.getByRole('tab', { name: readName(tab), exact: true })
+							.click({ timeout: COMPONENT_WAIT.budget })
+					}
+					if (button.matches('[data-accounts-clear]') && !isRendered(button))
+						await page
+							.getByRole('button', { name: 'Filters', exact: true })
+							.click({ timeout: COMPONENT_WAIT.budget })
+					if (button.matches('[data-dispatch-undo]')) {
+						await page
+							.getByRole('button', { name: 'Views', exact: true })
+							.click({ timeout: COMPONENT_WAIT.budget })
+						await page
+							.getByRole('tab', { name: 'Shipments', exact: true })
+							.click({ timeout: COMPONENT_WAIT.budget })
+						await page
+							.getByRole('button', { name: 'Actions for HL-24071', exact: true })
+							.click({ timeout: COMPONENT_WAIT.budget })
+						await page
+							.getByRole('region', { name: 'Shipments', exact: true })
+							.getByRole('button', { name: 'Mark delivered', exact: true })
+							.click({ timeout: COMPONENT_WAIT.budget })
+					}
+					if (button.matches('[data-mail-undo]')) {
+						const message = requireValue(document.querySelector('#mail .list-group button'))
+						await clickAccessible('button', readName(message))
+						await page
+							.getByRole('button', { name: 'Archive', exact: true })
+							.click({ timeout: COMPONENT_WAIT.budget })
+					}
+					if (button.closest('#mail-reader') !== null && !isRendered(button)) {
+						const message = requireValue(document.querySelector('#mail .list-group button'))
+						await clickAccessible('button', readName(message))
+					}
+					const dialog = button.closest<HTMLElement>('[data-launch-modal]')
+					if (dialog !== null && !isRendered(dialog)) {
+						await page
+							.getByRole('button', { name: 'Contact sales', exact: true })
+							.click({ timeout: COMPONENT_WAIT.budget })
+						await waitForAnimations(dialog, COMPONENT_WAIT)
+					}
+					if (button.closest('#accounts-editor') !== null && !isRendered(button))
+						await page
+							.getByRole('button', { name: 'New', exact: true })
+							.click({ timeout: COMPONENT_WAIT.budget })
+					if (button.closest('#mail-compose') !== null && !isRendered(button))
+						await page
+							.getByRole('button', { name: 'Compose', exact: true })
+							.click({ timeout: COMPONENT_WAIT.budget })
+					if (button.matches('[data-sign-in-signout]')) {
+						await page
+							.getByRole('button', { name: 'Fill', exact: true })
+							.click({ timeout: COMPONENT_WAIT.budget })
+						await page
+							.getByRole('button', { name: 'Sign in', exact: true })
+							.click({ timeout: COMPONENT_WAIT.budget })
+						await waitForCondition(
+							'the sample sign-in exposes Sign out',
+							() => isRendered(button),
+							COMPONENT_WAIT,
+						)
+					}
+					await waitForCondition(
+						`${screen?.id} ${readName(button)} is ready for outline measurement`,
+						() => isRendered(button),
+						COMPONENT_WAIT,
+					)
+					expect(
+						isRendered(button),
+						`${screen?.id} ${button.outerHTML} rendered (${button.getClientRects().length} rectangles)`,
+					).toBe(true)
+					const colors = await readOutlineColors(button)
+					const scoped =
+						button.closest('.contrast-outline') !== null &&
+						button.matches('.btn-outline-secondary, .btn-outline-primary, .btn-outline-danger')
+					const pressed = scoped ? readStyle(button, '--bs-body-bg').trim() : colors.solid
+					expect(matchesColor(colors.hover, scoped ? colors.rest : colors.solid)).toBe(true)
+					expect(matchesColor(colors.press, pressed)).toBe(true)
+					expect(matchesColor(colors.active, pressed)).toBe(true)
+					expect(colors.contrast.hover).toBeGreaterThanOrEqual(4.5)
+					expect(colors.contrast.press).toBeGreaterThanOrEqual(4.5)
+					if (dialog !== null) {
+						await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+						await waitForCondition(
+							'the Launch dialog closes',
+							() => !isRendered(button),
+							COMPONENT_WAIT,
+						)
+					}
+					if (referenceOpener && referenceDialog !== null) {
+						const dismissal = requireValue(
+							referenceDialog.querySelector<HTMLElement>(
+								'button[data-bs-dismiss="modal"]:not(:disabled):not(.disabled)',
+							),
+						)
+						await page
+							.getByRole('dialog', { name: readName(referenceDialog), exact: true })
+							.getByRole('button', { name: readName(dismissal), exact: true })
+							.click({ timeout: COMPONENT_WAIT.budget })
+						await waitForCondition(
+							'the reference dialog closes',
+							() => !isRendered(button),
+							COMPONENT_WAIT,
+						)
+					}
+					if (button.matches('[data-dispatch-undo], [data-mail-undo]'))
+						await page
+							.getByRole('button', { name: 'Undo', exact: true })
+							.click({ timeout: COMPONENT_WAIT.budget })
+					if (button.matches('[data-sign-in-signout]'))
+						await page
+							.getByRole('button', { name: 'Sign out', exact: true })
+							.click({ timeout: COMPONENT_WAIT.budget })
+					if (button.closest('#accounts-editor, #mail-compose') !== null) {
+						await page
+							.getByRole('button', { name: 'Cancel', exact: true })
+							.click({ timeout: COMPONENT_WAIT.budget })
+						await waitForCondition(
+							'the editor closes before the next outline',
+							() => !isRendered(button),
+							COMPONENT_WAIT,
+						)
+					}
+					if (button.closest('#mail-reader') !== null) {
+						await page
+							.getByRole('button', { name: 'Close message', exact: true })
+							.click({ timeout: COMPONENT_WAIT.budget })
+						await waitForCondition(
+							'the reader closes before the next outline',
+							() => !isRendered(button),
+							COMPONENT_WAIT,
+						)
+					}
+					if (button.matches('[data-accounts-clear]')) {
+						await page
+							.getByRole('button', { name: 'Close filters', exact: true })
+							.click({ timeout: COMPONENT_WAIT.budget })
+						await waitForCondition(
+							'the filters close before the next outline',
+							() => !isRendered(button),
+							COMPONENT_WAIT,
+						)
+					}
+					if (button.closest('[data-accounts-table]') !== null) await page.viewport(414, 896)
+				}
+				expect(readPerception('Showcase state')).toBe('Light color mode')
+				console.info(
+					'Outline states',
+					JSON.stringify({
+						group,
+						width: innerWidth,
+						specimens: specimens.length,
+						choices: choices.length,
+					}),
+				)
+				await clickContents('Buttons')
+				const planted = page
+					.getByRole('figure', { name: 'Outline variants', exact: true })
+					.getByRole('button', { name: 'Secondary', exact: true })
+					.element()
+				if (!(planted instanceof HTMLElement)) throw new Error('The outline control is not HTML')
+				planted.classList.add('text-body-emphasis')
+				try {
+					const colors = await readOutlineColors(planted)
+					expect([colors.hover, colors.press, colors.active]).toEqual([
+						colors.rest,
+						colors.rest,
+						colors.rest,
+					])
+					expect(colors.hover).not.toBe(colors.solid)
+				} finally {
+					planted.classList.remove('text-body-emphasis')
+				}
 			} finally {
-				planted.classList.remove('text-body-emphasis')
+				await parkShowcasePointer()
+				await releasePointer()
+				showcase.destroy()
+				await page.viewport(original.width, original.height)
 			}
-		} finally {
-			await parkShowcasePointer()
-			await releasePointer()
-			showcase.destroy()
-			await page.viewport(original.width, original.height)
-		}
-	}, 180_000)
+		},
+		180_000,
+	)
 
 	it.each(THEMES)(
 		'reads every Workspace secondary action through its usable state in $label mode',
@@ -2308,7 +2500,7 @@ describe('Showcase', () => {
 				expect(reached).toEqual(
 					new Set(
 						workspace.querySelectorAll<HTMLElement>(
-							'.btn-secondary, [data-documents-rename], [data-documents-remove], [data-documents-clear], [data-documents-expand]',
+							'.btn-outline-secondary, [data-documents-rename], [data-documents-remove], [data-documents-clear], [data-documents-expand]',
 						),
 					),
 				)
@@ -2329,7 +2521,7 @@ describe('Showcase', () => {
 						assert.equal(readContrast(control), contrast)
 						await driveHold(() => control, 'New')
 						await waitForAnimations(control, COMPONENT_WAIT)
-						assert.equal(readContrast(control), contrast)
+						assert.isBelow(readContrast(control), 4.5)
 						await sendProtocol('Input.dispatchMouseEvent', {
 							type: 'mouseReleased',
 							x: -1,
@@ -2548,6 +2740,58 @@ describe('Showcase', () => {
 		}
 	}, 60_000)
 
+	it('discloses Contents groups by keyboard, filters the Tree, and follows a leaf without losing current state', async () => {
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			await showcase.ready
+			await openContents()
+			const tree = page.getByRole('tree', { name: 'Sections', exact: true })
+			const board = requireValue(tree.element().querySelector('a[href="#board"]'))
+			expect(requireValue(board.parentElement).getBoundingClientRect().height).toBeCloseTo(
+				board.getBoundingClientRect().height,
+				1,
+			)
+			const parent = tree.getByRole('treeitem', { name: 'Start here', exact: true })
+			await parent.click()
+			expect(parent.element().getAttribute('aria-expanded')).toBe('false')
+			expect(isRendered(requireValue(tree.element().querySelector('a[href="#board"]')))).toBe(false)
+			await pressKeys('{ArrowRight}{ArrowRight}')
+			expect(document.activeElement?.textContent).toBe('Overview')
+			await pressKeys('{ArrowDown}{Enter}')
+			await waitForCondition(
+				'the Tree leaf reaches Board',
+				() => document.activeElement?.id === 'board-title',
+				COMPONENT_WAIT,
+			)
+			expect(
+				document
+					.querySelector('#contents-panel [role="treeitem"][aria-current="location"] a')
+					?.getAttribute('href'),
+			).toBe('#board')
+			await openContents()
+			await page.getByRole('searchbox', { name: 'Find a section', exact: true }).fill('board')
+			expect(readDestinations().contents).toEqual(['#board', '#keyboard-hints', '#clipboard-copy'])
+			await pressKeys('{Enter}{ArrowDown}')
+			expect(document.activeElement?.textContent?.trim()).toBe('Content')
+			await parent.click()
+			await pressKeys('{ArrowRight}')
+			expect(readDestinations().contents).toEqual(['#board', '#keyboard-hints', '#clipboard-copy'])
+			await page
+				.getByRole('region', { name: 'Contents', exact: true })
+				.getByRole('button', { name: 'Clear', exact: true })
+				.click()
+			expect(document.activeElement?.id).toBe('contents-search')
+			expect(tree.element().querySelectorAll('[role="treeitem"][tabindex="0"]')).toHaveLength(1)
+			expect(readDestinations().contents.length).toBeGreaterThan(90)
+			expect(
+				document.querySelectorAll('#contents-panel [role="treeitem"][aria-current="location"]'),
+			).toHaveLength(1)
+		} finally {
+			showcase.destroy()
+		}
+	})
+
 	it('filters local navigation, reports no results, clears search, and marks the destination', async () => {
 		const showcase = new Showcase(document)
 		try {
@@ -2566,7 +2810,7 @@ describe('Showcase', () => {
 				.click()
 			expect(document.activeElement?.id).toBe('contents-search')
 			await page.getByRole('searchbox', { name: 'Find a section', exact: true }).fill('Board')
-			expect(document.getElementById('contents-results')?.textContent).toBe('2 matching sections')
+			expect(document.getElementById('contents-results')?.textContent).toBe('3 matching sections')
 			await page
 				.getByRole('region', { name: 'Contents', exact: true })
 				.getByRole('link', { name: 'Board', exact: true })
@@ -3071,6 +3315,21 @@ describe('Go to', () => {
 			const everything = readDestinations()
 			expect(everything.palette.length).toBeGreaterThan(90)
 			expect(everything.palette).toStrictEqual(everything.contents)
+			expect(everything.palette).toEqual(
+				expect.arrayContaining([
+					'#keyboard-hints',
+					'#flush-controls',
+					'#native-disclosures',
+					'#native-meters',
+					'#pending-paint',
+					'#overlay-focus',
+					'#toaster',
+					'#follow-log',
+					'#clear-command',
+					'#remote-suggestions',
+					'#tree',
+				]),
+			)
 			expect(field.getAttribute('aria-activedescendant')).toBe(
 				modal.querySelector('a[href="#overview"]')?.id,
 			)
@@ -3138,15 +3397,15 @@ describe('Go to', () => {
 				['resizable panes', ['#files']],
 				['panes resizable', ['#files']],
 				['form con', ['#form-controls']],
-				['board', ['#board', '#clipboard-copy']],
+				['board', ['#board', '#keyboard-hints', '#clipboard-copy']],
 				['harbor zzz', []],
 			] as const) {
-				await typeAccessible('Find a section', query)
+				await page.getByRole('searchbox', { name: 'Find a section', exact: true }).fill(query)
 				const contents = readDestinations().contents
 				// The anchor is written out, so both lists agreeing on a wrong answer still fails.
 				expect(contents).toStrictEqual(anchor)
 				await openGoTo(false)
-				await pressKeys(query)
+				await page.getByRole('combobox', { name: 'Find a section', exact: true }).fill(query)
 				const reading = readDestinations()
 				console.info('Destinations', JSON.stringify({ query, ...reading }))
 				expect(reading.palette).toStrictEqual(contents)

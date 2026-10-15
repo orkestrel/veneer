@@ -1068,13 +1068,10 @@ export function createStrip(
  * @param document - The document that owns the navigation.
  * @param groups - The groups in page order; a group's `icon`, when given, precedes its label.
  * @param sections - The sections in page order.
- * @returns A `nav` named "Sections" whose groups sit in two columns below the `lg` breakpoint and in
- * one column with no horizontal gutter from it, so the row's margins never overflow an unpadded
- * scrolling parent; a group with no section is left out.
+ * @returns A `nav` named "Sections" containing a flat navigation Tree; empty groups are omitted.
  *
  * @remarks
- * Each group label is an uppercase `p` holding the group icon and title, so its text is the title
- * alone; it carries no count.
+ * Each group is an expanded parent row. Its leaf rows retain native destination links.
  *
  * @example
  * ```ts
@@ -1089,41 +1086,53 @@ export function createContents(
 	const navigation = buildElement(document, 'nav', 'select-subtle')
 	// The Contents region names the drawer, so the navigation inside it names what it lists.
 	navigation.setAttribute('aria-label', 'Sections')
-	const columns = buildElement(document, 'div', 'row row-cols-1 gy-3 gx-0')
+	const tree = buildElement(document, 'div', 'list-group list-group-flush nav flex-column small')
+	tree.setAttribute('role', 'tree')
+	tree.setAttribute('aria-label', 'Sections')
+	tree.setAttribute('data-vn-tree', '')
 	for (const group of groups) {
 		const members = sections.filter((section) => section.group === group.id)
 		if (members.length === 0) continue
-		const column = buildElement(document, 'div', 'col')
-		const list = buildElement(document, 'ul', 'nav nav-pills flex-column small')
+		const label = buildElement(
+			document,
+			'p',
+			'list-group-item border-0 fw-semibold text-uppercase text-body-secondary mb-0 mt-2',
+		)
+		label.setAttribute('role', 'treeitem')
+		label.setAttribute('aria-level', '1')
+		label.setAttribute('aria-expanded', 'true')
+		label.dataset.contentsGroup = group.id
+		if (group.icon !== undefined) {
+			const icon = createIcon(document, group.icon)
+			icon.classList.add('me-2')
+			label.append(icon)
+		}
+		label.append(group.title)
+		tree.append(label)
 		for (const section of members) {
 			const link = buildElement(
 				document,
 				'a',
-				'nav-link link-body-emphasis py-1 pe-2 ps-5',
+				'nav-link link-body-emphasis py-1 pe-2 ps-0 flex-grow-1 min-w-0',
 				section.title,
 			)
 			link.href = `#${section.id}`
+			link.tabIndex = -1
 			if (section.hint !== undefined) {
 				link.append(
 					document.createTextNode(' '),
 					buildElement(document, 'span', 'd-block small', section.hint),
 				)
 			}
-			const item = buildElement(document, 'li', 'nav-item')
+			const item = buildElement(document, 'div', 'list-group-item border-0 py-0 pe-0 hstack')
+			item.setAttribute('role', 'treeitem')
+			item.setAttribute('aria-level', '2')
+			item.dataset.contentsGroup = group.id
 			item.append(link)
-			list.append(item)
+			tree.append(item)
 		}
-		const label = buildElement(
-			document,
-			'p',
-			'small fw-semibold text-uppercase text-body-secondary d-flex align-items-center gap-3 px-3 mb-2',
-		)
-		if (group.icon !== undefined) label.append(createIcon(document, group.icon))
-		label.append(group.title)
-		column.append(label, list)
-		columns.append(column)
 	}
-	navigation.append(columns)
+	navigation.append(tree)
 	return navigation
 }
 
@@ -1251,6 +1260,7 @@ export function createGoTo(
 	empty.append(emptyBody)
 	empty.setAttribute('data-vn-empty', '')
 	frame.append(listbox, empty)
+	for (const glyph of listbox.querySelectorAll('svg')) glyph.classList.add('fs-6')
 	body.append(frame)
 	const footer = buildElement(
 		document,
@@ -1263,7 +1273,7 @@ export function createGoTo(
 		[['Esc'], ' to close'],
 	] as const) {
 		const hint = buildElement(document, 'span')
-		for (const key of keys) hint.append(buildElement(document, 'kbd', '', key), ' ')
+		for (const key of keys) hint.append(buildElement(document, 'kbd', 'keycap', key), ' ')
 		hint.append(label)
 		footer.append(hint)
 	}
@@ -2026,7 +2036,12 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	const jumpIcon = createIcon(document, 'search')
 	jumpIcon.classList.add('me-1')
 	jump.prepend(jumpIcon)
-	const shortcut = buildElement(document, 'kbd', 'ms-2 lh-1', 'Ctrl K')
+	const shortcut = buildElement(document, 'kbd', 'keycap ms-2 lh-1')
+	shortcut.append(
+		buildElement(document, 'kbd', '', 'Ctrl'),
+		' ',
+		buildElement(document, 'kbd', '', 'K'),
+	)
 	shortcut.setAttribute('aria-hidden', 'true')
 	jump.append(shortcut)
 	jump.setAttribute('type', 'button')
@@ -2133,6 +2148,8 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	const clear = buildElement(document, 'button', 'btn btn-outline-secondary', 'Clear')
 	clear.type = 'button'
 	clear.id = 'contents-clear'
+	clear.setAttribute('command', '--clear')
+	clear.setAttribute('commandfor', 'contents-search')
 	clear.hidden = true
 	searchGroup.append(clear)
 	const results = buildElement(document, 'output', 'd-block small text-body-secondary my-3')

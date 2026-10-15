@@ -1,6 +1,10 @@
 import archive from 'bootstrap-icons/icons/archive.svg?raw'
+import arrowDown from 'bootstrap-icons/icons/arrow-down.svg?raw'
+import arrowLeft from 'bootstrap-icons/icons/arrow-left.svg?raw'
 import arrowLeftRight from 'bootstrap-icons/icons/arrow-left-right.svg?raw'
 import arrowRight from 'bootstrap-icons/icons/arrow-right.svg?raw'
+import arrowUp from 'bootstrap-icons/icons/arrow-up.svg?raw'
+import arrowsFullscreen from 'bootstrap-icons/icons/arrows-fullscreen.svg?raw'
 import bell from 'bootstrap-icons/icons/bell.svg?raw'
 import boxArrowInRight from 'bootstrap-icons/icons/box-arrow-in-right.svg?raw'
 import boxSeam from 'bootstrap-icons/icons/box-seam.svg?raw'
@@ -12,6 +16,7 @@ import checkLg from 'bootstrap-icons/icons/check-lg.svg?raw'
 import chevronDown from 'bootstrap-icons/icons/chevron-down.svg?raw'
 import chevronRight from 'bootstrap-icons/icons/chevron-right.svg?raw'
 import clockHistory from 'bootstrap-icons/icons/clock-history.svg?raw'
+import clipboard from 'bootstrap-icons/icons/clipboard.svg?raw'
 import cpu from 'bootstrap-icons/icons/cpu.svg?raw'
 import deviceSsd from 'bootstrap-icons/icons/device-ssd.svg?raw'
 import diagram3 from 'bootstrap-icons/icons/diagram-3.svg?raw'
@@ -42,6 +47,7 @@ import layersHalf from 'bootstrap-icons/icons/layers-half.svg?raw'
 import layoutSplit from 'bootstrap-icons/icons/layout-split.svg?raw'
 import lightningCharge from 'bootstrap-icons/icons/lightning-charge.svg?raw'
 import list from 'bootstrap-icons/icons/list.svg?raw'
+import listUl from 'bootstrap-icons/icons/list-ul.svg?raw'
 import moonStars from 'bootstrap-icons/icons/moon-stars.svg?raw'
 import newspaper from 'bootstrap-icons/icons/newspaper.svg?raw'
 import palette from 'bootstrap-icons/icons/palette.svg?raw'
@@ -82,8 +88,12 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 	Object.fromEntries(
 		Object.entries({
 			archive,
+			'arrow-down': arrowDown,
+			'arrow-left': arrowLeft,
 			'arrow-left-right': arrowLeftRight,
 			'arrow-right': arrowRight,
+			'arrow-up': arrowUp,
+			'arrows-fullscreen': arrowsFullscreen,
 			bell,
 			'box-arrow-in-right': boxArrowInRight,
 			'box-seam': boxSeam,
@@ -95,6 +105,7 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			'chevron-down': chevronDown,
 			'chevron-right': chevronRight,
 			'clock-history': clockHistory,
+			clipboard,
 			cpu,
 			'device-ssd': deviceSsd,
 			'diagram-3': diagram3,
@@ -125,6 +136,7 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			'layout-split': layoutSplit,
 			'lightning-charge': lightningCharge,
 			list,
+			'list-ul': listUl,
 			'moon-stars': moonStars,
 			newspaper,
 			palette,

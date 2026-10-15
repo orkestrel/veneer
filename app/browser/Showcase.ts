@@ -73,6 +73,7 @@ export class Showcase {
 
 	#navigation: OffcanvasInterface | undefined
 	#palette: PaletteInterface | undefined
+	#contents: readonly HTMLElement[] = []
 	#arrival: AbortController | undefined
 	#location = ''
 	#page: HTMLElement | undefined
@@ -174,14 +175,44 @@ export class Showcase {
 		const search = page.querySelector<HTMLInputElement>('#contents-search')
 		search?.addEventListener('input', () => this.#search(), { signal })
 		search?.addEventListener('keydown', (event) => this.#advance(event), { signal })
-		page.querySelector('#contents-clear')?.addEventListener(
+		search?.addEventListener(
+			'command',
+			(event) => {
+				if (
+					!('command' in event) ||
+					event.command !== '--clear' ||
+					search.disabled ||
+					search.readOnly
+				)
+					return
+				search.value = ''
+				search.dispatchEvent(
+					new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }),
+				)
+				search.dispatchEvent(new Event('change', { bubbles: true }))
+				search.focus()
+			},
+			{ signal },
+		)
+		const tree = page.querySelector('#contents-panel [data-vn-tree]')
+		this.#contents = [...(tree?.querySelectorAll<HTMLElement>(':scope > [role="treeitem"]') ?? [])]
+		tree?.addEventListener(
 			'click',
-			() => {
-				const input = page.querySelector<HTMLInputElement>('#contents-search')
-				if (input === null) return
-				input.value = ''
-				this.#search()
-				input.focus()
+			(event) => {
+				if (event.target instanceof HTMLElement && event.target.parentElement === tree)
+					event.target.querySelector<HTMLAnchorElement>('a')?.click()
+			},
+			{ signal },
+		)
+		// Search Enter focuses the native link; route its keys through the owning Tree row too.
+		tree?.addEventListener(
+			'keydown',
+			(event) => {
+				if (!(event instanceof KeyboardEvent) || !(event.target instanceof HTMLAnchorElement))
+					return
+				const row = event.target.parentElement
+				if (row?.parentElement === tree && !row.dispatchEvent(new KeyboardEvent('keydown', event)))
+					event.preventDefault()
 			},
 			{ signal },
 		)
@@ -273,6 +304,7 @@ export class Showcase {
 		this.#banner = undefined
 		this.#reference?.destroy()
 		this.#reference = undefined
+		this.#contents = []
 		this.#board?.destroy()
 		this.#board = undefined
 		this.#records?.destroy()
@@ -345,14 +377,22 @@ export class Showcase {
 		if (page === undefined || input === undefined || input === null) return
 		// Go to filters through the same matcher, so both find the same destinations for one query.
 		const query = input.value
-		let count = 0
-		for (const link of page.querySelectorAll<HTMLAnchorElement>('#contents-panel nav a')) {
-			const matches = computeMatch(link.textContent, query) !== undefined
-			if (link.parentElement !== null) link.parentElement.hidden = !matches
-			if (matches) count += 1
+		const matches = this.#contents.filter((row) => {
+			const link = row.querySelector('a')
+			return link !== null && computeMatch(link.textContent, query) !== undefined
+		})
+		const groups = new Set(matches.map((row) => row.dataset.contentsGroup))
+		const rows = this.#contents.filter(
+			(row) =>
+				matches.includes(row) ||
+				(row.getAttribute('aria-level') === '1' && groups.has(row.dataset.contentsGroup)),
+		)
+		// Filter the authored rows, so disclosure cannot restore a nonmatching destination.
+		for (const row of rows) {
+			if (row.getAttribute('aria-level') === '1') row.setAttribute('aria-expanded', 'true')
 		}
-		for (const group of page.querySelectorAll<HTMLElement>('#contents-panel nav .col'))
-			group.hidden = !Array.from(group.querySelectorAll('li')).some((entry) => !entry.hidden)
+		page.querySelector('#contents-panel [data-vn-tree]')?.replaceChildren(...rows)
+		const count = matches.length
 		const blank = query.trim() === ''
 		const clear = page.querySelector<HTMLButtonElement>('#contents-clear')
 		if (clear !== null) clear.hidden = blank
@@ -522,9 +562,12 @@ export class Showcase {
 					: reference
 						? '#reference'
 						: undefined
-		for (const link of page.querySelectorAll<HTMLAnchorElement>(
-			'[data-workbench-banner] a, [data-workbench-examples] a, [data-workbench-pages] a, #contents-panel nav a',
-		)) {
+		for (const link of [
+			...page.querySelectorAll<HTMLAnchorElement>(
+				'[data-workbench-banner] a, [data-workbench-examples] a, [data-workbench-pages] a',
+			),
+			...this.#contents.flatMap((row) => [...row.querySelectorAll('a')]),
+		]) {
 			if (link.hash === location) link.setAttribute('aria-current', 'location')
 			else if (
 				overview &&
@@ -542,8 +585,12 @@ export class Showcase {
 				null
 			)
 				link.classList.toggle('active', link.hasAttribute('aria-current'))
-			if (link.closest('#contents-panel nav') !== null)
+			if (link.parentElement?.matches('[role="treeitem"]')) {
+				link.classList.toggle('active', link.hash === location)
 				link.classList.toggle('link-body-emphasis', link.hash !== location)
+				if (link.hash === location) link.parentElement.setAttribute('aria-current', 'location')
+				else link.parentElement.removeAttribute('aria-current')
+			}
 		}
 		this.#pages.get(name)?.reveal()
 		this.#reference?.reveal(screen)

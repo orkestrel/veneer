@@ -306,8 +306,10 @@ Native-dialog, top-layer tooltip/popover/toast, alternate select, intrinsic-coll
 
 The 2026-10-15 Tree authorization advances research E4 from its consumer gate. The flat navigation
 engine, abortable lazy children, indentation and disclosure styles, and `#tree` reference are
-implemented. Selection modes and drag remain excluded. Adopt the engine in the Contents outline
-after the lane merge, with reference groups as parents and section links as leaves. Chromium's
+implemented. Contents adopts the engine with reference groups as parents and section links inside
+leaf rows, filtered through the shared destination matcher. Its Clear command and the header and
+Go to footer keycaps are adopted. Copier feedback and the reference palette footer keycaps remain
+for the final integration pass. Selection modes and drag remain excluded. Chromium's
 accessibility protocol reads level and expansion but omits set size and position; DOM proofs cover
 those attributes, and platform accessibility readings for them remain open.
 

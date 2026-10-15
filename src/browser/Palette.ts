@@ -13,7 +13,8 @@ import { MODAL_EVENTS, PALETTE_DEFAULTS, PALETTE_EVENTS, PALETTE_RECENT } from '
 import {
 	bindEventMap,
 	emitEngineEvent,
-	isVisible,
+	findOpener,
+	returnFocus,
 	projectEngineProperty,
 	readListboxAnatomy,
 	readListboxOption,
@@ -215,15 +216,8 @@ export class Palette implements PaletteInterface {
 		const element = this.#element
 		const listbox = this.#listbox
 		if (event.target !== element || !listbox) return
-		const document = element.ownerDocument
-		const focused = document.activeElement
 		const related: unknown = Reflect.get(event, 'relatedTarget')
-		this.#opener =
-			isBrowserElement(focused) && focused !== document.body && !element.contains(focused)
-				? focused
-				: isBrowserElement(related)
-					? related
-					: undefined
+		this.#opener = findOpener(element, isBrowserElement(related) ? related : undefined)
 		this.#pending = undefined
 		this.#anatomy.input.value = ''
 		this.#arrange('')
@@ -243,14 +237,7 @@ export class Palette implements PaletteInterface {
 		const opener = this.#opener
 		this.#pending = undefined
 		this.#opener = undefined
-		const document = this.#element.ownerDocument
-		const focused = document.activeElement
-		if (
-			opener?.isConnected === true &&
-			isVisible(opener) &&
-			(focused === null || focused === document.body || this.#element.contains(focused))
-		)
-			opener.focus()
+		returnFocus(this.#element, opener)
 		if (!pending?.isConnected || !this.#anatomy.listbox.contains(pending)) return
 		this.#record(pending)
 		this.#dispatching = true
