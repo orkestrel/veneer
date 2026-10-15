@@ -43,6 +43,13 @@ The user accepted the Orchestrator's recommendation on each of the reconciliatio
 16. Q16: the default pack keeps Bootstrap's values; contrast repairs land as opt-in Veneer classes and in One Half.
 17. Q17: the Examples and Pages pills stay, made compact.
 
+19. Q19 (user, 2026-10-15): no heavy focus ring anywhere; the shell drops `contrast-focus` for Bootstrap's own focus treatment, and the class stays an opt-in the Contrast section documents. Carried by shell-fix.
+20. Q20 (user, 2026-10-15): Go to's and the Command palette's options sit visibly back from their group label, staggered as other applications' palettes are. Carried by shell-fix.
+21. Q21 (user, 2026-10-15): the Contents tree's current row reads exactly as the palette's active option (the `select-subtle` tint and thin start edge), never a solid block. Carried by shell-fix.
+22. Q22 (user, 2026-10-15): a table's detail rows open and close as Bootstrap Collapse, with an `aria-expanded` trigger and a turning chevron. Carried by table-rows.
+23. Q23 (user, 2026-10-15): a destructive button confirms with a second press (a warning icon and "Confirm" in the same colors, disarming on timeout, Escape, or blur) instead of a confirmation dialog; a successful action shows its affirmative word in success colors on the button and returns to rest after a delay. Carried by confirm.
+24. Q24 (user, 2026-10-15): data-table columns resize through the Splitter engine, and Dispatch's Shipments table takes proper cell spacing. Carried by table-rows.
+
 18. Q18 (user, 2026-10-14, after unit SE): no decorative scroll effects. The scroll-edge cue's edge shadows read as unnecessary and flashy, worst on nested overflows; the showcase is professional, so the cue leaves the library entirely and a scroll region stays plain. A scroll region nested inside another scroll region at any width is a defect under Q14 (the Dispatch Shipments table scrolling inside its pane at 1280 is one), carried by D9 for Dispatch and D3 for the other windows.
 
 Carriers for the ruled items: Q7 (N95) and Q8 (N97) ride F1; Q15 rides SP; Q16's opt-in classes ride FR and D1; Q1 (N9, N94, and the held parts of candidates 5 and 15) rides D4; Q17 and Q14 (with the responsive `svh-lg-KEY` addition) ride D3; Q13 rides D5; Q5 (N98), Q10, and Q3 ride D6; Q11 rides D7; Q2 rides D8; Q12 keeps D9's info buttons and Switch to; Q4 and Q6 (N96) ride AN1; Q9 had no carrier until the Astra review found Dispatch's drawer still named Menu, and rides AF.
