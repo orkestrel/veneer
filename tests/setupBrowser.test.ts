@@ -99,6 +99,7 @@ import {
 	waitForDelay,
 } from '@orkestrel/test'
 import {
+	FOCUSABLE_SELECTOR,
 	removeDatabase,
 	MEDIA_STAGE,
 	stageMedia,
@@ -139,10 +140,20 @@ import {
 	PACK_LABEL,
 	PACK_SCENARIOS,
 	applyPack,
+	BOUNDARY_CONTROLS,
+	CONTRAST_LOOKS,
+	FOCUS_CONTROLS,
+	OVERLAID_CONTROLS,
+	collectBoundaryBoxes,
+	collectFaintRings,
 	collectPlaceholderSubjects,
 	collectStateMarks,
 	collectTextSubjects,
+	readFocusRing,
+	readFocusWalk,
 	readPlaceholderContrast,
+	readShowcaseRings,
+	renderContrastLook,
 	resolveContentsFrame,
 	fillStorage,
 	readBadgeReading,
@@ -2627,18 +2638,55 @@ describe('sweep populations', () => {
 		expect(marks.map((mark) => readName(mark))).toStrictEqual([
 			'North',
 			'Checked',
+			'Unchecked',
 			'Invalid',
 			'Faint',
 			'Pressed',
 			'Faint active',
 		])
 		const ratios = marks.map((mark) => Number(readMarkContrast(mark).toFixed(2)))
-		expect(ratios.slice(0, 3).every((ratio) => ratio >= 3)).toBe(true)
-		expect(requireValue(ratios[4])).toBeGreaterThanOrEqual(3)
+		expect(ratios.slice(0, 4).every((ratio) => ratio >= 3)).toBe(true)
+		expect(requireValue(ratios[5])).toBeGreaterThanOrEqual(3)
 		// Excluded controls: a mark painted near its surface reads under the bar.
-		expect(ratios[3]).toBeLessThan(3)
-		expect(requireValue(ratios[5])).toBeLessThan(3)
+		expect(ratios[4]).toBeLessThan(3)
+		expect(requireValue(ratios[6])).toBeLessThan(3)
 		expect(Number(readMarkContrast(requireValue(marks[0])).toFixed(2))).toBe(4.5)
+	})
+
+	it('reads an unchecked box by its rest boundary over its own fill, beside a box with a faint boundary', () => {
+		const root = render(
+			[
+				'<div style="background: #ffffff; padding: 4px">',
+				'<input class="form-check-input" type="checkbox" aria-label="Strong" style="appearance: none; background: #ffffff; border: 1px solid #595c5f">',
+				'<input class="form-check-input" type="checkbox" aria-label="Faint" style="appearance: none; background: #ffffff; border: 1px solid #dee2e6">',
+				'<input class="form-check-input" type="radio" aria-label="Radio" style="appearance: none; background: #ffffff; border: 1px solid #595c5f">',
+				'<input class="form-check-input" type="checkbox" aria-label="Mixed" style="appearance: none; background: #ffffff; border: 1px solid #dee2e6">',
+				'<input class="form-check-input" type="checkbox" aria-label="Checked" checked style="appearance: none; background: #ffffff; border: 1px solid #dee2e6">',
+				'<input class="form-check-input" type="checkbox" aria-label="Off" disabled style="appearance: none; background: #ffffff; border: 1px solid #dee2e6">',
+				'</div>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		const mixed = requireValue(root.querySelector<HTMLInputElement>('[aria-label="Mixed"]'))
+		mixed.indeterminate = true
+		const marks = collectStateMarks(root).map((mark) => [
+			readName(mark),
+			Number(readMarkContrast(mark).toFixed(2)),
+		])
+		// The disabled box is outside the population; the indeterminate box reads its fill, not its border.
+		expect(marks.map(([name]) => name)).toStrictEqual([
+			'Strong',
+			'Faint',
+			'Radio',
+			'Mixed',
+			'Checked',
+		])
+		const reading = Object.fromEntries(marks)
+		expect(requireValue(reading.Strong)).toBeGreaterThanOrEqual(3)
+		expect(requireValue(reading.Radio)).toBeGreaterThanOrEqual(3)
+		expect(requireValue(reading.Faint)).toBeLessThan(3)
+		// A faint border reads the same on the box's own white fill as on the white surface behind it.
+		expect(requireValue(reading.Faint)).toBeCloseTo(1.3, 1)
 	})
 
 	it('reads a table badge against the state shadow its cell paints, beside a cell that paints none', () => {
@@ -2714,6 +2762,161 @@ describe('sweep populations', () => {
 			'Faint hint',
 		])
 		expect(collectTextSubjects(root)).toContain(empty)
+	})
+})
+
+describe('focus ring readings', () => {
+	it('renders the planted controls on two surfaces under each look and walks one ring per Tab stop', async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		for (const look of CONTRAST_LOOKS) {
+			const fixture = renderContrastLook(look, 'contrast-focus', FOCUS_CONTROLS)
+			teardown.add(() => fixture.remove())
+			const root = requireValue(fixture.firstElementChild)
+			expect(root.getAttribute('data-bs-theme')).toBe(look.mode)
+			expect(root.getAttribute('data-vn-theme')).toBe(look.pack ? 'one-half' : null)
+			expect(fixture.querySelectorAll('[data-surface]')).toHaveLength(2)
+			// Each toggle id is unique per surface, so every label drives its own input.
+			const ids = Array.from(fixture.querySelectorAll('[id]'), (element) => element.id)
+			expect(new Set(ids).size).toBe(ids.length)
+			const readings = await readFocusWalk(fixture)
+			const stops = Array.from(fixture.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+				(element) => !element.hasAttribute('data-start') && !element.hasAttribute('data-end'),
+			)
+			expect(readings.map(({ name }) => name)).toEqual(
+				stops.map(
+					(element) =>
+						`${element.localName}${element.classList.length === 0 ? '' : `.${[...element.classList].join('.')}`}`,
+				),
+			)
+			expect(readings.every(({ visible }) => visible)).toBe(true)
+			expect(document.activeElement).toBe(requireValue(fixture.querySelector('[data-end]')))
+		}
+		const empty = render('<div><button type="button">Lone</button></div>')
+		teardown.add(() => empty.remove())
+		await expect(readFocusWalk(empty)).rejects.toThrow('The root holds no start element')
+	})
+
+	it('reads a ring from the control that holds it, from a toggle label, and from none beside a stock control', async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = renderContrastLook(
+			requireValue(CONTRAST_LOOKS[0]),
+			'contrast-focus',
+			'<button type="button" class="btn btn-primary">Save</button><input type="checkbox" class="btn-check" id="focus-toggle"><label class="btn btn-outline-primary" for="focus-toggle">Toggle</label>',
+		)
+		teardown.add(() => fixture.remove())
+		const stock = renderContrastLook(
+			requireValue(CONTRAST_LOOKS[0]),
+			'',
+			'<button type="button" class="btn btn-primary">Save</button>',
+		)
+		teardown.add(() => stock.remove())
+		const [save, toggle] = await readFocusWalk(fixture)
+		expect(requireValue(save).ratio).toBeGreaterThanOrEqual(3)
+		// The hidden input draws no ring of its own; its label wears the reading.
+		expect(requireValue(toggle).name).toBe('input.btn-check')
+		expect(requireValue(toggle).ratio).toBeGreaterThanOrEqual(3)
+		expect(requireValue(toggle).width).toBe(4)
+		const [faint] = await readFocusWalk(stock)
+		expect(requireValue(faint).ratio).toBeLessThan(3)
+		expect(requireValue(faint).shadow).not.toBe('none')
+		// A control that holds no focus reads no ring.
+		const idle = requireValue(fixture.querySelector<HTMLElement>('.btn-primary'))
+		idle.blur()
+		const unfocused = readFocusRing(idle)
+		expect(unfocused.visible).toBe(false)
+		expect(unfocused.ratio).toBeUndefined()
+	})
+
+	it('names the readings that miss the ring: a stock ring, a clipped ring, an unfocused control, and a second ring', async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = renderContrastLook(
+			requireValue(CONTRAST_LOOKS[1]),
+			'contrast-focus',
+			'<button type="button" class="btn btn-secondary">Whole</button><div class="overflow-hidden"><button type="button" class="btn btn-secondary d-block w-100">Flush</button></div><div class="overflow-hidden p-2"><button type="button" class="btn btn-secondary d-block w-100">Padded</button></div>',
+		)
+		teardown.add(() => fixture.remove())
+		const readings = await readFocusWalk(fixture)
+		// Both surfaces repeat the three buttons; only the flush one sits against its clipping parent.
+		expect(readings.map(({ label, clipped }) => [label, clipped])).toEqual([
+			['Whole', false],
+			['Flush', true],
+			['Padded', false],
+			['Whole', false],
+			['Flush', true],
+			['Padded', false],
+		])
+		expect(collectFaintRings(readings).map(({ label }) => label)).toEqual(['Flush', 'Flush'])
+		// A reading with a second ring beside the outline, a ring under the bar, and one never shown.
+		const [whole] = readings
+		const planted = [
+			{ ...requireValue(whole), shadow: '0 0 0 4px rgb(13, 110, 253)' },
+			{ ...requireValue(whole), ratio: 2.9 },
+			{ ...requireValue(whole), ratio: undefined },
+			{ ...requireValue(whole), visible: false },
+			{ ...requireValue(whole), style: 'none' },
+			{ ...requireValue(whole), owned: true, style: 'none' },
+		]
+		expect(collectFaintRings(planted)).toHaveLength(5)
+		expect(collectFaintRings(planted, 2.5)).toHaveLength(4)
+		expect(collectFaintRings([requireValue(whole)])).toEqual([])
+	})
+
+	it('reads every reachable control of the mounted page, leaving out the overlaid quote controls by default', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Launch')
+			const readings = await readShowcaseRings()
+			const labels = readings.map(({ label }) => label)
+			expect(readings.length).toBeGreaterThan(20)
+			expect(labels).toContain('Contact sales')
+			for (const label of ['Quote 1', 'Quote 2', 'Quote 3', 'Previous quote', 'Next quote'])
+				expect(labels).not.toContain(label)
+			expect(document.querySelectorAll(OVERLAID_CONTROLS)).toHaveLength(5)
+			const everything = await readShowcaseRings('[data-none]')
+			expect(everything.map(({ label }) => label)).toEqual(
+				expect.arrayContaining(['Quote 1', 'Previous quote', 'Next quote']),
+			)
+			expect(everything).toHaveLength(readings.length + 5)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('collects the planted check controls of one state from each surface', () => {
+		const fixture = renderContrastLook(
+			requireValue(CONTRAST_LOOKS[0]),
+			'contrast-check',
+			BOUNDARY_CONTROLS,
+		)
+		teardown.add(() => fixture.remove())
+		for (const state of [
+			'check',
+			'radio',
+			'switch',
+			'checked',
+			'mixed',
+			'invalid',
+			'valid',
+			'disabled',
+		]) {
+			const boxes = collectBoundaryBoxes(fixture, state)
+			expect(boxes, `${state}`).toHaveLength(2)
+			expect(
+				boxes.map((box) => box.closest('[data-surface]')?.getAttribute('data-surface')),
+			).toEqual(['body', 'tertiary'])
+		}
+		expect(collectBoundaryBoxes(fixture, 'absent')).toEqual([])
 	})
 })
 

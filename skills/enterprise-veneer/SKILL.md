@@ -257,9 +257,12 @@ control. Where the surface draws a frozen `.modal.show` specimen in flow, read t
 to the owning package as a gap.
 
 Include a field's typed value, a select's chosen label, a shown placeholder read through
-its `::placeholder` color, and a pressed or active button read by its fill in the contrast
-population, and name each exclusion with its library gap: stock focus rings, disabled
-controls, and the rest boundary of an unchecked check box or a form control.
+its `::placeholder` color, a pressed or active button read by its fill, and the rest
+boundary of an unchecked check box, radio, or switch in the contrast population, and name
+each exclusion with its library gap: disabled controls and the rest boundary of a form
+control. Opt in to the `contrast-focus` and `contrast-check` classes on the page root, read
+the focus ring of every control Tab reaches against the surface behind it in every look,
+and read a control that overlays a surface only a sibling paints against that surface.
 
 Capture the reached states in the declared themes, viewports, and theme packs, including
 narrow layouts and offcanvas breakpoint transitions. Place each section and whole-page

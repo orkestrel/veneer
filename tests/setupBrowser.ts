@@ -71,6 +71,7 @@ import {
 	readContrast,
 	readClasses,
 	readHit,
+	readRing,
 	render,
 	resolveRendered,
 	resolveAccessibleWithin,
@@ -881,14 +882,19 @@ export const SWEEP_EXCLUSIONS = [
 	'section:has(> nav[aria-label="Breadcrumb"]) figure.card > .card-body',
 ].join(', ')
 
+/** Matches a check box, radio, or switch at rest: neither checked nor, for a check box, indeterminate. */
+const UNCHECKED_BOX = '.form-check-input:not(:checked, [type="checkbox"]:indeterminate)'
+
 /**
  * Matches the non-text state marks the primary fill or a validation border paints.
  *
  * @remarks
  * Each mark carries its state by color against the surface behind it: a checked or indeterminate
  * check input, an active pill, an active page, an active list item, and a pressed or active
- * button by their fill, and a valid or invalid field by its border. An unchecked box's rest
- * boundary is Bootstrap's `--bs-border-color`, a recorded exclusion (library gap 41).
+ * button by their fill, a valid or invalid field by its border, and an unchecked check box, radio,
+ * or switch by its rest boundary. Bootstrap's `--bs-border-color` draws that boundary under 3:1
+ * in every look (library gap 41), so an unchecked box reads at the bar only inside a page that opts
+ * in to the `contrast-check` class.
  *
  * @example
  * ```ts
@@ -905,6 +911,7 @@ export const STATE_MARKS = [
 	'.btn.active',
 	'.is-valid',
 	'.is-invalid',
+	UNCHECKED_BOX,
 ].join(', ')
 
 /** Matches the controls whose own `color` paints a rendered value or a selected label. */
@@ -1028,7 +1035,9 @@ export function collectStateMarks(root: Element): readonly Element[] {
  *
  * @param mark - A rendered element that `STATE_MARKS` matches.
  * @returns The contrast ratio of the mark's top border color for a valid or invalid field, and of
- * its background color otherwise, composited over its parent's backdrop, against that backdrop.
+ * its background color otherwise, composited over its parent's backdrop, against that backdrop. An
+ * unchecked box reads its top border color composited over the box's own fill, because the border
+ * paints over that fill.
  * @throws Thrown when the mark has no parent or paints an unreadable color.
  *
  * @remarks
@@ -1041,9 +1050,16 @@ export function collectStateMarks(root: Element): readonly Element[] {
  * ```
  */
 export function readMarkContrast(mark: Element): number {
-	const property = mark.matches('.is-valid, .is-invalid') ? 'border-top-color' : 'background-color'
-	const paint = requireValue(parseCSSColor(readStyle(mark, property)))
 	const backdrop = readBackdrop(requireValue(mark.parentElement), CANVAS_COLOR)
+	if (mark.matches('.is-valid, .is-invalid')) {
+		const border = requireValue(parseCSSColor(readStyle(mark, 'border-top-color')))
+		return measureContrast(blendColor(border, backdrop), backdrop)
+	}
+	if (mark.matches(UNCHECKED_BOX)) {
+		const edge = requireValue(parseCSSColor(readStyle(mark, 'border-top-color')))
+		return measureContrast(blendColor(edge, readBackdrop(mark, CANVAS_COLOR)), backdrop)
+	}
+	const paint = requireValue(parseCSSColor(readStyle(mark, 'background-color')))
 	return measureContrast(blendColor(paint, backdrop), backdrop)
 }
 
@@ -2842,6 +2858,373 @@ export async function walkShowcaseFocus(
 		await pressKeys('{Tab}')
 	}
 	throw new Error('Showcase focus traversal did not end')
+}
+
+/** Carries one look a contrast scope is proven in: a color mode, and whether One Half applies. */
+export interface ContrastLook {
+	/** Names the look in a case title and a failure. */
+	readonly name: string
+	/** Holds the `data-bs-theme` value. */
+	readonly mode: 'light' | 'dark'
+	/** If `true`, the look applies the One Half pack; if `false`, Bootstrap's own look. */
+	readonly pack: boolean
+}
+
+/**
+ * Lists the four looks a contrast scope is proven in: each color mode under Bootstrap's look and
+ * under One Half.
+ *
+ * @example
+ * ```ts
+ * CONTRAST_LOOKS.map(({ name }) => name) // ['light', 'dark', 'One Half light', 'One Half dark']
+ * ```
+ */
+export const CONTRAST_LOOKS: readonly ContrastLook[] = Object.freeze([
+	Object.freeze<ContrastLook>({ name: 'light', mode: 'light', pack: false }),
+	Object.freeze<ContrastLook>({ name: 'dark', mode: 'dark', pack: false }),
+	Object.freeze<ContrastLook>({ name: 'One Half light', mode: 'light', pack: true }),
+	Object.freeze<ContrastLook>({ name: 'One Half dark', mode: 'dark', pack: true }),
+])
+
+/**
+ * Supplies the planted controls a focus ring is read on, one of each kind Bootstrap draws a ring
+ * for: filled, outline, link, and bare buttons, links, fields, a select, a text area, a check box, a
+ * radio, a switch, a range, a nav link, a pill, an accordion button, a page link, a close button, a
+ * list row, a menu item, a summary, a scroll stop, a toggle button behind its hidden input, an
+ * input group that holds a field beside a button, a link on a solid primary fill, and a button on a
+ * solid dark fill that carries its own dark `data-bs-theme` scope.
+ *
+ * @remarks
+ * Each focusable element sits on the page surface or on a tertiary panel, so the ring is read on
+ * two surfaces. Every radio is unnamed, so each takes its own Tab stop. A fixed fill that is dark in
+ * both color modes carries a `data-bs-theme="dark"` scope, so the emphasis color the ring paints
+ * resolves in the fill's own mode.
+ *
+ * @example
+ * ```ts
+ * renderContrastLook(CONTRAST_LOOKS[0], 'contrast-focus', FOCUS_CONTROLS)
+ * ```
+ */
+export const FOCUS_CONTROLS = [
+	'<button type="button" class="btn btn-primary">Save</button>',
+	'<button type="button" class="btn btn-outline-secondary">Reset</button>',
+	'<a href="#delete" class="btn btn-danger">Delete</a>',
+	'<button type="button" class="btn btn-link">Retry</button>',
+	'<button type="button">Details</button>',
+	'<a href="#harbor">Harbor</a>',
+	'<input class="form-control" aria-label="Berth">',
+	'<input aria-label="Dock">',
+	'<select class="form-select" aria-label="Pier"><option>North pier</option></select>',
+	'<textarea class="form-control" aria-label="Notes"></textarea>',
+	'<input type="checkbox" class="form-check-input" aria-label="Ready">',
+	'<input type="radio" class="form-check-input" aria-label="Pier one">',
+	'<div class="form-check form-switch"><input type="checkbox" role="switch" class="form-check-input" aria-label="Annual"></div>',
+	'<input type="range" class="form-range" aria-label="Volume">',
+	'<ul class="nav nav-pills"><li class="nav-item"><a class="nav-link" href="#dock">Dock</a></li><li class="nav-item"><a class="nav-link active" href="#quay" aria-current="page">Quay</a></li></ul>',
+	'<button type="button" class="accordion-button">Shipping</button>',
+	'<a class="page-link" href="#next">Next</a>',
+	'<button type="button" class="btn-close" aria-label="Close"></button>',
+	'<div class="list-group"><a class="list-group-item list-group-item-action" href="#row">Row</a></div>',
+	'<div class="dropdown-menu show position-static"><a class="dropdown-item" href="#item">Item</a></div>',
+	'<details><summary>More</summary>Detail</details>',
+	'<div tabindex="0" role="group" aria-label="Scroll">Scroll</div>',
+	'<input type="checkbox" class="btn-check" id="focus-toggle"><label class="btn btn-outline-primary" for="focus-toggle">Toggle</label>',
+	'<div class="input-group"><input class="form-control" aria-label="Password"><button type="button" class="btn btn-secondary">Show</button></div>',
+	'<div class="text-bg-primary rounded-3 p-3"><a class="text-white fw-semibold" href="#plate">Plate</a></div>',
+	'<div class="text-bg-dark rounded-3 p-3" data-bs-theme="dark"><button type="button" class="btn btn-sm btn-outline-light">Over dark</button></div>',
+]
+	.map((control) => `<div class="p-2">${control}</div>`)
+	.join('')
+
+/**
+ * Supplies the planted check controls a rest boundary is read on: a check box, a radio, and a switch
+ * at rest, and each state that keeps its own paint, named by its `data-state` attribute.
+ *
+ * @remarks
+ * The checked, invalid, validated, and disabled controls keep their Bootstrap paint inside a
+ * `contrast-check` scope. The `mixed` check box takes its indeterminate state from script.
+ *
+ * @example
+ * ```ts
+ * renderContrastLook(CONTRAST_LOOKS[0], 'contrast-check', BOUNDARY_CONTROLS)
+ * ```
+ */
+export const BOUNDARY_CONTROLS = [
+	'<input type="checkbox" class="form-check-input" data-state="check" aria-label="Ready">',
+	'<input type="radio" class="form-check-input" data-state="radio" aria-label="Pier one">',
+	'<div class="form-check form-switch"><input type="checkbox" role="switch" class="form-check-input" data-state="switch" aria-label="Annual"></div>',
+	'<input type="checkbox" class="form-check-input" data-state="checked" checked aria-label="Checked">',
+	'<input type="checkbox" class="form-check-input" data-state="mixed" aria-label="Mixed">',
+	'<input type="checkbox" class="form-check-input is-invalid" data-state="invalid" aria-label="Invalid">',
+	'<form class="was-validated"><input type="checkbox" class="form-check-input" data-state="valid" aria-label="Valid"></form>',
+	'<input type="checkbox" class="form-check-input" data-state="disabled" disabled aria-label="Disabled">',
+]
+	.map((control) => `<div class="p-2">${control}</div>`)
+	.join('')
+
+/**
+ * Collects the planted check controls of one state from a fixture.
+ *
+ * @param root - The fixture `renderContrastLook` returned, or any element that holds
+ * `BOUNDARY_CONTROLS`.
+ * @param state - A `data-state` value of `BOUNDARY_CONTROLS`, such as `check`.
+ * @returns Each control of the state in document order, one per surface.
+ *
+ * @example
+ * ```ts
+ * collectBoundaryBoxes(fixture, 'radio').map((box) => readMarkContrast(box))
+ * ```
+ */
+export function collectBoundaryBoxes(root: Element, state: string): readonly HTMLInputElement[] {
+	return Object.freeze(
+		Array.from(root.querySelectorAll<HTMLInputElement>(`[data-state="${state}"]`)),
+	)
+}
+
+/**
+ * Renders the planted controls under a look, once on the page surface and once on a tertiary panel.
+ *
+ * @param look - The color mode and pack the fixture applies on its root.
+ * @param scopes - The classes the root carries, such as `contrast-focus`.
+ * @param markup - The controls the fixture holds, each rendered on both surfaces.
+ * @returns The mounted fixture wrapper; its first element child is the look's root, which holds a
+ * start button that a Tab walk begins from and an end button that stops it.
+ *
+ * @example
+ * ```ts
+ * const fixture = renderContrastLook(CONTRAST_LOOKS[1], 'contrast-focus', FOCUS_CONTROLS)
+ * ```
+ */
+export function renderContrastLook(
+	look: ContrastLook,
+	scopes: string,
+	markup: string,
+): HTMLDivElement {
+	const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+	return render(
+		`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-3 ${scopes}"><button type="button" data-start>Start</button><div data-surface="body">${markup.replaceAll('focus-toggle', 'focus-toggle-body')}</div><div data-surface="tertiary" class="bg-body-tertiary">${markup.replaceAll('focus-toggle', 'focus-toggle-tertiary')}</div><button type="button" data-end>End</button></div>`,
+	)
+}
+
+// The elements the `contrast-focus` scope leaves to their own focus treatment, as the guide lists them.
+const OWN_FOCUS = '.focus-ring, .modal, [class*="offcanvas"], [data-vn-separator]'
+
+/**
+ * Matches the controls that overlay a surface none of their ancestors paints: the Launch quote
+ * carousel's indicators and arrows, which sit over a `text-bg-dark` slide that is their sibling's.
+ *
+ * @remarks
+ * A ring reading takes its surface from the ancestors' backgrounds, so it reads the page body behind
+ * these controls. `Launch.test.ts` reads each of them against the slide's own fill instead.
+ *
+ * @example
+ * ```ts
+ * document.querySelectorAll(OVERLAID_CONTROLS)
+ * ```
+ */
+export const OVERLAID_CONTROLS = '#launch-quotes button'
+
+/** Carries what one focused control's ring paints. */
+export interface RingReading {
+	/** Names the control by tag and classes. */
+	readonly name: string
+	/** Holds the control's accessible name, empty where it has none. */
+	readonly label: string
+	/** If `true`, the control owns its focus treatment and the `contrast-focus` scope leaves it; if `false`, the scope draws its ring. */
+	readonly owned: boolean
+	/** If `true`, the control matches `:focus-visible`; if `false`, the reading is not about a ring. */
+	readonly visible: boolean
+	/** Holds the contrast the ring reaches on the surface behind the element that wears it, or `undefined` where it paints no chrome. */
+	readonly ratio: number | undefined
+	/** Holds the resolved `outline-style` of the element that wears the ring. */
+	readonly style: string
+	/** Holds the resolved `outline-color` of the element that wears the ring. */
+	readonly color: string
+	/** Holds the control's own resolved `--bs-emphasis-color`, which a `contrast-focus` ring paints in the control's color mode. */
+	readonly emphasis: string
+	/** Holds the resolved `outline-width` in pixels. */
+	readonly width: number
+	/** Holds the resolved `outline-offset` in pixels. */
+	readonly offset: number
+	/** Holds the resolved `box-shadow`, which is `none` where one ring paints. */
+	readonly shadow: string
+	/** If `true`, an ancestor that clips its inline overflow cuts the ring off at the control's edge; if `false`, the ring shows whole across the inline axis. */
+	readonly clipped: boolean
+}
+
+// Reports whether an ancestor that clips the inline axis cuts a ring of the given reach off.
+function readRingClip(target: Element, reach: number): boolean {
+	if (reach <= 0) return false
+	const box = target.getBoundingClientRect()
+	for (let node = target.parentElement; node !== null; node = node.parentElement) {
+		if (node === document.body || node === document.documentElement) break
+		if (getComputedStyle(node).overflowX === 'visible') continue
+		const edge = node.getBoundingClientRect()
+		const left = edge.left + node.clientLeft
+		if (box.left - reach < left - 0.5 || box.right + reach > left + node.clientWidth + 0.5)
+			return true
+	}
+	return false
+}
+
+/**
+ * Reads the ring one focused control paints: its contrast against the surface behind it, and the
+ * resolved outline and shadow that paint it.
+ *
+ * @param control - The focused control.
+ * @param worn - The element that wears the ring where it is not the control, such as the label of a
+ * visually hidden toggle input. Default: `control`.
+ * @returns The ring reading.
+ *
+ * @remarks
+ * The reading never moves focus: it asks `:focus-visible` of the control, so a control that took
+ * focus without a keyboard reads `visible` as `false` and carries no ring.
+ *
+ * @example
+ * ```ts
+ * await pressKeys('{Tab}')
+ * readFocusRing(requireValue(document.activeElement)).ratio >= 3
+ * ```
+ */
+export function readFocusRing(control: Element, worn?: Element): RingReading {
+	const target = worn ?? control
+	const style = getComputedStyle(target)
+	const classes = [...control.classList].join('.')
+	const painted = style.outlineStyle !== 'none' && style.outlineStyle !== 'auto'
+	return Object.freeze({
+		name: `${control.localName}${classes === '' ? '' : `.${classes}`}`,
+		label: readName(control),
+		owned: control.matches(OWN_FOCUS),
+		visible: control.matches(':focus-visible'),
+		ratio: readRing(control, worn),
+		style: style.outlineStyle,
+		color: style.outlineColor,
+		emphasis: style.getPropertyValue('--bs-emphasis-color').trim(),
+		width: Number.parseFloat(style.outlineWidth),
+		offset: Number.parseFloat(style.outlineOffset),
+		shadow: style.boxShadow,
+		clipped: painted
+			? readRingClip(
+					target,
+					Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth),
+				)
+			: false,
+	})
+}
+
+/**
+ * Walks the Tab order from a start control through a root and reads each stop's ring.
+ *
+ * @param root - The element whose focusable descendants are read.
+ * @param start - The focusable element that takes focus first; it is not a stop. Default: the
+ * root's `data-start` element.
+ * @returns One reading per stop, in Tab order, ending before the root's `data-end` element or where
+ * focus leaves the root.
+ * @throws Thrown when `start` is absent or cannot take focus, or the walk does not end.
+ *
+ * @remarks
+ * A stop that is a visually hidden toggle input reads the ring on the label that follows it, which
+ * carries every pixel of the toggle's chrome.
+ *
+ * @example
+ * ```ts
+ * const readings = await readFocusWalk(renderContrastLook(CONTRAST_LOOKS[0], 'contrast-focus', FOCUS_CONTROLS))
+ * ```
+ */
+export async function readFocusWalk(
+	root: Element,
+	start: HTMLElement | null = root.querySelector<HTMLElement>('[data-start]'),
+): Promise<readonly RingReading[]> {
+	if (start === null) throw new Error('The root holds no start element')
+	start.focus()
+	if (document.activeElement !== start) throw new Error('The start element cannot take focus')
+	const readings: RingReading[] = []
+	const limit = root.querySelectorAll('*').length + 1
+	for (let count = 0; count <= limit; count++) {
+		await pressKeys('{Tab}')
+		const focused = document.activeElement
+		if (
+			!(focused instanceof HTMLElement) ||
+			!root.contains(focused) ||
+			focused.hasAttribute('data-end')
+		)
+			return readings
+		const label = focused.matches('.btn-check') ? focused.nextElementSibling : null
+		readings.push(readFocusRing(focused, label instanceof HTMLElement ? label : undefined))
+	}
+	throw new Error('The focus walk did not end')
+}
+
+/**
+ * Collects the readings that miss the ring a `contrast-focus` scope draws.
+ *
+ * @param readings - Ring readings taken after a keyboard focus.
+ * @param bar - The contrast the ring must reach. Default: `3`.
+ * @returns Each reading whose control does not match `:focus-visible`, paints no ring, or paints
+ * one under the bar, and each reading of a control the scope draws for that is not one solid
+ * outline of the ring width with no shadow beside it.
+ *
+ * @example
+ * ```ts
+ * collectFaintRings(await readShowcaseRings()).map(({ name, label }) => `${name} ${label}`)
+ * ```
+ */
+export function collectFaintRings(
+	readings: readonly RingReading[],
+	bar = 3,
+): readonly RingReading[] {
+	return Object.freeze(
+		readings.filter(
+			(reading) =>
+				!reading.visible ||
+				reading.ratio === undefined ||
+				reading.ratio < bar ||
+				reading.clipped ||
+				(!reading.owned &&
+					(reading.style !== 'solid' || reading.width !== 4 || reading.shadow !== 'none')),
+		),
+	)
+}
+
+/**
+ * Reads the ring of every control a person reaches by Tab on the mounted page.
+ *
+ * @param excluded - A selector for controls the reading leaves out. Default: `OVERLAID_CONTROLS`.
+ * @returns One reading per control, in document order, for each rendered control that is reachable
+ * (laid out, in the sequential focus order, enabled, and outside every inert subtree).
+ * @throws Thrown when the page holds no reachable control, or a control does not take focus.
+ *
+ * @remarks
+ * A key press opens the keyboard modality, so each control that script then focuses matches
+ * `:focus-visible` as it would after a Tab. The population is collected before the first focus, so a
+ * popup that a focused field opens does not change it. A visually hidden toggle input reads the ring
+ * on the label that follows it. The ring reads against the surface that the control's ancestors paint,
+ * so a control that overlays a surface no ancestor paints needs its own reading.
+ *
+ * @example
+ * ```ts
+ * const readings = await readShowcaseRings()
+ * readings.filter(({ ratio }) => ratio === undefined || ratio < 3)
+ * ```
+ */
+export async function readShowcaseRings(
+	excluded = OVERLAID_CONTROLS,
+): Promise<readonly RingReading[]> {
+	const controls = collectShowcaseControls().filter(
+		(control) => isReachable(control) && !control.matches(excluded),
+	)
+	const first = requireValue(controls[0])
+	first.focus({ preventScroll: true })
+	await pressKeys('{Tab}')
+	const readings: RingReading[] = []
+	for (const control of controls) {
+		control.focus({ preventScroll: true })
+		if (document.activeElement !== control)
+			throw new Error(`The control ${readName(control)} did not take focus`)
+		const label = control.matches('.btn-check') ? control.nextElementSibling : null
+		readings.push(readFocusRing(control, label instanceof HTMLElement ? label : undefined))
+	}
+	return Object.freeze(readings)
 }
 
 /** Reads hit testing at each inline fragment after bringing its control into view.

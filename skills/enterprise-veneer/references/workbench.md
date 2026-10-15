@@ -474,10 +474,17 @@ showcase's `tests/setupBrowser.ts` does; no package exports them.
   empty value, and read the color of its `::placeholder` pseudo-element composited over the
   field's backdrop.
 - Collect state marks as the checked and indeterminate check inputs, the active pills, the
-  active page links, the active list items, the pressed or `active` buttons, and the
-  validated fields.
+  active page links, the active list items, the pressed or `active` buttons, the validated
+  fields, and the unchecked check boxes, radios, and switches.
 - Read a state mark by compositing its fill, or a validated field's top border, over its
-  parent's backdrop and measuring it against that backdrop.
+  parent's backdrop and measuring it against that backdrop. Read an unchecked box by its top
+  border composited over the box's own fill.
+- Read a focus ring after a key press, so each control that script focuses matches
+  `:focus-visible`: its outline style and width, its box shadow, and the contrast of its
+  color against the surface behind it, and whether an ancestor that clips the inline axis
+  cuts it. Plant a control outside the `contrast-focus` scope as the control that reads the
+  stock ring under the bar. Read a control that overlays a surface only a sibling paints
+  against that surface.
 - Census each `input`, `textarea`, and `select` with its token and whether the HTML
   standard applies the `autocomplete` attribute to it.
 - Compare a mounted reference specimen with its counterpart under the published sheets
@@ -485,11 +492,11 @@ showcase's `tests/setupBrowser.ts` does; no package exports them.
 - Exclude by name, and name each exclusion in the guide with its library gap where one
   applies: hidden and presentational subtrees, visually hidden text and the unfocused skip
   link, disabled, `aria-disabled`, and `.disabled` controls (library gap 18), loading
-  placeholders, a select's `option` elements, stock focus rings on Bootstrap component
-  classes (library gap 16), the rest boundary of an unchecked check box or a form control
+  placeholders, a select's `option` elements, the rest boundary of a text control
   (library gap 41), and reference specimen interiors. Bootstrap's `--bs-border-color` draws
   that boundary at 1.30:1 on the light body and 1.89:1 on the dark one, and the One Half pack's
-  derived border at 1.42:1 and 1.68:1.
+  derived border at 1.42:1 and 1.68:1; a page that adds the `contrast-check` class reads the
+  boundary of an unchecked check box, radio, and switch at 3:1.
 - Prove each collector with planted subjects: a filled field, an empty field with a readable
   placeholder, one with a faint placeholder, one with a blank placeholder, a textarea, a
   select, a box, a hidden input, and a pressed, a faint active, and a released button, read

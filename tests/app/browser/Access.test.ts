@@ -11,7 +11,13 @@ import {
 } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { buildShowcase, destroyShowcase, enterPage, recordAttribute } from '../../setupBrowser.js'
+import {
+	buildShowcase,
+	destroyShowcase,
+	enterPage,
+	readFocusRing,
+	recordAttribute,
+} from '../../setupBrowser.js'
 
 describe('Access', () => {
 	it.each([
@@ -192,6 +198,44 @@ describe('Access', () => {
 			expect(
 				page.getByRole('status', { name: 'Sign in status', exact: true }).element().textContent,
 			).toBe('')
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('keeps the refused password focus ring inside the field, so no stroke reaches the Show button', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Sign in')
+			await page.getByRole('button', { name: 'Fill', exact: true }).click()
+			const field = page
+				.getByRole('form', { name: 'Sign in', exact: true })
+				.getByLabelText('Password (required)', { exact: true })
+			await field.fill(crypto.randomUUID())
+			await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+			await waitForCondition(
+				'the refused check returns focus to the password field',
+				() => document.activeElement === field.element(),
+			)
+			const password = field.element()
+			expect(password.matches(':focus-visible')).toBe(true)
+			const ring = readFocusRing(password)
+			expect(ring.style).toBe('solid')
+			expect(ring.shadow).toBe('none')
+			expect(requireValue(ring.ratio)).toBeGreaterThanOrEqual(3)
+			// The ring paints inside the field's border box by its own width, so its right stroke ends where
+			// the field does and the button beside it stays clear.
+			expect(ring.offset + ring.width).toBeLessThanOrEqual(0)
+			const toggle = page.getByRole('button', { name: 'Show password', exact: true }).element()
+			expect(password.getBoundingClientRect().right).toBeLessThanOrEqual(
+				toggle.getBoundingClientRect().left + 1,
+			)
+			// Control: the toggle's own ring paints outside its box.
+			await pressKeys('{Tab}')
+			expect(document.activeElement).toBe(toggle)
+			expect(readFocusRing(toggle).offset).toBeGreaterThan(0)
 		} finally {
 			destroyShowcase()
 			history.replaceState(null, '', location.pathname)

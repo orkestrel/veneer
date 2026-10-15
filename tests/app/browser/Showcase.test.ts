@@ -68,7 +68,11 @@ import {
 	collectTextSubjects,
 	readPlaceholderContrast,
 	fillStorage,
+	CONTRAST_LOOKS,
+	readFocusRing,
 	readMarkContrast,
+	readShowcaseRings,
+	collectFaintRings,
 	openContents,
 	openGoTo,
 	clickContents,
@@ -1856,6 +1860,137 @@ describe('Showcase', () => {
 			await page.viewport(original.width, original.height)
 		}
 	}, 300_000)
+
+	it('draws one solid focus ring at 3:1 on every control Tab reaches on the Overview, every example, and every page in light, dark, and One Half, beside a planted control outside the scope', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		try {
+			await page.viewport(1280, 800)
+			showcase.start()
+			await showcase.ready
+			const root = requireValue(document.querySelector('[data-workbench]'))
+			expect(root.classList.contains('contrast-focus')).toBe(true)
+			const failures: string[] = []
+			let reached = 0
+			for (const theme of THEMES) {
+				await applyTheme(theme.value)
+				for (const packed of [false, true]) {
+					await applyPack(packed)
+					const look = `${theme.value}${packed ? ' One Half' : ''}`
+					for (const destination of [
+						{ id: 'overview', title: 'Overview' },
+						...EXAMPLE_SECTIONS,
+						...PAGE_SECTIONS,
+					]) {
+						location.hash = `#${destination.id}`
+						await waitForCondition(
+							`${destination.title} arrives`,
+							() => document.title === `${destination.title} · ${TITLE}`,
+							COMPONENT_WAIT,
+						)
+						const readings = await readShowcaseRings()
+						expect(readings.length, `${look} ${destination.id}`).toBeGreaterThan(5)
+						reached += readings.length
+						failures.push(
+							...collectFaintRings(readings).map(
+								({ name, label, ratio, style, shadow }) =>
+									`${look} ${destination.id} ${name} "${label}" ratio ${ratio?.toFixed(2)} ${style} ${shadow}`,
+							),
+						)
+					}
+					// Control: a button outside the scope draws the stock ring, which falls under the bar.
+					const planted = document.body.appendChild(document.createElement('button'))
+					planted.className = 'btn btn-primary'
+					planted.textContent = 'Planted'
+					try {
+						expect(
+							collectFaintRings(await readShowcaseRings()).map(({ label }) => label),
+							`${look}`,
+						).toEqual(['Planted'])
+					} finally {
+						planted.remove()
+					}
+				}
+				await applyPack(false)
+			}
+			console.info('Focus ring sweep', JSON.stringify({ reached, failures: failures.length }))
+			expect(failures).toEqual([])
+		} finally {
+			await parkShowcasePointer()
+			showcase.destroy()
+			localStorage.removeItem(PACK_STORAGE)
+			await page.viewport(original.width, original.height)
+		}
+	}, 600_000)
+
+	it('draws the focused Contents result ring whole and at 3:1 in light, dark, and One Half at 1280 and 390 px', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		try {
+			for (const width of [1280, 390]) {
+				const showcase = new Showcase(document)
+				try {
+					await page.viewport(width, 844)
+					showcase.start()
+					await showcase.ready
+					for (const look of CONTRAST_LOOKS) {
+						await applyTheme(look.mode)
+						await applyPack(look.pack)
+						// From lg the rail stands beside the Reference only; below it the drawer opens anywhere.
+						if (width < 992) await openContents()
+						else {
+							location.hash = '#reference'
+							await waitForCondition(
+								'the Reference arrives',
+								() => document.title === `Reference · ${TITLE}`,
+								COMPONENT_WAIT,
+							)
+						}
+						await typeAccessible('Find a section', 'panes')
+						await pressKeys('{Enter}')
+						const result = page
+							.getByRole('region', { name: 'Contents', exact: true })
+							.getByRole('link', { name: 'Files Resizable and collapsible panes', exact: true })
+							.element()
+						const label = `${look.name} at ${width}`
+						expect(document.activeElement, `${label}`).toBe(result)
+						const ring = readFocusRing(result)
+						expect(ring.style, `${label}`).toBe('solid')
+						expect(ring.shadow, `${label}`).toBe('none')
+						expect(requireValue(ring.ratio), `${label}`).toBeGreaterThanOrEqual(3)
+						// The scroller clips the ring on its inline axis, which cannot scroll, so the row's edges
+						// keep the ring's reach from the scroller's edges.
+						expect(ring.clipped, `${label}`).toBe(false)
+						const scroller = requireValue(result.closest<HTMLElement>('.offcanvas-body'))
+						const reach = ring.offset + ring.width
+						const row = result.getBoundingClientRect()
+						const left = scroller.getBoundingClientRect().left + scroller.clientLeft
+						expect(row.left - reach, `${label}`).toBeGreaterThanOrEqual(left - 0.5)
+						expect(row.right + reach, `${label}`).toBeLessThanOrEqual(
+							left + scroller.clientWidth + 0.5,
+						)
+						await clickAccessible('button', 'Clear')
+						if (width < 992) {
+							const summary = requireValue(
+								document.querySelector('button[aria-controls="contents-panel"]'),
+							)
+							await clickAccessible('button', 'Close contents')
+							await waitForCondition(
+								'the drawer closes before the next look',
+								() => readStates(summary).includes('collapsed'),
+								COMPONENT_WAIT,
+							)
+						}
+					}
+				} finally {
+					await parkShowcasePointer()
+					showcase.destroy()
+					localStorage.removeItem(PACK_STORAGE)
+				}
+			}
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	}, 240_000)
 
 	// The cited 414px probe took 254.9s for 64 outlines; this reduced population still exceeds 15s.
 	it("switches every outline button's text to its filled color on hover, press, and active", async () => {

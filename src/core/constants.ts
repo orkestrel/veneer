@@ -1326,7 +1326,7 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
  *
  * A root is a name declared outside the utilities API that another declared name extends by a hyphen segment; a root, every name a root prefixes, and every engine-written name carrying a root as a hyphen segment are components, so a modifier or an engine state specific to a component stays with it (`btn-primary`, `bs-tooltip-auto`) while a utility carrying a root's name in a later segment (`d-table`) stays a utility; a token-only class with no declared root is a modifier; a general engine-set state is a composable (`show`, `collapsing`); the remaining names of the utilities API are utilities; every other name is a component. A name with sites inside and outside the utilities API is refused. Membership means a style-rule selector reacts to the name, including compound-only names; an engine write alone does not confer membership.
  *
- * The `veneer` group names every class the built styles sheet selects. A Bootstrap class the sheet's paint partial selects sits under `veneer.components` at the key path it holds under `bootstrap.components`.
+ * The `veneer` group names every class the built styles sheet selects. A Bootstrap class a partial of the sheet selects sits under `veneer.components` at the key path it holds under `bootstrap.components`; a class that only the sheet declares sits under `veneer.modifiers` or `veneer.utilities`.
  *
  * @example
  * ```ts
@@ -4278,11 +4278,14 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 		components: /* @__PURE__ */ Object.freeze({
 			accordion: /* @__PURE__ */ Object.freeze({
 				base: 'accordion' as const,
+				button: 'accordion-button' as const,
 			}),
 			blockquote: /* @__PURE__ */ Object.freeze({
 				footer: 'blockquote-footer' as const,
 			}),
 			btn: /* @__PURE__ */ Object.freeze({
+				base: 'btn' as const,
+				check: 'btn-check' as const,
 				close: /* @__PURE__ */ Object.freeze({
 					base: 'btn-close' as const,
 				}),
@@ -4307,9 +4310,17 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				warning: 'btn-warning' as const,
 			}),
 			dropdown: /* @__PURE__ */ Object.freeze({
+				item: /* @__PURE__ */ Object.freeze({
+					base: 'dropdown-item' as const,
+				}),
 				menu: /* @__PURE__ */ Object.freeze({
 					base: 'dropdown-menu' as const,
 					dark: 'dropdown-menu-dark' as const,
+				}),
+			}),
+			focus: /* @__PURE__ */ Object.freeze({
+				ring: /* @__PURE__ */ Object.freeze({
+					base: 'focus-ring' as const,
 				}),
 			}),
 			form: /* @__PURE__ */ Object.freeze({
@@ -4325,6 +4336,11 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 					base: 'form-select' as const,
 				}),
 			}),
+			input: /* @__PURE__ */ Object.freeze({
+				group: /* @__PURE__ */ Object.freeze({
+					base: 'input-group' as const,
+				}),
+			}),
 			is: /* @__PURE__ */ Object.freeze({
 				invalid: 'is-invalid' as const,
 				valid: 'is-valid' as const,
@@ -4332,7 +4348,13 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			list: /* @__PURE__ */ Object.freeze({
 				group: /* @__PURE__ */ Object.freeze({
 					base: 'list-group' as const,
+					item: /* @__PURE__ */ Object.freeze({
+						base: 'list-group-item' as const,
+					}),
 				}),
+			}),
+			modal: /* @__PURE__ */ Object.freeze({
+				base: 'modal' as const,
 			}),
 			nav: /* @__PURE__ */ Object.freeze({
 				link: 'nav-link' as const,
@@ -4367,6 +4389,10 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			active: 'active' as const,
 		}),
 		modifiers: /* @__PURE__ */ Object.freeze({
+			contrast: /* @__PURE__ */ Object.freeze({
+				check: 'contrast-check' as const,
+				focus: 'contrast-focus' as const,
+			}),
 			drag: /* @__PURE__ */ Object.freeze({
 				primary: 'drag-primary' as const,
 				secondary: 'drag-secondary' as const,

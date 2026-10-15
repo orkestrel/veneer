@@ -1,0 +1,66 @@
+// Two opt-in scopes. Each lifts a Bootstrap chrome that reads under 3:1 and changes no default value:
+// a page that adds neither class renders as Bootstrap renders it. A modifier rule wins over the
+// `components` paint by layer order, so no rule needs the specificity that the paint partial's focus
+// selectors carry. Each rule paints from Bootstrap's mode-aware root tokens on the element that wears
+// it, because a custom property declared on the scope would carry the scope's own color mode into a
+// nested `data-bs-theme` scope.
+@layer modifiers {
+	// These elements draw no ring or draw their own: Bootstrap's `focus-ring` helper, a modal root and
+	// every offcanvas root (`offcanvas` and each `offcanvas-BREAKPOINT`), which take script focus and
+	// write `outline: 0`, and the splitter's separator.
+	$exempt: ".focus-ring, .modal, [class*='offcanvas'], [data-vn-separator]";
+
+	// One solid outline replaces the translucent shadow ring Bootstrap draws, so two rings never stack.
+	// The ring is the emphasis color, the foreground Bootstrap sets furthest from the body in each mode
+	// and a theme pack steps to read 4.5:1 on every body surface; unlike a primary-hued ring it also
+	// reads on a solid primary fill. The offset leaves the surface between the ring and a filled
+	// control, so the ring reads against that surface and not against the control's own fill.
+	.contrast-focus :focus:not(#{$exempt}) {
+		box-shadow: none;
+	}
+
+	.contrast-focus :focus-visible:not(#{$exempt}) {
+		outline: var(--bs-focus-ring-width) solid var(--bs-emphasis-color);
+		outline-offset: calc(var(--bs-border-width) * 2);
+	}
+
+	// A toggle button's input is visually hidden and its label wears the ring.
+	.contrast-focus .btn-check:focus-visible + .btn {
+		outline: var(--bs-focus-ring-width) solid var(--bs-emphasis-color);
+		outline-offset: calc(var(--bs-border-width) * 2);
+		box-shadow: none;
+	}
+
+	// A control that fills the width of its container keeps its ring inside its own box. A list row, a
+	// menu item, an accordion header, and a pill sit flush against a scroller or a menu that clips an
+	// outer ring, and a field inside an input group would otherwise cover the edge of the control
+	// beside it. Each reads against its own surface, which the ring's emphasis color clears.
+	.contrast-focus
+		:is(.list-group-item, .dropdown-item, .accordion-button, .nav-pills .nav-link):focus-visible,
+	.contrast-focus
+		.input-group
+		:is(input:not([type='checkbox'], [type='radio']), select, textarea):focus-visible {
+		outline-offset: calc(var(--bs-focus-ring-width) * -1);
+	}
+
+	// The rest boundary of a check box, radio, or switch. Every state that paints its own border keeps
+	// it: checked, indeterminate, and validated controls. A radio matches `:indeterminate` while its
+	// group has no checked member, so only a check box reads that state.
+	.contrast-check
+		.form-check-input:not(
+			:checked,
+			[type='checkbox']:indeterminate,
+			.is-valid,
+			.is-invalid,
+			.was-validated :where(:valid, :invalid)
+		) {
+		border-color: var(--bs-secondary-color);
+	}
+
+	@media (forced-colors: active) {
+		.contrast-focus :focus-visible:not(#{$exempt}),
+		.contrast-focus .btn-check:focus-visible + .btn {
+			outline-color: Highlight;
+		}
+	}
+}

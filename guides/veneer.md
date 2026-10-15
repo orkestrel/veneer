@@ -3009,13 +3009,15 @@ The sheet holds the following partials:
 | `composables/_listbox.scss`  | `composables` | The active option's paint in a dropdown menu or list group, the matched-text highlight, and the forced-colors active mark                     |
 | `composables/_splitter.scss` | `composables` | The separator's resize cursor, its full-length divider, its grip, its focus outline, and its transparent fill, which takes the host's surface |
 | `composables/_sort.scss`     | `composables` | The sorted table header's direction mark                                                                                                      |
+| `modifiers/_contrast.scss`   | `modifiers`   | The `contrast-focus` ring and the `contrast-check` rest boundary                                                                              |
 | `modifiers/_drag.scss`       | `modifiers`   | The sortable's `drag-KEY` variant classes                                                                                                     |
 | `utilities/_sizing.scss`     | `utilities`   | The `svh-KEY` heights in fractions of the small viewport height                                                                               |
 
 § Listbox states the listbox selectors, the `--vn-listbox-height` property, and the listbox proofs,
 § Sortable list states the drag selectors, the `--vn-drag-*` properties, and the drag proofs,
 § Table column sort states the sort mark and its proofs, § Level tab panes states the `level`
-class and its proofs, § Viewport heights states the `svh-KEY` classes and their proofs, and
+class and its proofs, § Viewport heights states the `svh-KEY` classes and their proofs,
+§ Contrast classes states the `contrast-focus` and `contrast-check` classes and their proofs, and
 § Component paint states the paint tokens and their proofs. Each partial
 writes its folder's layer a single time, as the
 `writes the tabs component partial in one components block, beside a planted bootstrap control`
@@ -3030,7 +3032,9 @@ case, the
 `writes the sort composable partial in one composables block, beside a planted bootstrap control`
 case, the
 `writes the drag modifier partial in one modifiers block, beside a planted bootstrap control` case,
-and the
+the
+`writes the contrast modifier partial in one modifiers block, beside a planted bootstrap control`
+case, and the
 `writes the sizing utility partial in one utilities block, beside a planted bootstrap control` case
 pin. Each partial reaches Bootstrap's tokens through `var(--bs-*)` references alone and calls none
 of Bootstrap's mixins, because those mixins write the `bootstrap` layer or `!important`
@@ -3209,6 +3213,75 @@ cases pin the layer, the heights, the cascade, and the window; see the
 [sizing proofs](../tests/src/styles/utilities/sizing.test.ts). The
 `lists every small viewport height class in map order` case reads the table against the
 registry; see the [guide proofs](../tests/guides.test.ts).
+
+### Contrast classes
+
+Add `contrast-focus` and `contrast-check` to a page root or to any container to lift two Bootstrap
+chromes that read under 3:1 in every look. Each class is opt-in: a page that adds neither renders as
+Bootstrap renders it, and the default pack keeps Bootstrap's values, because neither class changes a
+token or a rule outside its own scope. A theme pack reaches both classes through the tokens they
+read, so One Half needs no pack token of its own. The `modifiers/_contrast.scss` partial writes both
+classes in the `modifiers` layer, which wins over the `components` paint by layer order, so no rule
+needs the specificity that the paint partial's focus selectors carry. The `CLASS_NAMES.veneer.modifiers.contrast`
+group names the classes:
+
+| Class            | Layer       | Reaches                                       | Paints                                                      |
+| ---------------- | ----------- | --------------------------------------------- | ----------------------------------------------------------- |
+| `contrast-focus` | `modifiers` | Every focusable descendant                    | One solid `:focus-visible` outline in `--bs-emphasis-color` |
+| `contrast-check` | `modifiers` | Every unchecked `form-check-input` descendant | The rest boundary in `--bs-secondary-color`                 |
+
+Bootstrap draws a focus ring as a half-opacity box shadow, which reads about 1.7 to 1.9:1 on white
+(library gap 16). Inside a `contrast-focus` scope, a focused control draws one solid outline of
+`--bs-focus-ring-width`, offset by two border widths, and no box shadow beside it. The color is the
+emphasis color, the foreground that Bootstrap sets furthest from the body in each color mode and
+that a theme pack steps to 4.5:1 on every body surface, so the ring reads on the page surface, on a
+tertiary panel, and on a solid primary fill. The offset leaves a strip of the surface between the
+ring and a filled control, so the ring reads against that surface and not against the control's own
+fill. The rule reads the color on the element that wears it, so a nested `data-bs-theme` scope
+resolves the ring in its own mode; a custom property declared on the scope would carry the scope's
+mode inward. Under forced colors the outline takes the `Highlight` color. A visually hidden
+`btn-check` input hands the ring to the label that follows it.
+
+A list item, a dropdown item, an accordion button, a pill, and a field inside an input group draw
+the ring inside their own box, offset inward by one ring width. A row that fills its container
+would lose its outer strokes to a scroller that clips them, and a grouped field's outer stroke
+would cover the edge of the control beside it. The scope leaves four kinds of element to their own
+focus treatment: an element that carries Bootstrap's `focus-ring` helper, a `modal` root, every
+offcanvas root (`offcanvas` and each `offcanvas-BREAKPOINT`), and a splitter separator. A modal and
+an offcanvas root take script focus and write `outline: 0`, so a ring there would frame the whole
+viewport.
+
+A surface that stays dark or light in both color modes needs a scope of its own: put
+`data-bs-theme="dark"` on a control over a fixed dark fill, so the emphasis color resolves light on
+it. The ring reads against the surface that a control's ancestors paint, so a control that overlays
+a surface only a sibling paints needs its own reading. The Launch quote carousel's indicators and
+arrows overlay a `text-bg-dark` slide and carry `data-bs-theme="dark"`.
+
+The `draws one solid ring at 3:1 on every focusable control in four looks, where the stock ring reads under 3:1`
+case walks the Tab order through planted controls of each kind Bootstrap rings, on the page surface
+and on a tertiary panel, and reads each ring at 3.26:1 or better in light, dark, One Half light,
+and One Half dark, where the same controls outside the scope read the stock ring under the bar. The
+`draws the ring of a field inside an input group within the field, beside the outer ring of a plain field`
+case reads the offsets, the
+`leaves the ring to elements that own their focus: a focus-ring helper, a modal, every offcanvas, and a splitter separator`
+case reads the four exemptions beside a focusable heading that takes the ring, and the
+`draws the ring in the Highlight color under forced colors` case reads the forced color; see the
+[contrast proofs](../tests/src/styles/modifiers/contrast.test.ts).
+
+Bootstrap draws an unchecked check box, radio, and switch with `--bs-border-color`, which reads
+1.30:1 on the light body, 1.89:1 on the dark one, 1.42:1 under One Half light, and 1.68:1 under
+One Half dark (library gap 41). Inside a `contrast-check` scope, each unchecked box draws that
+boundary in `--bs-secondary-color`, the secondary text color, and the reading rises to 5.18:1 or
+better in the four looks. The rule skips every state that paints its own border: a checked box, an
+indeterminate check box, `is-valid`, `is-invalid`, and a valid or invalid box inside `was-validated`.
+A radio matches `:indeterminate` while its group has no checked member, so only a check box reads
+that state. A focused box keeps its boundary, and a disabled box takes the same boundary at its own
+opacity. The rule touches no divider, because `--bs-border-color` keeps its value, and the boundary
+of a text control stays Bootstrap's. The
+`paints the rest boundary of check boxes, radios, and switches at 3:1 in four looks and keeps every other state`
+case reads the boundary of a box at rest on both surfaces beside the stock boundary, and reads that
+each other state keeps the paint it has without the scope; see the
+[contrast proofs](../tests/src/styles/modifiers/contrast.test.ts).
 
 ### Component paint
 
@@ -3575,7 +3648,7 @@ one page session. See [design decisions](../DESIGN.md) and the
 The page loads no app stylesheet. `Showcase.start` appends the built Bootstrap, styles, and themes
 sheets to the head as `style#veneer-bootstrap`, `style#veneer-styles`, and `style#veneer-themes`,
 in that order. Every class the app authors is a registry name: a `CLASS_NAMES.bootstrap` class, a
-Veneer class such as `drag-primary` or `level`, the carousel's `UNDECLARED_CLASS_NAMES.slide`
+Veneer class such as `drag-primary`, `level`, or `contrast-focus`, the carousel's `UNDECLARED_CLASS_NAMES.slide`
 marker, or an icon token. Authored markup carries no `style` attribute, and the shell's hooks are
 attributes: the root `[data-workbench]`, the banner `[data-workbench-banner]`, the body container
 `[data-workbench-body]`, each destination's `[data-workbench-screen]`, each example or page stage's
@@ -3758,15 +3831,41 @@ reached state, in both color modes, under Bootstrap's look and under One Half. T
 field's typed value, a select's chosen label, and a shown placeholder, which
 `collectPlaceholderSubjects` and `readPlaceholderContrast` read through its `::placeholder`
 pseudo-element; a state mark includes a pressed or active button beside the checked boxes, active
-pills, pages, and list items, and the valid and invalid borders. Text must read 4.5:1 and a
-non-text state mark 3:1. The population excludes, by name, the stock focus rings on Bootstrap
-component classes (library gap 16), disabled controls (library gap 18), the rest boundary of an
-unchecked check box or a form control, which Bootstrap's `--bs-border-color` draws under 3:1 in
-every look (library gap 41), the reference specimen interiors, whose isolation the reference proofs
-read, and the clipped skip link while it is unfocused. The
+pills, pages, and list items, the valid and invalid borders, and the rest boundary of an unchecked
+check box, radio, or switch, which `readMarkContrast` reads from the border color over the box's own
+fill. Text must read 4.5:1 and a non-text state mark 3:1. The population excludes, by name,
+disabled controls (library gap 18), the rest boundary of a text control, which Bootstrap's
+`--bs-border-color` draws under 3:1 in every look (library gap 41), the reference specimen
+interiors, whose isolation the reference proofs read, and the clipped skip link while it is
+unfocused. The
 `reads every example and page text at 4.5:1 and every state mark at 3:1 under One Half in both color modes`
 case measures Overview, every example, and every page in both modes; see the
 [Showcase proofs](../tests/app/browser/Showcase.test.ts).
+
+The shell root `[data-workbench]` carries `contrast-focus` and `contrast-check`, so every control a
+person reaches by Tab draws the one solid ring and every unchecked check box, radio, and switch
+draws a boundary that reads 3:1, in light, dark, One Half light, and One Half dark. The reference
+specimens sit inside that root and take the same scope, except a specimen that carries Bootstrap's
+`focus-ring` helper, which keeps the helper's ring. The
+`draws one solid focus ring at 3:1 on every control Tab reaches on the Overview, every example, and every page in light, dark, and One Half, beside a planted control outside the scope`
+case focuses each reachable control of those destinations after a key press and reads its ring
+through `readFocusRing`: one solid outline of the ring width, no box shadow, a reading of 3:1 or
+better against the surface its ancestors paint, and no cut by an ancestor that clips the inline
+axis. A button planted outside the root reads the stock ring and is the one reading the case
+reports. The case leaves out the Launch quote carousel's indicators and arrows, which
+`OVERLAID_CONTROLS` names, because they overlay a slide that no ancestor paints; the
+`draws the quote controls ring over the dark slide at 3:1 in light, dark, and One Half` case reads
+each of them against the slide's own fill. The
+`draws the focused Contents result ring whole and at 3:1 in light, dark, and One Half at 1280 and 390 px`
+case reads the first Contents result after Enter in the search field, in the rail from `lg` and in
+the drawer below it, the
+`keeps the refused password focus ring inside the field, so no stroke reaches the Show button`
+case reads the Sign in password field after a refused check, and the
+`draws the one solid ring on the confirmation that takes focus after a keyboard send, beside the stock outline`
+case reads the Launch confirmation that takes focus after Send, beside the browser's own outline
+once the scope is off; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts), the
+[Access proofs](../tests/app/browser/Access.test.ts), and the
+[Launch proofs](../tests/app/browser/Launch.test.ts).
 
 ### Working examples
 

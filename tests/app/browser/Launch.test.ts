@@ -1,11 +1,26 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
-import { readPerception, readText, waitForAnimations } from '@orkestrel/test/browser'
+import {
+	measureContrast,
+	parseColor,
+	pressKeys,
+	readName,
+	readPerception,
+	readStyle,
+	readText,
+	typeAccessible,
+	waitForAnimations,
+} from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import {
+	CONTRAST_LOOKS,
+	COMPONENT_WAIT,
+	applyPack,
+	applyTheme,
 	buildShowcase,
 	destroyShowcase,
 	enterPage,
+	readFocusRing,
 	settleShowcaseScroll,
 } from '../../setupBrowser.js'
 
@@ -161,6 +176,93 @@ describe('Launch', () => {
 		}
 	})
 
+	it('draws the one solid ring on the confirmation that takes focus after a keyboard send, beside the stock outline', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Launch')
+			await page.getByRole('button', { name: 'Contact sales', exact: true }).nth(0).click()
+			const dialog = page.getByRole('dialog', { name: 'Contact sales', exact: true })
+			await expect.element(dialog).toBeVisible()
+			await waitForAnimations(dialog.element())
+			await typeAccessible('Name (required)', 'Dana Ortiz')
+			await typeAccessible('Work email (required)', 'dana@harborline.test')
+			await pressKeys('{Enter}')
+			await waitForCondition(
+				'the confirmation takes focus',
+				() => {
+					const status = dialog.getByRole('status').elements()[0]
+					return status !== undefined && document.activeElement === status
+				},
+				COMPONENT_WAIT,
+			)
+			const sent = requireValue(dialog.getByRole('status').elements()[0])
+			if (!(sent instanceof HTMLElement)) throw new Error('The confirmation is not an HTML element')
+			expect(sent.matches(':focus-visible')).toBe(true)
+			const ring = readFocusRing(sent)
+			expect(ring.style).toBe('solid')
+			expect(ring.width).toBe(4)
+			expect(ring.shadow).toBe('none')
+			expect(requireValue(ring.ratio)).toBeGreaterThanOrEqual(3)
+			// Control: the same alert outside the scope keeps the browser's own outline, which no reading
+			// names a contrast for.
+			const unscoped = requireValue(document.querySelector('[data-workbench]'))
+			unscoped.classList.remove('contrast-focus')
+			try {
+				expect(readFocusRing(sent).ratio).toBeUndefined()
+			} finally {
+				unscoped.classList.add('contrast-focus')
+			}
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('draws the quote controls ring over the dark slide at 3:1 in light, dark, and One Half', async () => {
+		try {
+			await page.viewport(1280, 900)
+			for (const look of CONTRAST_LOOKS) {
+				await buildShowcase()
+				await applyTheme(look.mode)
+				await applyPack(look.pack)
+				await enterPage('Launch')
+				const slide = requireValue(
+					document.querySelector<HTMLElement>(
+						'#launch-quotes .carousel-item.active > .text-bg-dark',
+					),
+				)
+				const surface = requireValue(parseColor(readStyle(slide, 'background-color')))
+				const controls = Array.from(document.querySelectorAll<HTMLElement>('#launch-quotes button'))
+				expect(controls.map((control) => readName(control))).toEqual([
+					'Quote 1',
+					'Quote 2',
+					'Quote 3',
+					'Previous quote',
+					'Next quote',
+				])
+				requireValue(controls[0]).focus({ preventScroll: true })
+				await pressKeys('{Tab}')
+				for (const control of controls) {
+					control.focus({ preventScroll: true })
+					const label = `${look.name} ${readName(control)}`
+					expect(control.matches(':focus-visible'), `${label}`).toBe(true)
+					const ring = readFocusRing(control)
+					expect(ring.style, `${label}`).toBe('solid')
+					// The controls overlay the slide and no ancestor paints it, so the reading against the
+					// slide's own fill is the one a person sees.
+					expect(
+						measureContrast(requireValue(parseColor(ring.color)), surface),
+						`${label}`,
+					).toBeGreaterThanOrEqual(3)
+				}
+				destroyShowcase()
+			}
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
 	it('lists one summary sentence per blank Contact sales field, ahead of the fields', async () => {
 		try {
 			await page.viewport(1280, 900)

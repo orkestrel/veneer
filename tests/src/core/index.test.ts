@@ -95,6 +95,10 @@ describe('src core entry', () => {
 			'utilities',
 		])
 		expect(CLASS_NAMES.veneer.modifiers.drag.success).toBe('drag-success')
+		expect(CLASS_NAMES.veneer.modifiers.contrast).toStrictEqual({
+			check: 'contrast-check',
+			focus: 'contrast-focus',
+		})
 		expect(CLASS_NAMES.veneer.utilities).toStrictEqual({
 			svh: { '25': 'svh-25', '50': 'svh-50', '75': 'svh-75', '100': 'svh-100' },
 		})
@@ -111,7 +115,7 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(46)
+		expect(leaves).toHaveLength(54)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([])
 		expect(paths.get('btn.close')).toBeUndefined()
 		expect(Object.keys(CLASS_NAMES.bootstrap).sort()).toStrictEqual([

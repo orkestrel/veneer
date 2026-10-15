@@ -1547,7 +1547,9 @@ export function createFooter(document: Document): HTMLElement {
  * ```
  */
 export function createShell(document: Document, theme: Theme, pack?: Pack): HTMLElement {
-	const page = buildElement(document, 'div')
+	// The root opts in to Veneer's contrast scopes, so every focusable control draws the one solid
+	// ring and every check box, radio, and switch draws a 3:1 rest boundary.
+	const page = buildElement(document, 'div', 'contrast-focus contrast-check')
 	page.setAttribute('data-workbench', '')
 	page.setAttribute('data-workbench-area', 'examples')
 	const skip = buildElement(
