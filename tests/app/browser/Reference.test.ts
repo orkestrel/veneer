@@ -7,13 +7,15 @@ import {
 	describeTree,
 	pressKeys,
 	readName,
+	readPerception,
+	render,
 	resolveRendered,
 	typeAccessible,
 	mount,
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { SECTIONS } from '../../../app/browser/constants.js'
+import { FRAGMENTS, SECTIONS } from '../../../app/browser/constants.js'
 import { createShell } from '../../../app/browser/factories.js'
 import { Reference } from '../../../app/browser/Reference.js'
 import {
@@ -546,7 +548,7 @@ describe('reference specimen names', () => {
 	})
 
 	it.each([
-		['Alerts', ['Close', 'Close the shipment alert', 'Close the notice']],
+		['Alerts', ['Close the unsaved changes alert', 'Close the shipment alert', 'Close the notice']],
 		[
 			'Toasts',
 			[
@@ -639,5 +641,115 @@ describe('reference specimen names', () => {
 				.filter((heading) => documented.contains(heading))
 				.map((heading) => heading.textContent),
 		).toStrictEqual(['Display 1', 'Display 2', 'Display 3', 'Display 4', 'Display 5', 'Display 6'])
+	})
+})
+
+describe('reference actions with nothing to do', () => {
+	it('holds Save and Reset disabled while the Form changes specimen is clean, and returns focus to the edited field when a press ends the edit', async () => {
+		await buildShowcase()
+		await clickContents('Form changes')
+		const section = requireValue(document.getElementById('unsaved-changes'))
+		const read = (name: string): HTMLButtonElement =>
+			requireValue(
+				[...section.querySelectorAll('button')].find(
+					(button) => button.textContent.trim() === name,
+				),
+			)
+		const readActions = (): readonly boolean[] =>
+			['Save dispatch preferences', 'Reset dispatch preferences'].map((name) => read(name).disabled)
+		expect(readActions()).toStrictEqual([true, true])
+		expect(readPerception('Save status')).toBe('All changes saved')
+		const field = resolveRendered('textbox', 'Dispatch reference')
+		await typeAccessible('Dispatch reference', 'Southbound parcels')
+		expect(readPerception('Save status')).toBe('Unsaved changes')
+		expect(readActions()).toStrictEqual([false, false])
+		await clickAccessible('button', 'Save dispatch preferences')
+		await waitForCondition(
+			'the save is acknowledged',
+			() => readPerception('Save status') === 'All changes saved',
+			COMPONENT_WAIT,
+		)
+		expect(readActions()).toStrictEqual([true, true])
+		expect(document.activeElement).toBe(field)
+		// Reset after another edit returns the baseline and ends in the same place.
+		await typeAccessible('Dispatch reference', 'Eastbound parcels')
+		expect(readActions()).toStrictEqual([false, false])
+		await clickAccessible('button', 'Reset dispatch preferences')
+		expect(readActions()).toStrictEqual([true, true])
+		expect(field).toHaveProperty('value', 'Southbound parcels')
+		expect(document.activeElement).toBe(field)
+		// Control: the same markup with no controller keeps both actions live under a clean status.
+		const bare = render(requireValue(FRAGMENTS['unsaved-changes']))
+		try {
+			expect([...bare.querySelectorAll('button')].map((button) => button.disabled)).toStrictEqual([
+				false,
+				false,
+			])
+		} finally {
+			bare.remove()
+		}
+	})
+
+	it('disables each sortable move that has nowhere to go and hands focus to its grip, in the lists and across the parcel board', async () => {
+		await buildShowcase()
+		await clickContents('Sortable list')
+		const section = requireValue(document.getElementById('sortable-list'))
+		const read = (label: string): HTMLButtonElement =>
+			requireValue(section.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`))
+		const readEdges = (items: readonly string[]): ReadonlyArray<readonly boolean[]> =>
+			items.map((item) =>
+				[`Move ${item} up`, `Move ${item} down`].map((label) => read(label).disabled),
+			)
+		const priorities = [
+			'Review orders',
+			'Prepare labels',
+			'Pack parcels',
+			'Book collection',
+			'Confirm dispatch',
+		]
+		expect(readEdges(priorities)).toStrictEqual([
+			[true, false],
+			[false, false],
+			[false, false],
+			[false, false],
+			[false, true],
+		])
+		await clickAccessible('button', 'Move Review orders down')
+		expect(readEdges(['Prepare labels', 'Review orders'])).toStrictEqual([
+			[true, false],
+			[false, false],
+		])
+		// The press that returns the row to the top leaves its Up with nowhere to go, so focus moves to the grip.
+		await clickAccessible('button', 'Move Review orders up')
+		expect(readEdges(['Review orders'])).toStrictEqual([[true, false]])
+		expect(document.activeElement).toBe(read('Move Review orders'))
+		// The parcel board holds each list's outer edge: nothing moves before the first list or after the last.
+		expect(
+			['Desk lamp', 'Garden hose'].map((item) => [
+				read(`Move ${item} to the previous list`).disabled,
+				read(`Move ${item} to the next list`).disabled,
+			]),
+		).toStrictEqual([
+			[true, false],
+			[false, true],
+		])
+		await clickAccessible('button', 'Move Desk lamp to the next list')
+		expect([
+			read('Move Desk lamp to the previous list').disabled,
+			read('Move Desk lamp to the next list').disabled,
+		]).toStrictEqual([false, true])
+		expect(document.activeElement).toBe(read('Move Desk lamp'))
+		// Control: the same markup with no controller keeps every move live.
+		const bare = render(requireValue(FRAGMENTS['sortable-list']))
+		try {
+			expect(
+				[...bare.querySelectorAll<HTMLButtonElement>('button[command]')].filter(
+					(button) => button.disabled,
+				),
+			).toStrictEqual([])
+			expect(bare.querySelectorAll('button[command]').length).toBeGreaterThan(10)
+		} finally {
+			bare.remove()
+		}
 	})
 })

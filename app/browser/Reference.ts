@@ -18,6 +18,7 @@ import {
 	createVeneerForm,
 	createTimePlugin,
 	createVeneerTable,
+	DRAG_EVENTS,
 	TIME_EVENTS,
 	Registry,
 	createCarouselPlugin,
@@ -28,7 +29,13 @@ import { createForm } from '@orkestrel/form'
 import { createTable } from '@orkestrel/table'
 import { readTable } from '@orkestrel/table/browser'
 import { DISPATCH_SCHEMA, WAKE_STATUS } from './constants.js'
-import { buildElement, describeWakeRefusal, renderWakeReading } from './helpers.js'
+import {
+	buildElement,
+	describeWakeRefusal,
+	holdButton,
+	renderWakeReading,
+	syncCommands,
+} from './helpers.js'
 
 /** Composes the retained reference specimens through their production controllers. */
 export class Reference {
@@ -214,19 +221,47 @@ export class Reference {
 			})
 			lifetime.signal.addEventListener('abort', () => fullscreen.destroy(), { once: true })
 		}
+		// A move with nowhere to go is disabled, as the Board's own edge moves are.
+		for (const section of root.querySelectorAll<HTMLElement>('#sortable-list')) {
+			syncCommands(section)
+			section.addEventListener(DRAG_EVENTS.end, () => syncCommands(section), {
+				signal: lifetime.signal,
+			})
+		}
 		for (const host of root.querySelectorAll<HTMLFormElement>(
 			'#unsaved-changes form[data-vn-form]',
 		)) {
 			const model = createForm(DISPATCH_SCHEMA)
+			// Save and Reset have nothing to do while the form is clean, and a press that leaves them so
+			// hands focus to the field the person was editing.
+			const actions = [
+				...host.querySelectorAll<HTMLButtonElement>('button[type="submit"], button[type="reset"]'),
+			]
+			let editing: HTMLElement | undefined
+			host.addEventListener(
+				'focusin',
+				(event) => {
+					if (
+						event.target instanceof HTMLElement &&
+						event.target.matches('input, select, textarea')
+					)
+						editing = event.target
+				},
+				{ signal: lifetime.signal },
+			)
+			for (const action of actions) holdButton(action, true)
 			const form = createVeneerForm(host, model, {
 				on: {
 					dirty: () => {
 						const output = host.querySelector('output')
 						if (output !== null) output.value = 'Unsaved changes'
+						for (const action of actions) holdButton(action, false)
 					},
 					clean: () => {
 						const output = host.querySelector('output')
 						if (output !== null) output.value = 'All changes saved'
+						const heir = editing ?? host.querySelector<HTMLElement>('input, select, textarea')
+						for (const action of actions) holdButton(action, true, heir)
 					},
 				},
 			})

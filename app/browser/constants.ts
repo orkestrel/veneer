@@ -2496,6 +2496,16 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		title: 'Spacing',
 		group: 'utilities',
 		lead: 'Margin, padding, and gap at the base and at each breakpoint.',
+		tabs: Object.freeze([
+			'All sides',
+			'Top',
+			'Bottom',
+			'Start',
+			'End',
+			'Horizontal',
+			'Vertical',
+			'Gap',
+		]),
 	}),
 	Object.freeze({
 		id: 'text',
@@ -2621,6 +2631,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 		section: 'spacing',
 		template: 'stack',
 		title: 'Row gap',
+		tab: 'Gap',
 	}),
 	Object.freeze({
 		prefix: 'row-cols',
@@ -3015,96 +3026,112 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 		section: 'spacing',
 		template: 'margin',
 		title: 'Margin on every side',
+		tab: 'All sides',
 	}),
 	Object.freeze({
 		prefix: 'mt',
 		section: 'spacing',
 		template: 'margin',
 		title: 'Top margin',
+		tab: 'Top',
 	}),
 	Object.freeze({
 		prefix: 'mb',
 		section: 'spacing',
 		template: 'margin',
 		title: 'Bottom margin',
+		tab: 'Bottom',
 	}),
 	Object.freeze({
 		prefix: 'ms',
 		section: 'spacing',
 		template: 'margin',
 		title: 'Start margin',
+		tab: 'Start',
 	}),
 	Object.freeze({
 		prefix: 'me',
 		section: 'spacing',
 		template: 'margin',
 		title: 'End margin',
+		tab: 'End',
 	}),
 	Object.freeze({
 		prefix: 'mx',
 		section: 'spacing',
 		template: 'margin',
 		title: 'Horizontal margin',
+		tab: 'Horizontal',
 	}),
 	Object.freeze({
 		prefix: 'my',
 		section: 'spacing',
 		template: 'margin',
 		title: 'Vertical margin',
+		tab: 'Vertical',
 	}),
 	Object.freeze({
 		prefix: 'p',
 		section: 'spacing',
 		template: 'padding',
 		title: 'Padding on every side',
+		tab: 'All sides',
 	}),
 	Object.freeze({
 		prefix: 'pt',
 		section: 'spacing',
 		template: 'padding',
 		title: 'Top padding',
+		tab: 'Top',
 	}),
 	Object.freeze({
 		prefix: 'pb',
 		section: 'spacing',
 		template: 'padding',
 		title: 'Bottom padding',
+		tab: 'Bottom',
 	}),
 	Object.freeze({
 		prefix: 'ps',
 		section: 'spacing',
 		template: 'padding',
 		title: 'Start padding',
+		tab: 'Start',
 	}),
 	Object.freeze({
 		prefix: 'pe',
 		section: 'spacing',
 		template: 'padding',
 		title: 'End padding',
+		tab: 'End',
 	}),
 	Object.freeze({
 		prefix: 'px',
 		section: 'spacing',
 		template: 'padding',
 		title: 'Horizontal padding',
+		tab: 'Horizontal',
 	}),
 	Object.freeze({
 		prefix: 'py',
 		section: 'spacing',
 		template: 'padding',
 		title: 'Vertical padding',
+		tab: 'Vertical',
 	}),
 	Object.freeze({
 		prefix: 'gap',
 		section: 'spacing',
 		template: 'container',
 		title: 'Gap',
+		tab: 'Gap',
 	}),
 	Object.freeze({
 		prefix: 'column-gap',
 		section: 'spacing',
 		template: 'container',
 		title: 'Column gap',
+		tab: 'Gap',
 	}),
 	Object.freeze({
 		prefix: 'text',
@@ -3130,7 +3157,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 		prefix: 'text',
 		values: Object.freeze(['wrap', 'nowrap', 'break']),
 		section: 'text',
-		template: 'text',
+		template: 'prose',
 		title: 'Wrapping and breaking',
 	}),
 	Object.freeze({
@@ -3403,13 +3430,34 @@ export const FRAGMENTS: Readonly<Record<string, string>> = Object.freeze(
 /**
  * Holds the data-URI SVG the object-fit specimens fit, drawn at a 2:1 aspect ratio.
  *
+ * @remarks
+ * The SVG stretches its own content to the box it is given, so `object-fit-fill` shows the circle
+ * as an ellipse where `object-fit-contain` letterboxes it; an SVG that keeps its aspect ratio
+ * letterboxes itself in a square box and shows both specimens the same.
+ *
  * @example
  * ```ts
  * SPECIMEN_IMAGE.startsWith('data:image/svg+xml,') // true
  * ```
  */
 export const SPECIMEN_IMAGE =
-	"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='80' viewBox='0 0 160 80'%3E%3Crect width='160' height='80' fill='%236c757d'/%3E%3Ccircle cx='80' cy='40' r='28' fill='%23dee2e6'/%3E%3C/svg%3E"
+	"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='80' viewBox='0 0 160 80' preserveAspectRatio='none'%3E%3Crect width='160' height='80' fill='%236c757d'/%3E%3Ccircle cx='80' cy='40' r='28' fill='%23dee2e6'/%3E%3C/svg%3E"
+
+/**
+ * Holds the data-URI SVG the `object-fit-scale-down` specimens fit, at half of the specimen
+ * image's size.
+ *
+ * @remarks
+ * Scale-down takes the smaller of the image's own size and the size contain draws, so an image
+ * that is smaller than its box is what tells it from contain.
+ *
+ * @example
+ * ```ts
+ * SPECIMEN_THUMBNAIL.startsWith('data:image/svg+xml,') // true
+ * ```
+ */
+export const SPECIMEN_THUMBNAIL =
+	"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20' viewBox='0 0 40 20' preserveAspectRatio='none'%3E%3Crect width='40' height='20' fill='%236c757d'/%3E%3Ccircle cx='20' cy='10' r='7' fill='%23dee2e6'/%3E%3C/svg%3E"
 
 /**
  * Holds the dialog status sentence of the Live components section for each state of its dialog.

@@ -620,3 +620,88 @@ export function describeCopyFailure(reading: CopyReading): string {
 		return COPY_STATUS.unsupported
 	return COPY_STATUS.refused
 }
+
+/**
+ * Disables or enables a button, handing focus to another element before it disables the one that
+ * holds it.
+ *
+ * @param button - The button to disable or enable.
+ * @param held - If `true`, disables the button; if `false`, enables it.
+ * @param heir - The element that takes focus when `held` is `true` and the button holds it. Without
+ * one, a disabled button that held focus drops it to the page.
+ *
+ * @remarks
+ * A disabled control cannot keep focus, so the person pressing it would lose their place; the heir
+ * keeps it where the work continues.
+ *
+ * @example
+ * ```ts
+ * holdButton(save, true, field) // field takes focus when save held it
+ * ```
+ */
+export function holdButton(
+	button: HTMLButtonElement,
+	held: boolean,
+	heir?: HTMLElement | null,
+): void {
+	if (held && !button.disabled && button.ownerDocument.activeElement === button) heir?.focus()
+	button.disabled = held
+}
+
+/**
+ * Collects the sortable command buttons that have nowhere to move their row.
+ *
+ * @param root - The element whose `data-vn-drag` lists to read.
+ * @returns The `button[command]` of each list row that would move nothing: `--previous` and
+ * `--first` on a list's first row, `--next` and `--last` on its last row, `--backward` on a row of
+ * the first list of its group or of a list outside every group, and `--forward` on a row of the last
+ * list of its group. A group is the lists that share one non-empty `data-vn-drag` value, in
+ * document order.
+ *
+ * @example
+ * ```ts
+ * collectIdleCommands(section).map((button) => button.getAttribute('aria-label'))
+ * // ['Move Review orders up', 'Move Confirm dispatch down', ...]
+ * ```
+ */
+export function collectIdleCommands(root: ParentNode): readonly HTMLButtonElement[] {
+	const hosts = [...root.querySelectorAll<HTMLElement>('[data-vn-drag]')]
+	return hosts.flatMap((host) => {
+		const group = host.getAttribute('data-vn-drag') ?? ''
+		const peers =
+			group === '' ? [host] : hosts.filter((peer) => peer.getAttribute('data-vn-drag') === group)
+		const rows = [...host.children]
+		return [...host.querySelectorAll<HTMLButtonElement>('button[command]')].filter((button) => {
+			if (button.closest('[data-vn-drag]') !== host) return false
+			const row = rows.findIndex((child) => child.contains(button))
+			const command = button.getAttribute('command')
+			if (command === '--previous' || command === '--first') return row === 0
+			if (command === '--next' || command === '--last') return row === rows.length - 1
+			if (command === '--backward') return host === peers[0]
+			if (command === '--forward') return host === peers.at(-1)
+			return false
+		})
+	})
+}
+
+/**
+ * Disables the sortable command buttons that have nowhere to move their row and enables the rest.
+ *
+ * @param root - The element whose `data-vn-drag` lists and command buttons to sync.
+ *
+ * @remarks
+ * A button that holds focus when it becomes idle hands focus to its row's grip, the first
+ * `[draggable="true"]` handle in the row, so a keyboard user stays on the row they moved.
+ *
+ * @example
+ * ```ts
+ * syncCommands(section) // the first row's Up and the last row's Down are disabled
+ * ```
+ */
+export function syncCommands(root: ParentNode): void {
+	const idle = new Set(collectIdleCommands(root))
+	for (const button of root.querySelectorAll<HTMLButtonElement>('button[command]')) {
+		const row = button.closest('[data-vn-drag] > *')
+		holdButton(button, idle.has(button), row?.querySelector<HTMLElement>('[draggable="true"]'))
+	}
+}

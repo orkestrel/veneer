@@ -10,7 +10,9 @@
 			in mixins.paint-tokens(
 				variants.$roles,
 				mixins.blend(variants.$white, map.get(variants.$variants, 'primary', 'fill'), 50%),
-				mixins.blend(variants.$white, map.get(variants.$variants, 'primary', 'fill'), 70%)
+				mixins.blend(variants.$white, map.get(variants.$variants, 'primary', 'fill'), 70%),
+				map.get(variants.$variants, 'success', 'fill'),
+				map.get(variants.$variants, 'danger', 'fill')
 			)
 	{
 		#{$name}: #{$value};

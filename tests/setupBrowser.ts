@@ -25,7 +25,7 @@ import type {
 import type { JourneyVariant, StateScenario, WaitOptions } from '@orkestrel/test'
 import type { HarnessInterface, PortfolioInterface } from '@orkestrel/test/browser'
 import type { WorkspaceInterface } from '@orkestrel/workspace'
-import type { Pack, Showcase, ShowcaseOptions, Theme } from '@app/browser'
+import type { Pack, Showcase, ShowcaseOptions, Template, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
 import type { DragSlotInput, DragSlotResult } from '../src/browser/types.js'
 import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
@@ -45,6 +45,7 @@ import {
 	build,
 	blendColor,
 	measureContrast,
+	measureLuminance,
 	parseCSSColor,
 	readBackdrop,
 	readClipEdge,
@@ -3004,6 +3005,104 @@ export function renderContrastLook(
 	return render(
 		`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-3 ${scopes}"><button type="button" data-start>Start</button><div data-surface="body">${markup.replaceAll('focus-toggle', 'focus-toggle-body')}</div><div data-surface="tertiary" class="bg-body-tertiary">${markup.replaceAll('focus-toggle', 'focus-toggle-tertiary')}</div><button type="button" data-end>End</button></div>`,
 	)
+}
+
+/**
+ * Lists the reference shapes that stand a demonstration fill: the template, one class its shape
+ * carries, and the reader of the element that holds the fill.
+ *
+ * @example
+ * ```ts
+ * DEMONSTRATION_FILLS.map(([template]) => template) // ['size', 'viewport', ...]
+ * ```
+ */
+export const DEMONSTRATION_FILLS: ReadonlyArray<
+	readonly [Template, string, (shape: Element) => Element]
+> = Object.freeze([
+	['size', 'w-50', (shape) => requireValue(shape.querySelector('.w-50'))],
+	['viewport', 'svh-50', (shape) => shape],
+	['column', 'col-4', (shape) => requireValue(shape.querySelector('.col-4 > div'))],
+	['offset', 'offset-2', (shape) => requireValue(shape.querySelector('.offset-2 > div'))],
+	['margin', 'm-3', (shape) => shape],
+	['padding', 'p-3', (shape) => shape],
+	['item', 'order-last', (shape) => requireValue(shape.querySelector('.order-last'))],
+])
+
+/**
+ * Lists the reference sections that show a fixed dark fill, each with the selector of the elements
+ * that carry it.
+ *
+ * @example
+ * ```ts
+ * DARK_SPECIMENS.map(([section]) => section) // ['navbar', 'tables', ...]
+ * ```
+ */
+export const DARK_SPECIMENS: ReadonlyArray<readonly [string, string]> = Object.freeze([
+	['navbar', 'nav[aria-label^="Dark navbar"]'],
+	['tables', 'tr.table-dark > td'],
+	['list-group', '.list-group-item-dark'],
+	['close-button', '.bg-dark'],
+	['color-background', '.text-bg-dark'],
+	['placeholders', '.placeholder.bg-secondary'],
+])
+
+/**
+ * Reads the contrast a painted color reads against the stage behind it.
+ *
+ * @param element - The element whose own paint to read.
+ * @param stage - The element whose backdrop the paint sits on.
+ * @param property - The resolved color property to read.
+ * @returns The WCAG contrast ratio between the element's paint, at its alpha and opacity over the
+ * stage's backdrop, and that backdrop; 1 when the element paints nothing.
+ *
+ * @example
+ * ```ts
+ * readPaintContrast(bar, bar.parentElement, 'border-top-color') // 4.5
+ * ```
+ */
+export function readPaintContrast(
+	element: Element,
+	stage: Element,
+	property: 'background-color' | 'border-top-color',
+): number {
+	const surface = readBackdrop(stage, CANVAS_COLOR)
+	const own = requireValue(parseCSSColor(readStyle(element, property)))
+	const opacity = Number.parseFloat(readStyle(element, 'opacity'))
+	return measureContrast(blendColor([own[0], own[1], own[2], own[3] * opacity], surface), surface)
+}
+
+/**
+ * Draws a data-URI image into a small canvas and reads its mean relative luminance.
+ *
+ * @param source - The image's `data:` URI.
+ * @returns The mean WCAG relative luminance of its pixels, from 0 for black to 1 for white.
+ * @throws Thrown when the browser hands out no 2D canvas.
+ *
+ * @example
+ * ```ts
+ * await readImageLuminance(SPECIMEN_IMAGE) // 0.2
+ * ```
+ */
+export async function readImageLuminance(source: string): Promise<number> {
+	const image = new Image()
+	image.src = source
+	await image.decode()
+	const canvas = document.createElement('canvas')
+	canvas.width = 16
+	canvas.height = 16
+	const context = canvas.getContext('2d')
+	if (context === null) throw new Error('The browser hands out no 2D canvas')
+	context.drawImage(image, 0, 0, 16, 16)
+	const pixels = context.getImageData(0, 0, 16, 16).data
+	let total = 0
+	for (let index = 0; index < pixels.length; index += 4)
+		total += measureLuminance([
+			pixels[index] ?? 0,
+			pixels[index + 1] ?? 0,
+			pixels[index + 2] ?? 0,
+			1,
+		])
+	return total / (pixels.length / 4)
 }
 
 /** Carries the elements of one splitter that `renderSplitterLook` rendered. */

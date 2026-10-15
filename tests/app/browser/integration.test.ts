@@ -3876,7 +3876,15 @@ describe('showcase journeys', () => {
 				'Book collection',
 				'Confirm dispatch',
 			])
-			expect(document.activeElement).toBe(resolveAccessible('button', 'Move Review orders up'))
+			// The row is first again, so its Up has nowhere to go, and focus stays on the row at its grip.
+			expect(
+				requireValue(
+					document.querySelector('button[aria-label="Move Review orders up"]'),
+				).hasAttribute('disabled'),
+			).toBe(true)
+			expect(document.activeElement).toBe(
+				page.getByRole('button', { name: 'Move Review orders', exact: true }).element(),
+			)
 			expect(readPerception('Sort status')).toBe('Moved to position 1 of 5')
 		} finally {
 			scope.destroy()
@@ -5518,9 +5526,7 @@ describe('showcase journeys', () => {
 					)
 				const unhinted = scrollers
 					.filter((scroller) => {
-						const hint =
-							scroller.closest('#overflow td .ratio.ratio-1x1')?.previousElementSibling ??
-							scroller.previousElementSibling
+						const hint = scroller.previousElementSibling
 						return hint === null || hint.localName !== 'p' || !isRendered(hint)
 					})
 					.map((scroller) => scroller.getAttribute('aria-labelledby'))
@@ -5706,7 +5712,7 @@ describe('showcase journeys', () => {
 
 					await clickContents('Alerts')
 					expect(readPerception('Alerts')).toContain('Unsaved changes.')
-					await clickAccessibleWithin('Alerts', 'button', 'Close')
+					await clickAccessibleWithin('Alerts', 'button', 'Close the unsaved changes alert')
 					await waitForCondition(
 						'the dismissible alert leaves the Alerts section',
 						() => !readPerception('Alerts').includes('Unsaved changes.'),

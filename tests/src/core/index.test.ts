@@ -78,10 +78,12 @@ describe('src core entry', () => {
 		expect(TOKEN_NAMES.veneer.form).toStrictEqual({
 			focus: { border: '--vn-form-focus-border' },
 			range: { active: { bg: '--vn-form-range-active-bg' } },
+			valid: { icon: '--vn-form-valid-icon' },
+			invalid: { icon: '--vn-form-invalid-icon' },
 		})
 		expect(TOKEN_NAMES.veneer.listbox).toStrictEqual({ height: '--vn-listbox-height' })
 		expectTypeOf(TOKEN_NAMES.veneer.listbox.height).toEqualTypeOf<'--vn-listbox-height'>()
-		expect(collectLeaves(TOKEN_NAMES.veneer)).toHaveLength(104)
+		expect(collectLeaves(TOKEN_NAMES.veneer)).toHaveLength(106)
 		expect(HIGHLIGHT_NAMES).toStrictEqual({ match: 'vn-match' })
 		expectTypeOf(HIGHLIGHT_NAMES.match).toEqualTypeOf<'vn-match'>()
 		expectTypeOf(

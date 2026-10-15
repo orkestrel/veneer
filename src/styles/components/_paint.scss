@@ -155,4 +155,30 @@
 			0 0 0 1px var(--bs-white),
 			0 0 0 0.25rem var(--bs-focus-ring-color);
 	}
+
+	// Bootstrap writes each validation icon's color into the image, so no root token reaches it. A
+	// field and a select read a paint token that holds the whole image, drawn in the feedback color.
+	.was-validated .form-control:valid,
+	.form-control.is-valid {
+		background-image: var(--vn-form-valid-icon);
+	}
+
+	.was-validated .form-control:invalid,
+	.form-control.is-invalid {
+		background-image: var(--vn-form-invalid-icon);
+	}
+
+	.was-validated .form-select:valid:not([multiple]):not([size]),
+	.was-validated .form-select:valid:not([multiple])[size='1'],
+	.form-select.is-valid:not([multiple]):not([size]),
+	.form-select.is-valid:not([multiple])[size='1'] {
+		--bs-form-select-bg-icon: var(--vn-form-valid-icon);
+	}
+
+	.was-validated .form-select:invalid:not([multiple]):not([size]),
+	.was-validated .form-select:invalid:not([multiple])[size='1'],
+	.form-select.is-invalid:not([multiple]):not([size]),
+	.form-select.is-invalid:not([multiple])[size='1'] {
+		--bs-form-select-bg-icon: var(--vn-form-invalid-icon);
+	}
 }

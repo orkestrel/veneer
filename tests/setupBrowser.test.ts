@@ -246,9 +246,13 @@ import {
 	CONTENDED_TEXT,
 	buildContendedWorkspace,
 	collectScrollRegions,
+	DARK_SPECIMENS,
+	DEMONSTRATION_FILLS,
 	describePage,
 	describeScrollRegions,
 	readCDPPoint,
+	readImageLuminance,
+	readPaintContrast,
 	readPaneNames,
 	readPanelReach,
 	readRunningAnimations,
@@ -1453,7 +1457,7 @@ describe('component statechart setup', () => {
 			const original = page.getByRole('main').element()
 			const before = await buildComponent(alert, variant)
 			expect(page.getByRole('main').element()).toBe(original)
-			await clickAccessibleWithin('Alerts', 'button', 'Close')
+			await clickAccessibleWithin('Alerts', 'button', 'Close the unsaved changes alert')
 			await waitForCondition(
 				'alert leaves the page',
 				() => !readPerception('Alerts').includes('Unsaved changes.'),
@@ -3083,6 +3087,55 @@ describe('specimen readings', () => {
 		} finally {
 			root.remove()
 		}
+	})
+})
+
+describe('specimen paint readings', () => {
+	it('reads a painted color against the stage behind it, at its alpha and opacity', () => {
+		const root = render(
+			'<div id="stage" style="background: rgb(0, 0, 0)"><span id="solid" style="display: block; background: rgb(255, 255, 255)">a</span><span id="half" style="display: block; background: rgb(255, 255, 255); opacity: 0.5">b</span><span id="bare" style="display: block">c</span><span id="edge" style="display: block; border: 2px solid rgb(255, 255, 255)">d</span></div>',
+		)
+		try {
+			const stage = requireValue(root.querySelector('#stage'))
+			const read = (id: string, property: 'background-color' | 'border-top-color'): number =>
+				readPaintContrast(requireValue(root.querySelector(`#${id}`)), stage, property)
+			expect(read('solid', 'background-color')).toBeCloseTo(21, 0)
+			expect(read('half', 'background-color')).toBeGreaterThan(4)
+			expect(read('half', 'background-color')).toBeLessThan(read('solid', 'background-color'))
+			expect(read('bare', 'background-color')).toBe(1)
+			expect(read('edge', 'border-top-color')).toBeCloseTo(21, 0)
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('reads the mean luminance of a data-URI image, black against white', async () => {
+		const wide = (fill: string): string =>
+			`data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='80' viewBox='0 0 160 80'%3E%3Crect width='160' height='80' fill='%23${fill}'/%3E%3C/svg%3E`
+		expect(await readImageLuminance(wide('000000'))).toBeLessThan(0.01)
+		expect(await readImageLuminance(wide('ffffff'))).toBeGreaterThan(0.99)
+		expect(await readImageLuminance(wide('808080'))).toBeGreaterThan(0.1)
+		expect(await readImageLuminance(wide('808080'))).toBeLessThan(0.3)
+	})
+
+	it('lists the demonstration shapes and the dark specimen sections each with a reader', () => {
+		expect(DEMONSTRATION_FILLS.map(([template]) => template)).toStrictEqual([
+			'size',
+			'viewport',
+			'column',
+			'offset',
+			'margin',
+			'padding',
+			'item',
+		])
+		expect(DARK_SPECIMENS.map(([section]) => section)).toStrictEqual([
+			'navbar',
+			'tables',
+			'list-group',
+			'close-button',
+			'color-background',
+			'placeholders',
+		])
 	})
 })
 

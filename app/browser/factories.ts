@@ -10,6 +10,7 @@ import type {
 	Owner,
 	Pack,
 	Section,
+	TabInput,
 	Template,
 	Theme,
 } from './types.js'
@@ -30,6 +31,7 @@ import {
 	PACKS,
 	SECTIONS,
 	SPECIMEN_IMAGE,
+	SPECIMEN_THUMBNAIL,
 	THEMES,
 	VERSIONS,
 } from './constants.js'
@@ -85,12 +87,14 @@ export function createIcon(document: Document, name: string): SVGSVGElement {
  * @param document - The document that owns the specimen.
  * @param template - The specimen shape.
  * @param name - The class the specimen carries.
- * @returns The shape `createShape` draws, or, for a name `selectSurface` puts on a fixed surface, a
- * `div.text-bg-SURFACE.rounded.p-1` frame whose `data-bs-theme` is `SURFACE` holding that shape.
+ * @returns The shape `createShape` draws, or, for a name `selectSurface` puts on a fixed surface and
+ * for every `raise` shape, a `div.text-bg-SURFACE.rounded` frame whose `data-bs-theme` is `SURFACE`
+ * holding that shape; the frame pads by `p-1`, and by `p-4` around a shadow, which spills past it.
  *
  * @remarks
  * A white or light token shows on a dark frame and a black or dark token on a light frame, so each
- * one stays visible in both color modes.
+ * one stays visible in both color modes. A shadow shows on a light frame in both, because a shadow
+ * only darkens and no dark surface shows it.
  *
  * @example
  * ```ts
@@ -100,9 +104,14 @@ export function createIcon(document: Document, name: string): SVGSVGElement {
  */
 export function createSpecimen(document: Document, template: Template, name: string): HTMLElement {
 	const shape = createShape(document, template, name)
-	const surface = selectSurface(name)
+	// A shadow darkens whatever lies under it, so it needs a light surface in both color modes.
+	const surface = template === 'raise' ? 'light' : selectSurface(name)
 	if (surface === undefined) return shape
-	const frame = buildElement(document, 'div', `text-bg-${surface} rounded p-1`)
+	const frame = buildElement(
+		document,
+		'div',
+		`text-bg-${surface} rounded ${template === 'raise' ? 'p-4' : 'p-1'}`,
+	)
 	if (surface === 'light') frame.classList.add('bg-white')
 	frame.setAttribute('data-bs-theme', surface)
 	frame.append(shape)
@@ -122,15 +131,20 @@ export function createSpecimen(document: Document, template: Template, name: str
  * label or none, because the matrix headers name its class: `display` reads `Box`, `align` reads
  * `Text`, `item` numbers its three children, and `float` floats a `Float` label beside a sentence
  * that wraps. Those labels keep a matrix with six infix columns narrow enough to fit a card at
- * 1280 px. The `item`, `float`, `scroll`, `size`, `margin`, `inline`, `column`, `offset`, and
- * `gutter` shapes place the class on an element inside the frame they draw; every other shape
- * places it on the returned element. The `edge` shape draws a side class such as `border-top` on
- * its own, and every other border class beside `border`, which supplies the style a width, color,
- * or removal class needs.
- * The `scroll` shape reserves a square around its wide frame so visible vertical overflow clears
- * the next matrix row, and it hints that the frame scrolls sideways only where its overflow class
+ * 1280 px. The `item`, `float`, `scroll`, `size`, `margin`, `inline`, `column`, `offset`,
+ * `gutter`, and `prose` shapes place the class on an element inside the frame they draw; every
+ * other shape places it on the returned element. The `edge` shape draws a side class such as
+ * `border-top` on its own, and every other border class beside `border`, which supplies the style a
+ * width, color, or removal class needs.
+ * The `size` track clips its bar to its rounded border, and every shape that stands a demonstration
+ * bar fills it with `bg-primary bg-opacity-50` and a `border-primary` edge, which read against a
+ * light and a dark surface where the subtle pair vanishes on a dark one.
+ * The `scroll` shape draws a `ratio-21x9` frame, which `createMatrix` pads below by the room visible
+ * overflow spills into, and it hints that the frame scrolls sideways only where its overflow class
  * scrolls that axis. The `viewport` shape draws one bare bar, which `createViewport` stands
- * beside the other fractions of the viewport height.
+ * beside the other fractions of the viewport height. The `prose` shape sets one sentence with a
+ * token longer than its half-width flex frame, so `text-wrap` breaks at the spaces and lets the
+ * token run past the frame, `text-nowrap` keeps one line, and `text-break` splits the token.
  *
  * @example
  * ```ts
@@ -214,7 +228,12 @@ export function createShape(document: Document, template: Template, name: string
 			const container = buildElement(document, 'div', 'd-flex border rounded p-1')
 			container.append(
 				buildElement(document, 'span', 'border rounded bg-body-tertiary px-2 py-2 small', '1'),
-				buildElement(document, 'span', `${name} border rounded bg-primary-subtle px-2 small`, '2'),
+				buildElement(
+					document,
+					'span',
+					`${name} border border-primary rounded bg-primary bg-opacity-50 px-2 small`,
+					'2',
+				),
 				buildElement(document, 'span', 'border rounded bg-body-tertiary px-2 small', '3'),
 			)
 			return container
@@ -241,16 +260,15 @@ export function createShape(document: Document, template: Template, name: string
 		}
 		case 'image': {
 			const image = buildElement(document, 'img', `${name} border rounded`)
-			image.src = SPECIMEN_IMAGE
+			// An image smaller than its box is what tells scale-down from contain.
+			image.src = name.endsWith('scale-down') ? SPECIMEN_THUMBNAIL : SPECIMEN_IMAGE
 			image.alt = ''
 			image.width = 64
 			image.height = 64
 			return image
 		}
 		case 'scroll': {
-			const specimen = buildElement(document, 'div', 'col-12 col-sm-6 text-wrap')
-			const reservation = buildElement(document, 'div', 'ratio ratio-1x1')
-			const area = buildElement(document, 'div')
+			const specimen = buildElement(document, 'div', 'col-8 col-sm-4 text-wrap')
 			// A frame scrolls sideways when its horizontal overflow is auto or scroll, and when its
 			// vertical overflow is neither visible nor clipped, which makes the horizontal axis auto.
 			if (/^overflow-(?:(?:x-)?(?:auto|scroll)|y-(?:auto|hidden|scroll))$/u.test(name))
@@ -277,28 +295,21 @@ export function createShape(document: Document, template: Template, name: string
 				),
 				buildElement(document, 'p', 'mb-1', 'The quarterly report lists every open order.'),
 				buildElement(document, 'p', 'mb-1', 'Each order carries a customer and a due date.'),
-				buildElement(document, 'p', 'mb-1', 'Late orders sort to the top of the list.'),
-				buildElement(document, 'p', 'mb-1', 'Completed orders remain in the archive.'),
 				buildElement(document, 'p', 'mb-0', 'The last line sits below the bottom edge.'),
 			)
 			scroller.append(content)
-			area.append(scroller)
-			reservation.append(area)
-			specimen.append(reservation)
+			specimen.append(scroller)
 			return specimen
 		}
 		case 'size': {
-			const frame = buildElement(
-				document,
-				'div',
-				`ratio ratio-21x9 border rounded${/^(?:[wh]-|m[wh]-)/u.test(name) ? '' : ' overflow-hidden'}`,
-			)
+			// The track clips its bar to its rounded border, so a square bar never paints over it.
+			const frame = buildElement(document, 'div', 'ratio ratio-21x9 border rounded overflow-hidden')
 			const area = buildElement(document, 'div')
 			area.append(
 				buildElement(
 					document,
 					'div',
-					`${name} bg-primary-subtle border border-primary-subtle small`,
+					`${name} bg-primary bg-opacity-50 border border-primary small`,
 					name,
 				),
 			)
@@ -309,11 +320,11 @@ export function createShape(document: Document, template: Template, name: string
 			return buildElement(
 				document,
 				'div',
-				`${name} bg-primary-subtle border border-primary-subtle small`,
+				`${name} bg-primary bg-opacity-50 border border-primary small`,
 				name,
 			)
 		case 'margin': {
-			const band = buildElement(document, 'div', 'bg-primary-subtle border border-primary-subtle')
+			const band = buildElement(document, 'div', 'bg-primary bg-opacity-50 border border-primary')
 			band.append(buildElement(document, 'div', `bg-body col-9 ${name} p-2`))
 			return band
 		}
@@ -321,10 +332,18 @@ export function createShape(document: Document, template: Template, name: string
 			const band = buildElement(
 				document,
 				'div',
-				`d-inline-block bg-primary-subtle border border-primary-subtle ${name}`,
+				`d-inline-block bg-primary bg-opacity-50 border border-primary ${name}`,
 			)
 			band.append(buildElement(document, 'div', 'bg-body p-1'))
 			return band
+		}
+		case 'prose': {
+			// The sentence is a flex item, whose minimum size is its longest unbreakable run, so only
+			// `text-break` lets it shrink to the frame. A card's own `word-wrap` would break the token
+			// under every class in a block frame.
+			const frame = buildElement(document, 'div', 'd-flex border rounded p-2 small w-50')
+			frame.append(buildElement(document, 'div', name, 'Hold LF2041ROTTERDAMGDANSKLISBON0001'))
+			return frame
 		}
 		case 'text':
 			return buildElement(document, 'div', name, name)
@@ -351,7 +370,13 @@ export function createShape(document: Document, template: Template, name: string
 			frame.append(buildElement(document, 'div', 'mb-1 text-nowrap', name))
 			const row = buildElement(document, 'div', 'row g-1')
 			const shown = buildElement(document, 'div', name)
-			shown.append(buildElement(document, 'div', 'border rounded bg-primary-subtle py-2'))
+			shown.append(
+				buildElement(
+					document,
+					'div',
+					'border border-primary rounded bg-primary bg-opacity-50 py-2',
+				),
+			)
 			const rest = buildElement(document, 'div', 'col')
 			rest.append(buildElement(document, 'div', 'border rounded bg-body-tertiary py-2'))
 			row.append(shown, rest)
@@ -363,7 +388,13 @@ export function createShape(document: Document, template: Template, name: string
 			frame.append(buildElement(document, 'div', 'mb-1 text-nowrap', name))
 			const row = buildElement(document, 'div', 'row g-1')
 			const shown = buildElement(document, 'div', `col ${name}`)
-			shown.append(buildElement(document, 'div', 'border rounded bg-primary-subtle py-2'))
+			shown.append(
+				buildElement(
+					document,
+					'div',
+					'border border-primary rounded bg-primary bg-opacity-50 py-2',
+				),
+			)
 			row.append(shown)
 			frame.append(row)
 			return frame
@@ -398,7 +429,8 @@ export function createShape(document: Document, template: Template, name: string
  * Each infix column header sets its infix in `font-monospace`, because it is a class token; the
  * Value and Base headers stay in the body face. A matrix with no infix column whose shape `NAMED_TEMPLATES` lists hides its Value column below the
  * `sm` breakpoint with `d-none d-sm-table-cell`, because each specimen reads its whole class there.
- * The `viewport` shape returns `createViewport`'s table, which lists its values across the header.
+ * The `viewport` shape returns `createViewport`'s table, which lists its values across the header,
+ * and the `prose` shape returns `createProse`'s stack, which sets each value in a frame of its own.
  *
  * @example
  * ```ts
@@ -413,6 +445,7 @@ export function createMatrix(
 	label: string,
 ): HTMLElement {
 	if (template === 'viewport') return createViewport(document, matrix, label)
+	if (template === 'prose') return createProse(document, matrix)
 	const scroller = buildElement(document, 'div', 'table-responsive')
 	scroller.setAttribute('role', 'region')
 	scroller.setAttribute('aria-labelledby', label)
@@ -451,10 +484,11 @@ export function createMatrix(
 		)
 		line.append(header)
 		for (const name of row.names) {
+			// A frame whose overflow stays visible spills below it, so its row reserves that room.
 			const cell = buildElement(
 				document,
 				'td',
-				template === 'scroll' ? 'p-5' : template === 'raise' ? 'p-4' : '',
+				template === 'scroll' ? `py-2${name?.endsWith('-visible') === true ? ' pb-5' : ''}` : '',
 			)
 			if (name !== undefined) {
 				if (template === 'tone' || name.startsWith('link-opacity-')) {
@@ -527,6 +561,36 @@ export function createViewport(document: Document, matrix: Matrix, label: string
 }
 
 /**
+ * Creates the stack that shows each value of a wrapping family on its own sentence in a narrow frame.
+ *
+ * @param document - The document that owns the stack.
+ * @param matrix - The family's value rows; the stack ignores any infix column.
+ * @returns A `div.vstack.row-gap-3` holding one `div.vstack.row-gap-1` for each value row: the value
+ * in a `code.text-body-secondary`, then the `prose` shape of that row's first class.
+ *
+ * @remarks
+ * A table cell sizes itself to its text, so a class that decides where a line breaks needs a frame
+ * of its own width, which a stack gives it and a table cell does not.
+ *
+ * @example
+ * ```ts
+ * const matrix = { columns: [undefined], rows: [{ value: 'wrap', names: ['text-wrap'] }] }
+ * createProse(document, matrix).querySelector('.text-wrap') // HTMLDivElement
+ * ```
+ */
+export function createProse(document: Document, matrix: Matrix): HTMLElement {
+	const stack = buildElement(document, 'div', 'vstack row-gap-3')
+	for (const row of matrix.rows) {
+		const item = buildElement(document, 'div', 'vstack row-gap-1')
+		item.append(buildElement(document, 'code', 'text-body-secondary', row.value))
+		for (const name of row.names)
+			if (name !== undefined) item.append(createSpecimen(document, 'prose', name))
+		stack.append(item)
+	}
+	return stack
+}
+
+/**
  * Creates a class list whose lines break between classes and never inside one.
  *
  * @param document - The document that owns the list.
@@ -596,6 +660,65 @@ export function createFigure(document: Document, input: FigureInput): HTMLElemen
 }
 
 /**
+ * Creates tabs that stand each entry behind its own tab.
+ *
+ * @param document - The document that owns the tabs.
+ * @param id - The id that prefixes every tab and pane id.
+ * @param label - The accessible name of the tablist.
+ * @param entries - The tabs in order, each with its title and the node its pane holds.
+ * @returns A `div` holding a `ul.nav.nav-tabs` tablist and a `div.tab-content` with one pane for each
+ * entry. The first tab is selected and its pane is `active`; each tab is a `button` that names its
+ * pane through `data-bs-target` and `aria-controls`, and each pane names its tab through
+ * `aria-labelledby`. A tab and its pane take the ids `ID-tab-TITLE` and `ID-pane-TITLE`, where
+ * `TITLE` is the title in lowercase with each run of other characters as one hyphen.
+ *
+ * @example
+ * ```ts
+ * createTabs(document, 'spacing', 'Spacing groups', [{ title: 'Top', body: document.createElement('div') }])
+ * ```
+ */
+export function createTabs(
+	document: Document,
+	id: string,
+	label: string,
+	entries: readonly TabInput[],
+): HTMLElement {
+	const tabs = buildElement(document, 'div')
+	const list = buildElement(document, 'ul', 'nav nav-tabs mb-4')
+	list.setAttribute('role', 'tablist')
+	list.setAttribute('aria-label', label)
+	const content = buildElement(document, 'div', 'tab-content')
+	for (const [index, entry] of entries.entries()) {
+		const slug = entry.title.toLowerCase().replaceAll(/[^a-z0-9]+/gu, '-')
+		const item = buildElement(document, 'li', 'nav-item')
+		item.setAttribute('role', 'presentation')
+		const button = buildElement(
+			document,
+			'button',
+			index === 0 ? 'nav-link active' : 'nav-link',
+			entry.title,
+		)
+		button.id = `${id}-tab-${slug}`
+		button.type = 'button'
+		button.setAttribute('role', 'tab')
+		button.setAttribute('data-bs-toggle', 'tab')
+		button.setAttribute('data-bs-target', `#${id}-pane-${slug}`)
+		button.setAttribute('aria-controls', `${id}-pane-${slug}`)
+		button.setAttribute('aria-selected', String(index === 0))
+		item.append(button)
+		list.append(item)
+		const pane = buildElement(document, 'div', index === 0 ? 'tab-pane active' : 'tab-pane')
+		pane.id = `${id}-pane-${slug}`
+		pane.setAttribute('role', 'tabpanel')
+		pane.setAttribute('aria-labelledby', button.id)
+		pane.append(entry.body)
+		content.append(pane)
+	}
+	tabs.append(list, content)
+	return tabs
+}
+
+/**
  * Creates the table that records what each Bootstrap JavaScript module writes.
  *
  * @param document - The document that owns the table.
@@ -613,7 +736,7 @@ export function createFigure(document: Document, input: FigureInput): HTMLElemen
  * ```
  */
 export function createEngineTable(document: Document, rows: readonly EngineRow[]): HTMLElement {
-	const scroller = buildElement(document, 'div', 'table-responsive mb-4')
+	const scroller = buildElement(document, 'div', 'table-responsive')
 	scroller.setAttribute('role', 'region')
 	scroller.setAttribute('aria-label', 'Engine modules')
 	scroller.tabIndex = 0
@@ -645,9 +768,7 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
 			link.href = `#${id}`
 			shown.append(link)
 		}
-		// The prose cell keeps one line, so a narrow card scrolls the table sideways, as its hint
-		// says, rather than crushing the column to a sliver.
-		line.append(subject, classes, shown, buildElement(document, 'td', 'text-nowrap', row.adds))
+		line.append(subject, classes, shown, buildElement(document, 'td', '', row.adds))
 		body.append(line)
 	}
 	table.append(head, body)
@@ -672,6 +793,11 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
  * Background and overflow matrices also span the grid to keep swatches and labels clear. A section
  * with a `viewport` matrix aligns its cards to the top of their row, so the card beside that tall
  * matrix keeps the height of its own rows.
+ * A section whose `tabs` name tab titles stands each matrix behind the tab its `Owner` row names,
+ * through `createTabs`, so one tab's matrices show at a time, and it carries no `createStrip`
+ * navigation, because a link to a figure in a hidden pane lands nowhere.
+ * The engine section's table sits in a `div.card` with its sideways hint, which shows only below
+ * the `sm` breakpoint where the table scrolls.
  * The section's fragment markup from `FRAGMENTS` follows when it exists; a fragment section whose
  * file is absent renders its heading and lead alone. Each fragment `figcaption.card-footer` outside
  * a card body takes the figure chrome `createFigure` draws: the tertiary surface in place of
@@ -707,27 +833,33 @@ export function createSection(
 			)
 	} else lead.textContent = section.lead
 	element.append(heading, lead)
-	if (section.id === ENGINE_SECTION)
-		element.append(
-			buildElement(
-				document,
-				'p',
-				'small text-body-secondary mb-2',
-				'Scroll sideways to read every engine column.',
-			),
-			createEngineTable(document, ENGINE_ROWS),
+	if (section.id === ENGINE_SECTION) {
+		// The table fits its card from the `sm` breakpoint, so only a narrower card needs the hint.
+		const hint = buildElement(
+			document,
+			'p',
+			'd-flex d-sm-none align-items-center gap-2 small text-body-secondary mb-2',
 		)
+		hint.append(
+			createIcon(document, 'arrow-left-right'),
+			'Scroll sideways to read every engine column.',
+		)
+		const body = buildElement(document, 'div', 'card-body')
+		body.append(hint, createEngineTable(document, ENGINE_ROWS))
+		const frame = buildElement(document, 'div', 'card mb-4')
+		frame.append(body)
+		element.append(frame)
+	}
 	// A viewport matrix is as tall as the viewport, so the card beside it keeps its own height
 	// rather than stretching to the row.
 	const tall = [...families].some(
 		([owner, names]) =>
 			owner.section === section.id && owner.template === 'viewport' && names.length > 0,
 	)
-	const grid = buildElement(
-		document,
-		'div',
-		`row row-cols-1 row-cols-xl-2 g-4${tall ? ' align-items-start' : ''}`,
-	)
+	const columns = `row row-cols-1 row-cols-xl-2 g-4${tall ? ' align-items-start' : ''}`
+	const grid = buildElement(document, 'div', columns)
+	const tabs = section.tabs ?? []
+	const panes = new Map(tabs.map((tab) => [tab, buildElement(document, 'div', columns)]))
 	for (const [owner, names] of families) {
 		const { template, title } = owner
 		if (owner.section !== section.id || template === undefined || title === undefined) continue
@@ -767,8 +899,23 @@ export function createSection(
 				body,
 			}),
 		)
-		grid.append(cell)
+		// A matrix a tab names stands in that tab's pane, and every other matrix in the grid.
+		const target = owner.tab === undefined ? undefined : panes.get(owner.tab)
+		const holder = target ?? grid
+		holder.append(cell)
 	}
+	if (tabs.length > 0)
+		element.append(
+			createTabs(
+				document,
+				section.id,
+				`${section.title} groups`,
+				tabs.flatMap((tab) => {
+					const body = panes.get(tab)
+					return body === undefined ? [] : [{ title: tab, body }]
+				}),
+			),
+		)
 	if (grid.childElementCount > 0) element.append(grid)
 	const markup = FRAGMENTS[section.id]
 	if (markup !== undefined) {
@@ -796,7 +943,8 @@ export function createSection(
 		while (element.querySelector(`#${CSS.escape(id)}`) !== null) id = `${id}-figure`
 		figure.id = id
 	}
-	const strip = createStrip(document, element, section.id)
+	// A tabbed section reaches its matrices through its tabs, which a link to a hidden pane could not.
+	const strip = tabs.length > 0 ? undefined : createStrip(document, element, section.id)
 	if (strip !== undefined) lead.after(strip)
 	return element
 }

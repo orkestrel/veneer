@@ -287,9 +287,10 @@ export type Breakpoint = 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'print'
  * `text` and `tone` style a label, `inline` aligns a label within a larger line, `row`,
  * `column`, `offset`, and `gutter` lay out grid columns, `stack` spaces three items in a vertical
  * flex container, `wrap` places wide items on separate lines with free cross-axis space, `align`
- * aligns a short label within a full-width box, and `viewport` stands one bar for each fraction of
+ * aligns a short label within a full-width box, `viewport` stands one bar for each fraction of
  * the viewport height on a shared baseline, because the fractions only differ where the bars sit
- * side by side in a track as tall as the viewport.
+ * side by side in a track as tall as the viewport, and `prose` sets one sentence with a long token
+ * in a narrow frame, because a wrapping class only shows where a line has to break.
  *
  * @example
  * ```ts
@@ -324,6 +325,7 @@ export type Template =
 	| 'stack'
 	| 'align'
 	| 'viewport'
+	| 'prose'
 
 /**
  * Pairs a selectable value with the visible label of the button that selects it and, where the
@@ -445,6 +447,10 @@ export interface ExampleSection extends Section {
 /**
  * Describes one page section: its anchor, its unique title, its group, and its one-sentence lead.
  *
+ * @remarks
+ * `tabs`, when present, names the tabs that hold the section's generated matrices, one pane each,
+ * in tab order; an `Owner` row names its tab through `tab`.
+ *
  * @example
  * ```ts
  * const section: Section = {
@@ -461,6 +467,7 @@ export interface Section {
 	readonly group: string
 	readonly lead: string
 	readonly hint?: string
+	readonly tabs?: readonly string[]
 }
 
 /**
@@ -472,6 +479,7 @@ export interface Section {
  * stands for the prefix alone. `section` names the owning section's id. `template` and `title` are
  * present together when the section generates the family as a matrix, `title` naming the one
  * concept that matrix shows, and both are absent when a hand-written fragment shows the family.
+ * `tab` names the entry of the section's `tabs` that holds the matrix.
  *
  * @example
  * ```ts
@@ -490,6 +498,7 @@ export interface Owner {
 	readonly section: string
 	readonly template?: Template
 	readonly title?: string
+	readonly tab?: string
 }
 
 /**
@@ -587,6 +596,19 @@ export interface FigureInput {
 	readonly id: string
 	readonly title: string
 	readonly code: string
+	readonly body: Node
+}
+
+/**
+ * Supplies one tab of a tabbed section: its visible title and the node its pane holds.
+ *
+ * @example
+ * ```ts
+ * const input: TabInput = { title: 'Top', body: document.createElement('div') }
+ * ```
+ */
+export interface TabInput {
+	readonly title: string
 	readonly body: Node
 }
 

@@ -203,6 +203,31 @@ describe('OWNERSHIP', () => {
 		).toStrictEqual([])
 	})
 
+	it('names a tab of its section on every row that stands in a tab, and fills every tab', () => {
+		const tabbed = SECTIONS.filter((section) => section.tabs !== undefined)
+		expect(tabbed.map((section) => section.id)).toStrictEqual(['spacing'])
+		for (const section of tabbed) {
+			const tabs = requireValue(section.tabs)
+			expect(new Set(tabs).size).toBe(tabs.length)
+			const owners = OWNERSHIP.filter((owner) => owner.section === section.id)
+			// Every matrix of a tabbed section stands in a tab, and no tab stands empty.
+			expect(
+				owners.filter((owner) => owner.template !== undefined && owner.tab === undefined),
+			).toStrictEqual([])
+			expect(
+				owners.filter((owner) => owner.tab !== undefined && !tabs.includes(owner.tab)),
+			).toStrictEqual([])
+			expect(tabs.filter((tab) => !owners.some((owner) => owner.tab === tab))).toStrictEqual([])
+		}
+		// Control: no row outside a tabbed section names a tab.
+		expect(
+			OWNERSHIP.filter(
+				(owner) =>
+					owner.tab !== undefined && !tabbed.some((section) => section.id === owner.section),
+			),
+		).toStrictEqual([])
+	})
+
 	it('splits borders, corners, text, and flex into one concept per matrix', () => {
 		const titles = (section: string): readonly string[] =>
 			OWNERSHIP.filter((owner) => owner.section === section).flatMap((owner) => owner.title ?? [])

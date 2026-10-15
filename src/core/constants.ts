@@ -1193,6 +1193,12 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 					bg: '--vn-form-range-active-bg' as const,
 				} as const),
 			} as const),
+			valid: /* @__PURE__ */ Object.freeze({
+				icon: '--vn-form-valid-icon' as const,
+			} as const),
+			invalid: /* @__PURE__ */ Object.freeze({
+				icon: '--vn-form-invalid-icon' as const,
+			} as const),
 		} as const),
 		listbox: /* @__PURE__ */ Object.freeze({
 			height: '--vn-listbox-height' as const,

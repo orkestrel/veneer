@@ -142,6 +142,54 @@ describe('theme packs', () => {
 		expect(read(requireValue(outside), 'light').length).toBeGreaterThan(150)
 	})
 
+	it.each(['light', 'dark'] as const)(
+		"draws the One Half valid and invalid icons in the pack's feedback colors in %s, where Bootstrap's fixed fills differ from them in dark",
+		(mode) => {
+			for (const text of [stock, styles, sheet]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const controls =
+				'<input class="form-control is-valid" aria-label="Valid"><input class="form-control is-invalid" aria-label="Invalid"><select class="form-select is-valid" aria-label="Chosen"><option>One</option></select><select class="form-select is-invalid" aria-label="Refused"><option>One</option></select>'
+			const fixture = render(
+				`<div data-vn-theme="one-half" data-bs-theme="${mode}">${controls}</div><div data-bs-theme="${mode}">${controls}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			// The icon's color is written in the image, so the reading takes it from the resolved image.
+			// A select paints its chevron first and the icon after it, so the last color is the icon's.
+			const read = (element: Element): string =>
+				requireValue(
+					[
+						...readStyle(element, 'background-image').matchAll(
+							/(?:fill|stroke)='%23([0-9a-f]{6})'/giu,
+						),
+					].at(-1)?.[1],
+				)
+			const [rooted, stockRoot] = Array.from(fixture.children)
+			const [valid, invalid, chosen, refused] = Array.from(requireValue(rooted).children)
+			for (const [element, token] of [
+				[valid, '--bs-form-valid-color'],
+				[invalid, '--bs-form-invalid-color'],
+				[chosen, '--bs-form-valid-color'],
+				[refused, '--bs-form-invalid-color'],
+			] as const) {
+				expect(
+					matchesColor(`#${read(requireValue(element))}`, readToken(requireValue(element), token)),
+					`${mode} ${element?.getAttribute('aria-label')}`,
+				).toBe(true)
+			}
+			// Control: outside the pack, Bootstrap's own icon keeps its fixed fill, which is not the feedback color in dark.
+			const [plain] = Array.from(requireValue(stockRoot).children)
+			expect(read(requireValue(plain))).toBe('198754')
+			expect(
+				matchesColor(
+					`#${read(requireValue(plain))}`,
+					readToken(requireValue(plain), '--bs-form-valid-color'),
+				),
+			).toBe(mode === 'light')
+		},
+	)
+
 	it('holds every One Half bar at or above its ratio in light and dark, beside buildContrast controls', () => {
 		for (const text of [stock, styles, sheet]) {
 			const adopted = adoptSheet(text)

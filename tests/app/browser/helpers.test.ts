@@ -10,6 +10,7 @@ import { BREAKPOINTS, RECORD_TONES } from '../../../app/browser/constants.js'
 import {
 	buildElement,
 	collectFamilies,
+	collectIdleCommands,
 	collectMatrix,
 	collectNames,
 	createPresence,
@@ -20,6 +21,7 @@ import {
 	describeSections,
 	describeState,
 	describeWakeRefusal,
+	holdButton,
 	resolvePack,
 	resolveTheme,
 	matchOwner,
@@ -31,6 +33,7 @@ import {
 	replaceRequired,
 	selectSettingsPane,
 	selectSurface,
+	syncCommands,
 } from '../../../app/browser/helpers.js'
 import { collectLeaves } from '../../setup.js'
 
@@ -791,5 +794,102 @@ describe('describeCopyFailure', () => {
 		expect(describeCopyFailure({ ...reading, error: { name: 'NotSupportedError' } })).toBe(
 			'Copy refused by the browser',
 		)
+	})
+})
+
+describe('holdButton', () => {
+	it('disables a button after handing focus to its heir, and moves nothing for a button that does not hold focus', () => {
+		const root = render(
+			'<button id="save" type="button">Save</button><button id="other" type="button">Other</button><input id="field" aria-label="Field">',
+		)
+		try {
+			const save = requireValue(root.querySelector<HTMLButtonElement>('#save'))
+			const other = requireValue(root.querySelector<HTMLButtonElement>('#other'))
+			const field = requireValue(root.querySelector<HTMLInputElement>('#field'))
+			save.focus()
+			holdButton(save, true, field)
+			expect([save.disabled, document.activeElement]).toStrictEqual([true, field])
+			// Enabling moves nothing, and holding a button that lacks focus leaves focus where it is.
+			holdButton(save, false, other)
+			expect([save.disabled, document.activeElement]).toStrictEqual([false, field])
+			holdButton(other, true, save)
+			expect([other.disabled, document.activeElement]).toStrictEqual([true, field])
+			// Control: with no heir, nothing takes focus from the button that held it.
+			holdButton(save, false)
+			save.focus()
+			holdButton(save, true)
+			expect(save.disabled).toBe(true)
+			expect(document.activeElement).not.toBe(field)
+		} finally {
+			root.remove()
+		}
+	})
+})
+
+describe('collectIdleCommands', () => {
+	const row = (host: string, name: string, commands: readonly string[]): string =>
+		`<li aria-label="${name}"><button type="button" draggable="true" aria-label="Move ${name}"></button>${commands
+			.map(
+				(command) =>
+					`<button type="button" command="${command}" commandfor="${host}" aria-label="${name} ${command}"></button>`,
+			)
+			.join('')}</li>`
+	const markup = [
+		`<ul id="solo" data-vn-drag>${['a', 'b'].map((name) => row('solo', name, ['--previous', '--next', '--first', '--last', '--backward', '--forward'])).join('')}</ul>`,
+		`<ul id="left" data-vn-drag="parcels">${row('left', 'c', ['--previous', '--next', '--backward', '--forward'])}</ul>`,
+		`<ul id="right" data-vn-drag="parcels">${row('right', 'd', ['--previous', '--next', '--backward', '--forward'])}${row('right', 'e', ['--backward', '--forward'])}</ul>`,
+	].join('')
+
+	it('names the commands with nowhere to go at each end of a list and of a group, beside a list outside every group', () => {
+		const root = render(markup)
+		try {
+			const idle = collectIdleCommands(root).map((button) => button.getAttribute('aria-label'))
+			expect(idle).toStrictEqual([
+				// A list outside every group keeps no crossing command.
+				'a --previous',
+				'a --first',
+				'a --backward',
+				'a --forward',
+				'b --next',
+				'b --last',
+				'b --backward',
+				'b --forward',
+				// A one-row list is first and last, and its group's first list holds no way back.
+				'c --previous',
+				'c --next',
+				'c --backward',
+				// The group's last list holds no way forward.
+				'd --previous',
+				'd --forward',
+				'e --forward',
+			])
+			// Control: a command that moves its row is not idle, so the reading can come up short.
+			expect(idle).not.toContain('a --next')
+			expect(idle).not.toContain('d --next')
+			expect(idle).not.toContain('c --forward')
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('disables the idle commands, enables the rest, and hands focus to the row grip when a focused command goes idle', () => {
+		const root = render(markup)
+		try {
+			syncCommands(root)
+			const read = (label: string): HTMLButtonElement =>
+				requireValue(root.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`))
+			expect(read('a --previous').disabled).toBe(true)
+			expect(read('a --next').disabled).toBe(false)
+			// The second row of the first list takes the first row's place.
+			const solo = requireValue(root.querySelector('#solo'))
+			solo.append(requireValue(solo.firstElementChild))
+			read('a --next').focus()
+			syncCommands(root)
+			expect(read('a --next').disabled).toBe(true)
+			expect(read('a --previous').disabled).toBe(false)
+			expect(document.activeElement).toBe(read('Move a'))
+		} finally {
+			root.remove()
+		}
 	})
 })

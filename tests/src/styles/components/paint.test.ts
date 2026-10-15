@@ -85,6 +85,10 @@ describe('paint components', () => {
 			'.form-range::-webkit-slider-thumb:active',
 			'.form-range:disabled::-webkit-slider-thumb',
 			'.form-range:focus::-webkit-slider-thumb',
+			'.was-validated .form-control:valid, .form-control.is-valid',
+			'.was-validated .form-control:invalid, .form-control.is-invalid',
+			'.was-validated .form-select:valid:not([multiple]):not([size]), .was-validated .form-select:valid:not([multiple])[size="1"], .form-select.is-valid:not([multiple]):not([size]), .form-select.is-valid:not([multiple])[size="1"]',
+			'.was-validated .form-select:invalid:not([multiple]):not([size]), .was-validated .form-select:invalid:not([multiple])[size="1"], .form-select.is-invalid:not([multiple]):not([size]), .form-select.is-invalid:not([multiple])[size="1"]',
 		]
 		expect(readings).toEqual([
 			{
@@ -139,6 +143,43 @@ describe('paint components', () => {
 			[hover, '--bs-btn-hover-bg #010203'],
 			[ROWS.length + 3 + hover, '--bs-btn-hover-bg #010203'],
 		])
+	})
+
+	it("draws the validation icons from paint tokens, equal to Bootstrap's with no pack in light and dark, beside a pack that retunes one token", () => {
+		const icons =
+			'<input class="form-control is-valid"><input class="form-control is-invalid"><textarea class="form-control is-valid"></textarea><select class="form-select is-valid"><option>Pier</option></select><select class="form-select is-invalid"><option>Pier</option></select><form class="was-validated"><input class="form-control" value="x" required><input class="form-control" required></form>'
+		const fixture = render(
+			`<div data-mode="light">${icons}</div><div data-mode="dark" data-bs-theme="dark">${icons}</div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const planted =
+			"@layer theme { :root { --vn-form-valid-icon: url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3e%3cpath fill='%23123456' d='M0 0h1v1z'/%3e%3c/svg%3e\"); } }"
+		const readings = [[bootstrap], [bootstrap, styles], [bootstrap, styles, planted]].map(
+			(texts) => {
+				const sheets = texts.map((text) => adoptSheet(text))
+				try {
+					return Array.from(fixture.children).flatMap((mode) =>
+						Array.from(mode.querySelectorAll('.form-control, .form-select'), (element) =>
+							readStyle(element, 'background-image'),
+						),
+					)
+				} finally {
+					for (const sheet of sheets) sheet.release()
+				}
+			},
+		)
+		const [alone, added, retuned] = readings
+		// Seven fields in two modes, each painting an icon.
+		expect(requireValue(alone)).toHaveLength(14)
+		expect(requireValue(alone).every((image) => image.includes('data:image/svg+xml'))).toBe(true)
+		expect(added).toEqual(alone)
+		// The valid token feeds the valid field, the textarea, the select, and the validated field,
+		// and leaves the invalid ones as they were.
+		const changed = requireValue(retuned).flatMap((image, index) =>
+			image === requireValue(alone)[index] ? [] : [index % 7],
+		)
+		expect(changed).toEqual([0, 2, 3, 5, 0, 2, 3, 5])
+		expect(requireValue(retuned).filter((image) => image.includes('%23123456'))).toHaveLength(8)
 	})
 
 	it("keeps hover, keyboard focus, press, and disabled paint equal to Bootstrap's through a real pointer and Tab", async () => {

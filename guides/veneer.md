@@ -867,7 +867,9 @@ bundled CSS declares in root, theme, and component rules, excluding names read o
 `var()` fallback. The `veneer` group holds every `--vn-*` name the built `./styles` sheet declares
 on any selector. Its drag group declares `--vn-drag-color`, `--vn-drag-size`, and
 `--vn-drag-opacity` under `TOKEN_NAMES.veneer.drag`. Its splitter group declares
-`--vn-splitter-size` and `--vn-splitter-handle` under `TOKEN_NAMES.veneer.splitter`.
+`--vn-splitter-size` and `--vn-splitter-handle` under `TOKEN_NAMES.veneer.splitter`. Its form
+group declares `--vn-form-focus-border` and `--vn-form-range-active-bg`, and the valid and invalid
+icons as `--vn-form-valid-icon` and `--vn-form-invalid-icon`, under `TOKEN_NAMES.veneer.form`.
 Both registries hold names, not CSS values, so the entry ships no sheet,
 writes no cascade layer, and has no override path. The `exports the registries and coded error contract`
 case pins the entry; see the [core proofs](../tests/src/core/index.test.ts). The
@@ -3345,6 +3347,9 @@ The partial covers the following components:
 - A `form-range` thumb fills with `--bs-primary`, a pressed thumb with `--vn-form-range-active-bg`,
   and a disabled thumb with `--bs-secondary-color`, and a focused thumb's ring reads
   `--bs-focus-ring-color` around a `--bs-white` gap.
+- A `form-control` or `form-select` with `is-valid`, `is-invalid`, or a `:valid` or `:invalid`
+  state inside `was-validated` draws its icon from `--vn-form-valid-icon` or
+  `--vn-form-invalid-icon`; a select sets `--bs-form-select-bg-icon` to it.
 - The `blockquote-footer` text, the `dropdown-menu` header, the disabled `btn-link` label, and a
   disabled `form-floating` label read `--bs-gray-600`, the token Bootstrap's Sass source names for
   those grays.
@@ -3353,31 +3358,39 @@ Every label ink keeps Bootstrap's value: white on primary, secondary, success, d
 black on info, warning, and light. The `text-bg-KEY` classes write the same ink as an important
 literal that no layered rule changes, so a pack derives its fills under those inks. Validation
 paint stays Bootstrap's: each focus, checked, and indeterminate rule skips a control that carries
-`is-valid` or `is-invalid` or matches `:valid` or `:invalid` inside `was-validated`. The
+`is-valid` or `is-invalid` or matches `:valid` or `:invalid` inside `was-validated`. The one
+exception is the validation icon. Bootstrap writes its color into the image, so no root token
+reaches it; a `form-control` and a `form-select` with a valid or invalid state read the
+`--vn-form-valid-icon` or `--vn-form-invalid-icon` token, which holds the whole image, drawn in
+Bootstrap's `#198754` and `#dc3545` by default and in the pack's own `--bs-form-valid-color` and
+`--bs-form-invalid-color` under One Half, so the icon and the feedback text beside it share one
+color in both color modes. The
 `dropdown-menu-dark` class keeps its own header gray. The badge ink, the check, radio, dash, and
 switch marks, the switch focus knob, the accordion chevrons, the select chevron, the close icon,
 the `navbar` and `carousel-dark` dark variants, placeholders, striped progress bars, backdrops, and
 tooltips keep Bootstrap's compiled colors.
 
-The following table lists the paint tokens of the `primary` key and the two form tokens, with the
+The following table lists the paint tokens of the `primary` key and the four form tokens, with the
 Bootstrap property each one feeds and its default; every key carries the same token names:
 
-| Token                            | Feeds                                                           | Default        |
-| -------------------------------- | --------------------------------------------------------------- | -------------- |
-| `--vn-btn-primary-hover-bg`      | `--bs-btn-hover-bg` of `btn-primary`                            | `#0b5ed7`      |
-| `--vn-btn-primary-hover-border`  | `--bs-btn-hover-border-color` of `btn-primary`                  | `#0a58ca`      |
-| `--vn-btn-primary-active-bg`     | `--bs-btn-active-bg` of `btn-primary`                           | `#0a58ca`      |
-| `--vn-btn-primary-active-border` | `--bs-btn-active-border-color` of `btn-primary`                 | `#0a53be`      |
-| `--vn-btn-primary-focus-rgb`     | `--bs-btn-focus-shadow-rgb` of `btn-primary` and `btn-link`     | `49, 132, 253` |
-| `--vn-btn-outline-primary-ink`   | The label and border of `btn-outline-primary`                   | `#0d6efd`      |
-| `--vn-table-primary-bg`          | `--bs-table-bg` of `table-primary`                              | `#cfe2ff`      |
-| `--vn-table-primary-ink`         | The plain, striped, active, and hover colors of `table-primary` | `#000`         |
-| `--vn-table-primary-border`      | `--bs-table-border-color` of `table-primary`                    | `#a6b5cc`      |
-| `--vn-table-primary-striped-bg`  | `--bs-table-striped-bg` of `table-primary`                      | `#c5d7f2`      |
-| `--vn-table-primary-active-bg`   | `--bs-table-active-bg` of `table-primary`                       | `#bacbe6`      |
-| `--vn-table-primary-hover-bg`    | `--bs-table-hover-bg` of `table-primary`                        | `#bfd1ec`      |
-| `--vn-form-focus-border`         | The focused control border                                      | `#86b7fe`      |
-| `--vn-form-range-active-bg`      | The pressed range thumb                                         | `#b6d4fe`      |
+| Token                            | Feeds                                                           | Default            |
+| -------------------------------- | --------------------------------------------------------------- | ------------------ |
+| `--vn-btn-primary-hover-bg`      | `--bs-btn-hover-bg` of `btn-primary`                            | `#0b5ed7`          |
+| `--vn-btn-primary-hover-border`  | `--bs-btn-hover-border-color` of `btn-primary`                  | `#0a58ca`          |
+| `--vn-btn-primary-active-bg`     | `--bs-btn-active-bg` of `btn-primary`                           | `#0a58ca`          |
+| `--vn-btn-primary-active-border` | `--bs-btn-active-border-color` of `btn-primary`                 | `#0a53be`          |
+| `--vn-btn-primary-focus-rgb`     | `--bs-btn-focus-shadow-rgb` of `btn-primary` and `btn-link`     | `49, 132, 253`     |
+| `--vn-btn-outline-primary-ink`   | The label and border of `btn-outline-primary`                   | `#0d6efd`          |
+| `--vn-table-primary-bg`          | `--bs-table-bg` of `table-primary`                              | `#cfe2ff`          |
+| `--vn-table-primary-ink`         | The plain, striped, active, and hover colors of `table-primary` | `#000`             |
+| `--vn-table-primary-border`      | `--bs-table-border-color` of `table-primary`                    | `#a6b5cc`          |
+| `--vn-table-primary-striped-bg`  | `--bs-table-striped-bg` of `table-primary`                      | `#c5d7f2`          |
+| `--vn-table-primary-active-bg`   | `--bs-table-active-bg` of `table-primary`                       | `#bacbe6`          |
+| `--vn-table-primary-hover-bg`    | `--bs-table-hover-bg` of `table-primary`                        | `#bfd1ec`          |
+| `--vn-form-focus-border`         | The focused control border                                      | `#86b7fe`          |
+| `--vn-form-range-active-bg`      | The pressed range thumb                                         | `#b6d4fe`          |
+| `--vn-form-valid-icon`           | The valid icon of a `form-control` and a `form-select`          | Check in `#198754` |
+| `--vn-form-invalid-icon`         | The invalid icon of a `form-control` and a `form-select`        | Mark in `#dc3545`  |
 
 The `_variants.scss` partial holds Bootstrap's eight fills, their inks, and its hover, press, and
 table amounts as Sass data, and `_defaults.scss` computes every default from it with the
@@ -3395,9 +3408,16 @@ case drives the button states, the
 `paints focus, checked, indeterminate, and range states from tokens and keeps validation paint, beside the partial with its guard removed`
 case reads the control states, the
 `repaints every covered component from a sentinel pack in a light root and a dark island, keeping Bootstrap's inks`
-case retunes every token at once, and the
+case retunes every token at once, the
 `keeps the dark dropdown menu's own header gray under a sentinel pack, beside a light menu that follows it`
-case reads the dark menu; see the [paint proofs](../tests/src/styles/components/paint.test.ts).
+case reads the dark menu, and the
+`draws the validation icons from paint tokens, equal to Bootstrap's with no pack in light and dark, beside a pack that retunes one token`
+case reads the icons of seven fields with and without the styles sheet and with one token retuned; see
+the [paint proofs](../tests/src/styles/components/paint.test.ts). The
+`draws the One Half valid and invalid icons in the pack's feedback colors in %s, where Bootstrap's fixed fills differ from them in dark`
+case reads each icon's color from the resolved image beside the pack's feedback token in light and
+dark, and reads Bootstrap's fixed `#198754` outside the pack; see the
+[theme proofs](../tests/src/styles/themes/index.test.ts).
 Chromium computes no style for a range thumb pseudo-element, so the state case reads the thumb
 rules where the sheet declares them. The `pins every Veneer token leaf to the built styles sheet both ways`
 case pins the paint tokens to the one `:where(:root)` site, and the
@@ -4604,8 +4624,8 @@ where the figure holds one, such as Tabs with panes and Disabled tab selection, 
 content, such as Warehouse, and none reads an engine word such as refusal, as the
 `names every tablist in %s, after the title its figure shows where it has one, and in no engine vocabulary`
 case reads in Navs and tabs and List group. A dismiss control carries its action and its object,
-Close the shipment alert and Close the retained notification toast, and never its state, as the
-`names every dismiss control in %s for its action and never for its state` case reads in Alerts and
+Close the unsaved changes alert and Close the retained notification toast, and never its state, as
+the `names every dismiss control in %s for its action and never for its state` case reads in Alerts and
 Toasts. The retained notification status takes the name of its heading, as the
 `names the retained notification status of the Toasts section` case reads. The primary, success,
 warning, and danger alerts with icons draw an icon each, the danger alert's octagon beside the
@@ -4642,9 +4662,13 @@ body whose specimens sit side by side keeps the `d-flex` and `flex-wrap` classes
 
 ### Specimen geometry
 
-Every specimen stays inside its figure. Sizing percentage bars use an unclipped `ratio-21x9` frame,
-whose definite width and height bound their percentages, so each bar reads its parent percentage;
-see the [factory proofs](../tests/app/browser/factories.test.ts). Specimens sized to the viewport
+Every specimen stays inside its figure. Sizing percentage bars use a `ratio-21x9` track with
+`overflow-hidden`, whose definite width and height bound their percentages, so each bar reads its
+parent percentage, and whose rounded border clips the bar's square corner instead of letting it paint
+over the border. The
+`clips each sizing bar to its rounded track and keeps each percentage bar at its parent percentage, where an unclipped track lets the bar paint over its border`
+case reads the clip, and hit-tests the bar's corner on the track's padding edge beside the same bar
+with the clip removed; see the [factory proofs](../tests/app/browser/factories.test.ts). Specimens sized to the viewport
 retain clipping to fit inside the figure, except the Small viewport height matrix: a fraction of
 the viewport only differs from its neighbors where the bars stand beside each other in a row as
 tall as the viewport, so the `createViewport` function heads each bar with its value, sits the
@@ -4666,8 +4690,85 @@ inside their figure. The following table names the spelling each layout intent u
 | A transform that keeps its place                    | `offset-6 translate-middle-x`                                                          | Fixed top and bottom             |
 | Hold a frozen panel inside its frame                | a positioned wrapper sized by `col-9` or by a `ratio-21x9` box                         | The offcanvas previews           |
 | A term that truncates inside a wrapping body        | `mw-100` on the wrapper                                                                | The Typography description lists |
-| Reserve room for visible overflow                   | an outer `ratio ratio-1x1` box with a plain child holding the `ratio-21x9` frame       | Overflow                         |
+| Reserve room for visible overflow                   | `pb-5` on the cell of a frame whose overflow stays visible, and `py-2` on every other  | Overflow                         |
 | Keep an image at its intrinsic height in a flex row | `align-self-start` on the image                                                        | Media row with a stretched link  |
+
+A demonstration bar that stands for a size, a column, an offset, a margin, a padding, or a flex item
+fills with `bg-primary bg-opacity-50` and takes a `border-primary` edge, so its extent reads against
+a light and a dark surface and against both One Half looks, where the subtle fill vanished on a
+dark surface. The
+`fills every demonstration bar so its edge reads 3:1 and its body 1.5:1 against its track in the $name look, beside the stock subtle pair`
+case reads the edge at 3:1 and the body at 1.5:1 against the surface behind the bar in the light,
+dark, One Half light, and One Half dark looks, and reads the stock `bg-primary-subtle` pair under
+both bars on the same surface; see the [factory proofs](../tests/app/browser/factories.test.ts).
+
+The Overflow frames sit in a `col-8 col-sm-4` column, so each frame is a `ratio-21x9` box that
+stays shorter than its five lines at every width. A cell pads by `py-2`, and the cell of a frame whose
+overflow stays visible pads below by `pb-5`, which holds the spill the frame lets out; no square
+reserves room under a frame that spills nothing, so the section stays under 2500 px at 1280 px and
+at 390 px. The
+`keeps overflow visible outside its frame and hints before the specimen scrollers that scroll sideways, and before no other`
+case reads the padding of each cell, the clearance of each visible frame, and the section height at
+both widths.
+
+The Spacing section stands its matrices behind `createTabs` tabs, one for each edge, All sides, Top,
+Bottom, Start, End, Horizontal, and Vertical, each holding its margin matrix and its padding
+matrix, and one Gap tab holding the row gap, gap, and column gap matrices. A section names its tabs
+in `Section.tabs` and each `Owner` row names its tab in `Owner.tab`; the tablist takes the name
+`SECTION groups`, a tab and its pane take the ids `ID-tab-TITLE` and `ID-pane-TITLE`, and the section
+carries no "On this page" strip, because a link to a figure in a hidden pane lands nowhere. Only the
+first tab's pane shows at rest, and each tab shows its pane through Bootstrap's tab engine. The
+`names a tab of its section on every row that stands in a tab, and fills every tab` case pins the
+data, the
+`stands each entry behind a tab that names its pane, with the first tab selected and its pane shown`
+case pins `createTabs`, and the
+`stands the Spacing matrices behind one tab for each edge and the gaps, so one pair of matrices shows at a time in a section of a readable length`
+case reads each pane's figures, shows one pane at a time, and keeps each pane under 2500 px at
+1280 px beside the section with every pane shown at once; see the
+[constant proofs](../tests/app/browser/constants.test.ts) and the
+[factory proofs](../tests/app/browser/factories.test.ts).
+
+The Wrapping and breaking matrix draws each of `text-wrap`, `text-nowrap`, and `text-break` through
+`createProse`: one sentence with a token longer than its frame, in a `d-flex` frame of `w-50`. A card
+sets `word-wrap: break-word` on everything in it, which would break the token under every class in a
+block frame, so the sentence is a flex item whose minimum size is its longest unbreakable run: under
+`text-wrap` it breaks at the space and lets the token run past the frame, under `text-nowrap` it
+keeps one line, and only under `text-break` the token splits inside the frame. The
+`draws each wrapping class in a narrow frame, where wrap breaks at the spaces, nowrap keeps one line, and break splits the long token inside the frame`
+case reads each frame's lines and overrun at 1280 px and 390 px, and reads the overrun inside the
+card.
+
+A shadow stands on a fixed light stage, a `text-bg-light rounded p-4 bg-white` frame with
+`data-bs-theme="light"`, because a shadow only darkens and no dark surface shows it, and a fixed dark
+fill stands on a `bg-body-secondary border rounded p-3` stage: the dark navbars, the `table-dark`
+row, the `list-group-item-dark` item, the `bg-dark` close-button surfaces, and the `text-bg-dark`
+tiles and card. The `placeholder` color row draws `bg-secondary` where `bg-body-secondary` equaled
+the card at half opacity. The
+`stands each shadow on a light stage that reads its edge in the $name look, beside a shadow on the card`
+case reads the contrast of black at each shadow's alpha against its stage at 1.15 in the four looks,
+and the
+`stages each fixed dark specimen on a lighter stage so it reads apart from it in the $name look, beside the card it vanished into`
+case reads each dark specimen against its stage at 1.15, beside a dark fill on the card, which reads
+as no fill in both dark looks; see the [factory proofs](../tests/app/browser/factories.test.ts).
+
+The engine table sits in a `card` with its sideways hint, and its prose column wraps, so no word is
+cut at the card edge from the `sm` breakpoint; the hint shows only below it, where the table scrolls,
+and the
+`frames the engine table in a card and lets its prose wrap, with the sideways hint only where the table scrolls`
+case reads the scroll width and the hint at 1280 px and 390 px. The Images and Figures illustrations
+draw their scenes in the dark palette that the Card and Carousel sections use, so none glares on a
+dark surface, and the
+`draws the Images and Figures illustrations in the dark scene palette that the Card section uses, beside the pale scene they drew before`
+case reads each image's mean luminance. The Object fit specimens fit `SPECIMEN_IMAGE`, an SVG with
+`preserveAspectRatio="none"` that stretches itself to the box it is given, so `object-fit-fill`
+stretches the circle where `object-fit-contain` letterboxes it, and `object-fit-scale-down` fits
+`SPECIMEN_THUMBNAIL`, an image smaller than its box, so it draws at its own size where contain
+scales it up; the
+`stretches the fill specimen where contain letterboxes it, and draws scale-down at the image own smaller size`
+case reads a painted pixel of each specimen and the natural size of each image. The Input group's
+readonly share link reads `larkspur.example/t/LF-2041` and the Breadcrumb's crumbs read Projects, Harbor Bridge, and
+Inspections, so the link fits its field and each trail stays on one line at 390 px, as the
+`keeps the readonly share link inside its field and each breadcrumb on one line at 390` case reads.
 
 The `holds each z-index panel at half its stage` case reads each Index over source order panel at
 half its stage's width and height, anchored at its corner or its center, within 1 px at 1280 px
@@ -4741,21 +4842,43 @@ icon font's stylesheet. No loaded sheet declares a `bi-NAME` class, so the page 
 
 The following specimens exercise the native modules:
 
-| Specimen                | Control                                                                                                                                                        | Result                                                                                                                                                                                                                                                                                                   |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Copy button             | The copy button, composed through `createCopierPlugin()` in `app/browser/Reference.ts`                                                                         | A polite `Copy status` output reads `Copied` after success, and after a failure it names the reason.                                                                                                                                                                                                     |
-| Native sortable list    | The `Dispatch priorities` list and the `Returns queue` list with the `drag-success` class, composed through `createDragPlugin()` in `app/browser/Reference.ts` | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The `./styles` sheet paints the dragged row and the insertion line, and on the Returns queue it draws the line and the drop tint in the success emphasis color, over its warning row too.      |
-| Keep-screen-on toggle   | The Keep screen on button, composed through `createWakePlugin()` in `app/browser/Reference.ts`                                                                 | The polite Screen lock status output reads Screen stays on, Screen can sleep, a refusal with its reason, or Screen lock release failed. After a refusal, a detail list beside it prints the facts behind the reason.                                                                                     |
-| Fullscreen toggle       | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/Reference.ts`                                                               | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                                                                                                                                            |
-| Relative time           | The card footer and dispatch table, composed through `createTimePlugin()` in `app/browser/Reference.ts`                                                        | Fixed ISO instants gain relative text at runtime. The polite Relative time changes output counts the section's change events.                                                                                                                                                                            |
-| Acknowledged form edits | The Dispatch preferences form, composed through `createVeneerForm()` in `app/browser/Reference.ts`                                                             | The session-only specimen acknowledges a Form receipt on Save and restores its baseline on Reset. Settings demonstrates actual device persistence; submitting alone never acknowledges a save.                                                                                                           |
-| Table column sort       | The Dispatch table, composed through `createVeneerTable()` in `app/browser/Reference.ts`                                                                       | Header buttons cycle ascending, descending, and store order. The polite Dispatch sort status output names the column and direction, or reads Unsorted.                                                                                                                                                   |
-| Command palette         | The Actions button and its palette, composed through `createPalettePlugin()` in `app/browser/Reference.ts`, with no shortcut                                   | Enter, a click, or a tap closes the palette and runs the option: Copy the dispatch note copies the note and the polite Action status output reads `Copied`; Full screen toggles the preview, which holds the palette, and the output reads Fullscreen or Windowed; Go to Sortable list follows its link. |
+| Specimen                | Control                                                                                                                                                        | Result                                                                                                                                                                                                                                                                                                                                                                       |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Copy button             | The copy button, composed through `createCopierPlugin()` in `app/browser/Reference.ts`                                                                         | A polite `Copy status` output reads `Copied` after success, and after a failure it names the reason.                                                                                                                                                                                                                                                                         |
+| Native sortable list    | The `Dispatch priorities` list and the `Returns queue` list with the `drag-success` class, composed through `createDragPlugin()` in `app/browser/Reference.ts` | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The `./styles` sheet paints the dragged row and the insertion line, and on the Returns queue it draws the line and the drop tint in the success emphasis color, over its warning row too. A move with nowhere to go is disabled and hands focus to its row's grip. |
+| Keep-screen-on toggle   | The Keep screen on button, composed through `createWakePlugin()` in `app/browser/Reference.ts`                                                                 | The polite Screen lock status output reads Screen stays on, Screen can sleep, a refusal with its reason, or Screen lock release failed. After a refusal, a detail list beside it prints the facts behind the reason.                                                                                                                                                         |
+| Fullscreen toggle       | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/Reference.ts`                                                               | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                                                                                                                                                                                                                |
+| Relative time           | The card footer and dispatch table, composed through `createTimePlugin()` in `app/browser/Reference.ts`                                                        | Fixed ISO instants gain relative text at runtime. The polite Relative time changes output counts the section's change events.                                                                                                                                                                                                                                                |
+| Acknowledged form edits | The Dispatch preferences form, composed through `createVeneerForm()` in `app/browser/Reference.ts`                                                             | The session-only specimen acknowledges a Form receipt on Save and restores its baseline on Reset, and holds both disabled while the form is clean. Settings demonstrates actual device persistence; submitting alone never acknowledges a save.                                                                                                                              |
+| Table column sort       | The Dispatch table, composed through `createVeneerTable()` in `app/browser/Reference.ts`                                                                       | Header buttons cycle ascending, descending, and store order. The polite Dispatch sort status output names the column and direction, or reads Unsorted.                                                                                                                                                                                                                       |
+| Command palette         | The Actions button and its palette, composed through `createPalettePlugin()` in `app/browser/Reference.ts`, with no shortcut                                   | Enter, a click, or a tap closes the palette and runs the option: Copy the dispatch note copies the note and the polite Action status output reads `Copied`; Full screen toggles the preview, which holds the palette, and the output reads Fullscreen or Windowed; Go to Sortable list follows its link.                                                                     |
 
 The `runs the command palette specimen's copy, full-screen, and link actions after its dialog closes`
 case runs each option by keyboard through the mounted showcase and reads the status, the
 full-screen element, and the arrival; see the
 [section proofs](../tests/app/browser/sections/integration.test.ts).
+
+An action with nothing to do is disabled in the reference as it is on the pages. The Form changes
+specimen disables Save and Reset while its form is clean, enables both on the first edit, and moves
+focus to the field the person was editing before a press that ends the edit disables the button
+that holds focus, as the
+`holds Save and Reset disabled while the Form changes specimen is clean, and returns focus to the edited field when a press ends the edit`
+case reads through typing and real presses. The Sortable list specimen disables the Up of a list's
+first row, the Down of its last row, and, on the parcel board, the previous-list move of the first
+list and the next-list move of the last, after every move, and hands focus to the row's grip when the
+press that reached an edge held it, as the
+`disables each sortable move that has nowhere to go and hands focus to its grip, in the lists and across the parcel board`
+case reads. `holdButton` disables or enables a button after handing focus to an heir, `collectIdleCommands`
+names the command buttons that have nowhere to move their row, and `syncCommands` applies both after
+each `end.vn.drag` event, as the
+`disables a button after handing focus to its heir, and moves nothing for a button that does not hold focus`,
+`names the commands with nowhere to go at each end of a list and of a group, beside a list outside every group`,
+and
+`disables the idle commands, enables the rest, and hands focus to the row grip when a focused command goes idle`
+cases read; see the [Reference proofs](../tests/app/browser/Reference.test.ts) and the
+[helper proofs](../tests/app/browser/helpers.test.ts). The Drag engine still refuses a press at an
+edge without a move; the page decides which buttons to disable, as the Board does for its own
+cards.
 
 After a refused acquisition, the Keep-screen-on toggle's polite output names one reason, chosen
 in this order: the page isn't in a secure context; the browser has no screen lock, read from a

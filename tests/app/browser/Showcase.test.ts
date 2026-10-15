@@ -3403,7 +3403,8 @@ describe('workbench styles', () => {
 		try {
 			await page.viewport(viewport.width, viewport.height)
 			await buildShowcase()
-			await clickContents('Spacing')
+			// The reference page that scrolls farthest, so the sticky rail pins at every height.
+			await clickContents('Flex')
 			const header = page.getByRole('banner').element()
 			const column = page.getByRole('region', { name: 'Contents', exact: true }).element()
 			const rail = requireValue(document.getElementById('contents-panel'))
@@ -3420,7 +3421,7 @@ describe('workbench styles', () => {
 			scrollTo({ top: 0, behavior: 'instant' })
 			await waitForFrame()
 			expect(scroller.getBoundingClientRect().top).toBeCloseTo(
-				document.getElementById('spacing')?.getBoundingClientRect().top ?? -1,
+				document.getElementById('flex')?.getBoundingClientRect().top ?? -1,
 				1,
 			)
 			scrollTo({ top: 900, behavior: 'instant' })

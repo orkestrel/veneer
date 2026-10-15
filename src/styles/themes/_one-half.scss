@@ -297,7 +297,13 @@ $maps: ();
 	);
 	$map: map.merge(
 		$map,
-		paint-tokens($roles, $focus, blend(variants.$white, map.get($fills, '--bs-primary'), 70%))
+		paint-tokens(
+			$roles,
+			$focus,
+			blend(variants.$white, map.get($fills, '--bs-primary'), 70%),
+			$valid,
+			$invalid
+		)
 	);
 	$maps: map.set($maps, $mode, $map);
 }
