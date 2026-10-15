@@ -2927,21 +2927,31 @@ export function readFrozenShowcase(roots: readonly HTMLElement[]): readonly stri
 	)
 }
 
-/** Waits for the window's scroll position to remain settled across consecutive painted frames. */
-export async function settleShowcaseScroll(): Promise<void> {
-	let previous = `${scrollX}:${scrollY}`
+/**
+ * Waits for a reading to hold across consecutive painted frames.
+ * @param description - The wait described in a timeout error.
+ * @param read - The reading to compare from frame to frame, such as a scroll position or a box.
+ * @returns Completion after the reading stays the same across four painted frames.
+ */
+async function waitForSteady(description: string, read: () => string): Promise<void> {
+	let previous = read()
 	let stable = 0
 	await waitForCondition(
-		'showcase scroll settles',
+		description,
 		async () => {
 			await waitForFrame()
-			const current = `${scrollX}:${scrollY}`
+			const current = read()
 			stable = current === previous ? stable + 1 : 0
 			previous = current
 			return stable >= 4
 		},
 		COMPONENT_WAIT,
 	)
+}
+
+/** Waits for the window's scroll position to remain settled across consecutive painted frames. */
+export async function settleShowcaseScroll(): Promise<void> {
+	await waitForSteady('showcase scroll settles', () => `${scrollX}:${scrollY}`)
 }
 
 /** Names the class and ARIA witnesses used by the transient-write controls. */
@@ -8572,8 +8582,15 @@ export function renderListboxFixture(options: ListboxFixtureOptions = {}): Listb
  * @param session - Browser protocol sender.
  * @param element - Connected element that locates the tap.
  * @returns Completion after the browser accepts the touch end; release the emulation with `releaseTouch`.
+ * @remarks The tap waits until the element's box holds across consecutive painted frames. A touch that
+ * lands on a scroller still carrying the momentum of an earlier drag stops that scroll, and Chromium
+ * raises no click for the touch that stopped it.
  */
 export async function tapTouch(session: CDPSender, element: Element): Promise<void> {
+	await waitForSteady('the tap target holds still', () => {
+		const { x, y, width, height } = element.getBoundingClientRect()
+		return `${x}:${y}:${width}:${height}`
+	})
 	const box = element.getBoundingClientRect()
 	await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 	await sendTouch(session, 'touchStart', element, { x: box.width / 2, y: box.height / 2 })
