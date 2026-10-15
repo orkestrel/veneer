@@ -202,8 +202,8 @@ export const BOARD_TEMPLATE = `
  * @remarks
  * Search, the status filter, Clear, and Reset share the toolbar, with Clear beside Reset at the
  * trailing edge. The polite Records status ends the bulk strip beside the actions it reports, in
- * the secondary color, and stays the template's one `output`. The table region holds `svh-50`, so a
- * page of any row count leaves the pager where it was. The Title column takes `w-100` and the rest take their content,
+ * the secondary color, and stays the template's one `output`. The table region holds `svh-lg-50`, so a
+ * page of any row count leaves the pager where it was from lg and follows its rows below lg. The Title column takes `w-100` and the rest take their content,
  * so a page of different titles moves no column once the table fits. The filtered-empty state is
  * the `tfoot` row `[data-record-empty]`, one spanning cell inside the frame that stands in for the
  * folded header and rows. The pager is one row of the page size, the range, and a small pagination.
@@ -228,7 +228,7 @@ export const RECORDS_TEMPLATE = `
  </div>
 </div>
 <p id="records-table-help" class="form-text d-xl-none mb-2">Scroll sideways to compare all columns.</p>
-<div class="table-responsive position-relative border rounded-3 svh-50" role="region" aria-label="Records comparison" aria-describedby="records-table-help" tabindex="0">
+<div class="table-responsive position-relative border rounded-3 svh-lg-50" role="region" aria-label="Records comparison" aria-describedby="records-table-help" tabindex="0">
  <table class="table table-hover align-middle mb-0 caption-top" data-vn-table><caption class="visually-hidden">Work records</caption><thead class="text-nowrap"><tr>
   <th scope="col"><span class="visually-hidden">Selection</span></th>
   <th scope="col" class="w-100"><button type="button" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="title">Title</button></th>

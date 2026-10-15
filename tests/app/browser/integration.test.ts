@@ -1309,7 +1309,7 @@ describe('showcase journeys', () => {
 					.getByLabelText('Password (required)', { exact: true })
 					.element(),
 			).toHaveProperty('type', 'password')
-			// The frame keeps its arrival height through every outcome, so no capture jumps.
+			// Desktop outcomes keep the frame; phone outcomes take their natural height.
 			const frame = requireValue(
 				document
 					.querySelector<HTMLElement>('[data-sign-in-bar]')
@@ -1356,7 +1356,7 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					assert.equal(frame.getBoundingClientRect().height, arrival)
+					assert.isTrue(OWN.width < 992 || frame.getBoundingClientRect().height === arrival)
 					await placeShowcaseCapture(PORTFOLIO, 'sign-in-invalid', CAPTURE)
 					placed.add('sign-in-invalid')
 				}
@@ -1388,7 +1388,7 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					assert.equal(frame.getBoundingClientRect().height, arrival)
+					assert.isTrue(OWN.width < 992 || frame.getBoundingClientRect().height === arrival)
 					await placeShowcaseCapture(PORTFOLIO, 'sign-in-refused', CAPTURE)
 					placed.add('sign-in-refused')
 				}
@@ -1414,7 +1414,7 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					assert.equal(frame.getBoundingClientRect().height, arrival)
+					assert.isTrue(OWN.width < 992 || frame.getBoundingClientRect().height === arrival)
 					await placeShowcaseCapture(PORTFOLIO, 'sign-in-accepted', CAPTURE)
 					placed.add('sign-in-accepted')
 				}
@@ -1479,7 +1479,7 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					assert.equal(frame.getBoundingClientRect().height, arrival)
+					assert.isTrue(OWN.width < 992 || frame.getBoundingClientRect().height === arrival)
 					await placeShowcaseCapture(PORTFOLIO, 'sign-in-created', CAPTURE)
 					placed.add('sign-in-created')
 				}

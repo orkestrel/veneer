@@ -21,6 +21,60 @@ import {
 } from '../../setupBrowser.js'
 
 describe('Access', () => {
+	it.each([320, 360, 390, 440, 991])(
+		'uses natural access pane and status heights below lg at %i px',
+		async (width) => {
+			try {
+				await page.viewport(width, 844)
+				await buildShowcase()
+				await enterPage('Sign in')
+				const pane = page.getByRole('tabpanel', { name: 'Sign in', exact: true }).element()
+				const content = requireValue(pane.parentElement)
+				const status = page.getByRole('status', { name: 'Sign in status', exact: true }).element()
+				expect.soft(requireValue(status.parentElement).getBoundingClientRect().height).toBe(0)
+				expect(content.getBoundingClientRect().height).toBe(
+					requireValue(pane.querySelector('form')).getBoundingClientRect().height,
+				)
+				const height = content.getBoundingClientRect().height
+				await page.getByRole('tab', { name: 'Create account', exact: true }).click()
+				await waitForAnimations(content)
+				const create = page.getByRole('tabpanel', { name: 'Create account', exact: true }).element()
+				expect(content.getBoundingClientRect().height).toBe(create.getBoundingClientRect().height)
+				expect(content.getBoundingClientRect().height).not.toBe(height)
+				await page.viewport(992, 844)
+				await waitForCondition(
+					'access panes level from lg',
+					() => getComputedStyle(content).display === 'grid',
+				)
+				await page.viewport(width, 844)
+				await waitForCondition(
+					'access panes return to natural flow',
+					() => getComputedStyle(content).display === 'block',
+				)
+				await page.getByRole('tab', { name: 'Sign in', exact: true }).click()
+				await page.getByRole('button', { name: 'Fill', exact: true }).click()
+				await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+				await waitForCondition(
+					'the natural pane accepts sign in',
+					() => page.getByRole('button', { name: 'Sign out', exact: true }).elements().length === 1,
+				)
+				const accepted = requireValue(content.querySelector('[data-sign-in-accepted]'))
+				expect(
+					requireValue(document.querySelector('[data-sign-in-tabs]')).getBoundingClientRect()
+						.height,
+				).toBe(0)
+				expect(accepted.getBoundingClientRect().left).toBe(content.getBoundingClientRect().left)
+				expect(accepted.getBoundingClientRect().top).toBe(content.getBoundingClientRect().top)
+				expect(accepted.getBoundingClientRect().right).toBeLessThanOrEqual(
+					content.getBoundingClientRect().right,
+				)
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+			}
+		},
+	)
+
 	it('binds native required fields and the revealed password with one message per constraint', async () => {
 		try {
 			await page.viewport(390, 844)
@@ -86,10 +140,7 @@ describe('Access', () => {
 		}
 	})
 
-	it.each([
-		{ width: 1280, height: 800 },
-		{ width: 390, height: 844 },
-	])(
+	it.each([{ width: 1280, height: 800 }])(
 		'holds the Sign in frame at one height through its screen, invalid, refused, accepted, signed-out, and created states, and sets the status quieter than the body, at $width × $height',
 		async ({ width, height }) => {
 			try {
@@ -478,7 +529,14 @@ describe('Access', () => {
 			await toggle.click()
 			expect(field.element().getAttribute('type')).toBe('text')
 			expect(toggle.element().getAttribute('aria-pressed')).toBe('true')
-			expect(readText(toggle.element())).toBe('Show password')
+			expect(readText(toggle.element())).toBe('')
+			expect(toggle.element().getAttribute('aria-label')).toBe('Show password')
+			expect(toggle.element().querySelector('[data-sign-in-conceal]')).not.toBeNull()
+			expect(
+				requireValue(
+					toggle.element().querySelector('[data-sign-in-conceal]'),
+				).getBoundingClientRect().width,
+			).toBeGreaterThan(0)
 			expect(
 				page
 					.getByRole('textbox', { name: 'Email (required)', exact: true })
@@ -488,10 +546,16 @@ describe('Access', () => {
 			await toggle.click()
 			expect(field.element().getAttribute('type')).toBe('password')
 			expect(toggle.element().getAttribute('aria-pressed')).toBe('false')
-			expect(readText(toggle.element())).toBe('Show password')
+			expect(readText(toggle.element())).toBe('')
+			expect(toggle.element().querySelector('[data-sign-in-eye]')).not.toBeNull()
 			await page.viewport(320, 700)
 			await waitForAnimations(document.body)
 			const form = page.getByRole('form', { name: 'Sign in', exact: true }).element()
+			const target = toggle.element().getBoundingClientRect()
+			expect(target.width).toBeGreaterThanOrEqual(24)
+			expect(target.height).toBeGreaterThanOrEqual(24)
+			expect(toggle.element().hasAttribute('title')).toBe(false)
+			expect(target.top).toBe(field.element().getBoundingClientRect().top)
 			expect(toggle.element().getBoundingClientRect().right).toBeLessThanOrEqual(
 				form.getBoundingClientRect().right,
 			)

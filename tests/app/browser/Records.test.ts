@@ -31,6 +31,29 @@ const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 afterEach(() => resetShowcase(VIEWPORT))
 
 describe('Records', () => {
+	it.each([320, 360, 390, 440, 768, 991])(
+		'lets the Records region follow its rows below lg at %i px',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterExample('Records')
+			const region = page.getByRole('region', { name: 'Records comparison', exact: true }).element()
+			const table = requireValue(region.querySelector('table'))
+			expect(region.getBoundingClientRect().height).toBeCloseTo(
+				table.getBoundingClientRect().height + 2,
+				0,
+			)
+			const full = region.getBoundingClientRect().height
+			await clickAccessibleWithin('Review the work', 'button', 'Next')
+			expect(region.getBoundingClientRect().height).toBeLessThan(full)
+			expect(region.scrollHeight).toBe(region.clientHeight)
+			await page.viewport(992, 844)
+			expect(region.getBoundingClientRect().height).toBeCloseTo(422, 0)
+			await page.viewport(width, 844)
+			expect(region.getBoundingClientRect().height).toBeLessThan(full)
+		},
+	)
+
 	it.each(DOCUMENT_WIDTHS.filter((width) => width >= 390))(
 		'centres the filtered empty block inside its table pane at %s',
 		async (width) => {
@@ -610,9 +633,6 @@ describe('Records', () => {
 	it.each([
 		{ width: 1280, height: 800, fits: true, overflows: false },
 		{ width: 1280, height: 600, fits: true, overflows: true },
-		{ width: 768, height: 800, fits: true, overflows: false },
-		{ width: 390, height: 844, fits: false, overflows: false },
-		{ width: 320, height: 844, fits: false, overflows: false },
 	])(
 		'holds the Records table region at one height across pages, details, and an empty search, and its columns at one position where the table fits, at $width × $height',
 		async ({ width, height, fits, overflows }) => {
@@ -634,7 +654,7 @@ describe('Records', () => {
 			const offset = (): number =>
 				Math.round(pager.getBoundingClientRect().top - region.getBoundingClientRect().top)
 			// The region holds a fraction of the small viewport.
-			expect(region.classList.contains('svh-50')).toBe(true)
+			expect(region.classList.contains('svh-lg-50')).toBe(true)
 			// Sub-pixel layout rounds a fixed fraction of the viewport within half a pixel.
 			expect(region.getBoundingClientRect().height).toBeCloseTo(innerHeight * 0.5, 0)
 			const recording = recordBlockSizes([region])
@@ -711,7 +731,7 @@ describe('Records', () => {
 			expect(region.scrollWidth > region.clientWidth, 'the region scrolls sideways').toBe(!fits)
 			expect(drift < 0.5, `columns hold where the table fits, drift ${drift}`).toBe(fits)
 			// Control: without the small viewport height the region follows the page's rows.
-			region.classList.remove('svh-50')
+			region.classList.remove('svh-lg-50')
 			const full = region.getBoundingClientRect().height
 			await clickAccessibleWithin('Review the work', 'button', 'Next')
 			await waitForCondition(
@@ -719,7 +739,7 @@ describe('Records', () => {
 				() => pager.textContent?.includes('Page 2') === true,
 			)
 			expect(region.getBoundingClientRect().height).toBeLessThan(full)
-			region.classList.add('svh-50')
+			region.classList.add('svh-lg-50')
 		},
 		120_000,
 	)

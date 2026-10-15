@@ -3765,7 +3765,9 @@ would cover the edge of the control beside it. The scope leaves four kinds of el
 focus treatment: an element that carries Bootstrap's `focus-ring` helper, a `modal` root, every
 offcanvas root (`offcanvas` and each `offcanvas-BREAKPOINT`), and a splitter separator. A modal and
 an offcanvas root take script focus and write `outline: 0`, so a ring there would frame the whole
-viewport.
+viewport. A heading with `tabindex="-1"` that has no operable role and is not editable retains
+programmatic focus without an outline. A heading in the tab order or carrying an operable role
+keeps the control ring. The focus-owner case in the contrast proofs reads both boundaries.
 
 A surface that stays dark or light in both color modes needs a scope of its own: put
 `data-bs-theme="dark"` on a control over a fixed dark fill, so the emphasis color resolves light on

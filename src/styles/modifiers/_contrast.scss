@@ -62,18 +62,24 @@
 	// These elements draw no ring or draw their own: Bootstrap's `focus-ring` helper, a modal root and
 	// every offcanvas root (`offcanvas` and each `offcanvas-BREAKPOINT`), which take script focus and
 	// write `outline: 0`, and the splitter's separator.
-	$exempt: ".focus-ring, .modal, [class*='offcanvas'], [data-vn-separator]";
+	$heading: ":is(h1, h2, h3, h4, h5, h6, [role='heading'])[tabindex='-1']:not([contenteditable], [role]:not([role='heading']))";
+	$exempt: ".focus-ring, .modal, [class*='offcanvas'], [data-vn-separator], #{$heading}";
+
+	// A navigation destination retains focus for announcement without an operable-control ring.
+	.contrast-focus #{$heading}:focus {
+		outline: 0;
+	}
 
 	// One solid outline replaces the translucent shadow ring Bootstrap draws, so two rings never stack.
 	// The ring is the emphasis color, the foreground Bootstrap sets furthest from the body in each mode
 	// and a theme pack steps to read 4.5:1 on every body surface; unlike a primary-hued ring it also
 	// reads on a solid primary fill. The offset leaves the surface between the ring and a filled
 	// control, so the ring reads against that surface and not against the control's own fill.
-	.contrast-focus :focus:not(#{$exempt}) {
+	.contrast-focus :focus:not(:where(#{$exempt})) {
 		box-shadow: none;
 	}
 
-	.contrast-focus :focus-visible:not(#{$exempt}) {
+	.contrast-focus :focus-visible:not(:where(#{$exempt})) {
 		outline: var(--bs-focus-ring-width) solid var(--bs-emphasis-color);
 		outline-offset: calc(var(--bs-border-width) * 2);
 	}
@@ -113,7 +119,7 @@
 
 	@media (forced-colors: active) {
 		#{$rings},
-		.contrast-focus :focus-visible:not(#{$exempt}),
+		.contrast-focus :focus-visible:not(:where(#{$exempt})),
 		.contrast-focus .btn-check:focus-visible + .btn {
 			outline-color: Highlight;
 		}

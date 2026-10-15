@@ -98,12 +98,18 @@ export class Access {
 		this.#accepted = accepted
 		this.#directory.set(ACCESS_ACCOUNT.email, ACCESS_ACCOUNT)
 		const signal = this.#lifetime.signal
+		const media = (document.defaultView ?? window).matchMedia('(min-width: 992px)')
+		this.#layout(media)
+		media.addEventListener('change', () => this.#layout(media), { signal })
 		// The label stays Show password and aria-pressed carries the state, so the name a person
 		// meets never flips under them.
 		reveal.addEventListener(
 			BUTTON_EVENTS.toggle,
 			() => {
-				password.type = reveal.getAttribute('aria-pressed') === 'true' ? 'text' : 'password'
+				const shown = reveal.getAttribute('aria-pressed') === 'true'
+				password.type = shown ? 'text' : 'password'
+				reveal.querySelector('[data-sign-in-eye]')?.classList.toggle('d-none', shown)
+				reveal.querySelector('[data-sign-in-conceal]')?.classList.toggle('d-none', !shown)
 			},
 			{ signal },
 		)
@@ -197,10 +203,26 @@ export class Access {
 		this.#create = undefined
 		this.#password.value = ''
 		this.#password.type = 'password'
+		this.#reveal.setAttribute('aria-pressed', 'false')
+		this.#reveal.classList.remove('active')
+		this.#reveal.querySelector('[data-sign-in-eye]')?.classList.remove('d-none')
+		this.#reveal.querySelector('[data-sign-in-conceal]')?.classList.add('d-none')
 		this.#reveal.disabled = true
 		this.#sample.disabled = true
 		this.#submit.disabled = true
 		this.#register.disabled = true
+	}
+
+	#layout(media: MediaQueryList): void {
+		this.#stage.querySelector('[data-sign-in-content]')?.classList.toggle('level', media.matches)
+		const sizer = this.#stage.querySelector('[data-sign-in-status-size]')
+		sizer?.classList.toggle('d-block', media.matches)
+		sizer?.classList.toggle('d-none', !media.matches)
+		this.#status.classList.toggle('position-absolute', media.matches)
+		this.#accepted.classList.toggle('position-absolute', media.matches)
+		this.#accepted.classList.toggle('top-50', media.matches)
+		this.#accepted.classList.toggle('start-50', media.matches)
+		this.#accepted.classList.toggle('translate-middle', media.matches)
 	}
 
 	#schema(kind: 'sign-in' | 'create'): FormSchema {
@@ -375,7 +397,9 @@ export class Access {
 			email: this.#text(receipt.values.email).trim(),
 		})
 		this.#entry.hidden = true
-		this.#stage.querySelector('[data-sign-in-tabs]')?.classList.add('invisible')
+		this.#stage
+			.querySelector('[data-sign-in-tabs]')
+			?.classList.add('invisible', 'd-none', 'd-lg-flex')
 		const welcome = this.#accepted.querySelector('[data-sign-in-welcome]')
 		if (welcome !== null)
 			welcome.textContent = `Signed in as ${account.name} for this page session.`
@@ -462,7 +486,9 @@ export class Access {
 		this.#accepted.hidden = true
 		this.#refused.hidden = true
 		this.#entry.hidden = false
-		this.#stage.querySelector('[data-sign-in-tabs]')?.classList.remove('invisible')
+		this.#stage
+			.querySelector('[data-sign-in-tabs]')
+			?.classList.remove('invisible', 'd-none', 'd-lg-flex')
 	}
 
 	#depart(): void {

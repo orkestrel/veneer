@@ -190,10 +190,17 @@ describe('contrast modifiers', () => {
 			expect(element.matches(':focus-visible'), `${owner}`).toBe(true)
 			expect(readFocusRing(element).width, `${owner}`).toBe(0)
 		}
-		// A focusable heading takes the ring, so the zero widths above read a ring that is withheld.
+		// Navigation keeps focus and its announcement without painting a control around the title.
 		const heading = requireValue(fixture.querySelector<HTMLElement>('[data-owner="heading"]'))
 		heading.focus()
 		expect(heading.matches(':focus-visible')).toBe(true)
+		expect(document.activeElement).toBe(heading)
+		expect(readFocusRing(heading).width).toBe(0)
+		// An operable heading and a heading in the tab order retain the control ring.
+		heading.setAttribute('role', 'button')
+		expect(readFocusRing(heading).width).toBe(4)
+		heading.removeAttribute('role')
+		heading.tabIndex = 0
 		expect(readFocusRing(heading).width).toBe(4)
 	})
 
