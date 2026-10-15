@@ -147,7 +147,7 @@ describe('Showcase', () => {
 			expect(readHeadings()).toStrictEqual(['overview-title'])
 			expect(requireValue(document.getElementById('board-title')).localName).toBe('h2')
 			expect(requireValue(document.getElementById('board-title')).className).toBe(
-				'h2 fw-semibold mb-2',
+				'fs-3 fw-semibold mb-1',
 			)
 			// The Board alone is its own page, so its heading is the h1 there.
 			await page
@@ -438,8 +438,12 @@ describe('Showcase', () => {
 				]) {
 					for (const link of nav.querySelectorAll('a')) {
 						const current = link.getAttribute('href') === `#${id}`
-						expect(link.classList.contains('active')).toBe(current)
-						expect(link.getAttribute('aria-current')).toBe(current ? 'location' : null)
+						const inline =
+							id === 'overview' && nav === examples && link.getAttribute('href') === '#board'
+						expect(link.classList.contains('active')).toBe(current || inline)
+						expect(link.getAttribute('aria-current')).toBe(
+							current ? 'location' : inline ? 'true' : null,
+						)
 						if (link.closest('#contents-panel'))
 							assert.equal(link.classList.contains('link-body-emphasis'), !current)
 					}

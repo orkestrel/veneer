@@ -1063,6 +1063,101 @@ describe('createSection', () => {
 })
 
 describe('page and overview composition', () => {
+	it('shell design hides empty guidance while either navigation has matches', () => {
+		const adopted = adoptSheet(sheet + appSheet)
+		const shell = mount(createShell(document, 'light'))
+		try {
+			for (const selector of ['#go-to [data-vn-empty]', '#contents-empty']) {
+				const empty = requireValue(shell.querySelector<HTMLElement>(selector))
+				empty.hidden = true
+				expect(getComputedStyle(empty).display).toBe('none')
+				empty.hidden = false
+				expect(getComputedStyle(empty).display).not.toBe('none')
+			}
+		} finally {
+			shell.remove()
+			adopted.release()
+		}
+	})
+
+	it('shell design marks the inline Board current on Overview', () => {
+		const shell = createShell(document, 'light')
+		const current = shell.querySelectorAll('[data-workbench-examples] [aria-current]')
+		expect(current).toHaveLength(1)
+		expect(current[0]?.getAttribute('href')).toBe('#board')
+		expect(current[0]?.classList.contains('active')).toBe(true)
+	})
+
+	it.each(['Light', 'Dark', 'One Half', 'Go to'])(
+		'shell design gives the %s header button an icon',
+		(label) => {
+			const shell = createShell(document, 'light')
+			const button = requireValue(
+				[...shell.querySelectorAll('header button')].find((entry) => readName(entry) === label),
+			)
+			expect(button.querySelector('svg')).not.toBeNull()
+		},
+	)
+
+	it('shell design scopes selection and supplies palette key hints and empty guidance', () => {
+		const shell = createShell(document, 'light')
+		expect(shell.classList.contains('contrast-outline')).toBe(true)
+		expect(shell.querySelector('#go-to-list')?.classList.contains('select-subtle')).toBe(true)
+		expect(shell.querySelector('#contents-panel nav')?.classList.contains('select-subtle')).toBe(
+			true,
+		)
+		expect(
+			[...shell.querySelectorAll('#go-to .modal-footer kbd')].map((key) => key.textContent),
+		).toEqual(['↑', '↓', 'Enter', 'Esc'])
+		for (const selector of ['#go-to [data-vn-empty]', '#contents-empty']) {
+			const empty = requireValue(shell.querySelector(selector))
+			expect(empty.querySelector('svg')).not.toBeNull()
+			expect(empty.querySelector('.h6')?.textContent).toBe('No matching sections')
+			expect(empty.classList.contains('text-center')).toBe(true)
+		}
+	})
+
+	it('shell design joins one Contents clear to the field and indents its links', () => {
+		const shell = createShell(document, 'light')
+		const field = requireValue(shell.querySelector('#contents-search'))
+		expect(field.getAttribute('type')).toBe('text')
+		expect(field.getAttribute('role')).toBe('searchbox')
+		expect(field.parentElement?.querySelectorAll('#contents-clear')).toHaveLength(1)
+		for (const link of shell.querySelectorAll('#contents-panel nav a'))
+			expect(link.classList.contains('ps-5')).toBe(true)
+	})
+
+	it('shell design keeps compact intros and opens their details at full width', () => {
+		const shell = createShell(document, 'light')
+		for (const stage of shell.querySelectorAll('[data-workbench-stage]')) {
+			expect(stage.querySelector('h1')?.classList.contains('fs-3')).toBe(true)
+			const toggle = requireValue(stage.querySelector('button[data-bs-toggle="collapse"]'))
+			const target = requireValue(toggle.getAttribute('aria-controls'))
+			expect(stage.querySelector(`#${target}`)?.classList.contains('collapse')).toBe(true)
+			expect(toggle.parentElement?.className).toContain('d-flex flex-wrap gap-2 small')
+		}
+	})
+
+	it('shell design shows component previews for every page and leads each plate with its figure', () => {
+		const overview = createOverview(document)
+		const gallery = requireValue(overview.querySelector('[data-workbench-gallery]'))
+		expect([...gallery.querySelectorAll('a')].map((link) => link.hash)).toEqual(
+			PAGE_SECTIONS.map((section) => `#${section.id}`),
+		)
+		expect(gallery.querySelectorAll('img, iframe, button, input')).toHaveLength(0)
+		for (const plate of overview.querySelectorAll('ol > li')) {
+			expect(plate.querySelector('a')?.textContent?.split(' ')).toHaveLength(2)
+			expect(plate.querySelector('p')?.firstElementChild?.tagName).toBe('STRONG')
+		}
+		expect(overview.querySelector('ol')?.classList.contains('gap-3')).toBe(true)
+	})
+
+	it('shell design separates footer facts with vertical rules', () => {
+		const shell = createShell(document, 'light')
+		expect(shell.querySelectorAll('footer .list-inline-item')).toHaveLength(3)
+		expect(shell.querySelectorAll('footer .vr[aria-hidden="true"]')).toHaveLength(2)
+	})
+
 	it('frames every page with a Page heading row and prefixed, resolving fragment ids', () => {
 		const shell = createShell(document, 'light')
 		const ids = [...shell.querySelectorAll('[id]')].map((element) => element.id)
@@ -1103,7 +1198,7 @@ describe('page and overview composition', () => {
 				expect(plates).toHaveLength(3)
 				for (const plate of plates) expect(getComputedStyle(plate).animationName).toBe('none')
 				expect(overview.querySelector('h1')?.className).toBe('display-3 fw-bold lh-1 mb-4')
-				const action = requireValue(overview.querySelector('a.btn-secondary'))
+				const action = requireValue(overview.querySelector('a.btn-outline-secondary'))
 				expect(readName(action)).toBe('Open the pages')
 				expect(action.getAttribute('href')).toBe('#dispatch')
 				const primary = requireValue(overview.querySelector('a.btn-primary'))
@@ -1338,9 +1433,9 @@ describe('createGoTo', () => {
 		}
 		const empty = requireValue(frame.querySelector('[data-vn-empty]'))
 		expect([empty.tagName, empty.className, empty.textContent]).toStrictEqual([
-			'P',
-			'dropdown-item-text mb-0',
-			'No matching sections',
+			'DIV',
+			'text-center',
+			'No matching sectionsTry another section name.',
 		])
 		expect(listbox.contains(empty)).toBe(false)
 		// Control: a group with no section is left out, as the contents leave it out.
@@ -1392,7 +1487,7 @@ describe('createShell', () => {
 			const pressed = [...page.querySelectorAll('header button[aria-pressed="true"]')]
 			expect(pressed.map((button) => button.getAttribute('value'))).toStrictEqual([theme])
 			const controls = [...page.querySelectorAll('header .btn')]
-			expect(controls.map((control) => control.textContent)).toStrictEqual([
+			expect(controls.map((control) => readName(control))).toStrictEqual([
 				'Light',
 				'Dark',
 				'One Half',
@@ -1401,11 +1496,11 @@ describe('createShell', () => {
 			])
 			for (const control of controls) {
 				expect(control.className).toBe(
-					`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'}${pressed.includes(control) ? ' active' : ''}${control.textContent === 'Go to' ? ' d-none d-md-inline-block' : ''}`,
+					`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'}${pressed.includes(control) ? ' active' : ''}${readName(control) === 'Go to' ? ' d-none d-md-inline-block' : ''}`,
 				)
 			}
 			// Go to opens the palette through the modal data API from md; Contents stays below lg.
-			const jump = requireValue(controls.find((control) => control.textContent === 'Go to'))
+			const jump = requireValue(controls.find((control) => readName(control) === 'Go to'))
 			expect(
 				['type', 'data-bs-toggle', 'data-bs-target', 'aria-keyshortcuts'].map((name) =>
 					jump.getAttribute(name),
@@ -1451,7 +1546,9 @@ describe('createShell', () => {
 			const controls = requireValue(
 				page.querySelector('header [aria-label="Color mode"]')?.parentElement,
 			)
-			expect(controls.className).toBe('d-flex align-items-center gap-1 ms-auto ms-md-0')
+			expect(controls.className).toBe(
+				'd-flex flex-shrink-0 align-items-center gap-1 gap-sm-2 ms-auto btn-group-sm text-nowrap',
+			)
 		} finally {
 			page.remove()
 			plain.remove()
@@ -1463,7 +1560,7 @@ describe('createShell', () => {
 		try {
 			const button = requireValue(host.querySelector('header [aria-label="Theme"] button'))
 			const explanation = requireValue(PACKS[0]?.description)
-			expect(button.textContent).toBe('One Half')
+			expect(button.textContent?.trim()).toBe('One Half')
 			expect(readName(button)).toBe('One Half')
 			expect(readStates(button)).toContain('described')
 			const note = requireValue(

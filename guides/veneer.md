@@ -3800,6 +3800,12 @@ the page with the stamp line omitted, so you can recompute it from the page alon
 
 ### Header
 
+Light, Dark, One Half, and Go to pair their words with sun, moon-stars, palette, and search icons.
+Go to shows an `aria-hidden` Ctrl K keycap beside its existing `aria-keyshortcuts` declaration.
+The shell carries `contrast-outline` with its focus and check scopes. The
+`shell design gives the %s header button an icon` case reads the icons; see the
+[factory proofs](../tests/app/browser/factories.test.ts).
+
 The banner is `header[data-workbench-banner].fixed-top.bg-body.border-bottom`, so Bootstrap's
 fixed z-index of 1030 holds it above every sticky element, which Bootstrap stacks at 1020. Its bar
 holds the skip link first, then the Overview brand link with the Bootstrap version pill from `lg`,
@@ -3843,8 +3849,10 @@ The Files link includes the visible hint Resizable and collapsible
 panes in its name, because the link shows that text, so searches for panes, resizable, or
 collapsible find that destination. Its heading, example link, and `#files` hash keep the Files
 name.
-Find a section filters only the navigation; Clear, a `btn btn-secondary`, restores it and returns
-focus to the field. The
+Find a section filters only the navigation; Clear, a `btn btn-outline-secondary` in the input group,
+restores it and returns focus to the field. The text input carries `role="searchbox"` so no native
+search clear duplicates the visible action. The `select-subtle` navigation indents entries under
+their group labels. A filtered-empty block shows its search icon, heading, and guidance. The
 filter matches a link's text through `computeMatch`, the engine's listbox matcher: it folds case and
 accents and matches when every word of the query occurs in any order, so `panes resizable` finds
 Files as `resizable panes` does. The field declares `autocomplete="off"`, `autocapitalize="none"`,
@@ -3887,9 +3895,10 @@ shell appends it after the footer as `div#go-to.modal[data-vn-palette]` without 
 `modal-dialog-scrollable` dialog, a visually hidden `Go to` title, and the search field beside the
 close button. The field has no label, so it takes the words it shows, `Find a section`, as its
 `aria-label`, and the dialog keeps the name Go to. The list is a static `dropdown-menu position-static d-block w-100 border-0 rounded-0`
-frame: an empty `[data-vn-recent]` Recent group labelled with the `clock-history` icon, then one
+frame with a `select-subtle` listbox: an empty `[data-vn-recent]` Recent group labelled with the `clock-history` icon, then one
 group per Contents group, labelled with the Contents label's type classes and icon, the icon set
-`gap-3` from the title, then the `No matching sections` empty row. Each option is an
+`gap-3` from the title, then the centred `No matching sections` icon, heading, and guidance block.
+The modal footer shows arrows to move, Enter to go, and Esc to close in `kbd` elements. Each option is an
 `a.dropdown-item.text-wrap.ps-5[role="option"]` linking to its section, so its text starts under
 its group label's text while the label's icon hangs in the item inset, with the section's hint on a
 `span.d-block.small` line, so its text equals its Contents link's text. The field declares
@@ -4010,13 +4019,13 @@ once the scope is off; see the [Showcase proofs](../tests/app/browser/Showcase.t
 
 ### Working examples
 
-`EXAMPLE_SECTIONS` declares the five examples, and `createExample` renders each stage's header row:
-the Example eyebrow from `md`, the task heading, the lead, the scope pill reading Page session or
-This device beside its note, and the closed What runs here disclosure, which names each export with
-its package entry and role and links into the reference. The disclosure's summary lists each run's
-label in the reader's vocabulary, so the engine's own terms grow into plain phrases: Form fields and
-feedback and Form validation for the form binding and Form, Table controls and Table rows for the
-table binding and Table, File checks for Intake, and Resizable panes for the Splitter. The
+`EXAMPLE_SECTIONS` declares the five examples, and `createExample` renders each stage's compact intro:
+the Example eyebrow from `md`, the task heading at `fs-3 mb-1`, and a wrapping small row holding the
+lead, the Page session or This device pill, and What runs here. That button opens a full-width
+Collapse containing the scope note, each export with its package entry and role, and reference links.
+The `shell design keeps compact intros and opens their details at full width` factory case and
+`shell intro geometry raises each window at 1280` journey read the structure and window positions.
+The
 `names every run in the reader vocabulary, with no engine term and no repeat on one stage` case
 reads every stage's labels; see the [constant proofs](../tests/app/browser/constants.test.ts). The
 example's controller renders the task below that row.

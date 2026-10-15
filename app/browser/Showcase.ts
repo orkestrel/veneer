@@ -356,6 +356,8 @@ export class Showcase {
 		const blank = query.trim() === ''
 		const clear = page.querySelector<HTMLButtonElement>('#contents-clear')
 		if (clear !== null) clear.hidden = blank
+		const empty = page.querySelector<HTMLElement>('#contents-empty')
+		if (empty !== null) empty.hidden = blank || count !== 0
 		const output = page.querySelector<HTMLOutputElement>('#contents-results')
 		if (output !== null)
 			output.value =
@@ -524,6 +526,12 @@ export class Showcase {
 			'[data-workbench-banner] a, [data-workbench-examples] a, [data-workbench-pages] a, #contents-panel nav a',
 		)) {
 			if (link.hash === location) link.setAttribute('aria-current', 'location')
+			else if (
+				overview &&
+				link.hash === '#board' &&
+				link.closest('[data-workbench-examples]') !== null
+			)
+				link.setAttribute('aria-current', 'true')
 			else if (link.hash === area && link.closest('[data-workbench-primary]') !== null)
 				link.setAttribute('aria-current', 'true')
 			else link.removeAttribute('aria-current')
@@ -533,7 +541,7 @@ export class Showcase {
 				link.closest('[data-workbench-examples], [data-workbench-pages], #contents-panel nav') !==
 				null
 			)
-				link.classList.toggle('active', link.hash === location)
+				link.classList.toggle('active', link.hasAttribute('aria-current'))
 			if (link.closest('#contents-panel nav') !== null)
 				link.classList.toggle('link-body-emphasis', link.hash !== location)
 		}

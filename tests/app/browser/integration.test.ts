@@ -14,7 +14,6 @@ import {
 	buildContrast,
 	buildEscapes,
 	clickAccessible,
-	clickDisclosure,
 	clickAccessibleWithin,
 	chooseAccessible,
 	fillAccessible,
@@ -394,17 +393,63 @@ describe('showcase journeys', () => {
 		proven.add('Refusal')
 	}, 120_000)
 
+	it('shell intro geometry raises each window at 1280', async () => {
+		await buildJourney(OWN, CAPTURE)
+		const measurements: string[] = []
+		for (const [name, id, state] of [
+			['Mail', 'mail', 'mail-screen'],
+			['Dispatch', 'dispatch', 'dispatch-screen'],
+			['Accounts', 'accounts', 'accounts-screen'],
+			['Sign in', 'sign-in', 'sign-in-screen'],
+			['Files Resizable and collapsible panes', 'files', 'files-empty'],
+			['Workspace', 'workspace', 'workspace-clean'],
+			['Launch', 'launch', 'launch-screen'],
+			['Article', 'article', 'article-screen'],
+		]) {
+			await clickContents(requireValue(name))
+			await waitForAnimations(document.body)
+			const stage = requireValue(document.getElementById(requireValue(id)))
+			const intro = requireValue(stage.firstElementChild)
+			const window = requireValue(intro.nextElementSibling)
+			measurements.push(
+				JSON.stringify({
+					name,
+					variant: VARIANT,
+					top: window.getBoundingClientRect().top,
+					height: intro.getBoundingClientRect().height,
+				}),
+			)
+			if (OWN.width === 1280) {
+				assert.isBelow(window.getBoundingClientRect().top, 250, `${name} window top`)
+				assert.isBelow(intro.getBoundingClientRect().height, 120, `${name} intro height`)
+			}
+			await placeShowcaseCapture(PORTFOLIO, requireValue(state), CAPTURE)
+			placed.add(requireValue(state))
+		}
+		await commands.writeFile(
+			`tmp/journey/shell-geometry-${VARIANT}.json`,
+			`[${measurements.join(',')}]`,
+		)
+	}, 60_000)
+
 	it('opens the Board disclosure through its summary while preserving the board', async () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Board')
-		await clickDisclosure('What runs here: Drag, Modal')
+		await clickAccessible('button', 'What runs here')
 		const summary = requireValue(document.activeElement)
-		expect(requireValue(summary.parentElement)).toHaveProperty('open', true)
+		await waitForState('button', 'What runs here', 'expanded')
+		expect(isRendered(requireValue(document.getElementById('board-runs')))).toBe(true)
 		expect(readPerception('Board status')).toBe('Board ready.')
 		await placeShowcaseCapture(PORTFOLIO, 'board-runs-open', CAPTURE)
 		placed.add('board-runs-open')
-		await clickDisclosure('What runs here: Drag, Modal')
-		expect(requireValue(summary.parentElement)).toHaveProperty('open', false)
+		await clickAccessible('button', 'What runs here')
+		await waitForState('button', 'What runs here', 'collapsed')
+		await waitForCondition(
+			'Board details finish closing',
+			() => !isRendered(requireValue(document.getElementById('board-runs'))),
+		)
+		expect(isRendered(requireValue(document.getElementById('board-runs')))).toBe(false)
+		expect(document.activeElement).toBe(summary)
 		expect(readPerception('Board status')).toBe('Board ready.')
 		proven.add('Journey')
 	}, 60_000)
@@ -1914,8 +1959,15 @@ describe('showcase journeys', () => {
 			exact: true,
 		})
 		expect(location.hash).toBe('#workspace')
+		await clickAccessible('button', 'What runs here')
+		await waitForState('button', 'What runs here', 'expanded')
 		expect(readPerception('Write session documents')).toContain(
 			'Documents live in this page session. Closing the page clears them.',
+		)
+		await clickAccessible('button', 'What runs here')
+		await waitForCondition(
+			'Workspace details finish closing',
+			() => !isRendered(requireValue(document.getElementById('workspace-runs'))),
 		)
 		expect(readPerception('Workspace status')).toBe('No unsaved changes.')
 		await traverseAccessible('Find in saved text')
@@ -4425,7 +4477,7 @@ describe('showcase journeys', () => {
 				`${collectNames(CLASS_NAMES.bootstrap).length.toLocaleString('en')} classes`,
 			)
 			expect(readText(plates)).toContain(`${BEHAVIORS.length} Bootstrap behaviors`)
-			expect(readText(plates)).toContain(`Bootstrap ${VERSIONS.bootstrap} CSS`)
+			expect(readText(plates)).toContain(`${VERSIONS.bootstrap} Bootstrap CSS`)
 			for (const plate of plates.children) expect(readStyle(plate, 'animation-name')).toBe('none')
 			await placeShowcaseCapture(PORTFOLIO, 'overview-stack', CAPTURE, plates)
 			placed.add('overview-stack')

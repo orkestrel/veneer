@@ -166,6 +166,11 @@ Publication stays a separate decision, and the distribution proof blocks it unti
 
 ## Next
 
+The shell's visual-round implementation adds header icons and shortcut hints, compact intros,
+Overview component previews and a page gallery, and separated footer facts. Contents and Go to
+carry `select-subtle`, and the shell carries `contrast-outline`; their rendered selection and
+outline acceptance depends on the library lane's registry and stylesheet additions.
+
 The agreed engine scope is complete on 2026-10-12: Bootstrap-compatible mechanics, Form and Table integration, grouped Drag, Intake, Splitter, and the separate Workspace composition are locally accepted. No engine implementation item remains in this phase. The next product phase is the deferred styles work; preserve the tenets and choose additions through concrete showcase uses. It opens with a visual round over the accepted capture portfolio (user, 2026-10-14): the design verdict of that day ruled the showcase not yet beautiful and not yet clearly better than the Elements and Mailbox prior art, and the round's verdicts, library additions, examples, and captures land together as the phase's first work. Publication and formal agent-facing skill acceptance are separate open obligations.
 
 ### Library gaps from the showcase redesign

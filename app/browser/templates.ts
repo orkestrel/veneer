@@ -42,7 +42,9 @@ import layersHalf from 'bootstrap-icons/icons/layers-half.svg?raw'
 import layoutSplit from 'bootstrap-icons/icons/layout-split.svg?raw'
 import lightningCharge from 'bootstrap-icons/icons/lightning-charge.svg?raw'
 import list from 'bootstrap-icons/icons/list.svg?raw'
+import moonStars from 'bootstrap-icons/icons/moon-stars.svg?raw'
 import newspaper from 'bootstrap-icons/icons/newspaper.svg?raw'
+import palette from 'bootstrap-icons/icons/palette.svg?raw'
 import people from 'bootstrap-icons/icons/people.svg?raw'
 import personCircle from 'bootstrap-icons/icons/person-circle.svg?raw'
 import plusLg from 'bootstrap-icons/icons/plus-lg.svg?raw'
@@ -53,6 +55,7 @@ import search from 'bootstrap-icons/icons/search.svg?raw'
 import send from 'bootstrap-icons/icons/send.svg?raw'
 import sliders from 'bootstrap-icons/icons/sliders.svg?raw'
 import starFill from 'bootstrap-icons/icons/star-fill.svg?raw'
+import sun from 'bootstrap-icons/icons/sun.svg?raw'
 import table from 'bootstrap-icons/icons/table.svg?raw'
 import truck from 'bootstrap-icons/icons/truck.svg?raw'
 import uiChecks from 'bootstrap-icons/icons/ui-checks.svg?raw'
@@ -122,7 +125,9 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			'layout-split': layoutSplit,
 			'lightning-charge': lightningCharge,
 			list,
+			'moon-stars': moonStars,
 			newspaper,
+			palette,
 			people,
 			'person-circle': personCircle,
 			'plus-lg': plusLg,
@@ -133,6 +138,7 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			send,
 			sliders,
 			'star-fill': starFill,
+			sun,
 			table,
 			truck,
 			'ui-checks': uiChecks,
