@@ -58,6 +58,11 @@ An in-app arrival lands where the content starts at rest: the page scrolls to th
 
 ## Reference frames
 
+Follow log places Stream dispatch update above the chronological activity window and Jump to newest
+below it while the reader is away from the end. Its end sentinel has no trailing padding. Toast
+stack keeps its receipt count beside the bounded stack and uses the existing dialog to demonstrate
+holding queued receipts.
+
 Reference cards end at their content. At `xl` short specimens pair; viewport-height specimens, display headings, and an unpaired final frame span the row. Matrix column headers use the body font and start alignment. The index groups links into cards and combines its single-page groups in one card. Native examples use adjacent copy readouts, a screen-lock switch, grouped move icons, and numeric range readouts. Live components uses document scrolling beneath its sticky pill bar.
 
 ## Color mode and theme

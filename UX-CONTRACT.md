@@ -11,6 +11,14 @@ actions. Reduced motion stops the placeholder animations and disclosure transiti
 
 ## Toast stack ownership
 
+The reference push controls enqueue ordinary, silent, and alert receipts. Its limit is 2; waiting
+receipts contribute to the visible count. Alerts persist until dismissed, and the dialog queues
+receipts until it closes, even when the stack has spare capacity.
+
+Follow log appends an entry and streams its text when Stream dispatch update is pressed. The
+reader stays at the end while following and stays at their reading position after scrolling up.
+Jump to newest returns focus to the log before hiding. Teardown cancels the finite sample stream.
+
 The Toaster engine owns queue admission, shared hover and focus pauses, dismissal timers, and persistent announcement channels. A page owns receipt wording and severity and keeps ownership of the nodes it renders. The engine removes its template clones and destroys a controller when its renderer removes the host. The opt-in overlay hold pauses admission and timers without moving focus. The reference section is `toaster`; Mail, Accounts, and Dispatch adopt this mechanism in their page lanes.
 
 ## Ownership

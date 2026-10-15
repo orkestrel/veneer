@@ -14,6 +14,8 @@ import {
 	createPopoverPlugin,
 	createCopierPlugin,
 	createDragPlugin,
+	createFollowPlugin,
+	createToaster,
 	createToasterPlugin,
 	createFullscreen,
 	createFullscreenPlugin,
@@ -95,6 +97,7 @@ export class Reference {
 				createTagsPlugin(),
 				createPalettePlugin(),
 				createDragPlugin(),
+				createFollowPlugin(),
 				createToasterPlugin(),
 				createFullscreenPlugin(),
 				createTimePlugin(),
@@ -102,6 +105,63 @@ export class Reference {
 				createTreePlugin(),
 			],
 		})
+		const stack = root.querySelector<HTMLElement>('#toaster-stack')
+		if (stack !== null) {
+			const toaster = createToaster(stack)
+			for (const button of root.querySelectorAll<HTMLButtonElement>('button[data-toaster-push]'))
+				button.addEventListener(
+					'click',
+					() => {
+						toaster.push({
+							text: button.getAttribute('data-toaster-push') ?? '',
+							severity: button.getAttribute('data-vn-severity') === 'alert' ? 'alert' : 'status',
+							silent: button.hasAttribute('data-vn-silent'),
+						})
+					},
+					{ signal: lifetime.signal },
+				)
+		}
+		const log = root.querySelector<HTMLElement>('#follow-activity')
+		const stream = root.querySelector<HTMLButtonElement>('[data-follow-start]')
+		const end = log?.lastElementChild
+		if (log !== null && stream !== null && end instanceof HTMLElement) {
+			let timer: number | undefined
+			stream.addEventListener(
+				'click',
+				() => {
+					if (timer !== undefined) return
+					const entry = buildElement(document, 'article', 'border-bottom py-2')
+					const title = buildElement(document, 'h3', 'h6 mb-1', 'Dispatch update')
+					const text = buildElement(document, 'p', 'small text-body-secondary mb-0')
+					entry.append(title, text)
+					end.before(entry)
+					log.setAttribute('aria-busy', 'true')
+					holdButton(stream, true, log)
+					const words =
+						'The loading team confirmed that every container is secured. The vessel is ready to depart from the north terminal.'.split(
+							' ',
+						)
+					timer = window.setInterval(() => {
+						text.append(`${text.textContent.length === 0 ? '' : ' '}${words.shift() ?? ''}`)
+						if (words.length > 0) return
+						window.clearInterval(timer)
+						timer = undefined
+						log.removeAttribute('aria-busy')
+						holdButton(stream, false)
+					}, 80)
+				},
+				{ signal: lifetime.signal },
+			)
+			lifetime.signal.addEventListener(
+				'abort',
+				() => {
+					window.clearInterval(timer)
+					log.removeAttribute('aria-busy')
+					holdButton(stream, false)
+				},
+				{ once: true },
+			)
+		}
 		for (const host of root.querySelectorAll<HTMLElement>('#dispatch-checklist')) {
 			const toggle = host.querySelector<HTMLInputElement>('#dispatch-screen-lock')
 			// A release clears the visibility read at acquisition, so an error that follows reads as a

@@ -2002,8 +2002,11 @@ An unmarked host or missing final sentinel throws `FOLLOW_ANATOMY`.
 The `follows appended and streaming content and leaves a reader above the end alone` and
 `jumps instantly with reduced motion and restores borrowed attributes on destroy` cases exercise
 the [follow controller](../tests/src/browser/Follow.test.ts). The reference fragment is
-`app/browser/sections/follow-log.html`; composing its controller and streaming sample belongs to
-the reference lane's `app/browser/Reference.ts` integration.
+`app/browser/sections/follow-log.html`. `app/browser/Reference.ts` composes the plugin and appends
+a finite word-stream sample through Stream dispatch update. The specimen leaves no padding after
+the end sentinel so Jump reaches the scroll boundary. The journey `clears the destination search
+and reaches the chronological follow specimen` proves following, reading earlier entries while
+another update streams, and Jump's focus return.
 
 ### Clear command
 
@@ -2125,6 +2128,10 @@ The stack mounts an empty polite `output` and an assertive region at boot, befor
 The stack disables each Toast's automatic timer and owns the remaining delay. Hover or focus anywhere in the stack pauses every timer; both must leave before timers resume. The default delay is 5000 ms. An alert or a toast containing an interactive control other than its dismiss button persists. An explicit `push` delay or `data-bs-autohide="true"` opts such a toast into automatic dismissal; `data-bs-autohide="false"` keeps any authored toast. `overlay: true`, or the host's `data-vn-overlay`, holds admission and timers while a surface carries the engine's `aria-modal="true"` state. This queue hold preserves existing visible receipts. A standalone Toast instead takes `dismiss: { overlay: true }` to hide on bubbling `show.bs.modal` and `show.bs.offcanvas`; its default follows Bootstrap.
 
 The [stack proof](../tests/src/browser/Toaster.test.ts) cases `adopts a bounded stack, counts waiting toasts, and keeps authored nodes on release`, `mounts live channels before filling, clears identical repeats, and keeps silent and alert policy`, and `holds every timer until both pointer and keyboard leave the stack` prove capacity, live channels, and shared holding. `holds admission under an open modal and resumes after it releases aria-modal` proves the overlay option. The reference section is `toaster`.
+
+The reference's push controls call `push()` with the authored text, severity, and silent flag.
+The journey `opens the toast stack reference and its receipt dialog` proves the visible limit,
+waiting count, silent receipt, persistent alert, and a queued receipt admitted after its dialog closes.
 
 ### Sortable list
 

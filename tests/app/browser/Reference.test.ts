@@ -1,6 +1,6 @@
 import { createTime, createVeneer, createWake, createFullscreen, Veneer } from '@src/browser'
 import { HIGHLIGHT_NAMES } from '@src/core'
-import { requireValue, waitForCondition } from '@orkestrel/test'
+import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
 	clickAccessible,
 	describeFocus,
@@ -848,6 +848,42 @@ describe('reference specimen names', () => {
 })
 
 describe('reference actions with nothing to do', () => {
+	it('streams a new dispatch entry and releases its timer on teardown', async () => {
+		await buildShowcase()
+		await clickContents('Follow log')
+		const log = page.getByRole('log', { name: 'Dispatch activity', exact: true }).element()
+		await clickAccessible('button', 'Stream dispatch update')
+		await waitForCondition('streaming begins', () => log.getAttribute('aria-busy') === 'true')
+		await waitForCondition(
+			'streamed text arrives',
+			() => log.querySelector('article:last-of-type')?.textContent.includes('The loading') === true,
+		)
+		const count = log.querySelectorAll('article').length
+		expect(count).toBe(6)
+		destroyShowcase()
+		const text = log.textContent
+		await waitForDelay(160)
+		expect(log.textContent).toBe(text)
+		expect(log.hasAttribute('aria-busy')).toBe(false)
+	})
+
+	it('pushes reference receipts into the bounded stack', async () => {
+		await buildShowcase()
+		await clickContents('Toast stack')
+		const stack = page.getByRole('group', { name: 'Receipts', exact: true }).element()
+		await clickAccessible('button', 'Push receipt')
+		await waitForCondition(
+			'the receipt queues',
+			() => stack.getAttribute('data-vn-hidden-count') === '1',
+		)
+		expect(stack.textContent).toContain('1 more')
+		await clickAccessible('button', 'Close silent receipt')
+		await expect
+			.element(page.getByRole('button', { name: 'Close receipt', exact: true }))
+			.toBeVisible()
+		expect(stack.textContent).toContain('Receipt saved.')
+	})
+
 	it('holds Save and Reset disabled while the Form changes specimen is clean, and returns focus to the edited field when a press ends the edit', async () => {
 		await buildShowcase()
 		await clickContents('Form changes')

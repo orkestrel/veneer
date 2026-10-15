@@ -186,9 +186,11 @@ outline acceptance depends on the library lane's registry and stylesheet additio
 
 The commands lane implements E2's CSS anchoring and Follow controller, I15's authored Copier
 output and optional timed hook, I3's clear routes, and I9's restricted-route disabled reading.
-The Follow log and Clear command reference fragments are registered. The reference lane still
-owns composing Follow and driving the streaming sample in `app/browser/Reference.ts`; the shell
-lane owns replacing its hand-written Copier feedback in `app/browser/Showcase.ts`.
+The Follow log and Clear command reference fragments are registered. `app/browser/Reference.ts`
+composes Follow and drives the finite streaming sample, and its Toaster push controls feed the
+bounded queue. Their journeys cover scroll departure and return, receipt count, silence, alert
+persistence, and dialog holding. The shell lane owns replacing its hand-written Copier feedback
+in `app/browser/Showcase.ts`.
 
 The I2 remote-suggestion research item is implemented through debounced query events, abort signals,
 source-owned matching, loading rows, and native select options. N7 uses a physical letter-code

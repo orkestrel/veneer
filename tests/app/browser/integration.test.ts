@@ -264,6 +264,7 @@ const STATES: readonly string[] = Object.freeze([
 	'autocomplete-open',
 	'autocomplete-folded',
 	'follow-log-reading',
+	'follow-log-streamed',
 	'clear-command-filled',
 	'clear-command-empty',
 	'remote-loading',
@@ -278,6 +279,8 @@ const STATES: readonly string[] = Object.freeze([
 	'command-palette-open',
 	'toaster-ready',
 	'toaster-dialog',
+	'toaster-queued',
+	'toaster-alert',
 	'board-runs-open',
 	'focus-ring-focused',
 	'clipboard-copy-copied',
@@ -371,8 +374,42 @@ describe('showcase journeys', () => {
 		await clickContents('Follow log')
 		const log = page.getByRole('log', { name: 'Dispatch activity', exact: true })
 		await expect.element(log).toBeVisible()
-		await userEvent.click(log)
+		await traverseAccessible('Stream dispatch update')
+		await pressKeys('{Enter}')
+		await waitForCondition(
+			'the first update finishes',
+			() =>
+				readPerception('Follow log').includes(
+					'The vessel is ready to depart from the north terminal.',
+				),
+			{ budget: 5000 },
+		)
+		await waitForCondition(
+			'streamed content stays followed',
+			() => log.element().scrollHeight - log.element().clientHeight - log.element().scrollTop <= 1,
+		)
+		expect(readRefusal('button', 'Jump to newest')).toBe(
+			'Interactive target "Jump to newest" is not visible and focus-reachable',
+		)
+		await clickAccessible('log', 'Dispatch activity')
 		await pressKeys('{Control>}{Home}{/Control}')
+		await waitForCondition('scrolling up reveals Jump', () =>
+			page
+				.getByRole('button', { name: 'Jump to newest', exact: true })
+				.elements()
+				.some(isReachable),
+		)
+		const earlier = log.element().scrollTop
+		await clickAccessible('button', 'Stream dispatch update')
+		await waitForCondition(
+			'the second update finishes',
+			() => !log.element().hasAttribute('aria-busy'),
+			{ budget: 5000 },
+		)
+		expect(
+			page.getByRole('heading', { name: 'Dispatch update', exact: true }).elements(),
+		).toHaveLength(2)
+		expect(log.element().scrollTop).toBe(earlier)
 		await placeShowcaseCapture(
 			PORTFOLIO,
 			'follow-log-reading',
@@ -380,6 +417,23 @@ describe('showcase journeys', () => {
 			page.getByRole('region', { name: 'Follow log', exact: true }).element(),
 		)
 		placed.add('follow-log-reading')
+		await traverseAccessible('Jump to newest')
+		await pressKeys('{Enter}')
+		await waitForCondition(
+			'Jump returns to the newest entry',
+			() => log.element().scrollHeight - log.element().clientHeight - log.element().scrollTop <= 1,
+		)
+		expect(document.activeElement).toBe(log.element())
+		expect(readRefusal('button', 'Jump to newest')).toBe(
+			'Interactive target "Jump to newest" is not visible and focus-reachable',
+		)
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'follow-log-streamed',
+			CAPTURE,
+			page.getByRole('region', { name: 'Follow log', exact: true }).element(),
+		)
+		placed.add('follow-log-streamed')
 	}, 120_000)
 
 	it('styles2 reaches flush fields, exclusive disclosures, meters, sequences, keycaps, and pending paint', async () => {
@@ -500,6 +554,75 @@ describe('showcase journeys', () => {
 			.toBeVisible()
 		await placeShowcaseCapture(PORTFOLIO, 'toaster-ready', CAPTURE, region)
 		placed.add('toaster-ready')
+		const stack = page.getByRole('group', { name: 'Receipts', exact: true })
+		await traverseAccessible('Push receipt')
+		await pressKeys('{Enter}')
+		await clickAccessible('button', 'Silent receipt')
+		await waitForText(
+			'receipts wait beyond the limit',
+			() => readPerception('Toast stack'),
+			'2 more',
+		)
+		expect(stack.getByRole('button').elements()).toHaveLength(2)
+		await placeShowcaseCapture(PORTFOLIO, 'toaster-queued', CAPTURE, region)
+		placed.add('toaster-queued')
+		await clickAccessible('button', 'Close silent receipt')
+		await waitForText(
+			'ordinary receipt admitted',
+			() => readPerception('Toast stack'),
+			'Receipt saved.',
+		)
+		await waitForCondition(
+			'ordinary receipt announced',
+			() => stack.getByRole('status').element().textContent === 'Receipt saved.',
+		)
+		await clickAccessible('button', 'Close receipt')
+		await waitForText(
+			'silent receipt admitted',
+			() => readPerception('Toast stack'),
+			'Background receipt saved.',
+		)
+		await waitForCondition('silent receipt can be dismissed', () =>
+			page.getByRole('button', { name: 'Close receipt', exact: true }).elements().some(isReachable),
+		)
+		expect(stack.getByRole('status').element().textContent).not.toContain(
+			'Background receipt saved.',
+		)
+		expect(stack.getByRole('alert').element().textContent).not.toContain(
+			'Background receipt saved.',
+		)
+		await clickAccessible('button', 'Close receipt')
+		await clickAccessible('button', 'Alert receipt')
+		await waitForCondition(
+			'pushed alert appears',
+			() =>
+				page.getByRole('button', { name: 'Close receipt', exact: true }).elements().length === 1,
+		)
+		await clickAccessible('button', 'Close alert receipt')
+		await clickAccessible('button', 'Push receipt')
+		await waitForText(
+			'ordinary receipt appears beside the alert',
+			() => readPerception('Toast stack'),
+			'Receipt saved.',
+		)
+		await waitForCondition(
+			'both pushed receipts occupy the stack',
+			() => stack.getByRole('button').elements().length === 2,
+		)
+		await parkShowcasePointer()
+		await waitForCondition(
+			'ordinary receipt expires while the alert persists',
+			() =>
+				stack.getByRole('button').elements().length === 1 &&
+				readPerception('Toast stack').includes('Delivery failed. Review the address.'),
+			{ budget: 8000 },
+		)
+		expect(requireValue(resolveAccessible('button', 'Close receipt').parentElement).innerText).toBe(
+			'Delivery failed. Review the address.',
+		)
+		await placeShowcaseCapture(PORTFOLIO, 'toaster-alert', CAPTURE, region)
+		placed.add('toaster-alert')
+		await clickAccessible('button', 'Close receipt')
 		await clickAccessible('button', 'Open dialog')
 		await expect
 			.element(page.getByRole('dialog', { name: 'Hold receipts', exact: true }))
@@ -507,6 +630,15 @@ describe('showcase journeys', () => {
 		await expect
 			.element(page.getByRole('button', { name: 'Queue receipt', exact: true }))
 			.toBeVisible()
+		await clickAccessible('button', 'Queue receipt')
+		await waitForCondition(
+			'dialog holds a receipt despite spare capacity',
+			() => stack.element().getAttribute('data-vn-hidden-count') === '1',
+		)
+		expect(stack.getByRole('button').elements()).toHaveLength(0)
+		expect(stack.getByRole('status').element().textContent).not.toBe(
+			'Receipt queued from the dialog.',
+		)
 		await placeViewportCapture(PORTFOLIO, 'toaster-dialog', CAPTURE)
 		placed.add('toaster-dialog')
 		await clickAccessible('button', 'Close dialog')
@@ -514,6 +646,11 @@ describe('showcase journeys', () => {
 			'the receipt dialog closes',
 			() =>
 				page.getByRole('dialog', { name: 'Hold receipts', exact: true }).elements().length === 0,
+		)
+		await waitForText(
+			'closing the dialog admits the queued receipt',
+			() => readPerception('Toast stack'),
+			'Receipt queued from the dialog.',
 		)
 	})
 
