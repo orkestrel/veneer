@@ -56,6 +56,7 @@ import {
 	describeFocus,
 	describeTree,
 	driveHold,
+	driveTraversal,
 	releasePointer,
 	hoverAccessible,
 	createPointerEvent,
@@ -1393,7 +1394,7 @@ export async function openContents(): Promise<void> {
 }
 
 /**
- * Opens the mounted Contents index and follows one of its section links.
+ * Follows a reference link through Contents or an area destination through Go to.
  * @param name - The section link's exact accessible name.
  * @returns A promise that resolves after the drawer folds, or after the sidebar link is clicked.
  * @throws Thrown when the link is unreachable or the drawer does not settle within `COMPONENT_WAIT`.
@@ -1404,6 +1405,24 @@ export async function openContents(): Promise<void> {
  * ```
  */
 export async function clickContents(name: string): Promise<void> {
+	const { GROUPS } = await import('@app/browser')
+	const destination = GROUPS.filter((group) => group.area)
+		.flatMap((group) => group.sections)
+		.find((section) => section.title === name)
+	if (destination !== undefined) {
+		await openGoTo()
+		await page.getByRole('combobox', { name: 'Find a section', exact: true }).fill(name)
+		await page.getByRole('option', { name, exact: true }).first().click()
+		await waitForCondition(
+			'the area destination is active',
+			() =>
+				location.hash === `#${destination.id}` &&
+				document.activeElement?.id === `${destination.id}-title` &&
+				!document.getElementById('go-to')?.classList.contains('show'),
+			COMPONENT_WAIT,
+		)
+		return
+	}
 	await openContents()
 	// The shared scoped helper uses substring matching (Background also matches Color and background).
 	const link = page
@@ -1444,7 +1463,7 @@ export interface DestinationReading {
  * that no `hidden` element withholds, each list in document order.
  * @example
  * ```ts
- * readDestinations().contents // ['#files'] after a contents search for panes
+ * readDestinations().contents // ['#form-controls'] after a contents search for form controls
  * ```
  */
 export function readDestinations(): DestinationReading {
@@ -1480,8 +1499,18 @@ export function readDestinations(): DestinationReading {
  */
 export async function openGoTo(shortcut = true): Promise<void> {
 	const modal = requireValue(document.getElementById('go-to'))
-	if (shortcut) await pressKeys('{Control>}k{/Control}')
-	else await clickAccessible('button', 'Go to')
+	if (shortcut) {
+		if (document.activeElement === null || document.activeElement === document.body) {
+			const control = page
+				.getByRole('banner')
+				.getByRole('button', { name: 'Light', exact: true })
+				.element()
+			if (!(control instanceof HTMLElement))
+				throw new TypeError('The Light control is not an HTML element')
+			await driveTraversal(() => control, 'Light color mode')
+		}
+		await pressKeys('{Control>}k{/Control}')
+	} else await clickAccessible('button', 'Go to')
 	await waitForCondition(
 		'Go to shows with its field focused',
 		() =>
@@ -1496,11 +1525,9 @@ export async function openGoTo(shortcut = true): Promise<void> {
  * @param name - The specimen's accessible region name.
  */
 export async function enterShowcaseRegion(name: string): Promise<void> {
-	const { EXAMPLE_SECTIONS, SECTIONS, TITLE } = await import('@app/browser')
-	const title = name === 'Live examples' ? 'Live components' : name
-	const section = [...EXAMPLE_SECTIONS, ...SECTIONS].find((candidate) => candidate.title === title)
-	const label = section?.hint === undefined ? title : `${title} ${section.hint}`
-	if (document.title !== `${title} · ${TITLE}`) await clickContents(label)
+	const { TITLE } = await import('@app/browser')
+	const title = name === 'Live examples' ? 'JavaScript' : name
+	if (document.title !== `${title} · ${TITLE}`) await clickContents(title)
 }
 
 /**
@@ -3819,7 +3846,7 @@ export async function buildComponent(
 ): Promise<ComponentSpecimen> {
 	if (mounted !== undefined) {
 		const title =
-			scenario.specimen.region === 'Live examples' ? 'Live components' : scenario.specimen.region
+			scenario.specimen.region === 'Live examples' ? 'JavaScript' : scenario.specimen.region
 		if (
 			document
 				.querySelector('[data-workbench-screen]:not([hidden])')
@@ -3958,7 +3985,7 @@ export function readAlertVisibility(
 }
 
 async function arrangeAlertVisibility(context: ComponentSpecimen, state: string): Promise<void> {
-	await clickContents(context.region === 'Alerts' ? 'Alerts' : 'Live components')
+	await clickContents(context.region === 'Alerts' ? 'Alerts' : 'JavaScript')
 	await traverseAccessibleWithin(context.region, 'button', context.control)
 	await assertAlertVisibility(context, state)
 }
@@ -4842,7 +4869,7 @@ async function actOnToastControl(context: ComponentSpecimen, event: string): Pro
 			? requireValue(context.opener)
 			: context.control
 	if (keys !== 'click' && document.activeElement !== context.buttons?.get(control)) {
-		await clickContents(context.region === 'Toasts' ? 'Toasts' : 'Live components')
+		await clickContents(context.region === 'Toasts' ? 'Toasts' : 'JavaScript')
 		await traverseAccessibleWithin(context.region, 'button', control)
 	}
 	const host = requireValue(requireValue(context.buttons?.get(context.control)).closest('.toast'))
@@ -5308,7 +5335,7 @@ async function actOnOverlayControl(context: ComponentSpecimen, event: string): P
 		keys !== 'click' &&
 		document.activeElement !== context.buttons?.get(context.control)
 	) {
-		await clickContents(context.region === 'Live examples' ? 'Live components' : context.region)
+		await clickContents(context.region === 'Live examples' ? 'JavaScript' : context.region)
 		await traverseAccessibleWithin(context.region, 'button', context.control)
 	}
 	const names = ['show', 'shown', 'hide', 'hidden', 'hidePrevented'].map(
@@ -5907,8 +5934,8 @@ async function assertScrollspySelection(context: ComponentSpecimen, state: strin
 async function revealScrollspy(context: ComponentSpecimen): Promise<void> {
 	const region = page.getByRole('region', { name: context.region, exact: true }).element()
 	if (document.activeElement !== region) {
-		await clickContents('Live components')
-		await traverseAccessibleWithin('Live components', 'region', context.region)
+		await clickContents('JavaScript')
+		await traverseAccessibleWithin('JavaScript', 'region', context.region)
 		await settleShowcaseScroll()
 	}
 }

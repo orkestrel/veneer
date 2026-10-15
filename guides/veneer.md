@@ -4377,24 +4377,17 @@ Destroy restores the previous root attributes and inline style.
 
 ### Contents
 
-One searchable navigation, named Sections inside the Contents region, lists the Start here group
-(Overview, Board, Settings, Records, Files, Workspace, and Reference), the Pages group with the six
-pages in order, and every reference group with its retained sections. The first group takes the
-name of a starting point because it holds Overview and the Reference index beside the examples, as
-the `heads the opening group of Contents and Go to Start here, because it holds Overview, the examples, and Reference`
-case reads, and the `names its navigation Sections, apart from the Contents region that holds it`
+One searchable navigation, named Sections inside Contents, lists the populated reference groups.
+Showcase, Examples, and Pages stay outside the rail. Go to and the area switchers reach those
+destinations by their bare titles. The `names its navigation Sections, apart from the Contents region that holds it`
 case reads the navigation's name; see the [factory proofs](../tests/app/browser/factories.test.ts).
-The Files link includes the visible hint Resizable and collapsible
-panes in its name, because the link shows that text, so searches for panes, resizable, or
-collapsible find that destination. Its heading, example link, and `#files` hash keep the Files
-name.
 Find a section filters only the navigation; Clear, a `btn btn-outline-secondary` in the input group,
 restores it and returns focus to the field. The text input carries `role="searchbox"` so no native
 search clear duplicates the visible action. The `select-subtle` navigation indents entries under
 their group labels. A filtered-empty block shows its search icon, heading, and guidance. The
 filter matches a link's text through `computeMatch`, the engine's listbox matcher: it folds case and
-accents and matches when every word of the query occurs in any order, so `panes resizable` finds
-Files as `resizable panes` does. The field declares `autocomplete="off"`, `autocapitalize="none"`,
+accents and matches when every word of the query occurs in any order, so `controls form` finds
+Form controls as `form controls` does. The field declares `autocomplete="off"`, `autocapitalize="none"`,
 `spellcheck="false"`, and `enterkeyhint="next"`. Enter, outside composition, moves focus to the
 first visible link, so a phone's keyboard closes over the results; with no visible link it leaves
 focus in the field. The count sentence reads `N matching sections`, or `1 matching section` for
@@ -4427,27 +4420,27 @@ case reads; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 ### Go to
 
-Go to is a command palette over the Contents destinations, an accelerator beside the visible
-navigation. `createGoTo(document, groups, sections)` builds it from the groups and sections
-`createContents` takes, and `createShell` passes both the same lists, so the two can't drift. The
+Go to is a command palette over area and reference destinations, beside the visible
+navigation. `createGoTo(document, groups, sections)` reads all populated groups from `GROUPS`;
+`createContents` takes the reference groups and their sections from that same registry. The
 shell appends it after the footer as `div#go-to.modal[data-vn-palette]` without `fade`, with a
 `modal-dialog-scrollable` dialog, a visually hidden `Go to` title, and the search field beside the
 close button. The field has no label, so it takes the words it shows, `Find a section`, as its
 `aria-label`, and the dialog keeps the name Go to. The list is a static `dropdown-menu position-static d-block w-100 border-0 rounded-0`
 frame with a `select-subtle` listbox: an empty `[data-vn-recent]` Recent group labelled with the `clock-history` icon, then one
-group per Contents group, labelled with the Contents label's type classes and icon, the icon set
+group per populated registry group, labelled with the Contents label's type classes and icon, the icon set
 `gap-3` from the title, then the centred `No matching sections` icon, heading, and guidance block.
 The modal footer shows arrows to move, Enter to go, and Esc to close in `kbd` elements. Each option is an
 `a.dropdown-item.text-wrap.ps-5[role="option"]` linking to its section, so its text starts under
-its group label's text while the label's icon hangs in the item inset, with the section's hint on a
-`span.d-block.small` line, so its text equals its Contents link's text. The field declares
+its group label's text while the label's icon hangs in the item inset. Its accessible name is the
+section title, and its Veneer mark is described separately. The field declares
 `autocomplete="off"`, `autocapitalize="none"`, `spellcheck="false"`, and `enterkeyhint="go"`.
 
 `Showcase.start` composes `createPalette` on it with `key: 'k'` and `describeSections` for the
 status sentence, before the reference scope boots, and `destroy` destroys it. The header button
 opens it from `md`, and Control+K or Meta+K opens it at any width while no drawer or dialog is open.
-Typing filters the options through `computeMatch`, the matcher the Contents search uses, so both
-find the same destinations for the same query. Enter, a click, or a tap closes the palette, returns
+Typing filters options through `computeMatch`, the matcher the Contents search uses. The reference
+results agree; Go to also searches area destinations. Enter, a click, or a tap closes the palette, returns
 focus to the element that opened it, and follows the option's link, so the destination lands as a
 Contents link does, with focus on its heading. While the query is blank, the Recent group lists up
 to five destinations chosen in this page session, most recent first. The
@@ -5319,13 +5312,19 @@ deferred.
 
 ### Reference destinations
 
-The `GROUPS` constant in `app/browser/constants.ts` orders the reference index and Contents by
-Layout, Content, Forms, Components, Helpers, Utilities, Engine states, Interactions, and Native.
-The `SECTIONS` constant declares their complete retained section population. J3 traverses those
-destinations through Contents, reads their headings and specimens, and compares the visited set
-with that declaration; the Matrix family retains the registry census. Each reference section opens
-with its breadcrumb, carries its "On this page" strip when it holds two or more figures, and closes
-with its previous and next neighbor cards.
+The `GROUPS` constant in `app/browser/constants.ts` owns ordered section arrays. Showcase,
+Examples, and Pages are area groups outside Contents. The rail follows Getting started,
+Customize, Layout, Content, Forms, Search and selection, Components, Helpers, Utilities, and Platform.
+`SECTIONS` flattens the rail groups. Customize remains empty until its sections land.
+Go to includes area destinations and the same reference order. J3 visits every retained reference
+destination and keeps its capture name; the Matrix family retains the registry census.
+
+Each reference header derives its provenance badge from its section kind. In Bootstrap groups,
+Veneer additions have a described mark in Contents and Go to; the accessible name stays the title.
+Index cards derive their page and addition counts. Previous and Next cross group boundaries;
+the first available reference section links back to Reference and Wake lock has no Next.
+Examples and Pages have neither. The `keeps provenance in descriptions and navigation continuous across the rail`
+case proves those contracts in the [factory proofs](../tests/app/browser/factories.test.ts).
 
 Paired specimen cards in one grid row share one height, because each column carries the `d-flex`
 class and each figure the `flex-fill` class, except in the Sizing section, whose grid aligns its
@@ -5378,12 +5377,10 @@ names and levels a reader expects. The
 cases pin both exceptions, so a name or a level added to either is a reported change; see the
 [reference proofs](../tests/app/browser/Reference.test.ts).
 
-A lead names the Engine-set states section by its title, as the
-`names the engine section by its title wherever a lead points at it` case reads. The group that
-holds the section keeps the title Engine states, because a group and a section each name a region
-on the Reference index and the `places every section in a declared group, every group holding one at least`
-case refuses a group title that a section carries; see the
-[constant proofs](../tests/app/browser/constants.test.ts).
+Leads define their subject in one sentence without hints or cross-pointers. The
+`defines each destination in one sentence without hints or lead cross-pointers` and
+`derives destinations from their owning groups without duplicate ids or titles` cases prove the
+metadata shape in the [constant proofs](../tests/app/browser/constants.test.ts).
 
 A card body whose specimens each fill its width carries the `vstack` class and a `row-gap-*` class,
 and those specimens carry no width class, because a `vstack` child takes the full width; a card
@@ -5532,7 +5529,7 @@ a table whose columns are the base column and each infix the family ships among 
 `splits borders, corners, text, and flex into one concept per matrix` case pins those concepts; see
 the [constant proofs](../tests/app/browser/constants.test.ts). A row without a template leaves its names to the section's hand-written fragment,
 `app/browser/sections/ID.html`. Every general engine-set name, such as `show` or `fade`, belongs to
-the Engine-set states section.
+the State classes section.
 
 The `createSection` function renders the heading and lead, the engine table where applicable,
 and the generated matrix grid before appending the section's retained HTML fragment. The
@@ -5579,7 +5576,7 @@ The following specimens exercise the native modules:
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Copy button             | The copy button, composed through `createCopierPlugin()` in `app/browser/Reference.ts`                                                                         | A polite `Copy status` output reads `Copied` after success, and after a failure it names the reason.                                                                                                                                                                                                                                                                         |
 | Native sortable list    | The `Dispatch priorities` list and the `Returns queue` list with the `drag-success` class, composed through `createDragPlugin()` in `app/browser/Reference.ts` | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The `./styles` sheet paints the dragged row and the insertion line, and on the Returns queue it draws the line and the drop tint in the success emphasis color, over its warning row too. A move with nowhere to go is disabled and hands focus to its row's grip. |
-| Keep-screen-on toggle   | The Keep screen on switch, composed through `createWake()` in `app/browser/Reference.ts`                                                                       | The polite Screen lock status output reads Screen stays on, Screen can sleep, a refusal with its reason, or Screen lock release failed. After a refusal, a detail list beside it prints the facts behind the reason.                                                                                                                                                         |
+| Wake lock               | The Keep screen on switch, composed through `createWake()` in `app/browser/Reference.ts`                                                                       | The polite Screen lock status output reads Screen stays on, Screen can sleep, a refusal with its reason, or Screen lock release failed. After a refusal, a detail list beside it prints the facts behind the reason.                                                                                                                                                         |
 | Fullscreen toggle       | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/Reference.ts`                                                               | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                                                                                                                                                                                                                |
 | Relative time           | The card footer and dispatch table, composed through `createTimePlugin()` in `app/browser/Reference.ts`                                                        | Fixed ISO instants gain relative text at runtime. The polite Relative time changes output counts the section's change events.                                                                                                                                                                                                                                                |
 | Acknowledged form edits | The Dispatch preferences form, composed through `createVeneerForm()` in `app/browser/Reference.ts`                                                             | The session-only specimen acknowledges a Form receipt on Save and restores its baseline on Reset, and holds both disabled while the form is clean. Settings demonstrates actual device persistence; submitting alone never acknowledges a save.                                                                                                                              |
@@ -5593,13 +5590,13 @@ full-screen element, and the arrival; see the
 
 Reference cards end at their content, and tall specimens and the final unpaired frame fill a row.
 The index uses cards with list-group links. Copy readouts follow their icon buttons, the Column sort
-table explains its blank count, and Live components scrolls with the document beneath sticky pills.
+table explains its blank count, and JavaScript scrolls with the document beneath sticky pills.
 The `D11 composes native controls with adjacent readouts and document scrolling`,
 `D10 detects stretched cards and an isolated half-width final frame`, and
 `D11 updates range readouts through keyboard input` cases pin the composition and range feedback;
 see the [reference proofs](../tests/app/browser/Reference.test.ts).
 
-An action with nothing to do is disabled in the reference as it is on the pages. The Form changes
+An action with nothing to do is disabled in the reference as it is on the pages. The Form state
 specimen disables Save and Reset while its form is clean, enables both on the first edit, and moves
 focus to the field the person was editing before a press that ends the edit disables the button
 that holds focus, as the
@@ -5621,7 +5618,7 @@ cases read; see the [Reference proofs](../tests/app/browser/Reference.test.ts) a
 edge without a move; the page decides which buttons to disable, as the Board does for its own
 cards.
 
-After a refused acquisition, the Keep-screen-on toggle's polite output names one reason, chosen
+After a refused acquisition, the Wake lock's polite output names one reason, chosen
 in this order: the page isn't in a secure context; the browser has no screen lock, read from a
 `NotSupportedError` exception or an undefined `navigator.wakeLock` property; the permissions
 policy blocks the lock in a frame, where it reads that the app showing the page withholds it; the
@@ -5715,7 +5712,7 @@ live triggers in the section's first figure keep their names and their place in 
 case reads the Popovers and Tooltips snapshots and focus orders, against a preview trigger left
 plain as its control; see the [reference proofs](../tests/app/browser/Reference.test.ts).
 
-The Engine-set states links and buttons and the Static dismissible alert's close preview carry
+The State classes links and buttons and the Static dismissible alert's close preview carry
 the same two attributes and retain their Bootstrap classes. Control-only lists, groups, and accordion
 headings also carry `aria-hidden="true"`, so they add no empty structure to the tree. The
 `AF hides static controls in %s from the tree and tab order` case reads those specimens beside a
@@ -5724,7 +5721,7 @@ the dialog keeps Actions; the `AF names the action field by its visible prompt a
 case reads both names. The Background matrix stages `bg-gradient` on `bg-primary`; the
 `AF stages the gradient on a colored base in %s mode` case reads its gradient and base in both modes.
 
-The Engine-set states section opens with a table whose columns are Module, What it toggles, Shown
+The State classes section opens with a table whose columns are Module, What it toggles, Shown
 in, and What the engine adds. Its rows cover the Alert, Button, Carousel, Collapse, Dropdown, Modal,
 Offcanvas, Popover, Scrollspy, Tab, Toast, and Tooltip modules and the backdrop and swipe utilities.
 The section's lead names `modal-open` and `hide`, which the engine writes and no Bootstrap rule
@@ -5736,9 +5733,9 @@ pins the lead.
 The fixture cites one witness site per name, so the case pins the union and never a module's own
 row; see the [constant proofs](../tests/app/browser/constants.test.ts).
 
-### Live components
+### JavaScript
 
-The Live components section of the Interactions group gathers one example of each plugin under a
+The JavaScript section of the Getting started group gathers one example of each plugin under a
 sticky pill bar and uses the document's scroll. The `app/browser/main.ts` entry starts the `Showcase` entity, which owns its reference
 Veneer scope on the mounted page element. A `pagehide` event whose `persisted` value is false
 destroys the engine scope and the mount, and a page that the back/forward cache stores and
@@ -6006,7 +6003,7 @@ so the 1280 px tables keep only the rows that prove the control is available the
 `keeps wide navbar and drawer availability with an unchanged row in each table` case pins; see the
 [setup proofs](../tests/setupBrowser.test.ts).
 
-Live components enables Scrollspy's `edges` option so the first and last visible sections keep
+JavaScript enables Scrollspy's `edges` option so the first and last visible sections keep
 their marks at the document boundaries. The `scrollspy` tables drive the document with native scroll
 keys while focus stays in Live examples, and read document scroll completion and viewport intersections. They hold the
 destinations the observer reaches at their width. At 1280 px,
@@ -6130,7 +6127,7 @@ journey that places each:
 | `overview-entry`, `modal-entry-closed`, and `editor-entry-closed`                                                                                                                                                                                                     | The Overview region at its heading, the Overlays figure that holds the closed modal's opener, and the viewport the closed editor entry lands in, with focus on the body                                                         | Descendant arrival          |
 | `contents-panel`                                                                                                                                                                                                                                                      | The open Contents panel, the drawer under `lg` and the rail from `lg`, and its rendered navigation                                                                                                                              | J1                          |
 | `contents-current`                                                                                                                                                                                                                                                    | Buttons with its current Contents link, at 1280 and 390 px                                                                                                                                                                      | Rail journey                |
-| `contents-filtered`, `contents-empty`, and `contents-first-focused`                                                                                                                                                                                                   | The navigation filtered by `panes`, where Files is the one match, the no-results sentence, and the first match focused after Enter at 390 px only                                                                               | Contents journey            |
+| `contents-filtered`, `contents-empty`, and `contents-first-focused`                                                                                                                                                                                                   | The navigation filtered by `Form controls`, where Form controls is the one match, the no-results sentence, and the first match focused after Enter at 390 px only                                                               | Contents journey            |
 | `go-to-open`, `go-to-filtered`, `go-to-empty`, and `go-to-recent`                                                                                                                                                                                                     | The Go to palette on a blank query, filtered with painted matches, with no match, and with its Recent group                                                                                                                     | Go to journey               |
 | Each section id, such as `containers`                                                                                                                                                                                                                                 | The section region                                                                                                                                                                                                              | J3                          |
 | `reference-anchor`                                                                                                                                                                                                                                                    | Buttons after its Outline variants strip link                                                                                                                                                                                   | J3                          |
@@ -6162,12 +6159,12 @@ journey that places each:
 | `article-screen`, `article-handover`, `article-copied`, and `article-end`                                                                                                                                                                                             | The Article viewport on arrival with Intake marked from `lg`, after following Handover with its contents entry marked from `lg`, after a copy with Timeline marked from `lg`, and at the page end with Lessons marked from `lg` | Article journey             |
 | `focus-ring-focused`                                                                                                                                                                                                                                                  | The Focus ring section with the first link focused by Tab                                                                                                                                                                       | J3                          |
 | `clipboard-copy-copied` and `clipboard-copy-unavailable`                                                                                                                                                                                                              | The Clipboard copy section after a copy reports Copied, and after the missing clipboard API is named                                                                                                                            | Clipboard journeys          |
-| `column-sort-ascending`, `column-sort-descending`, and `column-sort-restored`                                                                                                                                                                                         | The Table column sort section after the first, second, and third tap on one header                                                                                                                                              | Column sort journey         |
+| `column-sort-ascending`, `column-sort-descending`, and `column-sort-restored`                                                                                                                                                                                         | The Data tables section after the first, second, and third tap on one header                                                                                                                                                    | Column sort journey         |
 | `sortable-list-dragging`                                                                                                                                                                                                                                              | The Sortable list section with a native drag held over a row, the insertion edge painted                                                                                                                                        | Sortable list journey       |
 | `visually-hidden-skip-focused`                                                                                                                                                                                                                                        | The viewport at the page top with the skip link focused by forward Tab                                                                                                                                                          | J2                          |
 | `visually-hidden-specimen-focused`                                                                                                                                                                                                                                    | The Visually hidden reference with Skip to the shipment list focused by Tab; its tree and focus are recorded beside the image                                                                                                   | Reference skip link journey |
-| `unsaved-changes-dirty`                                                                                                                                                                                                                                               | The Form changes section after an edit, with Unsaved changes read and Save and Reset enabled                                                                                                                                    | Form changes journey        |
-| `live-components-disclosure`, `live-components-overlays`, and `live-components-motion`                                                                                                                                                                                | The Live components cards with the details expanded, a popover open, and the second slide shown                                                                                                                                 | Live components journey     |
+| `unsaved-changes-dirty`                                                                                                                                                                                                                                               | The Form state section after an edit, with Unsaved changes read and Save and Reset enabled                                                                                                                                      | Form changes journey        |
+| `live-components-disclosure`, `live-components-overlays`, and `live-components-motion`                                                                                                                                                                                | The JavaScript cards with the details expanded, a popover open, and the second slide shown                                                                                                                                      | JavaScript journey          |
 | `one-half-arrival`, `one-half-buttons`, `one-half-tables`, `one-half-checks-radios`, `one-half-validation`, `one-half-navs-tabs`, `one-half-list-group`, `one-half-board`, `one-half-dispatch`, and `one-half-settings`                                               | Overview, six reference sections, Board, Dispatch, and Settings under One Half                                                                                                                                                  | One Half matrix             |
 
 Every capture comes from a journey. The Files journey places `files-over` after it carries a file

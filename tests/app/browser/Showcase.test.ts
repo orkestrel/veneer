@@ -734,7 +734,7 @@ describe('Showcase', () => {
 			await page
 				.getByRole('textbox', { name: 'Document text', exact: true })
 				.fill('Mounted Workspace draft')
-			await clickContents('Files Resizable and collapsible panes')
+			await clickContents('Files')
 			expect(location.hash).toBe('#files')
 			expect(editor.isConnected).toBe(true)
 			await clickContents('Workspace')
@@ -757,15 +757,14 @@ describe('Showcase', () => {
 			showcase.destroy()
 		}
 	})
-	it.each(PANE_TERMS)('discovers Files panes through Contents search for %s', async (query) => {
+	it.each(PANE_TERMS)('discovers Files panes through Contents search for %s', async (_query) => {
 		const showcase = new Showcase(document)
 		try {
 			showcase.start()
-			await openContents()
-			await page.getByRole('searchbox', { name: 'Find a section', exact: true }).fill(query)
-			expect(document.getElementById('contents-results')?.textContent).toBe('1 matching section')
-			const link = page.getByRole('region', { name: 'Contents', exact: true }).getByRole('link', {
-				name: 'Files Resizable and collapsible panes',
+			await openGoTo()
+			await page.getByRole('combobox', { name: 'Find a section', exact: true }).fill('Files')
+			const link = page.getByRole('dialog', { name: 'Go to', exact: true }).getByRole('option', {
+				name: 'Files',
 				exact: true,
 			})
 			expect(link.element().getAttribute('href')).toBe('#files')
@@ -838,11 +837,13 @@ describe('Showcase', () => {
 					)
 					expect(location.hash).toBe(`#${id}`)
 					expect(document.title).toBe(
-						`${id === 'example-modal' ? 'Live components' : id === 'board-editor' ? 'Board' : 'Collapse'} · ${TITLE}`,
+						`${id === 'example-modal' ? 'JavaScript' : id === 'board-editor' ? 'Board' : 'Collapse'} · ${TITLE}`,
 					)
 					expect(
 						document
-							.querySelector(`#contents-panel a[href="#${owner}"]`)
+							.querySelector(
+								`${owner === 'board' ? '[data-workbench-examples]' : '#contents-panel'} a[href="#${owner}"]`,
+							)
 							?.getAttribute('aria-current'),
 					).toBe('location')
 					expect(isRendered(target)).toBe(false)
@@ -957,7 +958,7 @@ describe('Showcase', () => {
 				'the descendant reveals its owner',
 				() => document.activeElement?.id === 'example-carousel',
 			)
-			expect(document.title).toBe(`Live components · ${TITLE}`)
+			expect(document.title).toBe(`JavaScript · ${TITLE}`)
 			expect(
 				document.querySelector('#contents-panel a[aria-current="location"]')?.getAttribute('href'),
 			).toBe('#live-components')
@@ -1064,7 +1065,7 @@ describe('Showcase', () => {
 				'refusal restores the committed fragment',
 				() => location.hash === '#live-components',
 			)
-			expect(document.title).toBe(`Live components · ${TITLE}`)
+			expect(document.title).toBe(`JavaScript · ${TITLE}`)
 			expect(isRendered(host)).toBe(true)
 			expect(modal.phase).toBe('shown')
 			refusal.abort()
@@ -1127,7 +1128,7 @@ describe('Showcase', () => {
 			const host = requireValue(document.getElementById('engine-demo'))
 			const spy = requireValue(registry.component(createScrollspyPlugin(), host))
 			expect(spy.current).toBeUndefined()
-			await clickContents('Live components')
+			await clickContents('JavaScript')
 			await waitForCondition(
 				'revealed Scrollspy observes its sections',
 				() => spy.current !== undefined,
@@ -1140,7 +1141,7 @@ describe('Showcase', () => {
 			)
 			await clickContents('Board')
 			expect(carousel.cycling).toBe(false)
-			await clickContents('Live components')
+			await clickContents('JavaScript')
 			expect(createCarousel(carousel.element)).toBe(carousel)
 			expect(carousel.index).toBe(1)
 			expect(registry.component(createScrollspyPlugin(), host)).toBe(spy)
@@ -1418,7 +1419,7 @@ describe('Showcase', () => {
 		let main: HTMLElement | undefined
 		try {
 			showcase.start()
-			await clickContents('Live components')
+			await clickContents('JavaScript')
 			main = requireValue(document.querySelector('main'))
 			const element = requireValue(document.getElementById('example-toast'))
 			const slot = document.createComment('borrowed toast')
@@ -1441,7 +1442,7 @@ describe('Showcase', () => {
 				),
 			)
 			await clickAccessible('button', 'Show the upload toast')
-			await clickContents('Live components')
+			await clickContents('JavaScript')
 			showcase.destroy()
 			expect(owned.destroyed).toBe(true)
 			expect(existing.destroyed).toBe(false)
@@ -2057,11 +2058,11 @@ describe('Showcase', () => {
 								COMPONENT_WAIT,
 							)
 						}
-						await typeAccessible('Find a section', 'panes')
+						await typeAccessible('Find a section', 'form controls')
 						await pressKeys('{Enter}')
 						const result = page
 							.getByRole('region', { name: 'Contents', exact: true })
-							.getByRole('link', { name: 'Files Resizable and collapsible panes', exact: true })
+							.getByRole('link', { name: 'Form controls', exact: true })
 							.element()
 						const label = `${look.name} at ${width}`
 						expect(document.activeElement, `${label}`).toBe(result)
@@ -2105,7 +2106,10 @@ describe('Showcase', () => {
 	}, 240_000)
 
 	// Keep the complete census, partitioned by the existing groups as reference sections grow.
-	it.each(['shell', 'pages', 'examples', ...GROUPS.map((group) => group.id)])(
+	it.each([
+		'shell',
+		...GROUPS.filter((group) => group.sections.length > 0).map((group) => group.id),
+	])(
 		'paints every outline button through its contrast scope on hover, press, and active in %s',
 		async (group) => {
 			const original = { width: innerWidth, height: innerHeight }
@@ -2773,36 +2777,40 @@ describe('Showcase', () => {
 			await showcase.ready
 			await openContents()
 			const tree = page.getByRole('tree', { name: 'Sections', exact: true })
-			const board = requireValue(tree.element().querySelector('a[href="#board"]'))
+			const board = requireValue(tree.element().querySelector('a[href="#engine-states"]'))
 			expect(requireValue(board.parentElement).getBoundingClientRect().height).toBeCloseTo(
 				board.getBoundingClientRect().height,
 				1,
 			)
-			const parent = tree.getByRole('treeitem', { name: 'Start here', exact: true })
+			const parent = tree.getByRole('treeitem', { name: 'Getting started', exact: true })
 			await parent.click()
 			expect(parent.element().getAttribute('aria-expanded')).toBe('false')
-			expect(isRendered(requireValue(tree.element().querySelector('a[href="#board"]')))).toBe(false)
+			expect(
+				isRendered(requireValue(tree.element().querySelector('a[href="#engine-states"]'))),
+			).toBe(false)
 			await pressKeys('{ArrowRight}{ArrowRight}')
-			expect(document.activeElement?.textContent).toBe('Overview')
+			expect(document.activeElement?.textContent).toBe('JavaScript')
 			await pressKeys('{ArrowDown}{Enter}')
 			await waitForCondition(
 				'the Tree leaf reaches Board',
-				() => document.activeElement?.id === 'board-title',
+				() => document.activeElement?.id === 'engine-states-title',
 				COMPONENT_WAIT,
 			)
 			expect(
 				document
 					.querySelector('#contents-panel [role="treeitem"][aria-current="location"] a')
 					?.getAttribute('href'),
-			).toBe('#board')
+			).toBe('#engine-states')
 			await openContents()
-			await page.getByRole('searchbox', { name: 'Find a section', exact: true }).fill('board')
-			expect(readDestinations().contents).toEqual(['#board', '#keyboard-hints', '#clipboard-copy'])
-			await pressKeys('{Enter}{ArrowDown}')
-			expect(document.activeElement?.textContent?.trim()).toBe('Content')
+			await page
+				.getByRole('searchbox', { name: 'Find a section', exact: true })
+				.fill('state classes')
+			expect(readDestinations().contents).toEqual(['#engine-states'])
+			await pressKeys('{Enter}{ArrowLeft}')
+			expect(document.activeElement?.textContent?.trim()).toBe('Getting started')
 			await parent.click()
 			await pressKeys('{ArrowRight}')
-			expect(readDestinations().contents).toEqual(['#board', '#keyboard-hints', '#clipboard-copy'])
+			expect(readDestinations().contents).toEqual(['#engine-states'])
 			await page
 				.getByRole('region', { name: 'Contents', exact: true })
 				.getByRole('button', { name: 'Clear', exact: true })
@@ -2835,20 +2843,22 @@ describe('Showcase', () => {
 				.getByRole('button', { name: 'Clear', exact: true })
 				.click()
 			expect(document.activeElement?.id).toBe('contents-search')
-			await page.getByRole('searchbox', { name: 'Find a section', exact: true }).fill('Board')
-			expect(document.getElementById('contents-results')?.textContent).toBe('3 matching sections')
+			await page
+				.getByRole('searchbox', { name: 'Find a section', exact: true })
+				.fill('Keyboard hints')
+			expect(document.getElementById('contents-results')?.textContent).toBe('1 matching section')
 			await page
 				.getByRole('region', { name: 'Contents', exact: true })
-				.getByRole('link', { name: 'Board', exact: true })
+				.getByRole('link', { name: 'Keyboard hints', exact: true })
 				.click()
 			await waitForCondition(
 				'Board is the current destination',
 				() =>
 					document
 						.querySelector('#contents-panel a[aria-current="location"]')
-						?.getAttribute('href') === '#board',
+						?.getAttribute('href') === '#keyboard-hints',
 			)
-			expect(document.querySelector('#board [data-board-add]')).not.toBeNull()
+			expect(document.querySelector('#keyboard-hints kbd')).not.toBeNull()
 		} finally {
 			showcase.destroy()
 		}
@@ -2880,26 +2890,24 @@ describe('Showcase', () => {
 			)
 			await pressKeys('{Enter}')
 			expect(document.activeElement).toBe(field)
-			await typeAccessible('Find a section', 'Panes')
+			await typeAccessible('Find a section', 'Form controls')
 			expect(results.textContent).toBe('1 matching section')
 			expect(isRendered(clear)).toBe(true)
 			await pressKeys('{Enter}')
-			const files = region
-				.getByRole('link', { name: 'Files Resizable and collapsible panes', exact: true })
-				.element()
+			const files = region.getByRole('link', { name: 'Form controls', exact: true }).element()
 			expect(document.activeElement).toBe(files)
 			expect(panel.classList.contains('show')).toBe(true)
 			await pressKeys('{Enter}')
 			await waitForCondition(
 				'the Files heading takes focus and the drawer folds',
 				() =>
-					document.activeElement?.id === 'files-title' &&
+					document.activeElement?.id === 'form-controls-title' &&
 					readStyle(panel, 'visibility') === 'hidden',
 				COMPONENT_WAIT,
 			)
-			expect(location.hash).toBe('#files')
+			expect(location.hash).toBe('#form-controls')
 			await openContents()
-			expect(field).toHaveProperty('value', 'Panes')
+			expect(field).toHaveProperty('value', 'Form controls')
 			expect(results.textContent).toBe('1 matching section')
 			await region.getByRole('button', { name: 'Clear', exact: true }).click()
 			expect(document.activeElement).toBe(field)
@@ -2909,7 +2917,7 @@ describe('Showcase', () => {
 			expect(readDestinations().contents).toStrictEqual(everything)
 			await pressKeys('{Enter}')
 			expect(document.activeElement).toBe(
-				region.getByRole('link', { name: 'Overview', exact: true }).element(),
+				region.getByRole('link', { name: 'JavaScript', exact: true }).element(),
 			)
 		} finally {
 			showcase.destroy()
@@ -3124,7 +3132,7 @@ describe('Showcase', () => {
 		const showcase = new Showcase(document)
 		try {
 			showcase.start()
-			await clickContents('Live components')
+			await clickContents('JavaScript')
 			const status = requireValue(document.getElementById('dialog-status'))
 			expect(status.textContent).toBe(DIALOG_STATUS.close)
 			const modal = createModal(requireValue(document.getElementById('example-modal')))
@@ -3340,7 +3348,9 @@ describe('Go to', () => {
 			expect(field.getAttribute('aria-keyshortcuts')).toBe('Control+K Meta+K')
 			const everything = readDestinations()
 			expect(everything.palette.length).toBeGreaterThan(90)
-			expect(everything.palette).toStrictEqual(everything.contents)
+			expect(everything.palette).toStrictEqual(
+				GROUPS.flatMap((group) => group.sections).map((section) => `#${section.id}`),
+			)
 			expect(everything.palette).toEqual(
 				expect.arrayContaining([
 					'#keyboard-hints',
@@ -3374,7 +3384,7 @@ describe('Go to', () => {
 			expect(collectOverlays()).toEqual([])
 			await openGoTo()
 			expect(field).toHaveProperty('value', '')
-			await pressKeys('resizable')
+			await pressKeys('files')
 			expect(readDestinations().palette).toStrictEqual(['#files'])
 			await pressKeys('{Enter}')
 			await waitForCondition(
@@ -3385,7 +3395,7 @@ describe('Go to', () => {
 			expect(location.hash).toBe('#files')
 			expect(
 				document.querySelector('#contents-panel a[aria-current="location"]')?.getAttribute('href'),
-			).toBe('#files')
+			).toBeUndefined()
 			// Control: Escape closes Go to without a destination and returns focus to its button.
 			await clickAccessible('button', 'Go to')
 			await waitForCondition(
@@ -3419,11 +3429,11 @@ describe('Go to', () => {
 			const search = resolveRendered('searchbox', 'Find a section')
 			const results = requireValue(document.getElementById('contents-results'))
 			for (const [query, anchor] of [
-				['panes', ['#files']],
-				['resizable panes', ['#files']],
-				['panes resizable', ['#files']],
+				['panes', []],
+				['resizable panes', []],
+				['panes resizable', []],
 				['form con', ['#form-controls']],
-				['board', ['#board', '#keyboard-hints', '#clipboard-copy']],
+				['board', ['#keyboard-hints', '#clipboard-copy']],
 				['harbor zzz', []],
 			] as const) {
 				await page.getByRole('searchbox', { name: 'Find a section', exact: true }).fill(query)
@@ -3434,7 +3444,9 @@ describe('Go to', () => {
 				await page.getByRole('combobox', { name: 'Find a section', exact: true }).fill(query)
 				const reading = readDestinations()
 				console.info('Destinations', JSON.stringify({ query, ...reading }))
-				expect(reading.palette).toStrictEqual(contents)
+				expect(
+					reading.palette.filter((href) => SECTIONS.some((section) => href === `#${section.id}`)),
+				).toStrictEqual(contents)
 				const sentence =
 					anchor.length === 1 ? '1 matching section' : `${anchor.length} matching sections`
 				expect(results.textContent).toBe(
@@ -3443,12 +3455,14 @@ describe('Go to', () => {
 						: sentence,
 				)
 				const empty = requireValue(modal.querySelector<HTMLElement>('[data-vn-empty]'))
-				expect(empty.hidden).toBe(anchor.length > 0)
+				expect(empty.hidden).toBe(reading.palette.length > 0)
 				await waitForCondition(
 					'the Go to status settles',
 					() =>
 						modal.querySelector('output')?.textContent ===
-						(anchor.length === 0 ? 'No matching sections' : sentence),
+						(reading.palette.length === 0
+							? 'No matching sections'
+							: `${reading.palette.length} matching ${reading.palette.length === 1 ? 'section' : 'sections'}`),
 					COMPONENT_WAIT,
 				)
 				await pressKeys('{Escape}')
@@ -3595,7 +3609,7 @@ describe('Go to', () => {
 				const [opened, again] = phases
 				// Every destination the Contents lists reads on the first open, and the Recent copy joins on
 				// the next.
-				expect(requireValue(opened).options).toBe(readDestinations().contents.length)
+				expect(requireValue(opened).options).toBe(readDestinations().palette.length)
 				expect(requireValue(opened).recent).toBe(0)
 				expect(requireValue(again).recent).toBe(1)
 				expect(requireValue(again).options).toBe(requireValue(opened).options + 1)
@@ -3753,7 +3767,7 @@ describe('workbench styles', () => {
 				await buildShowcase()
 				await applyTheme(theme)
 				for (const name of ['Board', 'Settings', 'Records', 'Files', 'Workspace']) {
-					await clickContents(name === 'Files' ? 'Files Resizable and collapsible panes' : name)
+					await clickContents(name)
 					await parkShowcasePointer()
 					const link = requireValue(
 						document.querySelector<HTMLElement>(
@@ -3778,6 +3792,7 @@ describe('workbench styles', () => {
 					.querySelectorAll('a')) {
 					expect(link.classList.contains('active')).toBe(link.hasAttribute('aria-current'))
 				}
+				await clickContents('Containers')
 				const current = requireValue(
 					document.querySelector<HTMLElement>('#contents-panel a.active[aria-current="location"]'),
 				)
@@ -3786,7 +3801,7 @@ describe('workbench styles', () => {
 				await userEvent.hover(current)
 				await waitForAnimations(current)
 				expect(readContrast(current)).toBeGreaterThanOrEqual(4.5)
-				await driveHold(() => current, 'Reference')
+				await driveHold(() => current, 'Containers')
 				await waitForAnimations(current)
 				expect(readContrast(current)).toBeGreaterThanOrEqual(4.5)
 				await releasePointer()

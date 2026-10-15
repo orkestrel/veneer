@@ -27,8 +27,6 @@ const JOURNEYS = requireValue(
 		}),
 	)[0],
 )
-// A live section shows registry classes its static specimens own, so it owns no row itself.
-const LIVE_GROUP = 'interactions'
 const ICON_TOKENS: ReadonlySet<string> = new Set(
 	Object.values(ICONS).flatMap((markup) => {
 		const template = document.createElement('template')
@@ -118,16 +116,7 @@ describe('section census', () => {
 			const owned = [...FAMILIES]
 				.filter(([owner]) => owner.section === section.id)
 				.flatMap(([, names]) => names)
-			expect(owned.length > 0).toBe(
-				section.group !== LIVE_GROUP &&
-					section.group !==
-						Object.values(
-							import.meta.glob<string>('../../../../app/browser/constants.ts', {
-								eager: true,
-								import: 'NATIVE_GROUP',
-							}),
-						)[0],
-			)
+			expect(owned.length > 0).toBe(OWNERSHIP.some((owner) => owner.section === section.id))
 			const matrix = OWNERSHIP.some(
 				(owner) => owner.section === section.id && owner.template !== undefined,
 			)
@@ -339,7 +328,7 @@ describe('section census', () => {
 		try {
 			await page.viewport(1280, 800)
 			await buildShowcase()
-			await clickContents('Command palette Actions in a searchable dialog')
+			await clickContents('Command palette')
 			const section = requireValue(document.getElementById('command-palette'))
 			const palette = requireValue(section.querySelector<HTMLElement>('.modal[data-vn-palette]'))
 			const field = requireValue(palette.querySelector('input'))

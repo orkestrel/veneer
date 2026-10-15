@@ -53,7 +53,7 @@ describe('application browser entry', () => {
 			const article = createScrollspy(
 				requireValue(document.querySelector<HTMLElement>('#article [data-bs-spy="scroll"]')),
 			)
-			await clickContents('Live components')
+			await clickContents('JavaScript')
 			const wake = createWake(requireValue(document.getElementById('dispatch-checklist')))
 			const fullscreen = createFullscreen(
 				requireValue(document.getElementById('fullscreen-preview')),
@@ -132,9 +132,9 @@ describe('application browser entry', () => {
 			const exportLink = page.getByRole('link', { name: 'Open the export', exact: true }).element()
 			await page.getByRole('link', { name: 'Open the export', exact: true }).click()
 			expect(guarded.calls).toEqual([[true]])
-			await clickContents('Live components')
-			expect(document.title).toBe(`Live components · ${TITLE}`)
-			const heading = page.getByRole('heading', { name: 'Live components', exact: true, level: 1 })
+			await clickContents('JavaScript')
+			expect(document.title).toBe(`JavaScript · ${TITLE}`)
+			const heading = page.getByRole('heading', { name: 'JavaScript', exact: true, level: 1 })
 			expect(isRendered(heading.element())).toBe(true)
 			expect(document.getElementById('veneer-bootstrap')?.parentElement).toBe(document.head)
 			// A static specimen keeps its backdrop inside its frame; a page-wide backdrop on arrival shows

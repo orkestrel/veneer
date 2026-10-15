@@ -21,7 +21,6 @@ import {
 	EXAMPLE_SECTIONS,
 	PAGE_SECTIONS,
 	PAGE_FRAGMENTS,
-	PAGE_GROUP,
 	ENGINE_SECTION,
 	FLUID_TEMPLATES,
 	FRAGMENTS,
@@ -845,7 +844,7 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
  * @example
  * ```ts
  * const families = collectFamilies(collectNames(CLASS_NAMES.bootstrap), OWNERSHIP)
- * createSection(document, SECTIONS[0], families).id // 'containers'
+ * createSection(document, SECTIONS[0], families).id // 'live-components'
  * ```
  */
 export function createSection(
@@ -859,15 +858,17 @@ export function createSection(
 	const heading = buildElement(document, 'h1', 'h2 fw-semibold mb-2', section.title)
 	heading.id = `${section.id}-title`
 	const lead = buildElement(document, 'p', 'text-body-secondary mb-4')
-	if (section.id === ENGINE_SECTION) {
-		for (const part of section.lead.split(/(modal-open|hide)/u))
-			lead.append(
-				part === 'modal-open' || part === 'hide'
-					? buildElement(document, 'code', 'text-body-secondary text-nowrap', part)
-					: part,
-			)
-	} else lead.textContent = section.lead
-	element.append(heading, lead)
+	lead.textContent = section.lead
+	const provenance =
+		section.kind === 'veneer-engine'
+			? 'Bootstrap + engine'
+			: section.kind === 'veneer-class'
+				? 'Veneer styles'
+				: section.kind === 'native'
+					? 'Veneer engine'
+					: 'Bootstrap'
+	const badge = buildElement(document, 'span', 'badge text-bg-secondary mb-2', provenance)
+	element.append(heading, badge, lead)
 	if (section.id === ENGINE_SECTION) {
 		// The table fits its card from the `sm` breakpoint, so only a narrower card needs the hint.
 		const hint = buildElement(
@@ -1075,7 +1076,7 @@ export function createStrip(
  *
  * @example
  * ```ts
- * createContents(document, GROUPS, SECTIONS).querySelector('a')?.getAttribute('href') // '#containers'
+ * createContents(document, GROUPS, SECTIONS).querySelector('a')?.getAttribute('href') // '#live-components'
  * ```
  */
 export function createContents(
@@ -1084,6 +1085,9 @@ export function createContents(
 	sections: readonly Section[],
 ): HTMLElement {
 	const navigation = buildElement(document, 'nav', 'select-subtle')
+	const provenance = buildElement(document, 'span', 'visually-hidden', 'Veneer addition')
+	provenance.id = 'contents-provenance'
+	navigation.append(provenance)
 	// The Contents region names the drawer, so the navigation inside it names what it lists.
 	navigation.setAttribute('aria-label', 'Sections')
 	const tree = buildElement(document, 'div', 'list-group list-group-flush nav flex-column small')
@@ -1118,16 +1122,21 @@ export function createContents(
 			)
 			link.href = `#${section.id}`
 			link.tabIndex = -1
-			if (section.hint !== undefined) {
-				link.append(
-					document.createTextNode(' '),
-					buildElement(document, 'span', 'd-block small', section.hint),
-				)
+			if (
+				['layout', 'content', 'forms', 'components', 'helpers', 'utilities'].includes(group.id) &&
+				(section.kind === 'veneer-class' || section.kind === 'native')
+			) {
+				const mark = buildElement(document, 'span', 'badge text-bg-secondary ms-2', 'Veneer')
+				mark.setAttribute('aria-hidden', 'true')
+				link.setAttribute('aria-describedby', provenance.id)
+				link.append(mark)
 			}
 			const item = buildElement(document, 'div', 'list-group-item border-0 py-0 pe-0 hstack')
 			item.setAttribute('role', 'treeitem')
 			item.setAttribute('aria-level', '2')
 			item.dataset.contentsGroup = group.id
+			if (link.hasAttribute('aria-describedby'))
+				item.setAttribute('aria-describedby', provenance.id)
 			item.append(link)
 			tree.append(item)
 		}
@@ -1152,14 +1161,14 @@ export function createContents(
  * contents group label's type classes and icon, the icon set `gap-3` from the title. Each option is
  * an `a.dropdown-item.text-wrap.ps-5[role="option"]` linking to its section, so its text starts
  * under its group label's text while the label's icon hangs in the item inset; its text is the
- * section title and, where the section has one, its hint on a `span.d-block.small` line, so its
+ * section title, with provenance supplied through its description, so its
  * text equals the matching contents link. The empty row `No matching sections` sits beside the
  * listbox. The field carries `autocomplete="off"`, `autocapitalize="none"`, `spellcheck="false"`,
  * and `enterkeyhint="go"`.
  *
  * @example
  * ```ts
- * createGoTo(document, GROUPS, SECTIONS).querySelector('[role="option"]')?.getAttribute('href') // '#containers'
+ * createGoTo(document, GROUPS, SECTIONS).querySelector('[role="option"]')?.getAttribute('href') // '#live-components'
  * ```
  */
 export function createGoTo(
@@ -1172,6 +1181,9 @@ export function createGoTo(
 	modal.tabIndex = -1
 	modal.setAttribute('aria-labelledby', 'go-to-title')
 	modal.setAttribute('data-vn-palette', '')
+	const provenance = buildElement(document, 'span', 'visually-hidden', 'Veneer addition')
+	provenance.id = 'go-to-provenance'
+	modal.append(provenance)
 	const dialog = buildElement(document, 'div', 'modal-dialog modal-dialog-scrollable')
 	const content = buildElement(document, 'div', 'modal-content')
 	const header = buildElement(document, 'div', 'modal-header gap-2')
@@ -1234,11 +1246,14 @@ export function createGoTo(
 			const option = buildElement(document, 'a', 'dropdown-item text-wrap ps-5', section.title)
 			option.href = `#${section.id}`
 			option.setAttribute('role', 'option')
-			if (section.hint !== undefined) {
-				option.append(
-					document.createTextNode(' '),
-					buildElement(document, 'span', 'd-block small', section.hint),
-				)
+			if (
+				['layout', 'content', 'forms', 'components', 'helpers', 'utilities'].includes(group.id) &&
+				(section.kind === 'veneer-class' || section.kind === 'native')
+			) {
+				const mark = buildElement(document, 'span', 'badge text-bg-secondary ms-2', 'Veneer')
+				mark.setAttribute('aria-hidden', 'true')
+				option.setAttribute('aria-describedby', provenance.id)
+				option.append(mark)
 			}
 			entry.append(option)
 		}
@@ -1373,7 +1388,7 @@ export function createOverview(document: Document): HTMLElement {
 		document,
 		'p',
 		'fs-5 mb-4',
-		"Keep Bootstrap's markup, classes, and data attributes. Veneer runs them on its own CSS and JavaScript, with no Bootstrap JavaScript on the page.",
+		GROUPS.flatMap((group) => group.sections).find((section) => section.id === 'overview')?.lead,
 	)
 	const actions = buildElement(document, 'div', 'd-grid d-sm-flex gap-2')
 	const primary = buildElement(
@@ -1451,10 +1466,12 @@ export function createOverview(document: Document): HTMLElement {
 		{
 			classes: 'bg-body-tertiary border rounded-3 p-3',
 			title: 'Veneer sheets',
-			fact: VERSIONS.bootstrap,
-			after: ' Bootstrap CSS in its own cascade layer, plus native additions.',
+			fact: SECTIONS.filter(
+				(section) => section.kind === 'veneer-class' || section.kind === 'native',
+			).length.toLocaleString('en'),
+			after: ' Veneer additions beside their Bootstrap counterparts.',
 			link: 'Try additions',
-			target: 'sortable-list',
+			target: 'reference',
 			tone: 'link-body-emphasis fw-semibold',
 		},
 	]) {
@@ -1711,13 +1728,13 @@ export function createExample(document: Document, example: ExampleSection): HTML
  *
  * @param document - The document that owns the index.
  * @returns A `section#reference` labelled by `h1#reference-title`, holding one
- * `section#reference-GROUP` per `GROUPS` entry, focusable with `tabindex="-1"` and labelled by its
+ * `section#reference-GROUP` per rail `GROUPS` entry, focusable with `tabindex="-1"` and labelled by its
  * `h2#reference-GROUP-title`.
  *
  * @remarks
- * The lead names `VERSIONS.bootstrap` and the page count `SECTIONS.length`. Each group prints
+ * The lead defines the reference. Each rail group derives page and Veneer addition counts and prints
  * its icon, title, derived page count ("1 page" or "N pages"), and `group.lead`, followed by
- * list-group links in page order. Single-page groups share a card. The group titles are the
+ * list-group links in page order. Each rail group has its own card. The group titles are the
  * index's only `h2` headings.
  *
  * @example
@@ -1744,22 +1761,19 @@ export function createReferenceIndex(document: Document): HTMLElement {
 			document,
 			'p',
 			'text-body-secondary mb-4',
-			`Every Bootstrap ${VERSIONS.bootstrap} class, shown on Bootstrap's own markup across ${SECTIONS.length} pages. Live parts run on Veneer's engine; still frames show the states it writes.`,
+			GROUPS.flatMap((group) => group.sections).find((section) => section.id === 'reference')?.lead,
 		),
 	)
 	reading.append(measure)
 	index.append(eyebrow, heading, reading)
 	const grid = buildElement(document, 'div', 'row row-cols-1 row-cols-md-2 g-4 align-items-start')
-	const singles = buildElement(document, 'div', 'card')
-	const shared = buildElement(document, 'div', 'col')
-	shared.append(singles)
-	for (const group of GROUPS) {
-		const members = SECTIONS.filter((section) => section.group === group.id)
-		const row = buildElement(document, 'section', members.length === 1 ? 'card-body' : 'card')
+	for (const group of GROUPS.filter((entry) => !entry.area)) {
+		const members = group.sections
+		const row = buildElement(document, 'section', 'card')
 		row.id = `reference-${group.id}`
 		row.tabIndex = -1
 		row.setAttribute('aria-labelledby', `reference-${group.id}-title`)
-		const header = buildElement(document, 'div', members.length === 1 ? 'mb-3' : 'card-body')
+		const header = buildElement(document, 'div', 'card-body')
 		const tile = buildElement(
 			document,
 			'span',
@@ -1775,7 +1789,7 @@ export function createReferenceIndex(document: Document): HTMLElement {
 				document,
 				'p',
 				'small text-body-secondary mb-1',
-				`${members.length} ${members.length === 1 ? 'page' : 'pages'}`,
+				`${members.length} ${members.length === 1 ? 'page' : 'pages'} · ${members.filter((section) => section.kind === 'veneer-class' || section.kind === 'native').length} Veneer additions`,
 			),
 			buildElement(document, 'p', 'small mb-0', group.lead),
 		)
@@ -1795,14 +1809,9 @@ export function createReferenceIndex(document: Document): HTMLElement {
 		}
 		column.append(list)
 		row.append(header, column)
-		if (members.length === 1) {
-			if (singles.childElementCount === 0) grid.append(shared)
-			singles.append(row)
-		} else {
-			const cell = buildElement(document, 'div', 'col')
-			cell.append(row)
-			grid.append(cell)
-		}
+		const cell = buildElement(document, 'div', 'col')
+		cell.append(row)
+		grid.append(cell)
 	}
 	index.append(grid)
 	return index
@@ -1814,8 +1823,8 @@ export function createReferenceIndex(document: Document): HTMLElement {
  * @param document - The document that owns the navigation.
  * @param section - The section whose neighbors in `SECTIONS` the navigation links.
  * @returns A `nav` named "TITLE reference navigation" holding one card link per neighbor, named
- * "Previous NEIGHBOR" and "Next NEIGHBOR"; the first section has no Previous link and the last no
- * Next link.
+ * "Previous NEIGHBOR" and "Next NEIGHBOR"; the first section links back to Reference and the last
+ * has no Next link. Area destinations have neither.
  *
  * @remarks
  * The two links sit side by side from the `sm` breakpoint and stack below it. A Next link that
@@ -1830,7 +1839,12 @@ export function createNeighbors(document: Document, section: Section): HTMLEleme
 	const navigation = buildElement(document, 'nav', 'row g-3 mt-4 pt-4 border-top')
 	navigation.setAttribute('aria-label', `${section.title} reference navigation`)
 	const position = SECTIONS.findIndex((candidate) => candidate.id === section.id)
-	const previous = position > 0 ? SECTIONS[position - 1] : undefined
+	const previous =
+		position > 0
+			? SECTIONS[position - 1]
+			: position === 0
+				? GROUPS.flatMap((group) => group.sections).find((entry) => entry.id === 'reference')
+				: undefined
 	const next = position < 0 ? undefined : SECTIONS[position + 1]
 	const entries: ReadonlyArray<readonly [Section | undefined, string, string]> = [
 		[previous, 'Previous', 'col-12 col-sm-6'],
@@ -1935,14 +1949,14 @@ export function createFooter(document: Document): HTMLElement {
  * `describeState(theme, pack)`. Its only `.btn` elements are the Light and Dark buttons, the One
  * Half button, Go to, and Contents. A pack with a description points its button at a visually hidden
  * `span` that follows the status line, and carries the sentence as the button's `title`. The first
- * contents group is named "Start here". The contents region `section#contents` renders search
+ * contents group is Getting started. The contents region `section#contents` renders search
  * and one navigation inside `div#contents-panel`, an `offcanvas-lg offcanvas-start` panel: below
  * the `lg` breakpoint it is a hidden fixed drawer that the header's `Contents` button controls.
  * From `lg` it is a sticky rail on reference destinations. The main region holds the
  * `createOverview` opening, the Examples switcher, one `createExample` stage per example, the
  * `createReferenceIndex` index, each section between its breadcrumb and its `createNeighbors`
  * navigation, and the missing page; `createFooter` closes the page, and the `createGoTo` palette
- * over the same destinations as the contents follows it. Native hidden wrappers keep inactive
+ * over area and reference destinations follows it. Native hidden wrappers keep inactive
  * destinations mounted while withholding their controls.
  *
  * @example
@@ -2181,22 +2195,16 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 		'div',
 		'offcanvas-body d-block flex-grow-1 overflow-y-auto p-3 ps-lg-0',
 	)
-	// Contents and Go to read one list of destinations, so the two cannot drift.
-	// The first group holds Overview, the examples, and the Reference index, so it takes the name of
-	// a starting point and not the name of the examples it also holds.
-	const groups = [{ id: 'examples', title: 'Start here', icon: 'kanban' }, PAGE_GROUP, ...GROUPS]
-	const destinations: readonly Section[] = [
-		{ id: 'overview', title: 'Overview', group: 'examples', lead: '' },
-		...EXAMPLE_SECTIONS,
-		{ id: 'reference', title: 'Reference', group: 'examples', lead: '' },
-		...PAGE_SECTIONS,
-		...SECTIONS,
-	]
+	const destinations = GROUPS.flatMap((group) => group.sections)
 	panelBody.append(
 		searchLabel,
 		searchGroup,
 		results,
-		createContents(document, groups, destinations),
+		createContents(
+			document,
+			GROUPS.filter((group) => !group.area),
+			SECTIONS,
+		),
 		empty,
 	)
 	panel.append(panelHeader, panelBody)
@@ -2273,8 +2281,8 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 		[...collectNames(CLASS_NAMES.bootstrap), ...collectNames(CLASS_NAMES.veneer.utilities)],
 		OWNERSHIP,
 	)
-	for (const group of GROUPS) {
-		const members = SECTIONS.filter((section) => section.group === group.id)
+	for (const group of GROUPS.filter((entry) => !entry.area)) {
+		const members = group.sections
 		for (const section of members) {
 			const screen = buildElement(document, 'div')
 			screen.setAttribute('data-workbench-screen', section.id)
@@ -2310,7 +2318,7 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	main.append(missing)
 	row.append(contents, main)
 	body.append(row)
-	page.append(header, body, createFooter(document), createGoTo(document, groups, destinations))
+	page.append(header, body, createFooter(document), createGoTo(document, GROUPS, destinations))
 	return page
 }
 

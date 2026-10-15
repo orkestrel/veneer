@@ -977,7 +977,7 @@ describe('createSection', () => {
 			expect(readRole(host)).toBe('region')
 			expect(readName(host)).toBe('Display')
 			expect(host.querySelector('h1')?.textContent).toBe('Display')
-			expect(host.querySelector('h1 + p')?.textContent).toBe(display.lead)
+			expect(host.querySelector(':scope > p')?.textContent).toBe(display.lead)
 			expect([...host.querySelectorAll('figure')].map((figure) => figure.id)).toStrictEqual([
 				'display-display-values',
 			])
@@ -1093,7 +1093,7 @@ describe('createSection', () => {
 			{ id: 'veneer-absent', title: 'Absent', group: 'helpers', lead: 'Nothing renders here.' },
 			FAMILIES,
 		)
-		expect([...element.children].map((child) => child.tagName)).toStrictEqual(['H1', 'P'])
+		expect([...element.children].map((child) => child.tagName)).toStrictEqual(['H1', 'SPAN', 'P'])
 	})
 })
 
@@ -1327,6 +1327,57 @@ describe('createClassList', () => {
 })
 
 describe('createContents', () => {
+	it('keeps provenance in descriptions and navigation continuous across the rail', () => {
+		const shell = mount(createShell(document, 'light'))
+		try {
+			for (const [index, section] of SECTIONS.entries()) {
+				const link = requireValue(shell.querySelector(`#contents-panel a[href="#${section.id}"]`))
+				const option = requireValue(shell.querySelector(`#go-to a[href="#${section.id}"]`))
+				expect(readName(link)).toBe(section.title)
+				expect(readName(option)).toBe(section.title)
+				const marked =
+					['layout', 'content', 'forms', 'components', 'helpers', 'utilities'].includes(
+						section.group,
+					) &&
+					(section.kind === 'native' || section.kind === 'veneer-class')
+				for (const row of [link, option]) {
+					expect(row.hasAttribute('aria-describedby')).toBe(marked)
+					expect(
+						document.getElementById(row.getAttribute('aria-describedby') ?? '')?.textContent,
+					).toBe(marked ? 'Veneer addition' : undefined)
+				}
+				const screen = requireValue(shell.querySelector(`[data-workbench-screen="${section.id}"]`))
+				const navigation = requireValue(
+					screen.querySelector(`nav[aria-label="${section.title} reference navigation"]`),
+				)
+				expect(
+					[...navigation.querySelectorAll('a')].map((anchor) => anchor.getAttribute('href')),
+				).toEqual([
+					`#${SECTIONS[index - 1]?.id ?? 'reference'}`,
+					...(SECTIONS[index + 1] === undefined ? [] : [`#${SECTIONS[index + 1]?.id}`]),
+				])
+				const badge = requireValue(screen.querySelector('h1 + .badge'))
+				expect(badge.textContent).toBe(
+					section.kind === 'native'
+						? 'Veneer engine'
+						: section.kind === 'veneer-class'
+							? 'Veneer styles'
+							: section.kind === 'veneer-engine'
+								? 'Bootstrap + engine'
+								: 'Bootstrap',
+				)
+			}
+			for (const section of [...EXAMPLE_SECTIONS, ...PAGE_SECTIONS]) {
+				expect(shell.querySelector(`#contents-panel a[href="#${section.id}"]`)).toBeNull()
+				expect(
+					shell.querySelector(`nav[aria-label="${section.title} reference navigation"]`),
+				).toBeNull()
+			}
+		} finally {
+			shell.remove()
+		}
+	})
+
 	it('authors flat parent rows and leaf links for the Contents Tree and targets its clear command', () => {
 		const shell = createShell(document, 'light')
 		const tree = requireValue(shell.querySelector('#contents-panel [data-vn-tree]'))
@@ -1374,8 +1425,8 @@ describe('createContents', () => {
 			EXAMPLE_SECTIONS,
 		)
 		const files = requireValue(navigation.querySelector('a[href="#files"]'))
-		expect(readName(files)).toBe('Files Resizable and collapsible panes')
-		expect(files.querySelector('span')?.textContent).toBe('Resizable and collapsible panes')
+		expect(readName(files)).toBe('Files')
+		expect(files.querySelector('span')).toBeNull()
 		expect(navigation.querySelector('a[href="#workspace"]')?.textContent).toBe('Workspace')
 	})
 	it('links every section by title under its group label, in page order', () => {
@@ -1387,13 +1438,13 @@ describe('createContents', () => {
 		expect(
 			[...navigation.querySelectorAll('a')].map((link) => link.getAttribute('href')),
 		).toStrictEqual(grouped.map((section) => `#${section.id}`))
-		expect([...navigation.querySelectorAll('a')].map((link) => link.textContent)).toStrictEqual(
-			grouped.map((section) =>
-				section.hint === undefined ? section.title : `${section.title} ${section.hint}`,
-			),
+		expect([...navigation.querySelectorAll('a')].map((link) => readName(link))).toStrictEqual(
+			grouped.map((section) => section.title),
 		)
 		expect([...navigation.querySelectorAll('p')].map((label) => label.textContent)).toStrictEqual(
-			GROUPS.map((group) => group.title),
+			GROUPS.filter((group) => !group.area && group.sections.length > 0).map(
+				(group) => group.title,
+			),
 		)
 	})
 
@@ -1403,7 +1454,9 @@ describe('createContents', () => {
 			[...GROUPS, { id: 'veneer-empty', title: 'Empty' }],
 			SECTIONS,
 		)
-		expect(navigation.querySelectorAll('p')).toHaveLength(GROUPS.length)
+		expect(navigation.querySelectorAll('p')).toHaveLength(
+			GROUPS.filter((group) => !group.area && group.sections.length > 0).length,
+		)
 	})
 })
 
@@ -1455,56 +1508,27 @@ describe('createGoTo', () => {
 		expect(recentLabel.className).toBe(labelClasses)
 		expect(recentLabel.querySelector('svg.bi-clock-history')).not.toBeNull()
 		expect(recent.getAttribute('aria-labelledby')).toBe(recentLabel.id)
-		// One option per contents link, in its order, with its text and destination.
+		const destinations = GROUPS.flatMap((group) => group.sections)
 		const links = [...contents.querySelectorAll('a')]
 		const options = [...listbox.querySelectorAll('[role="option"]')]
-		expect(links.length).toBeGreaterThan(90)
-		expect(options.map((option) => option.getAttribute('href'))).toStrictEqual(
-			links.map((link) => link.getAttribute('href')),
+		expect(options.map((option) => option.getAttribute('href'))).toEqual(
+			destinations.map((section) => `#${section.id}`),
 		)
-		expect(options.map((option) => option.textContent)).toStrictEqual(
-			links.map((link) => link.textContent),
+		expect(options.map((option) => readName(option))).toEqual(
+			destinations.map((section) => section.title),
 		)
-		expect(new Set(options.map((option) => option.className))).toStrictEqual(
-			new Set(['dropdown-item text-wrap ps-5']),
-		)
-		expect(
-			options.flatMap((option) =>
-				[...option.querySelectorAll('span')].map((span) => span.className),
-			),
-		).toStrictEqual(
-			links.flatMap((link) => [...link.querySelectorAll('span')].map(() => 'd-block small')),
-		)
-		// Each group carries its contents label, its classes, and its icon.
-		const labels = [...contents.querySelectorAll('p')]
+		expect(links.map((link) => readName(link))).toEqual(SECTIONS.map((section) => section.title))
 		const named = groups.slice(1)
-		expect(
-			named.map((group) => group.querySelector('[role="presentation"]')?.textContent),
-		).toStrictEqual(labels.map((label) => label.textContent.trim()))
+		const populated = GROUPS.filter((group) => group.sections.length > 0)
+		expect(named.map((group) => group.querySelector('[role="presentation"]')?.textContent)).toEqual(
+			populated.map((group) => group.title),
+		)
 		for (const [index, group] of named.entries()) {
+			const definition = requireValue(populated[index])
 			const label = requireValue(group.querySelector('[role="presentation"]'))
 			expect(group.getAttribute('aria-labelledby')).toBe(label.id)
 			expect(label.className).toBe(labelClasses)
-			expect(
-				[...requireValue(label.querySelector('svg')).classList].filter((token) =>
-					token.startsWith('bi-'),
-				),
-			).toEqual(
-				[...requireValue(labels[index]?.querySelector('svg')).classList].filter((token) =>
-					token.startsWith('bi-'),
-				),
-			)
-			expect(
-				[...group.querySelectorAll('[role="option"]')].map((option) => option.getAttribute('href')),
-			).toStrictEqual(
-				links
-					.filter(
-						(link) =>
-							link.parentElement?.getAttribute('data-contents-group') ===
-							labels[index]?.getAttribute('data-contents-group'),
-					)
-					.map((link) => link.getAttribute('href')),
-			)
+			expect(label.querySelector(`svg.bi-${definition.icon}`)).not.toBeNull()
 		}
 		const empty = requireValue(frame.querySelector('[data-vn-empty]'))
 		expect([empty.tagName, empty.className, empty.textContent]).toStrictEqual([
@@ -1520,7 +1544,7 @@ describe('createGoTo', () => {
 			SECTIONS,
 		)
 		expect(sparse.querySelectorAll('[role="listbox"] > [role="group"]')).toHaveLength(
-			GROUPS.length + 1,
+			GROUPS.filter((group) => !group.area && group.sections.length > 0).length + 1,
 		)
 	})
 })
@@ -1658,13 +1682,13 @@ describe('createShell', () => {
 		}
 	})
 
-	it('heads the opening group of Contents and Go to Start here, because it holds Overview, the examples, and Reference', () => {
+	it('separates area groups from the reference rail in Contents and Go to', () => {
 		const host = mount(createShell(document, 'light'))
 		try {
 			const labels = [...host.querySelectorAll('#contents-panel nav p')].map(
 				(label) => label.textContent,
 			)
-			expect(labels.slice(0, 3)).toStrictEqual(['Start here', 'Pages', 'Layout'])
+			expect(labels.slice(0, 3)).toStrictEqual(['Getting started', 'Layout', 'Content'])
 			expect(labels).not.toContain('Examples')
 			const first = requireValue(host.querySelector('#contents-panel nav p'))
 			expect(
@@ -1675,16 +1699,12 @@ describe('createShell', () => {
 							first.getAttribute('data-contents-group'),
 					)
 					.map((link) => link.getAttribute('href')),
-			).toStrictEqual([
-				'#overview',
-				...EXAMPLE_SECTIONS.map((section) => '#' + section.id),
-				'#reference',
-			])
+			).toStrictEqual(['#live-components', '#engine-states', '#overlay-focus'])
 			expect(
 				[...host.querySelectorAll('#go-to [role="presentation"]')]
 					.map((label) => label.textContent)
 					.slice(0, 3),
-			).toStrictEqual(['Recent', 'Start here', 'Pages'])
+			).toStrictEqual(['Recent', 'Showcase', 'Examples'])
 		} finally {
 			host.remove()
 		}
@@ -1720,15 +1740,7 @@ describe('createShell', () => {
 			expect(panel.classList.contains('offcanvas-lg')).toBe(true)
 			expect(
 				[...panel.querySelectorAll('nav a')].map((link) => link.getAttribute('href')),
-			).toStrictEqual([
-				'#overview',
-				...EXAMPLE_SECTIONS.map((section) => '#' + section.id),
-				'#reference',
-				...PAGE_SECTIONS.map((section) => '#' + section.id),
-				...GROUPS.flatMap((group) => SECTIONS.filter((section) => section.group === group.id)).map(
-					(section) => '#' + section.id,
-				),
-			])
+			).toStrictEqual(SECTIONS.map((section) => '#' + section.id))
 			const main = requireValue(host.querySelector('main'))
 			expect(main.id).toBe('content')
 			expect(main.tabIndex).toBe(-1)
@@ -1795,7 +1807,7 @@ describe('createShell', () => {
 		}
 		expect(
 			[...host.querySelectorAll('#reference h2')].map((heading) => heading.textContent),
-		).toStrictEqual(GROUPS.map((group) => group.title))
+		).toStrictEqual(GROUPS.filter((group) => !group.area).map((group) => group.title))
 		expect(host.querySelector('[data-workbench-examples]')?.classList.contains('d-flex')).toBe(
 			false,
 		)

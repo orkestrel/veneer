@@ -616,7 +616,7 @@ describe('showcase mount', () => {
 	})
 	it('follows hinted Contents links with unchanged titles and enters Files by region name', async () => {
 		await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
-		await clickContents('Files Resizable and collapsible panes')
+		await clickContents('Files')
 		expect(location.hash).toBe('#files')
 		expect(document.title).toBe('Files · Veneer showcase')
 		expect(isRendered(page.getByRole('region', { name: 'Files', exact: true }).element())).toBe(
@@ -742,11 +742,12 @@ describe('showcase mount', () => {
 			expect(Object.isFrozen(all)).toBe(true)
 			expect(Object.isFrozen(all.contents)).toBe(true)
 			expect(Object.isFrozen(all.palette)).toBe(true)
-			expect(all.contents).toEqual(expect.arrayContaining(['#overview', '#files', '#accordion']))
-			expect(all.palette).toStrictEqual(all.contents)
+			expect(all.contents).toEqual(expect.arrayContaining(['#live-components', '#accordion']))
+			expect(all.contents).not.toContain('#files')
+			expect(all.palette).toEqual(expect.arrayContaining([...all.contents, '#overview', '#files']))
 			await openGoTo(false)
 			expect(document.activeElement?.id).toBe('go-to-input')
-			await pressKeys('panes')
+			await pressKeys('files')
 			expect(readDestinations()).toStrictEqual({ contents: all.contents, palette: ['#files'] })
 			await pressKeys('{Enter}')
 			await waitForCondition(
@@ -757,7 +758,7 @@ describe('showcase mount', () => {
 			// Control: the Recent copy of Files stays out of the reading, so Files counts once.
 			await openGoTo(false)
 			expect(document.querySelector('#go-to [data-vn-recent] [href="#files"]')).not.toBeNull()
-			expect(readDestinations().palette).toStrictEqual(all.contents)
+			expect(readDestinations().palette).toStrictEqual(all.palette)
 			await pressKeys('{Escape}')
 			await waitForCondition(
 				'Go to closes',
@@ -766,11 +767,11 @@ describe('showcase mount', () => {
 			)
 			// Control: a link inside a hidden element leaves the contents reading.
 			const item = requireValue(
-				document.querySelector('#contents-panel nav a[href="#files"]')?.parentElement,
+				document.querySelector('#contents-panel nav a[href="#accordion"]')?.parentElement,
 			)
 			item.hidden = true
 			expect(readDestinations().contents).toStrictEqual(
-				all.contents.filter((href) => href !== '#files'),
+				all.contents.filter((href) => href !== '#accordion'),
 			)
 			item.hidden = false
 			// Control: below md the button is not rendered, so the button route refuses.
@@ -3614,7 +3615,7 @@ describe('statechart tables', () => {
 	it('reads outline states, restores the active specimen, and detects a pinned foreground', async () => {
 		try {
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
-			await clickContents('Engine-set states')
+			await clickContents('State classes')
 			const button = requireValue(document.querySelector<HTMLElement>('#engine-states .btn.active'))
 			const classes = button.className
 			const colors = await readOutlineColors(button)
@@ -5512,7 +5513,7 @@ describe('shell instruments', () => {
 				await enterShowcaseRegion(region)
 				expect(readStates(resolveAccessibleWithin(region, 'button', name))).toEqual(states)
 			}
-			await enterShowcaseRegion('Engine-set states')
+			await enterShowcaseRegion('State classes')
 			const previews = [
 				...requireValue(document.getElementById('engine-states')).querySelectorAll(
 					'button[aria-expanded]',
@@ -5542,7 +5543,7 @@ describe('shell instruments', () => {
 			for (const [role, name] of REFUSED_CONTROLS) {
 				await clickContents(
 					name === 'Manifest LF-0412'
-						? 'Interaction utilities'
+						? 'Interactions'
 						: ['Submit order', 'Open invoice'].includes(name)
 							? 'Buttons'
 							: 'Form layout',
@@ -5553,7 +5554,7 @@ describe('shell instruments', () => {
 			}
 			// Control: a live control is not refused.
 			expect(readRefusal('button', 'Light')).toBeUndefined()
-			await clickContents('Files Resizable and collapsible panes')
+			await clickContents('Files')
 			expect(readName(resolveAccessibleWithin('Files', 'button', FILE_CAPTURE_ACTIONS[0]))).toBe(
 				'Reset',
 			)

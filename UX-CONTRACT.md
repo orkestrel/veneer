@@ -9,13 +9,13 @@ text; status marks have distinct shapes and visible names. Keyboard hints use ne
 Pending button specimens keep focus and their label; their paint does not guard application
 actions. Reduced motion stops the placeholder animations and disclosure transitions.
 
-## Toast stack ownership
+## Toast queue ownership
 
 The reference push controls enqueue ordinary, silent, and alert receipts. Its limit is 2; waiting
 receipts contribute to the visible count. Alerts persist until dismissed, and the dialog queues
 receipts until it closes, even when the stack has spare capacity.
 
-Follow log appends an entry and streams its text when Stream dispatch update is pressed. The
+Log tail appends an entry and streams its text when Stream dispatch update is pressed. The
 reader stays at the end while following and stays at their reading position after scrolling up.
 Jump to newest returns focus to the log before hiding. Teardown cancels the finite sample stream.
 
@@ -41,11 +41,23 @@ keeps focus in the field. Leaving the field cancels pending work.
 
 Empty hash and #overview show the opening and the shared Board. #board shows that mounted Board without the opening. Every destination shows one h1: the opening's headline on Overview, where the Board's task heading is an h2 beside it, and the Board's own heading on #board. Settings, Records, Files, and Workspace are the other examples; Dispatch, Mail, Accounts, Launch, Sign in, and Article are the pages; the Reference index and every retained reference section have their own destinations. From md the banner's Overview, Examples, Pages, and Reference links mark the exact destination with `aria-current="location"` and the area that holds it with `aria-current="true"`; Examples opens #board and Pages opens #dispatch. The Examples switcher shows only on examples and the Pages switcher only on pages. Native hash links and browser history select mounted wrappers; hidden wrappers withhold inactive controls. Keep every reference section hash stable.
 
-Contents names its navigation Sections and groups Overview, the examples, and Reference under Start here, then the Pages group and the reference groups. Contents search filters the navigation only: it folds case and accents, matches when every word of the query occurs in any order, offers Clear, reports the matching count or no results, moves focus to the first match on Enter, and preserves the active task and draft. Go to, from md through its header button and at any width through Control+K or Command+K while no drawer or dialog is open, is an accelerator over the Contents destinations: it finds the same destinations for the same query, lists up to five recent destinations of this page session, and lands like a Contents link with focus on the destination heading. Its field is named by the words it shows, Find a section, and the dialog is named Go to. A departure Go to didn't start, such as Back, dismisses it first. Narrow navigation uses real Offcanvas dismissal, focus return, backdrop, scroll lock, and breakpoint cleanup.
+Contents names its navigation Sections and lists reference destinations in GROUPS order. Showcase,
+Examples, and Pages remain outside the rail and appear in Go to and the header. Search folds case
+and accents, matches every query word in any order, reports results, and moves focus to the first
+match on Enter. Each row's accessible name is its title; provenance is an aria-describedby mark.
+Go to adds the area destinations to the same reference order and keeps recent destinations.
+Its field is Find a section and its dialog is Go to. Control+K or Command+K opens it when no overlay
+is open. A departure it did not start dismisses it first. Narrow navigation uses Offcanvas dismissal,
+focus return, backdrop, scroll lock, and breakpoint cleanup.
 
-A reference specimen names what its figure shows. Each tablist is named after the title of its figure or the words of its content, never an engine word; each live dismiss control is named for its action and its object, never its state; each alert status draws an icon of its own, and every icon stays hidden from readers; the popover and tooltip preview triggers, Engine-set states controls and their control-only containers, and the static alert’s close draw as pictures that take no tab stop and add no name, and its caption calls it a static preview; and the sideways hint appears only before a frame that scrolls sideways. A figure that carries Bootstrap's example markup keeps that markup as written, so the Navbar text example has no name and the Display headings example keeps its six `h1` elements.
+Previous and Next cross group boundaries throughout the rail. The first available reference section
+links back to the Reference index; Wake lock has no Next. Examples and Pages have neither.
+Reference index cards derive page and Veneer addition counts from their group's sections.
+The Showcase, Examples, and Pages area groups do not contribute to those counts.
 
-A reference specimen shows its subject in every look. A demonstration bar reads against its track in the light, dark, One Half light, and One Half dark looks and sits clipped inside its rounded track; a fixed dark fill and a shadow stand on a stage where each reads; the Spacing matrices stand behind one tab for each edge and the gaps; an Overflow frame reserves room below it only where its overflow spills; the wrapping classes set one sentence with a long token in a narrow frame; the Object fit fill specimen stretches its image and scale-down draws a smaller one; the illustrations draw in a dark scene palette; and the Form changes and Sortable list specimens disable an action with nothing to do, after focus moves to the field or the grip the person was using.
+A reference specimen names what its figure shows. Each tablist is named after the title of its figure or the words of its content, never an engine word; each live dismiss control is named for its action and its object, never its state; each alert status draws an icon of its own, and every icon stays hidden from readers; the popover and tooltip preview triggers, State classes controls and their control-only containers, and the static alert’s close draw as pictures that take no tab stop and add no name, and its caption calls it a static preview; and the sideways hint appears only before a frame that scrolls sideways. A figure that carries Bootstrap's example markup keeps that markup as written, so the Navbar text example has no name and the Display headings example keeps its six `h1` elements.
+
+A reference specimen shows its subject in every look. A demonstration bar reads against its track in the light, dark, One Half light, and One Half dark looks and sits clipped inside its rounded track; a fixed dark fill and a shadow stand on a stage where each reads; the Spacing matrices stand behind one tab for each edge and the gaps; an Overflow frame reserves room below it only where its overflow spills; the wrapping classes set one sentence with a long token in a narrow frame; the Object fit fill specimen stretches its image and scale-down draws a smaller one; the illustrations draw in a dark scene palette; and the Form state and Sortable list specimens disable an action with nothing to do, after focus moves to the field or the grip the person was using.
 
 A fresh load moves no focus. Every in-app arrival, including a link, a repeated link, Back, and Forward, focuses the destination heading and lands where the content starts at rest, below the fixed banner. The skip link focuses the active main region without changing destinations. A section-local anchor resolves its owning destination. Malformed or unknown fragments show an explicit missing-destination page with Go to Overview and Browse the reference recovery links. Route projection settles departing overlays before hiding their owners and releases acquired fullscreen or wake resources through their controllers. In-app navigation preserves mounted drafts and session models without an unsaved-loss prompt.
 
@@ -83,7 +95,7 @@ Records is session sample data with stable IDs. Search by title, status filter, 
 
 ## Workspace
 
-The Overlay focus reference demonstrates conditional return to a fallback when a menu opener
+The Focus management reference demonstrates conditional return to a fallback when a menu opener
 is hidden. Its confirmation preserves the authored alertdialog role and focuses Keep draft.
 Its storage hint stays open under the pointer and Escape dismisses it without moving focus.
 Workspace removal preserves an authored `alertdialog` role and focuses Cancel through `autofocus`.
@@ -101,7 +113,7 @@ From lg the window holds three quarters of the small viewport: the rail scrolls 
 
 ## Files
 
-Contents exposes Files with the visible hint Resizable and collapsible panes, searchable by panes, resizable, or collapsible. The heading, example link, and #files hash retain their name.
+Go to and the Examples switcher expose Files by its bare title. The heading, example link, and #files hash retain their name.
 
 Files is one window that is the Intake host: a file drag over any part of it tints the whole window, and a drop anywhere on it admits through Intake. The window holds the intake band with Add files, its help, and the Files status; the pane bar with Hide list or Show list, Reset, and the Smaller list and Larger list group at the trailing edge; and the splitter frame with the file list, whose rows show a type glyph, the name, and a kind, size, and identity line, and the details inspector.
 
@@ -143,7 +155,7 @@ Accounts runs Table with its binding, Form with its binding, Offcanvas, Tab, Mod
 
 Each row's Open shows the account in a drawer whose Overview, Contacts, and Activity tabs keep a level height and which closes from its header control, so Edit is its one footer action; Edit hands the account to the editor dialog, and New opens the same dialog empty. The editor requires a Name of up to 80 characters that no other account uses and an Annual value in whole dollars of 0 or more, offers Region, Stage, and Owner, and allows Notes of up to 500 characters. Save writes through the Form into the Table, shows a receipt, reports the page that holds the account or that the filters hide it, and returns focus to the saved row's selection box with the table at its start, so the saved name shows; Cancel discards the draft. Accounts, contacts, and activity are sample data for this page session.
 
-The native Table pager offers 5, 10, or All accounts per page, with an account range output and focus handoff at each bound. The editor's authored autofocus selects Name. Overlay focus return uses the table region when the opener is unavailable; saving still selects the saved row's checkbox. Form defers blur feedback through a footer pointer press and uses named required, minimum, and integer rules. Annual value retains a custom presence sentence because rule messages are shared across fields. Toaster owns save receipts and their announcement channels, preserves visible receipts under overlays, and holds admission and timers until the overlay closes.
+The native Table pager offers 5, 10, or All accounts per page, with an account range output and focus handoff at each bound. The editor's authored autofocus selects Name. Focus management return uses the table region when the opener is unavailable; saving still selects the saved row's checkbox. Form defers blur feedback through a footer pointer press and uses named required, minimum, and integer rules. Annual value retains a custom presence sentence because rule messages are shared across fields. Toaster owns save receipts and their announcement channels, preserves visible receipts under overlays, and holds admission and timers until the overlay closes.
 
 ### Launch
 

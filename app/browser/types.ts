@@ -361,6 +361,7 @@ export interface Choice<TValue extends string> {
  * 	title: 'Utilities',
  * 	lead: 'Single-purpose classes at every breakpoint.',
  * 	icon: 'braces',
+ * 	sections: [],
  * }
  * ```
  */
@@ -369,6 +370,9 @@ export interface Group {
 	readonly title: string
 	readonly lead: string
 	readonly icon: string
+	readonly sections: readonly Section[]
+	/** Keeps showcase areas outside the reference rail. */
+	readonly area?: boolean
 }
 
 /**
@@ -468,7 +472,8 @@ export interface Section {
 	readonly title: string
 	readonly group: string
 	readonly lead: string
-	readonly hint?: string
+	/** Names the provenance of a reference section; area destinations omit it. */
+	readonly kind?: 'bootstrap-class' | 'veneer-engine' | 'veneer-class' | 'native'
 	readonly tabs?: readonly string[]
 }
 

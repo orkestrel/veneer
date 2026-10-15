@@ -247,13 +247,13 @@ describe('Reference', () => {
 	it('shows an example in the empty Autocomplete and Combobox port fields and the Mail To field, and leaves each name to its label', async () => {
 		await buildShowcase()
 		const autocomplete = requireValue(SECTIONS.find((entry) => entry.id === 'autocomplete'))
-		await clickContents(`${autocomplete.title} ${requireValue(autocomplete.hint)}`)
+		await clickContents(autocomplete.title)
 		const suggested = resolveRendered('combobox', 'Destination port')
 		expect(suggested).toHaveProperty('value', '')
 		expect(suggested.getAttribute('placeholder')).toBe('e.g. Gdańsk')
 		expect(suggested.matches(':placeholder-shown')).toBe(true)
 		const combobox = requireValue(SECTIONS.find((entry) => entry.id === 'combobox'))
-		await clickContents(`${combobox.title} ${requireValue(combobox.hint)}`)
+		await clickContents(combobox.title)
 		const searchable = resolveRendered('combobox', 'Destination port (required)')
 		expect(searchable).toHaveProperty('value', '')
 		expect(searchable.getAttribute('placeholder')).toBe('e.g. Gdańsk')
@@ -269,7 +269,7 @@ describe('Reference', () => {
 	it('suggests ports for folded spellings, reports a pick, and keeps free text', async () => {
 		await buildShowcase()
 		const section = requireValue(SECTIONS.find((entry) => entry.id === 'autocomplete'))
-		await clickContents(`${section.title} ${requireValue(section.hint)}`)
+		await clickContents(section.title)
 		const host = requireValue(
 			document.querySelector<HTMLElement>('#autocomplete [data-vn-autocomplete]'),
 		)
@@ -317,7 +317,7 @@ describe('Reference', () => {
 			try {
 				await buildShowcase()
 				const section = requireValue(SECTIONS.find((entry) => entry.id === 'autocomplete'))
-				await clickContents(`${section.title} ${requireValue(section.hint)}`)
+				await clickContents(section.title)
 				const host = requireValue(
 					document.querySelector<HTMLElement>('#autocomplete [data-vn-autocomplete]'),
 				)
@@ -359,7 +359,7 @@ describe('Reference', () => {
 	it('picks a port through the keyboard and Check reports it, where a bare Check reports the required message', async () => {
 		await buildShowcase()
 		const section = requireValue(SECTIONS.find((entry) => entry.id === 'combobox'))
-		await clickContents(`${section.title} ${requireValue(section.hint)}`)
+		await clickContents(section.title)
 		const host = requireValue(document.querySelector<HTMLElement>('#combobox [data-vn-combobox]'))
 		const select = requireValue(host.querySelector<HTMLSelectElement>('select'))
 		const input = requireValue(host.querySelector<HTMLInputElement>('input'))
@@ -402,7 +402,7 @@ describe('Reference', () => {
 	it('keeps text that matches no port on Tab, marks the field invalid, and Check reports the message without a port', async () => {
 		await buildShowcase()
 		const section = requireValue(SECTIONS.find((entry) => entry.id === 'combobox'))
-		await clickContents(`${section.title} ${requireValue(section.hint)}`)
+		await clickContents(section.title)
 		const host = requireValue(document.querySelector<HTMLElement>('#combobox [data-vn-combobox]'))
 		const select = requireValue(host.querySelector<HTMLSelectElement>('select'))
 		const input = requireValue(host.querySelector<HTMLInputElement>('input'))
@@ -453,7 +453,7 @@ describe('Reference', () => {
 	it('commits a folded exact match on Tab and refuses a partial one that the list was not asked to complete', async () => {
 		await buildShowcase()
 		const section = requireValue(SECTIONS.find((entry) => entry.id === 'combobox'))
-		await clickContents(`${section.title} ${requireValue(section.hint)}`)
+		await clickContents(section.title)
 		const host = requireValue(document.querySelector<HTMLElement>('#combobox [data-vn-combobox]'))
 		const select = requireValue(host.querySelector<HTMLSelectElement>('select'))
 		const input = requireValue(host.querySelector<HTMLInputElement>('input'))
@@ -489,7 +489,7 @@ describe('Reference', () => {
 	it('opens the whole list on a press with the chosen port active, and narrows it for typed text', async () => {
 		await buildShowcase()
 		const section = requireValue(SECTIONS.find((entry) => entry.id === 'combobox'))
-		await clickContents(`${section.title} ${requireValue(section.hint)}`)
+		await clickContents(section.title)
 		const host = requireValue(document.querySelector<HTMLElement>('#combobox [data-vn-combobox]'))
 		const input = requireValue(host.querySelector<HTMLInputElement>('input'))
 		const frame = requireValue(host.querySelector<HTMLElement>('.dropdown-menu'))
@@ -526,7 +526,7 @@ describe('Reference', () => {
 			try {
 				await buildShowcase()
 				const section = requireValue(SECTIONS.find((entry) => entry.id === 'combobox'))
-				await clickContents(`${section.title} ${requireValue(section.hint)}`)
+				await clickContents(section.title)
 				const host = requireValue(
 					document.querySelector<HTMLElement>('#combobox [data-vn-combobox]'),
 				)
@@ -653,7 +653,7 @@ describe('reference specimen names', () => {
 		},
 	)
 
-	it.each(['Engine-set states', 'Alerts'])(
+	it.each(['State classes', 'Alerts'])(
 		'AF hides static controls in %s from the tree and tab order',
 		async (title) => {
 			await buildShowcase()
@@ -661,10 +661,10 @@ describe('reference specimen names', () => {
 			const region = page.getByRole('region', { name: title, exact: true }).element()
 			const previews = [
 				...region.querySelectorAll(
-					title === 'Engine-set states' ? 'button, a[href="#"]' : '#alerts-frozen .btn-close',
+					title === 'State classes' ? 'button, a[href="#"]' : '#alerts-frozen .btn-close',
 				),
 			]
-			expect(previews).toHaveLength(title === 'Engine-set states' ? 7 : 1)
+			expect(previews).toHaveLength(title === 'State classes' ? 7 : 1)
 			for (const preview of previews) {
 				expect(preview.getAttribute('tabindex')).toBe('-1')
 				expect(preview.getAttribute('aria-hidden')).toBe('true')
@@ -675,7 +675,7 @@ describe('reference specimen names', () => {
 					'ul[aria-label="Report period"], [role="group"][aria-label="Layout"], h4.accordion-header',
 				),
 			]
-			expect(containers).toHaveLength(title === 'Engine-set states' ? 4 : 0)
+			expect(containers).toHaveLength(title === 'State classes' ? 4 : 0)
 			for (const container of containers) {
 				expect(describeTree(container)).toBe('')
 				container.removeAttribute('aria-hidden')
@@ -850,7 +850,7 @@ describe('reference specimen names', () => {
 describe('reference actions with nothing to do', () => {
 	it('streams a new dispatch entry and releases its timer on teardown', async () => {
 		await buildShowcase()
-		await clickContents('Follow log')
+		await clickContents('Log tail')
 		const log = page.getByRole('log', { name: 'Dispatch activity', exact: true }).element()
 		await clickAccessible('button', 'Stream dispatch update')
 		await waitForCondition('streaming begins', () => log.getAttribute('aria-busy') === 'true')
@@ -869,7 +869,7 @@ describe('reference actions with nothing to do', () => {
 
 	it('pushes reference receipts into the bounded stack', async () => {
 		await buildShowcase()
-		await clickContents('Toast stack')
+		await clickContents('Toast queue')
 		const stack = page.getByRole('group', { name: 'Receipts', exact: true }).element()
 		await clickAccessible('button', 'Push receipt')
 		await waitForCondition(
@@ -886,7 +886,7 @@ describe('reference actions with nothing to do', () => {
 
 	it('holds Save and Reset disabled while the Form changes specimen is clean, and returns focus to the edited field when a press ends the edit', async () => {
 		await buildShowcase()
-		await clickContents('Form changes')
+		await clickContents('Form state')
 		const section = requireValue(document.getElementById('unsaved-changes'))
 		const read = (name: string): HTMLButtonElement =>
 			requireValue(

@@ -355,8 +355,8 @@ afterEach(async () => {
 describe('showcase journeys', () => {
 	it('clears the destination search and reaches the chronological follow specimen', async () => {
 		await buildJourney(OWN, CAPTURE)
-		await clickContents('Clear command')
-		const region = page.getByRole('region', { name: 'Clear command', exact: true }).element()
+		await clickContents('Clear button')
+		const region = page.getByRole('region', { name: 'Clear button', exact: true }).element()
 		await page.getByRole('combobox', { name: 'Find a destination', exact: true }).fill('Rot')
 		await expect.element(page.getByRole('option', { name: 'Rotterdam', exact: true })).toBeVisible()
 		await placeShowcaseCapture(PORTFOLIO, 'clear-command-filled', CAPTURE, region)
@@ -371,7 +371,7 @@ describe('showcase journeys', () => {
 		).toHaveLength(0)
 		await placeShowcaseCapture(PORTFOLIO, 'clear-command-empty', CAPTURE, region)
 		placed.add('clear-command-empty')
-		await clickContents('Follow log')
+		await clickContents('Log tail')
 		const log = page.getByRole('log', { name: 'Dispatch activity', exact: true })
 		await expect.element(log).toBeVisible()
 		await traverseAccessible('Stream dispatch update')
@@ -379,7 +379,7 @@ describe('showcase journeys', () => {
 		await waitForCondition(
 			'the first update finishes',
 			() =>
-				readPerception('Follow log').includes(
+				readPerception('Log tail').includes(
 					'The vessel is ready to depart from the north terminal.',
 				),
 			{ budget: 5000 },
@@ -414,7 +414,7 @@ describe('showcase journeys', () => {
 			PORTFOLIO,
 			'follow-log-reading',
 			CAPTURE,
-			page.getByRole('region', { name: 'Follow log', exact: true }).element(),
+			page.getByRole('region', { name: 'Log tail', exact: true }).element(),
 		)
 		placed.add('follow-log-reading')
 		await traverseAccessible('Jump to newest')
@@ -431,7 +431,7 @@ describe('showcase journeys', () => {
 			PORTFOLIO,
 			'follow-log-streamed',
 			CAPTURE,
-			page.getByRole('region', { name: 'Follow log', exact: true }).element(),
+			page.getByRole('region', { name: 'Log tail', exact: true }).element(),
 		)
 		placed.add('follow-log-streamed')
 	}, 120_000)
@@ -440,11 +440,11 @@ describe('showcase journeys', () => {
 		await buildJourney(OWN, CAPTURE)
 		for (const title of [
 			'Flush controls',
-			'Native disclosures',
-			'Native meters',
-			'Sequences and status',
+			'Details',
+			'Meters',
+			'Sequences',
 			'Keyboard hints',
-			'Pending and unavailable',
+			'Button states',
 		]) {
 			await clickContents(title)
 			const section = requireValue(SECTIONS.find((entry) => entry.title === title))
@@ -462,7 +462,7 @@ describe('showcase journeys', () => {
 				await placeShowcaseCapture(PORTFOLIO, 'flush-controls-focused', CAPTURE, region)
 				placed.add('flush-controls-focused')
 			}
-			if (title === 'Native disclosures') {
+			if (title === 'Details') {
 				await clickDisclosure('Collection instructions')
 				await waitForCondition(
 					'collection instructions render',
@@ -486,7 +486,7 @@ describe('showcase journeys', () => {
 
 	it('replaces a pending directory search and chooses a remote suggestion', async () => {
 		await buildJourney(OWN, CAPTURE)
-		await clickContents('Remote suggestions Results from a delayed source')
+		await clickContents('Remote suggestions')
 		const region = page.getByRole('region', { name: 'Remote suggestions', exact: true }).element()
 		await traverseAccessible('Search the port directory')
 		await typeAccessible('Search the port directory', 'g')
@@ -541,8 +541,8 @@ describe('showcase journeys', () => {
 
 	it('opens the toast stack reference and its receipt dialog', async () => {
 		await buildJourney(OWN, CAPTURE)
-		await clickContents('Toast stack')
-		const region = page.getByRole('region', { name: 'Toast stack', exact: true }).element()
+		await clickContents('Toast queue')
+		const region = page.getByRole('region', { name: 'Toast queue', exact: true }).element()
 		await expect
 			.element(page.getByRole('button', { name: 'Push receipt', exact: true }))
 			.toBeVisible()
@@ -560,7 +560,7 @@ describe('showcase journeys', () => {
 		await clickAccessible('button', 'Silent receipt')
 		await waitForText(
 			'receipts wait beyond the limit',
-			() => readPerception('Toast stack'),
+			() => readPerception('Toast queue'),
 			'2 more',
 		)
 		expect(stack.getByRole('button').elements()).toHaveLength(2)
@@ -569,7 +569,7 @@ describe('showcase journeys', () => {
 		await clickAccessible('button', 'Close silent receipt')
 		await waitForText(
 			'ordinary receipt admitted',
-			() => readPerception('Toast stack'),
+			() => readPerception('Toast queue'),
 			'Receipt saved.',
 		)
 		await waitForCondition(
@@ -579,7 +579,7 @@ describe('showcase journeys', () => {
 		await clickAccessible('button', 'Close receipt')
 		await waitForText(
 			'silent receipt admitted',
-			() => readPerception('Toast stack'),
+			() => readPerception('Toast queue'),
 			'Background receipt saved.',
 		)
 		await waitForCondition('silent receipt can be dismissed', () =>
@@ -602,7 +602,7 @@ describe('showcase journeys', () => {
 		await clickAccessible('button', 'Push receipt')
 		await waitForText(
 			'ordinary receipt appears beside the alert',
-			() => readPerception('Toast stack'),
+			() => readPerception('Toast queue'),
 			'Receipt saved.',
 		)
 		await waitForCondition(
@@ -614,7 +614,7 @@ describe('showcase journeys', () => {
 			'ordinary receipt expires while the alert persists',
 			() =>
 				stack.getByRole('button').elements().length === 1 &&
-				readPerception('Toast stack').includes('Delivery failed. Review the address.'),
+				readPerception('Toast queue').includes('Delivery failed. Review the address.'),
 			{ budget: 8000 },
 		)
 		expect(requireValue(resolveAccessible('button', 'Close receipt').parentElement).innerText).toBe(
@@ -649,14 +649,14 @@ describe('showcase journeys', () => {
 		)
 		await waitForText(
 			'closing the dialog admits the queued receipt',
-			() => readPerception('Toast stack'),
+			() => readPerception('Toast queue'),
 			'Receipt queued from the dialog.',
 		)
 	})
 
 	it('adds and removes recipients in Input tags and restores them with Reset', async () => {
 		await buildJourney(OWN, CAPTURE)
-		await clickContents('Input tags Several values in one field')
+		await clickContents('Input tags')
 		const region = page.getByRole('region', { name: 'Input tags', exact: true }).element()
 		const field = page.getByRole('combobox', { name: 'Recipients (required)', exact: true })
 		await field.fill('Oper')
@@ -722,7 +722,7 @@ describe('showcase journeys', () => {
 
 	it('accepts an accented port through Autocomplete and runs a filtered palette action', async () => {
 		await buildJourney(OWN, CAPTURE)
-		await clickContents('Autocomplete Suggestions for typed text')
+		await clickContents('Autocomplete')
 		const region = page.getByRole('region', { name: 'Autocomplete', exact: true }).element()
 		await page.getByRole('combobox', { name: 'Destination port', exact: true }).fill('gd')
 		await expect.element(page.getByRole('listbox', { name: 'Ports', exact: true })).toBeVisible()
@@ -743,7 +743,7 @@ describe('showcase journeys', () => {
 		await pressKeys('{Escape}')
 		expect(readValue('combobox', 'Destination port')).toBe('unmatched port')
 		// The Combobox opens its own list under its field over the borrowed select's options.
-		await clickContents('Combobox A select you can search')
+		await clickContents('Combobox')
 		await page
 			.getByRole('combobox', { name: 'Destination port (required)', exact: true })
 			.fill('gd')
@@ -758,7 +758,7 @@ describe('showcase journeys', () => {
 		placed.add('combobox-open')
 		await pressKeys('{Escape}')
 		expect(page.getByRole('listbox', { name: 'Ports', exact: true }).elements()).toHaveLength(0)
-		await clickContents('Command palette Actions in a searchable dialog')
+		await clickContents('Command palette')
 		await clickAccessible('button', 'Actions')
 		const dialog = page.getByRole('dialog', { name: 'Actions', exact: true })
 		await expect.element(dialog).toBeVisible()
@@ -792,7 +792,7 @@ describe('showcase journeys', () => {
 			['Dispatch', 'dispatch', 'dispatch-screen'],
 			['Accounts', 'accounts', 'accounts-screen'],
 			['Sign in', 'sign-in', 'sign-in-screen'],
-			['Files Resizable and collapsible panes', 'files', 'files-empty'],
+			['Files', 'files', 'files-empty'],
 			['Workspace', 'workspace', 'workspace-clean'],
 			['Launch', 'launch', 'launch-screen'],
 			['Article', 'article', 'article-screen'],
@@ -3083,7 +3083,7 @@ describe('showcase journeys', () => {
 		await buildJourney(OWN, CAPTURE)
 		for (const term of PANE_TERMS) {
 			await openContents()
-			await typeAccessible('Find a section', term)
+			await typeAccessible('Find a section', 'Form controls')
 			expect(
 				page
 					.getByRole('region', { name: 'Contents', exact: true })
@@ -3091,7 +3091,7 @@ describe('showcase journeys', () => {
 					.elements()
 					.filter(isRendered)
 					.map(readName),
-			).toEqual(['Files Resizable and collapsible panes'])
+			).toEqual(['Form controls'])
 			if (term === 'panes') {
 				assert.equal(
 					requireValue(document.getElementById('contents-results')).textContent,
@@ -3105,10 +3105,10 @@ describe('showcase journeys', () => {
 						document.activeElement,
 						page
 							.getByRole('region', { name: 'Contents', exact: true })
-							.getByRole('link', { name: 'Files Resizable and collapsible panes', exact: true })
+							.getByRole('link', { name: 'Form controls', exact: true })
 							.element(),
 					)
-					assert.notEqual(location.hash, '#files')
+					assert.notEqual(location.hash, '#form-controls')
 					await placeViewportCapture(
 						requireValue(DRAWER_PORTFOLIO),
 						'contents-first-focused',
@@ -3122,7 +3122,8 @@ describe('showcase journeys', () => {
 					`${describeTree(page.getByRole('region', { name: 'Contents', exact: true }).element())}\n${describeFocus(page.getByRole('region', { name: 'Contents', exact: true }).element())}`,
 				)
 			}
-			await clickContents('Files Resizable and collapsible panes')
+			await clickContents('Form controls')
+			await clickContents('Files')
 			expect(document.title).toBe(`Files · ${TITLE}`)
 			expect(location.hash).toBe('#files')
 			expect(
@@ -3149,10 +3150,10 @@ describe('showcase journeys', () => {
 
 	it('Files marks its window under a dragged file, chooses local attachments through the native pointer picker, and resizes the workspace', async () => {
 		await buildJourney(OWN, CAPTURE)
-		await clickContents('Files Resizable and collapsible panes')
+		await clickContents('Files')
 		expect(document.title).toBe(`Files · ${TITLE}`)
 		expect(readPerception('Files')).toContain(
-			'Choose files, review their details, and resize your workspace.',
+			'A file list with type, size, and count limits and resizable, collapsible panes.',
 		)
 		expect(readPerception('Files status')).toBe('No files added.')
 		const input = resolveFileInput('Add files')
@@ -3384,7 +3385,7 @@ describe('showcase journeys', () => {
 			await buildJourney(OWN, false)
 			try {
 				await page.viewport(320, 844)
-				await clickContents('Files Resizable and collapsible panes')
+				await clickContents('Files')
 				const name =
 					'Planning notes for the October workspace review and the follow-up file intake and pane sizing checks.txt'
 				await chooseAccessible(
@@ -3479,7 +3480,7 @@ describe('showcase journeys', () => {
 
 	it('Files uses the native keyboard chooser, retains its session across navigation, and releases it on destruction', async () => {
 		await buildJourney(OWN, false)
-		await clickContents('Files Resizable and collapsible panes')
+		await clickContents('Files')
 		await chooseAccessible('Add files', [{ name: 'same.txt', mime: 'text/plain', bytes: [65] }], {
 			keyboard: true,
 		})
@@ -3507,7 +3508,7 @@ describe('showcase journeys', () => {
 		expect(readRefusal('button', 'Reset')).toBe(
 			'Interactive target "Reset" is not visible and focus-reachable',
 		)
-		await clickContents('Files Resizable and collapsible panes')
+		await clickContents('Files')
 		expect(readPerception('File details')).toContain('same.txt')
 		await waitForState('button', 'Select same.txt, file-2', 'pressed=true')
 		await chooseAccessible(
@@ -3563,7 +3564,7 @@ describe('showcase journeys', () => {
 			'No native file input has the accessible name "Add files"',
 		)
 		await buildShowcase()
-		await clickContents('Files Resizable and collapsible panes')
+		await clickContents('Files')
 		expect(readPerception('Files status')).toBe('No files added.')
 		expect(readPerception('File list')).toContain('0 files')
 		proven.add('Journey')
@@ -3582,7 +3583,7 @@ describe('showcase journeys', () => {
 				id === 'overview-title'
 					? 'Bootstrap. Put to work.'
 					: id === 'example-modal'
-						? 'Live components'
+						? 'JavaScript'
 						: 'Plan a release'
 			const state =
 				id === 'overview-title'
@@ -3597,7 +3598,7 @@ describe('showcase journeys', () => {
 			expect(isRendered(heading)).toBe(true)
 			expect(location.hash).toBe(`#${id}`)
 			expect(document.title).toBe(
-				`${id === 'overview-title' ? 'Overview' : id === 'example-modal' ? 'Live components' : 'Board'} · ${TITLE}`,
+				`${id === 'overview-title' ? 'Overview' : id === 'example-modal' ? 'JavaScript' : 'Board'} · ${TITLE}`,
 			)
 			expect(document.querySelector(`a[href="#${owner}"][aria-current="location"]`)).not.toBeNull()
 			expect(readPerception('Showcase state')).toBe(`${THEME_LABELS[THEME]} color mode`)
@@ -3651,8 +3652,7 @@ describe('showcase journeys', () => {
 								frame?.contains(
 									requireValue(document.querySelector('[data-bs-target="#example-modal"]')),
 								) === true,
-								frame !==
-									page.getByRole('region', { name: 'Live components', exact: true }).element(),
+								frame !== page.getByRole('region', { name: 'JavaScript', exact: true }).element(),
 							]
 						: [frame === undefined, document.documentElement.scrollHeight > innerHeight]
 			expect(framing).toEqual([true, true])
@@ -3856,7 +3856,7 @@ describe('showcase journeys', () => {
 
 	it('returns confirmation focus to a fallback and holds an escapable hint', async () => {
 		await buildJourney(OWN, false)
-		await clickContents('Overlay focus')
+		await clickContents('Focus management')
 		await clickAccessible('button', 'Removal options')
 		await clickAccessible('button', 'Review removal')
 		await waitForCondition(
@@ -3901,7 +3901,7 @@ describe('showcase journeys', () => {
 			PORTFOLIO,
 			'overlay-focus-hint',
 			CAPTURE,
-			page.getByRole('region', { name: 'Overlay focus', exact: true }).element(),
+			page.getByRole('region', { name: 'Focus management', exact: true }).element(),
 		)
 		placed.add('overlay-focus-hint')
 		await pressKeys('{Escape}')
@@ -4045,7 +4045,7 @@ describe('showcase journeys', () => {
 		)()
 		try {
 			await applyTheme(VARIANT)
-			await clickContents('Keep-screen-on toggle')
+			await clickContents('Wake lock')
 			expect(readPerception('Screen lock status')).toBe('Screen can sleep')
 			await clickAccessible('switch', 'Keep screen on')
 			await waitForText(
@@ -4068,7 +4068,7 @@ describe('showcase journeys', () => {
 				() => !readStates(button).includes('checked'),
 			)
 			expect(document.activeElement).toBe(focus)
-			await clickContents('Keep-screen-on toggle')
+			await clickContents('Wake lock')
 			expect(readPerception('Screen lock status')).toBe('Screen can sleep')
 			await clickAccessible('switch', 'Keep screen on')
 			await waitForState('switch', 'Keep screen on', 'checked')
@@ -4091,7 +4091,7 @@ describe('showcase journeys', () => {
 		)()
 		try {
 			await applyTheme(VARIANT)
-			await clickContents('Keep-screen-on toggle')
+			await clickContents('Wake lock')
 			Reflect.deleteProperty(Navigator.prototype, 'wakeLock')
 			expect(navigator.wakeLock).toBeUndefined()
 			// Vitest runs the page in a same-origin frame of its own runner page.
@@ -4152,7 +4152,7 @@ describe('showcase journeys', () => {
 				browserContextId,
 			})
 			await applyTheme(VARIANT)
-			await clickContents('Keep-screen-on toggle')
+			await clickContents('Wake lock')
 			await clickAccessible('switch', 'Keep screen on')
 			await waitForText(
 				'the denied screen lock is announced',
@@ -4194,7 +4194,7 @@ describe('showcase journeys', () => {
 		)()
 		try {
 			await applyTheme(VARIANT)
-			await clickContents('Table column sort')
+			await clickContents('Data tables')
 			const table = page.getByRole('table', { name: 'Dispatch table', exact: true }).element()
 			// The header row reads in one type: each sort button resolves the plain header's weight
 			// and size, so a sortable column is not set apart by its type.
@@ -4206,9 +4206,9 @@ describe('showcase journeys', () => {
 			).toEqual(sorts.map(() => [readStyle(plain, 'font-weight'), readStyle(plain, 'font-size')]))
 			const original = readRows(table, 'tbody > tr')
 			expect(original).toHaveLength(3)
-			const section = page.getByRole('region', { name: 'Table column sort', exact: true }).element()
+			const section = page.getByRole('region', { name: 'Data tables', exact: true }).element()
 			for (const [order, { name, ascending, descending }] of DISPATCH_ORDERS.entries()) {
-				await clickAccessibleWithin('Table column sort', 'button', name)
+				await clickAccessibleWithin('Data tables', 'button', name)
 				await waitForText(
 					`ascending sort by ${name} is announced`,
 					() => readPerception('Dispatch sort status'),
@@ -4241,7 +4241,7 @@ describe('showcase journeys', () => {
 					await placeShowcaseCapture(PORTFOLIO, 'column-sort-ascending', CAPTURE, section)
 					placed.add('column-sort-ascending')
 				}
-				await clickAccessibleWithin('Table column sort', 'button', name)
+				await clickAccessibleWithin('Data tables', 'button', name)
 				await waitForText(
 					`descending sort by ${name} is announced`,
 					() => readPerception('Dispatch sort status'),
@@ -4260,7 +4260,7 @@ describe('showcase journeys', () => {
 					await placeShowcaseCapture(PORTFOLIO, 'column-sort-descending', CAPTURE, section)
 					placed.add('column-sort-descending')
 				}
-				await clickAccessibleWithin('Table column sort', 'button', name)
+				await clickAccessibleWithin('Data tables', 'button', name)
 				await waitForText(
 					`cleared sort by ${name} is announced`,
 					() => readPerception('Dispatch sort status'),
@@ -4365,7 +4365,7 @@ describe('showcase journeys', () => {
 			)
 			expect(loaded.type).toBe('load')
 			await applyTheme(VARIANT)
-			await clickContents('Form changes')
+			await clickContents('Form state')
 			const save = page
 				.getByRole('button', { name: 'Save dispatch preferences', exact: true })
 				.element()
@@ -4394,7 +4394,7 @@ describe('showcase journeys', () => {
 				PORTFOLIO,
 				'unsaved-changes-dirty',
 				CAPTURE,
-				page.getByRole('region', { name: 'Form changes', exact: true }).element(),
+				page.getByRole('region', { name: 'Form state', exact: true }).element(),
 			)
 			placed.add('unsaved-changes-dirty')
 			await clickAccessible('button', 'Reset dispatch preferences')
@@ -4429,7 +4429,7 @@ describe('showcase journeys', () => {
 		await import('../../../app/browser/main.js')
 		try {
 			await applyTheme(VARIANT)
-			await clickContents('Fullscreen toggle')
+			await clickContents('Fullscreen')
 			expect(readPerception('Fullscreen status')).toBe('Windowed')
 			await clickAccessible('button', 'Fullscreen')
 			await waitForState('button', 'Fullscreen', 'pressed=true')
@@ -4977,7 +4977,7 @@ describe('showcase journeys', () => {
 
 	it('opens each Live components card in turn: the details, the popover, and the next slide', async () => {
 		await buildJourney(OWN, CAPTURE)
-		await clickContents('Live components')
+		await clickContents('JavaScript')
 		const examples = page.getByRole('region', { name: 'Live examples', exact: true })
 		await clickAccessibleWithin('Live examples', 'button', 'Expand details')
 		await waitForState('button', 'Expand details', 'expanded')
@@ -5005,7 +5005,7 @@ describe('showcase journeys', () => {
 			PORTFOLIO,
 			'live-components-overlays',
 			CAPTURE,
-			page.getByRole('region', { name: 'Live components', exact: true }).element(),
+			page.getByRole('region', { name: 'JavaScript', exact: true }).element(),
 		)
 		placed.add('live-components-overlays')
 		await clickAccessibleWithin('Live examples', 'button', 'More context')
@@ -5047,7 +5047,9 @@ describe('showcase journeys', () => {
 				`${collectNames(CLASS_NAMES.bootstrap).length.toLocaleString('en')} classes`,
 			)
 			expect(readText(plates)).toContain(`${BEHAVIORS.length} Bootstrap behaviors`)
-			expect(readText(plates)).toContain(`${VERSIONS.bootstrap} Bootstrap CSS`)
+			expect(readText(plates)).toContain(
+				`${SECTIONS.filter((section) => section.kind === 'veneer-class' || section.kind === 'native').length} Veneer additions`,
+			)
 			for (const plate of plates.children) expect(readStyle(plate, 'animation-name')).toBe('none')
 			await placeShowcaseCapture(PORTFOLIO, 'overview-stack', CAPTURE, plates)
 			placed.add('overview-stack')
@@ -5084,7 +5086,7 @@ describe('showcase journeys', () => {
 			const contents = panel.innerText.replaceAll(/\s+/g, ' ').trim()
 			expect(contents).toContain('LAYOUT Containers Grid Columns Gutters')
 			expect(contents).toContain(
-				'NATIVE Native disclosures Native meters Pending and unavailable Sortable list Toast stack Fullscreen toggle Relative time Form changes Table column sort Keep-screen-on toggle Clipboard copy Follow log Clear command Autocomplete Suggestions for typed text Combobox A select you can search Remote suggestions Results from a delayed source Command palette Actions in a searchable dialog Tree',
+				'PLATFORM Clipboard copy Fullscreen Log tail Relative time Wake lock',
 			)
 			if (OWN.width === 390) {
 				await clickAccessible('button', 'Close contents')
@@ -6149,8 +6151,7 @@ describe('showcase journeys', () => {
 				for (const token of readCensus(contents.element()).tokens) census.add(token)
 				for (const section of SECTIONS) {
 					await openContents()
-					const label =
-						section.hint === undefined ? section.title : `${section.title} ${section.hint}`
+					const label = section.title
 					const destination = contents.getByRole('link', { name: label, exact: true }).element()
 					// Tree items own keyboard focus; their native links remain visible pointer targets.
 					expect(destination.getAttribute('tabindex')).toBe('-1')
@@ -6395,7 +6396,7 @@ describe('showcase journeys', () => {
 						COMPONENT_WAIT,
 					)
 					expect(await collectMissingShowcaseClasses()).toEqual([])
-					await clickContents('Live components')
+					await clickContents('JavaScript')
 					await clickAccessibleWithin('Live examples', 'button', 'Dismiss notice')
 					await waitForCondition(
 						'the live notice leaves',
@@ -6854,7 +6855,7 @@ describe('showcase refusals', () => {
 			for (const [role, name] of REFUSED_CONTROLS) {
 				await clickContents(
 					name === 'Manifest LF-0412'
-						? 'Interaction utilities'
+						? 'Interactions'
 						: ['Submit order', 'Open invoice'].includes(name)
 							? 'Buttons'
 							: 'Form layout',
@@ -6943,7 +6944,7 @@ describe('showcase refusals', () => {
 						expect(readStates(resolveAccessibleWithin(region, 'button', name))).toEqual(states)
 						JOURNAL.record('click', name, states.join(' '))
 					}
-					await enterShowcaseRegion('Engine-set states')
+					await enterShowcaseRegion('State classes')
 					for (const name of [
 						'Grid',
 						'List',
@@ -7166,12 +7167,17 @@ describe('showcase matrix', () => {
 			expect([...panes.style]).toEqual(['--vn-splitter-size'])
 			expect(panes.style.getPropertyValue('--vn-splitter-size')).toBe('45')
 			expect(panes.style.getPropertyPriority('--vn-splitter-size')).toBe('')
-			expect(extractStyles(document.body)).toEqual([panes.outerHTML])
+			const palette = requireValue(document.getElementById('go-to'))
+			expect([...palette.style]).toEqual(['display'])
+			expect(palette.style.getPropertyValue('display')).toBe('none')
+			expect(palette.style.getPropertyPriority('display')).toBe('')
+			expect(extractStyles(document.body)).toEqual([panes.outerHTML, palette.outerHTML])
 			const escapes = buildEscapes('veneer-bootstrap')
 			mount(escapes.root)
 			try {
 				expect(extractStyles(document.body)).toEqual([
 					panes.outerHTML,
+					palette.outerHTML,
 					escapes.inline.outerHTML,
 					escapes.embedded.outerHTML,
 					escapes.permitted.outerHTML,
