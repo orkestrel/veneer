@@ -1326,7 +1326,7 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
  *
  * A root is a name declared outside the utilities API that another declared name extends by a hyphen segment; a root, every name a root prefixes, and every engine-written name carrying a root as a hyphen segment are components, so a modifier or an engine state specific to a component stays with it (`btn-primary`, `bs-tooltip-auto`) while a utility carrying a root's name in a later segment (`d-table`) stays a utility; a token-only class with no declared root is a modifier; a general engine-set state is a composable (`show`, `collapsing`); the remaining names of the utilities API are utilities; every other name is a component. A name with sites inside and outside the utilities API is refused. Membership means a style-rule selector reacts to the name, including compound-only names; an engine write alone does not confer membership.
  *
- * The `veneer` group names every class the built styles sheet selects. A Bootstrap class the sheet's paint partial selects sits under `veneer.components` at the key path it holds under `bootstrap.components`.
+ * The `veneer` group names every class the built styles sheet selects. A Bootstrap class the sheet's paint partial selects sits under `veneer.components` at the key path it holds under `bootstrap.components`, and `scroll-edge`, a class skin Bootstrap has no name for, sits under `veneer.components.scroll`.
  *
  * @example
  * ```ts
@@ -4344,6 +4344,9 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			progress: /* @__PURE__ */ Object.freeze({
 				base: 'progress' as const,
 				stacked: 'progress-stacked' as const,
+			}),
+			scroll: /* @__PURE__ */ Object.freeze({
+				edge: 'scroll-edge' as const,
 			}),
 			tab: /* @__PURE__ */ Object.freeze({
 				content: 'tab-content' as const,

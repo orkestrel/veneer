@@ -98,6 +98,7 @@ describe('src core entry', () => {
 		expect(CLASS_NAMES.veneer.utilities).toStrictEqual({
 			svh: { '25': 'svh-25', '50': 'svh-50', '75': 'svh-75', '100': 'svh-100' },
 		})
+		expect(CLASS_NAMES.veneer.components.scroll).toStrictEqual({ edge: 'scroll-edge' })
 		expect(CLASS_NAMES.veneer.components.btn.outline.primary).toBe('btn-outline-primary')
 		expect(CLASS_NAMES.veneer.components.btn.close.base).toBe(
 			CLASS_NAMES.bootstrap.components.btn.close.base,
@@ -111,8 +112,11 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(46)
-		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([])
+		expect(leaves).toHaveLength(47)
+		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
+			[['scroll', 'edge'], 'scroll-edge'],
+		])
+		expect(paths.get('scroll.edge')).toBeUndefined()
 		expect(paths.get('btn.close')).toBeUndefined()
 		expect(Object.keys(CLASS_NAMES.bootstrap).sort()).toStrictEqual([
 			'components',

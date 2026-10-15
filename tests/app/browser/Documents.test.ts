@@ -5,6 +5,7 @@ import stylesSheet from '../../../dist/src/styles/index.css?raw'
 import { Form } from '@orkestrel/form'
 import { Workspace, createWorkspace } from '@orkestrel/workspace'
 import { createVeneer, createBootstrapPlugins } from '@src/browser'
+import { CLASS_NAMES } from '@src/core'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	CANVAS_COLOR,
@@ -24,6 +25,8 @@ import { Documents } from '../../../app/browser/Documents.js'
 import { DOCUMENT_SEEDS } from '../../../app/browser/constants.js'
 import { adoptSheet } from '../../setupStyles.js'
 import { DOCUMENT_WIDTHS, collectTabStops, recordBlockSizes } from '../../setupBrowser.js'
+
+const EDGE = CLASS_NAMES.veneer.components.scroll.edge
 
 let documents: Documents | undefined
 let host: HTMLElement | undefined
@@ -780,6 +783,29 @@ describe('Documents', () => {
 					rail.scrollHeight > rail.clientHeight,
 					row.scrollHeight > row.clientHeight,
 				]).toEqual(width >= 992 ? [true, false] : [false, true])
+				// Each pane that scrolls carries the scroll edge cue: the region that overflows marks its end
+				// edge, and the region that fits marks neither.
+				const editor = requireValue(row.lastElementChild)
+				expect([row, rail, editor].map((pane) => pane.classList.contains(EDGE))).toEqual([
+					true,
+					true,
+					true,
+				])
+				const scrolling = width >= 992 ? rail : row
+				const fitting = width >= 992 ? row : rail
+				await waitForCondition(
+					'the scrolling region cue marks its end edge',
+					() => readStyle(scrolling, 'opacity', '::after') === '1',
+				)
+				expect(
+					[scrolling, fitting].map((pane) => [
+						readStyle(pane, 'opacity', '::before'),
+						readStyle(pane, 'opacity', '::after'),
+					]),
+				).toEqual([
+					['0', '1'],
+					['0', '0'],
+				])
 				await waitForFrame()
 				resumed.disconnect()
 				expect(resumed.sizes).toEqual(arrival)

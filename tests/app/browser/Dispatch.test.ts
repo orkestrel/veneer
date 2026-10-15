@@ -1,5 +1,12 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
-import { readPerception, readText, waitForAnimations, waitForFrame } from '@orkestrel/test/browser'
+import {
+	readPerception,
+	readStyle,
+	readText,
+	waitForAnimations,
+	waitForFrame,
+} from '@orkestrel/test/browser'
+import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import {
@@ -16,6 +23,7 @@ import {
 } from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
+const EDGE = CLASS_NAMES.veneer.components.scroll.edge
 
 afterEach(() => resetShowcase(VIEWPORT))
 
@@ -133,6 +141,7 @@ describe('Dispatch', () => {
 				expect(dispatchWindow.getBoundingClientRect().height).toBeCloseTo(innerHeight * 0.75, 0)
 				expect(panes.classList.contains('level')).toBe(false)
 				expect(panes.classList.contains('overflow-y-auto')).toBe(true)
+				expect([sidebar, panes].map((pane) => pane.classList.contains(EDGE))).toEqual([true, true])
 				// The recording reports every size the frame and the window take, so a change between two
 				// awaited steps cannot pass unseen.
 				const recording = recordBlockSizes([frame, dispatchWindow])
@@ -144,6 +153,11 @@ describe('Dispatch', () => {
 				const offsets: number[] = []
 				const statusTops: number[] = []
 				const rewound: number[] = []
+				const cues: Array<readonly string[]> = []
+				const readCue = (): readonly string[] => [
+					readStyle(panes, 'opacity', '::before'),
+					readStyle(panes, 'opacity', '::after'),
+				]
 				if (overflows) {
 					// Shipments under All overflows; the status stays put while the panes scroll, and a tab
 					// switch opens the incoming pane at its top. The check runs before any saved view,
@@ -156,7 +170,15 @@ describe('Dispatch', () => {
 					if (drawn) await waitForAnimations(sidebar)
 					overflowing.push(panes.scrollHeight > panes.clientHeight)
 					statusTops.push(status.getBoundingClientRect().top)
+					// The scroll edge cue marks the end edge at the top and the start edge at the end.
+					await waitForCondition('the pane cue marks its end edge', () => readCue()[1] === '1')
+					cues.push(readCue())
 					panes.scrollTop = panes.scrollHeight
+					await waitForCondition(
+						'the pane cue marks its start edge',
+						() => readCue()[0] === '1' && readCue()[1] === '0',
+					)
+					cues.push(readCue())
 					offsets.push(panes.scrollTop)
 					statusTops.push(status.getBoundingClientRect().top)
 					if (drawn) {
@@ -228,6 +250,14 @@ describe('Dispatch', () => {
 				// On an overflowing row Shipments overflowed, each scroll left an offset, the status held its
 				// top while the panes scrolled, and a tab switch and a saved view each rewound the offset.
 				expect(overflowing).toEqual(overflows ? [true] : [])
+				expect(cues).toEqual(
+					overflows
+						? [
+								['0', '1'],
+								['1', '0'],
+							]
+						: [],
+				)
 				expect(offsets.map((offset) => offset > 0)).toEqual(overflows ? [true, true] : [])
 				expect(new Set(statusTops).size).toBe(overflows ? 1 : 0)
 				expect(rewound).toEqual(overflows ? [0, 0] : [])

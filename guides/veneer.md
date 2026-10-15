@@ -905,7 +905,10 @@ sheet reacts to. `composables.active` is `active`, which the sortable's line rul
 `.active` item, and `modifiers.drag` holds one `drag-KEY` variant class for each key of Bootstrap's
 `$theme-colors` map, where `KEY` names that key, so `modifiers.drag.success` is `drag-success`.
 `utilities.svh` holds the `svh-KEY` small viewport heights, so `utilities.svh['75']` is `svh-75`.
-§ Styles sheet lists the classes. The `pins every Veneer class leaf to the built styles sheet both ways`
+`components.scroll.edge` is `scroll-edge`, the cue that a region scrolls; the class sets several
+properties and draws two pseudo-elements, so it is a class skin in `components` and not a utility,
+which sets one property. § Styles sheet lists the classes. The
+`pins every Veneer class leaf to the built styles sheet both ways`
 case pins every `veneer` leaf to the classes the built `./styles` sheet selects, in both
 directions; see the [styles proofs](../tests/src/styles/index.test.ts).
 
@@ -2993,6 +2996,7 @@ The sheet holds the following partials:
 | `elements/_controls.scss`    | `elements`    | Neutral defaults on admitted individual controls                                                                                              |
 | `components/_tabs.scss`      | `components`  | The `level` tab content's shared pane cell and pane visibility                                                                                |
 | `components/_paint.scss`     | `components`  | Bootstrap's compiled variant and state paint, read through tokens                                                                             |
+| `components/_scroll.scss`    | `components`  | The `scroll-edge` cue over the edge of a region that still hides content                                                                      |
 | `surfaces/_drag.scss`        | `surfaces`    | The sortable handle's cursor, touch action, and selection                                                                                     |
 | `surfaces/_listbox.scss`     | `surfaces`    | The listbox popup's anchoring, room bound, option cursor, and touch-width targets                                                             |
 | `composables/_drag.scss`     | `composables` | The sortable's dim, insertion line, over tint, and empty-host outline                                                                         |
@@ -3006,8 +3010,9 @@ The sheet holds the following partials:
 § Listbox states the listbox selectors, the `--vn-listbox-height` property, and the listbox proofs,
 § Sortable list states the drag selectors, the `--vn-drag-*` properties, and the drag proofs,
 § Table column sort states the sort mark and its proofs, § Level tab panes states the `level`
-class and its proofs, § Viewport heights states the `svh-KEY` classes and their proofs, and
-§ Component paint states the paint tokens and their proofs. Each partial
+class and its proofs, § Viewport heights states the `svh-KEY` classes and their proofs, § Scroll
+edge cue states the `scroll-edge` class and its proofs, and § Component paint states the paint
+tokens and their proofs. Each partial
 writes its folder's layer a single time, as the
 `writes the tabs component partial in one components block, beside a planted bootstrap control`
 case, the
@@ -3200,6 +3205,96 @@ cases pin the layer, the heights, the cascade, and the window; see the
 [sizing proofs](../tests/src/styles/utilities/sizing.test.ts). The
 `lists every small viewport height class in map order` case reads the table against the
 registry; see the [guide proofs](../tests/guides.test.ts).
+
+### Scroll edge cue
+
+Add the `scroll-edge` class to an element that scrolls on the block axis, so a row or a pane that
+the frame cuts reads as more content and not as lost content. A scrollbar can be hidden or
+overlaid, as it is in the proof harness, so the cue rests on no scrollbar: the
+`components/_scroll.scss` partial draws it over the content, in the `components` layer, with no
+script. The class sets several properties and draws two pseudo-elements, so it is a class skin and
+not a single-property utility; the `CLASS_NAMES.veneer.components.scroll.edge` member names it. Put
+the class on a region that already scrolls, such as an element with Bootstrap's
+`overflow-y-auto`, a `table-responsive`, or an `offcanvas-lg` panel:
+
+```text
+<div class="flex-grow-1 overflow-y-auto scroll-edge">
+	<div class="list-group list-group-flush"></div>
+</div>
+```
+
+The class acts as the following list states:
+
+- `.scroll-edge` sets `container-type: scroll-state`, so the region answers scroll-state container
+  queries about its own scroll position.
+- Its `::before` and `::after` pseudo-elements are the start and end cues. Each is a sticky box
+  1.5rem tall that sits on the scrollport edge and paints a gradient from `--bs-body-color` at 20%
+  to transparent through `color-mix`, so the cue reads in the light and dark color modes and under a
+  theme pack.
+- `@container scroll-state(scrollable: block-start)` shows the start cue, and `scrollable: block-end`
+  shows the end cue. A region that fits shows neither cue, a region at its top shows the end cue, a
+  region between its ends shows both, and a region at its end shows the start cue.
+- A cue takes no room. A negative margin of its own size cancels its height; in a flex row a
+  negative inline margin cancels its width, and `align-self` seats it at its end of the line. It
+  sets `pointer-events: none`, so a press or a hover reaches the content under it, and
+  `z-index: 1`, so a popup positioned at a higher index, such as a Dropdown menu, paints over it.
+- The cue fades in and out over 0.15s through the `transition` mixin, which turns the fade off
+  under `prefers-reduced-motion: reduce`, so the cue shows at once there.
+- Forced colors drop a gradient, so the cue becomes a line two border widths thick in `CanvasText`.
+
+The Chromium 153 floor that § Browser entry sets carries scroll-state container queries, as the
+cases that follow read; a browser without them draws no cue and keeps its layout. The cue marks the
+block axis of a horizontal writing mode. A region that scrolls sideways, such as a `table-responsive` that
+overflows at a narrow width, keeps its visible scroll hint, because a cue on the inline axis needs an
+overlay as tall as the region, which a class on the scroller can't place. Use the class on a block
+container, a flex column, or a flex row, wrapping or not. Don't use it on a grid container, whose
+cues take two cells; on a flex container whose `gap` would add a gap before and after the content,
+because each cue is an item; or on an element whose own `::before` or `::after` Bootstrap writes,
+such as `ratio` and `clearfix`. A region with padding draws the cue across its content width, inside
+the padding.
+
+The showcase carries the class on each pane that scrolls inside the Mail, Dispatch, Workspace, and
+Files windows and on the Accounts table region. Each page case reads the cue on its scroller beside
+a scroller that fits: the
+`holds the Mail panes at one window height across folders, searches, and messages at $width × $height, each pane scrolling inside`,
+`holds the Dispatch window at one height across tabs, saved views, and resolved exceptions at $width × $height and opens each pane at its top`,
+`holds the Workspace window at one height for zero, three, and many documents and through Expand at %s`,
+`marks the file list with the scroll edge cue while its rows overflow the pane and the details pane with none while it fits`,
+and
+`holds the accounts table region at one height across stages, pages, and an empty search at $width × $height`
+cases read it; see the [Mail proofs](../tests/app/browser/Mail.test.ts),
+[Dispatch proofs](../tests/app/browser/Dispatch.test.ts),
+[Documents proofs](../tests/app/browser/Documents.test.ts),
+[Files proofs](../tests/app/browser/Files.test.ts), and
+[Accounts proofs](../tests/app/browser/Accounts.test.ts). The Overflow section's Scroll edge cue
+matrix draws one region a quarter of the viewport tall that holds more lines than fit, as the
+`draws the scroll edge specimen as a quarter-viewport region that holds more lines than fit and marks its end edge at 390 and 1280`
+case reads; see the [factory proofs](../tests/app/browser/factories.test.ts).
+
+The following cases pin the class; see the [scroll proofs](../tests/src/styles/components/scroll.test.ts):
+
+- The `writes the scroll component partial in one components block, beside a planted bootstrap control` case
+  pins the layer and the rules' conditions.
+- The
+  `shows the cue on the edge that still hides content and on neither edge of a region that fits, beside an unclassed control`
+  case reads each cue's opacity at the top, between the ends, and at the end of a region, and reads
+  that an unclassed region generates no pseudo-element.
+- The
+  `paints the cue over the hidden edge in light, dark, One Half light, and One Half dark, in a block and a wrapping flex row, beside a region that fits and an unclassed control`
+  case reads painted pixels in the band each cue covers: darker than the open middle in the light
+  color mode, lighter in the dark one, and equal to it on a region that fits and on an unclassed
+  region. A wrapping flex row that puts a short column over a tall one is its control for the end
+  cue's alignment.
+- The `takes no room in a block, a flex column, and a flex row, beside a planted margin that does`
+  case reads each child's box and the region's scroll size against an unclassed region, and reads a
+  planted margin move them.
+- The `lets the pointer through the cue and stops at it once an author turns the pointer back on`
+  case reads the element at a point inside the end cue.
+- The `shows the cue at once under reduced motion, where full motion declares the fade` case reads
+  the transition duration under each preference and the first opacity the cue shows under reduced
+  motion.
+- The `paints the cue as a line in the text color under forced colors, where the gradient is dropped`
+  case reads the cue's color, image, and height with and without the forced-colors rule.
 
 ### Component paint
 
@@ -4315,9 +4410,10 @@ loses `z-0`; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 ### Class coverage
 
-The `OWNERSHIP` table in `app/browser/constants.ts` routes each `CLASS_NAMES.bootstrap` name and
-each `CLASS_NAMES.veneer.utilities` name to one section; the Sizing section's
-`Small viewport height` matrix shows the `svh-KEY` classes. A row matches a name equal to its
+The `OWNERSHIP` table in `app/browser/constants.ts` routes each `CLASS_NAMES.bootstrap` name, each
+`CLASS_NAMES.veneer.utilities` name, and the `CLASS_NAMES.veneer.components.scroll.edge` name to one
+section; the Sizing section's `Small viewport height` matrix shows the `svh-KEY` classes, and the
+Overflow section's `Scroll edge cue` matrix shows `scroll-edge`. A row matches a name equal to its
 prefix or followed by a hyphen, and a row with
 `values` only the names whose value it lists. The first matching row owns the name, so a narrower
 row such as `btn-check` precedes `btn`. A row with a template generates its family as a matrix
@@ -4340,8 +4436,9 @@ has no note field; explanatory content belongs to the retained fragments. See th
 
 The following cases pin the coverage:
 
-- The `routes every registry leaf to a first-matching row` case reads every Bootstrap registry name
-  and every Veneer utility, each with an owner, and a planted unknown name without one. The
+- The `routes every registry leaf to a first-matching row` case reads every Bootstrap registry name,
+  every Veneer utility, and the Veneer `scroll-edge` class, each with an owner, and a planted
+  unknown name without one. The
   `gives every row at least one leaf it wins` case refuses a dead prefix and a row that a broader
   row shadows; see the [constant proofs](../tests/app/browser/constants.test.ts).
 - The `%s shows every class it owns and only admitted classes` case renders each section and finds
@@ -4351,8 +4448,8 @@ The following cases pin the coverage:
   The `reports a removed owned class, a planted class, a style attribute, and a hidden element`
   case is its control; see the [section proofs](../tests/app/browser/sections/integration.test.ts).
 - The matrix case reads the class tokens of the complete mounted population, pages included, equal
-  to the `CLASS_NAMES` registry, Bootstrap's names and Veneer's `drag-KEY`, `level`, and `svh-KEY`
-  classes, plus the `UNDECLARED_CLASS_NAMES.slide` marker and the icon tokens, with a planted
+  to the `CLASS_NAMES` registry, Bootstrap's names and Veneer's `drag-KEY`, `level`, `scroll-edge`,
+  and `svh-KEY` classes, plus the `UNDECLARED_CLASS_NAMES.slide` marker and the icon tokens, with a planted
   census fixture as the control. At rest the one `style` attribute on the page is Splitter's
   `--vn-splitter-size` on the Files host; see the
   [browser journeys](../tests/app/browser/integration.test.ts).

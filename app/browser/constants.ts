@@ -2414,7 +2414,7 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		id: 'overflow',
 		title: 'Overflow',
 		group: 'utilities',
-		lead: 'Overflow behavior on both axes and on each axis alone.',
+		lead: "Overflow behavior on both axes and on each axis alone, and Veneer's cue that a region scrolls.",
 	}),
 	Object.freeze({
 		id: 'position-utilities',
@@ -2542,7 +2542,8 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 ])
 
 /**
- * Routes every Bootstrap registry class and every Veneer utility class to one section, in match order.
+ * Routes every Bootstrap registry class, every Veneer utility class, and the Veneer `scroll-edge`
+ * component class to one section, in match order.
  *
  * @remarks
  * A row matches a name equal to its prefix or followed by a hyphen, and a row with `values` only
@@ -2893,6 +2894,12 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 		template: 'scroll',
 		title: 'Overflow values',
 	}),
+	Object.freeze({
+		prefix: 'scroll',
+		section: 'overflow',
+		template: 'cue',
+		title: 'Scroll edge cue',
+	}),
 	Object.freeze({ prefix: 'position', section: 'position-utilities' }),
 	Object.freeze({ prefix: 'top', section: 'position-utilities' }),
 	Object.freeze({ prefix: 'bottom', section: 'position-utilities' }),
@@ -3184,6 +3191,7 @@ export const NAMED_TEMPLATES: ReadonlySet<Template> = new Set<Template>([
 	'column',
 	'offset',
 	'viewport',
+	'cue',
 ])
 
 /**

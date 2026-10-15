@@ -1,0 +1,83 @@
+@use '../mixins' as *;
+
+// The cue fades the edge that still hides content, so a row or a pane cut at the frame reads as more
+// content and not as lost content. Each cue is a sticky pseudo-element of the region itself, which
+// takes no room (its negative margins cancel its size and, in a flex row, its width), stays at the
+// scrollport edge, and lets the pointer through. A scroll-state query shows it while the region can
+// scroll toward that edge, so a region that fits shows none and a region at its end shows one. In a
+// flex container each cue aligns to its own end of its line, so the end cue starts where the content
+// ends and the scrollport pulls it up from there.
+$scroll-edge-size: 1.5rem;
+$scroll-edge-ink: color-mix(in srgb, var(--bs-body-color) 20%, transparent);
+$scroll-edge-clear: color-mix(in srgb, var(--bs-body-color) 0%, transparent);
+// Forced colors drop a gradient, so the cue is a line two borders thick in the text color.
+$scroll-edge-line: calc(var(--bs-border-width) * 2);
+$scroll-edge-line-inset: calc(var(--bs-border-width) * -2);
+
+@layer components {
+	.scroll-edge {
+		container-type: scroll-state;
+	}
+
+	.scroll-edge::before,
+	.scroll-edge::after {
+		content: '';
+		display: block;
+		flex: none;
+		position: sticky;
+		inset-inline-start: 0;
+		z-index: 1;
+		block-size: $scroll-edge-size;
+		pointer-events: none;
+		opacity: 0;
+		@include transition(opacity 0.15s ease-in-out);
+	}
+
+	.scroll-edge::before {
+		align-self: flex-start;
+		inset-block-start: 0;
+		inline-size: 100%;
+		margin-block-end: -$scroll-edge-size;
+		margin-inline-end: -100%;
+		background: linear-gradient(to bottom, $scroll-edge-ink, $scroll-edge-clear);
+	}
+
+	// The end cue takes its width from the minimum, so a block or a column lets it fill the region
+	// from a negative start margin and a flex row sizes it to the region and no further.
+	.scroll-edge::after {
+		align-self: flex-end;
+		inset-block-end: 0;
+		min-inline-size: 100%;
+		margin-block-start: -$scroll-edge-size;
+		margin-inline-start: -100%;
+		background: linear-gradient(to top, $scroll-edge-ink, $scroll-edge-clear);
+	}
+
+	@container scroll-state(scrollable: block-start) {
+		.scroll-edge::before {
+			opacity: 1;
+		}
+	}
+
+	@container scroll-state(scrollable: block-end) {
+		.scroll-edge::after {
+			opacity: 1;
+		}
+	}
+
+	@media (forced-colors: active) {
+		.scroll-edge::before,
+		.scroll-edge::after {
+			block-size: $scroll-edge-line;
+			background: CanvasText;
+		}
+
+		.scroll-edge::before {
+			margin-block-end: $scroll-edge-line-inset;
+		}
+
+		.scroll-edge::after {
+			margin-block-start: $scroll-edge-line-inset;
+		}
+	}
+}

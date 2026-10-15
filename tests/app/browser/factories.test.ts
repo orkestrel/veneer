@@ -1,7 +1,7 @@
 import type { Template } from '../../../app/browser/types.js'
 import sheet from '../../../dist/src/bootstrap/index.css?raw'
 import appSheet from '../../../dist/src/styles/index.css?raw'
-import { requireValue } from '@orkestrel/test'
+import { requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	mount,
 	readClasses,
@@ -85,6 +85,7 @@ const TEMPLATES: readonly Template[] = Object.freeze([
 	'stack',
 	'align',
 	'viewport',
+	'cue',
 ])
 const INNER: readonly Template[] = Object.freeze([
 	'wrap',
@@ -776,7 +777,9 @@ describe('createSection', () => {
 					const visible = requireValue(host.querySelector('#overflow .overflow-visible'))
 					expect(getComputedStyle(visible).overflow).toBe('visible')
 					expect(getComputedStyle(requireValue(visible.parentElement)).overflow).toBe('visible')
-					const scrollers = [...host.querySelectorAll('#overflow td [role="region"]')]
+					const scrollers = [
+						...host.querySelectorAll('#overflow-overflow-values td [role="region"]'),
+					]
 					expect(scrollers.length).toBeGreaterThan(0)
 					for (const scroller of scrollers) {
 						expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
@@ -798,6 +801,53 @@ describe('createSection', () => {
 					for (const clearance of clearances) expect(clearance).toBeGreaterThan(0)
 					for (const table of host.querySelectorAll('#overflow .table-responsive'))
 						expect(table.scrollHeight).toBe(table.clientHeight)
+				}
+			} finally {
+				host.remove()
+				adopted.release()
+			}
+		} finally {
+			await browserPage.viewport(original.width, original.height)
+		}
+	})
+
+	it('draws the scroll edge specimen as a quarter-viewport region that holds more lines than fit and marks its end edge at 390 and 1280', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		try {
+			const adopted = adoptSheet(sheet + appSheet)
+			const host = mount(createShell(document, 'light'))
+			host.setAttribute('data-workbench-area', 'reference')
+			requireValue(host.querySelector('#contents')).classList.remove('d-lg-none')
+			requireValue(host.querySelector('main')).classList.add('col-lg-9')
+			try {
+				requireValue(host.querySelector<HTMLElement>('[data-workbench-screen="overflow"]')).hidden =
+					false
+				for (const width of [390, 1280]) {
+					await browserPage.viewport(width, 844)
+					const figure = requireValue(host.querySelector('#overflow-scroll-edge-cue'))
+					expect(figure.querySelector('figcaption')?.textContent).toContain('scroll-{value}')
+					const region = requireValue(
+						figure.querySelector<HTMLElement>(
+							`[role="region"].${CLASS_NAMES.veneer.components.scroll.edge}`,
+						),
+					)
+					expect(region.getBoundingClientRect().height).toBeCloseTo(innerHeight * 0.25, 0)
+					expect(region.scrollHeight).toBeGreaterThan(region.clientHeight)
+					expect(region.scrollWidth).toBe(region.clientWidth)
+					await waitForCondition(
+						'the specimen cue marks its end edge',
+						() => readStyle(region, 'opacity', '::after') === '1',
+					)
+					expect(readStyle(region, 'opacity', '::before')).toBe('0')
+					// Control: the same region with one line fits its frame and shows no cue.
+					const lines = [...region.children]
+					region.replaceChildren(requireValue(lines[0]))
+					expect(region.scrollHeight).toBeLessThanOrEqual(region.clientHeight)
+					await waitForCondition(
+						'the specimen cue hides when the lines fit',
+						() => readStyle(region, 'opacity', '::after') === '0',
+					)
+					region.replaceChildren(...lines)
 				}
 			} finally {
 				host.remove()

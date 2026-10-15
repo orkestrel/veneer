@@ -9,7 +9,7 @@ import {
 	waitForFrame,
 } from '@orkestrel/test/browser'
 import { Registry, createAutocompletePlugin, createModalPlugin } from '@src/browser'
-import { HIGHLIGHT_NAMES } from '@src/core'
+import { CLASS_NAMES, HIGHLIGHT_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { cdp, page } from 'vitest/browser'
 import {
@@ -43,6 +43,7 @@ const CONTACTS = Object.freeze([
 	['Harbor Express desk', 'desk@harborexpress.test'],
 ] as const)
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
+const EDGE = CLASS_NAMES.veneer.components.scroll.edge
 
 afterEach(() => resetShowcase(VIEWPORT))
 
@@ -138,6 +139,18 @@ describe('Mail', () => {
 				}
 				expect(section.getBoundingClientRect().top).toBeCloseTo(box.top, 0)
 				expect(scroller.scrollHeight > scroller.clientHeight).toBe(overflows)
+				// Each pane that scrolls carries the scroll edge cue, which shows on the end edge while the
+				// list overflows and on neither edge while it fits.
+				expect([folders, scroller, reader].map((pane) => pane.classList.contains(EDGE))).toEqual([
+					true,
+					true,
+					true,
+				])
+				await waitForCondition(
+					'the list cue follows its overflow',
+					() => readStyle(scroller, 'opacity', '::after') === (overflows ? '1' : '0'),
+				)
+				expect(readStyle(scroller, 'opacity', '::before')).toBe('0')
 				// The recording reports every size the frame and the list section take, so a change between
 				// two awaited steps cannot pass unseen.
 				const recording = recordBlockSizes([frame, section])

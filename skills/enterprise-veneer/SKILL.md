@@ -203,6 +203,10 @@ reference's Hold a window at one height section for each use:
   flagging the open message.
 - Take `svh-KEY` for an in-flow region and keep `vh-100` on a sticky rail or drawer panel;
   record the dynamic viewport need as a library gap.
+- Where the guide's Scroll edge cue section lists `scroll-edge`, add it to each part that
+  scrolls on the block axis, so a row cut at the frame reads as more content. Put it on a
+  block container, a flex column, or a flex row, never on a grid container or an element that
+  carries `ratio` or `clearfix`, and keep the visible hint on a table that scrolls sideways.
 
 Where a page holds sticky content under its banner, pin the banner with `fixed-top`
 rather than `sticky-top`, so a sticky rail or a sticky part of the page passes under the

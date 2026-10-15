@@ -228,7 +228,8 @@ export const RECORDS_TEMPLATE = `
  * one `output`; it shares one grid cell with an `invisible` alert-shaped sizer that holds the
  * longest refusal, so a count and a refusal leave the window at one height. The frame holds
  * `svh-75` on both axes, so an axis change recreates the splitter without changing its host's
- * block size.
+ * block size. Each pane scrolls inside it and carries `scroll-edge`, so a row cut at the frame's
+ * edge reads as more content.
  */
 export const FILES_TEMPLATE = `
 <div class="card shadow-sm rounded-3" data-vn-intake="files-input">
@@ -259,7 +260,7 @@ export const FILES_TEMPLATE = `
   <button type="button" class="btn btn-sm btn-link ms-auto" data-files-reset>Reset</button>
  </div>
  <div class="svh-75" data-files-frame><div class="h-100" data-vn-splitter>
-  <div id="files-primary" data-vn-pane="primary"><section class="h-100 overflow-auto p-3 text-break" aria-label="File list">
+  <div id="files-primary" data-vn-pane="primary"><section class="h-100 overflow-auto scroll-edge p-3 text-break" aria-label="File list">
    <div class="d-flex align-items-baseline justify-content-between gap-2 mb-3"><h2 class="h6 mb-0">Your files</h2><span class="small text-body-secondary" data-files-count>0 files</span></div>
    <div class="text-center py-4" data-files-empty>
     <span class="d-block fs-2 lh-1 mb-2 text-body-secondary">${ICONS['folder2-open'] ?? ''}</span>
@@ -269,7 +270,7 @@ export const FILES_TEMPLATE = `
    <ul class="list-unstyled vstack gap-1 mb-0" data-files-list></ul>
   </section></div>
   <div data-vn-separator aria-label="File list size"></div>
-  <div data-vn-pane="secondary"><section class="h-100 overflow-auto p-3 text-break" aria-label="File details"><h2 class="h6 mb-3">File details</h2><div data-files-details><p class="text-body-secondary mb-0">Add a file to see its details.</p></div></section></div>
+  <div data-vn-pane="secondary"><section class="h-100 overflow-auto scroll-edge p-3 text-break" aria-label="File details"><h2 class="h6 mb-3">File details</h2><div data-files-details><p class="text-body-secondary mb-0">Add a file to see its details.</p></div></section></div>
  </div></div>
 </div>`
 

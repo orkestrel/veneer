@@ -6,6 +6,7 @@ import {
 	waitForAnimations,
 	waitForFrame,
 } from '@orkestrel/test/browser'
+import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import {
@@ -20,6 +21,7 @@ import {
 } from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
+const EDGE = CLASS_NAMES.veneer.components.scroll.edge
 
 afterEach(() => resetShowcase(VIEWPORT))
 
@@ -112,10 +114,28 @@ describe('Accounts', () => {
 				const scrolled: number[] = []
 				const rewound: number[] = []
 				const statuses: string[] = []
+				// The region carries the scroll edge cue, which marks the end edge while the rows overflow and
+				// neither edge while they fit.
+				expect(region.classList.contains(EDGE)).toBe(true)
+				const cues: Array<readonly string[]> = []
+				const readCue = (): readonly string[] => [
+					readStyle(region, 'opacity', '::before'),
+					readStyle(region, 'opacity', '::after'),
+				]
+				await waitForCondition(
+					'the region cue follows its overflow',
+					() => readCue()[1] === (overflows ? '1' : '0'),
+				)
+				cues.push(readCue())
 				if (overflows) {
 					// The first page under All overflows; a page change opens the rows at their top.
 					overflowing.push(region.scrollHeight > region.clientHeight)
 					region.scrollTop = region.scrollHeight
+					await waitForCondition(
+						'the region cue marks its start edge',
+						() => readCue()[0] === '1' && readCue()[1] === '0',
+					)
+					cues.push(readCue())
 					scrolled.push(region.scrollTop)
 					await pages.getByRole('button', { name: 'Next', exact: true }).click()
 					await waitForCondition(
@@ -146,6 +166,14 @@ describe('Accounts', () => {
 					overflows ? ['10 of 12 accounts match these filters.', 'All 12 accounts shown.'] : [],
 				)
 				expect(overflowing).toEqual(overflows ? [true, true] : [])
+				expect(cues).toEqual(
+					overflows
+						? [
+								['0', '1'],
+								['1', '0'],
+							]
+						: [['0', '0']],
+				)
 				expect(scrolled.map((offset) => offset > 0)).toEqual(overflows ? [true, true, true] : [])
 				expect(rewound).toEqual(overflows ? [0, 0, 0] : [])
 				for (const pill of stages.getByRole('button').elements()) {
