@@ -1,6 +1,8 @@
 @layer components {
 	.select-subtle {
 		:is(.list-group-item.active, .nav-link.active, button[aria-pressed='true']),
+		// Current-location rules also paint these active rows; the scoped treatment takes precedence.
+		:is(.list-group-item, .nav-pills .nav-link).active[aria-current],
 		:is(
 			[data-vn-autocomplete] [role='option'],
 			[data-vn-combobox] [role='option'],

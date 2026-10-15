@@ -189,7 +189,7 @@ describe('design library integration', () => {
 
 	it('paints scoped list, nav, pressed, and listbox selections subtly with a primary start edge and visible focus', () => {
 		const rows =
-			'<div class="list-group"><button class="list-group-item active">List</button></div><nav class="nav nav-pills"><button class="nav-link active">Nav</button></nav><div><button class="btn btn-outline-secondary" aria-pressed="true">Pressed</button></div><div data-vn-combobox><div class="dropdown-menu d-block position-static"><button class="dropdown-item" role="option" data-vn-active>Active</button><button class="dropdown-item" role="option" aria-selected="true">Selected</button></div></div>'
+			'<div class="card"><div class="list-group list-group-flush"><button class="list-group-item active" aria-current="true">List</button></div></div><nav class="nav nav-pills"><button class="nav-link active" aria-current="page">Nav</button></nav><div><button class="btn btn-outline-secondary" aria-pressed="true">Pressed</button></div><div data-vn-combobox><div class="dropdown-menu d-block position-static"><button class="dropdown-item" role="option" data-vn-active>Active</button><button class="dropdown-item" role="option" aria-selected="true">Selected</button></div></div>'
 		const fixture = render(
 			`<section class="bg-body text-body contrast-outline"><div class="select-subtle">${rows}</div><div>${rows}</div></section>`,
 		)

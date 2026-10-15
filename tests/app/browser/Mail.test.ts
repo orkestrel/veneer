@@ -705,6 +705,11 @@ describe('Mail', () => {
 				.click()
 			const copy = page.getByRole('button', { name: 'Copy', exact: true })
 			const output = requireValue(copy.element().nextElementSibling)
+			expect(output).toBeInstanceOf(HTMLOutputElement)
+			expect(copy.element().id).toBe('mail-copy-tracking')
+			expect(output.getAttribute('for')).toBe(copy.element().id)
+			expect(output.getAttribute('aria-live')).toBe('polite')
+			expect(readText(output)).toBe('')
 			await copy.click()
 			await waitForCondition(
 				'Mail copy reports beside its button',
