@@ -2,6 +2,7 @@ import { requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	isReachable,
 	pressKeys,
+	readContrast,
 	readPerception,
 	readText,
 	traverseAccessible,
@@ -29,12 +30,12 @@ describe('Access', () => {
 					page.getByRole('button', { name: 'Sign in', exact: true }).element(),
 			).toBe(true)
 			await expect
-				.element(page.getByRole('textbox', { name: 'Email', exact: true }))
+				.element(page.getByRole('textbox', { name: 'Email (required)', exact: true }))
 				.toHaveValue('dana@harborline.test')
 			expect(
 				page
 					.getByRole('form', { name: 'Sign in', exact: true })
-					.getByLabelText('Password', { exact: true })
+					.getByLabelText('Password (required)', { exact: true })
 					.element()
 					.getAttribute('type'),
 			).toBe('password')
@@ -54,7 +55,7 @@ describe('Access', () => {
 			expect(readPerception('Sign in status')).toBe('Signed out. Sign in again to continue.')
 			expect(
 				document.activeElement ===
-					page.getByRole('textbox', { name: 'Email', exact: true }).element(),
+					page.getByRole('textbox', { name: 'Email (required)', exact: true }).element(),
 			).toBe(true)
 		} finally {
 			destroyShowcase()
@@ -70,7 +71,7 @@ describe('Access', () => {
 			await page.getByRole('button', { name: 'Fill', exact: true }).click()
 			await page
 				.getByRole('form', { name: 'Sign in', exact: true })
-				.getByLabelText('Password', { exact: true })
+				.getByLabelText('Password (required)', { exact: true })
 				.fill(crypto.randomUUID())
 			await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 			await waitForCondition('the check is refused', () =>
@@ -86,7 +87,7 @@ describe('Access', () => {
 			expect(
 				page
 					.getByRole('form', { name: 'Sign in', exact: true })
-					.getByLabelText('Password', { exact: true })
+					.getByLabelText('Password (required)', { exact: true })
 					.element()
 					.getAttribute('type'),
 			).toBe('password')
@@ -123,7 +124,7 @@ describe('Access', () => {
 				await page.getByRole('button', { name: 'Fill', exact: true }).click()
 				await page
 					.getByRole('form', { name: 'Sign in', exact: true })
-					.getByLabelText('Password', { exact: true })
+					.getByLabelText('Password (required)', { exact: true })
 					.fill(crypto.randomUUID())
 				await signIn.click()
 				await waitForCondition('the refused check clears the busy form', () => readings.count === 2)
@@ -224,7 +225,7 @@ describe('Access', () => {
 			).toBe(true)
 			expect(page.getByRole('alert').elements()).toHaveLength(0)
 			expect(page.getByRole('button', { name: 'Sign out', exact: true }).elements()).toHaveLength(0)
-			const email = page.getByRole('textbox', { name: 'Email', exact: true })
+			const email = page.getByRole('textbox', { name: 'Email (required)', exact: true })
 			await email.fill('rui@harborline.test')
 			await expect.element(email).toHaveValue('rui@harborline.test')
 			await page.getByRole('button', { name: 'Fill', exact: true }).click()
@@ -243,42 +244,109 @@ describe('Access', () => {
 		}
 	})
 
-	it('toggles Show and Hide while leaving Email as a text field', async () => {
+	it('toggles Show password under one fixed label while aria-pressed carries the state and Email stays a text field', async () => {
 		try {
 			await page.viewport(1280, 900)
 			await buildShowcase()
 			await enterPage('Sign in')
-			await page.getByRole('button', { name: 'Show', exact: true }).click()
+			const toggle = page.getByRole('button', { name: 'Show password', exact: true })
+			const field = page
+				.getByRole('form', { name: 'Sign in', exact: true })
+				.getByLabelText('Password (required)', { exact: true })
+			expect(toggle.element().getAttribute('aria-pressed')).toBe('false')
+			expect(field.element().getAttribute('type')).toBe('password')
+			await toggle.click()
+			expect(field.element().getAttribute('type')).toBe('text')
+			expect(toggle.element().getAttribute('aria-pressed')).toBe('true')
+			expect(readText(toggle.element())).toBe('Show password')
 			expect(
 				page
-					.getByRole('form', { name: 'Sign in', exact: true })
-					.getByLabelText('Password', { exact: true })
+					.getByRole('textbox', { name: 'Email (required)', exact: true })
 					.element()
 					.getAttribute('type'),
 			).toBe('text')
-			expect(
-				page
-					.getByRole('button', { name: 'Hide', exact: true })
-					.element()
-					.getAttribute('aria-pressed'),
-			).toBe('true')
-			expect(
-				page.getByRole('textbox', { name: 'Email', exact: true }).element().getAttribute('type'),
-			).toBe('text')
-			await page.getByRole('button', { name: 'Hide', exact: true }).click()
-			expect(
-				page
-					.getByRole('form', { name: 'Sign in', exact: true })
-					.getByLabelText('Password', { exact: true })
-					.element()
-					.getAttribute('type'),
-			).toBe('password')
-			expect(
-				page
-					.getByRole('button', { name: 'Show', exact: true })
-					.element()
-					.getAttribute('aria-pressed'),
-			).toBe('false')
+			await toggle.click()
+			expect(field.element().getAttribute('type')).toBe('password')
+			expect(toggle.element().getAttribute('aria-pressed')).toBe('false')
+			expect(readText(toggle.element())).toBe('Show password')
+			await page.viewport(320, 700)
+			await waitForAnimations(document.body)
+			const form = page.getByRole('form', { name: 'Sign in', exact: true }).element()
+			expect(toggle.element().getBoundingClientRect().right).toBeLessThanOrEqual(
+				form.getBoundingClientRect().right,
+			)
+			expect(isReachable(toggle.element())).toBe(true)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('links the Password summary entry to the password field and asks for each blank field in app copy', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Sign in')
+			const email = page.getByRole('textbox', { name: 'Email (required)', exact: true }).element()
+			const password = page
+				.getByRole('form', { name: 'Sign in', exact: true })
+				.getByLabelText('Password (required)', { exact: true })
+				.element()
+			await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+			expect(readPerception('Check your sign-in')).toBe(
+				'Check your sign-in Email: Enter your email address. Password: Enter your password.',
+			)
+			const entries = page
+				.getByRole('region', { name: 'Check your sign-in', exact: true })
+				.getByRole('link')
+			expect(entries.elements().map((entry) => readText(entry))).toStrictEqual([
+				'Email: Enter your email address.',
+				'Password: Enter your password.',
+			])
+			const link = entries.nth(1)
+			const hash = location.hash
+			expect(link.element().classList.contains('alert-link')).toBe(true)
+			expect(readContrast(link.element())).toBeGreaterThanOrEqual(4.5)
+			expect(document.activeElement).toBe(email)
+			await link.click()
+			expect(document.activeElement).toBe(password)
+			expect(location.hash).toBe(hash)
+			email.focus()
+			link.element().focus()
+			await pressKeys('{Enter}')
+			expect(document.activeElement).toBe(password)
+			expect(location.hash).toBe(hash)
+			await entries.nth(0).click()
+			expect(document.activeElement).toBe(email)
+			expect(location.hash).toBe(hash)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('lands a pointer press on Sign in and Create while a field holds an invalid draft', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Sign in')
+			const email = page.getByRole('textbox', { name: 'Email (required)', exact: true })
+			await email.fill('not-an-email')
+			expect(document.activeElement).toBe(email.element())
+			await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+			// Only a submission touches Password, so its entry shows that the press reached the button.
+			expect(readPerception('Check your sign-in')).toContain(
+				'Email: Enter an email address, like name@example.com. Password: Enter your password.',
+			)
+			await page.getByRole('tab', { name: 'Create account', exact: true }).click()
+			await waitForAnimations(document.body)
+			const work = page.getByRole('textbox', { name: 'Work email (required)', exact: true })
+			await work.fill('not-an-email')
+			expect(document.activeElement).toBe(work.element())
+			await page.getByRole('button', { name: 'Create', exact: true }).click()
+			expect(readPerception('Check your new account')).toContain(
+				'Name: Enter your name. Work email: Enter an email address, like name@example.com.',
+			)
 		} finally {
 			destroyShowcase()
 			history.replaceState(null, '', location.pathname)
@@ -319,25 +387,25 @@ describe('Access', () => {
 			).toBe('false')
 			await traverseAccessible('Create')
 			await pressKeys('{Enter}')
-			expect(readPerception('Check your new account')).toContain('Fill in this field.')
+			expect(readPerception('Check your new account')).toContain('Name: Enter your name.')
 			expect(
 				page
-					.getByRole('textbox', { name: 'Name', exact: true })
+					.getByRole('textbox', { name: 'Name (required)', exact: true })
 					.element()
 					.getAttribute('aria-invalid'),
 			).toBe('true')
-			await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Rui Costa')
+			await page.getByRole('textbox', { name: 'Name (required)', exact: true }).fill('Rui Costa')
 			await page
-				.getByRole('textbox', { name: 'Work email', exact: true })
+				.getByRole('textbox', { name: 'Work email (required)', exact: true })
 				.fill('rui@harborline.test')
 			const credential = crypto.randomUUID()
 			await page
 				.getByRole('form', { name: 'Create account', exact: true })
-				.getByLabelText('Password', { exact: true })
+				.getByLabelText('Password (required)', { exact: true })
 				.fill(credential)
 			await page
 				.getByRole('form', { name: 'Create account', exact: true })
-				.getByLabelText('Confirm password', { exact: true })
+				.getByLabelText('Confirm password (required)', { exact: true })
 				.fill(credential)
 			const enrollment = page.getByRole('form', { name: 'Create account', exact: true }).element()
 			const busy = recordAttribute(enrollment, 'aria-busy', () =>
@@ -359,11 +427,11 @@ describe('Access', () => {
 					.getAttribute('aria-selected'),
 			).toBe('true')
 			await expect
-				.element(page.getByRole('textbox', { name: 'Email', exact: true }))
+				.element(page.getByRole('textbox', { name: 'Email (required)', exact: true }))
 				.toHaveValue('rui@harborline.test')
 			await page
 				.getByRole('form', { name: 'Sign in', exact: true })
-				.getByLabelText('Password', { exact: true })
+				.getByLabelText('Password (required)', { exact: true })
 				.fill(credential)
 			await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 			await waitForCondition(

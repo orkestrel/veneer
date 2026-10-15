@@ -154,13 +154,21 @@ export class VeneerForm implements VeneerFormInterface {
 			)
 			// The binding's summary links are ordinary anchors, whose link color reads under 4.5:1 on
 			// the danger alert, so each takes Bootstrap's alert-link treatment while the alert shows.
-			for (const link of summary.querySelectorAll<HTMLElement>('[data-form-summary] a')) {
-				present.add(link)
-				this.#classes.set(
-					link,
-					projectVeneerClasses(link, { 'alert-link': visible }, this.#classes.get(link)),
-				)
-			}
+			this.#paint(
+				summary.querySelectorAll('[data-form-summary] a'),
+				{ 'alert-link': visible },
+				present,
+			)
+			// The binding's list keeps the reboot margin below it, which doubles the alert's bottom
+			// padding, so the list drops its margin while the alert shows.
+			this.#paint(summary.querySelectorAll('[data-form-summary]'), { 'mb-0': visible }, present)
+			// A heading the markup authors as a child of the summary, hidden at rest, shows with the
+			// alert and hides again with it.
+			this.#paint(
+				summary.querySelectorAll(':scope > :is(h1, h2, h3, h4, h5, h6)'),
+				{ 'd-none': !visible },
+				present,
+			)
 		}
 		for (const [element, state] of this.#classes)
 			if (!present.has(element)) {
@@ -171,6 +179,18 @@ export class VeneerForm implements VeneerFormInterface {
 		if (dirty !== this.#observed) {
 			this.#observed = dirty
 			emitEvent(this.#element, dirty ? FORM_EVENTS.dirty : FORM_EVENTS.clean)
+		}
+	}
+
+	// Projects one class set onto each element and records it, so teardown restores authored classes.
+	#paint(
+		elements: Iterable<Element>,
+		classes: Readonly<Record<string, boolean>>,
+		present: Set<Element>,
+	): void {
+		for (const element of elements) {
+			present.add(element)
+			this.#classes.set(element, projectVeneerClasses(element, classes, this.#classes.get(element)))
 		}
 	}
 }

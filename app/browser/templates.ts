@@ -16,6 +16,7 @@ import diagram3 from 'bootstrap-icons/icons/diagram-3.svg?raw'
 import download from 'bootstrap-icons/icons/download.svg?raw'
 import envelope from 'bootstrap-icons/icons/envelope.svg?raw'
 import envelopeOpen from 'bootstrap-icons/icons/envelope-open.svg?raw'
+import exclamationOctagon from 'bootstrap-icons/icons/exclamation-octagon.svg?raw'
 import exclamationTriangleFill from 'bootstrap-icons/icons/exclamation-triangle-fill.svg?raw'
 import fileEarmark from 'bootstrap-icons/icons/file-earmark.svg?raw'
 import fileEarmarkImage from 'bootstrap-icons/icons/file-earmark-image.svg?raw'
@@ -92,6 +93,7 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			download,
 			envelope,
 			'envelope-open': envelopeOpen,
+			'exclamation-octagon': exclamationOctagon,
 			'exclamation-triangle-fill': exclamationTriangleFill,
 			'file-earmark': fileEarmark,
 			'file-earmark-image': fileEarmarkImage,
@@ -161,7 +163,7 @@ export const BOARD_TEMPLATE = `
   <div class="modal-header"><h4 class="modal-title fs-5" id="board-editor-title">Add card</h4><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close card editor"></button></div>
   <form aria-label="Card editor" novalidate>
    <div class="modal-body">
-    <div class="mb-3"><label class="form-label" for="board-card-title">Card title</label><input class="form-control" id="board-card-title" name="title" autocomplete="off" maxlength="120" required aria-describedby="board-error"><div id="board-error" class="invalid-feedback">Enter a card title.</div></div>
+    <div class="mb-3"><label class="form-label" for="board-card-title">Card title (required)</label><input class="form-control" id="board-card-title" name="title" autocomplete="off" maxlength="120" required aria-describedby="board-error"><div id="board-error" class="invalid-feedback">Enter a card title.</div></div>
     <div><label class="form-label" for="board-notes">Notes</label><textarea class="form-control" id="board-notes" name="notes" autocomplete="off" rows="4" maxlength="800"></textarea></div>
    </div>
    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>

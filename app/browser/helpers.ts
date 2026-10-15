@@ -1,3 +1,4 @@
+import type { FieldValidator, FormField, FormSchema } from '@orkestrel/form'
 import type { TableRow } from '@orkestrel/table'
 import type { IntakeIssue } from '@src/browser'
 import type {
@@ -41,6 +42,43 @@ export function describeFileRefusal(issue: IntakeIssue, files: readonly File[]):
 	if (issue.reason === 'size') return `${subject} exceeds 5 MiB.`
 	if (issue.reason === 'format') return `${subject} must be PDF, PNG, JPEG, or plain text.`
 	return 'A dropped entry could not be read as a file. Choose files with Add files instead.'
+}
+
+/** Creates a field validator that reports one sentence for a blank answer and defers to another otherwise.
+ * @param message - The sentence a blank answer reports.
+ * @param next - The validator that judges a present answer. Default: accepts every present answer.
+ * @returns A validator that returns `message` for an absent answer and `next`'s verdict otherwise.
+ * @example
+ * createPresence('Enter a name.')(undefined, {}) // 'Enter a name.'
+ */
+export function createPresence(message: string, next?: FieldValidator): FieldValidator {
+	return (value, values) => (value === undefined ? message : (next?.(value, values) ?? true))
+}
+
+/** Replaces each `required` rule of a schema with a custom presence rule that reports one sentence.
+ * @param schema - The schema to copy; it keeps its own rules.
+ * @param message - The sentence a blank required field reports.
+ * @returns A copy whose required fields read `required: false` and carry the presence validator.
+ * @remarks
+ * The native form binding writes the `required` attribute for a `required` rule, and the browser
+ * then reports its own sentence beside the rule's, so a summary names one blank field twice.
+ * @example
+ * replaceRequired({ fields: [{ name: 'name', control: 'text', rule: { required: true } }] }, 'Enter a name.')
+ */
+export function replaceRequired(schema: FormSchema, message: string): FormSchema {
+	const fields: FormField[] = []
+	for (const field of schema.fields) {
+		const rule = field.rule
+		fields.push(
+			rule?.required === true
+				? {
+						...field,
+						rule: { ...rule, required: false, custom: createPresence(message, rule.custom) },
+					}
+				: field,
+		)
+	}
+	return { ...schema, fields }
 }
 
 /** Patches a retained record row without replacing its focusable controls.

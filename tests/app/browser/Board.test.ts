@@ -83,7 +83,7 @@ describe('Board', () => {
 			'group fixture editor opens',
 			() => document.activeElement?.id === 'board-card-title',
 		)
-		await typeAccessible('Card title', 'Check release handoff')
+		await typeAccessible('Card title (required)', 'Check release handoff')
 		await clickAccessible('button', 'Save')
 		await waitForCondition(
 			'group fixture editor closes',
@@ -419,7 +419,7 @@ describe('Board', () => {
 		)
 		await clickAccessible('button', 'Save')
 		expect(document.activeElement?.getAttribute('aria-invalid')).toBe('true')
-		await typeAccessible('Card title', 'Check recovery copy')
+		await typeAccessible('Card title (required)', 'Check recovery copy')
 		await clickAccessible('button', 'Save')
 		await waitForCondition(
 			'card editor closes',
@@ -434,7 +434,7 @@ describe('Board', () => {
 			() => document.activeElement?.id === 'board-card-title',
 		)
 		await page
-			.getByRole('textbox', { name: 'Card title', exact: true })
+			.getByRole('textbox', { name: 'Card title (required)', exact: true })
 			.fill('Check recovery notes')
 		await clickAccessible('button', 'Save')
 		await waitForCondition(

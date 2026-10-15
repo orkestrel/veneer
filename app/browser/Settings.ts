@@ -6,6 +6,8 @@ import { Form } from '@orkestrel/form'
 import { createVeneerForm } from '@src/browser'
 import { PREFERENCES_ID, PREFERENCES_SCHEMA } from './constants.js'
 import { PreferenceError } from './errors.js'
+import { createIcon } from './factories.js'
+import { replaceRequired } from './helpers.js'
 import { Preferences } from './Preferences.js'
 
 /** Composes native preference editing with acknowledged device-local persistence. */
@@ -45,6 +47,8 @@ export class Settings {
 			!(status instanceof HTMLElement)
 		)
 			throw new Error('Settings template is incomplete')
+		for (const slot of content.querySelectorAll<HTMLElement>('[data-workbench-icon]'))
+			slot.replaceWith(createIcon(element.ownerDocument, slot.dataset.workbenchIcon ?? ''))
 		this.#content = content
 		this.#form = form
 		this.#fields = fields
@@ -130,26 +134,28 @@ export class Settings {
 		this.#document = undefined
 		this.#record = record
 		this.#fields.disabled = false
-		const document = new Form(PREFERENCES_SCHEMA, {
-			...(record === undefined ? {} : { values: record.values }),
-			messages: {
-				required: 'Enter a value for this field.',
-				email: 'Enter a valid email address.',
-			},
-			on: {
-				fill: () => this.#render(),
-				clear: () => {
-					if (
-						this.#state !== 'conflict' &&
-						this.#state !== 'invalid' &&
-						this.#state !== 'unavailable' &&
-						this.#state !== 'loading'
-					)
-						this.#state = 'ready'
-					this.#render()
+		// The binding would report the browser's own sentence beside a `required` rule's, so presence
+		// is a custom rule and each blank field names itself once in the summary.
+		const document = new Form(
+			replaceRequired(PREFERENCES_SCHEMA, 'Enter a value for this field.'),
+			{
+				...(record === undefined ? {} : { values: record.values }),
+				messages: { email: 'Enter a valid email address.' },
+				on: {
+					fill: () => this.#render(),
+					clear: () => {
+						if (
+							this.#state !== 'conflict' &&
+							this.#state !== 'invalid' &&
+							this.#state !== 'unavailable' &&
+							this.#state !== 'loading'
+						)
+							this.#state = 'ready'
+						this.#render()
+					},
 				},
 			},
-		})
+		)
 		this.#document = document
 		if (values !== undefined)
 			for (const field of document.schema.fields) document.fill(field.name, values[field.name])

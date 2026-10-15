@@ -1655,9 +1655,15 @@ feedback associations, submit, and reset belong to `@orkestrel/form/browser`.
 Group native options under `binding`. Supplied feedback destinations receive
 `invalid-feedback` and visible feedback receives `d-block`; summary destinations receive
 `alert alert-danger` while their native summary is visible, and the summary's links receive
-`alert-link` with it, so they read on the danger alert. Controls receive `is-invalid`
-only when the native binding exposes touched invalidity. Teardown restores owned presentation
-without removing unrelated authored or external classes.
+`alert-link` with it, so they read on the danger alert. The summary's list receives `mb-0` with
+them, so the bottom padding of the alert equals its other sides, as the
+`pads the summary alert evenly by clearing its list margin while the alert shows` case reads. A
+heading authored as a direct child of the destination, with `d-none` in its markup, loses `d-none`
+while the alert shows and regains it after, as the
+`shows a heading authored in the summary only while the alert shows and restores it on teardown`
+case reads; a deeper heading and a heading outside the destination keep their authoring. Controls
+receive `is-invalid` only when the native binding exposes touched invalidity. Teardown restores
+owned presentation without removing unrelated authored or external classes.
 
 The adapter emits `dirty.vn.form` and `clean.vn.form` on transitions of
 `document.dirty`. Its departure guard defaults to enabled; `guard: false` omits that listener.
@@ -3783,8 +3789,12 @@ disabled. A successful Retry adopts saved values for a pristine draft; for a dir
 preserves the latest edits, cleared answers, and touched feedback against the loaded baseline
 without acknowledging a save. Reload explicitly replaces the draft. Malformed stored preferences
 remain protected until the recovery alert's Reset; recovery preserves an existing fallback draft. A
-failed save retains its draft, and Retry submits its current values. See the
-[Settings proofs](../tests/app/browser/Settings.test.ts).
+failed save retains its draft, and Retry submits its current values. The contact email is a
+`type="text"` field with `inputmode="email"`, because `type="email"` adds the browser's own sentence
+beside the Form's, and presence is a custom rule for the same reason, so the form summary lists one
+entry for an invalid email and one for each blank required field, as the
+`lists one summary entry for an invalid email and one for each blank required field` case reads. See
+the [Settings proofs](../tests/app/browser/Settings.test.ts).
 
 Records, the Review the work task, delegates row data, sorting, filtering, selection, expansion, and
 pagination to Table managers. Each title sits on one line with its stable WK identity under it, and
@@ -4042,6 +4052,7 @@ starts an empty form. The
 `reprices the paid plans annually and restores monthly prices while Enterprise stays custom`,
 `titles every Terms popover by plan and routes each Choose to Sign in`,
 `validates Contact sales, sends the request, and reopens an empty form from Enterprise`,
+`lists one summary sentence per blank Contact sales field, ahead of the fields`,
 `opens Menu below lg and folds it after a link during its opening transition`, and
 `resolves every page link and reaches Pricing and Questions` cases drive it; see the
 [Launch proofs](../tests/app/browser/Launch.test.ts).
@@ -4054,8 +4065,13 @@ email pays for the same derivation, so timing tells nothing. The sample account 
 email and the password, and Fill writes both through the form document, so the binding paints the
 fields and the draft turns dirty, then focuses Sign in. The password control carries no `name`,
 because the Form binding refuses a password field whose `type` switches to `text` (library gap
-20); `Access` mirrors its value and validity into the document. Show is a Button engine toggle that
-reveals the password and reads Hide while pressed. A mismatch shows the refusal alert and selects
+20); `Access` mirrors its value and validity into the document, and links the Password entry of the
+form summary to the control itself, because the binding links an entry only to a control it
+discovered. Show password is a Button engine toggle that reveals the password; its label stays Show
+password and `aria-pressed` carries the state. A submit button prevents the default of its
+`mousedown`, so a press never blurs the field being edited and the feedback that blur shows cannot
+move the button before the click lands. Each blank field has its own sentence, such as
+`Enter your password.`. A mismatch shows the refusal alert and selects
 the password; a match shows the welcome with Sign out; a departure while a check runs cancels it
 and says so; and without Web Crypto the page reports that it can't check the password and stays
 editable. The Create account tab validates a Name, a Work email no session account uses, a Password of at
@@ -4067,7 +4083,9 @@ a URL, storage, a log, or a capture. The
 `marks the Sign in form, its button, and its spinner busy during a check and clears all three on refusal and acceptance`,
 `cancels a check the person leaves, says so on return, and keeps the form ready to sign in again`,
 `refuses the check without Web Crypto, keeps the form editable, and checks again when Web Crypto returns`,
-`toggles Show and Hide while leaving Email as a text field`, and
+`toggles Show password under one fixed label while aria-pressed carries the state and Email stays a text field`,
+`links the Password summary entry to the password field and asks for each blank field in app copy`,
+`lands a pointer press on Sign in and Create while a field holds an invalid draft`, and
 `keeps access panes level, validates Create, and returns a created account to Sign in` cases drive
 it; see the [Access proofs](../tests/app/browser/Access.test.ts).
 
@@ -4096,6 +4114,21 @@ email and password read `username` and `current-password`, the Create account ta
 never reads like a credential. Checkbox, radio, file, submit, image, reset, and button inputs carry
 none. The `declares autocomplete only on applicable fields across the mounted app` case censuses
 the mounted app with a planted bare field as its control; see the
+[Showcase proofs](../tests/app/browser/Showcase.test.ts).
+
+Every field a form requires ends its label text with `(required)`, on the Sign in, Create account,
+Mail compose, Accounts editor, Contact sales, Settings, Board card, and Workspace name forms and on
+the Combobox and Browser validation specimens, so one convention names a required field. The
+`names every required field with (required) in its label across the mounted app` case censuses
+every `required` and `aria-required` field with a planted bare field as its control. Each form
+reports a refused field once: presence is a custom rule in its Form schema, and the contact email
+fields are `type="text"` with `inputmode="email"`, because a `required` rule or `type="email"` makes
+the binding add the browser's own sentence beside the Form's. Each form's summary region carries an
+`h2.fs-6` heading with the `bi-exclamation-octagon` glyph and the region's name, such as
+`Check your message`, and every summary but Settings' leads the fields of its form; the Settings
+summary follows them while the fields there must not move when feedback appears. The
+`heads every form summary with its icon and check name and leads each form but Settings with it`
+case reads both, with the Settings summary as its control; see the
 [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 Bootstrap stacks the toast container at 1090, above the modal at 1055 and the offcanvas at 1045,

@@ -161,6 +161,36 @@ describe('Launch', () => {
 		}
 	})
 
+	it('lists one summary sentence per blank Contact sales field, ahead of the fields', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Launch')
+			await page.getByRole('button', { name: 'Contact sales', exact: true }).nth(0).click()
+			const dialog = page.getByRole('dialog', { name: 'Contact sales', exact: true })
+			await expect.element(dialog).toBeVisible()
+			await waitForAnimations(dialog.element())
+			await page.getByRole('button', { name: 'Send', exact: true }).click()
+			const summary = dialog.getByRole('region', { name: 'Check your request', exact: true })
+			expect(
+				summary
+					.getByRole('link')
+					.elements()
+					.map((entry) => readText(entry)),
+			).toStrictEqual([
+				'Name: Enter a value for this field.',
+				'Work email: Enter a value for this field.',
+			])
+			const name = page.getByRole('textbox', { name: 'Name (required)', exact: true }).element()
+			expect(summary.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(
+				name.getBoundingClientRect().top,
+			)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
 	it('opens Menu below lg and folds it after a link during its opening transition', async () => {
 		try {
 			await page.viewport(390, 844)

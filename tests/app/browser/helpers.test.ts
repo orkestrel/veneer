@@ -1,4 +1,9 @@
+import type { FormSchema } from '@orkestrel/form'
 import type { CopyReading, WakeReading } from '../../../app/browser/types.js'
+import { Form, evaluateForm } from '@orkestrel/form'
+import { createFormBinding } from '@orkestrel/form/browser'
+import { requireValue } from '@orkestrel/test'
+import { render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import { BREAKPOINTS } from '../../../app/browser/constants.js'
@@ -7,6 +12,7 @@ import {
 	collectFamilies,
 	collectMatrix,
 	collectNames,
+	createPresence,
 	describeCopyFailure,
 	describeFileSize,
 	describeFileRefusal,
@@ -20,6 +26,7 @@ import {
 	renderPattern,
 	renderRecordRow,
 	renderWakeReading,
+	replaceRequired,
 	selectSurface,
 } from '../../../app/browser/helpers.js'
 import { collectLeaves } from '../../setup.js'
@@ -57,6 +64,105 @@ describe('file metadata descriptions', () => {
 		expect(describeFileRefusal({ reason: 'format', index: 0 }, [bad, good])).toBe(
 			'bad.exe must be PDF, PNG, JPEG, or plain text.',
 		)
+	})
+})
+
+describe('createPresence and replaceRequired', () => {
+	const schema: FormSchema = {
+		fields: [
+			{ name: 'name', control: 'text', label: 'Name', rule: { required: true, maximum: 8 } },
+			{
+				name: 'note',
+				control: 'text',
+				label: 'Note',
+				rule: { custom: (value) => (value === 'x' ? 'Write more than x.' : true) },
+			},
+			{
+				name: 'owner',
+				control: 'text',
+				label: 'Owner',
+				rule: { required: true, custom: (value) => (value === 'none' ? 'Name a person.' : true) },
+			},
+		],
+	}
+
+	it('reports one sentence for an absent answer and defers to the next validator for a present one', () => {
+		const missing = createPresence('Enter a value.')
+		expect([missing(undefined, {}), missing('', {}), missing('Dana', {})]).toStrictEqual([
+			'Enter a value.',
+			true,
+			true,
+		])
+		const named = createPresence('Enter a value.', (value) =>
+			value === 'none' ? 'Name a person.' : true,
+		)
+		expect([named(undefined, {}), named('none', {}), named('Dana', {})]).toStrictEqual([
+			'Enter a value.',
+			'Name a person.',
+			true,
+		])
+	})
+
+	it('swaps each required rule for the presence sentence, keeps every other rule, and leaves its input alone', () => {
+		const swapped = replaceRequired(schema, 'Enter a value.')
+		expect(swapped.fields.map((field) => field.rule?.required)).toStrictEqual([
+			false,
+			undefined,
+			false,
+		])
+		expect(schema.fields.map((field) => field.rule?.required)).toStrictEqual([
+			true,
+			undefined,
+			true,
+		])
+		expect(evaluateForm(swapped, {}).map((error) => [error.field, error.message])).toStrictEqual([
+			['name', 'Enter a value.'],
+			['owner', 'Enter a value.'],
+		])
+		expect(
+			evaluateForm(
+				swapped,
+				{ name: 'Dana Ortiz', note: 'x', owner: 'none' },
+				{ messages: { maximum: 'Use {limit} characters or fewer.' } },
+			).map((error) => [error.field, error.message]),
+		).toStrictEqual([
+			['name', 'Use 8 characters or fewer.'],
+			['note', 'Write more than x.'],
+			['owner', 'Name a person.'],
+		])
+	})
+
+	it('lists a blank field once through the native binding where a required rule lists it twice', () => {
+		const root = render('<form><input name="name"><input name="owner"><div></div></form>')
+		document.body.append(root)
+		try {
+			const readEntries = (candidate: FormSchema): readonly string[] => {
+				const form = requireValue(root.querySelector('form'))
+				const summary = requireValue(root.querySelector('div'))
+				const model = new Form(candidate, { messages: { required: 'Enter a value.' } })
+				const binding = createFormBinding(form, model, { summary })
+				try {
+					model.touch('name')
+					return Array.from(summary.querySelectorAll('li'), (entry) => entry.textContent)
+				} finally {
+					binding.destroy()
+					model.destroy()
+				}
+			}
+			// The sentence is the browser's own, so it is read from a bare required control.
+			const bare = document.createElement('input')
+			bare.required = true
+			expect(bare.validationMessage).not.toBe('')
+			expect(readEntries(schema)).toStrictEqual([
+				'Name: Enter a value.',
+				`Name: ${bare.validationMessage}`,
+			])
+			expect(readEntries(replaceRequired(schema, 'Enter a value.'))).toStrictEqual([
+				'Name: Enter a value.',
+			])
+		} finally {
+			root.remove()
+		}
 	})
 })
 

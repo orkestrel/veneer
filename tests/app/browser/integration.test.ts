@@ -828,7 +828,7 @@ describe('showcase journeys', () => {
 			expect(
 				page
 					.getByRole('form', { name: 'Sign in', exact: true })
-					.getByLabelText('Password', { exact: true })
+					.getByLabelText('Password (required)', { exact: true })
 					.element(),
 			).toHaveProperty('type', 'password')
 			{
@@ -852,7 +852,9 @@ describe('showcase journeys', () => {
 				}
 			}
 			await clickAccessible('button', 'Sign in')
-			expect(readPerception('Check your sign-in')).toContain('Fill in this field.')
+			expect(readPerception('Check your sign-in')).toContain(
+				'Email: Enter your email address. Password: Enter your password.',
+			)
 			{
 				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
@@ -874,7 +876,7 @@ describe('showcase journeys', () => {
 			}
 			await clickAccessible('button', 'Fill')
 			expect(readFocus()).toBe('Sign in')
-			await typeAccessible('Email', 'unknown@harborline.test')
+			await typeAccessible('Email (required)', 'unknown@harborline.test')
 			await clickAccessible('button', 'Sign in')
 			await expect
 				.element(
@@ -936,18 +938,21 @@ describe('showcase journeys', () => {
 			await clickAccessible('button', 'Sign out')
 			await page.getByRole('tab', { name: 'Create account', exact: true }).click()
 			await waitForCondition('Create account fields settle', () =>
-				page.getByRole('textbox', { name: 'Name', exact: true }).elements().some(isReachable),
+				page
+					.getByRole('textbox', { name: 'Name (required)', exact: true })
+					.elements()
+					.some(isReachable),
 			)
-			await typeAccessible('Name', 'Journey reader')
-			await typeAccessible('Work email', 'journey-reader@harborline.test')
+			await typeAccessible('Name (required)', 'Journey reader')
+			await typeAccessible('Work email (required)', 'journey-reader@harborline.test')
 			const credential = crypto.randomUUID()
 			await page
 				.getByRole('form', { name: 'Create account', exact: true })
-				.getByLabelText('Password', { exact: true })
+				.getByLabelText('Password (required)', { exact: true })
 				.fill(credential)
 			await page
 				.getByRole('form', { name: 'Create account', exact: true })
-				.getByLabelText('Confirm password', { exact: true })
+				.getByLabelText('Confirm password (required)', { exact: true })
 				.fill(credential)
 			await clickAccessible('button', 'Create')
 			await expect
@@ -958,13 +963,16 @@ describe('showcase journeys', () => {
 				)
 				.toBeVisible()
 			await waitForCondition('Created account returns to reachable Sign in fields', () =>
-				page.getByRole('textbox', { name: 'Email', exact: true }).elements().some(isReachable),
+				page
+					.getByRole('textbox', { name: 'Email (required)', exact: true })
+					.elements()
+					.some(isReachable),
 			)
-			expect(readValue('textbox', 'Email')).toBe('journey-reader@harborline.test')
+			expect(readValue('textbox', 'Email (required)')).toBe('journey-reader@harborline.test')
 			expect(
 				page
 					.getByRole('form', { name: 'Sign in', exact: true })
-					.getByLabelText('Password', { exact: true })
+					.getByLabelText('Password (required)', { exact: true })
 					.element(),
 			).toHaveProperty('type', 'password')
 			{
@@ -991,7 +999,7 @@ describe('showcase journeys', () => {
 			expect(readPack()).toBe('one-half')
 			expect(readTheme()).toBe(THEME)
 			await enterPage('Sign in')
-			expect(readValue('textbox', 'Email')).toBe('')
+			expect(readValue('textbox', 'Email (required)')).toBe('')
 			expect(page.getByRole('button', { name: 'Sign out', exact: true }).elements()).toHaveLength(0)
 			proven.add('Journey')
 			proven.add('Refusal')
@@ -1679,11 +1687,11 @@ describe('showcase journeys', () => {
 			() =>
 				countDialogs('Add card') === 1 &&
 				document.activeElement !== null &&
-				readName(document.activeElement) === 'Card title' &&
+				readName(document.activeElement) === 'Card title (required)' &&
 				isReachable(document.activeElement),
 			COMPONENT_WAIT,
 		)
-		await typeAccessible('Card title', 'Verify grouped movement')
+		await typeAccessible('Card title (required)', 'Verify grouped movement')
 		await clickDialogControl('Add card', 'Save')
 		await waitForText(
 			'added group fixture',
@@ -2056,12 +2064,12 @@ describe('showcase journeys', () => {
 			() =>
 				countDialogs('New document') === 1 &&
 				document.activeElement !== null &&
-				readName(document.activeElement) === 'Document name' &&
+				readName(document.activeElement) === 'Document name (required)' &&
 				isReachable(document.activeElement),
 			COMPONENT_WAIT,
 		)
-		expect(readValue('textbox', 'Document name')).toBe('untitled-1.txt')
-		await typeAccessible('Document name', '  accepted-name.txt  ')
+		expect(readValue('textbox', 'Document name (required)')).toBe('untitled-1.txt')
+		await typeAccessible('Document name (required)', '  accepted-name.txt  ')
 		await clickDialogControl('New document', 'Create')
 		await waitForCondition(
 			'create dialog closes',
@@ -2089,11 +2097,11 @@ describe('showcase journeys', () => {
 			() =>
 				countDialogs('Rename document') === 1 &&
 				document.activeElement !== null &&
-				readName(document.activeElement) === 'Document name' &&
+				readName(document.activeElement) === 'Document name (required)' &&
 				isReachable(document.activeElement),
 			COMPONENT_WAIT,
 		)
-		await typeAccessible('Document name', 'handoff.txt')
+		await typeAccessible('Document name (required)', 'handoff.txt')
 		await clickDialogControl('Rename document', 'Rename')
 		expect(
 			page
@@ -2112,8 +2120,8 @@ describe('showcase journeys', () => {
 			() => readPerception('Rename document'),
 			'A document with this name already exists. Choose another name.',
 		)
-		expect(readValue('textbox', 'Document name')).toBe('handoff.txt')
-		expect(document.activeElement).toBe(resolveRendered('textbox', 'Document name'))
+		expect(readValue('textbox', 'Document name (required)')).toBe('handoff.txt')
+		expect(document.activeElement).toBe(resolveRendered('textbox', 'Document name (required)'))
 		await placeShowcaseCapture(PORTFOLIO, 'workspace-rename-collision', CAPTURE)
 		placed.add('workspace-rename-collision')
 		JOURNAL.record(
@@ -2144,11 +2152,11 @@ describe('showcase journeys', () => {
 			() =>
 				countDialogs('Rename document') === 1 &&
 				document.activeElement !== null &&
-				readName(document.activeElement) === 'Document name' &&
+				readName(document.activeElement) === 'Document name (required)' &&
 				isReachable(document.activeElement),
 			COMPONENT_WAIT,
 		)
-		await typeAccessible('Document name', '  renamed-name.txt  ')
+		await typeAccessible('Document name (required)', '  renamed-name.txt  ')
 		await clickDialogControl('Rename document', 'Rename')
 		await waitForCondition(
 			'rename dialog closes',
@@ -2289,7 +2297,7 @@ describe('showcase journeys', () => {
 			() =>
 				countDialogs('New document') === 1 &&
 				document.activeElement !== null &&
-				readName(document.activeElement) === 'Document name' &&
+				readName(document.activeElement) === 'Document name (required)' &&
 				isReachable(document.activeElement),
 			COMPONENT_WAIT,
 		)
@@ -2338,11 +2346,11 @@ describe('showcase journeys', () => {
 			() =>
 				countDialogs('New document') === 1 &&
 				document.activeElement !== null &&
-				readName(document.activeElement) === 'Document name' &&
+				readName(document.activeElement) === 'Document name (required)' &&
 				isReachable(document.activeElement),
 			COMPONENT_WAIT,
 		)
-		await fillAccessible('Document name', name)
+		await fillAccessible('Document name (required)', name)
 		await clickDialogControl('New document', 'Create')
 		await waitForCondition(
 			'long-name dialog closes',
@@ -3057,10 +3065,10 @@ describe('showcase journeys', () => {
 		await clickAccessibleWithin('Plan a release', 'button', 'Add card')
 		await waitForCondition(
 			'card title receives focus',
-			() => readName(requireValue(document.activeElement)) === 'Card title',
+			() => readName(requireValue(document.activeElement)) === 'Card title (required)',
 		)
-		await typeAccessible('Card title', 'Check route continuity')
-		expect(readValue('textbox', 'Card title')).toBe('Check route continuity')
+		await typeAccessible('Card title (required)', 'Check route continuity')
+		expect(readValue('textbox', 'Card title (required)')).toBe('Check route continuity')
 		await placeShowcaseCapture(PORTFOLIO, 'card-editor-screen', CAPTURE)
 		placed.add('card-editor-screen')
 		await clickAccessible('button', 'Save')
@@ -3080,10 +3088,10 @@ describe('showcase journeys', () => {
 		await clickAccessible('button', 'Edit Check route continuity')
 		await waitForCondition(
 			'editor receives focus',
-			() => readName(requireValue(document.activeElement)) === 'Card title',
+			() => readName(requireValue(document.activeElement)) === 'Card title (required)',
 		)
 		await page
-			.getByRole('textbox', { name: 'Card title', exact: true })
+			.getByRole('textbox', { name: 'Card title (required)', exact: true })
 			.fill('Verify route continuity')
 		await clickAccessible('button', 'Save')
 		await waitForCondition(
@@ -5935,22 +5943,24 @@ describe('showcase refusals', () => {
 	it('refuses empty Sign in and withholds inactive Create account fields', async () => {
 		await buildJourney(OWN, false)
 		await enterPage('Sign in')
-		expect(readRefusal('textbox', 'Work email')).toBe(
-			'Interactive target "Work email" is not visible and focus-reachable',
+		expect(readRefusal('textbox', 'Work email (required)')).toBe(
+			'Interactive target "Work email (required)" is not visible and focus-reachable',
 		)
 		expect(readRefusal('button', 'Fill')).toBeUndefined()
 		await clickAccessible('button', 'Sign in')
-		expect(readPerception('Check your sign-in')).toContain('Fill in this field.')
+		expect(readPerception('Check your sign-in')).toContain(
+			'Email: Enter your email address. Password: Enter your password.',
+		)
 		expect(page.getByRole('button', { name: 'Sign out', exact: true }).elements()).toHaveLength(0)
 		await page.getByRole('tab', { name: 'Create account', exact: true }).click()
 		await waitForCondition(
 			'Create account exposes its fields',
-			() => readRefusal('textbox', 'Work email') === undefined,
+			() => readRefusal('textbox', 'Work email (required)') === undefined,
 		)
 		await waitForAnimations(document.body)
-		expect(readRefusal('textbox', 'Work email')).toBeUndefined()
-		expect(readRefusal('textbox', 'Email')).toBe(
-			'Interactive target "Email" is not visible and focus-reachable',
+		expect(readRefusal('textbox', 'Work email (required)')).toBeUndefined()
+		expect(readRefusal('textbox', 'Email (required)')).toBe(
+			'Interactive target "Email (required)" is not visible and focus-reachable',
 		)
 		proven.add('Refusal')
 	})

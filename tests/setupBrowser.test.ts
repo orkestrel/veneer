@@ -41,6 +41,9 @@ import {
 	readStageOverflow,
 	AUTOCOMPLETE_INPUT_TYPES,
 	collectAutocompleteFields,
+	collectRequiredFields,
+	REQUIRED_MARKER,
+	SUMMARY_HOOKS,
 	PACK_SCREENS,
 	visitPackScreen,
 	describeSubject,
@@ -4880,6 +4883,52 @@ describe('shell instruments', () => {
 			} finally {
 				planted.remove()
 			}
+		} finally {
+			await parkShowcasePointer()
+		}
+	})
+
+	it('censuses each required field with its label and whether the label carries the required marker', async () => {
+		expect(REQUIRED_MARKER).toBe('(required)')
+		const root = render(
+			[
+				'<label for="named">Name (required)</label><input id="named" aria-required="true">',
+				'<label for="bare">Email</label><input id="bare" required>',
+				'<label for="plain">Company <span>(optional)</span></label><input id="plain">',
+				'<label for="off">Nickname</label><input id="off" aria-required="false">',
+				'<label for="notes">Notes\n\t(required)</label><textarea id="notes" required></textarea>',
+				'<label for="berth">Berth</label><select id="berth" aria-required="true"><option>North</option></select>',
+				'<input id="unlabeled" required>',
+				'<label for="twice">Port</label><label for="twice">(required)</label><input id="twice" required>',
+				'<span id="who">Vessel (required)</span><span id="what">Pier</span><input id="named-by" aria-required="true" aria-labelledby="who what">',
+			].join(''),
+		)
+		document.body.append(root)
+		teardown.add(() => root.remove())
+		const census = collectRequiredFields(root)
+		expect(Object.isFrozen(census)).toBe(true)
+		expect(census.map(({ element, label, marked }) => [element.id, label, marked])).toEqual([
+			['named', 'Name (required)', true],
+			['bare', 'Email', false],
+			['notes', 'Notes (required)', true],
+			['berth', 'Berth', false],
+			['unlabeled', '', false],
+			['twice', 'Port (required)', true],
+			['named-by', 'Vessel (required) Pier', true],
+		])
+		try {
+			await buildShowcase()
+			const mounted = requireValue(document.querySelector('[data-workbench]'))
+			expect(collectRequiredFields(mounted).length).toBeGreaterThan(15)
+			expect(
+				SUMMARY_HOOKS.map((hook) => [
+					hook,
+					mounted.querySelectorAll(`[${hook}]`).length,
+					mounted.querySelector(`[${hook}]`)?.getAttribute('role'),
+				]),
+			).toStrictEqual(SUMMARY_HOOKS.map((hook) => [hook, 1, 'region']))
+			// Control: a hook no destination carries resolves to nothing.
+			expect(mounted.querySelectorAll('[data-planted-summary]')).toHaveLength(0)
 		} finally {
 			await parkShowcasePointer()
 		}

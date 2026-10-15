@@ -407,6 +407,45 @@ describe('Settings', () => {
 		}
 	})
 
+	it('lists one summary entry for an invalid email and one for each blank required field', async () => {
+		const database = `settings-${crypto.randomUUID()}`
+		const host = document.createElement('section')
+		document.body.append(host)
+		const settings = new Settings(host, { database })
+		try {
+			await settings.ready
+			const email = requireValue(host.querySelector<HTMLInputElement>('[name=email]'))
+			const name = requireValue(host.querySelector<HTMLInputElement>('[name=name]'))
+			expect(email.type).toBe('text')
+			expect(email.getAttribute('inputmode')).toBe('email')
+			await userEvent.fill(email, 'invalid')
+			await userEvent.fill(name, '')
+			await userEvent.click(
+				requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]')),
+			)
+			expect(
+				Array.from(host.querySelectorAll('[data-form-summary] li'), (entry) => entry.textContent),
+			).toStrictEqual([
+				'Workspace display name: Enter a value for this field.',
+				'Contact email: Enter a valid email address.',
+			])
+			await userEvent.fill(email, '')
+			await userEvent.click(
+				requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]')),
+			)
+			expect(
+				Array.from(host.querySelectorAll('[data-form-summary] li'), (entry) => entry.textContent),
+			).toStrictEqual([
+				'Workspace display name: Enter a value for this field.',
+				'Contact email: Enter a value for this field.',
+			])
+		} finally {
+			settings.destroy()
+			host.remove()
+			await removeDatabase(database)
+		}
+	})
+
 	it('validates native submission, saves, reloads and resets to the newest acknowledged baseline', async () => {
 		const database = `settings-${crypto.randomUUID()}`
 		const host = document.createElement('section')

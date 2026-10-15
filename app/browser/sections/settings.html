@@ -50,7 +50,7 @@
 									name="name"
 									type="text"
 									autocomplete="organization"
-									required
+									aria-required="true"
 									maxlength="80"
 									aria-describedby="settings-name-help"
 								/>
@@ -63,9 +63,10 @@
 									class="form-control"
 									id="settings-email"
 									name="email"
-									type="email"
+									type="text"
+									inputmode="email"
 									autocomplete="email"
-									required
+									aria-required="true"
 									maxlength="254"
 									aria-describedby="settings-email-help"
 								/>
@@ -152,6 +153,10 @@
 			tabindex="-1"
 			role="region"
 			aria-label="Check your preferences"
-		></div>
+		>
+			<h2 class="alert-heading fs-6 d-flex align-items-center gap-2 d-none">
+				<span data-workbench-icon="exclamation-octagon"></span>Check your preferences
+			</h2>
+		</div>
 	</form>
 </div>

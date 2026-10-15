@@ -11,6 +11,7 @@ import {
 	Registry,
 } from '@src/browser'
 import { LAUNCH_PLANS } from './constants.js'
+import { replaceRequired } from './helpers.js'
 
 /** Composes the product page: derived annual prices, plan terms, and a validated contact request. */
 export class Launch implements PageInterface {
@@ -166,40 +167,44 @@ export class Launch implements PageInterface {
 		this.#adapter = undefined
 		this.#contact = undefined
 		this.#form.reset()
+		// The binding would report the browser's own sentence beside a `required` rule's, so presence
+		// is a custom rule and each blank field names itself once in the summary.
 		const contact = new Form(
-			{
-				label: 'Contact sales',
-				fields: [
-					{
-						control: 'text',
-						name: 'name',
-						label: 'Name',
-						rule: { required: true, maximum: 80 },
-					},
-					{
-						control: 'text',
-						name: 'email',
-						label: 'Work email',
-						rule: { required: true, email: true, maximum: 254 },
-					},
-					{ control: 'text', name: 'company', label: 'Company', rule: { maximum: 80 } },
-					{
-						control: 'select',
-						name: 'fleet',
-						label: 'Fleet size',
-						default: 'small',
-						choices: [
-							{ value: 'small', label: 'Up to 20 vehicles' },
-							{ value: 'medium', label: '21 to 200 vehicles' },
-							{ value: 'large', label: 'More than 200 vehicles' },
-						],
-					},
-					{ control: 'editor', name: 'message', label: 'Message', rule: { maximum: 800 } },
-				],
-			},
+			replaceRequired(
+				{
+					label: 'Contact sales',
+					fields: [
+						{
+							control: 'text',
+							name: 'name',
+							label: 'Name',
+							rule: { required: true, maximum: 80 },
+						},
+						{
+							control: 'text',
+							name: 'email',
+							label: 'Work email',
+							rule: { required: true, email: true, maximum: 254 },
+						},
+						{ control: 'text', name: 'company', label: 'Company', rule: { maximum: 80 } },
+						{
+							control: 'select',
+							name: 'fleet',
+							label: 'Fleet size',
+							default: 'small',
+							choices: [
+								{ value: 'small', label: 'Up to 20 vehicles' },
+								{ value: 'medium', label: '21 to 200 vehicles' },
+								{ value: 'large', label: 'More than 200 vehicles' },
+							],
+						},
+						{ control: 'editor', name: 'message', label: 'Message', rule: { maximum: 800 } },
+					],
+				},
+				'Enter a value for this field.',
+			),
 			{
 				messages: {
-					required: 'Enter a value for this field.',
 					email: 'Enter a valid email address.',
 					maximum: 'Use {limit} characters or fewer.',
 				},

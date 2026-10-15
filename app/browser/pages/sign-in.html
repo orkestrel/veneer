@@ -92,8 +92,19 @@
 									Fill
 								</button>
 							</div>
+							<div
+								class="text-break"
+								tabindex="-1"
+								role="region"
+								aria-label="Check your sign-in"
+								data-sign-in-summary
+							>
+								<h2 class="alert-heading fs-6 d-flex align-items-center gap-2 d-none">
+									<span data-workbench-icon="exclamation-octagon"></span>Check your sign-in
+								</h2>
+							</div>
 							<div class="mb-3">
-								<label class="form-label" for="sign-in-email">Email</label
+								<label class="form-label" for="sign-in-email">Email (required)</label
 								><input
 									class="form-control"
 									id="sign-in-email"
@@ -108,7 +119,7 @@
 								<div data-sign-in-feedback="email"></div>
 							</div>
 							<div class="mb-3">
-								<label class="form-label" for="sign-in-password">Password</label>
+								<label class="form-label" for="sign-in-password">Password (required)</label>
 								<div class="input-group">
 									<input
 										class="form-control"
@@ -126,7 +137,7 @@
 										data-sign-in-reveal
 										disabled
 									>
-										Show
+										Show password
 									</button>
 								</div>
 								<div data-sign-in-feedback="password"></div>
@@ -162,13 +173,6 @@
 								></span
 								>Sign in
 							</button>
-							<div
-								class="mt-3"
-								tabindex="-1"
-								role="region"
-								aria-label="Check your sign-in"
-								data-sign-in-summary
-							></div>
 						</form>
 						<div class="alert alert-danger mt-3 mb-0" role="alert" data-sign-in-refused hidden>
 							That email and password don't match an account on this page.
@@ -186,8 +190,19 @@
 						tabindex="0"
 					>
 						<form aria-label="Create account" novalidate data-sign-in-create>
+							<div
+								class="text-break"
+								tabindex="-1"
+								role="region"
+								aria-label="Check your new account"
+								data-sign-in-create-summary
+							>
+								<h2 class="alert-heading fs-6 d-flex align-items-center gap-2 d-none">
+									<span data-workbench-icon="exclamation-octagon"></span>Check your new account
+								</h2>
+							</div>
 							<div class="mb-3">
-								<label class="form-label" for="sign-in-create-name">Name</label
+								<label class="form-label" for="sign-in-create-name">Name (required)</label
 								><input
 									class="form-control"
 									id="sign-in-create-name"
@@ -199,7 +214,7 @@
 								<div data-sign-in-create-feedback="name"></div>
 							</div>
 							<div class="mb-3">
-								<label class="form-label" for="sign-in-create-email">Work email</label
+								<label class="form-label" for="sign-in-create-email">Work email (required)</label
 								><input
 									class="form-control"
 									id="sign-in-create-email"
@@ -214,7 +229,7 @@
 								<div data-sign-in-create-feedback="email"></div>
 							</div>
 							<div class="mb-3">
-								<label class="form-label" for="sign-in-create-password">Password</label
+								<label class="form-label" for="sign-in-create-password">Password (required)</label
 								><input
 									class="form-control"
 									id="sign-in-create-password"
@@ -230,7 +245,8 @@
 								<div data-sign-in-create-feedback="password"></div>
 							</div>
 							<div class="mb-3">
-								<label class="form-label" for="sign-in-create-confirm">Confirm password</label
+								<label class="form-label" for="sign-in-create-confirm"
+									>Confirm password (required)</label
 								><input
 									class="form-control"
 									id="sign-in-create-confirm"
@@ -249,13 +265,6 @@
 							>
 								Create
 							</button>
-							<div
-								class="mt-3"
-								tabindex="-1"
-								role="region"
-								aria-label="Check your new account"
-								data-sign-in-create-summary
-							></div>
 						</form>
 					</div>
 				</div>

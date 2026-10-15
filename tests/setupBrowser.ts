@@ -1668,6 +1668,103 @@ export function collectAutocompleteFields(
 	)
 }
 
+/**
+ * Holds the text a required field's label carries, the one convention of every form.
+ * @example
+ * ```ts
+ * `Name ${REQUIRED_MARKER}` // 'Name (required)'
+ * ```
+ */
+export const REQUIRED_MARKER = '(required)'
+
+/** Carries one required field of the required census. */
+export interface RequiredReading {
+	readonly element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+	/**
+	 * Holds the text of the field's labels and of the elements its `aria-labelledby` names, with its
+	 * whitespace collapsed, or the empty string with neither.
+	 */
+	readonly label: string
+	/** Reports whether the label text carries `REQUIRED_MARKER`. */
+	readonly marked: boolean
+}
+
+/**
+ * Collects every field that declares itself required under a root with its label reading.
+ * @param root - The subtree to census. Default: the document.
+ * @returns One reading per `required` or `aria-required="true"` field in document order, rendered or not.
+ * @example
+ * ```ts
+ * collectRequiredFields().filter(({ marked }) => !marked) // []
+ * ```
+ */
+export function collectRequiredFields(root: ParentNode = document): readonly RequiredReading[] {
+	return Object.freeze(
+		Array.from(
+			root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
+				'input[required], textarea[required], select[required], input[aria-required="true"], textarea[aria-required="true"], select[aria-required="true"]',
+			),
+			(element) => {
+				const named = (element.getAttribute('aria-labelledby') ?? '').split(/\s+/u)
+				const label = [
+					...Array.from(element.labels ?? []),
+					...named.flatMap((id) => element.ownerDocument.getElementById(id) ?? []),
+				]
+					.map((entry) => entry.textContent.replaceAll(/\s+/gu, ' ').trim())
+					.join(' ')
+				return Object.freeze({ element, label, marked: label.includes(REQUIRED_MARKER) })
+			},
+		),
+	)
+}
+
+/**
+ * Lists the id of every field the showcase's forms require, grouped by the page or example that holds it.
+ * @example
+ * ```ts
+ * REQUIRED_FIELD_IDS.includes('sign-in-password') // true
+ * ```
+ */
+export const REQUIRED_FIELD_IDS: readonly string[] = Object.freeze([
+	'sign-in-email',
+	'sign-in-password',
+	'sign-in-create-name',
+	'sign-in-create-email',
+	'sign-in-create-password',
+	'sign-in-create-confirm',
+	'mail-compose-to',
+	'mail-compose-subject',
+	'mail-compose-message',
+	'accounts-editor-name',
+	'accounts-editor-value',
+	'launch-contact-name',
+	'launch-contact-email',
+	'settings-name',
+	'settings-email',
+	'board-card-title',
+	'documents-new-name',
+	'documents-rename-name',
+	'combobox-port',
+	'validation-consignee',
+	'validation-booking',
+])
+
+/**
+ * Lists the data hook of every form summary destination the showcase mounts.
+ * @example
+ * ```ts
+ * document.querySelector(`[${SUMMARY_HOOKS[0]}]`)?.getAttribute('aria-label') // 'Check your sign-in'
+ * ```
+ */
+export const SUMMARY_HOOKS: readonly string[] = Object.freeze([
+	'data-sign-in-summary',
+	'data-sign-in-create-summary',
+	'data-mail-summary',
+	'data-accounts-summary',
+	'data-launch-summary',
+	'data-settings-summary',
+])
+
 /** Carries one destination the One Half journey reads and the banner area whose link reaches it. */
 export interface PackScreen {
 	readonly id: string

@@ -255,7 +255,7 @@ describe('Documents', () => {
 			() => document.activeElement?.id === 'documents-new-name',
 		)
 		expect(
-			dialog.getByRole('textbox', { name: 'Document name', exact: true }).element(),
+			dialog.getByRole('textbox', { name: 'Document name (required)', exact: true }).element(),
 		).toHaveProperty('value', 'untitled-1.txt')
 		await dialog.getByRole('button', { name: 'Create', exact: true }).click()
 		await waitForCondition(
@@ -271,7 +271,7 @@ describe('Documents', () => {
 			() => document.activeElement?.id === 'documents-new-name',
 		)
 		expect(
-			dialog.getByRole('textbox', { name: 'Document name', exact: true }).element(),
+			dialog.getByRole('textbox', { name: 'Document name (required)', exact: true }).element(),
 		).toHaveProperty('value', 'untitled-2.txt')
 		await pressKeys('{Escape}')
 		await waitForCondition(
@@ -299,7 +299,7 @@ describe('Documents', () => {
 		const composition = requireValue(documents)
 		await clickAccessible('button', 'New')
 		const dialog = page.getByRole('dialog', { name: 'New document', exact: true })
-		const input = dialog.getByRole('textbox', { name: 'Document name', exact: true })
+		const input = dialog.getByRole('textbox', { name: 'Document name (required)', exact: true })
 		await waitForCondition(
 			'new document is shown',
 			() => document.activeElement?.id === 'documents-new-name',
@@ -338,7 +338,7 @@ describe('Documents', () => {
 		workspace.emitter.on('move', moves.handler)
 		await clickAccessible('button', 'Rename')
 		const dialog = page.getByRole('dialog', { name: 'Rename document', exact: true })
-		const input = dialog.getByRole('textbox', { name: 'Document name', exact: true })
+		const input = dialog.getByRole('textbox', { name: 'Document name (required)', exact: true })
 		await waitForCondition(
 			'rename name receives focus',
 			() => document.activeElement?.id === 'documents-rename-name',
@@ -379,7 +379,9 @@ describe('Documents', () => {
 			() => document.activeElement?.id === 'documents-rename-name',
 		)
 		composition.workspace?.remove('release-notes.txt')
-		await dialog.getByRole('textbox', { name: 'Document name', exact: true }).fill('renamed.txt')
+		await dialog
+			.getByRole('textbox', { name: 'Document name (required)', exact: true })
+			.fill('renamed.txt')
 		await dialog.getByRole('button', { name: 'Rename', exact: true }).click()
 		expect(composition.workspace?.has('renamed.txt')).toBe(false)
 		expect(dialog.element().textContent).toContain('no longer available')

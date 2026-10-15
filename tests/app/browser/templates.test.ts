@@ -32,6 +32,7 @@ describe('ICONS', () => {
 			'download',
 			'envelope',
 			'envelope-open',
+			'exclamation-octagon',
 			'exclamation-triangle-fill',
 			'file-earmark',
 			'file-earmark-image',

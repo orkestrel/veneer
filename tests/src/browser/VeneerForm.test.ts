@@ -207,6 +207,88 @@ it('projects touched validation feedback and restores authored presentation', as
 	}
 })
 
+it('pads the summary alert evenly by clearing its list margin while the alert shows', async () => {
+	const root = render(
+		'<form><input name="title" class="form-control"><button type="submit">Save</button></form><aside class="authored-summary"></aside><ul class="control"><li>Control</li></ul>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('form'))
+	const input = requireValue(host.querySelector('input'))
+	const summary = requireValue(root.querySelector('aside'))
+	const control = requireValue(root.querySelector('ul.control'))
+	const style = document.createElement('style')
+	style.textContent = stylesheet
+	root.prepend(style)
+	const model = createForm({
+		fields: [{ name: 'title', control: 'text', rule: { required: true } }],
+	})
+	const adapter = createVeneerForm(host, model, { binding: { summary }, guard: false })
+	try {
+		// Control: the same sheet gives a bare list its bottom margin, so a zero below is the projection.
+		expect(getComputedStyle(control).marginBottom).toBe('16px')
+		await userEvent.click(requireValue(host.querySelector('button')))
+		const list = requireValue(summary.querySelector<HTMLElement>('[data-form-summary]'))
+		expect(list.hidden).toBe(false)
+		expect(list.classList.contains('mb-0')).toBe(true)
+		expect(getComputedStyle(list).marginBottom).toBe('0px')
+		const padding = parseFloat(getComputedStyle(summary).paddingBottom)
+		const border = parseFloat(getComputedStyle(summary).borderBottomWidth)
+		const gap = summary.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom
+		expect(gap).toBeCloseTo(padding + border, 1)
+		await userEvent.type(input, 'Valid')
+		for (const entry of summary.querySelectorAll('[data-form-summary]'))
+			expect(entry.classList.contains('mb-0')).toBe(false)
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('shows a heading authored in the summary only while the alert shows and restores it on teardown', async () => {
+	const authored = 'alert-heading fs-6 d-flex align-items-center gap-2 d-none'
+	const root = render(
+		`<form><input name="title" class="form-control"><button type="submit">Save</button></form><aside class="authored-summary"><h2 class="${authored}">Check the form</h2><div><h3 class="nested d-none">Nested</h3></div></aside><h2 class="outside d-none">Outside</h2>`,
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('form'))
+	const input = requireValue(host.querySelector('input'))
+	const summary = requireValue(root.querySelector('aside'))
+	const heading = requireValue(summary.querySelector<HTMLElement>(':scope > h2'))
+	const nested = requireValue(summary.querySelector<HTMLElement>('h3'))
+	const outside = requireValue(root.querySelector<HTMLElement>('h2.outside'))
+	const style = document.createElement('style')
+	style.textContent = stylesheet
+	root.prepend(style)
+	const model = createForm({
+		fields: [{ name: 'title', control: 'text', rule: { required: true } }],
+	})
+	const adapter = createVeneerForm(host, model, { binding: { summary }, guard: false })
+	try {
+		expect(getComputedStyle(heading).display).toBe('none')
+		await userEvent.click(requireValue(host.querySelector('button')))
+		expect(summary.classList.contains('alert-danger')).toBe(true)
+		expect(heading.classList.contains('d-none')).toBe(false)
+		expect(getComputedStyle(heading).display).toBe('flex')
+		// Controls: a heading nested deeper than a child and one outside the summary keep their authoring.
+		expect(getComputedStyle(nested).display).toBe('none')
+		expect(getComputedStyle(outside).display).toBe('none')
+		await userEvent.type(input, 'Valid')
+		expect(summary.classList.contains('alert-danger')).toBe(false)
+		expect(getComputedStyle(heading).display).toBe('none')
+		await userEvent.clear(input)
+		await userEvent.click(requireValue(host.querySelector('button')))
+		expect(getComputedStyle(heading).display).toBe('flex')
+		adapter.destroy()
+		expect(heading.className).toBe(authored)
+		expect(getComputedStyle(heading).display).toBe('none')
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
 it('binds declared inserted and external controls while ignoring foreign form controls', async () => {
 	const root = render(
 		'<form id="adapter-settings"><input name="title"></form><input name="note" form="adapter-settings"><form><input name="title"></form>',

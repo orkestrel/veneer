@@ -1,4 +1,10 @@
-import type { FieldValue, FormSchema, FormSubmission, FormValues } from '@orkestrel/form'
+import type {
+	FieldValue,
+	FormInterface,
+	FormSchema,
+	FormSubmission,
+	FormValues,
+} from '@orkestrel/form'
 import type { VeneerFormInterface } from '@src/browser'
 import type { AccessAccount } from './types.js'
 import { Form } from '@orkestrel/form'
@@ -112,12 +118,26 @@ export class Access {
 			},
 			{ signal },
 		)
+		// The label stays Show password and aria-pressed carries the state, so the name a person
+		// meets never flips under them.
 		reveal.addEventListener(
 			BUTTON_EVENTS.toggle,
 			() => {
-				const shown = reveal.getAttribute('aria-pressed') === 'true'
-				password.type = shown ? 'text' : 'password'
-				reveal.textContent = shown ? 'Hide' : 'Show'
+				password.type = reveal.getAttribute('aria-pressed') === 'true' ? 'text' : 'password'
+			},
+			{ signal },
+		)
+		// The unnamed password control has no summary link from the binding, so its entry links here.
+		entry.addEventListener(
+			'click',
+			(event) => {
+				if (
+					event.target instanceof Element &&
+					event.target.closest('a[data-sign-in-field]') !== null
+				) {
+					event.preventDefault()
+					password.focus()
+				}
 			},
 			{ signal },
 		)
@@ -144,6 +164,10 @@ export class Access {
 			},
 			{ signal },
 		)
+		// Pressing a submit button must not blur the field being edited: the blur shows its feedback,
+		// the form grows, and the press would end beside the button instead of on it.
+		for (const button of [submit, register])
+			button.addEventListener('mousedown', (event) => event.preventDefault(), { signal })
 		// Preventing the click cancels the submission it would start, Enter in a field included.
 		submit.addEventListener(
 			'click',
@@ -238,7 +262,6 @@ export class Access {
 	#schema(kind: 'sign-in' | 'create'): FormSchema {
 		// Presence is a custom rule because the binding writes the native `required` attribute for a
 		// `required` rule and then reports the browser's own valueMissing sentence beside this one.
-		const missing = 'Fill in this field.'
 		if (kind === 'sign-in')
 			return {
 				label: 'Sign in',
@@ -247,13 +270,16 @@ export class Access {
 						control: 'text',
 						name: 'email',
 						label: 'Email',
-						rule: { email: true, custom: (value) => (value === undefined ? missing : true) },
+						rule: {
+							email: true,
+							custom: (value) => (value === undefined ? 'Enter your email address.' : true),
+						},
 					},
 					{
 						control: 'password',
 						name: 'password',
 						label: 'Password',
-						rule: { custom: (value) => (value === undefined ? missing : true) },
+						rule: { custom: (value) => (value === undefined ? 'Enter your password.' : true) },
 					},
 				],
 			}
@@ -264,7 +290,10 @@ export class Access {
 					control: 'text',
 					name: 'name',
 					label: 'Name',
-					rule: { maximum: 80, custom: (value) => (value === undefined ? missing : true) },
+					rule: {
+						maximum: 80,
+						custom: (value) => (value === undefined ? 'Enter your name.' : true),
+					},
 				},
 				{
 					control: 'text',
@@ -273,14 +302,17 @@ export class Access {
 					rule: {
 						email: true,
 						maximum: 254,
-						custom: (value) => (value === undefined ? missing : true),
+						custom: (value) => (value === undefined ? 'Enter your work email address.' : true),
 					},
 				},
 				{
 					control: 'password',
 					name: 'password',
 					label: 'Password',
-					rule: { minimum: 12, custom: (value) => (value === undefined ? missing : true) },
+					rule: {
+						minimum: 12,
+						custom: (value) => (value === undefined ? 'Enter a password.' : true),
+					},
 				},
 				{
 					control: 'password',
@@ -289,7 +321,7 @@ export class Access {
 					rule: {
 						custom: (value, values) =>
 							value === undefined
-								? missing
+								? 'Enter the password again.'
 								: value === values.password
 									? true
 									: 'Enter the same password in both fields.',
@@ -334,12 +366,34 @@ export class Access {
 					on: {
 						submit: (receipt) =>
 							void (kind === 'sign-in' ? this.#check(receipt) : this.#enroll(receipt)),
+						// Runs before the adapter projects the summary, so the link made here takes its alert-link.
+						render: () => {
+							if (kind === 'sign-in') this.#link(document)
+						},
 					},
 				},
 			})
 		} catch (error) {
 			document.destroy()
 			throw error
+		}
+	}
+
+	// The binding links a summary entry only to a control it discovered, and the unnamed password
+	// control is not one, so that entry becomes a link to the control here.
+	#link(form: FormInterface): void {
+		const label = form.field('password')?.label
+		if (label === undefined) return
+		for (const entry of this.#entry.querySelectorAll(
+			'[data-sign-in-summary] [data-form-summary] > li',
+		)) {
+			const text = entry.textContent
+			if (entry.querySelector('a') !== null || !text.startsWith(`${label}: `)) continue
+			const link = this.#document.createElement('a')
+			link.href = `#${this.#password.id}`
+			link.dataset.signInField = 'password'
+			link.textContent = text
+			entry.replaceChildren(link)
 		}
 	}
 
