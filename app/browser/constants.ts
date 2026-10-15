@@ -2264,6 +2264,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 		icon: 'search',
 		sections: Object.freeze([
 			Object.freeze({
+				id: 'suggestion-lists',
+				title: 'Suggestion lists',
+				group: 'search-selection',
+				lead: 'The anchored option list shared by every suggestion field, with filtering, match highlighting, and fitting for touch and short screens.',
+				kind: 'native',
+			}),
+			Object.freeze({
 				id: 'autocomplete',
 				title: 'Autocomplete',
 				group: 'search-selection',
@@ -2340,6 +2347,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				group: 'components',
 				lead: 'Small count and label badges.',
 				kind: 'bootstrap-class',
+			}),
+			Object.freeze({
+				id: 'status-dots',
+				title: 'Status dots',
+				group: 'components',
+				lead: 'Small colored marks with distinct shapes that carry status without relying on color.',
+				kind: 'veneer-class',
 			}),
 			Object.freeze({
 				id: 'breadcrumb',
@@ -2496,6 +2510,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'veneer-class',
 			}),
 			Object.freeze({
+				id: 'scrollspy',
+				title: 'Scrollspy',
+				group: 'components',
+				lead: 'Navigation that follows the visible section of a scrolling region.',
+				kind: 'veneer-engine',
+			}),
+			Object.freeze({
 				id: 'spinners',
 				title: 'Spinners',
 				group: 'components',
@@ -2572,6 +2593,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				group: 'helpers',
 				lead: 'Fixed and sticky positioning for headers and footers.',
 				kind: 'bootstrap-class',
+			}),
+			Object.freeze({
+				id: 'quiet-selection',
+				title: 'Quiet selection',
+				group: 'helpers',
+				lead: "A subtle selected fill that replaces Bootstrap's solid active fill on lists, navs, and toggles.",
+				kind: 'veneer-class',
 			}),
 			Object.freeze({
 				id: 'ratio',
@@ -2831,7 +2859,8 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'form-control-flush', section: 'flush-controls' }),
 	Object.freeze({ prefix: 'steps', section: 'sequence-marks' }),
 	Object.freeze({ prefix: 'timeline', section: 'sequence-marks' }),
-	Object.freeze({ prefix: 'status-dot', section: 'sequence-marks' }),
+	Object.freeze({ prefix: 'status-dot', section: 'status-dots' }),
+	Object.freeze({ prefix: 'select-subtle', section: 'quiet-selection' }),
 	Object.freeze({ prefix: 'keycap', section: 'keyboard-hints' }),
 	Object.freeze({ prefix: 'chip', section: 'input-tags' }),
 	Object.freeze({ prefix: 'tags', section: 'input-tags' }),
@@ -3578,7 +3607,7 @@ export const ENGINE_ROWS: readonly EngineRow[] = Object.freeze([
 	Object.freeze({
 		module: 'Scrollspy',
 		classes: Object.freeze(['active']),
-		sections: Object.freeze(['navs-tabs', 'list-group']),
+		sections: Object.freeze(['scrollspy']),
 		adds: 'Sets active on the link whose target section is in view.',
 	}),
 	Object.freeze({

@@ -61,6 +61,20 @@ export class Reference {
 			const spy = createScrollspy(host, { edges: true })
 			lifetime.signal.addEventListener('abort', () => spy.destroy(), { once: true })
 		}
+		// The Scrollspy section's voyage log passes the script-only edges option and reports each mark.
+		for (const host of root.querySelectorAll<HTMLElement>('#scrollspy-voyage')) {
+			const output = host.closest('.card-body')?.querySelector<HTMLOutputElement>(':scope > output')
+			const spy = createScrollspy(host, {
+				edges: true,
+				on: {
+					activate: (event) => {
+						if (output !== null && output !== undefined)
+							output.value = event.detail.related?.textContent.trim() ?? ''
+					},
+				},
+			})
+			lifetime.signal.addEventListener('abort', () => spy.destroy(), { once: true })
+		}
 		for (const input of root.querySelectorAll<HTMLInputElement>('#range input[type="range"]')) {
 			const output = input.nextElementSibling
 			if (!(output instanceof HTMLOutputElement)) continue

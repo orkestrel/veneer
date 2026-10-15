@@ -4,7 +4,7 @@ import { UNDECLARED_CLASS_NAMES } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { FRAGMENTS, OWNERSHIP, SECTIONS } from '../../../../app/browser/constants.js'
+import { ENGINE_ROWS, FRAGMENTS, OWNERSHIP, SECTIONS } from '../../../../app/browser/constants.js'
 import { createSection } from '../../../../app/browser/factories.js'
 import { collectFamilies, collectNames } from '../../../../app/browser/helpers.js'
 import { ICONS } from '../../../../app/browser/templates.js'
@@ -53,6 +53,8 @@ const ROUTES =
 // engine reveals the input; no other element of a section is hidden.
 const PROGRESSIVE_INPUT = '[data-vn-combobox] > input[type="text"]'
 const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT})`
+// The sections that hold one Combobox: its own, and the subtle selection of its options.
+const COMBOBOX_SECTIONS: ReadonlySet<string> = new Set(['combobox', 'quiet-selection'])
 
 describe('section census', () => {
 	it('AF frames every open modal, drawer, and palette placement through the viewport', () => {
@@ -146,10 +148,36 @@ describe('section census', () => {
 			).toStrictEqual([])
 			expect(element.querySelectorAll(UNADMITTED_HIDDEN)).toHaveLength(0)
 			expect(element.querySelectorAll(`${PROGRESSIVE_INPUT}[hidden]`)).toHaveLength(
-				section.id === 'combobox' ? 1 : 0,
+				COMBOBOX_SECTIONS.has(section.id) ? 1 : 0,
 			)
 		},
 	)
+
+	it('gives the status marks to Status dots, the subtle selection to Quiet selection, and the Scrollspy state to the section that spies', () => {
+		expect(OWNERSHIP.find((owner) => owner.prefix === 'status-dot')?.section).toBe('status-dots')
+		expect(OWNERSHIP.find((owner) => owner.prefix === 'select-subtle')?.section).toBe(
+			'quiet-selection',
+		)
+		const spies = (id: string): boolean => (FRAGMENTS[id] ?? '').includes('data-bs-spy="scroll"')
+		const row = requireValue(ENGINE_ROWS.find((entry) => entry.module === 'Scrollspy'))
+		expect(row.sections).toStrictEqual(['scrollspy'])
+		expect(row.sections.filter((id) => !spies(id))).toStrictEqual([])
+		// Control: the sections the row named before hold no spied region, so the reading refuses them.
+		expect(['navs-tabs', 'list-group'].filter((id) => !spies(id))).toStrictEqual([
+			'navs-tabs',
+			'list-group',
+		])
+		expect(FRAGMENTS['sequence-marks']?.includes('status-dot')).toBe(false)
+	})
+
+	it('frames the flipped suggestion list through the viewport, where a section frame would restage the room it flips for', () => {
+		const viewport = /placeViewportCapture\(\s*PORTFOLIO,\s*'suggestion-lists-flipped'/u
+		expect(viewport.test(JOURNEYS)).toBe(true)
+		// Control: the same state placed as a section frame does not satisfy the reading.
+		expect(
+			viewport.test("placeShowcaseCapture(PORTFOLIO, 'suggestion-lists-flipped', CAPTURE, region)"),
+		).toBe(false)
+	})
 
 	it('places each documented specimen directly after the figure it complements', () => {
 		for (const [id, slug, title, preceding] of [

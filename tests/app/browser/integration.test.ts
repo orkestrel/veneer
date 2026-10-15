@@ -311,6 +311,18 @@ const STATES: readonly string[] = Object.freeze([
 	'live-components-disclosure',
 	'live-components-overlays',
 	'live-components-motion',
+	'suggestion-lists-rest',
+	'suggestion-lists-matched',
+	'suggestion-lists-tall',
+	'suggestion-lists-flipped',
+	'suggestion-lists-source',
+	'status-dots-rest',
+	'scrollspy-rest',
+	'scrollspy-end',
+	'quiet-selection-rest',
+	'quiet-selection-hover',
+	'quiet-selection-focused',
+	'quiet-selection-highlight',
 	...PACK_SCREENS.map(({ state }) => state),
 ])
 const PORTFOLIO = createPortfolio({
@@ -641,6 +653,217 @@ describe('showcase journeys', () => {
 		await placeShowcaseCapture(PORTFOLIO, 'remote-empty', CAPTURE, region)
 		placed.add('remote-empty')
 		await pressKeys('{Escape}')
+	})
+
+	it('filters, highlights, bounds, flips, and completes the shared suggestion list', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Suggestion lists')
+		const region = page.getByRole('region', { name: 'Suggestion lists', exact: true }).element()
+		const local = page.getByRole('figure', { name: 'Local filter', exact: true }).element()
+		expect(page.getByRole('listbox').elements()).toHaveLength(0)
+		await placeShowcaseCapture(PORTFOLIO, 'suggestion-lists-rest', CAPTURE, local)
+		placed.add('suggestion-lists-rest')
+		await traverseAccessible('Port of call')
+		await typeAccessible('Port of call', 'hav')
+		const ports = page.getByRole('listbox', { name: 'Ports of call', exact: true })
+		await expect.element(ports).toBeVisible()
+		expect(ports.getByRole('option').elements().map(readName)).toEqual([
+			'Bremerhaven',
+			'Cuxhaven',
+			'Le Havre',
+		])
+		// The count sentence is the engine's visually hidden output, written after the input settles.
+		const count = requireValue(local.querySelector('[data-vn-autocomplete] > output'))
+		await waitForText('the count sentence settles', () => count.textContent, '3 results', {
+			exact: true,
+		})
+		await placeShowcaseCapture(PORTFOLIO, 'suggestion-lists-matched', CAPTURE, region)
+		placed.add('suggestion-lists-matched')
+		await pressKeys('{Escape}')
+		await fillAccessible('Port of call', '')
+		await pressKeys('{ArrowDown}')
+		await expect.element(ports).toBeVisible()
+		expect(ports.getByRole('option').elements()).toHaveLength(24)
+		const frame = requireValue(ports.element().parentElement)
+		expect(frame.getBoundingClientRect().height).toBeLessThanOrEqual(256)
+		expect(frame.scrollHeight).toBeGreaterThan(frame.clientHeight)
+		await placeShowcaseCapture(PORTFOLIO, 'suggestion-lists-tall', CAPTURE, region)
+		placed.add('suggestion-lists-tall')
+		await pressKeys('{Escape}')
+		// The person brings the Vessel field to the foot of the window, where only the room above it
+		// holds the list.
+		const vessel = resolveRendered('combobox', 'Vessel')
+		vessel.scrollIntoView({ block: 'end', behavior: 'instant' })
+		await settleShowcaseScroll()
+		await clickAccessible('combobox', 'Vessel')
+		await pressKeys('{ArrowDown}')
+		const vessels = page.getByRole('listbox', { name: 'Vessels', exact: true })
+		await expect.element(vessels).toBeVisible()
+		const above = requireValue(vessels.element().parentElement).getBoundingClientRect()
+		const field = vessel.getBoundingClientRect()
+		assert.isBelow(innerHeight - field.bottom, above.height)
+		assert.isAtMost(above.bottom, field.top)
+		JOURNAL.record(
+			'observe',
+			'Vessel list flipped above its field',
+			`field=${field.top}..${field.bottom} list=${above.top}..${above.bottom} viewport=${innerHeight}`,
+		)
+		await placeViewportCapture(PORTFOLIO, 'suggestion-lists-flipped', CAPTURE)
+		placed.add('suggestion-lists-flipped')
+		await pressKeys('{Escape}')
+		const directory = requireValue(
+			region.querySelector<HTMLElement>('[data-vn-autocomplete][data-vn-filter="none"]'),
+		)
+		await typeAccessible('Port directory', 'ro')
+		await waitForCondition(
+			'the source search is busy',
+			() => directory.getAttribute('aria-busy') === 'true',
+			COMPONENT_WAIT,
+		)
+		await expect.element(page.getByText('Searching the directory…', { exact: true })).toBeVisible()
+		await waitForText(
+			'the directory answers',
+			() => readPerception('Port directory status'),
+			'3 ports found.',
+			{ exact: true, budget: 5000 },
+		)
+		assert.equal(directory.getAttribute('aria-busy'), 'false')
+		expect(
+			page
+				.getByRole('listbox', { name: 'Directory results', exact: true })
+				.getByRole('option')
+				.elements()
+				.map(readName),
+		).toEqual(['Rotterdam', 'Rostock', 'Rosyth'])
+		await placeShowcaseCapture(PORTFOLIO, 'suggestion-lists-source', CAPTURE, region)
+		placed.add('suggestion-lists-source')
+		await pressKeys('{Escape}')
+		proven.add('Journey')
+	}, 120_000)
+
+	it('reads every status dot by its word and each mark that stands alone by its name', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Status dots')
+		const figure = page.getByRole('figure', { name: 'Shapes and colors', exact: true }).element()
+		expect([...figure.querySelectorAll(':scope > .card-body > span')].map(readText)).toEqual([
+			'Scheduled',
+			'Queued',
+			'Complete',
+			'Update',
+			'At risk',
+			'Failed',
+			'Draft',
+			'Paused',
+		])
+		expect(
+			page
+				.getByRole('figure', { name: 'Marks without words', exact: true })
+				.getByRole('img')
+				.elements()
+				.map(readName),
+		).toEqual(['Delivered', 'Delayed', 'Held at customs'])
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'status-dots-rest', CAPTURE, figure)
+		placed.add('status-dots-rest')
+		proven.add('Journey')
+	})
+
+	it('follows the voyage log by keyboard, holds the last stage at its end, and follows a stage link', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Scrollspy')
+		const figure = page.getByRole('figure', { name: 'List group', exact: true }).element()
+		const log = page.getByRole('region', { name: 'Voyage log', exact: true }).element()
+		const stages = { navigation: 'Voyage stages' }
+		await waitForCondition(
+			'the first stage is marked',
+			() => readScrollspySelection(stages) === 'Booked',
+			COMPONENT_WAIT,
+		)
+		assert.equal(readPerception('Marked stage'), 'Booked')
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'scrollspy-rest', CAPTURE, figure)
+		placed.add('scrollspy-rest')
+		assert.equal(await traverseFocus('region', 'Voyage log'), log)
+		await pressKeys('{End}')
+		await waitForCondition(
+			'the log end marks the last stage',
+			() =>
+				readScrollspySelection(stages) === 'Berthed' &&
+				log.scrollTop + log.clientHeight >= log.scrollHeight - 1,
+			COMPONENT_WAIT,
+		)
+		assert.equal(readPerception('Marked stage'), 'Berthed')
+		await placeShowcaseCapture(PORTFOLIO, 'scrollspy-end', CAPTURE, figure)
+		placed.add('scrollspy-end')
+		await pressKeys('{Home}')
+		await waitForCondition(
+			'the log start marks the first stage',
+			() => readScrollspySelection(stages) === 'Booked' && log.scrollTop === 0,
+			COMPONENT_WAIT,
+		)
+		await clickAccessible('link', 'At sea')
+		await waitForCondition(
+			'the stage link scrolls its section into the band',
+			() => readScrollspySelection(stages) === 'At sea' && log.scrollTop > 0,
+			COMPONENT_WAIT,
+		)
+		assert.equal(readPerception('Marked stage'), 'At sea')
+		assert.equal(readScrollspySelection({ navigation: 'Cargo holds' }), 'Forward hold')
+		proven.add('Journey')
+	})
+
+	it('shows the subtle selection at rest, under the pointer, under keyboard focus, and on the active suggestion', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Quiet selection')
+		const figure = page.getByRole('figure', { name: 'List group', exact: true }).element()
+		const stock = page.getByRole('navigation', { name: 'Folders with the solid fill', exact: true })
+		const quiet = page.getByRole('navigation', {
+			name: 'Folders with the subtle fill',
+			exact: true,
+		})
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'quiet-selection-rest', CAPTURE, figure)
+		placed.add('quiet-selection-rest')
+		const flagged = quiet.getByRole('link', { name: 'Flagged', exact: true })
+		await flagged.hover()
+		assert.isTrue(flagged.element().matches(':hover'))
+		// Bootstrap's hover fill, which the scope leaves alone, tells the hovered row from its neighbor.
+		assert.notEqual(
+			readStyle(flagged.element(), 'background-color'),
+			readStyle(
+				quiet.getByRole('link', { name: 'Archive', exact: true }).element(),
+				'background-color',
+			),
+		)
+		await placeShowcaseCapture(PORTFOLIO, 'quiet-selection-hover', CAPTURE, figure, false)
+		placed.add('quiet-selection-hover')
+		// A press on the last solid row and one Tab reach the first subtle row by keyboard.
+		await stock.getByRole('link', { name: 'Archive', exact: true }).click()
+		await parkShowcasePointer()
+		await pressKeys('{Tab}')
+		const inbox = quiet.getByRole('link', { name: 'Inbox', exact: true }).element()
+		assert.equal(document.activeElement, inbox)
+		assert.isTrue(inbox.matches(':focus-visible'))
+		assert.equal(readStyle(inbox, 'outline-style'), 'solid')
+		await placeShowcaseCapture(PORTFOLIO, 'quiet-selection-focused', CAPTURE, figure)
+		placed.add('quiet-selection-focused')
+		await traverseAccessible('Port of loading')
+		// The person brings the figure to the middle of the window, so the list opens under its field.
+		const options = page.getByRole('figure', { name: 'Suggestion options', exact: true }).element()
+		options.scrollIntoView({ block: 'center', behavior: 'instant' })
+		await settleShowcaseScroll()
+		await pressKeys('{ArrowDown}')
+		const option = page.getByRole('option', { name: 'Gdańsk', exact: true })
+		await expect.element(option).toBeVisible()
+		assert.equal(option.element().getAttribute('aria-selected'), 'true')
+		assert.isAtLeast(
+			option.element().getBoundingClientRect().top,
+			resolveRendered('combobox', 'Port of loading').getBoundingClientRect().bottom,
+		)
+		await placeShowcaseCapture(PORTFOLIO, 'quiet-selection-highlight', CAPTURE, options)
+		placed.add('quiet-selection-highlight')
+		await pressKeys('{Escape}')
+		proven.add('Journey')
 	})
 
 	it('opens the toast stack reference and its receipt dialog', async () => {

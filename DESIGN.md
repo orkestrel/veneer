@@ -91,6 +91,8 @@ list-group geometry, and keycaps use adaptive body tokens. Native disclosures an
 element-local. Pending button samples retain their labels and their dimensions. These treatments
 live in the published styles sheet; page adoption is separate from the reference specimens.
 
+Status dots stand in their own section beside Badge: one figure sets each key beside its word, and a list sets three named marks alone. Sequences keeps steps, a timeline, and current links. Quiet selection sets each surface the `select-subtle` scope paints in two columns, Bootstrap's solid fill beside the subtle fill, over the same markup. Scrollspy bounds each spied region with `svh-25`, the same small-viewport height the Log tail uses, so no region scrolls inside another. Suggestion lists stacks its fields as single-column cards; the Fitting and State figures list their rules in Bootstrap's horizontal description list, which stacks below `sm`. Each of these sections closes on a one-line Related paragraph.
+
 The Remote suggestions reference section follows the Autocomplete specimen's single-column card,
 field label, quiet status, and footer. Its loading and empty rows share the suggestion popup;
 the delayed sample directory changes no layout tokens and adds no application styles.

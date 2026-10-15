@@ -1,13 +1,23 @@
-import { createTime, createVeneer, createWake, createFullscreen, Veneer } from '@src/browser'
+import {
+	createTime,
+	createVeneer,
+	createWake,
+	createFullscreen,
+	LISTBOX_SETTLE,
+	Veneer,
+} from '@src/browser'
 import { HIGHLIGHT_NAMES } from '@src/core'
 import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
 	clickAccessible,
 	describeFocus,
 	describeTree,
+	fillAccessible,
 	pressKeys,
 	readName,
 	readPerception,
+	readStyle,
+	readToken,
 	render,
 	resolveRendered,
 	typeAccessible,
@@ -26,6 +36,7 @@ import {
 	enterShowcaseRegion,
 	readHighlightText,
 	readListboxOptions,
+	readScrollspySelection,
 } from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
@@ -1023,6 +1034,228 @@ describe('reference actions with nothing to do', () => {
 			expect(bare.querySelectorAll('button[command]').length).toBeGreaterThan(10)
 		} finally {
 			bare.remove()
+		}
+	})
+})
+
+describe('Suggestion lists, Status dots, Scrollspy, and Quiet selection', () => {
+	it('filters the tall port list by folded words, paints each match, writes the count sentence after the settle, and bounds the open list at its height token', async () => {
+		await buildShowcase()
+		await clickContents('Suggestion lists')
+		const section = requireValue(document.getElementById('suggestion-lists'))
+		const host = requireValue(
+			section.querySelector<HTMLElement>('[data-vn-autocomplete]:not([data-vn-filter])'),
+		)
+		const frame = requireValue(host.querySelector<HTMLElement>('.dropdown-menu'))
+		const listbox = requireValue(host.querySelector<HTMLElement>('[role="listbox"]'))
+		const status = requireValue(host.querySelector<HTMLOutputElement>(':scope > output'))
+		expect(readListboxOptions(listbox)).toHaveLength(24)
+		expect(readToken(host, '--vn-listbox-height')).toBe('16rem')
+		await typeAccessible('Port of call', 'hav')
+		expect(frame.matches(':popover-open')).toBe(true)
+		expect(readListboxOptions(listbox)).toStrictEqual(['Bremerhaven', 'Cuxhaven', 'Le Havre'])
+		expect(readHighlightText(HIGHLIGHT_NAMES.match)).toStrictEqual(['Hav', 'hav', 'hav'])
+		// The sentence waits out the settle, so it is still empty right after the last keystroke.
+		expect(status.textContent).toBe('')
+		await waitForDelay(LISTBOX_SETTLE)
+		await waitForCondition(
+			'the count sentence settles',
+			() => status.textContent === '3 results',
+			COMPONENT_WAIT,
+		)
+		// A plain spelling reaches the accented port, and the painted range keeps the accent.
+		await typeAccessible('Port of call', 'riga')
+		expect(readListboxOptions(listbox)).toStrictEqual(['Rīga'])
+		expect(readHighlightText(HIGHLIGHT_NAMES.match)).toStrictEqual(['Rīga'])
+		await pressKeys('{Escape}')
+		expect(frame.matches(':popover-open')).toBe(false)
+		// ArrowDown on blank text opens every port, and the frame stops at the token and scrolls.
+		await fillAccessible('Port of call', '')
+		await pressKeys('{ArrowDown}')
+		expect(frame.matches(':popover-open')).toBe(true)
+		expect(readListboxOptions(listbox)).toHaveLength(24)
+		expect(frame.getBoundingClientRect().height).toBeLessThanOrEqual(256)
+		expect(frame.scrollHeight).toBeGreaterThan(frame.clientHeight)
+		await pressKeys('{Escape}')
+	})
+
+	it('keeps the source order under the none filter and completes the busy search when the source clears aria-busy', async () => {
+		await buildShowcase()
+		await clickContents('Suggestion lists')
+		const section = requireValue(document.getElementById('suggestion-lists'))
+		const host = requireValue(section.querySelector<HTMLElement>('[data-vn-filter="none"]'))
+		const listbox = requireValue(host.querySelector<HTMLElement>('[role="listbox"]'))
+		const loading = requireValue(host.querySelector<HTMLElement>('[data-vn-loading]'))
+		expect(readListboxOptions(listbox, '')).toStrictEqual([])
+		await typeAccessible('Port directory', 'ro')
+		expect(host.getAttribute('aria-busy')).toBe('true')
+		await waitForCondition('the loading row shows', () => !loading.hidden, COMPONENT_WAIT)
+		await waitForCondition(
+			'the source completes the search',
+			() => host.getAttribute('aria-busy') === 'false',
+			COMPONENT_WAIT,
+		)
+		expect(loading.hidden).toBe(true)
+		// The directory ranks Rotterdam first, so the list reads in the source's order; the
+		// alphabetical reading is the control it departs from.
+		const shown = readListboxOptions(listbox)
+		expect(shown).toStrictEqual(['Rotterdam', 'Rostock', 'Rosyth'])
+		expect([...shown].sort((left, right) => left.localeCompare(right))).not.toStrictEqual(shown)
+		expect(readPerception('Port directory status')).toBe('3 ports found.')
+		await pressKeys('{Escape}')
+	})
+
+	it('flips the open list above its field when only the room above holds it', async () => {
+		await page.viewport(1280, 800)
+		try {
+			await buildShowcase()
+			await clickContents('Suggestion lists')
+			const field = resolveRendered('combobox', 'Vessel')
+			const host = requireValue(field.closest<HTMLElement>('[data-vn-autocomplete]'))
+			const frame = requireValue(host.querySelector<HTMLElement>('.dropdown-menu'))
+			// The field lands at the foot of the viewport the way a Tab to it lands there.
+			field.scrollIntoView({ block: 'end', behavior: 'instant' })
+			await clickAccessible('combobox', 'Vessel')
+			await pressKeys('{ArrowDown}')
+			await waitForCondition('the list opens', () => frame.matches(':popover-open'), COMPONENT_WAIT)
+			const box = frame.getBoundingClientRect()
+			const anchor = field.getBoundingClientRect()
+			expect(innerHeight - anchor.bottom).toBeLessThan(box.height)
+			expect(box.bottom).toBeLessThanOrEqual(anchor.top)
+			expect(box.width).toBe(anchor.width)
+			// Control: with the field at the top, the same list opens under it.
+			await pressKeys('{Escape}')
+			field.scrollIntoView({ block: 'center', behavior: 'instant' })
+			await pressKeys('{ArrowDown}')
+			await waitForCondition(
+				'the list reopens',
+				() => frame.matches(':popover-open'),
+				COMPONENT_WAIT,
+			)
+			expect(frame.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+				field.getBoundingClientRect().bottom,
+			)
+			await pressKeys('{Escape}')
+		} finally {
+			await page.viewport(VIEWPORT.width, VIEWPORT.height)
+		}
+	})
+
+	it('draws each status key in a shape of its own beside its word, names each mark that stands alone, and leaves Sequences its steps and timeline', async () => {
+		await buildShowcase()
+		await clickContents('Status dots')
+		const section = requireValue(document.getElementById('status-dots'))
+		const keys = ['primary', 'secondary', 'success', 'info', 'warning', 'danger', 'light', 'dark']
+		const worded = [...section.querySelectorAll<HTMLElement>('.status-dot[aria-hidden="true"]')]
+		expect(
+			worded.map((mark) => [...mark.classList].find((name) => name.startsWith('status-dot-'))),
+		).toStrictEqual(keys.map((key) => `status-dot-${key}`))
+		expect(worded.map((mark) => mark.parentElement?.textContent.trim())).toStrictEqual([
+			'Scheduled',
+			'Queued',
+			'Complete',
+			'Update',
+			'At risk',
+			'Failed',
+			'Draft',
+			'Paused',
+		])
+		expect(new Set(worded.map((mark) => readStyle(mark, 'clip-path'))).size).toBe(keys.length)
+		const named = [...section.querySelectorAll<HTMLElement>('.status-dot[role="img"]')]
+		expect(named.map(readName)).toStrictEqual(['Delivered', 'Delayed', 'Held at customs'])
+		// Control: Sequences keeps its steps and timeline and no status mark.
+		const sequences = render(requireValue(FRAGMENTS['sequence-marks']))
+		try {
+			expect(sequences.querySelectorAll('.status-dot')).toHaveLength(0)
+			expect(sequences.querySelector('.steps')).not.toBeNull()
+			expect(sequences.querySelector('.timeline')).not.toBeNull()
+		} finally {
+			sequences.remove()
+		}
+	})
+
+	it('marks the voyage stage in view, holds the last stage at the region end, follows a stage link, and reports each mark', async () => {
+		await page.viewport(1280, 800)
+		try {
+			await buildShowcase()
+			await clickContents('Scrollspy')
+			const region = resolveRendered('region', 'Voyage log')
+			const stages = { navigation: 'Voyage stages' }
+			await waitForCondition(
+				'the first stage is marked',
+				() => readScrollspySelection(stages) === 'Booked',
+				COMPONENT_WAIT,
+			)
+			expect(readPerception('Marked stage')).toBe('Booked')
+			region.scrollTo({ top: region.scrollHeight, behavior: 'instant' })
+			await waitForCondition(
+				'the region end marks the last stage',
+				() => readScrollspySelection(stages) === 'Berthed',
+				COMPONENT_WAIT,
+			)
+			expect(readPerception('Marked stage')).toBe('Berthed')
+			region.scrollTo({ top: 0, behavior: 'instant' })
+			await waitForCondition(
+				'the region start marks the first stage',
+				() => readScrollspySelection(stages) === 'Booked',
+				COMPONENT_WAIT,
+			)
+			await clickAccessible('link', 'At sea')
+			await waitForCondition(
+				'the stage link scrolls its section into the band',
+				() => readScrollspySelection(stages) === 'At sea' && region.scrollTop > 0,
+				COMPONENT_WAIT,
+			)
+			expect(readPerception('Marked stage')).toBe('At sea')
+			// The pills follow their own region from markup alone.
+			await waitForCondition(
+				'the pills mark their first hold',
+				() => readScrollspySelection({ navigation: 'Cargo holds' }) === 'Forward hold',
+				COMPONENT_WAIT,
+			)
+		} finally {
+			await page.viewport(VIEWPORT.width, VIEWPORT.height)
+		}
+	})
+
+	it('paints the scoped active row, current pill, pressed toggle, and active suggestions with the subtle fill beside the solid stock fill', async () => {
+		await buildShowcase()
+		await clickContents('Quiet selection')
+		const section = requireValue(document.getElementById('quiet-selection'))
+		const probe = section.appendChild(document.createElement('span'))
+		probe.className = 'bg-primary-subtle text-primary-emphasis'
+		const subtle = readStyle(probe, 'background-color')
+		const edge = readStyle(probe, 'color')
+		probe.remove()
+		const readFill = (element: Element): readonly string[] => [
+			readStyle(element, 'background-color'),
+			readStyle(element, 'border-inline-start-color'),
+		]
+		for (const selector of [
+			'.list-group-item.active',
+			'.nav-link.active',
+			'button[aria-pressed="true"]',
+		]) {
+			const stock = [...section.querySelectorAll(selector)].filter(
+				(element) => element.closest('.select-subtle') === null,
+			)
+			const quiet = [...section.querySelectorAll(selector)].filter(
+				(element) => element.closest('.select-subtle') !== null,
+			)
+			expect([selector, stock.length, quiet.length]).toStrictEqual([selector, 1, 1])
+			expect(readFill(requireValue(quiet[0]))).toStrictEqual([subtle, edge])
+			expect(readStyle(requireValue(stock[0]), 'background-color')).not.toBe(subtle)
+		}
+		for (const name of ['Port of loading', 'Carrier']) {
+			await clickAccessible('combobox', name)
+			await pressKeys('{ArrowDown}')
+			const field = resolveRendered('combobox', name)
+			const option = requireValue(
+				document.getElementById(requireValue(field.getAttribute('aria-activedescendant'))),
+			)
+			expect([name, option.closest('.select-subtle') !== null]).toStrictEqual([name, true])
+			expect(readStyle(option, 'background-color')).toBe(subtle)
+			await pressKeys('{Escape}')
 		}
 	})
 })

@@ -35,6 +35,14 @@ The `contrast-outline` scope keeps secondary, primary, and danger outline labels
 on the body, tertiary, and alert surfaces in light, dark, One Half light, and One Half dark, with
 distinct hover, active, keyboard focus, and disabled treatments.
 
+The Suggestion lists reference filters its port list by folded words, paints each match, and
+reports the count after the input settles. Its directory field keeps the source's order and shows
+a loading row while the host is busy. The Vessel list flips above its field when only the room
+above holds it. The Scrollspy voyage log marks the stage in view, keeps the last stage marked at
+its end, scrolls smoothly to a stage link, and names each marked stage in a polite output. Quiet
+selection's toggle buttons press, and its Autocomplete and Combobox options take the subtle fill
+while active.
+
 The Remote suggestions reference field queries a delayed sample directory. A later edit cancels
 the earlier search; loading, cancellation, and an empty response have visible text. Picking a port
 keeps focus in the field. Leaving the field cancels pending work.

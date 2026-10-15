@@ -2781,6 +2781,19 @@ the short viewport. See the [listbox proofs](../tests/src/browser/Listbox.test.t
 [engine leaf proofs](../tests/src/browser/helpers.test.ts), and the
 [listbox sheet proofs](../tests/src/styles/surfaces/listbox.test.ts).
 
+The Suggestion lists reference shows the shared list once, from markup attributes alone. Its
+Local filter field leaves `data-vn-filter` out and holds 24 ports, so the open list stops at the
+height token and scrolls; its Source filter field sets `data-vn-filter="none"` over a delayed
+sample directory that ranks ports by traffic, so the list keeps the source's order and the host
+reads `aria-busy="true"` until the source clears it. The attribute has no other value. The Fitting
+figure's Vessel field opens above itself at the foot of the window, and its rules list the short
+viewport and touch padding that the Environments section shows. The
+`filters the tall port list by folded words, paints each match, writes the count sentence after the settle, and bounds the open list at its height token`,
+`keeps the source order under the none filter and completes the busy search when the source clears aria-busy`,
+and `flips the open list above its field when only the room above holds it` cases read them; see
+the [reference proofs](../tests/app/browser/Reference.test.ts). A page sets another list height
+only through the token in its own sheet, because no class sets it.
+
 ### Autocomplete field
 
 For a search field, use `type="search"` and keep the browser's native clear affordance. The Clear
@@ -3812,7 +3825,14 @@ its surrounding surface in the light, dark, One Half light, and One Half dark lo
 Without the scope, the existing solid selection treatment stays unchanged. The
 `paints scoped list, nav, pressed, and listbox selections subtly with a primary start edge and visible focus`
 case measures each family in both modes and packs; see the
-[style integration proofs](../tests/src/styles/integration.test.ts).
+[style integration proofs](../tests/src/styles/integration.test.ts). The Quiet selection reference
+sets a list group, nav pills, and toggle buttons with the scope beside the same markup without it,
+and holds an Autocomplete and a Combobox inside it; the Go to dialog carries the scope on its
+palette list. The
+`paints the scoped active row, current pill, pressed toggle, and active suggestions with the subtle fill beside the solid stock fill`
+case reads each fill; see the [reference proofs](../tests/app/browser/Reference.test.ts). Hover
+and keyboard focus are pointer and focus states no markup holds, so the Quiet selection journey
+places them as captures.
 
 ### Dashed borders
 
@@ -4043,8 +4063,8 @@ paint and also needs authored error text. CSS cannot announce derived completion
 Add `timeline` to a list group for a chronological list. The `components/_timeline.scss` partial
 reads list-group padding and border tokens and draws its marker and connecting line in
 `currentColor`. Flush, active, and disabled states retain their list-group paint. Use an ordered
-list when the sequence matters. The Sequences and status reference shows steps, a timeline,
-and current page links.
+list when the sequence matters. The Sequences reference shows steps, a timeline, and current page
+links.
 
 ### Status marks and keycaps
 
@@ -4055,7 +4075,10 @@ theme-color map and refuses a key without a shape. Each key has a distinct shape
 secondary square, success check, info diamond, warning triangle, danger cross, light hexagon,
 and dark pause bars. The color reads the matching text-emphasis token. Forced colors keeps the
 shape in CanvasText. No pulse runs. Give the mark adjacent visible words and `aria-hidden="true"`,
-or use `role="img"` and an `aria-label` when it stands alone. Sequences and status shows every key.
+or use `role="img"` and an `aria-label` when it stands alone. The Status dots reference shows every
+key beside its word and three marks that stand alone with a name, as the
+`draws each status key in a shape of its own beside its word, names each mark that stands alone, and leaves Sequences its steps and timeline`
+case reads; see the [reference proofs](../tests/app/browser/Reference.test.ts).
 
 Add `keycap` to `kbd` for adaptive body ink, a tertiary surface, and a secondary-color edge.
 Nested `kbd` elements describe key combinations; write modifier names as words or label a glyph.
@@ -5760,6 +5783,20 @@ pins the lead.
 The fixture cites one witness site per name, so the case pins the union and never a module's own
 row; see the [constant proofs](../tests/app/browser/constants.test.ts).
 
+The Scrollspy row names the Scrollspy section, the one section whose fragment holds a spied
+region, as the
+`gives the status marks to Status dots, the subtle selection to Quiet selection, and the Scrollspy state to the section that spies`
+case reads; see the [section proofs](../tests/app/browser/sections/integration.test.ts). That
+section's List group figure spies a bounded `svh-25` voyage log with `data-bs-smooth-scroll`, and
+`app/browser/Reference.ts` creates its spy with the `edges` option and writes each `activate`
+link into the Marked stage output. Its Nav pills figure spies a second region with
+`data-bs-root-margin` and `data-bs-threshold` from markup, because a spy marks one link per
+section and so drives one navigation. Its Options and Events and state figures list the
+attributes, `edges`, the event, and the class, and its Page contents figure is a static preview of
+the Article page's sticky contents. The
+`marks the voyage stage in view, holds the last stage at the region end, follows a stage link, and reports each mark`
+case reads both regions; see the [reference proofs](../tests/app/browser/Reference.test.ts).
+
 ### JavaScript
 
 The JavaScript section of the Getting started group gathers one example of each plugin under a
@@ -6192,6 +6229,11 @@ journey that places each:
 | `visually-hidden-specimen-focused`                                                                                                                                                                                                                                    | The Visually hidden reference with Skip to the shipment list focused by Tab; its tree and focus are recorded beside the image                                                                                                   | Reference skip link journey |
 | `unsaved-changes-dirty`                                                                                                                                                                                                                                               | The Form state section after an edit, with Unsaved changes read and Save and Reset enabled                                                                                                                                      | Form changes journey        |
 | `live-components-disclosure`, `live-components-overlays`, and `live-components-motion`                                                                                                                                                                                | The JavaScript cards with the details expanded, a popover open, and the second slide shown                                                                                                                                      | JavaScript journey          |
+| `suggestion-lists-rest`, `suggestion-lists-matched`, `suggestion-lists-tall`, and `suggestion-lists-source`                                                                                                                                                           | The Local filter figure at rest, the ports narrowed by hav with each match painted, every port open at the height token, and the Port directory after its source completes                                                      | Suggestion lists journey    |
+| `suggestion-lists-flipped`                                                                                                                                                                                                                                            | The viewport with the Vessel list flipped above its field at the foot of the window                                                                                                                                             | Suggestion lists journey    |
+| `status-dots-rest`                                                                                                                                                                                                                                                    | The Shapes and colors figure with every key beside its word                                                                                                                                                                     | Status dots journey         |
+| `scrollspy-rest` and `scrollspy-end`                                                                                                                                                                                                                                  | The List group figure with Booked marked at rest, and with Berthed marked at the end of the voyage log                                                                                                                          | Scrollspy journey           |
+| `quiet-selection-rest`, `quiet-selection-hover`, `quiet-selection-focused`, and `quiet-selection-highlight`                                                                                                                                                           | The List group figure at rest, under the pointer, and with keyboard focus on the subtle active row, and the Suggestion options figure with its first port active                                                                | Quiet selection journey     |
 | `one-half-arrival`, `one-half-buttons`, `one-half-tables`, `one-half-checks-radios`, `one-half-validation`, `one-half-navs-tabs`, `one-half-list-group`, `one-half-board`, `one-half-dispatch`, and `one-half-settings`                                               | Overview, six reference sections, Board, Dispatch, and Settings under One Half                                                                                                                                                  | One Half matrix             |
 
 Every capture comes from a journey. The Files journey places `files-over` after it carries a file
