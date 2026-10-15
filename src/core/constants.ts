@@ -4562,7 +4562,6 @@ export const TOASTER_ATTRIBUTES = /* @__PURE__ */ Object.freeze({
 	silent: 'data-vn-silent',
 	overlay: 'data-vn-overlay',
 })
-})
 
 /** Names the opt-in tooltip and popover markup attributes.
  * @example
