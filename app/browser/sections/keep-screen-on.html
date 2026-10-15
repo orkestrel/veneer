@@ -37,4 +37,44 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="keep-screen-on-options-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">aria-pressed</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Every bound wake button reports the retained intent, which survives a release the
+						platform makes.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">acquire.vn.wake</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires before a request. Cancelable: preventing it leaves the intent and the lock
+						unchanged.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">release.vn.wake</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires before a held lock is released. Cancelable: preventing it keeps the lock and the
+						intent.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">change.vn.wake</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Reports acquisition or release with the active state, including an external release.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">error.vn.wake</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Carries the platform rejection, or a not-allowed or not-supported error, and clears the
+						intent.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="keep-screen-on-options-title" class="d-block fw-semibold"
+					>Options and events</span
+				>
+				<span class="d-block text-body-secondary"
+					>The lock needs a secure context and a permissions policy that allows it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>

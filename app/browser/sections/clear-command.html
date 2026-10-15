@@ -1,6 +1,6 @@
 <div class="row row-cols-1 g-3">
-	<div class="col">
-		<figure class="card mb-0" aria-labelledby="clear-command-caption">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="clear-command-caption">
 			<div class="card-body">
 				<label class="form-label" for="clear-destination">Find a destination</label>
 				<div data-vn-autocomplete>
@@ -32,9 +32,177 @@
 					</div>
 				</div>
 			</div>
-			<figcaption id="clear-command-caption" class="card-footer bg-transparent small">
-				Clear empties the field, closes suggestions, and returns focus to the field. The search
-				field also has its native clear control.
+			<figcaption class="card-footer bg-transparent small">
+				<span id="clear-command-caption" class="d-block fw-semibold">Autocomplete field</span>
+				<span class="d-block text-body-secondary"
+					>Clear empties the field, closes suggestions, and returns focus to the field. The search
+					field also has its native clear control.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="clear-command-combobox-title">
+			<div class="card-body">
+				<label class="form-label" for="clear-harbor">Choose a harbor</label>
+				<div class="d-flex gap-2">
+					<div class="flex-grow-1" data-vn-combobox>
+						<select class="form-select" id="clear-harbor" name="harbor" autocomplete="off">
+							<option value="">Any harbor</option>
+							<option value="rotterdam">Rotterdam</option>
+							<option value="hamburg">Hamburg</option>
+							<option value="antwerp">Antwerp</option>
+						</select>
+						<input
+							id="clear-harbor-input"
+							class="form-select"
+							type="text"
+							inputmode="text"
+							placeholder="e.g. Hamburg"
+							autocomplete="off"
+							autocapitalize="none"
+							spellcheck="false"
+							enterkeyhint="done"
+							hidden
+						/>
+						<div class="dropdown-menu" popover="manual">
+							<div role="listbox" aria-label="Harbors"></div>
+							<p class="dropdown-item-text mb-0" data-vn-empty>No matching harbors</p>
+						</div>
+					</div>
+					<button
+						type="button"
+						class="btn btn-outline-secondary"
+						command="--clear"
+						commandfor="clear-harbor-input"
+						aria-label="Clear harbor"
+					>
+						Clear
+					</button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="clear-command-combobox-title" class="d-block fw-semibold">Combobox field</span>
+				<span class="d-block text-body-secondary"
+					>Clear resets the borrowed select to its empty option and keeps the field the person sees
+					aligned with it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="clear-command-plain-title">
+			<div class="card-body vstack gap-3">
+				<div>
+					<label class="form-label" for="clear-note">Delivery note</label>
+					<div class="input-group">
+						<input
+							id="clear-note"
+							name="note"
+							type="text"
+							class="form-control"
+							autocomplete="off"
+							value="Leave at the gatehouse"
+						/>
+						<button
+							type="button"
+							class="btn btn-outline-secondary"
+							command="--clear"
+							commandfor="clear-note"
+							aria-label="Clear note"
+						>
+							Clear
+						</button>
+					</div>
+				</div>
+				<div>
+					<label class="form-label" for="clear-lookup">Consignment lookup</label>
+					<div class="input-group">
+						<input
+							id="clear-lookup"
+							name="lookup"
+							type="search"
+							class="form-control"
+							autocomplete="off"
+							value="NWF-55120"
+						/>
+						<button
+							type="button"
+							class="btn btn-outline-secondary"
+							command="--clear"
+							commandfor="clear-lookup"
+							aria-label="Clear lookup"
+						>
+							Clear
+						</button>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="clear-command-plain-title" class="d-block fw-semibold">Plain inputs</span>
+				<span class="d-block text-body-secondary"
+					>A text or search input needs no suggestion list. Clear dispatches input, then search for
+					a search input, and returns focus.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="clear-command-guard-title">
+			<div class="card-body vstack gap-3">
+				<div>
+					<label class="form-label" for="clear-locked">Locked reference</label>
+					<div class="input-group">
+						<input
+							id="clear-locked"
+							type="text"
+							class="form-control"
+							autocomplete="off"
+							value="LF-2041"
+							readonly
+						/>
+						<button
+							type="button"
+							class="btn btn-outline-secondary"
+							command="--clear"
+							commandfor="clear-locked"
+							aria-label="Clear locked reference"
+						>
+							Clear
+						</button>
+					</div>
+				</div>
+				<div>
+					<label class="form-label" for="clear-closed">Closed reference</label>
+					<div class="input-group">
+						<input
+							id="clear-closed"
+							type="text"
+							class="form-control"
+							autocomplete="off"
+							value="LF-2042"
+							disabled
+						/>
+						<button
+							type="button"
+							class="btn btn-outline-secondary"
+							command="--clear"
+							commandfor="clear-closed"
+							aria-label="Clear closed reference"
+						>
+							Clear
+						</button>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="clear-command-guard-title" class="d-block fw-semibold"
+					>Read-only and disabled</span
+				>
+				<span class="d-block text-body-secondary"
+					>Clear ignores a read-only or disabled input, including one in a disabled fieldset, and
+					leaves its value in place.</span
+				>
 			</figcaption>
 		</figure>
 	</div>

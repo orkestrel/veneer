@@ -6,7 +6,9 @@ import {
 	createAutocomplete,
 	createAutocompletePlugin,
 	createComboboxPlugin,
+	createTags,
 	createTagsPlugin,
+	describeTagsNotice,
 	createWake,
 	createWakePlugin,
 	createBootstrapPlugins,
@@ -24,6 +26,7 @@ import {
 	createTimePlugin,
 	createVeneerTable,
 	DRAG_EVENTS,
+	PALETTE_EVENTS,
 	TIME_EVENTS,
 	Registry,
 	createCarouselPlugin,
@@ -39,16 +42,27 @@ import { isFunction, isObject } from '@orkestrel/contract'
 import { createForm } from '@orkestrel/form'
 import { createTable } from '@orkestrel/table'
 import { readTable } from '@orkestrel/table/browser'
-import { DISPATCH_SCHEMA, FILE_KINDS, FILE_LIMITS, WAKE_STATUS } from './constants.js'
+import {
+	CONTACT_MESSAGES,
+	CONTACT_SCHEMA,
+	DISPATCH_SCHEMA,
+	FILE_KINDS,
+	FILE_LIMITS,
+	TREE_FOLDERS,
+	WAKE_STATUS,
+} from './constants.js'
 import { createIcon } from './factories.js'
 import {
 	buildElement,
+	createTreeRows,
+	describeConsignments,
 	describeFileRefusal,
 	describeFileSize,
 	describeWakeRefusal,
 	holdButton,
 	renderWakeReading,
 	syncCommands,
+	writeTreeStatus,
 } from './helpers.js'
 
 /** Composes the retained reference specimens through their production controllers. */
@@ -64,10 +78,6 @@ export class Reference {
 		this.#root = root
 		const document = root.ownerDocument
 		const lifetime = this.#lifetime
-		for (const host of root.querySelectorAll<HTMLElement>('#engine-demo')) {
-			const spy = createScrollspy(host, { edges: true })
-			lifetime.signal.addEventListener('abort', () => spy.destroy(), { once: true })
-		}
 		// The Scrollspy section's voyage log passes the script-only edges option and reports each mark.
 		for (const host of root.querySelectorAll<HTMLElement>('#scrollspy-voyage')) {
 			const output = host.closest('.card-body')?.querySelector<HTMLOutputElement>(':scope > output')
@@ -149,7 +159,27 @@ export class Reference {
 				createFullscreenPlugin(),
 				createTimePlugin(),
 				createWakePlugin(),
-				createTreePlugin(),
+				createTreePlugin({
+					on: {
+						request: (event) => {
+							const { node } = event.detail
+							const labels = TREE_FOLDERS[node.dataset.folderSource ?? '']
+							const level = Number.parseInt(node.getAttribute('aria-level') ?? '1', 10) + 1
+							event.detail.respond(
+								labels === undefined
+									? Promise.reject(new Error('The archive is offline'))
+									: Promise.resolve(createTreeRows(document, level, labels)),
+							)
+						},
+						load: (event) => {
+							const { children, node } = event.detail
+							writeTreeStatus(node, `${children.length} folders opened`)
+						},
+						error: (event) => {
+							writeTreeStatus(event.detail.node, 'The archive is offline. Open it again to retry.')
+						},
+					},
+				}),
 				createSplitterPlugin({ collapsible: true }),
 				createIntakePlugin({
 					limit: { size: FILE_LIMITS.size, count: FILE_LIMITS.count },
@@ -165,6 +195,35 @@ export class Reference {
 				}),
 			],
 		})
+		for (const host of root.querySelectorAll<HTMLElement>('#input-tags [data-tags-maximum]')) {
+			const maximum = Number.parseInt(host.dataset.tagsMaximum ?? '', 10)
+			const tags = createTags(host, {
+				maximum,
+				describe: (notice) =>
+					notice.reason === 'maximum'
+						? `Only ${maximum} reviewers fit here.`
+						: describeTagsNotice(notice),
+			})
+			lifetime.signal.addEventListener('abort', () => tags.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('#command-palette-recent')) {
+			const output = host.parentElement?.querySelector('output')
+			host.addEventListener(
+				PALETTE_EVENTS.select,
+				(event) => {
+					const detail: unknown = event instanceof CustomEvent ? event.detail : undefined
+					if (
+						output !== null &&
+						output !== undefined &&
+						isObject(detail) &&
+						'label' in detail &&
+						typeof detail.label === 'string'
+					)
+						output.value = `Chose ${detail.label}`
+				},
+				{ signal: lifetime.signal },
+			)
+		}
 		const stack = root.querySelector<HTMLElement>('#toaster-stack')
 		if (stack !== null) {
 			const toaster = createToaster(stack)
@@ -431,12 +490,44 @@ export class Reference {
 				{ once: true },
 			)
 		}
+		for (const host of root.querySelectorAll<HTMLFormElement>(
+			'#unsaved-changes form[data-form-validation]',
+		)) {
+			const output = host.querySelector('output')
+			const feedback = new Map<string, HTMLElement>()
+			for (const destination of host.querySelectorAll<HTMLElement>('[data-form-feedback]')) {
+				const name = destination.dataset.formFeedback
+				if (name !== undefined) feedback.set(name, destination)
+			}
+			const model = createForm(CONTACT_SCHEMA, { messages: CONTACT_MESSAGES })
+			let renders = 0
+			const form = createVeneerForm(host, model, {
+				binding: { feedback },
+				on: {
+					render: () => {
+						renders += 1
+						if (output !== null)
+							output.value = `Rendered ${renders} ${renders === 1 ? 'time' : 'times'}`
+					},
+				},
+			})
+			lifetime.signal.addEventListener(
+				'abort',
+				() => {
+					form.destroy()
+					model.destroy()
+				},
+				{ once: true },
+			)
+		}
 		for (const host of root.querySelectorAll<HTMLTableElement>(
 			'#column-sort table[data-vn-table]',
 		)) {
+			const scope = host.closest<HTMLElement>('[data-table-scope]') ?? undefined
 			const projection = readTable(host)
 			const model = createTable(projection.schema, {
 				rows: projection.rows,
+				...(scope === undefined ? {} : { limit: 3 }),
 				on: {
 					sort: (orders) => {
 						const output = host.closest('section')?.querySelector('output')
@@ -448,9 +539,43 @@ export class Reference {
 							output.value =
 								order === undefined ? 'Unsorted' : `Sorted by ${column}, ${order.direction}`
 					},
+					select: () => {
+						const output = scope?.querySelector<HTMLOutputElement>(
+							'output[aria-label="Consignment selection"]',
+						)
+						if (output === null || output === undefined) return
+						const count = model.selection.keys.size
+						output.value =
+							count === 0
+								? 'No consignment selected'
+								: `${count} ${count === 1 ? 'consignment' : 'consignments'} selected`
+					},
 				},
 			})
-			const table = createVeneerTable(host, model)
+			const table = createVeneerTable(
+				host,
+				model,
+				scope === undefined
+					? {}
+					: { binding: { scope, describe: { range: describeConsignments } } },
+			)
+			if (scope !== undefined) {
+				const find = scope.querySelector<HTMLInputElement>('input[type="search"]')
+				find?.addEventListener(
+					'input',
+					() => {
+						model.filter.remove()
+						if (find.value.trim() !== '')
+							model.filter.set({
+								column: 'reference',
+								operator: 'contains',
+								text: find.value.trim(),
+							})
+						model.pagination.move(1)
+					},
+					{ signal: lifetime.signal },
+				)
+			}
 			lifetime.signal.addEventListener(
 				'abort',
 				() => {

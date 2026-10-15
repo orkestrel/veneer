@@ -10,6 +10,8 @@ import {
 	collectIdleCommands,
 	collectMatrix,
 	collectNames,
+	createTreeRows,
+	describeConsignments,
 	describeDate,
 	describeFileSize,
 	describeFileRefusal,
@@ -28,6 +30,7 @@ import {
 	selectSettingsPane,
 	selectSurface,
 	syncCommands,
+	writeTreeStatus,
 } from '../../../app/browser/helpers.js'
 import { collectLeaves } from '../../setup.js'
 
@@ -476,6 +479,51 @@ describe('buildElement', () => {
 		expect(element.textContent).toBe('Ready')
 		expect(buildElement(document, 'div').outerHTML).toBe('<div></div>')
 		expect(buildElement(document, 'span', '', '').outerHTML).toBe('<span></span>')
+	})
+})
+
+describe('createTreeRows', () => {
+	it('builds one detached treeitem row per label at the given level, in order', () => {
+		const rows = createTreeRows(document, 2, ['Baltic sailings', 'North Sea sailings'])
+		expect(rows.map((row) => row.textContent)).toStrictEqual([
+			'Baltic sailings',
+			'North Sea sailings',
+		])
+		expect(rows.map((row) => row.getAttribute('role'))).toStrictEqual(['treeitem', 'treeitem'])
+		expect(rows.map((row) => row.getAttribute('aria-level'))).toStrictEqual(['2', '2'])
+		expect(rows.every((row) => row.isConnected === false)).toBe(true)
+		expect([...requireValue(rows[0]).classList]).toStrictEqual([
+			'list-group-item',
+			'list-group-item-action',
+		])
+		// Control: no label builds no row.
+		expect(createTreeRows(document, 1, [])).toStrictEqual([])
+	})
+})
+
+describe('writeTreeStatus', () => {
+	it('writes the sentence into the output of the figure that holds the row, and elsewhere changes nothing', () => {
+		const figure = render(
+			'<figure><div id="held" role="treeitem">Archive</div><output>No folder opened</output></figure>',
+		)
+		const held = requireValue(figure.querySelector<HTMLElement>('#held'))
+		writeTreeStatus(held, '2 folders opened')
+		expect(requireValue(figure.querySelector('output')).value).toBe('2 folders opened')
+		// Control: a row outside any figure leaves the output as it was.
+		const loose = render('<div role="treeitem">Loose</div>')
+		expect(() => writeTreeStatus(loose, 'ignored')).not.toThrow()
+		expect(requireValue(figure.querySelector('output')).value).toBe('2 folders opened')
+	})
+})
+
+describe('describeConsignments', () => {
+	it('words a page range and an empty view', () => {
+		expect(describeConsignments({ first: 1, last: 3, count: 5, page: 1, pages: 2, limit: 3 })).toBe(
+			'1–3 of 5 · Page 1',
+		)
+		expect(describeConsignments({ first: 0, last: 0, count: 0, page: 1, pages: 0, limit: 3 })).toBe(
+			'No matching consignments',
+		)
 	})
 })
 

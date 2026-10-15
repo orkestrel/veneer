@@ -107,4 +107,143 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tree-lazy-title">
+			<div class="card-body">
+				<div class="list-group" role="tree" aria-label="Archive folders" data-vn-tree>
+					<div
+						class="list-group-item list-group-item-action"
+						role="treeitem"
+						aria-level="1"
+						aria-setsize="2"
+						aria-posinset="1"
+						aria-expanded="false"
+						data-vn-lazy
+						data-folder-source="sailings"
+					>
+						Sailing archive
+					</div>
+					<div
+						class="list-group-item list-group-item-action"
+						role="treeitem"
+						aria-level="1"
+						aria-setsize="2"
+						aria-posinset="2"
+						aria-expanded="false"
+						data-vn-lazy
+						data-folder-source="offline"
+					>
+						Offline archive
+					</div>
+				</div>
+				<output
+					class="d-block small text-body-secondary mt-2"
+					aria-live="polite"
+					aria-label="Archive status"
+					>No folder opened</output
+				>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tree-lazy-title" class="d-block fw-semibold">Lazy children</span>
+				<span class="d-block text-body-secondary"
+					>Opening a folder requests its children. The Sailing archive answers with two folders. The
+					Offline archive fails and stays closed, so opening it again retries.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tree-rtl-title">
+			<div class="card-body">
+				<div
+					class="list-group"
+					role="tree"
+					aria-label="Right-to-left folders"
+					dir="rtl"
+					data-vn-tree
+				>
+					<div
+						class="list-group-item list-group-item-action"
+						role="treeitem"
+						aria-level="1"
+						aria-setsize="1"
+						aria-posinset="1"
+						aria-expanded="true"
+					>
+						Dispatch
+					</div>
+					<div
+						class="list-group-item list-group-item-action"
+						role="treeitem"
+						aria-level="2"
+						aria-setsize="2"
+						aria-posinset="1"
+					>
+						Morning round
+					</div>
+					<div
+						class="list-group-item list-group-item-action"
+						role="treeitem"
+						aria-level="2"
+						aria-setsize="2"
+						aria-posinset="2"
+					>
+						Evening round
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tree-rtl-title" class="d-block fw-semibold">Right-to-left outline</span>
+				<span class="d-block text-body-secondary"
+					>The chevron and the indentation follow the text direction.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tree-options-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-lazy</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Marks a parent whose children load when it first opens. Pending parents carry aria-busy.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-active</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The engine writes it on the row that holds the roving focus. Selection and the current
+						location stay with the application.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">--vn-tree-indent</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The indentation of each level, 1.25rem by default. Set it on the tree host.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">TREE_SETTLE</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The type-ahead prefix clears after 500 milliseconds without a key.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">request.vn.tree</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires on a lazy parent with its node, an abort signal, and a respond function.
+						Cancelable. The first response wins. No response, or prevention, aborts the request.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">load.vn.tree</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Follows a successful response with the node and its children. An empty response turns
+						the parent into a leaf.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">error.vn.tree</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Follows a failed response with the node and the error. The parent stays retryable.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tree-options-title" class="d-block fw-semibold">Options and events</span>
+				<span class="d-block text-body-secondary"
+					>The engine writes no status text. The application words any loading or failure
+					message.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>

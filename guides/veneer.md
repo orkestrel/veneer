@@ -1857,6 +1857,14 @@ consumer collation, live edits, error recovery, focus, borrowed managers, select
 metadata refusal, and teardown. [Plugin proofs](../tests/src/browser/plugins.test.ts) cover scope
 and lazy admission; [factory proofs](../tests/src/browser/factories.test.ts) cover registry identity.
 
+The Data tables reference adds a Selection, filter, and pages figure and an Options and events
+figure beside the sortable columns. The first figure's table sits in a `data-table-scope` card with
+`data-table-select` row checkboxes, a `data-table-limit` select, `data-table-move` buttons, and a
+`data-table-range` output that `describeConsignments` words. `Reference` gives it `limit: 3` and a
+filter on the Reference column, which matches case-sensitively. The
+`selects consignments across a filter and pages, and disables the pager at its bounds` journey
+places `column-sort-selected`.
+
 ### Relative time
 
 Compose `createTimePlugin()` to write relative text on `<time datetime="INSTANT" data-vn-time>`
@@ -1959,6 +1967,14 @@ external and replaced controls, native refusal, feedback, repeated acknowledgeme
 departure, reentrant teardown, and borrowed lifetime. [Plugin proofs](../tests/src/browser/plugins.test.ts)
 cover admission and scope; [factory proofs](../tests/src/browser/factories.test.ts) cover identity.
 
+The Form state reference adds a Validation feedback figure and an Options and events figure beside
+the unsaved-changes form. The figure's form is a `form[data-form-validation]` that `Reference`
+binds through `createVeneerForm` over `CONTACT_SCHEMA`, with a `feedback` map from
+`[data-form-feedback]` destinations and a `render` hook that counts renders. A touched malformed
+address takes `is-invalid` and shows its message, and a valid address clears both, as the
+`shows validation feedback on a touched field and clears it when the address is valid` journey
+reads and places as `unsaved-changes-invalid`.
+
 ### Copy button
 
 Compose `createCopierPlugin()` after the page's Bootstrap plugins. Use
@@ -2023,6 +2039,12 @@ The button can share an `.input-group` with the input; keep the popup frame outs
 The `clears an autocomplete command through input settling and returns focus` and
 `clears a combobox command through its select and returns focus` cases pin the routes in the
 [plugin proofs](../tests/src/browser/plugins.test.ts).
+
+The Clear button reference shows each route in its own figure: the Autocomplete field, a Combobox
+field whose button names the visible text input in `commandfor`, plain text and search inputs, and
+a read-only and a disabled input that Clear leaves unchanged. The
+`clears a combobox and a plain input and leaves a read-only input alone` journey places
+`clear-command-combobox` and `clear-command-guard`.
 
 ### Copy lifecycle
 
@@ -2136,6 +2158,11 @@ The [stack proof](../tests/src/browser/Toaster.test.ts) cases `adopts a bounded 
 The reference's push controls call `push()` with the authored text, severity, and silent flag.
 The journey `opens the toast stack reference and its receipt dialog` proves the visible limit,
 waiting count, silent receipt, persistent alert, and a queued receipt admitted after its dialog closes.
+
+The Clipboard copy, Fullscreen, Wake lock, Relative time, Log tail, and Toast queue references each
+end with an Options and events figure. The figure lists the options, the markup attributes, and the
+events of its section, and marks each cancelable event. It is a definition list, so it adds no
+scroll region.
 
 ### Sortable list
 
@@ -2675,6 +2702,13 @@ Packing queue into the Loading dock in a 384 × 854 viewport and reads both list
 `Sort status` announcement. These desktop proofs, the phone-width journey included, don't establish
 touch dragging on Android.
 
+The Sortable list reference adds two figures. Theme colors holds eight lanes, one for each of
+`drag-primary` to `drag-dark`, each with two draggable items and only its first item in the Tab
+order. Options and events lists the key and commit contract, the selection resolver, the status
+wording, `DRAG_SLOP`, `DRAG_SCROLL`, the Escape cancel, and the three events. The
+`moves a parcel inside a colored lane with Alt and an arrow key` journey places
+`sortable-list-roles`.
+
 ### Listbox
 
 `Listbox` is the engine under the autocomplete field, and every later listbox kind composes it.
@@ -2985,6 +3019,14 @@ teardown. The styles sheet paints the active option with the active tokens of it
 case pins. See the [palette proofs](../tests/src/browser/Palette.test.ts) and the
 [listbox composable proofs](../tests/src/styles/composables/listbox.test.ts).
 
+The Command palette reference shows a second palette, Recent choices, whose listbox holds a
+`data-vn-recent` group and three route options. `Reference` configures it through `createPalette`
+with a `select` hook that writes the chosen label into the figure's status output. The Options and
+events figure states the shortcut key, which the specimens leave unclaimed because Control and K
+belong to Go to, the Recent group, and the `select.vn.palette` event. The
+`lists a chosen route as Recent when the palette opens again` journey places
+`command-palette-recent`.
+
 ### Combobox field
 
 Use `createCombobox(element, options)` on a `data-vn-combobox` host, or compose
@@ -3137,6 +3179,11 @@ The `input-tags` reference section demonstrates recipients. The cases
 and `splits paste and announces ordered additions, duplicate refusals, and maximum refusals`
 prove the interaction and form contract. See the [Tags proofs](../tests/src/browser/Tags.test.ts).
 
+The reference adds a Limit and wording figure and an Options and events figure. The first holds a
+reviewers field that `Reference` configures through `createTags` with `maximum: 2` and a `describe`
+handler that words the maximum refusal itself. The `refuses a third reviewer in Input tags and words the refusal`
+journey enters two addresses, enters a third, reads the sentence, and places `input-tags-maximum`.
+
 ### Navigation tree
 
 The Tree reference at `#tree` demonstrates a flat `.list-group` with direct `role="treeitem"`
@@ -3187,6 +3234,15 @@ forced colors. Disclosure has no animation. See the
 [Tree engine proofs](../tests/src/browser/Tree.test.ts),
 [Tree style proofs](../tests/src/styles/composables/tree.test.ts), and the
 `navigates the Tree folder outline with disclosure keys and typeahead` journey.
+
+The Tree reference adds three figures beside the folder outline. Lazy children marks two parents
+with `data-vn-lazy` and a `data-folder-source` marker; `Reference` answers the `request.vn.tree`
+event with `createTreeRows` rows for the Sailing archive, rejects the Offline archive request, and
+writes the application's own sentence into the figure's status output on `load.vn.tree` and
+`error.vn.tree`. Right-to-left outline sets `dir="rtl"` on a second tree. Options and events lists
+the lazy marker, the active marker, the indentation token, the type-ahead reset, and the three
+events. The `opens a lazy folder, reports an offline archive, and reads the outline right to left`
+journey places `tree-lazy-loaded` and `tree-lazy-failed`.
 
 ## Vue entry
 
@@ -3840,7 +3896,9 @@ Pair `border-dashed` with a Bootstrap border utility for an empty drop target. I
 the border style, preserving the chosen width and color. Its important declaration overrides
 Bootstrap's important border shorthand. The `CLASS_NAMES.veneer.utilities.border.dashed` leaf
 names it. The `sets dashed borders only on an opted-in border` case compares it with the solid
-stock border; see the [style integration proofs](../tests/src/styles/integration.test.ts).
+stock border; see the [style integration proofs](../tests/src/styles/integration.test.ts). The
+Borders reference names it in a Dashed borders figure, through an `OWNERSHIP` row that precedes the
+border width rows.
 
 ### Native progress
 
@@ -3853,7 +3911,8 @@ element alone; class-based `.progress` bars retain their Bootstrap treatment. Fo
 use a `Canvas` track, `Highlight` fill, and `CanvasText` border. The
 `skins native progress with Bootstrap track geometry and mode tokens with a native forced-colors fallback`
 case compares geometry in both modes and packs and captures the Chromium rendering; see the
-[style integration proofs](../tests/src/styles/integration.test.ts).
+[style integration proofs](../tests/src/styles/integration.test.ts). The Progress reference shows
+the element beside a Bootstrap bar at the same value, in a Native progress element figure.
 
 ### Component paint
 
@@ -4026,7 +4085,8 @@ and uses a secondary-color underline at rest. Focus restores `--vn-form-focus-bo
 standard focus shadow. Readonly and disabled fields keep their dimensions, transparent surface,
 and text color. Validation classes retain their validation paint. The underline clears 3:1 on the
 body in the default and One Half packs, in light and dark; a custom surface needs its own reading.
-The modifier lives in `components/_flush.scss`. The Flush controls reference shows each state.
+The modifier lives in `components/_flush.scss`. The Flush controls reference shows each state on a text input, on a text area, on a select, and
+under valid and invalid validation.
 
 ### Native disclosures and meters
 
@@ -5830,8 +5890,13 @@ case reads both regions; see the [reference proofs](../tests/app/browser/Referen
 
 ### JavaScript
 
-The JavaScript section of the Getting started group gathers one example of each plugin under a
-sticky pill bar and uses the document's scroll. The `app/browser/main.ts` entry starts the `Showcase` entity, which owns its reference
+The JavaScript section of the Getting started group documents the engine scope in two figures,
+Scope and registry and Plugins and factories, then gathers one example of each plugin in four
+top-level figures under the standard On this page strip. It has no scroll region, no scroll-spy
+region, and no sticky navigation, and it uses the document's scroll. The Scope and registry figure
+states `createVeneer`, the `Registry`, the nested scope, and `destroy`. The Plugins and factories
+figure states the plugin and factory routes, the boot selectors, the tooltip and popover
+`{ boot: true }` opt-in, and the `Hold` restoration. The `app/browser/main.ts` entry starts the `Showcase` entity, which owns its reference
 Veneer scope on the mounted page element. A `pagehide` event whose `persisted` value is false
 destroys the engine scope and the mount, and a page that the back/forward cache stores and
 restores keeps both, as the `keeps the restored page interactive until a later departure` case
@@ -5840,8 +5905,7 @@ pins in the [browser journeys](../tests/app/browser/integration.test.ts) and the
 the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 The section's fragment, `app/browser/sections/live-components.html`, carries Bootstrap's markup and
 `data-bs-*` attributes for a dismissible alert, a toggle button, a toast, tabs, a collapse, a modal
-holding a dropdown and a tooltip, an offcanvas, a popover, and a carousel. A scrollspy observes the
-frame, so the Examples navigation above the frame marks the example in view. The `Showcase` entity
+holding a dropdown and a tooltip, an offcanvas, a popover, and a carousel. The `Showcase` entity
 shows the toast from the Show notification button and writes the dialog status sentence when the
 dialog opens or closes.
 
@@ -6010,19 +6074,18 @@ Each `drives the $family table through its controls with motion=$motion` case dr
 
 | Family                                                     | Specimens                                                                                                                                    | Events                                                                                         |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `button`                                                   | The Email updates and Desktop alerts buttons in the Buttons section, and Toggle selection in the Live examples                               | Click, `{Enter}`, Space, and `{Escape}`                                                        |
-| `alert`                                                    | The Close button in the Alerts section, and Dismiss notice in the Live examples                                                              | Click, `{Enter}`, Space, and `{Escape}`                                                        |
+| `button`                                                   | The Email updates and Desktop alerts buttons in the Buttons section, and Toggle selection in JavaScript                                      | Click, `{Enter}`, Space, and `{Escape}`                                                        |
+| `alert`                                                    | The Close button in the Alerts section, and Dismiss notice in JavaScript                                                                     | Click, `{Enter}`, Space, and `{Escape}`                                                        |
 | `tooltip`                                                  | The Hint above, Hint to the right, Hint below, and Hint to the left buttons in the Tooltips section, and Show hint inside the Dialog example | Hover, focus, leave, blur, `{Escape}`, and click                                               |
-| `popover`                                                  | The Customs status, Delivery status, and Billing status buttons in the Popovers section, and More context in the Live examples               | Click, `{Enter}`, Space, and `{Escape}`                                                        |
-| `tab`                                                      | The tabs in the Navs and tabs and List group sections, and the tabs in the Live examples                                                     | Click, the arrow keys, `{Home}`, `{End}`, and `{Escape}`                                       |
+| `popover`                                                  | The Customs status, Delivery status, and Billing status buttons in the Popovers section, and More context in JavaScript                      | Click, `{Enter}`, Space, and `{Escape}`                                                        |
+| `tab`                                                      | The tabs in the Navs and tabs and List group sections, and the tabs in JavaScript                                                            | Click, the arrow keys, `{Home}`, `{End}`, and `{Escape}`                                       |
 | `dropdown`                                                 | The menus in the Dropdowns section, the Notebooks menu in the Navbar section, and the Example menu inside the Dialog example                 | Click, `{Enter}`, `{ArrowDown}`, `{ArrowUp}`, `{Escape}`, an outside click, and each menu item |
-| `collapse`                                                 | The Depot hours, Delivery details, and Order filters buttons in the Collapse section, and Expand details in the Live examples                | Click, `{Enter}`, Space, `{Escape}`, and `{Enter}{Enter}`                                      |
+| `collapse`                                                 | The Depot hours, Delivery details, and Order filters buttons in the Collapse section, and Expand details in JavaScript                       | Click, `{Enter}`, Space, `{Escape}`, and `{Enter}{Enter}`                                      |
 | `accordion`                                                | The headers of both accordions in the Accordion section                                                                                      | Click, `{Enter}`, Space, `{Escape}`, and `{Enter}{Enter}`                                      |
-| `toast`                                                    | The toasts in the Toasts section, and the notification in the Live examples                                                                  | Show and dismiss actions by click, `{Enter}`, or Space, and `{Escape}`                         |
-| `carousel`                                                 | The Next route, Next photo, and Next sketch carousels in the Carousel section, and Next slide in the Live examples                           | The previous and next controls, the indicators, `{ArrowLeft}`, `{ArrowRight}`, and `{Escape}`  |
-| `offcanvas`                                                | The start, end, top, and bottom panels in the Offcanvas section, and Open side panel in the Live examples                                    | Open, the close control, `{Escape}`, a backdrop click, and Tab                                 |
-| `modal`                                                    | The archive, static, centered, and scrollable dialogs in the Modal section, and Open dialog in the Live examples                             | Open, each dismiss control, `{Escape}`, a backdrop click, and Tab                              |
-| `scrollspy-390` and `scrollspy-1280`                       | The Examples navigation over the Live examples frame                                                                                         | Scrolling down and up, `{Home}`, `{End}`, and `{Escape}`                                       |
+| `toast`                                                    | The toasts in the Toasts section, and the notification in JavaScript                                                                         | Show and dismiss actions by click, `{Enter}`, or Space, and `{Escape}`                         |
+| `carousel`                                                 | The Next route, Next photo, and Next sketch carousels in the Carousel section, and Next slide in JavaScript                                  | The previous and next controls, the indicators, `{ArrowLeft}`, `{ArrowRight}`, and `{Escape}`  |
+| `offcanvas`                                                | The start, end, top, and bottom panels in the Offcanvas section, and Open side panel in JavaScript                                           | Open, the close control, `{Escape}`, a backdrop click, and Tab                                 |
+| `modal`                                                    | The archive, static, centered, and scrollable dialogs in the Modal section, and Open dialog in JavaScript                                    | Open, each dismiss control, `{Escape}`, a backdrop click, and Tab                              |
 | `navbar-390` and `navbar-1280`                             | The togglers of the Field notes, Harborline, and Expands from `sm` to `xxl` navigation in the Navbar section                                 | Click and `{Escape}`, and for Field notes `{Enter}`, Space, and `{Enter}{Enter}`               |
 | `responsive-offcanvas-390` and `responsive-offcanvas-1280` | The `sm` to `xxl` drawer openers in the Offcanvas section                                                                                    | Open, the close control, `{Escape}` while hidden, and Tab                                      |
 
@@ -6071,9 +6134,9 @@ and `pack` header tables run in `light-390`. Logged `variant` fields and resolve
 
 | Variant      | Header tables      | Component tables                                                                         | Shared cases                                                                                               |
 | ------------ | ------------------ | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `light-1280` | None               | `alert`, `popover`, `carousel`, `modal`, and `scrollspy-1280`                            | None                                                                                                       |
+| `light-1280` | None               | `alert`, `popover`, `carousel`, and `modal`                                              | None                                                                                                       |
 | `dark-1280`  | None               | `button`, `tab`, `dropdown`, `offcanvas`, `navbar-1280`, and `responsive-offcanvas-1280` | J7, J8, the frozen-state case, the Returns queue case, the control reach case, and the disabled route case |
-| `light-390`  | `theme` and `pack` | `accordion` and `scrollspy-390`                                                          | J7, J8, the frozen-state case, the Returns queue case, the control reach case, and the disabled route case |
+| `light-390`  | `theme` and `pack` | `accordion`                                                                              | J7, J8, the frozen-state case, the Returns queue case, the control reach case, and the disabled route case |
 | `dark-390`   | None               | `tooltip`, `collapse`, `toast`, `navbar-390`, and `responsive-offcanvas-390`             | None                                                                                                       |
 
 The `theme` and `pack` rows set their state from a fresh mount and read no width, so one variant
@@ -6098,13 +6161,8 @@ so the 1280 px tables keep only the rows that prove the control is available the
 `keeps wide navbar and drawer availability with an unchanged row in each table` case pins; see the
 [setup proofs](../tests/setupBrowser.test.ts).
 
-JavaScript enables Scrollspy's `edges` option so the first and last visible sections keep
-their marks at the document boundaries. The `scrollspy` tables drive the document with native scroll
-keys while focus stays in Live examples, and read document scroll completion and viewport intersections. They hold the
-destinations the observer reaches at their width. At 1280 px,
-scrolling down from Feedback activates Overlays and other down rows land on Motion, and scrolling
-up from Motion activates Disclosure and other up rows land on Feedback. At 390 px, each row moves
-one section, except that scrolling up from Overlays lands on Feedback.
+The JavaScript section carries no scroll-spy region and no sticky navigation, so no `scrollspy`
+component table drives it.
 
 When you rename or add a variant, update every `JOURNEY_PLACEMENTS` entry and every
 `COMPONENT_TABLES` row that names it, because a placement under an undeclared name runs in no
@@ -6259,6 +6317,13 @@ journey that places each:
 | `visually-hidden-skip-focused`                                                                                                                                                                                                                                        | The viewport at the page top with the skip link focused by forward Tab                                                                                                                                                          | J2                          |
 | `visually-hidden-specimen-focused`                                                                                                                                                                                                                                    | The Visually hidden reference with Skip to the shipment list focused by Tab; its tree and focus are recorded beside the image                                                                                                   | Reference skip link journey |
 | `unsaved-changes-dirty`                                                                                                                                                                                                                                               | The Form state section after an edit, with Unsaved changes read and Save and Reset enabled                                                                                                                                      | Form changes journey        |
+| `unsaved-changes-invalid`                                                                                                                                                                                                                                             | The Form state section with a touched malformed address marked invalid and its message shown                                                                                                                                    | Form state journey          |
+| `tree-lazy-loaded` and `tree-lazy-failed`                                                                                                                                                                                                                             | The Tree section after the Sailing archive opens with two folders, and after the Offline archive fails and stays closed                                                                                                         | Tree journey                |
+| `input-tags-maximum`                                                                                                                                                                                                                                                  | The Input tags section after a third reviewer is refused with the field's own sentence                                                                                                                                          | Input tags journey          |
+| `command-palette-recent`                                                                                                                                                                                                                                              | The viewport with the routes palette open and its Recent group listing the last two choices                                                                                                                                     | Command palette journey     |
+| `clear-command-combobox` and `clear-command-guard`                                                                                                                                                                                                                    | The Clear button section after the combobox and the plain inputs are cleared, and after Clear leaves the read-only and disabled inputs unchanged                                                                                | Clear button journey        |
+| `column-sort-selected`                                                                                                                                                                                                                                                | The Data tables section with one consignment selected across a filter and the pager at its bounds                                                                                                                               | Data tables journey         |
+| `sortable-list-roles`                                                                                                                                                                                                                                                 | The Sortable list section after a parcel moves inside the Danger lane                                                                                                                                                           | Sortable list journey       |
 | `live-components-disclosure`, `live-components-overlays`, and `live-components-motion`                                                                                                                                                                                | The JavaScript cards with the details expanded, a popover open, and the second slide shown                                                                                                                                      | JavaScript journey          |
 | `suggestion-lists-rest`, `suggestion-lists-matched`, `suggestion-lists-tall`, and `suggestion-lists-source`                                                                                                                                                           | The Local filter figure at rest, the ports narrowed by hav with each match painted, every port open at the height token, and the Port directory after its source completes                                                      | Suggestion lists journey    |
 | `suggestion-lists-flipped`                                                                                                                                                                                                                                            | The viewport with the Vessel list flipped above its field at the foot of the window                                                                                                                                             | Suggestion lists journey    |

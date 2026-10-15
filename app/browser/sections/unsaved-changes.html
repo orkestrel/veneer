@@ -1,34 +1,132 @@
-<form class="card card-body" data-vn-form aria-label="Dispatch preferences">
-	<div class="mb-3">
-		<label class="form-label" for="sentinel-reference">Dispatch reference</label>
-		<input
-			class="form-control"
-			id="sentinel-reference"
-			name="reference"
-			autocomplete="off"
-			value="Northbound parcels"
-		/>
+<div class="row row-cols-1 g-3">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="unsaved-changes-guard-title">
+			<div class="card-body">
+				<form data-vn-form aria-label="Dispatch preferences">
+					<div class="mb-3">
+						<label class="form-label" for="sentinel-reference">Dispatch reference</label>
+						<input
+							class="form-control"
+							id="sentinel-reference"
+							name="reference"
+							autocomplete="off"
+							value="Northbound parcels"
+						/>
+					</div>
+					<div class="mb-3">
+						<label class="form-label" for="sentinel-service">Dispatch service</label>
+						<select class="form-select" id="sentinel-service" name="service" autocomplete="off">
+							<option value="standard">Standard</option>
+							<option value="express">Express</option>
+						</select>
+					</div>
+					<div class="form-check mb-3">
+						<input
+							class="form-check-input"
+							type="checkbox"
+							id="sentinel-notify"
+							name="notify"
+							checked
+						/>
+						<label class="form-check-label" for="sentinel-notify">Send dispatch updates</label>
+					</div>
+					<div class="d-flex flex-wrap align-items-center gap-2">
+						<button class="btn btn-primary" type="submit">Save dispatch preferences</button>
+						<button class="btn btn-outline-secondary" type="reset">
+							Reset dispatch preferences
+						</button>
+						<output
+							class="small text-body-secondary"
+							aria-live="polite"
+							aria-atomic="true"
+							aria-label="Save status"
+							>All changes saved</output
+						>
+					</div>
+				</form>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="unsaved-changes-guard-title" class="d-block fw-semibold"
+					>Unsaved changes guard</span
+				>
+				<span class="d-block text-body-secondary"
+					>An edit marks the form dirty and a save or a reset marks it clean. Leaving the page while
+					the form is dirty asks first.</span
+				>
+			</figcaption>
+		</figure>
 	</div>
-	<div class="mb-3">
-		<label class="form-label" for="sentinel-service">Dispatch service</label>
-		<select class="form-select" id="sentinel-service" name="service" autocomplete="off">
-			<option value="standard">Standard</option>
-			<option value="express">Express</option>
-		</select>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="unsaved-changes-feedback-title">
+			<div class="card-body">
+				<form data-form-validation novalidate aria-label="Contact details">
+					<div class="mb-3">
+						<label class="form-label" for="form-state-email">Contact email (required)</label>
+						<input
+							class="form-control"
+							id="form-state-email"
+							name="email"
+							type="email"
+							autocomplete="off"
+							required
+						/>
+						<div data-form-feedback="email"></div>
+					</div>
+					<output
+						class="d-block small text-body-secondary"
+						aria-live="polite"
+						aria-label="Form renders"
+						>Rendered 0 times</output
+					>
+				</form>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="unsaved-changes-feedback-title" class="d-block fw-semibold"
+					>Validation feedback</span
+				>
+				<span class="d-block text-body-secondary"
+					>Leave the field empty or enter a malformed address. After the field is touched, it takes
+					is-invalid and shows its message. A valid address clears both.</span
+				>
+			</figcaption>
+		</figure>
 	</div>
-	<div class="form-check mb-3">
-		<input class="form-check-input" type="checkbox" id="sentinel-notify" name="notify" checked />
-		<label class="form-check-label" for="sentinel-notify">Send dispatch updates</label>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="unsaved-changes-options-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">binding.feedback</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Maps a field name to its feedback destination. A visible destination takes
+						invalid-feedback and d-block.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">guard</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Asks before the page unloads while the form is dirty. It is on by default, and false
+						omits the listener.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">dirty.vn.form</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires when the form first differs from its acknowledged baseline.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">clean.vn.form</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires when the form matches its baseline again, after a save, a reset, or a reversal.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">render.vn.form</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Follows each binding render and the adapter's own projection. Not cancelable.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="unsaved-changes-options-title" class="d-block fw-semibold"
+					>Options and events</span
+				>
+				<span class="d-block text-body-secondary"
+					>Dirty and clean describe the comparison with the baseline and never persistence.</span
+				>
+			</figcaption>
+		</figure>
 	</div>
-	<div class="d-flex flex-wrap align-items-center gap-2">
-		<button class="btn btn-primary" type="submit">Save dispatch preferences</button>
-		<button class="btn btn-outline-secondary" type="reset">Reset dispatch preferences</button>
-		<output
-			class="small text-body-secondary"
-			aria-live="polite"
-			aria-atomic="true"
-			aria-label="Save status"
-			>All changes saved</output
-		>
-	</div>
-</form>
+</div>

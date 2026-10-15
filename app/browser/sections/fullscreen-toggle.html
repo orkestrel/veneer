@@ -57,4 +57,41 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="fullscreen-options-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">aria-pressed</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Every bound fullscreen button reports whether its host is the fullscreen element,
+						including a button added after entry.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">enter.vn.fullscreen</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires before the request. Cancelable: preventing it cancels entry.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">exit.vn.fullscreen</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires before exit. Cancelable: preventing it keeps the session.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">change.vn.fullscreen</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Reports entry or departure with the active state, including an exit the platform makes.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">error.vn.fullscreen</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Carries the rejection of a refused request, such as a permissions policy that denies
+						fullscreen.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="fullscreen-options-title" class="d-block fw-semibold">Options and events</span>
+				<span class="d-block text-body-secondary"
+					>The button reads no option. Keep the exit button inside the host so it stays reachable in
+					fullscreen.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>

@@ -149,4 +149,131 @@ Collect 2026-10-14 08:00</code></pre>
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="command-palette-recent-title">
+			<div class="card-body">
+				<button
+					type="button"
+					class="btn btn-outline-secondary"
+					data-bs-toggle="modal"
+					data-bs-target="#command-palette-recent"
+				>
+					Recent routes
+				</button>
+				<output
+					class="ms-2 small text-body-secondary"
+					aria-live="polite"
+					aria-label="Route status"
+				></output>
+				<div
+					id="command-palette-recent"
+					class="modal"
+					tabindex="-1"
+					aria-labelledby="command-palette-recent-label"
+					data-vn-palette
+				>
+					<div class="modal-dialog modal-dialog-scrollable">
+						<div class="modal-content">
+							<div class="modal-header gap-2">
+								<h2 id="command-palette-recent-label" class="visually-hidden">Routes</h2>
+								<input
+									class="form-control"
+									type="search"
+									placeholder="Find a route"
+									aria-label="Find a route"
+									autocomplete="off"
+									autocapitalize="none"
+									spellcheck="false"
+									enterkeyhint="go"
+								/>
+								<button
+									type="button"
+									class="btn-close flex-shrink-0"
+									data-bs-dismiss="modal"
+									aria-label="Close routes"
+								></button>
+							</div>
+							<div class="modal-body p-0">
+								<div class="dropdown-menu position-static d-block w-100 border-0 rounded-0">
+									<div role="listbox" aria-labelledby="command-palette-recent-label">
+										<div
+											role="group"
+											aria-labelledby="command-palette-recent-heading"
+											data-vn-recent
+										>
+											<div
+												role="presentation"
+												id="command-palette-recent-heading"
+												class="small fw-semibold text-body-secondary px-3 pt-2 pb-1"
+											>
+												Recent
+											</div>
+										</div>
+										<div role="group" aria-labelledby="command-palette-routes-heading">
+											<div
+												role="presentation"
+												id="command-palette-routes-heading"
+												class="small fw-semibold text-body-secondary px-3 pt-2 pb-1"
+											>
+												Routes
+											</div>
+											<button type="button" role="option" class="dropdown-item ps-4">
+												Plan Rotterdam
+											</button>
+											<button type="button" role="option" class="dropdown-item ps-4">
+												Plan Hamburg
+											</button>
+											<button type="button" role="option" class="dropdown-item ps-4">
+												Plan Antwerp
+											</button>
+										</div>
+									</div>
+									<p class="dropdown-item-text mb-0" data-vn-empty>No matching routes</p>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="command-palette-recent-title" class="d-block fw-semibold">Recent choices</span>
+				<span class="d-block text-body-secondary"
+					>Choose a route, then open the list again with a blank field. The Recent group lists the
+					last choices first and hides while you filter.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="command-palette-options-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">key</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A letter or a digit. Control or Meta with it opens and closes the palette from anywhere
+						and projects aria-keyshortcuts on the field. It does nothing while another dialog is
+						open. The specimens claim no key, because Control and K belong to Go to.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-recent</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Marks a group that receives copies of the last five chosen options, most recent first.
+						The copies show only while the field is blank.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">select.vn.palette</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Proposes a choice before the modal hides with the option, its value, its label, and the
+						input path. Cancelable: preventing it keeps the palette open and clicks nothing.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="command-palette-options-title" class="d-block fw-semibold"
+					>Options and events</span
+				>
+				<span class="d-block text-body-secondary"
+					>The recent list lives for the lifetime of the palette and stores nothing.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>

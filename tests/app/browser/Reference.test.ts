@@ -119,11 +119,13 @@ describe('reference design', () => {
 			)
 			.toBe(true)
 		expect
-			.soft(document.querySelector('#live-components .ratio, #engine-demo.overflow-y-auto'))
+			.soft(
+				document.querySelector(
+					'#live-components .ratio, #live-components .overflow-y-auto, #live-components [data-bs-spy]',
+				),
+			)
 			.toBeNull()
-		expect
-			.soft(document.querySelector('#example-navigation')?.classList.contains('sticky-top'))
-			.toBe(true)
+		expect.soft(document.querySelector('#example-navigation')).toBeNull()
 		for (const button of document.querySelectorAll('#column-sort [data-table-sort]')) {
 			expect
 				.soft(

@@ -86,7 +86,7 @@ input, the Intake status, and the Accepted files and Refused files lists, each o
 row; a refusal row takes `list-group-item-danger` with its octagon icon. Each of these sections
 ends with a one-line Related paragraph.
 
-Reference cards end at their content. At `xl` short specimens pair; viewport-height specimens, display headings, and an unpaired final frame span the row. Matrix column headers use the body font and start alignment. The index gives each reference rail group its own card, with page and Veneer addition counts derived from the registry. Native examples use adjacent copy readouts, a screen-lock switch, grouped move icons, and numeric range readouts. JavaScript uses document scrolling beneath its sticky pill bar until the figures lane restructures its specimens.
+Reference cards end at their content. At `xl` short specimens pair; viewport-height specimens, display headings, and an unpaired final frame span the row. Matrix column headers use the body font and start alignment. The index gives each reference rail group its own card, with page and Veneer addition counts derived from the registry. Native examples use adjacent copy readouts, a screen-lock switch, grouped move icons, and numeric range readouts. JavaScript uses document scrolling: its two scope figures and four example figures are plain top-level figures under the standard On this page strip, with no sticky bar, no scroll-spy region, and no nested scroll. An Options and events figure is a definition list in a card body, so it adds no scroll region at any width.
 
 ## Color mode and theme
 

@@ -1,55 +1,102 @@
-<figure class="card mb-0" aria-labelledby="follow-log-caption">
-	<div class="card-body">
-		<p class="small text-body-secondary">Sample dispatch activity, oldest first.</p>
-		<button type="button" class="btn btn-primary mb-3" data-follow-start>
-			Stream dispatch update
-		</button>
-		<div
-			id="follow-activity"
-			class="overflow-auto svh-25 border rounded px-3 pt-3"
-			role="log"
-			aria-label="Dispatch activity"
-			tabindex="0"
-			data-vn-follow
-		>
-			<article class="border-bottom py-2">
-				<h3 class="h6 mb-1">Manifest received</h3>
-				<p class="small text-body-secondary mb-0">
-					The morning manifest arrived from Harbor Express.
-				</p>
-			</article>
-			<article class="border-bottom py-2">
-				<h3 class="h6 mb-1">Documents checked</h3>
-				<p class="small text-body-secondary mb-0">
-					The loading team confirmed the shipment documents.
-				</p>
-			</article>
-			<article class="border-bottom py-2">
-				<h3 class="h6 mb-1">Berth assigned</h3>
-				<p class="small text-body-secondary mb-0">The vessel is expected at the north terminal.</p>
-			</article>
-			<article class="border-bottom py-2">
-				<h3 class="h6 mb-1">Loading started</h3>
-				<p class="small text-body-secondary mb-0">The first containers are ready for departure.</p>
-			</article>
-			<article class="border-bottom py-2">
-				<h3 class="h6 mb-1">Departure update</h3>
-				<p class="small text-body-secondary mb-0" data-follow-stream>
-					The loading team is preparing the departure update.
-				</p>
-			</article>
-			<div data-vn-follow-end></div>
-		</div>
-		<button
-			type="button"
-			class="btn btn-sm btn-outline-secondary mt-2"
-			command="--follow"
-			commandfor="follow-activity"
-		>
-			Jump to newest
-		</button>
+<div class="row row-cols-1 g-3">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="follow-log-caption">
+			<div class="card-body">
+				<p class="small text-body-secondary">Sample dispatch activity, oldest first.</p>
+				<button type="button" class="btn btn-primary mb-3" data-follow-start>
+					Stream dispatch update
+				</button>
+				<div
+					id="follow-activity"
+					class="overflow-auto svh-25 border rounded px-3 pt-3"
+					role="log"
+					aria-label="Dispatch activity"
+					tabindex="0"
+					data-vn-follow
+				>
+					<article class="border-bottom py-2">
+						<h3 class="h6 mb-1">Manifest received</h3>
+						<p class="small text-body-secondary mb-0">
+							The morning manifest arrived from Harbor Express.
+						</p>
+					</article>
+					<article class="border-bottom py-2">
+						<h3 class="h6 mb-1">Documents checked</h3>
+						<p class="small text-body-secondary mb-0">
+							The loading team confirmed the shipment documents.
+						</p>
+					</article>
+					<article class="border-bottom py-2">
+						<h3 class="h6 mb-1">Berth assigned</h3>
+						<p class="small text-body-secondary mb-0">
+							The vessel is expected at the north terminal.
+						</p>
+					</article>
+					<article class="border-bottom py-2">
+						<h3 class="h6 mb-1">Loading started</h3>
+						<p class="small text-body-secondary mb-0">
+							The first containers are ready for departure.
+						</p>
+					</article>
+					<article class="border-bottom py-2">
+						<h3 class="h6 mb-1">Departure update</h3>
+						<p class="small text-body-secondary mb-0" data-follow-stream>
+							The loading team is preparing the departure update.
+						</p>
+					</article>
+					<div data-vn-follow-end></div>
+				</div>
+				<button
+					type="button"
+					class="btn btn-sm btn-outline-secondary mt-2"
+					command="--follow"
+					commandfor="follow-activity"
+				>
+					Jump to newest
+				</button>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="follow-log-caption" class="d-block fw-semibold">Dispatch activity log</span>
+				<span class="d-block text-body-secondary"
+					>Scroll up to read earlier activity. Jump to newest returns focus to the log.</span
+				>
+			</figcaption>
+		</figure>
 	</div>
-	<figcaption id="follow-log-caption" class="card-footer bg-transparent small">
-		Scroll up to read earlier activity. Jump to newest returns focus to the log.
-	</figcaption>
-</figure>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="follow-log-options-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-follow</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Marks a focusable scroll host. Its final direct child carries the end marker.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-following</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The engine writes it while the reader rests at the end and removes it on departure.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">command="--follow"</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A button outside the host scrolls to the end, focuses the log, and hides while the log
+						follows.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">follow.vn.follow</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Reports arrival at the end once scrolling settles.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">leave.vn.follow</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Reports departure from the end once scrolling settles.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="follow-log-options-title" class="d-block fw-semibold">Options and events</span>
+				<span class="d-block text-body-secondary"
+					>The page chooses the log role and the live attributes. Smooth scrolling becomes instant
+					under reduced motion.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>

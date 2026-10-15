@@ -1526,8 +1526,7 @@ export async function openGoTo(shortcut = true): Promise<void> {
  */
 export async function enterShowcaseRegion(name: string): Promise<void> {
 	const { TITLE } = await import('@app/browser')
-	const title = name === 'Live examples' ? 'JavaScript' : name
-	if (document.title !== `${title} · ${TITLE}`) await clickContents(title)
+	if (document.title !== `${name} · ${TITLE}`) await clickContents(name)
 }
 
 /**
@@ -3845,12 +3844,10 @@ export async function buildComponent(
 	variant: JourneyVariant,
 ): Promise<ComponentSpecimen> {
 	if (mounted !== undefined) {
-		const title =
-			scenario.specimen.region === 'Live examples' ? 'JavaScript' : scenario.specimen.region
 		if (
 			document
 				.querySelector('[data-workbench-screen]:not([hidden])')
-				?.getAttribute('data-workbench-title') !== title
+				?.getAttribute('data-workbench-title') !== scenario.specimen.region
 		)
 			await closeComponentDialogs()
 		await enterShowcaseRegion(scenario.specimen.region)
@@ -3945,7 +3942,7 @@ export const BUTTON_SCENARIOS: ReadonlyArray<
 	[
 		{ region: 'Buttons', control: 'Email updates' },
 		{ region: 'Buttons', control: 'Desktop alerts' },
-		{ region: 'Live examples', control: 'Toggle selection' },
+		{ region: 'JavaScript', control: 'Toggle selection' },
 	]
 		.flatMap((specimen) =>
 			[false, true].flatMap((pressed) =>
@@ -4031,7 +4028,7 @@ export const ALERT_SCENARIOS: ReadonlyArray<
 > = Object.freeze(
 	[
 		{ region: 'Alerts', control: 'Close', text: 'Unsaved changes.' },
-		{ region: 'Live examples', control: 'Dismiss notice', text: 'This is an example notice.' },
+		{ region: 'JavaScript', control: 'Dismiss notice', text: 'This is an example notice.' },
 	]
 		.flatMap((specimen) =>
 			['{Escape}', 'click', '{Enter}', ' '].map(
@@ -4179,7 +4176,7 @@ export const COLLAPSE_SCENARIOS: ReadonlyArray<
 		},
 		{ region: 'Collapse', control: 'Order filters', text: 'Filters: open orders, this month.' },
 		{
-			region: 'Live examples',
+			region: 'JavaScript',
 			control: 'Expand details',
 			text: 'This panel opens and closes without replacing its content.',
 		},
@@ -4408,7 +4405,7 @@ export const TAB_SCENARIOS: readonly ComponentScenario[] = Object.freeze(
 			},
 		},
 		{
-			region: 'Live examples',
+			region: 'JavaScript',
 			content: {
 				Details: 'Expand details',
 				Notes: 'Tab selection keeps the panel and its accessible state together.',
@@ -4790,7 +4787,7 @@ export const POPOVER_SCENARIOS: ReadonlyArray<
 			text: 'Invoice paid Payment for invoice INV-2048 cleared on 2026-09-30.',
 		},
 		{
-			region: 'Live examples',
+			region: 'JavaScript',
 			control: 'More context',
 			text: 'More context Click this button again to close the example.',
 		},
@@ -4908,7 +4905,7 @@ export const TOAST_SCENARIOS: ReadonlyArray<
 			text: 'The customs invoice finished uploading.',
 		},
 		{
-			region: 'Live examples',
+			region: 'JavaScript',
 			control: 'Dismiss notification',
 			opener: 'Show notification',
 			text: 'The notification stays until you dismiss it.',
@@ -5156,7 +5153,7 @@ export const CAROUSEL_SCENARIOS: ReadonlyArray<
 			indicators: ['Sketch 1', 'Sketch 2'],
 		},
 		{
-			region: 'Live examples',
+			region: 'JavaScript',
 			control: 'Next slide',
 			options: ['Previous slide', 'Next slide'],
 			siblings: ['Navigation starts with a clear next step.', 'Go back whenever you need to.'],
@@ -5335,7 +5332,7 @@ async function actOnOverlayControl(context: ComponentSpecimen, event: string): P
 		keys !== 'click' &&
 		document.activeElement !== context.buttons?.get(context.control)
 	) {
-		await clickContents(context.region === 'Live examples' ? 'JavaScript' : context.region)
+		await clickContents(context.region)
 		await traverseAccessibleWithin(context.region, 'button', context.control)
 	}
 	const names = ['show', 'shown', 'hide', 'hidden', 'hidePrevented'].map(
@@ -5435,7 +5432,7 @@ export const OFFCANVAS_SCENARIOS: ReadonlyArray<
 			options: ['Close'],
 		},
 		{
-			region: 'Live examples',
+			region: 'JavaScript',
 			control: 'Open side panel',
 			dialog: 'Side panel example',
 			text: 'Supporting information stays within reach.',
@@ -5499,7 +5496,7 @@ export const MODAL_SCENARIOS: ReadonlyArray<
 			options: ['Close', 'Accept the terms'],
 		},
 		{
-			region: 'Live examples',
+			region: 'JavaScript',
 			control: 'Open dialog',
 			dialog: 'Dialog example',
 			text: 'The menu and hint share this dialog.',
@@ -5579,7 +5576,7 @@ export const DIALOG_DROPDOWN_SCENARIOS: ReadonlyArray<
 		{ from: true, event: 'outside', to: false },
 	].map(({ from, event, to }): ComponentScenario<`expanded=${DropdownInterface['visible']}`> => ({
 		specimen: {
-			region: 'Live examples',
+			region: 'JavaScript',
 			control: 'Example menu',
 			opener: 'Open dialog',
 			dialog: 'Dialog example',
@@ -5698,7 +5695,7 @@ export const DIALOG_TOOLTIP_SCENARIOS: ReadonlyArray<
 			clicks,
 		}): ComponentScenario<Extract<TipInterface['phase'], 'shown' | 'hidden'>> => ({
 			specimen: {
-				region: 'Live examples',
+				region: 'JavaScript',
 				control: 'Show hint',
 				opener: 'Open dialog',
 				dialog: 'Dialog example',
@@ -5828,7 +5825,7 @@ export function readScrollspySelection(context: Pick<ComponentSpecimen, 'navigat
 
 /**
  * Presses a scroll key and waits for its scroll completion and the engine's intersection delivery.
- * @param region - The Live examples region that must contain focus while the document can scroll.
+ * @param region - The region that must contain focus while the document can scroll.
  * @param key - The keyboard input to send.
  * @param navigation - The accessible name of the navigation whose first link names a spied section.
  * @returns A promise that resolves after an intersection notification following the input.
@@ -5886,171 +5883,6 @@ export async function pressScrollKey(
 		observer.disconnect()
 	}
 }
-
-async function scrollComponentTo(
-	context: ComponentSpecimen,
-	destination: string,
-	key: '{ArrowUp}' | '{ArrowDown}',
-): Promise<void> {
-	const region = page.getByRole('region', { name: context.region, exact: true }).element()
-	if (!(region instanceof HTMLElement)) throw new Error('Scrollspy region is not an HTML element')
-	const scroller = requireValue(document.scrollingElement)
-	while (readScrollspySelection(context) !== destination) {
-		const movable =
-			key === '{ArrowUp}'
-				? scroller.scrollTop > 0
-				: Math.ceil(scroller.scrollTop + scroller.clientHeight) < scroller.scrollHeight
-		if (!movable)
-			throw new Error(
-				`Scrolling ${key} cannot reach ${destination}: active=${readScrollspySelection(context)}, top=${scroller.scrollTop}, height=${scroller.clientHeight}, extent=${scroller.scrollHeight}`,
-			)
-		const before = scroller.scrollTop
-		await pressScrollKey(region, key, requireValue(context.navigation))
-		if (scroller.scrollTop === before)
-			throw new Error(
-				`Scrolling ${key} cannot reach ${destination}: active=${readScrollspySelection(context)}, top=${scroller.scrollTop}, height=${scroller.clientHeight}, extent=${scroller.scrollHeight}`,
-			)
-	}
-}
-
-async function assertScrollspySelection(context: ComponentSpecimen, state: string): Promise<void> {
-	await waitForCondition(
-		`Scrollspy selects ${state}`,
-		() => readScrollspySelection(context) === state,
-		COMPONENT_WAIT,
-	)
-	const link = page
-		.getByRole('navigation', { name: requireValue(context.navigation), exact: true })
-		.getByRole('link', { name: state, exact: true })
-		.element()
-	const section = requireValue(
-		document.getElementById(requireValue(link.getAttribute('href')).slice(1)),
-	)
-	const box = section.getBoundingClientRect()
-	if (box.bottom <= 0 || box.top >= innerHeight)
-		throw new Error(`Scrollspy selects ${state} outside its scroll viewport`)
-}
-
-async function revealScrollspy(context: ComponentSpecimen): Promise<void> {
-	const region = page.getByRole('region', { name: context.region, exact: true }).element()
-	if (document.activeElement !== region) {
-		await clickContents('JavaScript')
-		await traverseAccessibleWithin('JavaScript', 'region', context.region)
-		await settleShowcaseScroll()
-	}
-}
-
-async function arrangeScrollspySelection(context: ComponentSpecimen, state: string): Promise<void> {
-	await revealScrollspy(context)
-	const region = page.getByRole('region', { name: context.region, exact: true }).element()
-	if (!(region instanceof HTMLElement)) throw new Error('Scrollspy region is not an HTML element')
-	// Active-link identity alone does not capture the observer's direction and intersection history.
-	// Restore the same boundary and approach for every row, including an already selected section.
-	await pressScrollKey(
-		region,
-		state === 'Motion' || (innerWidth === 1280 && state === 'Disclosure') ? '{End}' : '{Home}',
-		requireValue(context.navigation),
-	)
-	if (state !== 'Feedback' && state !== 'Motion')
-		await scrollComponentTo(
-			context,
-			state,
-			innerWidth === 1280 && state === 'Disclosure' ? '{ArrowUp}' : '{ArrowDown}',
-		)
-	await assertScrollspySelection(context, state)
-}
-
-async function actOnScrollspyControl(context: ComponentSpecimen, event: string): Promise<void> {
-	const region = page.getByRole('region', { name: context.region, exact: true }).element()
-	if (!(region instanceof HTMLElement)) throw new Error('Scrollspy region is not an HTML element')
-	const recorder = createRecorder<readonly [Event]>()
-	const before = readScrollspySelection(context)
-	const scroller = requireValue(document.scrollingElement)
-	const top = scroller.scrollTop
-	region.addEventListener('activate.bs.scrollspy', recorder.handler)
-	try {
-		const [door, destination] = event.split(':')
-		if (door === 'down' || door === 'up')
-			await scrollComponentTo(
-				context,
-				requireValue(destination),
-				door === 'down' ? '{ArrowDown}' : '{ArrowUp}',
-			)
-		else await pressScrollKey(region, event, requireValue(context.navigation))
-		await waitForCondition(
-			'scrollspy completes the input',
-			() =>
-				readScrollspySelection(context) ===
-				(destination ?? (event === '{Home}' ? 'Feedback' : event === '{End}' ? 'Motion' : before)),
-			COMPONENT_WAIT,
-		)
-		if (readScrollspySelection(context) !== before && recorder.count === 0)
-			throw new Error('Scrollspy changed without an activation event')
-		if (readScrollspySelection(context) !== before && top === scroller.scrollTop)
-			throw new Error('Scrollspy changed without keyboard scrolling')
-		if (event === '{Escape}' && (recorder.count !== 0 || top !== scroller.scrollTop))
-			throw new Error('Escape changed scrollspy')
-	} finally {
-		region.removeEventListener('activate.bs.scrollspy', recorder.handler)
-	}
-}
-
-/** Lists the width-dependent observer paths, boundary keys, and unchanged Escape through scrolling. */
-export const SCROLLSPY_SCENARIOS: readonly ComponentScenario[] = Object.freeze(
-	[390, 1280].flatMap((width) =>
-		['Feedback', 'Disclosure', 'Overlays', 'Motion'].flatMap((from, index, sections) =>
-			[
-				{ event: '{Home}', to: 'Feedback' },
-				{ event: '{End}', to: 'Motion' },
-				{ event: '{Escape}', to: from },
-				...(index < sections.length - 1
-					? [
-							{
-								event: 'down',
-								to:
-									width === 1280
-										? from === 'Feedback'
-											? 'Overlays'
-											: 'Motion'
-										: requireValue(sections[index + 1]),
-							},
-						]
-					: []),
-				...(index > 0
-					? [
-							{
-								event: 'up',
-								to:
-									width === 1280
-										? from === 'Motion'
-											? 'Disclosure'
-											: 'Feedback'
-										: from === 'Overlays'
-											? 'Feedback'
-											: requireValue(sections[index - 1]),
-							},
-						]
-					: []),
-			].map(({ event, to }): ComponentScenario => ({
-				specimen: {
-					region: 'Live examples',
-					control: 'Live examples',
-					navigation: 'Examples',
-					widths: [width],
-				},
-				transition: {
-					name: `Scrollspy ${from} through ${event}`,
-					from,
-					event: event === 'down' || event === 'up' ? `${event}:${to}` : event,
-					to,
-				},
-				arrange: arrangeScrollspySelection,
-				act: actOnScrollspyControl,
-				assert: assertScrollspySelection,
-			})),
-		),
-	),
-)
 
 /**
  * Chains rows whose destination supplies the next row's starting state on the same specimen.
@@ -6176,17 +6008,6 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 		state: readOverlayVisibility,
 	},
 	...['light-390', 'light-1280'].flatMap((variant) => [
-		{
-			family: `scrollspy-${variant.split('-')[1]}`,
-			motion: true,
-			variant,
-			scenarios: sequenceComponentScenarios(
-				SCROLLSPY_SCENARIOS.filter(({ specimen }) =>
-					specimen.widths?.includes(Number(variant.split('-')[1])),
-				),
-			),
-			state: readScrollspySelection,
-		},
 		{
 			family: `navbar-${variant.split('-')[1]}`,
 			motion: true,

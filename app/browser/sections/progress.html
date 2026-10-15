@@ -217,4 +217,38 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="progress-native-title">
+			<div class="card-body vstack row-gap-3">
+				<div>
+					<p class="small text-body-secondary mb-1">Bootstrap bar at 25%</p>
+					<div
+						class="progress"
+						role="progressbar"
+						aria-label="Route completed by class"
+						aria-valuenow="25"
+						aria-valuemin="0"
+						aria-valuemax="100"
+					>
+						<div class="progress-bar col-3"></div>
+					</div>
+				</div>
+				<div>
+					<p class="small text-body-secondary mb-1">Native element at 25 of 100</p>
+					<progress value="25" max="100" aria-label="Route completed natively">25%</progress>
+				</div>
+				<div>
+					<p class="small text-body-secondary mb-1">Native element at 8 of 12</p>
+					<progress value="8" max="12" aria-label="Pallets loaded">8 of 12</progress>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="progress-native-title" class="d-block fw-semibold">Native progress element</span>
+				<span class="d-block text-body-secondary"
+					>The element takes Bootstrap's track, height, and fill from its value and maximum. It
+					needs no width.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>

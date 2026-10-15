@@ -37,7 +37,6 @@ import {
 	createToast,
 	createToastPlugin,
 	createCarousel,
-	createScrollspyPlugin,
 	createFullscreenPlugin,
 	FULLSCREEN_EVENTS,
 	MODAL_EVENTS,
@@ -1120,19 +1119,11 @@ describe('Showcase', () => {
 		}
 	})
 
-	it('refreshes hidden Scrollspy on reveal and preserves the carousel instance and selection', async () => {
+	it('preserves the carousel instance and selection across a departure and return', async () => {
 		const showcase = new Showcase(document)
 		try {
 			showcase.start()
-			const registry = new Registry(document)
-			const host = requireValue(document.getElementById('engine-demo'))
-			const spy = requireValue(registry.component(createScrollspyPlugin(), host))
-			expect(spy.current).toBeUndefined()
 			await clickContents('JavaScript')
-			await waitForCondition(
-				'revealed Scrollspy observes its sections',
-				() => spy.current !== undefined,
-			)
 			const carousel = createCarousel(requireValue(document.getElementById('example-carousel')))
 			carousel.select(1)
 			await waitForCondition(
@@ -1144,7 +1135,6 @@ describe('Showcase', () => {
 			await clickContents('JavaScript')
 			expect(createCarousel(carousel.element)).toBe(carousel)
 			expect(carousel.index).toBe(1)
-			expect(registry.component(createScrollspyPlugin(), host)).toBe(spy)
 		} finally {
 			showcase.destroy()
 		}

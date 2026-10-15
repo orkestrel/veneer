@@ -294,6 +294,15 @@ const STATES: readonly string[] = Object.freeze([
 	'input-tags-committed',
 	'input-tags-duplicate',
 	'tree-expanded',
+	'tree-lazy-loaded',
+	'tree-lazy-failed',
+	'input-tags-maximum',
+	'command-palette-recent',
+	'clear-command-combobox',
+	'clear-command-guard',
+	'unsaved-changes-invalid',
+	'column-sort-selected',
+	'sortable-list-roles',
 	'command-palette-open',
 	'toaster-ready',
 	'toaster-dialog',
@@ -1263,7 +1272,8 @@ describe('showcase journeys', () => {
 			() => readPerception('Toast queue'),
 			'Receipt queued from the dialog.',
 		)
-	})
+		// The expiry wait, the dialog, and the queued admission outlast the 15,000 ms browser default.
+	}, 30_000)
 
 	it('adds and removes recipients in Input tags and restores them with Reset', async () => {
 		await buildJourney(OWN, CAPTURE)
@@ -1329,6 +1339,146 @@ describe('showcase journeys', () => {
 		expect(
 			page.getByRole('treeitem', { name: 'Baltic service', exact: true }).elements(),
 		).toHaveLength(0)
+	})
+
+	it('opens a lazy folder, reports an offline archive, and reads the outline right to left', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Tree')
+		const region = page.getByRole('region', { name: 'Tree', exact: true }).element()
+		const mirrored = page
+			.getByRole('tree', { name: 'Right-to-left folders', exact: true })
+			.element()
+		expect(getComputedStyle(mirrored).direction).toBe('rtl')
+		expect(readPerception('Archive status')).toBe('No folder opened')
+		await clickAccessible('treeitem', 'Sailing archive')
+		await expect
+			.element(page.getByRole('treeitem', { name: 'Baltic sailings', exact: true }))
+			.toBeVisible()
+		await expect
+			.element(page.getByRole('treeitem', { name: 'North Sea sailings', exact: true }))
+			.toBeVisible()
+		expect(readPerception('Archive status')).toBe('2 folders opened')
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'tree-lazy-loaded', CAPTURE, region)
+		placed.add('tree-lazy-loaded')
+		await pressKeys('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowRight}')
+		await waitForText(
+			'the failed archive is reported',
+			() => readPerception('Archive status'),
+			'The archive is offline. Open it again to retry.',
+			{ exact: true },
+		)
+		expect(
+			page
+				.getByRole('treeitem', { name: 'Offline archive', exact: true })
+				.element()
+				.getAttribute('aria-expanded'),
+		).toBe('false')
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'tree-lazy-failed', CAPTURE, region)
+		placed.add('tree-lazy-failed')
+	})
+
+	it('refuses a third reviewer in Input tags and words the refusal', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Input tags')
+		const region = page.getByRole('region', { name: 'Input tags', exact: true }).element()
+		const field = page.getByRole('combobox', { name: 'Reviewers (up to 2)', exact: true })
+		for (const address of ['lead@harborexpress.test', 'audit@harborexpress.test']) {
+			await field.fill(address)
+			await pressKeys('{Enter}')
+			await expect
+				.element(page.getByRole('button', { name: `Remove ${address}`, exact: true }))
+				.toBeVisible()
+		}
+		await field.fill('third@harborexpress.test')
+		await pressKeys('{Enter}')
+		await expect
+			.element(page.getByText('Only 2 reviewers fit here.', { exact: true }))
+			.toBeVisible()
+		expect(readValue('combobox', 'Reviewers (up to 2)')).toBe('third@harborexpress.test')
+		expect(
+			page.getByRole('button', { name: /^Remove (lead|audit|third)@/u }).elements(),
+		).toHaveLength(2)
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'input-tags-maximum', CAPTURE, region)
+		placed.add('input-tags-maximum')
+		await field.fill('')
+		await pressKeys('{Escape}')
+	})
+
+	it('lists a chosen route as Recent when the palette opens again', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Command palette')
+		const dialog = page.getByRole('dialog', { name: 'Routes', exact: true })
+		for (const [query, label] of [
+			['hamburg', 'Plan Hamburg'],
+			['antwerp', 'Plan Antwerp'],
+		] as const) {
+			await clickAccessible('button', 'Recent routes')
+			await expect.element(dialog).toBeVisible()
+			await waitForAnimations(dialog.element())
+			await page.getByRole('combobox', { name: 'Find a route', exact: true }).fill(query)
+			expect(dialog.getByRole('option').elements().map(readName)).toEqual([label])
+			await pressKeys('{Enter}')
+			await waitForText(
+				'the choice is reported',
+				() => readPerception('Route status'),
+				`Chose ${label}`,
+				{ exact: true },
+			)
+			expect(countDialogs('Routes')).toBe(0)
+		}
+		await clickAccessible('button', 'Recent routes')
+		await expect.element(dialog).toBeVisible()
+		await waitForAnimations(dialog.element())
+		expect(dialog.getByRole('option').elements().map(readName)).toEqual([
+			'Plan Antwerp',
+			'Plan Hamburg',
+			'Plan Rotterdam',
+			'Plan Hamburg',
+			'Plan Antwerp',
+		])
+		await placeViewportCapture(PORTFOLIO, 'command-palette-recent', CAPTURE)
+		placed.add('command-palette-recent')
+		await pressKeys('{Escape}')
+		expect(countDialogs('Routes')).toBe(0)
+	})
+
+	it('clears a combobox and a plain input and leaves a read-only input alone', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Clear button')
+		const region = page.getByRole('region', { name: 'Clear button', exact: true }).element()
+		const harbor = page.getByRole('combobox', { name: 'Choose a harbor', exact: true })
+		await harbor.fill('Ham')
+		await expect.element(page.getByRole('option', { name: 'Hamburg', exact: true })).toBeVisible()
+		await pressKeys('{ArrowDown}{Enter}')
+		expect(readValue('combobox', 'Choose a harbor')).toBe('Hamburg')
+		expect(requireValue(document.querySelector<HTMLSelectElement>('#clear-harbor')).value).toBe(
+			'hamburg',
+		)
+		await clickAccessible('button', 'Clear harbor')
+		expect(readValue('combobox', 'Choose a harbor')).toBe('')
+		expect(requireValue(document.querySelector<HTMLSelectElement>('#clear-harbor')).value).toBe('')
+		expect(document.activeElement).toBe(harbor.element())
+		await clickAccessible('button', 'Clear note')
+		expect(readValue('textbox', 'Delivery note')).toBe('')
+		expect(document.activeElement).toBe(
+			page.getByRole('textbox', { name: 'Delivery note' }).element(),
+		)
+		await clickAccessible('button', 'Clear lookup')
+		expect(readValue('searchbox', 'Consignment lookup')).toBe('')
+		await placeShowcaseCapture(PORTFOLIO, 'clear-command-combobox', CAPTURE, region)
+		placed.add('clear-command-combobox')
+		await clickAccessible('button', 'Clear locked reference')
+		expect(readValue('textbox', 'Locked reference')).toBe('LF-2041')
+		await clickAccessible('button', 'Clear closed reference')
+		expect(requireValue(document.querySelector<HTMLInputElement>('#clear-closed')).value).toBe(
+			'LF-2042',
+		)
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'clear-command-guard', CAPTURE, region)
+		placed.add('clear-command-guard')
 	})
 
 	it('accepts an accented port through Autocomplete and runs a filtered palette action', async () => {
@@ -4247,7 +4397,7 @@ describe('showcase journeys', () => {
 			// that holds the closed modal's opener where `live-components` takes the whole section.
 			const frame =
 				owner === 'live-components'
-					? requireValue(document.getElementById('overlays'))
+					? requireValue(document.getElementById('live-components-overlays'))
 					: owner === 'overview'
 						? page.getByRole('region', { name, exact: true }).element()
 						: undefined
@@ -5209,6 +5359,106 @@ describe('showcase journeys', () => {
 		}
 	})
 
+	it('shows validation feedback on a touched field and clears it when the address is valid', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Form state')
+		const region = page.getByRole('region', { name: 'Form state', exact: true }).element()
+		const field = requireValue(document.querySelector<HTMLInputElement>('#form-state-email'))
+		expect(field.classList.contains('is-invalid')).toBe(false)
+		await typeAccessible('Contact email (required)', 'not-an-address')
+		await pressKeys('{Tab}')
+		await expect
+			.element(page.getByText('Enter an address such as desk@harborexpress.test.', { exact: true }))
+			.toBeVisible()
+		expect(field.classList.contains('is-invalid')).toBe(true)
+		expect(readPerception('Form renders')).toMatch(/^Rendered \d+ times?$/u)
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'unsaved-changes-invalid', CAPTURE, region)
+		placed.add('unsaved-changes-invalid')
+		await fillAccessible('Contact email (required)', 'desk@harborexpress.test')
+		await pressKeys('{Tab}')
+		await waitForCondition(
+			'a valid address clears the mark',
+			() => !field.classList.contains('is-invalid'),
+		)
+		expect(
+			page
+				.getByText('Enter an address such as desk@harborexpress.test.', { exact: true })
+				.elements()
+				.some(isRendered),
+		).toBe(false)
+	})
+
+	it('selects consignments across a filter and pages, and disables the pager at its bounds', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Data tables')
+		const region = page.getByRole('region', { name: 'Data tables', exact: true }).element()
+		expect(document.querySelector('[data-table-scope] [data-table-range]')?.textContent).toBe(
+			'1–3 of 5 · Page 1',
+		)
+		await clickAccessibleWithin('Data tables', 'checkbox', 'Select Harbour')
+		await waitForText(
+			'the selection is counted',
+			() => readPerception('Consignment selection'),
+			'1 consignment selected',
+			{ exact: true },
+		)
+		expect(
+			requireValue(
+				document.querySelector('[data-table-scope] tr[data-table-key="Harbour"]'),
+			).classList.contains('table-active'),
+		).toBe(true)
+		await clickAccessibleWithin('Data tables', 'button', 'Next')
+		await waitForText(
+			'the second page reads its range',
+			() => document.querySelector('[data-table-scope] [data-table-range]')?.textContent ?? '',
+			'4–5 of 5 · Page 2',
+			{ exact: true },
+		)
+		expect(
+			requireValue(
+				document.querySelector<HTMLButtonElement>('[data-table-scope] [data-table-move="next"]'),
+			).disabled,
+		).toBe(true)
+		expect(
+			requireValue(
+				document.querySelector<HTMLButtonElement>(
+					'[data-table-scope] [data-table-move="previous"]',
+				),
+			).disabled,
+		).toBe(false)
+		await fillAccessible('Find a consignment', 'North')
+		await waitForText(
+			'the filter narrows the range',
+			() => document.querySelector('[data-table-scope] [data-table-range]')?.textContent ?? '',
+			'1–1 of 1 · Page 1',
+			{ exact: true },
+		)
+		expect(readPerception('Consignment selection')).toBe('1 consignment selected')
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'column-sort-selected', CAPTURE, region)
+		placed.add('column-sort-selected')
+		await fillAccessible('Find a consignment', '')
+	})
+
+	it('moves a parcel inside a colored lane with Alt and an arrow key', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Sortable list')
+		const region = page.getByRole('region', { name: 'Sortable list', exact: true }).element()
+		const lane = requireValue(document.querySelector('ul[aria-label="Danger lane"]'))
+		await page.getByText('Danger parcel A', { exact: true }).click()
+		await pressKeys('{Alt>}{ArrowDown}{/Alt}')
+		await waitForCondition(
+			'the parcel moves below its neighbor',
+			() => lane.children[1]?.textContent === 'Danger parcel A',
+		)
+		expect(lane.nextElementSibling?.textContent).toBe('Moved to position 2 of 2')
+		await parkShowcasePointer()
+		await placeShowcaseCapture(PORTFOLIO, 'sortable-list-roles', CAPTURE, region)
+		placed.add('sortable-list-roles')
+		await pressKeys('{Alt>}{ArrowUp}{/Alt}')
+	})
+
 	it('enters and leaves fullscreen through the toggle button', async () => {
 		await page.viewport(OWN.width, OWN.height)
 		await import('../../../app/browser/main.js')
@@ -5763,11 +6013,11 @@ describe('showcase journeys', () => {
 	it('opens each Live components card in turn: the details, the popover, and the next slide', async () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('JavaScript')
-		const examples = page.getByRole('region', { name: 'Live examples', exact: true })
-		await clickAccessibleWithin('Live examples', 'button', 'Expand details')
+		const examples = page.getByRole('region', { name: 'JavaScript', exact: true })
+		await clickAccessibleWithin('JavaScript', 'button', 'Expand details')
 		await waitForState('button', 'Expand details', 'expanded')
 		await waitForAnimations(examples.element())
-		expect(readPerception('Live examples')).toContain(
+		expect(readPerception('JavaScript')).toContain(
 			'This panel opens and closes without replacing its content.',
 		)
 		await placeShowcaseCapture(
@@ -5777,9 +6027,9 @@ describe('showcase journeys', () => {
 			page.getByRole('figure', { name: 'Disclosure', exact: true }).element(),
 		)
 		placed.add('live-components-disclosure')
-		await clickAccessibleWithin('Live examples', 'button', 'Expand details')
+		await clickAccessibleWithin('JavaScript', 'button', 'Expand details')
 		await waitForState('button', 'Expand details', 'collapsed')
-		await clickAccessibleWithin('Live examples', 'button', 'More context')
+		await clickAccessibleWithin('JavaScript', 'button', 'More context')
 		await waitForState('button', 'More context', 'described')
 		await waitForAnimations(examples.element())
 		expect(
@@ -5793,9 +6043,9 @@ describe('showcase journeys', () => {
 			page.getByRole('region', { name: 'JavaScript', exact: true }).element(),
 		)
 		placed.add('live-components-overlays')
-		await clickAccessibleWithin('Live examples', 'button', 'More context')
+		await clickAccessibleWithin('JavaScript', 'button', 'More context')
 		await waitForState('button', 'More context', 'described', { absent: true })
-		await clickAccessibleWithin('Live examples', 'button', 'Next slide')
+		await clickAccessibleWithin('JavaScript', 'button', 'Next slide')
 		await expect
 			.element(page.getByRole('heading', { name: 'Second slide', exact: true }))
 			.toBeVisible()
@@ -5812,7 +6062,7 @@ describe('showcase journeys', () => {
 			page.getByRole('figure', { name: 'Motion', exact: true }).element(),
 		)
 		placed.add('live-components-motion')
-		await clickAccessibleWithin('Live examples', 'button', 'Previous slide')
+		await clickAccessibleWithin('JavaScript', 'button', 'Previous slide')
 		proven.add('Journey')
 	}, 60_000)
 
@@ -7182,10 +7432,10 @@ describe('showcase journeys', () => {
 					)
 					expect(await collectMissingShowcaseClasses()).toEqual([])
 					await clickContents('JavaScript')
-					await clickAccessibleWithin('Live examples', 'button', 'Dismiss notice')
+					await clickAccessibleWithin('JavaScript', 'button', 'Dismiss notice')
 					await waitForCondition(
 						'the live notice leaves',
-						() => !readPerception('Live examples').includes('This is an example notice.'),
+						() => !readPerception('JavaScript').includes('This is an example notice.'),
 						COMPONENT_WAIT,
 					)
 					expect(await collectMissingShowcaseClasses()).toEqual([])
@@ -8238,21 +8488,6 @@ describe('showcase statecharts', () => {
 					state: table.state,
 				})
 				try {
-					if (table.family.startsWith('scrollspy')) {
-						// Keep the visible result panel out of the document's scroll extent: End must
-						// reach the application's footer, not the harness's transition list.
-						harness.root.classList.add(
-							'position-fixed',
-							'bottom-0',
-							'end-0',
-							'w-25',
-							'vh-25',
-							'overflow-auto',
-							'bg-body',
-							'border',
-							'small',
-						)
-					}
 					expect(table.scenarios.length).toBeGreaterThan(0)
 					expect(harness.total).toBe(table.scenarios.length)
 					expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.total)).toBe(
@@ -8325,8 +8560,7 @@ describe('showcase statecharts', () => {
 				await parkShowcasePointer()
 			}
 		},
-		// Rule R7: 230,000 ms at 88 scenarios; slowest 73,352.0 ms (scrollspy-390 motion=true,
-		// task75-u9-journey-final) times 1.1637, rounded up, plus 5,000 is 91,000 ms, below the bound.
+		// Rule R7: the bound grows with the longest table, so a table that gains rows gains time.
 		10_000 + Math.max(...COMPONENT_TABLES.map(({ scenarios }) => scenarios.length)) * 2500,
 	)
 })

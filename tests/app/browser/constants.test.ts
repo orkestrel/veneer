@@ -299,6 +299,7 @@ describe('OWNERSHIP', () => {
 		const titles = (section: string): readonly string[] =>
 			OWNERSHIP.filter((owner) => owner.section === section).flatMap((owner) => owner.title ?? [])
 		expect(titles('borders')).toStrictEqual([
+			'Dashed borders',
 			'Border opacity',
 			'Border widths',
 			'Border sides',

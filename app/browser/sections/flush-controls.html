@@ -1,37 +1,110 @@
-<figure class="card mb-0" aria-labelledby="flush-controls-caption">
-	<div class="card-body vstack gap-3">
-		<div>
-			<label for="flush-route" class="form-label">Route name</label>
-			<input
-				id="flush-route"
-				class="form-control form-control-flush"
-				value="North pier"
-				autocomplete="off"
-			/>
-		</div>
-		<div>
-			<label for="flush-booking" class="form-label">Booking reference (read only)</label>
-			<input
-				id="flush-booking"
-				class="form-control form-control-flush"
-				value="LF-2041"
-				readonly
-				autocomplete="off"
-			/>
-		</div>
-		<div>
-			<label for="flush-closed" class="form-label">Closed route (unavailable)</label>
-			<input
-				id="flush-closed"
-				class="form-control form-control-flush"
-				value="South pier"
-				disabled
-				autocomplete="off"
-			/>
-		</div>
+<div class="row row-cols-1 row-cols-xl-2 g-3">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="flush-controls-caption">
+			<div class="card-body vstack gap-3">
+				<div>
+					<label for="flush-route" class="form-label">Route name</label>
+					<input
+						id="flush-route"
+						class="form-control form-control-flush"
+						value="North pier"
+						autocomplete="off"
+					/>
+				</div>
+				<div>
+					<label for="flush-booking" class="form-label">Booking reference (read only)</label>
+					<input
+						id="flush-booking"
+						class="form-control form-control-flush"
+						value="LF-2041"
+						readonly
+						autocomplete="off"
+					/>
+				</div>
+				<div>
+					<label for="flush-closed" class="form-label">Closed route (unavailable)</label>
+					<input
+						id="flush-closed"
+						class="form-control form-control-flush"
+						value="South pier"
+						disabled
+						autocomplete="off"
+					/>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="flush-controls-caption" class="d-block fw-semibold">Text inputs</span>
+				<span class="d-block text-body-secondary"
+					>Flush fields keep their padding and show an underline until focused. Read-only and
+					disabled fields keep the same space.</span
+				>
+			</figcaption>
+		</figure>
 	</div>
-	<figcaption id="flush-controls-caption" class="card-footer bg-transparent small">
-		Flush fields keep their padding and show an underline until focused. Read-only and disabled
-		fields keep the same space.
-	</figcaption>
-</figure>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="flush-controls-multiline-title">
+			<div class="card-body vstack gap-3">
+				<div>
+					<label for="flush-notes" class="form-label">Collection notes</label>
+					<textarea
+						id="flush-notes"
+						class="form-control form-control-flush"
+						rows="3"
+						autocomplete="off"
+					>
+Leave parcels at the gatehouse.</textarea>
+				</div>
+				<div>
+					<label for="flush-service" class="form-label">Service level</label>
+					<select id="flush-service" class="form-select form-control-flush" autocomplete="off">
+						<option>Standard</option>
+						<option>Express</option>
+					</select>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="flush-controls-multiline-title" class="d-block fw-semibold"
+					>Text area and select</span
+				>
+				<span class="d-block text-body-secondary"
+					>The text area and the select take the same underline.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="flush-controls-validation-title">
+			<div class="card-body vstack gap-3">
+				<div>
+					<label for="flush-valid" class="form-label">Pier code (valid)</label>
+					<input
+						id="flush-valid"
+						class="form-control form-control-flush is-valid"
+						value="NP-12"
+						autocomplete="off"
+					/>
+					<div class="valid-feedback">The pier code exists.</div>
+				</div>
+				<div>
+					<label for="flush-invalid" class="form-label">Pier code (invalid)</label>
+					<input
+						id="flush-invalid"
+						class="form-control form-control-flush is-invalid"
+						value="XX"
+						autocomplete="off"
+					/>
+					<div class="invalid-feedback">Enter a pier code such as NP-12.</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="flush-controls-validation-title" class="d-block fw-semibold"
+					>Validation states</span
+				>
+				<span class="d-block text-body-secondary"
+					>Valid and invalid fields keep Bootstrap's validation paint in place of the
+					underline.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>

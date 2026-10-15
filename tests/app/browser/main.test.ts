@@ -112,7 +112,7 @@ describe('application browser entry', () => {
 	it('boots the showcase and the engine, drives every plugin in the live components, and tears both down on page departure', async () => {
 		history.replaceState(null, '', location.pathname + location.search)
 		await import('../../../app/browser/main.js')
-		const root = requireValue(document.getElementById('engine-demo'))
+		const root = requireValue(document.getElementById('live-components'))
 		const main = requireValue(root.closest('main'))
 		const guarded = createRecorder<readonly [boolean]>()
 		const listening = new AbortController()
@@ -145,7 +145,6 @@ describe('application browser entry', () => {
 				),
 			).toHaveLength(0)
 			expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
-			const spy = createScrollspy(root)
 			await page.getByRole('button', { name: 'Dismiss notice', exact: true }).click()
 			expect(root.querySelector('#example-alert')).toBeNull()
 			await page.getByRole('button', { name: 'Toggle selection', exact: true }).click()
@@ -195,8 +194,6 @@ describe('application browser entry', () => {
 			await page.getByRole('button', { name: 'Next slide', exact: true }).click()
 			const carousel = createCarousel(requireValue(document.getElementById('example-carousel')))
 			await waitForCondition('second slide selected', () => carousel.index === 1)
-			await page.getByRole('link', { name: 'Feedback', exact: true }).click()
-			await waitForCondition('scrollspy feedback selected', () => spy.current?.hash === '#feedback')
 			window.dispatchEvent(new PageTransitionEvent('pagehide'))
 			for (const component of [
 				button,
@@ -209,7 +206,6 @@ describe('application browser entry', () => {
 				offcanvas,
 				popover,
 				carousel,
-				spy,
 			])
 				expect(component.destroyed).toBe(true)
 			expect(root.isConnected).toBe(false)

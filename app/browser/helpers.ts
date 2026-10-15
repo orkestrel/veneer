@@ -1,4 +1,5 @@
 import type { TableRow } from '@orkestrel/table'
+import type { TableRange } from '@orkestrel/table/browser'
 import type { IntakeIssue } from '@src/browser'
 import type {
 	Breakpoint,
@@ -473,6 +474,70 @@ export function buildElement<TTag extends keyof HTMLElementTagNameMap>(
 	if (tokens.length > 0) element.classList.add(...tokens)
 	if (text !== undefined) element.textContent = text
 	return element
+}
+
+/**
+ * Builds the detached tree rows a lazy parent answers its child request with.
+ *
+ * @param document - The document that owns the rows.
+ * @param level - The `aria-level` every row takes.
+ * @param labels - The row labels in order.
+ * @returns One `div.list-group-item.list-group-item-action` with `role="treeitem"` and the level per
+ * label, in the given order; none for no label.
+ *
+ * @example
+ * ```ts
+ * createTreeRows(document, 2, ['Baltic sailings']).map((row) => row.getAttribute('aria-level')) // ['2']
+ * ```
+ */
+export function createTreeRows(
+	document: Document,
+	level: number,
+	labels: readonly string[],
+): readonly HTMLElement[] {
+	return labels.map((label) => {
+		const row = buildElement(document, 'div', 'list-group-item list-group-item-action', label)
+		row.setAttribute('role', 'treeitem')
+		row.setAttribute('aria-level', String(level))
+		return row
+	})
+}
+
+/**
+ * Describes the consignment rows a page of the Data tables reference shows.
+ *
+ * @param range - The visible bounds, the total, and the page the binding reports.
+ * @returns `No matching consignments` for an empty view, otherwise the first and last row, the
+ * total, and the page, such as `1–3 of 5 · Page 1`.
+ *
+ * @example
+ * ```ts
+ * describeConsignments({ first: 1, last: 3, count: 5, page: 1, pages: 2, limit: 3 }) // '1–3 of 5 · Page 1'
+ * ```
+ */
+export function describeConsignments(range: TableRange): string {
+	return range.count === 0
+		? 'No matching consignments'
+		: `${range.first}–${range.last} of ${range.count} · Page ${range.page}`
+}
+
+/**
+ * Writes a status sentence into the output of the figure that holds a tree row.
+ *
+ * @param node - A row, or any element, inside the figure.
+ * @param text - The sentence the output reads.
+ *
+ * @remarks
+ * A node outside any figure, or a figure without an output, changes nothing.
+ *
+ * @example
+ * ```ts
+ * writeTreeStatus(row, '2 folders opened')
+ * ```
+ */
+export function writeTreeStatus(node: HTMLElement, text: string): void {
+	const output = node.closest('figure')?.querySelector('output')
+	if (output !== null && output !== undefined) output.value = text
 }
 
 /**

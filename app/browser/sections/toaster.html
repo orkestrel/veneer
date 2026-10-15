@@ -82,12 +82,55 @@
 					<p class="small text-body-secondary mb-0" data-vn-toaster-more></p>
 				</div>
 			</div>
-			<figcaption class="card-footer">
-				<h3 id="toaster-receipts-title" class="h6 mb-1">Receipts with a shared pause</h3>
-				<p class="small text-body-secondary mb-0">
-					Silent receipts remain visible without an announcement. The dialog holds queued receipts
-					until it closes.
-				</p>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="toaster-receipts-title" class="d-block fw-semibold"
+					>Receipts with a shared pause</span
+				>
+				<span class="d-block text-body-secondary"
+					>Silent receipts remain visible without an announcement. The dialog holds queued receipts
+					until it closes.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="toaster-options-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-limit</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The visible capacity, a positive integer. The default is 3. Waiting toasts stay hidden
+						and report their count.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-severity</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The value alert selects the assertive channel and keeps the toast until it is closed.
+						The default is the polite status channel.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-silent</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Shows the toast without announcing it.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-overlay</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Holds admission and timers while a dialog or drawer is open.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">admit.vn.toaster</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires before a toast enters the visible stack with the toast. Cancelable: an authored
+						toast stays hidden and a cloned one is removed.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">release.vn.toaster</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Follows a completed hide with the toast. Not cancelable.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="toaster-options-title" class="d-block fw-semibold">Options and events</span>
+				<span class="d-block text-body-secondary"
+					>Hover or focus anywhere in the stack pauses every timer.</span
+				>
 			</figcaption>
 		</figure>
 	</div>

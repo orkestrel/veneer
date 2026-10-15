@@ -1,47 +1,94 @@
 <div class="row row-cols-1 g-3">
-	<div class="col">
-		<article class="card" aria-labelledby="relative-time-dispatch">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="relative-time-card-title">
 			<div class="card-body">
 				<h3 id="relative-time-dispatch" class="h5">Dispatch confirmed</h3>
-				<p class="mb-0">Northwind Freight collected the Rotterdam consignment.</p>
+				<p>Northwind Freight collected the Rotterdam consignment.</p>
+				<p class="mb-0">
+					Updated
+					<time class="text-body-secondary" datetime="2026-10-07T09:30:00Z" data-vn-time
+						>2026-10-07</time
+					>
+				</p>
 			</div>
-			<div class="card-footer">
-				Updated
-				<time class="text-body-secondary" datetime="2026-10-07T09:30:00Z" data-vn-time
-					>2026-10-07</time
+			<figcaption class="card-footer bg-transparent small">
+				<span id="relative-time-card-title" class="d-block fw-semibold">Timestamp in a card</span>
+				<span class="d-block text-body-secondary"
+					>The element keeps its absolute date until the engine writes the relative text.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="relative-time-table-title">
+			<div class="card-body">
+				<table class="table mb-0">
+					<caption>
+						Dispatch updates
+					</caption>
+					<thead>
+						<tr>
+							<th scope="col">Consignment</th>
+							<th scope="col">Updated</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">Rotterdam</th>
+							<td><time datetime="2026-09-16T14:00:00Z" data-vn-time>2026-09-16</time></td>
+						</tr>
+						<tr>
+							<th scope="row">Antwerp</th>
+							<td><time datetime="2025-05-12T08:00:00Z" data-vn-time>2025-05-12</time></td>
+						</tr>
+					</tbody>
+				</table>
+				<output
+					class="d-block small text-body-secondary mt-2"
+					aria-live="polite"
+					aria-label="Relative time changes"
+					>0 changes</output
 				>
 			</div>
-		</article>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="relative-time-table-title" class="d-block fw-semibold"
+					>Timestamps in a table</span
+				>
+				<span class="d-block text-body-secondary"
+					>Each change the engine reports adds to the count below the table.</span
+				>
+			</figcaption>
+		</figure>
 	</div>
-	<div class="col">
-		<div class="card card-body">
-			<table class="table mb-0">
-				<caption>
-					Dispatch updates
-				</caption>
-				<thead>
-					<tr>
-						<th scope="col">Consignment</th>
-						<th scope="col">Updated</th>
-					</tr>
-				</thead>
-				<tbody>
-					<tr>
-						<th scope="row">Rotterdam</th>
-						<td><time datetime="2026-09-16T14:00:00Z" data-vn-time>2026-09-16</time></td>
-					</tr>
-					<tr>
-						<th scope="row">Antwerp</th>
-						<td><time datetime="2025-05-12T08:00:00Z" data-vn-time>2025-05-12</time></td>
-					</tr>
-				</tbody>
-			</table>
-			<output
-				class="small text-body-secondary mt-2"
-				aria-live="polite"
-				aria-label="Relative time changes"
-				>0 changes</output
-			>
-		</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="relative-time-options-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">datetime</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						An ISO date-time on a time element marked for the engine. The engine writes only the
+						text and leaves every attribute alone.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">lang</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The closest ancestor language sets the wording. The browser language applies when none
+						is set.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">change.vn.time</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Reports the first write and each changed string with its value and unit. An unchanged
+						later write emits nothing.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">error.vn.time</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Names a missing or unparseable date-time. The element keeps its authored text.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="relative-time-options-title" class="d-block fw-semibold">Options and events</span>
+				<span class="d-block text-body-secondary">Both events bubble from the time element.</span>
+			</figcaption>
+		</figure>
 	</div>
 </div>

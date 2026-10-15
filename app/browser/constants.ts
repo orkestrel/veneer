@@ -1521,6 +1521,31 @@ export const DISPATCH_SCHEMA = Object.freeze<FormSchema>({
 })
 
 /**
+ * Owns the contact email field and its validation the Form state reference shows.
+ *
+ * @example
+ * ```ts
+ * CONTACT_SCHEMA.fields[0]?.name // 'email'
+ * ```
+ */
+export const CONTACT_SCHEMA = Object.freeze<FormSchema>({
+	fields: [
+		{
+			control: 'text',
+			name: 'email',
+			label: 'Contact email',
+			rule: { required: true, email: true, maximum: 254 },
+		},
+	],
+})
+
+/** Words the contact field's refusals for the Form state reference. */
+export const CONTACT_MESSAGES = Object.freeze({
+	required: 'Enter an email address.',
+	email: 'Enter an address such as desk@harborexpress.test.',
+})
+
+/**
  * Holds the document title the showcase sets.
  *
  * @example
@@ -3060,6 +3085,12 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 		title: 'Background colors',
 	}),
 	Object.freeze({
+		prefix: 'border-dashed',
+		section: 'borders',
+		template: 'edge',
+		title: 'Dashed borders',
+	}),
+	Object.freeze({
 		prefix: 'border-opacity',
 		section: 'borders',
 		template: 'stroke',
@@ -3778,6 +3809,18 @@ export const WAKE_STATUS = Object.freeze({
 	hidden: 'Screen lock refused: the page was hidden',
 	refused: 'Screen lock refused',
 	release: 'Screen lock release failed',
+})
+
+/**
+ * Lists the folders each lazy tree source answers with; a source with no entry fails its request.
+ *
+ * @example
+ * ```ts
+ * TREE_FOLDERS.sailings // ['Baltic sailings', 'North Sea sailings']
+ * ```
+ */
+export const TREE_FOLDERS: Readonly<Record<string, readonly string[]>> = Object.freeze({
+	sailings: Object.freeze(['Baltic sailings', 'North Sea sailings']),
 })
 
 /** Names the device-local database, object store, and singleton record. */

@@ -87,4 +87,87 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tags-limit-title">
+			<div class="card-body">
+				<form>
+					<label class="form-label" for="tags-reviewers">Reviewers (up to 2)</label>
+					<div data-vn-tags data-tags-maximum="2">
+						<select
+							class="form-select"
+							id="tags-reviewers"
+							name="reviewers"
+							multiple
+							autocomplete="off"
+						></select>
+						<div class="form-control tags">
+							<ul
+								class="d-flex flex-wrap gap-1 list-unstyled m-0"
+								data-vn-tokens
+								aria-label="Reviewers"
+							></ul>
+							<input
+								class="tags-input"
+								type="text"
+								autocomplete="off"
+								autocapitalize="none"
+								spellcheck="false"
+								enterkeyhint="done"
+								placeholder="e.g. lead@harborexpress.test"
+							/>
+						</div>
+						<div class="dropdown-menu" popover="manual">
+							<div role="listbox" aria-label="Reviewer contacts">
+								<div role="option" class="dropdown-item" data-vn-value="lead@harborexpress.test">
+									Lead
+								</div>
+								<div role="option" class="dropdown-item" data-vn-value="audit@harborexpress.test">
+									Audit
+								</div>
+							</div>
+							<p class="dropdown-item-text mb-0" data-vn-empty>No matching reviewers</p>
+						</div>
+					</div>
+				</form>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tags-limit-title" class="d-block fw-semibold">Limit and wording</span>
+				<span class="d-block text-body-secondary"
+					>The field holds two reviewers. A third address stays in the field and the status sentence
+					says why it was refused.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tags-options-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">maximum</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Limits committed tokens to a nonnegative integer. Refused text stays editable.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">describe</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Words every remove label and every status sentence the field writes.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-status</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Marks the polite output the engine adds after the field. It announces additions,
+						removals, duplicate refusals, and maximum refusals in input order.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">change.vn.tags</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Follows the native input and change events with the committed options. Not cancelable.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tags-options-title" class="d-block fw-semibold">Options and events</span>
+				<span class="d-block text-body-secondary"
+					>Options go to the factory or the plugin. The event bubbles from the host.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>

@@ -1257,4 +1257,124 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="sortable-roles-title">
+			<div class="card-body">
+				<div class="row row-cols-1 row-cols-sm-2 g-3">
+					<div class="col">
+						<ul class="list-group drag-primary" data-vn-drag aria-label="Primary lane">
+							<li class="list-group-item" draggable="true" tabindex="0">Primary parcel A</li>
+							<li class="list-group-item" draggable="true" tabindex="-1">Primary parcel B</li>
+						</ul>
+					</div>
+					<div class="col">
+						<ul class="list-group drag-secondary" data-vn-drag aria-label="Secondary lane">
+							<li class="list-group-item" draggable="true" tabindex="0">Secondary parcel A</li>
+							<li class="list-group-item" draggable="true" tabindex="-1">Secondary parcel B</li>
+						</ul>
+					</div>
+					<div class="col">
+						<ul class="list-group drag-success" data-vn-drag aria-label="Success lane">
+							<li class="list-group-item" draggable="true" tabindex="0">Success parcel A</li>
+							<li class="list-group-item" draggable="true" tabindex="-1">Success parcel B</li>
+						</ul>
+					</div>
+					<div class="col">
+						<ul class="list-group drag-danger" data-vn-drag aria-label="Danger lane">
+							<li class="list-group-item" draggable="true" tabindex="0">Danger parcel A</li>
+							<li class="list-group-item" draggable="true" tabindex="-1">Danger parcel B</li>
+						</ul>
+					</div>
+					<div class="col">
+						<ul class="list-group drag-warning" data-vn-drag aria-label="Warning lane">
+							<li class="list-group-item" draggable="true" tabindex="0">Warning parcel A</li>
+							<li class="list-group-item" draggable="true" tabindex="-1">Warning parcel B</li>
+						</ul>
+					</div>
+					<div class="col">
+						<ul class="list-group drag-info" data-vn-drag aria-label="Info lane">
+							<li class="list-group-item" draggable="true" tabindex="0">Info parcel A</li>
+							<li class="list-group-item" draggable="true" tabindex="-1">Info parcel B</li>
+						</ul>
+					</div>
+					<div class="col">
+						<ul class="list-group drag-light" data-vn-drag aria-label="Light lane">
+							<li class="list-group-item" draggable="true" tabindex="0">Light parcel A</li>
+							<li class="list-group-item" draggable="true" tabindex="-1">Light parcel B</li>
+						</ul>
+					</div>
+					<div class="col">
+						<ul class="list-group drag-dark" data-vn-drag aria-label="Dark lane">
+							<li class="list-group-item" draggable="true" tabindex="0">Dark parcel A</li>
+							<li class="list-group-item" draggable="true" tabindex="-1">Dark parcel B</li>
+						</ul>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sortable-roles-title" class="d-block fw-semibold">Theme colors</span>
+				<span class="d-block text-body-secondary"
+					>Each lane takes one drag class from primary to dark. Drag a parcel, or focus it and press
+					Alt with an arrow key, to see the insertion line in that color. Forced colors draw every
+					line in the system highlight.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="sortable-options-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-key</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A unique nonempty identity on each direct child when the application owns the order. The
+						shared commit callback receives the proposal, renders both orders, and returns true to
+						accept it.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">selection</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A resolver that returns the selected direct children of the source host. Without it
+						every move carries one item.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">describe</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Words the status sentence, such as Moved to position 2 of 3. The output is named Sort
+						status.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">DRAG_SLOP</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A touch or pen press starts a drag after it travels more than 15 CSS pixels.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">DRAG_SCROLL</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Within 48 pixels of a scroll container's edge, each move scrolls it by up to 24 pixels.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">Escape</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Ends a session on either path and requests no further move.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">start.vn.drag</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires on the source before admission with the anchor and the members. Cancelable.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">move.vn.drag</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires on the target before movement with the source, the original indexes, and the
+						target slot. Cancelable: preventing it withholds the move and the commit.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">end.vn.drag</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Fires on the source after an admitted session with the outcome: moved, unchanged, or
+						interrupted.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sortable-options-title" class="d-block fw-semibold">Options and events</span>
+				<span class="d-block text-body-secondary"
+					>Callbacks go to the plugin or the factory. The events bubble from the host.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>

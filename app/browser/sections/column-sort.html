@@ -1,138 +1,348 @@
-<div class="card">
-	<div class="card-body">
-		<p class="d-sm-none small text-body-secondary mb-2">
-			<svg
-				aria-hidden="true"
-				xmlns="http://www.w3.org/2000/svg"
-				width="16"
-				height="16"
-				fill="currentColor"
-				class="bi bi-arrow-left-right"
-				viewBox="0 0 16 16"
-			>
-				<path
-					fill-rule="evenodd"
-					d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
+<div class="row row-cols-1 g-3">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="column-sort-columns-title">
+			<div class="card-body">
+				<p class="d-sm-none small text-body-secondary mb-2">
+					<svg
+						aria-hidden="true"
+						xmlns="http://www.w3.org/2000/svg"
+						width="16"
+						height="16"
+						fill="currentColor"
+						class="bi bi-arrow-left-right"
+						viewBox="0 0 16 16"
+					>
+						<path
+							fill-rule="evenodd"
+							d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"
+						/>
+					</svg>
+					Scroll sideways to see every column.
+				</p>
+				<div
+					class="table-responsive"
+					role="region"
+					aria-label="Dispatch table scroll area"
+					tabindex="0"
+				>
+					<table
+						class="table table-striped table-hover text-nowrap"
+						data-vn-table
+						data-table-key="reference"
+					>
+						<caption>
+							Dispatch table
+						</caption>
+						<thead>
+							<tr>
+								<th
+									scope="col"
+									data-table-column="reference"
+									data-table-cell="text"
+									data-table-label="Reference"
+								>
+									<button
+										type="button"
+										class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-start"
+										data-table-sort="reference"
+									>
+										Reference
+									</button>
+								</th>
+								<th
+									scope="col"
+									data-table-column="service"
+									data-table-cell="text"
+									data-table-label="Service"
+								>
+									<button
+										type="button"
+										class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-start"
+										data-table-sort="service"
+									>
+										Service
+									</button>
+								</th>
+								<th
+									scope="col"
+									class="text-end"
+									data-table-column="parcels"
+									data-table-cell="number"
+									data-table-label="Parcels"
+								>
+									<button
+										type="button"
+										class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-end"
+										data-table-sort="parcels"
+									>
+										Parcels
+									</button>
+								</th>
+								<th
+									scope="col"
+									data-table-column="updated"
+									data-table-cell="text"
+									data-table-label="Updated"
+								>
+									<button
+										type="button"
+										class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-start"
+										data-table-sort="updated"
+									>
+										Updated
+									</button>
+								</th>
+								<th scope="col" data-table-column="destination" data-table-cell="text">
+									Destination
+								</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr data-table-key="Harbour">
+								<td data-table-column="reference">Harbour</td>
+								<td data-table-column="service">Economy</td>
+								<td class="text-end" data-table-column="parcels">10</td>
+								<td data-table-column="updated">
+									<time datetime="2026-10-08T09:00:00Z">09:00 UTC</time>
+								</td>
+								<td data-table-column="destination">Rotterdam</td>
+							</tr>
+							<tr data-table-key="Coastal">
+								<td data-table-column="reference">Coastal</td>
+								<td data-table-column="service">Standard</td>
+								<td class="text-end" aria-label="Not reported"></td>
+								<td data-table-column="updated">
+									<time datetime="2026-10-08T10:00:00Z">10:00 UTC</time>
+								</td>
+								<td data-table-column="destination">Bergen</td>
+							</tr>
+							<tr data-table-key="Northbound">
+								<td data-table-column="reference">Northbound</td>
+								<td data-table-column="service">Express</td>
+								<td class="text-end" data-table-column="parcels">9</td>
+								<td data-table-column="updated">
+									<time datetime="2026-10-08T08:00:00Z">08:00 UTC</time>
+								</td>
+								<td data-table-column="destination">Oslo</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<p class="small text-body-secondary">
+					A blank Parcels cell means the count has not been reported.
+				</p>
+				<output
+					class="small text-body-secondary"
+					aria-live="polite"
+					aria-atomic="true"
+					aria-label="Dispatch sort status"
+					>Unsorted</output
+				>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="column-sort-columns-title" class="d-block fw-semibold">Sortable columns</span>
+				<span class="d-block text-body-secondary"
+					>Each header button cycles ascending, descending, and the authored order.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="column-sort-pages-title">
+			<div class="card-body" data-table-scope>
+				<label class="form-label" for="column-sort-find">Find a consignment</label>
+				<input
+					id="column-sort-find"
+					class="form-control mb-3"
+					type="search"
+					autocomplete="off"
+					placeholder="e.g. North"
 				/>
-			</svg>
-			Scroll sideways to see every column.
-		</p>
-		<div
-			class="table-responsive"
-			role="region"
-			aria-label="Dispatch table scroll area"
-			tabindex="0"
-		>
-			<table
-				class="table table-striped table-hover text-nowrap"
-				data-vn-table
-				data-table-key="reference"
-			>
-				<caption>
-					Dispatch table
-				</caption>
-				<thead>
-					<tr>
-						<th
-							scope="col"
-							data-table-column="reference"
-							data-table-cell="text"
-							data-table-label="Reference"
+				<div
+					class="table-responsive"
+					role="region"
+					aria-label="Consignment table scroll area"
+					tabindex="0"
+				>
+					<table
+						class="table table-hover text-nowrap mb-0"
+						data-vn-table
+						data-table-key="reference"
+					>
+						<caption class="visually-hidden">
+							Consignments
+						</caption>
+						<thead>
+							<tr>
+								<th scope="col"><span class="visually-hidden">Selection</span></th>
+								<th
+									scope="col"
+									data-table-column="reference"
+									data-table-cell="text"
+									data-table-label="Reference"
+								>
+									Reference
+								</th>
+								<th
+									scope="col"
+									data-table-column="destination"
+									data-table-cell="text"
+									data-table-label="Destination"
+								>
+									Destination
+								</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr data-table-key="Harbour">
+								<td>
+									<input
+										class="form-check-input"
+										type="checkbox"
+										data-table-select
+										aria-label="Select Harbour"
+									/>
+								</td>
+								<td data-table-column="reference">Harbour</td>
+								<td data-table-column="destination">Rotterdam</td>
+							</tr>
+							<tr data-table-key="Coastal">
+								<td>
+									<input
+										class="form-check-input"
+										type="checkbox"
+										data-table-select
+										aria-label="Select Coastal"
+									/>
+								</td>
+								<td data-table-column="reference">Coastal</td>
+								<td data-table-column="destination">Bergen</td>
+							</tr>
+							<tr data-table-key="Northbound">
+								<td>
+									<input
+										class="form-check-input"
+										type="checkbox"
+										data-table-select
+										aria-label="Select Northbound"
+									/>
+								</td>
+								<td data-table-column="reference">Northbound</td>
+								<td data-table-column="destination">Oslo</td>
+							</tr>
+							<tr data-table-key="Skagerrak">
+								<td>
+									<input
+										class="form-check-input"
+										type="checkbox"
+										data-table-select
+										aria-label="Select Skagerrak"
+									/>
+								</td>
+								<td data-table-column="reference">Skagerrak</td>
+								<td data-table-column="destination">Aarhus</td>
+							</tr>
+							<tr data-table-key="Fjord">
+								<td>
+									<input
+										class="form-check-input"
+										type="checkbox"
+										data-table-select
+										aria-label="Select Fjord"
+									/>
+								</td>
+								<td data-table-column="reference">Fjord</td>
+								<td data-table-column="destination">Stavanger</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
+					<div class="d-flex align-items-center gap-2 text-nowrap">
+						<label for="column-sort-limit">Rows per page</label>
+						<select
+							id="column-sort-limit"
+							class="form-select form-select-sm w-auto"
+							autocomplete="off"
+							data-table-limit
 						>
-							<button
-								type="button"
-								class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-start"
-								data-table-sort="reference"
-							>
-								Reference
-							</button>
-						</th>
-						<th
-							scope="col"
-							data-table-column="service"
-							data-table-cell="text"
-							data-table-label="Service"
-						>
-							<button
-								type="button"
-								class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-start"
-								data-table-sort="service"
-							>
-								Service
-							</button>
-						</th>
-						<th
-							scope="col"
-							class="text-end"
-							data-table-column="parcels"
-							data-table-cell="number"
-							data-table-label="Parcels"
-						>
-							<button
-								type="button"
-								class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-end"
-								data-table-sort="parcels"
-							>
-								Parcels
-							</button>
-						</th>
-						<th
-							scope="col"
-							data-table-column="updated"
-							data-table-cell="text"
-							data-table-label="Updated"
-						>
-							<button
-								type="button"
-								class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-start"
-								data-table-sort="updated"
-							>
-								Updated
-							</button>
-						</th>
-						<th scope="col" data-table-column="destination" data-table-cell="text">Destination</th>
-					</tr>
-				</thead>
-				<tbody>
-					<tr data-table-key="Harbour">
-						<td data-table-column="reference">Harbour</td>
-						<td data-table-column="service">Economy</td>
-						<td class="text-end" data-table-column="parcels">10</td>
-						<td data-table-column="updated">
-							<time datetime="2026-10-08T09:00:00Z">09:00 UTC</time>
-						</td>
-						<td data-table-column="destination">Rotterdam</td>
-					</tr>
-					<tr data-table-key="Coastal">
-						<td data-table-column="reference">Coastal</td>
-						<td data-table-column="service">Standard</td>
-						<td class="text-end" aria-label="Not reported"></td>
-						<td data-table-column="updated">
-							<time datetime="2026-10-08T10:00:00Z">10:00 UTC</time>
-						</td>
-						<td data-table-column="destination">Bergen</td>
-					</tr>
-					<tr data-table-key="Northbound">
-						<td data-table-column="reference">Northbound</td>
-						<td data-table-column="service">Express</td>
-						<td class="text-end" data-table-column="parcels">9</td>
-						<td data-table-column="updated">
-							<time datetime="2026-10-08T08:00:00Z">08:00 UTC</time>
-						</td>
-						<td data-table-column="destination">Oslo</td>
-					</tr>
-				</tbody>
-			</table>
-		</div>
-		<p class="small text-body-secondary">
-			A blank Parcels cell means the count has not been reported.
-		</p>
-		<output
-			class="small text-body-secondary"
-			aria-live="polite"
-			aria-atomic="true"
-			aria-label="Dispatch sort status"
-			>Unsorted</output
-		>
+							<option value="2">2</option>
+							<option value="3">3</option>
+						</select>
+					</div>
+					<output
+						class="small text-body-secondary"
+						aria-label="Consignment range"
+						data-table-range
+					></output>
+					<div class="btn-group btn-group-sm" role="group" aria-label="Consignment pages">
+						<button type="button" class="btn btn-outline-secondary" data-table-move="previous">
+							Previous
+						</button>
+						<button type="button" class="btn btn-outline-secondary" data-table-move="next">
+							Next
+						</button>
+					</div>
+				</div>
+				<output
+					class="d-block small text-body-secondary mt-2"
+					aria-live="polite"
+					aria-label="Consignment selection"
+					>No consignment selected</output
+				>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="column-sort-pages-title" class="d-block fw-semibold"
+					>Selection, filter, and pages</span
+				>
+				<span class="d-block text-body-secondary"
+					>Selected rows take the active row paint and keep their selection across filters and
+					pages. The pager controls disable at their bounds.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="column-sort-options-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">data-table-key</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Names the identity column on the table and the identity of each row.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-table-sort</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A header button that sorts the named column.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-table-select</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A row checkbox. Selected visible rows take table-active.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-table-limit</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A select that sets the rows per page. The previous and next buttons disable at their
+						bounds.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">sort.vn.table</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires with the requested sort orders. Cancelable: preventing it prevents the sort.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">render.vn.table</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Follows each render after the presentation is projected. Not cancelable.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">error.vn.table</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Forwards a failure of the native binding with its error.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="column-sort-options-title" class="d-block fw-semibold">Options and events</span>
+				<span class="d-block text-body-secondary"
+					>The table document keeps the rows, the sort, the filter, and the selection.</span
+				>
+			</figcaption>
+		</figure>
 	</div>
 </div>

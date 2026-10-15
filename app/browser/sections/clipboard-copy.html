@@ -152,4 +152,39 @@ Ring the bell twice.</textarea>
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="clipboard-copy-options-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">describe(error)</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Translates the success and failure sentences. The error is absent for success.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">duration</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Keeps a timed copied mark on the invoking button for this many milliseconds. The default
+						is 0, which writes no mark.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">copy.vn.copier</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Fires on the host before the write with the text. Cancelable: preventing it leaves the
+						clipboard unchanged and emits no result.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">result.vn.copier</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Fires after the write settles with the text, and with an error only on failure. Not
+						cancelable.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="clipboard-copy-options-title" class="d-block fw-semibold"
+					>Options and events</span
+				>
+				<span class="d-block text-body-secondary"
+					>Options go to the factory or the plugin. The events bubble from the host.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
