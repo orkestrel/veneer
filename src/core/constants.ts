@@ -4373,6 +4373,9 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				base: 'progress' as const,
 				stacked: 'progress-stacked' as const,
 			}),
+			select: /* @__PURE__ */ Object.freeze({
+				subtle: 'select-subtle' as const,
+			}),
 			tab: /* @__PURE__ */ Object.freeze({
 				content: 'tab-content' as const,
 				pane: 'tab-pane' as const,
@@ -4393,11 +4396,13 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 		}),
 		composables: /* @__PURE__ */ Object.freeze({
 			active: 'active' as const,
+			disabled: 'disabled' as const,
 		}),
 		modifiers: /* @__PURE__ */ Object.freeze({
 			contrast: /* @__PURE__ */ Object.freeze({
 				check: 'contrast-check' as const,
 				focus: 'contrast-focus' as const,
+				outline: 'contrast-outline' as const,
 			}),
 			drag: /* @__PURE__ */ Object.freeze({
 				primary: 'drag-primary' as const,
@@ -4412,11 +4417,48 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			level: 'level' as const,
 		}),
 		utilities: /* @__PURE__ */ Object.freeze({
+			border: /* @__PURE__ */ Object.freeze({
+				dashed: 'border-dashed' as const,
+			}),
+			min: /* @__PURE__ */ Object.freeze({
+				w: /* @__PURE__ */ Object.freeze({ '0': 'min-w-0' as const }),
+				h: /* @__PURE__ */ Object.freeze({ '0': 'min-h-0' as const }),
+			}),
 			svh: /* @__PURE__ */ Object.freeze({
 				'25': 'svh-25' as const,
 				'50': 'svh-50' as const,
 				'75': 'svh-75' as const,
 				'100': 'svh-100' as const,
+				sm: /* @__PURE__ */ Object.freeze({
+					'25': 'svh-sm-25' as const,
+					'50': 'svh-sm-50' as const,
+					'75': 'svh-sm-75' as const,
+					'100': 'svh-sm-100' as const,
+				}),
+				md: /* @__PURE__ */ Object.freeze({
+					'25': 'svh-md-25' as const,
+					'50': 'svh-md-50' as const,
+					'75': 'svh-md-75' as const,
+					'100': 'svh-md-100' as const,
+				}),
+				lg: /* @__PURE__ */ Object.freeze({
+					'25': 'svh-lg-25' as const,
+					'50': 'svh-lg-50' as const,
+					'75': 'svh-lg-75' as const,
+					'100': 'svh-lg-100' as const,
+				}),
+				xl: /* @__PURE__ */ Object.freeze({
+					'25': 'svh-xl-25' as const,
+					'50': 'svh-xl-50' as const,
+					'75': 'svh-xl-75' as const,
+					'100': 'svh-xl-100' as const,
+				}),
+				xxl: /* @__PURE__ */ Object.freeze({
+					'25': 'svh-xxl-25' as const,
+					'50': 'svh-xxl-50' as const,
+					'75': 'svh-xxl-75' as const,
+					'100': 'svh-xxl-100' as const,
+				}),
 			}),
 		}),
 	}),

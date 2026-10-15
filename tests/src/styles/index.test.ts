@@ -237,7 +237,7 @@ describe('styles entry', () => {
 		const readings = [
 			sheet,
 			sheet.replaceAll('::highlight(vn-match)', '::highlight(vn-planted)'),
-			sheet.replace(/[^{}]*::highlight\(vn-match\)\s*\{[^}]*\}/u, ''),
+			sheet.replace(/[^{}]*::highlight\(vn-match\)\s*\{[^}]*\}/gu, ''),
 		].map((text) => {
 			const adopted = adoptSheet(text)
 			try {

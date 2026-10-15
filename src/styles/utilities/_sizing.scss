@@ -1,3 +1,5 @@
+@use '../../bootstrap/maps';
+
 // Bootstrap's 25-step sizing scale over the small viewport height, the height a mobile browser
 // leaves while it shows its toolbars. A region sized here fits the visible area and keeps its block
 // size while a toolbar shows or hides, where `vh-100` reads the large viewport.
@@ -13,5 +15,25 @@ $viewport-heights: (
 		.svh-#{$key} {
 			height: $value;
 		}
+	}
+
+	@each $breakpoint, $width in maps.$grid-breakpoints {
+		@if $width != 0 {
+			@media (min-width: $width) {
+				@each $key, $value in $viewport-heights {
+					.svh-#{$breakpoint}-#{$key} {
+						height: $value;
+					}
+				}
+			}
+		}
+	}
+
+	.min-w-0 {
+		min-width: 0;
+	}
+
+	.min-h-0 {
+		min-height: 0;
 	}
 }

@@ -60,7 +60,11 @@ describe('contrast modifiers', () => {
 		})
 		expect(requireValue(owned).layers).toEqual(['modifiers'])
 		expect(requireValue(planted).layers).toEqual(['bootstrap'])
-		expect(requireValue(owned).scopes).toEqual([`.${FOCUS}`, `.${CHECK}`])
+		expect(requireValue(owned).scopes).toEqual([
+			`.${CLASS_NAMES.veneer.modifiers.contrast.outline}`,
+			`.${FOCUS}`,
+			`.${CHECK}`,
+		])
 		expect(requireValue(planted).scopes).toEqual(requireValue(owned).scopes)
 		expect(requireValue(owned).blocks).toEqual([
 			{ keyword: '@layer', name: 'modifiers', layer: undefined },

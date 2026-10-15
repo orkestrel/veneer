@@ -1608,6 +1608,13 @@ Veneer adds `table-active` to selected visible keyed rows and `form-check-input`
 selection controls. The sort indicator stylesheet reads `data-vn-table` and native `aria-sort`.
 Core rows, sort, filter, selection, expansion, and pagination managers remain the state authority.
 
+Inside `data-vn-table`, a header button reserves one mark's width at rest. Its quiet both-ways
+cue becomes an upward or downward chevron when `aria-sort` reads `ascending` or `descending`.
+The mark has empty generated content, so the column remains the button's accessible name.
+Sorting changes neither the button width nor its typography. The
+`keeps a quiet both-ways sort cue at rest and a stable header width across sort states` case
+proves the resting cue and its width; see the [style integration proofs](../tests/src/styles/integration.test.ts).
+
 | Event             | Detail                                        | Effect                                                      |
 | ----------------- | --------------------------------------------- | ----------------------------------------------------------- |
 | `sort.vn.table`   | Readonly array of requested core sort orders. | Canceling prevents the native sort.                         |
@@ -2411,6 +2418,11 @@ attribute the filter writes; put a flex row inside the option instead. The
 and `paints matched text through the vn-match highlight and releases only its own ranges` cases pin
 the filter and the paint.
 
+The resting option keeps Bootstrap's match highlight. An active option takes semibold weight,
+and its match highlight inherits the option's ink with a transparent fill. The
+`keeps match highlights at rest and removes their fill on semibold active options` case reads
+both states; see the [style integration proofs](../tests/src/styles/integration.test.ts).
+
 DOM focus stays on the input. ArrowDown and ArrowUp open the list with the first or last option
 active and then move the active option, wrapping and skipping hidden and disabled options;
 Alt+ArrowDown opens with no option active, and Alt+ArrowUp closes. Home and End clear the active
@@ -3031,18 +3043,21 @@ The sheet holds the following partials:
 | Partial                      | Layer         | Rules                                                                                                                                                            |
 | ---------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `elements/_controls.scss`    | `elements`    | Neutral defaults on admitted individual controls                                                                                                                 |
+| `elements/_progress.scss`    | `elements`    | Native progress tracks and value fills from Bootstrap tokens                                                                                                     |
 | `components/_tabs.scss`      | `components`  | The `level` tab content's shared pane cell and pane visibility                                                                                                   |
 | `components/_paint.scss`     | `components`  | Bootstrap's compiled variant and state paint, read through tokens                                                                                                |
+| `components/_selection.scss` | `components`  | Opt-in subtle selection with a primary start edge                                                                                                                |
 | `surfaces/_drag.scss`        | `surfaces`    | The sortable handle's cursor, touch action, and selection                                                                                                        |
 | `surfaces/_listbox.scss`     | `surfaces`    | The listbox popup's anchoring, room bound, option cursor, and touch-width targets                                                                                |
 | `composables/_drag.scss`     | `composables` | The sortable's dim, insertion line, over tint, and empty-host outline                                                                                            |
 | `composables/_intake.scss`   | `composables` | The intake host's over tint and outline while a file drag is over it                                                                                             |
 | `composables/_listbox.scss`  | `composables` | The active option's paint in a dropdown menu or list group, the matched-text highlight, and the forced-colors active mark                                        |
 | `composables/_splitter.scss` | `composables` | The separator's resize cursor, its full-length divider, its centered grip, the focus ring on that grip, and its transparent fill, which takes the host's surface |
-| `composables/_sort.scss`     | `composables` | The sorted table header's direction mark                                                                                                                         |
-| `modifiers/_contrast.scss`   | `modifiers`   | The `contrast-focus` ring and the `contrast-check` rest boundary                                                                                                 |
+| `composables/_sort.scss`     | `composables` | The resting sort cue and sorted table header's direction mark                                                                                                    |
+| `modifiers/_contrast.scss`   | `modifiers`   | The `contrast-focus` ring, `contrast-check` boundary, and `contrast-outline` neutral buttons                                                                     |
 | `modifiers/_drag.scss`       | `modifiers`   | The sortable's `drag-KEY` variant classes                                                                                                                        |
-| `utilities/_sizing.scss`     | `utilities`   | The `svh-KEY` heights in fractions of the small viewport height                                                                                                  |
+| `utilities/_sizing.scss`     | `utilities`   | Base and responsive small viewport heights and zero minimum flex dimensions                                                                                      |
+| `utilities/_borders.scss`    | `utilities`   | The `border-dashed` border style                                                                                                                                 |
 
 § Listbox states the listbox selectors, the `--vn-listbox-height` property, and the listbox proofs,
 § Sortable list states the drag selectors, the `--vn-drag-*` properties, and the drag proofs,
@@ -3198,6 +3213,20 @@ with one `@each` over its `$viewport-heights` map, as the following table lists:
 | `svh-75`  | `utilities` | `75svh`          |
 | `svh-100` | `utilities` | `100svh`         |
 
+The responsive forms use the same scale: `svh-sm-KEY`, `svh-md-KEY`, `svh-lg-KEY`,
+`svh-xl-KEY`, and `svh-xxl-KEY`. They apply from Bootstrap's respective minimum widths
+of 576, 768, 992, 1200, and 1400 pixels. Before the breakpoint they set no height, so
+content determines the element's height. Use `svh-lg-75` for a window that holds its height
+on desktop and flows naturally on a narrow screen. The registry nests each breakpoint under
+`CLASS_NAMES.veneer.utilities.svh`, such as `svh.lg['75']`.
+
+Add `min-w-0` to a flex child that must shrink for truncation, or `min-h-0` to one that must
+shrink for scrolling. Each sets only its named minimum dimension. The
+`applies responsive svh scales only from each Bootstrap breakpoint` case reads every scale
+immediately before, at, and after its threshold. The
+`lets flex children shrink only with the zero minimum utilities` case reads each minimum beside
+an unclassed control; see the [style integration proofs](../tests/src/styles/integration.test.ts).
+
 Put one on a region whose item count, folder, or tab changes, and Bootstrap's
 `overflow-y-auto` on the part that scrolls, so the region keeps one height at every count. The
 small viewport doesn't change while a toolbar shows or hides, so the region fits the visible
@@ -3248,6 +3277,16 @@ cases pin the layer, the heights, the cascade, and the window; see the
 registry; see the [guide proofs](../tests/guides.test.ts).
 
 ### Contrast classes
+
+Add `contrast-outline` to a container to lift its `btn-outline-secondary` descendants. Resting
+ink and borders use `--bs-emphasis-color`; hover uses the tertiary surface, and active buttons
+invert the emphasis and body colors. Keyboard focus adds a solid emphasis outline. Disabled
+buttons use secondary ink and Bootstrap's disabled opacity. Tokens resolve on each button,
+including inside a nested color mode. Outside the scope, Bootstrap's outline treatment stays
+unchanged. The `CLASS_NAMES.veneer.modifiers.contrast.outline` leaf names the scope. The
+`lifts scoped outline ink and borders in every look and distinguishes interactive and disabled states`
+case measures light, dark, One Half light, and One Half dark; see the
+[style integration proofs](../tests/src/styles/integration.test.ts).
 
 Add `contrast-focus` and `contrast-check` to a page root or to any container to lift two Bootstrap
 chromes that read under 3:1 in every look. Each class is opt-in: a page that adds neither renders as
@@ -3315,6 +3354,39 @@ of a text control stays Bootstrap's. The
 case reads the boundary of a box at rest on both surfaces beside the stock boundary, and reads that
 each other state keeps the paint it has without the scope; see the
 [contrast proofs](../tests/src/styles/modifiers/contrast.test.ts).
+
+### Subtle selection
+
+Add `select-subtle` to a container to paint its active list-group items and nav links, pressed
+buttons, and Veneer listbox active or selected options with `--bs-primary-bg-subtle` and
+`--bs-primary-text-emphasis`. A primary border marks the logical start edge, including in
+right-to-left layouts. Keyboard focus keeps a solid inset outline. The class lives in the
+`components` layer and the `CLASS_NAMES.veneer.components.select.subtle` registry leaf.
+Without the scope, the existing solid selection treatment stays unchanged. The
+`paints scoped list, nav, pressed, and listbox selections subtly with a primary start edge and visible focus`
+case measures each family in both modes and packs; see the
+[style integration proofs](../tests/src/styles/integration.test.ts).
+
+### Dashed borders
+
+Pair `border-dashed` with a Bootstrap border utility for an empty drop target. It changes only
+the border style, preserving the chosen width and color. Its important declaration overrides
+Bootstrap's important border shorthand. The `CLASS_NAMES.veneer.utilities.border.dashed` leaf
+names it. The `sets dashed borders only on an opted-in border` case compares it with the solid
+stock border; see the [style integration proofs](../tests/src/styles/integration.test.ts).
+
+### Native progress
+
+A native `<progress value="35" max="100" aria-label="Route completed">` element uses the
+Bootstrap progress track, height, radius, and primary fill without an inline width. The browser
+derives the filled fraction from `value` and `max`. The element reads `--bs-progress-*`
+properties when supplied and otherwise uses Bootstrap's root surface, radius, and primary
+tokens with the stock `1rem` height. The `elements/_progress.scss` partial affects the native
+element alone; class-based `.progress` bars retain their Bootstrap treatment. Forced colors
+use a `Canvas` track, `Highlight` fill, and `CanvasText` border. The
+`skins native progress with Bootstrap track geometry and mode tokens with a native forced-colors fallback`
+case compares geometry in both modes and packs and captures the Chromium rendering; see the
+[style integration proofs](../tests/src/styles/integration.test.ts).
 
 ### Component paint
 

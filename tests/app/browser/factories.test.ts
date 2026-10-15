@@ -448,7 +448,9 @@ describe('createMatrix', () => {
 	})
 
 	it('stands a viewport family across one body row under its values, where a sized family takes a row each', () => {
-		const heights = Object.values(CLASS_NAMES.veneer.utilities.svh)
+		const heights = Object.values(CLASS_NAMES.veneer.utilities.svh).filter(
+			(name) => typeof name === 'string',
+		)
 		const standing = createMatrix(
 			document,
 			'viewport',
@@ -690,7 +692,9 @@ describe('createSection', () => {
 	it('renders every Veneer viewport height in the Sizing matrix of the shell, side by side in one row', () => {
 		const host = mount(createShell(document, 'light'))
 		try {
-			const names = Object.values(CLASS_NAMES.veneer.utilities.svh)
+			const names = Object.values(CLASS_NAMES.veneer.utilities.svh).filter(
+				(name) => typeof name === 'string',
+			)
 			const sizing = requireValue(host.querySelector('#sizing'))
 			const matrix = requireValue(sizing.querySelector('#sizing-small-viewport-height'))
 			expect(matrix.querySelector('#sizing-small-viewport-height-title')?.textContent).toBe(
@@ -735,7 +739,9 @@ describe('createSection', () => {
 			const host = mount(createSection(document, section, FAMILIES))
 			try {
 				await browserPage.viewport(width, height)
-				const entries = Object.entries(CLASS_NAMES.veneer.utilities.svh)
+				const entries = Object.entries(CLASS_NAMES.veneer.utilities.svh).flatMap(([key, name]) =>
+					typeof name === 'string' ? [[key, name] as const] : [],
+				)
 				const bars = entries.map(([, name]) =>
 					requireValue(host.querySelector<HTMLElement>(`.${name}`)),
 				)

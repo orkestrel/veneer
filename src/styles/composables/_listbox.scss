@@ -4,15 +4,29 @@
 // retunes the primary moves the active option with every menu and list.
 @layer composables {
 	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette])
-		[role='option'][data-vn-active] {
+		[role='option'][data-vn-active]:not(:where(.select-subtle *)) {
 		color: var(--bs-dropdown-link-active-color, var(--bs-list-group-active-color));
 		background-color: var(--bs-dropdown-link-active-bg, var(--bs-list-group-active-bg));
 		border-color: var(--bs-list-group-active-border-color);
 	}
 
+	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette])
+		[role='option'][data-vn-active] {
+		font-weight: 600;
+	}
+
 	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette]) ::highlight(vn-match) {
 		color: var(--bs-highlight-color);
 		background-color: var(--bs-highlight-bg);
+	}
+
+	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette])
+		[role='option'][data-vn-active]
+		::highlight(vn-match),
+	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette])
+		[role='option'][data-vn-active]::highlight(vn-match) {
+		color: currentcolor;
+		background-color: transparent;
 	}
 
 	@media (forced-colors: active) {

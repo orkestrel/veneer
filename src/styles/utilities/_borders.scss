@@ -1,0 +1,6 @@
+@layer utilities {
+	.border-dashed {
+		// Bootstrap's border shorthand is important, so the style must win that declaration.
+		border-style: dashed !important;
+	}
+}

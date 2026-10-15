@@ -1,0 +1,19 @@
+@layer components {
+	.select-subtle {
+		:is(.list-group-item.active, .nav-link.active, button[aria-pressed='true']),
+		:is(
+			[data-vn-autocomplete] [role='option'],
+			[data-vn-combobox] [role='option'],
+			[data-vn-palette] [role='option']
+		):is([data-vn-active], [aria-selected='true']) {
+			color: var(--bs-primary-text-emphasis);
+			background-color: var(--bs-primary-bg-subtle);
+			border-inline-start: calc(var(--bs-border-width) * 3) solid var(--bs-primary);
+		}
+
+		:is(.list-group-item, .nav-link, button[aria-pressed], [role='option']):focus-visible {
+			outline: var(--bs-focus-ring-width) solid var(--bs-emphasis-color);
+			outline-offset: calc(var(--bs-focus-ring-width) * -1);
+		}
+	}
+}

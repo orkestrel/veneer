@@ -1,10 +1,46 @@
-// Two opt-in scopes. Each lifts a Bootstrap chrome that reads under 3:1 and changes no default value:
-// a page that adds neither class renders as Bootstrap renders it. A modifier rule wins over the
+// Opt-in scopes lift Bootstrap chrome without changing a default value.
+// A page outside these scopes renders as Bootstrap renders it. A modifier rule wins over the
 // `components` paint by layer order, so no rule needs the specificity that the paint partial's focus
 // selectors carry. Each rule paints from Bootstrap's mode-aware root tokens on the element that wears
 // it, because a custom property declared on the scope would carry the scope's own color mode into a
 // nested `data-bs-theme` scope.
 @layer modifiers {
+	// A selected button row owns its subtle pair even inside the page's contrast scope.
+	$outline: ".contrast-outline .btn-outline-secondary:not(:where(.select-subtle [aria-pressed='true']))";
+
+	#{$outline} {
+		color: var(--bs-emphasis-color);
+		border-color: var(--bs-emphasis-color);
+	}
+
+	#{$outline}:hover,
+	#{$outline}:focus-visible {
+		color: var(--bs-emphasis-color);
+		background-color: var(--bs-tertiary-bg);
+		border-color: var(--bs-emphasis-color);
+	}
+
+	#{$outline}:is(:active, .active),
+	.contrast-outline .btn-check:checked + .btn-outline-secondary {
+		color: var(--bs-body-bg);
+		background-color: var(--bs-emphasis-color);
+		border-color: var(--bs-emphasis-color);
+	}
+
+	#{$outline}:is(:disabled, .disabled),
+	.contrast-outline .btn-check:disabled + .btn-outline-secondary {
+		color: var(--bs-secondary-color);
+		background-color: transparent;
+		border-color: var(--bs-secondary-color);
+	}
+
+	#{$outline}:focus-visible,
+	.contrast-outline .btn-check:focus-visible + .btn-outline-secondary {
+		outline: var(--bs-focus-ring-width) solid var(--bs-emphasis-color);
+		outline-offset: calc(var(--bs-border-width) * 2);
+		box-shadow: none;
+	}
+
 	// These elements draw no ring or draw their own: Bootstrap's `focus-ring` helper, a modal root and
 	// every offcanvas root (`offcanvas` and each `offcanvas-BREAKPOINT`), which take script focus and
 	// write `outline: 0`, and the splitter's separator.
@@ -58,6 +94,8 @@
 	}
 
 	@media (forced-colors: active) {
+		#{$outline}:focus-visible,
+		.contrast-outline .btn-check:focus-visible + .btn-outline-secondary,
 		.contrast-focus :focus-visible:not(#{$exempt}),
 		.contrast-focus .btn-check:focus-visible + .btn {
 			outline-color: Highlight;

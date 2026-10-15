@@ -170,6 +170,14 @@ The agreed engine scope is complete on 2026-10-12: Bootstrap-compatible mechanic
 
 ### Library gaps from the showcase redesign
 
+The library lane of the 2026-10-15 design round adds `contrast-outline`, `select-subtle`,
+responsive `svh-{sm,md,lg,xl,xxl}-{25,50,75,100}` heights, `min-w-0`, `min-h-0`, and
+`border-dashed`. Native progress uses Bootstrap's track and fill tokens. Sort headers reserve
+a resting cue's width, and active listbox matches use semibold text without a highlight fill.
+These treatments preserve the default pack's Bootstrap values; scopes, utilities, native
+elements, and engine host attributes select their use. The style integration proofs cover
+the resolved treatments; application adoption and the round's recapture remain with their lanes.
+
 The redesign campaign of 2026-10-12 built the showcase on Bootstrap and Veneer classes alone, and each need those classes couldn't meet became a numbered library gap; the campaign's rulings number them while it runs. Each entry names the need, the proof or journey that wants it, the nearest stock answer the showcase uses meanwhile, and the smallest addition with its layer, or its package where the addition lies outside Veneer. The contrast ratios are the design lanes' and units' Chromium 153 readings of 2026-10-12 and 2026-10-13. Choose the styles phase's additions from this list.
 
 1. **Sticky offset and anchor clearance.** Need: keyboard focus scrolling and native fragment scrolls land below the fixed banner, and sticky parts clear it without a fixed band. Wanted by: J3's upper-quarter heading arrival and `keeps the stuck table of contents below the banner at 1280`; the arrival proofs read the computed `scroll-padding-top`. Nearest stock: `fixed-top` over a `mt-5` body, `sticky-lg-top` with a `pt-lg-5` band, and the shell's arrival offset; no stock class writes `scroll-padding-top`. Addition: a native module that writes `--vn-sticky-size` on the root from the banner's rendered height, a `composables/_sticky.scss` rule that sets `scroll-padding-top` from it, and a `sticky-below` class (`composables` and `modifiers`, the token in `_tokens.scss`).
