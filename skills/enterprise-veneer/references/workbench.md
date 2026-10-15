@@ -182,11 +182,6 @@ from the guide's Viewport heights section, and scroll inside it. The showcase's 
   region scrolls sideways. The proof reads the note inside the region at the end of the scroll,
   beside a note that does not stick.
 - Workspace and Files hold `svh-75`, as the preceding section states.
-- Every pane the preceding windows scroll carries `scroll-edge`: the Mail folders panel, list
-  scroller, and reader panel; the Dispatch sidebar panel and pane scroller; the Workspace row
-  and each of its columns; each Files pane; and the Accounts and Records regions. The cue reads on the
-  scroller that overflows and on none that fits, so the proofs read it beside a scroller that
-  fits.
 - Keep `vh-100` on the Contents rail's panel, which must be one visible viewport tall while
   sticky; library gap 2 records the dynamic viewport need that no desktop proof separates
   from `vh`.

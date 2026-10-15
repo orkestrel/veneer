@@ -182,9 +182,8 @@ export const BOARD_TEMPLATE = `
  * @remarks
  * Search, the status filter, Clear, and Reset share the toolbar, with Clear beside Reset at the
  * trailing edge. The polite Records status ends the bulk strip beside the actions it reports, in
- * the secondary color, and stays the template's one `output`. The table region holds `svh-50` and
- * carries `scroll-edge`, so a page of any row count leaves the pager where it was and a row cut at
- * the frame reads as more content. The Title column takes `w-100` and the rest take their content,
+ * the secondary color, and stays the template's one `output`. The table region holds `svh-50`, so a
+ * page of any row count leaves the pager where it was. The Title column takes `w-100` and the rest take their content,
  * so a page of different titles moves no column once the table fits. The filtered-empty state is
  * the `tfoot` row `[data-record-empty]`, one spanning cell inside the frame that stands in for the
  * folded header and rows. The pager is one row of the page size, the range, and a small pagination.
@@ -209,7 +208,7 @@ export const RECORDS_TEMPLATE = `
  </div>
 </div>
 <p id="records-table-help" class="form-text d-xl-none mb-2">Scroll sideways to compare all columns.</p>
-<div class="table-responsive position-relative border rounded-3 svh-50 scroll-edge" role="region" aria-label="Records comparison" aria-describedby="records-table-help" tabindex="0">
+<div class="table-responsive position-relative border rounded-3 svh-50" role="region" aria-label="Records comparison" aria-describedby="records-table-help" tabindex="0">
  <table class="table table-hover align-middle mb-0" data-vn-table><caption class="visually-hidden">Work records</caption><thead class="text-nowrap"><tr>
   <th scope="col"><span class="visually-hidden">Selection</span></th>
   <th scope="col" class="w-100"><button type="button" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="title">Title</button></th>
@@ -246,8 +245,7 @@ export const RECORDS_TEMPLATE = `
  * one `output`; it shares one grid cell with an `invisible` alert-shaped sizer that holds the
  * longest refusal, so a count and a refusal leave the window at one height. The frame holds
  * `svh-75` on both axes, so an axis change recreates the splitter without changing its host's
- * block size. Each pane scrolls inside it and carries `scroll-edge`, so a row cut at the frame's
- * edge reads as more content.
+ * block size.
  */
 export const FILES_TEMPLATE = `
 <div class="card shadow-sm rounded-3" data-vn-intake="files-input">
@@ -278,7 +276,7 @@ export const FILES_TEMPLATE = `
   <button type="button" class="btn btn-sm btn-link ms-auto" data-files-reset>Reset</button>
  </div>
  <div class="svh-75" data-files-frame><div class="h-100" data-vn-splitter>
-  <div id="files-primary" data-vn-pane="primary"><section class="h-100 overflow-auto scroll-edge p-3 text-break" aria-label="File list">
+  <div id="files-primary" data-vn-pane="primary"><section class="h-100 overflow-auto p-3 text-break" aria-label="File list">
    <div class="d-flex align-items-baseline justify-content-between gap-2 mb-3"><h2 class="h6 mb-0">Your files</h2><span class="small text-body-secondary" data-files-count>0 files</span></div>
    <div class="text-center py-4" data-files-empty>
     <span class="d-block fs-2 lh-1 mb-2 text-body-secondary">${ICONS['folder2-open'] ?? ''}</span>
@@ -288,7 +286,7 @@ export const FILES_TEMPLATE = `
    <ul class="list-unstyled vstack gap-1 mb-0" data-files-list></ul>
   </section></div>
   <div data-vn-separator aria-label="File list size"></div>
-  <div data-vn-pane="secondary"><section class="h-100 overflow-auto scroll-edge p-3 text-break" aria-label="File details"><h2 class="h6 mb-3">File details</h2><div data-files-details><p class="text-body-secondary mb-0">Add a file to see its details.</p></div></section></div>
+  <div data-vn-pane="secondary"><section class="h-100 overflow-auto p-3 text-break" aria-label="File details"><h2 class="h6 mb-3">File details</h2><div data-files-details><p class="text-body-secondary mb-0">Add a file to see its details.</p></div></section></div>
  </div></div>
 </div>`
 

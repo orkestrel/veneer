@@ -22,7 +22,6 @@ import {
 	traverseAccessibleWithin,
 	waitForFrame,
 } from '@orkestrel/test/browser'
-import { CLASS_NAMES } from '@src/core'
 import { cdp, page } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
@@ -37,8 +36,6 @@ import {
 	releaseNativeDrag,
 	settleShowcaseScroll,
 } from '../../setupBrowser.js'
-
-const EDGE = CLASS_NAMES.veneer.components.scroll.edge
 
 afterEach(() => {
 	destroyShowcase()
@@ -684,49 +681,6 @@ describe('Files', () => {
 			expect(separator.getAttribute('aria-valuenow')).toBe('45')
 			expect(separator.getAttribute('aria-valuetext')).toBe('45%')
 			expect(readPerception('File list')).toContain('0 files')
-		} finally {
-			await page.viewport(original.width, original.height)
-		}
-	})
-
-	it('marks the file list with the scroll edge cue while its rows overflow the pane and the details pane with none while it fits', async () => {
-		const original = { width: innerWidth, height: innerHeight }
-		try {
-			await page.viewport(1280, 800)
-			await buildShowcase()
-			await page
-				.getByRole('navigation', { name: 'Examples', exact: true })
-				.getByRole('link', { name: 'Files', exact: true })
-				.click()
-			const input = page.getByLabelText('Add files', { exact: true }).element()
-			if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
-			// The window holds ten files, and ten rows outgrow the frame's three quarters of the viewport.
-			for (const batch of [0, 1])
-				dispatchIntakeSelection(
-					input,
-					Array.from({ length: 5 }, (_, index) => new File(['text'], `cue-${batch}-${index}.txt`)),
-				)
-			const list = page.getByRole('region', { name: 'File list', exact: true }).element()
-			const details = page.getByRole('region', { name: 'File details', exact: true }).element()
-			expect([list, details].map((pane) => pane.classList.contains(EDGE))).toEqual([true, true])
-			expect([list, details].map((pane) => pane.scrollHeight > pane.clientHeight)).toEqual([
-				true,
-				false,
-			])
-			const read = (pane: Element): readonly string[] => [
-				readStyle(pane, 'opacity', '::before'),
-				readStyle(pane, 'opacity', '::after'),
-			]
-			await waitForCondition('the list cue marks its end edge', () => read(list)[1] === '1')
-			expect([read(list), read(details)]).toEqual([
-				['0', '1'],
-				['0', '0'],
-			])
-			list.scrollTop = list.scrollHeight
-			await waitForCondition(
-				'the list cue marks its start edge',
-				() => read(list)[0] === '1' && read(list)[1] === '0',
-			)
 		} finally {
 			await page.viewport(original.width, original.height)
 		}

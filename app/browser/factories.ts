@@ -129,9 +129,7 @@ export function createSpecimen(document: Document, template: Template, name: str
  * or removal class needs.
  * The `scroll` shape reserves a square around its wide frame so visible vertical overflow clears
  * the next matrix row. The `viewport` shape draws one bare bar, which `createViewport` stands
- * beside the other fractions of the viewport height. The `cue` shape draws a focusable region a
- * quarter of the viewport tall that holds more lines than fit, and carries the cue class on that
- * region.
+ * beside the other fractions of the viewport height.
  *
  * @example
  * ```ts
@@ -310,35 +308,6 @@ export function createShape(document: Document, template: Template, name: string
 				`${name} bg-primary-subtle border border-primary-subtle small`,
 				name,
 			)
-		case 'cue': {
-			// The region is a quarter of the viewport tall and holds more lines than that, so its end edge
-			// carries the cue at rest.
-			const region = buildElement(
-				document,
-				'div',
-				`${name} svh-25 overflow-y-auto border rounded-3 bg-body p-3 small text-wrap`,
-			)
-			region.tabIndex = 0
-			region.setAttribute('role', 'region')
-			region.setAttribute('aria-label', `${name} specimen`)
-			region.append(buildElement(document, 'p', 'fw-semibold mb-2', name))
-			for (const line of [
-				'Order LF-2041 is on its way.',
-				'Order LF-2042 awaits pickup.',
-				'Order LF-2043 cleared customs.',
-				'Order LF-2044 is delayed.',
-				'Order LF-2045 was delivered.',
-				'Order LF-2046 needs a signature.',
-				'Order LF-2047 is on its way.',
-				'Order LF-2048 awaits pickup.',
-				'Order LF-2049 cleared customs.',
-				'Order LF-2050 is delayed.',
-				'Order LF-2051 was delivered.',
-				'Order LF-2052 needs a signature.',
-			])
-				region.append(buildElement(document, 'p', 'mb-2', line))
-			return region
-		}
 		case 'margin': {
 			const band = buildElement(document, 'div', 'bg-primary-subtle border border-primary-subtle')
 			band.append(buildElement(document, 'div', `bg-body col-9 ${name} p-2`))
@@ -1815,15 +1784,10 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	reference.hidden = true
 	reference.append(createReferenceIndex(document))
 	main.append(reference)
-	// The reference shows Veneer's own utilities and its scroll edge component beside Bootstrap's
-	// classes; Veneer's other component names repeat Bootstrap names the Bootstrap registry already
-	// routes.
+	// The reference shows Veneer's own utilities beside Bootstrap's classes; Veneer's component
+	// names repeat Bootstrap names the Bootstrap registry already routes.
 	const families = collectFamilies(
-		[
-			...collectNames(CLASS_NAMES.bootstrap),
-			...collectNames(CLASS_NAMES.veneer.components.scroll),
-			...collectNames(CLASS_NAMES.veneer.utilities),
-		],
+		[...collectNames(CLASS_NAMES.bootstrap), ...collectNames(CLASS_NAMES.veneer.utilities)],
 		OWNERSHIP,
 	)
 	for (const group of GROUPS) {

@@ -287,10 +287,9 @@ export type Breakpoint = 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'print'
  * `text` and `tone` style a label, `inline` aligns a label within a larger line, `row`,
  * `column`, `offset`, and `gutter` lay out grid columns, `stack` spaces three items in a vertical
  * flex container, `wrap` places wide items on separate lines with free cross-axis space, `align`
- * aligns a short label within a full-width box, `viewport` stands one bar for each fraction of
+ * aligns a short label within a full-width box, and `viewport` stands one bar for each fraction of
  * the viewport height on a shared baseline, because the fractions only differ where the bars sit
- * side by side in a track as tall as the viewport, and `cue` holds a region of text taller than
- * its frame, so the frame's scroll edge cue shows at rest.
+ * side by side in a track as tall as the viewport.
  *
  * @example
  * ```ts
@@ -325,7 +324,6 @@ export type Template =
 	| 'stack'
 	| 'align'
 	| 'viewport'
-	| 'cue'
 
 /**
  * Pairs a selectable value with the visible label of the button that selects it.

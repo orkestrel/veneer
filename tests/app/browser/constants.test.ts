@@ -45,10 +45,7 @@ const REGISTERED: ReadonlySet<string> = new Set(REGISTRY)
 const UTILITIES: readonly string[] = collectLeaves(CLASS_NAMES.veneer.utilities).map(
 	([, name]) => name,
 )
-const CUES: readonly string[] = collectLeaves(CLASS_NAMES.veneer.components.scroll).map(
-	([, name]) => name,
-)
-const ROUTED: readonly string[] = [...REGISTRY, ...CUES, ...UTILITIES]
+const ROUTED: readonly string[] = [...REGISTRY, ...UTILITIES]
 
 describe('page metadata', () => {
 	it('declares six session pages with installed icons, exported engines, and resolving reference links', () => {
@@ -119,23 +116,13 @@ describe('OWNERSHIP', () => {
 		).toStrictEqual(['veneer-unknown'])
 		const sized = requireValue(OWNERSHIP.find((owner) => owner.prefix === 'svh'))
 		expect(sized.section).toBe('sizing')
-		const cued = requireValue(OWNERSHIP.find((owner) => owner.prefix === 'scroll'))
-		expect(cued.section).toBe('overflow')
 		expect(UTILITIES).toStrictEqual(['svh-25', 'svh-50', 'svh-75', 'svh-100'])
-		expect(CUES).toStrictEqual(['scroll-edge'])
-		const families = collectFamilies(ROUTED, OWNERSHIP)
-		expect(families.get(sized)).toStrictEqual(['svh-25', 'svh-50', 'svh-75', 'svh-100'])
-		expect(families.get(cued)).toStrictEqual(['scroll-edge'])
-		// Control: without its row, no owner takes a Veneer utility or the Veneer cue.
-		for (const [owner, names] of [
-			[sized, families.get(sized)],
-			[cued, families.get(cued)],
-		] as const) {
-			const without = OWNERSHIP.filter((row) => row !== owner)
-			expect(
-				requireValue(names).filter((name) => matchOwner(name, without) === undefined),
-			).toStrictEqual(names)
-		}
+		expect(collectFamilies(ROUTED, OWNERSHIP).get(sized)).toStrictEqual(UTILITIES)
+		// Control: without the row, no owner takes a Veneer utility.
+		const without = OWNERSHIP.filter((owner) => owner !== sized)
+		expect(UTILITIES.filter((name) => matchOwner(name, without) === undefined)).toStrictEqual(
+			UTILITIES,
+		)
 	})
 
 	it('gives every row at least one leaf it wins', () => {

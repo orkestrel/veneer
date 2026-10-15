@@ -9,7 +9,6 @@ import {
 	waitForFrame,
 } from '@orkestrel/test/browser'
 import { requireValue, waitForCondition } from '@orkestrel/test'
-import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import {
@@ -25,7 +24,6 @@ import {
 } from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
-const EDGE = CLASS_NAMES.veneer.components.scroll.edge
 
 afterEach(() => resetShowcase(VIEWPORT))
 
@@ -555,13 +553,8 @@ describe('Records', () => {
 				)
 			const offset = (): number =>
 				Math.round(pager.getBoundingClientRect().top - region.getBoundingClientRect().top)
-			const readCue = (): readonly string[] => [
-				readStyle(region, 'opacity', '::before'),
-				readStyle(region, 'opacity', '::after'),
-			]
-			// The region holds a fraction of the small viewport and fades the edge that hides rows.
+			// The region holds a fraction of the small viewport.
 			expect(region.classList.contains('svh-50')).toBe(true)
-			expect(region.classList.contains(EDGE)).toBe(true)
 			// Sub-pixel layout rounds a fixed fraction of the viewport within half a pixel.
 			expect(region.getBoundingClientRect().height).toBeCloseTo(innerHeight * 0.5, 0)
 			const recording = recordBlockSizes([region])
@@ -572,20 +565,12 @@ describe('Records', () => {
 			const offsets = [offset()]
 			const first = columns()
 			expect(first).toHaveLength(7)
-			await waitForCondition(
-				'the region cue follows its overflow',
-				() => readCue()[1] === (overflows ? '1' : '0'),
-			)
-			const cues = [readCue()]
+			expect(region.scrollHeight > region.clientHeight, 'the region scrolls').toBe(overflows)
 			const rewound: number[] = []
 			if (overflows) {
 				// A sort and a filter that keep the rows open them at their top.
 				region.scrollTop = region.scrollHeight
-				await waitForCondition(
-					'the region cue marks its start edge',
-					() => readCue()[0] === '1' && readCue()[1] === '0',
-				)
-				cues.push(readCue())
+				await waitForCondition('the region scrolls to its end', () => region.scrollTop > 0)
 				requireValue(document.querySelector<HTMLElement>('[data-table-sort="effort"]')).click()
 				rewound.push(region.scrollTop)
 				region.scrollTop = region.scrollHeight
@@ -599,14 +584,6 @@ describe('Records', () => {
 					() => !head.rows[0]?.cells[5]?.hasAttribute('aria-sort'),
 				)
 			}
-			expect(cues).toEqual(
-				overflows
-					? [
-							['0', '1'],
-							['1', '0'],
-						]
-					: [['0', '0']],
-			)
 			expect(rewound).toEqual(overflows ? [0, 0] : [])
 			await clickAccessibleWithin('Review the work', 'button', 'Next')
 			await waitForCondition(
