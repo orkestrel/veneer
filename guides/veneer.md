@@ -1949,10 +1949,18 @@ that is a direct child of a detail cell, and moves the cell's block padding onto
 so the row grows from no height. A panel that arrives with a newly opened row opens through its
 registered Collapse over Bootstrap's measured height transition, which reduced motion removes. A
 panel whose row stays open while a page or a filter hides it keeps its open state, so the row
-returns without a transition. When the row closes, the binding removes the detail row on its next
-render, and Veneer returns the panel it retains to its authored hidden state, so the next opening
-transitions again. Closing has no transition: the browser binding publishes no cancelable
-expansion request that would let the panel close before the row leaves. The binding keeps writing
+returns without a transition. A request to close a row whose panel is shown, from its row control
+or from the page control, is cancelable in the binding's `expand` event, and Veneer prevents it and
+hides the panel through Collapse. The detail row stays attached through the transition; on the
+panel's `hidden` event Veneer clears the key through the document's `expansion`, the binding removes
+the row on its next render, and the panel it retains returns to its authored hidden state, so the
+next opening transitions again. A row press while its panel is in transition is refused, as
+Collapse refuses a toggle there; a page press applies to the other rows and leaves a panel in
+transition to finish. A detail row with several panels hides each and clears its key when the last
+reports `hidden`. Reduced motion removes the transition and the close completes at once; destroying
+the table mid-close removes its listeners and leaves the key open. A key with no panel in play
+clears at once, and an opening in the same request applies through the document. Records is the
+page whose detail rows close through this path. The binding keeps writing
 `aria-expanded` and `aria-controls` on the row control. Inside `data-vn-table`, a row's
 `data-table-expand` button ends in an empty border chevron toward the reading direction that turns
 down as its row opens, over the 0.2-second transform transition Bootstrap's accordion chevron takes,
@@ -1962,7 +1970,19 @@ a stripe and a hover with, so `table-striped` and `table-hover` paint no detail 
 `paints a detail cell on the tertiary surface, which neither a hover nor a stripe paints over, beside a keyed row that takes both`
 case reads the cell at rest and under each hover in light and dark. The
 `opens a newly expanded detail panel through Collapse, keeps a hidden open row open, and closes a collapsed row back to hidden`
-case reads the panel; the
+case reads the panel and the refused second press; the
+`holds every shown detail row through its hide on a page close and removes each after hidden`,
+`completes a close and clears the key when the transition is off, then shows the retained panel on the next open`,
+`leaves the key open when an app-owned panel finishes hiding after the table is destroyed`,
+`keeps a row whose filter hides it during the close from reopening over a hidden panel`,
+`holds no released panel in the closing set, so a later outside hide clears no key`,
+`hides every panel a detail row holds and clears the key once, after the last hidden`,
+`applies the opening entries of a prevented request that also closes a row`,
+`clears a key that holds no panel inside a prevented page close`,
+`leaves the key and holds nothing when a panel vetoes its hide`, and
+`clears no key when a collapse nested in the panel reports hidden during the close` cases read the
+page close, the close under reduced motion, the destroy, the filter during a close, the reset, the
+several panels, the mixed request, the panel-less key, the veto, and the nested collapse; the
 `points a row toggle chevron toward the reading direction and down while open, in the button text color`
 case reads the chevron; see the [expand style proofs](../tests/src/styles/composables/expand.test.ts).
 

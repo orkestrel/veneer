@@ -1,5 +1,5 @@
 import type { TableInterface, TableOrder } from '@orkestrel/table'
-import type { TableBindingInterface } from '@orkestrel/table/browser'
+import type { TableBindingInterface, TableExpansion } from '@orkestrel/table/browser'
 import type {
 	ComponentContext,
 	VeneerClassState,
@@ -9,7 +9,7 @@ import type {
 import { createTableBinding } from '@orkestrel/table/browser'
 import { CLASS_NAMES } from '../core/constants.js'
 import { VeneerError } from '../core/errors.js'
-import { TABLE_DEFAULTS, TABLE_EVENTS } from './constants.js'
+import { COLLAPSE_EVENTS, TABLE_DEFAULTS, TABLE_EVENTS } from './constants.js'
 import { bindEventMap, emitEvent, projectVeneerClasses, restoreVeneerClasses } from './helpers.js'
 import { isBrowserElement } from './validators.js'
 import { Collapse } from './bootstrap/Collapse.js'
@@ -25,7 +25,10 @@ export class VeneerTable implements VeneerTableInterface {
 	readonly #classes = new Map<Element, VeneerClassState>()
 	readonly #panels = new Map<HTMLElement, string>()
 	readonly #owned = new Set<Collapse>()
+	readonly #closing = new Set<HTMLElement>()
 	readonly #unbind: () => void
+	readonly #expand = this.#onExpand.bind(this)
+	readonly #hidden = this.#onHidden.bind(this)
 	readonly #render = this.#onRender.bind(this)
 	readonly #sort = this.#onSort.bind(this)
 	readonly #error = this.#onError.bind(this)
@@ -59,6 +62,7 @@ export class VeneerTable implements VeneerTableInterface {
 				return
 			}
 			this.#binding.emitter.on('sort', this.#sort)
+			this.#binding.emitter.on('expand', this.#expand)
 			this.#binding.emitter.on('render', this.#render)
 			this.#binding.emitter.on('error', this.#error)
 			this.#project()
@@ -88,7 +92,9 @@ export class VeneerTable implements VeneerTableInterface {
 		if (this.destroyed) return
 		this.#lifetime.abort()
 		for (const panel of [...this.#panels.keys()]) this.#release(panel)
+		this.#closing.clear()
 		this.#binding?.emitter.off('sort', this.#sort)
+		this.#binding?.emitter.off('expand', this.#expand)
 		this.#binding?.emitter.off('render', this.#render)
 		this.#binding?.emitter.off('error', this.#error)
 		this.#binding?.destroy()
@@ -173,10 +179,61 @@ export class VeneerTable implements VeneerTableInterface {
 
 	#release(panel: HTMLElement): void {
 		this.#panels.delete(panel)
+		this.#closing.delete(panel)
 		const collapse = this.#collapses.component(panel)
 		if (collapse === undefined || !this.#owned.has(collapse)) return
 		this.#owned.delete(collapse)
 		collapse.destroy()
+	}
+
+	// A request that closes a row whose panel is shown stays with Collapse: the request is prevented,
+	// each panel of the row hides over its transition, and the last hidden event clears the key so the
+	// next render removes the row. A row press while its panel is in transition is refused, as Collapse
+	// refuses a toggle there; a page press applies to the other rows and leaves a panel in transition
+	// to finish. Records is the page whose detail rows close through this path. A key with no panel in
+	// play clears at once, and an opening in the same request applies through the document.
+	#onExpand(request: CustomEvent<readonly TableExpansion[]>): void {
+		if (this.destroyed || request.defaultPrevented) return
+		const closing = request.detail.filter((change) => !change.expanded)
+		const targets = closing.map((change) => this.#collapsesOf(change.key))
+		if (!targets.some((list) => list.some((collapse) => collapse.phase !== 'hidden'))) return
+		request.preventDefault()
+		for (const change of request.detail)
+			if (change.expanded) this.#document.expansion.expand(change.key)
+		for (const [index, change] of closing.entries()) {
+			const list = targets[index] ?? []
+			if (list.every((collapse) => collapse.phase === 'hidden')) {
+				this.#document.expansion.clear(change.key)
+				continue
+			}
+			for (const collapse of list) {
+				if (collapse.phase !== 'shown') continue
+				collapse.hide()
+				if (collapse.visible) continue
+				this.#closing.add(collapse.element)
+				collapse.element.addEventListener(COLLAPSE_EVENTS.close, this.#hidden, {
+					signal: this.#lifetime.signal,
+				})
+			}
+		}
+	}
+
+	#collapsesOf(key: string): readonly Collapse[] {
+		const found: Collapse[] = []
+		for (const [panel, held] of this.#panels) {
+			const collapse = held === key ? this.#collapses.component(panel) : undefined
+			if (collapse !== undefined) found.push(collapse)
+		}
+		return found
+	}
+
+	#onHidden(event: Event): void {
+		const panel = event.target
+		if (!isBrowserElement(panel) || !this.#closing.delete(panel)) return
+		const key = this.#panels.get(panel)
+		if (key === undefined || this.destroyed) return
+		for (const other of this.#closing) if (this.#panels.get(other) === key) return
+		this.#document.expansion.clear(key)
 	}
 
 	#onRender(): void {
