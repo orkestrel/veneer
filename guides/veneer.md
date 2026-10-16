@@ -2111,7 +2111,9 @@ the page's own listeners. An `input` or `textarea` supplies its current
 `value` unchanged. Every other host supplies `textContent` with leading and trailing whitespace
 trimmed. `createCopier(host).copy()` provides the same operation for a page's own control.
 
-Give each copy button an `id` and author an `<output for="BUTTON_ID">` beside it. The engine clears
+Give each copy button an `id` and author an `<output for="BUTTON_ID">` beside it. When the button
+reports success on itself, as the showcase's buttons do, give the output `visually-hidden`, so the
+button alone shows Copied and the output stays the polite announcement. The engine clears
 the output before each fill, writes `Copied` on success, and describes a failure from its
 `DOMException.name`. Pass `describe(error)` to the factory or plugin to translate those sentences;
 `error` is absent for success. Failure temporarily assigns `role="alert"`; success or teardown
@@ -2215,8 +2217,13 @@ another update streams, and Jump's focus return.
 
 ### Clear command
 
-Lead with `type="search"` for an Autocomplete search field so the browser supplies its native clear
-affordance. An additional named button uses `command="--clear"` and `commandfor="INPUT_ID"`.
+Lead with `type="search"` for an Autocomplete search field. A named Clear button uses
+`command="--clear"` and `commandfor="INPUT_ID"`. With the styles sheet loaded, a `type="search"`
+field that a `--clear` button follows inside the same parent shows no native cancel control, so the
+field keeps one clear control; a search field without that button keeps the browser's own. The
+`hides the native cancel control only on a search field that a Clear button follows` case reads the
+rule against every search field in the showcase; see the
+[guard proofs](../tests/app/browser/guards.test.ts).
 The Autocomplete plugin empties the field and dispatches `input` and `change` through the existing
 settle path. The Combobox plugin calls `clear()` so the borrowed select and its input stay aligned.
 Both return focus to the input and ignore readonly or disabled inputs, including disabled fieldsets.
@@ -3019,8 +3026,8 @@ only through the token in its own sheet, because no class sets it.
 
 ### Autocomplete field
 
-For a search field, use `type="search"` and keep the browser's native clear affordance. The Clear
-command section describes an additional named clear button.
+For a search field, use `type="search"`; the browser draws its native cancel control until a named
+Clear button follows the field, which the Clear command section describes.
 
 Use `createAutocomplete(element, options)` on a `data-vn-autocomplete` host that wraps exactly the
 field's box and a `popover="manual"` frame holding the listbox, or compose
@@ -3083,7 +3090,10 @@ An aborted response must neither replace results nor clear the later query's bus
 
 Place a hidden `[data-vn-loading]` row beside the listbox inside its frame. The engine shows that
 row while busy, hides options and the empty row, and suspends its count sentence. The loading row
-can open an otherwise empty popup. The page owns its wording and any visible failure message.
+can open an otherwise empty popup. The page owns its wording and any visible failure message. The
+showcase's row is a `dropdown-item-text` holding a `d-flex align-items-center gap-2` line with a
+`spinner-border spinner-border-sm` that carries `aria-hidden="true"` beside the words; the flex line
+sits inside the row because `d-flex` would override the row's `hidden` attribute.
 On completion, the engine reads the replaced options, clears a removed active descendant, hides
 the loading row, and announces the resulting count through `describe`. An empty result shows
 `[data-vn-empty]` where supplied. Dismissal aborts the source and prevents a late popup reopening.
@@ -3747,6 +3757,7 @@ The sheet holds the following partials:
 | `components/_selection.scss` | `components`  | Opt-in subtle selection with a primary start edge                                                                                                                |
 | `surfaces/_drag.scss`        | `surfaces`    | The sortable handle's cursor, touch action, and selection                                                                                                        |
 | `surfaces/_listbox.scss`     | `surfaces`    | The listbox popup's anchoring, room bound, option cursor, and touch-width targets                                                                                |
+| `composables/_clear.scss`    | `composables` | No native cancel control on a search field that a `--clear` button follows                                                                                       |
 | `composables/_copier.scss`   | `composables` | The copied outline button's success surface and emphasis ink                                                                                                     |
 | `composables/_drag.scss`     | `composables` | The sortable's dim, insertion line, over tint, and empty-host outline                                                                                            |
 | `composables/_intake.scss`   | `composables` | The intake host's over tint and outline while a file drag is over it                                                                                             |
@@ -4633,9 +4644,14 @@ the page with the stamp line omitted, so you can recompute it from the page alon
 Light, Dark, One Half, and Go to pair their words with sun, moon-stars, palette, and search icons.
 Go to shows an `aria-hidden` Ctrl K keycap beside its existing `aria-keyshortcuts` declaration.
 Its combination nests `kbd` elements inside `kbd.keycap`; the Go to footer uses `keycap` on each key.
-Contents adopts a flat `data-vn-tree` host with expanded group parents and native section links
-inside its leaf rows. Search replaces the active row set with matching leaves and their parents;
-the Tree retains ownership of disclosure and roving focus. Its Clear button sends `--clear` to the
+Contents adopts a flat `data-vn-tree` host with collapsed group parents and native section links
+inside its leaf rows. Each arrival, by the rail, Go to, a typed hash, Back, or Forward, opens the
+group that holds the destination and leaves every other group as the reader left it. Search
+replaces the active row set with matching leaves and their parents and opens each matching group;
+a blank field gives the groups back as they stood before the search. The Tree retains ownership of
+disclosure and roving focus. The
+`boots with only the current Contents group open and opens the destination group on every route`
+case proves the disclosure in the [Showcase proofs](../tests/app/browser/Showcase.test.ts). Its Clear button sends `--clear` to the
 search field, which clears, emits input and change, and takes focus. The
 `discloses Contents groups by keyboard, filters the Tree, and follows a leaf without losing current state`
 case proves the shell composition in the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
@@ -5566,6 +5582,17 @@ none. The `declares autocomplete only on applicable fields across the mounted ap
 the mounted app with a planted bare field as its control; see the
 [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
+`autocomplete="off"` alone does not keep a saved credential out of a search. Chromium gathers every
+field outside a `form` into one implicit form and takes the text field before that form's first
+password field as its username, so a formless password field lets the browser fill a formless
+search before it with a saved address. Every password field therefore sits inside
+its own `form`, and every search and filter field carries each `SEARCH_ATTRIBUTES` entry from
+`app/browser/constants.ts`: `autocomplete="off"`, `data-1p-ignore`, `data-lpignore="true"`,
+`data-bwignore`, and `data-form-type="other"`, the hints 1Password, LastPass, Bitwarden, and
+Dashlane read. The `keeps every credential field inside a form whose username field is no search or filter field`
+and `gives every search and filter field the attributes that keep autofill out` cases census the
+mounted showcase; see the [guard proofs](../tests/app/browser/guards.test.ts).
+
 Every date the examples and pages print reads through `describeDate(value, time)`: a medium English
 date in UTC, such as `Oct 9, 2026`, and with `time` set a 24-hour time of day that ends in `UTC`,
 such as `Oct 12, 2026, 10:00 UTC`. Records, Dispatch, Accounts, and Files share it, so one date
@@ -5666,6 +5693,14 @@ Index cards derive their page and addition counts. Previous and Next cross group
 the first available reference section links back to Reference and Wake lock has no Next.
 Examples and Pages have neither. The `keeps provenance in descriptions and navigation continuous across the rail`
 case proves those contracts in the [factory proofs](../tests/app/browser/factories.test.ts).
+Inside a section of the `bootstrap-class` or `veneer-engine` kind, each figure that shows a Veneer
+class, a `data-vn-*` or Veneer `data-bs-*` attribute, a `--vn-*` token, a `--` command, a
+`@orkestrel/veneer/browser` export its caption names, or an element the elements layer skins carries a `badge text-bg-secondary` reading Veneer after its
+caption title, and no other figure does; a generated matrix that holds a Veneer utility carries the
+same badge. A section that the engine table lists takes the `veneer-engine` kind, and each What
+runs here export that `@orkestrel/veneer/browser` provides carries the badge after its package. The
+[guard proofs](../tests/app/browser/guards.test.ts) derive each set from `CLASS_NAMES`,
+`TOKEN_NAMES`, `OWNERSHIP`, `ENGINE_ROWS`, and the built sheet.
 
 Paired specimen cards in one grid row share one height, because each column carries the `d-flex`
 class and each figure the `flex-fill` class, except in the Sizing section, whose grid aligns its

@@ -33,12 +33,15 @@
 			<div class="input-group">
 				<input
 					class="form-control"
-					type="text"
-					role="searchbox"
+					type="search"
 					id="mail-search"
 					name="query"
 					placeholder="Search mail"
 					autocomplete="off"
+					data-1p-ignore
+					data-lpignore="true"
+					data-bwignore
+					data-form-type="other"
 					data-mail-search
 					disabled
 				/>
@@ -148,11 +151,7 @@
 							command="--copy"
 						>
 							Copy</button
-						><output
-							for="mail-copy-tracking"
-							class="small text-body-secondary ms-2"
-							aria-live="polite"
-						></output>
+						><output for="mail-copy-tracking" class="visually-hidden" aria-live="polite"></output>
 					</p>
 				</div>
 				<div data-mail-attachment hidden>

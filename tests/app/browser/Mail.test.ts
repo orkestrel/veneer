@@ -274,7 +274,7 @@ describe('Mail', () => {
 		const search = page.getByRole('searchbox', { name: 'Search mail', exact: true }).element()
 		const compose = page.getByRole('button', { name: 'Compose', exact: true }).element()
 		expect(compose.getBoundingClientRect().height).toBe(search.getBoundingClientRect().height)
-		expect(search.getAttribute('type')).toBe('text')
+		expect(search.getAttribute('type')).toBe('search')
 		expect(search.parentElement?.classList.contains('input-group')).toBe(true)
 		expect(search.parentElement?.querySelectorAll('[data-mail-clear]')).toHaveLength(1)
 	})

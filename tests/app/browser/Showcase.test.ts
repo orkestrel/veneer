@@ -85,6 +85,7 @@ import {
 	enterExample,
 	enterShowcaseRegion,
 	readDestinations,
+	readOpenGroups,
 	readArrivalOffset,
 	readStageOverflow,
 	enterPage,
@@ -2792,19 +2793,28 @@ describe('Showcase', () => {
 			await openContents()
 			const tree = page.getByRole('tree', { name: 'Sections', exact: true })
 			const board = requireValue(tree.element().querySelector('a[href="#engine-states"]'))
+			const parent = tree.getByRole('treeitem', { name: 'Getting started', exact: true })
+			// The Overview holds no reference section, so the group arrives collapsed.
+			expect(parent.element().getAttribute('aria-expanded')).toBe('false')
+			expect(isRendered(board)).toBe(false)
+			await parent.click()
+			expect(parent.element().getAttribute('aria-expanded')).toBe('true')
+			expect(isRendered(board)).toBe(true)
 			expect(requireValue(board.parentElement).getBoundingClientRect().height).toBeCloseTo(
 				board.getBoundingClientRect().height,
 				1,
 			)
-			const parent = tree.getByRole('treeitem', { name: 'Getting started', exact: true })
 			await parent.click()
 			expect(parent.element().getAttribute('aria-expanded')).toBe('false')
 			expect(
 				isRendered(requireValue(tree.element().querySelector('a[href="#engine-states"]'))),
 			).toBe(false)
 			await pressKeys('{ArrowRight}{ArrowRight}')
-			expect(document.activeElement?.textContent).toBe('JavaScript')
-			await pressKeys('{ArrowDown}{Enter}')
+			expect(document.activeElement?.textContent).toBe('Stylesheets')
+			// State classes is the seventh row of Getting started.
+			await pressKeys('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}')
+			expect(document.activeElement?.textContent).toBe('State classes')
+			await pressKeys('{Enter}')
 			await waitForCondition(
 				'the Tree leaf reaches Board',
 				() => document.activeElement?.id === 'engine-states-title',
@@ -2831,12 +2841,74 @@ describe('Showcase', () => {
 				.click()
 			expect(document.activeElement?.id).toBe('contents-search')
 			expect(tree.element().querySelectorAll('[role="treeitem"][tabindex="0"]')).toHaveLength(1)
-			expect(readDestinations().contents.length).toBeGreaterThan(90)
+			// The cleared field gives the groups back as they stood before the query: Getting started,
+			// which the reader opened and the arrival keeps open, and no other.
+			expect(readDestinations().contents).toStrictEqual(
+				SECTIONS.filter((section) => section.group === 'getting-started').map(
+					(section) => `#${section.id}`,
+				),
+			)
 			expect(
 				document.querySelectorAll('#contents-panel [role="treeitem"][aria-current="location"]'),
 			).toHaveLength(1)
 		} finally {
 			showcase.destroy()
+		}
+	})
+
+	it('boots with only the current Contents group open and opens the destination group on every route', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const href = location.href
+		history.replaceState(null, '', '#buttons')
+		const showcase = new Showcase(document)
+		try {
+			await page.viewport(1280, 800)
+			showcase.start()
+			await showcase.ready
+			// Components holds Buttons, so it alone stands open on arrival.
+			expect(readOpenGroups()).toStrictEqual(['components'])
+			const tree = page.getByRole('tree', { name: 'Sections', exact: true })
+			// The reader folds Components; a later arrival elsewhere leaves it folded.
+			await tree.getByRole('treeitem', { name: 'Components', exact: true }).click()
+			expect(readOpenGroups()).toStrictEqual([])
+			await openGoTo()
+			await page.getByRole('combobox', { name: 'Find a section', exact: true }).fill('Flex')
+			await page.getByRole('option', { name: 'Flex', exact: true }).first().click()
+			await waitForCondition(
+				'Go to reaches Flex',
+				() => location.hash === '#flex' && document.title.includes('Flex'),
+				COMPONENT_WAIT,
+			)
+			expect(readOpenGroups()).toStrictEqual(['utilities'])
+			location.hash = '#reboot'
+			await waitForCondition(
+				'the typed hash reaches Reboot',
+				() => document.title.includes('Reboot'),
+				COMPONENT_WAIT,
+			)
+			expect(readOpenGroups()).toStrictEqual(['content', 'utilities'])
+			history.back()
+			await waitForCondition(
+				'the back button returns to Flex',
+				() => location.hash === '#flex' && document.title.includes('Flex'),
+				COMPONENT_WAIT,
+			)
+			expect(readOpenGroups()).toStrictEqual(['content', 'utilities'])
+			await clickContents('Accordion')
+			expect(readOpenGroups()).toStrictEqual(['content', 'components', 'utilities'])
+			// A query reveals a match inside a collapsed group, and a blank field gives the groups back.
+			const field = page.getByRole('searchbox', { name: 'Find a section', exact: true })
+			await field.fill('Stylesheets')
+			expect(readDestinations().contents).toStrictEqual(['#stylesheets'])
+			await field.fill('')
+			expect(readOpenGroups()).toStrictEqual(['content', 'components', 'utilities'])
+			expect(
+				isRendered(requireValue(document.querySelector('#contents-panel a[href="#stylesheets"]'))),
+			).toBe(false)
+		} finally {
+			showcase.destroy()
+			history.replaceState(null, '', href)
+			await page.viewport(original.width, original.height)
 		}
 	})
 
@@ -2896,7 +2968,8 @@ describe('Showcase', () => {
 					field.getAttribute(name),
 				),
 			).toStrictEqual(['off', 'none', 'false', 'next'])
-			const everything = readDestinations().contents
+			// Every group arrives collapsed on the Overview, so no section link shows before a query.
+			expect(readDestinations().contents).toStrictEqual([])
 			// Control: with nothing visible, Enter leaves focus in the field.
 			await typeAccessible('Find a section', 'harbor zzz')
 			expect(results.textContent).toBe(
@@ -2928,10 +3001,14 @@ describe('Showcase', () => {
 			expect(field).toHaveProperty('value', '')
 			expect(results.textContent).toBe('')
 			expect(clear.hidden).toBe(true)
-			expect(readDestinations().contents).toStrictEqual(everything)
+			// The cleared field gives back the collapsed groups, with the Forms group the arrival at
+			// Form controls opened.
+			expect(readDestinations().contents).toStrictEqual(
+				SECTIONS.filter((section) => section.group === 'forms').map((section) => `#${section.id}`),
+			)
 			await pressKeys('{Enter}')
 			expect(document.activeElement).toBe(
-				region.getByRole('link', { name: 'JavaScript', exact: true }).element(),
+				region.getByRole('link', { name: 'Form controls', exact: true }).element(),
 			)
 		} finally {
 			showcase.destroy()
@@ -2991,7 +3068,16 @@ describe('Showcase', () => {
 			for (const name of ['Tooltips', 'Popovers']) {
 				await clickContents(name)
 				await openContents()
-				for (const link of panel.querySelectorAll('nav a')) {
+				const shown = [...panel.querySelectorAll('nav a')].filter(
+					(link) => link.closest('[hidden]') === null,
+				)
+				// Only the Components group, which holds the destination, stands open.
+				expect(shown.map((link) => link.getAttribute('href'))).toStrictEqual(
+					SECTIONS.filter((section) => section.group === 'components').map(
+						(section) => `#${section.id}`,
+					),
+				)
+				for (const link of shown) {
 					link.scrollIntoView({ block: 'center', behavior: 'instant' })
 					const box = link.getBoundingClientRect()
 					expect(

@@ -308,6 +308,10 @@
 								id="dispatch-search"
 								type="search"
 								autocomplete="off"
+								data-1p-ignore
+								data-lpignore="true"
+								data-bwignore
+								data-form-type="other"
 								aria-describedby="dispatch-search-help"
 								data-dispatch-search
 							/>
@@ -542,11 +546,7 @@
 							data-dispatch-copy
 						>
 							Copy<span class="visually-hidden" data-dispatch-copy-subject></span></button
-						><output
-							for="dispatch-copy"
-							class="d-block small text-body-secondary px-3"
-							aria-live="polite"
-						></output>
+						><output for="dispatch-copy" class="visually-hidden" aria-live="polite"></output>
 					</li>
 				</ul>
 			</div>
