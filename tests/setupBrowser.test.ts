@@ -3038,7 +3038,8 @@ describe('focus ring readings', () => {
 		const [ring] = await readFocusWalk(fixture)
 		expect(requireValue(ring).visible).toBe(true)
 		expect(requireValue(ring).style).toBe('solid')
-		expect(requireValue(ring).width).toBe(2)
+		// The contrast scope draws its own solid ring on the grip, at Bootstrap's 0.25rem ring width.
+		expect(requireValue(ring).width).toBe(4)
 		expect(requireValue(ring).offset).toBe(2)
 		expect(requireValue(ring).shadow).toBe('none')
 		expect(matchesColor(requireValue(ring).color, requireValue(ring).emphasis)).toBe(true)
