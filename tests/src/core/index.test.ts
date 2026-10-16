@@ -227,6 +227,30 @@ describe('src core entry', () => {
 		})
 		expect(CLASS_NAMES.veneer.utilities).toStrictEqual({
 			border: { dashed: 'border-dashed' },
+			overflow: Object.fromEntries(
+				['sm', 'md', 'lg', 'xl', 'xxl'].map((breakpoint) => [
+					breakpoint,
+					{
+						...Object.fromEntries(
+							['auto', 'hidden', 'scroll', 'visible'].map((value) => [
+								value,
+								`overflow-${breakpoint}-${value}`,
+							]),
+						),
+						...Object.fromEntries(
+							['x', 'y'].map((axis) => [
+								axis,
+								Object.fromEntries(
+									['auto', 'hidden', 'scroll', 'visible'].map((value) => [
+										value,
+										`overflow-${axis}-${breakpoint}-${value}`,
+									]),
+								),
+							]),
+						),
+					},
+				]),
+			),
 			min: { w: { '0': 'min-w-0' }, h: { '0': 'min-h-0' } },
 			svh: {
 				'25': 'svh-25',

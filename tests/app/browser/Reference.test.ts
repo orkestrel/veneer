@@ -1770,6 +1770,37 @@ describe('Suggestion lists, Status dots, Scrollspy, and Quiet selection', () => 
 		}
 	})
 
+	it('bounds both Scrollspy regions from lg and gives them their natural height below it, where the page scroll moves the voyage mark', async () => {
+		try {
+			for (const [width, height, bounded] of [
+				[1280, 800, true],
+				[390, 844, false],
+			] as const) {
+				await page.viewport(width, height)
+				await buildShowcase()
+				await clickContents('Scrollspy')
+				for (const name of ['Voyage log', 'Cargo plan']) {
+					const region = resolveRendered('region', name)
+					expect(readStyle(region, 'overflow-y'), `${name} at ${width}`).toBe(
+						bounded ? 'auto' : 'visible',
+					)
+					expect(region.scrollHeight > region.clientHeight, `${name} at ${width}`).toBe(bounded)
+				}
+				if (bounded) continue
+				const stages = { navigation: 'Voyage stages' }
+				const berthed = requireValue(document.getElementById('scrollspy-berthed'))
+				berthed.scrollIntoView({ block: 'center', behavior: 'instant' })
+				await waitForCondition(
+					'the page scroll marks the stage in view',
+					() => readScrollspySelection(stages) === 'Berthed',
+					COMPONENT_WAIT,
+				)
+			}
+		} finally {
+			await page.viewport(VIEWPORT.width, VIEWPORT.height)
+		}
+	})
+
 	it('widens and narrows the Data tables reference columns from a header separator by keyboard and restores the authored widths', async () => {
 		await page.viewport(1280, 800)
 		await buildShowcase()

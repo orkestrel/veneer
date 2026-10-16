@@ -3808,6 +3808,7 @@ The sheet holds the following partials:
 | `modifiers/_drag.scss`       | `modifiers`   | The sortable's `drag-KEY` variant classes                                                                                                                        |
 | `utilities/_sizing.scss`     | `utilities`   | Base and responsive small viewport heights and zero minimum flex dimensions                                                                                      |
 | `utilities/_borders.scss`    | `utilities`   | The `border-dashed` border style                                                                                                                                 |
+| `utilities/_overflow.scss`   | `utilities`   | The `overflow-BREAKPOINT-VALUE`, `overflow-x-BREAKPOINT-VALUE`, and `overflow-y-BREAKPOINT-VALUE` classes                                                        |
 
 § Listbox states the listbox selectors, the `--vn-listbox-height` property, and the listbox proofs,
 § Sortable list states the drag selectors, the `--vn-drag-*` properties, and the drag proofs,
@@ -3988,6 +3989,20 @@ every layer, so don't pair an `svh-KEY` class with an `h-*` class. The
 `CLASS_NAMES.veneer.utilities.svh` group names the classes. A dropdown, tooltip, or popover
 inside such a region escapes its overflow, because the engine's `Placement` positions the
 panel `fixed`.
+
+Add `overflow-y-lg-auto` with `svh-lg-25` to bound a scrolling region from `lg` only. Bootstrap
+ships `overflow-auto`, `overflow-x-auto`, and `overflow-y-auto` with no breakpoint forms, so the
+`utilities/_overflow.scss` partial writes `overflow-BREAKPOINT-VALUE`,
+`overflow-x-BREAKPOINT-VALUE`, and `overflow-y-BREAKPOINT-VALUE` for `sm`, `md`, `lg`, `xl`, and
+`xxl` with the values `auto`, `hidden`, `scroll`, and `visible`, 60 classes in all. Each sits in
+the `utilities` layer inside the breakpoint's minimum-width query and carries `!important`, as
+Bootstrap's own overflow utilities do. Below the breakpoint the element keeps its natural
+overflow and height, so a phone page carries no scroll inside its scroll. The Bootstrap entry
+ships none of them. The `CLASS_NAMES.veneer.utilities.overflow` group names the classes by
+breakpoint, such as `overflow.lg.y.auto` for `overflow-y-lg-auto`. The
+`emits each breakpoint form of overflow, overflow-x, and overflow-y with every value, none of them in the Bootstrap sheet`
+and `scrolls a region from lg only and leaves its natural overflow below, at 390 and 1280` cases
+read them; see the [overflow proofs](../tests/src/styles/utilities/overflow.test.ts).
 
 Hold a side-by-side window at one height with the following markup, where the side columns
 hold `offcanvas-lg` drawers:
@@ -6297,7 +6312,7 @@ The Scrollspy row names the Scrollspy section, the one section whose fragment ho
 region, as the
 `gives the status marks to Status dots, the subtle selection to Quiet selection, and the Scrollspy state to the section that spies`
 case reads; see the [section proofs](../tests/app/browser/sections/integration.test.ts). That
-section's List group figure spies a bounded `svh-25` voyage log with `data-bs-smooth-scroll`, and
+section's List group figure spies a voyage log that `overflow-y-lg-auto svh-lg-25` bounds from `lg` with `data-bs-smooth-scroll`, and
 `app/browser/Reference.ts` creates its spy with the `edges` option and writes each `activate`
 link into the Marked stage output. Its Nav pills figure spies a second region with
 `data-bs-root-margin` and `data-bs-threshold` from markup, because a spy marks one link per
@@ -6305,7 +6320,12 @@ section and so drives one navigation. Its Options and Events and state figures l
 attributes, `edges`, the event, and the class, and its Page contents figure is a static preview of
 the Article page's sticky contents. The
 `marks the voyage stage in view, holds the last stage at the region end, follows a stage link, and reports each mark`
-case reads both regions; see the [reference proofs](../tests/app/browser/Reference.test.ts).
+case reads both regions. Below `lg` the regions take their natural height and the page scrolls, so
+no scroll sits inside the page's scroll (Q14), the observer reads the viewport, and several
+stages can sit in its band at once. The
+`bounds both Scrollspy regions from lg and gives them their natural height below it, where the page scroll moves the voyage mark`
+case reads each region's `overflow-y` and extent at 1280 and 390; see the
+[reference proofs](../tests/app/browser/Reference.test.ts).
 
 ### JavaScript
 

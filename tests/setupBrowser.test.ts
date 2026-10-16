@@ -82,6 +82,7 @@ import {
 	settleShowcaseScroll,
 	pressScrollKey,
 	readScrollspySelection,
+	readScrollspyScroller,
 	readShowcaseWindow,
 	observeShowcaseStability,
 	observeShowcaseRefusal,
@@ -975,10 +976,10 @@ describe('component statechart setup', () => {
 		async (motion) => {
 			try {
 				await stageMedia({ motion })
-				await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
+				await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
 				createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
 				const table = requireValue(
-					COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'),
+					COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-1280'),
 				)
 				const row = requireValue(table.scenarios[0])
 				await enterShowcaseRegion(row.specimen.region)
@@ -986,22 +987,24 @@ describe('component statechart setup', () => {
 				const region = page
 					.getByRole('region', { name: row.specimen.control, exact: true })
 					.element()
-				const before = region.scrollTop
-				expect(Math.ceil(before + region.clientHeight)).toBeLessThan(region.scrollHeight)
+				const scroller = readScrollspyScroller(region)
+				const emitter = scroller === region ? region : document
+				const before = scroller.scrollTop
+				expect(Math.ceil(before + scroller.clientHeight)).toBeLessThan(scroller.scrollHeight)
 				expect(document.activeElement).toBe(region)
 				const [events] = await Promise.all([
 					waitForEvent<readonly [Event]>(
 						(listener) => {
-							region.addEventListener('scrollend', listener)
-							return () => region.removeEventListener('scrollend', listener)
+							emitter.addEventListener('scrollend', listener)
+							return () => emitter.removeEventListener('scrollend', listener)
 						},
-						'the voyage log emits scrollend for ArrowDown',
+						'the voyage log scroller emits scrollend for ArrowDown',
 						COMPONENT_WAIT,
 					),
 					pressKeys('{ArrowDown}'),
 				])
-				expect(events[0].target).toBe(region)
-				expect(region.scrollTop).toBeGreaterThan(before)
+				expect(events[0].target).toBe(emitter)
+				expect(scroller.scrollTop).toBeGreaterThan(before)
 			} finally {
 				await parkShowcasePointer()
 				await releaseMedia()
@@ -1013,10 +1016,10 @@ describe('component statechart setup', () => {
 		async (motion) => {
 			try {
 				await stageMedia({ motion })
-				await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
+				await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
 				createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
 				const table = requireValue(
-					COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'),
+					COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-1280'),
 				)
 				const row = requireValue(table.scenarios[0])
 				await enterShowcaseRegion(row.specimen.region)
@@ -1029,14 +1032,16 @@ describe('component statechart setup', () => {
 					throw new Error('Scrollspy region is not an HTML element')
 				expect(readScrollspySelection(row.specimen)).toBe('Booked')
 				await pressScrollKey(region, '{End}', navigation)
+				await pressScrollKey(region, '{End}', navigation)
 				expect(readScrollspySelection(row.specimen)).toBe('Berthed')
 				await pressScrollKey(region, '{Home}', navigation)
 				expect(readScrollspySelection(row.specimen)).toBe('Booked')
+				const scroller = readScrollspyScroller(region)
 				await pressScrollKey(region, '{PageDown}', navigation)
-				expect(region.scrollTop).toBeGreaterThan(0)
-				const top = region.scrollTop
+				expect(scroller.scrollTop).toBeGreaterThan(0)
+				const top = scroller.scrollTop
 				await pressScrollKey(region, '{PageUp}', navigation)
-				expect(region.scrollTop).toBeLessThan(top)
+				expect(scroller.scrollTop).toBeLessThan(top)
 			} finally {
 				await parkShowcasePointer()
 				await releaseMedia()
@@ -1045,9 +1050,9 @@ describe('component statechart setup', () => {
 	)
 	it('settles a boundary End at the region edge and leaves Escape unchanged', async () => {
 		try {
-			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
+			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
 			createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
-			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'))
+			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-1280'))
 			const row = requireValue(table.scenarios[0])
 			await enterShowcaseRegion(row.specimen.region)
 			await row.arrange(row.specimen, 'Berthed')
@@ -1055,14 +1060,15 @@ describe('component statechart setup', () => {
 			const navigation = requireValue(row.specimen.navigation)
 			if (!(region instanceof HTMLElement))
 				throw new Error('Scrollspy region is not an HTML element')
-			const top = region.scrollTop
-			expect(Math.ceil(top + region.clientHeight)).toBe(region.scrollHeight)
+			const scroller = readScrollspyScroller(region)
+			const top = scroller.scrollTop
+			expect(Math.ceil(top + scroller.clientHeight)).toBe(scroller.scrollHeight)
 			expect(document.activeElement).toBe(region)
 			await pressScrollKey(region, '{End}', navigation)
-			expect(region.scrollTop).toBe(top)
+			expect(scroller.scrollTop).toBe(top)
 			expect(document.activeElement).toBe(region)
 			await pressScrollKey(region, '{Escape}', navigation)
-			expect(region.scrollTop).toBe(top)
+			expect(scroller.scrollTop).toBe(top)
 			expect(readScrollspySelection(row.specimen)).toBe('Berthed')
 		} finally {
 			await parkShowcasePointer()
@@ -1073,24 +1079,25 @@ describe('component statechart setup', () => {
 		const recorder = createRecorder<readonly [Event]>()
 		const controller = new AbortController()
 		try {
-			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
+			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
 			createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
-			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'))
+			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-1280'))
 			const row = requireValue(table.scenarios[0])
 			await enterShowcaseRegion(row.specimen.region)
 			await row.arrange(row.specimen, 'Berthed')
 			const region = page.getByRole('region', { name: row.specimen.control, exact: true }).element()
 			if (!(region instanceof HTMLElement))
 				throw new Error('Scrollspy region is not an HTML element')
-			const top = region.scrollTop
-			expect(Math.ceil(top + region.clientHeight)).toBe(region.scrollHeight)
+			const scroller = readScrollspyScroller(region)
+			const top = scroller.scrollTop
+			expect(Math.ceil(top + scroller.clientHeight)).toBe(scroller.scrollHeight)
 			region.blur()
 			document.addEventListener('keydown', recorder.handler, { signal: controller.signal })
 			await expect(row.act(row.specimen, 'down:Booked')).rejects.toThrow(
 				'Scrolling {ArrowDown} cannot reach Booked',
 			)
 			expect(recorder.count).toBe(0)
-			expect(region.scrollTop).toBe(top)
+			expect(scroller.scrollTop).toBe(top)
 			await expect(
 				pressScrollKey(region, '{ArrowUp}', requireValue(row.specimen.navigation)),
 			).rejects.toThrow('has focus outside its region: <body')
@@ -1575,7 +1582,7 @@ describe('component statechart setup', () => {
 		)
 		expect(
 			Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join(''),
-		).toBe('1e74293294eb3a66a7a9b83cd5f587554e507a709f357aaaab179d38795d7c73')
+		).toBe('ff4d56ef0daa83fc8b745ea9ec79ca82502eff5b8a9e3d8eded71cff787ef2b1')
 	})
 	it('keeps wide navbar and drawer availability with an unchanged row in each table', () => {
 		expect(
@@ -3688,9 +3695,9 @@ describe('statechart tables', () => {
 
 	it('keeps the scrollspy keyboard route visible after a boundary key scrolls the voyage log', async () => {
 		try {
-			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
+			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
 			createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
-			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'))
+			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-1280'))
 			for (const row of table.scenarios.slice(0, 3)) {
 				await enterShowcaseRegion(row.specimen.region)
 				await row.arrange(row.specimen, row.transition.from)
