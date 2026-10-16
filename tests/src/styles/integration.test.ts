@@ -11,6 +11,7 @@ import {
 	parseCSSColor,
 	pressKeys,
 	readContrast,
+	readName,
 	readStyle,
 	readToken,
 	releaseMedia,
@@ -49,7 +50,7 @@ describe('design library integration', () => {
 
 	it.each(CONTRAST_LOOKS)('lifts every showcased outline pairing in $name', async (look) => {
 		for (const variant of THEME_KEYS.filter((key) =>
-			['secondary', 'primary', 'danger'].includes(key),
+			['secondary', 'primary', 'success', 'danger'].includes(key),
 		)) {
 			for (const surface of [
 				'bg-body',
@@ -466,7 +467,24 @@ describe('style additions in the published cascade', () => {
 			).toBeGreaterThanOrEqual(3)
 			expect(readStyle(input, 'padding')).toBe(readStyle(stock, 'padding'))
 			const height = input.getBoundingClientRect().height
+			expect(readStyle(input, 'border-top-left-radius'), `${look.name} rest radius`).toBe('0px')
+			await page.elementLocator(input).hover()
+			expect(
+				readStyle(input, 'border-top-left-radius'),
+				`${look.name} hover radius`,
+			).toBe(readStyle(stock, 'border-top-left-radius'))
+			expect(
+				matchesColor(readStyle(input, 'border-top-color'), readToken(input, '--bs-border-color')),
+				`${look.name} hover box`,
+			).toBe(true)
 			input.focus()
+			expect(readStyle(input, 'border-top-left-radius'), `${look.name} focus radius`).toBe(
+				readStyle(stock, 'border-top-left-radius'),
+			)
+			expect(
+				matchesColor(readStyle(input, 'border-top-color'), readToken(input, '--vn-form-focus-border')),
+				`${look.name} focus box`,
+			).toBe(true)
 			expect(
 				matchesColor(
 					readStyle(input, 'border-bottom-color'),
@@ -510,6 +528,8 @@ describe('style additions in the published cascade', () => {
 	})
 
 	it('S7 gives native meters progress tokens and semantic emphasis paints in every look', async () => {
+		const sheet = adoptSheet(styles)
+		teardown.add(() => sheet.release())
 		for (const look of CONTRAST_LOOKS) {
 			const fixture = renderContrastLook(
 				look,
@@ -522,36 +542,54 @@ describe('style additions in the published cascade', () => {
 			expect(readToken(meter, '--bs-progress-height')).toBe('1rem')
 			expect((await readAXNode(meter)).role).toBe('meter')
 			const surface = requireValue(parseCSSColor(readToken(meter, '--bs-secondary-bg')))
-			for (const key of ['success', 'warning', 'danger']) {
-				const ink = requireValue(parseCSSColor(readToken(meter, `--bs-${key}-text-emphasis`)))
-				expect(measureContrast(ink, surface), `${look.name} ${key}`).toBeGreaterThanOrEqual(3)
+				for (const [state, key] of Object.entries({
+					optimum: 'success',
+					suboptimum: 'warning',
+					'even-less-good': 'danger',
+				})) {
+					const declared = readSequences(sheet.sheet).normal.filter(
+						({ selector, property }) =>
+							selector.includes(`::-webkit-meter-${state}-value`) && property === 'background-color',
+					)
+					const own =
+						look.mode === 'light'
+							? declared.filter(({ selector }) => !selector.includes('dark'))
+							: declared.filter(({ selector }) => selector.includes('dark') && !selector.includes('light'))
+					const fill = requireValue(own.at(-1)).value
+					const token = requireValue(/var\((--[a-z-]+)\)/u.exec(fill)?.at(1))
+					const color = requireValue(parseCSSColor(readToken(meter, token)))
+					expect(
+						measureContrast(color, surface),
+						`${look.name} ${key} ${token}`,
+					).toBeGreaterThanOrEqual(3)
+					const solid = look.mode === 'light' ? ['success', 'danger'] : ['warning']
+					expect(token, `${look.name} ${key}`).toBe(
+						solid.includes(key) ? `--bs-${key}` : `--bs-${key}-text-emphasis`,
+					)
+				}
+				expect(getComputedStyle(meter).boxShadow, `${look.name} track`).toBe('none')
+				expect(getComputedStyle(meter, '::-webkit-meter-bar').boxShadow, `${look.name} bar`).toBe(
+					'none',
+				)
 			}
-		}
-		const adopted = adoptSheet(styles)
-		teardown.add(() => adopted.release())
-		for (const [state, key] of [
-			['optimum', 'success'],
-			['suboptimum', 'warning'],
-			['even-less-good', 'danger'],
-		]) {
+			for (const state of ['optimum', 'suboptimum', 'even-less-good']) {
+				expect(
+					readSequences(sheet.sheet).normal.some(
+						({ selector, property, value }) =>
+							selector.includes(`::-webkit-meter-${state}-value`) &&
+							property === 'background-image' &&
+							value === 'none',
+					),
+				).toBe(true)
+			}
 			expect(
-				readSequences(adopted.sheet).normal.some(
-					({ selector, property, value }) =>
-						selector.includes(`::-webkit-meter-${state}-value`) &&
-						property === 'background-image' &&
-						value === 'none',
+				readSequences(sheet.sheet).normal.some(
+					({ selector, property }) =>
+						selector.includes('meter') &&
+						(property === 'box-shadow' || property === '--bs-progress-box-shadow'),
 				),
-			).toBe(true)
-			expect(
-				readSequences(adopted.sheet).normal.some(
-					({ selector, property, value }) =>
-						selector.includes(`::-webkit-meter-${state}-value`) &&
-						property === 'background-color' &&
-						value === `var(--bs-${key}-text-emphasis)`,
-				),
-			).toBe(true)
-		}
-	})
+			).toBe(false)
+		})
 
 	it('N4 paints current navigation, pages, and list items like active while false and empty stay at rest', () => {
 		for (const [parent, child, tag] of [
@@ -692,7 +730,17 @@ describe('style additions in the published cascade', () => {
 		teardown.add(() => fixture.remove())
 		const plain = requireValue(fixture.querySelector('kbd'))
 		const keycap = requireValue(fixture.querySelector('.keycap'))
-		expect(readStyle(keycap, 'border-bottom-width')).toBe('2px')
+		for (const side of ['top', 'right', 'bottom', 'left']) {
+			expect(readStyle(keycap, `border-${side}-width`), side).toBe(
+				readStyle(keycap, 'border-top-width'),
+			)
+			expect(
+				matchesColor(readStyle(keycap, `border-${side}-color`), readToken(keycap, '--bs-border-color')),
+				side,
+			).toBe(true)
+		}
+		expect(readStyle(keycap, 'border-top-width')).toBe(readToken(keycap, '--bs-border-width'))
+		expect(readStyle(keycap, 'font-weight')).toBe('500')
 		expect(readStyle(plain, 'border-bottom-width')).toBe('0px')
 		expect(matchesColor(readStyle(keycap, 'color'), readToken(keycap, '--bs-body-color'))).toBe(
 			true,
@@ -740,6 +788,31 @@ describe('style additions in the published cascade', () => {
 			expect(document.activeElement).toBe(button)
 			button.removeAttribute(attribute)
 		}
+	})
+
+	it('U10 draws a busy button with the disabled paint, its label, and a small spinner that grows it and stops under reduced motion', async () => {
+		const fixture = render(
+			'<button type="button" class="btn btn-primary" aria-busy="true"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Save route</button><button type="button" class="btn btn-primary" aria-disabled="true">Save route</button><button type="button" class="btn btn-primary">Save route</button>',
+		)
+		teardown.add(() => fixture.remove())
+		const [busy, unavailable, rest] = Array.from(fixture.querySelectorAll('button'))
+		const spinner = requireValue(busy?.querySelector('.spinner-border'))
+		expect(page.getByRole('button', { name: 'Save route' }).elements()).toHaveLength(3)
+		expect(readName(requireValue(busy))).toBe('Save route')
+		expect(unavailable?.querySelector('.spinner-border')).toBeNull()
+		expect(readStyle(requireValue(busy), 'opacity')).toBe(
+			readToken(requireValue(busy), '--bs-btn-disabled-opacity'),
+		)
+		expect(readStyle(spinner, 'width')).toBe('16px')
+		const grown = requireValue(busy).getBoundingClientRect().width
+		const resting = requireValue(rest).getBoundingClientRect().width
+		// The busy button grows by the 16px spinner and the space beside it.
+		expect(grown).toBeGreaterThan(resting + 16)
+		expect(grown).toBeLessThan(resting + 16 + 8)
+		await stageMedia({ motion: false })
+		expect(readStyle(spinner, 'animation-name')).toBe('none')
+		await stageMedia({ motion: true })
+		expect(readStyle(spinner, 'animation-name')).toBe('spinner-border')
 	})
 
 	it('S6 animates intrinsic disclosure height and S2 preserves shapes in forced colors', async () => {

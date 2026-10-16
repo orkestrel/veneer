@@ -8,6 +8,7 @@
 				aria-busy="true"
 				aria-describedby="pending-save-reason"
 			>
+				<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
 				Save route
 			</button>
 			<button
@@ -19,12 +20,12 @@
 				Export route
 			</button>
 		</div>
-		<p id="pending-save-reason" class="small text-body-secondary mb-0">
-			Busy paint specimen. Keep the label in place while a save runs.
-		</p>
-		<p id="pending-export-reason" class="small text-body-secondary mb-0">
+		<div id="pending-save-reason" class="form-text mt-0">
+			Busy paint specimen. The label stays beside Bootstrap's small spinner while a save runs.
+		</div>
+		<div id="pending-export-reason" class="form-text mt-0">
 			Unavailable paint specimen. Focus and pointer access keep this explanation reachable.
-		</p>
+		</div>
 	</div>
 	<figcaption class="card-footer bg-transparent small">
 		<span id="pending-buttons-caption" class="d-block fw-semibold"

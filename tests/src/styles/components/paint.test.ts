@@ -73,6 +73,7 @@ describe('paint components', () => {
 		})
 		const selectors = [
 			'.btn[aria-disabled="true"], .btn[aria-busy="true"]',
+			'.btn[aria-busy="true"] .spinner-border',
 			...THEME_KEYS.flatMap((key) => [`.btn-${key}`, `.btn-outline-${key}`, `.table-${key}`]),
 			'.btn-link',
 			'.dropdown-menu',

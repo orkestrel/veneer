@@ -2271,7 +2271,8 @@ describe('Showcase', () => {
 					const colors = await readOutlineColors(button)
 					const scoped =
 						button.closest('.contrast-outline') !== null &&
-						button.matches('.btn-outline-secondary, .btn-outline-primary, .btn-outline-danger')
+						button.matches('.btn-outline-secondary, .btn-outline-primary, .btn-outline-success, .btn-outline-danger',
+						)
 					const pressed = scoped ? readStyle(button, '--bs-body-bg').trim() : colors.solid
 					expect(matchesColor(colors.hover, scoped ? colors.rest : colors.solid)).toBe(true)
 					expect(matchesColor(colors.press, pressed)).toBe(true)
