@@ -88,6 +88,7 @@ import {
 	REFUSAL_ATTRIBUTES,
 	buildScrollspy,
 	settleScrollspy,
+	readOpenGroups,
 } from './setupBrowser.js'
 import {
 	createRecorder,
@@ -742,7 +743,22 @@ describe('showcase mount', () => {
 		try {
 			await page.viewport(1280, 800)
 			await buildShowcase()
+			// Every Contents group arrives collapsed, so no link reads until a person opens its group.
+			expect(readOpenGroups()).toStrictEqual([])
+			expect(readDestinations().contents).toStrictEqual([])
+			// From lg the Contents rail renders only in the Reference area, which arrives collapsed too.
+			await openContents()
+			expect(readOpenGroups()).toStrictEqual([])
+			const region = page.getByRole('region', { name: 'Contents', exact: true })
+			await region.getByRole('treeitem', { name: 'Getting started', exact: true }).click()
+			await region.getByRole('treeitem', { name: 'Components', exact: true }).click()
+			await waitForCondition(
+				'the two groups open',
+				() => readOpenGroups().join() === 'getting-started,components',
+				COMPONENT_WAIT,
+			)
 			const all = readDestinations()
+			expect(Object.isFrozen(readOpenGroups())).toBe(true)
 			expect(Object.isFrozen(all)).toBe(true)
 			expect(Object.isFrozen(all.contents)).toBe(true)
 			expect(Object.isFrozen(all.palette)).toBe(true)

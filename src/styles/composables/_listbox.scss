@@ -15,7 +15,8 @@
 		font-weight: 600;
 	}
 
-	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tags]) ::highlight(vn-match) {
+	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tags])
+		::highlight(vn-match) {
 		color: var(--bs-highlight-color);
 		background-color: var(--bs-highlight-bg);
 	}
