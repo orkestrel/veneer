@@ -94,6 +94,10 @@ describe('Tags', () => {
 					button.getAttribute('aria-label'),
 				),
 			).toEqual(['Remove Earlier recipient', 'Remove Harbor desk'])
+			for (const button of fixture.host.querySelectorAll('.chip-remove')) {
+				expect(button.className).toBe('btn-close chip-remove')
+				expect(button.textContent).toBe('')
+			}
 			fixture.input.focus()
 			await userEvent.keyboard('{Backspace}')
 			expect(tags.values.map(({ value }) => value)).toEqual(['earlier'])

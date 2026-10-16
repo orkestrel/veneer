@@ -9,6 +9,7 @@ import {
 	parseColor,
 	parseCSSColor,
 	pressKeys,
+	readContrast,
 	readStyle,
 	readToken,
 	releaseMedia,
@@ -167,6 +168,25 @@ describe('contrast modifiers', () => {
 			).toEqual([4, 4, 4, 4, 4, 4])
 		}
 	})
+
+	it.each(CONTRAST_LOOKS)(
+		'lifts a success outline button to 4.5:1 on its surface, and a copied one in the success surface, in $name',
+		(look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const fixture = renderContrastLook(
+				look,
+				CLASS_NAMES.veneer.modifiers.contrast.outline,
+				'<button type="button" class="btn btn-outline-success">Approve</button><button type="button" class="btn btn-outline-success" data-vn-copied>Copied</button>',
+			)
+			teardown.add(() => fixture.remove())
+			for (const button of fixture.querySelectorAll('button')) {
+				expect(readContrast(button), `${look.name} ${button.textContent}`).toBeGreaterThanOrEqual(4.5)
+			}
+		},
+	)
 
 	it('leaves the ring to elements that own their focus: a focus-ring helper, a modal, every offcanvas, and a splitter separator', async () => {
 		await page.viewport(390, 844)

@@ -430,9 +430,8 @@ export class Tags implements TagsInterface {
 				const label = this.#element.ownerDocument.createElement('span')
 				const button = this.#element.ownerDocument.createElement('button')
 				button.type = 'button'
-				button.className = CLASS_NAMES.veneer.components.chip.remove
+				button.className = `btn-close ${CLASS_NAMES.veneer.components.chip.remove}`
 				button.tabIndex = -1
-				button.textContent = '×'
 				chip.append(label, button)
 				this.#tokens.append(chip)
 				this.#chips.set(option, chip)

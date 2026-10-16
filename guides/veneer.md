@@ -3725,10 +3725,12 @@ case reads no such declaration.
 
 ## Styles sheet
 
-The `chip` component holds a label and a `chip-remove` button with a 24 px target. The
+The `chip` component holds a label and a remove button the engine writes as `btn-close chip-remove`
+with no text: Bootstrap draws the glyph, ring, and disabled opacity, and `chip-remove` adds only
+geometry and a 24 px hit area. The
 `tags` class composes a wrapping token field on `form-control`; `tags-input` removes the
 inner input's chrome. Focus within the wrapper paints its border with
-`--vn-form-focus-border`, and each chip remove button retains its own focus outline.
+`--vn-form-focus-border`, and each chip remove button keeps the `btn-close` focus ring.
 
 The `./styles` sheet is Veneer's own layer: it records additions against the Bootstrap pin and
 does not copy the Bootstrap cascade. It can declare a Bootstrap class name to
@@ -3802,7 +3804,7 @@ The sheet holds the following partials:
 | `composables/_listbox.scss`  | `composables` | The active option's paint in a dropdown menu or list group, the matched-text highlight, and the forced-colors active mark                                        |
 | `composables/_splitter.scss` | `composables` | The separator's resize cursor, its full-length divider, its centered grip, the focus ring on that grip, and its transparent fill, which takes the host's surface |
 | `composables/_sort.scss`     | `composables` | The resting sort cue and sorted table header's direction mark                                                                                                    |
-| `modifiers/_contrast.scss`   | `modifiers`   | The `contrast-focus` ring, `contrast-check` boundary, and `contrast-outline` secondary, primary, and danger buttons                                              |
+| `modifiers/_contrast.scss`   | `modifiers`   | The `contrast-focus` ring, `contrast-check` boundary, and `contrast-outline` secondary, primary, success, and danger buttons                                          |
 | `modifiers/_drag.scss`       | `modifiers`   | The sortable's `drag-KEY` variant classes                                                                                                                        |
 | `utilities/_sizing.scss`     | `utilities`   | Base and responsive small viewport heights and zero minimum flex dimensions                                                                                      |
 | `utilities/_borders.scss`    | `utilities`   | The `border-dashed` border style                                                                                                                                 |
@@ -4027,8 +4029,9 @@ registry; see the [guide proofs](../tests/guides.test.ts).
 ### Contrast classes
 
 Add `contrast-outline` to a container to lift its `btn-outline-secondary`, `btn-outline-primary`,
-and `btn-outline-danger` descendants. Secondary ink and borders use `--bs-emphasis-color`;
-primary and danger mix their text-emphasis color equally with that emphasis color. Hover mixes
+`btn-outline-success`, and `btn-outline-danger` descendants; a `data-vn-copied` button keeps its
+success surface. Secondary ink and borders use `--bs-emphasis-color`;
+primary, success, and danger mix their text-emphasis color equally with that emphasis color. Hover mixes
 92% body background with emphasis color, and active buttons pair the body background as ink with the resting ink
 as their fill. Keyboard focus keeps Bootstrap's own button shadow; a `contrast-focus` scope around
 the buttons draws its solid ring on them instead. Disabled
@@ -4347,8 +4350,9 @@ belong to the consuming interface.
 ### Flush controls
 
 Add `form-control-flush` beside `form-control` for an editable field that keeps Bootstrap's padding
-and uses a secondary-color underline at rest. Focus restores `--vn-form-focus-border` and the
-standard focus shadow. Readonly and disabled fields keep their dimensions, transparent surface,
+and uses a secondary-color underline at rest with square corners. On hover-capable devices the
+field shows its full `--bs-border-color` box at `--bs-border-radius`. Focus shows the full
+`--vn-form-focus-border` box, the radius, and Bootstrap's focus ring. Readonly and disabled fields keep their dimensions, transparent surface,
 and text color. Validation classes retain their validation paint. The underline clears 3:1 on the
 body in the default and One Half packs, in light and dark; a custom surface needs its own reading.
 The modifier lives in `components/_flush.scss`. The Flush controls reference shows each state on a text input, on a text area, on a select, and
@@ -4364,10 +4368,13 @@ These document disclosures do not replace Bootstrap Collapse or its events. The 
 reference demonstrates the exclusive group by keyboard.
 
 The `elements/_meter.scss` partial gives `:where(meter)` the `--bs-progress-*` component tokens.
-Height and font size derive from the body font size; background, radius, and inset shadow read
-the root tokens. The native value, min, max, low, high, and optimum attributes own the measurement.
-Optimal, suboptimal, and adverse fills use success, warning, and danger text-emphasis tokens,
-which clear 3:1 on the secondary surface in the default and One Half modes. Write the state in
+Height and font size derive from the body font size; background and radius read the root tokens,
+and the track paints no shadow. The native value, min, max, low, high, and optimum attributes own
+the measurement. Each fill takes Bootstrap's `bg-*` color where it reads 3:1 on the secondary
+surface and the text-emphasis color where it does not: success and danger use `--bs-success` and
+`--bs-danger` in light and their text-emphasis in dark, and warning uses its text-emphasis in light
+and `--bs-warning` in dark (default pack readings 3.82, 3.82, and 7.06; the kept emphasis fills
+read 6.74, 4.92, and 4.55). One Half keeps the same choice. Write the state in
 the visible label too. Forced colors restores native appearance. Native meters shows each state;
 Chromium state paint is checked through the parsed sheet because its native pseudo-elements do
 not expose independent computed paint. Firefox branches are authored but not browser-verified.
@@ -4413,7 +4420,8 @@ key beside its word and three marks that stand alone with a name, as the
 `draws each status key in a glyph of its own beside its word, names each mark that stands alone, and leaves Sequences its steps and timeline`
 case reads; see the [reference proofs](../tests/app/browser/Reference.test.ts).
 
-Add `keycap` to `kbd` for adaptive body ink, a tertiary surface, and a secondary-color edge.
+Add `keycap` to `kbd` for adaptive body ink, a tertiary surface, weight 500, and one
+`--bs-border-width` edge in `--bs-border-color` on every side.
 Nested `kbd` elements describe key combinations; write modifier names as words or label a glyph.
 Board help uses nested `kbd.keycap` elements for its Alt and arrow combination; the
 `describes the movement shortcut with nested keycaps` case pins the authored structure.
@@ -4424,8 +4432,12 @@ modifier, and Keyboard hints shows Ctrl + K and the Board's arrow shortcuts.
 
 The `components/_paint.scss` partial paints `.btn[aria-disabled="true"]` and
 `.btn[aria-busy="true"]` from Bootstrap's disabled color, background, border, and opacity
-variables. It preserves pointer access and focus. Pair busy with aria-disabled and keep the
-button's label in place to retain its width; adding content can still change its dimensions.
+variables. It preserves pointer access and focus. Draw a busy button as Bootstrap's docs do:
+`<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>` and a space before
+the visible label, which stays the button's accessible name. The button grows by the 1rem spinner
+and the space; it does not hold its resting width. The spinner turns on Bootstrap's `spinner-border`
+keyframes and stops under reduced motion, where Bootstrap only slows it. An `aria-disabled`
+button without `aria-busy` shows no spinner.
 Applications must refuse their own unavailable actions. This style adds no click guard and
 changes no native disabled behavior. Explain the refusal through `aria-describedby`.
 

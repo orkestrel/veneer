@@ -1,9 +1,9 @@
 @layer components {
 	kbd.keycap {
+		font-weight: 500;
 		color: var(--bs-body-color);
 		background-color: var(--bs-tertiary-bg);
-		border: var(--bs-border-width) solid var(--bs-secondary-color);
-		border-block-end-width: calc(var(--bs-border-width) * 2);
+		border: var(--bs-border-width) solid var(--bs-border-color);
 		border-radius: var(--bs-border-radius-sm);
 		white-space: nowrap;
 

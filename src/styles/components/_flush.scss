@@ -1,5 +1,7 @@
+@use '../mixins' as *;
+
 @layer components {
-	.form-control.form-control-flush {
+	.form-control-flush {
 		border-radius: 0;
 		background-color: transparent;
 	}
@@ -8,15 +10,25 @@
 		border-color: transparent;
 		border-block-end-color: var(--bs-secondary-color);
 
+		// A pointer shows the field's box before focus; the underline is the only cue at rest.
+		@media (hover: hover) {
+			&:hover:not(:focus, [readonly], :disabled) {
+				border-color: var(--bs-border-color);
+				border-radius: var(--bs-border-radius);
+			}
+		}
+
 		&:focus {
 			border-color: var(--vn-form-focus-border);
-			box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
+			border-radius: var(--bs-border-radius);
+			@include ring;
 		}
 
 		&[readonly],
 		&:disabled {
 			color: var(--bs-body-color);
 			border-color: transparent;
+			border-radius: 0;
 			box-shadow: none;
 		}
 	}
