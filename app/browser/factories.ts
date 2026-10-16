@@ -21,6 +21,7 @@ import {
 	EXAMPLE_SECTIONS,
 	PAGE_SECTIONS,
 	PAGE_FRAGMENTS,
+	BREAKPOINTS,
 	ENGINE_SECTION,
 	FLUID_TEMPLATES,
 	FRAGMENTS,
@@ -139,9 +140,10 @@ export function createSpecimen(document: Document, template: Template, name: str
  * The `size` track clips its bar to its rounded border, and every shape that stands a demonstration
  * bar fills it with `bg-primary bg-opacity-50` and a `border-primary` edge, which read against a
  * light and a dark surface where the subtle pair vanishes on a dark one.
- * The `scroll` shape draws a `ratio-21x9` frame, which `createMatrix` pads below by the room visible
- * overflow spills into, and it hints that the frame scrolls sideways only where its overflow class
- * scrolls that axis. The `viewport` shape draws one bare bar, which `createViewport` stands
+ * The `scroll` shape draws a `w-50 ratio-4x3` frame around three fixed lines, which `createMatrix`
+ * pads below by the room visible overflow spills into, and it hints that the frame scrolls
+ * sideways only where its overflow class scrolls that axis, from the breakpoint a responsive class
+ * names. The `viewport` shape draws one bare bar, which `createViewport` stands
  * beside the other fractions of the viewport height. The `prose` shape sets one sentence with a
  * token longer than its half-width flex frame, so `text-wrap` breaks at the spaces and lets the
  * token run past the frame, `text-nowrap` keeps one line, and `text-break` splits the token.
@@ -272,34 +274,32 @@ export function createShape(document: Document, template: Template, name: string
 			return image
 		}
 		case 'scroll': {
-			const specimen = buildElement(document, 'div', 'col-8 col-sm-4 text-wrap')
+			const specimen = buildElement(document, 'div', 'text-wrap')
+			// A responsive class acts from its breakpoint up, so its hint shows from there up.
+			const breakpoint = BREAKPOINTS.find((candidate) => name.includes(`-${candidate}-`))
+			const base = breakpoint === undefined ? name : name.replace(`-${breakpoint}-`, '-')
 			// A frame scrolls sideways when its horizontal overflow is auto or scroll, and when its
 			// vertical overflow is neither visible nor clipped, which makes the horizontal axis auto.
-			if (/^overflow-(?:(?:x-)?(?:auto|scroll)|y-(?:auto|hidden|scroll))$/u.test(name))
+			if (/^overflow-(?:(?:x-)?(?:auto|scroll)|y-(?:auto|hidden|scroll))$/u.test(base))
 				specimen.append(
 					buildElement(
 						document,
 						'p',
-						'small text-body-secondary mb-2',
-						'Scroll sideways where the content exceeds the frame.',
+						breakpoint === undefined
+							? 'small text-body-secondary mb-1'
+							: `small text-body-secondary mb-1 d-none d-${breakpoint}-block`,
+						'Scroll sideways.',
 					),
 				)
-			const scroller = buildElement(document, 'div', `ratio ratio-21x9 border rounded ${name}`)
+			const scroller = buildElement(document, 'div', `ratio ratio-4x3 w-50 border rounded ${name}`)
 			const content = buildElement(document, 'div', 'p-2 small text-nowrap')
 			scroller.tabIndex = 0
 			scroller.setAttribute('role', 'region')
 			scroller.setAttribute('aria-label', `${name} specimen`)
 			content.append(
-				buildElement(document, 'p', 'fw-semibold mb-1', name),
-				buildElement(
-					document,
-					'p',
-					'text-nowrap mb-1',
-					'This line runs past the right edge of the frame to show horizontal overflow.',
-				),
-				buildElement(document, 'p', 'mb-1', 'The quarterly report lists every open order.'),
-				buildElement(document, 'p', 'mb-1', 'Each order carries a customer and a due date.'),
-				buildElement(document, 'p', 'mb-0', 'The last line sits below the bottom edge.'),
+				buildElement(document, 'p', 'mb-1', 'Order 41 due'),
+				buildElement(document, 'p', 'mb-1', 'Friday 9:00'),
+				buildElement(document, 'p', 'mb-0', 'Dock 4'),
 			)
 			scroller.append(content)
 			specimen.append(scroller)
@@ -431,7 +431,9 @@ export function createShape(document: Document, template: Template, name: string
  *
  * @remarks
  * Each infix column header sets its infix in `font-monospace`, because it is a class token; the
- * Value and Base headers stay in the body face. A matrix with no infix column whose shape `NAMED_TEMPLATES` lists hides its Value column below the
+ * Value and Base headers stay in the body face. The `scroll` shape pads each cell below by `pb-5`
+ * where its frame spills, which is the `visible` row and, in a breakpoint column, the widths below
+ * that breakpoint, where `pb-BREAKPOINT-2` takes the room back; every other cell takes `py-2`. A matrix with no infix column whose shape `NAMED_TEMPLATES` lists hides its Value column below the
  * `sm` breakpoint with `d-none d-sm-table-cell`, because each specimen reads its whole class there.
  * The `viewport` shape returns `createViewport`'s table, which lists its values across the header,
  * and the `prose` shape returns `createProse`'s stack, which sets each value in a frame of its own.
@@ -465,7 +467,7 @@ export function createMatrix(
 			buildElement(
 				document,
 				'th',
-				`text-start ${FLUID_TEMPLATES.has(template) || template === 'float' || template === 'wrap' ? 'px-5' : ''}`,
+				`text-start ${FLUID_TEMPLATES.has(template) || template === 'float' || template === 'wrap' || template === 'scroll' ? 'px-5' : ''}`,
 				column ?? 'Base',
 			),
 		)
@@ -487,13 +489,17 @@ export function createMatrix(
 			),
 		)
 		line.append(header)
-		for (const name of row.names) {
-			// A frame whose overflow stays visible spills below it, so its row reserves that room.
-			const cell = buildElement(
-				document,
-				'td',
-				template === 'scroll' ? `py-2${name?.endsWith('-visible') === true ? ' pb-5' : ''}` : '',
-			)
+		for (const [index, name] of row.names.entries()) {
+			// A frame whose overflow stays visible spills below it, and a responsive frame spills
+			// until its breakpoint, so its cell reserves that room only while it spills.
+			const column = matrix.columns[index]
+			const reserve =
+				row.value === 'visible'
+					? 'py-2 pb-5'
+					: column === undefined
+						? 'py-2'
+						: `py-2 pb-5 pb-${column}-2`
+			const cell = buildElement(document, 'td', template === 'scroll' ? reserve : '')
 			if (name !== undefined) {
 				if (template === 'tone' || name.startsWith('link-opacity-')) {
 					cell.append(buildElement(document, 'code', 'd-block text-body-secondary mb-1', name))
@@ -834,7 +840,7 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
  * the grid and opens with a hint below the `xl` breakpoint that the table scrolls sideways. A
  * matrix that holds a Veneer utility, in a section of the `bootstrap-class` or `veneer-engine`
  * kind, carries a `Veneer` badge after its caption title.
- * Background, overflow, and viewport matrices also span the grid. Every figure row aligns its
+ * Background and viewport matrices also span the grid. Every figure row aligns its
  * columns at their content height; display headings and an unpaired final figure span the grid.
  * A section whose `tabs` name tab titles stands each matrix behind the tab its `Owner` row names,
  * through `createTabs`, so one tab's matrices show at a time, and it carries no `createStrip`
@@ -912,11 +918,11 @@ export function createSection(
 		const id = `${section.id}-${title.toLowerCase().replaceAll(/[^a-z0-9]+/gu, '-')}`
 		const responsive = matrix.columns.some((column) => column !== undefined)
 		const body = document.createDocumentFragment()
-		if (responsive || template === 'scroll') {
+		if (responsive) {
 			const hint = buildElement(
 				document,
 				'p',
-				`d-flex ${template === 'scroll' ? '' : 'd-xl-none '}align-items-center gap-2 small text-body-secondary mb-2`,
+				'd-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2',
 			)
 			hint.append(
 				createIcon(document, 'arrow-left-right'),
@@ -928,7 +934,7 @@ export function createSection(
 		const cell = buildElement(
 			document,
 			'div',
-			responsive || section.id === 'background' || template === 'scroll' || template === 'viewport'
+			responsive || section.id === 'background' || template === 'viewport'
 				? 'col-12 col-xl-12 d-flex'
 				: 'col d-flex',
 		)

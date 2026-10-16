@@ -7299,7 +7299,7 @@ describe('showcase journeys', () => {
 					if (section.id === 'overflow' && OWN.width === 390)
 						assert.include(
 							scrollers,
-							page.getByRole('region', { name: 'Overflow values', exact: true }).element(),
+							page.getByRole('region', { name: 'Both axes', exact: true }).element(),
 						)
 					const unhinted = scrollers
 						.filter((scroller) => {

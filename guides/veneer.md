@@ -5883,7 +5883,8 @@ warning triangle, and every icon is `aria-hidden`, as the
 `draws each alert status with an icon of its own and keeps every icon out of the accessibility tree`
 case reads; see the [reference proofs](../tests/app/browser/Reference.test.ts). The Overflow
 specimens show their sideways hint before a frame whose overflow class scrolls sideways, `auto` and
-`scroll` on either axis and `hidden` on the block axis, and before no other, as the
+`scroll` on either axis and `hidden` on the block axis, from the breakpoint a responsive class names
+and not below it, and before no other, as the
 `keeps overflow visible outside its frame and hints before the specimen scrollers that scroll sideways, and before no other`
 case reads at 1280 and 390 px, with a hint planted before a frame that does not scroll sideways as
 its control; see the [factory proofs](../tests/app/browser/factories.test.ts).
@@ -5986,7 +5987,7 @@ inside their figure. The following table names the spelling each layout intent u
 | A transform that keeps its place                    | `offset-6 translate-middle-x`                                                          | Fixed top and bottom             |
 | Hold a frozen panel inside its frame                | a positioned wrapper sized by `col-9` or by a `ratio-21x9` box                         | The offcanvas previews           |
 | A term that truncates inside a wrapping body        | `mw-100` on the wrapper                                                                | The Typography description lists |
-| Reserve room for visible overflow                   | `pb-5` on the cell of a frame whose overflow stays visible, and `py-2` on every other  | Overflow                         |
+| Reserve room for visible overflow                   | `pb-5` on the cell of a visible frame, `pb-BP-2` from where it contains, `py-2` else   | Overflow                         |
 | Keep an image at its intrinsic height in a flex row | `align-self-start` on the image                                                        | Media row with a stretched link  |
 
 A demonstration bar that stands for a size, a column, an offset, a margin, a padding, or a flex item
@@ -5998,9 +5999,15 @@ case reads the edge at 3:1 and the body at 1.5:1 against the surface behind the 
 dark, One Half light, and One Half dark looks, and reads the stock `bg-primary-subtle` pair under
 both bars on the same surface; see the [factory proofs](../tests/app/browser/factories.test.ts).
 
-The Overflow frames sit in a `col-8 col-sm-4` column, so each frame is a `ratio-21x9` box that
-stays shorter than its five lines at every width. A cell pads by `py-2`, and the cell of a frame whose
-overflow stays visible pads below by `pb-5`, which holds the spill the frame lets out; no square
+The Overflow section stands three axis figures, Both axes, Horizontal axis, and Vertical axis, each
+a table of the values `auto`, `hidden`, `visible`, and `scroll` over the Base column and the
+breakpoint columns, and each cell holds one frame carrying its one class. A frame is a
+`ratio-4x3 w-50` box with a border that holds three fixed lines, and the first line is wider than the
+frame's inner width and ends before the next cell's content box, so it spills in the cell and scrolls
+in the frame. Each column header pads by `px-5`, so the table stays under the card at 1280 px and
+scrolls sideways at 390 px. A cell pads by `py-2`, and the cell of a frame whose overflow stays
+visible pads below by `pb-5`, which holds the spill the frame lets out; a breakpoint column adds
+`pb-BREAKPOINT-2`, which takes that room back from where the class contains the frame. No square
 reserves room under a frame that spills nothing, so the section stays under 2500 px at 1280 px and
 at 390 px. The
 `keeps overflow visible outside its frame and hints before the specimen scrollers that scroll sideways, and before no other`
