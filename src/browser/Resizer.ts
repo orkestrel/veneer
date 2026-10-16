@@ -87,22 +87,6 @@ export class Resizer implements ResizerInterface {
 			for (const [separator, column] of this.#anatomy.separators) {
 				separator.addEventListener('pointerdown', (event) => this.#start(event, column), settings)
 				separator.addEventListener('pointermove', (event) => this.#move(event), settings)
-				separator.addEventListener(
-					'pointerup',
-					(event) => {
-						if (event.pointerId === this.#gesture?.pointer) this.#finish(false)
-					},
-					settings,
-				)
-				for (const name of ['pointercancel', 'lostpointercapture'])
-					separator.addEventListener(
-						name,
-						(event) => {
-							if (event instanceof realm.PointerEvent && event.pointerId === this.#gesture?.pointer)
-								this.#finish(true)
-						},
-						settings,
-					)
 				separator.addEventListener('keydown', (event) => this.#keyboard(event, column), settings)
 				separator.addEventListener(
 					'dblclick',
@@ -129,6 +113,20 @@ export class Resizer implements ResizerInterface {
 				},
 				settings,
 			)
+			// The document hears the gesture's end in the capture phase, so a separator removed mid-drag still ends it.
+			for (const [name, canceled] of new Map([
+				['pointerup', false],
+				['pointercancel', true],
+				['lostpointercapture', true],
+			]))
+				element.ownerDocument.addEventListener(
+					name,
+					(event) => {
+						if (event instanceof realm.PointerEvent && event.pointerId === this.#gesture?.pointer)
+							this.#finish(canceled)
+					},
+					{ ...settings, capture: true },
+				)
 			realm.addEventListener('blur', () => this.#finish(true), settings)
 			realm.addEventListener('resize', () => this.#finish(true), settings)
 			element.ownerDocument.addEventListener(
@@ -403,6 +401,8 @@ export class Resizer implements ResizerInterface {
 	#move(event: PointerEvent): void {
 		const gesture = this.#gesture
 		if (!gesture || event.pointerId !== gesture.pointer || this.#busy) return
+		const separator = this.#separator(gesture.column)
+		if (separator === undefined || !this.#available(separator)) return
 		event.preventDefault()
 		const { geometry, column } = gesture
 		const size =

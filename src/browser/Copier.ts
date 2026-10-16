@@ -15,6 +15,9 @@ import { ATTRIBUTE_NAMES } from '../core/constants.js'
 
 /** Owns a host's cancelable clipboard writes, result notifications, and in-button success feedback. */
 export class Copier implements CopierInterface {
+	// Each button keeps one resting label for every copier, which is restored when the last copier releases it.
+	static #labels = new Map<HTMLButtonElement, readonly Node[]>()
+	static #holders = new Map<HTMLButtonElement, ReadonlySet<Copier>>()
 	#element: HTMLElement
 	#context: ComponentContext<Copier>
 	#lifetime = new AbortController()
@@ -23,7 +26,6 @@ export class Copier implements CopierInterface {
 	#revision = 0
 	#alerts = new Map<HTMLOutputElement, Hold>()
 	#hooks = new Map<HTMLButtonElement, Hold>()
-	#labels = new Map<HTMLButtonElement, readonly Node[]>()
 	#timers = new Map<HTMLButtonElement, ReturnType<typeof setTimeout>>()
 
 	/**
@@ -168,7 +170,15 @@ export class Copier implements CopierInterface {
 						hold.classes.acquire(button, paint.success)
 						button.classList.replace(paint.rest, paint.success)
 					}
-					this.#labels.set(button, Array.from(button.childNodes))
+					// Success holds the name too: a labeled button would otherwise keep naming the old action.
+					for (const name of ['aria-labelledby', 'aria-label'])
+						if (button.hasAttribute(name)) hold.attributes.acquire(button, name)
+					button.removeAttribute('aria-labelledby')
+					if (button.hasAttribute('aria-label'))
+						button.setAttribute('aria-label', describe(undefined))
+					// The resting label belongs to the button, so a second copier never keeps success nodes as it.
+					if (!Copier.#labels.has(button)) Copier.#labels.set(button, Array.from(button.childNodes))
+					Copier.#holders.set(button, new Set([...(Copier.#holders.get(button) ?? []), this]))
 					button.replaceChildren(...buildButtonLabel(button, describe(undefined)))
 					this.#hooks.set(button, hold)
 					this.#timers.set(
@@ -240,9 +250,16 @@ export class Copier implements CopierInterface {
 	#rest(button: HTMLButtonElement): void {
 		clearTimeout(this.#timers.get(button))
 		this.#timers.delete(button)
-		const label = this.#labels.get(button)
-		if (label !== undefined) button.replaceChildren(...label)
-		this.#labels.delete(button)
+		const holders = new Set(Copier.#holders.get(button))
+		if (holders.delete(this)) {
+			if (holders.size) Copier.#holders.set(button, holders)
+			else {
+				const label = Copier.#labels.get(button)
+				if (label !== undefined) button.replaceChildren(...label)
+				Copier.#labels.delete(button)
+				Copier.#holders.delete(button)
+			}
+		}
 		this.#hooks.get(button)?.release()
 		this.#hooks.delete(button)
 	}

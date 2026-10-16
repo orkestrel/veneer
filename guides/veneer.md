@@ -1812,8 +1812,12 @@ names from the browser's accessibility tree. Unmodified, non-composing ArrowLeft
 ArrowRight step on the physical axis, Home and End reach the range bounds, and Enter clears the
 widths. A primary-button press starts one captured pointer with no initial jump, and a double click
 clears the widths. Escape, pointer cancellation, lost capture, blur, a hidden document, and a
-viewport resize restore the widths before the gesture. Cancelable start and resize events precede
-writes; noncancelable change follows the writes, and end follows capture cleanup. Transition
+viewport resize restore the widths before the gesture. The document hears the pointer's release,
+cancellation, and lost capture in the capture phase, so a separator removed mid-drag still ends the
+gesture, and a separator that turns `aria-disabled` mid-drag commits no further width. Cancelable
+start and resize events precede writes; noncancelable change follows the writes, and end follows
+capture cleanup. Only a captured pointer gesture emits start and end; every change, from any source,
+moves the next column too. Transition
 records carry `from` and `to` percentage lists, absent for the authored layout, and `by`, whose
 value is pointer, keyboard, api, or restore. While a pointer resizes, the table and the separator
 carry `data-vn-resizing`.
@@ -2153,9 +2157,13 @@ a `visually-hidden` span keeps its look and takes the word in a new `visually-hi
 `inferCopierPaint` trades a `btn-KEY` class for `btn-success` and a `btn-outline-KEY` class for
 `btn-outline-success`, so a fill stays a fill and an outline stays an outline; a button without a
 theme variant, such as a `dropdown-item`, keeps its paint. The button carries `data-vn-copied`, and
-`holdWidth` keeps it at no less than its resting width. When the duration ends, `Hold` restores
-the resting label, classes, attribute, and inline style; a later copy, a failure, or teardown
-restores them at once. A zero or non-finite `duration` turns this feedback off. The authored output
+`holdWidth` keeps it at no less than its resting width, so a longer success word may widen it. A
+button that carries `aria-label` takes the success word as that name, and one that carries
+`aria-labelledby` drops the reference, until the feedback ends. `buildButtonLabel` judges a
+connected button's text by rendering, so an icon button whose text a breakpoint utility hides stays
+icon-only. Every copier shares one resting label per button, restored when the last copier that
+holds the button releases it. When the duration ends, `Hold` restores the resting label, classes,
+attributes, and inline style; a later copy, a failure, or teardown restores them at once. A zero or non-finite `duration` turns this feedback off. The authored output
 stays the accessible channel, and a failure leaves the button at rest beside the alert. With the
 styles sheet loaded, a copied `btn-outline-success` rests on `--bs-success-bg-subtle` with
 `--bs-success-text-emphasis` ink, under the pointer and inside `contrast-outline` as well, because

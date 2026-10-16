@@ -4,7 +4,8 @@ import { render } from '@orkestrel/test/browser'
 import { COPIER_EVENTS, createCopier, createCopierPlugin, Registry, Trap } from '@src/browser'
 import { cdp, userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
-import { isCDPSender, parkShowcasePointer, readCDPPoint } from '../../setupBrowser.js'
+import { isCDPSender, parkShowcasePointer, readAXNode, readCDPPoint } from '../../setupBrowser.js'
+import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Copier', () => {
 	it('keeps every overlapping result while only the last attempt fills feedback', async () => {
@@ -146,6 +147,100 @@ describe('Copier', () => {
 		} finally {
 			lasting.destroy()
 			root.remove()
+			await parkShowcasePointer()
+		}
+	})
+
+	it('restores the resting label after a button moves between two copiers within the success window', async () => {
+		const root = render(
+			'<pre id="move-first">First note</pre><pre id="move-second">Second note</pre><button id="move-copy" class="btn btn-outline-secondary" command="--copy" commandfor="move-first">Copy</button>',
+		)
+		document.body.append(root)
+		const [first, second] = Array.from(root.querySelectorAll('pre'))
+		const button = requireValue(root.querySelector('button'))
+		if (!first || !second) throw new Error('Missing copy hosts')
+		const one = createCopier(first, { duration: 150 })
+		const two = createCopier(second, { duration: 150 })
+		try {
+			await userEvent.click(first)
+			await one.copy(button)
+			expect(button.textContent).toBe('Copied')
+			button.setAttribute('commandfor', 'move-second')
+			await two.copy(button)
+			await waitForCondition(
+				'both success windows end',
+				() => !button.hasAttribute('data-vn-copied'),
+			)
+			expect(button.textContent).toBe('Copy')
+			expect(button.className).toBe('btn btn-outline-secondary')
+			expect(button.hasAttribute('style')).toBe(false)
+		} finally {
+			one.destroy()
+			two.destroy()
+			root.remove()
+			await parkShowcasePointer()
+		}
+	})
+
+	it('names a labeled button by the success word while it shows and returns its label after', async () => {
+		const root = render(
+			'<pre id="name-host">Tracking note</pre><button id="name-copy" class="btn btn-outline-secondary" aria-label="Copy tracking number" command="--copy" commandfor="name-host">Copy</button><span id="name-by">Copy by reference</span><button id="name-linked" class="btn btn-outline-secondary" aria-labelledby="name-by" command="--copy" commandfor="name-host">Copy</button>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('pre'))
+		const labeled = requireValue(root.querySelector<HTMLButtonElement>('#name-copy'))
+		const linked = requireValue(root.querySelector<HTMLButtonElement>('#name-linked'))
+		const copier = createCopier(host, { duration: 150 })
+		try {
+			await userEvent.click(host)
+			expect((await readAXNode(labeled)).name).toBe('Copy tracking number')
+			await copier.copy(labeled)
+			await copier.copy(linked)
+			expect((await readAXNode(labeled)).name).toBe('Copied')
+			expect((await readAXNode(linked)).name).toBe('Copied')
+			await waitForCondition(
+				'success windows end',
+				() => !labeled.hasAttribute('data-vn-copied') && !linked.hasAttribute('data-vn-copied'),
+			)
+			expect(labeled.getAttribute('aria-label')).toBe('Copy tracking number')
+			expect(linked.getAttribute('aria-labelledby')).toBe('name-by')
+			expect((await readAXNode(labeled)).name).toBe('Copy tracking number')
+			expect((await readAXNode(linked)).name).toBe('Copy by reference')
+		} finally {
+			copier.destroy()
+			root.remove()
+			await parkShowcasePointer()
+		}
+	})
+
+	it('keeps a button whose text hides below sm icon-only while success shows', async () => {
+		const frame = document.createElement('iframe')
+		frame.style.width = '360px'
+		document.body.append(frame)
+		const target = requireValue(frame.contentDocument)
+		for (const sheet of document.querySelectorAll('style, link[rel="stylesheet"]'))
+			target.head.append(sheet.cloneNode(true))
+		target.body.innerHTML =
+			'<pre id="narrow-host">Narrow note</pre><button id="narrow-copy" class="btn btn-outline-secondary" command="--copy" commandfor="narrow-host"><svg aria-hidden="true" width="16" height="16"></svg><span class="d-none d-sm-inline">Copy</span></button>'
+		const host = requireValue(target.querySelector('pre'))
+		const button = requireValue(target.querySelector('button'))
+		const copier = createCopier(host, { duration: 150 })
+		try {
+			expect(requireValue(button.querySelector('span')).checkVisibility()).toBe(false)
+			await userEvent.click(frame)
+			await copier.copy(button)
+			expect(button.hasAttribute('data-vn-copied')).toBe(true)
+			expect(button.querySelector('svg')).not.toBeNull()
+			const word = requireValue(button.querySelector('.visually-hidden'))
+			expect(word.textContent).toBe('Copied')
+			expect(
+				Array.from(button.childNodes).some(
+					(node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim() !== '',
+				),
+			).toBe(false)
+		} finally {
+			copier.destroy()
+			frame.remove()
 			await parkShowcasePointer()
 		}
 	})
