@@ -161,8 +161,10 @@
 					aria-labelledby="dispatch-overview-tab"
 					tabindex="0"
 				>
-					<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-						<h2 class="h4 mb-0">Dispatch overview</h2>
+					<header
+						class="d-flex flex-wrap align-items-end justify-content-between gap-3 pb-3 mb-4 border-bottom"
+					>
+						<h1 class="h3 mb-0">Dispatch overview</h1>
 						<div
 							class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2"
 						>
@@ -187,7 +189,7 @@
 								</select>
 							</div>
 						</div>
-					</div>
+					</header>
 					<div class="row row-cols-2 row-cols-xl-4 g-2 mb-4" data-dispatch-metrics>
 						<div class="col">
 							<div class="card h-100">
@@ -299,7 +301,7 @@
 					aria-labelledby="dispatch-shipments-tab"
 					tabindex="0"
 				>
-					<h2 class="h4">Shipments</h2>
+					<header class="pb-3 mb-4 border-bottom"><h1 class="h3 mb-0">Shipments</h1></header>
 					<div class="row g-2 align-items-start" data-dispatch-toolbar>
 						<div class="col-12 col-md">
 							<label class="form-label" for="dispatch-search">Find shipment</label
@@ -438,14 +440,19 @@
 						</table>
 					</div>
 					<div data-dispatch-empty hidden>
-						<div
-							class="d-flex flex-column align-items-center justify-content-center text-center py-5"
-						>
-							<span class="fs-1 text-body-tertiary" data-workbench-icon="truck"></span>
+						<div class="d-flex flex-column align-items-center text-center py-5">
+							<span
+								class="fs-1 lh-1 mb-2 text-body-secondary"
+								aria-hidden="true"
+								data-workbench-icon="truck"
+							></span>
 							<h3 class="h6 mb-1">No matching shipments</h3>
-							<p class="small text-body-secondary mb-0">
+							<p class="small text-body-secondary mb-3">
 								No shipments match these filters. Clear the filters to see every shipment.
 							</p>
+							<button class="btn btn-sm btn-outline-secondary" type="button" data-dispatch-clear>
+								Clear filters
+							</button>
 						</div>
 					</div>
 					<nav
@@ -479,7 +486,7 @@
 					aria-labelledby="dispatch-exceptions-tab"
 					tabindex="0"
 				>
-					<h2 class="h4">Exceptions</h2>
+					<header class="pb-3 mb-4 border-bottom"><h1 class="h3 mb-0">Exceptions</h1></header>
 					<div class="vstack gap-3" data-dispatch-exceptions></div>
 					<p class="small text-body-secondary mb-0" data-dispatch-resolved hidden>
 						No open exceptions. Resolved items stay in Activity.

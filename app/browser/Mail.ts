@@ -508,7 +508,8 @@ export class Mail implements PageInterface {
 				'div',
 				'd-flex flex-column flex-grow-1 align-items-center justify-content-center text-center py-5',
 			)
-			const icon = buildElement(document, 'span', 'fs-1 text-body-tertiary')
+			const icon = buildElement(document, 'span', 'fs-1 lh-1 mb-2 text-body-secondary')
+			icon.setAttribute('aria-hidden', 'true')
 			icon.append(createIcon(document, 'envelope-open'))
 			empty.append(
 				icon,

@@ -238,11 +238,11 @@ export const RECORDS_TEMPLATE = `
   <th scope="col" class="text-end"><button type="button" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="effort">Effort</button></th><th scope="col"><span class="visually-hidden">Actions</span></th>
  </tr></thead><tbody></tbody>
  <tfoot data-record-empty class="border-top-0" hidden><tr><td colspan="7" class="border-0 px-3 py-0">
- <div class="d-flex flex-column align-items-center justify-content-center text-center py-5">
-  <span class="fs-1 text-body-tertiary lh-1 mb-2">${ICONS.funnel ?? ''}</span>
+ <div class="d-flex flex-column align-items-center text-center py-5">
+  <span class="fs-1 lh-1 mb-2 text-body-secondary" aria-hidden="true">${ICONS.funnel ?? ''}</span>
   <h2 class="h6 mb-1">No records match these filters</h2>
-  <p class="small text-body-secondary mb-0">Clear the filters to see every record.</p>
-  <button type="button" class="btn btn-outline-secondary mt-3" data-record-clear>Clear filters</button>
+  <p class="small text-body-secondary mb-3">Clear the filters to see every record.</p>
+  <button type="button" class="btn btn-sm btn-outline-secondary" data-record-clear>Clear filters</button>
  </div>
  </td></tr></tfoot></table>
 </div>
@@ -272,21 +272,16 @@ export const RECORDS_TEMPLATE = `
  * window at one height from lg. Narrow panes take their natural height and scroll with the page.
  */
 export const FILES_TEMPLATE = `
-<div class="card shadow-sm rounded-3 svh-lg-75" data-vn-intake="files-input">
+<div class="card svh-lg-75" data-vn-intake="files-input">
  <div class="card-header p-3 flex-shrink-0">
   <div class="row g-3 align-items-center">
    <div class="col-12 col-md-7 col-xl-8">
-    <div class="d-flex align-items-center gap-3">
-     <span class="d-inline-flex flex-shrink-0 rounded-circle bg-primary-subtle text-primary-emphasis p-2 fs-4 lh-1">${ICONS['file-earmark-plus'] ?? ''}</span>
-     <div>
-      <label class="form-label fw-semibold mb-0" for="files-input">Add files</label>
-      <p id="files-help" class="small text-body-secondary mb-0">Drop files on this window or choose them. PDF, PNG, JPEG, or plain text, up to 5 MiB each, 5 at a time, and 10 in all.</p>
-     </div>
-    </div>
+    <label class="form-label h6 mb-1" for="files-input">Add files</label>
+    <p id="files-help" class="small text-body-secondary mb-0">Drop files on this window or choose them. PDF, PNG, JPEG, or plain text, up to 5 MiB each, 5 at a time, and 10 in all.</p>
    </div>
    <div class="col-12 col-md-5 col-xl-4"><input class="form-control" id="files-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt,application/pdf,image/png,image/jpeg,text/plain" multiple aria-describedby="files-help"></div>
    <div class="col-12"><div class="tab-content level">
-    <div class="tab-pane alert py-2 small mb-0 d-none d-lg-flex align-items-center gap-2 invisible" aria-hidden="true"><span class="flex-shrink-0">${ICONS['exclamation-octagon-fill'] ?? ''}</span><span>No files added. Hold up to 10 files on this page. Remove files or Reset to make room.</span></div>
+    <div class="tab-pane alert py-2 small mb-0 d-none d-lg-flex align-items-center gap-2 invisible" aria-hidden="true"><span class="flex-shrink-0">${ICONS['exclamation-octagon-fill'] ?? ''}</span><ul class="list-unstyled mb-0"><li>No files added. Hold up to 10 files on this page. Remove files or Reset to make room.</li><li>A refusal of a second file reads on its own row.</li></ul></div>
     <output aria-label="Files status" class="tab-pane active align-self-start py-2 small text-body-secondary" aria-live="polite">No files added.</output>
    </div></div>
   </div>
@@ -304,7 +299,7 @@ export const FILES_TEMPLATE = `
    <div class="d-flex align-items-baseline justify-content-between gap-2 mb-3"><h2 class="h6 mb-0">Your files</h2><span class="badge rounded-pill text-bg-secondary" data-files-count>0 files</span></div>
    <div class="flex-grow-1" data-files-empty>
     <div class="d-flex flex-column align-items-center justify-content-center text-center py-5 h-100"><div>
-    <span class="d-block fs-1 lh-1 mb-2 text-body-tertiary">${ICONS['folder2-open'] ?? ''}</span>
+    <span class="d-block fs-1 lh-1 mb-2 text-body-secondary" aria-hidden="true">${ICONS['folder2-open'] ?? ''}</span>
     <h3 class="h6 mb-1">No files yet</h3>
     <p class="small text-body-secondary mb-0">Choose Add files to get started.</p>
     </div></div>

@@ -66,6 +66,21 @@ export function describeFileRefusal(issue: IntakeIssue, files: readonly File[]):
 	return 'A dropped entry could not be read as a file. Choose files with Add files instead.'
 }
 
+/** Translates an intake issue into one row of a refusal list.
+ * @param issue - Engine-owned validation issue.
+ * @param files - Borrowed files aligned with issue indexes; empty when unreadable entries break correspondence.
+ * @returns A `name: reason` row for an issue that names its file, otherwise the plain-language refusal.
+ * @example
+ * describeFileRow({ reason: 'size', index: 0 }, [new File([], 'a.txt')]) // 'a.txt: exceeds 5 MiB.'
+ */
+export function describeFileRow(issue: IntakeIssue, files: readonly File[]): string {
+	const file = issue.index === undefined ? undefined : files[issue.index]
+	if (file !== undefined && issue.reason === 'size') return `${file.name}: exceeds 5 MiB.`
+	if (file !== undefined && issue.reason === 'format')
+		return `${file.name}: must be PDF, PNG, JPEG, or plain text.`
+	return describeFileRefusal(issue, files)
+}
+
 /** Chooses the pane that holds the one slot under the Settings control bar.
  * @param state - The Settings feedback state.
  * @param summary - True if the form summary lists a refusal; false otherwise.

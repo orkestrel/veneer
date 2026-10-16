@@ -3,7 +3,13 @@ import type { Attachment } from './types.js'
 import { createIntake, createSplitter } from '@src/browser'
 import { FILE_KINDS, FILE_LIMITS, FILE_PANES } from './constants.js'
 import { createIcon } from './factories.js'
-import { buildElement, describeDate, describeFileRefusal, describeFileSize } from './helpers.js'
+import {
+	buildElement,
+	describeDate,
+	describeFileRefusal,
+	describeFileRow,
+	describeFileSize,
+} from './helpers.js'
 import { FILES_TEMPLATE } from './templates.js'
 
 /** Composes page-session attachments over native Intake and responsive Splitter lifetimes. */
@@ -71,8 +77,11 @@ export class Files {
 					)
 						? []
 						: event.detail.files
+					const issues = event.detail.issues
 					this.#announce(
-						`No files added. ${event.detail.issues.map((issue) => describeFileRefusal(issue, files)).join(' ')}`,
+						issues.length > 1
+							? issues.map((issue) => describeFileRow(issue, files))
+							: `No files added. ${issues.map((issue) => describeFileRefusal(issue, files)).join(' ')}`,
 						true,
 					)
 				},
@@ -260,7 +269,8 @@ export class Files {
 					'd-flex flex-column align-items-center justify-content-center text-center py-5 h-100',
 				)
 				const content = buildElement(document, 'div')
-				const glyph = buildElement(document, 'span', 'd-block fs-1 text-body-tertiary mb-2')
+				const glyph = buildElement(document, 'span', 'd-block fs-1 lh-1 mb-2 text-body-secondary')
+				glyph.setAttribute('aria-hidden', 'true')
 				glyph.append(createIcon(document, 'file-earmark-text'))
 				content.append(
 					glyph,
@@ -345,18 +355,25 @@ export class Files {
 		)
 	}
 
-	#announce(message: string, refused = false): void {
+	#announce(message: string | readonly string[], refused = false): void {
 		const output = this.#status
 		output.toggleAttribute('data-files-refused', refused)
 		for (const token of ['alert', 'alert-danger', 'd-flex', 'align-items-center', 'gap-2', 'mb-0'])
 			output.classList.toggle(token, refused)
 		output.classList.toggle('text-body-secondary', !refused)
 		if (!refused) {
-			output.value = message
+			output.value = typeof message === 'string' ? message : message.join(' ')
 			return
 		}
-		const glyph = createIcon(this.#host.ownerDocument, 'exclamation-octagon-fill')
+		const document = this.#host.ownerDocument
+		const glyph = createIcon(document, 'exclamation-octagon-fill')
 		glyph.classList.add('flex-shrink-0')
-		output.replaceChildren(glyph, message)
+		if (typeof message === 'string') {
+			output.replaceChildren(glyph, message)
+			return
+		}
+		const list = buildElement(document, 'ul', 'list-unstyled mb-0')
+		list.append(...message.map((row) => buildElement(document, 'li', '', row)))
+		output.replaceChildren(glyph, list)
 	}
 }

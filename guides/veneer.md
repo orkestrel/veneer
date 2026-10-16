@@ -5119,7 +5119,7 @@ Files composes Intake and Splitter in one window, `div.card.shadow-sm.rounded-3[
 which is the Intake host, so a drop anywhere on the window admits through the engine and a file
 drag over it tints the whole window. The window carries no `bg-*` utility, because a background
 utility's important declaration would suppress the tint. Its intake band, `card-header p-3`, holds
-a glyph disk, the Add files label and help, the visible native multiple input, and the polite Files
+the Add files label, an `h6`, and its help, the visible native multiple input, and the polite Files
 status on the band's last row. The band's translucent paint lets the tint show through, so the
 band reads as part of the tinted window. Add files admits PDF, PNG, JPEG, and plain text, with
 5 MiB per file and 5 files per batch. The application vetoes a valid batch when adding it would
@@ -5127,7 +5127,8 @@ exceed 10 held files and says to remove files or press Reset to make room. Every
 adds no files and reports its validation issues as a danger alert, `alert alert-danger` with a
 `bi-exclamation-octagon-fill` glyph, whose text reads at 4.5:1 on its own surface, where the
 light-mode `text-danger` color alone read 4.25:1 on the band in the 2026-10-14 capture review. A
-count takes `small text-body-secondary`. The status shares one grid cell, a `tab-content level`,
+count takes `small text-body-secondary`. A refusal of more than one file lists its rows in a
+`list-unstyled mb-0`, one `name: reason` row for each refused file. The status shares one grid cell, a `tab-content level`,
 with an `invisible` sizer shaped as the alert and holding the capacity sentence, so a count and
 every refusal leave the window at one height from `lg`. Below `lg`, the sizer leaves layout and
 the status takes its natural height. Below `sm`, Smaller list and Larger list share a full-width
@@ -5733,6 +5734,23 @@ refreshes Scrollspy on reveal. Superseded arrivals cannot apply their focus chan
 fullscreen, and offscreen-save readings. Earlier phases' acceptance evidence, failed invocations,
 and physical-input limits are dated in the [audit](../AUDIT.md); registry publication remains
 deferred.
+
+### Page header and empty states
+
+Each application page opens with one `header` built from Bootstrap utilities, as Bootstrap's
+Dashboard example draws it: `d-flex flex-wrap align-items-end justify-content-between gap-3 pb-3
+mb-4 border-bottom`. It holds an `h1.h3.mb-1`, an optional `text-body-secondary mb-0` subtitle, an
+optional `small text-uppercase fw-semibold text-body-secondary mb-1` pretitle only where it names
+the section, and an action group, `d-flex flex-wrap gap-2`, with at most one `btn-primary`. The
+header has one bottom hairline and no fill, banner, or shadow. Sign in and Launch keep their own
+composition, and a page whose actions live in a toolbar the phone settled, as Mail's do, keeps that
+toolbar.
+
+Every first-use and filtered-empty state is a `d-flex flex-column align-items-center text-center
+py-5` column holding a decorative `bi` glyph (`fs-1 lh-1 mb-2 text-body-secondary`, with
+`aria-hidden="true"`), a heading at the host's level sized `h6`, a `small text-body-secondary`
+sentence that names the next action, and at most one small button for it. A filtered-empty state
+repeats the clear path as that button. The state uses no card and no illustration.
 
 ### Reference destinations
 
