@@ -8,6 +8,7 @@ import type {
 	TableRow,
 } from '@orkestrel/table'
 import type {
+	ConfirmInterface,
 	ModalInterface,
 	OffcanvasInterface,
 	ResizerInterface,
@@ -17,10 +18,11 @@ import type {
 	VeneerFormInterface,
 	VeneerTableInterface,
 } from '@src/browser'
-import type { AccountContact, PageActivity } from './types.js'
+import type { AccountChange, AccountContact, PageActivity } from './types.js'
 import { Form } from '@orkestrel/form'
 import { createTable, filterRows, isTableError, sortRows } from '@orkestrel/table'
 import {
+	createConfirm,
 	createModal,
 	createOffcanvas,
 	createResizer,
@@ -36,7 +38,15 @@ import {
 import { ACCOUNT_OWNERS, ACCOUNT_ROWS, ACCOUNT_SCHEMA } from './constants.js'
 import { buildElement, describeDate } from './helpers.js'
 
-/** Composes the customer page: a managed table, a detail drawer, and a validated editor. */
+/**
+ * Composes the customer page: a managed table, a detail drawer, and a validated editor.
+ *
+ * @remarks
+ * Bulk Assign and Move write every selected row and offer Undo in their notification. While the
+ * editor's draft differs from what it opened with, Cancel confirms with a second press, and Close,
+ * Escape, and the backdrop arm Cancel instead of closing; the footer note gives way to the discard
+ * warning while it is armed.
+ */
 export class Accounts {
 	readonly #host: HTMLElement
 	readonly #lifetime = new AbortController()
@@ -53,6 +63,10 @@ export class Accounts {
 	readonly #owner: HTMLSelectElement
 	readonly #output: HTMLOutputElement
 	readonly #region: HTMLElement
+	readonly #cancel: HTMLButtonElement
+	readonly #note: HTMLElement
+	readonly #warning: HTMLOutputElement
+	readonly #confirm: ConfirmInterface
 	readonly #matchers: Readonly<Record<string, CellMatcher>>
 	readonly #stages: readonly string[]
 	readonly #regions: readonly string[]
@@ -69,6 +83,9 @@ export class Accounts {
 	#restore: HTMLElement | undefined
 	#handoff = false
 	#sequence = 0
+	#undo: AccountChange | undefined
+	#origin: HTMLElement | undefined
+	#receipt: HTMLElement | undefined
 
 	/**
 	 * Mounts the account table, filters, bulk actions, drawer, and editor over the page fragment.
@@ -91,6 +108,9 @@ export class Accounts {
 		const region = stage.querySelector<HTMLElement>('[data-accounts-region]')
 		const pills = stage.querySelector<HTMLElement>('[data-accounts-stages]')
 		const moves = stage.querySelector<HTMLElement>('[data-accounts-moves]')
+		const cancel = stage.querySelector<HTMLButtonElement>('button[data-accounts-cancel]')
+		const note = stage.querySelector<HTMLElement>('[data-accounts-note]')
+		const warning = stage.querySelector<HTMLOutputElement>('output[data-accounts-warning]')
 		if (
 			table === null ||
 			detail === null ||
@@ -104,7 +124,10 @@ export class Accounts {
 			output === null ||
 			region === null ||
 			pills === null ||
-			moves === null
+			moves === null ||
+			cancel === null ||
+			note === null ||
+			warning === null
 		)
 			throw new Error(
 				'Accounts fragment is incomplete: table, drawer, editor, toast, and toolbar hooks are required',
@@ -114,6 +137,13 @@ export class Accounts {
 		this.#owner = owner
 		this.#output = output
 		this.#region = region
+		this.#cancel = cancel
+		this.#note = note
+		this.#warning = warning
+		this.#confirm = createConfirm(cancel, {
+			when: () => this.#document?.dirty === true,
+			on: { arm: () => this.#warn(), disarm: () => this.#warn() },
+		})
 		this.#matchers = Object.freeze({ name: this.#contains.bind(this) })
 		const column = ACCOUNT_SCHEMA.columns.find((entry) => entry.key === 'stage')
 		this.#stages = column?.cell === 'choice' ? column.choices.map((choice) => choice.value) : []
@@ -208,7 +238,17 @@ export class Accounts {
 		this.#drawer = createOffcanvas(detail, { returnFocus: { fallback: [region] } })
 		this.#filters = createOffcanvas(filters)
 		this.#dialog = createModal(editor, { returnFocus: { fallback: [region] } })
-		this.#toaster = createToaster(notifications, { overlay: true })
+		this.#toaster = createToaster(notifications, {
+			overlay: true,
+			on: {
+				release: (event) => {
+					if (event.detail.toast !== this.#receipt) return
+					this.#undo = undefined
+					this.#receipt = undefined
+					this.#origin = undefined
+				},
+			},
+		})
 		this.#tab = createTab(tab)
 		const signal = this.#lifetime.signal
 		stage.addEventListener('click', (event) => this.#act(event), { signal })
@@ -232,6 +272,7 @@ export class Accounts {
 			{ signal },
 		)
 		detail.addEventListener(OFFCANVAS_EVENTS.close, () => this.#close(), { signal })
+		editor.addEventListener(MODAL_EVENTS.hide, (event) => this.#guard(event), { signal })
 		editor.addEventListener(MODAL_EVENTS.close, () => this.#dismiss(), { signal })
 		this.#render()
 		this.#output.value = this.#describe()
@@ -243,10 +284,12 @@ export class Accounts {
 		for (const time of this.#times) time.write()
 	}
 
-	/** Aborts a pending save and releases the table, its column resizer, form, overlays, and relative times. */
+	/** Aborts a pending save and releases the table, its column resizer, form, Cancel confirmation, overlays, and relative times. */
 	destroy(): void {
 		if (this.#lifetime.signal.aborted) return
 		this.#lifetime.abort()
+		this.#confirm.destroy()
+		this.#warn()
 		this.#release()
 		for (const time of this.#times) time.destroy()
 		this.#times = []
@@ -260,6 +303,9 @@ export class Accounts {
 		this.#tab.destroy()
 		this.#contacts.clear()
 		this.#activity.clear()
+		this.#undo = undefined
+		this.#origin = undefined
+		this.#receipt = undefined
 	}
 
 	// A page, filter, or order change opens the rows at their top; the region keeps its sideways offset.
@@ -295,19 +341,25 @@ export class Accounts {
 				})
 				this.#filters.hide()
 			} else this.#search.focus()
-		} else if (button.hasAttribute('data-accounts-assign'))
-			this.#update({ owner: ACCOUNT_OWNERS[0] ?? '' }, `assigned to ${ACCOUNT_OWNERS[0] ?? ''}`)
-		else if (button.hasAttribute('data-accounts-to')) {
+		} else if (button.hasAttribute('data-accounts-assign')) {
+			const owner = ACCOUNT_OWNERS[0] ?? ''
+			this.#update('owner', owner, `assigned to ${owner}`, button)
+		} else if (button.hasAttribute('data-accounts-to')) {
 			const value = button.getAttribute('data-accounts-to') ?? ''
-			this.#update({ stage: value }, `moved to ${value}`)
-			this.#host.querySelector<HTMLButtonElement>('[data-accounts-move]')?.focus()
-		} else if (button.hasAttribute('data-accounts-open'))
+			const toggle =
+				this.#host.querySelector<HTMLButtonElement>('[data-accounts-move]') ?? undefined
+			this.#update('stage', value, `moved to ${value}`, toggle)
+			toggle?.focus()
+		} else if (button.hasAttribute('data-accounts-undo')) this.#revert()
+		else if (button.hasAttribute('data-accounts-open'))
 			this.#open(button.getAttribute('data-accounts-open') ?? '', button)
 		else if (button.hasAttribute('data-accounts-edit') && this.#opened !== undefined) {
 			this.#handoff = true
 			this.#drawer.hide()
 		} else if (button.hasAttribute('data-accounts-new')) this.#compose(undefined, button)
-		else if (button.hasAttribute('data-accounts-cancel')) this.#dialog.hide()
+		// The confirmation lets a press of Cancel reach this listener only while the draft is clean or
+		// on its second press.
+		else if (button.hasAttribute('data-accounts-cancel')) this.#discard()
 	}
 
 	#filter(): void {
@@ -325,12 +377,22 @@ export class Accounts {
 		this.#announce(this.#describe())
 	}
 
-	// Writes one change into every selected row and reports which rows the filters drop.
-	#update(change: TableRow, action: string): void {
+	// Writes one value into every selected row, reports which rows the filters drop, and offers Undo
+	// in a notification, so the bulk write is reversible rather than confirmed.
+	#update(
+		column: AccountChange['column'],
+		value: string,
+		action: string,
+		origin: HTMLElement | undefined,
+	): void {
 		const keys = [...this.#table.selection.keys]
 		if (keys.length === 0) return
+		const prior = keys.flatMap((id) => {
+			const row = this.#table.rows.row(id)
+			return row === undefined ? [] : [{ id, [column]: row[column] ?? '' }]
+		})
 		const before = this.#matching(keys)
-		this.#table.rows.update(keys.map((id) => ({ ...change, id })))
+		this.#table.rows.update(keys.map((id) => ({ id, [column]: value })))
 		const after = this.#matching(keys)
 		const left = [...before].filter((key) => !after.has(key)).length
 		const subject = keys.length === 1 ? '1 account' : `${keys.length} accounts`
@@ -341,6 +403,41 @@ export class Accounts {
 					? ' It no longer matches these filters.'
 					: ` ${left} no longer ${left === 1 ? 'matches' : 'match'} these filters.`
 		this.#announce(`${subject} ${action}.${consequence}`)
+		this.#receipt?.remove()
+		this.#receipt = undefined
+		this.#undo = { column, value, prior }
+		this.#origin = origin
+		this.#receipt = this.#notify(`${subject} ${action}.`, true)
+	}
+
+	// Restores each changed row that still holds the bulk value, so a later edit in the editor stays.
+	#revert(): void {
+		const undo = this.#undo
+		if (undo === undefined) return
+		this.#undo = undefined
+		const rows = undo.prior.filter(
+			(row) => this.#table.rows.row(String(row.id ?? ''))?.[undo.column] === undo.value,
+		)
+		this.#table.rows.update(rows)
+		this.#announce(
+			`${undo.column === 'owner' ? 'Assignment' : 'Move'} undone. ${rows.length} ${rows.length === 1 ? 'account returns' : 'accounts return'} to the previous ${undo.column}.`,
+		)
+		const origin = this.#origin
+		;(origin !== undefined && origin.isConnected && !origin.matches(':disabled')
+			? origin
+			: this.#region
+		).focus()
+		this.#origin = undefined
+		this.#receipt?.remove()
+		this.#receipt = undefined
+	}
+
+	// Shows Undo only on the notification of a bulk write.
+	#notify(text: string, undoable: boolean): HTMLElement | undefined {
+		const toast = this.#toaster.push({ text })
+		const undo = toast?.querySelector<HTMLButtonElement>('[data-accounts-undo]')
+		if (undo !== null && undo !== undefined) undo.hidden = !undoable
+		return toast
 	}
 
 	#matching(keys: readonly TableKey[]): ReadonlySet<TableKey> {
@@ -793,7 +890,7 @@ export class Accounts {
 		])
 		if (previous === undefined) this.#contacts.set(key, [])
 		this.#locate(key, previous === undefined)
-		this.#toaster.push({ text: `${name} saved.` })
+		this.#notify(`${name} saved.`, false)
 		this.#dialog.hide()
 	}
 
@@ -831,6 +928,29 @@ export class Accounts {
 			this.#host.querySelectorAll<HTMLElement>(`[data-accounts-open="${CSS.escape(key)}"]`),
 		).find((button) => button.checkVisibility())
 		this.#restore = open?.closest('tr, li')?.querySelector<HTMLElement>('input') ?? undefined
+	}
+
+	// A clean or confirmed Cancel drops the draft before the editor hides, so the hide guard lets it
+	// close.
+	#discard(): void {
+		if (this.#dialog.phase !== 'shown') return
+		this.#release()
+		this.#dialog.hide()
+	}
+
+	// A draft that differs from what the editor opened with turns Close, Escape, and the backdrop into
+	// an arming press of Cancel, so every exit that would lose it passes through Cancel's second press.
+	#guard(event: Event): void {
+		if (this.#document?.dirty !== true) return
+		event.preventDefault()
+		if (!this.#confirm.armed) this.#cancel.click()
+	}
+
+	// The footer note and the discard warning share one cell, so arming moves neither button.
+	#warn(): void {
+		const armed = this.#confirm.armed
+		this.#warning.value = armed ? 'Discard your changes? Choose Confirm to discard them.' : ''
+		this.#note.classList.toggle('active', !armed)
 	}
 
 	// Aborts an unsaved receipt, releases the editor document, and restores focus.

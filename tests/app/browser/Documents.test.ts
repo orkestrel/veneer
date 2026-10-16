@@ -308,6 +308,7 @@ describe('Documents', () => {
 		await clickAccessible('button', 'Save')
 		await editor.fill('Unacknowledged text')
 		await clickAccessible('button', 'Discard')
+		await clickAccessible('button', 'Confirm')
 		expect(form.values.text).toBe('Second accepted text')
 		expect(form.baseline.text).toBe('Second accepted text')
 		expect(form.dirty).toBe(false)
@@ -317,6 +318,7 @@ describe('Documents', () => {
 		expect(form.dirty).toBe(false)
 		await editor.fill('Temporary')
 		await clickAccessible('button', 'Discard')
+		await clickAccessible('button', 'Confirm')
 		expect(editor.element()).toHaveProperty('value', '')
 		expect(form.dirty).toBe(false)
 		expect(form.status).toBe('editing')
@@ -345,6 +347,7 @@ describe('Documents', () => {
 			'Unsaved changes. Save or Discard before choosing, creating, renaming, or removing another document.',
 		)
 		await clickAccessible('button', 'Discard')
+		await clickAccessible('button', 'Confirm')
 		const prepared = form.prepare()
 		if (!prepared.success) throw new Error('Expected a valid document receipt')
 		expect(pill.textContent).toBe('Saving')
@@ -425,8 +428,34 @@ describe('Documents', () => {
 		expect(document.activeElement).toBe(editor.element())
 		await editor.fill('Another draft')
 		await clickAccessible('button', 'Discard')
+		await clickAccessible('button', 'Confirm')
 		expect([save, discard].map((button) => button.hasAttribute('disabled'))).toEqual([true, true])
 		expect(document.activeElement).toBe(editor.element())
+	})
+
+	it('arms Discard on the first press, names the document and the loss, and discards on the second', async () => {
+		const composition = requireValue(documents)
+		const form = requireValue(composition.document)
+		const discard = page.getByRole('button', { name: 'Discard', exact: true }).element()
+		const editor = page.getByRole('textbox', { name: 'Document text', exact: true })
+		await editor.fill('A draft worth keeping')
+		await clickAccessible('button', 'Discard')
+		expect(form.values.text).toBe('A draft worth keeping')
+		expect(discard.hasAttribute('data-vn-armed')).toBe(true)
+		expect(document.activeElement).toBe(discard)
+		expect(readPerception('Workspace status')).toBe(
+			'Discard your changes to release-notes.txt? Its saved text stays. Choose Confirm to discard them.',
+		)
+		await pressKeys('{Escape}')
+		expect(discard.hasAttribute('data-vn-armed')).toBe(false)
+		expect(readPerception('Workspace status')).toBe(
+			'Unsaved changes. Save or Discard before choosing, creating, renaming, or removing another document.',
+		)
+		await clickAccessible('button', 'Discard')
+		await clickAccessible('button', 'Confirm')
+		expect(form.dirty).toBe(false)
+		expect(editor.element()).toHaveProperty('value', form.baseline.text)
+		expect(readPerception('Workspace status')).toBe('Changes discarded.')
 	})
 
 	it('shows Save and Discard as inactive when the draft is clean at open', () => {
@@ -455,6 +484,7 @@ describe('Documents', () => {
 			),
 		).toEqual(['1', '0.5', '0.5'])
 		await clickAccessible('button', 'Discard')
+		await clickAccessible('button', 'Confirm')
 		expect(
 			names.map((name) =>
 				readStyle(page.getByRole('button', { name, exact: true }).element(), 'opacity'),
@@ -526,6 +556,7 @@ describe('Documents', () => {
 		expect(form.values.text).toBe('Later edit')
 		expect(form.dirty).toBe(true)
 		await clickAccessible('button', 'Discard')
+		await clickAccessible('button', 'Confirm')
 		expect(form.values.text).toBe('Submitted text')
 	})
 

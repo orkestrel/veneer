@@ -166,6 +166,47 @@ describe('Dispatch', () => {
 			destroyShowcase()
 		}
 	})
+	it('arms Resolve on the first press, names the exception, and resolves on the second', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Dispatch')
+			await page.getByRole('tab', { name: 'Exceptions', exact: true }).click()
+			const status = requireValue(
+				document.querySelector<HTMLOutputElement>('output[data-dispatch-statusline]'),
+			)
+			const line = requireValue(status.parentElement).getBoundingClientRect().height
+			const resting = status.value
+			const resolve = page
+				.getByRole('button', { name: 'Resolve Delivery contact missing', exact: true })
+				.element()
+			await page
+				.getByRole('button', { name: 'Resolve Delivery contact missing', exact: true })
+				.click()
+			expect(document.querySelectorAll('[data-dispatch-exception-item]')).toHaveLength(3)
+			expect(resolve.hasAttribute('data-vn-armed')).toBe(true)
+			expect(document.activeElement).toBe(resolve)
+			expect(readPerception('Dispatch status')).toBe(
+				'Resolve Delivery contact missing? It cannot be reopened. Choose Confirm to resolve it.',
+			)
+			// The status keeps the height its sizer reserves, so the exceptions below it stay put.
+			expect(requireValue(status.parentElement).getBoundingClientRect().height).toBe(line)
+			await userEvent.keyboard('{Escape}')
+			expect(resolve.hasAttribute('data-vn-armed')).toBe(false)
+			expect(status.value).toBe(resting)
+			await page
+				.getByRole('button', { name: 'Resolve Delivery contact missing', exact: true })
+				.click()
+			await page.getByRole('button', { name: 'Confirm', exact: true }).click()
+			expect(document.querySelectorAll('[data-dispatch-exception-item]')).toHaveLength(2)
+			expect(readPerception('Dispatch status')).toBe(
+				'Delivery contact missing resolved. 2 open exceptions left; Activity lists the change.',
+			)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
 	it('resolves every exception into Activity without changing shipment status', async () => {
 		try {
 			await page.viewport(1280, 900)
@@ -176,16 +217,19 @@ describe('Dispatch', () => {
 			await page
 				.getByRole('button', { name: 'Resolve Customs document check', exact: true })
 				.click()
+			await page.getByRole('button', { name: 'Confirm', exact: true }).click()
 			expect(readPerception('Dispatch status')).toBe(
 				'Customs document check resolved. 2 open exceptions left; Activity lists the change.',
 			)
 			await page.getByRole('button', { name: 'Resolve Carrier delay', exact: true }).click()
+			await page.getByRole('button', { name: 'Confirm', exact: true }).click()
 			expect(readPerception('Dispatch status')).toBe(
 				'Carrier delay resolved. 1 open exception left; Activity lists the change.',
 			)
 			await page
 				.getByRole('button', { name: 'Resolve Delivery contact missing', exact: true })
 				.click()
+			await page.getByRole('button', { name: 'Confirm', exact: true }).click()
 			expect(readPerception('Dispatch status')).toBe(
 				'Delivery contact missing resolved. No open exceptions left; Activity lists the change.',
 			)
@@ -348,6 +392,7 @@ describe('Dispatch', () => {
 					'Delivery contact missing',
 				]) {
 					await page.getByRole('button', { name: `Resolve ${task}`, exact: true }).click()
+					await page.getByRole('button', { name: 'Confirm', exact: true }).click()
 					expect(readPerception('Dispatch status')).toContain(`${task} resolved.`)
 				}
 				if (drawn) {
@@ -1007,7 +1052,10 @@ describe('Dispatch', () => {
 					'Carrier delay',
 					'Delivery contact missing',
 				]) {
+					// The armed warning is a status sentence too, so the panes hold their place under it.
 					await page.getByRole('button', { name: `Resolve ${task}`, exact: true }).click()
+					await record()
+					await page.getByRole('button', { name: 'Confirm', exact: true }).click()
 					await record()
 				}
 				// The sentences span one line to the longest the page writes, and the panes held one place.

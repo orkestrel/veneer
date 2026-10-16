@@ -243,9 +243,12 @@ describe('Mail', () => {
 			)
 			expect(document.activeElement).toBe(input)
 			await typeAccessible('Subject (required)', ' ')
+			// The changed draft arms Cancel on its first press, so the second press closes Compose.
 			await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+			expect(modal.phase).toBe('shown')
+			await page.getByRole('button', { name: 'Confirm', exact: true }).click()
 			await waitForCondition(
-				'Cancel completes on its first press',
+				'Cancel completes on its second press',
 				() => modal.phase === 'hidden',
 				COMPONENT_WAIT,
 			)
@@ -1353,7 +1356,10 @@ describe('Mail compose recipient', () => {
 		expect(document.activeElement).toBe(to)
 		await typeAccessible('To (required)', 'ravi')
 		expect(frame.matches(':popover-open')).toBe(true)
+		// Leaving the field commits the typed address, which changes the draft, so the first press of
+		// Cancel arms it and the second closes Compose.
 		await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+		await page.getByRole('button', { name: 'Confirm', exact: true }).click()
 		await waitForCondition(
 			'compose closes on Cancel',
 			() => modal.phase === 'hidden',
@@ -1544,6 +1550,133 @@ describe('Mail compose recipient', () => {
 			destroyShowcase()
 			history.replaceState(null, '', location.pathname)
 		}
+	})
+
+	it.each([390, 1280])(
+		'arms Cancel on a changed draft, names the discard in the footer, and discards on the second press at %s',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterPage('Mail')
+			await page.getByRole('button', { name: 'Compose', exact: true }).click()
+			const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
+			const modal = requireValue(new Registry(document).component(createModalPlugin(), dialog))
+			await waitForCondition('compose shows', () => modal.phase === 'shown', COMPONENT_WAIT)
+			await typeAccessible('Subject (required)', 'Berth change')
+			const cancel = page.getByRole('button', { name: 'Cancel', exact: true }).element()
+			const resting = cancel.getBoundingClientRect()
+			const send = page.getByRole('button', { name: 'Send', exact: true }).element()
+			const beside = send.getBoundingClientRect()
+			await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+			await waitForFrame()
+			expect(modal.phase).toBe('shown')
+			expect(cancel.hasAttribute('data-vn-armed')).toBe(true)
+			expect(document.activeElement).toBe(cancel)
+			expect(readPerception('Compose status')).toBe(
+				'Discard this message? Choose Confirm to discard it.',
+			)
+			// The warning takes the note's cell, so neither footer button moves under the pointer.
+			expect(cancel.getBoundingClientRect().top).toBe(resting.top)
+			expect(cancel.getBoundingClientRect().right).toBe(resting.right)
+			expect(send.getBoundingClientRect().top).toBe(beside.top)
+			await page.getByRole('button', { name: 'Confirm', exact: true }).click()
+			await waitForCondition(
+				'the second press discards and closes',
+				() => modal.phase === 'hidden',
+				COMPONENT_WAIT,
+			)
+			expect(cancel.hasAttribute('data-vn-armed')).toBe(false)
+			expect(dialog.querySelector('output[data-mail-warning]')?.textContent).toBe('')
+			await page.getByRole('button', { name: 'Compose', exact: true }).click()
+			await waitForCondition('compose opens again', () => modal.phase === 'shown', COMPONENT_WAIT)
+			expect(
+				page.getByRole('textbox', { name: 'Subject (required)', exact: true }).element(),
+			).toHaveProperty('value', '')
+		},
+	)
+
+	it('closes Compose on the first press of Cancel while the draft is unchanged', async () => {
+		await page.viewport(1280, 844)
+		await buildShowcase()
+		await enterPage('Mail')
+		await page.getByRole('button', { name: 'Compose', exact: true }).click()
+		const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
+		const modal = requireValue(new Registry(document).component(createModalPlugin(), dialog))
+		await waitForCondition('compose shows', () => modal.phase === 'shown', COMPONENT_WAIT)
+		const cancel = page.getByRole('button', { name: 'Cancel', exact: true }).element()
+		await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+		await waitForCondition(
+			'an unchanged draft closes at once',
+			() => modal.phase === 'hidden',
+			COMPONENT_WAIT,
+		)
+		expect(cancel.hasAttribute('data-vn-armed')).toBe(false)
+	})
+
+	it('closes Compose on the first press of Cancel after a refused Send of an empty draft', async () => {
+		await page.viewport(1280, 844)
+		await buildShowcase()
+		await enterPage('Mail')
+		await page.getByRole('button', { name: 'Compose', exact: true }).click()
+		const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
+		const modal = requireValue(new Registry(document).component(createModalPlugin(), dialog))
+		await waitForCondition('compose shows', () => modal.phase === 'shown', COMPONENT_WAIT)
+		await page.getByRole('button', { name: 'Send', exact: true }).click()
+		expect(readPerception('Check your message')).toContain('Subject: Complete this field.')
+		const cancel = page.getByRole('button', { name: 'Cancel', exact: true }).element()
+		// The refused Send wrote empty answers, which lose nothing, so Cancel closes at once.
+		await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+		expect(cancel.hasAttribute('data-vn-armed')).toBe(false)
+		await waitForCondition(
+			'an empty draft closes at once',
+			() => modal.phase === 'hidden',
+			COMPONENT_WAIT,
+		)
+	})
+
+	it('turns Close, Escape, and the backdrop into an arming press of Cancel while the draft is changed', async () => {
+		await page.viewport(1280, 844)
+		await buildShowcase()
+		await enterPage('Mail')
+		await page.getByRole('button', { name: 'Compose', exact: true }).click()
+		const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
+		const modal = requireValue(new Registry(document).component(createModalPlugin(), dialog))
+		await waitForCondition('compose shows', () => modal.phase === 'shown', COMPONENT_WAIT)
+		await typeAccessible('Message (required)', 'The berth moved to 4B.')
+		const cancel = page.getByRole('button', { name: 'Cancel', exact: true }).element()
+		const message = page.getByRole('textbox', { name: 'Message (required)', exact: true })
+		await page.getByRole('button', { name: 'Close compose', exact: true }).click()
+		await waitForAnimations(document.body)
+		expect(modal.phase).toBe('shown')
+		expect(cancel.hasAttribute('data-vn-armed')).toBe(true)
+		expect(document.activeElement).toBe(cancel)
+		expect(readPerception('Compose status')).toBe(
+			'Discard this message? Choose Confirm to discard it.',
+		)
+		// Escape on the armed Cancel disarms it and leaves the dialog open.
+		await pressKeys('{Escape}')
+		expect(cancel.hasAttribute('data-vn-armed')).toBe(false)
+		expect(modal.phase).toBe('shown')
+		await message.click()
+		await pressKeys('{Escape}')
+		await waitForAnimations(document.body)
+		expect(modal.phase).toBe('shown')
+		expect(cancel.hasAttribute('data-vn-armed')).toBe(true)
+		expect(document.activeElement).toBe(cancel)
+		await message.click()
+		expect(cancel.hasAttribute('data-vn-armed')).toBe(false)
+		// The modal host outside its dialog box is the backdrop a pointer reaches.
+		await page.elementLocator(dialog).click({ position: { x: 8, y: 8 } })
+		await waitForAnimations(document.body)
+		expect(modal.phase).toBe('shown')
+		expect(cancel.hasAttribute('data-vn-armed')).toBe(true)
+		expect(message.element()).toHaveProperty('value', 'The berth moved to 4B.')
+		await page.getByRole('button', { name: 'Confirm', exact: true }).click()
+		await waitForCondition(
+			'the armed Cancel discards and closes',
+			() => modal.phase === 'hidden',
+			COMPONENT_WAIT,
+		)
 	})
 
 	it('releases the field with the page', async () => {

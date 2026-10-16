@@ -1,4 +1,5 @@
 import type { FormValues } from '@orkestrel/form'
+import type { TableRow } from '@orkestrel/table'
 import type { WorkspaceInterface } from '@orkestrel/workspace'
 
 /** Describes a full-page session destination inside the showcase. */
@@ -110,6 +111,16 @@ export interface AccountRow {
 	readonly notes: string
 	readonly contacts: readonly AccountContact[]
 	readonly activity: readonly PageActivity[]
+}
+
+/** Holds what one bulk Assign or Move wrote, so Undo restores the rows that still hold it. */
+export interface AccountChange {
+	/** Names the column the bulk action wrote. */
+	readonly column: 'owner' | 'stage'
+	/** Holds the value the bulk action wrote into every selected row. */
+	readonly value: string
+	/** Holds each changed row's key and its value before the change. */
+	readonly prior: readonly TableRow[]
 }
 
 /** Describes a sample plan; an omitted monthly price requires a sales conversation. */

@@ -1,4 +1,5 @@
 import type {
+	ConfirmInterface,
 	DragCommitHandler,
 	DragProposal,
 	DragInterface,
@@ -6,14 +7,21 @@ import type {
 	DropdownInterface,
 	ModalInterface,
 } from '@src/browser'
-import type { BoardColumn } from './types.js'
-import { createDrag, createDropdown, createModal, MODAL_EVENTS } from '@src/browser'
+import type { BoardCard, BoardColumn } from './types.js'
+import { createConfirm, createDrag, createDropdown, createModal, MODAL_EVENTS } from '@src/browser'
 import { BOARD_COLUMNS, BOARD_MOVEMENTS } from './constants.js'
 import { createIcon } from './factories.js'
 import { buildElement } from './helpers.js'
 import { BOARD_TEMPLATE } from './templates.js'
 
-/** Owns the page-session board model and its keyed drag projection. */
+/**
+ * Owns the page-session board model and its keyed drag projection.
+ *
+ * @remarks
+ * While the card editor's fields differ from what it opened with, Cancel confirms with a second
+ * press, and Close, Escape, and the backdrop arm Cancel instead of closing; the footer note gives way
+ * to the discard warning while it is armed.
+ */
 export class Board {
 	readonly #host: HTMLElement
 	readonly #lifetime = new AbortController()
@@ -22,12 +30,18 @@ export class Board {
 	readonly #nodes = new Map<string, HTMLElement>()
 	readonly #lists = new Map<string, HTMLElement>()
 	readonly #dialog: ModalInterface
+	readonly #cancel: HTMLButtonElement
+	readonly #note: HTMLElement
+	readonly #warning: HTMLOutputElement
+	readonly #confirm: ConfirmInterface
 	readonly #commit: DragCommitHandler = this.#move.bind(this)
 	readonly #selection: DragSelectionHandler = this.#members.bind(this)
 	#columns: readonly BoardColumn[] = BOARD_COLUMNS
 	#selected: readonly string[] = []
 	#editing: string | undefined
 	#opener: HTMLElement | undefined
+	// What the editor's fields held when it opened; absent while no draft is open.
+	#baseline: Pick<BoardCard, 'title' | 'notes'> | undefined
 	#sequence = 0
 
 	/** Mounts the board and binds one commit callback across its columns.
@@ -41,11 +55,29 @@ export class Board {
 		const dialog = host.querySelector<HTMLElement>('#board-editor')
 		const selection = host.querySelector('[data-board-selection]')
 		const clear = host.querySelector('[data-board-clear]')
-		if (columns === null || dialog === null || selection === null || clear === null)
+		const cancel = host.querySelector<HTMLButtonElement>('button[data-board-cancel]')
+		const note = host.querySelector<HTMLElement>('[data-board-note]')
+		const warning = host.querySelector<HTMLOutputElement>('output[data-board-warning]')
+		if (
+			columns === null ||
+			dialog === null ||
+			selection === null ||
+			clear === null ||
+			cancel === null ||
+			note === null ||
+			warning === null
+		)
 			throw new Error(
-				'Board template is incomplete: columns, editor, selection, and clear are required',
+				'Board template is incomplete: columns, editor, selection, clear, and the editor footer are required',
 			)
 		this.#dialog = createModal(dialog)
+		this.#cancel = cancel
+		this.#note = note
+		this.#warning = warning
+		this.#confirm = createConfirm(cancel, {
+			when: () => this.#dirty(),
+			on: { arm: () => this.#warn(), disarm: () => this.#warn() },
+		})
 
 		for (const column of this.#columns) {
 			const frame = buildElement(document, 'div', 'col-12 col-lg-4')
@@ -124,7 +156,17 @@ export class Board {
 			)
 			list.nextElementSibling?.classList.add('small', 'text-body-secondary')
 		}
-		host.addEventListener('click', (event) => this.#open(event), { signal: this.#lifetime.signal })
+		host.addEventListener(
+			'click',
+			(event) => {
+				// The confirmation lets a press of Cancel reach this listener only while the fields are
+				// unchanged or on its second press.
+				if (event.target instanceof Element && event.target.closest('[data-board-cancel]') !== null)
+					this.#discard()
+				else this.#open(event)
+			},
+			{ signal: this.#lifetime.signal },
+		)
 		host.addEventListener('change', (event) => this.#select(event), {
 			signal: this.#lifetime.signal,
 		})
@@ -144,14 +186,25 @@ export class Board {
 			() => dialog.querySelector<HTMLInputElement>('#board-card-title')?.focus(),
 			{ signal: this.#lifetime.signal },
 		)
-		dialog.addEventListener(MODAL_EVENTS.close, () => this.#opener?.focus(), {
+		dialog.addEventListener(MODAL_EVENTS.hide, (event) => this.#guard(event), {
 			signal: this.#lifetime.signal,
 		})
+		dialog.addEventListener(
+			MODAL_EVENTS.close,
+			() => {
+				this.#baseline = undefined
+				this.#opener?.focus()
+			},
+			{ signal: this.#lifetime.signal },
+		)
 	}
 
-	/** Releases controllers and the editor without persisting session data. */
+	/** Releases controllers, the Cancel confirmation, and the editor without persisting session data. */
 	destroy(): void {
 		this.#lifetime.abort()
+		this.#confirm.destroy()
+		this.#warn()
+		this.#baseline = undefined
 		for (const controller of this.#controllers) controller.destroy()
 		for (const menu of this.#menus) menu.destroy()
 		this.#dialog.destroy()
@@ -438,7 +491,41 @@ export class Board {
 		title.classList.remove('is-invalid')
 		title.removeAttribute('aria-invalid')
 		heading.textContent = card === undefined ? 'Add card' : 'Edit card'
+		this.#baseline = { title: title.value, notes: notes.value }
 		this.#dialog.show(button)
+	}
+
+	// Reports whether the editor's fields differ from what it opened with.
+	#dirty(): boolean {
+		const baseline = this.#baseline
+		const title = this.#host.querySelector<HTMLInputElement>('#board-card-title')
+		const notes = this.#host.querySelector<HTMLTextAreaElement>('#board-notes')
+		return (
+			baseline !== undefined && (title?.value !== baseline.title || notes?.value !== baseline.notes)
+		)
+	}
+
+	// A clean or confirmed Cancel drops the draft before the editor hides, so the hide guard lets it
+	// close.
+	#discard(): void {
+		if (this.#dialog.phase !== 'shown') return
+		this.#baseline = undefined
+		this.#dialog.hide()
+	}
+
+	// Changed fields turn Close, Escape, and the backdrop into an arming press of Cancel, so every exit
+	// that would lose them passes through Cancel's second press.
+	#guard(event: Event): void {
+		if (!this.#dirty()) return
+		event.preventDefault()
+		if (!this.#confirm.armed) this.#cancel.click()
+	}
+
+	// The footer note and the discard warning share one cell, so arming moves neither button.
+	#warn(): void {
+		const armed = this.#confirm.armed
+		this.#warning.value = armed ? 'Discard your changes? Choose Confirm to discard them.' : ''
+		this.#note.classList.toggle('active', !armed)
 	}
 
 	#save(event: Event): void {
@@ -473,6 +560,7 @@ export class Board {
 		this.#opener =
 			this.#nodes.get(id)?.querySelector<HTMLButtonElement>('[data-board-edit]') ?? this.#opener
 		this.#announce(`${card.title} ${this.#editing === undefined ? 'added' : 'updated'}.`)
+		this.#baseline = undefined
 		this.#dialog.hide()
 	}
 

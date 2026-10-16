@@ -3804,7 +3804,7 @@ The sheet holds the following partials:
 | `composables/_listbox.scss`  | `composables` | The active option's paint in a dropdown menu or list group, the matched-text highlight, and the forced-colors active mark                                        |
 | `composables/_splitter.scss` | `composables` | The separator's resize cursor, its full-length divider, its centered grip, the focus ring on that grip, and its transparent fill, which takes the host's surface |
 | `composables/_sort.scss`     | `composables` | The resting sort cue and sorted table header's direction mark                                                                                                    |
-| `modifiers/_contrast.scss`   | `modifiers`   | The `contrast-focus` ring, `contrast-check` boundary, and `contrast-outline` secondary, primary, success, and danger buttons                                          |
+| `modifiers/_contrast.scss`   | `modifiers`   | The `contrast-focus` ring, `contrast-check` boundary, and `contrast-outline` secondary, primary, success, and danger buttons                                     |
 | `modifiers/_drag.scss`       | `modifiers`   | The sortable's `drag-KEY` variant classes                                                                                                                        |
 | `utilities/_sizing.scss`     | `utilities`   | Base and responsive small viewport heights and zero minimum flex dimensions                                                                                      |
 | `utilities/_borders.scss`    | `utilities`   | The `border-dashed` border style                                                                                                                                 |
@@ -4998,7 +4998,13 @@ so it stays at least 96 px tall. Status sentences stay visible in secondary text
 number is a primary badge.
 Group feedback reports the accepted card count, stage, and occupied positions; interrupted movement
 requests a position check and retry. Add card and Edit use the Bootstrap modal, whose Save refuses
-a blank title. The `selects native checkboxes without dragging, replaces column scope, and clears the last selection`
+a blank title. While its fields differ from what it opened with, Cancel confirms with a second
+press, Close, Escape, and a backdrop click arm it instead of hiding, and the footer note gives way
+to the discard warning in the polite Card editor status, as the
+`arms Cancel on changed card fields and discards them on the second press`,
+`closes the card editor on the first press of Cancel while its fields are unchanged`, and
+`turns Close, Escape, and the backdrop into an arming press of Cancel while card fields are changed`
+cases read. The `selects native checkboxes without dragging, replaces column scope, and clears the last selection`
 and `commits a real pointer drag into an empty column` cases drive it; see the
 [Board proofs](../tests/app/browser/Board.test.ts).
 
@@ -5014,8 +5020,12 @@ device persistence and acknowledges a receipt only after its readwrite transacti
 uses native required and email controls with named rule messages, and `binding: { defer: true }`
 holds blur feedback through a button press. The
 `lists one summary entry for an invalid email and one for each blank required field` and
-`defers blur feedback through a pointer Discard press and keeps keyboard blur immediate` cases
-prove those paths. One
+`applies a deferred blur when the arming Discard press ends, clears it on the confirming press, and keeps keyboard blur immediate`
+cases prove those paths. Discard, Reload while the draft is `dirty`, and the recovery Reset confirm
+through `createConfirm` with a second press, and the render that writes every status writes the
+armed Discard's or Reload's consequence, so no later render overwrites it, as the
+`arms Discard and a dirty Reload on the first press, names the loss in the status, and acts on the second`
+case reads. One
 control bar of a single height precedes the field groups: the status leads it, Reload, Cancel,
 Discard, and Save close it, each appearing in its place, and Save shows a `spinner-border-sm` while a
 save runs. Under the bar, one slot holds the form summary, a failed save, a revision conflict,
@@ -5086,8 +5096,13 @@ reviewed and enables Undo, which restores their previous statuses. It stays disa
 selected record is reviewed, and focus passes from a control that goes inactive to its partner, Undo
 for Mark reviewed and Previous for Next, as the
 `disables Mark reviewed while every selected record is reviewed and hands focus to its partner`
-case reads. Reset restores the sample, and Clear empties the search and the status filter. The
-status sits under the bulk actions in a row that an `invisible` sizer holds at the height of the
+case reads. Reset restores the sample, and Clear empties the search and the status filter. While a
+status differs from the sample or Undo is held, Reset confirms through `createConfirm` with a
+second press, gated by `when`, and the status names the loss until it disarms; otherwise it only
+clears the filters at once, as the
+`arms Reset while a review is held, names the loss inside the status sizer, and resets on the second press at %i`
+and `clears the filters on the first press of Reset while every record matches the sample` cases
+read. The status sits under the bulk actions in a row that an `invisible` sizer holds at the height of the
 longest sentence the controller writes, so a sentence of any length leaves the table in place, as
 the `keeps Records bulk-state geometry stable at %i` case reads at 320, 390, and 1280 px. The status
 and the range text read in `text-body-secondary`, which clears 4.5:1 on the strip. The toolbar sets
@@ -5214,7 +5229,11 @@ footprint, and the separator keeps focus, as the
 case reads. Smaller list and Larger list call the engine API and keep focus at a bound
 through Bootstrap's disabled treatment and `aria-disabled`, with guarded actions; collapse and
 active dragging disable them through that same path. Reset clears attachments and restores the
-expanded 45% ratio. During a captured drag, Reset destroys and recreates the application-owned
+expanded 45% ratio. While files are held, Reset confirms through `createConfirm` with a second
+press, gated by `when`, and the status names the loss inside the cell its refusal sizer holds until
+it disarms and returns to the held count; with no file held it acts at once, as the
+`arms Reset while files are held, names the loss inside the status cell, and resets on the second press`
+and `resets the list size on the first press of Reset while no file is held` cases read. During a captured drag, Reset destroys and recreates the application-owned
 splitter on the same axis before restoring the empty list and Add files focus, and a late release
 from the retired capture changes no pane state, as the
 `%s retires native capture without late movement or completion` case reads. The whole intake window
@@ -5291,7 +5310,10 @@ status as a danger alert, `alert alert-danger` with a `bi-exclamation-octagon-fi
 reads at 4.5:1 on its own surface, and leaves Save available for the retry, as the
 `preserves the draft and baseline after a refused saved receipt and retries with actual Workspace`
 case reads; a later edit stays dirty if it occurs during the write. Discard restores the last
-acknowledged text. Dirty or preparing drafts withhold
+acknowledged text on its second press: a second `createConfirm` gate, apart from Remove's, arms it,
+and the status names the document until it disarms, as the
+`arms Discard on the first press, names the document and the loss, and discards on the second`
+case reads. Dirty or preparing drafts withhold
 choosing another document, creating, renaming, and removing; the status explains the Save and
 Discard recovery. Contents navigation retains the mounted draft. Closing or reloading the page
 clears the session. There is no filesystem, directory, binary import, or persistence binding. The
@@ -5400,7 +5422,12 @@ reads. Clear empties the filters and returns focus to the search. Mark delivered
 the bulk strip and in each row's Actions menu, sets the chosen shipments to Delivered and shows a
 toast with Undo that restores their previous status, and each row's Copy writes its tracking number
 and reports beside itself. Exceptions lists each open exception as a warning alert with Resolve,
-which removes it and adds an Activity entry. The polite Dispatch status reports each change in
+which removes it and adds an Activity entry. Nothing reopens an exception, so each Resolve confirms
+through its own `createConfirm` gate with a second press, and the status names the exception while
+it is armed, because the armed word replaces the button's hidden subject; the gate is destroyed with
+its exception and with the page, as the
+`arms Resolve on the first press, names the exception, and resolves on the second` case reads. The
+polite Dispatch status reports each change in
 `text-body-secondary`, in a row an `invisible` sizer holds at the longest sentence the page writes,
 with the sentence on the row's bottom edge from `lg`. Below `lg`, the sizer leaves layout and
 the sentence takes its natural height. Period stays beside its select; the phone toolbar keeps
@@ -5444,11 +5471,21 @@ tracking number has its own Copy. Reply opens Compose with the recipient and a
 reply subject filled; Compose validates each To recipient as an email address, Subject, and Message through a
 focusable summary, and Send saves the message to Sent with the receipt
 `Saved to Sent. Nothing left this page.` Cancel, Close, Escape, and a departure release the draft
-unsent. The scrollable dialog puts Cancel then Send in its footer; both name the form through their
+unsent. While the draft is `dirty`, Cancel confirms through `createConfirm` with a second press,
+its `when` reading the draft, and the modal's cancelable `hide.bs.modal` turns Close, Escape, and a
+backdrop click into an arming press of Cancel, because a `.btn-close` cannot show the armed word.
+The scrollable dialog puts Cancel then Send in its footer; both name the form through their
 `form` attributes. The binding's `defer: true` holds blur feedback through the pointer press.
-The footer keeps the sentence explaining that Send saves to Sent on this page. The
+The footer keeps the sentence explaining that Send saves to Sent on this page, in a
+`tab-content level` cell it shares with the polite Compose status, which reads
+`Discard this message? Choose Confirm to discard it.` in its place while Cancel is armed. The
 `AF keeps Compose actions after the fields in a footer associated with the form` case reads this
-structure and presses both actions while a field holds focus.
+structure and presses both actions while a field holds focus, and the
+`arms Cancel on a changed draft, names the discard in the footer, and discards on the second press at %s`,
+`closes Compose on the first press of Cancel while the draft is unchanged`,
+`closes Compose on the first press of Cancel after a refused Send of an empty draft`, and
+`turns Close, Escape, and the backdrop into an arming press of Cancel while the draft is changed`
+cases read the guard.
 Compose and Reply focus the To field through its authored `autofocus`. Modal's `returnFocus`
 returns to the opener, or the folder heading when the opener is unavailable. Named `required` and
 `email` rules run over a required native multiple select bound as `control: 'list'`; empty fields report
@@ -5500,7 +5537,10 @@ Accounts runs Table with `createVeneerTable`, column widths with `createResizer`
 accounts. Stage pills with derived counts,
 Find account, and Owner filter the table, and Clear empties all three; the table sorts Account,
 Annual value, and Last contact, selects across pages, and pages through Previous and Next. Assign to
-me sets each selected account's owner to Dana Ortiz, and Move sets its stage. The polite Accounts
+me sets each selected account's owner to Dana Ortiz, and Move sets its stage; each shows a receipt
+with Undo, which restores the previous owner or stage of every changed account that still holds the
+bulk value, as the
+`offers Undo for a bulk Assign and a bulk Move and keeps a later edit through Undo` case reads. The polite Accounts
 status reports each change and how many changed accounts the filters no longer show, in a row an
 `invisible` sizer holds at the longest sentence from `md`, with the sentence on the row's bottom edge
 so a short one leaves the reserved line above it and no gap before the account list.
@@ -5547,7 +5587,13 @@ reads; Last contact prints in the one date form in the table and the drawer, as 
 account to the editor dialog, and New opens it empty.
 The editor validates a Name of up to 80 characters that no other account uses and an Annual value
 in whole dollars of 0 or more. Save writes through the Form into the Table, shows a receipt toast,
-and reports the page that holds the account or that the filters hide it. The
+and reports the page that holds the account or that the filters hide it. The editor guards its
+draft as Compose does: while the draft is `dirty`, Cancel confirms with a second press, Close,
+Escape, and a backdrop click arm it instead of hiding, and the footer note gives way to
+`Discard your changes? Choose Confirm to discard them.` in the polite Editor status, as the
+`arms Cancel on a changed draft and discards on the second press without moving the footer at $width × $height`,
+`turns Close, Escape, and the backdrop into an arming press of Cancel while the draft is changed`, and
+`closes the editor on the first press of Cancel while the draft is unchanged` cases read. The
 `filters by name and owner, clears the empty result, and keeps natural status height at 390`,
 `holds the accounts table region at one height across stages, pages, and an empty search at $width × $height`,
 `moves a selected proposal to Contract while an unselected account stays in Proposal`,
@@ -6161,7 +6207,12 @@ specimen disables Save and Reset while its form is clean, enables both on the fi
 focus to the field the person was editing before a press that ends the edit disables the button
 that holds focus, as the
 `holds Save and Reset disabled while the Form changes specimen is clean, and returns focus to the edited field when a press ends the edit`
-case reads through typing and real presses. The Sortable list specimen disables the Up of a list's
+case reads through typing and real presses; its Reset drops the edit, so it confirms through
+`createConfirm` with a second press and the save status names the loss while it is armed. Input
+tags' Reset recipients confirms the same way while the recipients differ from the authored ones,
+and acts at once otherwise, as the
+`arms Reset recipients while the recipients differ from the authored ones and restores them on the second press`
+case reads. The Sortable list specimen disables the Up of a list's
 first row, the Down of its last row, and, on the parcel board, the previous-list move of the first
 list and the next-list move of the last, after every move, and hands focus to the row's grip when the
 press that reached an edge held it, as the

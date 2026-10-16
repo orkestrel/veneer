@@ -2688,9 +2688,14 @@ describe('showcase journeys', () => {
 				.toHaveValue('week')
 			if (OWN.width < 992) await page.getByRole('button', { name: 'Views', exact: true }).click()
 			await page.getByRole('tab', { name: 'Exceptions', exact: true }).click()
+			// Nothing reopens an exception, so the first press arms Resolve and names it in the status.
 			await page
 				.getByRole('button', { name: 'Resolve Customs document check', exact: true })
 				.click()
+			expect(readPerception('Dispatch status')).toBe(
+				'Resolve Customs document check? It cannot be reopened. Choose Confirm to resolve it.',
+			)
+			await page.getByRole('button', { name: 'Confirm', exact: true }).click()
 			expect(readPerception('Dispatch status')).toBe(
 				'Customs document check resolved. 2 open exceptions left; Activity lists the change.',
 			)
@@ -3385,7 +3390,13 @@ describe('showcase journeys', () => {
 			{ exact: true },
 		)
 		await typeAccessible('Document text', 'Discard this later draft')
+		// Discard drops the draft, so its first press arms it and names the document in the status.
 		await clickAccessibleWithin('Write session documents', 'button', 'Discard')
+		expect(readValue('textbox', 'Document text')).toBe('Discard this later draft')
+		expect(readPerception('Workspace status')).toBe(
+			'Discard your changes to release-notes.txt? Its saved text stays. Choose Confirm to discard them.',
+		)
+		await clickAccessibleWithin('Write session documents', 'button', 'Confirm')
 		expect(readValue('textbox', 'Document text')).toBe('Second acknowledged baseline')
 		expect(readPerception('Workspace status')).toBe('Changes discarded.')
 		await typeAccessible('Document text', '')
@@ -3398,6 +3409,7 @@ describe('showcase journeys', () => {
 		)
 		await typeAccessible('Document text', 'Discard to empty')
 		await clickAccessibleWithin('Write session documents', 'button', 'Discard')
+		await clickAccessibleWithin('Write session documents', 'button', 'Confirm')
 		expect(readValue('textbox', 'Document text')).toBe('')
 		await clickAccessible('button', 'handoff.txt')
 		await clickAccessible('button', 'release-notes.txt')
@@ -3894,6 +3906,7 @@ describe('showcase journeys', () => {
 					)
 				}
 				await clickAccessibleWithin('Write session documents', 'button', 'Discard')
+				await clickAccessibleWithin('Write session documents', 'button', 'Confirm')
 				expect(readValue('textbox', 'Document text')).toBe(saved)
 				JOURNAL.record(
 					'observe',
@@ -4413,7 +4426,12 @@ describe('showcase journeys', () => {
 		)
 		expect(readPerception('File list')).toContain('10 files')
 		await clickAccessible('button', 'Hide list')
+		// Held files make Reset arm on its first press and name the loss in the status.
 		await clickAccessible('button', 'Reset')
+		expect(readPerception('Files status')).toBe(
+			'Reset removes every held file and restores the list size. Choose Confirm to reset.',
+		)
+		await clickAccessible('button', 'Confirm')
 		await waitForText(
 			'Files clears its local session',
 			() => readPerception('Files status'),
@@ -5466,7 +5484,12 @@ describe('showcase journeys', () => {
 				page.getByRole('region', { name: 'Form state', exact: true }).element(),
 			)
 			placed.add('unsaved-changes-dirty')
+			// Reset drops the edit, so its first press arms it and the save status names the loss.
 			await clickAccessible('button', 'Reset dispatch preferences')
+			expect(readPerception('Save status')).toBe(
+				'Reset returns the dispatch preferences to their last saved values. Choose Confirm to reset.',
+			)
+			await clickAccessible('button', 'Confirm')
 			await waitForText(
 				'reset clears unsaved changes',
 				() => readPerception('Save status'),
@@ -6911,7 +6934,12 @@ describe('showcase transport', () => {
 			)
 			await placeShowcaseCapture(PORTFOLIO, 'settings-conflict', CAPTURE)
 			placed.add('settings-conflict')
+			// The draft differs from the saved revision, so Reload arms on its first press.
 			await clickAccessibleWithin('Workspace preferences', 'button', 'Reload')
+			expect(document.querySelector('[data-settings-status]')?.textContent).toBe(
+				'Reload replaces your draft. Choose Confirm to reload.',
+			)
+			await clickAccessibleWithin('Workspace preferences', 'button', 'Confirm')
 			await waitForCondition(
 				'other connection revision is visible',
 				() => readValue('textbox', 'Workspace display name (required)') === 'Another tab',
@@ -7124,7 +7152,9 @@ describe('showcase transport', () => {
 			)
 			await placeShowcaseCapture(PORTFOLIO, 'settings-recovery', CAPTURE)
 			placed.add('settings-recovery')
+			// Reset removes the unreadable record, so it arms on its first press; the alert names the loss.
 			await clickAccessibleWithin('Workspace preferences', 'button', 'Reset')
+			await clickAccessibleWithin('Workspace preferences', 'button', 'Confirm')
 			await waitForCondition(
 				'recovered preferences can be edited',
 				() => !document.querySelector('#settings fieldset')?.hasAttribute('disabled'),

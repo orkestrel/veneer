@@ -171,7 +171,8 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
  * @remarks
  * The selection summary, Clear, and Add card share the toolbar; the help paragraph that every
  * column and checkbox names in `aria-describedby` and the polite Board status follow it, before
- * the columns `Board` renders into `[data-board-columns]`.
+ * the columns `Board` renders into `[data-board-columns]`. The dialog's footer note shares one cell
+ * with the polite discard warning that replaces it while Cancel is armed.
  */
 export const BOARD_TEMPLATE = `
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
@@ -192,7 +193,7 @@ export const BOARD_TEMPLATE = `
     <div class="mb-3"><label class="form-label" for="board-card-title">Card title (required)</label><input class="form-control" id="board-card-title" name="title" autocomplete="off" maxlength="120" required aria-describedby="board-error"><div id="board-error" class="invalid-feedback">Enter a card title.</div></div>
     <div><label class="form-label" for="board-notes">Notes</label><textarea class="form-control" id="board-notes" name="notes" autocomplete="off" rows="4" maxlength="800"></textarea></div>
    </div>
-   <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+   <div class="modal-footer"><div class="tab-content level small text-body-secondary w-100"><p class="tab-pane active mb-0" data-board-note>Saving changes this sample board for this page session only.</p><output class="tab-pane active" aria-live="polite" aria-label="Card editor status" data-board-warning></output></div><button type="button" class="btn btn-outline-secondary" data-vn-confirm data-board-cancel>Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
   </form>
  </div></div>
 </div>`
@@ -214,7 +215,7 @@ export const RECORDS_TEMPLATE = `
  <div class="col-12 col-md"><label for="records-search" class="form-label">Find by title</label><div class="input-group"><span class="input-group-text">${ICONS.search ?? ''}</span><input id="records-search" type="search" class="form-control" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"></div></div>
  <div class="col-6 col-sm col-md-auto"><label for="records-status" class="form-label">Status</label><select id="records-status" class="form-select" autocomplete="off"><option value="">All statuses</option><option>Open</option><option>In progress</option><option>Reviewed</option></select></div>
  <div class="col-auto ms-auto"><button type="button" class="btn btn-outline-secondary" data-record-clear>Clear</button></div>
- <div class="col-auto"><button type="button" class="btn btn-outline-secondary" data-record-reset>Reset</button></div>
+ <div class="col-auto"><button type="button" class="btn btn-outline-secondary" data-vn-confirm data-record-reset>Reset</button></div>
 </div>
 <div class="border rounded-3 bg-body p-2 p-md-3 mb-3">
  <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
@@ -288,7 +289,7 @@ export const FILES_TEMPLATE = `
  </div>
  <div class="d-flex flex-wrap flex-shrink-0 align-items-center gap-2 px-3 py-2 border-bottom" role="group" aria-label="Panes">
   <button type="button" class="btn btn-sm btn-outline-secondary" data-files-collapse aria-controls="files-primary" aria-expanded="true">Hide list</button>
-  <button type="button" class="btn btn-sm btn-link" data-files-reset>Reset</button>
+  <button type="button" class="btn btn-sm btn-link" data-vn-confirm data-files-reset>Reset</button>
   <div class="col-12 col-sm-auto d-flex gap-2 ms-sm-auto" role="group" aria-label="List size">
    <button type="button" class="btn btn-sm btn-outline-secondary flex-fill flex-sm-grow-0" data-files-smaller>Smaller list</button>
    <button type="button" class="btn btn-sm btn-outline-secondary flex-fill flex-sm-grow-0" data-files-larger>Larger list</button>

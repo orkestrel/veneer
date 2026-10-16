@@ -1510,7 +1510,16 @@ describe('reference actions with nothing to do', () => {
 		// Reset after another edit returns the baseline and ends in the same place.
 		await typeAccessible('Dispatch reference', 'Eastbound parcels')
 		expect(readActions()).toStrictEqual([false, false])
+		// Reset drops the edit, so its first press arms it and the save status names the loss.
 		await clickAccessible('button', 'Reset dispatch preferences')
+		expect(field).toHaveProperty('value', 'Eastbound parcels')
+		expect(readPerception('Save status')).toBe(
+			'Reset returns the dispatch preferences to their last saved values. Choose Confirm to reset.',
+		)
+		await pressKeys('{Escape}')
+		expect(readPerception('Save status')).toBe('Unsaved changes')
+		await clickAccessible('button', 'Reset dispatch preferences')
+		await clickAccessible('button', 'Confirm')
 		expect(readActions()).toStrictEqual([true, true])
 		expect(field).toHaveProperty('value', 'Southbound parcels')
 		expect(document.activeElement).toBe(field)
@@ -1524,6 +1533,42 @@ describe('reference actions with nothing to do', () => {
 		} finally {
 			bare.remove()
 		}
+	})
+
+	it('arms Reset recipients while the recipients differ from the authored ones and restores them on the second press', async () => {
+		await buildShowcase()
+		await clickContents('Input tags')
+		const reset = page.getByRole('button', { name: 'Reset recipients', exact: true }).element()
+		// Unchanged recipients have nothing to lose, so the first press resets without arming.
+		await clickAccessible('button', 'Reset recipients')
+		expect(reset.hasAttribute('data-vn-armed')).toBe(false)
+		await page
+			.getByRole('combobox', { name: 'Recipients (required)', exact: true })
+			.fill('crew@harborexpress.test')
+		await pressKeys('{Enter}')
+		await expect
+			.element(page.getByRole('button', { name: 'Remove crew@harborexpress.test', exact: true }))
+			.toBeVisible()
+		await clickAccessible('button', 'Reset recipients')
+		expect(reset.hasAttribute('data-vn-armed')).toBe(true)
+		expect(document.activeElement).toBe(reset)
+		expect(readPerception('Recipients status')).toBe(
+			'Reset returns the recipients to Harbor desk. Choose Confirm to reset.',
+		)
+		expect(
+			page.getByRole('button', { name: 'Remove crew@harborexpress.test', exact: true }).elements(),
+		).toHaveLength(1)
+		await clickAccessible('button', 'Confirm')
+		await waitForCondition(
+			'Reset removes the added recipient',
+			() =>
+				page.getByRole('button', { name: 'Remove crew@harborexpress.test', exact: true }).elements()
+					.length === 0,
+		)
+		await expect
+			.element(page.getByRole('button', { name: 'Remove Harbor desk', exact: true }))
+			.toBeVisible()
+		expect(reset.hasAttribute('data-vn-armed')).toBe(false)
 	})
 
 	it('disables each sortable move that has nowhere to go and hands focus to its grip, in the lists and across the parcel board', async () => {

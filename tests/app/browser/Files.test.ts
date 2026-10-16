@@ -318,7 +318,8 @@ describe('Files', () => {
 				expect(engine.resizing).toBe(true)
 				expect(separator.hasPointerCapture(pointer)).toBe(true)
 				expect(document.activeElement).toBe(reset)
-				if (action === 'Reset') await pressKeys('{Enter}')
+				// A held file arms Reset on its first press, so the second press resets.
+				if (action === 'Reset') await pressKeys('{Enter}{Enter}')
 				else await page.viewport(390, 844)
 				await waitForCondition('Files retires the captured controller', () => engine.destroyed)
 				const current = requireValue(registry.component(createSplitterPlugin(), panes))
@@ -842,7 +843,64 @@ describe('Files', () => {
 		dispatchIntakeSelection(input, [file])
 		expect(readPerception('Files status')).toBe('1 file added. 1 held on this page.')
 		await clickAccessible('button', 'Reset')
+		await clickAccessible('button', 'Confirm')
 		expect(document.activeElement).toBe(input)
+		expect(readPerception('Files status')).toBe('Files reset. No files added.')
+	})
+
+	it('arms Reset while files are held, names the loss inside the status cell, and resets on the second press', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		try {
+			await page.viewport(1280, 844)
+			await buildShowcase()
+			await page
+				.getByRole('navigation', { name: 'Examples', exact: true })
+				.getByRole('link', { name: 'Files', exact: true })
+				.click()
+			const input = page.getByLabelText('Add files', { exact: true }).element()
+			if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
+			dispatchIntakeSelection(input, [
+				new File(['one'], 'manifest.txt', { type: 'text/plain' }),
+				new File(['two'], 'invoice.txt', { type: 'text/plain' }),
+			])
+			const status = page.getByRole('status', { name: 'Files status', exact: true }).element()
+			const cell = requireValue(status.parentElement).getBoundingClientRect().height
+			const reset = page.getByRole('button', { name: 'Reset', exact: true }).element()
+			await clickAccessible('button', 'Reset')
+			expect(readPerception('File list')).toContain('2 files')
+			expect(reset.hasAttribute('data-vn-armed')).toBe(true)
+			expect(document.activeElement).toBe(reset)
+			expect(readPerception('Files status')).toBe(
+				'Reset removes every held file and restores the list size. Choose Confirm to reset.',
+			)
+			// The warning fits the cell the refusal sizer holds from lg, so the window keeps its height.
+			expect(requireValue(status.parentElement).getBoundingClientRect().height).toBe(cell)
+			await pressKeys('{Escape}')
+			expect(reset.hasAttribute('data-vn-armed')).toBe(false)
+			expect(readPerception('Files status')).toBe('2 files held on this page.')
+			await clickAccessible('button', 'Reset')
+			await clickAccessible('button', 'Confirm')
+			expect(readPerception('File list')).toContain('0 files')
+			expect(readPerception('Files status')).toBe('Files reset. No files added.')
+			expect(document.activeElement).toBe(input)
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('resets the list size on the first press of Reset while no file is held', async () => {
+		await buildShowcase()
+		await page
+			.getByRole('navigation', { name: 'Examples', exact: true })
+			.getByRole('link', { name: 'Files', exact: true })
+			.click()
+		const separator = page.getByRole('separator', { name: 'File list size', exact: true }).element()
+		await clickAccessible('button', 'Larger list')
+		expect(separator.getAttribute('aria-valuenow')).toBe('50')
+		const reset = page.getByRole('button', { name: 'Reset', exact: true }).element()
+		await clickAccessible('button', 'Reset')
+		expect(reset.hasAttribute('data-vn-armed')).toBe(false)
+		expect(separator.getAttribute('aria-valuenow')).toBe('45')
 		expect(readPerception('Files status')).toBe('Files reset. No files added.')
 	})
 
@@ -960,6 +1018,7 @@ describe('Files', () => {
 				),
 			).toBe(true)
 			await clickAccessible('button', 'Reset')
+			await clickAccessible('button', 'Confirm')
 			expect(separator.getAttribute('aria-valuenow')).toBe('45')
 			expect(separator.getAttribute('aria-valuetext')).toBe('45%')
 			expect(readPerception('File list')).toContain('0 files')

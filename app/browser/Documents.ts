@@ -19,8 +19,8 @@ import { buildElement } from './helpers.js'
 /**
  * Composes saved session text, one acknowledged draft, and guarded document actions.
  * @remarks
- * Remove confirms with a second press rather than a dialog: the first press arms the button, and
- * the status line names the document and the consequence until the button disarms.
+ * Remove and Discard confirm with a second press rather than a dialog: the first press arms the
+ * button, and the status line names the document and the consequence until the button disarms.
  */
 export class Documents {
 	readonly #element: HTMLElement
@@ -33,6 +33,7 @@ export class Documents {
 	readonly #lifetime = new AbortController()
 	readonly #dialogs = new Map<string, ModalInterface>()
 	readonly #confirm: ConfirmInterface
+	readonly #discard: ConfirmInterface
 	readonly #handed: WorkspaceInterface | undefined
 	#workspace: WorkspaceInterface | undefined
 	#document: FormInterface | undefined
@@ -59,6 +60,7 @@ export class Documents {
 		const list = content?.querySelector('[data-documents-list]')
 		const status = content?.querySelector('[data-documents-status]')
 		const remove = content?.querySelector('[data-documents-remove]')
+		const discard = content?.querySelector('[data-documents-discard]')
 		if (
 			!(content instanceof HTMLElement) ||
 			!(form instanceof HTMLFormElement) ||
@@ -66,7 +68,8 @@ export class Documents {
 			!(query instanceof HTMLInputElement) ||
 			!(list instanceof HTMLElement) ||
 			!(status instanceof HTMLElement) ||
-			!(remove instanceof HTMLButtonElement)
+			!(remove instanceof HTMLButtonElement) ||
+			!(discard instanceof HTMLButtonElement)
 		)
 			throw new Error('Workspace template is incomplete')
 		for (const slot of content.querySelectorAll<HTMLElement>('[data-workbench-icon]'))
@@ -92,6 +95,20 @@ export class Documents {
 				},
 				disarm: () => {
 					if (this.#message !== this.#warning()) return
+					this.#message = ''
+					this.#render()
+				},
+			},
+		})
+		// Discard is disabled while the draft is clean, so every press that reaches it would lose work.
+		this.#discard = createConfirm(discard, {
+			on: {
+				arm: () => {
+					this.#message = this.#caution()
+					this.#render()
+				},
+				disarm: () => {
+					if (this.#message !== this.#caution()) return
 					this.#message = ''
 					this.#render()
 				},
@@ -184,12 +201,13 @@ export class Documents {
 		return this.#destroyed
 	}
 
-	/** Releases bindings, modals, the removal confirmation, and the draft, clears and releases a store it created, then removes owned markup. */
+	/** Releases bindings, modals, the removal and discard confirmations, and the draft, clears and releases a store it created, then removes owned markup. */
 	destroy(): void {
 		if (this.#destroyed) return
 		this.#destroyed = true
 		this.#lifetime.abort()
 		this.#confirm.destroy()
+		this.#discard.destroy()
 		this.#adapter?.destroy()
 		this.#document?.destroy()
 		this.#adapter = undefined
@@ -351,6 +369,13 @@ export class Documents {
 			: `Remove ${this.#selected}? Its saved text will be removed from this page session. This cannot be undone. Choose Confirm to remove it.`
 	}
 
+	// Names what the armed Discard would drop, kept apart from Remove's warning.
+	#caution(): string {
+		return this.#selected === undefined
+			? ''
+			: `Discard your changes to ${this.#selected}? Its saved text stays. Choose Confirm to discard them.`
+	}
+
 	#name(dialog: string): string | undefined {
 		const input = this.#content.querySelector<HTMLInputElement>(`#documents-${dialog}-name`)
 		if (input === null) return undefined
@@ -509,13 +534,14 @@ export class Documents {
 					? 'No documents. Choose New to start writing.'
 					: 'No unsaved changes.'
 		// A failed save reports itself alone: its sentence already says the draft is unchanged and
-		// what to do next, so the dirty-state sentence would only repeat it.
+		// what to do next, so the dirty-state sentence would only repeat it. An armed Discard's warning
+		// also stands alone, because the recovery sentence would offer the Discard it is confirming.
 		const failed =
 			this.#message === 'Changes could not be saved. Your draft is unchanged. Try Save again.'
 		const sentence =
 			this.#message === ''
 				? recovery
-				: blocked && !failed
+				: blocked && !failed && !this.#discard.armed
 					? `${this.#message} ${recovery}`
 					: this.#message
 		// A failure is the one status that takes an alert; every other sentence stays quiet.
