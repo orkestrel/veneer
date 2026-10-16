@@ -1,6 +1,11 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import { clickAccessible, pressKeys, readClasses, resolveRendered } from '@orkestrel/test/browser'
-import { INTAKE_EVENTS, SPLITTER_EVENTS, UNDECLARED_CLASS_NAMES } from '@src/browser'
+import {
+	INTAKE_EVENTS,
+	SPLITTER_EVENTS,
+	UNDECLARED_CLASS_NAMES,
+	readListboxAnatomy,
+} from '@src/browser'
 import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
@@ -67,6 +72,44 @@ const PROGRESSIVE_INPUT = '[data-vn-combobox] > input[type="text"]'
 const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT})`
 // The sections that hold one Combobox: its own and the Clear button's combobox figure.
 const COMBOBOX_SECTIONS: ReadonlySet<string> = new Set(['combobox', 'clear-command'])
+const LISTBOX_HOSTS = '[data-vn-autocomplete], [data-vn-combobox], [data-vn-tags]'
+// The tolerance of the host-box reading, in pixels.
+const HOST_TOLERANCE = 0.5
+// The field of every listbox host the app authors, each of which opens a popup frame.
+const POPUP_FIELDS: readonly string[] = [
+	'autocomplete-port',
+	'clear-destination',
+	'clear-harbor',
+	'combobox-port',
+	'environments-port',
+	'mail-compose-recipients',
+	'remote-port',
+	'suggestion-lists-directory',
+	'suggestion-lists-port',
+	'suggestion-lists-vessel',
+	'tags-recipients',
+	'tags-reviewers',
+]
+
+/**
+ * Reads how far a listbox host's rendered box runs past its field's box.
+ *
+ * The field's box is the input group that holds the input inside the host (the Clear destination);
+ * otherwise the closest `form-control` or `form-select` box around the input inside the host (the
+ * input for a plain Autocomplete, the `form-control tags` box for Input tags); otherwise the input.
+ *
+ * @param host - A rendered listbox host.
+ * @returns The pixels the host's bottom and physical right edges lie beyond the field's.
+ */
+function readHostOverrun(host: HTMLElement): { readonly block: number; readonly inline: number } {
+	const { input } = readListboxAnatomy(host)
+	const group = input.closest('.input-group')
+	const box = input.closest('.form-control, .form-select')
+	const field = [group, box].find((candidate) => candidate !== null && host.contains(candidate))
+	const outer = host.getBoundingClientRect()
+	const inner = (field ?? input).getBoundingClientRect()
+	return { block: outer.bottom - inner.bottom, inline: outer.right - inner.right }
+}
 
 describe('section census', () => {
 	it('AF frames every open modal, drawer, and palette placement through the viewport', () => {
@@ -565,6 +608,89 @@ describe('section census', () => {
 				'Enter to run',
 				'Esc to close',
 			])
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', `${location.pathname}${location.search}`)
+		}
+	})
+
+	it('ends every popup listbox host where its field ends, so the open frame sits under the field', async () => {
+		try {
+			await buildShowcase()
+			const hosts = [...document.querySelectorAll<HTMLElement>(LISTBOX_HOSTS)]
+			const overruns: string[] = []
+			for (const host of hosts) {
+				const screen = host.closest<HTMLElement>('[data-workbench-screen]')
+				const modal = host.closest<HTMLElement>('.modal')
+				const name = `${host.closest('figure, .modal')?.id ?? 'unplaced'} > ${host.querySelector('input[id], select[id]')?.id ?? 'unnamed'}`
+				if (screen !== null && screen.hidden) {
+					location.hash = `#${screen.dataset.workbenchScreen ?? ''}`
+					await waitForCondition('the host screen shows', () => !screen.hidden, COMPONENT_WAIT)
+				}
+				if (modal !== null && !modal.classList.contains('show')) {
+					if (modal.id !== 'mail-compose') {
+						overruns.push(`${name}: held by a closed dialog`)
+						continue
+					}
+					await clickAccessible('button', 'Compose')
+					await waitForCondition(
+						'the compose dialog shows',
+						() => modal.classList.contains('show') && host.getBoundingClientRect().height > 0,
+						COMPONENT_WAIT,
+					)
+				}
+				if (!readListboxAnatomy(host).frame.matches('[popover]')) continue
+				const { block, inline } = readHostOverrun(host)
+				if (Math.abs(block) > HOST_TOLERANCE || Math.abs(inline) > HOST_TOLERANCE)
+					overruns.push(
+						`${name}: block-end ${block.toFixed(1)}px, inline-end ${inline.toFixed(1)}px`,
+					)
+			}
+			const popups = hosts.filter((host) => readListboxAnatomy(host).frame.matches('[popover]'))
+			expect(
+				popups.map((host) => host.querySelector('input[id], select[id]')?.id).sort(),
+			).toStrictEqual([...POPUP_FIELDS].sort())
+			expect(overruns).toStrictEqual([])
+			// Control: a feedback line planted inside a host is the overrun the reading reports.
+			const planted = requireValue(hosts.find((host) => host.getBoundingClientRect().height > 0))
+			const line = planted.appendChild(document.createElement('p'))
+			line.textContent = 'Planted feedback'
+			try {
+				expect(readHostOverrun(planted).block).toBeGreaterThan(HOST_TOLERANCE)
+			} finally {
+				line.remove()
+			}
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', `${location.pathname}${location.search}`)
+		}
+	})
+
+	it('opens the no-match Remote suggestions list within the dropdown spacer of its field', async () => {
+		try {
+			await buildShowcase()
+			await clickContents('Remote suggestions')
+			const input = requireValue(document.querySelector<HTMLInputElement>('#remote-port'))
+			const host = requireValue(input.closest<HTMLElement>('[data-vn-autocomplete]'))
+			const { frame } = readListboxAnatomy(host)
+			await clickAccessible('combobox', 'Search the port directory')
+			await pressKeys('zz')
+			await waitForCondition(
+				'the no-match list is open after the real debounce and the sample delay',
+				() =>
+					frame.matches(':popover-open') &&
+					document.querySelector<HTMLOutputElement>('output[aria-label="Directory status"]')
+						?.value === 'No matching ports. Try another name.',
+				{ budget: 5_000 },
+			)
+			const spacer = getComputedStyle(frame).getPropertyValue('--bs-dropdown-spacer')
+			const reach =
+				Number.parseFloat(spacer) *
+				Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+			const gap = frame.getBoundingClientRect().top - input.getBoundingClientRect().bottom
+			expect(reach).toBeGreaterThan(0)
+			expect(Math.abs(gap - reach)).toBeLessThanOrEqual(HOST_TOLERANCE)
+			await pressKeys('{Escape}')
 		} finally {
 			destroyShowcase()
 			history.replaceState(null, '', `${location.pathname}${location.search}`)

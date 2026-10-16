@@ -3416,7 +3416,12 @@ remains a device proof boundary.
 Paste splits commas, semicolons, and line breaks. Duplicate values are compared exactly after
 trimming. `maximum` limits committed values; refused text remains editable. `describe` supplies
 every generated remove label and status sentence through `TagsNotice`. The visible polite output
-announces batch operations in their input order, including duplicate and maximum refusals.
+announces batch operations in their input order, including duplicate and maximum refusals. The
+engine writes it directly after the host, outside the host's box, so the popup frame anchored to
+the host opens at the field; teardown removes it. The host needs a parent node when the field is
+created, because the output is placed beside it. A host with no parent is refused with
+`LISTBOX_ANATOMY` before any work, and a host inside a fragment keeps its output when the fragment
+is inserted.
 Native input and change events precede `change.vn.tags` on the host.
 
 Each created token uses `new Option(label, value, true, true)`. FormData reads the selected native

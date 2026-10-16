@@ -50,8 +50,20 @@ export class Remote implements ComponentInterface {
 		this.#context.release(this)
 	}
 
+	// Returns the first output among the host's following siblings that matches the selector, and
+	// stops at the next Autocomplete host, so a neighbouring specimen's output is never taken.
+	#find(selector: string): HTMLOutputElement | null {
+		for (
+			let sibling = this.#element.nextElementSibling;
+			sibling !== null && !sibling.matches('[data-vn-autocomplete]');
+			sibling = sibling.nextElementSibling
+		)
+			if (sibling instanceof HTMLOutputElement && sibling.matches(selector)) return sibling
+		return null
+	}
+
 	#query(request: ListboxQuery): void {
-		const output = this.#element.querySelector<HTMLOutputElement>('[data-remote-status]')
+		const output = this.#find('[data-remote-status]')
 		if (output) output.value = `Searching for “${request.query}”…`
 		const timer = setTimeout(
 			() => {
@@ -80,7 +92,7 @@ export class Remote implements ComponentInterface {
 				clearTimeout(timer)
 				if (this.#timer !== timer) return
 				this.#timer = undefined
-				const canceled = this.#element.querySelector<HTMLOutputElement>('[data-remote-canceled]')
+				const canceled = this.#find('[data-remote-canceled]')
 				if (canceled && !this.destroyed) canceled.value = `Canceled search for “${request.query}”.`
 			},
 			{ once: true },

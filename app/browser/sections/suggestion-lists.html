@@ -80,13 +80,6 @@
 					<p class="dropdown-item-text mb-0" data-vn-loading>Searching the directory…</p>
 					<p class="dropdown-item-text mb-0" data-vn-empty>No ports match</p>
 				</div>
-				<output
-					class="d-block small text-body-secondary mt-2"
-					aria-live="polite"
-					aria-label="Port directory status"
-					data-remote-status
-					>Ready to search.</output
-				>
 				<template>
 					<div role="option" class="dropdown-item">Rotterdam</div>
 					<div role="option" class="dropdown-item">Rostock</div>
@@ -96,6 +89,13 @@
 					<div role="option" class="dropdown-item">Gdańsk</div>
 				</template>
 			</div>
+			<output
+				class="d-block small text-body-secondary mt-2"
+				aria-live="polite"
+				aria-label="Port directory status"
+				data-remote-status
+				>Ready to search.</output
+			>
 			<p class="form-text mb-0" id="suggestion-lists-directory-help">
 				Sample directory that ranks ports by traffic. Type ro.
 			</p>
