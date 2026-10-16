@@ -2361,7 +2361,7 @@ Compose `createToasterPlugin()` explicitly with the Bootstrap plugins. A `[data-
 `limit` overrides `data-vn-limit` and defaults to 3. Capacity is a positive integer. Waiting toasts remain hidden; `[data-vn-toaster-more]` receives `describe(count)`, whose English default is `N more`, and the host receives `data-vn-hidden-count`. A cancelled `admit.vn.toaster` leaves an authored toast hidden and removes a refused clone. `release.vn.toaster` follows a completed hide and cannot be cancelled. The engine destroys the released controller and removes only a cloned toast. Renderer removal destroys the controller without removing authored content. Remove and reinsert an authored toast to queue it again.
 
 The stack mounts an empty polite `output` and an assertive region at boot, before any fill. `severity: 'alert'` or `data-vn-severity="alert"` selects the assertive channel; the default is `status`. The engine clears a channel before filling it in a later task and serializes messages in that channel. `silent: true` or `data-vn-silent` suppresses a toast's announcement. Neither admission nor dismissal moves focus. The `composables/_toaster.scss` partial paints a
-`[data-vn-toaster] .toast[data-vn-severity='alert']` with the danger subtle triad through the toast's own
+`[data-vn-toaster] > [data-vn-severity='alert']` with the danger subtle triad through the toast's own
 `--bs-toast-*` variables and leaves a status toast on Bootstrap's values. Keep alert copy urgent but
 transient; an error that needs action belongs in the page, not in a toast.
 
