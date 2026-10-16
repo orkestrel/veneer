@@ -5,6 +5,7 @@ import { createTeardown, requireValue } from '@orkestrel/test'
 import {
 	buildContrast,
 	matchesColor,
+	parseColor,
 	readContrast,
 	readStyle,
 	readToken,
@@ -253,6 +254,40 @@ describe('theme packs', () => {
 		requireValue(darkRoot).append(code)
 		expect(readContrast(requireValue(code.firstElementChild))).toBeLessThan(4.5)
 		code.remove()
+	})
+
+	it("lifts the One Half focus ring to a translucent halo at 3:1 on the body and secondary surfaces in light and dark, where the default ring stays Bootstrap's", () => {
+		for (const text of [stock, styles, sheet]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		// A span painted in the ring color over each surface composites the ring as a browser paints it.
+		const surfaces = ['--bs-body-bg', '--bs-secondary-bg']
+			.map(
+				(surface) =>
+					`<span style="color: var(--bs-focus-ring-color); background-color: var(${surface})">Ring</span>`,
+			)
+			.join('')
+		const fixture = render(
+			`<div data-vn-theme="one-half" data-bs-theme="light">${surfaces}</div><div data-vn-theme="one-half" data-bs-theme="dark">${surfaces}</div><div data-bs-theme="light">${surfaces}</div><div data-bs-theme="dark">${surfaces}</div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const readings = Array.from(fixture.children).map((root) => ({
+			alpha: requireValue(parseColor(readToken(root, '--bs-focus-ring-color')))[3],
+			ratios: Array.from(root.children).map((span) => readContrast(span)),
+		}))
+		console.info(
+			'Focus ring halo',
+			JSON.stringify(readings.map(({ ratios }) => ratios.map((ratio) => ratio.toFixed(2)))),
+		)
+		expect(readings.map(({ ratios }) => ratios.map((ratio) => ratio >= 3))).toEqual([
+			[true, true],
+			[true, true],
+			[false, false],
+			[false, false],
+		])
+		// The pack's ring stays translucent; the default pack keeps Bootstrap's quarter opacity.
+		expect(readings.map(({ alpha }) => alpha)).toEqual([0.85, 0.65, 0.25, 0.25])
 	})
 
 	it.each([false, true])(

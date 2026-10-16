@@ -2,6 +2,8 @@
 
 $stroke: calc(var(--bs-border-width) * 2);
 $toggle: "[data-vn-table] > tbody > tr > * > button[data-table-expand]:not([data-table-expand='page'])";
+// The binding places each detail row, which carries no key, directly after its keyed row.
+$detail: '[data-vn-table] > tbody > [data-table-key] + tr:not([data-table-key]) > *';
 
 @layer composables {
 	// A row's expansion control ends in a chevron toward the reading direction that turns down as its
@@ -22,5 +24,14 @@ $toggle: "[data-vn-table] > tbody > tr > * > button[data-table-expand]:not([data
 
 	#{$toggle}[aria-expanded='true']::after {
 		transform: translateY(-35%) rotate(45deg);
+	}
+
+	// A detail cell sits on the tertiary surface, apart from the records around it. Bootstrap paints a
+	// cell's stripe and hover as an inset shadow over its fill, so the cell drops that shadow and its
+	// state ink, and `table-hover` and `table-striped` paint no detail row.
+	#{$detail} {
+		color: var(--bs-table-color);
+		background-color: var(--bs-tertiary-bg);
+		box-shadow: none;
 	}
 }

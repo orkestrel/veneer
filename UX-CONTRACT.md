@@ -11,8 +11,10 @@ actions. Reduced motion stops the placeholder animations and disclosure transiti
 
 The Customize readings follow the page: pressing Light, Dark, or One Half rereads every resolved
 value in Themes, Color modes, Tokens, and Contrast without a reload. A subtree reading keeps its own
-mode. The Contrast ring reading names the focused control's outline after a keyboard focus and
-returns to its prompt when focus leaves the specimen; a pointer focus on a button draws no ring.
+mode. The Contrast ring figure shows Bootstrap's ring on a stock button and field beside the
+`contrast-focus` ring on the same pair. Its Bootstrap readings name the ring color and width; its
+scope reading names the focused control's outline after a keyboard focus and returns to its prompt
+when focus leaves the scoped specimen. A pointer focus on a button draws no ring in either.
 
 ## Getting started sections
 
@@ -187,7 +189,7 @@ Archive files the message, selects its nearest neighbor, which reads as read onl
 
 The To field suggests the session's correspondents as you type, one per distinct address with the account's own address left out, folding case and accents and matching every word in any order, and a polite count names the matches. A pick by keyboard, click, or tap writes the address into the draft the form validates, and any other address can be typed. The suggestions open under the field at its width, below its label and the error summary, and flip above only when the room below cannot hold the list and the room above can; the first Escape closes them, and the next closes Compose. Messages, folders, and attachments are sample content; the attachment has no file to open.
 
-Mail rows show initials, announced unread dots, and state badges; folder counts visibly say unread. Folder and message selection use subtle tint. Compose matches the search field and Folders button height and is the filled primary; the phone brand glyph leaves both buttons on one row with the full brand available as its accessible name. The recipient input retains the solid contrast outline and its tags wrapper suppresses the duplicate shadow; Clear joins the input group, and the search field shows no native cancel control beside it. Reply leads the outlined reader actions. Empty states center their icon, heading, and quiet sentence. Compose's footer keeps Cancel then Send.
+Mail rows show initials, announced unread dots, and state badges; folder counts visibly say unread. Folder and message selection use subtle tint. Compose matches the search field and Folders button height and is the filled primary; the phone brand glyph leaves both buttons on one row with the full brand available as its accessible name. The recipient field draws one focus ring, Bootstrap's ring and focus border on its tags wrapper, and none on the input inside it; Clear joins the input group, and the search field shows no native cancel control beside it. Reply leads the outlined reader actions. Empty states center their icon, heading, and quiet sentence. Compose's footer keeps Cancel then Send.
 
 Mail's Toaster owns receipt admission and the persistent announcer; visible receipts have no live region. The latest Undo receipt persists until dismissal, Undo, or replacement. Overlay holding retains it while Compose or the reader drawer is open, and its container stays below overlays through `z-1`. Compose and Reply focus To through `autofocus`; closing returns to the available opener or the folder heading. Input tags binds a required native multiple select to Form's open list field. Enter, paste, a contact pick, or leaving the input commits recipients; every invalid address receives one named email message. Sent displays every recipient, Reply restores them, and Cancel empties the next Compose. Cancel and Send both associate with the form, whose `defer: true` binding keeps blur feedback from moving either button during its first pointer press. Mail and Workspace Clear buttons use `--clear` on their plain text inputs, dispatching input and restoring focus through the shared route.
 

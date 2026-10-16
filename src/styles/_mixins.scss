@@ -291,9 +291,22 @@
 	border-style: solid;
 }
 
-// Draws a separator's keyboard focus ring: a solid outline of twice the border width, offset by
-// twice the border width, in the emphasis color.
-@mixin ring {
-	outline: calc(var(--bs-border-width) * 2) solid var(--bs-emphasis-color);
-	outline-offset: calc(var(--bs-border-width) * 2);
+// Draws Bootstrap's focus ring, the `focus-ring` helper's shadow of the ring width in the ring color,
+// in place of an outline. The inset form keeps the ring inside a row that a scroller or a neighbouring
+// row would cut. Forced colors drop every shadow, so the ring returns there as a system-colored
+// outline, inside the box on the inset form.
+@mixin ring($inset: false) {
+	$shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
+	@if $inset {
+		$shadow: inset $shadow;
+	}
+	outline: 0;
+	box-shadow: $shadow;
+
+	@media (forced-colors: active) {
+		outline: calc(var(--bs-border-width) * 2) solid Highlight;
+		@if $inset {
+			outline-offset: calc(var(--bs-border-width) * -2);
+		}
+	}
 }

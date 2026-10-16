@@ -1,3 +1,5 @@
+@use '../mixins' as *;
+
 @layer components {
 	.select-subtle {
 		:is(.list-group-item.active, .nav-link.active, button[aria-pressed='true']),
@@ -23,17 +25,7 @@
 		// Bootstrap's own focus ring, drawn inside the row so a scroller or a neighbouring row never
 		// cuts it.
 		:is(.list-group-item, .nav-link, button[aria-pressed], [role='option']):focus-visible {
-			outline: 0;
-			box-shadow: inset 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
-		}
-	}
-
-	// Forced colors drop the shadow, so the ring returns as a system-colored outline.
-	@media (forced-colors: active) {
-		.select-subtle
-			:is(.list-group-item, .nav-link, button[aria-pressed], [role='option']):focus-visible {
-			outline: var(--bs-focus-ring-width) solid Highlight;
-			outline-offset: calc(var(--bs-focus-ring-width) * -1);
+			@include ring($inset: true);
 		}
 	}
 }

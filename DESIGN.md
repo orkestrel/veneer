@@ -98,9 +98,11 @@ Themes, Color modes, Tokens, and Contrast stack their figures full width. A pack
 `data-bs-theme`, labelled by a small semibold line, in a two-column grid from `md`. Readings are
 `code` values beside `small` secondary labels; long values break inside their cell, so no catalog
 table scrolls sideways. Each section ends with a one-line Related footer of body-emphasis links.
-Contrast shows each scope's paint only, because the shell root carries all three scopes and no class
-opts a subtree out (library gap 55); the Default frames inside a One Half page keep One Half's
-inherited tokens (library gap 56).
+Contrast's ring figure sets a stock button and field with Bootstrap's ring beside the same pair
+inside `contrast-focus`, in two columns from `sm`, because the shell keeps Bootstrap's focus. Its
+boundary and lift figures show the scoped paint only, because the shell root carries
+`contrast-check` and `contrast-outline` and no class opts a subtree out (library gap 55); the
+Default frames inside a One Half page keep One Half's inherited tokens (library gap 56).
 
 The Getting started sections stack full-width figures. Stylesheets, Options, Events, and Commands
 set their tables in `table-sm` inside a named `table-responsive` region with the sideways hint below
@@ -113,7 +115,7 @@ empty sentence. Every section ends with a small Related line of section links.
 
 Light and Dark set the root's `data-bs-theme`. One Half is a theme pack beside either color mode: it sets the root's `data-vn-theme="one-half"`, and the themes sheet retunes the root tokens under that attribute. The pack derives both of its maps at compile time from the One Half Light and One Half Dark palettes. Each role fill steps from its hue by the smallest 5% until Bootstrap's own label ink reads 4.5:1 on it, each text token steps away from its hue until it reads 4.5:1 on the body, tertiary, and secondary surfaces, and the component paint tokens follow Bootstrap's own button and table arithmetic from those fills. A bar that no step clears stops the compile with the token, the ratio, and the bar. Bootstrap's look is the absence of a pack. See the guide's [Theme packs](guides/veneer.md#theme-packs) section for the bars and the ratios.
 
-The default pack keeps Bootstrap's values, so the contrast repairs are opt-in classes. The shell root carries `contrast-check` and `contrast-outline` and leaves focus to Bootstrap's own treatment (user ruling, 2026-10-15): a field shows its focus border and soft ring, a button or nav link its focus shadow, a plain link the browser's ring, and a Contents row or subtle-selection row Bootstrap's ring drawn inside the row. No control in the shell draws the heavy solid ring; `contrast-focus` stays a page's opt-in. Every unchecked check box, radio, and switch draws its rest boundary in the secondary text color, which reads 3:1 or better in light, dark, One Half light, and One Half dark. Launch's carousel controls follow its adaptive testimonial card and inherit the page's mode. See the guide's [Contrast classes](guides/veneer.md#contrast-classes) section for the rules, their exemptions, and their proofs.
+The default pack keeps Bootstrap's values, so the contrast repairs are opt-in classes. The shell root carries `contrast-check` and `contrast-outline` and leaves focus to Bootstrap's own treatment (user ruling, 2026-10-15): a field shows its focus border and soft ring, a button or nav link its focus shadow, a plain link the browser's ring, a Contents row or subtle-selection row Bootstrap's ring drawn inside the row, and a splitter grip or a column divider Bootstrap's ring rounded into a halo by its pill radius. An unclassed control draws the same ring, and an unclassed field also takes the focus border. No control in the shell draws the heavy solid ring; `contrast-focus` stays a page's opt-in. The default pack keeps Bootstrap's ring, the primary at 25% opacity; One Half keeps its width and lifts its opacity and color until the composited ring reads 3:1 on the body and the secondary surface in light and dark, a translucent halo rather than a solid outline. One Half's `mark` and match highlight take the warning subtle surface and the warning emphasis text, as Bootstrap's `mark` does. Every unchecked check box, radio, and switch draws its rest boundary in the secondary text color, which reads 3:1 or better in light, dark, One Half light, and One Half dark. Launch's carousel controls follow its adaptive testimonial card and inherit the page's mode. See the guide's [Contrast classes](guides/veneer.md#contrast-classes) section for the rules, their exemptions, and their proofs.
 
 ## Runtime ownership
 

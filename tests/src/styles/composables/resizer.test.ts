@@ -114,15 +114,16 @@ describe('resizer composables', () => {
 				['outline-style', 'box-shadow'].map((property) => readStyle(separator, property)),
 				`${label}`,
 			).toEqual(['none', 'none'])
-			expect(
-				['outline-style', 'outline-width', 'outline-offset'].map((property) =>
-					readStyle(separator, property, '::after'),
-				),
-				`${label}`,
-			).toEqual(['solid', '2px', '2px'])
-			const ring = readStyle(separator, 'outline-color', '::after')
-			expect(matchesColor(ring, readToken(separator, '--bs-emphasis-color')), `${label}`).toBe(true)
-			expect(readColorContrast(separator, ring), `${label}`).toBeGreaterThanOrEqual(3)
+			// Bootstrap's ring, a shadow of the ring width in the ring color, haloes the divider as a pill.
+			expect(readStyle(separator, 'outline-style', '::after'), `${label}`).toBe('none')
+			const ring = readToken(separator, '--bs-focus-ring-color')
+			expect(readStyle(separator, 'box-shadow', '::after'), `${label}`).toBe(
+				`${ring} 0px 0px 0px 4px`,
+			)
+			expect(readStyle(separator, 'border-top-left-radius', '::after'), `${label}`).toBe('800px')
+			// One Half lifts its ring to 3:1 on the header surface; the default pack keeps Bootstrap's,
+			// which reads under it.
+			expect(readColorContrast(separator, ring) >= 3, `${label}`).toBe(look.pack)
 		}
 	})
 
@@ -165,6 +166,9 @@ describe('resizer composables', () => {
 		start.focus()
 		await pressKeys('{Tab}')
 		expect(document.activeElement).toBe(separator)
+		// Forced colors drop the shadow, so the ring returns as a Highlight outline on the divider.
+		expect(readStyle(separator, 'box-shadow', '::after')).toBe('none')
+		expect(readStyle(separator, 'outline-style', '::after')).toBe('solid')
 		expect(parseColor(readStyle(separator, 'outline-color', '::after'))).toEqual(
 			parseCSSColor('Highlight'),
 		)

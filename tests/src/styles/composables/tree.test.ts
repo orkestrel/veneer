@@ -3,6 +3,8 @@ import styles from '../../../../dist/src/styles/index.css?raw'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
 	matchesColor,
+	parseColor,
+	parseCSSColor,
 	readStyle,
 	readToken,
 	releaseMedia,
@@ -72,6 +74,25 @@ describe('tree composables', () => {
 				expect(readStyle(node, 'box-shadow')).toBe('none')
 			}
 		}
+	})
+
+	it('returns the ring inside a focused row as a Highlight outline under forced colors', async () => {
+		teardown.add(() => releaseMedia())
+		for (const sheet of [bootstrap, styles]) teardown.add(adoptSheet(sheet).release)
+		const { host, nodes } = renderTreeFixture()
+		teardown.add(() => host.remove())
+		await stageMedia({ forced: true })
+		const node = requireValue(nodes[0])
+		node.tabIndex = 0
+		node.focus()
+		expect(node.matches(':focus-visible')).toBe(true)
+		expect(readStyle(node, 'box-shadow')).toBe('none')
+		expect(
+			['outline-style', 'outline-width', 'outline-offset'].map((property) =>
+				readStyle(node, property),
+			),
+		).toEqual(['solid', '2px', '-2px'])
+		expect(parseColor(readStyle(node, 'outline-color'))).toEqual(parseCSSColor('Highlight'))
 	})
 
 	it('paints a current or selected row at every level as the subtle selection paints an active option, inside select-subtle only', () => {

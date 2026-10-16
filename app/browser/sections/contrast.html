@@ -1,26 +1,74 @@
 <div class="vstack gap-4">
 	<figure class="card mb-0" aria-labelledby="contrast-ring-title">
 		<div class="card-body vstack gap-3">
-			<div
-				id="contrast-ring-specimen"
-				class="contrast-focus d-flex flex-wrap align-items-end gap-3"
-				role="group"
-				aria-label="Focus ring specimen"
-			>
-				<button type="button" class="btn btn-primary">Book the slot</button>
-				<div>
-					<label class="form-label" for="contrast-ring-berth">Berth</label>
-					<input
-						class="form-control"
-						id="contrast-ring-berth"
-						type="text"
-						value="B-12"
-						autocomplete="off"
-					/>
+			<div class="row g-3">
+				<div class="col-sm-6 vstack gap-2">
+					<span id="contrast-ring-stock-title" class="small text-body-secondary"
+						>Bootstrap's ring</span
+					>
+					<div
+						id="contrast-ring-stock"
+						class="d-flex flex-wrap align-items-end gap-3"
+						role="group"
+						aria-labelledby="contrast-ring-stock-title"
+					>
+						<button type="button" class="btn btn-primary">Hold the slot</button>
+						<div>
+							<label class="form-label" for="contrast-ring-pier">Pier</label>
+							<input
+								class="form-control"
+								id="contrast-ring-pier"
+								type="text"
+								value="P-4"
+								autocomplete="off"
+							/>
+						</div>
+					</div>
+				</div>
+				<div class="col-sm-6 vstack gap-2">
+					<span id="contrast-ring-specimen-title" class="small text-body-secondary"
+						>The <code>contrast-focus</code> ring</span
+					>
+					<div
+						id="contrast-ring-specimen"
+						class="contrast-focus d-flex flex-wrap align-items-end gap-3"
+						role="group"
+						aria-labelledby="contrast-ring-specimen-title"
+					>
+						<button type="button" class="btn btn-primary">Book the slot</button>
+						<div>
+							<label class="form-label" for="contrast-ring-berth">Berth</label>
+							<input
+								class="form-control"
+								id="contrast-ring-berth"
+								type="text"
+								value="B-12"
+								autocomplete="off"
+							/>
+						</div>
+					</div>
 				</div>
 			</div>
 			<dl class="row small mb-0">
-				<dt class="col-sm-4 fw-normal text-body-secondary">Ring</dt>
+				<dt class="col-sm-4 fw-normal text-body-secondary">Bootstrap ring color</dt>
+				<dd class="col-sm-8">
+					<code
+						class="text-break"
+						data-workbench-read="--bs-focus-ring-color"
+						data-workbench-probe="#contrast-ring-stock"
+						>Not resolved on this page</code
+					>
+				</dd>
+				<dt class="col-sm-4 fw-normal text-body-secondary">Bootstrap ring width</dt>
+				<dd class="col-sm-8">
+					<code
+						class="text-break"
+						data-workbench-read="--bs-focus-ring-width"
+						data-workbench-probe="#contrast-ring-stock"
+						>Not resolved on this page</code
+					>
+				</dd>
+				<dt class="col-sm-4 fw-normal text-body-secondary">Scope ring</dt>
 				<dd class="col-sm-8">
 					<code
 						class="text-break"
@@ -30,19 +78,10 @@
 					>
 				</dd>
 				<dt class="col-sm-4 fw-normal text-body-secondary">Scope ring color</dt>
-				<dd class="col-sm-8">
-					<code
-						class="text-break"
-						data-workbench-read="--bs-emphasis-color"
-						data-workbench-probe="#contrast-ring-specimen"
-						>Not resolved on this page</code
-					>
-				</dd>
-				<dt class="col-sm-4 fw-normal text-body-secondary">Bootstrap ring color</dt>
 				<dd class="col-sm-8 mb-0">
 					<code
 						class="text-break"
-						data-workbench-read="--bs-focus-ring-color"
+						data-workbench-read="--bs-emphasis-color"
 						data-workbench-probe="#contrast-ring-specimen"
 						>Not resolved on this page</code
 					>
@@ -53,8 +92,10 @@
 			<span id="contrast-ring-title" class="d-block fw-semibold">Focus ring</span>
 			<code class="text-body-secondary">contrast-focus</code>
 			<span class="d-block text-body-secondary mt-1"
-				>A keyboard focus draws one solid outline in the emphasis color, offset from the control, in
-				place of Bootstrap's translucent ring shadow. A pointer focus draws none.</span
+				>Bootstrap draws a translucent shadow of the ring width in the ring color around a focused
+				control, and a field also takes the focus border. Inside the scope, a keyboard focus draws
+				one solid outline in the emphasis color, offset from the control, in place of that shadow,
+				and a pointer focus draws none. The shell keeps Bootstrap's ring.</span
 			>
 		</figcaption>
 	</figure>
@@ -206,9 +247,10 @@
 		</figcaption>
 	</figure>
 	<p class="small text-body-secondary mb-0">
-		The showcase root carries all three scopes, and no class takes a subtree out of one, so each
-		specimen shows the scoped paint and its Bootstrap reading comes from the token the scope
-		replaces.
+		The showcase root carries the check and outline scopes and keeps Bootstrap's focus. No class
+		takes a subtree out of a scope, so the boundary and lift specimens show the scoped paint and
+		read their Bootstrap value from the token the scope replaces, while the ring figure shows both
+		rings.
 	</p>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">

@@ -1728,13 +1728,15 @@ case reads the grip's size, centering, and 3:1 contrast, and the
 `draws a full-length divider in the border color over a tinted host in four looks and both axes`
 case reads the grip against the tint.
 
-A keyboard-focused separator draws one ring around the grip alone: a solid outline of twice the
-border width, offset by twice the border width, in the emphasis color. The separator paints no
-outline of its own, so no stroke runs its length and meets the edges of the card, the toolbar, or
-the pane beside it, and the `contrast-focus` scope leaves the separator to this treatment. The
-ring reads 3:1 in the four looks, and a proof reads it from the grip's `::after` box. Under forced
-colors the divider and the resting grip take `CanvasText`, a hovered or dragged grip and the ring
-take `Highlight`, and a disabled grip takes `GrayText`. The
+A keyboard-focused separator draws Bootstrap's ring around the grip alone: a shadow of
+`--bs-focus-ring-width` in `--bs-focus-ring-color`, which the grip's pill radius rounds into a halo.
+The separator paints no outline of its own, so no stroke runs its length and meets the edges of the
+card, the toolbar, or the pane beside it, and the `contrast-focus` scope leaves the separator to
+this treatment. The default pack keeps Bootstrap's ring; One Half lifts its ring color to 3:1 on
+the page surface, and a proof reads the ring from the grip's `::after` box. Under forced colors,
+which drop every shadow, the divider and the resting grip take `CanvasText`, a hovered or dragged
+grip takes `Highlight`, the ring returns as a `Highlight` outline of twice the border width, and a
+disabled grip takes `GrayText`. The
 `draws one ring around the grip alone when the separator takes keyboard focus, in four looks and both axes`
 and `draws truthful disabled chrome and keeps every mark in a system color under forced colors`
 cases read each.
@@ -1818,8 +1820,9 @@ carry `data-vn-resizing`.
 
 The sheet centers a 1.5rem hit area, the splitter's handle width, on the column edge across the
 header row. It draws a divider over the middle of the edge in the secondary color at rest, thickened
-in the primary emphasis color on hover and while resizing, with the keyboard ring around the
-divider alone, and system colors under forced colors. A disabled separator keeps its resting
+in the primary emphasis color on hover and while resizing, with Bootstrap's focus ring around the
+divider alone, rounded into a halo by the pill radius, and system colors under forced colors, where
+the ring returns as a `Highlight` outline. A disabled separator keeps its resting
 divider in the tertiary color. Destruction restores each projected attribute and inline width only
 while it still equals the engine's last projection. See the
 [resizer proofs](../tests/src/browser/Resizer.test.ts), the
@@ -1953,7 +1956,11 @@ expansion request that would let the panel close before the row leaves. The bind
 `aria-expanded` and `aria-controls` on the row control. Inside `data-vn-table`, a row's
 `data-table-expand` button ends in an empty border chevron toward the reading direction that turns
 down as its row opens, over the 0.2-second transform transition Bootstrap's accordion chevron takes,
-and holds still under reduced motion. The
+and holds still under reduced motion. A detail cell, the cell of the unkeyed row that follows a
+keyed row, sits on `--bs-tertiary-bg` in the table's ink, and drops the inset shadow Bootstrap paints
+a stripe and a hover with, so `table-striped` and `table-hover` paint no detail row. The
+`paints a detail cell on the tertiary surface, which neither a hover nor a stripe paints over, beside a keyed row that takes both`
+case reads the cell at rest and under each hover in light and dark. The
 `opens a newly expanded detail panel through Collapse, keeps a hidden open row open, and closes a collapsed row back to hidden`
 case reads the panel; the
 `points a row toggle chevron toward the reading direction and down while open, in the button text color`
@@ -4018,8 +4025,9 @@ group names the classes:
 | `contrast-focus` | `modifiers` | Every focusable descendant                    | One solid `:focus-visible` outline in `--bs-emphasis-color` |
 | `contrast-check` | `modifiers` | Every unchecked `form-check-input` descendant | The rest boundary in `--bs-secondary-color`                 |
 
-Bootstrap draws a focus ring as a half-opacity box shadow, which reads about 1.7 to 1.9:1 on white
-(library gap 16). Inside a `contrast-focus` scope, a focused control draws one solid outline of
+Bootstrap draws a focus ring as a box shadow of the primary at 25% opacity, which composites to
+about 1.4:1 on the light body and 1.3:1 on the dark one (library gap 16); One Half lifts its own
+ring to 3:1, as § Theme packs states. Inside a `contrast-focus` scope, a focused control draws one solid outline of
 `--bs-focus-ring-width`, offset by two border widths, and no box shadow beside it. The color is the
 emphasis color, the foreground that Bootstrap sets furthest from the body in each color mode and
 that a theme pack steps to 4.5:1 on every body surface, so the ring reads on the page surface, on a
@@ -4047,10 +4055,12 @@ it. The ring reads against the surface that a control's ancestors paint, so a co
 a surface only a sibling paints needs its own reading. The Launch quote carousel's indicators and
 buttons follow the adaptive testimonial card in normal flow and inherit the page's color mode.
 
-The `draws one solid ring at 3:1 on every focusable control in four looks, where the stock ring reads under 3:1`
+The `draws one solid ring at 3:1 on every focusable control in four looks, where the stock ring reads under 3:1 except One Half's lifted field and nav-link ring`
 case walks the Tab order through planted controls of each kind Bootstrap rings, on the page surface
 and on a tertiary panel, and reads each ring at 3.26:1 or better in light, dark, One Half light,
-and One Half dark, where the same controls outside the scope read the stock ring under the bar. The
+and One Half dark. Outside the scope the same controls read the stock ring under the bar in light
+and dark; under One Half a field and a nav link read the pack's lifted ring at 3:1 or better, and a
+button keeps its own variant shadow under the bar. The
 `draws the ring of a field inside an input group within the field, beside the outer ring of a plain field`
 case reads the offsets, the
 `leaves the ring to elements that own their focus: a focus-ring helper, a modal, every offcanvas, and a splitter separator`
@@ -4146,19 +4156,27 @@ The partial covers the following components:
 - The active items of `dropdown-menu`, `nav-pills`, `pagination`, and `list-group` and the bars of
   `progress` and `progress-stacked` fill with `--bs-primary`.
 - The focus shadows of `pagination`, `accordion`, `btn-close`, and `nav-link` read
-  `--bs-focus-ring-color`, and the `btn-link` focus shadow reads `--vn-btn-primary-focus-rgb`.
+  `--bs-focus-ring-width` of `--bs-focus-ring-color`, and the `btn-link` focus shadow reads
+  `--vn-btn-primary-focus-rgb`.
 - A focused `form-control`, `form-select`, or `form-check-input` border reads
-  `--vn-form-focus-border` and its ring reads `--bs-focus-ring-color`, and a checked or
-  indeterminate `form-check-input` fills with `--bs-primary`.
+  `--vn-form-focus-border` and its ring reads `--bs-focus-ring-width` of `--bs-focus-ring-color`,
+  and a checked or indeterminate `form-check-input` fills with `--bs-primary`.
 - A `form-range` thumb fills with `--bs-primary`, a pressed thumb with `--vn-form-range-active-bg`,
   and a disabled thumb with `--bs-secondary-color`, and a focused thumb's ring reads
-  `--bs-focus-ring-color` around a `--bs-white` gap.
+  `--bs-focus-ring-width` of `--bs-focus-ring-color` around a `--bs-white` gap.
 - A `form-control` or `form-select` with `is-valid`, `is-invalid`, or a `:valid` or `:invalid`
   state inside `was-validated` draws its icon from `--vn-form-valid-icon` or
   `--vn-form-invalid-icon`; a select sets `--bs-form-select-bg-icon` to it.
 - The `blockquote-footer` text, the `dropdown-menu` header, the disabled `btn-link` label, and a
   disabled `form-floating` label read `--bs-gray-600`, the token Bootstrap's Sass source names for
   those grays.
+
+Bootstrap compiles each of these rings at a literal `0.25rem`; the partial reads the width token in
+its place, so a scope or a theme pack that sets `--bs-focus-ring-width` moves every ring with the
+color. The
+`draws every focus ring it re-expresses at the ring width a scope sets, beside the stock width` case
+walks the Tab order through each ringed component at the stock width and under a scope that sets
+another; see the [paint proofs](../tests/src/styles/components/paint.test.ts).
 
 Every label ink keeps Bootstrap's value: white on primary, secondary, success, danger, and dark, and
 black on info, warning, and light. The `text-bg-KEY` classes write the same ink as an important
@@ -4271,17 +4289,26 @@ that same layer can override them even when loaded earlier, after the shared lay
 No class or custom-property registry
 entry is added by these defaults.
 
-The skin reads Bootstrap's body, adaptive surface, secondary foreground, radius, border-width,
-focus-ring, and validation tokens. Disabled controls use the secondary surface and foreground.
-Read-only fields keep their dimensions and use the tertiary surface. Native `:user-invalid`
-changes the border after browser validation; a pristine required field remains neutral. Keyboard
-focus uses a visible outline. The skin adds no script, validation messages, or compound behavior.
+The skin reads Bootstrap's body, adaptive surface, border, secondary foreground, radius,
+border-width, focus-ring, and validation tokens. A control's rest border reads
+`--bs-border-color`, as `form-control` draws it. Disabled controls use the secondary surface and
+foreground. Read-only fields keep their dimensions and use the tertiary surface. Native
+`:user-invalid` changes the border after browser validation; a pristine required field remains
+neutral. Keyboard focus draws Bootstrap's ring, a shadow of `--bs-focus-ring-width` in
+`--bs-focus-ring-color` with no outline, and a focused field also takes `--vn-form-focus-border`
+unless it is `:user-invalid`, which keeps its invalid border. Under forced colors, which drop every
+shadow, the ring returns as a `Highlight` outline of twice the border width. The skin adds no
+script, validation messages, or compound behavior.
 
 The [control proofs](../tests/src/styles/elements/controls.test.ts) compare resolved Bootstrap
 components and variants with and without the styles sheet, and exercise utilities, native states,
 nested semantics, light and dark modes, and narrow layouts. Removing the close-button exclusion
 changes its measured padding; a classless-only admission control loses utility-bearing defaults.
-The same-layer override proof detects raised admission specificity. This follows the canonical
+The same-layer override proof detects raised admission specificity. The
+`paints disabled, read-only, native invalid and keyboard focus states in %s` case reads the rest
+border, the ring, and the focus border, and the
+`returns the ring as a Highlight outline under forced colors, which drop every shadow` case reads
+the forced ring. This follows the canonical
 `enterprise-veneer` element-local composition procedure and `enterprise-bootstrap` component,
 token, native-affordance, and color-mode guidance. Application journeys and visual acceptance
 belong to the consuming interface.
@@ -4405,7 +4432,7 @@ secondary to the comment gray in light and the gutter gray in dark. Light and da
 white and black, and code is purple. Indigo, purple, and pink share purple, orange shares yellow,
 teal shares cyan, and `--bs-blue` through `--bs-cyan` carry the raw hues. The pack leaves
 `--bs-black`, `--bs-white`, the gray ramp other than `--bs-gray-600`, `--bs-heading-color`, the
-fonts, radii, shadows, gradient, and the focus ring's width and opacity on Bootstrap's values.
+fonts, radii, shadows, gradient, and the focus ring's width on Bootstrap's values.
 
 The pack derives every value at compile time from the palette, as the following list states. A step
 is the smallest 5% mix toward a target, starting at 0%, and text steps toward black in the light map
@@ -4433,12 +4460,21 @@ error that names the token, its ratio, and the bar.
   body, 3.12:1 in light and 4.09:1 in dark, because Bootstrap's tertiary text doesn't reach 4.5:1
   either.
 - The body color is the scheme's foreground, checked at 4.5:1 on the three surfaces and on every
-  neutral subtle surface, as the emphasis color is, and the highlight pairs it with the selection
-  color.
+  neutral subtle surface, as the emphasis color is.
+- The highlight that `mark` and a match mark paint is the warning subtle surface, with the warning
+  emphasis color as its text, checked at 4.5:1, so a match reads as Bootstrap's `mark` and never as
+  a primary-tinted selection.
 - The valid and invalid colors are the success and danger fills in light and their emphasis colors
   in dark, as Bootstrap maps them. The focus border steps the blue until it reads at 3:1 on the body,
-  the focus ring is that border at 25% opacity, and the pressed range thumb mixes 70% white into the
-  primary fill.
+  and the pressed range thumb mixes 70% white into the primary fill.
+- The focus ring keeps Bootstrap's width and stays a translucent halo, at 85% opacity in light and
+  65% in dark: the least opacity, in 5% steps, at which the focus border reaches 3:1 on the body and
+  the secondary surface with a step of at most 10% further from the body. The ring color is that
+  step, `rgba(1, 119, 169, 0.85)` in light and `rgba(113, 183, 241, 0.65)` in dark. Bootstrap's own
+  ring, the primary at 25% opacity, composites to about 1.4:1, and the default pack keeps it. The
+  `lifts the One Half focus ring to a translucent halo at 3:1 on the body and secondary surfaces in light and dark, where the default ring stays Bootstrap's`
+  case reads the composited ring on both surfaces in both packs; see the
+  [theme pack proofs](../tests/src/styles/themes/index.test.ts).
 - Button hover, press, and focus values and table border, stripe, press, and hover values follow
   Bootstrap 5.3.8's own amounts from the fill and from the table surface, which is the subtle surface
   for a role key and the fill for light and dark. The table ink is the foreground or the body,
@@ -4583,8 +4619,9 @@ statement before it imports anything; see
 
 The phone page bars use deliberate rows at 320, 360, 390, and 440 px. Settings, Dispatch, Files,
 and Accounts remove their phone-only status reservations; desktop retains its held geometry.
-Mail keeps Folders and Compose the same height beside the brand glyph, and the recipient input
-keeps its solid contrast outline while `shadow-none` suppresses the tags wrapper's duplicate ring.
+Mail keeps Folders and Compose the same height beside the brand glyph, and the recipient field
+draws one focus ring: the tags wrapper takes Bootstrap's ring and focus border, and the input
+inside it draws neither an outline nor a shadow.
 Workspace puts its title above Rename and Remove, with 10/16 textarea rows below `lg` and 14/28
 from `lg`. Accounts stacks its range, page-size row, and equal-width pager buttons below `sm`.
 Article stacks Related reading and its full-width comparison action below `sm`.
@@ -4851,8 +4888,9 @@ The shell root `[data-workbench]` carries `contrast-check` and `contrast-outline
 unchecked check box, radio, and switch draws a boundary that reads 3:1 in light, dark, One Half
 light, and One Half dark, and it leaves focus to Bootstrap's own treatment (user ruling,
 2026-10-15): a field shows its focus border and soft ring, a button or nav link its focus shadow, a
-plain link the browser's ring, and a Contents row or a `select-subtle` row Bootstrap's ring drawn
-inside the row. Bootstrap's translucent ring reads under the 3:1 that library gap 16 names, which
+plain link the browser's ring, a Contents row or a `select-subtle` row Bootstrap's ring drawn
+inside the row, and a tag field such as the Mail recipients one ring and the focus border around
+the whole field, with none on the input inside it. Bootstrap's translucent ring reads under the 3:1 that library gap 16 names, which
 the ruling accepts for the shell; a page that needs the bar opts in to `contrast-focus`. The
 `shows Bootstrap's own focus, never the heavy solid ring, on every control Tab reaches on the Overview, every example, and every page in light, dark, and One Half, beside a planted control inside a contrast-focus scope`
 case focuses each reachable control of those destinations after a key press and reads it through
@@ -5784,16 +5822,18 @@ change inside Contrast reread that section.
 - Tokens builds one row per `TOKEN_NAMES.veneer` leaf in the figure whose id is `tokens-KEY` for
   the leaf's group. Each row names the first rule of the styles sheet that declares the token, the
   value that rule sets, and the value the first element the rule matches resolves.
-- Contrast reads the focused control's outline, the unchecked box's boundary, and each outline
-  button's ink beside the Bootstrap token each scope replaces. The showcase root carries
-  `contrast-focus`, `contrast-check`, and `contrast-outline`, and no class takes a subtree out of
-  a scope, so no specimen shows the stock paint (library gap 55).
+- Contrast shows Bootstrap's ring on a stock button and field beside a `contrast-focus` specimen,
+  and reads Bootstrap's ring color and width and the scoped control's outline. It reads the
+  unchecked box's boundary and each outline button's ink beside the Bootstrap token each scope
+  replaces. The showcase root keeps Bootstrap's focus and carries `contrast-check` and
+  `contrast-outline`, and no class takes a subtree out of a scope, so the boundary and lift
+  specimens show no stock paint (library gap 55).
 
 The
 `catalogs every Veneer token with its rule, default, and resolved value, and follows the pack`,
 `frames each Themes specimen in both packs and both modes on a page with the pack %s`,
 `reads the color mode of the page and of each frame, and rereads the page after a mode change`,
-and `reads each contrast scope beside the Bootstrap value it replaces, and the ring of the focused control`
+and `reads each contrast scope beside the Bootstrap value it replaces, and shows Bootstrap's ring beside the scope's ring`
 cases read the rendered sections, the token rows against the built styles sheet's declarations and
 the One Half fixture; see the [reference proofs](../tests/app/browser/Reference.test.ts). The
 `frames the Customize specimens in every pack and mode, one catalog per token group, and one scope per contrast figure`

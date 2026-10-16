@@ -39,8 +39,10 @@ $disabled: "[data-vn-resizer][aria-disabled='true'] > thead > tr > * > [data-vn-
 		border-inline-start: calc(var(--bs-border-width) * 3) solid var(--bs-primary-text-emphasis);
 	}
 
-	// The ring draws around the divider alone, so it never runs the header row's height.
+	// Bootstrap's ring draws around the divider alone, so it never runs the header row's height, and the
+	// pill radius rounds it into a halo as the splitter's grip does.
 	#{$separator}:focus-visible::after {
+		border-radius: var(--bs-border-radius-pill);
 		@include ring;
 	}
 
@@ -65,7 +67,6 @@ $disabled: "[data-vn-resizer][aria-disabled='true'] > thead > tr > * > [data-vn-
 		#{$separator}[data-vn-resizing]::after,
 		#{$separator}:focus-visible::after {
 			border-color: Highlight;
-			outline-color: Highlight;
 		}
 
 		#{$disabled}::after,

@@ -4,7 +4,10 @@ import partial from '../../../../src/styles/elements/_controls.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
 	matchesColor,
+	parseColor,
+	parseCSSColor,
 	readContrast,
+	readName,
 	readStyle,
 	readToken,
 	releaseMedia,
@@ -234,27 +237,76 @@ describe('element-local controls', () => {
 			const input = requireValue(fixture.querySelector('input[type=email]'))
 			expect(input.matches(':invalid')).toBe(true)
 			expect(input.matches(':user-invalid')).toBe(false)
+			// The rest border is Bootstrap's form-control border.
 			expect(
-				matchesColor(readStyle(input, 'border-color'), readToken(input, '--bs-secondary-color')),
+				matchesColor(readStyle(input, 'border-color'), readToken(input, '--bs-border-color')),
 			).toBe(true)
 			await page.getByRole('button', { name: 'Submit', exact: true }).click()
 			expect(input.matches(':user-invalid')).toBe(true)
+			// The refused submission focuses the field, which keeps its invalid border beside the ring.
+			expect(input.matches(':focus-visible')).toBe(true)
 			expect(
 				matchesColor(readStyle(input, 'border-color'), readToken(input, '--bs-form-invalid-color')),
 			).toBe(true)
+			expect(readStyle(input, 'box-shadow')).toBe(
+				`${readToken(input, '--bs-focus-ring-color')} 0px 0px 0px 4px`,
+			)
 			await page.getByRole('textbox', { name: 'Email', exact: true }).fill('valid@example.com')
 			await userEvent.tab()
 			expect(locked.matches(':focus-visible')).toBe(true)
-			expect(readStyle(locked, 'outline-style')).toBe('solid')
-			expect(readStyle(locked, 'outline-width')).toBe('4px')
+			// Bootstrap's focus: no outline, the ring shadow in the ring color, and the focus border.
+			expect(readStyle(locked, 'outline-style')).toBe('none')
+			expect(readStyle(locked, 'box-shadow')).toBe(
+				`${readToken(locked, '--bs-focus-ring-color')} 0px 0px 0px 4px`,
+			)
 			expect(
-				matchesColor(readStyle(locked, 'outline-color'), readToken(locked, '--bs-primary')),
+				matchesColor(
+					readStyle(locked, 'border-color'),
+					readToken(locked, '--vn-form-focus-border'),
+				),
 			).toBe(true)
 			expect(
-				matchesColor(readStyle(input, 'border-color'), readToken(input, '--bs-secondary-color')),
+				matchesColor(readStyle(input, 'border-color'), readToken(input, '--bs-border-color')),
+			).toBe(true)
+			// A button takes the same ring and keeps its border.
+			await userEvent.tab()
+			const submit = requireValue(fixture.querySelector('button[type=submit]'))
+			expect(submit.matches(':focus-visible')).toBe(true)
+			expect(readStyle(submit, 'outline-style')).toBe('none')
+			expect(readStyle(submit, 'box-shadow')).toBe(
+				`${readToken(submit, '--bs-focus-ring-color')} 0px 0px 0px 4px`,
+			)
+			expect(
+				matchesColor(readStyle(submit, 'border-color'), readToken(submit, '--bs-border-color')),
 			).toBe(true)
 		},
 	)
+
+	it('returns the ring as a Highlight outline under forced colors, which drop every shadow', async () => {
+		teardown.add(() => releaseMedia())
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			'<div class="bg-body text-body"><button type="button" data-start>Start</button><input aria-label="Dock"><button type="button">Details</button></div>',
+		)
+		teardown.add(() => fixture.remove())
+		await stageMedia({ forced: true })
+		requireValue(fixture.querySelector<HTMLElement>('[data-start]')).focus()
+		for (const name of ['Dock', 'Details']) {
+			await userEvent.tab()
+			const control = requireValue(document.activeElement)
+			expect(readName(control)).toBe(name)
+			expect(
+				[readStyle(control, 'outline-style'), readStyle(control, 'outline-width')],
+				`${name}`,
+			).toEqual(['solid', '2px'])
+			expect(parseColor(readStyle(control, 'outline-color')), `${name}`).toEqual(
+				parseCSSColor('Highlight'),
+			)
+		}
+	})
 
 	it('keeps nested semantics and unclassed table cells on Reboot without inheriting a compound skin', () => {
 		const base = adoptSheet(bootstrap)

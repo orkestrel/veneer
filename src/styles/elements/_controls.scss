@@ -1,6 +1,7 @@
 @use 'sass:list';
 @use 'sass:map';
 @use '../../bootstrap/maps';
+@use '../mixins' as *;
 
 // Exact class tokens preserve Bootstrap 5.3.8's component skins without excluding utilities.
 // Attribute membership expresses admission, rather than declaring another component class.
@@ -67,7 +68,7 @@ $padding: map.get(maps.$spacers, 3);
 		line-height: var(--bs-body-line-height);
 		color: var(--bs-body-color);
 		background-color: var(--bs-body-bg);
-		border: var(--bs-border-width) solid var(--bs-secondary-color);
+		border: var(--bs-border-width) solid var(--bs-border-color);
 		border-radius: var(--bs-border-radius);
 	}
 
@@ -115,7 +116,12 @@ $padding: map.get(maps.$spacers, 3);
 
 	#{$button}:where(:focus-visible),
 	#{$field}:where(:focus-visible) {
-		outline: var(--bs-focus-ring-width) solid var(--bs-primary);
-		outline-offset: var(--bs-border-width);
+		@include ring;
+	}
+
+	// A focused field also takes the focus border, as `.form-control:focus` does; an invalid field keeps
+	// its invalid border.
+	#{$field}:where(:focus-visible:not(:user-invalid)) {
+		border-color: var(--vn-form-focus-border);
 	}
 }

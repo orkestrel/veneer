@@ -1,9 +1,11 @@
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
+	matchesColor,
 	pressKeys,
 	readPerception,
 	readStyle,
 	readText,
+	readToken,
 	typeAccessible,
 	waitForAnimations,
 	waitForFrame,
@@ -22,7 +24,6 @@ import {
 	isCDPSender,
 	readBackgroundAlpha,
 	readBarEdges,
-	readFocusRing,
 	readHighlightText,
 	readListboxOptions,
 	readPanelReach,
@@ -78,14 +79,32 @@ describe('Mail', () => {
 			await waitForAnimations(document.body)
 			const field = requireValue(input.parentElement)
 			expect(document.activeElement).toBe(input)
+			expect(input.matches(':focus-visible')).toBe(true)
 			console.info('Recipient focus', {
-				outline: readStyle(input, 'outline-width'),
+				outline: readStyle(input, 'outline-style'),
 				shadow: readStyle(field, 'box-shadow'),
 			})
-			expect.soft(readStyle(field, 'box-shadow')).toBe('none')
+			// One ring: the field draws Bootstrap's ring and focus border around the recipients, and the
+			// input inside it draws no outline or shadow of its own.
+			expect
+				.soft([readStyle(input, 'outline-style'), readStyle(input, 'box-shadow')])
+				.toStrictEqual(['none', 'none'])
 			for (const theme of ['light', 'dark']) {
 				document.documentElement.setAttribute('data-bs-theme', theme)
-				expect.soft(readFocusRing(input).ratio).toBeGreaterThanOrEqual(3)
+				// The field eases its shadow toward the mode's ring color, so it is read once it settles.
+				await waitForAnimations(document.body)
+				expect
+					.soft(readStyle(field, 'box-shadow'), `${theme}`)
+					.toBe(`${readToken(field, '--bs-focus-ring-color')} 0px 0px 0px 4px`)
+				expect
+					.soft(
+						matchesColor(
+							readStyle(field, 'border-top-color'),
+							readToken(field, '--vn-form-focus-border'),
+						),
+						`${theme}`,
+					)
+					.toBe(true)
 			}
 		},
 	)

@@ -100,7 +100,6 @@ import {
 	collectStateMarks,
 	readPlaceholderContrast,
 	readMarkContrast,
-	readFocusRing,
 	collectAutocompleteFields,
 	visitPackScreen,
 	describeSubject,
@@ -508,9 +507,14 @@ describe('showcase journeys', () => {
 		await expect
 			.element(page.getByRole('combobox', { name: 'To (required)', exact: true }))
 			.toHaveFocus()
-		expect(
-			readFocusRing(resolveAccessible('combobox', 'To (required)')).ratio,
-		).toBeGreaterThanOrEqual(3)
+		// One ring: the recipient field draws Bootstrap's ring around the input, which draws none.
+		const recipient = resolveAccessible('combobox', 'To (required)')
+		const field = requireValue(recipient.parentElement)
+		await waitForAnimations(document.body)
+		expect(readStyle(recipient, 'outline-style')).toBe('none')
+		expect(readStyle(field, 'box-shadow')).toBe(
+			`${readToken(field, '--bs-focus-ring-color')} 0px 0px 0px 4px`,
+		)
 		await placeShowcaseCapture(
 			PORTFOLIO,
 			'mail-compose-focus',
