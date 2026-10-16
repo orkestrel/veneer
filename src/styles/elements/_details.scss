@@ -15,8 +15,8 @@
 	}
 
 	// The summary leads with the disclosure chevron a tree row draws, toward the reading direction
-	// while closed and down while open. Its border stroke takes the system text color under forced
-	// colors, so the mark stays without an override.
+	// while closed and down while open. Its border stroke is currentcolor, so under forced colors it
+	// takes the summary's system color, LinkText in Chromium, with no override.
 	:where(summary)::before {
 		@include chevron($side: start);
 		transform: rotate(-45deg);

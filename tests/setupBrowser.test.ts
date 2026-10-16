@@ -13,6 +13,7 @@ import { readTable } from '@orkestrel/table/browser'
 import { createWorkspace } from '@orkestrel/workspace'
 import {
 	COLLAPSE_EVENTS,
+	Lock,
 	Registry,
 	createButtonPlugin,
 	createCollapse,
@@ -73,6 +74,7 @@ import {
 	readFrozenShowcase,
 	guardShowcaseScenarios,
 	isModalSettled,
+	isPageLocked,
 	clickDialogBackdrop,
 	readOutlineColors,
 	collectShowcaseControls,
@@ -104,6 +106,7 @@ import {
 	FOCUSABLE_SELECTOR,
 	removeDatabase,
 	MEDIA_STAGE,
+	POINTER_HOLD,
 	stageMedia,
 	pressKeys,
 	traverseAccessible,
@@ -3671,13 +3674,17 @@ describe('statechart tables', () => {
 			await releaseMedia()
 		}
 	}, 30_000)
-	it('reads outline states, restores the active specimen, and detects a pinned foreground', async () => {
+	it('reads outline states, restores the active specimen, detects a pinned foreground, and names a cover', async () => {
 		try {
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
 			await clickContents('State classes')
 			const button = requireValue(document.querySelector<HTMLElement>('#engine-states .btn.active'))
 			const classes = button.className
+			const focused = document.activeElement
 			const colors = await readOutlineColors(button)
+			// The reading leaves no pointer held and focus where it found it.
+			expect(document.documentElement.hasAttribute(POINTER_HOLD)).toBe(false)
+			expect(document.activeElement).toBe(focused)
 			expect(colors.hover).toBe(colors.rest)
 			expect([colors.press, colors.active]).toEqual([colors.solid, colors.solid])
 			expect(colors.rest).not.toBe(colors.solid)
@@ -3694,10 +3701,38 @@ describe('statechart tables', () => {
 			} finally {
 				button.className = classes
 			}
+			// A transparent cover takes the pointer at the button's centre, so the hover reading refuses
+			// before the move and names what the centre reaches instead of reading a rest color as the
+			// hover color.
+			const cover = document.createElement('button')
+			cover.type = 'button'
+			cover.textContent = 'Cover'
+			cover.style.cssText = 'position: fixed; inset: 0; z-index: 2000; opacity: 0'
+			document.body.append(cover)
+			try {
+				await expect(readOutlineColors(button)).rejects.toThrow(
+					'The outline hover cannot reach button "Grid": its centre reaches button "Cover"',
+				)
+				expect(button.className).toBe(classes)
+			} finally {
+				cover.remove()
+			}
 		} finally {
 			await parkShowcasePointer()
 			await releaseMedia()
 		}
+	})
+
+	it('reads the scroll lock an overlay holds until it releases it', () => {
+		const lock = new Lock(document)
+		expect(isPageLocked()).toBe(false)
+		try {
+			lock.acquire()
+			expect(isPageLocked()).toBe(true)
+		} finally {
+			lock.destroy()
+		}
+		expect(isPageLocked()).toBe(false)
 	})
 
 	it('censuses controls, detects an occluded pointer route, and parks real hover', async () => {

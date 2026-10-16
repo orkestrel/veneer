@@ -68,6 +68,7 @@ import { afterAll, afterEach, assert, beforeAll, describe, expect, inject, it } 
 import type { PackScreen } from '../../setupBrowser.js'
 import {
 	BEHAVIORS,
+	ENGINE_SECTION,
 	GROUPS,
 	VERSIONS,
 	PACK_STORAGE,
@@ -465,7 +466,7 @@ describe('showcase journeys', () => {
 			['Settings', 'settings', 'settings-screen'],
 			['Dispatch', 'dispatch', 'dispatch-screen'],
 			['Mail', 'mail', 'mail-screen'],
-			['Files Resizable and collapsible panes', 'files', 'files-empty'],
+			['Files', 'files', 'files-empty'],
 			['Workspace', 'workspace', 'workspace-clean'],
 			['Accounts', 'accounts', 'accounts-screen'],
 			['Article', 'article', 'article-screen'],
@@ -562,13 +563,16 @@ describe('showcase journeys', () => {
 		await expect.element(log).toBeVisible()
 		await traverseAccessible('Stream dispatch update')
 		await pressKeys('{Enter}')
+		// The log announces the stream's end by dropping aria-busy. One perception read walks the whole
+		// region, and the stream appends one word per 80 ms tick, so polling that read would hold the
+		// main thread between ticks and slow the stream it waits on.
 		await waitForCondition(
 			'the first update finishes',
-			() =>
-				readPerception('Log tail').includes(
-					'The vessel is ready to depart from the north terminal.',
-				),
+			() => !log.element().hasAttribute('aria-busy'),
 			{ budget: 5000 },
+		)
+		expect(readPerception('Log tail')).toContain(
+			'The vessel is ready to depart from the north terminal.',
 		)
 		await waitForCondition(
 			'streamed content stays followed',
@@ -8299,6 +8303,22 @@ describe('showcase matrix', () => {
 			try {
 				const census = readCensus(document.body)
 				console.info('Census', JSON.stringify({ variant: VARIANT, undeclared: census.undeclared }))
+				// State classes holds a static specimen of each class the engine writes and no sheet
+				// declares, so the census expects every member of UNDECLARED_CLASS_NAMES. The hide and
+				// modal-open specimens sit in the engine section, and the assertion refuses either class
+				// outside it, so a toast left hidden or a dialog left open fails.
+				const undeclared = collectNames(UNDECLARED_CLASS_NAMES)
+				expect(
+					[
+						...document.querySelectorAll(
+							[UNDECLARED_CLASS_NAMES.hide, UNDECLARED_CLASS_NAMES.modal.open]
+								.map((name) => `.${name}`)
+								.join(', '),
+						),
+					]
+						.filter((node) => node.closest(`#${ENGINE_SECTION}`) === null)
+						.map((node) => `${node.localName}.${[...node.classList].join('.')}`),
+				).toEqual([])
 				expect(census.elements).toBeGreaterThan(REGISTRY.length)
 				expect(new Set(census.tokens)).toEqual(
 					new Set([
@@ -8307,7 +8327,7 @@ describe('showcase matrix', () => {
 								!collectNames(CLASS_NAMES.veneer.modifiers).includes(name) ||
 								census.tokens.includes(name),
 						),
-						UNDECLARED_CLASS_NAMES.slide,
+						...undeclared,
 						...ICON_TOKENS.filter((token) => census.tokens.includes(token)),
 						'bi',
 						control.mark,
@@ -8316,7 +8336,7 @@ describe('showcase matrix', () => {
 				)
 				expect(census.undeclared).toEqual(
 					[
-						UNDECLARED_CLASS_NAMES.slide,
+						...undeclared,
 						...ICON_TOKENS.filter((token) => census.tokens.includes(token)),
 						control.mark,
 						control.token,
@@ -8778,23 +8798,41 @@ describe('getting started journeys', () => {
 		placed.add('environments-reduced-motion')
 
 		const forced = requireValue(document.getElementById('environments-forced'))
+		const summary = requireValue(forced.querySelector('summary'))
 		const rest = readStyle(
 			requireValue(forced.querySelector('[data-vn-insert]')),
 			'border-bottom-color',
 			'::after',
 		)
+		// The summary's chevron is two `currentcolor` border strokes, the right and the bottom edge of
+		// its box, turned toward the reading direction.
+		const chevron = readStyle(summary, 'border-right-color', '::before')
 		await stageMedia({ forced: true })
 		const text = requireValue(parseCSSColor('CanvasText'))
+		// Under forced colors the summary's color resolves to LinkText, and the chevron's currentcolor
+		// strokes follow it.
+		const link = requireValue(parseCSSColor('LinkText'))
 		const highlight = requireValue(parseCSSColor('Highlight'))
 		// Control: at rest the drop line takes the list's own color, so the forced reading is a change.
 		assert.isFalse(matchesColor(requireValue(parseColor(rest)), highlight))
+		// Control: at rest the chevron strokes the summary's theme color, so the forced reading is a
+		// change.
+		assert.isFalse(matchesColor(requireValue(parseColor(chevron)), link))
+		// The chevron keeps both strokes under forced colors, so the mark still draws.
+		for (const edge of ['right', 'bottom']) {
+			assert.equal(readStyle(summary, `border-${edge}-style`, '::before'), 'solid')
+			assert.isAbove(Number.parseFloat(readStyle(summary, `border-${edge}-width`, '::before')), 0)
+		}
+		const systems = new Map([
+			['dot', text],
+			['marker', link],
+			['stroke', link],
+			['edge', text],
+		])
 		const readings = {
 			dot: readStyle(requireValue(forced.querySelector('.status-dot')), 'background-color'),
-			marker: readStyle(
-				requireValue(forced.querySelector('summary')),
-				'background-color',
-				'::before',
-			),
+			marker: readStyle(summary, 'border-right-color', '::before'),
+			stroke: readStyle(summary, 'border-bottom-color', '::before'),
 			edge: readStyle(
 				requireValue(forced.querySelector('[data-vn-separator]')),
 				'border-left-color',
@@ -8808,17 +8846,22 @@ describe('getting started journeys', () => {
 			outline: readStyle(requireValue(forced.querySelector('[data-vn-over]')), 'outline-color'),
 			progress: readStyle(requireValue(forced.querySelector('progress')), 'color'),
 		}
+		const summaryColor = requireValue(parseColor(readStyle(summary, 'color')))
+		assert.isTrue(matchesColor(summaryColor, link), JSON.stringify({ summaryColor, link }))
+		for (const key of ['marker', 'stroke'] as const) {
+			assert.isTrue(
+				matchesColor(requireValue(parseColor(readings[key])), summaryColor),
+				JSON.stringify({ key, reading: readings[key], summaryColor }),
+			)
+		}
 		JOURNAL.record('observe', 'Environments forced colors', JSON.stringify(readings))
 		assert.deepEqual(
 			Object.entries(readings).map(([key, value]) => [
 				key,
-				matchesColor(
-					requireValue(parseColor(value)),
-					['dot', 'marker', 'edge'].includes(key) ? text : highlight,
-				),
+				matchesColor(requireValue(parseColor(value)), systems.get(key) ?? highlight),
 			]),
 			Object.keys(readings).map((key) => [key, true]),
-			JSON.stringify({ readings, text, highlight }),
+			JSON.stringify({ readings, text, link, highlight }),
 		)
 		const port = requireValue(document.getElementById('environments-port'))
 		const listbox = requireValue(
