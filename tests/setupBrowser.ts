@@ -42,6 +42,7 @@ import {
 } from '@orkestrel/test'
 import {
 	FOCUSABLE_SELECTOR,
+	POINTER_HOLD,
 	stageMedia,
 	build,
 	blendColor,
@@ -2766,10 +2767,38 @@ export async function parkShowcasePointer(): Promise<void> {
 	await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 }
 
+/**
+ * Reads whether the body carries an inline `overflow`, which the scroll lock an open dialog or
+ * drawer holds sets.
+ * @returns True if the body's inline overflow is non-empty; false otherwise.
+ * @remarks
+ * A closing modal or offcanvas hides its panel first, fades its backdrop, and only then releases
+ * the lock and returns focus to its opener, which can scroll the page. A case that measures the page
+ * after closing an overlay waits for this to read false, not only for the panel to hide.
+ * @example
+ * ```ts
+ * const lock = new Lock(document)
+ * lock.acquire()
+ * isPageLocked() // true
+ * ```
+ */
+export function isPageLocked(): boolean {
+	return document.body.style.getPropertyValue('overflow') !== ''
+}
+
+// Names an element by its tag and its collapsed text, cut at 40 characters, so a pointer refusal
+// names an unnamed or hidden specimen and whatever covers it alike.
+function describePointerTarget(element: Element | undefined): string {
+	return element === undefined
+		? 'nothing'
+		: `${element.localName} "${(element.textContent ?? '').trim().replaceAll(/\s+/gu, ' ').slice(0, 40)}"`
+}
+
 /** Reads an outline button's foreground at rest, hover, pointer press, and with the active class.
  * @param button - A rendered, enabled outline button in the mounted showcase.
  * @returns The state colors and the solid counterpart's rest foreground.
- * @remarks Temporarily removes an existing active class and restores it after the reading.
+ * @remarks Temporarily removes an existing active class and restores it after the reading, and
+ * returns focus the press moved onto the button to the element that held it.
  * @throws Thrown when the button has no outline variant or an interaction cannot reach it.
  */
 export async function readOutlineColors(button: HTMLElement): Promise<{
@@ -2784,20 +2813,63 @@ export async function readOutlineColors(button: HTMLElement): Promise<{
 		[...button.classList].find((name) => name.startsWith('btn-outline-')),
 	)
 	const selected = button.classList.contains('active')
+	const focused = document.activeElement
 	const counterpart = document.createElement('button')
 	counterpart.className = `btn ${variant.replace('btn-outline-', 'btn-')}`
 	button.after(counterpart)
 	const solid = readStyle(counterpart, 'color')
 	counterpart.remove()
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Chromium exposes no CDP sender')
 	try {
 		button.classList.remove('active')
 		await parkShowcasePointer()
+		// A transition outside the button can still move or cover it: a dialog or drawer the case has
+		// closed releases its scroll lock and returns focus to its opener after its backdrop fades, and
+		// that focus can scroll the page; a smooth scroll or a disclosure above can move the button; a
+		// closing drawer can cover it. So the pointer waits for any overlay outside the button to let go
+		// of the page, lets the box settle before the button is centred and again after, and lands once
+		// the centre reaches the button, where the trusted pointer moves to the button's centre.
+		const subject = describePointerTarget(button)
+		await waitForCondition(
+			`no overlay outside ${subject} holds the page`,
+			() => button.closest('[aria-modal="true"]') !== null || !isPageLocked(),
+			COMPONENT_WAIT,
+		)
+		await waitForSteady(`${subject} holds its box before centring`, () =>
+			JSON.stringify(button.getBoundingClientRect().toJSON()),
+		)
 		button.scrollIntoView({ behavior: 'instant', block: 'center' })
 		await waitForAnimations(button, COMPONENT_WAIT)
+		await waitForSteady(`${subject} holds its centred box`, () =>
+			JSON.stringify(button.getBoundingClientRect().toJSON()),
+		)
 		const rest = readStyle(button, 'color')
-		await userEvent.hover(button)
+		try {
+			await waitForCondition(
+				`the pointer reaches ${subject} at its centre`,
+				() => {
+					const hit = readHit(button)
+					return hit !== undefined && button.contains(hit)
+				},
+				COMPONENT_WAIT,
+			)
+		} catch (cause) {
+			throw new Error(
+				`The outline hover cannot reach ${subject}: its centre reaches ${describePointerTarget(readHit(button))}`,
+				{ cause },
+			)
+		}
+		const box = button.getBoundingClientRect()
+		await session.send('Input.dispatchMouseEvent', {
+			type: 'mouseMoved',
+			...readCDPPoint(button, { x: box.width / 2, y: box.height / 2 }),
+		})
 		await waitForAnimations(button, COMPONENT_WAIT)
-		if (!button.matches(':hover')) throw new Error('The outline hover missed its button')
+		if (!button.matches(':hover'))
+			throw new Error(
+				`The outline hover missed ${subject}: its centre reaches ${describePointerTarget(readHit(button))}, and its box read ${JSON.stringify(box.toJSON())} at the move and ${JSON.stringify(button.getBoundingClientRect().toJSON())} after it`,
+			)
 		const hover = readStyle(button, 'color')
 		const hovered = readContrast(button)
 		await driveHold(() => button, readName(button))
@@ -2805,9 +2877,9 @@ export async function readOutlineColors(button: HTMLElement): Promise<{
 		if (!button.matches(':active')) throw new Error('The outline press missed its button')
 		const press = readStyle(button, 'color')
 		const pressed = readContrast(button)
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Chromium exposes no CDP sender')
-		// Release outside the page so the color probe does not activate a header choice or opener.
+		// Release outside the page so the color probe does not activate a header choice or opener. The
+		// button-up clears the hold marker, so the cleanup below parks the pointer without releasing
+		// again at the hold point, which would carry the pointer back over the button.
 		await session.send('Input.dispatchMouseEvent', {
 			type: 'mouseReleased',
 			x: -1,
@@ -2816,6 +2888,7 @@ export async function readOutlineColors(button: HTMLElement): Promise<{
 			buttons: 0,
 			clickCount: 1,
 		})
+		document.documentElement.removeAttribute(POINTER_HOLD)
 		await parkShowcasePointer()
 		await releasePointer()
 		button.classList.add('active')
@@ -2832,6 +2905,13 @@ export async function readOutlineColors(button: HTMLElement): Promise<{
 		await parkShowcasePointer()
 		await releasePointer()
 		button.classList.toggle('active', selected)
+		// The press focuses the button, and a tip that opens on focus would stay over the next
+		// specimen, so focus returns where the reading found it.
+		if (document.activeElement === button && focused !== button) {
+			if (focused instanceof HTMLElement && focused !== document.body)
+				focused.focus({ preventScroll: true })
+			else button.blur()
+		}
 	}
 }
 
