@@ -1234,7 +1234,9 @@ describe('Showcase', () => {
 			expect(
 				requireValue(document.querySelector<HTMLInputElement>('#settings [name=name]')).value,
 			).toBe('Draft B')
+			// Discard drops the draft, so its first press arms it and the second discards.
 			await clickAccessible('button', 'Discard')
+			await clickAccessible('button', 'Confirm')
 			expect(
 				requireValue(document.querySelector<HTMLInputElement>('#settings [name=name]')).value,
 			).toBe('Snapshot A')
@@ -2545,6 +2547,8 @@ describe('Showcase', () => {
 					reached.add(target)
 					if (name === 'Clear' || name === 'Discard') {
 						await clickAccessible('button', name)
+						// Discard drops the draft, so its first press arms it and the second discards.
+						if (name === 'Discard') await clickAccessible('button', 'Confirm')
 					}
 					if (dialog !== undefined) {
 						const overlay = page.getByRole(
