@@ -3663,7 +3663,7 @@ describe('Go to', () => {
 	})
 
 	it.each([1280, 390])(
-		'starts each Go to option under its group label glyph, set back from the label text, at %i',
+		"sets each Go to option's glyph under its group label's text and its text further in, at %i",
 		async (width) => {
 			const original = { width: innerWidth, height: innerHeight }
 			const showcase = new Showcase(document)
@@ -3673,6 +3673,10 @@ describe('Go to', () => {
 				await showcase.ready
 				const modal = requireValue(document.getElementById('go-to'))
 				const range = document.createRange()
+				const readText = (element: Element): Node =>
+					requireValue(
+						Array.from(element.childNodes).find((node) => node.nodeType === Node.TEXT_NODE),
+					)
 				// The shortcut needs a focused element to receive its keys.
 				page.getByRole('banner').getByRole('button').first().element().focus()
 				// One spacer step, 0.25rem, at the root's font size.
@@ -3680,41 +3684,53 @@ describe('Go to', () => {
 				const phases: Array<{
 					readonly options: number
 					readonly recent: number
-					readonly setbacks: readonly number[]
 					readonly glyphs: readonly number[]
+					readonly texts: readonly number[]
+					readonly indents: readonly number[]
+					readonly heights: readonly number[]
+					readonly slots: readonly number[]
 				}> = []
 				const controls: number[] = []
 				for (const phase of ['opened', 'recent']) {
 					await openGoTo()
-					const setbacks: number[] = []
 					const glyphs: number[] = []
+					const texts: number[] = []
+					const indents: number[] = []
+					const heights: number[] = []
+					const slots: number[] = []
 					let options = 0
 					let recent = 0
 					const groups = Array.from(modal.querySelectorAll('[role="group"]')).filter(isRendered)
 					for (const group of groups) {
 						const label = requireValue(group.querySelector('[role="presentation"]'))
-						const glyph = requireValue(label.querySelector('svg'))
+						const labelGlyph = requireValue(label.querySelector('svg'))
 						range.selectNodeContents(requireValue(label.lastChild))
 						const labelLeft = range.getBoundingClientRect().left
-						const glyphLeft = glyph.getBoundingClientRect().left
+						const labelGlyphLeft = labelGlyph.getBoundingClientRect().left
 						for (const option of group.querySelectorAll('[role="option"]:not([hidden])')) {
-							range.selectNodeContents(requireValue(option.firstChild))
-							const left = range.getBoundingClientRect().left
-							setbacks.push(labelLeft - left)
-							glyphs.push(left - glyphLeft)
+							const glyph = requireValue(option.querySelector('svg'))
+							range.selectNodeContents(readText(option))
+							const textLeft = range.getBoundingClientRect().left
+							const glyphLeft = glyph.getBoundingClientRect().left
+							// The glyph sits under the label's text; the option's text sits further in.
+							glyphs.push(glyphLeft - labelLeft)
+							texts.push(textLeft - labelLeft)
+							indents.push(glyphLeft - labelGlyphLeft)
+							heights.push(option.getBoundingClientRect().height)
+							slots.push(glyph.getBoundingClientRect().width)
 							options += 1
 							if (group.hasAttribute('data-vn-recent')) recent += 1
 						}
 					}
-					phases.push({ options, recent, setbacks, glyphs })
+					phases.push({ options, recent, glyphs, texts, indents, heights, slots })
 					if (phase === 'opened') {
 						const group = requireValue(groups[0])
 						const label = requireValue(group.querySelector('[role="presentation"]'))
 						range.selectNodeContents(requireValue(label.lastChild))
 						const labelLeft = range.getBoundingClientRect().left
 						const plain = group.appendChild(document.createElement('a'))
-						// The former 3rem inset, which started an option's text under its label's text.
-						plain.className = 'dropdown-item ps-5'
+						// A stock item with text only starts its text under the label's glyph.
+						plain.className = 'dropdown-item'
 						plain.setAttribute('role', 'option')
 						plain.textContent = 'Plain option'
 						range.selectNodeContents(requireValue(plain.firstChild))
@@ -3731,9 +3747,9 @@ describe('Go to', () => {
 					}
 				}
 				await pressKeys('{Escape}')
-				// Control: an item inset by ps-5 starts at or right of its group label's text, unstaggered.
+				// Control: a text-only stock item starts left of the label's text, so the setback can fail.
 				expect(controls).toHaveLength(1)
-				expect(requireValue(controls[0])).toBeGreaterThanOrEqual(0)
+				expect(requireValue(controls[0])).toBeLessThan(0)
 				const [opened, again] = phases
 				// Every destination the Contents lists reads on the first open, and the Recent copy joins on
 				// the next.
@@ -3742,12 +3758,16 @@ describe('Go to', () => {
 				expect(requireValue(again).recent).toBe(1)
 				expect(requireValue(again).options).toBe(requireValue(opened).options + 1)
 				for (const reading of phases) {
-					// An option's text starts at its label's glyph, within the active option's start edge, and
-					// sits back from the label's text by at least four spacer steps, so the groups stagger.
+					// An option's glyph starts at its label's text, and its text sits at least four spacer steps
+					// further in, so every group indents as a tree does.
 					expect(Math.min(...reading.glyphs)).toBeGreaterThanOrEqual(-0.5)
-					expect(Math.max(...reading.glyphs)).toBeLessThan(step)
-					expect(Math.min(...reading.setbacks)).toBeGreaterThanOrEqual(4 * step)
+					expect(Math.max(...reading.glyphs)).toBeLessThanOrEqual(0.5)
+					expect(Math.min(...reading.texts)).toBeGreaterThanOrEqual(4 * step)
+					expect(Math.min(...reading.indents)).toBeGreaterThanOrEqual(4 * step)
 				}
+				console.info(
+					`go-to rows at ${width}: height ${Math.min(...phases.flatMap((reading) => reading.heights))}, indent ${Math.min(...phases.flatMap((reading) => reading.indents))}, slot ${Math.min(...phases.flatMap((reading) => reading.slots))}`,
+				)
 			} finally {
 				showcase.destroy()
 				await page.viewport(original.width, original.height)

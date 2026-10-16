@@ -1190,8 +1190,9 @@ export function createContents(
  * `clock-history` icon, then one group per contents group that holds a section, labelled by a
  * `dropdown-header` with the contents group label's type classes and icon, the icon set `gap-3` from
  * the title. Each option is
- * an `a.dropdown-item.text-wrap[role="option"]` linking to its section, so its text starts under
- * its group label's glyph, set back from the label's text; its text is the section title, with
+ * an `a.dropdown-item.text-wrap.hstack.ps-5[role="option"]` linking to its section. It leads with its
+ * own glyph (the section's icon, else `hash`) under its group label's text, and its text sits
+ * further in; its text is the section title, with
  * provenance supplied through its description, so its text equals the matching contents link. The
  * empty row `No matching sections` sits beside the listbox. The footer's key hints read
  * `↑ ↓ to move` and `Enter to go` at every width and `Esc to close` from `sm`, beside the header's
@@ -1275,16 +1276,19 @@ export function createGoTo(
 		label.append(group.title)
 		entry.append(label)
 		for (const section of members) {
-			// The stock item inset starts an option's text under its label's glyph, set back from the
-			// label's text, so each group label reads as a heading over its options.
-			const option = buildElement(document, 'a', 'dropdown-item text-wrap', section.title)
+			// Each option leads with its own glyph and ps-5 sets it under its label's text, as a tree row
+			// is. It is hstack, not d-flex, so a filtered option's [hidden] still wins.
+			const option = buildElement(document, 'a', 'dropdown-item text-wrap hstack gap-2 ps-5')
+			const glyph = createIcon(document, section.icon ?? 'hash')
+			glyph.classList.add('flex-shrink-0')
+			option.append(glyph, section.title)
 			option.href = `#${section.id}`
 			option.setAttribute('role', 'option')
 			if (
 				['layout', 'content', 'forms', 'components', 'helpers', 'utilities'].includes(group.id) &&
 				(section.kind === 'veneer-class' || section.kind === 'native')
 			) {
-				const mark = buildElement(document, 'span', 'badge text-bg-secondary ms-2', 'Veneer')
+				const mark = buildElement(document, 'span', 'badge text-bg-secondary', 'Veneer')
 				mark.setAttribute('aria-hidden', 'true')
 				option.setAttribute('aria-describedby', provenance.id)
 				option.append(mark)

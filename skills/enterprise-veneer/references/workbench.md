@@ -360,16 +360,17 @@ Take these answers from the Harborline pages:
   `small fw-semibold text-uppercase text-body-secondary d-flex align-items-center gap-3 px-3 pt-2 pb-1`
   with `role="presentation"`, a glyph first (`clock-history` for Recent and the Contents
   group's icon for every other group), then the title. Write each option as
-  `a.dropdown-item.text-wrap[role=option]` at the stock item inset, so its text starts under
-  the label's glyph, set back from the label's text, and the groups stagger. Take
+  `a.dropdown-item.text-wrap.hstack.gap-2.ps-5[role=option]` with its own leading glyph (the
+  section's icon, else `hash`), so its glyph starts under the label's text and its text sits
+  further in, as a tree sets its rows. Take
   `text-body-secondary` in place of `dropdown-header`, whose menu ink reads 3.29:1 on a menu
   in the dark color mode.
 - Show the `↑ ↓ to move` and `Enter to go` hints at every width and `Esc to close` from
   `sm`, beside the header's close button, so the footer keeps one row from 320 px.
 - Read the alignment through ranges at 1280 and 390 px, on the first open and after a Recent
-  pick: each option's text starts at its label's glyph, within one spacer step, 0.25rem, and
-  sits back from the label's text by at least four steps. Plant a `dropdown-item ps-5` as the
-  control, which starts at or right of the label's
+  pick: each option's glyph starts at its label's text, within half a pixel, and its text sits
+  further in by at least four spacer steps, 0.25rem. Plant a text-only `dropdown-item` as the
+  control, which starts left of the label's
   text. A grouped
   listbox the engine renders, as the Combobox does from an `optgroup`, takes no such inset
   from authored markup (library gap 44).

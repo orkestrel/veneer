@@ -538,6 +538,42 @@ describe('section census', () => {
 		}
 	})
 
+	it("draws every Command palette option as a dropdown item with a leading glyph, the grouped routes under their label's text", async () => {
+		try {
+			await buildShowcase()
+			await clickContents('Command palette')
+			const section = requireValue(document.getElementById('command-palette'))
+			const actions = requireValue(section.querySelector('#command-palette-actions'))
+			const routes = requireValue(section.querySelector('#command-palette-recent'))
+			const flat = [...actions.querySelectorAll('[role="option"]')]
+			expect(flat).toHaveLength(3)
+			for (const option of flat) {
+				expect(option.className).toBe('dropdown-item text-wrap hstack gap-2')
+				expect(option.firstElementChild?.matches('svg.bi.flex-shrink-0')).toBe(true)
+			}
+			const grouped = [...routes.querySelectorAll('[role="option"]')]
+			expect(grouped).toHaveLength(3)
+			for (const option of grouped) {
+				expect(option.className).toBe('dropdown-item text-wrap hstack gap-2 ps-5')
+				expect(option.firstElementChild?.matches('svg.bi-flag.flex-shrink-0')).toBe(true)
+			}
+			const headers = [...routes.querySelectorAll('.dropdown-header')]
+			expect(
+				headers.map((header) => header.firstElementChild?.getAttribute('class')),
+			).toStrictEqual(['bi bi-clock-history', 'bi bi-truck'])
+			const hints = [...actions.querySelectorAll('.modal-footer > span')]
+			expect(hints.map((hint) => hint.className)).toStrictEqual(['', '', 'd-none d-sm-inline'])
+			expect(hints.map((hint) => hint.textContent?.trim())).toStrictEqual([
+				'↑ ↓ to move',
+				'Enter to run',
+				'Esc to close',
+			])
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', `${location.pathname}${location.search}`)
+		}
+	})
+
 	it('admits the icon tokens the icon templates name, and no other bi- token', () => {
 		expect([...ICON_TOKENS].sort()).toStrictEqual(
 			['bi', ...Object.keys(ICONS).map((name) => `bi-${name}`)].sort(),
