@@ -1,7 +1,7 @@
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../dist/src/styles/index.css?raw'
 import * as entry from '@src/browser'
-import { createRecorder, waitForCondition } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import { userEvent, page } from 'vitest/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { readAXNode, renderTagsFixture } from '../../setupBrowser.js'
@@ -26,6 +26,73 @@ describe('Tags', () => {
 			fixture.root.remove()
 		}
 	})
+	it('writes the status output after the host so the host ends where the field ends', () => {
+		const fixture = renderTagsFixture()
+		const tags = entry.createTags(fixture.host)
+		try {
+			const output = fixture.root.querySelector('[data-vn-status]')
+			const field = fixture.host.querySelector('.form-control')
+			expect(output).not.toBeNull()
+			expect(output?.previousElementSibling).toBe(fixture.host)
+			expect(fixture.host.contains(output)).toBe(false)
+			expect(output?.getAttribute('aria-live')).toBe('polite')
+			const gap =
+				(field?.getBoundingClientRect().bottom ?? 0) - fixture.host.getBoundingClientRect().bottom
+			expect(Math.abs(gap)).toBeLessThan(1)
+			fixture.host.after(document.createElement('p'))
+			tags.destroy()
+			expect(fixture.root.querySelector('[data-vn-status]')).toBeNull()
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+	it('refuses a host with no parent before borrowing controls, adding chips, or binding listeners', () => {
+		const fixture = renderTagsFixture()
+		fixture.host.remove()
+		try {
+			// The platform reading that makes the refusal necessary: after() on a parentless node does nothing.
+			const probe = document.createElement('div')
+			const lost = document.createElement('output')
+			expect(() => probe.after(lost)).not.toThrow()
+			expect(lost.parentNode).toBeNull()
+			expect(() => entry.createTags(fixture.host)).toThrow(
+				expect.objectContaining({ code: 'LISTBOX_ANATOMY' }),
+			)
+			expect(fixture.control.hasAttribute('aria-hidden')).toBe(false)
+			expect(fixture.input.hidden).toBe(false)
+			expect(fixture.host.querySelector('[data-vn-status]')).toBeNull()
+			expect(fixture.host.querySelector('[data-vn-tokens]')?.children).toHaveLength(0)
+			const before = [...fixture.control.selectedOptions].length
+			fixture.input.value = 'late@example.test'
+			fixture.input.dispatchEvent(
+				new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+			)
+			expect([...fixture.control.selectedOptions]).toHaveLength(before)
+			expect(fixture.host.querySelector('[data-vn-tokens]')?.children).toHaveLength(0)
+			expect(new entry.Registry(document).component(entry.createTagsPlugin(), fixture.host)).toBe(
+				undefined,
+			)
+		} finally {
+			fixture.root.remove()
+		}
+	})
+	it('keeps the status output beside a host inside a fragment when the fragment is inserted', () => {
+		const fixture = renderTagsFixture()
+		const fragment = document.createDocumentFragment()
+		fragment.append(fixture.host)
+		const tags = entry.createTags(fixture.host)
+		try {
+			const output = requireValue(fragment.querySelector('[data-vn-status]'))
+			expect(fixture.host.nextElementSibling).toBe(output)
+			fixture.root.append(fragment)
+			expect(fixture.host.nextElementSibling).toBe(output)
+			expect(fixture.root.contains(output)).toBe(true)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
 	it('announces an Enter refusal without an obsolete suggestion count', async () => {
 		const fixture = renderTagsFixture()
 		const tags = entry.createTags(fixture.host)
@@ -38,10 +105,10 @@ describe('Tags', () => {
 			await waitForCondition(
 				'the refusal replaces the pending count',
 				() =>
-					fixture.host.querySelector('[data-vn-status]')?.textContent ===
+					fixture.root.querySelector('[data-vn-status]')?.textContent ===
 					'desk@example.test is already added.',
 			)
-			expect(fixture.host.querySelector('[data-vn-status]')?.textContent).toBe(
+			expect(fixture.root.querySelector('[data-vn-status]')?.textContent).toBe(
 				'desk@example.test is already added.',
 			)
 		} finally {
@@ -249,7 +316,7 @@ describe('Tags', () => {
 			await waitForCondition(
 				'batch status is announced',
 				() =>
-					fixture.host.querySelector('[data-vn-status]')?.textContent ===
+					fixture.root.querySelector('[data-vn-status]')?.textContent ===
 					'Added crew@example.test. desk@example.test is already added. Added pilot@example.test. A maximum of 3 tags is allowed.',
 			)
 			expect(fixture.input.value).toBe('extra@example.test')
@@ -257,7 +324,7 @@ describe('Tags', () => {
 			await waitForCondition(
 				'a repeated refusal is announced',
 				() =>
-					fixture.host.querySelector('[data-vn-status]')?.textContent ===
+					fixture.root.querySelector('[data-vn-status]')?.textContent ===
 					'A maximum of 3 tags is allowed.',
 			)
 		} finally {
@@ -316,7 +383,7 @@ describe('Tags', () => {
 			tags.remove('crew@example.test')
 			tags.destroy()
 			expect(fixture.control.outerHTML).toBe(original)
-			expect(fixture.host.querySelectorAll('[data-vn-tokens] > *, output')).toHaveLength(0)
+			expect(fixture.root.querySelectorAll('[data-vn-tokens] > *, output')).toHaveLength(0)
 			expect(fixture.input.hasAttribute('role')).toBe(false)
 			expect(tags.add('late')).toBe(false)
 		} finally {

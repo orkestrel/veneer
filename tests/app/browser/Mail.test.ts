@@ -1168,7 +1168,9 @@ describe('Mail compose recipient', () => {
 		const host = requireValue(dialog.querySelector<HTMLElement>('[data-mail-recipient]'))
 		const frame = requireValue(host.querySelector<HTMLElement>('.dropdown-menu'))
 		const listbox = requireValue(host.querySelector<HTMLElement>('[role="listbox"]'))
-		const status = requireValue(host.querySelector<HTMLOutputElement>('output[data-vn-status]'))
+		const status = requireValue(
+			dialog.querySelector<HTMLOutputElement>('[data-mail-recipient] + output[data-vn-status]'),
+		)
 		expect(frame.matches(':popover-open')).toBe(false)
 		expect(status.value).toBe('')
 		await typeAccessible('To (required)', 'ma')
@@ -1340,7 +1342,7 @@ describe('Mail compose recipient', () => {
 		await typeAccessible('To (required)', 'ma')
 		expect(frame.matches(':popover-open')).toBe(true)
 		const status = requireValue(
-			dialog.querySelector<HTMLOutputElement>('[data-mail-recipient] output[data-vn-status]'),
+			dialog.querySelector<HTMLOutputElement>('[data-mail-recipient] + output[data-vn-status]'),
 		)
 		await waitForCondition(
 			'the recipient count is announced before reset',

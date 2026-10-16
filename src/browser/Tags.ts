@@ -51,10 +51,10 @@ export class Tags implements TagsInterface {
 	#backward = false
 
 	/** Borrows the select and composes the token list and suggestion popup.
-	 * @param element - Host with `data-vn-tags`, a multiple select, an empty `ul[data-vn-tokens]`, a text input, and a manual listbox popup.
+	 * @param element - Host with `data-vn-tags`, a parent node, a multiple select, an empty `ul[data-vn-tokens]`, a text input, and a manual listbox popup.
 	 * @param context - Component registry ownership.
 	 * @param options - Token limit, wording, and hooks.
-	 * @throws Thrown for invalid anatomy or a limit that is not a nonnegative integer; partial work is restored.
+	 * @throws Thrown for invalid anatomy, a host with no parent, or a limit that is not a nonnegative integer; partial work is restored.
 	 */
 	constructor(element: HTMLElement, context: ComponentContext<Tags>, options: TagsOptions = {}) {
 		const realm = element.ownerDocument.defaultView ?? window
@@ -80,6 +80,11 @@ export class Tags implements TagsInterface {
 		)
 			throw new VeneerError('TAGS_LIMIT', 'The tag maximum must be a nonnegative integer')
 		const anatomy = readListboxAnatomy(element)
+		if (element.parentNode === null)
+			throw new VeneerError(
+				'LISTBOX_ANATOMY',
+				'Tags require a host that has a parent for the status output',
+			)
 		if (
 			anatomy.frame.getAttribute('popover') !== 'manual' ||
 			anatomy.frame.closest('.input-group') !== null ||
@@ -199,7 +204,7 @@ export class Tags implements TagsInterface {
 			output.setAttribute(TAGS_ATTRIBUTES.status, '')
 			output.setAttribute('aria-live', 'polite')
 			output.setAttribute('aria-atomic', 'true')
-			element.append(output)
+			element.after(output)
 			this.#output = output
 			this.#set(control, 'hidden', null)
 			this.#set(control, 'tabindex', '-1')
