@@ -228,7 +228,7 @@ describe('Files', () => {
 		)
 		expect(readPerception('Files status')).not.toContain('good.txt')
 		expect(readPerception('Files status')).toBe(
-			'No files added. A dropped entry could not be read as a file. Choose files with Add files instead. A file must be PDF, PNG, JPEG, or plain text.',
+			'A dropped entry could not be read as a file. Choose files with Add files instead. A file must be PDF, PNG, JPEG, or plain text.',
 		)
 		expect(readPerception('File list')).toContain('0 files')
 		emitEngineEvent(
@@ -248,7 +248,7 @@ describe('Files', () => {
 			false,
 		)
 		expect(readPerception('Files status')).toBe(
-			'No files added. Choose up to 5 files per batch. A dropped entry could not be read as a file. Choose files with Add files instead. A file must be PDF, PNG, JPEG, or plain text. A file exceeds 5 MiB. A dropped entry could not be read as a file. Choose files with Add files instead.',
+			'Choose up to 5 files per batch. A dropped entry could not be read as a file. Choose files with Add files instead. A file must be PDF, PNG, JPEG, or plain text. A file exceeds 5 MiB. A dropped entry could not be read as a file. Choose files with Add files instead.',
 		)
 		expect(readPerception('File list')).toContain('0 files')
 		dispatchFilesDrop(intake, [bad, good])
@@ -437,15 +437,19 @@ describe('Files', () => {
 		).toBe(true)
 		expect(readContrast(status, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
 		expect(readPerception('Files status')).toBe(
-			'No files added. unaccepted.exe must be PDF, PNG, JPEG, or plain text. unaccepted.exe exceeds 5 MiB.',
+			'unaccepted.exe: must be PDF, PNG, JPEG, or plain text. unaccepted.exe: exceeds 5 MiB.',
 		)
+		const rows = status.querySelectorAll('ul.list-unstyled.mb-0 > li')
+		expect(rows).toHaveLength(2)
+		expect(rows[0]?.textContent).toBe('unaccepted.exe: must be PDF, PNG, JPEG, or plain text.')
+		expect(rows[1]?.textContent).toBe('unaccepted.exe: exceeds 5 MiB.')
 		expect(readPerception('File list')).toContain('0 files')
 		dispatchFilesDrop(requireValue(input.closest<HTMLElement>('[data-vn-intake]')), [
 			valid,
 			invalid,
 		])
 		expect(readPerception('File list')).toContain('0 files')
-		expect(readPerception('Files status')).toContain('unaccepted.exe exceeds 5 MiB.')
+		expect(readPerception('Files status')).toContain('unaccepted.exe: exceeds 5 MiB.')
 		dispatchIntakeSelection(
 			input,
 			Array.from({ length: 6 }, () => valid),

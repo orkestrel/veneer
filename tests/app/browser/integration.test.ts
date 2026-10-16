@@ -427,6 +427,22 @@ async function frameFigure(title: string, id: string, state: string): Promise<vo
 	placed.add(state)
 }
 
+/**
+ * Reads the one page header a Harborline page shows: its `h1`, one bottom border, and no fill or shadow.
+ * @param heading - The text the page's `h1` reads.
+ */
+function expectPageHeader(heading: string): void {
+	const headers = [
+		...document.querySelectorAll<HTMLElement>('[data-workbench-frame] header'),
+	].filter((header) => header.querySelector('h1') !== null && header.checkVisibility())
+	expect(headers).toHaveLength(1)
+	const header = requireValue(headers[0])
+	expect(header.querySelector('h1')?.textContent).toBe(heading)
+	expect(readStyle(header, 'border-bottom-width')).toBe('1px')
+	expect(readStyle(header, 'background-color')).toBe('rgba(0, 0, 0, 0)')
+	expect(readStyle(header, 'box-shadow')).toBe('none')
+}
+
 beforeAll(async () => {
 	JOURNAL.start()
 	if (!CAPTURE) assert.deepEqual(await commands.showcaseFiles(), [])
@@ -2327,6 +2343,7 @@ describe('showcase journeys', () => {
 			await buildJourney(OWN, CAPTURE)
 			await applyPack(packed)
 			await enterPage('Accounts')
+			expectPageHeader('Customer accounts')
 			expect(readPerception('Accounts status')).toBe('12 accounts, no filters set.')
 			expect(readRefusal('button', 'Assign to me')).toContain('not visible and focus-reachable')
 			// The frame keeps its arrival height through a stage, a move, and Clear, whatever the count.
@@ -2500,6 +2517,7 @@ describe('showcase journeys', () => {
 			await buildJourney(OWN, CAPTURE)
 			await applyPack(packed)
 			await enterPage('Dispatch')
+			expectPageHeader('Dispatch overview')
 			expect(readValue('combobox', 'Period')).toBe('today')
 			// The frame keeps its arrival height at every later placement point, and after the page
 			// scrolls to it the whole frame fits under the fixed banner.
@@ -2845,8 +2863,13 @@ describe('showcase journeys', () => {
 			await typeAccessible('Search mail', 'absent-mail')
 			expect(readPerception('Search results')).toBe('No messages in Inbox match “absent-mail”.')
 			expect(
-				page.getByRole('region', { name: 'Inbox', exact: true }).getByRole('button').elements(),
-			).toHaveLength(0)
+				[
+					...page
+						.getByRole('region', { name: 'Inbox', exact: true })
+						.getByRole('button')
+						.elements(),
+				].map((button) => button.textContent.trim()),
+			).toStrictEqual(['Clear search'])
 			await expect
 				.element(
 					page
@@ -4039,6 +4062,23 @@ describe('showcase journeys', () => {
 		expect(readPerception('File details')).toContain('planning.txt')
 		await placeShowcaseCapture(PORTFOLIO, 'files-rejected', CAPTURE)
 		placed.add('files-rejected')
+		await chooseAccessible('Add files', [
+			{ name: 'first.exe', mime: 'application/octet-stream', bytes: [0] },
+			{ name: 'second.exe', mime: 'application/octet-stream', bytes: [0] },
+		])
+		await waitForCondition(
+			'Files lists two refused files on their own rows',
+			() =>
+				document.querySelectorAll('output[data-files-refused] ul.list-unstyled > li').length === 2,
+		)
+		expect(
+			[...document.querySelectorAll('output[data-files-refused] li')].map((row) =>
+				row.textContent.trim(),
+			),
+		).toStrictEqual([
+			'first.exe: must be PDF, PNG, JPEG, or plain text.',
+			'second.exe: must be PDF, PNG, JPEG, or plain text.',
+		])
 		await traverseAccessibleWithin('Files', 'separator', 'File list size')
 		const separator = resolveRendered('separator', 'File list size')
 		expect(separator.getAttribute('aria-valuenow')).toBe('45')
