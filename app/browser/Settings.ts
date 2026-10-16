@@ -1,16 +1,24 @@
 import type { FormInterface, FormSubmission } from '@orkestrel/form'
-import type { VeneerFormInterface } from '@src/browser'
+import type { ConfirmInterface, VeneerFormInterface } from '@src/browser'
 import type { PreferenceRecord, SettingsOptions, SettingsPane, SettingsState } from './types.js'
 import template from './sections/settings.html?raw'
 import { Form } from '@orkestrel/form'
-import { createVeneerForm } from '@src/browser'
+import { createConfirm, createVeneerForm } from '@src/browser'
 import { PREFERENCES_ID, PREFERENCES_SCHEMA, SETTINGS_PANES } from './constants.js'
 import { PreferenceError } from './errors.js'
 import { createIcon } from './factories.js'
 import { selectSettingsPane } from './helpers.js'
 import { Preferences } from './Preferences.js'
 
-/** Composes native preference editing with acknowledged device-local persistence. */
+/**
+ * Composes native preference editing with acknowledged device-local persistence.
+ *
+ * @remarks
+ * Discard, Reload while the draft holds unsaved changes, and the recovery Reset each confirm with a
+ * second press. The status names what an armed Discard or Reload would lose, from the same render
+ * that writes every other status, so no later render overwrites it; the recovery alert already
+ * states what Reset removes.
+ */
 export class Settings {
 	#element: HTMLElement
 	#content: HTMLElement
@@ -18,6 +26,9 @@ export class Settings {
 	#fields: HTMLFieldSetElement
 	#status: HTMLElement
 	#spinner: HTMLElement
+	#discard: ConfirmInterface
+	#reloads: readonly ConfirmInterface[]
+	#reset: ConfirmInterface
 	#panes: ReadonlyMap<SettingsPane, HTMLElement>
 	#pane: SettingsPane = 'rest'
 	#editing: HTMLElement | undefined
@@ -45,12 +56,16 @@ export class Settings {
 		const fields = content?.querySelector('[data-settings-fields]')
 		const status = content?.querySelector('[data-settings-status]')
 		const spinner = content?.querySelector('[data-settings-spinner]')
+		const discard = content?.querySelector('[data-settings-discard]')
+		const recover = content?.querySelector('[data-settings-recover]')
 		if (
 			!(content instanceof HTMLElement) ||
 			!(form instanceof HTMLFormElement) ||
 			!(fields instanceof HTMLFieldSetElement) ||
 			!(status instanceof HTMLElement) ||
-			!(spinner instanceof HTMLElement)
+			!(spinner instanceof HTMLElement) ||
+			!(discard instanceof HTMLButtonElement) ||
+			!(recover instanceof HTMLButtonElement)
 		)
 			throw new Error('Settings template is incomplete')
 		const panes = new Map<SettingsPane, HTMLElement>()
@@ -67,6 +82,19 @@ export class Settings {
 		this.#status = status
 		this.#spinner = spinner
 		this.#panes = panes
+		// Each armed or disarmed gate renders, so the status reads the armed gate's consequence.
+		this.#discard = createConfirm(discard, {
+			on: { arm: () => this.#render(), disarm: () => this.#render() },
+		})
+		this.#reloads = Array.from(
+			content.querySelectorAll<HTMLButtonElement>('button[data-settings-reload]'),
+			(button) =>
+				createConfirm(button, {
+					when: () => this.#document?.dirty === true,
+					on: { arm: () => this.#render(), disarm: () => this.#render() },
+				}),
+		)
+		this.#reset = createConfirm(recover)
 		this.#preferences = new Preferences(options.database)
 		fields.addEventListener(
 			'focusin',
@@ -115,11 +143,12 @@ export class Settings {
 		return this.#destroyed
 	}
 
-	/** Cancels transport, disposes the borrowed binding and owned document, and removes owned markup. */
+	/** Cancels transport, releases the confirmations, disposes the borrowed binding and owned document, and removes owned markup. */
 	destroy(): void {
 		if (this.#destroyed) return
 		this.#destroyed = true
 		this.#listeners.abort()
+		for (const confirm of [this.#discard, ...this.#reloads, this.#reset]) confirm.destroy()
 		if (this.#saving !== undefined) this.#document?.abort(this.#saving)
 		this.#preferences.destroy()
 		this.#adapter?.destroy()
@@ -289,8 +318,14 @@ export class Settings {
 		const pending = this.#saving !== undefined
 		const loading = this.#state === 'loading'
 		// A failed, conflicting, or unavailable state names its sentence in the slot's alert, so the
-		// status carries the draft's own condition there.
-		this.#status.textContent = loading
+		// status carries the draft's own condition there. An armed Discard or Reload names what its
+		// second press would lose ahead of every other sentence.
+		const warning = this.#discard.armed
+			? 'Discard your changes? Choose Confirm to discard them.'
+			: this.#reloads.some((confirm) => confirm.armed)
+				? 'Reload replaces your draft. Choose Confirm to reload.'
+				: undefined
+		const sentence = loading
 			? this.#document === undefined
 				? 'Loading preferences…'
 				: 'Checking device storage… You can keep editing.'
@@ -311,6 +346,7 @@ export class Settings {
 								: this.#record === undefined
 									? 'No saved preferences on this device yet.'
 									: 'No unsaved changes'
+		this.#status.textContent = warning ?? sentence
 		// Nothing is left to save once the saved record matches the draft.
 		const clean = this.#record !== undefined && !dirty
 		this.#spinner.hidden = !pending

@@ -670,4 +670,95 @@ describe('Board', () => {
 		expect(selection.textContent).toBe('1 card selected in Planned.')
 		expect(document.querySelector('[data-board-selection]')).toBeNull()
 	})
+
+	it('arms Cancel on changed card fields and discards them on the second press', async () => {
+		await buildShowcase()
+		await clickAccessibleWithin('Plan a release', 'button', 'Edit Review navigation labels')
+		await waitForCondition(
+			'card editor opens',
+			() => document.activeElement?.id === 'board-card-title',
+		)
+		const dialog = page.getByRole('dialog', { name: 'Edit card', exact: true })
+		await typeAccessible('Notes', ' Check the footer links.')
+		const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true }).element()
+		const save = dialog.getByRole('button', { name: 'Save', exact: true }).element()
+		const resting = [cancel.getBoundingClientRect(), save.getBoundingClientRect()]
+		await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+		expect(page.getByRole('dialog').elements()).toHaveLength(1)
+		expect(cancel.hasAttribute('data-vn-armed')).toBe(true)
+		expect(document.activeElement).toBe(cancel)
+		expect(readPerception('Card editor status')).toBe(
+			'Discard your changes? Choose Confirm to discard them.',
+		)
+		// The warning takes the note's cell, so neither footer button moves under the pointer; the
+		// armed label may only widen Cancel away from Save.
+		expect(
+			[cancel.getBoundingClientRect(), save.getBoundingClientRect()].map((box) => [
+				box.top,
+				box.right,
+			]),
+		).toStrictEqual(resting.map((box) => [box.top, box.right]))
+		await dialog.getByRole('button', { name: 'Confirm', exact: true }).click()
+		await waitForCondition(
+			'the second press discards and closes the editor',
+			() => page.getByRole('dialog').elements().length === 0,
+		)
+		expect(
+			page.getByRole('listitem', { name: 'Review navigation labels', exact: true }).element()
+				.textContent,
+		).not.toContain('Check the footer links.')
+	})
+
+	it('closes the card editor on the first press of Cancel while its fields are unchanged', async () => {
+		await buildShowcase()
+		await clickAccessibleWithin('Plan a release', 'button', 'Add card')
+		await waitForCondition(
+			'card editor opens',
+			() => document.activeElement?.id === 'board-card-title',
+		)
+		const cancel = page.getByRole('button', { name: 'Cancel', exact: true }).element()
+		await clickAccessible('button', 'Cancel')
+		expect(cancel.hasAttribute('data-vn-armed')).toBe(false)
+		await waitForCondition(
+			'an unchanged editor closes at once',
+			() => page.getByRole('dialog').elements().length === 0,
+		)
+	})
+
+	it('turns Close, Escape, and the backdrop into an arming press of Cancel while card fields are changed', async () => {
+		await buildShowcase()
+		await clickAccessibleWithin('Plan a release', 'button', 'Add card')
+		await waitForCondition(
+			'card editor opens',
+			() => document.activeElement?.id === 'board-card-title',
+		)
+		const dialog = page.getByRole('dialog', { name: 'Add card', exact: true })
+		await typeAccessible('Card title (required)', 'Draft card')
+		const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true }).element()
+		const title = page.getByRole('textbox', { name: 'Card title (required)', exact: true })
+		await dialog.getByRole('button', { name: 'Close card editor', exact: true }).click()
+		expect(page.getByRole('dialog').elements()).toHaveLength(1)
+		expect(cancel.hasAttribute('data-vn-armed')).toBe(true)
+		expect(document.activeElement).toBe(cancel)
+		await title.click()
+		expect(cancel.hasAttribute('data-vn-armed')).toBe(false)
+		await userEvent.keyboard('{Escape}')
+		expect(page.getByRole('dialog').elements()).toHaveLength(1)
+		expect(cancel.hasAttribute('data-vn-armed')).toBe(true)
+		await title.click()
+		await page
+			.elementLocator(requireValue(document.getElementById('board-editor')))
+			.click({ position: { x: 8, y: 8 } })
+		expect(page.getByRole('dialog').elements()).toHaveLength(1)
+		expect(cancel.hasAttribute('data-vn-armed')).toBe(true)
+		expect(title.element()).toHaveProperty('value', 'Draft card')
+		await dialog.getByRole('button', { name: 'Confirm', exact: true }).click()
+		await waitForCondition(
+			'the armed Cancel discards and closes',
+			() => page.getByRole('dialog').elements().length === 0,
+		)
+		expect(page.getByRole('listitem', { name: 'Draft card', exact: true }).elements()).toHaveLength(
+			0,
+		)
+	})
 })

@@ -53,7 +53,17 @@
 						semicolons, or line breaks. Press Left at the start of the field to reach the remove
 						buttons.
 					</p>
-					<button class="btn btn-outline-secondary" type="reset">Reset recipients</button>
+					<div class="d-flex flex-wrap align-items-center gap-2">
+						<button class="btn btn-outline-secondary" type="reset" data-vn-confirm data-tags-reset>
+							Reset recipients
+						</button>
+						<output
+							class="small text-body-secondary"
+							aria-live="polite"
+							aria-label="Recipients status"
+							data-tags-warning
+						></output>
+					</div>
 				</form>
 			</div>
 			<figcaption class="card-footer bg-transparent small">

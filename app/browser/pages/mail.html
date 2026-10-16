@@ -312,13 +312,21 @@
 				</form>
 			</div>
 			<div class="modal-footer">
-				<p class="small text-body-secondary w-100">
-					Send saves this sample message to Sent on this page. Nothing leaves this page.
-				</p>
+				<div class="tab-content level small text-body-secondary w-100">
+					<p class="tab-pane active mb-0" data-mail-note>
+						Send saves this sample message to Sent on this page. Nothing leaves this page.
+					</p>
+					<output
+						class="tab-pane active"
+						aria-live="polite"
+						aria-label="Compose status"
+						data-mail-warning
+					></output>
+				</div>
 				<button
 					class="btn btn-outline-secondary"
 					type="button"
-					data-bs-dismiss="modal"
+					data-vn-confirm
 					data-mail-cancel
 					form="mail-compose-form"
 				>

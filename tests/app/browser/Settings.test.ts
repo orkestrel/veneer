@@ -196,6 +196,7 @@ describe('Settings', () => {
 			expect(readSettingsSlot(host)).toContain(unavailable)
 			expect(status.textContent).toBe('Unsaved changes')
 			await clickAccessible('Discard')
+			await clickAccessible('Confirm')
 			expect(readValue('textbox', 'Workspace display name (required)')).toBe('My workspace')
 			expect(document.dirty).toBe(false)
 			expect(readSettingsSlot(host)).toContain(unavailable)
@@ -295,6 +296,7 @@ describe('Settings', () => {
 				expect(readValue('textbox', 'Summary (optional)')).toBe('')
 				expect(host.querySelector('[data-settings-status]')?.textContent).toBe('Unsaved changes')
 				await clickAccessible('Discard')
+				await clickAccessible('Confirm')
 				expect(readValue('textbox', 'Contact email (required)')).toBe('saved@example.test')
 				expect(recovered.dirty).toBe(false)
 			} finally {
@@ -335,6 +337,7 @@ describe('Settings', () => {
 			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Recovery draft')
 			await expect(reader.read()).rejects.toMatchObject({ code: 'invalid' })
 			await clickAccessible('Reset')
+			await clickAccessible('Confirm')
 			await waitForCondition('recovery replaces the baseline', () => settings.document !== fallback)
 			expect(settings.document?.values.name).toBe('Recovery draft')
 			expect(settings.document?.dirty).toBe(true)
@@ -467,7 +470,7 @@ describe('Settings', () => {
 		}
 	})
 
-	it('defers blur feedback through a pointer Discard press and keeps keyboard blur immediate', async () => {
+	it('applies a deferred blur when the arming Discard press ends, clears it on the confirming press, and keeps keyboard blur immediate', async () => {
 		const database = `settings-${crypto.randomUUID()}`
 		const host = document.createElement('section')
 		document.body.append(host)
@@ -481,9 +484,19 @@ describe('Settings', () => {
 				touches.handler(settings.document?.touched.has('email') === true),
 			)
 			await userEvent.fill(email, 'invalid')
+			// The first press arms Discard and holds its click back, so the press ends without a reset and
+			// the binding applies the blur it deferred; the second press reaches the page and discards.
 			await userEvent.click(discard)
-			expect(touches.calls).toEqual([[false]])
+			expect(touches.calls).toEqual([])
+			await waitForCondition(
+				'the arming press applies the deferred blur',
+				() => settings.document?.touched.has('email') === true,
+			)
+			expect(email.getAttribute('aria-invalid')).toBe('true')
+			await userEvent.click(discard)
+			expect(touches.calls).toEqual([[true]])
 			expect(email.value).toBe('')
+			expect(email.getAttribute('aria-invalid')).not.toBe('true')
 			expect(settings.document?.dirty).toBe(false)
 			await userEvent.fill(email, 'invalid')
 			await pressKeys('{Tab}')
@@ -570,15 +583,15 @@ describe('Settings', () => {
 				() => settings.document?.baseline.name === 'Second workspace',
 			)
 			await userEvent.fill(name, 'Unsaved workspace')
-			await userEvent.click(
-				requireValue(host.querySelector<HTMLButtonElement>('[data-settings-discard]')),
-			)
+			const discard = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-discard]'))
+			await userEvent.click(discard)
+			await userEvent.click(discard)
 			expect(name.value).toBe('Second workspace')
 			expect(settings.document?.dirty).toBe(false)
 			await userEvent.fill(name, 'Temporary draft')
-			await userEvent.click(
-				requireValue(host.querySelector<HTMLButtonElement>('[data-settings-reload]')),
-			)
+			const reload = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-reload]'))
+			await userEvent.click(reload)
+			await userEvent.click(reload)
 			await waitForCondition('Settings outcome', () => name.value === 'Second workspace')
 			expect((await reader.read())?.revision).toBe(2)
 			settings.destroy()
@@ -593,6 +606,73 @@ describe('Settings', () => {
 			settings.destroy()
 			reader.destroy()
 			host.remove()
+			await removeDatabase(database)
+		}
+	})
+
+	it('arms Discard and a dirty Reload on the first press, names the loss in the status, and acts on the second', async () => {
+		const database = `settings-${crypto.randomUUID()}`
+		const original = { width: innerWidth, height: innerHeight }
+		const host = document.createElement('section')
+		const style = document.createElement('style')
+		style.textContent = bootstrapSheet + stylesSheet
+		document.head.append(style)
+		document.body.append(host)
+		await page.viewport(1280, 844)
+		const settings = new Settings(host, { database })
+		try {
+			await settings.ready
+			const email = requireValue(host.querySelector<HTMLInputElement>('[name=email]'))
+			const name = requireValue(host.querySelector<HTMLInputElement>('[name=name]'))
+			const status = requireValue(host.querySelector<HTMLElement>('[data-settings-status]'))
+			const bar = requireValue(host.querySelector<HTMLElement>('[data-settings-bar]'))
+			const discard = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-discard]'))
+			const reload = requireValue(
+				host.querySelector<HTMLButtonElement>('[data-settings-bar] [data-settings-reload]'),
+			)
+			await userEvent.fill(email, 'team@example.com')
+			await userEvent.fill(name, 'Saved workspace')
+			await userEvent.click(
+				requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]')),
+			)
+			await waitForCondition(
+				'Settings outcome',
+				() => settings.document?.baseline.name === 'Saved workspace',
+			)
+			await userEvent.fill(name, 'Unsaved workspace')
+			const height = bar.getBoundingClientRect().height
+			await userEvent.click(discard)
+			expect(name.value).toBe('Unsaved workspace')
+			expect(discard.hasAttribute('data-vn-armed')).toBe(true)
+			expect(document.activeElement).toBe(discard)
+			expect(status.textContent).toBe('Discard your changes? Choose Confirm to discard them.')
+			// The warning fits the line the bar's sizer holds from lg, so the bar keeps its height.
+			expect(bar.getBoundingClientRect().height).toBe(height)
+			await userEvent.keyboard('{Escape}')
+			expect(discard.hasAttribute('data-vn-armed')).toBe(false)
+			expect(status.textContent).toBe('Saved on this device. Newer changes are not saved.')
+			await userEvent.click(discard)
+			await userEvent.click(discard)
+			expect(name.value).toBe('Saved workspace')
+			expect(settings.document?.dirty).toBe(false)
+			// A clean Reload has nothing to lose, so its first press reloads.
+			await userEvent.click(reload)
+			expect(reload.hasAttribute('data-vn-armed')).toBe(false)
+			await waitForCondition('Settings outcome', () => status.textContent === 'No unsaved changes')
+			await userEvent.fill(name, 'Temporary draft')
+			await userEvent.click(reload)
+			expect(reload.hasAttribute('data-vn-armed')).toBe(true)
+			expect(status.textContent).toBe('Reload replaces your draft. Choose Confirm to reload.')
+			expect(bar.getBoundingClientRect().height).toBe(height)
+			expect(name.value).toBe('Temporary draft')
+			await userEvent.click(reload)
+			await waitForCondition('Settings outcome', () => name.value === 'Saved workspace')
+			expect(settings.document?.dirty).toBe(false)
+		} finally {
+			settings.destroy()
+			host.remove()
+			style.remove()
+			await page.viewport(original.width, original.height)
 			await removeDatabase(database)
 		}
 	})
@@ -628,9 +708,9 @@ describe('Settings', () => {
 			expect(settings.document?.values.name).toBe('Draft B')
 			expect(settings.document?.dirty).toBe(true)
 			expect(host.textContent).toContain('Newer changes are not saved')
-			await userEvent.click(
-				requireValue(host.querySelector<HTMLButtonElement>('[data-settings-discard]')),
-			)
+			const discard = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-discard]'))
+			await userEvent.click(discard)
+			await userEvent.click(discard)
 			expect(name.value).toBe('Snapshot A')
 		} finally {
 			block.release()
@@ -762,13 +842,16 @@ describe('Settings', () => {
 			)
 			expect(settings.document?.values.email).toBe('draft@example.com')
 			expect(settings.document?.dirty).toBe(true)
-			await userEvent.click(
-				requireValue(
-					host.querySelector<HTMLButtonElement>(
-						'[data-settings-pane=conflict] [data-settings-reload]',
-					),
+			const reload = requireValue(
+				host.querySelector<HTMLButtonElement>(
+					'[data-settings-pane=conflict] [data-settings-reload]',
 				),
 			)
+			// The draft differs from the saved revision, so the alert's Reload arms on its first press.
+			await userEvent.click(reload)
+			expect(reload.hasAttribute('data-vn-armed')).toBe(true)
+			expect(settings.document?.values.email).toBe('draft@example.com')
+			await userEvent.click(reload)
 			await waitForCondition(
 				'Settings outcome',
 				() => settings.document?.values.name === 'Another tab',
@@ -832,9 +915,13 @@ describe('Settings', () => {
 			} finally {
 				control.root.remove()
 			}
-			await userEvent.click(
-				requireValue(host.querySelector<HTMLButtonElement>('[data-settings-recover]')),
-			)
+			// The first press arms Reset and removes nothing; the alert beside it already names the loss.
+			await userEvent.click(button)
+			expect(button.hasAttribute('data-vn-armed')).toBe(true)
+			expect(document.activeElement).toBe(button)
+			await expect(reader.read()).rejects.toMatchObject({ code: 'invalid' })
+			expect(settings.document).toBeUndefined()
+			await userEvent.click(button)
 			await waitForCondition('Settings outcome', () => settings.document !== undefined)
 			expect(await reader.read()).toBeUndefined()
 		} finally {
@@ -1321,6 +1408,7 @@ describe('Settings', () => {
 			await userEvent.fill(name, 'Second workspace')
 			expect(save.disabled).toBe(false)
 			expect(discard.disabled).toBe(false)
+			await userEvent.click(discard)
 			await userEvent.click(discard)
 			expect(name.value).toBe('Delivery workspace')
 			expect(discard.disabled).toBe(true)

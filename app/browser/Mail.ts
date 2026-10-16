@@ -1,5 +1,6 @@
 import type { FormInterface, FormSchema, FormSubmission, FormValues } from '@orkestrel/form'
 import type {
+	ConfirmInterface,
 	TagsInterface,
 	TagsNotice,
 	ModalInterface,
@@ -14,6 +15,7 @@ import { arrayOf, isString } from '@orkestrel/contract'
 import {
 	MODAL_EVENTS,
 	OFFCANVAS_EVENTS,
+	createConfirm,
 	createTags,
 	describeTagsNotice,
 	createModal,
@@ -36,7 +38,9 @@ import { buildElement } from './helpers.js'
  * shows the reader as a drawer, and closing it returns focus to the chosen message. Compose
  * binds a fresh `Form` each time the dialog opens and releases it when the dialog closes. The To
  * field suggests the correspondents in `MAIL_CONTACTS` and admits any address; the field is
- * created once with the dialog and destroyed with the page.
+ * created once with the dialog and destroyed with the page. While the draft differs from what the
+ * dialog opened with, Cancel confirms with a second press, and Close, Escape, and the backdrop arm
+ * Cancel instead of closing; the footer note gives way to the discard warning while it is armed.
  */
 export class Mail implements PageInterface {
 	readonly #stage: HTMLElement
@@ -61,6 +65,10 @@ export class Mail implements PageInterface {
 	readonly #menu: HTMLElement
 	readonly #status: HTMLOutputElement
 	readonly #form: HTMLFormElement
+	readonly #cancel: HTMLButtonElement
+	readonly #note: HTMLElement
+	readonly #warning: HTMLOutputElement
+	readonly #confirm: ConfirmInterface
 	readonly #folders: OffcanvasInterface
 	readonly #drawer: OffcanvasInterface
 	readonly #modal: ModalInterface
@@ -152,6 +160,9 @@ export class Mail implements PageInterface {
 		const recipient = stage.querySelector<HTMLElement>('[data-mail-recipient]')
 		const contacts = stage.querySelector<HTMLElement>('[data-mail-contacts]')
 		const notifications = stage.querySelector<HTMLElement>('[data-mail-notifications]')
+		const cancel = stage.querySelector<HTMLButtonElement>('button[data-mail-cancel]')
+		const note = stage.querySelector<HTMLElement>('[data-mail-note]')
+		const warning = stage.querySelector<HTMLOutputElement>('output[data-mail-warning]')
 		if (
 			folderList === null ||
 			title === null ||
@@ -178,7 +189,10 @@ export class Mail implements PageInterface {
 			form === null ||
 			recipient === null ||
 			contacts === null ||
-			notifications === null
+			notifications === null ||
+			cancel === null ||
+			note === null ||
+			warning === null
 		)
 			throw new Error('Mail fragment is incomplete')
 		this.#stage = stage
@@ -202,6 +216,13 @@ export class Mail implements PageInterface {
 		this.#menu = menu
 		this.#status = status
 		this.#form = form
+		this.#cancel = cancel
+		this.#note = note
+		this.#warning = warning
+		this.#confirm = createConfirm(cancel, {
+			when: () => this.#draft?.dirty === true,
+			on: { arm: () => this.#warn(), disarm: () => this.#warn() },
+		})
 		const now = Date.now()
 		for (const message of MAIL_MESSAGES) {
 			this.#stamps.set(message.id, new Date(now - message.minutes * 60_000).toISOString())
@@ -259,6 +280,7 @@ export class Mail implements PageInterface {
 			.querySelector('[data-mail-searchbar]')
 			?.addEventListener('submit', (event) => event.preventDefault(), settings)
 		reader.addEventListener(OFFCANVAS_EVENTS.close, () => this.#return(), settings)
+		dialog.addEventListener(MODAL_EVENTS.hide, (event) => this.#guard(event), settings)
 		dialog.addEventListener(MODAL_EVENTS.close, () => this.#release(), settings)
 		// The stage hears a submit after the form's own binding has refused or prepared it.
 		stage.addEventListener(
@@ -283,14 +305,13 @@ export class Mail implements PageInterface {
 		this.#clock?.write()
 	}
 
-	/** Releases the two drawers, the dialog, the toast, the compose binding, timers, and listeners. */
+	/** Releases the two drawers, the dialog, the Cancel confirmation, the toast, the compose binding, timers, and listeners. */
 	destroy(): void {
 		if (this.#lifetime.signal.aborted) return
 		this.#lifetime.abort()
-		this.#adapter?.destroy()
-		this.#draft?.destroy()
-		this.#adapter = undefined
-		this.#draft = undefined
+		this.#confirm.destroy()
+		this.#warn()
+		this.#forget()
 		for (const clock of this.#clocks.values()) clock.destroy()
 		this.#clocks.clear()
 		this.#clock?.destroy()
@@ -593,6 +614,9 @@ export class Mail implements PageInterface {
 		if (message !== undefined) this.#choose(message, button)
 		if (button.hasAttribute('data-mail-compose')) this.#write(undefined, button)
 		if (button.hasAttribute('data-mail-reply')) this.#write(this.#selected, button)
+		// The confirmation lets a press of Cancel reach this listener only while the draft is clean or
+		// on its second press.
+		if (button.hasAttribute('data-mail-cancel')) this.#discard()
 		if (button.hasAttribute('data-mail-archive')) this.#move('archive')
 		if (button.hasAttribute('data-mail-undo')) this.#restore()
 		const action = button.dataset.mailAction
@@ -717,9 +741,11 @@ export class Mail implements PageInterface {
 	#write(id: string | undefined, opener: HTMLElement): void {
 		if (this.#modal.phase !== 'hidden') return
 		const message = this.#messages.find((entry) => entry.id === id)
+		// The draft opens with an empty recipient list, so a refused Send of an empty draft leaves it
+		// clean and Cancel closes without arming.
 		const values: FormValues =
 			message === undefined
-				? {}
+				? { to: [] }
 				: {
 						to: message.folder === 'sent' ? message.recipient : [message.email],
 						subject: message.subject.startsWith('Re: ')
@@ -732,9 +758,7 @@ export class Mail implements PageInterface {
 	}
 
 	#bind(values: FormValues): void {
-		this.#adapter?.destroy()
-		this.#draft?.destroy()
-		this.#form.reset()
+		this.#release()
 		const draft = new Form(this.#schema, {
 			values,
 			on: {
@@ -827,12 +851,39 @@ export class Mail implements PageInterface {
 		this.#notify('Saved to Sent. Nothing left this page.', false)
 	}
 
-	// Cancel, Close, Escape, a sent message, and a departure all release the compose draft unsent.
-	#release(): void {
+	// A clean or confirmed Cancel drops the draft before the dialog hides, so the hide guard lets it
+	// close; the fields keep their text until the dialog has closed.
+	#discard(): void {
+		if (this.#modal.phase !== 'shown') return
+		this.#forget()
+		this.#modal.hide()
+	}
+
+	// A draft that differs from what the dialog opened with turns Close, Escape, and the backdrop into
+	// an arming press of Cancel, so every exit that would lose it passes through Cancel's second press.
+	#guard(event: Event): void {
+		if (this.#draft?.dirty !== true) return
+		event.preventDefault()
+		if (!this.#confirm.armed) this.#cancel.click()
+	}
+
+	// The footer note and the discard warning share one cell, so arming moves neither button.
+	#warn(): void {
+		const armed = this.#confirm.armed
+		this.#warning.value = armed ? 'Discard this message? Choose Confirm to discard it.' : ''
+		this.#note.classList.toggle('active', !armed)
+	}
+
+	#forget(): void {
 		this.#adapter?.destroy()
 		this.#draft?.destroy()
 		this.#adapter = undefined
 		this.#draft = undefined
+	}
+
+	// Cancel, Close, Escape, a sent message, and a departure all release the compose draft unsent.
+	#release(): void {
+		this.#forget()
 		this.#form.reset()
 	}
 }

@@ -1,6 +1,6 @@
-import type { IntakeInterface, SplitterInterface } from '@src/browser'
+import type { ConfirmInterface, IntakeInterface, SplitterInterface } from '@src/browser'
 import type { Attachment } from './types.js'
-import { createIntake, createSplitter } from '@src/browser'
+import { createConfirm, createIntake, createSplitter } from '@src/browser'
 import { FILE_KINDS, FILE_LIMITS, FILE_PANES } from './constants.js'
 import { createIcon } from './factories.js'
 import {
@@ -12,7 +12,14 @@ import {
 } from './helpers.js'
 import { FILES_TEMPLATE } from './templates.js'
 
-/** Composes page-session attachments over native Intake and responsive Splitter lifetimes. */
+/**
+ * Composes page-session attachments over native Intake and responsive Splitter lifetimes.
+ *
+ * @remarks
+ * Reset drops every held file, which takes more than one act to restore, so while files are held
+ * it confirms with a second press and the status names the consequence while it is armed. With no
+ * file held it only restores the list size and acts at once.
+ */
 export class Files {
 	readonly #host: HTMLElement
 	readonly #nodes: readonly Node[]
@@ -20,6 +27,7 @@ export class Files {
 	readonly #status: HTMLOutputElement
 	readonly #panes: HTMLElement
 	readonly #intake: IntakeInterface
+	readonly #confirm: ConfirmInterface
 	readonly #media: MediaQueryList
 	readonly #observer: ResizeObserver
 	readonly #lifetime = new AbortController()
@@ -43,7 +51,15 @@ export class Files {
 		const intake = host.querySelector<HTMLElement>('[data-vn-intake]')
 		const frame = host.querySelector<HTMLElement>('[data-files-frame]')
 		const panes = frame?.querySelector<HTMLElement>('[data-vn-splitter]') ?? null
-		if (input === null || status === null || intake === null || frame === null || panes === null)
+		const reset = host.querySelector<HTMLButtonElement>('button[data-files-reset]')
+		if (
+			input === null ||
+			status === null ||
+			intake === null ||
+			frame === null ||
+			panes === null ||
+			reset === null
+		)
 			throw new Error('Files template is incomplete')
 		this.#input = input
 		this.#status = status
@@ -88,6 +104,17 @@ export class Files {
 			},
 		})
 		this.#compose()
+		const warning =
+			'Reset removes every held file and restores the list size. Choose Confirm to reset.'
+		this.#confirm = createConfirm(reset, {
+			when: () => this.#entries.length > 0,
+			on: {
+				arm: () => this.#announce(warning),
+				disarm: () => {
+					if (this.#status.value === warning) this.#announce(this.#tally())
+				},
+			},
+		})
 		// The input's box follows visibility and width but never the splitter, so reconciling inside
 		// the observer's own delivery can't resize the observed box.
 		this.#observer = new ResizeObserver(() => this.reveal())
@@ -114,10 +141,11 @@ export class Files {
 		this.#refresh()
 	}
 
-	/** Releases borrowed files and engine, observer, and listener ownership. */
+	/** Releases borrowed files and engine, confirmation, observer, and listener ownership. */
 	destroy(): void {
 		if (this.#lifetime.signal.aborted) return
 		this.#lifetime.abort()
+		this.#confirm.destroy()
 		this.#observer.disconnect()
 		this.#intake.destroy()
 		this.#splitter?.destroy()
@@ -351,13 +379,15 @@ export class Files {
 	// The first action that admits no file returns a refusal to the count of held files, because the
 	// refusal described the batch and not the list a person now works on.
 	#settle(): void {
-		if (!this.#status.hasAttribute('data-files-refused')) return
+		if (this.#status.hasAttribute('data-files-refused')) this.#announce(this.#tally())
+	}
+
+	// Counts the held files, the sentence a refusal or a disarmed Reset returns to.
+	#tally(): string {
 		const held = this.#entries.length
-		this.#announce(
-			held === 0
-				? 'No files added.'
-				: `${held} ${held === 1 ? 'file' : 'files'} held on this page.`,
-		)
+		return held === 0
+			? 'No files added.'
+			: `${held} ${held === 1 ? 'file' : 'files'} held on this page.`
 	}
 
 	#announce(message: string | readonly string[], refused = false): void {

@@ -313,6 +313,83 @@ describe('Records', () => {
 		}
 	})
 
+	it.each([320, 1280])(
+		'arms Reset while a review is held, names the loss inside the status sizer, and resets on the second press at %i',
+		async (width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			try {
+				await page.viewport(width, 844)
+				await buildShowcase()
+				await page
+					.getByRole('navigation', { name: 'Examples', exact: true })
+					.getByRole('link', { name: 'Records', exact: true })
+					.click()
+				await waitForCondition(
+					'records destination is active',
+					() =>
+						document.querySelector('[data-workbench-screen=records]')?.hasAttribute('hidden') ===
+						false,
+				)
+				const region = page.getByRole('region', { name: 'Review the work', exact: true })
+				const navigation = region.getByRole('row', { name: /Navigation labels/u })
+				await clickAccessibleWithin('Review the work', 'checkbox', 'Select Navigation labels')
+				await clickAccessibleWithin('Review the work', 'button', 'Mark reviewed')
+				const status = page.getByRole('status', { name: 'Records status', exact: true }).element()
+				const sizer = requireValue(status.previousElementSibling)
+				const resting = readPerception('Records status')
+				const reset = region.getByRole('button', { name: 'Reset', exact: true }).element()
+				await clickAccessibleWithin('Review the work', 'button', 'Reset')
+				expect(reset.hasAttribute('data-vn-armed')).toBe(true)
+				expect(document.activeElement).toBe(reset)
+				expect(
+					navigation.getByRole('cell', { name: 'Reviewed', exact: true }).element().textContent,
+				).toBe('Reviewed')
+				expect(readPerception('Records status')).toBe(
+					'Reset drops your reviews. Choose Confirm to reset.',
+				)
+				// The warning fits the box the sizer reserves, so nothing under the status moves.
+				expect(status.getBoundingClientRect().height).toBeLessThanOrEqual(
+					sizer.getBoundingClientRect().height,
+				)
+				await userEvent.keyboard('{Escape}')
+				expect(reset.hasAttribute('data-vn-armed')).toBe(false)
+				expect(readPerception('Records status')).toBe(resting)
+				await clickAccessibleWithin('Review the work', 'button', 'Reset')
+				await clickAccessibleWithin('Review the work', 'button', 'Confirm')
+				expect(
+					navigation.getByRole('cell', { name: 'Open', exact: true }).element().textContent,
+				).toBe('Open')
+				expect(region.getByRole('button', { name: 'Undo', exact: true }).element()).toHaveProperty(
+					'disabled',
+					true,
+				)
+				expect(readPerception('Records status')).toBe('8 matching records.')
+			} finally {
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
+
+	it('clears the filters on the first press of Reset while every record matches the sample', async () => {
+		await buildShowcase()
+		await page
+			.getByRole('navigation', { name: 'Examples', exact: true })
+			.getByRole('link', { name: 'Records', exact: true })
+			.click()
+		await waitForCondition(
+			'records destination is active',
+			() =>
+				document.querySelector('[data-workbench-screen=records]')?.hasAttribute('hidden') === false,
+		)
+		const region = page.getByRole('region', { name: 'Review the work', exact: true })
+		await region.getByRole('combobox', { name: 'Status', exact: true }).selectOptions('Reviewed')
+		expect(readPerception('Records status')).toBe('2 matching records.')
+		const reset = region.getByRole('button', { name: 'Reset', exact: true }).element()
+		await clickAccessibleWithin('Review the work', 'button', 'Reset')
+		expect(reset.hasAttribute('data-vn-armed')).toBe(false)
+		expect(readPerception('Records status')).toBe('8 matching records.')
+	})
+
 	it('filters by status, selects the visible page, and cycles the remaining sortable headers', async () => {
 		await buildShowcase()
 		await page

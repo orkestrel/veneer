@@ -1,19 +1,29 @@
 import type { TableInterface, TableRow } from '@orkestrel/table'
-import type { ResizerInterface, VeneerTableInterface } from '@src/browser'
+import type { ConfirmInterface, ResizerInterface, VeneerTableInterface } from '@src/browser'
 import { createTable } from '@orkestrel/table'
-import { createResizer, createVeneerTable } from '@src/browser'
+import { createConfirm, createResizer, createVeneerTable } from '@src/browser'
 import { RECORD_ROWS, RECORD_SCHEMA } from './constants.js'
 import { renderRecordDetail, renderRecordRow } from './helpers.js'
 import { RECORDS_TEMPLATE } from './templates.js'
 
-/** Composes session records through Table managers, the native Bootstrap adapter, and resizable columns. */
+/**
+ * Composes session records through Table managers, the native Bootstrap adapter, and resizable columns.
+ *
+ * @remarks
+ * Reset returns every record to the sample and drops the held Undo. While a status differs from the
+ * sample or Undo is held it confirms with a second press, and the status names the consequence while
+ * it is armed; otherwise it only clears the filters and acts at once.
+ */
 export class Records {
 	readonly #host: HTMLElement
 	readonly #document: TableInterface
 	readonly #binding: VeneerTableInterface
 	readonly #resizer: ResizerInterface
+	readonly #confirm: ConfirmInterface
 	readonly #lifetime = new AbortController()
 	#undo: readonly TableRow[] | undefined
+	// The status sentence an armed Reset replaced, which returns when it disarms.
+	#rest = ''
 
 	/** Mounts the resettable records example.
 	 * @param host - Example region with its title and lead already mounted.
@@ -22,7 +32,8 @@ export class Records {
 		this.#host = host
 		host.insertAdjacentHTML('beforeend', RECORDS_TEMPLATE)
 		const table = host.querySelector('table')
-		if (table === null) throw new Error('Records template is incomplete')
+		const reset = host.querySelector<HTMLButtonElement>('button[data-record-reset]')
+		if (table === null || reset === null) throw new Error('Records template is incomplete')
 		this.#document = createTable(RECORD_SCHEMA, {
 			rows: RECORD_ROWS,
 			limit: 5,
@@ -65,6 +76,19 @@ export class Records {
 			},
 		})
 		this.#resizer = createResizer(table)
+		const warning = 'Reset drops your reviews. Choose Confirm to reset.'
+		this.#confirm = createConfirm(reset, {
+			when: () => this.#changed(),
+			on: {
+				arm: () => {
+					this.#rest = this.#status()?.value ?? ''
+					this.#announce(warning)
+				},
+				disarm: () => {
+					if (this.#status()?.value === warning) this.#announce(this.#rest)
+				},
+			},
+		})
 		host.addEventListener(
 			'input',
 			(event) => {
@@ -90,9 +114,10 @@ export class Records {
 		this.#refresh()
 	}
 
-	/** Releases the resizer and the borrowed binding before destroying the owned Table document. */
+	/** Releases the Reset confirmation, the resizer, and the borrowed binding before destroying the owned Table document. */
 	destroy(): void {
 		this.#lifetime.abort()
+		this.#confirm.destroy()
 		this.#resizer.destroy()
 		this.#binding.destroy()
 		this.#document.destroy()
@@ -126,6 +151,15 @@ export class Records {
 					this.#document.selection.keys.has(row.id) &&
 					row.status !== 'Reviewed',
 			)
+	}
+
+	// Reports whether Reset would lose work: a status that differs from the sample, or a held Undo.
+	#changed(): boolean {
+		const sample = new Map(RECORD_ROWS.map((row) => [row.id, row.status]))
+		return (
+			this.#undo !== undefined ||
+			this.#document.rows.rows().some((row) => sample.get(row.id) !== row.status)
+		)
 	}
 
 	#act(event: Event): void {
@@ -209,10 +243,12 @@ export class Records {
 		if (region !== null) region.scrollTop = 0
 	}
 
+	#status(): HTMLOutputElement | null {
+		return this.#host.querySelector<HTMLOutputElement>('output[aria-label="Records status"]')
+	}
+
 	#announce(message: string): void {
-		const output = this.#host.querySelector<HTMLOutputElement>(
-			'output[aria-label="Records status"]',
-		)
+		const output = this.#status()
 		if (output !== null) output.value = message
 	}
 }

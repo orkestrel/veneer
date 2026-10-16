@@ -3,6 +3,7 @@ import { createRemotePlugin } from './sections/plugins.js'
 import type { CarouselInterface, IntakeBatch, IntakeIssue } from '@src/browser'
 import {
 	createVeneer,
+	createConfirm,
 	createAutocomplete,
 	createAutocompletePlugin,
 	createComboboxPlugin,
@@ -225,6 +226,33 @@ export class Reference {
 						: describeTagsNotice(notice),
 			})
 			lifetime.signal.addEventListener('abort', () => tags.destroy(), { once: true })
+		}
+		for (const reset of root.querySelectorAll<HTMLButtonElement>(
+			'#input-tags button[data-tags-reset]',
+		)) {
+			const select = reset.form?.querySelector('select')
+			const output = reset.form?.querySelector<HTMLOutputElement>('output[data-tags-warning]')
+			if (select === null || select === undefined || output === null || output === undefined)
+				continue
+			// The engine removes the options it created and restores the authored selection on reset, so
+			// Reset loses work only while the options differ from the ones the markup authored.
+			const authored = new Set(select.options)
+			const warning = 'Reset returns the recipients to Harbor desk. Choose Confirm to reset.'
+			const confirm = createConfirm(reset, {
+				when: () =>
+					Array.from(select.options).some(
+						(option) => !authored.has(option) || option.selected !== option.defaultSelected,
+					),
+				on: {
+					arm: () => {
+						output.value = warning
+					},
+					disarm: () => {
+						output.value = ''
+					},
+				},
+			})
+			lifetime.signal.addEventListener('abort', () => confirm.destroy(), { once: true })
 		}
 		for (const host of root.querySelectorAll<HTMLElement>('#command-palette-recent')) {
 			const output = host.parentElement?.querySelector('output')
@@ -485,15 +513,32 @@ export class Reference {
 				{ signal: lifetime.signal },
 			)
 			for (const action of actions) holdButton(action, true)
+			// Reset is held while the form is clean, so every press that reaches it would drop edits; the
+			// save status names what the second press loses while it is armed.
+			const output = host.querySelector('output')
+			const reset = host.querySelector<HTMLButtonElement>('button[type="reset"]')
+			const warning =
+				'Reset returns the dispatch preferences to their last saved values. Choose Confirm to reset.'
+			const confirm =
+				reset === null
+					? undefined
+					: createConfirm(reset, {
+							on: {
+								arm: () => {
+									if (output !== null) output.value = warning
+								},
+								disarm: () => {
+									if (output !== null && output.value === warning) output.value = 'Unsaved changes'
+								},
+							},
+						})
 			const form = createVeneerForm(host, model, {
 				on: {
 					dirty: () => {
-						const output = host.querySelector('output')
 						if (output !== null) output.value = 'Unsaved changes'
 						for (const action of actions) holdButton(action, false)
 					},
 					clean: () => {
-						const output = host.querySelector('output')
 						if (output !== null) output.value = 'All changes saved'
 						const heir = editing ?? host.querySelector<HTMLElement>('input, select, textarea')
 						for (const action of actions) holdButton(action, true, heir)
@@ -504,6 +549,7 @@ export class Reference {
 			lifetime.signal.addEventListener(
 				'abort',
 				() => {
+					confirm?.destroy()
 					form.destroy()
 					model.destroy()
 				},

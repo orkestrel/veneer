@@ -983,7 +983,9 @@ describe('Accounts', () => {
 			await page
 				.getByRole('textbox', { name: 'Name (required)', exact: true })
 				.fill('Discarded draft')
+			// The typed name arms Cancel on its first press, so the second press discards the draft.
 			await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+			await page.getByRole('button', { name: 'Confirm', exact: true }).click()
 			await waitForCondition(
 				'the canceled editor closes',
 				() => page.getByRole('dialog').elements().length === 0,
@@ -1000,6 +1002,198 @@ describe('Accounts', () => {
 					document.activeElement ===
 					page.getByRole('button', { name: 'New', exact: true }).element(),
 			)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it.each([
+		{ width: 1280, height: 900 },
+		{ width: 390, height: 844 },
+	])(
+		'arms Cancel on a changed draft and discards on the second press without moving the footer at $width × $height',
+		async ({ width, height }) => {
+			try {
+				await page.viewport(width, height)
+				await buildShowcase()
+				await enterPage('Accounts')
+				await page.getByRole('button', { name: 'Open Northwind Freight', exact: true }).click()
+				const drawer = page.getByRole('dialog', { name: 'Northwind Freight', exact: true })
+				await waitForAnimations(drawer.element())
+				await drawer.getByRole('button', { name: 'Edit Northwind Freight', exact: true }).click()
+				const dialog = page.getByRole('dialog', { name: 'Edit account', exact: true })
+				await expect.element(dialog).toBeVisible()
+				await waitForAnimations(dialog.element())
+				await page.getByRole('textbox', { name: 'Notes (optional)', exact: true }).fill('Draft')
+				const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true }).element()
+				const save = dialog.getByRole('button', { name: 'Save', exact: true }).element()
+				const resting = [cancel.getBoundingClientRect(), save.getBoundingClientRect()]
+				await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+				await waitForFrame()
+				expect(page.getByRole('dialog').elements()).toHaveLength(1)
+				expect(cancel.hasAttribute('data-vn-armed')).toBe(true)
+				expect(document.activeElement).toBe(cancel)
+				expect(readPerception('Editor status')).toBe(
+					'Discard your changes? Choose Confirm to discard them.',
+				)
+				// The warning takes the note's cell, so neither footer button moves under the pointer; the
+				// armed label may only widen Cancel away from Save.
+				expect(
+					[cancel.getBoundingClientRect(), save.getBoundingClientRect()].map((box) => [
+						box.top,
+						box.right,
+					]),
+				).toStrictEqual(resting.map((box) => [box.top, box.right]))
+				await dialog.getByRole('button', { name: 'Confirm', exact: true }).click()
+				await waitForCondition(
+					'the second press discards and closes the editor',
+					() => page.getByRole('dialog').elements().length === 0,
+				)
+				await page.getByRole('button', { name: 'Open Northwind Freight', exact: true }).click()
+				await waitForAnimations(drawer.element())
+				expect(
+					readText(page.getByRole('tabpanel', { name: 'Overview', exact: true }).element()),
+				).not.toContain('Draft')
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+			}
+		},
+	)
+
+	it('turns Close, Escape, and the backdrop into an arming press of Cancel while the draft is changed', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Accounts')
+			await page.getByRole('button', { name: 'New', exact: true }).click()
+			const dialog = page.getByRole('dialog', { name: 'New account', exact: true })
+			await expect.element(dialog).toBeVisible()
+			await waitForAnimations(dialog.element())
+			const name = page.getByRole('textbox', { name: 'Name (required)', exact: true })
+			await name.fill('Harbor draft')
+			const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true }).element()
+			await dialog.getByRole('button', { name: 'Close editor', exact: true }).click()
+			await waitForAnimations(document.body)
+			expect(page.getByRole('dialog').elements()).toHaveLength(1)
+			expect(cancel.hasAttribute('data-vn-armed')).toBe(true)
+			expect(document.activeElement).toBe(cancel)
+			expect(readPerception('Editor status')).toBe(
+				'Discard your changes? Choose Confirm to discard them.',
+			)
+			await name.click()
+			expect(cancel.hasAttribute('data-vn-armed')).toBe(false)
+			await userEvent.keyboard('{Escape}')
+			await waitForAnimations(document.body)
+			expect(page.getByRole('dialog').elements()).toHaveLength(1)
+			expect(cancel.hasAttribute('data-vn-armed')).toBe(true)
+			await name.click()
+			const host = requireValue(document.querySelector<HTMLElement>('[data-accounts-modal]'))
+			await page.elementLocator(host).click({ position: { x: 8, y: 8 } })
+			await waitForAnimations(document.body)
+			expect(page.getByRole('dialog').elements()).toHaveLength(1)
+			expect(cancel.hasAttribute('data-vn-armed')).toBe(true)
+			expect(name.element()).toHaveProperty('value', 'Harbor draft')
+			await dialog.getByRole('button', { name: 'Confirm', exact: true }).click()
+			await waitForCondition(
+				'the armed Cancel discards and closes',
+				() => page.getByRole('dialog').elements().length === 0,
+			)
+			expect(
+				page.getByRole('button', { name: 'Open Harbor draft', exact: true }).elements(),
+			).toHaveLength(0)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('closes the editor on the first press of Cancel while the draft is unchanged', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Accounts')
+			await page.getByRole('button', { name: 'New', exact: true }).click()
+			const dialog = page.getByRole('dialog', { name: 'New account', exact: true })
+			await expect.element(dialog).toBeVisible()
+			await waitForAnimations(dialog.element())
+			await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+			await waitForCondition(
+				'an unchanged editor closes at once',
+				() => page.getByRole('dialog').elements().length === 0,
+			)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('offers Undo for a bulk Assign and a bulk Move and keeps a later edit through Undo', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Accounts')
+			const cell = (name: string, column: string): string =>
+				requireValue(
+					page
+						.getByRole('button', { name: `Open ${name}`, exact: true })
+						.element()
+						.closest('tr')
+						?.querySelector(`[data-accounts-cell="${column}"]`),
+				).textContent
+			await page.getByRole('checkbox', { name: 'Select Baltic Reefer Lines', exact: true }).click()
+			await page.getByRole('checkbox', { name: 'Select Kestrel Produce', exact: true }).click()
+			const assign = page.getByRole('button', { name: 'Assign to me', exact: true })
+			await assign.click()
+			expect([
+				cell('Baltic Reefer Lines', 'owner'),
+				cell('Kestrel Produce', 'owner'),
+			]).toStrictEqual(['Dana Ortiz', 'Dana Ortiz'])
+			await expect
+				.element(page.getByRole('status').filter({ hasText: '2 accounts assigned to Dana Ortiz.' }))
+				.toBeVisible()
+			await page.getByRole('button', { name: 'Undo', exact: true }).click()
+			expect([
+				cell('Baltic Reefer Lines', 'owner'),
+				cell('Kestrel Produce', 'owner'),
+			]).toStrictEqual(['Alex Morgan', 'Samira Khan'])
+			expect(readPerception('Accounts status')).toBe(
+				'Assignment undone. 2 accounts return to the previous owner.',
+			)
+			await expect.element(assign).toHaveFocus()
+			await waitForCondition(
+				'Undo retires its notification',
+				() => page.getByRole('button', { name: 'Undo', exact: true }).elements().length === 0,
+			)
+			await page.getByRole('button', { name: 'Move', exact: true }).click()
+			await page.getByRole('button', { name: 'Lead', exact: true }).click()
+			expect([
+				cell('Baltic Reefer Lines', 'stage'),
+				cell('Kestrel Produce', 'stage'),
+			]).toStrictEqual(['Lead', 'Lead'])
+			await page.getByRole('button', { name: 'Open Kestrel Produce', exact: true }).click()
+			const drawer = page.getByRole('dialog', { name: 'Kestrel Produce', exact: true })
+			await waitForAnimations(drawer.element())
+			await drawer.getByRole('button', { name: 'Edit Kestrel Produce', exact: true }).click()
+			await expect
+				.element(page.getByRole('dialog', { name: 'Edit account', exact: true }))
+				.toBeVisible()
+			await page.getByRole('combobox', { name: 'Stage', exact: true }).selectOptions('Customer')
+			await page.getByRole('button', { name: 'Save', exact: true }).click()
+			await waitForCondition(
+				'the editor closes',
+				() => page.getByRole('dialog').elements().length === 0,
+			)
+			await page.getByRole('button', { name: 'Undo', exact: true }).click()
+			expect([
+				cell('Baltic Reefer Lines', 'stage'),
+				cell('Kestrel Produce', 'stage'),
+			]).toStrictEqual(['Proposal', 'Customer'])
+			expect(readPerception('Accounts status')).toBe(
+				'Move undone. 1 account returns to the previous stage.',
+			)
+			await expect.element(page.getByRole('button', { name: 'Move', exact: true })).toHaveFocus()
 		} finally {
 			destroyShowcase()
 			history.replaceState(null, '', location.pathname)

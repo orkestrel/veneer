@@ -162,7 +162,15 @@ glyph for the warning triangle and its word for Confirm, and the status line nam
 the loss; removal moves focus to the surviving document, then New.
 
 A destructive button confirms with a second press through Confirm wherever the button and a status
-line carry the whole consequence; a dialog stays only where the confirmation must say more. A copy
+line carry the whole consequence; a dialog stays only where the confirmation must say more. Mail
+Compose, the Accounts editor, and the Board card editor hold a quiet note above their footer buttons
+in a `tab-content level` cell shared with a polite output; while Cancel is armed, the note gives way
+to the discard warning in that cell, so the footer keeps its height and neither button moves. A
+changed draft turns Close, Escape, and a backdrop click into an arming press of Cancel, because a
+`.btn-close` cannot show the armed word. Dispatch's Resolve, Files' and Records' Reset, and the
+Settings Discard and Reload name their consequence in the page's status line instead, which holds
+the warning inside the line its sizer reserves. Accounts' Assign to me and Move offer Undo in a
+receipt, as Mark delivered and Mark reviewed do, so they do not confirm. A copy
 button reports success on itself for two seconds: its label reads Copied and its paint moves to the
 success variant of its own style, a fill to `btn-success` and an outline to `btn-outline-success`
 on the success surface, while its `visually-hidden` output carries the announcement.

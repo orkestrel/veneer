@@ -1,5 +1,6 @@
 import type { TableCell, TableFilter, TableInterface, TableRow } from '@orkestrel/table'
 import type {
+	ConfirmInterface,
 	OffcanvasInterface,
 	ResizerInterface,
 	TabInterface,
@@ -14,6 +15,7 @@ import {
 	OFFCANVAS_EVENTS,
 	Registry,
 	TAB_EVENTS,
+	createConfirm,
 	createOffcanvas,
 	createResizer,
 	createTab,
@@ -40,8 +42,10 @@ import { describeDate } from './helpers.js'
  * The controller is constructed before the shell's root Veneer scope boots, so the activity times
  * it stamps reach the scope's relative-time plugin. It owns the shipments Table document, its
  * Bootstrap binding, its column resizer, the delivery toast, the drawer, any tab it had to create,
- * and the time controllers of the entries it adds after boot. Shipment changes use the polite
- * Dispatch status; period changes use the Dispatch figures output beside Period.
+ * the confirmation of each exception's Resolve, and the time controllers of the entries it adds
+ * after boot. Shipment changes use the polite Dispatch status; period changes use the Dispatch
+ * figures output beside Period. Resolve cannot be undone, so it confirms with a second press, and
+ * the status names the exception while it is armed.
  *
  * @example
  * ```ts
@@ -62,6 +66,7 @@ export class Dispatch {
 	readonly #toaster: ToasterInterface | undefined
 	readonly #tabs = new Set<TabInterface>()
 	readonly #times = new Set<TimeInterface>()
+	readonly #confirms = new Map<HTMLButtonElement, ConfirmInterface>()
 	readonly #numbers = new Intl.NumberFormat('en')
 	// The sample's dispatch day is its latest ship date, so "Due today" stays stable on any clock.
 	readonly #day: string
@@ -69,6 +74,8 @@ export class Dispatch {
 	#undo: readonly TableRow[] | undefined
 	#origin: HTMLElement | undefined
 	#receipt: HTMLElement | undefined
+	// The status sentence an armed Resolve replaced, which returns when it disarms.
+	#rest = ''
 
 	/**
 	 * Mounts the Dispatch behavior on the page stage before shared engine discovery.
@@ -219,11 +226,13 @@ export class Dispatch {
 		if (!this.#lifetime.signal.aborted) this.#refresh()
 	}
 
-	/** Releases listeners, added time controllers, created tabs, the toast, the drawer, the column resizer, the Table binding, and the Table document. */
+	/** Releases listeners, added time controllers, Resolve confirmations, created tabs, the toast, the drawer, the column resizer, the Table binding, and the Table document. */
 	destroy(): void {
 		this.#lifetime.abort()
 		for (const time of this.#times) time.destroy()
 		this.#times.clear()
+		for (const confirm of this.#confirms.values()) confirm.destroy()
+		this.#confirms.clear()
 		for (const tab of this.#tabs) tab.destroy()
 		this.#tabs.clear()
 		this.#toaster?.destroy()
@@ -400,6 +409,9 @@ export class Dispatch {
 			item.nextElementSibling?.querySelector<HTMLElement>('[data-dispatch-resolve]') ??
 			item.previousElementSibling?.querySelector<HTMLElement>('[data-dispatch-resolve]') ??
 			this.#stage.querySelector<HTMLElement>('#dispatch-exceptions')
+		// The gate listens on the window, so it goes with the button it guards.
+		this.#confirms.get(button)?.destroy()
+		this.#confirms.delete(button)
 		item.remove()
 		const entry = this.#entry(
 			`Resolved: ${exception.title} for ${exception.shipment}.`,
@@ -510,8 +522,26 @@ export class Dispatch {
 		const subject = item.querySelector('[data-dispatch-exception-subject]')
 		if (subject !== null) subject.textContent = ` ${exception.title}`
 		const resolve = item.querySelector('button[data-dispatch-resolve]')
-		if (resolve instanceof HTMLButtonElement) resolve.value = exception.id
 		this.#stage.querySelector('[data-dispatch-exceptions]')?.append(item)
+		if (!(resolve instanceof HTMLButtonElement)) return
+		resolve.value = exception.id
+		// The armed label replaces the hidden subject, so the status names what Resolve would close.
+		const warning = `Resolve ${exception.title}? It cannot be reopened. Choose Confirm to resolve it.`
+		this.#confirms.set(
+			resolve,
+			createConfirm(resolve, {
+				on: { arm: () => this.#arm(warning), disarm: () => this.#disarm(warning) },
+			}),
+		)
+	}
+
+	#arm(warning: string): void {
+		this.#rest = this.#statusline()?.value ?? ''
+		this.#announce(warning)
+	}
+
+	#disarm(warning: string): void {
+		if (this.#statusline()?.value === warning) this.#announce(this.#rest)
 	}
 
 	#entry(text: string, instant: string): HTMLElement {
@@ -615,10 +645,12 @@ export class Dispatch {
 		return this.#owner.importNode(template.content, true)
 	}
 
+	#statusline(): HTMLOutputElement | null {
+		return this.#stage.querySelector<HTMLOutputElement>('output[aria-label="Dispatch status"]')
+	}
+
 	#announce(message: string): void {
-		const output = this.#stage.querySelector<HTMLOutputElement>(
-			'output[aria-label="Dispatch status"]',
-		)
+		const output = this.#statusline()
 		if (output !== null) output.value = message
 	}
 }

@@ -403,9 +403,6 @@
 				></button>
 			</div>
 			<div class="modal-body">
-				<p class="small text-body-secondary">
-					Saving changes the sample accounts for this page session only.
-				</p>
 				<div
 					class="alert alert-danger"
 					role="alert"
@@ -510,7 +507,24 @@
 				</div>
 			</div>
 			<div class="modal-footer">
-				<button class="btn btn-outline-secondary" type="button" data-accounts-cancel>Cancel</button
+				<div class="tab-content level small text-body-secondary w-100">
+					<p class="tab-pane active mb-0" data-accounts-note>
+						Saving changes the sample accounts for this page session only.
+					</p>
+					<output
+						class="tab-pane active"
+						aria-live="polite"
+						aria-label="Editor status"
+						data-accounts-warning
+					></output>
+				</div>
+				<button
+					class="btn btn-outline-secondary"
+					type="button"
+					data-vn-confirm
+					data-accounts-cancel
+				>
+					Cancel</button
 				><button class="btn btn-primary" type="submit">Save</button>
 			</div>
 		</form>
@@ -524,10 +538,13 @@
 >
 	<template data-vn-toast>
 		<div class="toast bg-body" data-accounts-toast>
-			<div class="d-flex">
-				<div class="toast-body text-break" data-vn-toast-text></div>
+			<div class="d-flex align-items-center gap-2 pe-2">
+				<div class="toast-body text-break me-auto" data-vn-toast-text></div>
+				<button class="btn btn-sm btn-outline-secondary" type="button" data-accounts-undo hidden>
+					Undo
+				</button>
 				<button
-					class="btn-close me-2 m-auto"
+					class="btn-close"
 					type="button"
 					data-bs-dismiss="toast"
 					aria-label="Close notification"
