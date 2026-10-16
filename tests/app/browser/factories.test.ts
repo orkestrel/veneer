@@ -1207,8 +1207,6 @@ describe('page and overview composition', () => {
 		).toEqual(['', '', 'd-none d-sm-inline'])
 		expect(shell.classList.contains('contrast-outline')).toBe(true)
 		expect(shell.classList.contains('contrast-check')).toBe(true)
-		// The shell leaves focus to Bootstrap's own treatment; contrast-focus stays a page's opt-in.
-		expect(shell.classList.contains('contrast-focus')).toBe(false)
 		// Go to and Contents carry no selection scope, so each active item takes Bootstrap's solid fill.
 		expect(shell.querySelector('#go-to-list')?.classList).toHaveLength(0)
 		expect(shell.querySelector('#contents-panel nav')?.classList).toHaveLength(0)

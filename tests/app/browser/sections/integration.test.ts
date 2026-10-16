@@ -266,22 +266,19 @@ describe('section census', () => {
 		expect(groups.filter((key) => !catalogs(tokens).includes(key))).toStrictEqual(['tree'])
 		const contrast = build('contrast')
 		expect(
-			['contrast-ring', 'contrast-boundary', 'contrast-lift'].map((id) =>
+			['contrast-boundary', 'contrast-lift'].map((id) =>
 				contrast
 					.querySelector(`#${id}-specimen`)
 					?.className.split(' ')
 					.find((name) => name.startsWith('contrast-')),
 			),
-		).toStrictEqual(['contrast-focus', 'contrast-check', 'contrast-outline'])
+		).toStrictEqual(['contrast-check', 'contrast-outline'])
+		expect(contrast.querySelectorAll('figure')).toHaveLength(2)
 		// Every reading names a probe that the section or the document root renders.
 		const unmatched = [build('color-modes'), contrast].flatMap((section) =>
 			[...section.querySelectorAll<HTMLElement>('[data-workbench-read]')]
 				.map((reading) => requireValue(reading.dataset.workbenchProbe))
-				.filter(
-					(selector) =>
-						selector !== ':root' &&
-						section.querySelector(selector.replace(' :focus-visible', '')) === null,
-				),
+				.filter((selector) => selector !== ':root' && section.querySelector(selector) === null),
 		)
 		expect(unmatched).toStrictEqual([])
 	})

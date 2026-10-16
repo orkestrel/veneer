@@ -372,7 +372,7 @@ describe('Customize', () => {
 		).toBe(true)
 	})
 
-	it("reads each contrast scope beside the Bootstrap value it replaces, and shows Bootstrap's ring beside the scope's ring", async () => {
+	it('reads each contrast scope beside the Bootstrap value it replaces', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Contrast')
 		const read = (selector: string): string =>
@@ -395,55 +395,11 @@ describe('Customize', () => {
 				),
 			),
 		).toBe(false)
-		// The Bootstrap readings name the ring the stock specimen draws.
-		const stock = '[data-workbench-probe="#contrast-ring-stock"]'
-		const pier = requireValue(document.getElementById('contrast-ring-pier'))
-		expect(read(`${stock}[data-workbench-read="--bs-focus-ring-color"]`)).toBe(
-			readToken(pier, '--bs-focus-ring-color'),
-		)
-		expect(read(`${stock}[data-workbench-read="--bs-focus-ring-width"]`)).toBe('0.25rem')
-		const ring = '[data-workbench-read="outline"]'
-		expect(read(ring)).toBe('Tab to a control to read its ring.')
-		// The stock field draws Bootstrap's ring: no outline, the ring shadow, and the focus border.
-		// Bootstrap transitions the shadow in, so the field is read once it settles.
-		await clickAccessible('textbox', 'Pier')
-		expect(pier.matches(':focus-visible')).toBe(true)
-		const shadow = `${readToken(pier, '--bs-focus-ring-color')} 0px 0px 0px 4px`
-		await waitForCondition(
-			'the stock field settles on the ring shadow',
-			() => readStyle(pier, 'box-shadow') === shadow,
-			COMPONENT_WAIT,
-		)
-		expect(readStyle(pier, 'outline-style')).toBe('none')
-		expect(
-			matchesColor(readStyle(pier, 'border-top-color'), readToken(pier, '--vn-form-focus-border')),
-		).toBe(true)
-		expect(read(ring)).toBe('Tab to a control to read its ring.')
-		await clickAccessible('textbox', 'Berth')
-		const berth = requireValue(document.getElementById('contrast-ring-berth'))
-		await waitForCondition(
-			'the ring reading follows the focused field',
-			() => read(ring) !== 'Tab to a control to read its ring.',
-			COMPONENT_WAIT,
-		)
-		expect(read(ring)).toContain('solid')
-		expect(read(ring)).toContain(readStyle(berth, 'outline-color'))
-		expect(readStyle(berth, 'box-shadow')).toBe('none')
-		await pressKeys('{Tab}')
-		expect(read(ring)).toBe('Tab to a control to read its ring.')
-		// The shell keeps Bootstrap's focus, so only the scoped ring specimen opts in to contrast-focus.
-		expect(document.getElementById('contrast-ring-stock')?.closest('.contrast-focus')).toBeNull()
 		// No class takes a subtree out of a scope, so every specimen sits inside the shell's check and
-		// outline scopes and no other (gap 55).
-		for (const id of [
-			'contrast-ring-stock',
-			'contrast-ring-specimen',
-			'contrast-boundary-specimen',
-			'contrast-lift-specimen',
-		]) {
+		// outline scopes (gap 55).
+		for (const id of ['contrast-boundary-specimen', 'contrast-lift-specimen']) {
 			const shell = document.getElementById(id)?.parentElement?.closest('.contrast-check')
 			expect(shell?.classList.contains('contrast-outline'), `${id}`).toBe(true)
-			expect(shell?.classList.contains('contrast-focus'), `${id}`).toBe(false)
 		}
 	})
 })

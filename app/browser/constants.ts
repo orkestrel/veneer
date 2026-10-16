@@ -2251,7 +2251,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'contrast',
 				title: 'Contrast',
 				group: 'customize',
-				lead: 'Opt-in scopes that raise focus rings, check and radio boundaries, and outline buttons to higher contrast.',
+				lead: 'Opt-in scopes that raise check and radio boundaries and outline buttons to higher contrast.',
 				kind: 'veneer-class',
 			}),
 		]),

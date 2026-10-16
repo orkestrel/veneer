@@ -29,6 +29,7 @@ import type { Pack, Showcase, ShowcaseOptions, Template, Theme } from '@app/brow
 import type { EngineDeparture } from './setup.js'
 import type { DragSlotInput, DragSlotResult } from '../src/browser/types.js'
 import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
+import { adoptSheet } from './setupStyles.js'
 import { isObject } from '@orkestrel/contract'
 import {
 	createRecorder,
@@ -2935,12 +2936,12 @@ export const CONTRAST_LOOKS: readonly ContrastLook[] = Object.freeze([
  * @remarks
  * Each focusable element sits on the page surface or on a tertiary panel, so the ring is read on
  * two surfaces. Every radio is unnamed, so each takes its own Tab stop. A fixed fill that is dark in
- * both color modes carries a `data-bs-theme="dark"` scope, so the emphasis color the ring paints
- * resolves in the fill's own mode.
+ * both color modes carries a `data-bs-theme="dark"` scope, so the tokens the ring paints from
+ * resolve in the fill's own mode.
  *
  * @example
  * ```ts
- * renderContrastLook(CONTRAST_LOOKS[0], 'contrast-focus', FOCUS_CONTROLS)
+ * renderContrastLook(CONTRAST_LOOKS[0], '', FOCUS_CONTROLS)
  * ```
  */
 export const FOCUS_CONTROLS = [
@@ -3023,14 +3024,14 @@ export function collectBoundaryBoxes(root: Element, state: string): readonly HTM
  * Renders the planted controls under a look, once on the page surface and once on a tertiary panel.
  *
  * @param look - The color mode and pack the fixture applies on its root.
- * @param scopes - The classes the root carries, such as `contrast-focus`.
+ * @param scopes - The classes the root carries, such as `contrast-check`.
  * @param markup - The controls the fixture holds, each rendered on both surfaces.
  * @returns The mounted fixture wrapper; its first element child is the look's root, which holds a
  * start button that a Tab walk begins from and an end button that stops it.
  *
  * @example
  * ```ts
- * const fixture = renderContrastLook(CONTRAST_LOOKS[1], 'contrast-focus', FOCUS_CONTROLS)
+ * const fixture = renderContrastLook(CONTRAST_LOOKS[1], 'contrast-check', BOUNDARY_CONTROLS)
  * ```
  */
 export function renderContrastLook(
@@ -3146,7 +3147,7 @@ export async function readImageLuminance(source: string): Promise<number> {
 export interface SplitterLook {
 	/** Holds the mounted wrapper, which the caller removes. */
 	readonly fixture: HTMLDivElement
-	/** Holds the look's root, which paints the page surface and carries the `contrast-focus` scope. */
+	/** Holds the look's root, which paints the page surface. */
 	readonly surface: HTMLElement
 	/** Holds the paired-pane host, 400 px wide and 240 px tall. */
 	readonly host: HTMLElement
@@ -3169,8 +3170,7 @@ export interface SplitterLookOptions {
 }
 
 /**
- * Renders one paired-pane splitter under a look, with the sheet's own markup contract and a
- * `contrast-focus` scope on the root.
+ * Renders one paired-pane splitter under a look, with the sheet's own markup contract.
  *
  * @param look - The color mode and pack the root applies.
  * @param options - The collapsed and tinted states. Default: an expanded splitter on the surface.
@@ -3190,7 +3190,7 @@ export function renderSplitterLook(
 	const hidden = options.collapsed === true ? ' hidden' : ''
 	const host = `<div data-vn-splitter><div data-vn-pane="primary"${hidden}>Attachments</div><div data-vn-separator tabindex="0" role="separator" aria-label="Attachment details"></div><div data-vn-pane="secondary">Details</div></div>`
 	const fixture = render(
-		`<section data-bs-theme="${look.mode}"${pack} class="bg-body text-body contrast-focus"><button type="button" data-start>Start</button>${options.over === true ? `<div data-vn-intake data-vn-over>${host}</div>` : host}</section>`,
+		`<section data-bs-theme="${look.mode}"${pack} class="bg-body text-body"><button type="button" data-start>Start</button>${options.over === true ? `<div data-vn-intake data-vn-over>${host}</div>` : host}</section>`,
 	)
 	const surface = requireValue(fixture.querySelector<HTMLElement>('section'))
 	const splitter = requireValue(surface.querySelector<HTMLElement>('[data-vn-splitter]'))
@@ -3211,7 +3211,7 @@ export function renderSplitterLook(
 export interface ResizerLook {
 	/** Holds the mounted wrapper, which the caller removes. */
 	readonly fixture: HTMLDivElement
-	/** Holds the look's root, which paints the page surface and carries the `contrast-focus` scope. */
+	/** Holds the look's root, which paints the page surface. */
 	readonly surface: HTMLElement
 	/** Holds the 480 px Bootstrap table marked for the resizer. */
 	readonly table: HTMLTableElement
@@ -3224,8 +3224,7 @@ export interface ResizerLook {
 }
 
 /**
- * Renders one resizable table under a look, with the sheet's markup contract and a
- * `contrast-focus` scope on the root.
+ * Renders one resizable table under a look, with the sheet's markup contract.
  *
  * @param look - The color mode and pack the root applies.
  * @returns The mounted table with its parts.
@@ -3239,7 +3238,7 @@ export interface ResizerLook {
 export function renderResizerLook(look: ContrastLook): ResizerLook {
 	const pack = look.pack ? ' data-vn-theme="one-half"' : ''
 	const fixture = render(
-		`<section data-bs-theme="${look.mode}"${pack} class="bg-body text-body contrast-focus"><button type="button" data-start>Start</button><table class="table" data-vn-resizer><thead><tr><th scope="col">Destination<span data-vn-separator tabindex="0" role="separator" aria-label="Destination column width"></span></th><th scope="col">Carrier</th></tr></thead><tbody><tr><td>Gdańsk</td><td>Baltic Cargo</td></tr></tbody></table></section>`,
+		`<section data-bs-theme="${look.mode}"${pack} class="bg-body text-body"><button type="button" data-start>Start</button><table class="table" data-vn-resizer><thead><tr><th scope="col">Destination<span data-vn-separator tabindex="0" role="separator" aria-label="Destination column width"></span></th><th scope="col">Carrier</th></tr></thead><tbody><tr><td>Gdańsk</td><td>Baltic Cargo</td></tr></tbody></table></section>`,
 	)
 	const surface = requireValue(fixture.querySelector<HTMLElement>('section'))
 	const table = requireValue(surface.querySelector('table'))
@@ -3254,7 +3253,8 @@ export function renderResizerLook(look: ContrastLook): ResizerLook {
 	})
 }
 
-// The elements the `contrast-focus` scope leaves to their own focus treatment, as the guide lists them.
+// The elements that draw their own focus treatment: Bootstrap's `focus-ring` helper, a modal root,
+// every offcanvas root, and a splitter or resizer separator.
 const OWN_FOCUS = '.focus-ring, .modal, [class*="offcanvas"], [data-vn-separator]'
 
 /**
@@ -3278,7 +3278,7 @@ export interface RingReading {
 	readonly name: string
 	/** Holds the control's accessible name, empty where it has none. */
 	readonly label: string
-	/** If `true`, the control owns its focus treatment and the `contrast-focus` scope leaves it; if `false`, the scope draws its ring. */
+	/** If `true`, the control draws its own focus treatment, as a `focus-ring` helper, a modal, an offcanvas, and a separator do; if `false`, its component or the browser draws it. */
 	readonly owned: boolean
 	/** If `true`, the control matches `:focus-visible`; if `false`, the reading is not about a ring. */
 	readonly visible: boolean
@@ -3288,31 +3288,12 @@ export interface RingReading {
 	readonly style: string
 	/** Holds the resolved `outline-color` of the element that wears the ring. */
 	readonly color: string
-	/** Holds the control's own resolved `--bs-emphasis-color`, which a `contrast-focus` ring paints in the control's color mode. */
+	/** Holds the control's own resolved `--bs-emphasis-color`, the color the heavy ring paints in the control's color mode. */
 	readonly emphasis: string
 	/** Holds the resolved `outline-width` in pixels. */
 	readonly width: number
-	/** Holds the resolved `outline-offset` in pixels. */
-	readonly offset: number
-	/** Holds the resolved `box-shadow`, which is `none` where one ring paints. */
+	/** Holds the resolved `box-shadow`, which is `none` where no shadow ring paints. */
 	readonly shadow: string
-	/** If `true`, an ancestor that clips its inline overflow cuts the ring off at the control's edge; if `false`, the ring shows whole across the inline axis. */
-	readonly clipped: boolean
-}
-
-// Reports whether an ancestor that clips the inline axis cuts a ring of the given reach off.
-function readRingClip(target: Element, reach: number): boolean {
-	if (reach <= 0) return false
-	const box = target.getBoundingClientRect()
-	for (let node = target.parentElement; node !== null; node = node.parentElement) {
-		if (node === document.body || node === document.documentElement) break
-		if (getComputedStyle(node).overflowX === 'visible') continue
-		const edge = node.getBoundingClientRect()
-		const left = edge.left + node.clientLeft
-		if (box.left - reach < left - 0.5 || box.right + reach > left + node.clientWidth + 0.5)
-			return true
-	}
-	return false
 }
 
 /**
@@ -3376,14 +3357,7 @@ export function readFocusRing(control: Element, worn?: Element): RingReading {
 		color: style.outlineColor,
 		emphasis: style.getPropertyValue('--bs-emphasis-color').trim(),
 		width: Number.parseFloat(style.outlineWidth),
-		offset: Number.parseFloat(style.outlineOffset),
 		shadow: style.boxShadow,
-		clipped: painted
-			? readRingClip(
-					target,
-					Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth),
-				)
-			: false,
 	})
 }
 
@@ -3403,7 +3377,7 @@ export function readFocusRing(control: Element, worn?: Element): RingReading {
  *
  * @example
  * ```ts
- * const readings = await readFocusWalk(renderContrastLook(CONTRAST_LOOKS[0], 'contrast-focus', FOCUS_CONTROLS))
+ * const readings = await readFocusWalk(renderContrastLook(CONTRAST_LOOKS[0], '', FOCUS_CONTROLS))
  * ```
  */
 export async function readFocusWalk(
@@ -3428,37 +3402,6 @@ export async function readFocusWalk(
 		readings.push(readFocusRing(focused, label instanceof HTMLElement ? label : undefined))
 	}
 	throw new Error('The focus walk did not end')
-}
-
-/**
- * Collects the readings that miss the ring a `contrast-focus` scope draws.
- *
- * @param readings - Ring readings taken after a keyboard focus.
- * @param bar - The contrast the ring must reach. Default: `3`.
- * @returns Each reading whose control does not match `:focus-visible`, paints no ring, or paints
- * one under the bar, and each reading of a control the scope draws for that is not one solid
- * outline of the ring width with no shadow beside it.
- *
- * @example
- * ```ts
- * collectFaintRings(await readShowcaseRings()).map(({ name, label }) => `${name} ${label}`)
- * ```
- */
-export function collectFaintRings(
-	readings: readonly RingReading[],
-	bar = 3,
-): readonly RingReading[] {
-	return Object.freeze(
-		readings.filter(
-			(reading) =>
-				!reading.visible ||
-				reading.ratio === undefined ||
-				reading.ratio < bar ||
-				reading.clipped ||
-				(!reading.owned &&
-					(reading.style !== 'solid' || reading.width !== 4 || reading.shadow !== 'none')),
-		),
-	)
 }
 
 /**
@@ -3491,16 +3434,20 @@ export function collectBareFocus(readings: readonly RingReading[]): readonly Rin
 }
 
 /**
- * Collects the readings that draw the `contrast-focus` scope's ring: one solid outline of
- * Bootstrap's ring width in the control's own emphasis color.
+ * Collects the readings that draw the heavy ring: one solid outline of Bootstrap's ring width in the
+ * control's own emphasis color, black on the light body and white on the dark one.
  *
  * @param readings - Ring readings taken after a keyboard focus.
- * @returns Each visible reading of a control the scope would draw for whose outline is solid, 4 px
- * wide, and the color of its `--bs-emphasis-color`.
+ * @returns Each visible reading whose outline is
+ * solid, 4 px wide, and the color of its `--bs-emphasis-color`.
+ *
+ * @remarks
+ * No Veneer sheet draws this ring. `plantHeavyRing` plants it as the control a proof of its absence
+ * must be able to fail on.
  *
  * @example
  * ```ts
- * collectHeavyRings(await readShowcaseRings()) // [] where no contrast-focus scope applies
+ * collectHeavyRings(await readShowcaseRings()) // []
  * ```
  */
 export function collectHeavyRings(readings: readonly RingReading[]): readonly RingReading[] {
@@ -3508,13 +3455,40 @@ export function collectHeavyRings(readings: readonly RingReading[]): readonly Ri
 		readings.filter(
 			(reading) =>
 				reading.visible &&
-				!reading.owned &&
 				reading.style === 'solid' &&
 				reading.width === 4 &&
 				reading.emphasis !== '' &&
 				matchesColor(reading.color, reading.emphasis),
 		),
 	)
+}
+
+// The heavy ring a proof of its absence plants as its control, unlayered so it wins over every
+// layered component ring.
+const HEAVY_RING =
+	'[data-heavy-ring] :focus-visible { outline: var(--bs-focus-ring-width) solid var(--bs-emphasis-color); outline-offset: calc(var(--bs-border-width) * 2); box-shadow: none; }'
+
+/**
+ * Plants the heavy ring on every focused descendant of a scope, as the control a proof that the page
+ * never draws that ring must be able to fail on.
+ *
+ * @param scope - The element whose descendants draw the planted ring.
+ * @returns The release operation, which removes the planted ring.
+ *
+ * @example
+ * ```ts
+ * const release = plantHeavyRing(scope)
+ * collectHeavyRings([readFocusRing(button)]) // [the button's reading]
+ * release()
+ * ```
+ */
+export function plantHeavyRing(scope: Element): () => void {
+	const planted = adoptSheet(HEAVY_RING)
+	scope.setAttribute('data-heavy-ring', '')
+	return () => {
+		scope.removeAttribute('data-heavy-ring')
+		planted.release()
+	}
 }
 
 /**

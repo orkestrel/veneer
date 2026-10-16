@@ -19,6 +19,7 @@ import {
 	collectHeavyRings,
 	destroyShowcase,
 	enterPage,
+	plantHeavyRing,
 	readFocusRing,
 	settleShowcaseScroll,
 } from '../../setupBrowser.js'
@@ -321,7 +322,7 @@ describe('Launch', () => {
 		}
 	})
 
-	it("leaves the confirmation that takes focus after a keyboard send to the browser's own ring, beside the heavy ring of a contrast-focus scope", async () => {
+	it("leaves the confirmation that takes focus after a keyboard send to the browser's own ring, beside a planted heavy ring", async () => {
 		try {
 			await page.viewport(1280, 900)
 			await buildShowcase()
@@ -349,13 +350,12 @@ describe('Launch', () => {
 			expect(ring.style).toBe('auto')
 			expect(collectBareFocus([ring])).toEqual([])
 			expect(collectHeavyRings([ring])).toEqual([])
-			// Control: inside a contrast-focus scope the same alert draws the heavy solid ring.
-			const root = requireValue(document.querySelector('[data-workbench]'))
-			root.classList.add('contrast-focus')
+			// Control: under a planted heavy ring the same alert draws the heavy solid ring.
+			const release = plantHeavyRing(requireValue(document.querySelector('[data-workbench]')))
 			try {
 				expect(collectHeavyRings([readFocusRing(sent)])).toHaveLength(1)
 			} finally {
-				root.classList.remove('contrast-focus')
+				release()
 			}
 		} finally {
 			destroyShowcase()

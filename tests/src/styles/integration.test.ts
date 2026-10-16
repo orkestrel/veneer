@@ -53,7 +53,7 @@ describe('design library integration', () => {
 				...THEME_KEYS.map((key) => `alert alert-${key}`),
 			]) {
 				const fixture = render(
-					`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body contrast-focus"><span tabindex="0">Park pointer</span><div class="${surface} contrast-outline"><button class="btn btn-outline-${variant}">Enabled</button><button class="btn btn-outline-${variant}" disabled>Disabled</button></div></section>`,
+					`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body"><span tabindex="0">Park pointer</span><div class="${surface} contrast-outline"><button class="btn btn-outline-${variant}">Enabled</button><button class="btn btn-outline-${variant}" disabled>Disabled</button></div></section>`,
 				)
 				try {
 					const button = requireValue(fixture.querySelector('button'))
@@ -87,16 +87,6 @@ describe('design library integration', () => {
 					await pressKeys('Tab')
 					button.focus()
 					expect.soft(readContrast(button), `${label} focus`).toBeGreaterThanOrEqual(4.5)
-					expect.soft(readStyle(button, 'outline-style'), `${label} focus ring`).toBe('solid')
-					expect
-						.soft(
-							measureContrast(
-								requireValue(parseCSSColor(readStyle(button, 'outline-color'))),
-								backdrop,
-							),
-							`${label} focus boundary`,
-						)
-						.toBeGreaterThanOrEqual(3)
 					expect
 						.soft(readStyle(disabled, 'color'), `${label} disabled ink`)
 						.not.toBe(readStyle(button, 'color'))

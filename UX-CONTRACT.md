@@ -11,10 +11,7 @@ actions. Reduced motion stops the placeholder animations and disclosure transiti
 
 The Customize readings follow the page: pressing Light, Dark, or One Half rereads every resolved
 value in Themes, Color modes, Tokens, and Contrast without a reload. A subtree reading keeps its own
-mode. The Contrast ring figure shows Bootstrap's ring on a stock button and field beside the
-`contrast-focus` ring on the same pair. Its Bootstrap readings name the ring color and width; its
-scope reading names the focused control's outline after a keyboard focus and returns to its prompt
-when focus leaves the scoped specimen. A pointer focus on a button draws no ring in either.
+mode. The Contrast boundary reading follows a check as it changes.
 
 ## Getting started sections
 

@@ -362,7 +362,6 @@ const STATES: readonly string[] = Object.freeze([
 	'file-drop-over',
 	'file-drop-accepted',
 	'file-drop-refused',
-	'contrast-focused',
 	'stylesheets-rest',
 	'environments-rest',
 	'environments-reduced-motion',
@@ -7172,8 +7171,8 @@ describe('showcase journeys', () => {
 	})
 
 	// J2 Tabs through the Overview and the Reference index at 1280 px. With Bootstrap's own focus
-	// shadows on each stop it measured 134 s on the shared host on 2026-10-15, against 103 s while the
-	// shell root carried contrast-focus, so the cap is four minutes.
+	// shadows on each stop it measured 134 s on the shared host on 2026-10-15, so the cap is four
+	// minutes.
 	it('J2 reaches the skip link, themes, navigation, and a specimen field by keyboard', async () => {
 		await buildJourney(OWN, false)
 		await traverseAccessible('Skip to content')
@@ -7408,7 +7407,7 @@ describe('showcase journeys', () => {
 		CAPTURE ? 420_000 : 240_000,
 	)
 
-	it('reads the Customize values that follow the pack, the color mode, and keyboard focus', async () => {
+	it('reads the Customize values that follow the pack and the color mode', async () => {
 		try {
 			await buildJourney(OWN, CAPTURE)
 			const other = THEME === 'light' ? 'dark' : 'light'
@@ -7449,17 +7448,6 @@ describe('showcase journeys', () => {
 			expect(matchesColor(requireValue(after), BODY_BACKGROUNDS[other])).toBe(true)
 			expect(subtrees).toStrictEqual([dark, light])
 			await applyTheme(THEME)
-
-			await clickContents('Contrast')
-			const region = page.getByRole('region', { name: 'Contrast', exact: true }).element()
-			const ring = requireValue(region.querySelector('[data-workbench-read="outline"]'))
-			expect(ring.textContent).toBe('Tab to a control to read its ring.')
-			const button = await traverseFocus('button', 'Book the slot')
-			expect(ring.textContent).toContain('solid')
-			expect(ring.textContent).toContain(readStyle(button, 'outline-color'))
-			JOURNAL.record('observe', 'Contrast focus ring', ring.textContent)
-			await placeShowcaseCapture(PORTFOLIO, 'contrast-focused', CAPTURE, region)
-			placed.add('contrast-focused')
 			proven.add('Journey')
 		} finally {
 			await parkShowcasePointer()

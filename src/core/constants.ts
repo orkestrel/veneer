@@ -4311,7 +4311,6 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			}),
 			accordion: /* @__PURE__ */ Object.freeze({
 				base: 'accordion' as const,
-				button: 'accordion-button' as const,
 			}),
 			blockquote: /* @__PURE__ */ Object.freeze({
 				footer: 'blockquote-footer' as const,
@@ -4343,17 +4342,9 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				warning: 'btn-warning' as const,
 			}),
 			dropdown: /* @__PURE__ */ Object.freeze({
-				item: /* @__PURE__ */ Object.freeze({
-					base: 'dropdown-item' as const,
-				}),
 				menu: /* @__PURE__ */ Object.freeze({
 					base: 'dropdown-menu' as const,
 					dark: 'dropdown-menu-dark' as const,
-				}),
-			}),
-			focus: /* @__PURE__ */ Object.freeze({
-				ring: /* @__PURE__ */ Object.freeze({
-					base: 'focus-ring' as const,
 				}),
 			}),
 			form: /* @__PURE__ */ Object.freeze({
@@ -4368,11 +4359,6 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				range: 'form-range' as const,
 				select: /* @__PURE__ */ Object.freeze({
 					base: 'form-select' as const,
-				}),
-			}),
-			input: /* @__PURE__ */ Object.freeze({
-				group: /* @__PURE__ */ Object.freeze({
-					base: 'input-group' as const,
 				}),
 			}),
 			is: /* @__PURE__ */ Object.freeze({
@@ -4395,9 +4381,6 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 						base: 'list-group-item' as const,
 					}),
 				}),
-			}),
-			modal: /* @__PURE__ */ Object.freeze({
-				base: 'modal' as const,
 			}),
 			nav: /* @__PURE__ */ Object.freeze({
 				link: 'nav-link' as const,
@@ -4443,7 +4426,6 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 		modifiers: /* @__PURE__ */ Object.freeze({
 			contrast: /* @__PURE__ */ Object.freeze({
 				check: 'contrast-check' as const,
-				focus: 'contrast-focus' as const,
 				outline: 'contrast-outline' as const,
 			}),
 			drag: /* @__PURE__ */ Object.freeze({
