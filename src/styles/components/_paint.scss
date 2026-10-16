@@ -1,5 +1,4 @@
 @use '../../bootstrap/maps';
-@use '../mixins' as *;
 
 // Bootstrap compiles its variant and state paint as literal colors, which no root token reaches. Each
 // rule here points a component's own custom property, or a state declaration Bootstrap compiles, at
@@ -14,14 +13,6 @@
 		background-color: var(--bs-btn-disabled-bg);
 		border-color: var(--bs-btn-disabled-border-color);
 		opacity: var(--bs-btn-disabled-opacity);
-	}
-
-	// A busy button holds Bootstrap's small spinner beside its label, and the spinner stops under
-	// reduced motion where Bootstrap only slows it.
-	@include reduced-motion {
-		.btn[aria-busy='true'] .spinner-border {
-			animation: none;
-		}
 	}
 
 	@each $key, $fill in maps.$theme-colors {
