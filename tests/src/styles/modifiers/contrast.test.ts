@@ -74,7 +74,7 @@ describe('contrast modifiers', () => {
 		expect(requireValue(planted).conditions).toEqual(['bootstrap (forced-colors: active)'])
 	})
 
-	it("draws one solid ring at 3:1 on every focusable control in four looks, where the stock ring reads under 3:1 except One Half's lifted field and nav-link ring", async () => {
+	it('draws one solid ring at 3:1 on every focusable control in four looks, where the stock ring reads under 3:1', async () => {
 		// A field's shadow transitions in, so reduced motion reads the ring it settles on.
 		teardown.add(() => releaseMedia())
 		await stageMedia({ motion: false })
@@ -118,8 +118,8 @@ describe('contrast modifiers', () => {
 					lowest: Math.min(...readings.map(({ ratio }) => requireValue(ratio))),
 				}),
 			)
-			// Each stock family reads under the bar on both surfaces, except where One Half lifts the ring
-			// color a field and a nav link draw; a button draws its own variant shadow.
+			// Each stock family reads under the bar on both surfaces in every look, because every pack draws
+			// Bootstrap's own halo; a button draws its own variant shadow.
 			const stockReadings = await readFocusWalk(stock)
 			expect(
 				stockReadings.map(({ name }) => name),
@@ -137,7 +137,7 @@ describe('contrast modifiers', () => {
 					expect(
 						reading.ratio !== undefined && reading.ratio >= 3,
 						`${look.name} stock ${name}`,
-					).toBe(look.pack && name !== 'button.btn.btn-primary')
+					).toBe(false)
 			}
 			expect(
 				requireValue(stockReadings.find(({ name }) => name === 'button.btn.btn-primary')).shadow,

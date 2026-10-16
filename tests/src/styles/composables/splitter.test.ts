@@ -175,9 +175,8 @@ describe('splitter composables', () => {
 				expect(readStyle(separator, 'border-top-left-radius', '::after'), `${label}`).not.toBe(
 					'0px',
 				)
-				// One Half lifts its ring to 3:1 on the page surface; the default pack keeps Bootstrap's,
-				// which reads under it.
-				expect(readColorContrast(separator, ring) >= 3, `${label}`).toBe(look.pack)
+				// Every look, One Half included, draws Bootstrap's translucent ring, which reads under 3:1.
+				expect(readColorContrast(separator, ring) >= 3, `${label}`).toBe(false)
 				// The ring's outer edge lies inside the separator on both axes.
 				const box = separator.getBoundingClientRect()
 				const reach = RING * 2

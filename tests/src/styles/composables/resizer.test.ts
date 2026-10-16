@@ -121,9 +121,8 @@ describe('resizer composables', () => {
 				`${ring} 0px 0px 0px 4px`,
 			)
 			expect(readStyle(separator, 'border-top-left-radius', '::after'), `${label}`).toBe('800px')
-			// One Half lifts its ring to 3:1 on the header surface; the default pack keeps Bootstrap's,
-			// which reads under it.
-			expect(readColorContrast(separator, ring) >= 3, `${label}`).toBe(look.pack)
+			// Every look, One Half included, draws Bootstrap's translucent ring, which reads under 3:1.
+			expect(readColorContrast(separator, ring) >= 3, `${label}`).toBe(false)
 		}
 	})
 

@@ -1732,8 +1732,8 @@ A keyboard-focused separator draws Bootstrap's ring around the grip alone: a sha
 `--bs-focus-ring-width` in `--bs-focus-ring-color`, which the grip's pill radius rounds into a halo.
 The separator paints no outline of its own, so no stroke runs its length and meets the edges of the
 card, the toolbar, or the pane beside it, and the `contrast-focus` scope leaves the separator to
-this treatment. The default pack keeps Bootstrap's ring; One Half lifts its ring color to 3:1 on
-the page surface, and a proof reads the ring from the grip's `::after` box. Under forced colors,
+this treatment. Every pack draws Bootstrap's translucent ring, One Half's over its own primary, and
+a proof reads the ring from the grip's `::after` box. Under forced colors,
 which drop every shadow, the divider and the resting grip take `CanvasText`, a hovered or dragged
 grip takes `Highlight`, the ring returns as a `Highlight` outline of twice the border width, and a
 disabled grip takes `GrayText`. The
@@ -4060,8 +4060,8 @@ group names the classes:
 | `contrast-check` | `modifiers` | Every unchecked `form-check-input` descendant | The rest boundary in `--bs-secondary-color`                 |
 
 Bootstrap draws a focus ring as a box shadow of the primary at 25% opacity, which composites to
-about 1.4:1 on the light body and 1.3:1 on the dark one (library gap 16); One Half lifts its own
-ring to 3:1, as § Theme packs states. Inside a `contrast-focus` scope, a focused control draws one solid outline of
+about 1.4:1 on the light body and 1.3:1 on the dark one (library gap 16); One Half draws the same
+halo over its own primary, as § Theme packs states. Inside a `contrast-focus` scope, a focused control draws one solid outline of
 `--bs-focus-ring-width`, offset by two border widths, and no box shadow beside it. The color is the
 emphasis color, the foreground that Bootstrap sets furthest from the body in each color mode and
 that a theme pack steps to 4.5:1 on every body surface, so the ring reads on the page surface, on a
@@ -4089,12 +4089,11 @@ it. The ring reads against the surface that a control's ancestors paint, so a co
 a surface only a sibling paints needs its own reading. The Launch quote carousel's indicators and
 buttons follow the adaptive testimonial card in normal flow and inherit the page's color mode.
 
-The `draws one solid ring at 3:1 on every focusable control in four looks, where the stock ring reads under 3:1 except One Half's lifted field and nav-link ring`
+The `draws one solid ring at 3:1 on every focusable control in four looks, where the stock ring reads under 3:1`
 case walks the Tab order through planted controls of each kind Bootstrap rings, on the page surface
 and on a tertiary panel, and reads each ring at 3.26:1 or better in light, dark, One Half light,
 and One Half dark. Outside the scope the same controls read the stock ring under the bar in light
-and dark; under One Half a field and a nav link read the pack's lifted ring at 3:1 or better, and a
-button keeps its own variant shadow under the bar. The
+and dark and under One Half, and a button keeps its own variant shadow. The
 `draws the ring of a field inside an input group within the field, beside the outer ring of a plain field`
 case reads the offsets, the
 `leaves the ring to elements that own their focus: a focus-ring helper, a modal, every offcanvas, and a splitter separator`
@@ -4515,15 +4514,15 @@ error that names the token, its ratio, and the bar.
   emphasis color as its text, checked at 4.5:1, so a match reads as Bootstrap's `mark` and never as
   a primary-tinted selection.
 - The valid and invalid colors are the success and danger fills in light and their emphasis colors
-  in dark, as Bootstrap maps them. The focus border steps the blue until it reads at 3:1 on the body,
-  and the pressed range thumb mixes 70% white into the primary fill.
-- The focus ring keeps Bootstrap's width and stays a translucent halo, at 85% opacity in light and
-  65% in dark: the least opacity, in 5% steps, at which the focus border reaches 3:1 on the body and
-  the secondary surface with a step of at most 10% further from the body. The ring color is that
-  step, `rgba(1, 119, 169, 0.85)` in light and `rgba(113, 183, 241, 0.65)` in dark. Bootstrap's own
-  ring, the primary at 25% opacity, composites to about 1.4:1, and the default pack keeps it. The
-  `lifts the One Half focus ring to a translucent halo at 3:1 on the body and secondary surfaces in light and dark, where the default ring stays Bootstrap's`
-  case reads the composited ring on both surfaces in both packs; see the
+  in dark, as Bootstrap maps them. The focus border is the pack's primary fill tinted 50% toward
+  white, as Bootstrap tints its active color, and the pressed range thumb mixes 70% white into the
+  primary fill.
+- The focus ring is Bootstrap's own halo over the pack's primary: the primary fill at Bootstrap's 25%
+  focus-ring opacity, `rgba(1, 119, 169, 0.25)` in light and `rgba(68, 122, 167, 0.25)` in dark. The
+  pack steps neither the ring nor the focus border to a contrast bar, so no focus ring in the pack
+  reads as a dark band. The
+  `draws the One Half focus ring and focus border by Bootstrap's formula over the pack's primary in light and dark`
+  case reads both tokens against the primary and focuses a field and a button; see the
   [theme pack proofs](../tests/src/styles/themes/index.test.ts).
 - Button hover, press, and focus values and table border, stripe, press, and hover values follow
   Bootstrap 5.3.8's own amounts from the fill and from the table surface, which is the subtle surface

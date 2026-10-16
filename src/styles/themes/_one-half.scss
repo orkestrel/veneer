@@ -43,9 +43,7 @@ $dark: (
 
 // What each mode takes from its palette. Text steps away from the body: toward black in light and
 // toward white in dark. The tertiary bar is the ratio Bootstrap 5.3.8's own tertiary text reads on
-// its body, and the subtle border mixes Bootstrap's amount of the hue into the body. The ring is the
-// focus ring's opacity: the least, in 5% steps, at which the blue reads 3:1 as a translucent halo
-// on the body and the secondary surface after a step of at most 10% away from the body.
+// its body, and the subtle border mixes Bootstrap's amount of the hue into the body.
 $modes: (
 	'light': (
 		'scheme': light,
@@ -58,7 +56,6 @@ $modes: (
 		'tertiary-bar': 3.12,
 		'fill-on-body': true,
 		'validation': 'fill',
-		'ring': 0.85,
 	),
 	'dark': (
 		'scheme': dark,
@@ -71,7 +68,6 @@ $modes: (
 		'tertiary-bar': 4.09,
 		'fill-on-body': false,
 		'validation': 'emphasis',
-		'ring': 0.65,
 	),
 );
 
@@ -90,6 +86,12 @@ $neutral: ('light', 'dark');
 
 // Bootstrap 5.3.8 paints navbar links and text with the emphasis color at this opacity.
 $navbar-alpha: 0.65;
+
+// Bootstrap 5.3.8 draws the focus ring as the primary at $focus-ring-opacity and a focused field's
+// border as the primary tinted toward white by 50% (`tint-color($component-active-bg, 50%)`), in
+// light and dark alike. The pack applies both to its own primary fill and steps neither.
+$focus-ring-opacity: 0.25;
+$focus-border-tint: 50%;
 
 $maps: ();
 @each $mode, $rule in $modes {
@@ -234,9 +236,9 @@ $maps: ();
 	$purple: require-key($palette, 'purple', 'The #{$mode} palette');
 	$link: step('--bs-link-color', $blue, $away, $text);
 	$link-hover: blend($away, $link, 20%);
-	$focus: step('--vn-form-focus-border', $blue, $away, (($body 3),));
-	$ring-alpha: require-key($rule, 'ring', 'The #{$mode} mode');
-	$ring: step('--bs-focus-ring-color', $focus, $away, (($body 3), ($secondary-bg 3)), $ring-alpha);
+	$primary: map.get($fills, '--bs-primary');
+	$focus: blend(variants.$white, $primary, $focus-border-tint);
+	$ring: color.change($primary, $alpha: $focus-ring-opacity);
 	$valid: map.get($fills, '--bs-success');
 	$invalid: map.get($fills, '--bs-danger');
 	@if require-key($rule, 'validation', 'The #{$mode} mode') == 'emphasis' {
@@ -299,7 +301,7 @@ $maps: ();
 				),
 			'--bs-border-color-translucent':
 				color.change($foreground, $alpha: require-key($rule, 'translucent', 'The #{$mode} mode')),
-			'--bs-focus-ring-color': color.change($ring, $alpha: $ring-alpha),
+			'--bs-focus-ring-color': $ring,
 			'--bs-form-valid-color': $valid,
 			'--bs-form-valid-border-color':
 				require-contrast('--bs-form-valid-border-color', $valid, $body, 3),
