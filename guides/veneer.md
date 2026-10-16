@@ -2360,7 +2360,10 @@ Compose `createToasterPlugin()` explicitly with the Bootstrap plugins. A `[data-
 
 `limit` overrides `data-vn-limit` and defaults to 3. Capacity is a positive integer. Waiting toasts remain hidden; `[data-vn-toaster-more]` receives `describe(count)`, whose English default is `N more`, and the host receives `data-vn-hidden-count`. A cancelled `admit.vn.toaster` leaves an authored toast hidden and removes a refused clone. `release.vn.toaster` follows a completed hide and cannot be cancelled. The engine destroys the released controller and removes only a cloned toast. Renderer removal destroys the controller without removing authored content. Remove and reinsert an authored toast to queue it again.
 
-The stack mounts an empty polite `output` and an assertive region at boot, before any fill. `severity: 'alert'` or `data-vn-severity="alert"` selects the assertive channel; the default is `status`. The engine clears a channel before filling it in a later task and serializes messages in that channel. `silent: true` or `data-vn-silent` suppresses a toast's announcement. Neither admission nor dismissal moves focus.
+The stack mounts an empty polite `output` and an assertive region at boot, before any fill. `severity: 'alert'` or `data-vn-severity="alert"` selects the assertive channel; the default is `status`. The engine clears a channel before filling it in a later task and serializes messages in that channel. `silent: true` or `data-vn-silent` suppresses a toast's announcement. Neither admission nor dismissal moves focus. The `composables/_toaster.scss` partial paints a
+`[data-vn-toaster] .toast[data-vn-severity='alert']` with the danger subtle triad through the toast's own
+`--bs-toast-*` variables and leaves a status toast on Bootstrap's values. Keep alert copy urgent but
+transient; an error that needs action belongs in the page, not in a toast.
 
 The stack disables each Toast's automatic timer and owns the remaining delay. Hover or focus anywhere in the stack pauses every timer; both must leave before timers resume. The default delay is 5000 ms. An alert or a toast containing an interactive control other than its dismiss button persists. An explicit `push` delay or `data-bs-autohide="true"` opts such a toast into automatic dismissal; `data-bs-autohide="false"` keeps any authored toast. `overlay: true`, or the host's `data-vn-overlay`, holds admission and timers while a surface carries the engine's `aria-modal="true"` state. This queue hold preserves existing visible receipts. A standalone Toast instead takes `dismiss: { overlay: true }` to hide on bubbling `show.bs.modal` and `show.bs.offcanvas`; its default follows Bootstrap.
 
@@ -4357,30 +4360,37 @@ items. Disabled items keep their disabled treatment. This paint adds no routing 
 does not replace `aria-selected` on tabs. A list item with `aria-current="step"` uses the same paint.
 
 Add `steps` to `list-group list-group-numbered` with `list-group-horizontal` or its responsive
-breakpoint variant. Earlier `li` siblings derive their completed paint through
-`li:has(~ [aria-current="step"])`. Add a `visually-hidden` span saying Completed to each completed
-step; update those spans when the current step changes. An `aria-invalid="true"` step uses danger
-paint and also needs authored error text. CSS cannot announce derived completion. The
+breakpoint variant. The current step takes Bootstrap's primary subtle triad, the `list-group-item-primary`
+paint, at weight 600, in place of the solid paint a current item takes. Earlier `li` siblings,
+derived through `li:has(~ [aria-current="step"])`, keep body ink and end in a 1em `check2` mask in
+`--bs-success-text-emphasis`, drawn in CanvasText under forced colors. Later siblings read in
+`--bs-secondary-color`. Add a `visually-hidden` span saying Completed to each completed
+step; update those spans when the current step changes. An `aria-invalid="true"` step uses the danger
+triad and also needs authored error text. CSS cannot announce derived completion. The
 `components/_steps.scss` partial keeps Bootstrap's counter and responsive direction.
 
 Add `timeline` to a list group for a chronological list. The `components/_timeline.scss` partial
-reads list-group padding and border tokens and draws its marker and connecting line in
-`currentColor`. Flush, active, and disabled states retain their list-group paint. Use an ordered
-list when the sequence matters. The Sequences reference shows steps, a timeline, and current page
-links.
+reads list-group padding and border tokens. It draws the connecting line in `--bs-border-color` and
+each marker as a 1px `--bs-secondary-color` ring, and an active row or a row that takes
+`aria-current` fills its marker in `currentColor`. Flush, active, and disabled states retain their
+list-group paint. Use an ordered list when the sequence matters. The Sequences reference shows steps
+and a timeline.
 
 ### Status marks and keycaps
 
 Use `status-dot` with `status-dot-KEY`, where KEY is a Bootstrap theme-color key. The
-`components/_status.scss` partial reads the component's `--vn-status-color` and
-`--vn-status-shape` tokens. The `modifiers/_status.scss` partial generates the variants from the
-theme-color map and refuses a key without a shape. Each key has a distinct shape: primary circle,
-secondary square, success check, info diamond, warning triangle, danger cross, light hexagon,
-and dark pause bars. The color reads the matching text-emphasis token. Forced colors keeps the
-shape in CanvasText. No pulse runs. Give the mark adjacent visible words and `aria-hidden="true"`,
+`components/_status.scss` partial draws a 1em mask, aligned at `-0.125em` as Bootstrap Icons
+align, from the component's `--vn-status-color` and `--vn-status-icon` tokens. The
+`modifiers/_status.scss` partial generates the variants from the theme-color map and refuses a key
+without a glyph; the `icon()` function in `_mixins.scss` reads its path data from the `$icons` map of
+Bootstrap Icons 1.13.2 (MIT, notice carried in the sheet). Each key has a distinct glyph: primary
+`circle-fill`, secondary `dash-circle-fill`, success `check-circle-fill`, info `info-circle-fill`,
+warning `exclamation-triangle-fill`, danger `exclamation-octagon-fill`, light `circle`, and dark
+`pause-circle-fill`. The color reads the matching text-emphasis token. Forced colors paints the
+glyph in CanvasText. No pulse runs. Give the mark adjacent visible words and `aria-hidden="true"`,
 or use `role="img"` and an `aria-label` when it stands alone. The Status dots reference shows every
 key beside its word and three marks that stand alone with a name, as the
-`draws each status key in a shape of its own beside its word, names each mark that stands alone, and leaves Sequences its steps and timeline`
+`draws each status key in a glyph of its own beside its word, names each mark that stands alone, and leaves Sequences its steps and timeline`
 case reads; see the [reference proofs](../tests/app/browser/Reference.test.ts).
 
 Add `keycap` to `kbd` for adaptive body ink, a tertiary surface, and a secondary-color edge.

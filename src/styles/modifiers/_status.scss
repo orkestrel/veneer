@@ -2,34 +2,25 @@
 @use '../mixins' as *;
 
 @layer modifiers {
-	$shapes: (
-		'primary': circle(50%),
-		'secondary': inset(10%),
-		'success': polygon(0 45%, 35% 80%, 100% 10%, 100% 40%, 35% 100%, 0 65%),
-		'info': polygon(50% 0, 100% 50%, 50% 100%, 0 50%),
-		'warning': polygon(50% 0, 100% 100%, 0 100%),
-		'danger':
-			polygon(
-				20% 0,
-				50% 30%,
-				80% 0,
-				100% 20%,
-				70% 50%,
-				100% 80%,
-				80% 100%,
-				50% 70%,
-				20% 100%,
-				0 80%,
-				30% 50%,
-				0 20%
-			),
-		'light': polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%),
-		'dark': polygon(0 0, 35% 0, 35% 100%, 0 100%, 0 0, 65% 0, 100% 0, 100% 100%, 65% 100%, 65% 0),
+	/*!
+	 * Status glyphs are Bootstrap Icons 1.13.2 (https://icons.getbootstrap.com), MIT License,
+	 * Copyright (c) 2019-2024 The Bootstrap Authors.
+	 */
+	// Bootstrap's alert-icon pairing, with a distinct outline for each status.
+	$glyphs: (
+		'primary': 'circle-fill',
+		'secondary': 'dash-circle-fill',
+		'success': 'check-circle-fill',
+		'info': 'info-circle-fill',
+		'warning': 'exclamation-triangle-fill',
+		'danger': 'exclamation-octagon-fill',
+		'light': 'circle',
+		'dark': 'pause-circle-fill',
 	);
 	@each $key, $value in maps.$theme-colors {
 		.status-dot-#{$key} {
 			--vn-status-color: var(--bs-#{$key}-text-emphasis);
-			--vn-status-shape: #{require-key($shapes, $key, 'Status shapes')};
+			--vn-status-icon: #{icon(require-key($glyphs, $key, 'Status glyphs'))};
 		}
 	}
 }

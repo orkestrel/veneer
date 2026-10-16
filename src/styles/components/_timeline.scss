@@ -9,10 +9,18 @@
 			inset-block-start: calc(var(--bs-list-group-item-padding-y) + 0.375rem);
 			inline-size: 0.75rem;
 			block-size: 0.75rem;
-			border: var(--bs-list-group-border-width) solid currentColor;
+			border: var(--bs-list-group-border-width) solid var(--bs-secondary-color);
 			border-radius: var(--bs-border-radius-pill);
 			background-color: inherit;
 			z-index: 1;
+		}
+
+		// The current or active row fills its marker.
+		&:is(
+				.active,
+				[aria-current]:not([aria-current='false'], [aria-current=''], .disabled)
+			)::before {
+			background-color: currentColor;
 		}
 
 		&::after {
@@ -20,7 +28,7 @@
 			position: absolute;
 			inset-inline-start: calc(var(--bs-list-group-item-padding-x) + 0.375rem);
 			inset-block: 0;
-			border-inline-start: var(--bs-list-group-border-width) solid currentColor;
+			border-inline-start: var(--bs-list-group-border-width) solid var(--bs-border-color);
 			pointer-events: none;
 		}
 

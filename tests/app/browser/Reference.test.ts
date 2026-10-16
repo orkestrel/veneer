@@ -1693,7 +1693,7 @@ describe('Suggestion lists, Status dots, Scrollspy, and Quiet selection', () => 
 		}
 	})
 
-	it('draws each status key in a shape of its own beside its word, names each mark that stands alone, and leaves Sequences its steps and timeline', async () => {
+	it('draws each status key in a glyph of its own beside its word, names each mark that stands alone, and leaves Sequences its steps and timeline', async () => {
 		await buildShowcase()
 		await clickContents('Status dots')
 		const section = requireValue(document.getElementById('status-dots'))
@@ -1712,7 +1712,7 @@ describe('Suggestion lists, Status dots, Scrollspy, and Quiet selection', () => 
 			'Draft',
 			'Paused',
 		])
-		expect(new Set(worded.map((mark) => readStyle(mark, 'clip-path'))).size).toBe(keys.length)
+		expect(new Set(worded.map((mark) => readStyle(mark, 'mask-image'))).size).toBe(keys.length)
 		const named = [...section.querySelectorAll<HTMLElement>('.status-dot[role="img"]')]
 		expect(named.map(readName)).toStrictEqual(['Delivered', 'Delayed', 'Held at customs'])
 		// Control: Sequences keeps its steps and timeline and no status mark.

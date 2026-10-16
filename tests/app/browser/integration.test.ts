@@ -1271,11 +1271,11 @@ describe('showcase journeys', () => {
 			'ordinary receipt expires while the alert persists',
 			() =>
 				stack.getByRole('button').elements().length === 1 &&
-				readPerception('Toast queue').includes('Delivery failed. Review the address.'),
+				readPerception('Toast queue').includes('Dock 4 closes in ten minutes.'),
 			{ budget: 8000 },
 		)
 		expect(requireValue(resolveAccessible('button', 'Close receipt').parentElement).innerText).toBe(
-			'Delivery failed. Review the address.',
+			'Dock 4 closes in ten minutes.',
 		)
 		await placeShowcaseCapture(PORTFOLIO, 'toaster-alert', CAPTURE, region)
 		placed.add('toaster-alert')

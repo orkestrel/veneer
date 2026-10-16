@@ -1,0 +1,9 @@
+@layer composables {
+	// An alert toast takes the danger subtle triad through the toast's own variables; a status toast
+	// keeps Bootstrap's values. Bootstrap's close button and spacing stay.
+	[data-vn-toaster] .toast[data-vn-severity='alert'] {
+		--bs-toast-color: var(--bs-danger-text-emphasis);
+		--bs-toast-bg: var(--bs-danger-bg-subtle);
+		--bs-toast-border-color: var(--bs-danger-border-subtle);
+	}
+}

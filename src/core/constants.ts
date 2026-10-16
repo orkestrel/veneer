@@ -1184,7 +1184,7 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 		} as const),
 		status: /* @__PURE__ */ Object.freeze({
 			color: '--vn-status-color' as const,
-			shape: '--vn-status-shape' as const,
+			icon: '--vn-status-icon' as const,
 		} as const),
 		drag: /* @__PURE__ */ Object.freeze({
 			color: '--vn-drag-color' as const,
