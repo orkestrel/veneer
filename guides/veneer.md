@@ -1731,8 +1731,7 @@ case reads the grip against the tint.
 A keyboard-focused separator draws Bootstrap's ring around the grip alone: a shadow of
 `--bs-focus-ring-width` in `--bs-focus-ring-color`, which the grip's pill radius rounds into a halo.
 The separator paints no outline of its own, so no stroke runs its length and meets the edges of the
-card, the toolbar, or the pane beside it, and the `contrast-focus` scope leaves the separator to
-this treatment. Every pack draws Bootstrap's translucent ring, One Half's over its own primary, and
+card, the toolbar, or the pane beside it. Every pack draws Bootstrap's translucent ring, One Half's over its own primary, and
 a proof reads the ring from the grip's `::after` box. Under forced colors,
 which drop every shadow, the divider and the resting grip take `CanvasText`, a hovered or dragged
 grip takes `Highlight`, the ring returns as a `Highlight` outline of twice the border width, and a
@@ -3821,7 +3820,7 @@ The sheet holds the following partials:
 | `composables/_listbox.scss`  | `composables` | The active option's paint in a dropdown menu or list group, the matched-text highlight, and the forced-colors active mark                                        |
 | `composables/_splitter.scss` | `composables` | The separator's resize cursor, its full-length divider, its centered grip, the focus ring on that grip, and its transparent fill, which takes the host's surface |
 | `composables/_sort.scss`     | `composables` | The resting sort cue and sorted table header's direction mark                                                                                                    |
-| `modifiers/_contrast.scss`   | `modifiers`   | The `contrast-focus` ring, `contrast-check` boundary, and `contrast-outline` secondary, primary, success, and danger buttons                                     |
+| `modifiers/_contrast.scss`   | `modifiers`   | The `contrast-check` boundary and `contrast-outline` secondary, primary, success, and danger buttons                                                             |
 | `modifiers/_drag.scss`       | `modifiers`   | The sortable's `drag-KEY` variant classes                                                                                                                        |
 | `utilities/_sizing.scss`     | `utilities`   | Base and responsive small viewport heights and zero minimum flex dimensions                                                                                      |
 | `utilities/_borders.scss`    | `utilities`   | The `border-dashed` border style                                                                                                                                 |
@@ -3831,7 +3830,7 @@ The sheet holds the following partials:
 § Sortable list states the drag selectors, the `--vn-drag-*` properties, and the drag proofs,
 § Table column sort states the sort mark and its proofs, § Level tab panes states the `level`
 class and its proofs, § Viewport heights states the `svh-KEY` classes and their proofs,
-§ Contrast classes states the `contrast-focus` and `contrast-check` classes and their proofs, and
+§ Contrast classes states the `contrast-check` and `contrast-outline` classes and their proofs, and
 § Component paint states the paint tokens and their proofs. Each partial
 writes its folder's layer a single time, as the
 `writes the tabs component partial in one components block, beside a planted bootstrap control`
@@ -4065,73 +4064,25 @@ Add `contrast-outline` to a container to lift its `btn-outline-secondary`, `btn-
 success surface. Secondary ink and borders use `--bs-emphasis-color`;
 primary, success, and danger mix their text-emphasis color equally with that emphasis color. Hover mixes
 92% body background with emphasis color, and active buttons pair the body background as ink with the resting ink
-as their fill. Keyboard focus keeps Bootstrap's own button shadow; a `contrast-focus` scope around
-the buttons draws its solid ring on them instead. Disabled
+as their fill. Keyboard focus keeps Bootstrap's own button shadow. Disabled
 buttons use secondary ink and Bootstrap's disabled opacity. Tokens resolve on each button,
 including inside a nested color mode. Outside the scope, Bootstrap's outline treatment stays
 unchanged. The `CLASS_NAMES.veneer.modifiers.contrast.outline` leaf names the scope. The
 `lifts scoped outline ink and borders in every look and distinguishes interactive and disabled states`
 case measures light, dark, One Half light, and One Half dark. The
 `lifts every showcased outline pairing in $name` case reads each variant on the body, tertiary,
-and every alert surface in those looks, including hover, active, keyboard focus inside a
-`contrast-focus` scope, and disabled distinctions; see the
-[style integration proofs](../tests/src/styles/integration.test.ts).
+and every alert surface in those looks, including hover, active, keyboard focus, and disabled
+distinctions; see the [style integration proofs](../tests/src/styles/integration.test.ts).
 
-Add `contrast-focus` and `contrast-check` to a page root or to any container to lift two Bootstrap
-chromes that read under 3:1 in every look. Each class is opt-in: a page that adds neither renders as
-Bootstrap renders it, and the default pack keeps Bootstrap's values, because neither class changes a
-token or a rule outside its own scope. A theme pack reaches both classes through the tokens they
-read, so One Half needs no pack token of its own. The `modifiers/_contrast.scss` partial writes both
-classes in the `modifiers` layer, which wins over the `components` paint by layer order, so no rule
-needs the specificity that the paint partial's focus selectors carry. The `CLASS_NAMES.veneer.modifiers.contrast`
-group names the classes:
-
-| Class            | Layer       | Reaches                                       | Paints                                                      |
-| ---------------- | ----------- | --------------------------------------------- | ----------------------------------------------------------- |
-| `contrast-focus` | `modifiers` | Every focusable descendant                    | One solid `:focus-visible` outline in `--bs-emphasis-color` |
-| `contrast-check` | `modifiers` | Every unchecked `form-check-input` descendant | The rest boundary in `--bs-secondary-color`                 |
-
-Bootstrap draws a focus ring as a box shadow of the primary at 25% opacity, which composites to
-about 1.4:1 on the light body and 1.3:1 on the dark one (library gap 16); One Half draws the same
-halo over its own primary, as § Theme packs states. Inside a `contrast-focus` scope, a focused control draws one solid outline of
-`--bs-focus-ring-width`, offset by two border widths, and no box shadow beside it. The color is the
-emphasis color, the foreground that Bootstrap sets furthest from the body in each color mode and
-that a theme pack steps to 4.5:1 on every body surface, so the ring reads on the page surface, on a
-tertiary panel, and on a solid primary fill. The offset leaves a strip of the surface between the
-ring and a filled control, so the ring reads against that surface and not against the control's own
-fill. The rule reads the color on the element that wears it, so a nested `data-bs-theme` scope
-resolves the ring in its own mode; a custom property declared on the scope would carry the scope's
-mode inward. Under forced colors the outline takes the `Highlight` color. A visually hidden
-`btn-check` input hands the ring to the label that follows it.
-
-A list item, a dropdown item, an accordion button, a pill, and a field inside an input group draw
-the ring inside their own box, offset inward by one ring width. A row that fills its container
-would lose its outer strokes to a scroller that clips them, and a grouped field's outer stroke
-would cover the edge of the control beside it. The scope leaves four kinds of element to their own
-focus treatment: an element that carries Bootstrap's `focus-ring` helper, a `modal` root, every
-offcanvas root (`offcanvas` and each `offcanvas-BREAKPOINT`), and a splitter separator. A modal and
-an offcanvas root take script focus and write `outline: 0`, so a ring there would frame the whole
-viewport. A heading with `tabindex="-1"` that has no operable role and is not editable retains
-programmatic focus without an outline. A heading in the tab order or carrying an operable role
-keeps the control ring. The focus-owner case in the contrast proofs reads both boundaries.
-
-A surface that stays dark or light in both color modes needs a scope of its own: put
-`data-bs-theme="dark"` on a control over a fixed dark fill, so the emphasis color resolves light on
-it. The ring reads against the surface that a control's ancestors paint, so a control that overlays
-a surface only a sibling paints needs its own reading. The Launch quote carousel's indicators and
-buttons follow the adaptive testimonial card in normal flow and inherit the page's color mode.
-
-The `draws one solid ring at 3:1 on every focusable control in four looks, where the stock ring reads under 3:1`
-case walks the Tab order through planted controls of each kind Bootstrap rings, on the page surface
-and on a tertiary panel, and reads each ring at 3.26:1 or better in light, dark, One Half light,
-and One Half dark. Outside the scope the same controls read the stock ring under the bar in light
-and dark and under One Half, and a button keeps its own variant shadow. The
-`draws the ring of a field inside an input group within the field, beside the outer ring of a plain field`
-case reads the offsets, the
-`leaves the ring to elements that own their focus: a focus-ring helper, a modal, every offcanvas, and a splitter separator`
-case reads the four exemptions beside a focusable heading that takes the ring, and the
-`draws the ring in the Highlight color under forced colors` case reads the forced color; see the
-[contrast proofs](../tests/src/styles/modifiers/contrast.test.ts).
+Add `contrast-check` to a page root or to any container to lift the rest boundary of a check box,
+radio, or switch, which reads under 3:1 in every look. The class is opt-in: a page without it
+renders as Bootstrap renders it, and the default pack keeps Bootstrap's values, because the class
+changes no token and no rule outside its own scope. A theme pack reaches it through the tokens it
+reads, so One Half needs no pack token of its own. The `modifiers/_contrast.scss` partial writes
+both contrast classes in the `modifiers` layer, which wins over the `components` paint by layer
+order, so no rule needs the specificity that the paint partial's selectors carry. The
+`CLASS_NAMES.veneer.modifiers.contrast.check` leaf names the class. Veneer adds no focus class:
+every control keeps Bootstrap's own focus ring, which § Theme packs states for each pack.
 
 Bootstrap draws an unchecked check box, radio, and switch with `--bs-border-color`, which reads
 1.30:1 on the light body, 1.89:1 on the dark one, 1.42:1 under One Half light, and 1.68:1 under
@@ -4730,7 +4681,7 @@ one page session. See [design decisions](../DESIGN.md) and the
 The page loads no app stylesheet. `Showcase.start` appends the built Bootstrap, styles, and themes
 sheets to the head as `style#veneer-bootstrap`, `style#veneer-styles`, and `style#veneer-themes`,
 in that order. Every class the app authors is a registry name: a `CLASS_NAMES.bootstrap` class, a
-Veneer class such as `drag-primary`, `level`, or `contrast-focus`, the carousel's `UNDECLARED_CLASS_NAMES.slide`
+Veneer class such as `drag-primary`, `level`, or `contrast-check`, the carousel's `UNDECLARED_CLASS_NAMES.slide`
 marker, or an icon token. Authored markup carries no `style` attribute, and the shell's hooks are
 attributes: the root `[data-workbench]`, the banner `[data-workbench-banner]`, the body container
 `[data-workbench-body]`, each destination's `[data-workbench-screen]`, each example or page stage's
@@ -4975,12 +4926,12 @@ plain link the browser's ring, a Contents link its pill's ring and a Contents gr
 Bootstrap's ring drawn inside the row, and a tag field such as the Mail recipients one ring and the
 focus border around
 the whole field, with none on the input inside it. Bootstrap's translucent ring reads under the 3:1 that library gap 16 names, which
-the ruling accepts for the shell; a page that needs the bar opts in to `contrast-focus`. The
-`shows Bootstrap's own focus, never the heavy solid ring, on every control Tab reaches on the Overview, every example, and every page in light, dark, and One Half, beside a planted control inside a contrast-focus scope`
+the ruling accepts; no page and no Veneer class draws a solid ring in its place. The
+`shows Bootstrap's own focus, never the heavy solid ring, on every control Tab reaches on the Overview, every example, and every page in light, dark, and One Half, beside a planted heavy ring`
 case focuses each reachable control of those destinations after a key press and reads it through
 `readFocusRing`: `collectBareFocus` names a control that shows neither an outline nor a shadow, and
-`collectHeavyRings` names one that draws the solid emphasis ring of the ring width. A button planted
-inside a `contrast-focus` scope is the one heavy reading. The case leaves out the Launch quote
+`collectHeavyRings` names one that draws the solid emphasis ring of the ring width. A button under
+the ring `plantHeavyRing` plants is the one heavy reading. The case leaves out the Launch quote
 carousel's controls, which `OVERLAID_CONTROLS` names; the dedicated
 `shows focus on the quote controls without the heavy ring in light, dark, and One Half` case reads
 them. The
@@ -4990,7 +4941,7 @@ the rail's scroller, and the group row the arrow keys reach, in the rail from `l
 drawer below it, the
 `draws Bootstrap's focus shadow on the refused password field, with no outline beside it`
 case reads the Sign in password field after a refused check, and the
-`leaves the confirmation that takes focus after a keyboard send to the browser's own ring, beside the heavy ring of a contrast-focus scope`
+`leaves the confirmation that takes focus after a keyboard send to the browser's own ring, beside a planted heavy ring`
 case reads the Launch confirmation that takes focus after Send; see the
 [Showcase proofs](../tests/app/browser/Showcase.test.ts), the
 [Access proofs](../tests/app/browser/Access.test.ts), and the
@@ -5962,8 +5913,8 @@ ownership row. Each reading these sections show is a `code` element whose `data-
 attribute names a property and whose `data-workbench-probe` attribute names a selector; the reference controller
 writes the property the first matching element resolves, searched in the reading's section, then the
 page, then the document, and keeps the authored text while nothing resolves. A mutation observer on
-the root's `data-bs-theme` and `data-vn-theme` attributes rereads every reading, and focus, blur, and
-change inside Contrast reread that section.
+the root's `data-bs-theme` and `data-vn-theme` attributes rereads every reading, and a change inside
+Contrast rereads that section.
 
 - Themes states that the Default pack is not retuned yet: `data-vn-theme="default"` declares no
   token, so a Default frame inside a One Half page keeps every One Half value that Bootstrap's own
@@ -5977,25 +5928,23 @@ change inside Contrast reread that section.
 - Tokens builds one row per `TOKEN_NAMES.veneer` leaf in the figure whose id is `tokens-KEY` for
   the leaf's group. Each row names the first rule of the styles sheet that declares the token, the
   value that rule sets, and the value the first element the rule matches resolves.
-- Contrast shows Bootstrap's ring on a stock button and field beside a `contrast-focus` specimen,
-  and reads Bootstrap's ring color and width and the scoped control's outline. It reads the
-  unchecked box's boundary and each outline button's ink beside the Bootstrap token each scope
-  replaces. The showcase root keeps Bootstrap's focus and carries `contrast-check` and
-  `contrast-outline`, and no class takes a subtree out of a scope, so the boundary and lift
+- Contrast reads the unchecked box's boundary and each outline button's ink beside the Bootstrap
+  token each scope replaces. The showcase root keeps Bootstrap's focus and carries `contrast-check`
+  and `contrast-outline`, and no class takes a subtree out of a scope, so the boundary and lift
   specimens show no stock paint (library gap 55).
 
 The
 `catalogs every Veneer token with its rule, default, and resolved value, and follows the pack`,
 `frames each Themes specimen in both packs and both modes on a page with the pack %s`,
 `reads the color mode of the page and of each frame, and rereads the page after a mode change`,
-and `reads each contrast scope beside the Bootstrap value it replaces, and shows Bootstrap's ring beside the scope's ring`
+and `reads each contrast scope beside the Bootstrap value it replaces`
 cases read the rendered sections, the token rows against the built styles sheet's declarations and
 the One Half fixture; see the [reference proofs](../tests/app/browser/Reference.test.ts). The
 `frames the Customize specimens in every pack and mode, one catalog per token group, and one scope per contrast figure`
 case reads the static fragments; see the
 [section proofs](../tests/app/browser/sections/integration.test.ts). The
-`reads the Customize values that follow the pack, the color mode, and keyboard focus` journey
-presses One Half, Light or Dark, and Tab and reads the values that change; see the
+`reads the Customize values that follow the pack and the color mode` journey
+presses One Half and Light or Dark and reads the values that change; see the
 [browser journeys](../tests/app/browser/integration.test.ts).
 
 ### Specimen geometry
@@ -6916,7 +6865,6 @@ journey that places each:
 | `commands-rest` and `commands-copied`                                                                                                                                                                                                                                 | The Commands section at rest, and after a copy with the refused button pressed                                                                                                                                                  | Getting started journeys    |
 | `one-half-arrival`, `one-half-board`, `one-half-dispatch`, and `one-half-settings`                                                                                                                                                                                    | Overview, Board, Dispatch, and Settings under One Half                                                                                                                                                                          | One Half matrix             |
 | `themes-one-half` and `SECTION-one-half`                                                                                                                                                                                                                              | Themes, and the first Veneer addition of each rail group that holds Bootstrap pages, under One Half                                                                                                                             | One Half matrix             |
-| `contrast-focused`                                                                                                                                                                                                                                                    | The Contrast section with Book the slot focused by Tab and its ring read                                                                                                                                                        | Customize journey           |
 
 The foundations journeys are
 `reads the active breakpoint from the stock display strip as the viewport crosses each minimum width`,

@@ -263,7 +263,7 @@ its `::placeholder` color, a pressed or active button read by its fill, and the 
 boundary of an unchecked check box, radio, or switch in the contrast population, and name
 each exclusion with its library gap: disabled controls and the rest boundary of a form
 control. Opt in to the `contrast-check` class on the page root and leave focus to
-Bootstrap's own treatment unless the owner asks for the heavy `contrast-focus` ring; read
+Bootstrap's own treatment, which no Veneer class replaces with a heavy ring; read
 every control Tab reaches for a visible focus treatment in every look, and read a control
 that overlays a surface only a sibling paints against that surface.
 

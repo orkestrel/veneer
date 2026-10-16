@@ -147,9 +147,9 @@ import {
 	FOCUS_CONTROLS,
 	OVERLAID_CONTROLS,
 	collectBoundaryBoxes,
-	collectFaintRings,
 	collectBareFocus,
 	collectHeavyRings,
+	plantHeavyRing,
 	collectPlaceholderSubjects,
 	collectStateMarks,
 	collectTextSubjects,
@@ -2895,7 +2895,7 @@ describe('focus ring readings', () => {
 			teardown.add(() => adopted.release())
 		}
 		for (const look of CONTRAST_LOOKS) {
-			const fixture = renderContrastLook(look, 'contrast-focus', FOCUS_CONTROLS)
+			const fixture = renderContrastLook(look, '', FOCUS_CONTROLS)
 			teardown.add(() => fixture.remove())
 			const root = requireValue(fixture.firstElementChild)
 			expect(root.getAttribute('data-bs-theme')).toBe(look.mode)
@@ -2922,32 +2922,29 @@ describe('focus ring readings', () => {
 		await expect(readFocusWalk(empty)).rejects.toThrow('The root holds no start element')
 	})
 
-	it('reads a ring from the control that holds it, from a toggle label, and from none beside a stock control', async () => {
+	it('reads a ring from the control that holds it, from a toggle label, and none from an unfocused control', async () => {
 		for (const text of [bootstrap, styles]) {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
 		}
 		const fixture = renderContrastLook(
 			requireValue(CONTRAST_LOOKS[0]),
-			'contrast-focus',
+			'',
 			'<button type="button" class="btn btn-primary">Save</button><input type="checkbox" class="btn-check" id="focus-toggle"><label class="btn btn-outline-primary" for="focus-toggle">Toggle</label>',
 		)
 		teardown.add(() => fixture.remove())
-		const stock = renderContrastLook(
-			requireValue(CONTRAST_LOOKS[0]),
-			'',
-			'<button type="button" class="btn btn-primary">Save</button>',
-		)
-		teardown.add(() => stock.remove())
 		const [save, toggle] = await readFocusWalk(fixture)
-		expect(requireValue(save).ratio).toBeGreaterThanOrEqual(3)
+		// Bootstrap draws each button's ring as its variant shadow, which the reading measures.
+		expect(requireValue(save).shadow).not.toBe('none')
+		expect(requireValue(save).ratio).toBeDefined()
 		// The hidden input draws no ring of its own; its label wears the reading.
 		expect(requireValue(toggle).name).toBe('input.btn-check')
-		expect(requireValue(toggle).ratio).toBeGreaterThanOrEqual(3)
-		expect(requireValue(toggle).width).toBe(4)
-		const [faint] = await readFocusWalk(stock)
-		expect(requireValue(faint).ratio).toBeLessThan(3)
-		expect(requireValue(faint).shadow).not.toBe('none')
+		expect(requireValue(toggle).shadow).not.toBe('none')
+		expect(requireValue(toggle).ratio).toBeDefined()
+		// Control: read from the hidden input itself, the same stop shows no ring.
+		const input = requireValue(fixture.querySelector<HTMLElement>('.btn-check'))
+		input.focus()
+		expect(readFocusRing(input).shadow).toBe('none')
 		// A control that holds no focus reads no ring.
 		const idle = requireValue(fixture.querySelector<HTMLElement>('.btn-primary'))
 		idle.blur()
@@ -2982,7 +2979,7 @@ describe('focus ring readings', () => {
 			expect(surface.getAttribute('data-vn-theme'), `${look.name}`).toBe(
 				look.pack ? 'one-half' : null,
 			)
-			expect(surface.classList.contains('contrast-focus'), `${look.name}`).toBe(true)
+			expect(surface.className, `${look.name}`).toBe('bg-body text-body')
 			expect(table.hasAttribute('data-vn-resizer')).toBe(true)
 			expect(table.style.width).toBe('480px')
 			expect(cell).toBe(table.tHead?.rows[0]?.cells[0])
@@ -3004,7 +3001,7 @@ describe('focus ring readings', () => {
 			expect(plain.surface.getAttribute('data-vn-theme'), `${look.name}`).toBe(
 				look.pack ? 'one-half' : null,
 			)
-			expect(plain.surface.classList.contains('contrast-focus'), `${look.name}`).toBe(true)
+			expect(plain.surface.className, `${look.name}`).toBe('bg-body text-body')
 			expect(plain.host.style.width).toBe('400px')
 			expect(plain.host.style.height).toBe('240px')
 			expect(plain.host.children).toHaveLength(3)
@@ -3036,49 +3033,12 @@ describe('focus ring readings', () => {
 		teardown.add(() => veneer.release())
 		const [ring] = await readFocusWalk(fixture)
 		expect(requireValue(ring).visible).toBe(true)
-		// The grip draws Bootstrap's ring as a shadow halo, inside the contrast scope too, and no
-		// outline, so the reading takes the shadow and carries no outline ratio.
+		// The grip draws Bootstrap's ring as a shadow halo and no outline, so the reading takes the
+		// shadow and carries no outline ratio.
 		expect(requireValue(ring).style).toBe('none')
 		expect(requireValue(ring).width).toBe(0)
 		expect(requireValue(ring).shadow).toMatch(/0px 0px 0px 4px$/)
 		expect(requireValue(ring).ratio).toBeUndefined()
-	})
-
-	it('names the readings that miss the ring: a stock ring, a clipped ring, an unfocused control, and a second ring', async () => {
-		for (const text of [bootstrap, styles]) {
-			const adopted = adoptSheet(text)
-			teardown.add(() => adopted.release())
-		}
-		const fixture = renderContrastLook(
-			requireValue(CONTRAST_LOOKS[1]),
-			'contrast-focus',
-			'<button type="button" class="btn btn-secondary">Whole</button><div class="overflow-hidden"><button type="button" class="btn btn-secondary d-block w-100">Flush</button></div><div class="overflow-hidden p-2"><button type="button" class="btn btn-secondary d-block w-100">Padded</button></div>',
-		)
-		teardown.add(() => fixture.remove())
-		const readings = await readFocusWalk(fixture)
-		// Both surfaces repeat the three buttons; only the flush one sits against its clipping parent.
-		expect(readings.map(({ label, clipped }) => [label, clipped])).toEqual([
-			['Whole', false],
-			['Flush', true],
-			['Padded', false],
-			['Whole', false],
-			['Flush', true],
-			['Padded', false],
-		])
-		expect(collectFaintRings(readings).map(({ label }) => label)).toEqual(['Flush', 'Flush'])
-		// A reading with a second ring beside the outline, a ring under the bar, and one never shown.
-		const [whole] = readings
-		const planted = [
-			{ ...requireValue(whole), shadow: '0 0 0 4px rgb(13, 110, 253)' },
-			{ ...requireValue(whole), ratio: 2.9 },
-			{ ...requireValue(whole), ratio: undefined },
-			{ ...requireValue(whole), visible: false },
-			{ ...requireValue(whole), style: 'none' },
-			{ ...requireValue(whole), owned: true, style: 'none' },
-		]
-		expect(collectFaintRings(planted)).toHaveLength(5)
-		expect(collectFaintRings(planted, 2.5)).toHaveLength(4)
-		expect(collectFaintRings([requireValue(whole)])).toEqual([])
 	})
 
 	it("names the readings that show no focus and the ones that draw the heavy ring, beside Bootstrap's own treatment", async () => {
@@ -3090,8 +3050,10 @@ describe('focus ring readings', () => {
 			'<button type="button" class="btn btn-secondary">Button</button><input class="form-control" aria-label="Field"><a href="#focus-link">Link</a>'
 		const stock = renderContrastLook(requireValue(CONTRAST_LOOKS[0]), '', controls)
 		teardown.add(() => stock.remove())
-		const heavy = renderContrastLook(requireValue(CONTRAST_LOOKS[0]), 'contrast-focus', controls)
+		const heavy = renderContrastLook(requireValue(CONTRAST_LOOKS[0]), '', controls)
 		teardown.add(() => heavy.remove())
+		const release = plantHeavyRing(requireValue(heavy.firstElementChild))
+		teardown.add(release)
 		// Bootstrap's shadow on the button and field and the browser's ring on the link all show focus.
 		const readings = await readFocusWalk(stock)
 		expect(readings.map(({ label }) => label)).toEqual([
@@ -3112,12 +3074,15 @@ describe('focus ring readings', () => {
 		])
 		expect(collectBareFocus(readings)).toEqual([])
 		expect(collectHeavyRings(readings)).toEqual([])
-		// Control: the contrast-focus scope draws the heavy ring on every one of the same controls.
+		// Control: the planted heavy ring draws on every one of the same controls.
 		const scoped = await readFocusWalk(heavy)
 		expect(collectHeavyRings(scoped).map(({ label }) => label)).toEqual(
 			scoped.map(({ label }) => label),
 		)
 		expect(collectBareFocus(scoped)).toEqual([])
+		// Released, the same controls fall back to Bootstrap's own treatment.
+		release()
+		expect(collectHeavyRings(await readFocusWalk(heavy))).toEqual([])
 		// A reading never shown, and one with no outline and no shadow, show no focus.
 		const [button] = readings
 		const planted = [
@@ -3127,15 +3092,16 @@ describe('focus ring readings', () => {
 			{ ...requireValue(button), style: 'auto', shadow: 'none' },
 		]
 		expect(collectBareFocus(planted)).toEqual(planted.slice(0, 3))
-		// An owned ring and one in another color are not the heavy ring.
+		// A ring in another color or width is not the heavy ring, and an owned control's heavy ring is.
 		const [ring] = scoped
+		const owned = { ...requireValue(ring), owned: true }
 		expect(
 			collectHeavyRings([
-				{ ...requireValue(ring), owned: true },
 				{ ...requireValue(ring), color: 'rgb(13, 110, 253)' },
 				{ ...requireValue(ring), width: 2 },
 			]),
 		).toEqual([])
+		expect(collectHeavyRings([owned])).toEqual([owned])
 	})
 
 	it('reads every reachable control of the mounted page, leaving out the overlaid quote controls by default', async () => {

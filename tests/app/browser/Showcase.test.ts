@@ -77,6 +77,7 @@ import {
 	readShowcaseRings,
 	collectBareFocus,
 	collectHeavyRings,
+	plantHeavyRing,
 	openContents,
 	openGoTo,
 	clickContents,
@@ -1957,17 +1958,13 @@ describe('Showcase', () => {
 		}
 	}, 300_000)
 
-	it("shows Bootstrap's own focus, never the heavy solid ring, on every control Tab reaches on the Overview, every example, and every page in light, dark, and One Half, beside a planted control inside a contrast-focus scope", async () => {
+	it("shows Bootstrap's own focus, never the heavy solid ring, on every control Tab reaches on the Overview, every example, and every page in light, dark, and One Half, beside a planted heavy ring", async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		const showcase = new Showcase(document)
 		try {
 			await page.viewport(1280, 800)
 			showcase.start()
 			await showcase.ready
-			const root = requireValue(document.querySelector('[data-workbench]'))
-			// The shell leaves focus to Bootstrap; the contrast-focus class stays an opt-in for a page.
-			expect(root.classList.contains('contrast-focus')).toBe(false)
-			expect(root.closest('.contrast-focus')).toBeNull()
 			const failures: string[] = []
 			let reached = 0
 			for (const theme of THEMES) {
@@ -1996,12 +1993,12 @@ describe('Showcase', () => {
 							),
 						)
 					}
-					// Control: a button inside a contrast-focus scope draws the heavy ring the shell leaves out.
+					// Control: a button under a planted heavy ring draws the ring the shell leaves out.
 					const scope = document.body.appendChild(document.createElement('div'))
-					scope.className = 'contrast-focus'
 					const planted = scope.appendChild(document.createElement('button'))
 					planted.className = 'btn btn-primary'
 					planted.textContent = 'Planted'
+					const release = plantHeavyRing(scope)
 					try {
 						const readings = await readShowcaseRings()
 						expect(
@@ -2010,6 +2007,7 @@ describe('Showcase', () => {
 						).toEqual(['Planted'])
 						expect(collectBareFocus(readings), `${look}`).toEqual([])
 					} finally {
+						release()
 						scope.remove()
 					}
 				}

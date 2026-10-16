@@ -95,10 +95,9 @@ export class Reference {
 			attributeFilter: ['data-bs-theme', 'data-vn-theme'],
 		})
 		lifetime.signal.addEventListener('abort', () => modes.disconnect(), { once: true })
-		// The focus reading follows the focused control, and the boundary reading follows a check.
+		// The boundary reading follows a check.
 		for (const section of root.querySelectorAll<HTMLElement>('#contrast'))
-			for (const name of ['focusin', 'focusout', 'change'])
-				section.addEventListener(name, () => this.#read(section), { signal: lifetime.signal })
+			section.addEventListener('change', () => this.#read(section), { signal: lifetime.signal })
 		// The Scrollspy section's voyage log passes the script-only edges option and reports each mark.
 		for (const host of root.querySelectorAll<HTMLElement>('#scrollspy-voyage')) {
 			const output = host.closest('.card-body')?.querySelector<HTMLOutputElement>(':scope > output')
