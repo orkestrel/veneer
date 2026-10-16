@@ -1097,7 +1097,6 @@ export function buildPackBars(): readonly BarRow[] {
 		[both, '--bs-form-valid-border-color', body, 3],
 		[both, '--bs-form-invalid-color', body, 4.5],
 		[both, '--bs-form-invalid-border-color', body, 3],
-		[both, '--vn-form-focus-border', body, 3],
 	)
 	return [
 		...groups.flatMap(([modes, foreground, backgrounds, bar]) =>
