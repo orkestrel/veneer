@@ -868,7 +868,11 @@ describe('theme pack instruments', () => {
 		expect(rows).not.toContainEqual(
 			expect.objectContaining({ foreground: '--bs-info', background: '--bs-body-bg' }),
 		)
-		expect(rows).toHaveLength(144)
+		// The focus border follows Bootstrap's own tint of the primary, so it carries no bar.
+		expect(rows).not.toContainEqual(
+			expect.objectContaining({ foreground: '--vn-form-focus-border' }),
+		)
+		expect(rows).toHaveLength(143)
 		// The navbar ink is the color Bootstrap paints a navbar link with, beside an opaque control.
 		const adopted = adoptSheet(bootstrap)
 		teardown.add(() => adopted.release())
