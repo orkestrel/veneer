@@ -6,10 +6,13 @@ import { createTeardown, requireValue } from '@orkestrel/test'
 import {
 	driveHold,
 	matchesColor,
+	readName,
 	readStyle,
 	readToken,
+	releaseMedia,
 	releasePointer,
 	render,
+	stageMedia,
 	waitForAnimations,
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -47,6 +50,8 @@ const INKS = THEME_KEYS.flatMap((key) => [
 	['list-group', '--bs-list-group-active-color'],
 	['progress', '--bs-progress-bar-color'],
 ])
+// The controls whose focus ring Bootstrap draws and the paint partial re-expresses, in Tab order.
+const NAMES = ['Berth', 'Pier', 'Ready', 'Dock', 'Next', 'Shipping', 'Close']
 const STATES =
 	'<input class="form-control" data-state="control"><select class="form-select" data-state="select"><option>Pier</option></select><input type="checkbox" class="form-check-input" data-state="focus" aria-label="Focus"><input type="checkbox" class="form-check-input" data-state="checked" checked aria-label="Checked"><input type="radio" class="form-check-input" data-state="radio" checked aria-label="Radio"><input type="checkbox" class="form-check-input" data-state="mixed" aria-label="Mixed"><input class="form-control is-invalid" data-state="invalid"><form class="was-validated"><input type="checkbox" class="form-check-input" data-state="valid" checked aria-label="Valid"><input type="checkbox" class="form-check-input" data-state="disabled" checked disabled aria-label="Disabled"></form><input type="range" class="form-range" data-state="range" aria-label="Range"><input type="range" class="form-range" data-state="inert" disabled aria-label="Inert">'
 
@@ -353,7 +358,7 @@ describe('paint components', () => {
 				'.form-range::-webkit-slider-thumb background-color: var(--bs-primary)',
 				'.form-range::-webkit-slider-thumb:active background-color: var(--vn-form-range-active-bg)',
 				'.form-range:disabled::-webkit-slider-thumb background-color: var(--bs-secondary-color)',
-				'.form-range:focus::-webkit-slider-thumb box-shadow: 0 0 0 1px var(--bs-white), 0 0 0 0.25rem var(--bs-focus-ring-color)',
+				'.form-range:focus::-webkit-slider-thumb box-shadow: 0 0 0 1px var(--bs-white), 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color)',
 			],
 			[
 				'.form-range:focus::-webkit-slider-thumb box-shadow: rgb(255, 255, 255) 0px 0px 0px 1px, rgba(13, 110, 253, 0.25) 0px 0px 0px 0.25rem',
@@ -362,6 +367,39 @@ describe('paint components', () => {
 				'.form-range:disabled::-webkit-slider-thumb background-color: var(--bs-secondary-color)',
 			],
 		])
+	})
+
+	it('draws every focus ring it re-expresses at the ring width a scope sets, beside the stock width', async () => {
+		teardown.add(() => releaseMedia())
+		await stageMedia({ motion: false })
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			'<div class="bg-body text-body p-3"><button type="button" data-start>Start</button><input class="form-control" aria-label="Berth"><select class="form-select" aria-label="Pier"><option>North</option></select><input type="checkbox" class="form-check-input" aria-label="Ready"><ul class="nav"><li class="nav-item"><a class="nav-link" href="#dock">Dock</a></li></ul><ul class="pagination"><li class="page-item"><a class="page-link" href="#next">Next</a></li></ul><div class="accordion"><button type="button" class="accordion-button">Shipping</button></div><button type="button" class="btn-close" aria-label="Close"></button></div>',
+		)
+		teardown.add(() => fixture.remove())
+		const root = requireValue(fixture.firstElementChild)
+		const start = requireValue(root.querySelector<HTMLElement>('[data-start]'))
+		// Each Tab stop reads its name and the spread that ends its ring shadow.
+		const walk = async (): Promise<readonly string[]> => {
+			start.focus()
+			const readings: string[] = []
+			for (let index = 0; index < NAMES.length; index++) {
+				await userEvent.tab()
+				const focused = requireValue(document.activeElement)
+				const spread = readStyle(focused, 'box-shadow').split(' ').at(-1) ?? ''
+				readings.push(`${readName(focused)} ${spread}`)
+			}
+			return readings
+		}
+		expect(await walk()).toEqual(NAMES.map((name) => `${name} 4px`))
+		// A scope that retunes the ring width moves every ring Bootstrap draws and this partial repaints.
+		const width = adoptSheet('[data-ring] { --bs-focus-ring-width: 3px; }')
+		teardown.add(() => width.release())
+		root.setAttribute('data-ring', '')
+		expect(await walk()).toEqual(NAMES.map((name) => `${name} 3px`))
 	})
 
 	it("repaints every covered component from a sentinel pack in a light root and a dark island, keeping Bootstrap's inks", () => {

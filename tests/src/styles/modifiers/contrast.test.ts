@@ -73,7 +73,10 @@ describe('contrast modifiers', () => {
 		expect(requireValue(planted).conditions).toEqual(['bootstrap (forced-colors: active)'])
 	})
 
-	it('draws one solid ring at 3:1 on every focusable control in four looks, where the stock ring reads under 3:1', async () => {
+	it("draws one solid ring at 3:1 on every focusable control in four looks, where the stock ring reads under 3:1 except One Half's lifted field and nav-link ring", async () => {
+		// A field's shadow transitions in, so reduced motion reads the ring it settles on.
+		teardown.add(() => releaseMedia())
+		await stageMedia({ motion: false })
 		for (const text of [bootstrap, styles, themes]) {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
@@ -114,7 +117,8 @@ describe('contrast modifiers', () => {
 					lowest: Math.min(...readings.map(({ ratio }) => requireValue(ratio))),
 				}),
 			)
-			// Each stock family reads under the bar on both surfaces.
+			// Each stock family reads under the bar on both surfaces, except where One Half lifts the ring
+			// color a field and a nav link draw; a button draws its own variant shadow.
 			const stockReadings = await readFocusWalk(stock)
 			expect(
 				stockReadings.map(({ name }) => name),
@@ -130,9 +134,9 @@ describe('contrast modifiers', () => {
 			for (const name of ['button.btn.btn-primary', 'input.form-control', 'a.nav-link']) {
 				for (const reading of stockReadings.filter((candidate) => candidate.name === name))
 					expect(
-						reading.ratio === undefined || reading.ratio < 3,
+						reading.ratio !== undefined && reading.ratio >= 3,
 						`${look.name} stock ${name}`,
-					).toBe(true)
+					).toBe(look.pack && name !== 'button.btn.btn-primary')
 			}
 			expect(
 				requireValue(stockReadings.find(({ name }) => name === 'button.btn.btn-primary')).shadow,
@@ -182,8 +186,10 @@ describe('contrast modifiers', () => {
 		// The helper keeps Bootstrap's own ring: no outline, and its own shadow.
 		expect(helper.width).toBe(0)
 		expect(helper.shadow).not.toBe('none')
-		// The splitter draws its own two-pixel ring, around its grip.
-		expect(requireValue(readings.find(({ name }) => name === 'div')).width).toBe(2)
+		// The splitter draws Bootstrap's ring as a shadow around its grip, and no outline.
+		const grip = requireValue(readings.find(({ name }) => name === 'div'))
+		expect(grip.width).toBe(0)
+		expect(grip.shadow).not.toBe('none')
 		for (const owner of ['modal', 'offcanvas', 'drawer']) {
 			const element = requireValue(fixture.querySelector<HTMLElement>(`[data-owner="${owner}"]`))
 			element.focus()

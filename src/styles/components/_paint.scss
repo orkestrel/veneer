@@ -74,7 +74,7 @@
 	}
 
 	.pagination {
-		--bs-pagination-focus-box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+		--bs-pagination-focus-box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
 		--bs-pagination-active-bg: var(--bs-primary);
 		--bs-pagination-active-border-color: var(--bs-primary);
 	}
@@ -90,15 +90,15 @@
 	}
 
 	.accordion {
-		--bs-accordion-btn-focus-box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+		--bs-accordion-btn-focus-box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
 	}
 
 	.btn-close {
-		--bs-btn-close-focus-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+		--bs-btn-close-focus-shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
 	}
 
 	.nav-link:focus-visible {
-		box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+		box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
 	}
 
 	.blockquote-footer,
@@ -115,7 +115,7 @@
 	.form-select:focus#{$unvalidated},
 	.form-check-input:focus#{$unvalidated} {
 		border-color: var(--vn-form-focus-border);
-		box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+		box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
 	}
 
 	.form-check-input:checked#{$unvalidated},
@@ -143,7 +143,7 @@
 	.form-range:focus::-webkit-slider-thumb {
 		box-shadow:
 			0 0 0 1px var(--bs-white),
-			0 0 0 0.25rem var(--bs-focus-ring-color);
+			0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
 	}
 
 	.form-range::-moz-range-thumb {
@@ -161,7 +161,7 @@
 	.form-range:focus::-moz-range-thumb {
 		box-shadow:
 			0 0 0 1px var(--bs-white),
-			0 0 0 0.25rem var(--bs-focus-ring-color);
+			0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
 	}
 
 	// Bootstrap writes each validation icon's color into the image, so no root token reaches it. A

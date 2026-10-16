@@ -10,7 +10,7 @@
 
 		&:focus {
 			border-color: var(--vn-form-focus-border);
-			box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+			box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
 		}
 
 		&[readonly],

@@ -25,7 +25,7 @@ import { adoptSheet, readAtPlacement, readPlacement } from '../../../setupStyles
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())
 
-// The grip is two rem long and three border widths thick; its ring is two pixels wide, two pixels out.
+// The grip is two rem long and three border widths thick; its ring is Bootstrap's four-pixel shadow.
 const GRIP = 32
 const THICK = 3
 const RING = 4
@@ -166,17 +166,18 @@ describe('splitter composables', () => {
 					['outline-style', 'box-shadow'].map((property) => readStyle(separator, property)),
 					`${label}`,
 				).toEqual(['none', 'none'])
-				expect(
-					['outline-style', 'outline-width', 'outline-offset'].map((property) =>
-						readStyle(separator, property, '::after'),
-					),
-					`${label}`,
-				).toEqual(['solid', '2px', '2px'])
-				const ring = readStyle(separator, 'outline-color', '::after')
-				expect(matchesColor(ring, readToken(separator, '--bs-emphasis-color')), `${label}`).toBe(
-					true,
+				// Bootstrap's ring, a shadow of the ring width in the ring color, haloes the grip pill.
+				expect(readStyle(separator, 'outline-style', '::after'), `${label}`).toBe('none')
+				const ring = readToken(separator, '--bs-focus-ring-color')
+				expect(readStyle(separator, 'box-shadow', '::after'), `${label}`).toBe(
+					`${ring} 0px 0px 0px ${String(RING)}px`,
 				)
-				expect(readColorContrast(separator, ring), `${label}`).toBeGreaterThanOrEqual(3)
+				expect(readStyle(separator, 'border-top-left-radius', '::after'), `${label}`).not.toBe(
+					'0px',
+				)
+				// One Half lifts its ring to 3:1 on the page surface; the default pack keeps Bootstrap's,
+				// which reads under it.
+				expect(readColorContrast(separator, ring) >= 3, `${label}`).toBe(look.pack)
 				// The ring's outer edge lies inside the separator on both axes.
 				const box = separator.getBoundingClientRect()
 				const reach = RING * 2
@@ -218,17 +219,9 @@ describe('splitter composables', () => {
 					expect(document.activeElement, `${label}`).toBe(separator)
 					expect(separator.matches(':focus-visible'), `${label}`).toBe(true)
 					expect(readStyle(separator, 'visibility', '::after'), `${label}`).toBe('visible')
-					expect(
-						['outline-style', 'outline-width', 'outline-offset'].map((property) =>
-							readStyle(separator, property, '::after'),
-						),
-						`${label}`,
-					).toEqual(['solid', '2px', '2px'])
-					const ring = readStyle(separator, 'outline-color', '::after')
-					expect(matchesColor(ring, readToken(separator, '--bs-emphasis-color')), `${label}`).toBe(
-						true,
+					expect(readStyle(separator, 'box-shadow', '::after'), `${label}`).toBe(
+						`${readToken(separator, '--bs-focus-ring-color')} 0px 0px 0px ${String(RING)}px`,
 					)
-					expect(readColorContrast(separator, ring), `${label}`).toBeGreaterThanOrEqual(3)
 					// The grip sits half a rem inside the pane's leading edge, so the ring clears the edge.
 					const side = vertical ? 'top' : direction === 'rtl' ? 'right' : 'left'
 					expect(readStyle(separator, side, '::after'), `${label}`).toBe('8px')
@@ -295,6 +288,9 @@ describe('splitter composables', () => {
 			start.focus()
 			await pressKeys('{Tab}')
 			expect(document.activeElement).toBe(separator)
+			// Forced colors drop the shadow, so the ring returns as a Highlight outline on the grip.
+			expect(readStyle(separator, 'box-shadow', '::after')).toBe('none')
+			expect(readStyle(separator, 'outline-style', '::after')).toBe('solid')
 			expect(parseColor(readStyle(separator, 'outline-color', '::after'))).toEqual(
 				parseCSSColor('Highlight'),
 			)

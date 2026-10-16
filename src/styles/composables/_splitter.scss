@@ -65,8 +65,9 @@
 		border-color: var(--bs-primary-text-emphasis);
 	}
 
-	// The ring draws around the grip alone. A ring on the separator would run its whole length and meet
-	// the card, toolbar, and pane edges the hit area reaches.
+	// Bootstrap's ring draws around the grip alone, and the pill radius rounds it into a halo. A ring on
+	// the separator would run its whole length and meet the card, toolbar, and pane edges the hit area
+	// reaches.
 	[data-vn-splitter] > [data-vn-separator]:focus-visible::after {
 		@include ring;
 	}
@@ -130,10 +131,6 @@
 		[data-vn-splitter] > [data-vn-separator]:hover::after,
 		[data-vn-splitter][data-vn-resizing] > [data-vn-separator]::after {
 			border-color: Highlight;
-		}
-
-		[data-vn-splitter] > [data-vn-separator]:focus-visible::after {
-			outline-color: Highlight;
 		}
 
 		[data-vn-splitter][aria-disabled='true'] > [data-vn-separator]::after,

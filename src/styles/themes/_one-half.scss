@@ -43,7 +43,9 @@ $dark: (
 
 // What each mode takes from its palette. Text steps away from the body: toward black in light and
 // toward white in dark. The tertiary bar is the ratio Bootstrap 5.3.8's own tertiary text reads on
-// its body, and the subtle border mixes Bootstrap's amount of the hue into the body.
+// its body, and the subtle border mixes Bootstrap's amount of the hue into the body. The ring is the
+// focus ring's opacity: the least, in 5% steps, at which the blue reads 3:1 as a translucent halo
+// on the body and the secondary surface after a step of at most 10% away from the body.
 $modes: (
 	'light': (
 		'scheme': light,
@@ -56,6 +58,7 @@ $modes: (
 		'tertiary-bar': 3.12,
 		'fill-on-body': true,
 		'validation': 'fill',
+		'ring': 0.85,
 	),
 	'dark': (
 		'scheme': dark,
@@ -68,6 +71,7 @@ $modes: (
 		'tertiary-bar': 4.09,
 		'fill-on-body': false,
 		'validation': 'emphasis',
+		'ring': 0.65,
 	),
 );
 
@@ -95,7 +99,6 @@ $maps: ();
 	$body: require-key($palette, 'background', 'The #{$mode} palette');
 	$secondary-bg: require-key($palette, 'non-text', 'The #{$mode} palette');
 	$tertiary-bg: require-key($palette, 'cursor-line', 'The #{$mode} palette');
-	$selection: require-key($palette, 'selection', 'The #{$mode} palette');
 	$surfaces: ($body, $tertiary-bg, $secondary-bg);
 	$text: ();
 	@each $surface in $surfaces {
@@ -201,7 +204,15 @@ $maps: ();
 	@each $subtle in map.values($subtles) {
 		$code-bars: list.append($code-bars, ($subtle 4.5), $separator: comma);
 	}
-	$checked: require-contrast('--bs-highlight-color', $foreground, $selection, 4.5);
+	// A match mark reads as Bootstrap's `mark`, on the warning subtle surface, and never as a
+	// primary-tinted selection.
+	$highlight-bg: map.get($subtles, '--bs-warning-bg-subtle');
+	$highlight-color: require-contrast(
+		'--bs-highlight-color',
+		map.get($emphases, '--bs-warning-text-emphasis'),
+		$highlight-bg,
+		4.5
+	);
 
 	$secondary-color: step(
 		'--bs-secondary-color',
@@ -224,6 +235,8 @@ $maps: ();
 	$link: step('--bs-link-color', $blue, $away, $text);
 	$link-hover: blend($away, $link, 20%);
 	$focus: step('--vn-form-focus-border', $blue, $away, (($body 3),));
+	$ring-alpha: require-key($rule, 'ring', 'The #{$mode} mode');
+	$ring: step('--bs-focus-ring-color', $focus, $away, (($body 3), ($secondary-bg 3)), $ring-alpha);
 	$valid: map.get($fills, '--bs-success');
 	$invalid: map.get($fills, '--bs-danger');
 	@if require-key($rule, 'validation', 'The #{$mode} mode') == 'emphasis' {
@@ -276,8 +289,8 @@ $maps: ();
 			'--bs-link-hover-color': $link-hover,
 			'--bs-link-hover-color-rgb': channels($link-hover),
 			'--bs-code-color': step('--bs-code-color', $purple, $away, $code-bars),
-			'--bs-highlight-color': $foreground,
-			'--bs-highlight-bg': $selection,
+			'--bs-highlight-color': $highlight-color,
+			'--bs-highlight-bg': $highlight-bg,
 			'--bs-border-color':
 				require-key(
 					$palette,
@@ -286,7 +299,7 @@ $maps: ();
 				),
 			'--bs-border-color-translucent':
 				color.change($foreground, $alpha: require-key($rule, 'translucent', 'The #{$mode} mode')),
-			'--bs-focus-ring-color': color.change($focus, $alpha: 0.25),
+			'--bs-focus-ring-color': color.change($ring, $alpha: $ring-alpha),
 			'--bs-form-valid-color': $valid,
 			'--bs-form-valid-border-color':
 				require-contrast('--bs-form-valid-border-color', $valid, $body, 3),
