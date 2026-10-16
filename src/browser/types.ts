@@ -2646,7 +2646,11 @@ export interface CopierPaint {
  * activation of that press. A second press within the window disarms the button and lets that
  * press act. A press that belongs to a multi-click run, such as the second click of a double
  * click, is held back without acting. Escape, focus leaving the button, and the window's end
- * disarm it without acting.
+ * disarm it without acting. Arming moves focus to the button, so Escape and focus leaving reach
+ * it after a pointer press that did not focus it. The armed word becomes the accessible name of a
+ * host named by its content, `aria-label`, or `aria-labelledby`, and the resting name returns on
+ * disarm. The `when` option decides per press whether a resting press arms the button; a press it
+ * declines acts at once, and one that throws holds the press back and rethrows.
  * @example
  * function readConfirmation(confirm: ConfirmInterface): boolean { return confirm.armed }
  */
@@ -2667,7 +2671,7 @@ export interface ConfirmEventMap {
 	readonly disarm: ComponentEvent<Record<string, never>>
 }
 
-/** Configures the confirmation label, its window, and the initial hooks. */
+/** Configures the confirmation label, its window, the initial hooks, and which presses arm. */
 export interface ConfirmOptions {
 	/** Words the armed label for the button. Default: `Confirm`. */
 	readonly describe?: (button: HTMLButtonElement) => string
@@ -2675,6 +2679,8 @@ export interface ConfirmOptions {
 	readonly duration?: number
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<ConfirmEventMap>
+	/** Reports whether a press of the resting button arms it. Default: every press arms. */
+	readonly when?: (button: HTMLButtonElement) => boolean
 }
 
 /** Describes a scroller whose end sentinel anchors appended and streaming content. */

@@ -533,7 +533,7 @@ export function createCopierPlugin(options: CopierOptions = {}): PluginInterface
  * Adopts every `button[data-vn-confirm]` at boot. A marked button the page adds later is adopted
  * on its first pointer press, focus, or key press, so its gate already listens when the click
  * arrives; a click that reaches a button with no earlier contact arms it through the click route.
- * @param options - Armed label wording, window, and initial hooks shared by adopted buttons.
+ * @param options - Armed label wording, window, initial hooks, and which presses arm, shared by adopted buttons.
  * @returns The frozen confirmation plugin.
  * @example
  * createConfirmPlugin({ describe: () => 'Remove now' })

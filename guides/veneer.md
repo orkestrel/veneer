@@ -358,7 +358,7 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `COPIER_DURATION`            | const     | Sets how long a copy button shows its success label and paint, in milliseconds.                                                                                              |
 | `Confirm`                    | class     | Owns a button's two-press confirmation, its armed label, and the window that ends it.                                                                                        |
 | `ConfirmInterface`           | interface | Describes a button whose action waits for a second press.                                                                                                                    |
-| `ConfirmOptions`             | interface | Configures the confirmation label, its window, and the initial hooks.                                                                                                        |
+| `ConfirmOptions`             | interface | Configures the confirmation label, its window, the initial hooks, and which presses arm.                                                                                     |
 | `ConfirmEventMap`            | interface | Maps confirmation transitions to their notifications.                                                                                                                        |
 | `CONFIRM_EVENTS`             | const     | Maps confirmation hooks to their wire events.                                                                                                                                |
 | `CONFIRM_DEFAULTS`           | const     | Supplies confirmation options with no initial hooks.                                                                                                                         |
@@ -2163,8 +2163,12 @@ acting: the gate holds back that press's page listeners, plugin routes, and nati
 as a form submission or a command, because it listens in the window's capture phase ahead of all of
 them. The armed button shows `buildConfirmIcon`'s warning glyph and the word `describe(button)`
 returns, `Confirm` by default, keeps its own classes and colors, takes `data-vn-armed`, and keeps no
-less than its resting width through `holdWidth`. Its accessible name becomes the word, and
-`arm.vn.confirm` fires on it. A second press acts: the gate restores the resting label, fires
+less than its resting width through `holdWidth`. The word becomes the accessible name of a host
+named by its content, `aria-label`, or `aria-labelledby`, and the resting name returns on disarm;
+`arm.vn.confirm` fires on the button. Arming moves focus to the button, so a pointer press that did not focus it, as in Safari,
+still lets Escape and focus leaving disarm it. The `when(button)` option reports whether a press of
+the resting button arms it; a press it declines passes untouched and acts at once, an armed
+button ignores it, and one that throws holds the press back and rethrows. A second press acts: the gate restores the resting label, fires
 `disarm.vn.confirm`, and lets that press reach the page. Escape, focus leaving the button, and the
 end of `duration`, `CONFIRM_DURATION` (5000) milliseconds by default, disarm it without acting and
 fire `disarm.vn.confirm`; Escape stops there, so an enclosing dialog stays open. A zero or
@@ -2191,8 +2195,12 @@ The `arms on the first click, holds the press back, and acts on the second click
 `arms by Enter and acts on a later Space with no timing demand`,
 `disarms on Escape without acting or reaching an enclosing listener`,
 `disarms when focus leaves and when its window ends`,
-`keeps an armed button at least as wide as its resting label`, and
-`restores the resting label on destroy and stays inert` cases drive the
+`keeps an armed button at least as wide as its resting label`,
+`restores the resting label on destroy and stays inert`,
+`reads the armed word over an aria-labelledby name and restores it on disarm`,
+`holds the press back and rethrows when the when option throws`,
+`has armed before the arm event moves focus`, and
+`leaves nothing held when describe throws and arms on the next press` cases drive the
 [confirmation proofs](../tests/src/browser/Confirm.test.ts). The
 `adopts confirmation buttons at boot and on first contact and gates the first press` case reads the
 plugin; see the [plugin proofs](../tests/src/browser/plugins.test.ts).

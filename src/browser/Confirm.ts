@@ -27,7 +27,7 @@ export class Confirm implements ConfirmInterface {
 	 * Gates a native button and listens ahead of every page listener for its presses.
 	 * @param element - Native button whose action waits for a second press.
 	 * @param context - Registry ownership for this component kind.
-	 * @param options - Armed label wording, window, and initial hooks.
+	 * @param options - Armed label wording, window, initial hooks, and which presses arm.
 	 * @throws Thrown when the host is not a native button: VeneerError with code CONFIRM_BUTTON.
 	 */
 	constructor(
@@ -69,7 +69,11 @@ export class Confirm implements ConfirmInterface {
 	 * A press while resting arms the button and holds the press back. A press while armed disarms
 	 * the button and lets the press act, unless it belongs to a multi-click run. Escape while armed
 	 * disarms without acting and stops there, so an enclosing dialog stays open. A disabled button
-	 * and every other event pass untouched.
+	 * and every other event pass untouched. The `when` option decides whether a press of the resting
+	 * button arms it; a press it declines passes untouched and acts at once. A `when` that throws holds
+	 * the press back like an armed press and rethrows, so the error still reaches the error channel.
+	 * Arming moves focus to the button and sets the armed word as the name of a host that carries
+	 * `aria-label` or `aria-labelledby`.
 	 * @param event - Event whose path the button may lie on.
 	 */
 	receive(event: Event): void {
@@ -89,6 +93,15 @@ export class Confirm implements ConfirmInterface {
 			this.#disarm()
 			return
 		}
+		if (!this.armed) {
+			try {
+				if (this.#options.when?.(element) === false) return
+			} catch (error) {
+				event.preventDefault()
+				event.stopImmediatePropagation()
+				throw error
+			}
+		}
 		event.preventDefault()
 		event.stopImmediatePropagation()
 		if (!this.armed) this.#arm()
@@ -105,20 +118,28 @@ export class Confirm implements ConfirmInterface {
 
 	#arm(): void {
 		const element = this.#element
+		const word = this.#options.describe?.(element) ?? 'Confirm'
 		const hold = new Hold()
 		holdWidth(element, hold)
 		hold.attributes.acquire(element, ATTRIBUTE_NAMES.confirm.armed)
 		element.setAttribute(ATTRIBUTE_NAMES.confirm.armed, '')
 		this.#rest = Array.from(element.childNodes)
-		element.replaceChildren(
-			buildConfirmIcon(element.ownerDocument),
-			` ${this.#options.describe?.(element) ?? 'Confirm'}`,
-		)
+		element.replaceChildren(buildConfirmIcon(element.ownerDocument), ` ${word}`)
+		if (element.hasAttribute('aria-labelledby')) {
+			hold.attributes.acquire(element, 'aria-labelledby')
+			element.removeAttribute('aria-labelledby')
+		}
+		if (element.hasAttribute('aria-label')) {
+			hold.attributes.acquire(element, 'aria-label')
+			element.setAttribute('aria-label', word)
+		}
 		this.#hold = hold
 		const duration = this.#options.duration ?? CONFIRM_DURATION
 		if (duration > 0 && Number.isFinite(duration))
 			this.#timer = setTimeout(() => this.#disarm(), duration)
 		emitEngineEvent(element, CONFIRM_EVENTS.arm, {}, false)
+		if (this.armed && element.ownerDocument.activeElement !== element)
+			element.focus({ preventScroll: true })
 	}
 
 	#disarm(): void {

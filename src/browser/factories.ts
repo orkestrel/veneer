@@ -418,7 +418,7 @@ export function createCopier(
 /**
  * Creates or returns the registered two-press confirmation for a native button.
  * @param element - Native button whose action waits for a second press.
- * @param options - Armed label wording, window, and initial hooks, applied when configuring the lifetime.
+ * @param options - Armed label wording, window, initial hooks, and which presses arm, applied when configuring the lifetime.
  * @returns The button's live confirmation.
  * @throws Thrown when the element is not a native button: VeneerError with code CONFIRM_BUTTON.
  * @example
