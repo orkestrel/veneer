@@ -1,3 +1,5 @@
+@use '../mixins' as *;
+
 @layer components {
 	.list-group-numbered.steps:is(
 			.list-group-horizontal,
@@ -11,14 +13,42 @@
 			flex: 1 1 0;
 		}
 
-		> li:has(~ [aria-current='step']):not(.disabled, [aria-invalid='true']) {
-			color: var(--bs-success-text-emphasis);
-			background-color: var(--bs-success-bg-subtle);
+		// The current step takes Bootstrap's `list-group-item-primary` triad, over the solid paint a
+		// current link takes, at semibold weight.
+		> li[aria-current='step'] {
+			font-weight: 600;
+			color: var(--bs-primary-text-emphasis);
+			background-color: var(--bs-primary-bg-subtle);
+			border-color: var(--bs-primary-border-subtle);
+		}
+
+		// A step before the current one keeps body ink and ends in a check; its authored hidden text
+		// says Completed to assistive technology.
+		> li:has(~ [aria-current='step']):not(.disabled, [aria-invalid='true'])::after {
+			display: inline-block;
+			inline-size: 1em;
+			block-size: 1em;
+			margin-inline-start: 0.375em;
+			vertical-align: -0.125em;
+			content: '';
+			background-color: var(--bs-success-text-emphasis);
+			mask: #{icon('check2')} center / contain no-repeat;
+
+			@media (forced-colors: active) {
+				background-color: CanvasText;
+				forced-color-adjust: none;
+			}
+		}
+
+		// A step after the current one reads as not yet reached.
+		> li[aria-current='step'] ~ li:not(.disabled, [aria-invalid='true']) {
+			color: var(--bs-secondary-color);
 		}
 
 		> li[aria-invalid='true'] {
 			color: var(--bs-danger-text-emphasis);
 			background-color: var(--bs-danger-bg-subtle);
+			border-color: var(--bs-danger-border-subtle);
 		}
 	}
 }

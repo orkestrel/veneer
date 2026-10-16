@@ -13,7 +13,8 @@
 		<figcaption class="card-footer bg-transparent small">
 			<span id="sequence-steps-caption" class="d-block fw-semibold">Steps</span>
 			<span class="text-body-secondary"
-				>Earlier steps carry a completed label for assistive technology.</span
+				>The current step takes the primary subtle fill. Earlier steps end in a check and carry a
+				completed label for assistive technology; later steps read quieter.</span
 			>
 		</figcaption>
 	</figure>
@@ -28,7 +29,7 @@
 					<strong>Seal checked</strong>
 					<p class="small text-body-secondary mb-0">Oct 14, 2026, 10:00 UTC</p>
 				</li>
-				<li class="list-group-item">
+				<li class="list-group-item" aria-current="step">
 					<strong>Loading started</strong>
 					<p class="small text-body-secondary mb-0">Oct 14, 2026, 11:00 UTC</p>
 				</li>
@@ -36,31 +37,10 @@
 		</div>
 		<figcaption class="card-footer bg-transparent small">
 			<span id="sequence-timeline-caption" class="d-block fw-semibold">Timeline</span>
-			<span class="text-body-secondary">Markers follow the text color.</span>
-		</figcaption>
-	</figure>
-	<figure class="card mb-0" aria-labelledby="sequence-current-caption">
-		<div class="card-body vstack gap-3">
-			<nav class="nav nav-pills" aria-label="Current route">
-				<a class="nav-link" href="#sequence-marks" aria-current="page">North pier</a
-				><a class="nav-link" href="#native-meters">Capacity</a>
-			</nav>
-			<nav aria-label="Current history page">
-				<ul class="pagination mb-0">
-					<li class="page-item">
-						<a class="page-link" href="#sequence-marks" aria-current="page" aria-label="Page 1"
-							>1</a
-						>
-					</li>
-					<li class="page-item">
-						<a class="page-link" href="#native-disclosures" aria-label="Page 2">2</a>
-					</li>
-				</ul>
-			</nav>
-		</div>
-		<figcaption class="card-footer bg-transparent small">
-			<span id="sequence-current-caption" class="d-block fw-semibold">Current links</span>
-			<span class="text-body-secondary">The aria-current attribute owns the active paint.</span>
+			<span class="text-body-secondary"
+				>The connector takes the border color, each marker a secondary outline, and the current row
+				fills its marker.</span
+			>
 		</figcaption>
 	</figure>
 </div>

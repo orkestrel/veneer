@@ -1,12 +1,14 @@
+@use '../mixins' as *;
+
 @layer components {
 	.status-dot {
 		display: inline-block;
-		inline-size: 0.75rem;
-		block-size: 0.75rem;
+		inline-size: 1em;
+		block-size: 1em;
 		flex: 0 0 auto;
-		vertical-align: baseline;
+		vertical-align: -0.125em;
 		background-color: var(--vn-status-color, currentColor);
-		clip-path: var(--vn-status-shape, circle(50%));
+		mask: var(--vn-status-icon, #{icon('circle-fill')}) center / contain no-repeat;
 	}
 
 	@media (forced-colors: active) {

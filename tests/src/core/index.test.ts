@@ -156,7 +156,7 @@ describe('src core entry', () => {
 			'--vn-splitter-handle',
 			'--vn-splitter-size',
 			'--vn-status-color',
-			'--vn-status-shape',
+			'--vn-status-icon',
 			'--vn-table-danger-active-bg',
 			'--vn-table-danger-bg',
 			'--vn-table-danger-border',

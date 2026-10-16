@@ -585,20 +585,40 @@ describe('style additions in the published cascade', () => {
 		)
 		teardown.add(() => fixture.remove())
 		const [done, current, future] = Array.from(fixture.querySelectorAll('li'))
+		const doneItem = requireValue(done)
+		const currentItem = requireValue(current)
+		const futureItem = requireValue(future)
+		const same = (item: Element, property: string, token: string): boolean =>
+			matchesColor(readStyle(item, property), readToken(item, token))
+		// The current step takes the primary subtle triad at weight 600.
+		expect(same(currentItem, 'color', '--bs-primary-text-emphasis')).toBe(true)
+		expect(same(currentItem, 'background-color', '--bs-primary-bg-subtle')).toBe(true)
+		expect(same(currentItem, 'border-top-color', '--bs-primary-border-subtle')).toBe(true)
+		expect(readStyle(currentItem, 'font-weight')).toBe('600')
+		// A completed step keeps body ink, no fill, and a success check mask beside its hidden word.
+		expect(same(doneItem, 'color', '--bs-body-color')).toBe(true)
+		expect(readStyle(doneItem, 'background-color')).toBe(readStyle(futureItem, 'background-color'))
+		const check = getComputedStyle(doneItem, '::after')
+		expect(check.content).toBe('""')
+		expect(check.maskImage).toContain('data:image/svg+xml')
 		expect(
-			matchesColor(
-				readStyle(requireValue(done), 'background-color'),
-				readToken(requireValue(done), '--bs-success-bg-subtle'),
-			),
+			matchesColor(check.backgroundColor, readToken(doneItem, '--bs-success-text-emphasis')),
 		).toBe(true)
-		expect(describeTree(requireValue(done))).toContain('Completed')
-		requireValue(current).removeAttribute('aria-current')
-		expect(readStyle(requireValue(done), 'background-color')).toBe(
-			readStyle(requireValue(future), 'background-color'),
-		)
+		expect(check.width).toBe(readStyle(doneItem, 'font-size'))
+		expect(describeTree(doneItem)).toContain('Completed')
+		// A later step reads in the secondary color and draws no check.
+		expect(same(futureItem, 'color', '--bs-secondary-color')).toBe(true)
+		expect(getComputedStyle(futureItem, '::after').content).toBe('none')
+		// Invalid keeps the danger triad.
+		futureItem.setAttribute('aria-invalid', 'true')
+		expect(same(futureItem, 'color', '--bs-danger-text-emphasis')).toBe(true)
+		expect(same(futureItem, 'background-color', '--bs-danger-bg-subtle')).toBe(true)
+		currentItem.removeAttribute('aria-current')
+		expect(getComputedStyle(doneItem, '::after').content).toBe('none')
+		expect(readStyle(doneItem, 'font-weight')).toBe(readStyle(currentItem, 'font-weight'))
 	})
 
-	it('S2 gives each status a distinct shape, theme token, and accessible name', async () => {
+	it('S2 gives each status a distinct glyph, theme token, 1em box, and accessible name', async () => {
 		for (const look of CONTRAST_LOOKS) {
 			const fixture = renderContrastLook(
 				look,
@@ -611,16 +631,29 @@ describe('style additions in the published cascade', () => {
 			teardown.add(() => fixture.remove())
 			const shapes = new Set<string>()
 			for (const mark of fixture.querySelectorAll('[role="img"]')) {
-				shapes.add(readStyle(mark, 'clip-path'))
-				expect(readToken(mark, '--vn-status-color')).not.toBe('')
-				expect((await readAXNode(mark)).name).toBe(mark.getAttribute('aria-label'))
-				const surface = requireValue(parseCSSColor(readToken(mark, '--bs-body-bg')))
+				const key = requireValue(mark.getAttribute('aria-label'))
+				shapes.add(readStyle(mark, 'mask-image'))
+				expect(readStyle(mark, 'mask-image')).toContain('data:image/svg+xml')
+				expect(readStyle(mark, 'clip-path')).toBe('none')
 				expect(
-					measureContrast(
-						requireValue(parseCSSColor(readStyle(mark, 'background-color'))),
-						surface,
+					matchesColor(
+						readStyle(mark, 'background-color'),
+						readToken(mark, `--bs-${key}-text-emphasis`),
 					),
-				).toBeGreaterThanOrEqual(3)
+				).toBe(true)
+				expect(readStyle(mark, 'width')).toBe(readStyle(mark, 'font-size'))
+				expect(readStyle(mark, 'height')).toBe(readStyle(mark, 'font-size'))
+				expect((await readAXNode(mark)).name).toBe(mark.getAttribute('aria-label'))
+				for (const token of ['--bs-body-bg', '--bs-secondary-bg']) {
+					const surface = requireValue(parseCSSColor(readToken(mark, token)))
+					expect(
+						measureContrast(
+							requireValue(parseCSSColor(readStyle(mark, 'background-color'))),
+							surface,
+						),
+						`${look.name} ${key} on ${token}`,
+					).toBeGreaterThanOrEqual(3)
+				}
 			}
 			expect(shapes.size).toBe(THEME_KEYS.length)
 		}
@@ -634,13 +667,22 @@ describe('style additions in the published cascade', () => {
 		expect(
 			getComputedStyle(requireValue(fixture.querySelector('li:last-child')), '::after').content,
 		).toBe('""')
+		const secondary = readToken(requireValue(fixture.querySelector('li')), '--bs-secondary-color')
+		const border = readToken(requireValue(fixture.querySelector('li')), '--bs-border-color')
 		for (const item of fixture.querySelectorAll('li')) {
 			const marker = getComputedStyle(item, '::before')
 			expect(marker.content).toBe('""')
-			expect(marker.borderTopColor).toBe(readStyle(item, 'color'))
+			expect(marker.borderTopWidth).toBe('1px')
+			expect(matchesColor(marker.borderTopColor, secondary)).toBe(true)
 			expect(parseFloat(marker.width)).toBeGreaterThan(0)
 			expect(readStyle(item, 'border-left-width')).toBe('0px')
+			// Only the active row fills its marker, in its own ink.
+			expect(marker.backgroundColor === readStyle(item, 'color')).toBe(
+				item.classList.contains('active'),
+			)
 		}
+		const connector = getComputedStyle(requireValue(fixture.querySelector('li')), '::after')
+		expect(matchesColor(connector.borderInlineStartColor, border)).toBe(true)
 	})
 
 	it('S12 styles opt-in keycaps and nested combinations without changing plain kbd', () => {
