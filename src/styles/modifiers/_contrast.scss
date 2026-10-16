@@ -76,13 +76,6 @@
 		box-shadow: none;
 	}
 
-	// A splitter separator wears its ring on the grip, so the solid ring replaces the grip's halo.
-	.contrast-focus [data-vn-splitter] > [data-vn-separator]:focus-visible::after {
-		outline: var(--bs-focus-ring-width) solid var(--bs-emphasis-color);
-		outline-offset: calc(var(--bs-border-width) * 2);
-		box-shadow: none;
-	}
-
 	// A control that fills the width of its container keeps its ring inside its own box. A list row, a
 	// menu item, an accordion header, and a pill sit flush against a scroller or a menu that clips an
 	// outer ring, and a field inside an input group would otherwise cover the edge of the control

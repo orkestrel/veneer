@@ -3032,19 +3032,18 @@ describe('focus ring readings', () => {
 		expect(requireValue(stock).owned).toBe(true)
 		expect(requireValue(stock).visible).toBe(true)
 		expect(requireValue(stock).style).toBe('none')
+		expect(requireValue(stock).shadow).toBe('none')
 		expect(requireValue(stock).ratio).toBeUndefined()
 		const veneer = adoptSheet(styles)
 		teardown.add(() => veneer.release())
 		const [ring] = await readFocusWalk(fixture)
 		expect(requireValue(ring).visible).toBe(true)
-		expect(requireValue(ring).style).toBe('solid')
-		// The contrast scope draws its own solid ring on the grip, at Bootstrap's 0.25rem ring width.
-		expect(requireValue(ring).width).toBe(4)
-		expect(requireValue(ring).offset).toBe(2)
-		expect(requireValue(ring).shadow).toBe('none')
-		expect(matchesColor(requireValue(ring).color, requireValue(ring).emphasis)).toBe(true)
-		// The emphasis color is black on the white body, which reads the ceiling.
-		expect(requireValue(ring).ratio).toBeCloseTo(21, 1)
+		// The grip draws Bootstrap's ring as a shadow halo, inside the contrast scope too, and no
+		// outline, so the reading takes the shadow and carries no outline ratio.
+		expect(requireValue(ring).style).toBe('none')
+		expect(requireValue(ring).width).toBe(0)
+		expect(requireValue(ring).shadow).toMatch(/0px 0px 0px 4px$/)
+		expect(requireValue(ring).ratio).toBeUndefined()
 	})
 
 	it('names the readings that miss the ring: a stock ring, a clipped ring, an unfocused control, and a second ring', async () => {
