@@ -600,6 +600,37 @@ describe('createEngineTable', () => {
 			host.remove()
 		}
 	})
+
+	it('shows a dash named None for a module that writes no class', () => {
+		const empty = ENGINE_ROWS.filter((row) => row.classes.length === 0)
+		expect(empty.map((row) => row.module)).toEqual(
+			expect.arrayContaining(['Lock', 'Placement', 'Hold']),
+		)
+		const host = mount(createEngineTable(document, ENGINE_ROWS))
+		try {
+			const cells = [...host.querySelectorAll('tbody tr')].map((row) =>
+				requireValue(row.querySelector('td')),
+			)
+			expect(cells).toHaveLength(ENGINE_ROWS.length)
+			const dashed = cells.filter((_, index) => ENGINE_ROWS[index]?.classes.length === 0)
+			const listed = cells.filter((_, index) => (ENGINE_ROWS[index]?.classes.length ?? 0) > 0)
+			expect(dashed).toHaveLength(empty.length)
+			// A module with classes lists them and draws no dash.
+			expect(listed.filter((cell) => cell.querySelector('[aria-hidden="true"]') !== null)).toEqual(
+				[],
+			)
+			expect(
+				dashed.map((cell) => [
+					cell.textContent,
+					readName(cell),
+					cell.querySelector('[aria-hidden="true"]')?.textContent,
+					cell.querySelector('.visually-hidden')?.textContent,
+				]),
+			).toStrictEqual(dashed.map(() => ['—None', 'None', '—', 'None']))
+		} finally {
+			host.remove()
+		}
+	})
 })
 
 describe('createSection', () => {
@@ -1169,9 +1200,12 @@ describe('page and overview composition', () => {
 	it('shell design joins one Contents clear to the field and indents its links', () => {
 		const shell = createShell(document, 'light')
 		const field = requireValue(shell.querySelector('#contents-search'))
-		expect(field.getAttribute('type')).toBe('text')
-		expect(field.getAttribute('role')).toBe('searchbox')
+		// A search field's implicit role is searchbox, and its Clear follows it in its group, so the
+		// library hides the field's native cancel control beside it.
+		expect(field.getAttribute('type')).toBe('search')
+		expect(field.hasAttribute('role')).toBe(false)
 		expect(field.parentElement?.querySelectorAll('#contents-clear')).toHaveLength(1)
+		expect(field.matches(':has(~ button[command="--clear"])')).toBe(true)
 		for (const link of shell.querySelectorAll('#contents-panel nav a'))
 			expect(link.parentElement?.getAttribute('aria-level')).toBe('2')
 	})
@@ -1392,9 +1426,13 @@ describe('createContents', () => {
 		expect(readName(tree)).toBe('Sections')
 		const parents = [...tree.querySelectorAll(':scope > [aria-level="1"]')]
 		expect(parents.length).toBeGreaterThan(0)
-		expect(parents.every((parent) => parent.getAttribute('aria-expanded') === 'true')).toBe(true)
+		// Every group starts collapsed, with its rows hidden before the Tree boots.
+		expect(parents.every((parent) => parent.getAttribute('aria-expanded') === 'false')).toBe(true)
 		const leaves = [...tree.querySelectorAll(':scope > [aria-level="2"]')]
 		expect(leaves.length).toBeGreaterThan(90)
+		expect(leaves.filter((leaf) => !(leaf instanceof HTMLElement) || !leaf.hidden)).toStrictEqual(
+			[],
+		)
 		expect(
 			leaves.every(
 				(leaf) =>
@@ -1497,10 +1535,30 @@ describe('createGoTo', () => {
 		])
 		const field = requireValue(palette.querySelector('input'))
 		expect(
-			['type', 'autocomplete', 'autocapitalize', 'spellcheck', 'enterkeyhint', 'aria-label'].map(
-				(name) => field.getAttribute(name),
-			),
-		).toStrictEqual(['search', 'off', 'none', 'false', 'go', 'Find a section'])
+			[
+				'type',
+				'autocomplete',
+				'data-1p-ignore',
+				'data-lpignore',
+				'data-bwignore',
+				'data-form-type',
+				'autocapitalize',
+				'spellcheck',
+				'enterkeyhint',
+				'aria-label',
+			].map((name) => field.getAttribute(name)),
+		).toStrictEqual([
+			'search',
+			'off',
+			'',
+			'true',
+			'',
+			'other',
+			'none',
+			'false',
+			'go',
+			'Find a section',
+		])
 		// The field is named by the words it shows, and the dialog keeps its own name.
 		expect(readName(field)).toBe(field.placeholder)
 		expect(readName(field)).toBe('Find a section')
@@ -1517,8 +1575,10 @@ describe('createGoTo', () => {
 		const recent = requireValue(groups[0])
 		expect(recent.hasAttribute('data-vn-recent')).toBe(true)
 		expect(recent.querySelectorAll('[role="option"]')).toHaveLength(0)
+		// Bootstrap's dropdown header labels each group; the secondary text color keeps 4.5:1 on the
+		// dark menu, where the header's own gray does not.
 		const labelClasses =
-			'small fw-semibold text-uppercase text-body-secondary d-flex align-items-center gap-3 px-3 pt-2 pb-1'
+			'dropdown-header fw-semibold text-uppercase text-body-secondary d-flex align-items-center gap-3 pb-1'
 		const recentLabel = requireValue(recent.querySelector('[role="presentation"]'))
 		expect(recentLabel.textContent).toBe('Recent')
 		expect(recentLabel.className).toBe(labelClasses)

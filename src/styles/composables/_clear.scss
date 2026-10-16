@@ -1,0 +1,7 @@
+@layer composables {
+	// A Clear button that follows its search field in the field's group is the field's one clear
+	// control, so the browser's own cancel control does not show beside it.
+	[type='search']:has(~ button[command='--clear'])::-webkit-search-cancel-button {
+		display: none;
+	}
+}

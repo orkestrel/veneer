@@ -28,6 +28,7 @@ import {
 	NAMED_TEMPLATES,
 	OWNERSHIP,
 	PACKS,
+	SEARCH_ATTRIBUTES,
 	SECTIONS,
 	SPECIMEN_IMAGE,
 	SPECIMEN_THUMBNAIL,
@@ -763,7 +764,8 @@ export function createTabs(
  *
  * @remarks
  * Each "Shown in" cell links to the row's sections, each link named by its title from `SECTIONS`
- * and the links separated by commas.
+ * and the links separated by commas. A row with no `classes` shows a dash in "What it toggles",
+ * hidden from assistive technology beside the visually hidden word "None".
  *
  * @example
  * ```ts
@@ -790,7 +792,12 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
 		const subject = buildElement(document, 'th', '', row.module)
 		subject.setAttribute('scope', 'row')
 		const classes = buildElement(document, 'td')
-		classes.append(createClassList(document, row.classes.join(' ')))
+		// A module that writes no registry class shows a dash, named for a screen reader as none.
+		if (row.classes.length === 0) {
+			const dash = buildElement(document, 'span', 'text-body-secondary', '—')
+			dash.setAttribute('aria-hidden', 'true')
+			classes.append(dash, buildElement(document, 'span', 'visually-hidden', 'None'))
+		} else classes.append(createClassList(document, row.classes.join(' ')))
 		const shown = buildElement(document, 'td')
 		for (const [position, id] of row.sections.entries()) {
 			if (position > 0) shown.append(', ')
@@ -824,7 +831,9 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
  * The engine section opens with the engine table. Each templated row the section owns adds one
  * matrix figure titled `owner.title`, with the id `SECTION-TITLE` where `TITLE` is the title in
  * lowercase with each run of other characters as one hyphen. A matrix with an infix column spans
- * the grid and opens with a hint below the `xl` breakpoint that the table scrolls sideways.
+ * the grid and opens with a hint below the `xl` breakpoint that the table scrolls sideways. A
+ * matrix that holds a Veneer utility, in a section of the `bootstrap-class` or `veneer-engine`
+ * kind, carries a `Veneer` badge after its caption title.
  * Background, overflow, and viewport matrices also span the grid. Every figure row aligns its
  * columns at their content height; display headings and an unpaired final figure span the grid.
  * A section whose `tabs` name tab titles stands each matrix behind the tab its `Owner` row names,
@@ -888,6 +897,8 @@ export function createSection(
 	}
 	const columns = 'row row-cols-1 row-cols-xl-2 g-4 align-items-start'
 	const grid = buildElement(document, 'div', columns)
+	const bootstrap = section.kind === 'bootstrap-class' || section.kind === 'veneer-engine'
+	const additions = new Set(collectNames(CLASS_NAMES.veneer.utilities))
 	const tabs = section.tabs ?? []
 	const panes = new Map(tabs.map((tab) => [tab, buildElement(document, 'div', columns)]))
 	for (const [owner, names] of families) {
@@ -921,14 +932,19 @@ export function createSection(
 				? 'col-12 col-xl-12 d-flex'
 				: 'col d-flex',
 		)
-		cell.append(
-			createFigure(document, {
-				id,
-				title,
-				code: renderPattern(owner.prefix, matrix),
-				body,
-			}),
-		)
+		const figure = createFigure(document, {
+			id,
+			title,
+			code: renderPattern(owner.prefix, matrix),
+			body,
+		})
+		// A matrix of Veneer's own utilities inside a Bootstrap section carries the Veneer badge after
+		// its caption title, as an authored Veneer figure there does.
+		if (bootstrap && names.some((name) => additions.has(name)))
+			figure
+				.querySelector(`#${CSS.escape(id)}-title`)
+				?.after(buildElement(document, 'span', 'badge text-bg-secondary mb-1', 'Veneer'))
+		cell.append(figure)
 		// A matrix a tab names stands in that tab's pane, and every other matrix in the grid.
 		const target = owner.tab === undefined ? undefined : panes.get(owner.tab)
 		const holder = target ?? grid
@@ -1070,9 +1086,11 @@ export function createStrip(
  * @param groups - The groups in page order; a group's `icon`, when given, precedes its label.
  * @param sections - The sections in page order.
  * @returns A `nav` named "Sections" containing a flat navigation Tree; empty groups are omitted.
+ * Every leaf row starts `hidden` under its collapsed group.
  *
  * @remarks
- * Each group is an expanded parent row. Its leaf rows retain native destination links.
+ * Each group is a collapsed parent row, so the Tree hides its leaf rows until the reader or the
+ * shell opens it. Its leaf rows retain native destination links.
  *
  * @example
  * ```ts
@@ -1105,7 +1123,7 @@ export function createContents(
 		)
 		label.setAttribute('role', 'treeitem')
 		label.setAttribute('aria-level', '1')
-		label.setAttribute('aria-expanded', 'true')
+		label.setAttribute('aria-expanded', 'false')
 		label.dataset.contentsGroup = group.id
 		if (group.icon !== undefined) {
 			const icon = createIcon(document, group.icon)
@@ -1136,6 +1154,8 @@ export function createContents(
 			item.setAttribute('role', 'treeitem')
 			item.setAttribute('aria-level', '2')
 			item.dataset.contentsGroup = group.id
+			// The row starts under its collapsed group, so it is hidden before the Tree boots as after.
+			item.hidden = true
 			if (link.hasAttribute('aria-describedby'))
 				item.setAttribute('aria-describedby', provenance.id)
 			item.append(link)
@@ -1158,15 +1178,16 @@ export function createContents(
  *
  * @remarks
  * The listbox opens with an empty `[data-vn-recent]` Recent group labelled with the
- * `clock-history` icon, then one group per contents group that holds a section, labelled with the
- * contents group label's type classes and icon, the icon set `gap-3` from the title. Each option is
+ * `clock-history` icon, then one group per contents group that holds a section, labelled by a
+ * `dropdown-header` with the contents group label's type classes and icon, the icon set `gap-3` from
+ * the title. Each option is
  * an `a.dropdown-item.text-wrap[role="option"]` linking to its section, so its text starts under
  * its group label's glyph, set back from the label's text; its text is the section title, with
  * provenance supplied through its description, so its text equals the matching contents link. The
  * empty row `No matching sections` sits beside the listbox. The footer's key hints read
  * `↑ ↓ to move` and `Enter to go` at every width and `Esc to close` from `sm`, beside the header's
- * close button, so the hints keep one row from 320 px. The field carries `autocomplete="off"`,
- * `autocapitalize="none"`, `spellcheck="false"`, and `enterkeyhint="go"`.
+ * close button, so the hints keep one row from 320 px. The field carries every `SEARCH_ATTRIBUTES`
+ * entry, `autocapitalize="none"`, `spellcheck="false"`, and `enterkeyhint="go"`.
  *
  * @example
  * ```ts
@@ -1194,7 +1215,7 @@ export function createGoTo(
 	const input = buildElement(document, 'input', 'form-control')
 	input.id = 'go-to-input'
 	input.type = 'search'
-	input.autocomplete = 'off'
+	for (const [name, value] of Object.entries(SEARCH_ATTRIBUTES)) input.setAttribute(name, value)
 	input.placeholder = 'Find a section'
 	input.spellcheck = false
 	input.setAttribute('autocapitalize', 'none')
@@ -1217,8 +1238,10 @@ export function createGoTo(
 	listbox.id = 'go-to-list'
 	listbox.setAttribute('role', 'listbox')
 	listbox.setAttribute('aria-labelledby', 'go-to-title')
+	// Bootstrap's dropdown header supplies the label's size and inset. Its own gray reads under 4.5:1
+	// on the dark menu, so the label keeps the secondary text color.
 	const labels =
-		'small fw-semibold text-uppercase text-body-secondary d-flex align-items-center gap-3 px-3 pt-2 pb-1'
+		'dropdown-header fw-semibold text-uppercase text-body-secondary d-flex align-items-center gap-3 pb-1'
 	const recent = buildElement(document, 'div')
 	recent.setAttribute('role', 'group')
 	recent.setAttribute('aria-labelledby', 'go-to-recent')
@@ -1630,7 +1653,8 @@ export function createOverview(document: Document): HTMLElement {
  * @remarks
  * The compact row pairs the lead and a pill naming the storage boundary ("Page session" or "This device")
  * with the What runs here button. Its full-width Collapse holds `example.note` and names each
- * run's export and package entry with its role, then links to each section in
+ * run's export and package entry with its role, a Veneer export followed by the `Veneer` badge, then
+ * links to each section in
  * `example.links`. The stage holds no `output`, so a controller's first `output` stays its own
  * status. The heading is an `h1`; `Showcase` makes the Board's an `h2` while the Overview opening,
  * whose headline is the `h1`, shows beside it.
@@ -1700,6 +1724,9 @@ export function createExample(document: Document, example: ExampleSection): HTML
 				run.source === 'veneer' ? '@orkestrel/veneer/browser' : `@orkestrel/${run.source}`,
 			),
 		)
+		// A Veneer export carries the reference's provenance badge; a sibling package's does not.
+		if (run.source === 'veneer')
+			term.append(' ', buildElement(document, 'span', 'badge text-bg-secondary', 'Veneer'))
 		list.append(term, buildElement(document, 'dd', '', run.role))
 	}
 	const links = buildElement(document, 'ul', 'list-inline small mb-0')
@@ -1952,8 +1979,9 @@ export function createFooter(document: Document): HTMLElement {
  * `describeState(theme, pack)`. Its only `.btn` elements are the Light and Dark buttons, the One
  * Half button, Go to, and Contents. A pack with a description points its button at a visually hidden
  * `span` that follows the status line, and carries the sentence as the button's `title`. The first
- * contents group is Getting started. The contents region `section#contents` renders search
- * and one navigation inside `div#contents-panel`, an `offcanvas-lg offcanvas-start` panel: below
+ * contents group is Getting started. The contents region `section#contents` renders search, a
+ * `type="search"` field with every `SEARCH_ATTRIBUTES` entry beside its Clear button, and one
+ * navigation inside `div#contents-panel`, an `offcanvas-lg offcanvas-start` panel: below
  * the `lg` breakpoint it is a hidden fixed drawer that the header's `Contents` button controls.
  * From `lg` it is a sticky rail on reference destinations. The main region holds the
  * `createOverview` opening, the Examples switcher, one `createExample` stage per example, the
@@ -2154,10 +2182,9 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	searchIcon.append(createIcon(document, 'search'))
 	const search = buildElement(document, 'input', 'form-control')
 	search.id = 'contents-search'
-	search.type = 'text'
-	search.setAttribute('role', 'searchbox')
+	search.type = 'search'
 	search.name = 'query'
-	search.autocomplete = 'off'
+	for (const [name, value] of Object.entries(SEARCH_ATTRIBUTES)) search.setAttribute(name, value)
 	search.spellcheck = false
 	search.setAttribute('autocapitalize', 'none')
 	search.setAttribute('enterkeyhint', 'next')

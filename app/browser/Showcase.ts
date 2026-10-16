@@ -27,6 +27,7 @@ import {
 	createDropdownPlugin,
 	createTooltipPlugin,
 	createPopoverPlugin,
+	createTreePlugin,
 	createOffcanvas,
 	createPalette,
 	createToast,
@@ -65,6 +66,8 @@ export class Showcase {
 	#navigation: OffcanvasInterface | undefined
 	#palette: PaletteInterface | undefined
 	#contents: readonly HTMLElement[] = []
+	// The Contents groups the reader had open when a search began; absent while the field is blank.
+	#disclosed: ReadonlySet<HTMLElement> | undefined
 	#arrival: AbortController | undefined
 	#location = ''
 	#page: HTMLElement | undefined
@@ -111,6 +114,9 @@ export class Showcase {
 	 * Composes real Offcanvas navigation, the Go to palette with its Control+K and Meta+K shortcut,
 	 * and the example and reference controllers. A `pagehide` event on the
 	 * document's window destroys the mount only when `persisted` is false.
+	 * Every Contents group starts collapsed; each arrival opens the group that holds the destination
+	 * and leaves the others as the reader left them. A Contents query opens every group that holds a
+	 * match, and a blank field gives the groups back as they stood before the query.
 	 * The first arrival scrolls the current destination into view and moves no focus, so a fresh
 	 * load leaves focus on the body; every later arrival focuses the destination's heading.
 	 * The title and the root element's `data-bs-theme`, `data-vn-theme`, and inline
@@ -295,6 +301,7 @@ export class Showcase {
 		this.#reference?.destroy()
 		this.#reference = undefined
 		this.#contents = []
+		this.#disclosed = undefined
 		this.#board?.destroy()
 		this.#board = undefined
 		this.#records?.destroy()
@@ -377,13 +384,24 @@ export class Showcase {
 				matches.includes(row) ||
 				(row.getAttribute('aria-level') === '1' && groups.has(row.dataset.contentsGroup)),
 		)
-		// Filter the authored rows, so disclosure cannot restore a nonmatching destination.
-		for (const row of rows) {
-			if (row.getAttribute('aria-level') === '1') row.setAttribute('aria-expanded', 'true')
+		const blank = query.trim() === ''
+		const parents = this.#contents.filter((row) => row.getAttribute('aria-level') === '1')
+		// A query opens every group that holds a match, so a match inside a collapsed group shows; a
+		// blank field gives the groups back as the reader left them before the search began.
+		if (!blank && this.#disclosed === undefined)
+			this.#disclosed = new Set(
+				parents.filter((row) => row.getAttribute('aria-expanded') === 'true'),
+			)
+		const disclosed = this.#disclosed
+		for (const row of parents) {
+			if (!blank && rows.includes(row)) row.setAttribute('aria-expanded', 'true')
+			else if (blank && disclosed !== undefined)
+				row.setAttribute('aria-expanded', String(disclosed.has(row)))
 		}
+		if (blank) this.#disclosed = undefined
+		// Filter the authored rows, so disclosure cannot restore a nonmatching destination.
 		page.querySelector('#contents-panel [data-vn-tree]')?.replaceChildren(...rows)
 		const count = matches.length
-		const blank = query.trim() === ''
 		const clear = page.querySelector<HTMLButtonElement>('#contents-clear')
 		if (clear !== null) clear.hidden = blank
 		const empty = page.querySelector<HTMLElement>('#contents-empty')
@@ -414,6 +432,25 @@ export class Showcase {
 		if (link === undefined) return
 		event.preventDefault()
 		link.focus()
+	}
+
+	// Opens the Contents group that holds a current row and leaves every other group as the reader
+	// left it. During a search the group joins the groups the cleared field gives back.
+	#unfold(row: HTMLElement): void {
+		const group = this.#contents.find(
+			(entry) =>
+				entry.getAttribute('aria-level') === '1' &&
+				entry.dataset.contentsGroup === row.dataset.contentsGroup,
+		)
+		if (group === undefined) return
+		if (this.#disclosed !== undefined) {
+			this.#disclosed = new Set([...this.#disclosed, group])
+			return
+		}
+		if (group.getAttribute('aria-expanded') === 'true') return
+		group.setAttribute('aria-expanded', 'true')
+		const tree = group.parentElement
+		if (tree !== null) new Registry(this.#document).component(createTreePlugin(), tree)?.refresh()
 	}
 
 	#locate(initial = false): void {
@@ -579,8 +616,10 @@ export class Showcase {
 				link.classList.toggle('link-body-emphasis', !here)
 				link.classList.toggle('text-reset', here)
 				link.classList.toggle('fw-semibold', here)
-				if (here) link.parentElement.setAttribute('aria-current', 'location')
-				else link.parentElement.removeAttribute('aria-current')
+				if (here) {
+					link.parentElement.setAttribute('aria-current', 'location')
+					this.#unfold(link.parentElement)
+				} else link.parentElement.removeAttribute('aria-current')
 			}
 		}
 		this.#pages.get(name)?.reveal()

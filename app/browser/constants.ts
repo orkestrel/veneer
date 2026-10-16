@@ -1599,6 +1599,30 @@ export const THEME_STORAGE = 'veneer.workbench.theme'
 export const PACK_STORAGE = 'veneer.workbench.pack'
 
 /**
+ * Lists the attributes every search and filter field carries, so neither the browser nor a password
+ * manager fills it.
+ *
+ * @remarks
+ * `autocomplete="off"` stops the browser's own suggestions. Each other attribute is the ignore hint
+ * one password manager reads: `data-1p-ignore` for 1Password, `data-lpignore` for LastPass,
+ * `data-bwignore` for Bitwarden, and `data-form-type="other"` for Dashlane. The browser's own
+ * password manager reads none of them, so a credential field never sits in the same form as a search
+ * field: each specimen credential field sits inside its own `form`.
+ *
+ * @example
+ * ```ts
+ * SEARCH_ATTRIBUTES['data-lpignore'] // 'true'
+ * ```
+ */
+export const SEARCH_ATTRIBUTES: Readonly<Record<string, string>> = Object.freeze({
+	autocomplete: 'off',
+	'data-1p-ignore': '',
+	'data-lpignore': 'true',
+	'data-bwignore': '',
+	'data-form-type': 'other',
+})
+
+/**
  * Declares the working examples before the reference navigation, each with the task heading, scope,
  * and exports its chrome names.
  *
@@ -2514,7 +2538,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				title: 'Buttons',
 				group: 'components',
 				lead: 'Solid, outline, and link buttons at each size, with disabled and active states.',
-				kind: 'bootstrap-class',
+				kind: 'veneer-engine',
 			}),
 			Object.freeze({
 				id: 'pending-paint',
@@ -2605,7 +2629,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				title: 'Navbar',
 				group: 'components',
 				lead: 'Responsive headers with a brand, links, and a toggler.',
-				kind: 'bootstrap-class',
+				kind: 'veneer-engine',
 			}),
 			Object.freeze({
 				id: 'navs-tabs',

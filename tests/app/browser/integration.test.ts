@@ -145,6 +145,7 @@ import {
 	openContents,
 	openGoTo,
 	readDestinations,
+	readOpenGroups,
 	clickContents,
 	clickDialogControl,
 	clickNavigationControl,
@@ -1984,6 +1985,11 @@ describe('showcase journeys', () => {
 				() => readText(requireValue(copied.nextElementSibling)) === 'Copied',
 			)
 			expect(readText(requireValue(untouched.nextElementSibling))).toBe('')
+			// The sentence stays the polite announcement, visually hidden, so the button alone shows the
+			// result.
+			expect(
+				requireValue(copied.nextElementSibling).getBoundingClientRect().width,
+			).toBeLessThanOrEqual(1)
 			// The button reports the copy in the success paint of its own outline style.
 			expect(readName(copied)).toBe('Copied')
 			expect(copied.classList.contains('btn-outline-success')).toBe(true)
@@ -4565,6 +4571,17 @@ describe('showcase journeys', () => {
 		placed.add('contents-empty')
 		await clickAccessible('button', 'Clear')
 		expect(readValue('searchbox', 'Find a section')).toBe('')
+		// Go to answers its shortcut only while no other dialog is open, so a person closes the open
+		// Contents drawer before reaching for Control+K, as the Go to journey proves the shell refuses.
+		if (OWN.width < 992) {
+			await clickAccessible('button', 'Close contents')
+			const panel = requireValue(document.getElementById('contents-panel'))
+			await waitForCondition(
+				'the Contents drawer settles folded',
+				() => !['show', 'showing', 'hiding'].some((token) => panel.classList.contains(token)),
+				COMPONENT_WAIT,
+			)
+		}
 		await clickContents('Settings')
 		expect(readValue('textbox', 'Workspace display name (required)')).toBe('Draft through search')
 		proven.add('Journey')
@@ -4872,7 +4889,14 @@ describe('showcase journeys', () => {
 		await hoverAccessible('button', 'Draft storage details')
 		await waitForState('button', 'Draft storage details', 'described')
 		await page.getByRole('tooltip', { name: /Removing a draft deletes its saved copy/u }).hover()
+		// The capture parks the pointer, which would let the hovered popover close, so the trigger
+		// also takes keyboard focus, whose focus trigger holds the popover open for the frame.
+		await traverseFocus('button', 'Draft storage details')
+		await parkShowcasePointer()
 		await waitForAnimations(document.body, COMPONENT_WAIT)
+		expect(
+			page.getByRole('tooltip', { name: /Removing a draft deletes its saved copy/u }).elements(),
+		).toHaveLength(1)
 		await placeShowcaseCapture(
 			PORTFOLIO,
 			'overlay-focus-popover',
@@ -6011,6 +6035,11 @@ describe('showcase journeys', () => {
 				expect(readName(control)).toBe('Copied')
 				expect(control.classList.contains('btn-outline-success')).toBe(true)
 				expect(control.querySelector('svg')).not.toBeNull()
+				// The sentence stays the polite announcement, visually hidden, so the button alone shows
+				// the result.
+				const sentence = page.getByRole('status', { name: status, exact: true }).element()
+				expect(sentence.classList.contains('visually-hidden')).toBe(true)
+				expect(sentence.getBoundingClientRect().width).toBeLessThanOrEqual(1)
 				if (button === 'Copy reference') {
 					await placeShowcaseCapture(
 						PORTFOLIO,
@@ -6063,7 +6092,7 @@ describe('showcase journeys', () => {
 				'Clipboard copying is unavailable. Select and copy the text instead.',
 				{ exact: true },
 			)
-			// A failure leaves the button at rest; the alert beside it carries the reason.
+			// A failure leaves the button at rest; the visually hidden status announces the reason.
 			const control = resolveRendered('button', 'Copy reference')
 			expect(control.hasAttribute('data-vn-copied')).toBe(false)
 			expect(control.classList.contains('btn-outline-secondary')).toBe(true)
@@ -6191,10 +6220,13 @@ describe('showcase journeys', () => {
 			const panel = requireValue(document.getElementById('contents-panel'))
 			expect(isRendered(panel)).toBe(true)
 			const contents = panel.innerText.replaceAll(/\s+/g, ' ').trim()
-			expect(contents).toContain('LAYOUT Containers Grid Columns Gutters')
+			// The Overview holds no reference section, so every Contents group arrives collapsed and
+			// the panel reads the group names alone.
+			expect(readOpenGroups()).toEqual([])
 			expect(contents).toContain(
-				'PLATFORM Clipboard copy Fullscreen Log tail Relative time Wake lock',
+				'GETTING STARTED CUSTOMIZE LAYOUT CONTENT FORMS SEARCH AND SELECTION COMPONENTS HELPERS UTILITIES PLATFORM',
 			)
+			expect(contents).not.toContain('Containers')
 			if (OWN.width === 390) {
 				await clickAccessible('button', 'Close contents')
 				await waitForCondition(
@@ -7264,13 +7296,21 @@ describe('showcase journeys', () => {
 				const contents = page.getByRole('region', { name: 'Contents', exact: true })
 				// Contents demonstrates subtle selection while the specimen interiors keep their defaults.
 				for (const token of readCensus(contents.element()).tokens) census.add(token)
+				// Every group starts collapsed, and each arrival opens the group that holds the destination.
+				expect(readOpenGroups()).toEqual([])
+				const opened = new Set<string>()
 				for (const section of SECTIONS) {
 					await openContents()
 					const label = section.title
-					const destination = contents.getByRole('link', { name: label, exact: true }).element()
+					const destination = requireValue(
+						contents
+							.element()
+							.querySelector<HTMLAnchorElement>(`a[href="#${CSS.escape(section.id)}"]`),
+					)
 					// Tree items own keyboard focus; their native links remain visible pointer targets.
 					expect(destination.getAttribute('tabindex')).toBe('-1')
-					expect(isRendered(destination)).toBe(true)
+					// A row shows exactly when an earlier arrival opened its group.
+					expect(isRendered(destination)).toBe(opened.has(section.group))
 					const heading = requireValue(document.getElementById(`${section.id}-title`))
 					if (!CAPTURE && section === SECTIONS.at(-1)) {
 						if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
@@ -7282,6 +7322,8 @@ describe('showcase journeys', () => {
 					).toBe(true)
 					await clickContents(label)
 					visited.add(section.id)
+					opened.add(section.group)
+					expect([...readOpenGroups()].sort()).toEqual([...opened].sort())
 					expect(document.title).toContain(section.title)
 					expect(readPage()).not.toMatch(LEAKED_VALUES)
 					expect(document.activeElement).toBe(heading)

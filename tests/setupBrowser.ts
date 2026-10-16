@@ -1396,6 +1396,9 @@ export async function openContents(): Promise<void> {
 
 /**
  * Follows a reference link through Contents or an area destination through Go to.
+ * @remarks
+ * A reference link inside a collapsed Contents group is reached as a person reaches it: the
+ * helper first clicks the group's row by its name, which opens the group.
  * @param name - The section link's exact accessible name.
  * @returns A promise that resolves after the drawer folds, or after the sidebar link is clicked.
  * @throws Thrown when the link is unreachable or the drawer does not settle within `COMPONENT_WAIT`.
@@ -1425,10 +1428,21 @@ export async function clickContents(name: string): Promise<void> {
 		return
 	}
 	await openContents()
+	const region = page.getByRole('region', { name: 'Contents', exact: true })
+	// A collapsed group hides its rows, so a person opens the group by its name before following a
+	// row inside it.
+	const owner = GROUPS.filter((group) => !group.area).find((group) =>
+		group.sections.some((section) => section.title === name),
+	)
+	const row = document
+		.querySelector(
+			`#contents-panel a[href="#${CSS.escape(owner?.sections.find((section) => section.title === name)?.id ?? '')}"]`,
+		)
+		?.closest('[role="treeitem"]')
+	if (owner !== undefined && row instanceof HTMLElement && row.hidden)
+		await region.getByRole('treeitem', { name: owner.title, exact: true }).click()
 	// The shared scoped helper uses substring matching (Background also matches Color and background).
-	const link = page
-		.getByRole('region', { name: 'Contents', exact: true })
-		.getByRole('link', { name, exact: true })
+	const link = region.getByRole('link', { name, exact: true })
 	const href = requireValue(link.element().getAttribute('href'))
 	await link.click({ timeout: COMPONENT_WAIT.budget })
 	await waitForCondition(
@@ -1483,6 +1497,27 @@ export function readDestinations(): DestinationReading {
 				.map((option) => String(option.getAttribute('href'))),
 		),
 	})
+}
+
+/**
+ * Reads the Contents groups of the mounted showcase that stand open.
+ * @returns The group id of each Contents group row whose `aria-expanded` reads true, in Contents
+ * order.
+ * @example
+ * ```ts
+ * readOpenGroups() // ['components'] after an arrival at Buttons
+ * ```
+ */
+export function readOpenGroups(): readonly string[] {
+	return Object.freeze(
+		Array.from(
+			document.querySelectorAll('#contents-panel [role="treeitem"][aria-level="1"]'),
+		).flatMap((row) =>
+			row.getAttribute('aria-expanded') === 'true'
+				? [row.getAttribute('data-contents-group') ?? '']
+				: [],
+		),
+	)
 }
 
 /**

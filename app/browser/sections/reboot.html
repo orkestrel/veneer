@@ -69,7 +69,16 @@
 						</div>
 						<div class="col">
 							<label for="reboot-search">Port search (required)</label>
-							<input id="reboot-search" type="search" required autocomplete="off" />
+							<input
+								id="reboot-search"
+								type="search"
+								required
+								autocomplete="off"
+								data-1p-ignore
+								data-lpignore="true"
+								data-bwignore
+								data-form-type="other"
+							/>
 						</div>
 						<div class="col">
 							<label for="reboot-email">Contact email (required)</label>
@@ -141,120 +150,126 @@
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="reboot-disabled-title">
 			<div class="card-body">
-				<div class="row row-cols-1 row-cols-sm-2 g-3">
-					<div class="col">
-						<label for="reboot-disabled-text">Port name (disabled)</label>
-						<input
-							id="reboot-disabled-text"
-							type="text"
-							value="Gdańsk"
-							disabled
-							autocomplete="off"
-						/>
-					</div>
-					<div class="col">
-						<label for="reboot-disabled-search">Port search (disabled)</label>
-						<input
-							id="reboot-disabled-search"
-							type="search"
-							value="Kiel"
-							disabled
-							autocomplete="off"
-						/>
-					</div>
-					<div class="col">
-						<label for="reboot-disabled-email">Contact email (disabled)</label>
-						<input
-							id="reboot-disabled-email"
-							type="email"
-							value="dispatch@harborline.example"
-							disabled
-							autocomplete="off"
-						/>
-					</div>
-					<div class="col">
-						<label for="reboot-disabled-url">Tracking link (disabled)</label>
-						<input
-							id="reboot-disabled-url"
-							type="url"
-							value="https://harborline.example/t/LF-2041"
-							disabled
-							autocomplete="off"
-						/>
-					</div>
-					<div class="col">
-						<label for="reboot-disabled-tel">Phone (disabled)</label>
-						<input
-							id="reboot-disabled-tel"
-							type="tel"
-							value="+48 58 000 0000"
-							disabled
-							autocomplete="off"
-						/>
-					</div>
-					<div class="col">
-						<label for="reboot-disabled-password">Gate code (disabled)</label>
-						<input
-							id="reboot-disabled-password"
-							type="password"
-							value="4471"
-							disabled
-							autocomplete="off"
-						/>
-					</div>
-					<div class="col">
-						<label for="reboot-disabled-number">Pallets (disabled)</label>
-						<input
-							id="reboot-disabled-number"
-							type="number"
-							value="12"
-							disabled
-							autocomplete="off"
-						/>
-					</div>
-					<div class="col">
-						<label for="reboot-disabled-date">Collection date (disabled)</label>
-						<input
-							id="reboot-disabled-date"
-							type="date"
-							value="2026-10-15"
-							disabled
-							autocomplete="off"
-						/>
-					</div>
-					<div class="col">
-						<label for="reboot-disabled-time">Collection time (disabled)</label>
-						<input
-							id="reboot-disabled-time"
-							type="time"
-							value="09:30"
-							disabled
-							autocomplete="off"
-						/>
-					</div>
-					<div class="col">
-						<label for="reboot-disabled-datetime">Departure (disabled)</label>
-						<input
-							id="reboot-disabled-datetime"
-							type="datetime-local"
-							value="2026-10-15T10:15"
-							disabled
-							autocomplete="off"
-						/>
-					</div>
-					<div class="col">
-						<label for="reboot-disabled-select">Destination (disabled)</label>
-						<select id="reboot-disabled-select" disabled autocomplete="off">
-							<option value="gdansk" selected>Gdańsk</option>
-						</select>
-					</div>
-					<div class="col">
-						<label for="reboot-disabled-textarea">Handling notes (disabled)</label>
-						<textarea id="reboot-disabled-textarea" rows="2" disabled autocomplete="off">
+				<form method="dialog">
+					<div class="row row-cols-1 row-cols-sm-2 g-3">
+						<div class="col">
+							<label for="reboot-disabled-text">Port name (disabled)</label>
+							<input
+								id="reboot-disabled-text"
+								type="text"
+								value="Gdańsk"
+								disabled
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-disabled-search">Port search (disabled)</label>
+							<input
+								id="reboot-disabled-search"
+								type="search"
+								value="Kiel"
+								disabled
+								autocomplete="off"
+								data-1p-ignore
+								data-lpignore="true"
+								data-bwignore
+								data-form-type="other"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-disabled-email">Contact email (disabled)</label>
+							<input
+								id="reboot-disabled-email"
+								type="email"
+								value="dispatch@harborline.example"
+								disabled
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-disabled-url">Tracking link (disabled)</label>
+							<input
+								id="reboot-disabled-url"
+								type="url"
+								value="https://harborline.example/t/LF-2041"
+								disabled
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-disabled-tel">Phone (disabled)</label>
+							<input
+								id="reboot-disabled-tel"
+								type="tel"
+								value="+48 58 000 0000"
+								disabled
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-disabled-password">Gate code (disabled)</label>
+							<input
+								id="reboot-disabled-password"
+								type="password"
+								value="4471"
+								disabled
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-disabled-number">Pallets (disabled)</label>
+							<input
+								id="reboot-disabled-number"
+								type="number"
+								value="12"
+								disabled
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-disabled-date">Collection date (disabled)</label>
+							<input
+								id="reboot-disabled-date"
+								type="date"
+								value="2026-10-15"
+								disabled
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-disabled-time">Collection time (disabled)</label>
+							<input
+								id="reboot-disabled-time"
+								type="time"
+								value="09:30"
+								disabled
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-disabled-datetime">Departure (disabled)</label>
+							<input
+								id="reboot-disabled-datetime"
+								type="datetime-local"
+								value="2026-10-15T10:15"
+								disabled
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-disabled-select">Destination (disabled)</label>
+							<select id="reboot-disabled-select" disabled autocomplete="off">
+								<option value="gdansk" selected>Gdańsk</option>
+							</select>
+						</div>
+						<div class="col">
+							<label for="reboot-disabled-textarea">Handling notes (disabled)</label>
+							<textarea id="reboot-disabled-textarea" rows="2" disabled autocomplete="off">
 Keep upright.</textarea>
+						</div>
 					</div>
-				</div>
-				<div class="mt-3"><button type="button" disabled>Send manifest</button></div>
+					<div class="mt-3"><button type="button" disabled>Send manifest</button></div>
+				</form>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="reboot-disabled-title" class="d-block fw-semibold">Disabled bare controls</span>
@@ -268,113 +283,119 @@ Keep upright.</textarea>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="reboot-readonly-title">
 			<div class="card-body">
-				<div class="row row-cols-1 row-cols-sm-2 g-3">
-					<div class="col">
-						<label for="reboot-readonly-text">Port name (read only)</label>
-						<input
-							id="reboot-readonly-text"
-							type="text"
-							value="Gdańsk"
-							readonly
-							autocomplete="off"
-						/>
-					</div>
-					<div class="col">
-						<label for="reboot-readonly-search">Port search (read only)</label>
-						<input
-							id="reboot-readonly-search"
-							type="search"
-							value="Kiel"
-							readonly
-							autocomplete="off"
-						/>
-					</div>
-					<div class="col">
-						<label for="reboot-readonly-email">Contact email (read only)</label>
-						<input
-							id="reboot-readonly-email"
-							type="email"
-							value="dispatch@harborline.example"
-							readonly
-							autocomplete="off"
-						/>
-					</div>
-					<div class="col">
-						<label for="reboot-readonly-url">Tracking link (read only)</label>
-						<input
-							id="reboot-readonly-url"
-							type="url"
-							value="https://harborline.example/t/LF-2041"
-							readonly
-							autocomplete="off"
-						/>
-					</div>
-					<div class="col">
-						<label for="reboot-readonly-tel">Phone (read only)</label>
-						<input
-							id="reboot-readonly-tel"
-							type="tel"
-							value="+48 58 000 0000"
-							readonly
-							autocomplete="off"
-						/>
-					</div>
-					<div class="col">
-						<label for="reboot-readonly-password">Gate code (read only)</label>
-						<input
-							id="reboot-readonly-password"
-							type="password"
-							value="4471"
-							readonly
-							autocomplete="off"
-						/>
-					</div>
-					<div class="col">
-						<label for="reboot-readonly-number">Pallets (read only)</label>
-						<input
-							id="reboot-readonly-number"
-							type="number"
-							value="12"
-							readonly
-							autocomplete="off"
-						/>
-					</div>
-					<div class="col">
-						<label for="reboot-readonly-date">Collection date (read only)</label>
-						<input
-							id="reboot-readonly-date"
-							type="date"
-							value="2026-10-15"
-							readonly
-							autocomplete="off"
-						/>
-					</div>
-					<div class="col">
-						<label for="reboot-readonly-time">Collection time (read only)</label>
-						<input
-							id="reboot-readonly-time"
-							type="time"
-							value="09:30"
-							readonly
-							autocomplete="off"
-						/>
-					</div>
-					<div class="col">
-						<label for="reboot-readonly-datetime">Departure (read only)</label>
-						<input
-							id="reboot-readonly-datetime"
-							type="datetime-local"
-							value="2026-10-15T10:15"
-							readonly
-							autocomplete="off"
-						/>
-					</div>
-					<div class="col">
-						<label for="reboot-readonly-textarea">Handling notes (read only)</label>
-						<textarea id="reboot-readonly-textarea" rows="2" readonly autocomplete="off">
+				<form method="dialog">
+					<div class="row row-cols-1 row-cols-sm-2 g-3">
+						<div class="col">
+							<label for="reboot-readonly-text">Port name (read only)</label>
+							<input
+								id="reboot-readonly-text"
+								type="text"
+								value="Gdańsk"
+								readonly
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-readonly-search">Port search (read only)</label>
+							<input
+								id="reboot-readonly-search"
+								type="search"
+								value="Kiel"
+								readonly
+								autocomplete="off"
+								data-1p-ignore
+								data-lpignore="true"
+								data-bwignore
+								data-form-type="other"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-readonly-email">Contact email (read only)</label>
+							<input
+								id="reboot-readonly-email"
+								type="email"
+								value="dispatch@harborline.example"
+								readonly
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-readonly-url">Tracking link (read only)</label>
+							<input
+								id="reboot-readonly-url"
+								type="url"
+								value="https://harborline.example/t/LF-2041"
+								readonly
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-readonly-tel">Phone (read only)</label>
+							<input
+								id="reboot-readonly-tel"
+								type="tel"
+								value="+48 58 000 0000"
+								readonly
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-readonly-password">Gate code (read only)</label>
+							<input
+								id="reboot-readonly-password"
+								type="password"
+								value="4471"
+								readonly
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-readonly-number">Pallets (read only)</label>
+							<input
+								id="reboot-readonly-number"
+								type="number"
+								value="12"
+								readonly
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-readonly-date">Collection date (read only)</label>
+							<input
+								id="reboot-readonly-date"
+								type="date"
+								value="2026-10-15"
+								readonly
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-readonly-time">Collection time (read only)</label>
+							<input
+								id="reboot-readonly-time"
+								type="time"
+								value="09:30"
+								readonly
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-readonly-datetime">Departure (read only)</label>
+							<input
+								id="reboot-readonly-datetime"
+								type="datetime-local"
+								value="2026-10-15T10:15"
+								readonly
+								autocomplete="off"
+							/>
+						</div>
+						<div class="col">
+							<label for="reboot-readonly-textarea">Handling notes (read only)</label>
+							<textarea id="reboot-readonly-textarea" rows="2" readonly autocomplete="off">
 Keep upright.</textarea>
+						</div>
 					</div>
-				</div>
+				</form>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="reboot-readonly-title" class="d-block fw-semibold">Read-only bare controls</span>

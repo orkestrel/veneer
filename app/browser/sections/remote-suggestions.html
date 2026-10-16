@@ -15,11 +15,20 @@
 						name="remote-port"
 						type="text"
 						autocomplete="off"
+						data-1p-ignore
+						data-lpignore="true"
+						data-bwignore
+						data-form-type="other"
 						aria-describedby="remote-help"
 					/>
 					<div class="dropdown-menu" popover="manual">
 						<div role="listbox" aria-label="Directory ports"></div>
-						<p class="dropdown-item-text mb-0" data-vn-loading>Loading ports…</p>
+						<p class="dropdown-item-text mb-0" data-vn-loading>
+							<span class="d-flex align-items-center gap-2"
+								><span class="spinner-border spinner-border-sm" aria-hidden="true"></span
+								><span>Loading ports…</span></span
+							>
+						</p>
 						<p class="dropdown-item-text mb-0" data-vn-empty>No matching ports</p>
 					</div>
 					<output

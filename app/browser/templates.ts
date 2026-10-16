@@ -211,7 +211,7 @@ export const BOARD_TEMPLATE = `
  */
 export const RECORDS_TEMPLATE = `
 <div class="row g-2 align-items-end mb-3">
- <div class="col-12 col-md"><label for="records-search" class="form-label">Find by title</label><div class="input-group"><span class="input-group-text">${ICONS.search ?? ''}</span><input id="records-search" type="search" class="form-control" autocomplete="off"></div></div>
+ <div class="col-12 col-md"><label for="records-search" class="form-label">Find by title</label><div class="input-group"><span class="input-group-text">${ICONS.search ?? ''}</span><input id="records-search" type="search" class="form-control" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"></div></div>
  <div class="col-6 col-sm col-md-auto"><label for="records-status" class="form-label">Status</label><select id="records-status" class="form-select" autocomplete="off"><option value="">All statuses</option><option>Open</option><option>In progress</option><option>Reviewed</option></select></div>
  <div class="col-auto ms-auto"><button type="button" class="btn btn-outline-secondary" data-record-clear>Clear</button></div>
  <div class="col-auto"><button type="button" class="btn btn-outline-secondary" data-record-reset>Reset</button></div>
