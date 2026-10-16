@@ -3421,7 +3421,7 @@ announces batch operations in their input order, including duplicate and maximum
 Native input and change events precede `change.vn.tags` on the host.
 
 Each created token uses `new Option(label, value, true, true)`. FormData reads the selected native
-options. After an uncanceled form reset, a microtask removes options the engine created and
+options. After an uncanceled form reset, a task queued after the reset removes options the engine created and
 reflects the authored native defaults; a canceled reset keeps the edits. Destroy retains selected
 values. Programmatic selected-property edits require `refresh` or a native change event.
 

@@ -186,7 +186,7 @@ describe('Tags', () => {
 			fixture.root.reset()
 			await waitForCondition(
 				'authored tokens return',
-				() => tags.values[0]?.value === 'desk@example.test',
+				() => tags.values.length === 1 && tags.values[0]?.value === 'desk@example.test',
 			)
 			expect(new FormData(fixture.root).getAll('recipients')).toEqual(['desk@example.test'])
 			expect(fixture.control.options).toHaveLength(1)
@@ -196,6 +196,32 @@ describe('Tags', () => {
 			expect(document.activeElement).toBe(fixture.input)
 			expect(tags.add('crew@example.test')).toBe(true)
 			expect(fixture.control.checkValidity()).toBe(true)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('draws the restored authored chip after the form reset button restores the option', async () => {
+		const fixture = renderTagsFixture()
+		const button = document.createElement('button')
+		button.type = 'reset'
+		button.textContent = 'Reset'
+		fixture.root.append(button)
+		const tags = entry.createTags(fixture.host)
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('{Backspace}')
+			expect(tags.values).toHaveLength(0)
+			expect(fixture.host.querySelector('.chip-remove')).toBeNull()
+			await userEvent.click(button)
+			await waitForCondition(
+				'the authored chip is drawn again',
+				() =>
+					fixture.host.querySelector('.chip-remove')?.getAttribute('aria-label') ===
+					'Remove Harbor desk',
+			)
+			expect(tags.values.map(({ value }) => value)).toEqual(['desk@example.test'])
 		} finally {
 			tags.destroy()
 			fixture.root.remove()
