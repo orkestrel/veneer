@@ -170,6 +170,17 @@ Fit copy and layout to the task around each control:
 - Seat a check control on `bg-body`, and keep a bulk strip's edge with `border rounded-3`.
   Measure a checked or indeterminate box on any tinted surface before using it, because
   Bootstrap's primary fill falls under 3:1 on `bg-body-tertiary` in the dark mode.
+- Confirm a button-triggered destructive action with Veneer's two-step Confirm: the first
+  press arms the button and words the consequence in the status, and the second press runs
+  it. Open a dialog only where the confirmation must say more than a button and its status
+  can, such as naming what else the action removes.
+- Draw every active or selected item with Bootstrap's native solid active paint, as
+  `nav-pills`, tabs, `list-group-item.active`, and `dropdown-item.active` draw it. Add no
+  tinted fill and no edge mark to show a selection.
+- Show a Copy button's affirmative word on the button only. Keep the sentence beside it
+  visually hidden, because it stays the accessible announcement.
+- Leave focus to Bootstrap's own ring and focus border, which every pack draws by
+  Bootstrap's formulas over its own primary. Add no solid, dark, or contrast-stepped outline.
 - Put a field's feedback after its control and before its help text, and put a dialog's
   validation summary ahead of its fields.
 - Declare `autocomplete` on every `textarea`, every `select`, and every `input` of a type
