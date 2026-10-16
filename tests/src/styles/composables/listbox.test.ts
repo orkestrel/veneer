@@ -88,6 +88,8 @@ describe('listbox composables', () => {
 					['color', 'background-color'].every(
 						(property) => readStyle(requireValue(chosen), property) === readStyle(option, property),
 					),
+					// The fill changes no weight, so the active label keeps its rest neighbour's width.
+					readStyle(option, 'font-weight') === readStyle(requireValue(selected), 'font-weight'),
 				])
 			}
 		}
@@ -106,6 +108,7 @@ describe('listbox composables', () => {
 					'rgba(0, 0, 0, 0)',
 					'rgba(0, 0, 0, 0)',
 					'rgba(0, 0, 0, 0)',
+					true,
 					true,
 				]),
 			),

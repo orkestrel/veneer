@@ -887,23 +887,23 @@ export const SWEEP_EXCLUSIONS = [
 /** Matches a check box, radio, or switch at rest: neither checked nor, for a check box, indeterminate. */
 const UNCHECKED_BOX = '.form-check-input:not(:checked, [type="checkbox"]:indeterminate)'
 
-// Match the families that the selection partial paints, including a listbox host wearing the scope.
-const SUBTLE_SELECTION = [
-	'.select-subtle :is(.list-group-item.active, .nav-link.active, button[aria-pressed="true"])',
-	'.select-subtle :is([data-vn-autocomplete] [role="option"], [data-vn-combobox] [role="option"], [data-vn-palette] [role="option"]):is([data-vn-active], [aria-selected="true"])',
-	'.select-subtle [data-vn-tree] > [role="treeitem"]:is([aria-selected="true"], [aria-current]:not([aria-current="false"], [aria-current=""]))',
-].join(', ')
+// Match the active option the listbox partial paints with the solid fill of its dropdown or list.
+const ACTIVE_OPTION =
+	':is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tags]) [role="option"][aria-selected="true"]'
+
+// Match a pressed selector inside an active list row, whose row carries the selection's fill.
+const ROW_SELECTOR = '.list-group-item.active .btn[aria-pressed="true"]'
 
 /**
  * Matches the non-text state marks the primary fill or a validation border paints.
  *
  * @remarks
  * Each mark carries its state by color against the surface behind it: a checked or indeterminate
- * check input, an active pill, an active page, an active list item, and a pressed or active
- * button by their fill, a valid or invalid field by its border, and an unchecked check box, radio,
- * or switch by its rest boundary. Bootstrap's `--bs-border-color` draws that boundary under 3:1
- * in every look (library gap 41), so an unchecked box reads at the bar only inside a page that opts
- * in to the `contrast-check` class.
+ * check input, an active pill, an active page, an active list item, an active listbox option, and a
+ * pressed or active button by their fill, a valid or invalid field by its border, and an unchecked
+ * check box, radio, or switch by its rest boundary. Bootstrap's `--bs-border-color` draws that
+ * boundary under 3:1 in every look (library gap 41), so an unchecked box reads at the bar only inside
+ * a page that opts in to the `contrast-check` class.
  *
  * @example
  * ```ts
@@ -921,7 +921,7 @@ export const STATE_MARKS = [
 	'.is-valid',
 	'.is-invalid',
 	UNCHECKED_BOX,
-	SUBTLE_SELECTION,
+	ACTIVE_OPTION,
 ].join(', ')
 
 /** Matches the controls whose own `color` paints a rendered value or a selected label. */
@@ -1047,8 +1047,8 @@ export function collectStateMarks(root: Element): readonly Element[] {
  * @returns The contrast ratio of the mark's top border color for a valid or invalid field, and of
  * its background color otherwise, composited over its parent's backdrop, against that backdrop. An
  * unchecked box reads its top border color composited over the box's own fill, because the border
- * paints over that fill. A subtle selection reads its start edge against both its row and the
- * surrounding surface, returning the lower ratio, or `1` when the edge has no width or style.
+ * paints over that fill. A pressed selector inside an active list row reads that row's fill, which
+ * carries the selection, against the row's own surface.
  * @throws Thrown when the mark has no parent or paints an unreadable color.
  *
  * @remarks
@@ -1061,21 +1061,9 @@ export function collectStateMarks(root: Element): readonly Element[] {
  * ```
  */
 export function readMarkContrast(mark: Element): number {
+	if (mark.matches(ROW_SELECTOR))
+		return readMarkContrast(requireValue(mark.closest('.list-group-item.active')))
 	const backdrop = readBackdrop(requireValue(mark.parentElement), CANVAS_COLOR)
-	if (mark.matches(SUBTLE_SELECTION)) {
-		const row = mark.closest('.select-subtle .list-group-item.active') ?? mark
-		const style = getComputedStyle(row)
-		if (
-			style.borderInlineStartStyle === 'none' ||
-			style.borderInlineStartStyle === 'hidden' ||
-			Number.parseFloat(style.borderInlineStartWidth) === 0
-		)
-			return 1
-		const fill = readBackdrop(row, CANVAS_COLOR)
-		const surface = readBackdrop(requireValue(row.parentElement), CANVAS_COLOR)
-		const edge = blendColor(requireValue(parseCSSColor(style.borderInlineStartColor)), fill)
-		return Math.min(measureContrast(edge, fill), measureContrast(edge, surface))
-	}
 	if (mark.matches('.is-valid, .is-invalid')) {
 		const border = requireValue(parseCSSColor(readStyle(mark, 'border-top-color')))
 		return measureContrast(blendColor(border, backdrop), backdrop)

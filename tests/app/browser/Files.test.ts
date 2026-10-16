@@ -33,6 +33,7 @@ import {
 	FILE_CAPTURE_ACTIONS,
 	isCDPSender,
 	readCDPPoint,
+	readColorContrast,
 	releaseNativeDrag,
 	settleShowcaseScroll,
 } from '../../setupBrowser.js'
@@ -122,26 +123,36 @@ describe('Files', () => {
 		},
 	)
 
-	it('paints the selected file row subtly around its Remove control', async () => {
-		await buildShowcase()
-		await page
-			.getByRole('navigation', { name: 'Examples', exact: true })
-			.getByRole('link', { name: 'Files', exact: true })
-			.click()
-		const input = page.getByLabelText('Add files', { exact: true }).element()
-		if (!(input instanceof HTMLInputElement)) throw new Error('Missing file input')
-		dispatchIntakeSelection(input, [new File(['text'], 'selected.txt', { type: 'text/plain' })])
-		const remove = page
-			.getByRole('button', { name: 'Remove selected.txt, file-1', exact: true })
-			.element()
-		const row = requireValue(remove.parentElement)
-		expect(row.closest('.select-subtle')).not.toBeNull()
-		expect(
-			matchesColor(readBackdrop(row, CANVAS_COLOR), readToken(row, '--bs-primary-bg-subtle')),
-		).toBe(true)
-		expect(remove.classList.contains('btn-outline-danger')).toBe(true)
-		expect(readContrast(row, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
-	})
+	it.each(['light', 'dark'])(
+		"paints the selected file row with Bootstrap's solid active fill around a Remove control that reads on it in %s",
+		async (theme) => {
+			await buildShowcase()
+			await applyTheme(theme)
+			await page
+				.getByRole('navigation', { name: 'Examples', exact: true })
+				.getByRole('link', { name: 'Files', exact: true })
+				.click()
+			const input = page.getByLabelText('Add files', { exact: true }).element()
+			if (!(input instanceof HTMLInputElement)) throw new Error('Missing file input')
+			dispatchIntakeSelection(input, [new File(['text'], 'selected.txt', { type: 'text/plain' })])
+			const remove = page
+				.getByRole('button', { name: 'Remove selected.txt, file-1', exact: true })
+				.element()
+			const row = requireValue(remove.parentElement)
+			expect(row.classList.contains('active')).toBe(true)
+			expect(
+				matchesColor(readBackdrop(row, CANVAS_COLOR), readToken(row, '--bs-list-group-active-bg')),
+			).toBe(true)
+			expect(remove.classList.contains('btn-outline-light')).toBe(true)
+			expect(readContrast(row, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
+			// The glyph-only Remove takes Bootstrap's light outline on the solid row, which reads at the
+			// non-text bar where the danger outline would not.
+			const glyph = readColorContrast(row, readStyle(remove, 'color'))
+			const edge = readColorContrast(row, readStyle(remove, 'border-top-color'))
+			console.info('Files selected Remove', JSON.stringify({ theme, glyph, edge }))
+			expect(Math.min(glyph, edge)).toBeGreaterThanOrEqual(3)
+		},
+	)
 
 	it('paints the whole intake window during a file drag and clears it on departure', async () => {
 		await buildShowcase()
@@ -808,10 +819,13 @@ describe('Files', () => {
 		expect(first.parentElement?.classList.contains('active')).toBe(true)
 		expect(second.parentElement?.classList.contains('active')).toBe(false)
 		expect(
-			matchesColor(getComputedStyle(first).color, readToken(first, '--bs-primary-text-emphasis')),
+			matchesColor(getComputedStyle(first).color, readToken(first, '--bs-list-group-active-color')),
 		).toBe(true)
 		expect(
-			matchesColor(readBackdrop(first, CANVAS_COLOR), readToken(first, '--bs-primary-bg-subtle')),
+			matchesColor(
+				readBackdrop(first, CANVAS_COLOR),
+				readToken(first, '--bs-list-group-active-bg'),
+			),
 		).toBe(true)
 		expect(getComputedStyle(requireValue(first.lastElementChild?.lastElementChild)).color).toBe(
 			getComputedStyle(first).color,
@@ -822,12 +836,18 @@ describe('Files', () => {
 		expect(remove.textContent).toBe('')
 		expect(remove.firstElementChild?.classList.contains('bi-x-lg')).toBe(true)
 		expect(getComputedStyle(remove).textDecorationLine).toBe('none')
+		expect(remove.classList.contains('btn-outline-light')).toBe(true)
 		await clickAccessible('button', `Select ${file.name}, file-2`)
 		expect(document.activeElement).toBe(second)
 		expect(readStates(second)).toContain('pressed=true')
 		expect(readStates(first)).toContain('pressed=false')
 		expect(first.parentElement?.classList.contains('active')).toBe(false)
 		expect(second.parentElement?.classList.contains('active')).toBe(true)
+		// The Remove control follows its row: danger at rest, light on the selected row's solid fill.
+		expect([
+			remove.classList.contains('btn-outline-danger'),
+			remove.classList.contains('btn-outline-light'),
+		]).toEqual([true, false])
 		await clickAccessible('button', `Remove ${file.name}, file-1`)
 		expect(readStates(second)).toContain('pressed=true')
 		expect(document.activeElement).toBe(second)

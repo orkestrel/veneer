@@ -1179,9 +1179,6 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 				} as const),
 			} as const),
 		} as const),
-		details: /* @__PURE__ */ Object.freeze({
-			marker: '--vn-details-marker' as const,
-		} as const),
 		status: /* @__PURE__ */ Object.freeze({
 			color: '--vn-status-color' as const,
 			icon: '--vn-status-icon' as const,
@@ -4420,9 +4417,6 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			progress: /* @__PURE__ */ Object.freeze({
 				base: 'progress' as const,
 				stacked: 'progress-stacked' as const,
-			}),
-			select: /* @__PURE__ */ Object.freeze({
-				subtle: 'select-subtle' as const,
 			}),
 			tab: /* @__PURE__ */ Object.freeze({
 				content: 'tab-content' as const,

@@ -20,6 +20,9 @@ afterEach(() => teardown.destroy())
 describe('tree composables', () => {
 	it('indents flat levels logically and draws disclosure marks without adding accessible text', async () => {
 		for (const sheet of [bootstrap, styles]) teardown.add(adoptSheet(sheet).release)
+		// The chevron turns over a transition, so reduced motion lets each turn read at once.
+		teardown.add(() => releaseMedia())
+		await stageMedia({ motion: false })
 		const { host, nodes } = renderTreeFixture()
 		teardown.add(() => host.remove())
 		const parent = requireValue(nodes[0])
@@ -95,58 +98,44 @@ describe('tree composables', () => {
 		expect(parseColor(readStyle(node, 'outline-color'))).toEqual(parseCSSColor('Highlight'))
 	})
 
-	it('paints a current or selected row at every level as the subtle selection paints an active option, inside select-subtle only', () => {
+	it("paints a current row at every level with Bootstrap's solid list-group active fill, its chevron in the row's ink, at the rest weight", () => {
 		for (const sheet of [bootstrap, styles]) teardown.add(adoptSheet(sheet).release)
 		const { host, nodes } = renderTreeFixture()
-		const scope = document.createElement('nav')
-		scope.className = 'select-subtle'
-		host.before(scope)
-		scope.append(host)
-		teardown.add(() => scope.remove())
+		teardown.add(() => host.remove())
 		const rows = [requireValue(nodes[0]), requireValue(nodes[1]), requireValue(nodes[2])]
 		for (const theme of ['light', 'dark']) {
-			scope.setAttribute('data-bs-theme', theme)
-			for (const [index, row] of rows.entries()) {
-				row.setAttribute(
-					index === 1 ? 'aria-selected' : 'aria-current',
-					index === 1 ? 'true' : 'location',
-				)
+			host.setAttribute('data-bs-theme', theme)
+			for (const row of rows) {
+				const weight = readStyle(row, 'font-weight')
+				const edge = readStyle(row, 'border-inline-start-width')
+				row.setAttribute('aria-current', 'location')
 				expect(
 					matchesColor(
 						readStyle(row, 'background-color'),
-						readToken(row, '--bs-primary-bg-subtle'),
+						readToken(row, '--bs-list-group-active-bg'),
 					),
 				).toBe(true)
 				expect(
-					matchesColor(readStyle(row, 'color'), readToken(row, '--bs-primary-text-emphasis')),
+					matchesColor(readStyle(row, 'color'), readToken(row, '--bs-list-group-active-color')),
 				).toBe(true)
-				expect(readStyle(row, 'border-inline-start-width')).toBe('3px')
 				expect(
-					matchesColor(
-						readStyle(row, 'border-inline-start-color'),
-						readToken(row, '--bs-primary-text-emphasis'),
-					),
+					matchesColor(readStyle(row, 'border-right-color', '::before'), readStyle(row, 'color')),
 				).toBe(true)
-				row.removeAttribute('aria-selected')
+				expect([
+					readStyle(row, 'font-weight'),
+					readStyle(row, 'border-inline-start-width'),
+				]).toEqual([weight, edge])
 				row.setAttribute('aria-current', 'false')
 				// Control: a row that is not current keeps the list's own surface.
-				expect(readStyle(row, 'border-inline-start-width')).toBe('1px')
 				expect(
 					matchesColor(
 						readStyle(row, 'background-color'),
-						readToken(row, '--bs-primary-bg-subtle'),
+						readToken(row, '--bs-list-group-active-bg'),
 					),
 				).toBe(false)
 				row.removeAttribute('aria-current')
 			}
 		}
-		// Control: outside the scope a current row keeps the stock solid current-location fill.
-		scope.classList.remove('select-subtle')
-		const row = requireValue(rows[0])
-		row.setAttribute('aria-current', 'location')
-		expect(matchesColor(readStyle(row, 'background-color'), readToken(row, '--bs-primary'))).toBe(
-			true,
-		)
 	})
 
 	it('retains border marks and a visible focus outline under forced colors without motion', async () => {

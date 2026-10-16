@@ -5,8 +5,6 @@ import derived from '../../fixtures/styles/one-half.json'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	buildContrast,
-	blendColor,
-	measureContrast,
 	driveHold,
 	sendProtocol,
 	mount,
@@ -453,13 +451,12 @@ describe('Showcase', () => {
 						expect(link.getAttribute('aria-current')).toBe(
 							current ? 'location' : inline ? 'true' : null,
 						)
-						// The Contents row carries the current mark and its paint; the link takes the row's ink.
-						assert.equal(link.classList.contains('active'), row === null && (current || inline))
+						// The Contents row carries the current mark, and its link is the active pill.
+						assert.equal(link.classList.contains('active'), current || inline)
 						if (row !== null) {
 							assert.equal(row.getAttribute('aria-current'), current ? 'location' : null)
 							assert.equal(link.classList.contains('link-body-emphasis'), !current)
-							assert.equal(link.classList.contains('text-reset'), current)
-							assert.equal(link.classList.contains('fw-semibold'), current)
+							assert.isFalse(link.classList.contains('fw-semibold'))
 						}
 					}
 				}
@@ -1890,26 +1887,10 @@ describe('Showcase', () => {
 							bootstrap: undefined,
 						})),
 					]
-					const marks = collectStateMarks(root).map((mark) => {
-						const selected = mark.closest(
-							'.select-subtle .active, .select-subtle [aria-pressed="true"]',
-						)
-						const backdrop =
-							selected === null
-								? surface
-								: readBackdrop(requireValue(selected.parentElement), surface)
-						const edge =
-							selected === null
-								? undefined
-								: requireValue(parseCSSColor(readStyle(selected, 'border-inline-start-color')))
-						return {
-							mark: `${mark.localName}.${[...mark.classList].join('.')} "${readName(mark)}"`,
-							ratio:
-								edge === undefined
-									? readMarkContrast(mark)
-									: measureContrast(blendColor(edge, backdrop), backdrop),
-						}
-					})
+					const marks = collectStateMarks(root).map((mark) => ({
+						mark: `${mark.localName}.${[...mark.classList].join('.')} "${readName(mark)}"`,
+						ratio: readMarkContrast(mark),
+					}))
 					const heading = requireValue(document.getElementById(`${destination.id}-title`))
 					// The destination heading is in the population, so an empty reading cannot pass.
 					expect([destination.id, collectTextSubjects(heading).length > 0]).toStrictEqual([
@@ -2042,7 +2023,7 @@ describe('Showcase', () => {
 		}
 	}, 600_000)
 
-	it("draws Bootstrap's focus ring inside the focused Contents result and tree row in light, dark, and One Half at 1280 and 390 px", async () => {
+	it("draws Bootstrap's focus ring around the focused Contents result pill and inside the tree row in light, dark, and One Half at 1280 and 390 px", async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		try {
 			for (const width of [1280, 390]) {
@@ -2078,15 +2059,25 @@ describe('Showcase', () => {
 						const group = requireValue(document.activeElement)
 						expect(readRole(group), `${label}`).toBe('treeitem')
 						expect(group.getAttribute('aria-level'), `${label}`).toBe('1')
-						for (const [control, ring] of [
-							[result, linked],
-							[group, readFocusRing(group)],
+						// The result is a pill: Bootstrap's own nav-link ring paints 0.25rem around it, and the
+						// pill's inset in its row and the rail's end gutter keep that ring inside the scroller,
+						// which clips its inline axis.
+						const scroller = requireValue(result.closest('.offcanvas-body'))
+						const clip = scroller.getBoundingClientRect().left + scroller.clientLeft
+						const pill = result.getBoundingClientRect()
+						expect(
+							[pill.left - 4 >= clip, pill.right + 4 <= clip + scroller.clientWidth],
+							`${label}`,
+						).toEqual([true, true])
+						for (const [control, ring, shadow] of [
+							[result, linked, / 0px 0px 0px 4px$/],
+							[group, readFocusRing(group), / 0px 0px 0px 4px inset$/],
 						] as const) {
 							expect(ring.visible, `${label}`).toBe(true)
-							// Bootstrap's 0.25rem translucent ring sits inside the row, so the scroller that clips its
-							// inline axis never cuts it, and no outline paints beside it.
+							// Bootstrap's 0.25rem translucent ring, around the pill and inside the group row, with
+							// no outline beside it.
 							expect(ring.style, `${label}`).toBe('none')
-							expect(ring.shadow, `${label}`).toMatch(/ 0px 0px 0px 4px inset$/)
+							expect(ring.shadow, `${label}`).toMatch(shadow)
 							expect(
 								matchesColor(
 									ring.shadow.slice(0, ring.shadow.indexOf(')') + 1),
@@ -2188,7 +2179,8 @@ describe('Showcase', () => {
 							.getByRole('tab', { name: readName(tab), exact: true })
 							.click({ timeout: COMPONENT_WAIT.budget })
 					}
-					if (button.matches('[data-accounts-clear]') && !isRendered(button))
+					const filters = button.closest('[data-accounts-filters]') !== null
+					if (filters && !isRendered(button))
 						await page
 							.getByRole('button', { name: 'Filters', exact: true })
 							.click({ timeout: COMPONENT_WAIT.budget })
@@ -2246,6 +2238,23 @@ describe('Showcase', () => {
 							COMPONENT_WAIT,
 						)
 					}
+					// An empty state's button renders only while the page's search matches nothing, so the
+					// person types a query that matches nothing into that page's search field.
+					const empty = button.closest(
+						'[data-mail-empty], [data-dispatch-empty], [data-accounts-empty]',
+					)
+					const search =
+						empty === null
+							? undefined
+							: page.getByRole('searchbox', {
+									name: empty.matches('[data-mail-empty]')
+										? 'Search mail'
+										: empty.matches('[data-dispatch-empty]')
+											? 'Find shipment'
+											: 'Find account',
+									exact: true,
+								})
+					if (search !== undefined) await search.fill('zz no such record')
 					if (button.matches('[command="--follow"]')) {
 						const log = page.getByRole('log', { name: 'Dispatch activity', exact: true })
 						await clickAccessible('log', 'Dispatch activity')
@@ -2271,7 +2280,8 @@ describe('Showcase', () => {
 					const colors = await readOutlineColors(button)
 					const scoped =
 						button.closest('.contrast-outline') !== null &&
-						button.matches('.btn-outline-secondary, .btn-outline-primary, .btn-outline-success, .btn-outline-danger',
+						button.matches(
+							'.btn-outline-secondary, .btn-outline-primary, .btn-outline-success, .btn-outline-danger',
 						)
 					const pressed = scoped ? readStyle(button, '--bs-body-bg').trim() : colors.solid
 					expect(matchesColor(colors.hover, scoped ? colors.rest : colors.solid)).toBe(true)
@@ -2331,7 +2341,23 @@ describe('Showcase', () => {
 							COMPONENT_WAIT,
 						)
 					}
-					if (button.matches('[data-accounts-clear]')) {
+					// The measured button clears the query, so the page returns to its records.
+					if (search !== undefined) {
+						await page
+							.getByRole('button', { name: readName(button), exact: true })
+							.click({ timeout: COMPONENT_WAIT.budget })
+						await waitForCondition(
+							'the empty state clears its query before the next outline',
+							() => {
+								const field = search.element()
+								return (
+									!isRendered(button) && field instanceof HTMLInputElement && field.value === ''
+								)
+							},
+							COMPONENT_WAIT,
+						)
+					}
+					if (filters) {
 						await page
 							.getByRole('button', { name: 'Close filters', exact: true })
 							.click({ timeout: COMPONENT_WAIT.budget })
@@ -3790,53 +3816,112 @@ describe('Go to', () => {
 		},
 	)
 
-	it.each(['light', 'dark'])(
-		'paints the current Contents row across its indent as Go to paints its active option in %s',
-		async (theme) => {
+	it.each([
+		['light', 1280],
+		['dark', 1280],
+		['light', 390],
+		['dark', 390],
+	])(
+		"paints the current Contents link as Bootstrap's active pill inside the rail and Go to's active option with the same solid fill in %s at %i px",
+		async (theme, width) => {
 			const original = { width: innerWidth, height: innerHeight }
 			try {
-				await page.viewport(390, 844)
+				await page.viewport(width, 844)
 				await buildShowcase()
 				await applyTheme(theme)
 				await clickContents('Buttons')
-				await openContents()
+				if (width < 992) await openContents()
+				await parkShowcasePointer()
 				const link = requireValue(
 					document.querySelector<HTMLElement>('#contents-panel a[aria-current="location"]'),
 				)
+				await waitForAnimations(link)
 				const row = requireValue(link.parentElement)
-				expect(row.getAttribute('aria-current')).toBe('location')
-				// The row's own box holds the indent, so its fill and start edge begin at the panel's edge.
-				const panel = requireValue(row.parentElement).getBoundingClientRect()
-				expect(Math.abs(row.getBoundingClientRect().left - panel.left)).toBeLessThan(1)
-				expect(
-					link.getBoundingClientRect().left - row.getBoundingClientRect().left,
-				).toBeGreaterThan(Number.parseFloat(readStyle(row, 'border-inline-start-width')))
-				expect(readStyle(link, 'background-color')).toBe('rgba(0, 0, 0, 0)')
-				const rowPaint = [
-					'background-color',
-					'border-inline-start-width',
-					'border-inline-start-color',
-				].map((property) => readStyle(row, property))
-				const ink = [readStyle(link, 'color'), readStyle(link, 'font-weight')]
-				await clickAccessible('button', 'Close contents')
-				await waitForCondition(
-					'the drawer closes',
-					() =>
-						readStyle(requireValue(document.getElementById('contents-panel')), 'visibility') ===
-						'hidden',
-					COMPONENT_WAIT,
+				const idle = requireValue(
+					document.querySelector<HTMLElement>(
+						'#contents-panel [role="treeitem"]:not([hidden]) a:not([aria-current])',
+					),
 				)
+				const scroller = requireValue(link.closest<HTMLElement>('.offcanvas-body'))
+				expect(row.getAttribute('aria-current')).toBe('location')
+				// The link is the pill: Bootstrap's solid active fill and ink, its radius, and its padding.
+				expect(
+					matchesColor(
+						readStyle(link, 'background-color'),
+						readToken(link, '--bs-nav-pills-link-active-bg'),
+					),
+				).toBe(true)
+				expect(
+					matchesColor(
+						readStyle(link, 'color'),
+						readToken(link, '--bs-nav-pills-link-active-color'),
+					),
+				).toBe(true)
+				const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+				expect(Number.parseFloat(readStyle(link, 'border-top-left-radius'))).toBe(
+					Number.parseFloat(readToken(link, '--bs-nav-pills-border-radius')) * rem,
+				)
+				expect(Number.parseFloat(readStyle(link, 'padding-inline-start'))).toBeGreaterThan(0)
+				expect(readStyle(link, 'font-weight')).toBe(readStyle(idle, 'font-weight'))
+				expect(readContrast(link)).toBeGreaterThanOrEqual(4.5)
+				// The row paints nothing, so the fill never reaches the rail's edge or its end gutter.
+				expect(readStyle(row, 'background-color')).toBe('rgba(0, 0, 0, 0)')
+				const pill = link.getBoundingClientRect()
+				const rail = scroller.getBoundingClientRect()
+				const start = pill.left - rail.left
+				const end =
+					rail.right - Number.parseFloat(readStyle(scroller, 'padding-right')) - pill.right
+				console.info(
+					'Contents pill',
+					JSON.stringify({
+						theme,
+						width,
+						start,
+						end,
+						height: pill.height,
+						radius: readStyle(link, 'border-top-left-radius'),
+						fill: readStyle(link, 'background-color'),
+						contrast: readContrast(link),
+					}),
+				)
+				expect(start).toBeGreaterThanOrEqual(
+					Number.parseFloat(readStyle(row, 'padding-inline-start')),
+				)
+				expect(end).toBeGreaterThanOrEqual(-0.5)
+				const fill = readStyle(link, 'background-color')
+				if (width < 992) {
+					await clickAccessible('button', 'Close contents')
+					await waitForCondition(
+						'the drawer closes',
+						() =>
+							readStyle(requireValue(document.getElementById('contents-panel')), 'visibility') ===
+							'hidden',
+						COMPONENT_WAIT,
+					)
+				}
 				page.getByRole('banner').getByRole('button').first().element().focus()
 				await openGoTo()
 				const active = requireValue(
 					document.querySelector<HTMLElement>('#go-to [role="option"][aria-selected="true"]'),
 				)
-				expect(rowPaint).toEqual(
-					['background-color', 'border-inline-start-width', 'border-inline-start-color'].map(
-						(property) => readStyle(active, property),
-					),
+				const rest = requireValue(
+					document.querySelector<HTMLElement>('#go-to [role="option"]:not([aria-selected="true"])'),
 				)
-				expect(ink).toEqual([readStyle(active, 'color'), readStyle(active, 'font-weight')])
+				expect(
+					matchesColor(
+						readStyle(active, 'background-color'),
+						readToken(active, '--bs-dropdown-link-active-bg'),
+					),
+				).toBe(true)
+				expect(
+					matchesColor(
+						readStyle(active, 'color'),
+						readToken(active, '--bs-dropdown-link-active-color'),
+					),
+				).toBe(true)
+				// Both solid fills are the primary, as Bootstrap's pill and dropdown item draw them.
+				expect(matchesColor(readStyle(active, 'background-color'), fill)).toBe(true)
+				expect(readStyle(active, 'font-weight')).toBe(readStyle(rest, 'font-weight'))
 				await pressKeys('{Escape}')
 			} finally {
 				destroyShowcase()
@@ -4015,13 +4100,18 @@ describe('workbench styles', () => {
 				const current = requireValue(
 					document.querySelector<HTMLElement>('#contents-panel a[aria-current="location"]'),
 				)
-				// The current row paints the subtle selection and its link reads in the row's ink.
+				// The current row's link is Bootstrap's active pill and reads in the pill's own ink.
 				const row = requireValue(current.parentElement)
 				expect(row.getAttribute('aria-current')).toBe('location')
 				await parkShowcasePointer()
 				// The link's color transition settles before its ink is read.
 				await waitForAnimations(current)
-				expect(matchesColor(readStyle(current, 'color'), readStyle(row, 'color'))).toBe(true)
+				expect(
+					matchesColor(
+						readStyle(current, 'color'),
+						readToken(current, '--bs-nav-pills-link-active-color'),
+					),
+				).toBe(true)
 				expect(readContrast(current)).toBeGreaterThanOrEqual(4.5)
 				await userEvent.hover(current)
 				await waitForAnimations(current)
@@ -4040,6 +4130,70 @@ describe('workbench styles', () => {
 			}
 		},
 	)
+	it.each(['light', 'dark'])(
+		"paints every page list's active row with Bootstrap's solid active fill, no start edge, and the rest weight in %s",
+		async (theme) => {
+			const original = { width: innerWidth, height: innerHeight }
+			try {
+				await page.viewport(1280, 844)
+				await buildShowcase()
+				await applyTheme(theme)
+				const readings: Array<readonly unknown[]> = []
+				for (const [destination, list, prefix] of [
+					['Mail', '[data-mail-folderlist]', '--bs-nav-pills-link-active'],
+					['Mail', '[data-mail-messages]', '--bs-list-group-active'],
+					['Dispatch', '#dispatch-sidebar [role="tablist"]', '--bs-nav-pills-link-active'],
+					['Dispatch', '[data-dispatch-views]', '--bs-nav-pills-link-active'],
+					['Accounts', '[data-accounts-stages]', '--bs-nav-pills-link-active'],
+					['Article', '#article-toc', '--bs-list-group-active'],
+					['Workspace', '[data-documents-list]', '--bs-list-group-active'],
+				] as const) {
+					await clickContents(destination)
+					const host = requireValue(document.querySelector<HTMLElement>(list))
+					const rows = (): HTMLElement[] => [
+						...host.querySelectorAll<HTMLElement>(':is(.nav-link, .list-group-item)'),
+					]
+					// A list that selects nothing at rest is chosen through its first row, as a person would.
+					// The Article contents mark their section on their own, so they are only waited for.
+					if (
+						destination !== 'Article' &&
+						!rows().some((row) => row.classList.contains('active'))
+					) {
+						const first = requireValue(rows()[0])
+						await clickAccessible(requireValue(readRole(first)), readName(first))
+					}
+					await waitForCondition(
+						`${destination} marks an active row in ${list}`,
+						() => rows().some((row) => row.classList.contains('active')),
+						COMPONENT_WAIT,
+					)
+					await parkShowcasePointer()
+					const active = requireValue(rows().find((row) => row.classList.contains('active')))
+					const rest = requireValue(rows().find((row) => !row.classList.contains('active')))
+					await waitForAnimations(active)
+					readings.push([
+						destination,
+						list,
+						matchesColor(readStyle(active, 'background-color'), readToken(active, `${prefix}-bg`)),
+						matchesColor(readStyle(active, 'color'), readToken(active, `${prefix}-color`)),
+						readStyle(active, 'border-inline-start-width') ===
+							readStyle(rest, 'border-inline-start-width'),
+						readStyle(active, 'font-weight') === readStyle(rest, 'font-weight'),
+						readContrast(active) >= 4.5,
+					])
+				}
+				expect(readings).toHaveLength(7)
+				expect(readings).toEqual(
+					readings.map((reading) => [...reading.slice(0, 2), true, true, true, true, true]),
+				)
+			} finally {
+				await parkShowcasePointer()
+				await page.viewport(original.width, original.height)
+			}
+		},
+		120_000,
+	)
+
 	it.each(['light', 'dark'])(
 		'resolves native color schemes, resizable textareas, and empty targets in %s',
 		async (theme) => {

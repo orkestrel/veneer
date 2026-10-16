@@ -2993,10 +2993,11 @@ attribute the filter writes; put a flex row inside the option instead. The
 and `paints matched text through the vn-match highlight and releases only its own ranges` cases pin
 the filter and the paint.
 
-The resting option keeps Bootstrap's match highlight. An active option takes semibold weight,
+The resting option keeps Bootstrap's match highlight. An active option takes Bootstrap's solid
+active fill at the resting weight, as an active dropdown item does, so its label keeps its width,
 and its match highlight inherits the option's ink with a transparent fill. The
-`keeps match highlights at rest and removes their fill on semibold active options` case reads
-both states; see the [style integration proofs](../tests/src/styles/integration.test.ts).
+`keeps match highlights at rest and removes their fill on active options at the rest weight` case
+reads both states; see the [style integration proofs](../tests/src/styles/integration.test.ts).
 
 DOM focus stays on the input. ArrowDown and ArrowUp open the list with the first or last option
 active and then move the active option, wrapping and skipping hidden and disabled options;
@@ -3466,9 +3467,12 @@ role, level, focus, and expansion through `readAXNode`. Chromium's accessibility
 `setsize` and `posinset`; those attributes have DOM assertions, not a platform accessibility reading.
 
 The sheet derives indentation from typed `attr(aria-level)` and `--vn-tree-indent`, with a 1.25rem
-default. Its empty border chevron adds no accessible text, follows RTL, and retains its stroke in
-forced colors. A focused row draws Bootstrap's own ring as an inset shadow and no outline, and under
-forced colors a `Highlight` outline of twice the border width. Disclosure has no animation. See the
+default. Its empty border chevron, the one a summary and a table detail toggle draw, adds no
+accessible text, follows RTL, retains its stroke in forced colors, and turns over 0.2 seconds
+`ease-in-out`, not at all under reduced motion. A current row that is a `list-group-item` takes the
+list group's solid active fill, and the chevron takes the row's ink. A focused row draws
+Bootstrap's own ring as an inset shadow and no outline, and under forced colors a `Highlight`
+outline of twice the border width. See the
 [Tree engine proofs](../tests/src/browser/Tree.test.ts),
 [Tree style proofs](../tests/src/styles/composables/tree.test.ts), and the
 `navigates the Tree folder outline with disclosure keys and typeahead` journey.
@@ -3794,7 +3798,6 @@ The sheet holds the following partials:
 | `elements/_progress.scss`    | `elements`    | Native progress tracks and value fills from Bootstrap tokens                                                                                                     |
 | `components/_tabs.scss`      | `components`  | The `level` tab content's shared pane cell and pane visibility                                                                                                   |
 | `components/_paint.scss`     | `components`  | Bootstrap's compiled variant and state paint, read through tokens                                                                                                |
-| `components/_selection.scss` | `components`  | Opt-in subtle selection with a primary start edge                                                                                                                |
 | `surfaces/_drag.scss`        | `surfaces`    | The sortable handle's cursor, touch action, and selection                                                                                                        |
 | `surfaces/_listbox.scss`     | `surfaces`    | The listbox popup's anchoring, room bound, option cursor, and touch-width targets                                                                                |
 | `composables/_clear.scss`    | `composables` | No native cancel control on a search field that a `--clear` button follows                                                                                       |
@@ -3804,7 +3807,7 @@ The sheet holds the following partials:
 | `composables/_listbox.scss`  | `composables` | The active option's paint in a dropdown menu or list group, the matched-text highlight, and the forced-colors active mark                                        |
 | `composables/_splitter.scss` | `composables` | The separator's resize cursor, its full-length divider, its centered grip, the focus ring on that grip, and its transparent fill, which takes the host's surface |
 | `composables/_sort.scss`     | `composables` | The resting sort cue and sorted table header's direction mark                                                                                                    |
-| `modifiers/_contrast.scss`   | `modifiers`   | The `contrast-focus` ring, `contrast-check` boundary, and `contrast-outline` secondary, primary, success, and danger buttons                                          |
+| `modifiers/_contrast.scss`   | `modifiers`   | The `contrast-focus` ring, `contrast-check` boundary, and `contrast-outline` secondary, primary, success, and danger buttons                                     |
 | `modifiers/_drag.scss`       | `modifiers`   | The sortable's `drag-KEY` variant classes                                                                                                                        |
 | `utilities/_sizing.scss`     | `utilities`   | Base and responsive small viewport heights and zero minimum flex dimensions                                                                                      |
 | `utilities/_borders.scss`    | `utilities`   | The `border-dashed` border style                                                                                                                                 |
@@ -4117,30 +4120,18 @@ case reads the boundary of a box at rest on both surfaces beside the stock bound
 each other state keeps the paint it has without the scope; see the
 [contrast proofs](../tests/src/styles/modifiers/contrast.test.ts).
 
-### Subtle selection
+### Selection
 
-Add `select-subtle` to a container to paint its active list-group items and nav links, pressed
-buttons, Veneer listbox active or selected options, and the current or selected rows of a
-`data-vn-tree` host at every level with `--bs-primary-bg-subtle` and
-`--bs-primary-text-emphasis`. A tree row paints across its indent, so it reads as a listbox's
-active option does. A border in `--bs-primary-text-emphasis` marks the logical start edge,
-including in right-to-left layouts. The edge reads at least 3:1 against both the selected row and
-its surrounding surface in the light, dark, One Half light, and One Half dark looks. Keyboard focus
-draws Bootstrap's own ring, `--bs-focus-ring-width` of `--bs-focus-ring-color`, as an inset shadow,
-so a scroller or a neighbouring row never cuts it; under forced colors it returns as a `Highlight`
-outline. The class lives in the
-`components` layer and the `CLASS_NAMES.veneer.components.select.subtle` registry leaf.
-Without the scope, the existing solid selection treatment stays unchanged. The
-`paints scoped list, nav, pressed, and listbox selections subtly with a primary start edge and visible focus`
-case measures each family in both modes and packs; see the
-[style integration proofs](../tests/src/styles/integration.test.ts). The Quiet selection reference
-sets a list group, nav pills, and toggle buttons with the scope beside the same markup without it,
-and holds an Autocomplete and a Combobox inside it; the Go to dialog carries the scope on its
-palette list. The
-`paints the scoped active row, current pill, pressed toggle, and active suggestions with the subtle fill beside the solid stock fill`
-case reads each fill; see the [reference proofs](../tests/app/browser/Reference.test.ts). Hover
-and keyboard focus are pointer and focus states no markup holds, so the Quiet selection journey
-places them as captures.
+Veneer adds no selection class. An active or selected item takes Bootstrap's solid active paint,
+as `list-group-item.active`, an active `nav-pills` link, and an active `dropdown-item` draw it, and
+an item that carries `aria-current` takes the same paint through the current-location rules. A
+Veneer listbox's selected option reads the active-item tokens of the dropdown menu or list group
+that frames it, and a current `list-group-item` row of a `data-vn-tree` host takes the list
+group's active fill at every level. Selection draws no start edge and changes no font weight, as
+Bootstrap's own active items do not, so a label keeps its width as it activates. The
+`paints a list row, a nav pill, a listbox option, and a current tree row with Bootstrap's solid active fill at the weight of their rest neighbours`
+case reads each family in the light, dark, One Half light, and One Half dark looks; see the
+[style integration proofs](../tests/src/styles/integration.test.ts).
 
 ### Dashed borders
 
@@ -4361,9 +4352,17 @@ under valid and invalid validation.
 ### Native disclosures and meters
 
 The `elements/_details.scss` partial styles `details` and `summary` through zero-specificity
-admission. The component-scoped `--vn-details-marker` token holds the marker's clip path. The
-marker rotates, and `::details-content` animates its intrinsic block size through `interpolate-size`.
-Both transitions use the motion mixin. A shared `name` gives native exclusive disclosures.
+admission. The summary leads with the empty border chevron a tree row and a table detail toggle
+draw, through the `chevron` mixin: one box, one stroke in the text color, toward the reading
+direction while closed and down while open, turning over Bootstrap's accordion transition of
+0.2 seconds `ease-in-out`. The border stroke keeps its system color under forced colors. The
+`::details-content` box animates its intrinsic block size through `interpolate-size` over
+Bootstrap's collapse transition of 0.35 seconds `ease`. Both transitions use the motion mixin, so
+neither runs under reduced motion. The
+`S6 draws one chevron for a summary, a tree row, and a table detail toggle, turning over 0.2s and not at all under reduced motion`
+case reads the shared box, stroke, and timing; see the
+[style integration proofs](../tests/src/styles/integration.test.ts). A shared `name` gives native
+exclusive disclosures.
 These document disclosures do not replace Bootstrap Collapse or its events. The Native disclosures
 reference demonstrates the exclusive group by keyboard.
 
@@ -4786,9 +4785,15 @@ Find a section filters only the navigation; Clear, a `btn btn-outline-secondary`
 restores it and returns focus to the field. The text input carries `role="searchbox"` so no native
 search clear duplicates the visible action. The count under the field, `output#contents-results`,
 takes `mt-2` and stays empty at rest, so it reserves no band between the field and the tree. The
-`select-subtle` navigation indents entries under their group labels, and its current row paints
-the subtle selection across its indent while its link takes `text-reset` and `fw-semibold` in place
-of `link-body-emphasis`. A filtered-empty block shows its search icon, heading, and guidance. The
+navigation indents entries under their group labels inside a tree that carries `nav-pills`. Each
+entry's link is a `nav-link` with `px-2 py-1`, and the current entry's link takes `active` in place
+of `link-body-emphasis`, so it reads as Bootstrap's active pill: the pill's radius, its padding,
+and the solid primary fill, sized to its own row inside the rail's gutter and never flush to the
+rail's edge, at the weight of every other entry. The
+`paints the current Contents link as Bootstrap's active pill inside the rail and Go to's active option with the same solid fill in %s at %i px`
+case reads the pill at 1280 and 390 px in light and dark; see the
+[Showcase proofs](../tests/app/browser/Showcase.test.ts). A filtered-empty block shows its search
+icon, heading, and guidance. The
 filter matches a link's text through `computeMatch`, the engine's listbox matcher: it folds case and
 accents and matches when every word of the query occurs in any order, so `controls form` finds
 Form controls as `form controls` does. The field declares `autocomplete="off"`, `autocapitalize="none"`,
@@ -4831,7 +4836,7 @@ shell appends it after the footer as `div#go-to.modal[data-vn-palette]` without 
 `modal-dialog-scrollable` dialog, a visually hidden `Go to` title, and the search field beside the
 close button. The field has no label, so it takes the words it shows, `Find a section`, as its
 `aria-label`, and the dialog keeps the name Go to. The list is a static `dropdown-menu position-static d-block w-100 border-0 rounded-0`
-frame with a `select-subtle` listbox: an empty `[data-vn-recent]` Recent group labelled with the `clock-history` icon, then one
+frame with a listbox whose active option takes the dropdown's solid active fill: an empty `[data-vn-recent]` Recent group labelled with the `clock-history` icon, then one
 group per populated registry group, labelled with the Contents label's type classes and icon, the icon set
 `gap-3` from the title, then the centred `No matching sections` icon, heading, and guidance block.
 The modal footer shows arrows to move and Enter to go in `kbd` elements at every width, and Esc to
@@ -4866,9 +4871,9 @@ case reads its anatomy, the field's name included, against the Contents; see the
 case reads that alignment at 1280 and 390 px before and after a Recent pick, the
 `keeps the Go to key hints on one row and the Contents tree under its field without a blank band at %i`
 case reads the footer and the Contents field at 320, 360, 390, and 440 px, and the
-`paints the current Contents row across its indent as Go to paints its active option in %s` case
-compares the current row with the active option in both color modes; see the
-[Showcase proofs](../tests/app/browser/Showcase.test.ts).
+`paints the current Contents link as Bootstrap's active pill inside the rail and Go to's active option with the same solid fill in %s at %i px`
+case reads the active option's dropdown fill and weight beside the current pill in both color
+modes; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 The Dispatch page's own app bar carries a Switch to menu, a Bootstrap dropdown that links to Mail,
 Accounts, and Article; it is page content, not the shell's palette, and its name keeps the two
@@ -4938,8 +4943,9 @@ The shell root `[data-workbench]` carries `contrast-check` and `contrast-outline
 unchecked check box, radio, and switch draws a boundary that reads 3:1 in light, dark, One Half
 light, and One Half dark, and it leaves focus to Bootstrap's own treatment (user ruling,
 2026-10-15): a field shows its focus border and soft ring, a button or nav link its focus shadow, a
-plain link the browser's ring, a Contents row or a `select-subtle` row Bootstrap's ring drawn
-inside the row, and a tag field such as the Mail recipients one ring and the focus border around
+plain link the browser's ring, a Contents link its pill's ring and a Contents group row
+Bootstrap's ring drawn inside the row, and a tag field such as the Mail recipients one ring and the
+focus border around
 the whole field, with none on the input inside it. Bootstrap's translucent ring reads under the 3:1 that library gap 16 names, which
 the ruling accepts for the shell; a page that needs the bar opts in to `contrast-focus`. The
 `shows Bootstrap's own focus, never the heavy solid ring, on every control Tab reaches on the Overview, every example, and every page in light, dark, and One Half, beside a planted control inside a contrast-focus scope`
@@ -4950,9 +4956,10 @@ inside a `contrast-focus` scope is the one heavy reading. The case leaves out th
 carousel's controls, which `OVERLAID_CONTROLS` names; the dedicated
 `shows focus on the quote controls without the heavy ring in light, dark, and One Half` case reads
 them. The
-`draws Bootstrap's focus ring inside the focused Contents result and tree row in light, dark, and One Half at 1280 and 390 px`
-case reads the first Contents result after Enter in the search field and the group row the arrow
-keys reach, in the rail from `lg` and in the drawer below it, the
+`draws Bootstrap's focus ring around the focused Contents result pill and inside the tree row in light, dark, and One Half at 1280 and 390 px`
+case reads the first Contents result after Enter in the search field, whose pill ring stays inside
+the rail's scroller, and the group row the arrow keys reach, in the rail from `lg` and in the
+drawer below it, the
 `draws Bootstrap's focus shadow on the refused password field, with no outline beside it`
 case reads the Sign in password field after a refused check, and the
 `leaves the confirmation that takes focus after a keyboard send to the browser's own ring, beside the heavy ring of a contrast-focus scope`
@@ -5190,8 +5197,10 @@ a second row and Reset keeps the row of Hide list, so no control wraps alone; th
 case reads the rows at 320, 390, and 1280 px. The
 splitter frame holds the file list and the File details inspector. Each list row holds a type glyph
 from `FILE_KINDS`, the name, and a kind, size, and identity line inside a native selector button
-inside a `list-group select-subtle` row. The selected row carries `active` around its selector
-and glyph-only `btn-outline-danger` Remove. Each attachment has a stable page-session identity, so equal
+inside a `list-group` row. The selected row carries `active`, Bootstrap's solid active fill,
+around its selector and glyph-only Remove. Remove is `btn-outline-danger` on a row at rest and
+`btn-outline-light` on the selected row, where the danger outline reads under 3:1 on the primary
+fill in dark. Each attachment has a stable page-session identity, so equal
 filenames coexist, and each Remove name identifies both the filename and the identity. The
 inspector shows a glyph tile with the name, kind, and byte size in its header, then a stacked
 definition list of the declared type or Unknown type, the byte size with a readable unit, and the
@@ -5230,10 +5239,12 @@ browser barrel exposes the Files composition, the Attachment contract, `FILES_TE
 `Files.reveal` reconciles visible axis changes; `Files.destroy` releases its local and engine
 ownership. See the [Files proofs](../tests/app/browser/Files.test.ts).
 
-Files and Workspace empty panes centre an icon, a heading, and one quiet instruction. The
+Files and Workspace empty panes centre an icon, a heading, and one quiet instruction across the
+pane; the Workspace block starts under the empty-state recipe's padding. The
 `keeps Files pane scrolling unnested and centres its empty block at %i px`,
 `keeps Workspace pane scrolling unnested at %i px`, and
-`centres the Workspace empty block in its available pane at %i px` cases read their geometry.
+`centres the Workspace empty block across its available pane and sets it under the recipe padding at %i px`
+cases read their geometry.
 The `keeps the 148-character document name on one line with its full title`,
 `fills the editor to within 16 px of the pane bottom`,
 `groups Rename and danger Remove on the header row`, and
@@ -5303,7 +5314,8 @@ Workspace transport journey hands a seeded store whose next save another writer 
 
 Find in saved text performs literal case-insensitive content search through Workspace, excluding
 names and unsaved edits. Repeated matches appear as one document in insertion order, with a small
-snippet marking the first saved-text match. The `select-subtle` list and header truncate names on
+snippet marking the first saved-text match. The list, whose selected document takes Bootstrap's
+solid active fill, and the header truncate names on
 one line, with their full name in `title` inside `flex-grow-1 min-w-0` containers. Search waits
 for composition to end. Clear is `invisible` while the query is empty, so the results row keeps its
 height, and the row's `align-items-baseline` keeps Clear on the first line of the results sentence
@@ -5368,10 +5380,10 @@ reads; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 Dispatch runs Offcanvas, Tab, Tooltip, Dropdown, Toaster, Table with `createVeneerTable`, column
 widths with `createResizer`, Relative time, and Copy over the sample shipments. Its `offcanvas-lg`
-sidebar holds Overview, Shipments, and Exceptions as icon pills under `select-subtle`; it takes a
-quarter of the window from `lg` and a sixth from `xl`, as the app bar's brand column does, so the
-Shipments table takes the width its columns need at 1280 px. Saved views labels its own subtle pill group
-of Delayed, Due today, and All. Below `lg`, Views opens the drawer; choosing a tab or saved view
+sidebar holds Overview, Shipments, and Exceptions as icon pills with Bootstrap's solid active
+fill; it takes a quarter of the window from `lg` and a sixth from `xl`, as the app bar's brand
+column does, so the Shipments table takes the width its columns need at 1280 px. Saved views labels
+its own pill group of Delayed, Due today, and All. Below `lg`, Views opens the drawer; choosing a tab or saved view
 closes it and returns focus to Views. Switch to keeps its links to Mail, Accounts, and Article.
 The `svh-lg-75` window holds its height from `lg`, with one scrolling pane under the reserved
 Dispatch status line. Below `lg` the pane takes its natural height. Shipments fits at 1280 without
@@ -5462,8 +5474,8 @@ timers while Compose or a reader drawer is open. The container's `z-1` keeps exi
 those overlays. The `holds the Undo receipt through Compose and reader overlays with one persistent announcer`
 case proves retention, Undo, dismissal, and the persistent announcer.
 Mail rows carry initials, an announced unread dot, and badges derived from Flagged, Shipment, and
-Attachment state. Folder unread badges state their meaning visibly. Folder and message lists use
-`select-subtle`. Compose is the primary action and matches the search field height; Clear joins the
+Attachment state. Folder unread badges state their meaning visibly. The current folder and the
+selected message take Bootstrap's solid active fill. Compose is the primary action and matches the search field height; Clear joins the
 text search input group. Reply leads the outlined reader actions. Empty states center an icon,
 heading, and quiet sentence. The `D7 centres the empty reader block`,
 `D7 matches Compose to the search field height with one grouped Clear`, and
@@ -6295,7 +6307,7 @@ row; see the [constant proofs](../tests/app/browser/constants.test.ts).
 
 The Scrollspy row names the Scrollspy section, the one section whose fragment holds a spied
 region, as the
-`gives the status marks to Status dots, the subtle selection to Quiet selection, and the Scrollspy state to the section that spies`
+`gives the status marks to Status dots and the Scrollspy state to the section that spies, and keeps no selection scope`
 case reads; see the [section proofs](../tests/app/browser/sections/integration.test.ts). That
 section's List group figure spies a bounded `svh-25` voyage log with `data-bs-smooth-scroll`, and
 `app/browser/Reference.ts` creates its spy with the `edges` option and writes each `activate`
@@ -6752,7 +6764,7 @@ journey that places each:
 | `arrival`, `overview-stack`, and `page-footer`                                                                                                                                                                                                                        | The complete Overview screen before Contents opens, the How this page is built plates, and the `contentinfo` footer                                                                                                             | J1                          |
 | `overview-entry`, `modal-entry-closed`, and `editor-entry-closed`                                                                                                                                                                                                     | The Overview region at its heading, the Overlays figure that holds the closed modal's opener, and the viewport the closed editor entry lands in, with focus on the body                                                         | Descendant arrival          |
 | `contents-panel`                                                                                                                                                                                                                                                      | The open Contents panel, the drawer under `lg` and the rail from `lg`, and its rendered navigation                                                                                                                              | J1                          |
-| `contents-current`                                                                                                                                                                                                                                                    | Buttons with its current Contents link, at 1280 and 390 px                                                                                                                                                                      | Rail journey                |
+| `contents-current`                                                                                                                                                                                                                                                    | Buttons with its current Contents link as the solid active pill, at 1280 and 390 px                                                                                                                                             | Rail journey                |
 | `contents-filtered`, `contents-empty`, and `contents-first-focused`                                                                                                                                                                                                   | The navigation filtered by `Form controls`, where Form controls is the one match, the no-results sentence, and the first match focused after Enter at 390 px only                                                               | Contents journey            |
 | `go-to-open`, `go-to-filtered`, `go-to-empty`, and `go-to-recent`                                                                                                                                                                                                     | The Go to palette on a blank query, filtered with painted matches, with no match, and with its Recent group                                                                                                                     | Go to journey               |
 | Each section id, such as `containers`                                                                                                                                                                                                                                 | The section region                                                                                                                                                                                                              | J3                          |
@@ -6802,7 +6814,6 @@ journey that places each:
 | `suggestion-lists-flipped`                                                                                                                                                                                                                                            | The viewport with the Vessel list flipped above its field at the foot of the window                                                                                                                                             | Suggestion lists journey    |
 | `status-dots-rest`                                                                                                                                                                                                                                                    | The Shapes and colors figure with every key beside its word                                                                                                                                                                     | Status dots journey         |
 | `scrollspy-rest` and `scrollspy-end`                                                                                                                                                                                                                                  | The List group figure with Booked marked at rest, and with Berthed marked at the end of the voyage log                                                                                                                          | Scrollspy journey           |
-| `quiet-selection-rest`, `quiet-selection-hover`, `quiet-selection-focused`, and `quiet-selection-highlight`                                                                                                                                                           | The List group figure at rest, under the pointer, and with keyboard focus on the subtle active row, and the Suggestion options figure with its first port active                                                                | Quiet selection journey     |
 | `breakpoints-rest`, `splitter-rest`, `reboot-rest`, and `file-drop-rest`                                                                                                                                                                                              | The Breakpoints, Splitter, Reboot, and File drop sections at rest, each placed by the journey that then drives it                                                                                                               | Foundations journeys        |
 | `splitter-resizing`, `splitter-collapsed`, `splitter-vertical`, and `splitter-disabled`                                                                                                                                                                               | The side-by-side panes during a held pointer drag and collapsed by Enter, the stacked panes after an arrow key, and the disabled separator holding keyboard focus                                                               | Splitter journey            |
 | `reboot-invalid`                                                                                                                                                                                                                                                      | The Bare controls figure after Enter submits its form, every field marked invalid and the first field focused                                                                                                                   | Reboot journey              |

@@ -251,6 +251,11 @@ export class Files {
 			const selector = row.querySelector('[data-files-select]')
 			selector?.setAttribute('aria-pressed', String(pressed))
 			row.classList.toggle('active', pressed)
+			// On the selected row's solid primary fill the danger outline reads under 3:1, so Remove takes
+			// the light outline Bootstrap pairs with a dark or primary surface.
+			const remove = row.querySelector('[data-files-remove]')
+			remove?.classList.toggle('btn-outline-danger', !pressed)
+			remove?.classList.toggle('btn-outline-light', pressed)
 			retained.delete(entry.id)
 		}
 		for (const node of retained.values()) node.remove()

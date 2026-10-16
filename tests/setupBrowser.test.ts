@@ -2745,37 +2745,28 @@ describe('sweep populations', () => {
 		expect(Number(readMarkContrast(requireValue(marks[0])).toFixed(2))).toBe(4.5)
 	})
 
-	it('reads subtle selection edges against both row and surface and refuses faint or absent edges', () => {
+	it('reads an active option and a pressed selector inside an active row by the solid fill that carries the selection', () => {
 		const root = render(
-			'<section style="background: white"><div class="select-subtle"><button class="list-group-item active" style="background: #eeeeee; border-inline-start: 3px solid #222222">List</button><nav class="nav nav-pills"><button class="nav-link active" style="background: #eeeeee; border-inline-start: 3px solid #222222">Nav</button></nav><button class="btn" aria-pressed="true" style="background: #eeeeee; border-inline-start: 3px solid #222222">Pressed</button><div data-vn-combobox><button role="option" aria-selected="true" style="background: #eeeeee; border-inline-start: 3px solid #222222">Option</button></div><div role="tree" data-vn-tree><div role="treeitem" aria-label="Row" aria-current="location" style="background: #eeeeee; border-inline-start: 3px solid #222222">Row</div><div role="treeitem" aria-label="Idle" aria-current="false">Idle</div></div><div data-files-list class="select-subtle"><div class="list-group-item active" style="background: #eeeeee; border-inline-start: 3px solid #222222"><button class="btn" aria-pressed="true">File</button></div></div></div></section>',
+			'<section style="background: white"><div data-vn-combobox><button role="option" aria-selected="true" style="background: #0d6efd">Option</button><button role="option" aria-selected="false" style="background: #eeeeee">Idle</button></div><div class="list-group"><div class="list-group-item active" style="background: #0d6efd"><button class="btn" aria-pressed="true" style="background: transparent">File</button></div></div><button class="btn" aria-pressed="true" style="background: transparent">Loose</button></section>',
 		)
 		teardown.add(() => root.remove())
+		// The idle option is no mark; the active row and its pressed selector are.
 		expect(collectStateMarks(root).map((mark) => readName(mark))).toEqual([
-			'List',
-			'Nav',
-			'Pressed',
 			'Option',
-			'Row',
 			'',
 			'File',
+			'Loose',
 		])
-		for (const selection of root.querySelectorAll<HTMLElement>(
-			'.list-group-item.active, .nav-link.active, button[aria-pressed="true"], [role="option"], [role="treeitem"][aria-current="location"]',
-		)) {
-			expect(readMarkContrast(selection)).toBeGreaterThanOrEqual(3)
-		}
-		const selected = requireValue(root.querySelector<HTMLElement>('.list-group-item'))
-		selected.style.borderInlineStartColor = '#eeeeee'
-		expect(readMarkContrast(selected)).toBeLessThan(3)
-		selected.style.borderInlineStartColor = '#222222'
-		selected.style.backgroundColor = '#222222'
-		expect(readMarkContrast(selected)).toBeLessThan(3)
-		selected.style.backgroundColor = '#eeeeee'
-		selected.style.borderInlineStartWidth = '0'
-		expect(readMarkContrast(selected)).toBeLessThan(3)
-		selected.style.borderInlineStartWidth = '3px'
-		selected.style.borderInlineStartStyle = 'none'
-		expect(readMarkContrast(selected)).toBeLessThan(3)
+		const [option, row, file, loose] = collectStateMarks(root).map((mark) =>
+			Number(readMarkContrast(mark).toFixed(2)),
+		)
+		expect([option, row, file]).toEqual([4.5, 4.5, 4.5])
+		// Control: a pressed button outside an active row reads its own transparent fill.
+		expect(loose).toBe(1)
+		const active = requireValue(root.querySelector<HTMLElement>('[aria-selected="true"]'))
+		active.style.backgroundColor = '#eeeeee'
+		// Control: a faint option fill reads under the bar.
+		expect(readMarkContrast(active)).toBeLessThan(3)
 	})
 
 	it('reads an unchecked box by its rest boundary over its own fill, beside a box with a faint boundary', () => {

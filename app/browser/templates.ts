@@ -304,7 +304,7 @@ export const FILES_TEMPLATE = `
     <p class="small text-body-secondary mb-0">Choose Add files to get started.</p>
     </div></div>
    </div>
-   <ul class="list-group select-subtle mb-0" data-files-list></ul>
+   <ul class="list-group mb-0" data-files-list></ul>
   </section></div>
   <div data-vn-separator aria-label="File list size"></div>
   <div data-vn-pane="secondary"><section class="h-100 overflow-auto p-3 text-break d-flex flex-column" aria-label="File details"><h2 class="h6 mb-3">File details</h2><div data-files-details class="flex-grow-1"></div></section></div>

@@ -2786,13 +2786,6 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
-				id: 'quiet-selection',
-				title: 'Quiet selection',
-				group: 'helpers',
-				lead: "A subtle selected fill that replaces Bootstrap's solid active fill on lists, navs, and toggles.",
-				kind: 'veneer-class',
-			}),
-			Object.freeze({
 				id: 'ratio',
 				title: 'Ratio',
 				group: 'helpers',
@@ -3051,7 +3044,6 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'steps', section: 'sequence-marks' }),
 	Object.freeze({ prefix: 'timeline', section: 'sequence-marks' }),
 	Object.freeze({ prefix: 'status-dot', section: 'status-dots' }),
-	Object.freeze({ prefix: 'select-subtle', section: 'quiet-selection' }),
 	Object.freeze({ prefix: 'keycap', section: 'keyboard-hints' }),
 	Object.freeze({ prefix: 'chip', section: 'input-tags' }),
 	Object.freeze({ prefix: 'tags', section: 'input-tags' }),

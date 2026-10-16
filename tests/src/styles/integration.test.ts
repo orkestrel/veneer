@@ -21,12 +21,7 @@ import {
 } from '@orkestrel/test/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import {
-	CONTRAST_LOOKS,
-	readAXNode,
-	readColorContrast,
-	renderContrastLook,
-} from '../../setupBrowser.js'
+import { CONTRAST_LOOKS, readAXNode, renderContrastLook } from '../../setupBrowser.js'
 import {
 	adoptSheet,
 	buildSortTable,
@@ -189,97 +184,63 @@ describe('design library integration', () => {
 		}
 	})
 
-	it('paints scoped list, nav, pressed, and listbox selections subtly with a primary start edge and visible focus', () => {
-		const rows =
-			'<div class="card"><div class="list-group list-group-flush"><button class="list-group-item active" aria-current="true">List</button></div></div><nav class="nav nav-pills"><button class="nav-link active" aria-current="page">Nav</button></nav><div><button class="btn btn-outline-secondary" aria-pressed="true">Pressed</button></div><div data-vn-combobox><div class="dropdown-menu d-block position-static"><button class="dropdown-item" role="option" data-vn-active>Active</button><button class="dropdown-item" role="option" aria-selected="true">Selected</button></div></div>'
+	it("paints a list row, a nav pill, a listbox option, and a current tree row with Bootstrap's solid active fill at the weight of their rest neighbours", () => {
 		const fixture = render(
-			`<section class="bg-body text-body contrast-outline"><div class="select-subtle">${rows}</div><div>${rows}</div></section>`,
+			'<section class="bg-body text-body contrast-outline"><div class="list-group"><button class="list-group-item active" aria-current="true">Inbox</button><button class="list-group-item">Archive</button></div><nav class="nav nav-pills"><button class="nav-link active" aria-current="page">Overview</button><button class="nav-link">Shipments</button></nav><div data-vn-combobox><div class="dropdown-menu d-block position-static"><button class="dropdown-item" role="option" aria-selected="true">Gdańsk</button><button class="dropdown-item" role="option" aria-selected="false">Gdynia</button></div></div><div class="list-group" role="tree" aria-label="Folders" data-vn-tree><div class="list-group-item" role="treeitem" aria-level="1" aria-current="location">Projects</div><div class="list-group-item" role="treeitem" aria-level="1">Archive</div></div></section>',
 		)
 		teardown.add(() => fixture.remove())
 		const surface = requireValue(fixture.firstElementChild)
-		const scope = requireValue(fixture.querySelector('.select-subtle'))
-		const options = Array.from(scope.querySelectorAll('button'))
-		expect(options).toHaveLength(5)
+		// Each selected item, its unselected neighbour, and the Bootstrap tokens its active paint reads.
+		const pairs = [
+			['.list-group:not([role]) > :first-child', '--bs-list-group-active'],
+			['.nav-pills > :first-child', '--bs-nav-pills-link-active'],
+			['[role="option"]:first-child', '--bs-dropdown-link-active'],
+			['[role="tree"] > :first-child', '--bs-list-group-active'],
+		].map(([selector, prefix]) => {
+			const selected = requireValue(surface.querySelector<HTMLElement>(`${selector}`))
+			return { selected, rest: requireValue(selected.nextElementSibling), prefix }
+		})
+		const readings: unknown[] = []
 		for (const pack of ['default', 'one-half']) {
 			surface.setAttribute('data-vn-theme', pack)
 			for (const mode of ['light', 'dark']) {
 				surface.setAttribute('data-bs-theme', mode)
-				const rowRatios: number[] = []
-				const surfaceRatios: number[] = []
-				for (const option of options) {
-					expect(
+				for (const { selected, rest, prefix } of pairs) {
+					readings.push([
+						pack,
+						mode,
+						selected.textContent,
 						matchesColor(
-							readStyle(option, 'color'),
-							readToken(option, '--bs-primary-text-emphasis'),
+							readStyle(selected, 'background-color'),
+							readToken(selected, `${prefix}-bg`),
 						),
-					).toBe(true)
-					expect(
-						matchesColor(
-							readStyle(option, 'background-color'),
-							readToken(option, '--bs-primary-bg-subtle'),
-						),
-					).toBe(true)
-					expect(
-						matchesColor(
-							readStyle(option, 'border-inline-start-color'),
-							readToken(option, '--bs-primary-text-emphasis'),
-						),
-					).toBe(true)
-					expect(readStyle(option, 'border-inline-start-width')).toBe('3px')
-					const edge = readStyle(option, 'border-inline-start-color')
-					for (const background of ['bg-body', 'bg-body-secondary', 'bg-body-tertiary']) {
-						surface.classList.remove('bg-body', 'bg-body-secondary', 'bg-body-tertiary')
-						surface.classList.add(background)
-						const row = readColorContrast(option, edge)
-						const surrounding = readColorContrast(requireValue(option.parentElement), edge)
-						const label = `${pack} ${mode} ${background} ${option.textContent}`
-						expect.soft(row, `${label} row`).toBeGreaterThanOrEqual(3)
-						expect.soft(surrounding, `${label} surface`).toBeGreaterThanOrEqual(3)
-						rowRatios.push(row)
-						surfaceRatios.push(surrounding)
-					}
-					expect(readContrast(option)).toBeGreaterThanOrEqual(4.5)
-					option.focus()
-					// Bootstrap's own 0.25rem focus ring, drawn inside the row, with no outline beside it.
-					expect(readStyle(option, 'outline-style')).toBe('none')
-					const shadow = readStyle(option, 'box-shadow')
-					expect(shadow).toMatch(/ 0px 0px 0px 4px inset$/)
-					expect(
-						matchesColor(
-							shadow.slice(0, shadow.indexOf(')') + 1),
-							readToken(option, '--bs-focus-ring-color'),
-						),
-					).toBe(true)
-					option.blur()
+						matchesColor(readStyle(selected, 'color'), readToken(selected, `${prefix}-color`)),
+						readContrast(selected) >= 4.5,
+						readStyle(selected, 'font-weight') === readStyle(rest, 'font-weight'),
+						// No start edge: the fill alone carries the selection, as Bootstrap draws it.
+						readStyle(selected, 'border-inline-start-width') ===
+							readStyle(rest, 'border-inline-start-width'),
+					])
 				}
-				const stock = requireValue(
-					surface.querySelector(':scope > div:not(.select-subtle) .list-group-item'),
-				)
-				expect(
-					matchesColor(readStyle(stock, 'background-color'), readToken(stock, '--bs-primary')),
-				).toBe(true)
-				console.info('Selection ratio', pack, mode, readContrast(requireValue(options[0])))
-				console.info('Selection edge minimum', pack, mode, {
-					row: Math.min(...rowRatios),
-					surface: Math.min(...surfaceRatios),
-				})
+				console.info('Selection ratio', pack, mode, readContrast(requireValue(pairs[0]).selected))
 			}
 		}
-		// The final look is One Half dark, where the fixed primary edge misses the row's contrast bar.
-		for (const option of options)
-			expect(readColorContrast(option, readToken(option, '--bs-primary'))).toBeLessThan(3)
-		scope.setAttribute('dir', 'rtl')
-		expect(readStyle(requireValue(options[0]), 'border-right-width')).toBe('3px')
-		const host = requireValue(scope.querySelector('[data-vn-combobox]'))
-		scope.classList.remove('select-subtle')
-		host.classList.add('select-subtle')
-		const active = requireValue(host.querySelector('[data-vn-active]'))
-		expect(
-			matchesColor(
-				readStyle(active, 'background-color'),
-				readToken(active, '--bs-primary-bg-subtle'),
+		expect(readings).toEqual(
+			['default', 'one-half'].flatMap((pack) =>
+				['light', 'dark'].flatMap((mode) =>
+					['Inbox', 'Overview', 'Gdańsk', 'Projects'].map((name) => [
+						pack,
+						mode,
+						name,
+						true,
+						true,
+						true,
+						true,
+						true,
+					]),
+				),
 			),
-		).toBe(true)
+		)
 	})
 
 	it('applies responsive svh scales only from each Bootstrap breakpoint', async () => {
@@ -413,7 +374,7 @@ describe('design library integration', () => {
 		expect(readSortMark(button).content).toBe('none')
 	})
 
-	it('keeps match highlights at rest and removes their fill on semibold active options', () => {
+	it('keeps match highlights at rest and removes their fill on active options at the rest weight', () => {
 		const fixture = render(
 			'<div data-vn-combobox><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item">Rest</div><div role="option" class="dropdown-item" aria-selected="true">Active</div></div></div>',
 		)
@@ -422,7 +383,9 @@ describe('design library integration', () => {
 		expect(readStyle(requireValue(active), 'background-color', '::highlight(vn-match)')).toBe(
 			'rgba(0, 0, 0, 0)',
 		)
-		expect(readStyle(requireValue(active), 'font-weight')).toBe('600')
+		expect(readStyle(requireValue(active), 'font-weight')).toBe(
+			readStyle(requireValue(rest), 'font-weight'),
+		)
 		expect(
 			matchesColor(
 				readStyle(requireValue(rest), 'background-color', '::highlight(vn-match)'),
@@ -469,10 +432,9 @@ describe('style additions in the published cascade', () => {
 			const height = input.getBoundingClientRect().height
 			expect(readStyle(input, 'border-top-left-radius'), `${look.name} rest radius`).toBe('0px')
 			await page.elementLocator(input).hover()
-			expect(
-				readStyle(input, 'border-top-left-radius'),
-				`${look.name} hover radius`,
-			).toBe(readStyle(stock, 'border-top-left-radius'))
+			expect(readStyle(input, 'border-top-left-radius'), `${look.name} hover radius`).toBe(
+				readStyle(stock, 'border-top-left-radius'),
+			)
 			expect(
 				matchesColor(readStyle(input, 'border-top-color'), readToken(input, '--bs-border-color')),
 				`${look.name} hover box`,
@@ -482,7 +444,10 @@ describe('style additions in the published cascade', () => {
 				readStyle(stock, 'border-top-left-radius'),
 			)
 			expect(
-				matchesColor(readStyle(input, 'border-top-color'), readToken(input, '--vn-form-focus-border')),
+				matchesColor(
+					readStyle(input, 'border-top-color'),
+					readToken(input, '--vn-form-focus-border'),
+				),
 				`${look.name} focus box`,
 			).toBe(true)
 			expect(
@@ -503,7 +468,7 @@ describe('style additions in the published cascade', () => {
 		}
 	})
 
-	it('S6 rotates the token marker and opens exclusive native disclosures by keyboard with reduced motion', async () => {
+	it('S6 turns the summary chevron and opens exclusive native disclosures by keyboard with reduced motion', async () => {
 		await stageMedia({ motion: false })
 		teardown.add(() => releaseMedia())
 		const fixture = render(
@@ -513,7 +478,7 @@ describe('style additions in the published cascade', () => {
 		const first = requireValue(fixture.querySelector('details'))
 		const second = requireValue(fixture.querySelectorAll('details')[1])
 		const summary = requireValue(first.querySelector('summary'))
-		expect(readToken(first, '--vn-details-marker')).not.toBe('')
+		expect(readStyle(summary, 'border-right-width', '::before')).toBe('2px')
 		expect(readStyle(summary, 'list-style-type')).toBe('none')
 		summary.focus()
 		await pressKeys('{Enter}')
@@ -525,6 +490,77 @@ describe('style additions in the published cascade', () => {
 		expect(second.open).toBe(true)
 		expect(first.open).toBe(false)
 		expect(readStyle(first, 'interpolate-size')).toBe('allow-keywords')
+	})
+
+	it('S6 draws one chevron for a summary, a tree row, and a table detail toggle, turning over 0.2s and not at all under reduced motion', async () => {
+		teardown.add(() => releaseMedia())
+		const fixture = render(
+			'<details><summary>Departure</summary><p>North pier</p></details><div class="list-group" role="tree" aria-label="Folders" data-vn-tree><div class="list-group-item" role="treeitem" aria-level="1" aria-expanded="false">Projects</div></div><table data-vn-table><tbody><tr data-table-key="a"><td><button type="button" data-table-expand aria-expanded="false">Details</button></td></tr></tbody></table>',
+		)
+		teardown.add(() => fixture.remove())
+		const details = requireValue(fixture.querySelector('details'))
+		const row = requireValue(fixture.querySelector<HTMLElement>('[role="treeitem"]'))
+		const toggle = requireValue(fixture.querySelector<HTMLElement>('button[data-table-expand]'))
+		const marks = [
+			[requireValue(details.querySelector('summary')), '::before'],
+			[row, '::before'],
+			[toggle, '::after'],
+		] as const
+		const geometry = [
+			'inline-size',
+			'block-size',
+			'border-top-width',
+			'border-right-width',
+			'border-bottom-width',
+			'border-left-width',
+			'border-right-style',
+			'border-bottom-style',
+		]
+		for (const [element, pseudo] of marks) {
+			expect(geometry.map((property) => readStyle(element, property, pseudo))).toEqual([
+				'7px',
+				'7px',
+				'0px',
+				'2px',
+				'2px',
+				'0px',
+				'solid',
+				'solid',
+			])
+			// The stroke takes the text color of the control it marks.
+			expect(
+				matchesColor(readStyle(element, 'border-right-color', pseudo), readStyle(element, 'color')),
+			).toBe(true)
+		}
+		await stageMedia({ motion: true })
+		for (const [element, pseudo] of marks)
+			expect(
+				['transition-property', 'transition-duration', 'transition-timing-function'].map(
+					(property) => readStyle(element, property, pseudo),
+				),
+			).toEqual(['transform', '0.2s', 'ease-in-out'])
+		const content = getComputedStyle(details, '::details-content')
+		expect([content.transitionDuration, content.transitionTimingFunction]).toEqual([
+			'0.35s, 0.35s',
+			'ease, ease',
+		])
+		await stageMedia({ motion: false })
+		for (const [element, pseudo] of marks)
+			expect(readStyle(element, 'transition-duration', pseudo)).toBe('0s')
+		expect(getComputedStyle(details, '::details-content').transitionDuration).toBe('0s')
+		// Control: opening turns each chevron away from its closed transform, at once without motion.
+		const closed = marks.map(([element, pseudo]) => readStyle(element, 'transform', pseudo))
+		details.open = true
+		row.setAttribute('aria-expanded', 'true')
+		toggle.setAttribute('aria-expanded', 'true')
+		for (const [index, [element, pseudo]] of marks.entries())
+			expect(readStyle(element, 'transform', pseudo)).not.toBe(closed[index])
+		await stageMedia({ forced: true })
+		// Forced colors keep the border stroke, which the system text color paints.
+		for (const [element, pseudo] of marks) {
+			expect(readStyle(element, 'border-right-style', pseudo)).toBe('solid')
+			expect(readStyle(element, 'border-right-width', pseudo)).toBe('2px')
+		}
 	})
 
 	it('S7 gives native meters progress tokens and semantic emphasis paints in every look', async () => {
@@ -542,54 +578,56 @@ describe('style additions in the published cascade', () => {
 			expect(readToken(meter, '--bs-progress-height')).toBe('1rem')
 			expect((await readAXNode(meter)).role).toBe('meter')
 			const surface = requireValue(parseCSSColor(readToken(meter, '--bs-secondary-bg')))
-				for (const [state, key] of Object.entries({
-					optimum: 'success',
-					suboptimum: 'warning',
-					'even-less-good': 'danger',
-				})) {
-					const declared = readSequences(sheet.sheet).normal.filter(
-						({ selector, property }) =>
-							selector.includes(`::-webkit-meter-${state}-value`) && property === 'background-color',
-					)
-					const own =
-						look.mode === 'light'
-							? declared.filter(({ selector }) => !selector.includes('dark'))
-							: declared.filter(({ selector }) => selector.includes('dark') && !selector.includes('light'))
-					const fill = requireValue(own.at(-1)).value
-					const token = requireValue(/var\((--[a-z-]+)\)/u.exec(fill)?.at(1))
-					const color = requireValue(parseCSSColor(readToken(meter, token)))
-					expect(
-						measureContrast(color, surface),
-						`${look.name} ${key} ${token}`,
-					).toBeGreaterThanOrEqual(3)
-					const solid = look.mode === 'light' ? ['success', 'danger'] : ['warning']
-					expect(token, `${look.name} ${key}`).toBe(
-						solid.includes(key) ? `--bs-${key}` : `--bs-${key}-text-emphasis`,
-					)
-				}
-				expect(getComputedStyle(meter).boxShadow, `${look.name} track`).toBe('none')
-				expect(getComputedStyle(meter, '::-webkit-meter-bar').boxShadow, `${look.name} bar`).toBe(
-					'none',
+			for (const [state, key] of Object.entries({
+				optimum: 'success',
+				suboptimum: 'warning',
+				'even-less-good': 'danger',
+			})) {
+				const declared = readSequences(sheet.sheet).normal.filter(
+					({ selector, property }) =>
+						selector.includes(`::-webkit-meter-${state}-value`) && property === 'background-color',
+				)
+				const own =
+					look.mode === 'light'
+						? declared.filter(({ selector }) => !selector.includes('dark'))
+						: declared.filter(
+								({ selector }) => selector.includes('dark') && !selector.includes('light'),
+							)
+				const fill = requireValue(own.at(-1)).value
+				const token = requireValue(/var\((--[a-z-]+)\)/u.exec(fill)?.at(1))
+				const color = requireValue(parseCSSColor(readToken(meter, token)))
+				expect(
+					measureContrast(color, surface),
+					`${look.name} ${key} ${token}`,
+				).toBeGreaterThanOrEqual(3)
+				const solid = look.mode === 'light' ? ['success', 'danger'] : ['warning']
+				expect(token, `${look.name} ${key}`).toBe(
+					solid.includes(key) ? `--bs-${key}` : `--bs-${key}-text-emphasis`,
 				)
 			}
-			for (const state of ['optimum', 'suboptimum', 'even-less-good']) {
-				expect(
-					readSequences(sheet.sheet).normal.some(
-						({ selector, property, value }) =>
-							selector.includes(`::-webkit-meter-${state}-value`) &&
-							property === 'background-image' &&
-							value === 'none',
-					),
-				).toBe(true)
-			}
+			expect(getComputedStyle(meter).boxShadow, `${look.name} track`).toBe('none')
+			expect(getComputedStyle(meter, '::-webkit-meter-bar').boxShadow, `${look.name} bar`).toBe(
+				'none',
+			)
+		}
+		for (const state of ['optimum', 'suboptimum', 'even-less-good']) {
 			expect(
 				readSequences(sheet.sheet).normal.some(
-					({ selector, property }) =>
-						selector.includes('meter') &&
-						(property === 'box-shadow' || property === '--bs-progress-box-shadow'),
+					({ selector, property, value }) =>
+						selector.includes(`::-webkit-meter-${state}-value`) &&
+						property === 'background-image' &&
+						value === 'none',
 				),
-			).toBe(false)
-		})
+			).toBe(true)
+		}
+		expect(
+			readSequences(sheet.sheet).normal.some(
+				({ selector, property }) =>
+					selector.includes('meter') &&
+					(property === 'box-shadow' || property === '--bs-progress-box-shadow'),
+			),
+		).toBe(false)
+	})
 
 	it('N4 paints current navigation, pages, and list items like active while false and empty stay at rest', () => {
 		for (const [parent, child, tag] of [
@@ -731,12 +769,15 @@ describe('style additions in the published cascade', () => {
 		const plain = requireValue(fixture.querySelector('kbd'))
 		const keycap = requireValue(fixture.querySelector('.keycap'))
 		for (const side of ['top', 'right', 'bottom', 'left']) {
-			expect(readStyle(keycap, `border-${side}-width`), side).toBe(
+			expect(readStyle(keycap, `border-${side}-width`), `${side} width`).toBe(
 				readStyle(keycap, 'border-top-width'),
 			)
 			expect(
-				matchesColor(readStyle(keycap, `border-${side}-color`), readToken(keycap, '--bs-border-color')),
-				side,
+				matchesColor(
+					readStyle(keycap, `border-${side}-color`),
+					readToken(keycap, '--bs-border-color'),
+				),
+				`${side} color`,
 			).toBe(true)
 		}
 		expect(readStyle(keycap, 'border-top-width')).toBe(readToken(keycap, '--bs-border-width'))
@@ -835,13 +876,14 @@ describe('style additions in the published cascade', () => {
 		await waitForAnimations(details)
 		expect(details.getBoundingClientRect().height).toBeGreaterThan(closed)
 		await pressKeys('{Enter}')
-		await waitForAnimations(details)
-		expect(details.getBoundingClientRect().height).toBe(closed)
+		// The content runs Bootstrap's 0.35s collapse, longer than the chevron's 0.2s turn, so the height
+		// is read until it settles.
+		await expect.poll(() => details.getBoundingClientRect().height).toBe(closed)
 		const shape = readStyle(mark, 'clip-path')
 		await stageMedia({ forced: true })
 		expect(readStyle(mark, 'clip-path')).toBe(shape)
 		expect(matchesColor(readStyle(mark, 'background-color'), 'CanvasText')).toBe(true)
-		expect(matchesColor(getComputedStyle(summary, '::before').backgroundColor, 'CanvasText')).toBe(
+		expect(matchesColor(getComputedStyle(summary, '::before').borderRightColor, 'CanvasText')).toBe(
 			true,
 		)
 		expect(readStyle(requireValue(fixture.querySelector('meter')), 'appearance')).toBe('auto')

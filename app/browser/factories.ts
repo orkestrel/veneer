@@ -1090,7 +1090,8 @@ export function createStrip(
  *
  * @remarks
  * Each group is a collapsed parent row, so the Tree hides its leaf rows until the reader or the
- * shell opens it. Its leaf rows retain native destination links.
+ * shell opens it. Its leaf rows retain native destination links, each a `nav-link` inside the
+ * tree's `nav-pills` scope, so the current section reads as Bootstrap's active pill.
  *
  * @example
  * ```ts
@@ -1102,20 +1103,25 @@ export function createContents(
 	groups: ReadonlyArray<Pick<Group, 'id' | 'title'> & Partial<Pick<Group, 'icon'>>>,
 	sections: readonly Section[],
 ): HTMLElement {
-	const navigation = buildElement(document, 'nav', 'select-subtle')
+	const navigation = buildElement(document, 'nav')
 	const provenance = buildElement(document, 'span', 'visually-hidden', 'Veneer addition')
 	provenance.id = 'contents-provenance'
 	navigation.append(provenance)
 	// The Contents region names the drawer, so the navigation inside it names what it lists.
 	navigation.setAttribute('aria-label', 'Sections')
-	const tree = buildElement(document, 'div', 'list-group list-group-flush nav flex-column small')
+	// The current section's link is a Bootstrap pill, so the tree carries the pills scope.
+	const tree = buildElement(
+		document,
+		'div',
+		'list-group list-group-flush nav nav-pills flex-column small',
+	)
 	tree.setAttribute('role', 'tree')
 	tree.setAttribute('aria-label', 'Sections')
 	tree.setAttribute('data-vn-tree', '')
 	for (const group of groups) {
 		const members = sections.filter((section) => section.group === group.id)
 		if (members.length === 0) continue
-		// Each row drops only the flush divider, so the current row's subtle start edge can paint.
+		// The group row drops the flush divider, so the rail reads as one list under its labels.
 		const label = buildElement(
 			document,
 			'p',
@@ -1133,10 +1139,12 @@ export function createContents(
 		label.append(group.title)
 		tree.append(label)
 		for (const section of members) {
+			// The link is the row's pill: Bootstrap's pill radius and its own inset, so the current
+			// section's solid fill sits inside the row's indent and the rail's gutter.
 			const link = buildElement(
 				document,
 				'a',
-				'nav-link link-body-emphasis py-1 pe-2 ps-0 flex-grow-1 min-w-0',
+				'nav-link link-body-emphasis py-1 px-2 flex-grow-1 min-w-0',
 				section.title,
 			)
 			link.href = `#${section.id}`
@@ -1150,7 +1158,8 @@ export function createContents(
 				link.setAttribute('aria-describedby', provenance.id)
 				link.append(mark)
 			}
-			const item = buildElement(document, 'div', 'list-group-item border-bottom-0 py-0 pe-0 hstack')
+			// A leaf row is no list item, so the current row paints nothing and leaves the fill to its pill.
+			const item = buildElement(document, 'div', 'hstack')
 			item.setAttribute('role', 'treeitem')
 			item.setAttribute('aria-level', '2')
 			item.dataset.contentsGroup = group.id
@@ -1234,7 +1243,7 @@ export function createGoTo(
 		'div',
 		'dropdown-menu position-static d-block w-100 border-0 rounded-0',
 	)
-	const listbox = buildElement(document, 'div', 'select-subtle')
+	const listbox = buildElement(document, 'div')
 	listbox.id = 'go-to-list'
 	listbox.setAttribute('role', 'listbox')
 	listbox.setAttribute('aria-labelledby', 'go-to-title')
