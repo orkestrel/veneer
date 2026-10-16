@@ -183,7 +183,9 @@ describe('contrast modifiers', () => {
 			)
 			teardown.add(() => fixture.remove())
 			for (const button of fixture.querySelectorAll('button')) {
-				expect(readContrast(button), `${look.name} ${button.textContent}`).toBeGreaterThanOrEqual(4.5)
+				expect(readContrast(button), `${look.name} ${button.textContent}`).toBeGreaterThanOrEqual(
+					4.5,
+				)
 			}
 		},
 	)

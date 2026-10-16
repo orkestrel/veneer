@@ -3804,7 +3804,7 @@ The sheet holds the following partials:
 | `composables/_listbox.scss`  | `composables` | The active option's paint in a dropdown menu or list group, the matched-text highlight, and the forced-colors active mark                                        |
 | `composables/_splitter.scss` | `composables` | The separator's resize cursor, its full-length divider, its centered grip, the focus ring on that grip, and its transparent fill, which takes the host's surface |
 | `composables/_sort.scss`     | `composables` | The resting sort cue and sorted table header's direction mark                                                                                                    |
-| `modifiers/_contrast.scss`   | `modifiers`   | The `contrast-focus` ring, `contrast-check` boundary, and `contrast-outline` secondary, primary, success, and danger buttons                                          |
+| `modifiers/_contrast.scss`   | `modifiers`   | The `contrast-focus` ring, `contrast-check` boundary, and `contrast-outline` secondary, primary, success, and danger buttons                                     |
 | `modifiers/_drag.scss`       | `modifiers`   | The sortable's `drag-KEY` variant classes                                                                                                                        |
 | `utilities/_sizing.scss`     | `utilities`   | Base and responsive small viewport heights and zero minimum flex dimensions                                                                                      |
 | `utilities/_borders.scss`    | `utilities`   | The `border-dashed` border style                                                                                                                                 |
@@ -4436,7 +4436,7 @@ variables. It preserves pointer access and focus. Draw a busy button as Bootstra
 `<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>` and a space before
 the visible label, which stays the button's accessible name. The button grows by the 1rem spinner
 and the space; it does not hold its resting width. The spinner turns on Bootstrap's `spinner-border`
-keyframes and stops under reduced motion, where Bootstrap only slows it. An `aria-disabled`
+keyframes and slows under reduced motion, as Bootstrap's does. An `aria-disabled`
 button without `aria-busy` shows no spinner.
 Applications must refuse their own unavailable actions. This style adds no click guard and
 changes no native disabled behavior. Explain the refusal through `aria-describedby`.

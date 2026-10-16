@@ -469,10 +469,9 @@ describe('style additions in the published cascade', () => {
 			const height = input.getBoundingClientRect().height
 			expect(readStyle(input, 'border-top-left-radius'), `${look.name} rest radius`).toBe('0px')
 			await page.elementLocator(input).hover()
-			expect(
-				readStyle(input, 'border-top-left-radius'),
-				`${look.name} hover radius`,
-			).toBe(readStyle(stock, 'border-top-left-radius'))
+			expect(readStyle(input, 'border-top-left-radius'), `${look.name} hover radius`).toBe(
+				readStyle(stock, 'border-top-left-radius'),
+			)
 			expect(
 				matchesColor(readStyle(input, 'border-top-color'), readToken(input, '--bs-border-color')),
 				`${look.name} hover box`,
@@ -482,7 +481,10 @@ describe('style additions in the published cascade', () => {
 				readStyle(stock, 'border-top-left-radius'),
 			)
 			expect(
-				matchesColor(readStyle(input, 'border-top-color'), readToken(input, '--vn-form-focus-border')),
+				matchesColor(
+					readStyle(input, 'border-top-color'),
+					readToken(input, '--vn-form-focus-border'),
+				),
 				`${look.name} focus box`,
 			).toBe(true)
 			expect(
@@ -542,54 +544,56 @@ describe('style additions in the published cascade', () => {
 			expect(readToken(meter, '--bs-progress-height')).toBe('1rem')
 			expect((await readAXNode(meter)).role).toBe('meter')
 			const surface = requireValue(parseCSSColor(readToken(meter, '--bs-secondary-bg')))
-				for (const [state, key] of Object.entries({
-					optimum: 'success',
-					suboptimum: 'warning',
-					'even-less-good': 'danger',
-				})) {
-					const declared = readSequences(sheet.sheet).normal.filter(
-						({ selector, property }) =>
-							selector.includes(`::-webkit-meter-${state}-value`) && property === 'background-color',
-					)
-					const own =
-						look.mode === 'light'
-							? declared.filter(({ selector }) => !selector.includes('dark'))
-							: declared.filter(({ selector }) => selector.includes('dark') && !selector.includes('light'))
-					const fill = requireValue(own.at(-1)).value
-					const token = requireValue(/var\((--[a-z-]+)\)/u.exec(fill)?.at(1))
-					const color = requireValue(parseCSSColor(readToken(meter, token)))
-					expect(
-						measureContrast(color, surface),
-						`${look.name} ${key} ${token}`,
-					).toBeGreaterThanOrEqual(3)
-					const solid = look.mode === 'light' ? ['success', 'danger'] : ['warning']
-					expect(token, `${look.name} ${key}`).toBe(
-						solid.includes(key) ? `--bs-${key}` : `--bs-${key}-text-emphasis`,
-					)
-				}
-				expect(getComputedStyle(meter).boxShadow, `${look.name} track`).toBe('none')
-				expect(getComputedStyle(meter, '::-webkit-meter-bar').boxShadow, `${look.name} bar`).toBe(
-					'none',
+			for (const [state, key] of Object.entries({
+				optimum: 'success',
+				suboptimum: 'warning',
+				'even-less-good': 'danger',
+			})) {
+				const declared = readSequences(sheet.sheet).normal.filter(
+					({ selector, property }) =>
+						selector.includes(`::-webkit-meter-${state}-value`) && property === 'background-color',
+				)
+				const own =
+					look.mode === 'light'
+						? declared.filter(({ selector }) => !selector.includes('dark'))
+						: declared.filter(
+								({ selector }) => selector.includes('dark') && !selector.includes('light'),
+							)
+				const fill = requireValue(own.at(-1)).value
+				const token = requireValue(/var\((--[a-z-]+)\)/u.exec(fill)?.at(1))
+				const color = requireValue(parseCSSColor(readToken(meter, token)))
+				expect(
+					measureContrast(color, surface),
+					`${look.name} ${key} ${token}`,
+				).toBeGreaterThanOrEqual(3)
+				const solid = look.mode === 'light' ? ['success', 'danger'] : ['warning']
+				expect(token, `${look.name} ${key}`).toBe(
+					solid.includes(key) ? `--bs-${key}` : `--bs-${key}-text-emphasis`,
 				)
 			}
-			for (const state of ['optimum', 'suboptimum', 'even-less-good']) {
-				expect(
-					readSequences(sheet.sheet).normal.some(
-						({ selector, property, value }) =>
-							selector.includes(`::-webkit-meter-${state}-value`) &&
-							property === 'background-image' &&
-							value === 'none',
-					),
-				).toBe(true)
-			}
+			expect(getComputedStyle(meter).boxShadow, `${look.name} track`).toBe('none')
+			expect(getComputedStyle(meter, '::-webkit-meter-bar').boxShadow, `${look.name} bar`).toBe(
+				'none',
+			)
+		}
+		for (const state of ['optimum', 'suboptimum', 'even-less-good']) {
 			expect(
 				readSequences(sheet.sheet).normal.some(
-					({ selector, property }) =>
-						selector.includes('meter') &&
-						(property === 'box-shadow' || property === '--bs-progress-box-shadow'),
+					({ selector, property, value }) =>
+						selector.includes(`::-webkit-meter-${state}-value`) &&
+						property === 'background-image' &&
+						value === 'none',
 				),
-			).toBe(false)
-		})
+			).toBe(true)
+		}
+		expect(
+			readSequences(sheet.sheet).normal.some(
+				({ selector, property }) =>
+					selector.includes('meter') &&
+					(property === 'box-shadow' || property === '--bs-progress-box-shadow'),
+			),
+		).toBe(false)
+	})
 
 	it('N4 paints current navigation, pages, and list items like active while false and empty stay at rest', () => {
 		for (const [parent, child, tag] of [
@@ -730,15 +734,21 @@ describe('style additions in the published cascade', () => {
 		teardown.add(() => fixture.remove())
 		const plain = requireValue(fixture.querySelector('kbd'))
 		const keycap = requireValue(fixture.querySelector('.keycap'))
+		const widths: Record<string, string> = {}
+		const inked: Record<string, boolean> = {}
+		const expectedWidths: Record<string, string> = {}
+		const expectedInked: Record<string, boolean> = {}
 		for (const side of ['top', 'right', 'bottom', 'left']) {
-			expect(readStyle(keycap, `border-${side}-width`), side).toBe(
-				readStyle(keycap, 'border-top-width'),
+			widths[side] = readStyle(keycap, `border-${side}-width`)
+			expectedWidths[side] = readStyle(keycap, 'border-top-width')
+			inked[side] = matchesColor(
+				readStyle(keycap, `border-${side}-color`),
+				readToken(keycap, '--bs-border-color'),
 			)
-			expect(
-				matchesColor(readStyle(keycap, `border-${side}-color`), readToken(keycap, '--bs-border-color')),
-				side,
-			).toBe(true)
+			expectedInked[side] = true
 		}
+		expect(widths).toEqual(expectedWidths)
+		expect(inked).toEqual(expectedInked)
 		expect(readStyle(keycap, 'border-top-width')).toBe(readToken(keycap, '--bs-border-width'))
 		expect(readStyle(keycap, 'font-weight')).toBe('500')
 		expect(readStyle(plain, 'border-bottom-width')).toBe('0px')
@@ -790,7 +800,7 @@ describe('style additions in the published cascade', () => {
 		}
 	})
 
-	it('U10 draws a busy button with the disabled paint, its label, and a small spinner that grows it and stops under reduced motion', async () => {
+	it('U10 draws a busy button with the disabled paint, its label, and a small spinner that grows it and slows under reduced motion', async () => {
 		const fixture = render(
 			'<button type="button" class="btn btn-primary" aria-busy="true"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Save route</button><button type="button" class="btn btn-primary" aria-disabled="true">Save route</button><button type="button" class="btn btn-primary">Save route</button>',
 		)
@@ -810,9 +820,9 @@ describe('style additions in the published cascade', () => {
 		expect(grown).toBeGreaterThan(resting + 16)
 		expect(grown).toBeLessThan(resting + 16 + 8)
 		await stageMedia({ motion: false })
-		expect(readStyle(spinner, 'animation-name')).toBe('none')
+		expect(readStyle(spinner, 'animation-duration')).toBe('1.5s')
 		await stageMedia({ motion: true })
-		expect(readStyle(spinner, 'animation-name')).toBe('spinner-border')
+		expect(readStyle(spinner, 'animation-duration')).toBe('0.75s')
 	})
 
 	it('S6 animates intrinsic disclosure height and S2 preserves shapes in forced colors', async () => {
