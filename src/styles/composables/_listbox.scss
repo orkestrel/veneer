@@ -1,18 +1,14 @@
 // The active option reads the active-item tokens of the Bootstrap component that frames it: a
 // dropdown menu declares the dropdown tokens and a list group declares the list-group tokens, so
 // the first defined name wins. The paint partial ties both fills to the primary, so a pack that
-// retunes the primary moves the active option with every menu and list.
+// retunes the primary moves the active option with every menu and list. The fill changes no font
+// weight, as Bootstrap's active dropdown item does not, so a label keeps its width as it activates.
 @layer composables {
 	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tags])
-		[role='option'][aria-selected='true']:not(:where(.select-subtle *)) {
+		[role='option'][aria-selected='true'] {
 		color: var(--bs-dropdown-link-active-color, var(--bs-list-group-active-color));
 		background-color: var(--bs-dropdown-link-active-bg, var(--bs-list-group-active-bg));
 		border-color: var(--bs-list-group-active-border-color);
-	}
-
-	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tags])
-		[role='option'][aria-selected='true'] {
-		font-weight: 600;
 	}
 
 	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tags])

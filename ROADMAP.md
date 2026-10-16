@@ -180,7 +180,7 @@ Publication stays a separate decision, and the distribution proof blocks it unti
 ## Next
 
 The 2026-10-15 design round is integrated and undergoing final verification. The shell uses
-Tree-backed Contents with native links and Clear, subtle selection, outline contrast, header
+Tree-backed Contents with native links and Clear, Bootstrap's solid selection, outline contrast, header
 icons, shortcut hints, compact intros, Overview previews and a page gallery, and separated
 footer facts. The library's registries and sheets carry those treatments. The reference uses
 content-height frames, full-width tall specimens, grouped index cards, adjacent copy results,
@@ -202,10 +202,13 @@ remain separate obligations; the 2026-10-12 engine acceptance does not accept th
 
 ### Library gaps from the showcase redesign
 
-The library lane of the 2026-10-15 design round adds `contrast-outline`, `select-subtle`,
+The library lane of the 2026-10-15 design round adds `contrast-outline`,
 responsive `svh-{sm,md,lg,xl,xxl}-{25,50,75,100}` heights, `min-w-0`, `min-h-0`, and
 `border-dashed`. Native progress uses Bootstrap's track and fill tokens. Sort headers reserve
-a resting cue's width, and active listbox matches use semibold text without a highlight fill.
+a resting cue's width, and active listbox matches keep the option's ink without a highlight fill.
+The user's 2026-10-15 ruling Q26 removed the subtle selection scope it also added: every active or
+selected item takes Bootstrap's solid active fill at the resting weight, and the summary, tree, and
+table detail chevrons share one border stroke through the `chevron` mixin.
 These treatments preserve the default pack's Bootstrap values; scopes, utilities, native
 elements, and engine host attributes select their use. The style integration proofs cover
 the resolved treatments; application adoption and the round's recapture remain with their lanes.

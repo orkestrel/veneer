@@ -2,7 +2,6 @@
 
 @layer elements {
 	:where(details) {
-		--vn-details-marker: polygon(25% 0, 85% 50%, 25% 100%);
 		interpolate-size: allow-keywords;
 	}
 
@@ -15,39 +14,30 @@
 		content: '';
 	}
 
+	// The summary leads with the disclosure chevron a tree row draws, toward the reading direction
+	// while closed and down while open. Its border stroke takes the system text color under forced
+	// colors, so the mark stays without an override.
 	:where(summary)::before {
-		content: '';
-		display: inline-block;
-		inline-size: 0.75rem;
-		block-size: 0.75rem;
-		margin-inline-end: 0.5rem;
-		background-color: currentColor;
-		clip-path: var(--vn-details-marker);
-		@include transition(transform 0.2s ease-in-out);
+		@include chevron($side: start);
+		transform: rotate(-45deg);
 	}
 
 	:where(summary:dir(rtl))::before {
-		transform: rotate(180deg);
+		transform: rotate(135deg);
 	}
 
 	:where(details[open] > summary)::before {
-		transform: rotate(90deg);
+		transform: translateY(-35%) rotate(45deg);
 	}
 
+	// The content opens over Bootstrap's collapse transition.
 	:where(details)::details-content {
 		block-size: 0;
 		overflow: clip;
-		@include transition(block-size 0.2s ease-in-out, content-visibility 0.2s allow-discrete);
+		@include transition(block-size 0.35s ease, content-visibility 0.35s allow-discrete);
 	}
 
 	:where(details[open])::details-content {
 		block-size: auto;
-	}
-
-	@media (forced-colors: active) {
-		:where(summary)::before {
-			background-color: CanvasText;
-			forced-color-adjust: none;
-		}
 	}
 }

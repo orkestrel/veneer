@@ -65,13 +65,8 @@ const ROUTES =
 // engine reveals the input; no other element of a section is hidden.
 const PROGRESSIVE_INPUT = '[data-vn-combobox] > input[type="text"]'
 const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT})`
-// The sections that hold one Combobox: its own, the subtle selection of its options, and the Clear
-// button's combobox figure.
-const COMBOBOX_SECTIONS: ReadonlySet<string> = new Set([
-	'combobox',
-	'quiet-selection',
-	'clear-command',
-])
+// The sections that hold one Combobox: its own and the Clear button's combobox figure.
+const COMBOBOX_SECTIONS: ReadonlySet<string> = new Set(['combobox', 'clear-command'])
 
 describe('section census', () => {
 	it('AF frames every open modal, drawer, and palette placement through the viewport', () => {
@@ -219,11 +214,10 @@ describe('section census', () => {
 		},
 	)
 
-	it('gives the status marks to Status dots, the subtle selection to Quiet selection, and the Scrollspy state to the section that spies', () => {
+	it('gives the status marks to Status dots and the Scrollspy state to the section that spies, and keeps no selection scope', () => {
 		expect(OWNERSHIP.find((owner) => owner.prefix === 'status-dot')?.section).toBe('status-dots')
-		expect(OWNERSHIP.find((owner) => owner.prefix === 'select-subtle')?.section).toBe(
-			'quiet-selection',
-		)
+		// Selection is Bootstrap's own solid fill, so no Veneer class or section owns it.
+		expect(OWNERSHIP.filter((owner) => owner.prefix.startsWith('select'))).toStrictEqual([])
 		const spies = (id: string): boolean => (FRAGMENTS[id] ?? '').includes('data-bs-spy="scroll"')
 		const row = requireValue(ENGINE_ROWS.find((entry) => entry.module === 'Scrollspy'))
 		expect(row.sections).toStrictEqual(['scrollspy'])

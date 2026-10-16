@@ -84,7 +84,6 @@ import {
 	placeShowcaseCapture,
 	placeViewportCapture,
 	readScrollspySelection,
-	readColorContrast,
 	BODY_BACKGROUNDS,
 	BOARD_INPUTS,
 	DOCUMENT_WIDTHS,
@@ -351,10 +350,6 @@ const STATES: readonly string[] = Object.freeze([
 	'status-dots-rest',
 	'scrollspy-rest',
 	'scrollspy-end',
-	'quiet-selection-rest',
-	'quiet-selection-hover',
-	'quiet-selection-focused',
-	'quiet-selection-highlight',
 	'breakpoints-rest',
 	'splitter-rest',
 	'splitter-resizing',
@@ -1182,60 +1177,6 @@ describe('showcase journeys', () => {
 		proven.add('Journey')
 	})
 
-	it('shows the subtle selection at rest, under the pointer, under keyboard focus, and on the active suggestion', async () => {
-		await buildJourney(OWN, CAPTURE)
-		await clickContents('Quiet selection')
-		const figure = page.getByRole('figure', { name: 'List group', exact: true }).element()
-		const stock = page.getByRole('navigation', { name: 'Folders with the solid fill', exact: true })
-		const quiet = page.getByRole('navigation', {
-			name: 'Folders with the subtle fill',
-			exact: true,
-		})
-		await parkShowcasePointer()
-		await placeShowcaseCapture(PORTFOLIO, 'quiet-selection-rest', CAPTURE, figure)
-		placed.add('quiet-selection-rest')
-		const flagged = quiet.getByRole('link', { name: 'Flagged', exact: true })
-		await flagged.hover()
-		assert.isTrue(flagged.element().matches(':hover'))
-		// Bootstrap's hover fill, which the scope leaves alone, tells the hovered row from its neighbor.
-		assert.notEqual(
-			readStyle(flagged.element(), 'background-color'),
-			readStyle(
-				quiet.getByRole('link', { name: 'Archive', exact: true }).element(),
-				'background-color',
-			),
-		)
-		await placeShowcaseCapture(PORTFOLIO, 'quiet-selection-hover', CAPTURE, figure, false)
-		placed.add('quiet-selection-hover')
-		// A press on the last solid row and one Tab reach the first subtle row by keyboard.
-		await stock.getByRole('link', { name: 'Archive', exact: true }).click()
-		await parkShowcasePointer()
-		await pressKeys('{Tab}')
-		const inbox = quiet.getByRole('link', { name: 'Inbox', exact: true }).element()
-		assert.equal(document.activeElement, inbox)
-		assert.isTrue(inbox.matches(':focus-visible'))
-		assert.equal(readStyle(inbox, 'outline-style'), 'solid')
-		await placeShowcaseCapture(PORTFOLIO, 'quiet-selection-focused', CAPTURE, figure)
-		placed.add('quiet-selection-focused')
-		await traverseAccessible('Port of loading')
-		// The person brings the figure to the middle of the window, so the list opens under its field.
-		const options = page.getByRole('figure', { name: 'Suggestion options', exact: true }).element()
-		options.scrollIntoView({ block: 'center', behavior: 'instant' })
-		await settleShowcaseScroll()
-		await pressKeys('{ArrowDown}')
-		const option = page.getByRole('option', { name: 'Gdańsk', exact: true })
-		await expect.element(option).toBeVisible()
-		assert.equal(option.element().getAttribute('aria-selected'), 'true')
-		assert.isAtLeast(
-			option.element().getBoundingClientRect().top,
-			resolveRendered('combobox', 'Port of loading').getBoundingClientRect().bottom,
-		)
-		await placeShowcaseCapture(PORTFOLIO, 'quiet-selection-highlight', CAPTURE, options)
-		placed.add('quiet-selection-highlight')
-		await pressKeys('{Escape}')
-		proven.add('Journey')
-	})
-
 	it('opens the toast stack reference and its receipt dialog', async () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Toast queue')
@@ -1937,16 +1878,8 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				expect(
 					collectStateMarks(document.body)
-						.filter((element) =>
-							element.closest('.select-subtle') === null
-								? readMarkContrast(element) < 3
-								: Number.parseFloat(readStyle(element, 'border-inline-start-width')) < 3 ||
-									readColorContrast(element, readStyle(element, 'border-inline-start-color')) < 3,
-						)
-						.map(
-							(element) =>
-								`${describeSubject(element, readColorContrast(element, readStyle(element, 'border-inline-start-color')))} edge ${readStyle(element, 'border-inline-start-width')}`,
-						),
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => describeSubject(element, readMarkContrast(element))),
 				).toEqual([])
 				// At rest the contents mark the first section, which lies in view.
 				if (OWN.width >= 992)
@@ -1994,16 +1927,8 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				expect(
 					collectStateMarks(document.body)
-						.filter((element) =>
-							element.closest('.select-subtle') === null
-								? readMarkContrast(element) < 3
-								: Number.parseFloat(readStyle(element, 'border-inline-start-width')) < 3 ||
-									readColorContrast(element, readStyle(element, 'border-inline-start-color')) < 3,
-						)
-						.map(
-							(element) =>
-								`${describeSubject(element, readColorContrast(element, readStyle(element, 'border-inline-start-color')))} edge ${readStyle(element, 'border-inline-start-width')}`,
-						),
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => describeSubject(element, readMarkContrast(element))),
 				).toEqual([])
 				if (!packed) {
 					await placeViewportCapture(PORTFOLIO, 'article-handover', CAPTURE)
@@ -2083,16 +2008,8 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				expect(
 					collectStateMarks(document.body)
-						.filter((element) =>
-							element.closest('.select-subtle') === null
-								? readMarkContrast(element) < 3
-								: Number.parseFloat(readStyle(element, 'border-inline-start-width')) < 3 ||
-									readColorContrast(element, readStyle(element, 'border-inline-start-color')) < 3,
-						)
-						.map(
-							(element) =>
-								`${describeSubject(element, readColorContrast(element, readStyle(element, 'border-inline-start-color')))} edge ${readStyle(element, 'border-inline-start-width')}`,
-						),
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => describeSubject(element, readMarkContrast(element))),
 				).toEqual([])
 			}
 			await clickAccessible('button', 'Footnote 1')
@@ -2773,16 +2690,8 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				expect(
 					collectStateMarks(document.body)
-						.filter((element) =>
-							element.closest('.select-subtle') === null
-								? readMarkContrast(element) < 3
-								: Number.parseFloat(readStyle(element, 'border-inline-start-width')) < 3 ||
-									readColorContrast(element, readStyle(element, 'border-inline-start-color')) < 3,
-						)
-						.map(
-							(element) =>
-								`${describeSubject(element, readColorContrast(element, readStyle(element, 'border-inline-start-color')))} edge ${readStyle(element, 'border-inline-start-width')}`,
-						),
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => describeSubject(element, readMarkContrast(element))),
 				).toEqual([])
 				if (OWN.width >= 992) assert.equal(frame.getBoundingClientRect().height, arrival)
 				if (!packed) {
@@ -2810,16 +2719,8 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				expect(
 					collectStateMarks(document.body)
-						.filter((element) =>
-							element.closest('.select-subtle') === null
-								? readMarkContrast(element) < 3
-								: Number.parseFloat(readStyle(element, 'border-inline-start-width')) < 3 ||
-									readColorContrast(element, readStyle(element, 'border-inline-start-color')) < 3,
-						)
-						.map(
-							(element) =>
-								`${describeSubject(element, readColorContrast(element, readStyle(element, 'border-inline-start-color')))} edge ${readStyle(element, 'border-inline-start-width')}`,
-						),
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => describeSubject(element, readMarkContrast(element))),
 				).toEqual([])
 				if (OWN.width >= 992) assert.equal(frame.getBoundingClientRect().height, arrival)
 				if (!packed) {
@@ -2863,16 +2764,8 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				expect(
 					collectStateMarks(document.body)
-						.filter((element) =>
-							element.closest('.select-subtle') === null
-								? readMarkContrast(element) < 3
-								: Number.parseFloat(readStyle(element, 'border-inline-start-width')) < 3 ||
-									readColorContrast(element, readStyle(element, 'border-inline-start-color')) < 3,
-						)
-						.map(
-							(element) =>
-								`${describeSubject(element, readColorContrast(element, readStyle(element, 'border-inline-start-color')))} edge ${readStyle(element, 'border-inline-start-width')}`,
-						),
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => describeSubject(element, readMarkContrast(element))),
 				).toEqual([])
 				if (OWN.width >= 992) assert.equal(frame.getBoundingClientRect().height, arrival)
 				if (!packed) {
@@ -2922,16 +2815,8 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				expect(
 					collectStateMarks(document.body)
-						.filter((element) =>
-							element.closest('.select-subtle') === null
-								? readMarkContrast(element) < 3
-								: Number.parseFloat(readStyle(element, 'border-inline-start-width')) < 3 ||
-									readColorContrast(element, readStyle(element, 'border-inline-start-color')) < 3,
-						)
-						.map(
-							(element) =>
-								`${describeSubject(element, readColorContrast(element, readStyle(element, 'border-inline-start-color')))} edge ${readStyle(element, 'border-inline-start-width')}`,
-						),
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => describeSubject(element, readMarkContrast(element))),
 				).toEqual([])
 				if (OWN.width >= 992) assert.equal(frame.getBoundingClientRect().height, arrival)
 				if (!packed) {
@@ -2964,16 +2849,8 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				expect(
 					collectStateMarks(document.body)
-						.filter((element) =>
-							element.closest('.select-subtle') === null
-								? readMarkContrast(element) < 3
-								: Number.parseFloat(readStyle(element, 'border-inline-start-width')) < 3 ||
-									readColorContrast(element, readStyle(element, 'border-inline-start-color')) < 3,
-						)
-						.map(
-							(element) =>
-								`${describeSubject(element, readColorContrast(element, readStyle(element, 'border-inline-start-color')))} edge ${readStyle(element, 'border-inline-start-width')}`,
-						),
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => describeSubject(element, readMarkContrast(element))),
 				).toEqual([])
 				if (OWN.width >= 992) assert.equal(frame.getBoundingClientRect().height, arrival)
 				if (!packed) {
@@ -3000,16 +2877,8 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				expect(
 					collectStateMarks(document.body)
-						.filter((element) =>
-							element.closest('.select-subtle') === null
-								? readMarkContrast(element) < 3
-								: Number.parseFloat(readStyle(element, 'border-inline-start-width')) < 3 ||
-									readColorContrast(element, readStyle(element, 'border-inline-start-color')) < 3,
-						)
-						.map(
-							(element) =>
-								`${describeSubject(element, readColorContrast(element, readStyle(element, 'border-inline-start-color')))} edge ${readStyle(element, 'border-inline-start-width')}`,
-						),
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => describeSubject(element, readMarkContrast(element))),
 				).toEqual([])
 				if (OWN.width >= 992) assert.equal(frame.getBoundingClientRect().height, arrival)
 				if (!packed) {
@@ -7362,7 +7231,7 @@ describe('showcase journeys', () => {
 				const census = new Set<string>()
 				await openContents()
 				const contents = page.getByRole('region', { name: 'Contents', exact: true })
-				// Contents demonstrates subtle selection while the specimen interiors keep their defaults.
+				// The Contents rail counts toward the census beside every section it reaches.
 				for (const token of readCensus(contents.element()).tokens) census.add(token)
 				// Every group starts collapsed, and each arrival opens the group that holds the destination.
 				expect(readOpenGroups()).toEqual([])

@@ -89,12 +89,12 @@ describe('Documents', () => {
 		},
 	)
 
-	it('reads the subtle document selection through its accent edge beside a transparent control', () => {
+	it('reads the solid document selection through its fill beside a transparent control', () => {
 		const row = requireValue(host?.querySelector<HTMLElement>('[data-documents-list] > .active'))
 		expect(readMarkContrast(row)).toBeGreaterThanOrEqual(3)
-		row.style.borderInlineStartColor = 'transparent'
+		row.style.backgroundColor = 'transparent'
 		expect(readMarkContrast(row)).toBe(1)
-		row.style.removeProperty('border-inline-start-color')
+		row.style.removeProperty('background-color')
 	})
 
 	it('keeps the 148-character document name on one line with its full title', async () => {
@@ -149,7 +149,8 @@ describe('Documents', () => {
 	it('shows the saved search match beneath its truncated document name with one clear', async () => {
 		await page.getByLabelText('Find in saved text', { exact: true }).fill('KEYBOARD FOCUS')
 		const list = requireValue(host?.querySelector('[data-documents-list]'))
-		expect(list.classList.contains('select-subtle')).toBe(true)
+		// A stock list group, so a selected document takes Bootstrap's solid active fill.
+		expect([...list.classList]).toEqual(['list-group'])
 		for (const row of list.children) {
 			const snippet = requireValue(row.querySelector('[data-documents-snippet]'))
 			expect(snippet.textContent?.toLowerCase()).toContain('keyboard focus')
@@ -183,7 +184,7 @@ describe('Documents', () => {
 	})
 
 	it.each([390, 1280])(
-		'centres the Workspace empty block in its available pane at %i px',
+		'centres the Workspace empty block across its available pane and sets it under the recipe padding at %i px',
 		async (width) => {
 			const original = { width: innerWidth, height: innerHeight }
 			try {
@@ -196,8 +197,10 @@ describe('Documents', () => {
 				const heading = requireValue(empty.querySelector('h2'))
 				const box = empty.getBoundingClientRect()
 				const content = requireValue(heading.parentElement).getBoundingClientRect()
+				// The empty-state recipe drops vertical centering: the block starts under its own padding.
+				const frame = requireValue(requireValue(heading.parentElement).parentElement)
 				expect(
-					Math.abs((content.top + content.bottom) / 2 - (box.top + box.bottom) / 2),
+					Math.abs(content.top - box.top - Number.parseFloat(readStyle(frame, 'padding-top'))),
 				).toBeLessThanOrEqual(1)
 				expect(
 					Math.abs((content.left + content.right) / 2 - (box.left + box.right) / 2),

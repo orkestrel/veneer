@@ -1,6 +1,5 @@
 @use '../mixins' as *;
 
-$stroke: calc(var(--bs-border-width) * 2);
 $toggle: "[data-vn-table] > tbody > tr > * > button[data-table-expand]:not([data-table-expand='page'])";
 // The binding places each detail row, which carries no key, directly after its keyed row.
 $detail: '[data-vn-table] > tbody > [data-table-key] + tr:not([data-table-key]) > *';
@@ -11,11 +10,8 @@ $detail: '[data-vn-table] > tbody > [data-table-key] + tr:not([data-table-key]) 
 	// `aria-expanded` drives it. The chevron's center sits a quarter diagonal from the box center, so
 	// each shift centers it.
 	#{$toggle}::after {
-		@include mark;
-		border-color: currentcolor;
-		border-width: 0 $stroke $stroke 0;
+		@include chevron;
 		transform: translateX(-35%) rotate(-45deg);
-		@include transition(transform 0.2s ease-in-out);
 	}
 
 	#{$toggle}:dir(rtl)::after {

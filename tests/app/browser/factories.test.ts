@@ -1182,10 +1182,9 @@ describe('page and overview composition', () => {
 		expect(shell.classList.contains('contrast-check')).toBe(true)
 		// The shell leaves focus to Bootstrap's own treatment; contrast-focus stays a page's opt-in.
 		expect(shell.classList.contains('contrast-focus')).toBe(false)
-		expect(shell.querySelector('#go-to-list')?.classList.contains('select-subtle')).toBe(true)
-		expect(shell.querySelector('#contents-panel nav')?.classList.contains('select-subtle')).toBe(
-			true,
-		)
+		// Go to and Contents carry no selection scope, so each active item takes Bootstrap's solid fill.
+		expect(shell.querySelector('#go-to-list')?.classList).toHaveLength(0)
+		expect(shell.querySelector('#contents-panel nav')?.classList).toHaveLength(0)
 		expect(
 			[...shell.querySelectorAll('#go-to .modal-footer kbd')].map((key) => key.textContent),
 		).toEqual(['↑', '↓', 'Enter', 'Esc'])
@@ -1442,10 +1441,18 @@ describe('createContents', () => {
 		const clear = requireValue(shell.querySelector('#contents-clear'))
 		expect(clear.getAttribute('command')).toBe('--clear')
 		expect(clear.getAttribute('commandfor')).toBe('contents-search')
-		// Each row drops only the flush divider, so no border-0 refuses the current row's start edge.
-		for (const row of [...parents, ...leaves]) {
-			expect(row.classList.contains('border-bottom-0')).toBe(true)
-			expect(row.classList.contains('border-0')).toBe(false)
+		// The tree is a pills scope: each leaf's link is a padded nav-link pill in a row that paints
+		// nothing of its own, and each group row drops only the flush divider.
+		expect(tree.classList.contains('nav-pills')).toBe(true)
+		for (const parent of parents) {
+			expect(parent.classList.contains('border-bottom-0')).toBe(true)
+			expect(parent.classList.contains('border-0')).toBe(false)
+		}
+		for (const leaf of leaves) {
+			expect(leaf.classList.contains('list-group-item')).toBe(false)
+			const link = requireValue(leaf.querySelector('a'))
+			expect(['nav-link', 'px-2', 'py-1'].every((name) => link.classList.contains(name))).toBe(true)
+			expect(link.classList.contains('ps-0')).toBe(false)
 		}
 		// The count under the field reserves no band while it is empty.
 		expect(requireValue(shell.querySelector('#contents-results')).className).toBe(

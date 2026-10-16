@@ -302,19 +302,37 @@ $icons: (
 	}
 }
 
-// Emits the inline box of a border-drawn mark after a control's text. Its lengths follow the theme's
-// border width and Bootstrap's border-box sizing puts the stroke inside the extent; empty content
-// keeps the control's accessible name its text, and a border survives forced colors where a
-// box-shadow does not.
-@mixin mark {
+// Emits the inline box of a border-drawn mark on one side of a control's text: `end` sets it after
+// the text and `start` before it, with the gap toward the text. Its lengths follow the theme's border
+// width and Bootstrap's border-box sizing puts the stroke inside the extent; empty content keeps the
+// control's accessible name its text, and a border survives forced colors where a box-shadow does not.
+@mixin mark($side: end) {
+	@if $side != start and $side != end {
+		@error 'A mark sits at the start or the end of its text, not #{$side}';
+	}
 	display: inline-block;
 	inline-size: calc(var(--bs-border-width) * 7);
 	block-size: calc(var(--bs-border-width) * 7);
-	margin-inline-start: 0.375em;
+	@if $side == end {
+		margin-inline-start: 0.375em;
+	} @else {
+		margin-inline-end: 0.375em;
+	}
 	vertical-align: middle;
 	pointer-events: none;
 	content: '';
 	border-style: solid;
+}
+
+// Draws a disclosure chevron as a mark: the two-stroke corner in the text color, which a caller turns
+// toward the reading direction or down, over Bootstrap's accordion chevron transition. Each
+// disclosure draws this one chevron, so a summary, a tree row, and a table detail row share its box,
+// stroke, and turn.
+@mixin chevron($side: end) {
+	@include mark($side);
+	border-color: currentcolor;
+	border-width: 0 calc(var(--bs-border-width) * 2) calc(var(--bs-border-width) * 2) 0;
+	@include transition(transform 0.2s ease-in-out);
 }
 
 // Draws Bootstrap's focus ring, the `focus-ring` helper's shadow of the ring width in the ring color,

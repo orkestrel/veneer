@@ -367,9 +367,9 @@ Take these answers from the Harborline pages:
 - Show the `↑ ↓ to move` and `Enter to go` hints at every width and `Esc to close` from
   `sm`, beside the header's close button, so the footer keeps one row from 320 px.
 - Read the alignment through ranges at 1280 and 390 px, on the first open and after a Recent
-  pick: each option's text starts at its label's glyph, within the active option's start edge
-  and under one spacer step, 0.25rem, and sits back from the label's text by at least four
-  steps. Plant a `dropdown-item ps-5` as the control, which starts at or right of the label's
+  pick: each option's text starts at its label's glyph, within one spacer step, 0.25rem, and
+  sits back from the label's text by at least four steps. Plant a `dropdown-item ps-5` as the
+  control, which starts at or right of the label's
   text. A grouped
   listbox the engine renders, as the Combobox does from an `optgroup`, takes no such inset
   from authored markup (library gap 44).
@@ -482,11 +482,12 @@ showcase's `tests/setupBrowser.ts` does; no package exports them.
   empty value, and read the color of its `::placeholder` pseudo-element composited over the
   field's backdrop.
 - Collect state marks as the checked and indeterminate check inputs, the active pills, the
-  active page links, the active list items, the pressed or `active` buttons, the validated
-  fields, and the unchecked check boxes, radios, and switches.
+  active page links, the active list items, the selected listbox options, the pressed or
+  `active` buttons, the validated fields, and the unchecked check boxes, radios, and switches.
 - Read a state mark by compositing its fill, or a validated field's top border, over its
   parent's backdrop and measuring it against that backdrop. Read an unchecked box by its top
-  border composited over the box's own fill.
+  border composited over the box's own fill, and a pressed selector inside an active list row by
+  that row's fill.
 - Read a focus ring after a key press, so each control that script focuses matches
   `:focus-visible`: its outline style and width, its box shadow, and the contrast of its
   color against the surface behind it, and whether an ancestor that clips the inline axis

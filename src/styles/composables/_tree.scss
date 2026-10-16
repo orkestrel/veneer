@@ -13,17 +13,10 @@
 		cursor: pointer;
 	}
 
+	// Every row reserves the chevron's box, so a leaf's text lines up with a parent's. The chevron
+	// points toward the reading direction while its branch is closed and turns down as it opens.
 	[data-vn-tree] > [role='treeitem']::before {
-		display: inline-block;
-		inline-size: calc(var(--bs-border-width) * 7);
-		block-size: calc(var(--bs-border-width) * 7);
-		margin-inline-end: 0.75em;
-		vertical-align: middle;
-		pointer-events: none;
-		content: '';
-		border-color: currentcolor;
-		border-style: solid;
-		border-width: 0 calc(var(--bs-border-width) * 2) calc(var(--bs-border-width) * 2) 0;
+		@include chevron($side: start);
 		transform: rotate(-45deg);
 		visibility: hidden;
 	}

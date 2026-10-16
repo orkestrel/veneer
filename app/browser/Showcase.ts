@@ -609,13 +609,12 @@ export class Showcase {
 				link.classList.toggle('active', link.hasAttribute('aria-current'))
 			if (link.closest('[data-workbench-examples], [data-workbench-pages]') !== null)
 				link.classList.toggle('active', link.hasAttribute('aria-current'))
-			// The current Contents row paints the subtle selection across its indent, as Go to's active
-			// option does, so its link takes the row's ink and weight and paints nothing of its own.
+			// The current Contents link is Bootstrap's active pill inside its row, so it drops the body
+			// link ink that would override the pill's own and keeps its weight.
 			if (link.parentElement?.matches('[role="treeitem"]')) {
 				const here = link.hash === location
 				link.classList.toggle('link-body-emphasis', !here)
-				link.classList.toggle('text-reset', here)
-				link.classList.toggle('fw-semibold', here)
+				link.classList.toggle('active', here)
 				if (here) {
 					link.parentElement.setAttribute('aria-current', 'location')
 					this.#unfold(link.parentElement)

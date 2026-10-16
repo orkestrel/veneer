@@ -265,7 +265,6 @@ describe('Customize', () => {
 			'#0b5ed7',
 		])
 		expect(rows.get('--vn-tree-indent')).toStrictEqual(['[data-vn-tree]', '1.25rem', '1.25rem'])
-		expect(rows.get('--vn-details-marker')?.[2]).toBe('polygon(25% 0, 85% 50%, 25% 100%)')
 		expect([...rows.values()].filter((cells) => cells.some((cell) => cell === ''))).toStrictEqual(
 			[],
 		)
@@ -1218,7 +1217,8 @@ describe('getting started sections', () => {
 		const mirrored = readFrame()
 		expect(mirrored[0]).not.toBe('none')
 		expect(mirrored[2]).toBe(true)
-		// Control: a copy of the frame read left to right draws the unturned marks and the reverse order.
+		// Control: a copy of the frame read left to right turns both chevrons toward the other side and
+		// reverses the order.
 		const copy = frame.cloneNode(true)
 		if (!(copy instanceof HTMLElement)) throw new TypeError('The frame copy is no element')
 		requireValue(frame.parentElement).append(copy)
@@ -1234,7 +1234,7 @@ describe('getting started sections', () => {
 				requireValue(copy.querySelector('.nav-link')).getBoundingClientRect().left >
 					requireValue([...copy.querySelectorAll('.nav-link')].at(-1)).getBoundingClientRect().left,
 			]
-			expect(plain[0]).toBe('none')
+			expect(plain[0]).not.toBe(mirrored[0])
 			expect(plain[1]).not.toBe(mirrored[1])
 			expect(plain[2]).toBe(false)
 		} finally {
@@ -1590,7 +1590,7 @@ describe('reference actions with nothing to do', () => {
 	})
 })
 
-describe('Suggestion lists, Status dots, Scrollspy, and Quiet selection', () => {
+describe('Suggestion lists, Status dots, and Scrollspy', () => {
 	it('filters the tall port list by folded words, paints each match, writes the count sentence after the settle, and bounds the open list at its height token', async () => {
 		await buildShowcase()
 		await clickContents('Suggestion lists')
@@ -1908,47 +1908,6 @@ describe('Suggestion lists, Status dots, Scrollspy, and Quiet selection', () => 
 		)
 		expect(frames).toEqual([false, true])
 		expect(requireValue(shrinking).parentElement?.classList.contains('min-w-0')).toBe(true)
-	})
-
-	it('paints the scoped active row, current pill, pressed toggle, and active suggestions with the subtle fill beside the solid stock fill', async () => {
-		await buildShowcase()
-		await clickContents('Quiet selection')
-		const section = requireValue(document.getElementById('quiet-selection'))
-		const probe = section.appendChild(document.createElement('span'))
-		probe.className = 'bg-primary-subtle text-primary-emphasis'
-		const subtle = readStyle(probe, 'background-color')
-		const edge = readStyle(probe, 'color')
-		probe.remove()
-		const readFill = (element: Element): readonly string[] => [
-			readStyle(element, 'background-color'),
-			readStyle(element, 'border-inline-start-color'),
-		]
-		for (const selector of [
-			'.list-group-item.active',
-			'.nav-link.active',
-			'button[aria-pressed="true"]',
-		]) {
-			const stock = [...section.querySelectorAll(selector)].filter(
-				(element) => element.closest('.select-subtle') === null,
-			)
-			const quiet = [...section.querySelectorAll(selector)].filter(
-				(element) => element.closest('.select-subtle') !== null,
-			)
-			expect([selector, stock.length, quiet.length]).toStrictEqual([selector, 1, 1])
-			expect(readFill(requireValue(quiet[0]))).toStrictEqual([subtle, edge])
-			expect(readStyle(requireValue(stock[0]), 'background-color')).not.toBe(subtle)
-		}
-		for (const name of ['Port of loading', 'Carrier']) {
-			await clickAccessible('combobox', name)
-			await pressKeys('{ArrowDown}')
-			const field = resolveRendered('combobox', name)
-			const option = requireValue(
-				document.getElementById(requireValue(field.getAttribute('aria-activedescendant'))),
-			)
-			expect([name, option.closest('.select-subtle') !== null]).toStrictEqual([name, true])
-			expect(readStyle(option, 'background-color')).toBe(subtle)
-			await pressKeys('{Escape}')
-		}
 	})
 })
 

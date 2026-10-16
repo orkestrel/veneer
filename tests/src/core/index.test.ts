@@ -144,7 +144,6 @@ describe('src core entry', () => {
 			'--vn-btn-warning-focus-rgb',
 			'--vn-btn-warning-hover-bg',
 			'--vn-btn-warning-hover-border',
-			'--vn-details-marker',
 			'--vn-drag-color',
 			'--vn-drag-opacity',
 			'--vn-drag-size',
@@ -277,7 +276,7 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(79)
+		expect(leaves).toHaveLength(78)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['keycap'], 'keycap'],
 			[['steps'], 'steps'],
@@ -289,7 +288,6 @@ describe('src core entry', () => {
 			[['tags', 'input'], 'tags-input'],
 			[['form', 'control', 'flush'], 'form-control-flush'],
 			[['navbar', 'nav'], 'navbar-nav'],
-			[['select', 'subtle'], 'select-subtle'],
 		])
 		expect(paths.get('btn.close')).toBeUndefined()
 		expect(Object.keys(CLASS_NAMES.bootstrap).sort()).toStrictEqual([
