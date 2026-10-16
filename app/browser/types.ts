@@ -475,6 +475,8 @@ export interface Section {
 	/** Names the provenance of a reference section; area destinations omit it. */
 	readonly kind?: 'bootstrap-class' | 'veneer-engine' | 'veneer-class' | 'native'
 	readonly tabs?: readonly string[]
+	/** The Bootstrap Icons name Go to shows beside the destination; area destinations declare it, reference sections omit it. */
+	readonly icon?: string
 }
 
 /**

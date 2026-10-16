@@ -104,8 +104,9 @@ accents kept, and never a code. In the combobox the select holds the value and t
 the label.
 
 Where a listbox groups its options, give every group label a glyph, the Recent group's
-included, and keep each option at the stock item inset, so its text starts under the label's
-glyph, set back from the label's text, and the groups stagger as command palettes set them.
+included, and give each option `hstack gap-2` with its own leading glyph and `ps-5`, so its
+glyph starts under the label's text and its text sits further in, as a tree sets its rows. Use
+`hstack`, never `d-flex`, so a filtered option's `[hidden]` still wins.
 Write the label in `text-body-secondary`, because Bootstrap's dropdown header
 ink falls under the 4.5:1 bar on a menu in the dark color mode. Where the engine writes the group label and the
 options itself, as the combobox does from an `optgroup`, compose no inset in the markup and

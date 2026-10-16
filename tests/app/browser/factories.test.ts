@@ -1600,8 +1600,28 @@ describe('createGoTo', () => {
 		expect(options.map((option) => readName(option))).toEqual(
 			destinations.map((section) => section.title),
 		)
-		// Each option keeps the stock item inset, under its label's glyph and back from its text.
-		expect(options.every((option) => option.className === 'dropdown-item text-wrap')).toBe(true)
+		// Each option leads with its own glyph, set under its label's text, and its text sits further in.
+		expect(
+			options.every((option) => option.className === 'dropdown-item text-wrap hstack gap-2 ps-5'),
+		).toBe(true)
+		for (const [index, section] of destinations.entries()) {
+			const option = requireValue(options[index])
+			const glyph = requireValue(option.firstElementChild)
+			expect(glyph.matches(`svg.bi-${section.icon ?? 'hash'}.flex-shrink-0.fs-6`)).toBe(true)
+		}
+		expect(
+			options
+				.find((option) => option.getAttribute('href') === '#board')
+				?.firstElementChild?.matches('svg.bi-kanban'),
+		).toBe(true)
+		expect(
+			options
+				.find((option) => option.getAttribute('href') === '#breakpoints')
+				?.firstElementChild?.matches('svg.bi-hash'),
+		).toBe(true)
+		for (const badge of listbox.querySelectorAll('.badge')) {
+			expect(badge.className).toBe('badge text-bg-secondary')
+		}
 		expect(links.map((link) => readName(link))).toEqual(SECTIONS.map((section) => section.title))
 		const named = groups.slice(1)
 		const populated = GROUPS.filter((group) => group.sections.length > 0)
