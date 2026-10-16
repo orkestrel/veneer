@@ -3260,9 +3260,13 @@ export interface ResizerChange {
 
 /** Maps captured gesture and column-width transition notifications. */
 export interface ResizerEventMap {
+	/** Announces a captured pointer gesture before it begins; preventing the event refuses the gesture. Keyboard, double click, and API changes emit no start. */
 	readonly start: ComponentEvent<{ readonly column: number }>
+	/** Proposes a transition before any width is written; every change trades width with the next column too. Preventing the event refuses the change. */
 	readonly resize: ComponentEvent<ResizerChange>
+	/** Reports a committed transition after the widths are written; every change also moves the next column. */
 	readonly change: ComponentEvent<ResizerChange>
+	/** Closes a captured pointer gesture after its capture is released, and reports whether the widths were rolled back. Keyboard, double click, and API changes emit no end. */
 	readonly end: ComponentEvent<{ readonly column: number; readonly canceled: boolean }>
 }
 

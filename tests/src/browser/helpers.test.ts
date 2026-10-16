@@ -233,6 +233,22 @@ describe('touch workaround ownership', () => {
 			root.remove()
 		}
 	})
+	it('judges a connected button label by rendering, so hidden text keeps the button icon-only', () => {
+		const root = render(
+			'<button id="rendered"><svg aria-hidden="true"></svg><span style="display:none">Copy</span></button><button id="shown"><svg aria-hidden="true"></svg><span>Copy</span></button>',
+		)
+		document.body.append(root)
+		try {
+			const rendered = buildButtonLabel(requireValue(root.querySelector('#rendered')), 'Copied')
+			expect(rendered[1]).toBeInstanceOf(HTMLSpanElement)
+			expect(rendered[1] instanceof Element && rendered[1].className).toBe('visually-hidden')
+			const shown = buildButtonLabel(requireValue(root.querySelector('#shown')), 'Copied')
+			expect(shown[1]?.nodeType).toBe(Node.TEXT_NODE)
+			expect(shown[1]?.textContent).toBe(' Copied')
+		} finally {
+			root.remove()
+		}
+	})
 	it('builds the decorative confirmation glyph', () => {
 		const icon = buildConfirmIcon(document)
 		expect(icon.namespaceURI).toBe('http://www.w3.org/2000/svg')

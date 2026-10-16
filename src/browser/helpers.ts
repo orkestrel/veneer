@@ -1581,8 +1581,9 @@ export function describeCopyResult(error: DOMException | undefined): string {
  * @remarks
  * A direct child element that holds no text is an icon and stays. Every other child gives way to
  * the word. When the button shows no text, as an icon button whose name sits in a
- * `visually-hidden` span does, the word takes a `visually-hidden` span as well, so the button keeps
- * its look. The returned icons are the button's own nodes, and the caller places them.
+ * `visually-hidden` span does, or whose text a breakpoint utility hides, the word takes a
+ * `visually-hidden` span as well, so the button keeps its look. A connected button judges its text
+ * by rendering; a detached one by the `visually-hidden` class and the `hidden` attribute. The returned icons are the button's own nodes, and the caller places them.
  * @param button - Button whose children supply the icons and the visible-text reading.
  * @param word - Label text.
  * @returns The icons in order, then the word.
@@ -1597,10 +1598,15 @@ export function buildButtonLabel(button: Element, word: string): readonly Node[]
 	const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT)
 	let shown = false
 	for (let node = walker.nextNode(); node !== null && !shown; node = walker.nextNode()) {
-		const hidden = node.parentElement?.closest(
+		const parent = node.parentElement
+		const hidden = parent?.closest(
 			`.${CLASS_NAMES.bootstrap.components.visually.hidden.base}, [hidden]`,
 		)
-		shown = (node.textContent ?? '').trim() !== '' && !(hidden && button.contains(hidden))
+		// A connected button judges its text by rendering, so text a breakpoint utility hides counts as hidden.
+		shown =
+			(node.textContent ?? '').trim() !== '' &&
+			!(hidden && button.contains(hidden)) &&
+			(!button.isConnected || parent?.checkVisibility() !== false)
 	}
 	if (shown)
 		return Object.freeze([...icons, document.createTextNode(icons.length ? ` ${word}` : word)])

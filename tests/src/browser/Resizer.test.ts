@@ -10,8 +10,80 @@ import {
 } from '@src/browser'
 import { cdp, userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
-import { isCDPSender, readAXNode, readCDPPoint, renderResizerFixture } from '../../setupBrowser.js'
+import type { CDPSender } from '../../setupBrowser.js'
+import {
+	isCDPSender,
+	readAXNode,
+	readCDPPoint,
+	releaseTouch,
+	renderResizerFixture,
+	sendTouch,
+} from '../../setupBrowser.js'
 import 'bootstrap/dist/css/bootstrap.css'
+
+function readSession(): CDPSender {
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	return session
+}
+
+function readSeparatorPoint(
+	separator: HTMLElement,
+	shift = 0,
+): { readonly x: number; readonly y: number } {
+	const box = separator.getBoundingClientRect()
+	return readCDPPoint(separator, { x: box.width / 2 + shift, y: box.height / 2 })
+}
+
+async function pressMouse(
+	session: CDPSender,
+	point: { readonly x: number; readonly y: number },
+): Promise<void> {
+	await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point })
+	await session.send('Input.dispatchMouseEvent', {
+		type: 'mousePressed',
+		...point,
+		button: 'left',
+		buttons: 1,
+		clickCount: 1,
+	})
+}
+
+async function dragMouse(
+	session: CDPSender,
+	point: { readonly x: number; readonly y: number },
+): Promise<void> {
+	await session.send('Input.dispatchMouseEvent', {
+		type: 'mouseMoved',
+		...point,
+		button: 'left',
+		buttons: 1,
+	})
+}
+
+async function releaseMouse(
+	session: CDPSender,
+	point: { readonly x: number; readonly y: number },
+): Promise<void> {
+	await session.send('Input.dispatchMouseEvent', {
+		type: 'mouseReleased',
+		...point,
+		button: 'left',
+		buttons: 0,
+		clickCount: 1,
+	})
+}
+
+async function parkMouse(session: CDPSender): Promise<void> {
+	await session.send('Input.dispatchMouseEvent', {
+		type: 'mouseReleased',
+		x: 0,
+		y: 0,
+		button: 'left',
+		buttons: 0,
+	})
+	await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+}
 
 describe('Resizer', () => {
 	it('keeps the authored layout at rest and trades one column edge with the next column at a constant row width', () => {
@@ -287,6 +359,254 @@ describe('Resizer', () => {
 				buttons: 0,
 			})
 			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+		}
+	})
+
+	it('reads start, resize, change, and end in order across one release and one Escape rollback', async () => {
+		const { host, table, separators } = renderResizerFixture()
+		const order = createRecorder<readonly [string]>()
+		const resizer = createResizer(table, {
+			on: {
+				start: () => order.handler('start'),
+				resize: () => order.handler('resize'),
+				change: (event) => order.handler(`change:${event.detail.by}`),
+				end: (event) => order.handler(`end:${event.detail.canceled}`),
+			},
+		})
+		const separator = requireValue(separators[1])
+		const session = readSession()
+		try {
+			for (const ending of ['release', 'escape']) {
+				const origin = readSeparatorPoint(separator)
+				const destination = readSeparatorPoint(separator, 12)
+				await pressMouse(session, origin)
+				await dragMouse(session, destination)
+				if (ending === 'escape') await userEvent.keyboard('{Escape}')
+				await releaseMouse(session, destination)
+			}
+			expect(order.calls.map(([name]) => name)).toEqual([
+				'start',
+				'resize',
+				'change:pointer',
+				'end:false',
+				'start',
+				'resize',
+				'change:pointer',
+				'change:restore',
+				'end:true',
+			])
+		} finally {
+			resizer.destroy()
+			host.remove()
+			await parkMouse(session)
+		}
+	})
+
+	it('refuses a gesture whose start is prevented and keeps a drag alive through a vetoed resize', async () => {
+		const { host, table, separators } = renderResizerFixture()
+		const ended = createRecorder<readonly [ResizerEventMap['end']]>()
+		const changed = createRecorder<readonly [ResizerEventMap['change']]>()
+		let refuse = true
+		let veto = true
+		const resizer = createResizer(table, {
+			on: {
+				start: (event) => {
+					if (refuse) event.preventDefault()
+				},
+				resize: (event) => {
+					if (veto) event.preventDefault()
+				},
+				change: changed.handler,
+				end: ended.handler,
+			},
+		})
+		const separator = requireValue(separators[1])
+		const session = readSession()
+		try {
+			const origin = readSeparatorPoint(separator)
+			await pressMouse(session, origin)
+			expect(resizer.resizing).toBe(false)
+			expect(table.hasAttribute('data-vn-resizing')).toBe(false)
+			await dragMouse(session, readSeparatorPoint(separator, 12))
+			await releaseMouse(session, readSeparatorPoint(separator, 12))
+			expect(changed.count).toBe(0)
+			expect(ended.count).toBe(0)
+			refuse = false
+			await pressMouse(session, origin)
+			expect(resizer.resizing).toBe(true)
+			await dragMouse(session, readSeparatorPoint(separator, 12))
+			expect(changed.count).toBe(0)
+			expect(resizer.resizing).toBe(true)
+			veto = false
+			await dragMouse(session, readSeparatorPoint(separator, 14))
+			await waitForCondition('the drag continues after the veto', () => changed.count > 0)
+			await releaseMouse(session, readSeparatorPoint(separator, 14))
+			expect(resizer.resizing).toBe(false)
+			expect(ended.calls.map((call) => call[0].detail.canceled)).toEqual([false])
+		} finally {
+			resizer.destroy()
+			host.remove()
+			await parkMouse(session)
+		}
+	})
+
+	it('rolls back and ends a gesture when the capture is released and when a touch is canceled', async () => {
+		const { host, table, cells, separators } = renderResizerFixture()
+		const ended = createRecorder<readonly [ResizerEventMap['end']]>()
+		const resizer = createResizer(table, { on: { end: ended.handler } })
+		const separator = requireValue(separators[1])
+		const session = readSession()
+		let pointer = -1
+		separator.addEventListener('pointerdown', (event) => {
+			pointer = event.pointerId
+		})
+		const width = (): number => requireValue(cells[1]).getBoundingClientRect().width
+		// Unproven: a window blur and a hidden document also end a gesture, but a headless Chromium
+		// page can neither lose window focus nor become hidden, and neither is simulated here.
+		// A headed run that switches to another window and to another tab mid-drag would prove them.
+		const verify = (name: string, index: number, start: number): void => {
+			expect([name, resizer.resizing]).toEqual([name, false])
+			expect([name, table.hasAttribute('data-vn-resizing')]).toEqual([name, false])
+			expect(width()).toBeCloseTo(start, 0)
+			expect([name, ended.calls.length]).toEqual([name, index + 1])
+			expect(ended.calls.at(-1)?.[0].detail).toEqual({ column: 1, canceled: true })
+		}
+		try {
+			const start = width()
+			const destination = readSeparatorPoint(separator, 12)
+			await pressMouse(session, readSeparatorPoint(separator))
+			expect(resizer.resizing).toBe(true)
+			await dragMouse(session, destination)
+			await waitForCondition(
+				'lost capture follows the pointer',
+				() => Math.abs(width() - start - 12) < 1,
+			)
+			separator.releasePointerCapture(pointer)
+			await waitForCondition('the lost capture ends the gesture', () => !resizer.resizing)
+			verify('lostpointercapture', 0, start)
+			await releaseMouse(session, destination)
+			await sendTouch(session, 'touchStart', separator, { x: 2, y: 10 })
+			await waitForCondition('the touch starts the gesture', () => resizer.resizing)
+			await sendTouch(session, 'touchMove', separator, { x: 14, y: 10 })
+			await waitForCondition(
+				'pointercancel follows the touch',
+				() => Math.abs(width() - start - 12) < 1,
+			)
+			await sendTouch(session, 'touchCancel')
+			await waitForCondition('the cancellation ends the gesture', () => !resizer.resizing)
+			verify('pointercancel', 1, start)
+		} finally {
+			resizer.destroy()
+			host.remove()
+			await releaseTouch(session)
+			await parkMouse(session)
+		}
+	})
+
+	it('releases the pointer capture and the gesture on destroy mid-drag', async () => {
+		const { host, table, separators } = renderResizerFixture()
+		const ended = createRecorder<readonly [ResizerEventMap['end']]>()
+		const resizer = createResizer(table, { on: { end: ended.handler } })
+		const separator = requireValue(separators[1])
+		const session = readSession()
+		let pointer = -1
+		separator.addEventListener('pointerdown', (event) => {
+			pointer = event.pointerId
+		})
+		try {
+			await pressMouse(session, readSeparatorPoint(separator))
+			expect(separator.hasPointerCapture(pointer)).toBe(true)
+			resizer.destroy()
+			expect(separator.hasPointerCapture(pointer)).toBe(false)
+			expect(resizer.resizing).toBe(false)
+			expect(ended.count).toBe(0)
+		} finally {
+			resizer.destroy()
+			host.remove()
+			await parkMouse(session)
+		}
+	})
+
+	it('ends a drag when the captured separator is removed from the document', async () => {
+		const { host, table, separators } = renderResizerFixture()
+		const resizer = createResizer(table)
+		const separator = requireValue(separators[1])
+		const session = readSession()
+		try {
+			const origin = readSeparatorPoint(separator)
+			await pressMouse(session, origin)
+			expect(resizer.resizing).toBe(true)
+			separator.remove()
+			await releaseMouse(session, origin)
+			await waitForCondition('the removed separator ends the gesture', () => !resizer.resizing)
+			expect(table.hasAttribute('data-vn-resizing')).toBe(false)
+			expect(separator.hasAttribute('data-vn-resizing')).toBe(false)
+		} finally {
+			resizer.destroy()
+			host.remove()
+			await parkMouse(session)
+		}
+	})
+
+	it('commits no further width once the gesture separator turns aria-disabled', async () => {
+		const { host, table, separators } = renderResizerFixture()
+		const separator = requireValue(separators[1])
+		const changed = createRecorder<readonly [ResizerEventMap['change']]>()
+		const resizer = createResizer(table, {
+			on: {
+				change: (event) => {
+					changed.handler(event)
+					separator.setAttribute('aria-disabled', 'true')
+				},
+			},
+		})
+		const session = readSession()
+		try {
+			await pressMouse(session, readSeparatorPoint(separator))
+			await dragMouse(session, readSeparatorPoint(separator, 12))
+			await waitForCondition('the first move commits', () => changed.count === 1)
+			const sizes = resizer.sizes
+			await dragMouse(session, readSeparatorPoint(separator, 30))
+			await new Promise<void>((resolve) => setTimeout(resolve, 50))
+			expect(changed.count).toBe(1)
+			expect(resizer.sizes).toBe(sizes)
+			await releaseMouse(session, readSeparatorPoint(separator, 30))
+			expect(resizer.resizing).toBe(false)
+		} finally {
+			resizer.destroy()
+			host.remove()
+			await parkMouse(session)
+		}
+	})
+
+	it('refuses keys, presses, and double clicks on an aria-disabled separator', async () => {
+		const { host, table, separators } = renderResizerFixture()
+		const started = createRecorder<readonly [ResizerEventMap['start']]>()
+		const resizer = createResizer(table, { on: { start: started.handler } })
+		const separator = requireValue(separators[1])
+		const session = readSession()
+		try {
+			expect(resizer.resize(1, 40)).toBe(true)
+			const sizes = resizer.sizes
+			separator.setAttribute('aria-disabled', 'true')
+			separator.focus()
+			await userEvent.keyboard('{ArrowRight}{ArrowLeft}{Home}{End}')
+			expect(resizer.sizes).toBe(sizes)
+			await userEvent.keyboard('{Enter}')
+			expect(resizer.sizes).toBe(sizes)
+			await pressMouse(session, readSeparatorPoint(separator))
+			expect(resizer.resizing).toBe(false)
+			expect(started.count).toBe(0)
+			await releaseMouse(session, readSeparatorPoint(separator))
+			separator.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+			expect(resizer.sizes).toBe(sizes)
+			separator.removeAttribute('aria-disabled')
+			separator.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+			expect(resizer.sizes).toBeUndefined()
+		} finally {
+			resizer.destroy()
+			host.remove()
+			await parkMouse(session)
 		}
 	})
 
