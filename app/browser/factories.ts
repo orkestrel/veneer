@@ -1288,10 +1288,11 @@ export function createGoTo(
 	const emptyBody = buildElement(
 		document,
 		'div',
-		'd-flex flex-column align-items-center justify-content-center text-center py-5',
+		'd-flex flex-column align-items-center text-center py-5',
 	)
 	const icon = createIcon(document, 'search')
-	icon.classList.add('fs-1', 'text-body-tertiary')
+	icon.classList.add('fs-1', 'lh-1', 'mb-2', 'text-body-secondary')
+	icon.setAttribute('aria-hidden', 'true')
 	emptyBody.append(
 		icon,
 		buildElement(document, 'h3', 'h6 mb-1', 'No matching sections'),
@@ -2204,12 +2205,13 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	const emptyBody = buildElement(
 		document,
 		'div',
-		'd-flex flex-column align-items-center justify-content-center text-center py-5',
+		'd-flex flex-column align-items-center text-center py-5',
 	)
 	empty.id = 'contents-empty'
 	empty.hidden = true
 	const emptyIcon = createIcon(document, 'search')
-	emptyIcon.classList.add('fs-1', 'text-body-tertiary')
+	emptyIcon.classList.add('fs-1', 'lh-1', 'mb-2', 'text-body-secondary')
+	emptyIcon.setAttribute('aria-hidden', 'true')
 	emptyBody.append(
 		emptyIcon,
 		buildElement(document, 'h3', 'h6 mb-1', 'No matching sections'),
