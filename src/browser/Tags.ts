@@ -560,7 +560,8 @@ export class Tags implements TagsInterface {
 
 	#reset(event: Event): void {
 		if (event.target !== this.#control.form) return
-		queueMicrotask(() => {
+		const signal = this.#lifetime.signal
+		const timer = setTimeout(() => {
 			if (this.destroyed || event.defaultPrevented) return
 			for (const option of this.#created) option.remove()
 			this.#created.clear()
@@ -569,7 +570,8 @@ export class Tags implements TagsInterface {
 			this.#silence()
 			this.refresh()
 			this.#announce('reset', '')
-		})
+		}, 0)
+		signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
 	}
 
 	#announce(reason: TagsNotice['reason'], label: string, count = this.values.length): void {
