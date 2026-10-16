@@ -7,6 +7,15 @@ import { cdp, userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
 import { isCDPSender, parkShowcasePointer, readCDPPoint } from '../../setupBrowser.js'
 
+function swallowErrors(recorder: ReturnType<typeof createRecorder<readonly [Event]>>): () => void {
+	const handler = (event: Event): void => {
+		event.preventDefault()
+		recorder.handler(event)
+	}
+	window.addEventListener('error', handler)
+	return () => window.removeEventListener('error', handler)
+}
+
 describe('Confirm', () => {
 	it('arms on the first click, holds the press back, and acts on the second click', async () => {
 		const root = render(
@@ -35,6 +44,7 @@ describe('Confirm', () => {
 			expect(arms.count).toBe(1)
 			expect(button.textContent).toBe(' Confirm')
 			expect(button.hasAttribute('data-vn-armed')).toBe(true)
+			expect(button.hasAttribute('aria-label')).toBe(false)
 			expect(button.firstElementChild?.getAttribute('aria-hidden')).toBe('true')
 			expect(button.firstElementChild?.querySelector('path')).not.toBeNull()
 			expect(button.className).toBe('btn btn-outline-danger')
@@ -264,6 +274,238 @@ describe('Confirm', () => {
 		} finally {
 			confirm.destroy()
 			root.remove()
+		}
+	})
+
+	it('arms only a press the when option accepts', async () => {
+		const root = render('<button type="button">Remove</button>')
+		document.body.append(root)
+		const button = requireValue(root.querySelector('button'))
+		const clicks = createRecorder<readonly [Event]>()
+		button.addEventListener('click', clicks.handler)
+		let gate = false
+		const confirm = createConfirm(button, { when: () => gate })
+		try {
+			await userEvent.click(button)
+			expect(confirm.armed).toBe(false)
+			expect(clicks.count).toBe(1)
+			expect(button.textContent).toBe('Remove')
+			gate = true
+			await userEvent.click(button)
+			expect(confirm.armed).toBe(true)
+			expect(clicks.count).toBe(1)
+			gate = false
+			await userEvent.click(button)
+			expect(confirm.armed).toBe(false)
+			expect(clicks.count).toBe(2)
+		} finally {
+			confirm.destroy()
+			root.remove()
+			await parkShowcasePointer()
+		}
+	})
+
+	it('moves focus to the armed button so Escape disarms after an unfocused press', async () => {
+		const root = render('<input aria-label="Elsewhere"><button type="button">Remove</button>')
+		document.body.append(root)
+		const button = requireValue(root.querySelector('button'))
+		const input = requireValue(root.querySelector('input'))
+		const confirm = createConfirm(button)
+		try {
+			input.focus()
+			button.click()
+			expect(confirm.armed).toBe(true)
+			expect(document.activeElement).toBe(button)
+			await userEvent.keyboard('{Escape}')
+			expect(confirm.armed).toBe(false)
+			expect(button.textContent).toBe('Remove')
+			expect(document.activeElement).toBe(button)
+		} finally {
+			confirm.destroy()
+			root.remove()
+		}
+	})
+
+	it('reads the armed word as the accessible name of an aria-labelled host', async () => {
+		const root = render('<button type="button" aria-label="Close compose">x</button>')
+		document.body.append(root)
+		const button = requireValue(root.querySelector('button'))
+		const confirm = createConfirm(button)
+		try {
+			button.focus()
+			await userEvent.keyboard('{Enter}')
+			expect(confirm.armed).toBe(true)
+			await expect.element(button).toHaveAccessibleName('Confirm')
+			await userEvent.keyboard('{Escape}')
+			expect(confirm.armed).toBe(false)
+			await expect.element(button).toHaveAccessibleName('Close compose')
+			await userEvent.keyboard('{Enter}')
+			expect(confirm.armed).toBe(true)
+			await expect.element(button).toHaveAccessibleName('Confirm')
+			await userEvent.keyboard('{Enter}')
+			expect(confirm.armed).toBe(false)
+			await expect.element(button).toHaveAccessibleName('Close compose')
+		} finally {
+			confirm.destroy()
+			root.remove()
+		}
+	})
+
+	it('reads the armed word over an aria-labelledby name and restores it on disarm', async () => {
+		const root = render(
+			'<span id="confirm-name">Close compose</span><button type="button" aria-labelledby="confirm-name">x</button>',
+		)
+		document.body.append(root)
+		const button = requireValue(root.querySelector('button'))
+		const confirm = createConfirm(button)
+		try {
+			await expect.element(button).toHaveAccessibleName('Close compose')
+			button.focus()
+			await userEvent.keyboard('{Enter}')
+			expect(confirm.armed).toBe(true)
+			expect(button.hasAttribute('aria-labelledby')).toBe(false)
+			await expect.element(button).toHaveAccessibleName('Confirm')
+			await userEvent.keyboard('{Escape}')
+			expect(confirm.armed).toBe(false)
+			expect(button.getAttribute('aria-labelledby')).toBe('confirm-name')
+			await expect.element(button).toHaveAccessibleName('Close compose')
+		} finally {
+			confirm.destroy()
+			root.remove()
+		}
+	})
+
+	it('holds the press back and rethrows when the when option throws', async () => {
+		const root = render('<button type="button">Remove</button>')
+		document.body.append(root)
+		const button = requireValue(root.querySelector('button'))
+		const clicks = createRecorder<readonly [Event]>()
+		const errors = createRecorder<readonly [Event]>()
+		button.addEventListener('click', clicks.handler)
+		const stop = swallowErrors(errors)
+		const confirm = createConfirm(button, {
+			when: () => {
+				throw new Error('when failed')
+			},
+		})
+		try {
+			await userEvent.click(button)
+			expect(clicks.count).toBe(0)
+			expect(confirm.armed).toBe(false)
+			expect(errors.count).toBe(1)
+		} finally {
+			stop()
+			confirm.destroy()
+			root.remove()
+			await parkShowcasePointer()
+		}
+	})
+
+	it('has armed before the arm event moves focus', () => {
+		const root = render('<input aria-label="Elsewhere"><button type="button">Remove</button>')
+		document.body.append(root)
+		const button = requireValue(root.querySelector('button'))
+		const input = requireValue(root.querySelector('input'))
+		const seen: boolean[] = []
+		const confirm = createConfirm(button)
+		button.addEventListener('focus', () => seen.push(confirm.armed))
+		try {
+			input.focus()
+			button.click()
+			expect(seen).toEqual([true])
+		} finally {
+			confirm.destroy()
+			root.remove()
+		}
+	})
+
+	it('holds back a real double click on an armed button whose when now declines', async () => {
+		const root = render('<button type="button">Remove</button>')
+		document.body.append(root)
+		const button = requireValue(root.querySelector('button'))
+		const clicks = createRecorder<readonly [MouseEvent]>()
+		button.addEventListener('click', clicks.handler)
+		let gate = true
+		const confirm = createConfirm(button, { when: () => gate })
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+		try {
+			button.click()
+			expect(confirm.armed).toBe(true)
+			gate = false
+			const point = readCDPPoint(button, { x: 10, y: 10 })
+			await session.send('Input.dispatchMouseEvent', {
+				type: 'mousePressed',
+				...point,
+				button: 'left',
+				buttons: 1,
+				clickCount: 2,
+			})
+			await session.send('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...point,
+				button: 'left',
+				buttons: 0,
+				clickCount: 2,
+			})
+			expect(clicks.count).toBe(0)
+			expect(confirm.armed).toBe(true)
+		} finally {
+			confirm.destroy()
+			root.remove()
+			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+		}
+	})
+
+	it('arms a button below the fold without scrolling', () => {
+		const root = render(
+			'<input aria-label="Top"><div style="height: 3000px"></div><button type="button">Remove</button>',
+		)
+		document.body.append(root)
+		const button = requireValue(root.querySelector('button'))
+		const input = requireValue(root.querySelector('input'))
+		const confirm = createConfirm(button)
+		try {
+			window.scrollTo(0, 0)
+			input.focus()
+			button.click()
+			expect(confirm.armed).toBe(true)
+			expect(document.activeElement).toBe(button)
+			expect(window.scrollY).toBe(0)
+		} finally {
+			confirm.destroy()
+			root.remove()
+		}
+	})
+
+	it('leaves nothing held when describe throws and arms on the next press', async () => {
+		const root = render('<button type="button">Remove</button>')
+		document.body.append(root)
+		const button = requireValue(root.querySelector('button'))
+		const errors = createRecorder<readonly [Event]>()
+		const stop = swallowErrors(errors)
+		let calls = 0
+		const confirm = createConfirm(button, {
+			describe: () => {
+				calls += 1
+				if (calls === 1) throw new Error('describe failed')
+				return 'Confirm'
+			},
+		})
+		try {
+			await userEvent.click(button)
+			expect(errors.count).toBe(1)
+			expect(confirm.armed).toBe(false)
+			expect(button.hasAttribute('data-vn-armed')).toBe(false)
+			expect(button.hasAttribute('style')).toBe(false)
+			await userEvent.click(button)
+			expect(confirm.armed).toBe(true)
+			expect(button.textContent).toBe(' Confirm')
+		} finally {
+			stop()
+			confirm.destroy()
+			root.remove()
+			await parkShowcasePointer()
 		}
 	})
 
