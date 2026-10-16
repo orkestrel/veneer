@@ -4,6 +4,7 @@ import { STRING_LIMIT } from '@orkestrel/table'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { render } from '@orkestrel/test/browser'
 import {
+	createCollapse,
 	createCollapsePlugin,
 	createVeneerTable,
 	createTablePlugin,
@@ -57,9 +58,18 @@ it('opens a newly expanded detail panel through Collapse, keeps a hidden open ro
 			true,
 			false,
 		])
-		// Collapsing the row returns its retained panel to the authored hidden state.
+		// Closing the row holds the detail row through Collapse's hide, then returns the retained panel
+		// to the authored hidden state, and a second press during the transition is refused.
 		await userEvent.click(button)
+		expect(body.rows.length).toBe(3)
+		expect(panel.classList.contains('collapsing')).toBe(true)
+		expect(collapses.component(createCollapsePlugin(), panel)?.phase).toBe('hiding')
+		expect(model.expansion.keys.size).toBe(1)
+		await userEvent.click(button)
+		expect(body.rows.length).toBe(3)
+		expect(model.expansion.keys.size).toBe(1)
 		await waitForCondition('the detail row closes', () => body.rows.length === 2)
+		expect(model.expansion.keys.size).toBe(0)
 		expect(panel.className).toBe('collapse')
 		expect(collapses.component(createCollapsePlugin(), panel)).toBeUndefined()
 		await userEvent.click(button)
@@ -69,6 +79,303 @@ it('opens a newly expanded detail panel through Collapse, keeps a hidden open ro
 		adapter.destroy()
 		expect(collapses.component(createCollapsePlugin(), panel)).toBeUndefined()
 		expect(panel.className).toBe('collapse')
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+interface DetailTableOptions {
+	readonly motion?: boolean
+	// Panels each detail row places.
+	readonly panels?: number
+	// The row whose detail renders no panel.
+	readonly bare?: string
+	// Registers each panel with an app-owned Collapse before the table adopts it.
+	readonly owned?: boolean
+}
+
+function renderDetailTable(options: DetailTableOptions = {}) {
+	const { motion = true, panels = 1, bare, owned = false } = options
+	const root = render(
+		`<section><button type="button" data-table-expand="page">All</button><table><thead><tr><th>Name</th><th>Open</th></tr></thead><tbody><tr><td>B</td><td><button type="button" data-table-expand>Details</button></td></tr><tr><td>A</td><td><button type="button" data-table-expand>Details</button></td></tr></tbody></table>${motion ? '' : '<style>.collapsing{transition:none!important}</style>'}</section>`,
+	)
+	const host = requireValue(root.querySelector('table'))
+	const body = requireValue(host.tBodies[0])
+	const model = createAdapterTableDocument(host)
+	const adapter = createVeneerTable(host, model, {
+		binding: {
+			scope: requireValue(root.querySelector('section')),
+			detail: (element, row) => {
+				const cell = requireValue(element.cells[0])
+				if (cell.firstElementChild !== null || row['0'] === bare) return
+				for (let index = 0; index < panels; index++) {
+					const panel = document.createElement('div')
+					panel.className = 'collapse'
+					panel.textContent = `Notes ${String(index)} for ${String(row['0'])}`
+					cell.append(panel)
+					if (owned) createCollapse(panel, { toggle: false })
+				}
+			},
+		},
+	})
+	return {
+		root,
+		body,
+		model,
+		adapter,
+		page: requireValue(root.querySelector('button[data-table-expand="page"]')),
+		rows: Array.from(body.querySelectorAll('button[data-table-expand]')),
+	}
+}
+
+it('holds every shown detail row through its hide on a page close and removes each after hidden', async () => {
+	const { root, body, model, adapter, page } = renderDetailTable()
+	try {
+		await userEvent.click(page)
+		await waitForCondition('both detail rows settle open', () =>
+			Array.from(body.querySelectorAll('td > div')).every((panel) =>
+				panel.classList.contains('show'),
+			),
+		)
+		expect(body.rows.length).toBe(4)
+		await userEvent.click(page)
+		const panels = Array.from(body.querySelectorAll('td > div'))
+		expect(body.rows.length).toBe(4)
+		expect(panels.map((panel) => panel.classList.contains('collapsing'))).toEqual([true, true])
+		expect(model.expansion.keys.size).toBe(2)
+		await waitForCondition('both detail rows close', () => body.rows.length === 2)
+		expect(model.expansion.keys.size).toBe(0)
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('completes a close and clears the key when the transition is off, then shows the retained panel on the next open', async () => {
+	const { root, body, model, adapter, rows } = renderDetailTable({ motion: false })
+	const button = requireValue(rows[0])
+	try {
+		await userEvent.click(button)
+		await waitForCondition('the detail row opens', () => body.rows.length === 3)
+		const panel = requireValue(body.querySelector<HTMLElement>('td > div'))
+		await waitForCondition('the panel settles open', () => panel.classList.contains('show'))
+		await userEvent.click(button)
+		await waitForCondition('the detail row closes', () => body.rows.length === 2)
+		expect(model.expansion.keys.size).toBe(0)
+		expect(panel.className).toBe('collapse')
+		await userEvent.click(button)
+		await waitForCondition('the detail row opens again', () => body.rows.length === 3)
+		await waitForCondition('the retained panel shows again', () => panel.classList.contains('show'))
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+// The panel belongs to the app, so its hide outlives the table. The guard under test is the table's
+// close listener, removed with the table's lifetime signal: a late hidden clears no key. The emptied
+// panel and closing sets back it up, so no single removal turns this red.
+it('leaves the key open when an app-owned panel finishes hiding after the table is destroyed', async () => {
+	const { root, body, model, adapter, rows } = renderDetailTable({ owned: true })
+	const button = requireValue(rows[0])
+	try {
+		await userEvent.click(button)
+		await waitForCondition('the detail row opens', () => body.rows.length === 3)
+		const panel = requireValue(body.querySelector<HTMLElement>('td > div'))
+		await waitForCondition('the panel settles open', () => panel.classList.contains('show'))
+		await userEvent.click(button)
+		expect(panel.classList.contains('collapsing')).toBe(true)
+		adapter.destroy()
+		expect(panel.classList.contains('collapsing')).toBe(true)
+		await waitForCondition(
+			'the app-owned panel finishes hiding',
+			() => panel.className === 'collapse',
+		)
+		await waitForDelay(50)
+		expect(model.expansion.keys.size).toBe(1)
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('keeps a row whose filter hides it during the close from reopening over a hidden panel', async () => {
+	const { root, body, model, adapter, rows } = renderDetailTable()
+	const button = requireValue(rows[0])
+	try {
+		await userEvent.click(button)
+		await waitForCondition('the detail row opens', () => body.rows.length === 3)
+		const panel = requireValue(body.querySelector<HTMLElement>('td > div'))
+		await waitForCondition('the panel settles open', () => panel.classList.contains('show'))
+		await userEvent.click(button)
+		model.filter.set({ column: '0', operator: 'equals', value: 'A' })
+		await waitForDelay(500)
+		model.filter.remove()
+		await waitForCondition('the rows return', () => body.rows.length === 2)
+		expect(model.expansion.keys.size).toBe(0)
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('holds no released panel in the closing set, so a later outside hide clears no key', async () => {
+	const { root, body, model, adapter, rows } = renderDetailTable()
+	const button = requireValue(rows[0])
+	try {
+		await userEvent.click(button)
+		await waitForCondition('the detail row opens', () => body.rows.length === 3)
+		const panel = requireValue(body.querySelector<HTMLElement>('td > div'))
+		await waitForCondition('the panel settles open', () => panel.classList.contains('show'))
+		await userEvent.click(button)
+		model.expansion.clear()
+		await waitForCondition('the reset removes the detail row', () => body.rows.length === 2)
+		await userEvent.click(button)
+		await waitForCondition('the row opens again', () => body.rows.length === 3)
+		await waitForCondition('the panel settles open again', () => panel.classList.contains('show'))
+		createCollapse(panel).hide()
+		await waitForCondition('the outside hide completes', () => panel.className === 'collapse')
+		await waitForDelay(50)
+		expect(model.expansion.keys.size).toBe(1)
+		await userEvent.click(button)
+		await waitForCondition('the later close clears', () => body.rows.length === 2)
+		expect(model.expansion.keys.size).toBe(0)
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('hides every panel a detail row holds and clears the key once, after the last hidden', async () => {
+	const { root, body, model, adapter, rows } = renderDetailTable({ panels: 2 })
+	const button = requireValue(rows[0])
+	try {
+		await userEvent.click(button)
+		await waitForCondition('the detail row opens', () => body.rows.length === 3)
+		const panels = Array.from(body.querySelectorAll<HTMLElement>('td > div'))
+		expect(panels.length).toBe(2)
+		await waitForCondition('both panels settle open', () =>
+			panels.every((panel) => panel.classList.contains('show')),
+		)
+		await userEvent.click(button)
+		expect(panels.map((panel) => panel.classList.contains('collapsing'))).toEqual([true, true])
+		expect(model.expansion.keys.size).toBe(1)
+		await waitForCondition('the detail row closes', () => body.rows.length === 2)
+		expect(model.expansion.keys.size).toBe(0)
+		expect(panels.map((panel) => panel.className)).toEqual(['collapse', 'collapse'])
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('applies the opening entries of a prevented request that also closes a row', async () => {
+	const { root, body, model, adapter, rows } = renderDetailTable()
+	const button = requireValue(rows[0])
+	try {
+		await userEvent.click(button)
+		await waitForCondition('the detail row opens', () => body.rows.length === 3)
+		const panel = requireValue(body.querySelector<HTMLElement>('td > div'))
+		await waitForCondition('the panel settles open', () => panel.classList.contains('show'))
+		const closing = requireValue(Array.from(model.expansion.keys)[0])
+		const opening = requireValue(
+			Array.from(body.rows, (row) => row.getAttribute('data-table-key')).find(
+				(key) => key !== null && key !== closing,
+			),
+		)
+		const request = new CustomEvent('table-expand', {
+			cancelable: true,
+			detail: [
+				{ key: closing, expanded: false },
+				{ key: opening, expanded: true },
+			],
+		})
+		adapter.binding.emitter.emit('expand', request)
+		expect(request.defaultPrevented).toBe(true)
+		expect(model.expansion.keys.has(opening)).toBe(true)
+		await waitForCondition('the closed row leaves', () => !model.expansion.keys.has(closing))
+		expect(Array.from(model.expansion.keys)).toEqual([opening])
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('clears a key that holds no panel inside a prevented page close', async () => {
+	const { root, body, model, adapter, page } = renderDetailTable({ bare: 'A' })
+	try {
+		await userEvent.click(page)
+		await waitForCondition('both keys open and the panel settles', () =>
+			Array.from(body.querySelectorAll('td > div')).every((panel) =>
+				panel.classList.contains('show'),
+			),
+		)
+		expect(model.expansion.keys.size).toBe(2)
+		await userEvent.click(page)
+		expect(model.expansion.keys.size).toBe(1)
+		await waitForCondition('the held row closes', () => model.expansion.keys.size === 0)
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('leaves the key and holds nothing when a panel vetoes its hide', async () => {
+	const { root, body, model, adapter, rows } = renderDetailTable()
+	const button = requireValue(rows[0])
+	try {
+		await userEvent.click(button)
+		await waitForCondition('the detail row opens', () => body.rows.length === 3)
+		const panel = requireValue(body.querySelector<HTMLElement>('td > div'))
+		await waitForCondition('the panel settles open', () => panel.classList.contains('show'))
+		let vetoes = 0
+		panel.addEventListener('hide.bs.collapse', (event) => {
+			vetoes++
+			event.preventDefault()
+		})
+		await userEvent.click(button)
+		expect(vetoes).toBe(1)
+		expect(model.expansion.keys.size).toBe(1)
+		expect(panel.classList.contains('show')).toBe(true)
+		// A hidden event the vetoed hide never produced finds nothing held.
+		panel.dispatchEvent(new CustomEvent('hidden.bs.collapse', { bubbles: true }))
+		expect(model.expansion.keys.size).toBe(1)
+		expect(body.rows.length).toBe(3)
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('clears no key when a collapse nested in the panel reports hidden during the close', async () => {
+	const { root, body, model, adapter, rows } = renderDetailTable()
+	const button = requireValue(rows[0])
+	try {
+		await userEvent.click(button)
+		await waitForCondition('the detail row opens', () => body.rows.length === 3)
+		const panel = requireValue(body.querySelector<HTMLElement>('td > div'))
+		await waitForCondition('the panel settles open', () => panel.classList.contains('show'))
+		const nested = document.createElement('div')
+		nested.className = 'collapse'
+		panel.append(nested)
+		await userEvent.click(button)
+		expect(panel.classList.contains('collapsing')).toBe(true)
+		nested.dispatchEvent(new CustomEvent('hidden.bs.collapse', { bubbles: true }))
+		expect(model.expansion.keys.size).toBe(1)
+		expect(body.rows.length).toBe(3)
+		await waitForCondition('the detail row closes', () => body.rows.length === 2)
+		expect(model.expansion.keys.size).toBe(0)
 	} finally {
 		adapter.destroy()
 		model.destroy()

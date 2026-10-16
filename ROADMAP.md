@@ -226,10 +226,9 @@ next column's at the header row's width, never past either column's content mini
 that fits its region keeps fitting and no region gains a nested scroll. Records, Dispatch Shipments,
 and the Accounts desktop table adopt it. `VeneerTable` opens a detail row's `collapse` panels
 through Collapse and the styles sheet turns a row toggle's chevron with `aria-expanded`. Closing
-stays instant: `@orkestrel/table` 0.0.10's browser binding removes the detail row on the render
-after its expansion clears and publishes no cancelable expansion request, so a closing transition
-waits on a Table release that lets an adapter hold the row through Collapse's hide, as the `sort`
-request lets it hold a sort. Dispatch's sidebar takes a sixth of the window from `xl`, so the
+runs the same transition: `@orkestrel/table` 0.0.11's binding publishes a cancelable `expand`
+request, so `VeneerTable` prevents a close, hides the shown panel through Collapse, and clears the
+key on `hidden`, after which the next render removes the row. Dispatch's sidebar takes a sixth of the window from `xl`, so the
 Shipments columns hold one line at 1280 px with the selection and Actions columns set in by `ps-3`
 and `pe-3`.
 
