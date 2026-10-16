@@ -1,0 +1,27 @@
+@use '../../bootstrap/maps';
+
+// Bootstrap ships `overflow-auto` and its siblings with no breakpoint forms. These bound a region
+// from one breakpoint up, so a scrolling window sits inside the page's own scroll only where a
+// wide viewport leaves room for it and takes its natural height below.
+$overflow-values: (auto, hidden, visible, scroll);
+$overflow-properties: (
+	'overflow': overflow,
+	'overflow-x': overflow-x,
+	'overflow-y': overflow-y,
+);
+
+@layer utilities {
+	@each $breakpoint, $width in maps.$grid-breakpoints {
+		@if $width != 0 {
+			@media (min-width: $width) {
+				@each $name, $property in $overflow-properties {
+					@each $value in $overflow-values {
+						.#{$name}-#{$breakpoint}-#{$value} {
+							#{$property}: $value !important;
+						}
+					}
+				}
+			}
+		}
+	}
+}

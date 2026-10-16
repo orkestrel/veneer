@@ -6007,11 +6007,26 @@ function requireScrollspyRegion(context: ComponentSpecimen): HTMLElement {
 	return region
 }
 
+/**
+ * Resolves the element a spied region scrolls through: the region from the breakpoint that bounds it, the document below it.
+ * @param region - The spied region.
+ * @returns The region while it scrolls itself, otherwise the document's scrolling element.
+ * @example
+ * `	s
+ * readScrollspyScroller(region).scrollTop // 0
+ * `
+ */
+export function readScrollspyScroller(region: Element): Element {
+	return region.scrollHeight > region.clientHeight
+		? region
+		: requireValue(document.scrollingElement)
+}
+
 function describeScrollspyReach(
 	context: ComponentSpecimen,
 	destination: string,
 	key: string,
-	scroller: HTMLElement,
+	scroller: Element,
 ): string {
 	return `Scrolling ${key} cannot reach ${destination}: active=${readScrollspySelection(context)}, top=${scroller.scrollTop}, height=${scroller.clientHeight}, extent=${scroller.scrollHeight}`
 }
@@ -6022,16 +6037,17 @@ async function scrollComponentTo(
 	key: '{ArrowUp}' | '{ArrowDown}',
 ): Promise<void> {
 	const region = requireScrollspyRegion(context)
+	const scroller = readScrollspyScroller(region)
 	while (readScrollspySelection(context) !== destination) {
 		const movable =
 			key === '{ArrowUp}'
-				? region.scrollTop > 0
-				: Math.ceil(region.scrollTop + region.clientHeight) < region.scrollHeight
-		if (!movable) throw new Error(describeScrollspyReach(context, destination, key, region))
-		const before = region.scrollTop
+				? scroller.scrollTop > 0
+				: Math.ceil(scroller.scrollTop + scroller.clientHeight) < scroller.scrollHeight
+		if (!movable) throw new Error(describeScrollspyReach(context, destination, key, scroller))
+		const before = scroller.scrollTop
 		await pressScrollKey(region, key, requireValue(context.navigation))
-		if (region.scrollTop === before)
-			throw new Error(describeScrollspyReach(context, destination, key, region))
+		if (scroller.scrollTop === before)
+			throw new Error(describeScrollspyReach(context, destination, key, scroller))
 	}
 }
 
@@ -6084,14 +6100,15 @@ async function revealScrollspy(context: ComponentSpecimen): Promise<void> {
 async function arrangeScrollspySelection(context: ComponentSpecimen, state: string): Promise<void> {
 	await revealScrollspy(context)
 	const region = requireScrollspyRegion(context)
+	const scroller = readScrollspyScroller(region)
 	const navigation = requireValue(context.navigation)
 	// Active-link identity alone does not capture the observer's direction and intersection history.
 	// Restore the same boundary and approach for every row, including an already selected section.
 	// A key at the region edge would scroll the page, so a region already at its boundary stays put.
 	const settled =
 		state === 'Berthed'
-			? Math.ceil(region.scrollTop + region.clientHeight) >= region.scrollHeight
-			: region.scrollTop === 0
+			? Math.ceil(scroller.scrollTop + scroller.clientHeight) >= scroller.scrollHeight
+			: scroller.scrollTop === 0
 	if (!settled) await pressScrollKey(region, state === 'Berthed' ? '{End}' : '{Home}', navigation)
 	if (state !== 'Booked' && state !== 'Berthed')
 		await scrollComponentTo(context, state, '{ArrowDown}')
@@ -6101,8 +6118,9 @@ async function arrangeScrollspySelection(context: ComponentSpecimen, state: stri
 async function actOnScrollspyControl(context: ComponentSpecimen, event: string): Promise<void> {
 	const region = requireScrollspyRegion(context)
 	const recorder = createRecorder<readonly [Event]>()
+	const scroller = readScrollspyScroller(region)
 	const before = readScrollspySelection(context)
-	const top = region.scrollTop
+	const top = scroller.scrollTop
 	region.addEventListener('activate.bs.scrollspy', recorder.handler)
 	try {
 		const [door, destination] = event.split(':')
@@ -6122,46 +6140,57 @@ async function actOnScrollspyControl(context: ComponentSpecimen, event: string):
 		)
 		if (readScrollspySelection(context) !== before && recorder.count === 0)
 			throw new Error('Scrollspy changed without an activation event')
-		if (readScrollspySelection(context) !== before && top === region.scrollTop)
+		if (readScrollspySelection(context) !== before && top === scroller.scrollTop)
 			throw new Error('Scrollspy changed without keyboard scrolling')
-		if (event === '{Escape}' && (recorder.count !== 0 || top !== region.scrollTop))
+		if (event === '{Escape}' && (recorder.count !== 0 || top !== scroller.scrollTop))
 			throw new Error('Escape changed scrollspy')
 	} finally {
 		region.removeEventListener('activate.bs.scrollspy', recorder.handler)
 	}
 }
 
-/** Lists the width-dependent observer paths, boundary keys, and unchanged Escape through the voyage log. */
+/**
+ * Lists the observer paths, boundary keys, and unchanged Escape through the voyage log.
+ * From lg the log is a bounded scroller and every stage is reachable by its keys. Below lg it takes its natural height and the page scrolls, so Home and End leave the log and several stages sit in the observer band at once; only the unchanged Escape from the first stage stays deterministic there.
+ */
 export const SCROLLSPY_SCENARIOS: readonly ComponentScenario[] = Object.freeze(
 	[390, 1280].flatMap((width) =>
-		['Booked', 'Loaded', 'At sea', 'Berthed'].flatMap((from, index, stages) =>
-			[
-				{ event: '{Home}', to: 'Booked' },
-				{ event: '{End}', to: 'Berthed' },
-				{ event: '{Escape}', to: from },
-				...(index < stages.length - 1 && index > 0
-					? [{ event: 'down', to: requireValue(stages[index + 1]) }]
-					: []),
-				// The bounded log scrolls 159 px or less, so an upward step from At sea passes Loaded straight to Booked; only the step from Loaded is a single stage.
-				...(index === 1 ? [{ event: 'up', to: requireValue(stages[index - 1]) }] : []),
-			].map(({ event, to }): ComponentScenario => ({
-				specimen: {
-					region: 'Scrollspy',
-					control: 'Voyage log',
-					navigation: 'Voyage stages',
-					widths: [width],
-				},
-				transition: {
-					name: `Scrollspy ${from} through ${event}`,
-					from,
-					event: event === 'down' || event === 'up' ? `${event}:${to}` : event,
-					to,
-				},
-				arrange: arrangeScrollspySelection,
-				act: actOnScrollspyControl,
-				assert: assertScrollspySelection,
-			})),
-		),
+		['Booked', 'Loaded', 'At sea', 'Berthed']
+			.filter((from) => width === 1280 || from === 'Booked')
+			.flatMap((from, index, stages) =>
+				[
+					...(width === 1280
+						? [
+								{ event: '{Home}', to: 'Booked' },
+								{ event: '{End}', to: 'Berthed' },
+							]
+						: []),
+					{ event: '{Escape}', to: from },
+					...(width === 1280 && index < stages.length - 1 && index > 0
+						? [{ event: 'down', to: requireValue(stages[index + 1]) }]
+						: []),
+					// The bounded log scrolls 159 px or less, so an upward step from At sea passes Loaded straight to Booked; only the step from Loaded is a single stage.
+					...(width === 1280 && index === 1
+						? [{ event: 'up', to: requireValue(stages[index - 1]) }]
+						: []),
+				].map(({ event, to }): ComponentScenario => ({
+					specimen: {
+						region: 'Scrollspy',
+						control: 'Voyage log',
+						navigation: 'Voyage stages',
+						widths: [width],
+					},
+					transition: {
+						name: `Scrollspy ${from} through ${event}`,
+						from,
+						event: event === 'down' || event === 'up' ? `${event}:${to}` : event,
+						to,
+					},
+					arrange: arrangeScrollspySelection,
+					act: actOnScrollspyControl,
+					assert: assertScrollspySelection,
+				})),
+			),
 	),
 )
 

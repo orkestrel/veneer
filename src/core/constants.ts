@@ -4480,6 +4480,98 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			border: /* @__PURE__ */ Object.freeze({
 				dashed: 'border-dashed' as const,
 			}),
+			overflow: /* @__PURE__ */ Object.freeze({
+				sm: /* @__PURE__ */ Object.freeze({
+					auto: 'overflow-sm-auto' as const,
+					hidden: 'overflow-sm-hidden' as const,
+					scroll: 'overflow-sm-scroll' as const,
+					visible: 'overflow-sm-visible' as const,
+					x: /* @__PURE__ */ Object.freeze({
+						auto: 'overflow-x-sm-auto' as const,
+						hidden: 'overflow-x-sm-hidden' as const,
+						scroll: 'overflow-x-sm-scroll' as const,
+						visible: 'overflow-x-sm-visible' as const,
+					}),
+					y: /* @__PURE__ */ Object.freeze({
+						auto: 'overflow-y-sm-auto' as const,
+						hidden: 'overflow-y-sm-hidden' as const,
+						scroll: 'overflow-y-sm-scroll' as const,
+						visible: 'overflow-y-sm-visible' as const,
+					}),
+				}),
+				md: /* @__PURE__ */ Object.freeze({
+					auto: 'overflow-md-auto' as const,
+					hidden: 'overflow-md-hidden' as const,
+					scroll: 'overflow-md-scroll' as const,
+					visible: 'overflow-md-visible' as const,
+					x: /* @__PURE__ */ Object.freeze({
+						auto: 'overflow-x-md-auto' as const,
+						hidden: 'overflow-x-md-hidden' as const,
+						scroll: 'overflow-x-md-scroll' as const,
+						visible: 'overflow-x-md-visible' as const,
+					}),
+					y: /* @__PURE__ */ Object.freeze({
+						auto: 'overflow-y-md-auto' as const,
+						hidden: 'overflow-y-md-hidden' as const,
+						scroll: 'overflow-y-md-scroll' as const,
+						visible: 'overflow-y-md-visible' as const,
+					}),
+				}),
+				lg: /* @__PURE__ */ Object.freeze({
+					auto: 'overflow-lg-auto' as const,
+					hidden: 'overflow-lg-hidden' as const,
+					scroll: 'overflow-lg-scroll' as const,
+					visible: 'overflow-lg-visible' as const,
+					x: /* @__PURE__ */ Object.freeze({
+						auto: 'overflow-x-lg-auto' as const,
+						hidden: 'overflow-x-lg-hidden' as const,
+						scroll: 'overflow-x-lg-scroll' as const,
+						visible: 'overflow-x-lg-visible' as const,
+					}),
+					y: /* @__PURE__ */ Object.freeze({
+						auto: 'overflow-y-lg-auto' as const,
+						hidden: 'overflow-y-lg-hidden' as const,
+						scroll: 'overflow-y-lg-scroll' as const,
+						visible: 'overflow-y-lg-visible' as const,
+					}),
+				}),
+				xl: /* @__PURE__ */ Object.freeze({
+					auto: 'overflow-xl-auto' as const,
+					hidden: 'overflow-xl-hidden' as const,
+					scroll: 'overflow-xl-scroll' as const,
+					visible: 'overflow-xl-visible' as const,
+					x: /* @__PURE__ */ Object.freeze({
+						auto: 'overflow-x-xl-auto' as const,
+						hidden: 'overflow-x-xl-hidden' as const,
+						scroll: 'overflow-x-xl-scroll' as const,
+						visible: 'overflow-x-xl-visible' as const,
+					}),
+					y: /* @__PURE__ */ Object.freeze({
+						auto: 'overflow-y-xl-auto' as const,
+						hidden: 'overflow-y-xl-hidden' as const,
+						scroll: 'overflow-y-xl-scroll' as const,
+						visible: 'overflow-y-xl-visible' as const,
+					}),
+				}),
+				xxl: /* @__PURE__ */ Object.freeze({
+					auto: 'overflow-xxl-auto' as const,
+					hidden: 'overflow-xxl-hidden' as const,
+					scroll: 'overflow-xxl-scroll' as const,
+					visible: 'overflow-xxl-visible' as const,
+					x: /* @__PURE__ */ Object.freeze({
+						auto: 'overflow-x-xxl-auto' as const,
+						hidden: 'overflow-x-xxl-hidden' as const,
+						scroll: 'overflow-x-xxl-scroll' as const,
+						visible: 'overflow-x-xxl-visible' as const,
+					}),
+					y: /* @__PURE__ */ Object.freeze({
+						auto: 'overflow-y-xxl-auto' as const,
+						hidden: 'overflow-y-xxl-hidden' as const,
+						scroll: 'overflow-y-xxl-scroll' as const,
+						visible: 'overflow-y-xxl-visible' as const,
+					}),
+				}),
+			}),
 			min: /* @__PURE__ */ Object.freeze({
 				w: /* @__PURE__ */ Object.freeze({ '0': 'min-w-0' as const }),
 				h: /* @__PURE__ */ Object.freeze({ '0': 'min-h-0' as const }),

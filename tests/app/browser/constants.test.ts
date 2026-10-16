@@ -211,6 +211,16 @@ describe('OWNERSHIP', () => {
 		expect(sized.section).toBe('sizing')
 		expect(UTILITIES).toStrictEqual([
 			'border-dashed',
+			...['sm', 'md', 'lg', 'xl', 'xxl'].flatMap((breakpoint) => [
+				...['auto', 'hidden', 'scroll', 'visible'].map(
+					(value) => `overflow-${breakpoint}-${value}`,
+				),
+				...['x', 'y'].flatMap((axis) =>
+					['auto', 'hidden', 'scroll', 'visible'].map(
+						(value) => `overflow-${axis}-${breakpoint}-${value}`,
+					),
+				),
+			]),
 			'min-w-0',
 			'min-h-0',
 			...['', 'sm-', 'md-', 'lg-', 'xl-', 'xxl-'].flatMap((breakpoint) =>

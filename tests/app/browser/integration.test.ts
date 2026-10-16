@@ -1120,6 +1120,10 @@ describe('showcase journeys', () => {
 		const figure = page.getByRole('figure', { name: 'List group', exact: true }).element()
 		const log = page.getByRole('region', { name: 'Voyage log', exact: true }).element()
 		const stages = { navigation: 'Voyage stages' }
+		// From lg the log is a bounded scroller; below it the log takes its natural height and the page scrolls.
+		const bounded = log.scrollHeight > log.clientHeight
+		assert.equal(getComputedStyle(log).overflowY, bounded ? 'auto' : 'visible')
+		const offset = (): number => (bounded ? log.scrollTop : scrollY)
 		await waitForCondition(
 			'the first stage is marked',
 			() => readScrollspySelection(stages) === 'Booked',
@@ -1131,30 +1135,50 @@ describe('showcase journeys', () => {
 		placed.add('scrollspy-rest')
 		assert.equal(await traverseFocus('region', 'Voyage log'), log)
 		await pressKeys('{End}')
+		// Below lg several stages sit in the observer band at once, so the mark follows the page and only its agreement with the line under the log is exact.
 		await waitForCondition(
 			'the log end marks the last stage',
 			() =>
-				readScrollspySelection(stages) === 'Berthed' &&
-				log.scrollTop + log.clientHeight >= log.scrollHeight - 1,
+				bounded
+					? readScrollspySelection(stages) === 'Berthed' &&
+						log.scrollTop + log.clientHeight >= log.scrollHeight - 1
+					: scrollY > 0,
 			COMPONENT_WAIT,
 		)
-		assert.equal(readPerception('Marked stage'), 'Berthed')
+		if (bounded) assert.equal(readPerception('Marked stage'), 'Berthed')
 		await placeShowcaseCapture(PORTFOLIO, 'scrollspy-end', CAPTURE, figure)
 		placed.add('scrollspy-end')
 		await pressKeys('{Home}')
 		await waitForCondition(
 			'the log start marks the first stage',
-			() => readScrollspySelection(stages) === 'Booked' && log.scrollTop === 0,
+			() => (!bounded || readScrollspySelection(stages) === 'Booked') && offset() === 0,
 			COMPONENT_WAIT,
 		)
 		await clickAccessible('link', 'At sea')
 		await waitForCondition(
 			'the stage link scrolls its section into the band',
-			() => readScrollspySelection(stages) === 'At sea' && log.scrollTop > 0,
+			() =>
+				(bounded
+					? readScrollspySelection(stages) === 'At sea'
+					: readScrollspySelection(stages) !== 'none') && offset() > 0,
 			COMPONENT_WAIT,
 		)
-		assert.equal(readPerception('Marked stage'), 'At sea')
-		assert.equal(readScrollspySelection({ navigation: 'Cargo holds' }), 'Forward hold')
+		assert.equal(readPerception('Marked stage'), readScrollspySelection(stages))
+		if (bounded) assert.equal(readScrollspySelection(stages), 'At sea')
+		// Below lg the page scrolls the spied sections through the viewport, so the pills mark their hold once the plan is in view.
+		page.getByRole('region', { name: 'Cargo plan', exact: true }).element().scrollIntoView({
+			block: 'center',
+			behavior: 'instant',
+		})
+		await waitForCondition(
+			'the pills mark a hold',
+			() => readScrollspySelection({ navigation: 'Cargo holds' }) !== 'none',
+			COMPONENT_WAIT,
+		)
+		assert.include(
+			['Forward hold', 'Middle hold', 'Aft hold'],
+			readScrollspySelection({ navigation: 'Cargo holds' }),
+		)
 		proven.add('Journey')
 	})
 
