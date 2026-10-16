@@ -1,7 +1,13 @@
 import sheet from '../../../dist/src/styles/index.css?raw'
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import { requireValue } from '@orkestrel/test'
-import { CLASS_NAMES, HIGHLIGHT_NAMES, TOKEN_NAMES } from '@src/core'
+import {
+	ATTRIBUTE_NAMES,
+	CLASS_NAMES,
+	HIGHLIGHT_NAMES,
+	TOASTER_ATTRIBUTES,
+	TOKEN_NAMES,
+} from '@src/core'
 import { describe, expect, it } from 'vitest'
 import { LAYER_ORDER, LAYER_STATEMENT, collectLeaves, collectSelectorClasses } from '../../setup.js'
 import {
@@ -194,6 +200,10 @@ describe('styles entry', () => {
 			const roots = collectSheetRootNames(stock.sheet)
 			const leaves = collectLeaves(TOKEN_NAMES.bootstrap).map(([, name]) => name)
 			const components = collectLeaves(CLASS_NAMES.veneer.components).map(([, name]) => name)
+			const attributes = [
+				...collectLeaves(ATTRIBUTE_NAMES),
+				...collectLeaves(TOASTER_ATTRIBUTES),
+			].map(([, name]) => name)
 			const misplaced = () =>
 				collectSheetNames(adopted.sheet)
 					.filter(({ name }) => !name.startsWith('--vn-'))
@@ -208,7 +218,15 @@ describe('styles entry', () => {
 										name.startsWith('--bs-progress-')) ||
 									(layer === 'components' &&
 										collectSelectorClasses(selector).length > 0 &&
-										collectSelectorClasses(selector).every((entry) => components.includes(entry))),
+										collectSelectorClasses(selector).every((entry) =>
+											components.includes(entry),
+										)) ||
+									(layer === 'composables' &&
+										collectSelectorClasses(selector).length === 0 &&
+										(selector.match(/\[[^\]]+\]/gu) ?? []).length > 0 &&
+										(selector.match(/\[[^\]]+\]/gu) ?? []).every((part) =>
+											attributes.includes(part.slice(1, -1).split('=')[0] ?? ''),
+										)),
 							),
 					)
 					.map(({ name }) => name)
@@ -226,6 +244,11 @@ describe('styles entry', () => {
 				['@layer surfaces { .btn-primary { --bs-btn-color: red; } }', '--bs-btn-color'],
 				['@layer elements { :where(meter) { --bs-btn-color: red; } }', '--bs-btn-color'],
 				['@layer elements { :where(div) { --bs-progress-bg: red; } }', '--bs-progress-bg'],
+				['@layer composables { [data-planted] { --bs-toast-bg: red; } }', '--bs-toast-bg'],
+				[
+					"@layer composables { [data-vn-toaster] > .planted[data-vn-severity='alert'] { --bs-toast-bg: red; } }",
+					'--bs-toast-bg',
+				],
 			] as const) {
 				const index = adopted.sheet.insertRule(control, adopted.sheet.cssRules.length)
 				expect(misplaced()).toEqual([name])
