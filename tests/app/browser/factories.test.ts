@@ -125,6 +125,7 @@ const INNER: readonly Template[] = Object.freeze([
 ])
 const TEXTLESS: readonly Template[] = Object.freeze([
 	'prose',
+	'scroll',
 	'wrap',
 	'swatch',
 	'tint',
@@ -933,35 +934,51 @@ describe('createSection', () => {
 					false
 				for (const width of [390, 1280]) {
 					await browserPage.viewport(width, 844)
-					const visible = requireValue(host.querySelector('#overflow .overflow-visible'))
-					expect(getComputedStyle(visible).overflow).toBe('visible')
-					expect(getComputedStyle(requireValue(visible.parentElement)).overflow).toBe('visible')
+					expect(
+						[...host.querySelectorAll('#overflow figure')].map((figure) => figure.id),
+					).toStrictEqual([
+						'overflow-both-axes',
+						'overflow-horizontal-axis',
+						'overflow-vertical-axis',
+					])
 					const scrollers = [...host.querySelectorAll('#overflow td [role="region"]')]
-					expect(scrollers.length).toBeGreaterThan(0)
+					expect(scrollers).toHaveLength(72)
 					// A person scrolls sideways where the resolved horizontal overflow scrolls.
 					const sideways = scrollers.filter((scroller) =>
 						['auto', 'scroll'].includes(getComputedStyle(scroller).overflowX),
 					)
 					const still = scrollers.filter((scroller) => !sideways.includes(scroller))
+					// A frame spills where both axes resolve to visible, as an inactive responsive class does.
+					const spills = scrollers.filter((scroller) => {
+						const style = getComputedStyle(scroller)
+						return style.overflowX === 'visible' && style.overflowY === 'visible'
+					})
 					expect(sideways.length).toBeGreaterThan(0)
 					expect(still.length).toBeGreaterThan(0)
-					const hintText = 'Scroll sideways where the content exceeds the frame.'
+					expect(spills).toHaveLength(width === 390 ? 63 : 27)
+					const hintText = 'Scroll sideways.'
 					const readLabels = (frames: readonly Element[]): ReadonlyArray<string | null> =>
 						frames.map((frame) => frame.getAttribute('aria-label'))
 					const readHinted = (): ReadonlyArray<string | null> =>
 						readLabels(
-							scrollers.filter(
-								(scroller) => scroller.previousElementSibling?.textContent === hintText,
-							),
+							scrollers.filter((scroller) => {
+								const hint = scroller.previousElementSibling
+								return (
+									hint !== null &&
+									hint.textContent === hintText &&
+									getComputedStyle(hint).display !== 'none'
+								)
+							}),
 						)
 					for (const scroller of scrollers) {
+						// The frame scrolls only because its first line exceeds its inner width.
 						expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
-						expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth)
-						// Only a row whose content spills below its frame reserves room under it.
+						expect(scroller.scrollWidth - scroller.clientWidth).toBeGreaterThanOrEqual(10)
+						// Only a cell whose frame spills below it reserves room under it.
 						const cell = getComputedStyle(requireValue(scroller.closest('td')))
 						expect([cell.paddingTop, cell.paddingBottom]).toStrictEqual([
 							'8px',
-							[...scroller.classList].some((name) => name.endsWith('-visible')) ? '48px' : '8px',
+							spills.includes(scroller) ? '48px' : '8px',
 						])
 					}
 					expect(readHinted()).toStrictEqual(readLabels(sideways))
@@ -974,17 +991,27 @@ describe('createSection', () => {
 					} finally {
 						planted.remove()
 					}
-					const clearances = scrollers
-						.filter((frame) => [...frame.classList].some((name) => name.endsWith('-visible')))
-						.map(
-							(frame) =>
-								requireValue(frame.closest('td')).getBoundingClientRect().bottom -
-								requireValue(frame.querySelector('p:last-child')).getBoundingClientRect().bottom,
-						)
-					expect(clearances).toHaveLength(3)
-					for (const clearance of clearances) expect(clearance).toBeGreaterThan(0)
-					for (const table of host.querySelectorAll('#overflow .table-responsive'))
+					for (const frame of spills) {
+						const cell = requireValue(frame.closest('td')).getBoundingClientRect()
+						const last = requireValue(frame.querySelector('p:last-child'))
+						expect(cell.bottom - last.getBoundingClientRect().bottom).toBeGreaterThan(0)
+						// The first line spills past its frame and stops short of the next cell's content box,
+						// or of the table's right edge in the last column, with room to spare.
+						const line = document.createRange()
+						line.selectNodeContents(requireValue(frame.querySelector('p')))
+						const next = frame.closest('td')?.nextElementSibling
+						const limit =
+							next === null || next === undefined
+								? requireValue(frame.closest('table')).getBoundingClientRect().right
+								: next.getBoundingClientRect().left +
+									Number.parseFloat(getComputedStyle(next).paddingLeft)
+						expect(limit - line.getBoundingClientRect().right).toBeGreaterThanOrEqual(10)
+					}
+					for (const table of host.querySelectorAll('#overflow .table-responsive')) {
 						expect(table.scrollHeight).toBe(table.clientHeight)
+						// The table scrolls sideways at 390 and fits its card at 1280.
+						expect(table.scrollWidth > table.clientWidth).toBe(width === 390)
+					}
 					// The reservation below a frame holds the spill and no more, so the section stays a
 					// readable length; the square the specimens stood in made it a wall.
 					expect(
