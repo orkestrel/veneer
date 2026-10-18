@@ -16,6 +16,7 @@ import {
 	matchesColor,
 	parseCSSColor,
 	readBackdrop,
+	readColorContrast,
 	readContrast,
 	readPerception,
 	readRole,
@@ -76,7 +77,6 @@ import {
 	collectPlaceholderSubjects,
 	collectStateMarks,
 	collectTextSubjects,
-	readPlaceholderContrast,
 	fillStorage,
 	CONTRAST_LOOKS,
 	readFocusRing,
@@ -113,6 +113,7 @@ import {
 	settleShowcaseScroll,
 	holdPreferenceFixture,
 } from '../../setupBrowser.js'
+import { scanSheetRules } from '../../setupStyles.js'
 import { Showcase } from '../../../app/browser/Showcase.js'
 
 beforeEach(() => {
@@ -1893,7 +1894,7 @@ describe('Showcase', () => {
 							subject: `${field.localName}${field.id === '' ? '' : `#${field.id}`} placeholder "${readName(field)}"`,
 							foreground: getComputedStyle(field, '::placeholder').color,
 							background: `rgba(${readBackdrop(field, surface).join(', ')})`,
-							ratio: readPlaceholderContrast(field),
+							ratio: readColorContrast(field, readStyle(field, 'color', '::placeholder')),
 							bootstrap: undefined,
 						})),
 					]
@@ -4313,35 +4314,16 @@ const BOOTSTRAP_KINDS: ReadonlySet<string | undefined> = new Set([
 	'veneer-engine',
 ])
 
-/** Reads the selectors a rule list declares inside the elements layer, pseudo-elements cut. */
-function collectElementSelectors(rules: CSSRuleList, inside: boolean): readonly string[] {
-	return [...rules].flatMap((rule) => {
-		if (rule instanceof CSSLayerBlockRule)
-			return collectElementSelectors(rule.cssRules, inside || rule.name === 'elements')
-		if (rule instanceof CSSStyleRule)
-			return inside ? [rule.selectorText.replaceAll(/::[-\w]+(\([^)]*\))?/gu, '')] : []
-		if (rule instanceof CSSGroupingRule) return collectElementSelectors(rule.cssRules, inside)
-		return []
-	})
-}
-
-/** Reads each style rule a rule list declares, with the layer that holds it. */
-function collectLayerRules(
-	rules: CSSRuleList,
-	layer: string,
-): ReadonlyArray<{ readonly layer: string; readonly rule: CSSStyleRule }> {
-	return [...rules].flatMap((rule) => {
-		if (rule instanceof CSSLayerBlockRule) return collectLayerRules(rule.cssRules, rule.name)
-		if (rule instanceof CSSStyleRule) return [{ layer, rule }]
-		if (rule instanceof CSSGroupingRule) return collectLayerRules(rule.cssRules, layer)
-		return []
-	})
-}
-
 const STYLES = new CSSStyleSheet()
 STYLES.replaceSync(stylesSheet)
+// Each style rule of the built sheet, with the qualified layer that holds it.
+const STYLE_RULES = scanSheetRules(STYLES).flatMap(({ rule, layer }) =>
+	rule instanceof CSSStyleRule ? [{ rule, layer }] : [],
+)
 // The built sheet's elements layer is Veneer's default skin for an unclassed element.
-const ELEMENT_SELECTORS: readonly string[] = collectElementSelectors(STYLES.cssRules, false)
+const ELEMENT_SELECTORS: readonly string[] = STYLE_RULES.filter(
+	({ layer }) => layer?.split('.').includes('elements') === true,
+).map(({ rule }) => rule.selectorText.replaceAll(/::[-\w]+(\([^)]*\))?/gu, ''))
 const CANCEL = '::-webkit-search-cancel-button'
 
 /** Lists what in one subtree only Veneer provides: classes, attributes, tokens, commands, exports, and element defaults. */
@@ -4496,7 +4478,7 @@ describe('native search cancel control', () => {
 
 	it('hides the native cancel control only on a search field that a Clear button follows', async () => {
 		// The engine resolves no computed style for this pseudo-element, so the proof reads the rule.
-		const hidden = collectLayerRules(STYLES.cssRules, '').filter(
+		const hidden = STYLE_RULES.filter(
 			({ rule }) =>
 				rule.selectorText.includes(CANCEL) && rule.style.getPropertyValue('display') === 'none',
 		)

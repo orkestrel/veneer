@@ -14,6 +14,7 @@ import {
 	matchesColor,
 	pressKeys,
 	readBackdrop,
+	readColorContrast,
 	readContrast,
 	readPerception,
 	readStates,
@@ -33,7 +34,6 @@ import {
 	FILE_CAPTURE_ACTIONS,
 	isCDPSender,
 	readCDPPoint,
-	readColorContrast,
 	releaseNativeDrag,
 	settleShowcaseScroll,
 } from '../../setupBrowser.js'

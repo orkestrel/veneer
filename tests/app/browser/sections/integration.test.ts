@@ -916,7 +916,7 @@ function readShown(element: HTMLElement): boolean {
 }
 
 /** Reads the backdrop the engine inserted; a static preview draws its own with `position-absolute`. */
-function readBackdrop(): HTMLElement | undefined {
+function findOverlayBackdrop(): HTMLElement | undefined {
 	return (
 		document.querySelector<HTMLElement>(
 			'.modal-backdrop:not(.position-absolute), .offcanvas-backdrop:not(.position-absolute)',
@@ -993,7 +993,7 @@ async function waitForOpen(element: HTMLElement, focused: boolean): Promise<void
 async function waitForClosed(element: HTMLElement): Promise<void> {
 	await waitForCondition(
 		`${element.id} closes`,
-		() => !element.classList.contains('show') && readBackdrop() === undefined,
+		() => !element.classList.contains('show') && findOverlayBackdrop() === undefined,
 		COMPONENT_WAIT,
 	)
 }
@@ -1115,21 +1115,21 @@ describe('component Options figures', () => {
 		await clickAccessible('button', 'Scrolling page')
 		await waitForOpen(scrolling, false)
 		expect(readLocked()).toBe(false)
-		expect(readBackdrop()).toBeDefined()
+		expect(findOverlayBackdrop()).toBeDefined()
 		await clickElement(requireValue(scrolling.querySelector<HTMLElement>('.btn-close')))
 		await waitForClosed(scrolling)
 
 		const bare = readElement('offcanvas-options-none')
 		await clickAccessible('button', 'No backdrop')
 		await waitForOpen(bare, false)
-		expect(readBackdrop()).toBeUndefined()
+		expect(findOverlayBackdrop()).toBeUndefined()
 		await clickElement(requireValue(bare.querySelector<HTMLElement>('.btn-close')))
 		await waitForClosed(bare)
 
 		const fixed = readElement('offcanvas-options-static')
 		await clickAccessible('button', 'Static backdrop')
 		await waitForOpen(fixed, false)
-		await clickElement(requireValue(readBackdrop()))
+		await clickElement(requireValue(findOverlayBackdrop()))
 		await waitForDelay(400)
 		expect(readShown(fixed)).toBe(true)
 		await clickElement(requireValue(fixed.querySelector<HTMLElement>('.btn-close')))

@@ -124,6 +124,7 @@ import {
 	createPointerEvent,
 	describeFocus,
 	matchesColor,
+	readColorContrast,
 	readContrast,
 	readName,
 	readPerception,
@@ -157,10 +158,8 @@ import {
 	collectPlaceholderSubjects,
 	collectStateMarks,
 	collectTextSubjects,
-	readColorContrast,
 	readFocusRing,
 	readFocusWalk,
-	readPlaceholderContrast,
 	readShowcaseRings,
 	renderContrastLook,
 	renderSplitterLook,
@@ -242,7 +241,6 @@ import {
 	renderComboboxFixture,
 	renderComboboxOptions,
 	VIEWPORT_FRAMES,
-	readRegistryLeaves,
 	createCapturePortfolio,
 	placeShowcaseCapture,
 	placeViewportCapture,
@@ -1845,15 +1843,6 @@ describe('pack readings', () => {
 })
 
 describe('capture frames', () => {
-	it('reads every class name a registry group holds, its nested breakpoint groups included, and refuses a node that is neither', () => {
-		expect(
-			readRegistryLeaves({ '25': 'svh-25', lg: { '25': 'svh-lg-25', '50': 'svh-lg-50' } }),
-		).toEqual(['svh-25', 'svh-lg-25', 'svh-lg-50'])
-		expect(readRegistryLeaves('svh-75')).toEqual(['svh-75'])
-		// Control: a non-string leaf is refused rather than turned into an object selector.
-		expect(() => readRegistryLeaves({ broken: 25 })).toThrow('neither a class name nor a group')
-	})
-
 	it('holds every rendered vh-100 and svh frame at its measured height through a capture viewport change and restores each style attribute, beside an unheld inline control', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		// Layout rounds a fraction of the viewport to a sub-pixel; the readings sit hundreds of pixels
@@ -2999,9 +2988,12 @@ describe('sweep populations', () => {
 		])
 		const placeholders = collectPlaceholderSubjects(root)
 		expect(placeholders.map((element) => readName(element))).toStrictEqual(['Empty', 'Faint hint'])
-		expect(readPlaceholderContrast(requireValue(placeholders[0]))).toBeGreaterThanOrEqual(4.5)
+		const [legible, faint] = placeholders.map((field) =>
+			readColorContrast(field, readStyle(field, 'color', '::placeholder')),
+		)
+		expect(legible).toBeGreaterThanOrEqual(4.5)
 		// Excluded control: a faint placeholder reads under the bar.
-		expect(readPlaceholderContrast(requireValue(placeholders[1]))).toBeLessThan(4.5)
+		expect(faint).toBeLessThan(4.5)
 		// A typed value takes the field out of the placeholder population and into the text one.
 		const empty = requireValue(root.querySelector<HTMLInputElement>('input[aria-label="Empty"]'))
 		empty.value = 'Berth'
@@ -3075,24 +3067,6 @@ describe('focus ring readings', () => {
 		const unfocused = readFocusRing(idle)
 		expect(unfocused.visible).toBe(false)
 		expect(unfocused.ratio).toBeUndefined()
-	})
-
-	it('reads the contrast a resolved color reaches against the surface behind an element', () => {
-		const adopted = adoptSheet(bootstrap)
-		teardown.add(() => adopted.release())
-		const fixture = render('<div class="bg-body text-body"><span>Mark</span></div>')
-		teardown.add(() => fixture.remove())
-		const mark = requireValue(fixture.querySelector('span'))
-		// Black on the white body reads the ceiling, white on white the floor, and a clear color the same
-		// floor, because the surface shows through it.
-		expect(readColorContrast(mark, 'rgb(0, 0, 0)')).toBeCloseTo(21, 1)
-		expect(readColorContrast(mark, 'rgb(255, 255, 255)')).toBeCloseTo(1, 5)
-		expect(readColorContrast(mark, 'rgba(0, 0, 0, 0)')).toBeCloseTo(1, 5)
-		// A half-opaque black blends with the surface first, so it reads between the two.
-		const half = readColorContrast(mark, 'rgba(0, 0, 0, 0.5)')
-		expect(half).toBeGreaterThan(3.5)
-		expect(half).toBeLessThan(4.5)
-		expect(() => readColorContrast(mark, 'not a color')).toThrow('Value is required')
 	})
 
 	it('renders one resizable table under each look with a named separator in its first header cell', () => {

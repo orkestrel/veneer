@@ -32,6 +32,7 @@ import {
 	mount,
 	pressKeys,
 	readCensus,
+	readColorContrast,
 	readContrast,
 	readFocus,
 	readName,
@@ -98,7 +99,6 @@ import {
 	collectPageControls,
 	collectPlaceholderSubjects,
 	collectStateMarks,
-	readPlaceholderContrast,
 	readMarkContrast,
 	collectAutocompleteFields,
 	visitPackScreen,
@@ -8512,7 +8512,7 @@ describe('showcase matrix', () => {
 					})),
 					...collectPlaceholderSubjects(document.body).map((field) => ({
 						element: `${field.localName}#${field.id} placeholder`,
-						ratio: readPlaceholderContrast(field),
+						ratio: readColorContrast(field, readStyle(field, 'color', '::placeholder')),
 					})),
 				].filter(({ ratio }) => ratio < 4.5)
 				expect(below).toEqual([])

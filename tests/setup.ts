@@ -9,7 +9,7 @@ import {
 	recordOf,
 	whereOf,
 } from '@orkestrel/contract'
-import { requireValue } from '@orkestrel/test'
+import { collectSelectorClasses, requireValue } from '@orkestrel/test'
 import { escapeRegExp } from '@orkestrel/guide'
 
 /** Records an admitted guide citation and its location. */
@@ -1392,110 +1392,6 @@ export function collectLeaves(tree: unknown): ReadonlyArray<readonly [readonly s
 		} else throw new Error('The registry contains a value that is not a token or group')
 	}
 	return leaves
-}
-
-/**
- * Collects class identifier tokens from a bounded, balanced selector text reading.
- * @param selector - A selector list, including functional pseudo-classes and CSS escapes.
- * @returns Unique decoded class names sorted by code unit.
- * @throws Thrown when delimiters, escapes, or text outside the supported lexical alphabet cannot be read whole.
- * @remarks This projection reads tokens, not CSS grammar. Quoted strings, comments, and attribute blocks contribute no names.
- * @example
- * ```ts
- * collectSelectorClasses('.panel.active:not(.hidden)') // ['active', 'hidden', 'panel']
- * ```
- */
-export function collectSelectorClasses(selector: string): readonly string[] {
-	const names = new Set<string>()
-	let index = 0
-	let depth = 0
-	let attribute = false
-	let quote: string | undefined
-	while (index < selector.length) {
-		const character = requireValue(selector[index])
-		if (quote !== undefined) {
-			if (character === '\\') {
-				if (index + 1 >= selector.length) throw new Error(`Unreadable selector: ${selector}`)
-				index += selector[index + 1] === '\r' && selector[index + 2] === '\n' ? 3 : 2
-				continue
-			}
-			if (character === quote) quote = undefined
-			else if (/[\r\n\f]/u.test(character)) throw new Error(`Unreadable selector: ${selector}`)
-			index += 1
-			continue
-		}
-		if (character === '"' || character === "'") {
-			quote = character
-			index += 1
-			continue
-		}
-		if (selector.startsWith('/*', index)) {
-			const end = selector.indexOf('*/', index + 2)
-			if (end < 0) throw new Error(`Unreadable selector: ${selector}`)
-			index = end + 2
-			continue
-		}
-		if (character === '[') {
-			if (attribute) throw new Error(`Unreadable selector: ${selector}`)
-			attribute = true
-			index += 1
-			continue
-		}
-		if (character === ']') {
-			if (!attribute) throw new Error(`Unreadable selector: ${selector}`)
-			attribute = false
-			index += 1
-			continue
-		}
-		if (attribute) {
-			if (character === '\\') {
-				const escape = /^\\(?:[0-9a-f]{1,6}(?:\r\n|[ \t\r\n\f])?|[^\r\n\f0-9a-f])/iu.exec(
-					selector.slice(index),
-				)?.[0]
-				if (escape === undefined) throw new Error(`Unreadable selector: ${selector}`)
-				index += escape.length
-			} else index += 1
-			continue
-		}
-		if (character === '(') depth += 1
-		else if (character === ')') {
-			depth -= 1
-			if (depth < 0) throw new Error(`Unreadable selector: ${selector}`)
-		} else if (!/[\s>+~,*:#|&=]/u.test(character)) {
-			const start = index + (character === '.' ? 1 : 0)
-			const token =
-				/^(?:\\(?:[0-9a-f]{1,6}(?:\r\n|[ \t\r\n\f])?|[^\r\n\f0-9a-f])|[-\w\u0080-\uffff])+/iu.exec(
-					selector.slice(start),
-				)?.[0]
-			if (
-				token === undefined ||
-				(character === '.' && !/^(?:--|-?(?:[_a-z\u0080-\uffff]|\\))/iu.test(token))
-			)
-				throw new Error(`Unreadable selector: ${selector}`)
-			if (character === '.') {
-				names.add(
-					token.replace(
-						/\\([0-9a-f]{1,6})(?:\r\n|[ \t\r\n\f])?|\\([^\r\n\f])/giu,
-						(_, hex: string | undefined, escaped: string | undefined) => {
-							if (hex === undefined) return requireValue(escaped)
-							const point = Number.parseInt(hex, 16)
-							return String.fromCodePoint(
-								point === 0 || point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff)
-									? 0xfffd
-									: point,
-							)
-						},
-					),
-				)
-			}
-			index = start + token.length
-			continue
-		}
-		index += 1
-	}
-	if (quote !== undefined || attribute || depth !== 0)
-		throw new Error(`Unreadable selector: ${selector}`)
-	return [...names].sort()
 }
 
 /** Supplies category branches, compound-only membership, and nested rule-line attribution. */

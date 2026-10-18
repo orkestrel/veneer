@@ -28,7 +28,7 @@ import type { WorkspaceInterface } from '@orkestrel/workspace'
 import type { Pack, Showcase, ShowcaseOptions, Template, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
 import type { DragSlotInput, DragSlotResult } from '../src/browser/types.js'
-import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
+import { collectLeaves, createDepartureFamilies, matchesDepartureProof } from './setup.js'
 import { adoptSheet } from './setupStyles.js'
 import { isObject } from '@orkestrel/contract'
 import {
@@ -74,6 +74,7 @@ import {
 	readStates,
 	readStyle,
 	readContrast,
+	readColorContrast,
 	readClasses,
 	readHit,
 	readRing,
@@ -955,7 +956,7 @@ function carriesRenderedValue(element: Element): boolean {
  * An element with its own text node is the element whose `color` paints that text, so each member
  * is one `readContrast` reading. Text set only through descendants is read on those descendants.
  * A field's placeholder is painted by its `::placeholder` pseudo-element, which
- * `collectPlaceholderSubjects` and `readPlaceholderContrast` read.
+ * `collectPlaceholderSubjects` collects and `readColorContrast` measures.
  *
  * @example
  * ```ts
@@ -984,7 +985,9 @@ export function collectTextSubjects(root: Element): readonly Element[] {
  *
  * @example
  * ```ts
- * collectPlaceholderSubjects(document.body).filter((field) => readPlaceholderContrast(field) < 4.5)
+ * collectPlaceholderSubjects(document.body).filter(
+ * 	(field) => readColorContrast(field, readStyle(field, 'color', '::placeholder')) < 4.5,
+ * )
  * ```
  */
 export function collectPlaceholderSubjects(root: Element): readonly Element[] {
@@ -999,25 +1002,6 @@ export function collectPlaceholderSubjects(root: Element): readonly Element[] {
 				element.closest(SWEEP_EXCLUSIONS) === null,
 		),
 	)
-}
-
-/**
- * Reads a shown placeholder's paint against the field behind it.
- *
- * @param field - A rendered field that `collectPlaceholderSubjects` returns.
- * @returns The contrast ratio of the `::placeholder` color, composited over the field's backdrop,
- * against that backdrop.
- * @throws Thrown when the placeholder paints an unreadable color.
- *
- * @example
- * ```ts
- * readPlaceholderContrast(resolveRendered('searchbox', 'Find a section')) >= 4.5
- * ```
- */
-export function readPlaceholderContrast(field: Element): number {
-	const paint = requireValue(parseCSSColor(getComputedStyle(field, '::placeholder').color))
-	const backdrop = readBackdrop(field, CANVAS_COLOR)
-	return measureContrast(blendColor(paint, backdrop), backdrop)
 }
 
 /**
@@ -1066,17 +1050,17 @@ export function collectStateMarks(root: Element): readonly Element[] {
 export function readMarkContrast(mark: Element): number {
 	if (mark.matches(ROW_SELECTOR))
 		return readMarkContrast(requireValue(mark.closest('.list-group-item.active')))
-	const backdrop = readBackdrop(requireValue(mark.parentElement), CANVAS_COLOR)
-	if (mark.matches('.is-valid, .is-invalid')) {
-		const border = requireValue(parseCSSColor(readStyle(mark, 'border-top-color')))
-		return measureContrast(blendColor(border, backdrop), backdrop)
-	}
+	const parent = requireValue(mark.parentElement)
+	if (mark.matches('.is-valid, .is-invalid'))
+		return readColorContrast(parent, readStyle(mark, 'border-top-color'), { floor: CANVAS_COLOR })
 	if (mark.matches(UNCHECKED_BOX)) {
 		const edge = requireValue(parseCSSColor(readStyle(mark, 'border-top-color')))
-		return measureContrast(blendColor(edge, readBackdrop(mark, CANVAS_COLOR)), backdrop)
+		return measureContrast(
+			blendColor(edge, readBackdrop(mark, CANVAS_COLOR)),
+			readBackdrop(parent, CANVAS_COLOR),
+		)
 	}
-	const paint = requireValue(parseCSSColor(readStyle(mark, 'background-color')))
-	return measureContrast(blendColor(paint, backdrop), backdrop)
+	return readColorContrast(parent, readStyle(mark, 'background-color'), { floor: CANVAS_COLOR })
 }
 
 /** Carries how a badge in a table cell reads against the surface that cell paints. */
@@ -3174,6 +3158,10 @@ export const DARK_SPECIMENS: ReadonlyArray<readonly [string, string]> = Object.f
  * @returns The WCAG contrast ratio between the element's paint, at its alpha and opacity over the
  * stage's backdrop, and that backdrop; 1 when the element paints nothing.
  *
+ * @remarks
+ * The backdrop walk ends on `CANVAS_COLOR`, because a specimen stage whose surfaces paint nothing
+ * shows the canvas a browser paints behind the document.
+ *
  * @example
  * ```ts
  * readPaintContrast(bar, bar.parentElement, 'border-top-color') // 4.5
@@ -3184,10 +3172,10 @@ export function readPaintContrast(
 	stage: Element,
 	property: 'background-color' | 'border-top-color',
 ): number {
-	const surface = readBackdrop(stage, CANVAS_COLOR)
-	const own = requireValue(parseCSSColor(readStyle(element, property)))
-	const opacity = Number.parseFloat(readStyle(element, 'opacity'))
-	return measureContrast(blendColor([own[0], own[1], own[2], own[3] * opacity], surface), surface)
+	return readColorContrast(stage, readStyle(element, property), {
+		floor: CANVAS_COLOR,
+		opacity: Number.parseFloat(readStyle(element, 'opacity')),
+	})
 }
 
 /**
@@ -3378,24 +3366,6 @@ export interface RingReading {
 }
 
 /**
- * Reads the contrast a resolved color reaches against the surface behind an element.
- *
- * @param element - The element whose own and ancestor backgrounds paint the surface.
- * @param color - A resolved CSS color, such as the `border-left-color` of a pseudo-element.
- * @returns The contrast ratio of the color composited over the surface, against that surface.
- * @throws Thrown when the color is unreadable.
- *
- * @example
- * ```ts
- * readColorContrast(separator, readStyle(separator, 'border-left-color', '::after')) >= 3
- * ```
- */
-export function readColorContrast(element: Element, color: string): number {
-	const backdrop = readBackdrop(element, CANVAS_COLOR)
-	return measureContrast(blendColor(requireValue(parseCSSColor(color)), backdrop), backdrop)
-}
-
-/**
  * Reads the ring one focused control paints: its contrast against the surface behind it, and the
  * resolved outline and shadow that paint it.
  *
@@ -3408,7 +3378,9 @@ export function readColorContrast(element: Element, color: string): number {
  * The reading never moves focus: it asks `:focus-visible` of the control, so a control that took
  * focus without a keyboard reads `visible` as `false` and carries no ring. A splitter separator wears
  * its ring on the `::after` grip, which the reading takes in place of the separator's own box, so the
- * ring of a separator that paints none on its grip reads as none.
+ * ring of a separator that paints none on its grip reads as none. The grip's ratio ends its backdrop
+ * walk on `CANVAS_COLOR`, the floor `readRing` names for every other control, so the two readings
+ * in one record share a floor.
  *
  * @example
  * ```ts
@@ -3427,7 +3399,9 @@ export function readFocusRing(control: Element, worn?: Element): RingReading {
 		(!grip || Number.parseFloat(style.outlineWidth) > 0)
 	const visible = control.matches(':focus-visible')
 	const gripRatio =
-		grip && visible && painted ? readColorContrast(control, style.outlineColor) : undefined
+		grip && visible && painted
+			? readColorContrast(control, style.outlineColor, { floor: CANVAS_COLOR })
+			: undefined
 	return Object.freeze({
 		name: `${control.localName}${classes === '' ? '' : `.${classes}`}`,
 		label: readName(control),
@@ -3658,24 +3632,9 @@ export function collectShowcaseReferences(): readonly string[] {
 /** Reads absent registry leaves after a real dismissal or close. */
 export async function collectMissingShowcaseClasses(): Promise<readonly string[]> {
 	const tokens = readClasses(document.body)
-	return readRegistryLeaves(CLASS_NAMES.bootstrap).filter((name) => !tokens.has(name))
-}
-
-/**
- * Reads every class name a registry group holds, its nested groups included, in map order.
- * @param tree - A registry leaf or group.
- * @returns The group's class names.
- * @example
- * ```ts
- * readRegistryLeaves({ '25': 'svh-25', lg: { '25': 'svh-lg-25' } }) // ['svh-25', 'svh-lg-25']
- * ```
- */
-export function readRegistryLeaves(tree: unknown): readonly string[] {
-	if (typeof tree === 'string') return [tree]
-	if (typeof tree !== 'object' || tree === null) {
-		throw new Error('A registry node is neither a class name nor a group')
-	}
-	return Object.values(tree).flatMap((node: unknown) => readRegistryLeaves(node))
+	return collectLeaves(CLASS_NAMES.bootstrap)
+		.map(([, name]) => name)
+		.filter((name) => !tokens.has(name))
 }
 
 /** Derives frozen engine states from the shipped markup, including static active navigation.
@@ -9858,7 +9817,7 @@ export function renderComboboxFixture(options: ComboboxFixtureOptions = {}): Com
  */
 export const VIEWPORT_FRAMES: string = [
 	CLASS_NAMES.bootstrap.utilities.vh['100'],
-	...readRegistryLeaves(CLASS_NAMES.veneer.utilities.svh),
+	...collectLeaves(CLASS_NAMES.veneer.utilities.svh).map(([, name]) => name),
 ]
 	.map((name) => `.${name}`)
 	.join(', ')
