@@ -1,11 +1,11 @@
 import type { ConfirmEventMap } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { render } from '@orkestrel/test/browser'
+import { parkPointer, render } from '@orkestrel/test/browser'
 import { CONFIRM_EVENTS, Registry, createConfirm, createConfirmPlugin } from '@src/browser'
 import { isVeneerError } from '@src/core'
 import { cdp, userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
-import { isCDPSender, parkShowcasePointer, readCDPPoint } from '../../setupBrowser.js'
+import { isCDPSender, readCDPPoint } from '../../setupBrowser.js'
 
 function swallowErrors(recorder: ReturnType<typeof createRecorder<readonly [Event]>>): () => void {
 	const handler = (event: Event): void => {
@@ -61,7 +61,7 @@ describe('Confirm', () => {
 		} finally {
 			confirm.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -196,7 +196,7 @@ describe('Confirm', () => {
 		} finally {
 			brief.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -241,7 +241,7 @@ describe('Confirm', () => {
 		} finally {
 			confirm.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -301,7 +301,7 @@ describe('Confirm', () => {
 		} finally {
 			confirm.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -397,7 +397,7 @@ describe('Confirm', () => {
 			stop()
 			confirm.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -505,7 +505,7 @@ describe('Confirm', () => {
 			stop()
 			confirm.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 

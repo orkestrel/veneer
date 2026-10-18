@@ -2,8 +2,10 @@ import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
 	clickAccessible,
 	hoverAccessible,
+	parkPointer,
 	pressKeys,
 	readClasses,
+	readName,
 	readStyle,
 	resolveRendered,
 	traverseAccessible,
@@ -40,7 +42,7 @@ import {
 	clickContents,
 	destroyShowcase,
 	enterShowcaseRegion,
-	parkShowcasePointer,
+	isPageLocked,
 	readListboxOptions,
 } from '../../../setupBrowser.js'
 
@@ -885,17 +887,10 @@ const LOOK = Object.freeze([
 	'border-top-color',
 ])
 
-/** Reads an element of the mounted showcase by id. */
-function readElement(id: string): HTMLElement {
-	return requireValue(document.getElementById(id))
-}
-
-/** Reads the first button inside a scope whose text is the given name. */
+/** Reads the first button inside a scope whose accessible name is the given name. */
 function readButton(scope: HTMLElement, name: string): HTMLElement {
 	return requireValue(
-		[...scope.querySelectorAll<HTMLElement>('button')].find(
-			(button) => button.textContent.trim() === name,
-		),
+		[...scope.querySelectorAll<HTMLElement>('button')].find((button) => readName(button) === name),
 	)
 }
 
@@ -922,11 +917,6 @@ function findOverlayBackdrop(): HTMLElement | undefined {
 			'.modal-backdrop:not(.position-absolute), .offcanvas-backdrop:not(.position-absolute)',
 		) ?? undefined
 	)
-}
-
-/** Reports whether the page body is locked against scrolling. */
-function readLocked(): boolean {
-	return document.body.style.overflow === 'hidden'
 }
 
 /** Reads the tip or popover panel that a trigger names as its description. */
@@ -1036,8 +1026,8 @@ describe('component Options figures', () => {
 	it('applies each Dropdown option its Options figure sets', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Dropdowns')
-		const heading = readElement('dropdowns-options-title')
-		const outside = readElement('dropdowns-options-outside')
+		const heading = requireValue(document.getElementById('dropdowns-options-title'))
+		const outside = requireValue(document.getElementById('dropdowns-options-outside'))
 		await openMenu('Close outside', outside)
 		// The engine writes the side the menu resolved to.
 		expect(readMenu(outside).getAttribute('data-popper-placement')).toMatch(/^bottom/u)
@@ -1051,7 +1041,7 @@ describe('component Options figures', () => {
 			COMPONENT_WAIT,
 		)
 
-		const inside = readElement('dropdowns-options-inside')
+		const inside = requireValue(document.getElementById('dropdowns-options-inside'))
 		await openMenu('Close inside', inside)
 		await clickElement(heading)
 		await waitForDelay(150)
@@ -1063,7 +1053,7 @@ describe('component Options figures', () => {
 			COMPONENT_WAIT,
 		)
 
-		const manual = readElement('dropdowns-options-manual')
+		const manual = requireValue(document.getElementById('dropdowns-options-manual'))
 		await openMenu('Close manually', manual)
 		await clickAccessible('button', 'Compact rows')
 		await clickElement(heading)
@@ -1071,18 +1061,18 @@ describe('component Options figures', () => {
 		expect(manual.getAttribute('aria-expanded')).toBe('true')
 		await closeMenu(manual)
 
-		const fixed = readElement('dropdowns-options-static')
+		const fixed = requireValue(document.getElementById('dropdowns-options-static'))
 		await openMenu('Static display', fixed)
 		expect(readMenu(fixed).getAttribute('data-bs-popper')).toBe('static')
 		await closeMenu(fixed)
 
-		const offset = readElement('dropdowns-options-offset')
+		const offset = requireValue(document.getElementById('dropdowns-options-offset'))
 		await openMenu('Offset 24', offset)
 		const gap = readMenu(offset).getBoundingClientRect().top - offset.getBoundingClientRect().bottom
 		expect(Math.abs(gap - 24)).toBeLessThanOrEqual(1)
 		await closeMenu(offset)
 
-		const reference = readElement('dropdowns-options-reference')
+		const reference = requireValue(document.getElementById('dropdowns-options-reference'))
 		await openMenu('Menu aligned to the group', reference)
 		const group = requireValue(reference.parentElement)
 		const menu = readMenu(reference).getBoundingClientRect()
@@ -1092,14 +1082,15 @@ describe('component Options figures', () => {
 		).toBeGreaterThan(20)
 		await closeMenu(reference)
 
-		const boundary = readElement('dropdowns-options-boundary')
+		const boundary = requireValue(document.getElementById('dropdowns-options-boundary'))
 		await openMenu('Figure boundary', boundary)
 		expect(readMenu(boundary).getBoundingClientRect().right).toBeLessThanOrEqual(
-			readElement('dropdowns-options-body').getBoundingClientRect().right + 1,
+			requireValue(document.getElementById('dropdowns-options-body')).getBoundingClientRect()
+				.right + 1,
 		)
 		await closeMenu(boundary)
 
-		const popper = readElement('dropdowns-options-popper')
+		const popper = requireValue(document.getElementById('dropdowns-options-popper'))
 		await openMenu('Popper placement', popper)
 		expect(readMenu(popper).getBoundingClientRect().bottom).toBeLessThanOrEqual(
 			popper.getBoundingClientRect().top + 1,
@@ -1111,22 +1102,22 @@ describe('component Options figures', () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Offcanvas')
 
-		const scrolling = readElement('offcanvas-options-scroll')
+		const scrolling = requireValue(document.getElementById('offcanvas-options-scroll'))
 		await clickAccessible('button', 'Scrolling page')
 		await waitForOpen(scrolling, false)
-		expect(readLocked()).toBe(false)
+		expect(isPageLocked()).toBe(false)
 		expect(findOverlayBackdrop()).toBeDefined()
 		await clickElement(requireValue(scrolling.querySelector<HTMLElement>('.btn-close')))
 		await waitForClosed(scrolling)
 
-		const bare = readElement('offcanvas-options-none')
+		const bare = requireValue(document.getElementById('offcanvas-options-none'))
 		await clickAccessible('button', 'No backdrop')
 		await waitForOpen(bare, false)
 		expect(findOverlayBackdrop()).toBeUndefined()
 		await clickElement(requireValue(bare.querySelector<HTMLElement>('.btn-close')))
 		await waitForClosed(bare)
 
-		const fixed = readElement('offcanvas-options-static')
+		const fixed = requireValue(document.getElementById('offcanvas-options-static'))
 		await clickAccessible('button', 'Static backdrop')
 		await waitForOpen(fixed, false)
 		await clickElement(requireValue(findOverlayBackdrop()))
@@ -1135,7 +1126,7 @@ describe('component Options figures', () => {
 		await clickElement(requireValue(fixed.querySelector<HTMLElement>('.btn-close')))
 		await waitForClosed(fixed)
 
-		const silent = readElement('offcanvas-options-keyboard')
+		const silent = requireValue(document.getElementById('offcanvas-options-keyboard'))
 		await clickAccessible('button', 'Escape ignored')
 		await waitForOpen(silent, true)
 		await pressKeys('{Escape}')
@@ -1148,7 +1139,7 @@ describe('component Options figures', () => {
 	it('applies each Carousel option its Options figure sets', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Carousel')
-		const ride = readElement('carousel-options-ride')
+		const ride = requireValue(document.getElementById('carousel-options-ride'))
 		expect(readSlide(ride)).toBe('Stage 1 of 3')
 		await waitForDelay(1800)
 		// A carousel that rides on interaction moves nothing before one.
@@ -1164,7 +1155,7 @@ describe('component Options figures', () => {
 		expect(readSlide(ride)).toBe('Stage 3 of 3')
 
 		// A carousel answers its keys once an interaction has constructed it.
-		const plain = readElement('carousel-slides')
+		const plain = requireValue(document.getElementById('carousel-slides'))
 		await clickAccessible('button', 'Next route')
 		await waitForCondition(
 			'the control moves the default carousel',
@@ -1179,7 +1170,7 @@ describe('component Options figures', () => {
 			COMPONENT_WAIT,
 		)
 
-		const inert = readElement('carousel-options-inert')
+		const inert = requireValue(document.getElementById('carousel-options-inert'))
 		await clickAccessible('button', 'Next gate')
 		await waitForCondition(
 			'the control moves the keyless carousel',
@@ -1195,8 +1186,8 @@ describe('component Options figures', () => {
 	it('opens the Modal without moving focus when its Options figure turns focus off', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Modal')
-		const opener = readElement('modal-options-opener')
-		const modal = readElement('modal-options-focus')
+		const opener = requireValue(document.getElementById('modal-options-opener'))
+		const modal = requireValue(document.getElementById('modal-options-focus'))
 		await clickAccessible('button', 'Open without moving focus')
 		await waitForOpen(modal, false)
 		expect(document.activeElement).toBe(opener)
@@ -1207,12 +1198,12 @@ describe('component Options figures', () => {
 	it('applies each Tooltip option its Options figure sets', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Tooltips')
-		const body = readElement('tooltips-options-body')
+		const body = requireValue(document.getElementById('tooltips-options-body'))
 
 		const html = readButton(body, 'HTML content')
 		await hoverAccessible('button', 'HTML content')
 		expect((await waitForPanel(html)).querySelector('strong')?.textContent).toBe('first')
-		await parkShowcasePointer()
+		await parkPointer()
 		await waitForNoPanel(html)
 
 		const sanitized = readButton(body, 'Sanitized HTML')
@@ -1221,13 +1212,13 @@ describe('component Options figures', () => {
 		expect(clean.querySelector('em')?.textContent).toBe('text')
 		expect(clean.querySelector('button')).toBeNull()
 		expect(clean.textContent).not.toContain('Removed control')
-		await parkShowcasePointer()
+		await parkPointer()
 		await waitForNoPanel(sanitized)
 
 		const container = readButton(body, 'Container')
 		await hoverAccessible('button', 'Container')
 		expect((await waitForPanel(container)).parentElement).toBe(body)
-		await parkShowcasePointer()
+		await parkPointer()
 		await waitForNoPanel(container)
 
 		const delay = readButton(body, 'Delay')
@@ -1235,7 +1226,7 @@ describe('component Options figures', () => {
 		await waitForDelay(200)
 		expect(readPanel(delay)).toBeUndefined()
 		await waitForPanel(delay)
-		await parkShowcasePointer()
+		await parkPointer()
 		await waitForNoPanel(delay)
 
 		const click = readButton(body, 'Click trigger')
@@ -1245,7 +1236,7 @@ describe('component Options figures', () => {
 		await clickAccessible('button', 'Click trigger')
 		await waitForPanel(click)
 		await clickAccessible('button', 'Click trigger')
-		await parkShowcasePointer()
+		await parkPointer()
 		await waitForNoPanel(click)
 
 		const custom = readButton(body, 'Custom class')
@@ -1253,20 +1244,20 @@ describe('component Options figures', () => {
 		const bold = await waitForPanel(custom)
 		expect(bold.classList.contains('fw-bold')).toBe(true)
 		expect(Number(readStyle(bold, 'font-weight'))).toBeGreaterThanOrEqual(700)
-		await parkShowcasePointer()
+		await parkPointer()
 		await waitForNoPanel(custom)
 
 		const first = readButton(body, 'Delegated first')
 		await hoverAccessible('button', 'Delegated first')
 		expect((await waitForPanel(first)).textContent).toContain('Opened for the first child')
-		await parkShowcasePointer()
+		await parkPointer()
 		await waitForNoPanel(first)
 	}, 60_000)
 
 	it('applies each Popover option its Options figure sets', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Popovers')
-		const body = readElement('popovers-options-body')
+		const body = requireValue(document.getElementById('popovers-options-body'))
 
 		const html = readButton(body, 'HTML content')
 		await clickAccessible('button', 'HTML content')
@@ -1296,7 +1287,7 @@ describe('component Options figures', () => {
 		await waitForDelay(200)
 		expect(readPanel(hover)).toBeUndefined()
 		await waitForPanel(hover)
-		await parkShowcasePointer()
+		await parkPointer()
 		await waitForNoPanel(hover)
 
 		const custom = readButton(body, 'Custom class')
@@ -1320,7 +1311,7 @@ describe('focus management figures', () => {
 	it('returns focus from a menu only where the attribute asks for it', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Focus management')
-		const plain = readElement('overlay-focus-plain')
+		const plain = requireValue(document.getElementById('overlay-focus-plain'))
 		await openMenu('Default menu', plain)
 		await clickAccessible('button', 'Choose Rotterdam')
 		await waitForCondition(
@@ -1329,7 +1320,7 @@ describe('focus management figures', () => {
 			COMPONENT_WAIT,
 		)
 		expect(document.activeElement).not.toBe(plain)
-		const returning = readElement('overlay-focus-returning')
+		const returning = requireValue(document.getElementById('overlay-focus-returning'))
 		await openMenu('Returning menu', returning)
 		await clickAccessible('button', 'Choose Hamburg')
 		await waitForCondition(
@@ -1342,15 +1333,15 @@ describe('focus management figures', () => {
 	it('returns focus to the opener of a dialog and a panel that name it', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Focus management')
-		const dialog = readElement('overlay-focus-dialog')
-		const dialogOpener = readElement('overlay-focus-dialog-opener')
+		const dialog = requireValue(document.getElementById('overlay-focus-dialog'))
+		const dialogOpener = requireValue(document.getElementById('overlay-focus-dialog-opener'))
 		await clickAccessible('button', 'Open a returning dialog')
 		await waitForOpen(dialog, true)
 		await pressKeys('{Escape}')
 		await waitForClosed(dialog)
 		expect(document.activeElement).toBe(dialogOpener)
-		const panel = readElement('overlay-focus-panel')
-		const panelOpener = readElement('overlay-focus-panel-opener')
+		const panel = requireValue(document.getElementById('overlay-focus-panel'))
+		const panelOpener = requireValue(document.getElementById('overlay-focus-panel-opener'))
 		await clickAccessible('button', 'Open a returning panel')
 		await waitForOpen(panel, true)
 		await pressKeys('{Escape}')
@@ -1361,7 +1352,7 @@ describe('focus management figures', () => {
 	it('keeps Tab inside an open dialog in both directions', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Focus management')
-		const dialog = readElement('overlay-focus-trap-dialog')
+		const dialog = requireValue(document.getElementById('overlay-focus-trap-dialog'))
 		await clickAccessible('button', 'Open a trapping dialog')
 		await waitForOpen(dialog, true)
 		const seen = new Set<Element>()
@@ -1381,7 +1372,7 @@ describe('focus management figures', () => {
 	it('holds a popover open while the pointer is over it and dismisses it with Escape', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Focus management')
-		const trigger = readElement('overlay-focus-popover-trigger')
+		const trigger = requireValue(document.getElementById('overlay-focus-popover-trigger'))
 		await hoverAccessible('button', 'Draft storage details')
 		const panel = await waitForPanel(trigger)
 		await page.elementLocator(panel).hover()
@@ -1406,7 +1397,7 @@ describe('state class figures', () => {
 		)
 		expect(modules).toStrictEqual(ENGINE_ROWS.map((row) => row.module))
 		expect(modules.slice(-3)).toStrictEqual(['Lock', 'Placement', 'Hold'])
-		const region = readElement('engine-states')
+		const region = requireValue(document.getElementById('engine-states'))
 		const body = requireValue(region.querySelector('.modal-open'))
 		expect(getComputedStyle(body).display).toBe('block')
 		const toast = requireValue(region.querySelector('.toast.hide'))
@@ -1418,15 +1409,15 @@ describe('state class figures', () => {
 	it('writes scroll compensation while a dialog shows and restores it after', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Modal')
-		const dialog = readElement('modal-live-archive')
+		const dialog = requireValue(document.getElementById('modal-live-archive'))
 		await clickAccessible('button', 'Open the archive dialog')
 		await waitForOpen(dialog, true)
 		expect(document.body.classList.contains('modal-open')).toBe(true)
-		expect(readLocked()).toBe(true)
+		expect(isPageLocked()).toBe(true)
 		await pressKeys('{Escape}')
 		await waitForClosed(dialog)
 		expect(document.body.classList.contains('modal-open')).toBe(false)
-		expect(readLocked()).toBe(false)
+		expect(isPageLocked()).toBe(false)
 	}, 60_000)
 })
 
@@ -1444,7 +1435,7 @@ describe('current mark figures', () => {
 		async (title, id, selector) => {
 			await buildShowcase()
 			await enterShowcaseRegion(title)
-			const figure = readElement(id)
+			const figure = requireValue(document.getElementById(id))
 			expect(figure.querySelectorAll('.active')).toHaveLength(0)
 			const marks = [...figure.querySelectorAll<HTMLElement>(`${selector}[aria-current]`)]
 			expect(marks.length).toBeGreaterThan(0)

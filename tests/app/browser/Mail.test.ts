@@ -1,5 +1,6 @@
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
+	collectTabStops,
 	matchesColor,
 	pressKeys,
 	readPerception,
@@ -18,7 +19,6 @@ import {
 	COMPONENT_WAIT,
 	buildShowcase,
 	clickContents,
-	collectTabStops,
 	destroyShowcase,
 	enterPage,
 	isCDPSender,

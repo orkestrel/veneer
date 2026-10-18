@@ -1,5 +1,5 @@
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
-import { isRendered } from '@orkestrel/test/browser'
+import { isRendered, parkPointer } from '@orkestrel/test/browser'
 import {
 	createBootstrapPlugins,
 	createButton,
@@ -25,12 +25,7 @@ import {
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { DIALOG_STATUS, TITLE } from '../../../app/browser/constants.js'
-import {
-	clickContents,
-	enterPage,
-	parkShowcasePointer,
-	readShellSheets,
-} from '../../setupBrowser.js'
+import { clickContents, enterPage, readShellSheets } from '../../setupBrowser.js'
 
 describe('application browser entry', () => {
 	it('keeps entry components through a persisted pagehide and destroys them on a later departure', async () => {
@@ -104,7 +99,7 @@ describe('application browser entry', () => {
 			section.dispatchEvent(new CustomEvent(TIME_EVENTS.change))
 			expect(output.value).toBe(`${count + 1} changes`)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			window.dispatchEvent(new PageTransitionEvent('pagehide'))
 		}
 	})
@@ -222,7 +217,7 @@ describe('application browser entry', () => {
 			expect(toast.visible).toBe(false)
 		} finally {
 			listening.abort()
-			await parkShowcasePointer()
+			await parkPointer()
 			window.dispatchEvent(new PageTransitionEvent('pagehide'))
 			createVeneer(document, { plugins: createBootstrapPlugins() }).destroy()
 			main.remove()

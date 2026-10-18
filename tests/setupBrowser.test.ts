@@ -66,7 +66,6 @@ import {
 	readCDPField,
 	countCDPListeners,
 	BROWSER_PROOFS,
-	parkShowcasePointer,
 	readStrayTipPanels,
 	collectMissingShowcaseClasses,
 	collectShowcaseReferences,
@@ -79,7 +78,6 @@ import {
 	readOutlineColors,
 	collectShowcaseControls,
 	collectShowcaseTabStops,
-	walkShowcaseFocus,
 	readShowcasePointer,
 	settleShowcaseScroll,
 	pressScrollKey,
@@ -108,6 +106,7 @@ import {
 	MEDIA_STAGE,
 	POINTER_HOLD,
 	stageMedia,
+	parkPointer,
 	pressKeys,
 	traverseAccessible,
 	releaseMedia,
@@ -137,6 +136,7 @@ import {
 	render,
 	resolveAccessibleWithin,
 	stagePane,
+	walkFocus,
 } from '@orkestrel/test/browser'
 import { cdp, page, userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -246,7 +246,6 @@ import {
 	placeViewportCapture,
 	readShotPixel,
 	BAR_INSETS,
-	collectTabStops,
 	readBackgroundAlpha,
 	readBarEdges,
 	readBarOffsets,
@@ -611,7 +610,7 @@ afterEach(async () => {
 		history.replaceState(null, '', `${location.pathname}${location.search}`)
 		if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
 	} finally {
-		await parkShowcasePointer()
+		await parkPointer()
 	}
 })
 
@@ -738,7 +737,7 @@ describe('showcase mount', () => {
 			expect(readStates(summary)).toContain('collapsed')
 			expect(isRendered(requireValue(panel.querySelector('nav')))).toBe(true)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			history.replaceState(null, '', href)
 			await page.viewport(original.width, original.height)
 		}
@@ -819,7 +818,7 @@ describe('showcase mount', () => {
 				await page.viewport(original.width, original.height)
 			}
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -848,7 +847,7 @@ describe('showcase mount', () => {
 				if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
 			}
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -864,7 +863,7 @@ describe('showcase mount', () => {
 				if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
 			}
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -896,7 +895,7 @@ describe('showcase mount', () => {
 			destroyShowcase()
 			expect(document.querySelectorAll('main')).toHaveLength(0)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -919,7 +918,7 @@ describe('showcase mount', () => {
 			expect([innerWidth, innerHeight]).toEqual([original.width, original.height])
 		} finally {
 			await resetShowcase(original)
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 })
@@ -972,7 +971,7 @@ describe('component statechart setup', () => {
 			expect(readings.count).toBe(1)
 		} finally {
 			controller.abort()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 30_000)
 	it.each([true, false])(
@@ -1010,7 +1009,7 @@ describe('component statechart setup', () => {
 				expect(events[0].target).toBe(emitter)
 				expect(scroller.scrollTop).toBeGreaterThan(before)
 			} finally {
-				await parkShowcasePointer()
+				await parkPointer()
 				await releaseMedia()
 			}
 		},
@@ -1047,7 +1046,7 @@ describe('component statechart setup', () => {
 				await pressScrollKey(region, '{PageUp}', navigation)
 				expect(scroller.scrollTop).toBeLessThan(top)
 			} finally {
-				await parkShowcasePointer()
+				await parkPointer()
 				await releaseMedia()
 			}
 		},
@@ -1075,7 +1074,7 @@ describe('component statechart setup', () => {
 			expect(scroller.scrollTop).toBe(top)
 			expect(readScrollspySelection(row.specimen)).toBe('Berthed')
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			await releaseMedia()
 		}
 	})
@@ -1108,7 +1107,7 @@ describe('component statechart setup', () => {
 			expect(recorder.count).toBe(0)
 		} finally {
 			controller.abort()
-			await parkShowcasePointer()
+			await parkPointer()
 			await releaseMedia()
 		}
 	})
@@ -1121,7 +1120,7 @@ describe('component statechart setup', () => {
 	)('records the modal bounce through $transition.event under reduced motion', async (row) => {
 		const cleanup = createTeardown()
 		cleanup.add(releaseMedia)
-		cleanup.add(parkShowcasePointer)
+		cleanup.add(parkPointer)
 		try {
 			const variant = { name: 'light-1280', width: 1280, height: 800 }
 			await stageMedia({ motion: false })
@@ -1167,7 +1166,7 @@ describe('component statechart setup', () => {
 	it('settles the static dialog refusals before guarded acts return under reduced motion', async () => {
 		const cleanup = createTeardown()
 		cleanup.add(releaseMedia)
-		cleanup.add(parkShowcasePointer)
+		cleanup.add(parkPointer)
 		try {
 			const variant = { name: 'light-1280', width: 1280, height: 800 }
 			await stageMedia({ motion: false })
@@ -1196,7 +1195,7 @@ describe('component statechart setup', () => {
 	it('settles accepted disclosure bursts and excludes refused clicks and sibling lifecycles', async () => {
 		const cleanup = createTeardown()
 		cleanup.add(releaseMedia)
-		cleanup.add(parkShowcasePointer)
+		cleanup.add(parkPointer)
 		try {
 			const variant = { name: 'dark-390', width: 390, height: 844 }
 			await buildJourney(variant, false)
@@ -1313,7 +1312,7 @@ describe('component statechart setup', () => {
 					sheet.release()
 				}
 			} finally {
-				await parkShowcasePointer()
+				await parkPointer()
 				await releaseMedia()
 			}
 		},
@@ -1335,7 +1334,7 @@ describe('component statechart setup', () => {
 				root.remove()
 			}
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 	it('waits for a component animation beyond the default animation budget', async () => {
@@ -1351,7 +1350,7 @@ describe('component statechart setup', () => {
 				root.remove()
 			}
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 	it('records Bootstrap accepting rapid sibling activations after both panels were initialized', async () => {
@@ -1419,7 +1418,7 @@ describe('component statechart setup', () => {
 				oracle.destroy()
 			}
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 30_000)
 	it('scopes a navigation toggle and refuses ambiguous or hidden controls', async () => {
@@ -1456,7 +1455,7 @@ describe('component statechart setup', () => {
 				'Navigation "Notes" has 0 reachable links named "Workspace"',
 			)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 	it('opens nested controls before reading their names and retains the region inventory', async () => {
@@ -1473,7 +1472,7 @@ describe('component statechart setup', () => {
 			)
 			expect((await buildComponent(button, variant)).buttons).toBe(region.buttons)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 30_000)
 	it('scopes a dialog activation and refuses a duplicate or unreachable control', async () => {
@@ -1500,7 +1499,7 @@ describe('component statechart setup', () => {
 				'Dialog "Review" has 0 reachable buttons named "Close"',
 			)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 	it('chains compatible rows without losing rows or changing the input order', () => {
@@ -1538,7 +1537,7 @@ describe('component statechart setup', () => {
 			expect(original.isConnected).toBe(false)
 			expect(page.getByRole('main').elements()).toHaveLength(0)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 30_000)
 
@@ -1632,7 +1631,7 @@ describe('component statechart setup', () => {
 			expect(readPerception(dismiss.specimen.region)).toContain(dismiss.specimen.text)
 			destroyShowcase()
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 30_000)
 })
@@ -1649,7 +1648,7 @@ describe('traverseFocus', () => {
 			expect(document.activeElement).toBe(reached)
 			expect([readRole(reached), readName(reached)]).toEqual(['textbox', 'Destination'])
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -1664,7 +1663,7 @@ describe('traverseFocus', () => {
 				'Tab reached a hidden or disabled stop',
 			)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -1677,7 +1676,7 @@ describe('traverseFocus', () => {
 				'Tab never reached textbox "Destination":',
 			)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 })
@@ -1694,7 +1693,7 @@ describe('pressed readings', () => {
 			expect(readPressed('Dark')).toBe(true)
 			expect(readTheme()).toBe('dark')
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -1734,7 +1733,7 @@ describe('waitForPaint', () => {
 			await waitForPaint()
 			expect(animation.playState).toBe('finished')
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 })
@@ -1754,7 +1753,7 @@ describe('applyTheme', () => {
 				matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS.light),
 			).toBe(true)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -1765,7 +1764,7 @@ describe('applyTheme', () => {
 				'No interactive element has the accessible name "Dark"',
 			)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 })
@@ -1811,7 +1810,7 @@ describe('pack readings', () => {
 		} finally {
 			localStorage.removeItem('veneer.workbench.pack')
 			localStorage.removeItem('veneer.workbench.theme')
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -1822,7 +1821,7 @@ describe('pack readings', () => {
 				'No interactive element has the accessible name "One Half"',
 			)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -2749,40 +2748,6 @@ describe('layout and recording readings', () => {
 		// Control: an element with no text has no line.
 		expect(read('empty')).toEqual([])
 	})
-
-	it('collects the Tab stops of a region from a start element, beside a planted scroller and a stop outside', async () => {
-		const root = render(
-			[
-				'<section data-region>',
-				'<h2 data-start tabindex="-1">Heading</h2>',
-				'<button type="button">One</button>',
-				'<button type="button" tabindex="-1">Skipped</button>',
-				'<a href="#two">Two</a>',
-				'<input type="text" aria-label="Three">',
-				'</section>',
-				'<button type="button">After</button>',
-			].join(''),
-		)
-		teardown.add(() => root.remove())
-		const region = requireValue(root.querySelector<HTMLElement>('[data-region]'))
-		const start = requireValue(root.querySelector<HTMLElement>('[data-start]'))
-		expect((await collectTabStops(region, start)).map((stop) => readName(stop))).toEqual([
-			'One',
-			'Two',
-			'Three',
-		])
-		// Control: a planted overflowing box with no focusable child takes focus, so it is a stop.
-		const planted = region.appendChild(document.createElement('div'))
-		planted.setAttribute('style', 'height: 40px; overflow-y: auto')
-		planted.appendChild(document.createElement('div')).setAttribute('style', 'height: 400px')
-		const stops = await collectTabStops(region, start)
-		expect(stops).toContain(planted)
-		expect(stops.at(-1)).toBe(planted)
-		// A start element that cannot take focus is refused.
-		await expect(collectTabStops(region, document.createElement('div'))).rejects.toThrow(
-			'The start element cannot take focus',
-		)
-	})
 })
 
 describe('sweep populations', () => {
@@ -3295,7 +3260,7 @@ describe('specimen readings', () => {
 				'Specimen "Index over source order" names 2 figures',
 			)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -3421,7 +3386,7 @@ describe('population readings', () => {
 					.contains(requireValue(subjects.at(-1))),
 			).toBe(true)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -3443,7 +3408,7 @@ describe('population readings', () => {
 				]),
 			)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -3506,7 +3471,7 @@ describe('statechart tables', () => {
 				await releaseMedia()
 			}
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 	it.each(REFUSAL_ATTRIBUTES)(
@@ -3766,7 +3731,7 @@ describe('statechart tables', () => {
 				await row.assert(row.specimen, row.transition.to)
 			}
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			await releaseMedia()
 		}
 	}, 30_000)
@@ -3814,7 +3779,7 @@ describe('statechart tables', () => {
 				cover.remove()
 			}
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			await releaseMedia()
 		}
 	})
@@ -3840,7 +3805,7 @@ describe('statechart tables', () => {
 				expect(stops.length).toBeGreaterThan(0)
 				expect(stops.every((control) => collectShowcaseControls().includes(control))).toBe(true)
 				await traverseAccessible('Skip to content')
-				const reached = await walkShowcaseFocus()
+				const reached = await walkFocus()
 				expect(stops.filter((control) => !reached.includes(control))).toEqual([])
 				const control = page.getByRole('button', { name: 'Light', exact: true }).element()
 				expect(await readShowcasePointer(control)).toBe(true)
@@ -3852,7 +3817,7 @@ describe('statechart tables', () => {
 				}
 				await hoverAccessible('button', 'Light')
 				expect(control.matches(':hover')).toBe(true)
-				await parkShowcasePointer()
+				await parkPointer()
 				expect(control.matches(':hover')).toBe(false)
 				await clickContents('Images')
 				const destination = page
@@ -3875,11 +3840,11 @@ describe('statechart tables', () => {
 				await waitForFrame()
 				expect(scrollY).toBe(position)
 			} finally {
-				await parkShowcasePointer()
+				await parkPointer()
 				await releaseMedia()
 			}
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 120_000)
 	it('rejects a delayed collapse reaction during an unchanged row', async () => {
@@ -3918,10 +3883,10 @@ describe('statechart tables', () => {
 				expect(delayed.count).toBe(1)
 			} finally {
 				controller.abort()
-				await parkShowcasePointer()
+				await parkPointer()
 			}
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 30_000)
 
@@ -3944,7 +3909,7 @@ describe('statechart tables', () => {
 				planted.remove()
 			}
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -3966,7 +3931,7 @@ describe('statechart tables', () => {
 				await releaseMedia()
 			}
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -3997,7 +3962,7 @@ describe('statechart tables', () => {
 				harness.destroy()
 			}
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 30_000)
 
@@ -4012,7 +3977,7 @@ describe('statechart tables', () => {
 				'dark',
 			])
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 30_000)
 
@@ -4040,7 +4005,7 @@ describe('statechart tables', () => {
 		} finally {
 			localStorage.removeItem('veneer.workbench.pack')
 			localStorage.removeItem('veneer.workbench.theme')
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 60_000)
 
@@ -4053,7 +4018,7 @@ describe('statechart tables', () => {
 				),
 			).rejects.toThrow(row.transition.name)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 30_000)
 })
@@ -4435,7 +4400,7 @@ describe('Bootstrap oracle', () => {
 			await userEvent.hover(outside)
 			expect(() => userEvent.hover(button)).toThrow('hover is not a function')
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			outside.remove()
 			oracle.destroy()
 		}
@@ -5397,7 +5362,7 @@ describe('shell instruments', () => {
 			expect((await enterPage('Article')).id).toBe('article-title')
 			expect(document.title).toBe(`Article · ${TITLE}`)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 60_000)
 
@@ -5428,7 +5393,7 @@ describe('shell instruments', () => {
 				expect(document.title).toBe(`Settings · ${TITLE}`)
 			}
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 60_000)
 
@@ -5471,7 +5436,7 @@ describe('shell instruments', () => {
 				planted.remove()
 			}
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 60_000)
 
@@ -5505,7 +5470,7 @@ describe('shell instruments', () => {
 				'The arrival carrier is not rendered',
 			)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 60_000)
 
@@ -5537,7 +5502,7 @@ describe('shell instruments', () => {
 				'The main column is not rendered',
 			)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 60_000)
 
@@ -5603,7 +5568,7 @@ describe('shell instruments', () => {
 				planted.remove()
 			}
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -5649,7 +5614,7 @@ describe('shell instruments', () => {
 			// Control: a hook no destination carries resolves to nothing.
 			expect(mounted.querySelectorAll('[data-planted-summary]')).toHaveLength(0)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -5699,7 +5664,7 @@ describe('shell instruments', () => {
 				}),
 			).rejects.toThrow('Harbor')
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 120_000)
 
@@ -5776,7 +5741,7 @@ describe('shell instruments', () => {
 				'Interactive target "Reset files" is not reachable inside "Files"',
 			)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 60_000)
 
@@ -5795,7 +5760,7 @@ describe('shell instruments', () => {
 			expect(location.hash).toBe('#accordion')
 			expect(document.title).toBe(`Accordion · ${TITLE}`)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 60_000)
 })

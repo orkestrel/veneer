@@ -1,10 +1,10 @@
 import type { CopierEventMap } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForEvent } from '@orkestrel/test'
-import { render } from '@orkestrel/test/browser'
+import { parkPointer, render } from '@orkestrel/test/browser'
 import { COPIER_EVENTS, createCopier, createCopierPlugin, Registry, Trap } from '@src/browser'
 import { cdp, userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
-import { isCDPSender, parkShowcasePointer, readAXNode, readCDPPoint } from '../../setupBrowser.js'
+import { isCDPSender, readAXNode, readCDPPoint } from '../../setupBrowser.js'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Copier', () => {
@@ -115,7 +115,7 @@ describe('Copier', () => {
 		} finally {
 			copier.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -147,7 +147,7 @@ describe('Copier', () => {
 		} finally {
 			lasting.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -178,7 +178,7 @@ describe('Copier', () => {
 			one.destroy()
 			two.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -209,7 +209,7 @@ describe('Copier', () => {
 		} finally {
 			copier.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -241,7 +241,7 @@ describe('Copier', () => {
 		} finally {
 			copier.destroy()
 			frame.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -672,7 +672,7 @@ describe('Copier', () => {
 		} finally {
 			copier.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -695,7 +695,7 @@ describe('Copier', () => {
 		} finally {
 			copier.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -828,7 +828,7 @@ describe('Copier', () => {
 		} finally {
 			copier.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -853,7 +853,7 @@ describe('Copier', () => {
 		} finally {
 			copier.destroy()
 			host.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 })

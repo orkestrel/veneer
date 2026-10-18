@@ -36,11 +36,10 @@ import {
 	recordWindowErrors,
 	renderPaletteFixture,
 	renderComboboxFixture,
-	parkShowcasePointer,
 } from '../../setupBrowser.js'
 import { STRING_LIMIT } from '@orkestrel/table'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { build, render, createDragEvent } from '@orkestrel/test/browser'
+import { build, render, createDragEvent, parkPointer } from '@orkestrel/test/browser'
 import {
 	Alert,
 	Button,
@@ -580,7 +579,7 @@ it('adopts confirmation buttons at boot and on first contact and gates the first
 	} finally {
 		scope.destroy()
 		root.remove()
-		await parkShowcasePointer()
+		await parkPointer()
 	}
 })
 

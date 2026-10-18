@@ -2,12 +2,11 @@ import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import partial from '../../../../src/styles/components/_tabs.scss?inline'
 import { createTeardown, requireValue, waitForEvent } from '@orkestrel/test'
-import { readStyle, render } from '@orkestrel/test/browser'
+import { readStyle, render, walkFocus } from '@orkestrel/test/browser'
 import { createTab } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { walkShowcaseFocus } from '../../../setupBrowser.js'
 import { adoptSheet, readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
@@ -129,7 +128,7 @@ describe('tabs components', () => {
 				: undefined
 			try {
 				before.focus()
-				const stops = await walkShowcaseFocus((element) => element.textContent === 'After')
+				const stops = await walkFocus((element) => element.textContent === 'After')
 				readings.push({
 					stops: stops.map((element) => element.textContent),
 					panels: page

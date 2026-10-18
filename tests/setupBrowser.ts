@@ -67,6 +67,7 @@ import {
 	isReachable,
 	isRendered,
 	matchesColor,
+	parkPointer,
 	pressKeys,
 	readName,
 	readPerception,
@@ -84,7 +85,9 @@ import {
 	traverseAccessibleWithin,
 	waitForAnimations,
 	waitForFrame,
+	waitForStability,
 	waitForState,
+	walkFocus,
 } from '@orkestrel/test/browser'
 import { cdp, commands, page, server, userEvent } from 'vitest/browser'
 import { TestRunner } from 'vitest'
@@ -2184,7 +2187,8 @@ export function indexByName(
  * @throws Thrown when focus is absent, a stop is hidden, or the Tab order ends or cycles without the destination.
  * @remarks
  * Unlike the published resolver-driven traversal, this walk reads only the element Tab reached.
- * It requires an already focused control and refuses every hidden stop along the route.
+ * It requires an already focused control and refuses every hidden stop along the route. The refusal
+ * is this verb's own: the published `walkFocus` returns every stop and refuses none.
  * @example
  * ```ts
  * await traverseFocus('textbox', 'Email address')
@@ -2192,7 +2196,7 @@ export function indexByName(
  */
 export async function traverseFocus(role: string, name: string): Promise<HTMLElement> {
 	await pressKeys('{Tab}')
-	const reached = await walkShowcaseFocus((focused) => {
+	const reached = await walkFocus((focused) => {
 		if (!isReachable(focused) || !isRendered(focused))
 			throw new Error('Tab reached a hidden or disabled stop')
 		return readRole(focused) === role && readName(focused) === name
@@ -2745,13 +2749,6 @@ export function readDisabledSpecimen(specimen: (typeof DISABLED_SPECIMENS)[numbe
 		.join('\n')
 }
 
-/** Parks Chromium's real pointer outside the next mounted page. */
-export async function parkShowcasePointer(): Promise<void> {
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Chromium exposes no CDP sender')
-	await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
-}
-
 /**
  * Reads whether the body carries an inline `overflow`, which the scroll lock an open dialog or
  * drawer holds sets.
@@ -2808,7 +2805,7 @@ export async function readOutlineColors(button: HTMLElement): Promise<{
 	if (!isCDPSender(session)) throw new Error('Chromium exposes no CDP sender')
 	try {
 		button.classList.remove('active')
-		await parkShowcasePointer()
+		await parkPointer()
 		// A transition outside the button can still move or cover it: a dialog or drawer the case has
 		// closed releases its scroll lock and returns focus to its opener after its backdrop fades, and
 		// that focus can scroll the page; a smooth scroll or a disclosure above can move the button; a
@@ -2821,13 +2818,17 @@ export async function readOutlineColors(button: HTMLElement): Promise<{
 			() => button.closest('[aria-modal="true"]') !== null || !isPageLocked(),
 			COMPONENT_WAIT,
 		)
-		await waitForSteady(`${subject} holds its box before centring`, () =>
-			JSON.stringify(button.getBoundingClientRect().toJSON()),
+		await waitForStability(
+			`${subject} holds its box before centring`,
+			() => JSON.stringify(button.getBoundingClientRect().toJSON()),
+			COMPONENT_WAIT,
 		)
 		button.scrollIntoView({ behavior: 'instant', block: 'center' })
 		await waitForAnimations(button, COMPONENT_WAIT)
-		await waitForSteady(`${subject} holds its centred box`, () =>
-			JSON.stringify(button.getBoundingClientRect().toJSON()),
+		await waitForStability(
+			`${subject} holds its centred box`,
+			() => JSON.stringify(button.getBoundingClientRect().toJSON()),
+			COMPONENT_WAIT,
 		)
 		const rest = readStyle(button, 'color')
 		try {
@@ -2874,7 +2875,7 @@ export async function readOutlineColors(button: HTMLElement): Promise<{
 			clickCount: 1,
 		})
 		document.documentElement.removeAttribute(POINTER_HOLD)
-		await parkShowcasePointer()
+		await parkPointer()
 		await releasePointer()
 		button.classList.add('active')
 		await waitForAnimations(button, COMPONENT_WAIT)
@@ -2887,7 +2888,7 @@ export async function readOutlineColors(button: HTMLElement): Promise<{
 			contrast: { hover: hovered, press: pressed },
 		}
 	} finally {
-		await parkShowcasePointer()
+		await parkPointer()
 		await releasePointer()
 		button.classList.toggle('active', selected)
 		// The press focuses the button, and a tip that opens on focus would stay over the next
@@ -2943,25 +2944,6 @@ export function collectShowcaseTabStops(): readonly HTMLElement[] {
 				)
 			),
 	)
-}
-
-/** Walks forward from the focused element until the predicate accepts it or the Tab order ends.
- * @param stop - Accepts the destination; omit to census the remaining document.
- * @returns Every node Chromium reached, including automatically focusable scroll regions.
- */
-export async function walkShowcaseFocus(
-	stop?: (element: HTMLElement) => boolean,
-): Promise<readonly HTMLElement[]> {
-	const reached = new Set<HTMLElement>()
-	for (let count = 0; count <= document.getElementsByTagName('*').length; count++) {
-		const active = document.activeElement
-		if (!(active instanceof HTMLElement) || active === document.body || reached.has(active))
-			return [...reached]
-		reached.add(active)
-		if (stop?.(active)) return [...reached]
-		await pressKeys('{Tab}')
-	}
-	throw new Error('Showcase focus traversal did not end')
 }
 
 /** Carries one look a contrast scope is proven in: a color mode, and whether One Half applies. */
@@ -3671,31 +3653,9 @@ export function readFrozenShowcase(roots: readonly HTMLElement[]): readonly stri
 	)
 }
 
-/**
- * Waits for a reading to hold across consecutive painted frames.
- * @param description - The wait described in a timeout error.
- * @param read - The reading to compare from frame to frame, such as a scroll position or a box.
- * @returns Completion after the reading stays the same across four painted frames.
- */
-async function waitForSteady(description: string, read: () => string): Promise<void> {
-	let previous = read()
-	let stable = 0
-	await waitForCondition(
-		description,
-		async () => {
-			await waitForFrame()
-			const current = read()
-			stable = current === previous ? stable + 1 : 0
-			previous = current
-			return stable >= 4
-		},
-		COMPONENT_WAIT,
-	)
-}
-
 /** Waits for the window's scroll position to remain settled across consecutive painted frames. */
 export async function settleShowcaseScroll(): Promise<void> {
-	await waitForSteady('showcase scroll settles', () => `${scrollX}:${scrollY}`)
+	await waitForStability('showcase scroll settles', () => `${scrollX}:${scrollY}`, COMPONENT_WAIT)
 }
 
 /** Names the class and ARIA witnesses used by the transient-write controls. */
@@ -9472,10 +9432,14 @@ export function renderTreeFixture(): {
  * raises no click for the touch that stopped it.
  */
 export async function tapTouch(session: CDPSender, element: Element): Promise<void> {
-	await waitForSteady('the tap target holds still', () => {
-		const { x, y, width, height } = element.getBoundingClientRect()
-		return `${x}:${y}:${width}:${height}`
-	})
+	await waitForStability(
+		'the tap target holds still',
+		() => {
+			const { x, y, width, height } = element.getBoundingClientRect()
+			return `${x}:${y}:${width}:${height}`
+		},
+		COMPONENT_WAIT,
+	)
 	const box = element.getBoundingClientRect()
 	await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 	await sendTouch(session, 'touchStart', element, { x: box.width / 2, y: box.height / 2 })
@@ -9914,7 +9878,7 @@ export function readRunningAnimations(): {
  * ```
  */
 export async function settleShowcaseCapture(pointer = true): Promise<() => void> {
-	if (pointer) await parkShowcasePointer()
+	if (pointer) await parkPointer()
 	await waitForFrame()
 	await waitForAnimations(document.body, COMPONENT_WAIT)
 	const held = readRunningAnimations().endless
@@ -10508,27 +10472,4 @@ export function readLineBoxes(element: Element): readonly DOMRect[] {
 		boxes.push(...Array.from(range.getClientRects()).filter((box) => box.width > 0))
 	}
 	return boxes
-}
-
-/**
- * Collects the elements of a region that a forward Tab walk reaches from a starting element.
- * @param root - The region whose stops are collected; the walk ends where focus leaves it.
- * @param start - The element that takes focus first; it is not a stop.
- * @returns The region's Tab stops in order, including a scroll container Chromium focuses
- * automatically.
- * @throws Thrown when `start` cannot take focus.
- * @example
- * ```ts
- * const stops = await collectTabStops(screen, heading)
- * ```
- */
-export async function collectTabStops(
-	root: Element,
-	start: HTMLElement,
-): Promise<readonly Element[]> {
-	start.focus()
-	if (document.activeElement !== start) throw new Error('The start element cannot take focus')
-	await pressKeys('{Tab}')
-	const reached = await walkShowcaseFocus((focused) => !root.contains(focused))
-	return reached.filter((stop) => stop !== start && root.contains(stop))
 }
