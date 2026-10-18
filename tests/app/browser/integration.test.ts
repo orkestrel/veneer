@@ -9368,14 +9368,21 @@ describe('getting started journeys', () => {
 
 describe('showcase portfolio', () => {
 	it.skipIf(CAPTURE)('writes no capture when the isolated output is disabled', async () => {
-		try {
-			await buildJourney(OWN, false)
-			// The portfolio itself is called: J1 places this state through the guarded helper.
-			expect(await PORTFOLIO.place('arrival')).toBeUndefined()
-			expect(await commands.showcaseFiles()).toEqual([])
-		} finally {
-			await parkShowcasePointer()
-		}
+		// A disabled portfolio of its own, so no earlier case's placement decides the outcome.
+		const portfolio = createPortfolio({
+			states: ['arrival'],
+			variants: VARIANTS,
+			variant: VARIANT,
+			directory: inject('directory'),
+			enabled: false,
+		})
+		expect(await portfolio.place('arrival')).toBeUndefined()
+		await expect(portfolio.place('arrival')).rejects.toThrow(
+			'Capture state "arrival" is already placed',
+		)
+		await expect(portfolio.place('unregistered')).rejects.toThrow('is not registered')
+		expect(portfolio.placements).toEqual([])
+		expect(await commands.showcaseFiles()).toEqual([])
 	})
 	it('places every registered state and writes the variant artifact', async () => {
 		try {

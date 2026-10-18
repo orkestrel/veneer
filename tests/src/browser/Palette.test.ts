@@ -2,6 +2,7 @@ import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../dist/src/styles/index.css?raw'
 import type { PaletteEventMap, PaletteInterface } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
+import { createKeyboardEvent } from '@orkestrel/test/browser'
 import {
 	COPIER_EVENTS,
 	PALETTE_EVENTS,
@@ -19,7 +20,6 @@ import {
 import { cdp, userEvent } from 'vitest/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
-	createKeyboardEvent,
 	isCDPSender,
 	readListboxOptions,
 	releaseTouch,

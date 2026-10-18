@@ -7,7 +7,7 @@ import {
 	waitForCondition,
 	waitForDelay,
 } from '@orkestrel/test'
-import { build, createPointerEvent, render } from '@orkestrel/test/browser'
+import { build, createKeyboardEvent, createPointerEvent, render } from '@orkestrel/test/browser'
 import {
 	Veneer,
 	Button,
@@ -44,7 +44,6 @@ import {
 	buildTooltip,
 	buildPopover,
 	buildEnginePlugin,
-	createKeyboardEvent,
 	createOracle,
 	recordTranscript,
 	recordWindowErrors,

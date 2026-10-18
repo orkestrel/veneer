@@ -61,6 +61,7 @@ import {
 	driveTraversal,
 	releasePointer,
 	hoverAccessible,
+	createKeyboardEvent,
 	createPointerEvent,
 	isOutsideViewport,
 	isReachable,
@@ -7986,15 +7987,6 @@ export async function createPlacementFixture(scenario: PlacementScenario) {
 		else document.documentElement.setAttribute('dir', originalDirection)
 		throw error
 	}
-}
-
-/** Creates a bubbling cancelable keyboard event for synthetic boundary proofs.
- * @param name - DOM event name.
- * @param options - Keyboard fields, overriding the bubbling and cancellation defaults.
- * @returns A real browser KeyboardEvent.
- */
-export function createKeyboardEvent(name: string, options: KeyboardEventInit = {}): KeyboardEvent {
-	return new KeyboardEvent(name, { bubbles: true, cancelable: true, ...options })
 }
 
 /** Records DOM changes while retaining detached hosts and final event cancellation. */
