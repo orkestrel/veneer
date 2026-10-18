@@ -1,0 +1,450 @@
+import type { FormInterface, FormSubmission } from '@orkestrel/form'
+import type { TableInterface, TableRow } from '@orkestrel/table'
+import type {
+	ConfirmInterface,
+	ResizerInterface,
+	VeneerFormInterface,
+	VeneerTableInterface,
+} from '@src/browser'
+import { extractChanges, Form } from '@orkestrel/form'
+import { createTable, filterRows, isTableError, sortRows } from '@orkestrel/table'
+import { createConfirm, createResizer, createVeneerForm, createVeneerTable } from '@src/browser'
+import { PRICE_MESSAGES, PRICE_ROWS, PRICE_SCHEMA } from './constants.js'
+import {
+	buildPricePatches,
+	buildPriceSchema,
+	buildPriceValues,
+	describePriceChanges,
+	extractPriceCell,
+	renderPriceRow,
+} from './helpers.js'
+import { PRICES_TEMPLATE } from './templates.js'
+
+/**
+ * Composes an editable price list: flush cells in a Table-bound table whose edits one Form holds
+ * until Save writes them into the table.
+ *
+ * @remarks
+ * The Table document holds the saved prices, and sort, search, and paging read them; the Form
+ * document holds every pending cell, so a row that leaves the view keeps its edits. Each edited row
+ * shows its Unsaved badge, and the status counts the changes across every page. Save refuses an
+ * invalid cell or a product name another row holds, and shows the first refused cell, clearing the
+ * search and turning the page where it must; otherwise it writes one partial row per changed
+ * product and acknowledges the receipt. Discard confirms with a second press and returns every
+ * cell to the saved list. Reset confirms with a second press while anything differs from the
+ * sample, and otherwise clears the search at once.
+ */
+export class Prices {
+	readonly #host: HTMLElement
+	readonly #form: HTMLFormElement
+	readonly #element: HTMLTableElement
+	readonly #region: HTMLElement
+	readonly #search: HTMLInputElement
+	readonly #status: HTMLOutputElement
+	readonly #save: HTMLButtonElement
+	readonly #discard: HTMLButtonElement
+	readonly #table: TableInterface
+	readonly #document: FormInterface
+	readonly #feedback: ReadonlyMap<string, HTMLElement>
+	readonly #discarding: ConfirmInterface
+	readonly #resetting: ConfirmInterface
+	readonly #binding: VeneerTableInterface
+	readonly #resizer: ResizerInterface
+	readonly #adapter: VeneerFormInterface
+	readonly #observer: ResizeObserver
+	readonly #lifetime = new AbortController()
+	// The sentence a save, a refusal, a discard, or a reset left, which the next edit replaces.
+	#result: string | undefined
+	// The field edited last, which takes focus when Save and Discard go inactive.
+	#last: string | undefined
+
+	/** Mounts the editable price list example.
+	 * @param host - Example region with its title and lead already mounted.
+	 */
+	constructor(host: HTMLElement) {
+		this.#host = host
+		host.insertAdjacentHTML('beforeend', PRICES_TEMPLATE)
+		const form = host.querySelector<HTMLFormElement>('form[data-price-form]')
+		const table = host.querySelector('table')
+		const region = host.querySelector<HTMLElement>('[role="region"]')
+		const search = host.querySelector<HTMLInputElement>('#prices-search')
+		const status = host.querySelector<HTMLOutputElement>('output[aria-label="Prices status"]')
+		const save = host.querySelector<HTMLButtonElement>('button[data-price-save]')
+		const discard = host.querySelector<HTMLButtonElement>('button[data-price-discard]')
+		const reset = host.querySelector<HTMLButtonElement>('button[data-price-reset]')
+		if (
+			form === null ||
+			table === null ||
+			region === null ||
+			search === null ||
+			status === null ||
+			save === null ||
+			discard === null ||
+			reset === null
+		)
+			throw new Error('Prices template is incomplete')
+		this.#form = form
+		this.#element = table
+		this.#region = region
+		this.#search = search
+		this.#status = status
+		this.#save = save
+		this.#discard = discard
+		this.#table = createTable(PRICE_SCHEMA, {
+			rows: PRICE_ROWS,
+			limit: 5,
+			on: {
+				filter: () => this.#rewind(),
+				paginate: () => this.#rewind(),
+				sort: () => this.#rewind(),
+			},
+		})
+		const schema = buildPriceSchema(PRICE_ROWS)
+		this.#document = new Form(schema, {
+			values: buildPriceValues(PRICE_ROWS),
+			messages: PRICE_MESSAGES,
+			on: {
+				fill: () => {
+					this.#result = undefined
+				},
+			},
+		})
+		this.#feedback = new Map(
+			schema.fields.map((field) => [field.name, host.ownerDocument.createElement('div')]),
+		)
+		this.#discarding = createConfirm(discard, {
+			on: { arm: () => this.#paint(), disarm: () => this.#paint() },
+		})
+		this.#resetting = createConfirm(reset, {
+			when: () => this.#changed(),
+			on: { arm: () => this.#paint(), disarm: () => this.#paint() },
+		})
+		this.#binding = createVeneerTable(table, this.#table, {
+			binding: {
+				row: (element, row) => this.#draw(element, row),
+				scope: host,
+				describe: {
+					range: (range) =>
+						range.count === 0
+							? 'No matching products'
+							: `${range.first}–${range.last} of ${range.count} products · Page ${range.page}`,
+				},
+				// The pager items, the badges, and the status follow the rows the binding drew last.
+				on: {
+					render: () => {
+						this.#pager()
+						this.#paint()
+					},
+				},
+			},
+		})
+		this.#resizer = createResizer(table)
+		this.#adapter = createVeneerForm(form, this.#document, {
+			binding: {
+				defer: true,
+				feedback: this.#feedback,
+				on: { submit: (receipt) => this.#commit(receipt) },
+			},
+			on: { render: () => this.#paint() },
+		})
+		const signal = this.#lifetime.signal
+		// The binding's own submit and reset listeners run first; these read what they left.
+		form.addEventListener('submit', () => this.#refuse(), { signal })
+		form.addEventListener('reset', () => this.#discarded(), { signal })
+		form.addEventListener('input', (event) => this.#track(event), { signal })
+		form.addEventListener('change', (event) => this.#track(event), { signal })
+		host.addEventListener(
+			'input',
+			(event) => {
+				if (event.target === search && (!(event instanceof InputEvent) || !event.isComposing))
+					this.#filter()
+			},
+			{ signal },
+		)
+		host.addEventListener(
+			'compositionend',
+			(event) => {
+				if (event.target === search) this.#filter()
+			},
+			{ signal },
+		)
+		host.addEventListener('click', (event) => this.#act(event), { signal })
+		// The region's box and the table's box both change what overflows: the first with the window,
+		// the second with a column the resizer drags or a page of different rows.
+		this.#observer = new ResizeObserver(() => this.#hint())
+		this.#observer.observe(region)
+		this.#observer.observe(table)
+		this.#paint()
+		this.#hint()
+	}
+
+	/** Releases the confirmations, the form and table adapters, and the resizer before destroying the owned Form and Table documents. */
+	destroy(): void {
+		this.#lifetime.abort()
+		this.#observer.disconnect()
+		this.#discarding.destroy()
+		this.#resetting.destroy()
+		this.#adapter.destroy()
+		this.#resizer.destroy()
+		this.#binding.destroy()
+		this.#document.destroy()
+		this.#table.destroy()
+	}
+
+	// Draws a row's cells and places each control's feedback destination after it.
+	#draw(element: HTMLTableRowElement, row: TableRow): void {
+		renderPriceRow(element, row)
+		for (const control of element.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+			'[data-price-cell]',
+		)) {
+			const feedback = this.#feedback.get(control.name)
+			if (feedback !== undefined && control.nextElementSibling !== feedback) control.after(feedback)
+		}
+	}
+
+	// Writes an accepted receipt into the Table document; a duplicate name or a refused write keeps
+	// every edit and leaves the refusal to the submit listener or the status.
+	#commit(receipt: FormSubmission): void {
+		const document = this.#document
+		if (document.pending !== receipt || receipt.signal.aborted) return
+		const changes = extractChanges(receipt.values, document.baseline)
+		const duplicate = this.#duplicate(receipt, changes)
+		if (duplicate !== undefined) {
+			document.invalidate(duplicate, 'Another product has this name.', receipt)
+			document.abort(receipt)
+			return
+		}
+		const patches = buildPricePatches(receipt.values, changes, document.schema)
+		const held = this.#host.ownerDocument.activeElement
+		// The table refuses a patch by throwing a TableError, or by returning false where a key names
+		// no row; both leave the table unwritten and take the one refusal below.
+		let written = false
+		try {
+			written = this.#table.rows.update(patches)
+		} catch (error) {
+			if (!isTableError(error)) throw error
+		}
+		if (!written) {
+			document.abort(receipt)
+			this.#result =
+				'The price list refused these values, so nothing was saved. Your changes are still here.'
+			this.#paint()
+			return
+		}
+		// The binding renders on a later task; this render puts a row the save moved in its place
+		// before the receipt settles and focus is read.
+		this.#binding.binding.refresh()
+		if (!document.accept(receipt)) return
+		this.#result = `Saved ${changes.size} ${changes.size === 1 ? 'change' : 'changes'} in ${patches.length} ${patches.length === 1 ? 'product' : 'products'}.`
+		this.#paint()
+		if (held instanceof HTMLElement && !held.isConnected) this.#refocus()
+	}
+
+	// Returns the first changed product name that another row's name matches, trimmed and folded.
+	#duplicate(receipt: FormSubmission, changes: ReadonlySet<string>): string | undefined {
+		const names = this.#table.rows.rows().map((row) => `${String(row[PRICE_SCHEMA.key])}.name`)
+		const folded = names.map((name) =>
+			String(receipt.values[name] ?? '')
+				.trim()
+				.toLocaleLowerCase(),
+		)
+		return names.find(
+			(name, index) =>
+				changes.has(name) &&
+				folded.some((other, position) => position !== index && other === folded[index]),
+		)
+	}
+
+	// Reads a submission the binding refused. Where the binding focused no refused cell, the first
+	// one in the list comes into view and takes focus.
+	#refuse(): void {
+		const document = this.#document
+		if (document.pending !== undefined || (document.valid && !this.#form.matches(':invalid')))
+			return
+		const names = [
+			...new Set([
+				...document.errors.map((error) => error.field),
+				...Array.from(
+					this.#form.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+						'input:invalid, select:invalid',
+					),
+					(control) => control.name,
+				),
+			]),
+		]
+		const first = names[0]
+		if (first === undefined) return
+		const held = this.#host.ownerDocument.activeElement
+		const shown =
+			(held instanceof HTMLInputElement || held instanceof HTMLSelectElement) &&
+			held.form === this.#form &&
+			names.includes(held.name)
+		const sentence = `Fix ${names.length} ${names.length === 1 ? 'cell' : 'cells'} before saving.`
+		this.#result = shown ? sentence : `${sentence}${this.#reveal(first)}`
+		this.#paint()
+	}
+
+	// Brings a field's row into view, clearing the search where it hides the row and turning to the
+	// page that holds it, then focuses the field. Returns what the status adds about the view.
+	#reveal(name: string): string {
+		const key = extractPriceCell(this.#document.field(name))?.row
+		if (key === undefined) return ''
+		const table = this.#table
+		const matched = filterRows(table.schema, table.rows.rows(), table.filter.filters())
+		const cleared = !matched.some((row) => row[table.schema.key] === key)
+		if (cleared) {
+			this.#search.value = ''
+			table.filter.remove()
+		}
+		const index = sortRows(
+			table.schema,
+			cleared ? table.rows.rows() : matched,
+			table.sort.orders(),
+		).findIndex((row) => row[table.schema.key] === key)
+		const limit = table.pagination.limit
+		const page = limit === undefined ? 1 : Math.floor(index / limit) + 1
+		const moved = page !== table.pagination.page
+		if (moved) table.pagination.move(page)
+		this.#binding.binding.refresh()
+		const control = this.#form.elements.namedItem(name)
+		if (control instanceof HTMLInputElement || control instanceof HTMLSelectElement) control.focus()
+		return `${cleared ? ' Search cleared.' : ''}${moved ? ` Showing page ${page}.` : ''}`
+	}
+
+	#discarded(): void {
+		this.#result = 'Unsaved changes discarded.'
+		this.#paint()
+	}
+
+	#track(event: Event): void {
+		const control = event.target
+		if (
+			(control instanceof HTMLInputElement || control instanceof HTMLSelectElement) &&
+			control.form === this.#form &&
+			this.#document.field(control.name) !== undefined
+		)
+			this.#last = control.name
+	}
+
+	#act(event: Event): void {
+		if (!(event.target instanceof Element)) return
+		const button = event.target.closest('button')
+		if (button === null || button.disabled) return
+		if (button.hasAttribute('data-price-reset')) this.#reset()
+		else if (button.hasAttribute('data-price-clear')) {
+			this.#search.value = ''
+			this.#filter()
+			this.#search.focus()
+		}
+	}
+
+	#filter(): void {
+		const text = this.#search.value.trim()
+		this.#table.filter.remove()
+		if (text !== '') this.#table.filter.set({ column: 'name', operator: 'contains', text })
+		this.#table.pagination.move(1)
+	}
+
+	// Writes the sample into both documents: the table takes the sample rows, and the form takes the
+	// sample values as its saved baseline, because writing the sample is a save.
+	#reset(): void {
+		this.#search.value = ''
+		this.#table.clear()
+		this.#table.rows.add(PRICE_ROWS)
+		this.#table.pagination.resize(5)
+		const document = this.#document
+		document.clear()
+		document.fill(buildPriceValues(PRICE_ROWS))
+		const prepared = document.prepare()
+		if (prepared.success) document.accept(prepared.value)
+		this.#result = 'Sample prices restored.'
+		this.#paint()
+		this.#search.focus()
+	}
+
+	// Reports whether Reset would lose work: a saved cell that differs from the sample, or an edit.
+	#changed(): boolean {
+		const rows = this.#table.rows
+		return (
+			this.#document.dirty ||
+			rows.rows().length !== PRICE_ROWS.length ||
+			PRICE_ROWS.some((sample) => {
+				const row = rows.row(String(sample[PRICE_SCHEMA.key]))
+				return (
+					row === undefined ||
+					PRICE_SCHEMA.columns.some((column) => row[column.key] !== sample[column.key])
+				)
+			})
+		)
+	}
+
+	// Projects the form's changes onto the rows, the actions, the empty state, and the status. Each
+	// write is skipped when it would change nothing, because the form binding observes the document.
+	#paint(): void {
+		const document = this.#document
+		const table = this.#table
+		const cells = [...extractChanges(document.values, document.baseline)].flatMap(
+			(name) => extractPriceCell(document.field(name)) ?? [],
+		)
+		const changed = new Set(cells.map((cell) => cell.row))
+		for (const row of this.#element.tBodies[0]?.rows ?? [])
+			row
+				.querySelector('[data-price-unsaved]')
+				?.classList.toggle('invisible', !changed.has(row.getAttribute('data-table-key') ?? ''))
+		const clean = !document.dirty
+		const held = this.#host.ownerDocument.activeElement
+		for (const button of [this.#save, this.#discard])
+			if (button.disabled !== clean) button.disabled = clean
+		if (clean && (held === this.#save || held === this.#discard)) this.#refocus()
+		// A search that matches nothing folds the header and the rows into one row inside the frame,
+		// and the sideways hint goes with the columns it describes.
+		const none = table.count === 0
+		this.#element.classList.toggle('h-100', none)
+		for (const [element, hidden] of [
+			[this.#element.tHead, none],
+			[this.#element.tBodies[0], none],
+			[this.#element.querySelector<HTMLElement>('[data-price-empty]'), !none],
+			[this.#host.querySelector<HTMLElement>('#prices-table-help'), none],
+		] as const)
+			if (element !== null && element !== undefined && element.hidden !== hidden)
+				element.hidden = hidden
+		const view = new Set(table.view.map((row) => String(row[PRICE_SCHEMA.key])))
+		const invalid = new Set(
+			document.errors
+				.filter((error) => document.touched.has(error.field))
+				.map((error) => error.field),
+		).size
+		const text = this.#discarding.armed
+			? `Discard drops ${cells.length} unsaved ${cells.length === 1 ? 'change' : 'changes'}. Choose Confirm to discard.`
+			: this.#resetting.armed
+				? 'Reset restores the sample prices and drops every change. Choose Confirm to reset.'
+				: (this.#result ?? describePriceChanges(cells, view, invalid))
+		if (this.#status.value !== text) this.#status.value = text
+	}
+
+	// Moves focus to the edited cell while it is in view, else to the search field.
+	#refocus(): void {
+		const control = this.#last === undefined ? null : this.#form.elements.namedItem(this.#last)
+		if (control instanceof HTMLInputElement || control instanceof HTMLSelectElement) control.focus()
+		else this.#search.focus()
+	}
+
+	// Shows the sideways hint exactly while the region scrolls sideways, as the region measures it.
+	#hint(): void {
+		const hint = this.#host.querySelector<HTMLElement>('#prices-table-help')
+		if (hint === null) return
+		const overflows = this.#region.scrollWidth > this.#region.clientWidth
+		hint.classList.toggle('d-none', !overflows)
+	}
+
+	// Marks each page item disabled with the button the binding disabled.
+	#pager(): void {
+		for (const button of this.#host.querySelectorAll<HTMLButtonElement>('[data-table-move]'))
+			button.closest('.page-item')?.classList.toggle('disabled', button.disabled)
+	}
+
+	// Opens the rows from their top after a change that keeps the region's height and its sideways offset.
+	#rewind(): void {
+		this.#region.scrollTop = 0
+	}
+}

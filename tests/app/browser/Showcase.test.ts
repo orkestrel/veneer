@@ -895,7 +895,7 @@ describe('Showcase', () => {
 				expect(document.getElementById('board')).toBe(board)
 				expect(document.getElementById('overview')?.hidden).toBe(true)
 				expect(isRendered(board)).toBe(true)
-				for (const name of ['Board', 'Settings', 'Records', 'Files', 'Workspace']) {
+				for (const name of EXAMPLE_SECTIONS.map(({ title }) => title)) {
 					await page
 						.getByRole('navigation', { name: 'Examples', exact: true })
 						.getByRole('link', { name, exact: true })
@@ -2241,7 +2241,7 @@ describe('Showcase', () => {
 					// An empty state's button renders only while the page's search matches nothing, so the
 					// person types a query that matches nothing into that page's search field.
 					const empty = button.closest(
-						'[data-mail-empty], [data-dispatch-empty], [data-accounts-empty]',
+						'[data-mail-empty], [data-dispatch-empty], [data-accounts-empty], [data-price-empty]',
 					)
 					const search =
 						empty === null
@@ -2251,7 +2251,9 @@ describe('Showcase', () => {
 										? 'Search mail'
 										: empty.matches('[data-dispatch-empty]')
 											? 'Find shipment'
-											: 'Find account',
+											: empty.matches('[data-price-empty]')
+												? 'Find a product'
+												: 'Find account',
 									exact: true,
 								})
 					if (search !== undefined) await search.fill('zz no such record')
@@ -4092,7 +4094,7 @@ describe('workbench styles', () => {
 				await page.viewport(1280, 844)
 				await buildShowcase()
 				await applyTheme(theme)
-				for (const name of ['Board', 'Settings', 'Records', 'Files', 'Workspace']) {
+				for (const name of EXAMPLE_SECTIONS.map(({ title }) => title)) {
 					await clickContents(name)
 					await parkShowcasePointer()
 					const link = requireValue(

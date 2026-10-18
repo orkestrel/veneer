@@ -80,6 +80,7 @@ describe('ICONS', () => {
 			'star-fill',
 			'sun',
 			'table',
+			'tags',
 			'truck',
 			'ui-checks',
 			'window-stack',

@@ -64,6 +64,7 @@ import sliders from 'bootstrap-icons/icons/sliders.svg?raw'
 import starFill from 'bootstrap-icons/icons/star-fill.svg?raw'
 import sun from 'bootstrap-icons/icons/sun.svg?raw'
 import table from 'bootstrap-icons/icons/table.svg?raw'
+import tags from 'bootstrap-icons/icons/tags.svg?raw'
 import truck from 'bootstrap-icons/icons/truck.svg?raw'
 import uiChecks from 'bootstrap-icons/icons/ui-checks.svg?raw'
 import windowStack from 'bootstrap-icons/icons/window-stack.svg?raw'
@@ -154,6 +155,7 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			'star-fill': starFill,
 			sun,
 			table,
+			tags,
 			truck,
 			'ui-checks': uiChecks,
 			'window-stack': windowStack,
@@ -257,6 +259,85 @@ export const RECORDS_TEMPLATE = `
   <li class="page-item"><button type="button" class="page-link" data-table-move="next">Next</button></li>
  </ul></nav>
 </div>`
+
+/**
+ * Holds the prices example's search toolbar, the price form with its save bar and editable table, and
+ * the pager.
+ *
+ * @remarks
+ * The search and Reset sit outside the form at the toolbar's trailing edge, so a search never reads
+ * as a form field. The form wraps the save bar and the table region: the polite Prices status leads
+ * the bar over an `invisible` sizer that holds the longest summary, so a status of any length leaves
+ * the table in place, and Discard and Save follow it. The region holds `svh-lg-50` from lg and its
+ * rows' height below lg. Each editable header carries `px-3`, so its label starts on its control's
+ * text, and each required column's label carries "(required)" in a span its controls name. The
+ * Category label sits over an `invisible` sizer of the longest category, because a select whose
+ * width is a percentage gives its column no minimum (library gap 64). The filtered-empty state is
+ * the `tfoot` row `[data-price-empty]`. The pager sits outside the form, and its buttons join the
+ * form through their `form` attribute, so a refusal that grows a row as the person leaves a cell
+ * waits for their press to land.
+ */
+export const PRICES_TEMPLATE = `
+<div class="row g-2 align-items-end mb-2">
+ <div class="col"><label for="prices-search" class="form-label">Find a product</label><div class="input-group"><span class="input-group-text">${ICONS.search ?? ''}</span><input id="prices-search" type="search" class="form-control" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"></div></div>
+ <div class="col-auto"><button type="button" class="btn btn-outline-secondary" data-vn-confirm data-price-reset>Reset</button></div>
+</div>
+<p id="prices-help" class="small text-body-secondary mb-3">Edit any underlined cell. Enter prices with cents, such as 12.50.</p>
+<form id="prices-form" aria-label="Price list" data-price-form>
+ <div class="border rounded-3 bg-body p-2 p-md-3 mb-3">
+  <div class="d-flex flex-wrap align-items-center gap-2">
+   <div class="position-relative small flex-grow-1">
+    <span class="d-block invisible" aria-hidden="true">40 unsaved changes in 8 products. 8 products are out of view. 40 cells need a fix.</span>
+    <output aria-label="Prices status" class="position-absolute top-0 start-0 w-100 text-body-secondary" aria-live="polite">No unsaved changes.</output>
+   </div>
+   <div class="d-flex gap-2 ms-auto">
+    <button type="reset" class="btn btn-outline-secondary" data-vn-confirm data-price-discard disabled>Discard</button>
+    <button type="submit" class="btn btn-primary" data-price-save disabled>Save</button>
+   </div>
+  </div>
+ </div>
+ <p id="prices-table-help" class="form-text mt-0 mb-2">Scroll sideways to compare all columns.</p>
+ <div class="table-responsive position-relative border rounded-3 svh-lg-50" role="region" aria-label="Products" aria-describedby="prices-help prices-table-help">
+  <table class="table align-middle mb-0 caption-top" data-vn-table data-vn-resizer><caption class="visually-hidden">Price list</caption><thead class="text-nowrap"><tr>
+   <th scope="col">SKU<span data-vn-separator aria-label="SKU column width"></span></th>
+   <th scope="col" class="w-100 px-3"><button type="button" id="prices-column-name" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="name">Product</button> <span id="prices-required-name">(required)</span><span data-vn-separator aria-label="Product column width"></span></th>
+   <th scope="col" class="px-3"><div class="position-relative"><span class="d-block invisible px-3" aria-hidden="true">Protection</span><span id="prices-column-category" class="position-absolute top-0 start-0">Category</span></div><span data-vn-separator aria-label="Category column width"></span></th>
+   <th scope="col" class="px-3 text-end"><button type="button" id="prices-column-price" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-end" data-table-sort="price">Price</button> <span id="prices-required-price">(required)</span><span data-vn-separator aria-label="Price column width"></span></th>
+   <th scope="col" class="px-3 text-end"><span id="prices-column-pack">Pack size</span> <span id="prices-required-pack">(required)</span><span data-vn-separator aria-label="Pack size column width"></span></th>
+   <th scope="col" class="px-3"><button type="button" id="prices-column-effective" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="effective">Effective</button> <span id="prices-required-effective">(required)</span><span data-vn-separator aria-label="Effective column width"></span></th>
+   <th scope="col" class="text-end">On hand</th>
+  </tr></thead><tbody></tbody>
+  <tfoot data-price-empty class="border-top-0" hidden><tr><td colspan="7" class="border-0 px-3 py-0">
+  <div class="d-flex flex-column align-items-center text-center py-5">
+   <span class="fs-1 lh-1 mb-2 text-body-secondary" aria-hidden="true">${ICONS.funnel ?? ''}</span>
+   <h2 class="h6 mb-1">No products match this search</h2>
+   <p class="small text-body-secondary mb-3">Clear the search to see every product. Unsaved changes stay.</p>
+   <button type="button" class="btn btn-sm btn-outline-secondary" data-price-clear>Clear search</button>
+  </div>
+  </td></tr></tfoot></table>
+ </div>
+</form>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 gap-sm-3 mt-3">
+ <div class="col-12 col-sm-auto d-flex align-items-center gap-2 text-nowrap"><label for="prices-limit">Rows per page</label><select id="prices-limit" class="form-select form-select-sm w-auto" autocomplete="off" data-table-limit><option value="5">5</option><option value="10">10</option></select></div>
+ <span class="position-relative small text-body-secondary"><span class="invisible" aria-hidden="true">1–8 of 8 products · Page 1</span><output class="position-absolute top-0 start-0 w-100 h-100" data-table-range></output></span>
+ <nav aria-label="Product pages"><ul class="pagination pagination-sm mb-0">
+  <li class="page-item"><button type="button" class="page-link" form="prices-form" data-table-move="previous">Previous</button></li>
+  <li class="page-item"><button type="button" class="page-link" form="prices-form" data-table-move="next">Next</button></li>
+ </ul></nav>
+</div>`
+
+/**
+ * Holds one product row of the price list: the SKU row header with its Unsaved badge, the flush
+ * controls, and the quantity on hand.
+ *
+ * @remarks
+ * Every control carries `autocomplete="off"` and an `aria-labelledby` that names its column header
+ * and, for a required column, the header's "(required)" span; `renderPriceRow` appends the row's SKU
+ * span to it and names the control `SKU.COLUMN`. The badge stays rendered and `invisible` while its
+ * row is clean, so the SKU column keeps one width. Price and Pack size end-align their text, and Pack
+ * size takes `step="any"`, so the whole-number rule words its own refusal.
+ */
+export const PRICE_ROW_TEMPLATE = `<th scope="row" class="text-nowrap"><span data-price-sku></span> <span class="badge rounded-pill border bg-warning-subtle text-warning-emphasis border-warning-subtle invisible" data-price-unsaved>Unsaved</span></th><td class="px-1 py-1"><input type="text" class="form-control form-control-flush" autocomplete="off" aria-labelledby="prices-column-name prices-required-name" data-price-cell="name"></td><td class="px-1 py-1"><select class="form-select form-control-flush" autocomplete="off" aria-labelledby="prices-column-category" data-price-cell="category"></select></td><td class="px-1 py-1"><input type="text" inputmode="decimal" class="form-control form-control-flush text-end" autocomplete="off" aria-labelledby="prices-column-price prices-required-price" data-price-cell="price"></td><td class="px-1 py-1"><input type="number" step="any" class="form-control form-control-flush text-end" autocomplete="off" aria-labelledby="prices-column-pack prices-required-pack" data-price-cell="pack"></td><td class="px-1 py-1"><input type="date" class="form-control form-control-flush" autocomplete="off" aria-labelledby="prices-column-effective prices-required-effective" data-price-cell="effective"></td><td class="text-end" data-price-stock></td>`
 
 /**
  * Holds the Files window: the intake band, the pane bar, and the splitter frame with the file list

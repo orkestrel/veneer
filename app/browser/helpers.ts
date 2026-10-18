@@ -1,4 +1,5 @@
-import type { TableRow } from '@orkestrel/table'
+import type { FormField, FormSchema, FormValues } from '@orkestrel/form'
+import type { TableCell, TableRow } from '@orkestrel/table'
 import type { TableRange } from '@orkestrel/table/browser'
 import type { IntakeIssue } from '@src/browser'
 import type {
@@ -7,6 +8,7 @@ import type {
 	MatrixRow,
 	Owner,
 	Pack,
+	PriceCell,
 	SettingsPane,
 	SettingsState,
 	Theme,
@@ -14,8 +16,17 @@ import type {
 	WakeReading,
 } from './types.js'
 import { isError } from '@orkestrel/contract'
-import { BREAKPOINTS, DATE_FORMS, PACKS, RECORD_TONES, THEMES, WAKE_STATUS } from './constants.js'
-import { RECORD_ROW_TEMPLATE } from './templates.js'
+import {
+	BREAKPOINTS,
+	DATE_FORMS,
+	PACKS,
+	PRICE_CATEGORIES,
+	PRICE_SCHEMA,
+	RECORD_TONES,
+	THEMES,
+	WAKE_STATUS,
+} from './constants.js'
+import { PRICE_ROW_TEMPLATE, RECORD_ROW_TEMPLATE } from './templates.js'
 
 /**
  * Describes a date, or a date with its time of day, in the one form every page reads.
@@ -176,6 +187,243 @@ export function renderRecordDetail(element: HTMLTableRowElement, row: TableRow):
 		panel.firstElementChild ?? panel.appendChild(element.ownerDocument.createElement('div'))
 	box.className = 'position-sticky start-0 col-4 col-xl-6 ps-2 py-2'
 	box.textContent = `${row.id} · ${row.notes}`
+}
+
+/**
+ * Builds the price form's schema: one field for each editable cell of each product row.
+ *
+ * @param rows - The price rows whose cells the form edits, each keyed by its `sku`.
+ * @returns A schema whose field names read `SKU.COLUMN`, each field labelled such as `Price for
+ * PL-104` and carrying its `PriceCell` in `meta`.
+ *
+ * @remarks
+ * Product is required and holds 60 characters at most. Category is a select over
+ * `PRICE_CATEGORIES`. Price is required text with exactly two decimals, and refuses a value of zero
+ * with its own sentence. Pack size is a required whole number of 1 or more, and Effective a required
+ * date.
+ *
+ * @example
+ * ```ts
+ * buildPriceSchema(PRICE_ROWS).fields.length // 40
+ * ```
+ */
+export function buildPriceSchema(rows: readonly TableRow[]): FormSchema {
+	return {
+		label: 'Price list',
+		fields: rows.flatMap((row): readonly FormField[] => {
+			const sku = String(row[PRICE_SCHEMA.key] ?? '')
+			return [
+				{
+					control: 'text',
+					name: `${sku}.name`,
+					label: `Product for ${sku}`,
+					meta: { row: sku, column: 'name' },
+					rule: { required: true, maximum: 60 },
+				},
+				{
+					control: 'select',
+					name: `${sku}.category`,
+					label: `Category for ${sku}`,
+					meta: { row: sku, column: 'category' },
+					choices: PRICE_CATEGORIES.map((value) => ({ value, label: value })),
+				},
+				{
+					control: 'text',
+					name: `${sku}.price`,
+					label: `Price for ${sku}`,
+					meta: { row: sku, column: 'price' },
+					rule: {
+						required: true,
+						pattern: '^\\d{1,5}\\.\\d{2}$',
+						// Only a zero the pattern admits fails here, so a value never carries both refusals.
+						custom: (value) =>
+							typeof value === 'string' && /^0+\.00$/u.test(value) ? 'Use more than 0.00.' : true,
+					},
+				},
+				{
+					control: 'number',
+					name: `${sku}.pack`,
+					label: `Pack size for ${sku}`,
+					meta: { row: sku, column: 'pack' },
+					rule: { required: true, minimum: 1, integer: true },
+				},
+				{
+					control: 'date',
+					name: `${sku}.effective`,
+					label: `Effective for ${sku}`,
+					meta: { row: sku, column: 'effective' },
+					rule: { required: true },
+				},
+			]
+		}),
+	}
+}
+
+/**
+ * Builds the price form's values from price rows, so the form opens on what the table holds.
+ *
+ * @param rows - The price rows, each keyed by its `sku`.
+ * @returns The values keyed `SKU.COLUMN`, with each price written with two decimals.
+ *
+ * @example
+ * ```ts
+ * buildPriceValues(PRICE_ROWS)['PL-104.price'] // '18.50'
+ * ```
+ */
+export function buildPriceValues(rows: readonly TableRow[]): FormValues {
+	return Object.freeze(
+		Object.fromEntries(
+			rows.flatMap((row): ReadonlyArray<readonly [string, string | number]> => {
+				const sku = String(row[PRICE_SCHEMA.key] ?? '')
+				return [
+					[`${sku}.name`, String(row.name ?? '')],
+					[`${sku}.category`, String(row.category ?? '')],
+					[`${sku}.price`, Number(row.price ?? 0).toFixed(2)],
+					[`${sku}.pack`, Number(row.pack ?? 0)],
+					[`${sku}.effective`, String(row.effective ?? '')],
+				]
+			}),
+		),
+	)
+}
+
+/**
+ * Extracts the price cell a form field edits from the field's `meta`.
+ *
+ * @param field - A price form field, or `undefined` for a name the schema does not declare.
+ * @returns The cell's row and column, or `undefined` when the field carries no price cell.
+ *
+ * @example
+ * ```ts
+ * extractPriceCell({ control: 'text', name: 'PL-104.price', meta: { row: 'PL-104', column: 'price' } }) // { row: 'PL-104', column: 'price' }
+ * ```
+ */
+export function extractPriceCell(field: FormField | undefined): PriceCell | undefined {
+	const row = field?.meta?.row
+	const column = field?.meta?.column
+	return typeof row === 'string' && typeof column === 'string'
+		? Object.freeze({ row, column })
+		: undefined
+}
+
+/**
+ * Builds one partial price row for each product a set of changed fields touches.
+ *
+ * @param values - The form values to write, such as a save receipt's.
+ * @param changes - The names of the fields whose values differ from the saved ones.
+ * @param schema - The price form's schema, whose fields carry their cells.
+ * @returns One frozen row per changed product, in the order the changes name them, carrying its
+ * `sku` and each changed cell; a price is written as a number. A name the schema does not declare,
+ * and a value the table cannot hold, write nothing.
+ *
+ * @example
+ * ```ts
+ * const schema = buildPriceSchema(PRICE_ROWS)
+ * buildPricePatches({ 'PL-104.price': '19.25' }, new Set(['PL-104.price']), schema) // [{ sku: 'PL-104', price: 19.25 }]
+ * ```
+ */
+export function buildPricePatches(
+	values: FormValues,
+	changes: ReadonlySet<string>,
+	schema: FormSchema,
+): readonly TableRow[] {
+	const fields = new Map(schema.fields.map((field) => [field.name, field]))
+	const cells = [...changes].flatMap((name) => {
+		const cell = extractPriceCell(fields.get(name))
+		const value = values[name]
+		if (cell === undefined || (typeof value !== 'string' && typeof value !== 'number')) return []
+		const written: TableCell = cell.column === 'price' ? Number(value) : value
+		return [{ cell, written }]
+	})
+	return Object.freeze(
+		[...new Set(cells.map(({ cell }) => cell.row))].map((row) =>
+			Object.freeze(
+				Object.fromEntries<TableCell>([
+					[PRICE_SCHEMA.key, row],
+					...cells
+						.filter(({ cell }) => cell.row === row)
+						.map(({ cell, written }): readonly [string, TableCell] => [cell.column, written]),
+				]),
+			),
+		),
+	)
+}
+
+/**
+ * Describes the price list's unsaved changes: how many, across how many products, how many of
+ * those products the view leaves out, and how many cells need a fix.
+ *
+ * @param cells - The changed cells, one per changed field.
+ * @param view - The keys of the products the table shows.
+ * @param invalid - The number of cells whose refusal shows.
+ * @returns `No unsaved changes.` with nothing changed, otherwise the count sentence, each count
+ * worded in its singular for one, followed by an out-of-view sentence and a fix sentence where
+ * either count is more than zero.
+ *
+ * @example
+ * ```ts
+ * describePriceChanges([{ row: 'PL-101', column: 'price' }, { row: 'PL-107', column: 'pack' }], new Set(['PL-101']), 1)
+ * // '2 unsaved changes in 2 products. 1 product is out of view. 1 cell needs a fix.'
+ * ```
+ */
+export function describePriceChanges(
+	cells: readonly PriceCell[],
+	view: ReadonlySet<string>,
+	invalid: number,
+): string {
+	const products = new Set(cells.map((cell) => cell.row))
+	const hidden = [...products].filter((row) => !view.has(row)).length
+	return [
+		cells.length === 0
+			? 'No unsaved changes.'
+			: `${cells.length} unsaved ${cells.length === 1 ? 'change' : 'changes'} in ${products.size} ${products.size === 1 ? 'product' : 'products'}.`,
+		hidden === 0 ? '' : `${hidden} ${hidden === 1 ? 'product is' : 'products are'} out of view.`,
+		invalid === 0 ? '' : `${invalid} ${invalid === 1 ? 'cell needs' : 'cells need'} a fix.`,
+	]
+		.filter((sentence) => sentence !== '')
+		.join(' ')
+}
+
+/**
+ * Patches a retained price row: draws its cells on the first call, and writes its read-only text.
+ *
+ * @param element - Binding-owned row.
+ * @param row - The saved price row.
+ * @remarks
+ * The first call draws `PRICE_ROW_TEMPLATE`, gives each cell its top-edge rule, fills the Category
+ * select from `PRICE_CATEGORIES`, ids the SKU span `prices-sku-SKU`, names each control
+ * `SKU.COLUMN`, and appends the SKU span to the control's `aria-labelledby`, so a control reads
+ * such as "Price (required) PL-104". Every call writes the SKU and the quantity on hand. The controls'
+ * values belong to the price form, so no call writes one.
+ */
+export function renderPriceRow(element: HTMLTableRowElement, row: TableRow): void {
+	const sku = String(row[PRICE_SCHEMA.key] ?? '')
+	if (element.cells.length === 0) {
+		element.innerHTML = PRICE_ROW_TEMPLATE
+		for (const cell of element.cells) cell.classList.add('border-top', 'border-bottom-0')
+		element
+			.querySelector('select')
+			?.append(
+				...PRICE_CATEGORIES.map((value) =>
+					Object.assign(element.ownerDocument.createElement('option'), { value, text: value }),
+				),
+			)
+		const header = element.querySelector('[data-price-sku]')
+		if (header !== null) header.id = `prices-sku-${sku}`
+		for (const control of element.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+			'[data-price-cell]',
+		)) {
+			control.name = `${sku}.${control.getAttribute('data-price-cell') ?? ''}`
+			control.setAttribute(
+				'aria-labelledby',
+				`${control.getAttribute('aria-labelledby') ?? ''} prices-sku-${sku}`.trim(),
+			)
+		}
+	}
+	const label = element.querySelector('[data-price-sku]')
+	if (label !== null) label.textContent = sku
+	const stock = element.querySelector('[data-price-stock]')
+	if (stock !== null) stock.textContent = String(row.stock ?? '')
 }
 
 /**
