@@ -1987,6 +1987,37 @@ describe('capture frames', () => {
 		expect(idle.calls).toEqual([[undefined, null]])
 	})
 
+	it('refuses a second placement of a state in one portfolio with capture on or off, beside two states and two portfolios that pass', async () => {
+		const placed = createRecorder<[state: string]>()
+		const recording = () =>
+			createCapturePortfolio(async (state) => {
+				placed.handler(state)
+				return `${state}.png`
+			})
+		const off = recording()
+		expect(await placeShowcaseCapture(off, 'once', false)).toBe('once.png')
+		await expect(placeShowcaseCapture(off, 'once', false)).rejects.toThrow(
+			/Capture state "once" is already placed by ".+" and placed again by ".+"/,
+		)
+		expect(placed.calls).toEqual([['once']])
+		const on = recording()
+		expect(await placeShowcaseCapture(on, 'once', true)).toBe('once.png')
+		await expect(placeShowcaseCapture(on, 'once', true)).rejects.toThrow(
+			/Capture state "once" is already placed/,
+		)
+		// Control: two different states in one portfolio, and the same state in two portfolios, pass.
+		const control = recording()
+		expect(await placeShowcaseCapture(control, 'first', false)).toBe('first.png')
+		expect(await placeShowcaseCapture(control, 'second', false)).toBe('second.png')
+		expect(await placeShowcaseCapture(recording(), 'first', false)).toBe('first.png')
+		// A placement that throws records nothing, so the state can still be placed.
+		const failing = createCapturePortfolio(async () => {
+			throw new Error('shot failed')
+		})
+		await expect(placeShowcaseCapture(failing, 'retry', false)).rejects.toThrow('shot failed')
+		await expect(placeShowcaseCapture(failing, 'retry', false)).rejects.toThrow('shot failed')
+	})
+
 	it('frames the viewport a person has at the scroll the page keeps and leaves no frame behind, beside a whole-page frame and an uncaptured control', async () => {
 		const tolerance = 0.5
 		const root = render('<div style="height: 3000px">Tall page</div>')

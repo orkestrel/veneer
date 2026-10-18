@@ -462,21 +462,21 @@ afterEach(async () => {
 describe('showcase journeys', () => {
 	it('keeps the mobile page actions reachable through navigation and editor expansion', async () => {
 		await buildJourney(OWN, CAPTURE)
-		for (const [name, id, state] of [
-			['Settings', 'settings', 'settings-screen'],
-			['Dispatch', 'dispatch', 'dispatch-screen'],
-			['Mail', 'mail', 'mail-screen'],
-			['Files', 'files', 'files-empty'],
-			['Workspace', 'workspace', 'workspace-clean'],
-			['Accounts', 'accounts', 'accounts-screen'],
-			['Article', 'article', 'article-screen'],
+		// Each page's arrival is placed once by the case that owns it: the shell geometry case frames
+		// every page it raises and the Settings case frames the saved page, so this one only reaches.
+		for (const [name, id] of [
+			['Settings', 'settings'],
+			['Dispatch', 'dispatch'],
+			['Mail', 'mail'],
+			['Files', 'files'],
+			['Workspace', 'workspace'],
+			['Accounts', 'accounts'],
+			['Article', 'article'],
 		]) {
 			await clickContents(requireValue(name))
 			await waitForAnimations(document.body)
 			expect(location.hash).toBe(`#${id}`)
 			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
-			await placeShowcaseCapture(PORTFOLIO, requireValue(state), CAPTURE)
-			placed.add(requireValue(state))
 			JOURNAL.record('observe', `${name} mobile actions`, describePage())
 		}
 		await page
@@ -495,8 +495,6 @@ describe('showcase journeys', () => {
 		await waitForState('button', 'Reduce', 'expanded')
 		const editor = resolveRendered('textbox', 'Document text')
 		expect(editor.getAttribute('rows')).toBe(OWN.width >= 992 ? '28' : '16')
-		await placeShowcaseCapture(PORTFOLIO, 'workspace-expanded', CAPTURE)
-		placed.add('workspace-expanded')
 		await clickAccessible('button', 'Reduce')
 		await waitForState('button', 'Expand', 'collapsed')
 		await clickContents('Dispatch')
@@ -508,8 +506,6 @@ describe('showcase journeys', () => {
 		await expect
 			.element(page.getByRole('rowheader', { name: 'HL-24071', exact: true }))
 			.toBeVisible()
-		await placeShowcaseCapture(PORTFOLIO, 'dispatch-shipments', CAPTURE)
-		placed.add('dispatch-shipments')
 		await clickContents('Mail')
 		await clickAccessible('button', 'Compose')
 		await waitForAnimations(document.body)
@@ -637,12 +633,10 @@ describe('showcase journeys', () => {
 			'Button states',
 		]) {
 			await clickContents(title)
-			const section = requireValue(SECTIONS.find((entry) => entry.title === title))
+			requireValue(SECTIONS.find((entry) => entry.title === title))
 			const region = page.getByRole('region', { name: title, exact: true }).element()
 			expect(isRendered(region)).toBe(true)
 			await parkShowcasePointer()
-			await placeShowcaseCapture(PORTFOLIO, section.id, CAPTURE, region)
-			placed.add(section.id)
 			if (title === 'Flush controls') {
 				await traverseAccessible('Route name')
 				assert.equal(
@@ -1750,8 +1744,6 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					await placeShowcaseCapture(PORTFOLIO, 'launch-screen', CAPTURE)
-					placed.add('launch-screen')
 					JOURNAL.record('observe', 'Launch page accessibility and focus order', describePage())
 				}
 			}
@@ -2118,8 +2110,6 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				if (!packed) {
 					assert.equal(frame.getBoundingClientRect().height, arrival)
-					await placeShowcaseCapture(PORTFOLIO, 'sign-in-screen', CAPTURE)
-					placed.add('sign-in-screen')
 					JOURNAL.record('observe', 'Sign in page accessibility and focus order', describePage())
 				}
 			}
@@ -2322,8 +2312,6 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					await placeShowcaseCapture(PORTFOLIO, 'accounts-screen', CAPTURE)
-					placed.add('accounts-screen')
 					JOURNAL.record('observe', 'Accounts page accessibility and focus order', describePage())
 				}
 			}
@@ -2506,8 +2494,6 @@ describe('showcase journeys', () => {
 					placed.add('one-half-dispatch')
 				}
 				if (!packed) {
-					await placeShowcaseCapture(PORTFOLIO, 'dispatch-screen', CAPTURE)
-					placed.add('dispatch-screen')
 					JOURNAL.record('observe', 'Dispatch page accessibility and focus order', describePage())
 				}
 			}
@@ -2703,8 +2689,6 @@ describe('showcase journeys', () => {
 				).toEqual([])
 				if (OWN.width >= 992) assert.equal(frame.getBoundingClientRect().height, arrival)
 				if (!packed) {
-					await placeShowcaseCapture(PORTFOLIO, 'mail-screen', CAPTURE)
-					placed.add('mail-screen')
 					JOURNAL.record('observe', 'Mail page accessibility and focus order', describePage())
 				}
 			}
@@ -3225,8 +3209,6 @@ describe('showcase journeys', () => {
 			innerWidth >= 992 ? innerHeight * 0.75 : window.scrollHeight,
 			0,
 		)
-		await placeShowcaseCapture(PORTFOLIO, 'workspace-clean', CAPTURE)
-		placed.add('workspace-clean')
 		await clickAccessibleWithin('Write session documents', 'button', 'Expand')
 		await waitForState('button', 'Reduce', 'expanded')
 		expect(resolveRendered('textbox', 'Document text').getAttribute('rows')).toBe(
@@ -3916,8 +3898,6 @@ describe('showcase journeys', () => {
 		const input = resolveFileInput('Add files')
 		expect(input.type).toBe('file')
 		expect(input.disabled).toBe(false)
-		await placeShowcaseCapture(PORTFOLIO, 'files-empty', CAPTURE)
-		placed.add('files-empty')
 		// A person drags a file from the desktop over the empty window. The browser protocol's external
 		// drag carries it in, so the page receives trusted drag events whose types list Files.
 		const drop = requireValue(
@@ -9076,7 +9056,8 @@ describe('showcase portfolio', () => {
 	it.skipIf(CAPTURE)('writes no capture when the isolated output is disabled', async () => {
 		try {
 			await buildJourney(OWN, false)
-			await placeShowcaseCapture(PORTFOLIO, 'arrival', CAPTURE)
+			// The portfolio itself is called: J1 places this state through the guarded helper.
+			expect(await PORTFOLIO.place('arrival')).toBeUndefined()
 			expect(await commands.showcaseFiles()).toEqual([])
 		} finally {
 			await parkShowcasePointer()
