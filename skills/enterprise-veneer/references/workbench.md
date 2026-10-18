@@ -456,7 +456,7 @@ when the placement rejects:
   beside an unclipped control, and the whole-page frame from the top beside an uncaptured
   control.
 
-Before a section placement, park Chromium's real pointer through `parkShowcasePointer`, a
+Before a section placement, park Chromium's real pointer through `parkPointer` from `@orkestrel/test/browser`, a
 Chrome DevTools Protocol mouse move to -1, -1, and park it again after a click that leaves it
 over a specimen; `placeShowcaseCapture` parks nothing.
 

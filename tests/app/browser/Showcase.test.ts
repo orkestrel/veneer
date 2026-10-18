@@ -2632,7 +2632,6 @@ describe('Showcase', () => {
 					}),
 				)
 			} finally {
-				await parkPointer()
 				await releasePointer()
 				showcase.destroy()
 			}
@@ -4156,7 +4155,6 @@ describe('workbench styles', () => {
 				expect(idle.hasAttribute('aria-current')).toBe(false)
 				expect(idle.classList.contains('link-body-emphasis')).toBe(true)
 			} finally {
-				await parkPointer()
 				await releasePointer()
 				await page.viewport(original.width, original.height)
 			}

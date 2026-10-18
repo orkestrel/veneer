@@ -2888,7 +2888,6 @@ export async function readOutlineColors(button: HTMLElement): Promise<{
 			contrast: { hover: hovered, press: pressed },
 		}
 	} finally {
-		await parkPointer()
 		await releasePointer()
 		button.classList.toggle('active', selected)
 		// The press focuses the button, and a tip that opens on focus would stay over the next
