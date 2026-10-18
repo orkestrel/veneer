@@ -752,14 +752,14 @@ describe('Records', () => {
 				// A sort and a filter that keep the rows open them at their top.
 				region.scrollTop = region.scrollHeight
 				await waitForCondition('the region scrolls to its end', () => region.scrollTop > 0)
-				requireValue(document.querySelector<HTMLElement>('[data-table-sort="effort"]')).click()
+				requireValue(table.querySelector<HTMLElement>('[data-table-sort="effort"]')).click()
 				rewound.push(region.scrollTop)
 				region.scrollTop = region.scrollHeight
 				await page.getByRole('searchbox', { name: 'Find by title', exact: true }).fill('e')
 				rewound.push(region.scrollTop)
 				await page.getByRole('searchbox', { name: 'Find by title', exact: true }).fill('')
-				requireValue(document.querySelector<HTMLElement>('[data-table-sort="effort"]')).click()
-				requireValue(document.querySelector<HTMLElement>('[data-table-sort="effort"]')).click()
+				requireValue(table.querySelector<HTMLElement>('[data-table-sort="effort"]')).click()
+				requireValue(table.querySelector<HTMLElement>('[data-table-sort="effort"]')).click()
 				await waitForCondition(
 					'the sample order returns',
 					() => !head.rows[0]?.cells[5]?.hasAttribute('aria-sort'),

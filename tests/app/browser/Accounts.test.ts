@@ -299,7 +299,7 @@ describe('Accounts', () => {
 					// a pointer click would scroll the region back to the header it must reveal.
 					region.scrollTop = region.scrollHeight
 					scrolled.push(region.scrollTop)
-					requireValue(document.querySelector<HTMLElement>('[data-table-sort="name"]')).click()
+					requireValue(region.querySelector<HTMLElement>('[data-table-sort="name"]')).click()
 					rewound.push(region.scrollTop)
 					// A filter that keeps a full page opens the rows at their top.
 					region.scrollTop = region.scrollHeight
@@ -755,10 +755,11 @@ describe('Accounts', () => {
 			await buildShowcase()
 			await enterPage('Accounts')
 			const row = requireValue(document.querySelector('[data-accounts-rows] > tr'))
+			const table = requireValue(row.closest('table'))
 			const cell = (selector: string): DOMRect =>
 				requireValue(readLineBoxes(requireValue(row.querySelector(selector))).at(0))
 			const header = (key: string): readonly DOMRect[] =>
-				readLineBoxes(requireValue(document.querySelector(`[data-table-sort="${key}"]`)))
+				readLineBoxes(requireValue(table.querySelector(`[data-table-sort="${key}"]`)))
 			// Each header sits on the edge its cells align to: Account and Last contact start where
 			// their cells start, and Annual value ends where its figures end.
 			const edges = [
@@ -776,7 +777,7 @@ describe('Accounts', () => {
 			expect(header('value')).toHaveLength(1)
 			expect(misplaced()).toEqual([])
 			// Control: a header pushed off its column's edge reads as misplaced.
-			requireValue(document.querySelector('[data-table-sort="contacted"]')).classList.add('ms-4')
+			requireValue(table.querySelector('[data-table-sort="contacted"]')).classList.add('ms-4')
 			expect(misplaced()).toHaveLength(1)
 		},
 		120_000,
