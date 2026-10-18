@@ -10053,6 +10053,8 @@ export function describeScrollRegions(regions: readonly HTMLElement[]): string {
  * @param pointer - If `true`, the placement parks the real pointer; if `false`, it leaves the pointer
  * where the journey holds it, for a drag in flight. Default: `true`.
  * @returns The existing portfolio's written path, or undefined when disabled.
+ * @throws If the portfolio already holds the state, with capture on or off; the message names the
+ * state and both placing cases. A placement that throws records nothing.
  * @remarks A capturing placement first settles the page through `settleShowcaseCapture` and logs
  * `describeScrollRegions` of the framed subtree, so the journey's output records which regions
  * scroll and where they stand. A whole-page frame also shows every scroll region at its origin,
@@ -10077,6 +10079,30 @@ export async function placeShowcaseCapture(
 	capture: boolean,
 	element?: Element,
 	pointer = true,
+): Promise<string | undefined> {
+	const placed = PLACED_STATES.get(portfolio) ?? new Map<string, string>()
+	PLACED_STATES.set(portfolio, placed)
+	const earlier = placed.get(state)
+	const current = TestRunner.getCurrentTest()?.name ?? ''
+	if (earlier !== undefined)
+		throw new Error(
+			`Capture state "${state}" is already placed by "${earlier}" and placed again by "${current}"`,
+		)
+	const path = await placeFrame(portfolio, state, capture, element, pointer)
+	placed.set(state, current)
+	return path
+}
+
+/** Holds, per portfolio, each placed state and the case that placed it. */
+const PLACED_STATES = new WeakMap<PortfolioInterface, Map<string, string>>()
+
+/** Places one frame, staged when capture is on and plain when it is off. */
+async function placeFrame(
+	portfolio: PortfolioInterface,
+	state: string,
+	capture: boolean,
+	element: Element | undefined,
+	pointer: boolean,
 ): Promise<string | undefined> {
 	if (!capture) return portfolio.place(state, element)
 	const frames = Array.from(document.querySelectorAll<HTMLElement>(VIEWPORT_FRAMES))
