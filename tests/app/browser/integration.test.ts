@@ -1908,8 +1908,6 @@ describe('showcase journeys', () => {
 						COMPONENT_WAIT,
 					)
 				if (!packed) {
-					await placeViewportCapture(PORTFOLIO, 'article-screen', CAPTURE)
-					placed.add('article-screen')
 					JOURNAL.record('observe', 'Article page accessibility and focus order', describePage())
 				}
 			}
