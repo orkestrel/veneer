@@ -167,6 +167,7 @@ import {
 	releaseNativeDrag,
 	releaseTouch,
 	readCDPField,
+	readRowKeys,
 	holdPreferenceFixture,
 	openPreferenceFixture,
 	readSettingsSlot,
@@ -195,6 +196,18 @@ const PACKED: readonly PackScreen[] = Object.freeze([
 		Object.freeze({ id, title, area: 'Reference' as const, state: `${id}-one-half` }),
 	),
 ])
+const PRICES_STATES: readonly string[] = Object.freeze([
+	'prices-screen',
+	'prices-editing',
+	'prices-unsaved',
+	'prices-invalid',
+	'prices-duplicate',
+	'prices-discard',
+	'prices-saved',
+	'prices-empty',
+])
+const PRICES_TASK = 'Update the price list'
+const PRICES_UNSAVED = '[data-price-unsaved]'
 const STATES: readonly string[] = Object.freeze([
 	'arrival',
 	'overview-entry',
@@ -253,6 +266,7 @@ const STATES: readonly string[] = Object.freeze([
 	'records-reviewed',
 	'records-undo',
 	'records-details',
+	...PRICES_STATES,
 	'files-empty',
 	'files-over',
 	'files-selected',
@@ -420,6 +434,16 @@ async function frameFigure(title: string, id: string, state: string): Promise<vo
 	await parkShowcasePointer()
 	await placeShowcaseCapture(PORTFOLIO, state, CAPTURE, requireValue(document.getElementById(id)))
 	placed.add(state)
+}
+
+/**
+ * Reads the refusal a Prices cell names under itself.
+ * @param name - The cell's accessible name, such as `Price (required) PL-107`.
+ * @returns The text of the element the cell's `aria-describedby` points at.
+ */
+function readPriceFeedback(name: string): string | undefined {
+	return document.getElementById(String(resolveRendered(name).getAttribute('aria-describedby')))
+		?.textContent
 }
 
 /**
@@ -6571,6 +6595,219 @@ describe('showcase journeys', () => {
 		)
 		proven.add('Journey')
 	}, 60_000)
+
+	it('edits Prices by keyboard and pointer and keeps its edits across sort, pages, and search until Save', async () => {
+		const start = JOURNAL.steps.length
+		await buildJourney(OWN, false)
+		await clickContents('Prices')
+		const stage = requireValue(document.querySelector<HTMLElement>('#prices'))
+		const task = page.getByRole('region', { name: PRICES_TASK, exact: true }).element()
+		const region = page.getByRole('region', { name: 'Products', exact: true }).element()
+		expect(readPerception('Prices status')).toBe('No unsaved changes.')
+		expect(readRowKeys(stage)).toEqual(['PL-101', 'PL-102', 'PL-103', 'PL-104', 'PL-105'])
+		// The region is the only scroller: it scrolls sideways at 390 and holds its height from lg.
+		expect(collectScrollRegions(stage).filter((scroller) => scroller !== region)).toEqual([])
+		expect(collectScrollRegions(stage, 'inline')).toEqual(OWN.width < 992 ? [region] : [])
+		expect(collectScrollRegions(stage, 'block')).toEqual([])
+		// Control: a region held to a quarter of the viewport scrolls its rows too.
+		region.classList.replace('svh-lg-50', 'svh-25')
+		try {
+			expect(collectScrollRegions(stage, 'block')).toEqual([region])
+		} finally {
+			region.classList.replace('svh-25', 'svh-lg-50')
+		}
+		JOURNAL.record('observe', 'Prices accessibility', describeTree(task))
+		JOURNAL.record('observe', 'Prices focus order', describeFocus(task))
+		await placeShowcaseCapture(PORTFOLIO, 'prices-screen', CAPTURE)
+		placed.add('prices-screen')
+		// Keyboard path: Tab into a Price cell, type, Tab on, and save with Enter.
+		await traverseAccessible('Price (required) PL-101')
+		await pressKeys('{Control>}a{/Control}{Backspace}0.95')
+		const edited = resolveRendered('Price (required) PL-101')
+		expect(document.activeElement).toBe(edited)
+		expect(edited).toHaveProperty('value', '0.95')
+		expect(readPerception('Prices status')).toBe('1 unsaved change in 1 product.')
+		expect(readRowKeys(stage, PRICES_UNSAVED)).toEqual(['PL-101'])
+		const badge = requireValue(
+			stage.querySelector<HTMLElement>('tr[data-table-key="PL-101"] [data-price-unsaved]'),
+		)
+		expect(readContrast(badge, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
+		expect(
+			matchesColor(
+				readStyle(edited, 'border-top-color'),
+				readToken(edited, '--vn-form-focus-border'),
+			),
+		).toBe(true)
+		JOURNAL.record('type', 'Price (required) PL-101', readPerception('Prices status'))
+		await placeShowcaseCapture(PORTFOLIO, 'prices-editing', CAPTURE)
+		placed.add('prices-editing')
+		await pressKeys('{Tab}')
+		expect(document.activeElement).toBe(resolveRendered('Pack size (required) PL-101'))
+		await pressKeys('{Enter}')
+		await waitForCondition(
+			'Enter saves the edited price',
+			() => readPerception('Prices status') === 'Saved 1 change in 1 product.',
+		)
+		expect(readRowKeys(stage, PRICES_UNSAVED)).toEqual([])
+		expect(resolveRendered('Price (required) PL-101')).toHaveProperty('value', '0.95')
+		JOURNAL.record('save', 'Enter in Pack size (required) PL-101', readPerception('Prices status'))
+		// Pointer path: sort, edit two products, turn the page, and edit a third.
+		await clickAccessibleWithin(PRICES_TASK, 'button', 'Price')
+		await waitForCondition(
+			'the rows sort by saved price',
+			() => readRowKeys(stage).join() === 'PL-101,PL-102,PL-103,PL-106,PL-105',
+		)
+		JOURNAL.record('sort', 'Price', readRowKeys(stage).join())
+		await typeAccessible('Price (required) PL-102', '1.35')
+		await typeAccessible('Pack size (required) PL-103', '30')
+		await clickAccessibleWithin(PRICES_TASK, 'button', 'Next')
+		await waitForCondition(
+			'page 2 draws in saved price order',
+			() => readRowKeys(stage).join() === 'PL-108,PL-104,PL-107',
+		)
+		await typeAccessible('Price (required) PL-107', '5.00')
+		expect(readPerception('Prices status')).toBe(
+			'3 unsaved changes in 3 products. 2 products are out of view.',
+		)
+		expect(readRowKeys(stage, PRICES_UNSAVED)).toEqual(['PL-107'])
+		JOURNAL.record('page', 'Next', readPerception('Prices status'))
+		await placeShowcaseCapture(PORTFOLIO, 'prices-unsaved', CAPTURE)
+		placed.add('prices-unsaved')
+		// A refused Save: two invalid cells, both flagged, focus on the first.
+		await typeAccessible('Price (required) PL-107', '24')
+		await typeAccessible('Price (required) PL-108', '0.00')
+		await clickAccessible('button', 'Save')
+		// The rows sit in saved price order, so PL-108 is the first refused cell in the document.
+		const first = resolveRendered('Price (required) PL-108')
+		await waitForCondition(
+			'the refused cells show their refusal and the first takes focus',
+			() =>
+				document.activeElement === first &&
+				first.classList.contains('is-invalid') &&
+				resolveRendered('Price (required) PL-107').classList.contains('is-invalid'),
+		)
+		expect(readPerception('Prices status')).toBe('Fix 2 cells before saving.')
+		expect(readPriceFeedback('Price (required) PL-107')).toBe('Use cents, as in 12.50.')
+		expect(readPriceFeedback('Price (required) PL-108')).toBe('Use more than 0.00.')
+		const marks = collectStateMarks(stage)
+		expect(marks.filter((mark) => mark.matches('.is-invalid'))).toHaveLength(2)
+		expect(marks.filter((mark) => readMarkContrast(mark) < 3)).toEqual([])
+		// The sweep holds the typed cell values and the visible Unsaved badges, so a pair under the bar
+		// in either fails it.
+		const subjects = collectTextSubjects(stage)
+		expect(subjects).toContain(first)
+		expect(subjects.filter((subject) => subject.matches(PRICES_UNSAVED))).toHaveLength(2)
+		expect(
+			subjects
+				.filter((subject) => readContrast(subject, CANVAS_COLOR) < 4.5)
+				.map((subject) => describeSubject(subject, readContrast(subject, CANVAS_COLOR))),
+		).toEqual([])
+		const contrast = buildContrast(4.5)
+		mount(contrast.root)
+		try {
+			expect(readContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
+			expect(readContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
+		} finally {
+			contrast.root.remove()
+		}
+		JOURNAL.record('refuse', 'Save two invalid prices', readPerception('Prices status'))
+		await placeShowcaseCapture(PORTFOLIO, 'prices-invalid', CAPTURE)
+		placed.add('prices-invalid')
+		// A duplicate product name, after both prices are fixed.
+		await typeAccessible('Price (required) PL-107', '5.00')
+		await typeAccessible('Price (required) PL-108', '9.95')
+		expect(first.classList.contains('is-invalid')).toBe(false)
+		await typeAccessible('Product (required) PL-108', ' bubble WRAP roll ')
+		await clickAccessible('button', 'Save')
+		const name = resolveRendered('Product (required) PL-108')
+		await waitForCondition(
+			'the duplicate name takes focus and shows its refusal',
+			() => document.activeElement === name && name.classList.contains('is-invalid'),
+		)
+		expect(readPerception('Prices status')).toBe('Fix 1 cell before saving.')
+		expect(readPriceFeedback('Product (required) PL-108')).toBe('Another product has this name.')
+		expect(readRowKeys(stage, PRICES_UNSAVED)).toEqual(['PL-108', 'PL-107'])
+		JOURNAL.record('refuse', 'Save a duplicate name', readPerception('Prices status'))
+		await placeShowcaseCapture(PORTFOLIO, 'prices-duplicate', CAPTURE)
+		placed.add('prices-duplicate')
+		// Discard arms on its first press and drops nothing, then Escape disarms it.
+		await typeAccessible('Product (required) PL-108', 'Corner protectors, foam')
+		await clickAccessible('button', 'Discard')
+		expect(readPerception('Prices status')).toBe(
+			'Discard drops 5 unsaved changes. Choose Confirm to discard.',
+		)
+		expect(resolveRendered('Price (required) PL-107')).toHaveProperty('value', '5.00')
+		JOURNAL.record('discard', 'Discard armed', readPerception('Prices status'))
+		await placeShowcaseCapture(PORTFOLIO, 'prices-discard', CAPTURE)
+		placed.add('prices-discard')
+		await pressKeys('{Escape}')
+		await waitForCondition(
+			'Escape disarms Discard',
+			() =>
+				readPerception('Prices status') ===
+				'5 unsaved changes in 4 products. 2 products are out of view.',
+		)
+		// Save writes every edit, and the sort by Price moves the repriced product to page 1.
+		await clickAccessible('button', 'Save')
+		await waitForCondition(
+			'the save lands',
+			() => readPerception('Prices status') === 'Saved 5 changes in 4 products.',
+		)
+		expect(readRowKeys(stage, PRICES_UNSAVED)).toEqual([])
+		expect(readRowKeys(stage).join()).toBe('PL-105,PL-108,PL-104')
+		await clickAccessibleWithin(PRICES_TASK, 'button', 'Previous')
+		await waitForCondition(
+			'page 1 draws in the saved price order',
+			() => readRowKeys(stage).join() === 'PL-101,PL-102,PL-103,PL-106,PL-107',
+		)
+		expect(resolveRendered('Price (required) PL-102')).toHaveProperty('value', '1.35')
+		expect(resolveRendered('Pack size (required) PL-103')).toHaveProperty('value', '30')
+		JOURNAL.record('save', 'Save', readPerception('Prices status'))
+		await placeShowcaseCapture(PORTFOLIO, 'prices-saved', CAPTURE)
+		placed.add('prices-saved')
+		// A search with no match keeps the edit it holds and offers its recovery.
+		await typeAccessible('Price (required) PL-106', '4.10')
+		await typeAccessible('Find a product', 'no such product')
+		await waitForCondition('the search matches nothing', () => readRowKeys(stage).length === 0)
+		expect(readPerception('Prices status')).toBe(
+			'1 unsaved change in 1 product. 1 product is out of view.',
+		)
+		expect(isReachable(resolveAccessibleWithin(PRICES_TASK, 'button', 'Clear search'))).toBe(true)
+		JOURNAL.record('filter', 'Find a product: no such product', readPerception('Prices status'))
+		await placeShowcaseCapture(PORTFOLIO, 'prices-empty', CAPTURE)
+		placed.add('prices-empty')
+		await clickAccessibleWithin(PRICES_TASK, 'button', 'Clear search')
+		await waitForCondition('the rows return', () => readRowKeys(stage).length === 5)
+		expect(resolveRendered('Price (required) PL-106')).toHaveProperty('value', '4.10')
+		expect(readRowKeys(stage, PRICES_UNSAVED)).toEqual(['PL-106'])
+		JOURNAL.record('clear', 'Clear search', readPerception('Prices status'))
+		expect(JOURNAL.steps.slice(start).map(({ action, trigger }) => [action, trigger])).toEqual([
+			['observe', 'Prices accessibility'],
+			['observe', 'Prices focus order'],
+			['type', 'Price (required) PL-101'],
+			['save', 'Enter in Pack size (required) PL-101'],
+			['sort', 'Price'],
+			['page', 'Next'],
+			['refuse', 'Save two invalid prices'],
+			['refuse', 'Save a duplicate name'],
+			['discard', 'Discard armed'],
+			['save', 'Save'],
+			['filter', 'Find a product: no such product'],
+			['clear', 'Clear search'],
+		])
+		for (const step of JOURNAL.steps.slice(start)) expect(step.result.trim()).not.toBe('')
+		for (const state of PRICES_STATES) expect(placed).toContain(state)
+		for (const filename of expandCaptures(PRICES_STATES, [OWN]))
+			expect(PORTFOLIO.files).toContain(filename)
+		await commands.writeFile(
+			`tmp/journey/${VARIANT}-prices.txt`,
+			JOURNAL.steps
+				.slice(start)
+				.map(({ action, trigger, result }) => `${action} ${trigger}: ${result}`)
+				.join('\n'),
+		)
+		proven.add('Journey')
+	}, 120_000)
 })
 
 describe('showcase transport', () => {
@@ -7446,6 +7683,7 @@ describe('showcase journeys', () => {
 				'Board',
 				'Settings',
 				'Records',
+				'Prices',
 				'Files',
 				'Workspace',
 				'Reference',
@@ -7879,6 +8117,81 @@ describe('showcase refusals', () => {
 		proven.add('Refusal')
 	})
 
+	it('withholds Save and Discard while clean, arms Discard without dropping an edit, and refuses an invalid price and a duplicate name without changing the saved prices', async () => {
+		await buildJourney(OWN, false)
+		await clickContents('Prices')
+		const stage = requireValue(document.querySelector<HTMLElement>('#prices'))
+		const status = (): string => readPerception('Prices status')
+		const unreachable = (name: string): string =>
+			`Interactive target "${name}" is not visible and focus-reachable`
+		// Nothing is pending, so Save and Discard are withheld; an edit releases both.
+		expect(readRefusal('button', 'Save')).toBe(unreachable('Save'))
+		expect(readRefusal('button', 'Discard')).toBe(unreachable('Discard'))
+		expect(readRefusal('button', 'Reset')).toBeUndefined()
+		await typeAccessible('Price (required) PL-102', '30.00')
+		expect(readRefusal('button', 'Save')).toBeUndefined()
+		expect(readRefusal('button', 'Discard')).toBeUndefined()
+		// An invalid price refuses the whole Save: the valid edit beside it is not written either.
+		await typeAccessible('Price (required) PL-101', '5')
+		await clickAccessible('button', 'Save')
+		await waitForCondition(
+			'the refused price shows its refusal',
+			() =>
+				document.activeElement === resolveRendered('Price (required) PL-101') &&
+				resolveRendered('Price (required) PL-101').classList.contains('is-invalid'),
+		)
+		expect(status()).toBe('Fix 1 cell before saving.')
+		expect(readPriceFeedback('Price (required) PL-101')).toBe('Use cents, as in 12.50.')
+		expect(readRowKeys(stage, PRICES_UNSAVED)).toEqual(['PL-101', 'PL-102'])
+		// Sorting reads the saved prices, so a table that took 30.00 would put PL-102 last.
+		await clickAccessibleWithin(PRICES_TASK, 'button', 'Price')
+		await waitForCondition(
+			'the rows sort by saved price',
+			() => readRowKeys(stage).join() === 'PL-101,PL-102,PL-103,PL-106,PL-105',
+		)
+		expect(resolveRendered('Price (required) PL-102')).toHaveProperty('value', '30.00')
+		// Control: after the fix the Save writes, and the same reading moves PL-102 to the last page.
+		await typeAccessible('Price (required) PL-101', '0.90')
+		await clickAccessible('button', 'Save')
+		await waitForCondition(
+			'the fixed Save lands',
+			() => status() === 'Saved 2 changes in 2 products.',
+		)
+		await waitForCondition(
+			'the saved prices re-sort the rows',
+			() => readRowKeys(stage).join() === 'PL-101,PL-103,PL-106,PL-105,PL-108',
+		)
+		// The first Discard press arms the button and drops nothing; Escape disarms it.
+		await typeAccessible('Price (required) PL-101', '1.00')
+		await clickAccessible('button', 'Discard')
+		expect(status()).toBe('Discard drops 1 unsaved change. Choose Confirm to discard.')
+		expect(readRefusal('button', 'Confirm')).toBeUndefined()
+		expect(resolveRendered('Price (required) PL-101')).toHaveProperty('value', '1.00')
+		expect(readRowKeys(stage, PRICES_UNSAVED)).toEqual(['PL-101'])
+		await pressKeys('{Escape}')
+		await waitForCondition(
+			'Escape disarms Discard',
+			() => status() === '1 unsaved change in 1 product.',
+		)
+		expect(page.getByRole('button', { name: 'Confirm', exact: true }).elements()).toHaveLength(0)
+		expect(resolveRendered('Price (required) PL-101')).toHaveProperty('value', '1.00')
+		// A name another row holds, matched without case and trimmed, refuses the Save and keeps every edit.
+		await typeAccessible('Product (required) PL-103', ' large KRAFT mailer ')
+		await clickAccessible('button', 'Save')
+		const name = resolveRendered('Product (required) PL-103')
+		await waitForCondition(
+			'the duplicate name takes focus and shows its refusal',
+			() => document.activeElement === name && name.classList.contains('is-invalid'),
+		)
+		expect(status()).toBe('Fix 1 cell before saving.')
+		expect(readPriceFeedback('Product (required) PL-103')).toBe('Another product has this name.')
+		expect(readRowKeys(stage, PRICES_UNSAVED)).toEqual(['PL-101', 'PL-103'])
+		expect(readRowKeys(stage).join()).toBe('PL-101,PL-103,PL-106,PL-105,PL-108')
+		expect(resolveRendered('Price (required) PL-101')).toHaveProperty('value', '1.00')
+		expect(name).toHaveProperty('value', expect.stringMatching(/^\s*large KRAFT mailer\s*$/u))
+		proven.add('Refusal')
+	}, 120_000)
+
 	it.each(
 		JOURNEY_PLACEMENTS.shared
 			.filter((variant) => variant === VARIANT)
@@ -7887,6 +8200,7 @@ describe('showcase refusals', () => {
 				'Board',
 				'Settings',
 				'Records',
+				'Prices',
 				'Files',
 				'Workspace',
 				...PAGE_SECTIONS.map(({ title }) => title),

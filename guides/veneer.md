@@ -4675,8 +4675,8 @@ or `#overview` shows that opening; `#board` shows the same mounted Board without
 destination shows one `h1`: the opening's headline on Overview, where the Board's task heading
 becomes an `h2` beside it, and the Board's own heading, an `h1` again, on `#board`, as the
 `shows one h1 on every destination and heads the Board with an h2 only beside the Overview opening`
-case reads. Five examples
-(Board, Settings, Records, Files, and Workspace), six pages for Harborline, a fictional freight
+case reads. Six examples
+(Board, Settings, Records, Prices, Files, and Workspace), six pages for Harborline, a fictional freight
 dispatcher (Dispatch, Mail, Accounts, Launch, Sign in, and Article), the Reference index, and each
 retained reference section have focused destinations. Settings saves real workspace preferences on
 this device through versioned IndexedDB; every other example and every page holds sample data for
@@ -4954,7 +4954,7 @@ case reads the Launch confirmation that takes focus after Send; see the
 
 ### Working examples
 
-`EXAMPLE_SECTIONS` declares the five examples, and `createExample` renders each stage's compact intro:
+`EXAMPLE_SECTIONS` declares the six examples, and `createExample` renders each stage's compact intro:
 the Example eyebrow from `md`, the task heading at `fs-3 mb-1`, and a wrapping small row holding the
 lead, the Page session or This device pill, and What runs here. That button opens a full-width
 Collapse containing the scope note, each export with its package entry and role, and reference links.
@@ -5152,6 +5152,69 @@ reads that row, the folded header, the focus that returns to the search, and the
 `draws each rule on the row top edge, so the last row leaves the region border as the only bottom edge`
 cases read the two row renderers; see the [row proofs](../tests/app/browser/helpers.test.ts) and the
 [Records proofs](../tests/app/browser/Records.test.ts).
+
+Prices, the Update the price list task, edits a price list in place. The Table document holds the
+saved rows and answers search, sort, and paging. One Form document, bound by `createVeneerForm`
+around the save bar and the table, holds every pending cell, so a row that leaves the view keeps its
+edits and its Unsaved badge returns with it. Each cell is a flush control named by its column and its
+SKU, such as Price (required) PL-104, and carries `autocomplete="off"`; a required column states that
+in its header. Price is a text field with `inputmode="decimal"` and a two-decimal pattern, because the
+form's number projection writes a value back as text and drops a typed trailing zero (library gap 65).
+Effective is the browser's own date field, so it shows the browser's date form. The Unsaved badge
+stays rendered and `invisible` while its row is clean, so the SKU column keeps one width, and the
+status counts changes across every page. The
+`keeps a typed price across a sort, a page, and a search that hides its row, and saves it into the table`
+and `marks an edited row Unsaved, counts unsaved changes across pages, and clears both on Save` cases
+read the edits that survive a view change and the badge and count that follow them.
+
+Save is a native submit, so Enter in a cell saves, and a save that re-sorts its row keeps focus and
+the caret in the cell, as the
+`saves with Enter in a cell and keeps focus and the caret there as its row re-sorts` case reads. Save
+refuses an invalid cell and a product name that another row holds, and keeps every edit. When the
+first refused cell sits on another page, Save turns to that page, clears a search that hides the
+cell, focuses it, and says so in the status, as the
+`refuses Save with an invalid cell on another page, shows that page, and focuses the cell`,
+`clears a search that hides the refused cell and says so`, and
+`refuses a duplicate product name, keeps every edit, and saves after the fix` cases read; library
+gaps 66 and 67 record what the form and table packages could supply in its place. Discard and Reset
+confirm through `createConfirm` with a second press. Discard returns every cell, paged-out cells
+included, to the saved list, and Reset restores the sample while anything differs from it and clears
+the search at once otherwise, as the
+`confirms Discard with a second press and restores a paged-out row` and
+`confirms Reset while anything differs from the sample and acts at once otherwise` cases read. When
+Save and Discard go inactive, focus passes to the cell last edited, or to the search where the save
+moved that cell off the page, as the
+`moves focus from a disabled Save to the edited cell, or to the search when the save moves it away`
+case reads.
+
+The table region is `table-responsive position-relative border rounded-3 svh-lg-50`, so it keeps
+half the small viewport from `lg` across pages, a search, and saves, and takes its rows' height
+below `lg`, as the `holds the region height from lg across pages, search, and saves` case reads. The
+Product column takes `w-100`, and each editable header takes `px-3`, so its label starts on its
+control's text edge, as the
+`sets each editable header label on its control text edge within 1 px at %i px` case reads at 1280
+and 390 px. The Category header lays its label over an `invisible` sizer of the longest category,
+because a select whose width is a percentage gives its column no minimum (library gap 64); the
+`shows every sample value whole in its control at %i px` case reads every control whole, beside a
+hidden sizer. The column headers end in separators that resize through `createResizer`. At 390 px
+the region is the one scroller and scrolls sideways, as the
+`keeps the region the one scroller at 390 px, scrolling sideways and taking its rows height` case
+reads. The sideways hint shows exactly while the region overflows, measured by a resize observer, so
+it shows at 390 and 992 px and hides at 1199 px and wider, as the
+`shows the sideways hint at %i px where the region overflows: %s` case reads. The
+`names each control by its column and SKU, and declares autocomplete off on every one` case reads
+each control's name and `autocomplete` attribute.
+
+The `edits Prices by keyboard and pointer and keeps its edits across sort, pages, and search until Save`
+case is the Prices journey. It Tabs into a Price cell, types, Tabs on, and saves with Enter, then
+sorts, pages, and edits three products across two pages, refuses an invalid price and a duplicate
+name, arms Discard, saves, and searches to an empty list while one edit is held, and places the
+`prices-*` states. The
+`withholds Save and Discard while clean, arms Discard without dropping an edit, and refuses an invalid price and a duplicate name without changing the saved prices`
+case is its Refusal twin: it reads a withheld Save and Discard, a first Discard press that drops
+nothing, and a refused Save that leaves the saved sort order where it was, beside a Save that moves
+it. See the [Prices proofs](../tests/app/browser/Prices.test.ts) and the
+[browser journeys](../tests/app/browser/integration.test.ts).
 
 Files composes Intake and Splitter in one window, `div.card.shadow-sm.rounded-3[data-vn-intake]`,
 which is the Intake host, so a drop anywhere on the window admits through the engine and a file
@@ -6732,8 +6795,8 @@ the state name. Without that setting, the journeys write no PNG capture. Each st
 immediately after the assertion that proves its condition, and each family frames one way at
 every declared width:
 
-- A page family frames the whole page in its ordinary states: the Board, Settings, Records, Files, and
-  Workspace examples and the Dispatch, Mail, Accounts, Launch, and Sign in pages. A state that
+- A page family frames the whole page in its ordinary states: the Board, Settings, Records, Prices,
+  Files, and Workspace examples and the Dispatch, Mail, Accounts, Launch, and Sign in pages. A state that
   shows an open drawer, dialog, or palette frames the viewport at the journey's scroll position.
   The `dispatch-menu` and `mail-reader` states frame the viewport below 992 px, where their
   drawers open, and the whole page from 992 px, where Views and the reader are inline panes.
@@ -6831,6 +6894,10 @@ journey that places each:
 | `records-empty`                                                                                                                                                                                                                                                       | Records with no matching rows and reachable filter recovery                                                                                                                                                                     | Workflow                    |
 | `records-selected`, `records-reviewed`, and `records-undo`                                                                                                                                                                                                            | Complete Records screens before review, after review, and after Undo                                                                                                                                                            | Workflow                    |
 | `records-details`                                                                                                                                                                                                                                                     | The complete screen with retained record details                                                                                                                                                                                | Records continuity          |
+| `prices-screen`                                                                                                                                                                                                                                                       | The complete Prices screen as it arrives, clean                                                                                                                                                                                 | Prices journey              |
+| `prices-editing` and `prices-unsaved`                                                                                                                                                                                                                                 | A Price cell focused by keyboard after typing, with its row's Unsaved badge, and the screen with edits in three products across two pages and the out-of-view sentence                                                          | Prices journey              |
+| `prices-invalid` and `prices-duplicate`                                                                                                                                                                                                                               | A refused Save with two cells flagged and focus on the first, and the duplicate-name refusal on its cell                                                                                                                        | Prices journey              |
+| `prices-discard`, `prices-saved`, and `prices-empty`                                                                                                                                                                                                                  | Discard armed with its consequence in the status, the screen after Save sorted by Price, and a search with no match while one edit is held                                                                                      | Prices journey              |
 | `files-empty`, `files-over`, `files-selected`, `files-rejected`, `files-full`, `files-collapsed`, and `files-restored`                                                                                                                                                | The Files window empty, under a file dragged in from outside the page, with a selection, after a refusal, at the held-list cap, collapsed, and restored                                                                         | Files journeys              |
 | `workspace-clean`, `workspace-dirty`, `workspace-saved`, `workspace-search-match`, `workspace-search-empty`, `workspace-expanded`, `workspace-long-name`, `workspace-rename-collision`, `workspace-remove-confirmation`, `workspace-empty`, and `workspace-recovered` | The Workspace window through its draft, search, expanded editor, long name, naming, armed Remove with its consequence in the status, and empty-session states; the empty session frames before the Tab that moves focus on      | Workspace journeys          |
 | `workspace-failed`                                                                                                                                                                                                                                                    | The Workspace window after another writer replaced the saved text during Save, with the draft kept and Save offered again                                                                                                       | Workspace transport         |
