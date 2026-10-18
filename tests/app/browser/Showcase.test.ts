@@ -1845,7 +1845,6 @@ describe('Showcase', () => {
 				)
 			}
 		} finally {
-			await parkPointer()
 			await releasePointer()
 			showcase.destroy()
 			localStorage.removeItem(PACK_STORAGE)
@@ -2408,7 +2407,6 @@ describe('Showcase', () => {
 					planted.classList.remove('text-body-emphasis')
 				}
 			} finally {
-				await parkPointer()
 				await releasePointer()
 				showcase.destroy()
 				await page.viewport(original.width, original.height)

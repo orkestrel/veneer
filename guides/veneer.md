@@ -4910,8 +4910,8 @@ The contrast population is every rendered text and state mark the app authors: t
 the examples, the pages, figure chrome, the index, headings, leads, tables, and overlays, in every
 reached state, in both color modes, under Bootstrap's look and under One Half. Text includes a
 field's typed value, a select's chosen label, and a shown placeholder, which
-`collectPlaceholderSubjects` and `readPlaceholderContrast` read through its `::placeholder`
-pseudo-element; a state mark includes a pressed or active button beside the checked boxes, active
+`collectPlaceholderSubjects` collects and `readColorContrast` from `@orkestrel/test/browser`
+measures through its `::placeholder` pseudo-element; a state mark includes a pressed or active button beside the checked boxes, active
 pills, pages, and list items, the valid and invalid borders, and the rest boundary of an unchecked
 check box, radio, or switch, which `readMarkContrast` reads from the border color over the box's own
 fill. Text must read 4.5:1 and a non-text state mark 3:1. The population excludes, by name,
