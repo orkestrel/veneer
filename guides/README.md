@@ -2,8 +2,8 @@
 
 The indexes connect the package contract to its source, proofs, and application showcases.
 
-The [browser workbench](veneer.md#showcase) combines five examples (a session Board,
-device-local Settings, session Records, local Files, and page-session Workspace), six
+The [browser workbench](veneer.md#showcase) combines six examples (a session Board,
+device-local Settings, session Records, session Prices, local Files, and page-session Workspace), six
 [pages](veneer.md#harborline-pages) for a sample freight company, the [Go to](veneer.md#go-to) palette, the
 [color mode and theme](veneer.md#color-mode-and-theme) choices, and the complete Bootstrap
 reference, all on stock Bootstrap and Veneer classes. Its [design context](../DESIGN.md) and

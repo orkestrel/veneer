@@ -111,6 +111,24 @@ Read each example as one composition answer on stock classes:
   because a checked box's primary fill reads 3.43:1 on the dark body and 2.96:1 on
   `bg-body-tertiary` in the dark mode under Bootstrap's look, and the paint partial keeps
   Bootstrap's value.
+- Prices: one `form` wraps the save bar and the table region, with the search, Reset, and the
+  pager outside it and the pager's buttons joined to the form by their `form` attribute. The
+  save bar is `border rounded-3 bg-body` with the status over an `invisible` sizer of the
+  longest sentence. The region is
+  `table-responsive position-relative border rounded-3 svh-lg-50` around
+  `table align-middle mb-0 caption-top`, with Records' top-edge rules. Each
+  cell is a `form-control-flush` control, so the underline is the only cue that a cell is
+  editable. Give each editable header `px-3`, so its label starts on the control's text edge,
+  and name each control by its header and its SKU through `aria-labelledby`. Show an edited
+  row with a bordered `badge` in a subtle warning tone that stays rendered and takes
+  `invisible` while the row is clean, so the SKU column keeps one width. Show a refusal with
+  Bootstrap's `is-invalid` paint and a message under the control, which grows the row and never
+  the save bar. A select whose width is a percentage gives its column no minimum, so lay the
+  Category label over an `invisible` sizer of the longest category. Show the sideways hint
+  exactly while the region overflows, measured, and not at a breakpoint class: a breakpoint
+  hides it at a width where the region still scrolls. Prove the labels' offsets against the
+  controls' text edges, every value whole in its control, one scroller at 390 px, and the hint
+  at widths on both sides of the overflow.
 - Files: one `card shadow-sm rounded-3` window is the Intake host and carries no `bg-*`
   utility, whose important declaration would suppress the drag tint. Its band is the card's
   `card-header`, whose 3% body-color paint lets the tint show through, where a
