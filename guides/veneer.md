@@ -2265,7 +2265,7 @@ field that a `--clear` button follows inside the same parent shows no native can
 field keeps one clear control; a search field without that button keeps the browser's own. The
 `hides the native cancel control only on a search field that a Clear button follows` case reads the
 rule against every search field in the showcase; see the
-[guard proofs](../tests/app/browser/guards.test.ts).
+[guard proofs](../tests/app/browser/Showcase.test.ts).
 The Autocomplete plugin empties the field and dispatches `input` and `change` through the existing
 settle path. The Combobox plugin calls `clear()` so the borrowed select and its input stay aligned.
 Both return focus to the input and ignore readonly or disabled inputs, including disabled fieldsets.
@@ -5722,7 +5722,7 @@ its own `form`, and every search and filter field carries each `SEARCH_ATTRIBUTE
 `data-bwignore`, and `data-form-type="other"`, the hints 1Password, LastPass, Bitwarden, and
 Dashlane read. The `keeps every credential field inside a form whose username field is no search or filter field`
 and `gives every search and filter field the attributes that keep autofill out` cases census the
-mounted showcase; see the [guard proofs](../tests/app/browser/guards.test.ts).
+mounted showcase; see the [guard proofs](../tests/app/browser/Showcase.test.ts).
 
 Every date the examples and pages print reads through `describeDate(value, time)`: a medium English
 date in UTC, such as `Oct 9, 2026`, and with `time` set a 24-hour time of day that ends in `UTC`,
@@ -5847,7 +5847,7 @@ class, a `data-vn-*` or Veneer `data-bs-*` attribute, a `--vn-*` token, a `--` c
 caption title, and no other figure does; a generated matrix that holds a Veneer utility carries the
 same badge. A section that the engine table lists takes the `veneer-engine` kind, and each What
 runs here export that `@orkestrel/veneer/browser` provides carries the badge after its package. The
-[guard proofs](../tests/app/browser/guards.test.ts) derive each set from `CLASS_NAMES`,
+[guard proofs](../tests/app/browser/Showcase.test.ts) derive each set from `CLASS_NAMES`,
 `TOKEN_NAMES`, `OWNERSHIP`, `ENGINE_ROWS`, and the built sheet.
 
 Paired specimen cards in one grid row share one height, because each column carries the `d-flex`
