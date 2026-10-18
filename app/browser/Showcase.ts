@@ -9,6 +9,7 @@ import type { Pack, PageInterface, ShowcaseOptions, Theme } from './types.js'
 import { Board } from './Board.js'
 import { Reference } from './Reference.js'
 import { Records } from './Records.js'
+import { Prices } from './Prices.js'
 import { Files } from './Files.js'
 import { Documents } from './Documents.js'
 import { Settings } from './Settings.js'
@@ -36,6 +37,7 @@ import {
 import { CLASS_NAMES } from '@src/core'
 import {
 	DIALOG_STATUS,
+	EXAMPLE_SECTIONS,
 	PACK_STORAGE,
 	PAGE_SECTIONS,
 	THEMES,
@@ -59,6 +61,7 @@ export class Showcase {
 	#board: Board | undefined
 	#reference: Reference | undefined
 	#records: Records | undefined
+	#prices: Prices | undefined
 	#files: Files | undefined
 	#documents: Documents | undefined
 	#settings: Settings | undefined
@@ -243,6 +246,8 @@ export class Showcase {
 		if (board !== null) this.#board = new Board(board)
 		const records = page.querySelector<HTMLElement>('#records')
 		if (records !== null) this.#records = new Records(records)
+		const prices = page.querySelector<HTMLElement>('#prices')
+		if (prices !== null) this.#prices = new Prices(prices)
 		const files = page.querySelector<HTMLElement>('#files')
 		if (files !== null) this.#files = new Files(files)
 		const workspace = page.querySelector<HTMLElement>('#workspace')
@@ -306,6 +311,8 @@ export class Showcase {
 		this.#board = undefined
 		this.#records?.destroy()
 		this.#records = undefined
+		this.#prices?.destroy()
+		this.#prices = undefined
 		this.#files?.destroy()
 		this.#files = undefined
 		this.#documents?.destroy()
@@ -562,7 +569,7 @@ export class Showcase {
 		if (opening !== null) opening.hidden = !overview
 		const stage = this.#document.getElementById('board-title')
 		if (stage !== null) this.#level(stage, overview ? 'h2' : 'h1')
-		const examples = ['board', 'settings', 'records', 'files', 'workspace'].includes(name)
+		const examples = EXAMPLE_SECTIONS.some((entry) => entry.id === name)
 		const pages = PAGE_SECTIONS.some((entry) => entry.id === name)
 		page.dataset.workbenchArea =
 			name === 'missing' ? 'missing' : examples ? 'examples' : pages ? 'pages' : 'reference'

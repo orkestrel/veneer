@@ -1,6 +1,6 @@
 import { cloneFormSchema } from '@orkestrel/form'
 import type { TableRow, TableSchema } from '@orkestrel/table'
-import type { FormSchema } from '@orkestrel/form'
+import type { FieldRuleName, FormSchema } from '@orkestrel/form'
 import type {
 	PageSection,
 	DispatchShipment,
@@ -1732,6 +1732,55 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 		links: Object.freeze(['column-sort', 'tables']),
 	}),
 	Object.freeze({
+		id: 'prices',
+		title: 'Prices',
+		group: 'examples',
+		lead: 'A price list you edit in place, with changes checked and saved together.',
+		heading: 'Update the price list',
+		icon: 'tags',
+		scope: 'session',
+		note: 'Changes last until you leave this page. Reset restores the sample.',
+		runs: Object.freeze([
+			Object.freeze({
+				name: 'createVeneerForm',
+				label: 'Form fields and feedback',
+				source: 'veneer',
+				role: 'Binds every editable cell and shows its feedback under it.',
+			}),
+			Object.freeze({
+				name: 'Form',
+				label: 'Form validation',
+				source: 'form',
+				role: 'Holds the unsaved cells, checks them, and acknowledges each save.',
+			}),
+			Object.freeze({
+				name: 'createVeneerTable',
+				label: 'Table controls',
+				source: 'veneer',
+				role: 'Binds the table, its sort buttons, and its pager.',
+			}),
+			Object.freeze({
+				name: 'createResizer',
+				label: 'Column widths',
+				source: 'veneer',
+				role: 'The price columns you widen and narrow from their headers.',
+			}),
+			Object.freeze({
+				name: 'createTable',
+				label: 'Table rows',
+				source: 'table',
+				role: 'The saved prices, with search, sort, and paging.',
+			}),
+			Object.freeze({
+				name: 'createConfirm',
+				label: 'Second press',
+				source: 'veneer',
+				role: 'Asks for a second press before Discard or Reset drops changes.',
+			}),
+		]),
+		links: Object.freeze(['flush-controls', 'tables', 'validation', 'column-sort']),
+	}),
+	Object.freeze({
 		id: 'files',
 		title: 'Files',
 		group: 'examples',
@@ -2068,6 +2117,156 @@ export const RECORD_TONES: Readonly<Record<string, readonly string[]>> = Object.
 		'border-primary-subtle',
 	]),
 	Reviewed: Object.freeze(['bg-success-subtle', 'text-success-emphasis', 'border-success-subtle']),
+})
+
+/**
+ * Lists the product categories the price list offers, in the order its Category control lists them.
+ *
+ * @example
+ * ```ts
+ * PRICE_CATEGORIES.includes('Tape') // true
+ * ```
+ */
+export const PRICE_CATEGORIES: readonly string[] = Object.freeze([
+	'Mailers',
+	'Boxes',
+	'Labels',
+	'Tape',
+	'Protection',
+])
+
+/**
+ * Declares the price list's typed columns, keyed by each product's SKU.
+ *
+ * @remarks
+ * `price` and `pack` hold numbers, `effective` holds an ISO `YYYY-MM-DD` date as text, and
+ * `stock` is the read-only quantity on hand. The table holds the saved values; the price form holds
+ * the edits until Save writes them here.
+ *
+ * @example
+ * ```ts
+ * PRICE_SCHEMA.columns.map((column) => column.key) // ['sku', 'name', 'category', 'price', 'pack', 'effective', 'stock']
+ * ```
+ */
+export const PRICE_SCHEMA: TableSchema = Object.freeze<TableSchema>({
+	key: 'sku',
+	columns: [
+		{ key: 'sku', cell: 'text', label: 'SKU' },
+		{ key: 'name', cell: 'text', label: 'Product' },
+		{
+			key: 'category',
+			cell: 'choice',
+			label: 'Category',
+			choices: PRICE_CATEGORIES.map((value) => ({ value, label: value })),
+		},
+		{ key: 'price', cell: 'number', label: 'Price' },
+		{ key: 'pack', cell: 'number', label: 'Pack size' },
+		{ key: 'effective', cell: 'text', label: 'Effective' },
+		{ key: 'stock', cell: 'number', label: 'On hand' },
+	],
+})
+
+/**
+ * Supplies the resettable sample price list: eight packaging products over two pages of five.
+ *
+ * @example
+ * ```ts
+ * PRICE_ROWS.find((row) => row.sku === 'PL-104')?.price // 18.5
+ * ```
+ */
+export const PRICE_ROWS: readonly TableRow[] = Object.freeze([
+	Object.freeze({
+		sku: 'PL-101',
+		name: 'Small kraft mailer',
+		category: 'Mailers',
+		price: 0.85,
+		pack: 100,
+		effective: '2026-11-02',
+		stock: 4200,
+	}),
+	Object.freeze({
+		sku: 'PL-102',
+		name: 'Large kraft mailer',
+		category: 'Mailers',
+		price: 1.2,
+		pack: 100,
+		effective: '2026-11-02',
+		stock: 2650,
+	}),
+	Object.freeze({
+		sku: 'PL-103',
+		name: 'Double-wall box',
+		category: 'Boxes',
+		price: 2.4,
+		pack: 25,
+		effective: '2026-11-02',
+		stock: 980,
+	}),
+	Object.freeze({
+		sku: 'PL-104',
+		name: 'Shipping label roll',
+		category: 'Labels',
+		price: 18.5,
+		pack: 1,
+		effective: '2026-12-01',
+		stock: 140,
+	}),
+	Object.freeze({
+		sku: 'PL-105',
+		name: 'Fragile labels',
+		category: 'Labels',
+		price: 6.9,
+		pack: 1,
+		effective: '2026-12-01',
+		stock: 75,
+	}),
+	Object.freeze({
+		sku: 'PL-106',
+		name: 'Packing tape',
+		category: 'Tape',
+		price: 3.75,
+		pack: 6,
+		effective: '2026-11-16',
+		stock: 610,
+	}),
+	Object.freeze({
+		sku: 'PL-107',
+		name: 'Bubble wrap roll',
+		category: 'Protection',
+		price: 24,
+		pack: 1,
+		effective: '2026-11-16',
+		stock: 38,
+	}),
+	Object.freeze({
+		sku: 'PL-108',
+		name: 'Corner protectors',
+		category: 'Protection',
+		price: 9.6,
+		pack: 50,
+		effective: '2026-11-16',
+		stock: 220,
+	}),
+])
+
+/**
+ * Words each named rule's refusal on a price cell, with `{limit}` standing for the rule's operand.
+ *
+ * @remarks
+ * Product takes `required` and `maximum`, Price `required` and `pattern`, Pack size `required`,
+ * `minimum`, and `integer`, and Effective `required`.
+ *
+ * @example
+ * ```ts
+ * PRICE_MESSAGES.pattern // 'Use cents, as in 12.50.'
+ * ```
+ */
+export const PRICE_MESSAGES: Readonly<Partial<Record<FieldRuleName, string>>> = Object.freeze({
+	required: 'Enter a value.',
+	pattern: 'Use cents, as in 12.50.',
+	minimum: 'Use {limit} or more.',
+	maximum: 'Use {limit} characters or fewer.',
+	integer: 'Use a whole number.',
 })
 
 /**

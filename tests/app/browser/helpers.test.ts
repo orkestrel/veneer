@@ -1,11 +1,26 @@
 import type { WakeReading } from '../../../app/browser/types.js'
+import { auditSchema, evaluateField, Form } from '@orkestrel/form'
+import { createTable } from '@orkestrel/table'
 import { requireValue } from '@orkestrel/test'
 import { render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
-import { BREAKPOINTS, RECORD_TONES } from '../../../app/browser/constants.js'
+import {
+	BREAKPOINTS,
+	PRICE_CATEGORIES,
+	PRICE_MESSAGES,
+	PRICE_ROWS,
+	PRICE_SCHEMA,
+	RECORD_TONES,
+} from '../../../app/browser/constants.js'
 import {
 	buildElement,
+	buildPricePatches,
+	buildPriceSchema,
+	buildPriceValues,
+	describePriceChanges,
+	extractPriceCell,
+	renderPriceRow,
 	collectFamilies,
 	collectIdleCommands,
 	collectMatrix,
@@ -796,5 +811,196 @@ describe('collectIdleCommands', () => {
 		} finally {
 			root.remove()
 		}
+	})
+})
+
+describe('price helpers', () => {
+	const schema = buildPriceSchema(PRICE_ROWS)
+	const values = buildPriceValues(PRICE_ROWS)
+
+	it('builds one field per editable cell, named and located by its SKU and column', () => {
+		expect(schema.fields).toHaveLength(40)
+		expect(auditSchema(schema)).toStrictEqual([])
+		expect(schema.fields.slice(0, 5).map((field) => [field.name, field.label])).toStrictEqual([
+			['PL-101.name', 'Product for PL-101'],
+			['PL-101.category', 'Category for PL-101'],
+			['PL-101.price', 'Price for PL-101'],
+			['PL-101.pack', 'Pack size for PL-101'],
+			['PL-101.effective', 'Effective for PL-101'],
+		])
+		expect(
+			schema.fields.filter((field) => {
+				const cell = extractPriceCell(field)
+				return cell === undefined || field.name !== `${cell.row}.${cell.column}`
+			}),
+		).toStrictEqual([])
+		expect(
+			schema.fields.filter((field) => field.rule?.required === true).map((field) => field.name),
+		).toHaveLength(32)
+		const category = requireValue(schema.fields.find((field) => field.name === 'PL-108.category'))
+		expect(
+			category.control === 'select' ? category.choices.map((choice) => choice.value) : [],
+		).toStrictEqual([...PRICE_CATEGORIES])
+		// The sample opens valid.
+		const form = new Form(schema, { values, messages: PRICE_MESSAGES })
+		try {
+			expect(form.errors).toStrictEqual([])
+		} finally {
+			form.destroy()
+		}
+	})
+
+	it.each([
+		['PL-101.price', '', ['Enter a value.']],
+		['PL-101.price', '12.5', ['Use cents, as in 12.50.']],
+		['PL-101.price', '0', ['Use cents, as in 12.50.']],
+		['PL-101.price', '0.00', ['Use more than 0.00.']],
+		['PL-101.price', '000.00', ['Use more than 0.00.']],
+		['PL-101.price', '0.01', []],
+		['PL-101.price', '99999.99', []],
+		['PL-101.price', '100000.00', ['Use cents, as in 12.50.']],
+		['PL-101.pack', 0, ['Use 1 or more.']],
+		['PL-101.pack', 2.5, ['Use a whole number.']],
+		['PL-101.pack', 1, []],
+		['PL-101.name', 'x'.repeat(61), ['Use 60 characters or fewer.']],
+		['PL-101.name', 'x'.repeat(60), []],
+		['PL-101.effective', '', ['Enter a value.']],
+	] as const)('words the refusal of %s holding %j', (name, value, messages) => {
+		const field = requireValue(schema.fields.find((entry) => entry.name === name))
+		const held = value === '' ? undefined : value
+		expect(
+			evaluateField(field, held, { ...values, [name]: held ?? '' }, PRICE_MESSAGES).map(
+				(error) => error.message,
+			),
+		).toStrictEqual([...messages])
+	})
+
+	it('builds the values the table holds, with each price written with two decimals', () => {
+		expect(Object.keys(values)).toHaveLength(40)
+		expect(Object.isFrozen(values)).toBe(true)
+		expect(values['PL-104.price']).toBe('18.50')
+		expect(values['PL-107.price']).toBe('24.00')
+		expect(values['PL-101.price']).toBe('0.85')
+		expect(values['PL-101.pack']).toBe(100)
+		expect(values['PL-108.category']).toBe('Protection')
+		expect(values['PL-104.effective']).toBe('2026-12-01')
+		expect(buildPriceValues([])).toStrictEqual({})
+	})
+
+	it('extracts a cell only from a field whose meta names a string row and column', () => {
+		expect(
+			extractPriceCell({ control: 'text', name: 'a', meta: { row: 'PL-101', column: 'name' } }),
+		).toStrictEqual({ row: 'PL-101', column: 'name' })
+		expect(extractPriceCell({ control: 'text', name: 'a' })).toBeUndefined()
+		expect(
+			extractPriceCell({ control: 'text', name: 'a', meta: { row: 'PL-101' } }),
+		).toBeUndefined()
+		expect(
+			extractPriceCell({ control: 'text', name: 'a', meta: { row: 101, column: 'name' } }),
+		).toBeUndefined()
+		expect(extractPriceCell(undefined)).toBeUndefined()
+	})
+
+	it('builds one partial row per changed product that the table admits', () => {
+		const edited = {
+			...values,
+			'PL-107.price': '25.10',
+			'PL-101.name': 'Small mailer',
+			'PL-107.effective': '2026-12-15',
+			'PL-101.pack': 120,
+		}
+		const patches = buildPricePatches(
+			edited,
+			new Set(['PL-107.price', 'PL-101.name', 'PL-107.effective', 'PL-101.pack', 'PL-999.price']),
+			schema,
+		)
+		expect(patches).toStrictEqual([
+			{ sku: 'PL-107', price: 25.1, effective: '2026-12-15' },
+			{ sku: 'PL-101', name: 'Small mailer', pack: 120 },
+		])
+		expect(Object.isFrozen(patches)).toBe(true)
+		expect(Object.isFrozen(patches[0])).toBe(true)
+		// A changed field the values leave out writes nothing.
+		expect(buildPricePatches({}, new Set(['PL-101.name']), schema)).toStrictEqual([])
+		expect(buildPricePatches(values, new Set(), schema)).toStrictEqual([])
+		const table = createTable(PRICE_SCHEMA, { rows: PRICE_ROWS })
+		try {
+			expect(table.rows.update(patches)).toBe(true)
+			expect(table.rows.row('PL-107')).toMatchObject({ price: 25.1, effective: '2026-12-15' })
+			expect(table.rows.row('PL-101')).toMatchObject({ name: 'Small mailer', pack: 120 })
+		} finally {
+			table.destroy()
+		}
+	})
+
+	it.each([
+		[[], [], 0, 'No unsaved changes.'],
+		[[], [], 1, 'No unsaved changes. 1 cell needs a fix.'],
+		[[['PL-101', 'price']], ['PL-101'], 0, '1 unsaved change in 1 product.'],
+		[
+			[
+				['PL-101', 'price'],
+				['PL-101', 'pack'],
+				['PL-107', 'pack'],
+			],
+			['PL-101'],
+			0,
+			'3 unsaved changes in 2 products. 1 product is out of view.',
+		],
+		[
+			[
+				['PL-106', 'price'],
+				['PL-107', 'pack'],
+			],
+			['PL-101'],
+			2,
+			'2 unsaved changes in 2 products. 2 products are out of view. 2 cells need a fix.',
+		],
+	] as const)('describes %j in view %j with %i refused', (cells, view, invalid, sentence) => {
+		expect(
+			describePriceChanges(
+				cells.map(([row, column]) => ({ row, column })),
+				new Set(view),
+				invalid,
+			),
+		).toBe(sentence)
+	})
+
+	it('draws a price row once, names its controls by SKU, and leaves their values to the form', () => {
+		const table = document.createElement('table')
+		const row = table.createTBody().insertRow()
+		const sample = requireValue(PRICE_ROWS[3])
+		renderPriceRow(row, sample)
+		expect(row.cells).toHaveLength(7)
+		expect([...row.cells].every((cell) => cell.classList.contains('border-top'))).toBe(true)
+		expect(row.querySelector('[data-price-sku]')?.id).toBe('prices-sku-PL-104')
+		expect(row.cells[0]?.textContent).toBe('PL-104 Unsaved')
+		expect(row.cells[6]?.textContent).toBe('140')
+		const controls = [
+			...row.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select'),
+		]
+		expect(
+			controls.map((control) => [control.name, control.getAttribute('aria-labelledby')]),
+		).toStrictEqual([
+			['PL-104.name', 'prices-column-name prices-required-name prices-sku-PL-104'],
+			['PL-104.category', 'prices-column-category prices-sku-PL-104'],
+			['PL-104.price', 'prices-column-price prices-required-price prices-sku-PL-104'],
+			['PL-104.pack', 'prices-column-pack prices-required-pack prices-sku-PL-104'],
+			['PL-104.effective', 'prices-column-effective prices-required-effective prices-sku-PL-104'],
+		])
+		expect(
+			[...requireValue(row.querySelector('select')).options].map((option) => option.value),
+		).toStrictEqual([...PRICE_CATEGORIES])
+		expect(controls.map((control) => control.value)).toStrictEqual(['', 'Mailers', '', '', ''])
+		// A later call keeps the drawn controls and their typed values, and writes the read-only text.
+		const name = requireValue(controls[0])
+		name.value = 'Typed name'
+		renderPriceRow(row, { ...sample, stock: 141 })
+		expect(row.querySelector('input')).toBe(name)
+		expect(name.value).toBe('Typed name')
+		expect(name.getAttribute('aria-labelledby')).toBe(
+			'prices-column-name prices-required-name prices-sku-PL-104',
+		)
+		expect(row.cells[6]?.textContent).toBe('141')
 	})
 })

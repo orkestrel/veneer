@@ -253,7 +253,10 @@ import {
 	readBarEdges,
 	readBarOffsets,
 	readClippedBlock,
+	readInlineShortfall,
 	readLineBoxes,
+	readRowKeys,
+	readTextEdge,
 	CONTENDED_TEXT,
 	buildContendedWorkspace,
 	collectScrollRegions,
@@ -2606,6 +2609,93 @@ describe('layout and recording readings', () => {
 		expect(readClippedBlock(requireValue(root.querySelector('[data-free]')))).toBe(200)
 	})
 
+	it('reads the keys of drawn body rows in order, and only the rows whose mark renders when asked', () => {
+		const root = render(
+			[
+				'<table><thead><tr data-table-key="head"><th>Name</th></tr></thead><tbody>',
+				'<tr data-table-key="WK-102"><td>Pier lighting <span data-mark>Unsaved</span></td></tr>',
+				'<tr><td>Unkeyed</td></tr>',
+				'<tr data-table-key="WK-101"><td>Navigation labels <span data-mark style="visibility: hidden">Unsaved</span></td></tr>',
+				'<tr data-table-key="WK-103"><td>Harbour <span data-mark hidden>Unsaved</span></td></tr>',
+				'</tbody></table>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		expect(readRowKeys(root)).toEqual(['WK-102', 'WK-101', 'WK-103'])
+		expect(Object.isFrozen(readRowKeys(root))).toBe(true)
+		// A mark kept in place but hidden, or not rendered at all, leaves its row out.
+		expect(readRowKeys(root, '[data-mark]')).toEqual(['WK-102'])
+		// Control: a row that loses its mark leaves the marked list, and the keyed list keeps it.
+		requireValue(root.querySelector('[data-table-key="WK-102"] [data-mark]')).remove()
+		expect(readRowKeys(root, '[data-mark]')).toEqual([])
+		expect(readRowKeys(root)).toEqual(['WK-102', 'WK-101', 'WK-103'])
+		expect(readRowKeys(document.createElement('div'))).toEqual([])
+	})
+
+	it('reads the start and end edges of a control text inside its border and padding', () => {
+		const root = render(
+			[
+				'<div style="position: absolute; left: 100px; top: 0">',
+				'<input data-field style="box-sizing: border-box; width: 200px; border: 3px solid; padding: 0 12px 0 7px">',
+				'</div>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		const field = requireValue(root.querySelector<HTMLElement>('[data-field]'))
+		const box = field.getBoundingClientRect()
+		expect(readTextEdge(field, false)).toBeCloseTo(box.left + 10, 3)
+		expect(readTextEdge(field, true)).toBeCloseTo(box.right - 15, 3)
+		// Control: more padding moves each edge inward by the padding it adds.
+		field.style.padding = '0 20px 0 17px'
+		expect(readTextEdge(field, false)).toBeCloseTo(box.left + 20, 3)
+		expect(readTextEdge(field, true)).toBeCloseTo(box.right - 23, 3)
+	})
+
+	it('reads the width a select lacks to show its widest option, and restores the style it found', () => {
+		const root = render(
+			[
+				'<select data-narrow style="width: 40px"><option>A</option><option>Protection and padding</option></select>',
+				'<select data-wide style="width: 400px; color: rgb(10, 20, 30)"><option>A</option><option>Protection and padding</option></select>',
+				'<input data-date type="date" value="2026-11-16">',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		const narrow = requireValue(root.querySelector<HTMLElement>('[data-narrow]'))
+		const wide = requireValue(root.querySelector<HTMLElement>('[data-wide]'))
+		const date = requireValue(root.querySelector<HTMLElement>('[data-date]'))
+		expect(readInlineShortfall(narrow)).toBeGreaterThan(0.5)
+		expect(narrow.getAttribute('style')).toBe('width: 40px')
+		expect(readInlineShortfall(wide)).toBeLessThan(0)
+		expect(wide.getAttribute('style')).toBe('width: 400px; color: rgb(10, 20, 30)')
+		// A field at its intrinsic width lacks nothing and gains no style attribute.
+		expect(readInlineShortfall(date)).toBeCloseTo(0, 3)
+		expect(date.hasAttribute('style')).toBe(false)
+		expect(root.querySelectorAll('select, input')).toHaveLength(3)
+		// Control: the narrow select widened past its option lacks nothing.
+		narrow.style.width = '400px'
+		expect(readInlineShortfall(narrow)).toBeLessThan(0)
+		expect(narrow.getAttribute('style')).toBe('width: 400px;')
+	})
+
+	it('reads a control shortfall without writing an attribute to the control', () => {
+		const root = render('<input data-date type="date" value="2026-11-16">')
+		teardown.add(() => root.remove())
+		const date = requireValue(root.querySelector<HTMLElement>('[data-date]'))
+		const observer = new MutationObserver(() => undefined)
+		observer.observe(date, { attributes: true })
+		try {
+			// Control: a write to the control, even one undone, reaches the observer.
+			date.style.setProperty('width', 'auto')
+			date.removeAttribute('style')
+			expect(observer.takeRecords().length).toBeGreaterThan(0)
+			// The reader writes nothing to the control.
+			readInlineShortfall(date)
+			expect(observer.takeRecords()).toHaveLength(0)
+		} finally {
+			observer.disconnect()
+		}
+	})
+
 	it('reads one box per rendered line, each at its own edge, beside an element with no text', () => {
 		const root = render(
 			[
@@ -3292,6 +3382,7 @@ describe('population readings', () => {
 				'board',
 				'settings',
 				'records',
+				'prices',
 				'files',
 				'workspace',
 				...PAGE_SECTIONS.map(({ id }) => id),

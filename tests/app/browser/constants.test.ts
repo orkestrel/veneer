@@ -29,6 +29,10 @@ import {
 	OWNERSHIP,
 	PACKS,
 	PACK_STORAGE,
+	PRICE_CATEGORIES,
+	PRICE_MESSAGES,
+	PRICE_ROWS,
+	PRICE_SCHEMA,
 	SECTIONS,
 	THEMES,
 	THEME_STORAGE,
@@ -567,6 +571,7 @@ describe('choices', () => {
 			'board',
 			'settings',
 			'records',
+			'prices',
 			'files',
 			'workspace',
 		])
@@ -630,6 +635,50 @@ describe('choices', () => {
 		})
 		expect(FILE_LIMITS).toEqual({ size: 5242880, count: 5, held: 10 })
 		expect(FILE_PANES).toEqual({ size: 45, min: 25, max: 55, step: 5 })
+	})
+	it('declares the Prices destination over a sample the price table admits', () => {
+		expect(EXAMPLE_SECTIONS.find(({ id }) => id === 'prices')).toMatchObject({
+			title: 'Prices',
+			group: 'examples',
+			heading: 'Update the price list',
+			icon: 'tags',
+			scope: 'session',
+			links: ['flush-controls', 'tables', 'validation', 'column-sort'],
+		})
+		expect(PRICE_ROWS.map((row) => row.sku)).toStrictEqual([
+			'PL-101',
+			'PL-102',
+			'PL-103',
+			'PL-104',
+			'PL-105',
+			'PL-106',
+			'PL-107',
+			'PL-108',
+		])
+		expect(PRICE_CATEGORIES).toStrictEqual(['Mailers', 'Boxes', 'Labels', 'Tape', 'Protection'])
+		expect(PRICE_SCHEMA.columns.map((column) => column.label)).toStrictEqual([
+			'SKU',
+			'Product',
+			'Category',
+			'Price',
+			'Pack size',
+			'Effective',
+			'On hand',
+		])
+		for (const value of [PRICE_ROWS, PRICE_CATEGORIES, PRICE_SCHEMA, PRICE_MESSAGES])
+			expect(Object.isFrozen(value)).toBe(true)
+		const prices = table.createTable(PRICE_SCHEMA, { rows: PRICE_ROWS })
+		try {
+			expect(prices.count).toBe(8)
+		} finally {
+			prices.destroy()
+		}
+		// Control: a category the schema does not offer is refused.
+		expect(() =>
+			table.createTable(PRICE_SCHEMA, {
+				rows: [{ ...requireValue(PRICE_ROWS[0]), category: 'Pallets' }],
+			}),
+		).toThrow(table.TableError)
 	})
 	it('labels the color-mode and theme buttons, keys each choice apart, and titles the page', () => {
 		expect(THEMES).toStrictEqual([

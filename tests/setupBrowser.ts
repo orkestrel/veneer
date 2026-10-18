@@ -10441,6 +10441,75 @@ export function readClippedBlock(element: Element): number {
 }
 
 /**
+ * Reads the key of each row a table binding draws under a root, in drawn order.
+ * @param root - The subtree whose table bodies hold the rows.
+ * @param mark - A selector that keeps only the rows holding a rendered element it matches. Default:
+ * every keyed row.
+ * @returns The `data-table-key` of each `tbody` row that carries one, filtered by `mark` when given.
+ * @example
+ * ```ts
+ * readRowKeys(stage) // ['PL-101', 'PL-102', 'PL-103', 'PL-104', 'PL-105']
+ * readRowKeys(stage, '[data-price-unsaved]') // ['PL-101']
+ * ```
+ */
+export function readRowKeys(root: ParentNode, mark?: string): readonly string[] {
+	return Object.freeze(
+		Array.from(root.querySelectorAll('tbody > tr[data-table-key]')).flatMap((row) =>
+			mark === undefined || Array.from(row.querySelectorAll(mark)).some(isRendered)
+				? [String(row.getAttribute('data-table-key'))]
+				: [],
+		),
+	)
+}
+
+/**
+ * Reads where a control's text starts, or where it ends, inside its border and padding.
+ * @param control - The rendered control to read.
+ * @param end - If `true`, reads the inline end edge; if `false`, reads the inline start edge.
+ * @returns The viewport x coordinate of the edge of the control's content box, in CSS pixels.
+ * @example
+ * ```ts
+ * Math.abs(label.getBoundingClientRect().left - readTextEdge(control, false)) <= 1
+ * ```
+ */
+export function readTextEdge(control: Element, end: boolean): number {
+	const box = control.getBoundingClientRect()
+	const style = getComputedStyle(control)
+	return end
+		? box.right - Number.parseFloat(style.borderRightWidth) - Number.parseFloat(style.paddingRight)
+		: box.left + Number.parseFloat(style.borderLeftWidth) + Number.parseFloat(style.paddingLeft)
+}
+
+/**
+ * Reads how many pixels a control lacks to show its widest content whole at the width it holds.
+ * @param control - A rendered select or date field.
+ * @returns The width the control takes at its intrinsic size minus the width it holds; a value of
+ * zero or less shows its content whole.
+ * @remarks A select's intrinsic width fits its widest option, and a date field's fits its date. The
+ * reading measures a clone of the control with `width: auto`, placed beside the control in the same
+ * layout context and removed again, so the control keeps every attribute it had.
+ * @example
+ * ```ts
+ * readInlineShortfall(category) <= 0.5
+ * ```
+ */
+export function readInlineShortfall(control: HTMLElement): number {
+	const held = control.getBoundingClientRect().width
+	const clone = control.cloneNode(true)
+	if (!(clone instanceof HTMLElement)) throw new Error('A cloned element is an element')
+	clone.removeAttribute('id')
+	clone.removeAttribute('name')
+	clone.style.setProperty('width', 'auto')
+	clone.style.setProperty('visibility', 'hidden')
+	control.after(clone)
+	try {
+		return clone.getBoundingClientRect().width - held
+	} finally {
+		clone.remove()
+	}
+}
+
+/**
  * Reads the box of each line a text run occupies.
  * @param element - The rendered element whose children hold the text.
  * @returns One rectangle per rendered line fragment of each text node under the element, in layout

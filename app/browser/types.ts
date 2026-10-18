@@ -113,6 +113,23 @@ export interface AccountRow {
 	readonly activity: readonly PageActivity[]
 }
 
+/**
+ * Locates one editable cell of the price list: the product row it belongs to and the column it edits.
+ *
+ * @remarks
+ * `row` is the product's SKU, the price table's row key, and `column` is the price table's column
+ * key. Each price form field carries both in its `meta`.
+ *
+ * @example
+ * ```ts
+ * const cell: PriceCell = { row: 'PL-104', column: 'price' }
+ * ```
+ */
+export interface PriceCell {
+	readonly row: string
+	readonly column: string
+}
+
 /** Holds what one bulk Assign or Move wrote, so Undo restores the rows that still hold it. */
 export interface AccountChange {
 	/** Names the column the bulk action wrote. */
