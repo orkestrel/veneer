@@ -56,6 +56,7 @@ export class Fullscreen implements FullscreenInterface {
 	 * @remarks
 	 * Requires transient user activation and fullscreen permission. Rejections retain the platform's
 	 * value in the error event and never reject this promise. Teardown suppresses pending notifications.
+	 * The change notification precedes settlement.
 	 * @returns Completion of the attempt, including prevention or failure.
 	 */
 	async enter(): Promise<void> {
@@ -65,6 +66,7 @@ export class Fullscreen implements FullscreenInterface {
 		try {
 			await this.#element.requestFullscreen({ navigationUI: 'hide' })
 			this.#pending -= 1
+			this.#change()
 		} catch (error) {
 			// A refused request queues fullscreenerror after rejecting its promise.
 			if (!this.destroyed) emitEvent(this.#element, FULLSCREEN_EVENTS.error, { error })
@@ -73,6 +75,7 @@ export class Fullscreen implements FullscreenInterface {
 
 	/**
 	 * Exits this host's fullscreen session after a cancelable notification.
+	 * @remarks The change notification precedes settlement.
 	 * @returns Completion of the attempt, including prevention or failure.
 	 */
 	async exit(): Promise<void> {
@@ -80,6 +83,7 @@ export class Fullscreen implements FullscreenInterface {
 		if (emitEvent(this.#element, FULLSCREEN_EVENTS.exit).defaultPrevented || this.destroyed) return
 		try {
 			await this.#element.ownerDocument.exitFullscreen()
+			this.#change()
 		} catch (error) {
 			if (!this.destroyed) emitEvent(this.#element, FULLSCREEN_EVENTS.error, { error })
 		}

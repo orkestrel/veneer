@@ -2350,6 +2350,9 @@ The host receives these notifications.
 | `change.vn.fullscreen` | `active`         | Reports entry or departure, including a platform exit.                                             |
 | `error.vn.fullscreen`  | `error: unknown` | Carries the unchanged promise rejection value. An external native error event carries `undefined`. |
 
+The `enter()` and `exit()` methods settle after the host's change notification, so a caller that
+awaits them reads the button's `aria-pressed` current, as the `emits its change before enter and exit settle when the platform resolves ahead of fullscreenchange` case proves.
+
 Entry requires transient user activation and permission to use fullscreen. A frame's permissions
 policy can deny the feature; `allow="fullscreen 'none'"` is the refusal fixture. Omitting
 `allowfullscreen` and `allow` inherits the default allowlist and does not by itself prove denial.
