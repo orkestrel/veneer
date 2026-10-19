@@ -40,7 +40,7 @@ Put each kind of truth in its home:
 
 - **W1.** Before acting, read the scaffold contract, `.agents/orchestration.md`, the Claude bridge, every rule whose paths match your files, and the skill your task names, resolved as Veneer's `AGENTS.md` directs, and follow them strictly. When one of them conflicts with this file, follow the scaffold file and report the conflict.
 - **W2.** Name in every brief, Grok's included, the scaffold files W1 lists and this file's § Tenets and § Consistency rules, by path.
-- **W3.** Implement only on Claude roles: `builder` on Sonnet for a closed shape, and `opus` where API shape, naming, or voice decides. Give Grok read-only lanes only.
+- **W3.** Implement on Codex: GPT-6 Astra (`astra`), or GPT-6.1 Sol (`builder`) for a unit of closed shape. Run gates and lookups on GPT-6 Luna. Keep Claude for the Orchestrator. Give Grok read-only absorption lanes only.
 - **W4.** Route every lane by `.agents/orchestration.md` § Engines, § Roles, and § Routing. Hold the objective and adversarial lanes on GPT-6 Astra through `analyst`, and never put Grok in Astra's place.
 - **W5.** Run independent units in parallel, give each unit the cheapest role its judgment load admits, and trade no quality for speed or usage.
 - **W6.** Land finished work on `main` in the main checkout, so `npm run dev` there shows it. Follow scaffold’s worktree placement and ownership rules for parallel writers. After its work is on `main`, remove the worktree and delete its branch.
@@ -123,6 +123,13 @@ Put each kind of truth in its home:
 - **H3.** When those classes cannot express a need, compose the nearest stock answer and record the need in § Library gaps. Never patch it with application CSS.
 - **H4.** Add a library class, token, or engine only through a concrete showcase use. Prove it, register it in `src/core/constants.ts`, and document it in `guides/veneer.md`, as § Consistency rules lists.
 - **H5.** Give every library addition a reference section in its `GROUPS` group, so Contents and Go to find it and the journeys and captures reach it.
+- **H11.** Place every addition by the task it serves:
+  - put a task Bootstrap covers in that Bootstrap section;
+  - put a Veneer utility class in the stock utility section it extends, and give a utility family Bootstrap lacks its own section in `utilities`;
+  - put a Veneer component, element treatment, or engine that extends a family in that family's additions group;
+  - put a searched or chosen value in `search-selection`, and a browser capability in `platform`;
+  - put a composition with persistence, navigation, or domain policy in Examples later;
+  - give a visual effect with no baseline task no destination.
 - **H6.** Make every control on an example or page do what its name says through a Veneer engine, Form, Table, or application policy, or state on the page that it is sample content. Leave out any control that would be inert.
 - **H7.** Judge every example and page at the declared phone widths as well as at desktop, and keep toolbars and action bars coherent at each width.
 - **H8.** Fit tests and journeys to the design, never the design to the tests, and keep each replaced claim at least as strong as the one it replaces.
@@ -131,8 +138,8 @@ Put each kind of truth in its home:
 
 ### Tests and captures
 
-- **T1.** Run tests by the ladder in scaffold `AGENTS.md` § Work loop, narrowest first and failing fast. Run one Vitest process at a time on this host, and run a whole project or suite only where the brief names it.
-- **T2.** Capture by scope (`reference`, `examples`, `pages`, `shell`) and by part, and recapture only the states a change touches, with their variants. Regenerate the whole matrix only where § Sequence names it.
+- **T1.** Run tests by the ladder in scaffold `AGENTS.md` § Work loop, narrowest first and failing fast. Run one Vitest process at a time on this host, and run a whole project or suite only where the brief names it. Run journeys through `journey <selector>` and captures through `capture <selector>`, naming the narrowest selector the change touches. Run `test:journey` or a selector of `all` only where a chunk names it. Until chunk S7 lands, use `node tmp/units/journey.ts` and `node tmp/units/capture.ts`.
+- **T2.** Capture by scope (`reference`, `examples`, `pages`, `shell`) and by part, and recapture only the states a change touches, with their variants. Capture `light-390` first and inspect it before running `dark-390`, `light-1280`, and `dark-1280` together in one process, under scaffold `enterprise-bootstrap/references/responsive-layout.md` § Prove the result. Regenerate the whole matrix only where § Sequence names it.
 - **T3.** Count every captured frame stale when a shared product source changes: anything under `src/`, `app/browser/constants.ts`, `app/browser/factories.ts`, or `app/browser/Showcase.ts`.
 - **T4.** Judge a portfolio assembled from several runs only after the capture manifest and the scaffold `captures.md` amendment land, and only when every judged frame is current. Until then, judge one whole-matrix run.
 - **T5.** Keep the hidden-Tab-stop refusal of `traverseFocus` in `tests/setupBrowser.ts`, and do not move it into `@orkestrel/test`.
@@ -179,14 +186,14 @@ Each rule names the test that enforces it, or `UNENFORCED`. "Chunk S2" names a �
    - show it in that section's markup;
    - list it in the guide's class table for its family.
 
-   Enforced: `tests/src/styles/index.test.ts`, `tests/app/browser/constants.test.ts`, `tests/app/browser/sections/integration.test.ts`, and the `drag-KEY` and base `svh-KEY` tables in `tests/guides.test.ts`. The responsive `svh-BREAKPOINT-KEY`, `overflow-BREAKPOINT-VALUE`, and other family tables are `UNENFORCED`; chunk S2 adds their proofs.
+   Enforced: `tests/src/styles/index.test.ts`, `tests/app/browser/constants.test.ts`, `tests/app/browser/sections/integration.test.ts`, and the `drag-KEY` and base `svh-KEY` tables in `tests/guides.test.ts`. The responsive `svh-BREAKPOINT-KEY`, `overflow-BREAKPOINT-VALUE`, and other family tables are `UNENFORCED`; chunk S6 adds their proofs.
 
 5. **Styles partial.** When you add, rename, or remove a partial under `src/styles/elements/`, `components/`, `surfaces/`, `composables/`, `modifiers/`, or `utilities/`, also:
    - load it from its folder's `_index.scss`;
    - add its row to the partial inventory in guide § Styles sheet;
    - add its one-block layer case under `tests/src/styles/`.
 
-   Enforced: the per-partial layer cases. The inventory row is `UNENFORCED`; chunk S2 adds the proof.
+   Enforced: the per-partial layer cases. The inventory row is `UNENFORCED`; chunk S6 adds the proof.
 
 6. **Engine marker.** When an engine reads or writes a class no sheet declares, also:
    - add it to `UNDECLARED_CLASS_NAMES` in `src/browser/constants.ts`, never to `CLASS_NAMES`;
@@ -199,7 +206,7 @@ Each rule names the test that enforces it, or `UNENFORCED`. "Chunk S2" names a �
    - Keep highlight paint in `composables`; place attribute-selected rules in the layer owning their geometry or paint, preserving the surface/composable boundary.
    - Add each name to `HIGHLIGHT_NAMES` or `ATTRIBUTE_NAMES` in `src/core/constants.ts`, and read it through the constant in the engine.
 
-   Highlight parity is enforced by `tests/src/styles/index.test.ts` and `tests/src/core/index.test.ts`. General attribute registration and engine constant use are `UNENFORCED`; chunk S2 adds their parity proof.
+   Highlight parity is enforced by `tests/src/styles/index.test.ts` and `tests/src/core/index.test.ts`. General attribute registration and engine constant use are `UNENFORCED`; chunk S6 adds their parity proof.
 
 8. **Layers.** When you add a sheet or a layer, also:
    - open every published sheet with the same order statement;
@@ -276,11 +283,11 @@ Each rule names the test that enforces it, or `UNENFORCED`. "Chunk S2" names a �
     Enforced: `npm ci` integrity. The prose is `UNENFORCED`.
 
 25. **Standalone pages.** When a commit changes `src/` or `app/` for a release, also rebuild both showcase pages. Enforced: `prepublishOnly` in `package.json`, at publish only. Otherwise `UNENFORCED`.
-26. **Typecheck tools.** When you add or change a check script, also run `tsc` for a TypeScript-only scope and `vue-tsc` only where `.vue` files sit. `UNENFORCED`; `check:app:browser` in `package.json` runs `vue-tsc` on a TypeScript-only scope, and chunk S2 repairs it.
+26. **Typecheck tools.** When you add or change a check script, also run `tsc` for a TypeScript-only scope and `vue-tsc` only where `.vue` files sit. `UNENFORCED`; `check:app:browser` in `package.json` runs `vue-tsc` on a TypeScript-only scope, and chunk S6 repairs it.
 27. **Tagline.** When you change the guide tagline, also change the `README.md` pitch to match. Enforced: `tests/guides.test.ts`.
 28. **Library gap.** When you record, close, or renumber a gap, also apply D4, then update every citation found by a case-insensitive search for `gaps? \d+` across `guides/`, `skills/`, `src/`, `app/`, and `tests/`. `UNENFORCED`.
 29. **Engine relocation.** When you rename or move an engine class, also update its R3 home, the mirrored test path, and the guide links. Enforced: `tests/guides.test.ts` for links and `test:policy` for mirrors.
-30. **Registry provenance.** When you change a consumed test capability or a dependency pin, also prove that a clean registry install supplies the imported capability and the registered command. `UNENFORCED`; chunk S2 adds the proof.
+30. **Registry provenance.** When you change a consumed test capability or a dependency pin, also prove that a clean registry install supplies the imported capability and the registered command. `UNENFORCED`; chunk S6 adds the proof.
 31. **Destinations.** When you add or move a destination, also update its owning group, its fragment, the Contents and Go to projections, Previous and Next, its provenance, its journey scope, and its capture identity, each derived from the registry. Enforced in part: `tests/app/browser/constants.test.ts` and `tests/app/browser/factories.test.ts` for the registry and navigation. The scope and capture identity are `UNENFORCED` until chunk S5.
 32. **Recipes.** When you change a guide contract that an `enterprise-veneer` recipe uses, also correct the recipe, without copying the product specification into the skill. `UNENFORCED`.
 33. **Scoped-capture integrity.** When you change a scoped-capture input or output, also update the source digest, the selected population, the per-variant records, the manifest, the stale classification, and the verdict preflight. `UNENFORCED` until chunk S5.
@@ -290,10 +297,9 @@ Each rule names the test that enforces it, or `UNENFORCED`. "Chunk S2" names a �
 
 Act on none of these until the user rules. Keep each interim behavior until then.
 
-1. **Nested scroll.** Options: a scroll region nested inside another is a defect below `lg` only, with deliberate desktop windows; or it is a defect at every width. Interim: apply the below-`lg` rule. Code state: Mail, Dispatch, Workspace, and Files hold `svh-lg-75`, Records and Prices `svh-lg-50`, Accounts `svh-md-50`, and the Scrollspy regions `overflow-y-lg-auto svh-lg-25`; the Log tail keeps `overflow-auto svh-25` at every width; desktop windows scroll their panes.
-2. **The capture entry point.** Options: a dedicated capture command over the same journeys and portfolio contracts; or journey commands with capture on and no separate capture command. Interim: keep journey-based capture under `CAPTURE=1`. Chunk S7 waits on this ruling.
-3. **The selected Board card's paint under tenet S6.** Options: Bootstrap's solid active fill; or `border-primary bg-primary-subtle` kept as an explicit Board exception. Interim: keep `border-primary bg-primary-subtle`, as built.
-4. **Prices' required marking.** Options: `(required)` in each required header, as built; or one sentence that states the requirement once beside the table. Interim: keep the header marks and the control names that read them.
+1. **Nested scroll.** Options: a scroll region nested inside another is a defect below `lg` only, with deliberate desktop windows; or it is a defect at every width. Interim: apply the below-`lg` rule. Apply this decision to the reference's Scrollspy regions and Log tail as well as the examples and pages. Keep the interim rule at the `scrollspy` and `follow-log` sittings, and obtain the user's ruling at `scrollspy`. Code state: Mail, Dispatch, Workspace, and Files hold `svh-lg-75`, Records and Prices `svh-lg-50`, Accounts `svh-md-50`, and the Scrollspy regions `overflow-y-lg-auto svh-lg-25`; the Log tail keeps `overflow-auto svh-25` at every width; desktop windows scroll their panes.
+2. **The selected Board card's paint under tenet S6.** Options: Bootstrap's solid active fill; or `border-primary bg-primary-subtle` kept as an explicit Board exception. Interim: keep `border-primary bg-primary-subtle`, as built.
+3. **Prices' required marking.** Options: `(required)` in each required header, as built; or one sentence that states the requirement once beside the table. Interim: keep the header marks and the control names that read them.
 
 ## Sequence
 
@@ -314,7 +320,60 @@ Until the helpers adoption lands, run no install on `main`: the installed `@orke
 - Evidence: `npm ls @orkestrel/test` shows registry integrity; a clean registry install in a disposable checkout boots the journey configuration and passes the chooser, helper, and capture-off duplicate-placement proofs; `test:config`; the `chooseFiles` journey case; `test:journey` light-1280 and dark-390 in one process; the tree-wide gates by `verifier` on `main`.
 - Obtain the fleet re-pin evidence from the campaign ledger; do not repeat that work.
 
-### S2. Enforcement and guide drift
+### S2. Regroup the reference
+
+- Exit:
+  - retain every existing section id and use this navigation order:
+
+    | Group                 | Sections, in navigation order                                                                                                                                                                                                                                                                        |
+    | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+    | `getting-started`     | `stylesheets`, `environments`, `live-components`, `options`, `events`, `commands`, `engine-states`, `overlay-focus`                                                                                                                                                                                  |
+    | `customize`           | `themes`, `color-modes`, `tokens`, `contrast`                                                                                                                                                                                                                                                        |
+    | `layout`              | `breakpoints`, `containers`, `grid`, `columns`, `gutters`                                                                                                                                                                                                                                            |
+    | `layout-additions`    | `splitter`, `sticky-offset` (gap 1)                                                                                                                                                                                                                                                                  |
+    | `content`             | `reboot`, `typography`, `images`, `tables`, `figures`                                                                                                                                                                                                                                                |
+    | `content-additions`   | `keyboard-hints`, `column-sort` (keep its Data tables title)                                                                                                                                                                                                                                         |
+    | `forms`               | `form-controls`, `select`, `checks-radios`, `range`, `input-group`, `floating-labels`, `form-layout`, `validation`                                                                                                                                                                                   |
+    | `form-additions`      | `flush-controls`, `file-drop`, `unsaved-changes`                                                                                                                                                                                                                                                     |
+    | `search-selection`    | `suggestion-lists`, `autocomplete`, `combobox`, `remote-suggestions`, `input-tags`, `clear-command`, `command-palette`                                                                                                                                                                               |
+    | `components`          | `accordion`, `alerts`, `badge`, `breadcrumb`, `buttons`, `button-group`, `card`, `carousel`, `close-button`, `collapse`, `dropdowns`, `list-group`, `modal`, `navbar`, `navs-tabs`, `offcanvas`, `pagination`, `placeholders`, `popovers`, `progress`, `scrollspy`, `spinners`, `toasts`, `tooltips` |
+    | `component-additions` | `native-disclosures`, `status-dots`, `avatars`, `pending-paint`, `sequence-marks`, `sortable-list`, `tree`, `native-meters`, `toaster`                                                                                                                                                               |
+    | `helpers`             | `clearfix`, `color-background`, `colored-links`, `focus-ring`, `icon-link`, `position-helpers`, `ratio`, `stacks`, `stretched-link`, `text-truncation`, `vertical-rule`, `visually-hidden`                                                                                                           |
+    | `utilities`           | `background`, `borders`, `display`, `flex`, `float`, `interactions`, `link-utilities`, `object-fit`, `opacity`, `overflow`, `position-utilities`, `shadows`, `sizing`, `spacing`, `text`, `vertical-align`, `visibility`, `z-index`, `resize` (gap 10)                                               |
+    | `platform`            | `clipboard-copy`, `fullscreen-toggle`, `follow-log`, `relative-time`, `keep-screen-on`                                                                                                                                                                                                               |
+
+  - keep Steps and Timeline together in `sequence-marks`, with no `timeline` section;
+  - update `GROUPS`, Contents, Go to, Previous and Next, provenance, capture parts, tags, and the guide together; name One Half's sections explicitly in `PACKED` after the moves empty its group pick;
+  - rewrite J1's Contents assertion, the group list in `tests/app/browser/constants.test.ts:81`, and the reference index cards;
+  - write H11's placement rule in guide § Reference destinations;
+  - run the named shell exception whenever a destination is added or moved: `shell:contents`, `shell:go-to`, and `shell:reference`, J1's group assertion, and the `constants.test.ts` and `factories.test.ts` unit proofs. Keep other examples, pages, and shell work parked by selection, with no `.skip`, deletion, or removal from `STATES`.
+- Evidence: the registry and navigation proofs, the rewritten `PACKED` proof, the named shell exception, and guide parity.
+
+### S3. Scoped captures Unit 1: journey and capture commands
+
+Use `.orkestrel/veneer/scoped-captures.md` § Units for the design; T8 governs over its timing threshold. Have the Orchestrator amend that design for the commands, ownership tags, narrow-first order, section stop boundary, and rule 23 refusal.
+
+- Exit:
+  - `node tmp/units/journey.ts <selector>` runs behavior with capture off; `node tmp/units/capture.ts <selector>` filters the same population to cases with `meta.states`, places frames with `CAPTURE=1`, stamps the manifest when S5 lands, and reports staleness for the selection;
+  - both commands accept `reference`, `reference:<group>`, `reference:<group>:<section>`, `examples`, `examples:<id>`, `pages`, `pages:<id>`, `shell`, and `shell:<part>`; accept `all` only where a chunk names it: S14, S16, and the gates;
+  - `--variant <name>` narrows to named variants, and `capture --state <name>` selects one state;
+  - a bare invocation refuses with the selector list; an unknown selector, state, or variant, an empty selection, duplicate ownership, declarations that disagree with placements, and rule 23's registered state with no declaring case each refuse, with a failing control;
+  - every case in every scope carries registry-derived `owner:<scope>` and `owner:<scope>:<part>` tags, and every reference case also carries `owner:reference:<group>:<section>`; behavior cases without captures retain ownership tags, and capture tags require `meta.states`;
+  - `journey` filters on ownership tags, and an always-on derivation proof catches drift; one Vitest process runs at a time, `light-390` alone with `--bail=1` first, then the other three variants in one process after green; inspect narrow captures before desktop under T2, and never widen past the selector or the selected section;
+  - `pages:mail` runs exactly its population as the parking control, with other scopes untouched; measure one full variant's per-case boot cost and bring it to the user before any split by group (T8).
+- Evidence: Unit 1's acceptance list, each refusal control red then green, the `pages:mail` selection, tag derivation, selection and order proofs, and the measurements in the closing commit.
+
+### S4. Scoped captures Unit 2: split cases
+
+- Exit: J3 runs one case per section and the One Half sweep splits without weakening the full census or the family proof; split descendant arrival, RF1, the mobile actions case, shell geometry, and the `styles2` multi-section case, with a named successor for every original assertion; a single section and a single page run alone; a full run proves the original population; each case's state declarations agree with its placements; verify this unit against S3's amended design.
+- Evidence: the unit's acceptance list, the original-to-successor claim map, and the amended design.
+
+### S5. Scoped captures Unit 3: integrity
+
+- Exit: scope directories, per-variant records, the post-run manifest with ownership, source digests, and the stale classification land; a partial run validates exactly its selected union and claims no full acceptance; missing, duplicate, orphaned, unstamped, own-source-stale, and shared-source-stale controls fail; a shared product change stales every frame (T3); the capture-row proof of rule 22 lands; verify this unit against S3's amended design.
+- Evidence: the unit's acceptance list with each control red, the manifest, and the amended design.
+
+### S6. Enforcement and guide drift
 
 - Exit:
   - `tests/guides.test.ts` proves the guide § Styles sheet partial inventory both ways (rule 5) and the responsive `svh-BREAKPOINT-KEY` and `overflow-BREAKPOINT-VALUE` tables (rule 4), each red under a planted omission;
@@ -329,71 +388,239 @@ Until the helpers adoption lands, run no install on `main`: the installed `@orke
   - each shipped behavior that holds no proof case yet is proven, then stated in the guide: the Tree reference list takes its card's width and stays in document flow with no nested scroller; the interface uses English and native select popups keep the operating system's presentation; no page calls the browser's `alert`, `confirm`, or `prompt`.
 - Evidence: each proof's red count under its planted omission, then green; `npm run test:guides`; the touched projects.
 
-### S3. Scoped captures Unit 1: selection and measurement
+### S7. Scoped captures Unit 4 in scaffold
 
-The design is `.orkestrel/veneer/scoped-captures.md` § Units; T8 governs over its timing threshold.
+- Exit: through scaffold `PARALLEL.md` (W8), both `journey` and `capture` runners and the `stale` script land in the `orkestrel-journey` skill with their proofs; the dedicated capture command runs the same journeys with `CAPTURE=1` unchanged; the `captures.md` amendment admits an assembled portfolio only when every required frame is current (T4); scaffold releases; Veneer's `journey` and `capture` package scripts run the installed built twins, and the local runners retire. Keep no open-decision gate on this chunk.
+- Evidence: the scaffold release, the adopted pin, and Veneer's journey and capture runs on the twins.
 
-- Exit: a `pages:mail` selection runs exactly its population, scope membership derives from tags, an unknown scope is refused, and other scopes stay untouched; one full variant's per-case boot cost is measured and brought to the user (T8). Unit 1 or Unit 2 adds rule 23's refusals.
-- Evidence: the unit's acceptance list and its measurements, recorded in its commit and not as a rule.
+### S8. Reconcile the open decision and identity ids
 
-### S4. Scoped captures Unit 2: split cases
+- Exit: D-1 to D-7, D-9, D-11, and I-1 to I-4 are located in the stage B verdict's W4 through scaffold history, and each has its claim, owner, status, and proof requirement; assign each Bootstrap family's audit against Bootstrap 5.3.8's specification and guide § Engine departures to its family's sitting. Do not reconstruct a decision from its id.
+- Evidence: the reconciliation and audit assignments in the closing commit; retain a failing-first proof for each departure at its owning sitting.
 
-- Exit: J3 runs one case per section and the One Half sweep splits without weakening the full census or the family proof; a single section and a single page run alone; a full run proves the original population; each case's state declarations agree with its placements.
-- Evidence: the unit's acceptance list.
+### Review cadence and proof ladder for S9 to S13
 
-### S5. Scoped captures Unit 3: integrity
+Give every section its own review: a full sitting for each section with Veneer work, and a quick checkpoint for each stock-only section. Treat a gap, refinement, addition, defect, Veneer paint, or Veneer engine as Veneer work. Use the section order in S9 to S13; the user may reorder the sittings. Keep live review state in `.orkestrel/veneer/plan.md`.
 
-- Exit: scope directories, per-variant records, the post-run manifest, source digests, and the stale classification land; a partial run validates exactly its selected union and claims no full acceptance; missing, duplicate, orphaned, unstamped, own-source-stale, and shared-source-stale controls fail; a shared product change stales every frame (T3); the capture-row proof of rule 22 lands.
-- Evidence: the unit's acceptance list with each control red.
+At a full sitting, review these parts with the user in order:
 
-### S6. The whole-matrix capture and the re-verdict, once
+1. Bootstrap fidelity of the stock specimens, including the family's S8 audit.
+2. Veneer's styles.
+3. Engine changes, or "no engine change".
+4. The reference demonstration and the guide.
+5. The proofs, up the ladder.
+
+At a checkpoint, show the stock specimens at `light-390`, `dark-390`, `light-1280`, and `dark-1280` with the result of the Bootstrap fidelity proof. Obtain the user's thumbs up before moving on. When the user flags a refinement, turn the checkpoint into a full sitting.
+
+Write types and core names before the styles or engine that use them. For each section, run this six-rung ladder, narrowest first:
+
+1. **Instrument and file.** Run the changed engine's or partial's mirrored test file and the narrow typecheck, with a failing control for each repaired claim. Build the sheet before any browser style proof. Add a 320 or 390 proof wherever the section claims narrow behavior.
+2. **Touched project.** Run `npm run test:<project>` and its `check:` script for each touched project, such as `test:src:styles`, `test:src:browser`, or `test:app:browser`. For a medium change, obtain `verifier` evidence on those projects and the independent review the size gate requires.
+3. **Section behavior.** Run `journey reference:<group>:<section> --variant light-390`, with capture off and the `owner:reference:<group>:<section>` filter.
+4. **Section captures, narrow.** Run `capture reference:<group>:<section> --variant light-390` over the declared states, with `--bail=1`; stop on the first red and inspect the narrow output before desktop.
+5. **Section captures, the rest.** Capture `dark-390`, `light-1280`, and `dark-1280` together in one process. Keep Bootstrap and One Half as treatments inside the variants. Add forced colors, reduced motion, short viewport, or breakpoint crossings only where the section claims them.
+6. **Group.** After the group's last section closes, run the group once; require its cases to place exactly the union of their declared states and prove its cross-section interactions. Run S2's named shell exception whenever a destination is added or moved. Keep the registry census at S14.
+
+For a checkpoint, run rungs 1, 3, 4, and 5; run rung 2 only when it becomes a sitting. Close each group's rung 6 after its last section's review.
+
+Before showing a section for review, reach green on its required rungs through rung 5, read its resolved styles, prove registry and guide parity, pass capture preflight, and require every shown frame to be current in the manifest. Show the stock specimen beside the Veneer treatment, the reached states, and the adverse state. Judge no scoped frames before S5's manifest and S7's scaffold `captures.md` amendment land (T4).
+
+Close a gap with a failing-first proof and every § Consistency rule its layers touch. Prove paint across both packs, both modes, reached states, and relevant media; keep contrast repairs opt-in under tenet S3 and forced-color focus in system colors under tenet S5. Prove surface treatments on real consumers with positive and boundary cases and the Bootstrap recreation byte-equal. For engine changes, update public maps, types, plugin precedence, references, journeys, and engine departure rows under rule 16.
+
+When a gap's consumer is the reference or test infrastructure, close it at its owning sitting or chunk and move it to the closed index under D4 and rule 28. When its consumer is a parked example or page, record "mechanism proven" at the sitting; close it at S15 only after the original consumer adopts it, its proof passes, and its workaround retires. Keep gap 15 deferred until its trigger fires, and close gap 2 only on a device reading. Release package work in its owning repository and re-pin before adopting it (W10, E2).
+
+### S9. Customize and Getting started reviews
+
+- Exit: complete each section's review in this order, using the cadence and ladder:
+
+  | Section           | Weight  | Gaps and obligations                                                                            |
+  | ----------------- | ------- | ----------------------------------------------------------------------------------------------- |
+  | `tokens`          | Sitting | No open gap; token contracts                                                                    |
+  | `color-modes`     | Sitting | No open gap; mode and pack independence                                                         |
+  | `themes`          | Sitting | 56; complete Default maps in both modes, with omitted-value controls                            |
+  | `contrast`        | Sitting | 55; opt-out class, isolation proof, guide, and specimen; shared opt-in contracts for 18 and 41b |
+  | `stylesheets`     | Sitting | No open gap; sheet contracts                                                                    |
+  | `live-components` | Sitting | 35                                                                                              |
+  | `options`         | Sitting | No open gap; markup precedence                                                                  |
+  | `events`          | Sitting | No open gap; event contracts                                                                    |
+  | `engine-states`   | Sitting | No open gap; reached and refused states                                                         |
+  | `commands`        | Sitting | No open gap; command contracts                                                                  |
+  | `overlay-focus`   | Sitting | No open gap; harmless preview from S6                                                           |
+  | `environments`    | Sitting | 57, 58, 60; release and adopt 58 in `@orkestrel/test` before claiming it                        |
+
+- Evidence: each user's review, section proofs and current frames, the Default omitted-value controls, contrast isolation, forced-color and pointer readings, and group proofs.
+
+### S10. Utilities, Helpers, and Layout reviews
+
+- Exit: complete each section's review in this order, using the cadence and ladder; keep narrow flow natural:
+
+  | Section              | Weight     | Gaps and obligations                     |
+  | -------------------- | ---------- | ---------------------------------------- |
+  | `display`            | Sitting    | 30                                       |
+  | `sizing`             | Sitting    | 12; 2 requires a device reading          |
+  | `text`               | Sitting    | 6                                        |
+  | `resize`             | Sitting    | 10                                       |
+  | `borders`            | Sitting    | 27                                       |
+  | `overflow`           | Sitting    | No open gap; responsive Veneer utilities |
+  | `background`         | Checkpoint | No open gap                              |
+  | `flex`               | Checkpoint | No open gap                              |
+  | `float`              | Checkpoint | No open gap                              |
+  | `interactions`       | Checkpoint | No open gap                              |
+  | `link-utilities`     | Checkpoint | No open gap                              |
+  | `object-fit`         | Checkpoint | No open gap                              |
+  | `opacity`            | Checkpoint | No open gap                              |
+  | `position-utilities` | Checkpoint | No open gap                              |
+  | `shadows`            | Checkpoint | No open gap                              |
+  | `spacing`            | Checkpoint | No open gap                              |
+  | `vertical-align`     | Checkpoint | No open gap                              |
+  | `visibility`         | Checkpoint | No open gap                              |
+  | `z-index`            | Checkpoint | No open gap                              |
+  | `focus-ring`         | Sitting    | 60 shared; tenet S5                      |
+  | `clearfix`           | Checkpoint | No open gap                              |
+  | `color-background`   | Checkpoint | No open gap                              |
+  | `colored-links`      | Checkpoint | No open gap                              |
+  | `icon-link`          | Checkpoint | No open gap                              |
+  | `position-helpers`   | Checkpoint | No open gap                              |
+  | `ratio`              | Checkpoint | No open gap                              |
+  | `stacks`             | Checkpoint | No open gap                              |
+  | `stretched-link`     | Checkpoint | No open gap                              |
+  | `text-truncation`    | Checkpoint | No open gap                              |
+  | `vertical-rule`      | Checkpoint | No open gap                              |
+  | `visually-hidden`    | Checkpoint | No open gap                              |
+  | `breakpoints`        | Checkpoint | No open gap                              |
+  | `containers`         | Checkpoint | No open gap                              |
+  | `grid`               | Checkpoint | No open gap                              |
+  | `columns`            | Checkpoint | No open gap                              |
+  | `gutters`            | Checkpoint | No open gap                              |
+  | `sticky-offset`      | Sitting    | 1                                        |
+  | `splitter`           | Sitting    | 53                                       |
+
+- Evidence: each user's review, section proofs and current frames, the device reading for 2 when available, and group proofs. Leave gap 2 open without that reading.
+
+### S11. Content and Forms reviews
+
+- Exit: complete each section's review in this order, using the cadence and ladder:
+
+  | Section           | Weight     | Gaps and obligations                                                          |
+  | ----------------- | ---------- | ----------------------------------------------------------------------------- |
+  | `reboot`          | Sitting    | 30 shared; element defaults and the display collision                         |
+  | `typography`      | Sitting    | 31; keep 15 deferred                                                          |
+  | `images`          | Checkpoint | No open gap                                                                   |
+  | `tables`          | Checkpoint | No open gap                                                                   |
+  | `figures`         | Checkpoint | No open gap                                                                   |
+  | `form-controls`   | Sitting    | 18, 41b                                                                       |
+  | `validation`      | Sitting    | 5                                                                             |
+  | `select`          | Checkpoint | No owned open gap; shared opt-in controls remain governed by 18 and 41b       |
+  | `checks-radios`   | Checkpoint | No owned open gap; shared opt-in control paint remains governed by 18         |
+  | `range`           | Checkpoint | No open gap                                                                   |
+  | `input-group`     | Checkpoint | No open gap                                                                   |
+  | `floating-labels` | Checkpoint | No open gap                                                                   |
+  | `form-layout`     | Checkpoint | No open gap                                                                   |
+  | `unsaved-changes` | Sitting    | 61, 62, 65, 66 in `@orkestrel/form` first; release and re-pin before adoption |
+  | `flush-controls`  | Sitting    | 63 in `VeneerForm` and its flush paint, after those form releases             |
+  | `file-drop`       | Sitting    | 25, 54; adopt 47                                                              |
+
+- Evidence: each user's review, section proofs and current frames, form release and installed-adoption proofs, and group proofs; keep Prices, Mail, Settings, and other parked-consumer workarounds until S15.
+
+### S12. Components and Component additions reviews
+
+- Exit: complete each section's review in this order, using the cadence and ladder:
+
+  | Section              | Weight     | Gaps and obligations                                                                    |
+  | -------------------- | ---------- | --------------------------------------------------------------------------------------- |
+  | `buttons`            | Sitting    | 18, 28; keep the documented pending-button width growth                                 |
+  | `collapse`           | Sitting    | No open gap; engine fidelity                                                            |
+  | `dropdowns`          | Sitting    | No open gap; engine fidelity                                                            |
+  | `accordion`          | Sitting    | No open gap; exclusive and nested disclosure specimens                                  |
+  | `alerts`             | Sitting    | No open gap; linked summaries                                                           |
+  | `list-group`         | Sitting    | 49                                                                                      |
+  | `navs-tabs`          | Sitting    | No open gap; unequal, disabled, and hidden-parent panes                                 |
+  | `navbar`             | Sitting    | 32                                                                                      |
+  | `modal`              | Sitting    | 13 opt-in, beside the stock treatment                                                   |
+  | `offcanvas`          | Sitting    | 13 opt-in, 45, 46 opt-in, beside the stock treatment                                    |
+  | `carousel`           | Sitting    | 17                                                                                      |
+  | `pagination`         | Sitting    | No open gap; Veneer's current-page paint                                                |
+  | `placeholders`       | Sitting    | 57 shared                                                                               |
+  | `spinners`           | Sitting    | 57 shared                                                                               |
+  | `progress`           | Sitting    | 11                                                                                      |
+  | `scrollspy`          | Sitting    | 51; keep open decision 1's interim below-`lg` rule until the user rules at this sitting |
+  | `tooltips`           | Sitting    | No open gap; help text and disabled-trigger explanation                                 |
+  | `popovers`           | Sitting    | No open gap; help text and disabled-trigger explanation                                 |
+  | `toasts`             | Sitting    | No open gap; engine fidelity                                                            |
+  | `badge`              | Checkpoint | No open gap                                                                             |
+  | `breadcrumb`         | Checkpoint | No open gap                                                                             |
+  | `button-group`       | Checkpoint | No open gap                                                                             |
+  | `card`               | Checkpoint | No open gap                                                                             |
+  | `close-button`       | Checkpoint | No open gap                                                                             |
+  | `native-disclosures` | Sitting    | No open gap; exclusive and nested specimens                                             |
+  | `status-dots`        | Sitting    | No open gap; identity and status specimens                                              |
+  | `avatars`            | Sitting    | 70; styles and registered names only, no engine                                         |
+  | `pending-paint`      | Sitting    | No open gap; pending paint and documented width growth                                  |
+  | `sequence-marks`     | Sitting    | 69; solid current-step paint and grouped-history Timeline specimens                     |
+  | `sortable-list`      | Sitting    | 9, 50                                                                                   |
+  | `tree`               | Sitting    | No open gap; long labels and lazy success and failure; platform evidence at S17         |
+  | `native-meters`      | Sitting    | 11 shared                                                                               |
+  | `toaster`            | Sitting    | No open gap; queue and refusal states                                                   |
+
+- Evidence: each user's review, section proofs and current frames, opt-in and stock comparisons, the gap 69 solid-paint control, the decision 1 ruling, and group proofs.
+
+### S13. Search and selection, Content additions, and Platform reviews
+
+- Exit: complete each section's review in this order, using the cadence and ladder:
+
+  | Section              | Weight  | Gaps and obligations                                                                                                      |
+  | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
+  | `suggestion-lists`   | Sitting | 36, 52                                                                                                                    |
+  | `autocomplete`       | Sitting | No open gap; field and refusal states                                                                                     |
+  | `combobox`           | Sitting | 37b, 44; 38 waits for the headed reading at S17                                                                           |
+  | `remote-suggestions` | Sitting | No open gap; remote and refusal states                                                                                    |
+  | `input-tags`         | Sitting | No open gap; token-entry states                                                                                           |
+  | `clear-command`      | Sitting | No open gap; clear and refusal states                                                                                     |
+  | `command-palette`    | Sitting | 35, 36 shared                                                                                                             |
+  | `keyboard-hints`     | Sitting | No open gap; element treatment                                                                                            |
+  | `column-sort`        | Sitting | 67 in `@orkestrel/table` first, released and re-pinned; then 64 in Veneer `components`; keep 63 owned by `flush-controls` |
+  | `clipboard-copy`     | Sitting | No open gap; result and refusal states                                                                                    |
+  | `fullscreen-toggle`  | Sitting | Adopt 48 from `@orkestrel/test` before claiming it                                                                        |
+  | `follow-log`         | Sitting | No open gap; open decision 1 governs the Log tail; retain its interim below-`lg` rule until the `scrollspy` ruling        |
+  | `relative-time`      | Sitting | No open gap; time and cleanup states                                                                                      |
+  | `keep-screen-on`     | Sitting | No open gap; wake-lock and refusal states                                                                                 |
+
+- Evidence: each user's review, section proofs and current frames, table and test-package releases and installed-adoption proofs, and group proofs.
+
+### S14. The reference milestone
+
+- Exit: reference-wide integrity validates the full declared union, the registry census and accessibility proofs pass, and one current reference portfolio passes preflight; `verifier` runs the tree-wide gates once, including `test:journey` or `all` where the gate requires it. Claim reference completion only; keep shell frames stale until S16 unless their named exception has recaptured them.
+- Evidence: the reference manifest, census and accessibility results, current reference portfolio, and `verifier` gate output.
+
+### S15. Resume examples, pages, and shell
+
+- Exit: resume the parked scopes through their narrow selectors; adopt the proven library mechanisms in their original consumers, prove the consumer behaviors, retire their workarounds, and close their deferred gaps under D4 and rule 28; obtain the user's rulings on open decisions 2 and 3, and apply open decision 1's ruling to the parked consumers. Keep each local Prices, Mail, and Settings workaround until its installed adoption preserves the behavior.
+- Evidence: each consumer's journey and proof, the workaround removals, the closed-gap index, and the user's rulings.
+
+### S16. The whole-matrix capture and the re-verdict, once
 
 - Exit:
-  - one whole-matrix capture through the runner, every scope and the four declared variants in one process, from the S5 tree, preflighted, with contact sheets;
-  - one re-verdict over `.orkestrel/veneer/reverdict-items.md`: design on `opus`, state truth on `analyst` (Astra), and inventory on `grok`; Prices' states take a design verdict of their own, line density included;
+  - one whole-matrix capture through the runner, every scope, using T2's narrow-first stages in one runner invocation, from the S5 tree, preflighted, with contact sheets;
+  - one re-verdict over `.orkestrel/veneer/reverdict-items.md`: design on `opus`, state truth on `analyst` (Astra), and inventory on a second `analyst` (Astra) session; Prices' states take a design verdict of their own, line density included;
   - verdicts reconciled, each rejection carried as follow-up work, and no fix round inside the re-verdict.
 - Evidence: the stamped manifest, the preflight output, the contact sheets, and the reconciliation entry in `.orkestrel/veneer/plan.md`. Read no portfolio older than the S5 tree. This closes the visual round's exit criterion.
 
-### S7. Scoped captures Unit 4 in scaffold
+### S17. Platform evidence
 
-Gated on open decision 2.
-
-- Exit: through scaffold `PARALLEL.md` (W8), the `capture` and `stale` scripts land with their proofs, and the `captures.md` amendment admits an assembled portfolio only when every required frame is current; scaffold releases; Veneer's `capture` script runs the installed built twin, and Veneer's local capture instruments retire.
-- Evidence: the scaffold release, the adopted pin, and Veneer's capture run on the twin.
-
-### S8. Reconcile the open decision and identity ids, then audit each family
-
-- Exit: D-1 to D-7, D-9, D-11, and I-1 to I-4 are located in the stage B verdict's W4 through scaffold history, and each has its claim, owner, status, and proof requirement; then each Bootstrap family is audited against Bootstrap 5.3.8's specification and guide § Engine departures. Do not reconstruct a decision from its id.
-- Evidence: the reconciliation in the closing commit, and a failing-first proof for each departure the audit finds.
-
-### S9 to S15. The styles phase proper
-
-Close each gap with a failing-first proof, the full set of § Consistency rules its layers touch, and a move to the closed index. The user may reorder these chunks by the research ranking in `.orkestrel/veneer/research.md`.
-
-- **S9.** Gap 56, then gap 55. Exit: a Default frame nested inside One Half resolves Bootstrap's complete paint in both modes, with omitted-value controls; the contrast opt-out has its class, an isolation proof, its guide contract, and its reference specimen.
-- **S10.** Layout and reservation: gaps 1, 2, 5, 6, 10, 12, 27, and 30, in that order. Exit: each capability proven on its consumer before its workaround leaves; gap 2 closes only on a device reading; narrow flow stays natural.
-- **S11.** Paint and environment: gaps 11, 18, 28, 31, 32, 41b, 57, and 60. Exit: each paint contract proven across Bootstrap and One Half, both modes, reached states, and the relevant media, opt-in under tenet S3; forced-color focus proven with system colors under tenet S5.
-- **S12.** Surfaces: gaps 9, 13, 17, 25, 46, 49, and 52. Exit: each treatment proven on a real consumer with positive and boundary cases, with the Bootstrap recreation byte-equal.
-- **S13.** Browser integration: gaps 35, 36, 37b, 44, 45, 50, 51, 53, and 54. Exit: public maps, types, plugin precedence, references, journeys, and engine departure rows updated per rule 16.
-- **S14.** Form and table packages: gaps 61, 62, 65, 66, and 67 in their own repositories, released and re-pinned here (W10, E2); then gaps 63 and 64 in their presentation owners. Exit: each local workaround in Prices, Mail, and Settings removed only after the installed adoption preserves its behavior.
-- **S15.** Capture and media: gaps 48 and 58, published in `@orkestrel/test` and adopted before Veneer claims them.
-
-### S16. Platform evidence
-
-- Exit: headed or device readings record gap 38's native validation-bubble anchor, the Tree's platform position and set-size announcements, operating-system drag, native chooser navigation and Cancel, real-device touch, and a physical virtual keyboard. Each interaction not performed stays unverified in guide § Journey families (T7).
+- Exit: headed or device readings record gap 38's native validation-bubble anchor, the Tree's platform position and set-size announcements, operating-system drag, native chooser navigation and Cancel, real-device touch, and a physical virtual keyboard; take the readings at their owning sittings where possible and consolidate them here. Each interaction not performed stays unverified in guide § Journey families (T7).
 - Evidence: the dated readings in the closing commit.
 
-### S17. The Vue face
+### S18. The Vue face
 
 - Exit: the composables the browser ownership contract calls for are defined; Vue is declared an optional peer that only `./vue` reads, with `vue` and its subpaths admitted and `@vue/*` refused; a packed consumer under npm, pnpm strict, and Yarn Plug'n'Play proves mounting, updates, ownership, and teardown; `.` and `./browser` are proven without Vue. Add no composable without a consumer.
 - Evidence: the distribution and Vue proofs.
 
-### S18. The skill trials
+### S19. The skill trials
 
 - Exit: the release and field-evidence carriers in the scaffold campaign record are re-established before any pass is claimed; the frozen zero-failed-call criterion and the prior failures stand; a substantiated teaching change precedes the trial; one unaided trial runs with its next-use accounting. No tier has a retrospective pass.
 - Evidence: the trial transcript and its accounting.
 
-### S19. Veneer publication
+### S20. Veneer publication
 
 - Exit: registry-served dependencies only; the release gates pass, distribution in `--mode release` included; `npm audit` is re-read and its state recorded; both showcase pages are rebuilt from the accepted inputs with verified stamps (rule 25); the release is prepared and verified before the user's one-time code is requested, through scaffold's release procedure; the served package and a clean consumer are verified.
 - Evidence: the release commit and the served-package reading.
@@ -415,55 +642,57 @@ Apply D4: keep each gap's number for life; a gap you record takes the next unuse
 
 ### Open gaps
 
-- **Gap 1: Sticky offset and anchor clearance.** Need: keyboard focus scrolling and native fragment scrolls land below the fixed banner, and sticky parts clear it without a fixed band. Wanted by: J3's upper-quarter heading arrival and `keeps the stuck table of contents below the banner at 1280`; the arrival proofs read the computed `scroll-padding-top`. Nearest stock: `fixed-top` over an `mt-5` body, `sticky-lg-top` with a `pt-lg-5` band, and the shell's scripted arrival offset; no stock class writes `scroll-padding-top`. Addition: a native module that writes `--vn-sticky-size` on the root from the banner's rendered height, a `composables/_sticky.scss` rule that sets `scroll-padding-top` from it, and a `sticky-below` class (`composables` and `modifiers`, the token in `_tokens.scss`).
-- **Gap 2: Dynamic viewport height.** Need: a sticky rail or drawer exactly one visible viewport tall where a mobile toolbar changes the visible height. Wanted by: `fits the reference rail inside its padded viewport at $width × $height` and the 390 px drawer's last link on a device. Nearest stock: `vh-100`, the large viewport. Addition: `dvh-100` and `max-dvh-100` (`utilities`). No desktop proof tells the dynamic unit from `vh`.
-- **Gap 5: Form feedback reservation.** Need: blur validation that does not move the actions after the fields. Wanted by: `keeps Save stationary through invalid email blur at %s`, the Accounts editor, the Launch contact dialog, and Sign in. Nearest stock: `invalid-feedback` in normal flow, with Settings' actions placed before its fields. Addition: a rule that reserves one line plus the feedback margin on a binding-marked feedback host, or a binding `reserve` option that marks it (`components`).
-- **Gap 6: Line reservation for live status.** Need: a status whose length changes without moving the content after it. Wanted by: `keeps Records bulk-state geometry stable at %i` and `filters by name and owner, clears the empty result, and keeps natural status height at 390`. Nearest stock: an `invisible` sizer of the longest sentence under a `position-absolute` output, or the sizer and the output in one `level` grid cell, as Files holds them. Addition: `min-lh-1`, `min-lh-2`, and `min-lh-3` (`utilities`).
-- **Gap 9: Empty drop target size and hint.** Need: an empty Board column that stays a comfortable target at narrow widths and shows its own hint. Wanted by: `commits a real pointer drag into an empty column` and `moves a selected Board group to an empty stage through trusted %s input`. Nearest stock: `py-5 border border-dashed rounded` on the empty list and a separate hint paragraph. Addition: `composables/_drag.scss` paints the empty host's `data-vn-empty` text, and the surface reads a `--vn-drag-empty` size (`composables`).
-- **Gap 10: Resize utilities.** Need: a textarea whose geometry only its own Expand and Reduce change, where a design asks for that. Wanted by: `keeps long text, names, expansion, and navigation usable at %s` and `resolves native color schemes, resizable textareas, and empty targets in %s`. Nearest stock: none; Reboot's vertical resize stands. Addition: `resize-none` and `resize-y` (`utilities`).
-- **Gap 11: Progress contrast in dark mode.** Need: a progress bar at 3:1 against its track in the dark mode. Wanted by: Dispatch's route performance, which pairs native progress with text and badges. Nearest stock: `progress-bar` and native `progress`, under 3:1 on the dark track; the paint partial routes `--bs-progress-bar-bg` through a value a pack can retune. Addition: an opt-in dark-mode rule that sets the bar from `--bs-primary-text-emphasis` (`components`).
-- **Gap 12: Reading measure.** Need: prose bounded by a measure independent of the grid. Wanted by: the shell's leads and help paragraphs. Nearest stock: `col-lg-8` columns and `mw-100`. Addition: `mw-measure` at 66ch (`utilities`).
-- **Gap 13: Overlay elevation.** Need: dialogs and drawers visibly above page cards. Wanted by: the capture review. Nearest stock: none on the component, because `$enable-shadows` is off and `shadow-lg` would be a utility on a component part. Addition: a rule that gives `.modal-content` and `.offcanvas` the large shadow token (`components`).
-- **Gap 15: Display tracking.** Need: tighter tracking on display headings, for look alone. Wanted by: no proof; the Overview headline keeps Bootstrap's tracking. Nearest stock: none. Addition: `ls-tight` (`utilities`). Deferred until a consumer appears.
-- **Gap 17: Carousel controls on body-colored slides.** Need: overlaid stock arrow icons and indicators that read on a slide in either mode. Wanted by: Launch's quotes carousel. Nearest stock: an adaptive testimonial card with neutral indicator bars and outline navigation buttons in normal flow. Addition: a `carousel-surface` class that sets the control icon filter and the indicator color from `--bs-emphasis-color` (`modifiers`).
-- **Gap 18: Disabled control contrast.** Need: a disabled label that stays legible. Wanted by: the contrast population, which excludes disabled controls by this gap's number. Nearest stock: Bootstrap's disabled opacity, which drops labels under 4.5:1; WCAG exempts inactive controls. Addition: an opt-in rule that paints disabled controls with a full-opacity disabled ink and fill from paint tokens a pack can retune (`components`).
-- **Gap 25: Intake rest boundary.** Need: a drop target that reads as one at rest, before a drag starts. Wanted by: the Files window. Nearest stock: the window's border, glyph, and copy. Addition: a rest-state dashed `--bs-border-color` outline on `[data-vn-intake]` in `composables/_intake.scss`, or a drop-zone skin (`composables`).
-- **Gap 27: Responsive border sides.** Need: a rail border that exists only while the rail sits beside the editor. Wanted by: the Workspace window. Nearest stock: an `hr.d-lg-none` and `vr.d-none.d-lg-block` pair. Addition: `border-BREAKPOINT-SIDE` classes in `utilities/_borders.scss`, leaving the Bootstrap recreation stock (`utilities`).
-- **Gap 28: Link buttons on tinted bars.** Need: a quiet text action at 4.5:1 on `bg-body-tertiary`. Wanted by: the Files pane bar's Reset and the contrast population. Nearest stock: `btn-link`, at the 4.5:1 bar with no margin on the tinted bar. Addition: an opt-in adaptive link tier for tinted surfaces, or a recorded rule that quiet buttons stay on `bg-body` (`components`).
-- **Gap 30: `hidden` under a display utility.** Need: the `hidden` attribute hides an element that also carries a `d-*` utility. Wanted by: the Mail reader's tracking, attachment, and action rows and the Workspace editor wrappers. Nearest stock: a plain `div[hidden]` wrapper around the flex row, because `.d-flex`'s important display follows reboot's `[hidden]` rule at equal specificity. Addition: a `[hidden]` rule that outranks the display utilities, pinned by a resolved-style proof on `hidden.d-flex` (`elements`).
-- **Gap 31: Blockquote footer in dark mode.** Need: a quote caption at 4.5:1 in the dark mode. Wanted by: the contrast population over quotes. Nearest stock: `blockquote-footer` on Bootstrap's stock `$gray-600`, under 4.5:1 on the dark body; the paint partial keeps Bootstrap's value. Addition: a recorded rule, or an opt-in reading of the footer from `--bs-secondary-color` (`components`).
-- **Gap 32: Navbar ink token.** Need: a pack sets the navbar's 0.65-alpha emphasis ink directly. Wanted by: the Launch navbar under One Half. Nearest stock: the pack derives its emphasis color so that the 0.65-alpha ink clears 4.5:1. Addition: a navbar ink paint token in `components/_paint.scss` with its own bar row in the pack's derivation (`components`).
-- **Gap 34: Accessibility-tree reader and touch tap.** Need: protocol-level accessibility-tree readings and a one-touch tap in browser proofs. Wanted by: the listbox and palette proofs and `picks with one touch tap at 390 while the field keeps focus`. Nearest stock: `readAXNode` and `tapTouch` in `tests/setupBrowser.ts`. Addition: both in `@orkestrel/test/browser`.
-- **Gap 35: Cross-kind plugin context.** Need: a plugin that composes another kind, such as the palette's Modal, reaches the scope's registry. Wanted by: `createPalettePlugin`. Nearest stock: a document `Registry`, so the palette rather than the scope owns its modal. Addition: the engine hands a plugin's `create` the scope's registry or a cross-kind context (`src/browser`).
-- **Gap 36: Listbox candidate exclusion.** Need: hide elements from a listbox's candidates without removing them. Wanted by: the palette's Recent group while the query is nonblank. Nearest stock: removing the recent copies from the DOM. Addition: a `Listbox` option that excludes elements from its candidates (`src/browser`).
-- **Gap 37b: Combobox adoption of the presented-control contract.** Need: the Combobox over a bound select takes the Form binding's control-write signal and presenting target. Wanted by: `tests/src/browser/Combobox.test.ts`. Nearest stock: the `render.vn.form` reread and a dispatched `focusout` on the select in `src/browser/Combobox.ts`. Addition: adopt the installed `@orkestrel/form/browser` signal and target in `Combobox` and delete the bridge (`src/browser`, rule 18).
-- **Gap 38: Validation focus on a presented select.** Need: native constraint validation focuses the visible field and anchors its bubble there. Wanted by: the Combobox's refused native submit. Nearest stock: the Combobox moves focus from the hidden select to its input; where the platform bubble shows is unestablished. Addition: none settled; record the bubble's anchor with a headed or device reading before choosing one.
-- **Gap 39c: Journey wrapper on the scaffold override.** Need: the journey wrapper composes its capture directory, commands, and execution group through the root `appJourney` factory's `override` parameter. Wanted by: `configs/app/vite.journey.config.ts`. Nearest stock: the authored journey wrapper. Addition: adopt the released override in the wrapper (Veneer configuration).
-- **Gap 41b: Text control and select rest boundary.** Need: the rest boundary of an ordinary `form-control` or `form-select` reads 3:1. Wanted by: the contrast population, which excludes it by this gap's number. Nearest stock: Bootstrap's `--bs-border-color`, under 3:1 in every look, or the `form-control-flush` modifier where a field opts in. Addition: an opt-in scope that draws that boundary in `--bs-secondary-color` (`modifiers`), chosen through a showcase use.
-- **Gap 44: Grouped option inset in an engine-rendered listbox.** Need: a group label set apart from its options where the engine renders both. Wanted by: the guide's Combobox markup, whose optgroups render labels at their options' inset. Nearest stock: none for an author, because the Combobox engine writes each label's classes and each option's `dropdown-item`; the Go to palette meets the need in its own markup with `ps-5` options under `gap-3` labels. Addition: the engine writes the inset on an option inside a group (`src/browser`), chosen when a showcase specimen renders an optgroup.
-- **Gap 45: Drawer-mode reading on `OffcanvasInterface`.** Need: know whether a responsive `offcanvas-lg` panel behaves as a drawer, to choose between `show()` and an inline reader. Wanted by: the Mail reader, whose controller decides it from the panel's computed position. Nearest stock: `getComputedStyle(panel).position === 'fixed'`, the test the Offcanvas engine's own resize listener uses. Addition: a readonly `modal` getter on `OffcanvasInterface` (`src/browser/bootstrap`).
-- **Gap 46: Visible offcanvas header from `lg`.** Need: a responsive reader or sidebar keeps its title visible where `offcanvas-lg` is not a drawer. Wanted by: the Mail reader, which renders a second heading with `d-none d-lg-block` because `.offcanvas-lg` hides its `offcanvas-header` from `lg`. Nearest stock: that second, breakpoint-gated heading. Addition: an `offcanvas-header` rule in Veneer's styles that stays visible while the panel sits inline (`components`).
-- **Gap 47: External file drag verb.** Need: a journey carries files from outside the page over a target and away again through trusted input. Wanted by: the Files journey's `files-over` state. Nearest stock: `sendFileDrag` in `tests/setupBrowser.ts`, over the browser protocol's `Input.dispatchDragEvent`; Chromium raises no `dragleave` for a protocol `dragCancel` alone, so the helper first moves the held drag outside the page. Addition: a role-and-name file drag verb in `@orkestrel/test/browser`.
-- **Gap 48: A capture while an element is fullscreen.** Need: a frame of the page while the Fullscreen toggle's preview fills the screen. Wanted by: the held `fullscreen-toggle-on` state. Nearest stock: none; the fullscreen layout resizes the runner's tester pane to the window, and `stagePane` refuses a pane that does not render the frame's size. Addition: a fullscreen-aware frame in `@orkestrel/test/browser`, or a portfolio variant that accepts the runner's fullscreen layout.
-- **Gap 49: A list of actionable rows.** Need: a labelled `list` of buttons whose open row reads `active`, with the list group's borders and radii. Wanted by: `lists the documents as one labelled group of buttons that press, and not as a navigation landmark`. Nearest stock: `div.list-group[role="group"]` holding `button.list-group-item-action[aria-pressed]`, because Bootstrap's sibling and edge rules stop matching once an `li` wraps each button. Addition: list-group rules for an `li` wrapper that carries the item (`components`).
-- **Gap 50: Sortable boundary state.** Need: a command button that would move nothing, such as the Up of the first row, is disabled, and focus moves to the row's grip first. Wanted by: `disables each sortable move that has nowhere to go and hands focus to its grip, in the lists and across the parcel board`. Nearest stock: `syncCommands` in `app/browser/helpers.ts` after each `end.vn.drag` event. Addition: the Drag engine writes `disabled` on each command button it serves, through the group and selection it already reads (`src/browser`), together with Board's selection-aware edges.
-- **Gap 51: Two navigations over one spied region.** Need: a list group and nav pills that both mark the section in view of one region. Wanted by: the Scrollspy reference. Nearest stock: one region per navigation, because a spy keys its links by hash, as Bootstrap's does. Addition: the Scrollspy engine marks every link in its target whose hash names the section, a recorded engine departure that `edges` follows (`src/browser/bootstrap`).
-- **Gap 52: List height from markup.** Need: a suggestion field with a list shorter or taller than 16rem, set in its markup. Wanted by: the Suggestion lists reference. Nearest stock: the `--vn-listbox-height` default. Addition: `listbox-sm` and `listbox-lg` modifier classes that set the token on a host, or a `data-vn-height` host attribute the sheet reads (`modifiers`).
-- **Gap 53: Splitter options in markup.** Need: one scope boots splitters whose axis, bounds, step, and collapse differ, from their markup alone. Wanted by: `stacks the route panes within their own bounds and step, and refuses every key on the disabled separator`. Nearest stock: `createSplitterPlugin({ collapsible: true })` with the default bounds, and `app/browser/Reference.ts` composing the stacked specimen through `createSplitter` before the scope boots. Addition: the plugin reads `data-vn-size`, `data-vn-min`, `data-vn-max`, `data-vn-step`, `data-vn-vertical`, and `data-vn-collapsible` on the host before its own options (`src/browser`).
-- **Gap 54: Intake limits in markup.** Need: one scope boots intake hosts whose size and count limits differ, from their markup alone. Wanted by: `lists an accepted batch, refuses a mixed batch with a reason for each file, and refuses a batch over the count`. Nearest stock: `createIntakePlugin` carries the Files limits for every host it boots; the input's `accept` and `multiple` attributes decide the format and the single-file count. Addition: the plugin reads `data-vn-size` and `data-vn-count` on the host before its own `limit` option (`src/browser`).
-- **Gap 55: Contrast scope opt-out.** Need: a subtree inside a page that carries `contrast-check` or `contrast-outline` renders Bootstrap's stock boundary or outline ink. Wanted by: `reads each contrast scope beside the Bootstrap value it replaces`. Nearest stock: none; the Contrast reference reads the stock value from the token each scope replaces and shows no stock specimen. Addition: a `contrast-none` class that each scope's selectors stop at, through `@scope (.contrast-KEY) to (.contrast-none)` (`modifiers`).
-- **Gap 56: Default pack retune.** Need: a `data-vn-theme="default"` subtree inside a One Half page renders Bootstrap's look. Wanted by: `frames each Themes specimen in both packs and both modes on a page with the pack %s`. Nearest stock: none; `themes/_default.scss` declares empty maps, so such a frame keeps every One Half value that Bootstrap's own mode rules do not redeclare. Addition: the default pack's complete light and dark maps from Bootstrap 5.3.8's values, closing the pack's TODO (`theme`).
-- **Gap 57: Placeholders and grow spinners under forced colors.** Need: a loading placeholder and a `spinner-grow` stay visible when the reader forces colors. Wanted by: the Environments reference's `environments-forced` capture. Nearest stock: none; Bootstrap paints both with `background-color: currentcolor`, which forced colors replaces with the canvas. Addition: a forced-colors rule that paints `.placeholder` and `.spinner-grow` with `CanvasText` under `forced-color-adjust: none` (`components`).
-- **Gap 58: Pointer axis in the media stage.** Need: a journey stages a coarse pointer the way it stages reduced motion and forced colors. Wanted by: `adapts the Environments wall to reduced motion, forced colors, a touch pointer, and a short viewport`. Nearest stock: `sendProtocol('Emulation.setTouchEmulationEnabled', …)` in the journey, released in the case's `finally` block. Addition: a `pointer` axis on `stageMedia` that `releaseMedia` restores, in `@orkestrel/test/browser`.
-- **Gap 60: Component focus under forced colors.** Need: `.btn`, `.form-control`, and `.nav-link` show focus under forced colors. Wanted by: the forced-colors reading of the contrast population. Nearest stock: Bootstrap's focus shadow, which forced colors drop. Addition: a forced-colors rule that draws a system-color outline on Bootstrap's focused components, as the `ring` mixin in `src/styles/_mixins.scss` does for Veneer's own users (`components`).
-- **Gap 61: Empty list against an absent baseline.** Need: a list field with no baseline value reads clean while its value is an empty list. Wanted by: Mail's Compose, whose recipients would otherwise read as changed before the first edit. Nearest stock: Mail seeds a fresh Compose's recipients as `to: []`, because `extractChanges` counts an empty list against an absent baseline as a change. Addition: `extractChanges` treats an empty list and an absent baseline as equal (`@orkestrel/form`).
-- **Gap 62: Deferred blur while a gated reset is armed.** Need: leaving a field for a reset button that a Confirm gate holds keeps the field's validation hidden until the reset runs or the gate disarms. Wanted by: Settings Discard and `applies a deferred blur when the arming Discard press ends, clears it on the confirming press, and keeps keyboard blur immediate`. Nearest stock: `@orkestrel/form/browser` applies a deferred blur when a press ends without a reset, which the arming press does. Addition: the binding treats a press whose click was prevented as pending until a reset or the next focus change (`@orkestrel/form`).
-- **Gap 63: A changed-cell mark.** Need: a control whose value differs from its saved baseline shows that it differs, without an application class or a `style` attribute. Wanted by: `marks an edited row Unsaved, counts unsaved changes across pages, and clears both on Save`. Nearest stock: the row's Unsaved badge, `invisible` while the row is clean, and the status count, both written from the form's `render` hook. Addition: `VeneerForm` projects a state class on a changed control, and the flush paint draws it (`components`).
-- **Gap 64: A cell control floor.** Need: a select or input in a percentage-width table cell gives its column a minimum width that holds its longest value. Wanted by: `shows every sample value whole in its control at %i px`. Nearest stock: an `invisible` sizer of the longest category under the Category header label. Addition: a cell-control rule that gives a control inside a table cell its content width as a column minimum (`components`).
-- **Gap 65: Number projection keeps the typed decimal.** Need: a number field the form refills keeps the decimal a person typed, such as 1.50. Wanted by: Prices' Price cell. Nearest stock: an `inputmode="decimal"` text field with a two-decimal pattern and a rule for amounts over 0.00, because the projection writes `String(value)` and 1.50 returns as 1.5. Addition: the projection keeps the control's own text while the control's parsed number equals the document value (`@orkestrel/form`).
-- **Gap 66: A reveal hook before focusing an off-document field.** Need: the binding gives the host a place to bring a refused field into the document before it focuses the field. Wanted by: `refuses Save with an invalid cell on another page, shows that page, and focuses the cell` and `clears a search that hides the refused cell and says so`. Nearest stock: the binding never focuses a detached control or one with no client rects, so Prices' `submit` listener and `#reveal` method clear the search, turn the page, refresh the binding, and focus the field. Addition: a binding option that runs before the focus with the refused field name and lets the host reveal it (`@orkestrel/form`).
-- **Gap 67: The page that holds a key.** Need: the page a row's key falls on under the current filter and sort. Wanted by: Prices' `#reveal` method. Nearest stock: `pagination` has no `locate(key)`, so the application derives the page from `filterRows` and `sortRows` with the table's own filters and orders, then calls `move(page)` once. Addition: `pagination.locate(key)`, which returns the page that holds the key or `undefined` (`@orkestrel/table`).
-- **Gap 68b: Adopt the disabled-portfolio duplicate check.** Need: a run without capture refuses a duplicate or unregistered placement through the package rather than a local guard. Wanted by: the journey suite. Nearest stock: `placeShowcaseCapture` in `tests/setupBrowser.ts` carries the check. Addition: adopt `createPortfolio`'s disabled-run checks from the `@orkestrel/test` release S1 adopts, retire the local guard, and rewrite the journey's disabled-output proof, which places `arrival` through the portfolio after J1 placed it (`tests/`).
+- **Gap 1: Sticky offset and anchor clearance.** Need: keyboard focus scrolling and native fragment scrolls land below the fixed banner, and sticky parts clear it without a fixed band. Wanted by: J3's upper-quarter heading arrival and `keeps the stuck table of contents below the banner at 1280`; the arrival proofs read the computed `scroll-padding-top`. Nearest stock: `fixed-top` over an `mt-5` body, `sticky-lg-top` with a `pt-lg-5` band, and the shell's scripted arrival offset; no stock class writes `scroll-padding-top`. Addition: a native module that writes `--vn-sticky-size` on the root from the banner's rendered height, a `composables/_sticky.scss` rule that sets `scroll-padding-top` from it, and a `sticky-below` class (`composables` and `modifiers`, the token in `_tokens.scss`). Owner: `sticky-offset` at S10.
+- **Gap 2: Dynamic viewport height.** Need: a sticky rail or drawer exactly one visible viewport tall where a mobile toolbar changes the visible height. Wanted by: `fits the reference rail inside its padded viewport at $width × $height` and the 390 px drawer's last link on a device. Nearest stock: `vh-100`, the large viewport. Addition: `dvh-100` and `max-dvh-100` (`utilities`). No desktop proof tells the dynamic unit from `vh`. Owner: `sizing` at S10, with device evidence required.
+- **Gap 5: Form feedback reservation.** Need: blur validation that does not move the actions after the fields. Wanted by: `keeps Save stationary through invalid email blur at %s`, the Accounts editor, the Launch contact dialog, and Sign in. Nearest stock: `invalid-feedback` in normal flow, with Settings' actions placed before its fields. Addition: a rule that reserves one line plus the feedback margin on a binding-marked feedback host, or a binding `reserve` option that marks it (`components`). Owner: `validation` at S11; closes at S15 after its consumer adopts it.
+- **Gap 6: Line reservation for live status.** Need: a status whose length changes without moving the content after it. Wanted by: `keeps Records bulk-state geometry stable at %i` and `filters by name and owner, clears the empty result, and keeps natural status height at 390`. Nearest stock: an `invisible` sizer of the longest sentence under a `position-absolute` output, or the sizer and the output in one `level` grid cell, as Files holds them. Addition: `min-lh-1`, `min-lh-2`, and `min-lh-3` (`utilities`). Owner: `text` at S10; closes at S15 after its consumer adopts it.
+- **Gap 9: Empty drop target size and hint.** Need: an empty Board column that stays a comfortable target at narrow widths and shows its own hint. Wanted by: `commits a real pointer drag into an empty column` and `moves a selected Board group to an empty stage through trusted %s input`. Nearest stock: `py-5 border border-dashed rounded` on the empty list and a separate hint paragraph. Addition: `composables/_drag.scss` paints the empty host's `data-vn-empty` text, and the surface reads a `--vn-drag-empty` size (`composables`). Owner: `sortable-list` at S12; closes at S15 after its consumer adopts it.
+- **Gap 10: Resize utilities.** Need: a textarea whose geometry only its own Expand and Reduce change, where a design asks for that. Wanted by: `keeps long text, names, expansion, and navigation usable at %s` and `resolves native color schemes, resizable textareas, and empty targets in %s`. Nearest stock: none; Reboot's vertical resize stands. Addition: `resize-none` and `resize-y` (`utilities`). Owner: `resize` at S10; closes at S15 after its consumer adopts it.
+- **Gap 11: Progress contrast in dark mode.** Need: a progress bar at 3:1 against its track in the dark mode. Wanted by: Dispatch's route performance, which pairs native progress with text and badges. Nearest stock: `progress-bar` and native `progress`, under 3:1 on the dark track; the paint partial routes `--bs-progress-bar-bg` through a value a pack can retune. Addition: an opt-in dark-mode rule that sets the bar from `--bs-primary-text-emphasis` (`components`). Owner: `progress` at S12, shared with `native-meters`; closes at S15 after its consumer adopts it.
+- **Gap 12: Reading measure.** Need: prose bounded by a measure independent of the grid. Wanted by: the shell's leads and help paragraphs. Nearest stock: `col-lg-8` columns and `mw-100`. Addition: `mw-measure` at 66ch (`utilities`). Owner: `sizing` at S10.
+- **Gap 13: Overlay elevation.** Need: dialogs and drawers can opt into elevation above page cards. Wanted by: the capture review. Nearest stock: Bootstrap's unshadowed `.modal-content` and `.offcanvas`, with `$enable-shadows` off. Addition: an opt-in Veneer class that gives those components the large shadow token, shown beside the stock treatment; keep the default unchanged under B1, B4, B7, and tenet S3 (`components`). Owner: `modal` and `offcanvas` at S12.
+- **Gap 15: Display tracking.** Need: tighter tracking on display headings, for look alone. Wanted by: no proof; the Overview headline keeps Bootstrap's tracking. Nearest stock: none. Addition: `ls-tight` (`utilities`). Deferred until a consumer appears. Owner: `typography`, deferred until the consumer trigger fires.
+- **Gap 17: Carousel controls on body-colored slides.** Need: overlaid stock arrow icons and indicators that read on a slide in either mode. Wanted by: Launch's quotes carousel. Nearest stock: an adaptive testimonial card with neutral indicator bars and outline navigation buttons in normal flow. Addition: a `carousel-surface` class that sets the control icon filter and the indicator color from `--bs-emphasis-color` (`modifiers`). Owner: `carousel` at S12; closes at S15 after its consumer adopts it.
+- **Gap 18: Disabled control contrast.** Need: a disabled label that stays legible. Wanted by: the contrast population, which excludes disabled controls by this gap's number. Nearest stock: Bootstrap's disabled opacity, which drops labels under 4.5:1; WCAG exempts inactive controls. Addition: an opt-in rule that paints disabled controls with a full-opacity disabled ink and fill from paint tokens a pack can retune (`components`). Owner: `form-controls` at S11, shared with `contrast` and `buttons`.
+- **Gap 25: Intake rest boundary.** Need: a drop target that reads as one at rest, before a drag starts. Wanted by: the Files window. Nearest stock: the window's border, glyph, and copy. Addition: a rest-state dashed `--bs-border-color` outline on `[data-vn-intake]` in `composables/_intake.scss`, or a drop-zone skin (`composables`). Owner: `file-drop` at S11; closes at S15 after its consumer adopts it.
+- **Gap 27: Responsive border sides.** Need: a rail border that exists only while the rail sits beside the editor. Wanted by: the Workspace window. Nearest stock: an `hr.d-lg-none` and `vr.d-none.d-lg-block` pair. Addition: `border-BREAKPOINT-SIDE` classes in `utilities/_borders.scss`, leaving the Bootstrap recreation stock (`utilities`). Owner: `borders` at S10; closes at S15 after its consumer adopts it.
+- **Gap 28: Link buttons on tinted bars.** Need: a quiet text action at 4.5:1 on `bg-body-tertiary`. Wanted by: the Files pane bar's Reset and the contrast population. Nearest stock: `btn-link`, at the 4.5:1 bar with no margin on the tinted bar. Addition: an opt-in adaptive link tier for tinted surfaces, or a recorded rule that quiet buttons stay on `bg-body` (`components`). Owner: `buttons` at S12; closes at S15 after its consumer adopts it.
+- **Gap 30: `hidden` under a display utility.** Need: the `hidden` attribute hides an element that also carries a `d-*` utility. Wanted by: the Mail reader's tracking, attachment, and action rows and the Workspace editor wrappers. Nearest stock: a plain `div[hidden]` wrapper around the flex row, because `.d-flex`'s important display follows reboot's `[hidden]` rule at equal specificity. Addition: a `[hidden]` rule that outranks the display utilities, pinned by a resolved-style proof on `hidden.d-flex` (`elements`). Owner: `display` at S10, shared with `reboot`; closes at S15 after its consumer adopts it.
+- **Gap 31: Blockquote footer in dark mode.** Need: a quote caption at 4.5:1 in the dark mode. Wanted by: the contrast population over quotes. Nearest stock: `blockquote-footer` on Bootstrap's stock `$gray-600`, under 4.5:1 on the dark body; the paint partial keeps Bootstrap's value. Addition: a recorded rule, or an opt-in reading of the footer from `--bs-secondary-color` (`components`). Owner: `typography` at S11.
+- **Gap 32: Navbar ink token.** Need: a pack sets the navbar's 0.65-alpha emphasis ink directly. Wanted by: the Launch navbar under One Half. Nearest stock: the pack derives its emphasis color so that the 0.65-alpha ink clears 4.5:1. Addition: a navbar ink paint token in `components/_paint.scss` with its own bar row in the pack's derivation (`components`). Owner: `navbar` at S12; closes at S15 after its consumer adopts it.
+- **Gap 34: Accessibility-tree reader and touch tap.** Need: protocol-level accessibility-tree readings and a one-touch tap in browser proofs. Wanted by: the listbox and palette proofs and `picks with one touch tap at 390 while the field keeps focus`. Nearest stock: `readAXNode` and `tapTouch` in `tests/setupBrowser.ts`. Addition: both in `@orkestrel/test/browser`. Owner: S1.
+- **Gap 35: Cross-kind plugin context.** Need: a plugin that composes another kind, such as the palette's Modal, reaches the scope's registry. Wanted by: `createPalettePlugin`. Nearest stock: a document `Registry`, so the palette rather than the scope owns its modal. Addition: the engine hands a plugin's `create` the scope's registry or a cross-kind context (`src/browser`). Owner: `live-components` at S9, shared with `command-palette`.
+- **Gap 36: Listbox candidate exclusion.** Need: hide elements from a listbox's candidates without removing them. Wanted by: the palette's Recent group while the query is nonblank. Nearest stock: removing the recent copies from the DOM. Addition: a `Listbox` option that excludes elements from its candidates (`src/browser`). Owner: `suggestion-lists` at S13, shared with `command-palette`.
+- **Gap 37b: Combobox adoption of the presented-control contract.** Need: the Combobox over a bound select takes the Form binding's control-write signal and presenting target. Wanted by: `tests/src/browser/Combobox.test.ts`. Nearest stock: the `render.vn.form` reread and a dispatched `focusout` on the select in `src/browser/Combobox.ts`. Addition: adopt the installed `@orkestrel/form/browser` signal and target in `Combobox` and delete the bridge (`src/browser`, rule 18). Owner: `combobox` at S13.
+- **Gap 38: Validation focus on a presented select.** Need: native constraint validation focuses the visible field and anchors its bubble there. Wanted by: the Combobox's refused native submit. Nearest stock: the Combobox moves focus from the hidden select to its input; where the platform bubble shows is unestablished. Addition: none settled; record the bubble's anchor with a headed or device reading before choosing one. Owner: S17, with the `combobox` reading.
+- **Gap 39c: Journey wrapper on the scaffold override.** Need: the journey wrapper composes its capture directory, commands, and execution group through the root `appJourney` factory's `override` parameter. Wanted by: `configs/app/vite.journey.config.ts`. Nearest stock: the authored journey wrapper. Addition: adopt the released override in the wrapper (Veneer configuration). Owner: S1.
+- **Gap 41b: Text control and select rest boundary.** Need: the rest boundary of an ordinary `form-control` or `form-select` reads 3:1. Wanted by: the contrast population, which excludes it by this gap's number. Nearest stock: Bootstrap's `--bs-border-color`, under 3:1 in every look, or the `form-control-flush` modifier where a field opts in. Addition: an opt-in scope that draws that boundary in `--bs-secondary-color` (`modifiers`), chosen through a showcase use. Owner: `form-controls` at S11, with the shared `contrast` contract.
+- **Gap 44: Grouped option inset in an engine-rendered listbox.** Need: a group label set apart from its options where the engine renders both. Wanted by: the guide's Combobox markup, whose optgroups render labels at their options' inset. Nearest stock: none for an author, because the Combobox engine writes each label's classes and each option's `dropdown-item`; the Go to palette meets the need in its own markup with `ps-5` options under `gap-3` labels. Addition: the engine writes the inset on an option inside a group (`src/browser`), chosen when a showcase specimen renders an optgroup. Owner: `combobox` at S13.
+- **Gap 45: Drawer-mode reading on `OffcanvasInterface`.** Need: know whether a responsive `offcanvas-lg` panel behaves as a drawer, to choose between `show()` and an inline reader. Wanted by: the Mail reader, whose controller decides it from the panel's computed position. Nearest stock: `getComputedStyle(panel).position === 'fixed'`, the test the Offcanvas engine's own resize listener uses. Addition: a readonly `modal` getter on `OffcanvasInterface` (`src/browser/bootstrap`). Owner: `offcanvas` at S12; closes at S15 after its consumer adopts it.
+- **Gap 46: Visible offcanvas header from `lg`.** Need: a responsive reader or sidebar can opt into keeping its title visible where `offcanvas-lg` is not a drawer. Wanted by: the Mail reader, which renders a second heading with `d-none d-lg-block` because `.offcanvas-lg` hides its `offcanvas-header` from `lg`. Nearest stock: Bootstrap's hidden inline header and that second, breakpoint-gated heading. Addition: an opt-in Veneer class that keeps `offcanvas-header` visible while the panel sits inline, shown beside the stock treatment; preserve Bootstrap's default under B1, B4, B7, and tenet S3 (`components`). Owner: `offcanvas` at S12; closes at S15 after its consumer adopts it.
+- **Gap 47: External file drag verb.** Need: a journey carries files from outside the page over a target and away again through trusted input. Wanted by: the Files journey's `files-over` state. Nearest stock: `sendFileDrag` in `tests/setupBrowser.ts`, over the browser protocol's `Input.dispatchDragEvent`; Chromium raises no `dragleave` for a protocol `dragCancel` alone, so the helper first moves the held drag outside the page. Addition: a role-and-name file drag verb in `@orkestrel/test/browser`. Owner: `file-drop` at S11, adopting the S1 release; closes at S15 after its consumer adopts it.
+- **Gap 48: A capture while an element is fullscreen.** Need: a frame of the page while the Fullscreen toggle's preview fills the screen. Wanted by: the held `fullscreen-toggle-on` state. Nearest stock: none; the fullscreen layout resizes the runner's tester pane to the window, and `stagePane` refuses a pane that does not render the frame's size. Addition: a fullscreen-aware frame in `@orkestrel/test/browser`, or a portfolio variant that accepts the runner's fullscreen layout. Owner: `fullscreen-toggle` at S13.
+- **Gap 49: A list of actionable rows.** Need: a labelled `list` of buttons whose open row reads `active`, with the list group's borders and radii. Wanted by: `lists the documents as one labelled group of buttons that press, and not as a navigation landmark`. Nearest stock: `div.list-group[role="group"]` holding `button.list-group-item-action[aria-pressed]`, because Bootstrap's sibling and edge rules stop matching after an `li` wraps each button. Addition: list-group rules for an `li` wrapper that carries the item (`components`). Owner: `list-group` at S12; closes at S15 after its consumer adopts it.
+- **Gap 50: Sortable boundary state.** Need: a command button that would move nothing, such as the Up of the first row, is disabled, and focus moves to the row's grip first. Wanted by: `disables each sortable move that has nowhere to go and hands focus to its grip, in the lists and across the parcel board`. Nearest stock: `syncCommands` in `app/browser/helpers.ts` after each `end.vn.drag` event. Addition: the Drag engine writes `disabled` on each command button it serves, through the group and selection it already reads (`src/browser`), together with Board's selection-aware edges. Owner: `sortable-list` at S12; closes at S15 after its consumer adopts it.
+- **Gap 51: Two navigations over one spied region.** Need: a list group and nav pills that both mark the section in view of one region. Wanted by: the Scrollspy reference. Nearest stock: one region per navigation, because a spy keys its links by hash, as Bootstrap's does. Addition: the Scrollspy engine marks every link in its target whose hash names the section, a recorded engine departure that `edges` follows (`src/browser/bootstrap`). Owner: `scrollspy` at S12.
+- **Gap 52: List height from markup.** Need: a suggestion field with a list shorter or taller than 16rem, set in its markup. Wanted by: the Suggestion lists reference. Nearest stock: the `--vn-listbox-height` default. Addition: `listbox-sm` and `listbox-lg` modifier classes that set the token on a host, or a `data-vn-height` host attribute the sheet reads (`modifiers`). Owner: `suggestion-lists` at S13.
+- **Gap 53: Splitter options in markup.** Need: one scope boots splitters whose axis, bounds, step, and collapse differ, from their markup alone. Wanted by: `stacks the route panes within their own bounds and step, and refuses every key on the disabled separator`. Nearest stock: `createSplitterPlugin({ collapsible: true })` with the default bounds, and `app/browser/Reference.ts` composing the stacked specimen through `createSplitter` before the scope boots. Addition: the plugin reads `data-vn-size`, `data-vn-min`, `data-vn-max`, `data-vn-step`, `data-vn-vertical`, and `data-vn-collapsible` on the host before its own options (`src/browser`). Owner: `splitter` at S10.
+- **Gap 54: Intake limits in markup.** Need: one scope boots intake hosts whose size and count limits differ, from their markup alone. Wanted by: `lists an accepted batch, refuses a mixed batch with a reason for each file, and refuses a batch over the count`. Nearest stock: `createIntakePlugin` carries the Files limits for every host it boots; the input's `accept` and `multiple` attributes decide the format and the single-file count. Addition: the plugin reads `data-vn-size` and `data-vn-count` on the host before its own `limit` option (`src/browser`). Owner: `file-drop` at S11; closes at S15 after its consumer adopts it.
+- **Gap 55: Contrast scope opt-out.** Need: a subtree inside a page that carries `contrast-check` or `contrast-outline` renders Bootstrap's stock boundary or outline ink. Wanted by: `reads each contrast scope beside the Bootstrap value it replaces`. Nearest stock: none; the Contrast reference reads the stock value from the token each scope replaces and shows no stock specimen. Addition: a `contrast-none` class that each scope's selectors stop at, through `@scope (.contrast-KEY) to (.contrast-none)` (`modifiers`). Owner: `contrast` at S9.
+- **Gap 56: Default pack retune.** Need: a `data-vn-theme="default"` subtree inside a One Half page renders Bootstrap's look. Wanted by: `frames each Themes specimen in both packs and both modes on a page with the pack %s`. Nearest stock: none; `themes/_default.scss` declares empty maps, so such a frame keeps every One Half value that Bootstrap's own mode rules do not redeclare. Addition: the default pack's complete light and dark maps from Bootstrap 5.3.8's values, closing the pack's TODO (`theme`). Owner: `themes` at S9.
+- **Gap 57: Placeholders and grow spinners under forced colors.** Need: a loading placeholder and a `spinner-grow` stay visible when the reader forces colors. Wanted by: the Environments reference's `environments-forced` capture. Nearest stock: none; Bootstrap paints both with `background-color: currentcolor`, which forced colors replaces with the canvas. Addition: a forced-colors rule that paints `.placeholder` and `.spinner-grow` with `CanvasText` under `forced-color-adjust: none` (`components`). Owner: `environments` at S9, shared with `placeholders` and `spinners`.
+- **Gap 58: Pointer axis in the media stage.** Need: a journey stages a coarse pointer the way it stages reduced motion and forced colors. Wanted by: `adapts the Environments wall to reduced motion, forced colors, a touch pointer, and a short viewport`. Nearest stock: `sendProtocol('Emulation.setTouchEmulationEnabled', …)` in the journey, released in the case's `finally` block. Addition: a `pointer` axis on `stageMedia` that `releaseMedia` restores, in `@orkestrel/test/browser`. Owner: `environments` at S9, released in `@orkestrel/test` before adoption.
+- **Gap 60: Component focus under forced colors.** Need: `.btn`, `.form-control`, and `.nav-link` show focus under forced colors. Wanted by: the forced-colors reading of the contrast population. Nearest stock: Bootstrap's focus shadow, which forced colors drop. Addition: a forced-colors rule that draws a system-color outline on Bootstrap's focused components, as the `ring` mixin in `src/styles/_mixins.scss` does for Veneer's own users (`components`). Owner: `environments` at S9, shared with `focus-ring`.
+- **Gap 61: Empty list against an absent baseline.** Need: a list field with no baseline value reads clean while its value is an empty list. Wanted by: Mail's Compose, whose recipients would otherwise read as changed before the first edit. Nearest stock: Mail seeds a fresh Compose's recipients as `to: []`, because `extractChanges` counts an empty list against an absent baseline as a change. Addition: `extractChanges` treats an empty list and an absent baseline as equal (`@orkestrel/form`). Owner: `unsaved-changes` at S11, in `@orkestrel/form` first; closes at S15 after its consumer adopts it.
+- **Gap 62: Deferred blur while a gated reset is armed.** Need: leaving a field for a reset button that a Confirm gate holds keeps the field's validation hidden until the reset runs or the gate disarms. Wanted by: Settings Discard and `applies a deferred blur when the arming Discard press ends, clears it on the confirming press, and keeps keyboard blur immediate`. Nearest stock: `@orkestrel/form/browser` applies a deferred blur when a press ends without a reset, which the arming press does. Addition: the binding treats a press whose click was prevented as pending until a reset or the next focus change (`@orkestrel/form`). Owner: `unsaved-changes` at S11, in `@orkestrel/form` first; closes at S15 after its consumer adopts it.
+- **Gap 63: A changed-cell mark.** Need: a control whose value differs from its saved baseline shows that it differs, without an application class or a `style` attribute. Wanted by: `marks an edited row Unsaved, counts unsaved changes across pages, and clears both on Save`. Nearest stock: the row's Unsaved badge, `invisible` while the row is clean, and the status count, both written from the form's `render` hook. Addition: `VeneerForm` projects a state class on a changed control, and the flush paint draws it (`components`). Owner: `flush-controls` at S11, in `VeneerForm` and its flush paint after the form releases; closes at S15 after its consumer adopts it.
+- **Gap 64: A cell control floor.** Need: a select or input in a percentage-width table cell gives its column a minimum width that holds its longest value. Wanted by: `shows every sample value whole in its control at %i px`. Nearest stock: an `invisible` sizer of the longest category under the Category header label. Addition: a cell-control rule that gives a control inside a table cell its content width as a column minimum (`components`). Owner: `column-sort` at S13, in Veneer `components`; closes at S15 after its consumer adopts it.
+- **Gap 65: Number projection keeps the typed decimal.** Need: a number field the form refills keeps the decimal a person typed, such as 1.50. Wanted by: Prices' Price cell. Nearest stock: an `inputmode="decimal"` text field with a two-decimal pattern and a rule for amounts over 0.00, because the projection writes `String(value)` and 1.50 returns as 1.5. Addition: the projection keeps the control's own text while the control's parsed number equals the document value (`@orkestrel/form`). Owner: `unsaved-changes` at S11, in `@orkestrel/form` first; closes at S15 after its consumer adopts it.
+- **Gap 66: A reveal hook before focusing an off-document field.** Need: the binding gives the host a place to bring a refused field into the document before it focuses the field. Wanted by: `refuses Save with an invalid cell on another page, shows that page, and focuses the cell` and `clears a search that hides the refused cell and says so`. Nearest stock: the binding never focuses a detached control or one with no client rects, so Prices' `submit` listener and `#reveal` method clear the search, turn the page, refresh the binding, and focus the field. Addition: a binding option that runs before the focus with the refused field name and lets the host reveal it (`@orkestrel/form`). Owner: `unsaved-changes` at S11, in `@orkestrel/form` first; closes at S15 after its consumer adopts it.
+- **Gap 67: The page that holds a key.** Need: the page a row's key falls on under the current filter and sort. Wanted by: Prices' `#reveal` method. Nearest stock: `pagination` has no `locate(key)`, so the application derives the page from `filterRows` and `sortRows` with the table's own filters and orders, then calls `move(page)` once. Addition: `pagination.locate(key)`, which returns the page that holds the key or `undefined` (`@orkestrel/table`). Owner: `column-sort` at S13, in `@orkestrel/table` first; closes at S15 after its consumer adopts it.
+- **Gap 68b: Adopt the disabled-portfolio duplicate check.** Need: a run without capture refuses a duplicate or unregistered placement through the package rather than a local guard. Wanted by: the journey suite. Nearest stock: `placeShowcaseCapture` in `tests/setupBrowser.ts` carries the check. Addition: adopt `createPortfolio`'s disabled-run checks from the `@orkestrel/test` release S1 adopts, retire the local guard, and rewrite the journey's disabled-output proof, which places `arrival` through the portfolio after J1 placed it (`tests/`). Owner: S1.
+- **Gap 69: Current-step paint fidelity.** Need: the current step uses Bootstrap's solid active treatment under tenet S6. Wanted by: the `sequence-marks` reference, whose Steps caption promises the primary subtle fill that `components/_steps.scss` paints. Nearest stock: the solid active paint of `list-group-item.active` and the current-item treatment in `components/_current.scss`. Addition: repair the Steps partial, caption, guide, and proof together so `aria-current="step"` takes the solid active treatment (`components`). Owner: `sequence-marks` at S12.
+- **Gap 70: Avatar geometry and identity.** Need: an image, initials, or icon occupies equal avatar geometry. Wanted by: Mail's sender, Article's byline, and Sign in and Launch testimonials, whose stock compositions use different padding and let initials decide the size. Nearest stock: `rounded-circle`, object-fit utilities, and padded inline spans. Addition: a plain `avatar` class with equal geometry for each identity form, styles and registered names only, no engine, demonstrated in `avatars` (`components`). Owner: `avatars` at S12; closes at S15 after its consumer adopts it.
 
 ### Closed gaps
 
