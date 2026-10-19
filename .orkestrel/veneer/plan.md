@@ -14,42 +14,41 @@ The round follows `orkestrel-polish` and closes when every one of these holds:
 4. Serialized fix units, objective lane first, each with its failing proof's red count, its green count, and a commit.
 5. One recapture, one re-verdict of the repaired items, and the tree-wide gates run once by the Orchestrator.
 
-## Handoff (updated 2026-10-19)
+## Handoff (updated 2026-10-19, evening)
 
 ### State
 
-- `main` is at `8a2517d`, the docs dissolution, four commits ahead of `origin/main` (`b041cca`): `e621619`, `e3e3462`, `8d9c89e`, and `8a2517d`. They go out with the S1 push.
-- **The user's ruling (2026-10-19, memory `work-on-main-only`).** Merge everything onto `main` and remove every worktree and copy. From the sequential phase on, work only in this checkout, committed and pushed, so the user runs the same dev server and sees the same diff.
-  - Cleaned: the test repository's `helpers-0.0.27` worktree and branch, which were at its `origin/main`, and the `test-release-0027` publishing clone.
-  - No `veneer-*` sibling exists.
-  - `scaffold-release-0103` belongs to the Agent session.
-  - Uncommitted, all by the Orchestrator: this file's ledger rows and handoff, and `.orkestrel/veneer/uicookies.md`.
-- **Unit U3** adopts `@orkestrel/test` 0.0.27 and scaffold 0.0.102 in `tmp/worktrees/helpers`, on branch `helpers`, on GPT-6 Astra.
-  - Its first integration run went red 15 times under contention from three other lanes. The three leading cases pass alone, so they were classified as contention.
-  - It resumed under `tmp/codex/u3-adopt-continue.md`: the narrow files, the broad gates, then the two-variant journey run alone on the machine, with budgets sized from the contended run per scaffold `tests.md:178`.
-  - Its report goes to `tmp/worktrees/helpers/tmp/units/u3-adopt-report.md`.
-- **The reference completion plan is accepted.** See the ledger row "Reference completion plan".
-  - The `ROADMAP.md` rewrite is briefed in `tmp/codex/roadmap-plan-brief.md`, for GPT-6.1 Sol. It launches once U3 reports.
+- **One checkout.** `main` is level with `origin/main`. There are no worktrees or Veneer copies, and the test repository's `main` equals its `origin/main`. Under the user's ruling (memory `work-on-main-only`), work only in this checkout, committed and pushed, so the user runs the same dev server and sees the same diff. `scaffold-release-0103` belongs to the Agent session.
+- **S1 is closed.**
+  - The helpers lane merged as `621a2c1`: `@orkestrel/test` 0.0.27, scaffold 0.0.102, and the Fullscreen settle fix `47477aa`.
+  - `npm ci` installed from the registry.
+  - The tree-wide gates on `main` (`main-gate-4` r2, Luna through T3) passed every gate. The one journey timeout was Records retention, given a 25 s budget from the contended run in `72703a7` and proven on both variants alone.
+  - Scaffold 0.0.103 was adopted through `repair` and `catalog` in `ab70cde`, together with `@orkestrel/browser` ^0.0.29 and `@orkestrel/probe` ^0.0.24; the targeted checks passed.
+  - Gaps 34a and 68b moved to the closed index. Gaps 34b, 47, and 58 wait for the `@orkestrel/test` 0.0.28 window. Gap 39c moved to S7, because the installed `appJourney` takes no override, which made 39b OBSOLETE.
+  - The guide § Journey families provenance states the registry install.
+- **The reference completion plan** is in `ROADMAP.md` § Sequence, with the map in `.orkestrel/veneer/uicookies.md` and the design in `.orkestrel/veneer/scoped-captures.md`.
 
 ### Next, in order
 
-1. Review U3's report. Commit the lane, merge it into `main`, run the tree-wide gates on `main` through Luna with one browser lane, push, and remove the worktree and branch. That closes chunk S1.
-2. Launch `roadmap-plan`, review its diff against the proposal, and commit.
-3. Work `ROADMAP.md` § Sequence from its first open chunk:
-   - S2, the regroup;
-   - S3, the `journey` and `capture` commands;
-   - then onward.
-4. Write the `scoped-captures.md` amendment before the S3 brief: the `owner:` tags, the two commands, narrow-first order, the stop boundary, and the rule 23 refusal.
+1. Wait for the user's go-ahead.
+2. Then work `ROADMAP.md` § Sequence from S2, the regroup, in this checkout. Leave each change uncommitted for the user's review, then commit and push it.
+3. Launch every lane through T3 (memory `launch-lanes-through-t3`), and run only the tests a change touches (memory `agents-scoped-test-runs`).
 
 ### Open for the user
 
-- Realign the test repository's local `main` (`7130765`) to `origin/main` (`84af7d0`), and delete the `chooser-checkpoint` branch. Both are asked, with no answer yet.
+- The go-ahead to start S2.
 - The nested-scroll decision for the Scrollspy and Log tail references, at the `scrollspy` sitting.
 - The selected Board card's paint and Prices' required marking, parked until S15.
 
-### Hazard: no install on `main` until U3 merges
+### Closed records
 
-`main`'s `node_modules/@orkestrel/test` is still the unrecorded local chooser build, and a registry install of the old pin breaks the journey configuration. U3's merge, at 0.0.27 from the registry, closes the hazard.
+- **The test repository's realignment** (the user's word, 2026-10-19). Its local-only `b10ed1c` (the chooser proof) and `7130765` (the browser-wrapper candidate) were compared against `origin/main` `84af7d0`:
+  - every export and test of `b10ed1c` is present there;
+  - `7130765`'s wiring was superseded by scaffold's `srcBrowser` factory.
+
+  Local `main` was moved to `84af7d0`, and `chooser-checkpoint` was deleted. Both SHAs remain recoverable from the reflog.
+- **The no-install hazard** closed with the `npm ci` on `621a2c1`, which installed `@orkestrel/test` 0.0.27 from the registry.
+- **The 5:19 PM push of `621a2c1`** was the user's own.
 
 ### Process notes for the next Orchestrator
 

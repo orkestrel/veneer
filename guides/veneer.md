@@ -6655,8 +6655,8 @@ The
 `Files marks its window under a dragged file, chooses local attachments through the native pointer picker, and resizes the workspace`
 case first carries a file from outside the page over the empty window through the browser
 protocol's external drag, reads the dashed outline and the tint, places files-over, and moves the
-drag out of the page without a drop. It then observes chooser activation through the locally consumed Test
-chooseAccessible operation, inspects metadata, refuses a file, resizes with arrows, Home, End, and
+drag out of the page without a drop. It then observes chooser activation through the
+`chooseAccessible` operation of `@orkestrel/test/browser`, inspects metadata, refuses a file, resizes with arrows, Home, End, and
 visible buttons, and collapses/restores through both buttons and Enter. It places files-empty,
 files-over, files-selected, files-rejected, files-collapsed, files-restored, and files-full across
 the declared color-mode and viewport variants. The
@@ -6669,11 +6669,11 @@ drop/picker parity and atomic mixed-batch refusal. The journey's protocol drag e
 browser's drag input, the path a desktop drag takes into the page; neither it nor the fixtures are
 the operating-system gesture itself.
 
-The authored journey wrapper registers chooseFiles from Test's server entry. Root copied the
-verified sibling Test build into this workspace with source/destination hashes while retaining
-the installed manifest label and existing Form/Table candidates. This proves local Chromium
-integration, not a registry installation. Operating-system drag, dialog navigation, physical
-Cancel, real-device touch, and other browser engines remain unverified.
+`configs/commands.ts` registers `chooseFiles` from `@orkestrel/test/server` through scaffold's
+commands hook, and every browser and journey project reads it from there. `@orkestrel/test` comes
+from the registry install, so these journeys prove the published package's Chromium integration.
+Operating-system drag, dialog navigation, physical Cancel, real-device touch, and other browser
+engines remain unverified.
 
 The Matrix family reads the declared viewport, theme tokens, body background, complete mounted
 class census, and resolved contrast over the contrast population the Color mode and theme
