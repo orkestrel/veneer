@@ -1,9 +1,8 @@
-import { build, render } from '@orkestrel/test/browser'
+import { build, createKeyboardEvent, render } from '@orkestrel/test/browser'
 import { requireValue } from '@orkestrel/test'
 import { Trap } from '@src/browser'
 import {
 	buildModal,
-	createKeyboardEvent,
 	createOracle,
 	createHelperOracle,
 	compareTranscripts,

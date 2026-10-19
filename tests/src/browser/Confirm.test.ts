@@ -1,20 +1,11 @@
 import type { ConfirmEventMap } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { render } from '@orkestrel/test/browser'
+import { parkPointer, render, sendProtocol, readProtocolPoint } from '@orkestrel/test/browser'
 import { CONFIRM_EVENTS, Registry, createConfirm, createConfirmPlugin } from '@src/browser'
 import { isVeneerError } from '@src/core'
-import { cdp, userEvent } from 'vitest/browser'
+import { userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
-import { isCDPSender, parkShowcasePointer, readCDPPoint } from '../../setupBrowser.js'
-
-function swallowErrors(recorder: ReturnType<typeof createRecorder<readonly [Event]>>): () => void {
-	const handler = (event: Event): void => {
-		event.preventDefault()
-		recorder.handler(event)
-	}
-	window.addEventListener('error', handler)
-	return () => window.removeEventListener('error', handler)
-}
+import { recordWindowErrors } from '../../setupBrowser.js'
 
 describe('Confirm', () => {
 	it('arms on the first click, holds the press back, and acts on the second click', async () => {
@@ -61,7 +52,7 @@ describe('Confirm', () => {
 		} finally {
 			confirm.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -72,19 +63,17 @@ describe('Confirm', () => {
 		const clicks = createRecorder<readonly [MouseEvent]>()
 		button.addEventListener('click', clicks.handler)
 		const confirm = createConfirm(button)
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
-			const point = readCDPPoint(button, { x: 10, y: 10 })
+			const point = readProtocolPoint(button, { x: 10, y: 10 })
 			for (const count of [1, 2]) {
-				await session.send('Input.dispatchMouseEvent', {
+				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mousePressed',
 					...point,
 					button: 'left',
 					buttons: 1,
 					clickCount: count,
 				})
-				await session.send('Input.dispatchMouseEvent', {
+				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mouseReleased',
 					...point,
 					button: 'left',
@@ -101,7 +90,7 @@ describe('Confirm', () => {
 		} finally {
 			confirm.destroy()
 			root.remove()
-			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 		}
 	})
 
@@ -196,7 +185,7 @@ describe('Confirm', () => {
 		} finally {
 			brief.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -241,7 +230,7 @@ describe('Confirm', () => {
 		} finally {
 			confirm.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -301,7 +290,7 @@ describe('Confirm', () => {
 		} finally {
 			confirm.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -380,9 +369,9 @@ describe('Confirm', () => {
 		document.body.append(root)
 		const button = requireValue(root.querySelector('button'))
 		const clicks = createRecorder<readonly [Event]>()
-		const errors = createRecorder<readonly [Event]>()
+		const errors = createRecorder<readonly [ErrorEvent]>()
 		button.addEventListener('click', clicks.handler)
-		const stop = swallowErrors(errors)
+		const stop = recordWindowErrors(window, errors.handler)
 		const confirm = createConfirm(button, {
 			when: () => {
 				throw new Error('when failed')
@@ -397,7 +386,7 @@ describe('Confirm', () => {
 			stop()
 			confirm.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -427,21 +416,19 @@ describe('Confirm', () => {
 		button.addEventListener('click', clicks.handler)
 		let gate = true
 		const confirm = createConfirm(button, { when: () => gate })
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
 			button.click()
 			expect(confirm.armed).toBe(true)
 			gate = false
-			const point = readCDPPoint(button, { x: 10, y: 10 })
-			await session.send('Input.dispatchMouseEvent', {
+			const point = readProtocolPoint(button, { x: 10, y: 10 })
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mousePressed',
 				...point,
 				button: 'left',
 				buttons: 1,
 				clickCount: 2,
 			})
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseReleased',
 				...point,
 				button: 'left',
@@ -453,7 +440,7 @@ describe('Confirm', () => {
 		} finally {
 			confirm.destroy()
 			root.remove()
-			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 		}
 	})
 
@@ -482,8 +469,8 @@ describe('Confirm', () => {
 		const root = render('<button type="button">Remove</button>')
 		document.body.append(root)
 		const button = requireValue(root.querySelector('button'))
-		const errors = createRecorder<readonly [Event]>()
-		const stop = swallowErrors(errors)
+		const errors = createRecorder<readonly [ErrorEvent]>()
+		const stop = recordWindowErrors(window, errors.handler)
 		let calls = 0
 		const confirm = createConfirm(button, {
 			describe: () => {
@@ -505,7 +492,7 @@ describe('Confirm', () => {
 			stop()
 			confirm.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 

@@ -13,19 +13,18 @@ import {
 	createVeneer,
 	createVeneerForm,
 } from '@src/browser'
-import { cdp, userEvent } from 'vitest/browser'
+import { userEvent } from 'vitest/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
 	LISTBOX_PORTS,
 	createPortFormDocument,
-	isCDPSender,
-	readAXNode,
 	readListboxOptions,
 	releaseTouch,
 	renderComboboxFixture,
 	tapTouch,
 } from '../../setupBrowser.js'
 import { adoptSheet } from '../../setupStyles.js'
+import { readAccessibilityNode } from '@orkestrel/test/browser'
 
 const sheets: Array<{ release(): void }> = []
 beforeAll(() => {
@@ -61,7 +60,9 @@ describe('Combobox', () => {
 			expect(fixture.input.value).toBe('gd')
 			expect(combobox.visible).toBe(true)
 			expect(combobox.active).toBeUndefined()
-			expect((await readAXNode(fixture.input)).properties).not.toHaveProperty('activedescendant')
+			expect((await readAccessibilityNode(fixture.input)).properties).not.toHaveProperty(
+				'activedescendant',
+			)
 			expect(fixture.control.checkValidity()).toBe(false)
 			await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}')
 			expect(combobox.value).toBe('remote')
@@ -118,7 +119,7 @@ describe('Combobox', () => {
 			expect(fixture.control.getAttribute('tabindex')).toBe('-1')
 			expect(fixture.control.getAttribute('aria-hidden')).toBe('true')
 			expect(fixture.input.getAttribute('aria-labelledby')).toBe(fixture.label.id)
-			const field = await readAXNode(fixture.input)
+			const field = await readAccessibilityNode(fixture.input)
 			expect([field.role, field.name]).toEqual(['combobox', 'Destination port'])
 			const sea = requireValue(fixture.control.querySelector('optgroup[label="North Sea"]'))
 			sea.insertAdjacentHTML('beforeend', '<option value="oslo">Oslo</option>')
@@ -203,8 +204,6 @@ describe('Combobox', () => {
 			fixture.host.addEventListener(name, () => order.push(name))
 		const changes = createRecorder<readonly [ComboboxEventMap['change']]>()
 		const combobox = createCombobox(fixture.host, { on: { change: changes.handler } })
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
 			fixture.input.focus()
 			await userEvent.keyboard('klai')
@@ -240,15 +239,12 @@ describe('Combobox', () => {
 			})
 			expect(document.activeElement).toBe(fixture.input)
 			expect(combobox.show()).toBe(true)
-			await tapTouch(
-				session,
-				requireValue(combobox.listbox.querySelector('[data-vn-value="kiel"]')),
-			)
+			await tapTouch(requireValue(combobox.listbox.querySelector('[data-vn-value="kiel"]')))
 			await waitForCondition('the tap commits', () => changes.count === 3)
 			expect(changes.calls[2]?.[0].detail).toMatchObject({ to: { value: 'kiel' }, by: 'pointer' })
 			expect(model.values.port).toBe('kiel')
 			expect(document.activeElement).toBe(fixture.input)
-			await releaseTouch(session)
+			await releaseTouch()
 			await userEvent.keyboard('{ArrowDown}')
 			expect(combobox.active?.textContent).toBe('Kiel')
 			order.length = 0
@@ -265,7 +261,7 @@ describe('Combobox', () => {
 			expect(changes.calls[3]?.[0].detail.by).toBe('keyboard')
 			expect(model.touched.has('port')).toBe(true)
 		} finally {
-			await releaseTouch(session)
+			await releaseTouch()
 			combobox.destroy()
 			adapter.destroy()
 			model.destroy()

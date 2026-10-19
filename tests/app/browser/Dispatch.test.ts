@@ -1,5 +1,7 @@
 import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
+	collectScrollRegions,
+	parkPointer,
 	readContrast,
 	readPerception,
 	readStyle,
@@ -12,10 +14,8 @@ import { page, userEvent } from 'vitest/browser'
 import {
 	COMPONENT_WAIT,
 	buildShowcase,
-	collectScrollRegions,
 	destroyShowcase,
 	enterPage,
-	parkShowcasePointer,
 	readBackgroundAlpha,
 	readBarEdges,
 	readLineBoxes,
@@ -846,7 +846,7 @@ describe('Dispatch', () => {
 				panel.setAttribute('style', placed)
 				expect(reach).toEqual([true, false])
 			} finally {
-				await parkShowcasePointer()
+				await parkPointer()
 			}
 		},
 		120_000,
@@ -1119,7 +1119,7 @@ describe('Dispatch', () => {
 			)
 			const toast = requireValue(document.querySelector<HTMLElement>('[data-dispatch-toast]'))
 			expect(toast.classList.contains('show')).toBe(true)
-			await parkShowcasePointer()
+			await parkPointer()
 			await waitForDelay(5100)
 			expect(toast.classList.contains('show')).toBe(true)
 			expect(toast.matches('[aria-live], [role="status"], [role="alert"]')).toBe(false)

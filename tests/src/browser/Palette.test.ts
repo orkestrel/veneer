@@ -2,6 +2,7 @@ import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../dist/src/styles/index.css?raw'
 import type { PaletteEventMap, PaletteInterface } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
+import { createKeyboardEvent } from '@orkestrel/test/browser'
 import {
 	COPIER_EVENTS,
 	PALETTE_EVENTS,
@@ -16,11 +17,9 @@ import {
 	createPalettePlugin,
 	createVeneer,
 } from '@src/browser'
-import { cdp, userEvent } from 'vitest/browser'
+import { userEvent } from 'vitest/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
-	createKeyboardEvent,
-	isCDPSender,
 	readListboxOptions,
 	releaseTouch,
 	renderPaletteFixture,
@@ -424,8 +423,6 @@ describe('Palette', () => {
 		option.addEventListener('click', () =>
 			clicks.push([palette.modal.phase, document.activeElement]),
 		)
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
 			fixture.opener.focus()
 			await userEvent.keyboard('{Control>}k{/Control}notify{Enter}')
@@ -436,12 +433,12 @@ describe('Palette', () => {
 			expect(clicks[1]).toEqual(['hidden', fixture.opener])
 			await userEvent.keyboard('{Control>}k{/Control}')
 			expect(document.activeElement).toBe(fixture.input)
-			await tapTouch(session, option)
+			await tapTouch(option)
 			await waitForCondition('the tap activates the option', () => clicks.length === 3)
 			expect(clicks[2]).toEqual(['hidden', fixture.opener])
 			expect(palette.modal.phase).toBe('hidden')
 		} finally {
-			await releaseTouch(session)
+			await releaseTouch()
 			palette.destroy()
 			fixture.root.remove()
 		}

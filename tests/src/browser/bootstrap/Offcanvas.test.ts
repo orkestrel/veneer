@@ -14,9 +14,16 @@ import {
 	waitForDelay,
 	waitForEvent,
 } from '@orkestrel/test'
-import { build, render, stagePane, releasePane, waitForFrame } from '@orkestrel/test/browser'
+import {
+	build,
+	render,
+	stagePane,
+	releasePane,
+	waitForFrame,
+	sendProtocol,
+} from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
-import { cdp, page } from 'vitest/browser'
+import { page } from 'vitest/browser'
 import { readDepartures } from '../../../setup.js'
 import {
 	buildOverlayHolds,
@@ -329,7 +336,7 @@ describe('offcanvas', () => {
 		const scope = createVeneer(root, { plugins: [createOffcanvasPlugin()] })
 		try {
 			await stagePane(800, 600)
-			await cdp().send('Emulation.setEmulatedMedia', {
+			await sendProtocol('Emulation.setEmulatedMedia', {
 				features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
 			})
 			oracle.frame.style.cssText = 'position:fixed;left:0;top:0;border:0'
@@ -351,14 +358,14 @@ describe('offcanvas', () => {
 				const pressed = createRecorder<readonly [Event]>()
 				backdrop.addEventListener('mousedown', pressed.handler)
 				expect(owner.elementFromPoint(700, 300)).toBe(backdrop)
-				await cdp().send('Input.dispatchMouseEvent', {
+				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mousePressed',
 					x: 700,
 					y: 300,
 					button: 'left',
 					clickCount: 1,
 				})
-				await cdp().send('Input.dispatchMouseEvent', {
+				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mouseReleased',
 					x: 700,
 					y: 300,
@@ -372,20 +379,20 @@ describe('offcanvas', () => {
 				oracle.destroy()
 			}
 		} finally {
-			await cdp().send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseReleased',
 				x: -1,
 				y: -1,
 				button: 'left',
 				clickCount: 1,
 			})
-			await cdp().send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 			scope.destroy()
 			oracle.destroy()
 			root.remove()
 			if (original === null) document.body.removeAttribute('style')
 			else document.body.setAttribute('style', original)
-			await cdp().send('Emulation.setEmulatedMedia', { features: [] })
+			await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
 			await releasePane()
 		}
 	})
@@ -780,7 +787,7 @@ describe('offcanvas', () => {
 			const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
 			const panel = createOffcanvas(element, { on: { close: close.handler } })
 			try {
-				await cdp().send('Emulation.setEmulatedMedia', {
+				await sendProtocol('Emulation.setEmulatedMedia', {
 					features: [
 						{ name: 'prefers-reduced-motion', value: reduced ? 'reduce' : 'no-preference' },
 					],
@@ -814,7 +821,7 @@ describe('offcanvas', () => {
 			} finally {
 				engine.destroy()
 				element.remove()
-				await cdp().send('Emulation.setEmulatedMedia', { features: [] })
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
 			}
 		},
 	)

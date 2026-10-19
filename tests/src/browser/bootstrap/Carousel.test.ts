@@ -7,8 +7,13 @@ import {
 	createVeneer,
 } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { build, createPointerEvent, releasePointer, render } from '@orkestrel/test/browser'
-import { cdp } from 'vitest/browser'
+import {
+	build,
+	createPointerEvent,
+	releasePointer,
+	render,
+	sendProtocol,
+} from '@orkestrel/test/browser'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { readDepartures } from '../../../setup.js'
 import {
@@ -42,7 +47,7 @@ export async function compareCarousel(scenario: string, steps: readonly OracleSt
 	if (scenario === 'encoded')
 		requireValue(fixture.element.querySelector('#next')).setAttribute('data-bs-slide', '%22next%22')
 	if (scenario === 'reduced')
-		await cdp().send('Emulation.setEmulatedMedia', {
+		await sendProtocol('Emulation.setEmulatedMedia', {
 			features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
 		})
 	const oracle = await createOracle({
@@ -92,7 +97,7 @@ export async function compareCarousel(scenario: string, steps: readonly OracleSt
 		oracle.destroy()
 		fixture.element.remove()
 		document.documentElement.dir = previousDirection
-		if (scenario === 'reduced') await cdp().send('Emulation.setEmulatedMedia', { features: [] })
+		if (scenario === 'reduced') await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
 	}
 }
 
@@ -216,7 +221,7 @@ describe('Carousel oracle', () => {
 		}
 	})
 	it('aborts pending selection, ride callbacks, intervals, touch timeout, drag handlers, and hooks within a bounded no-event window after destroy', async () => {
-		await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 		const fixture = buildCarousel()
 		const image = build('img')
 		requireValue(fixture.host.querySelector('.carousel-item')).append(image)
@@ -258,7 +263,7 @@ describe('Carousel oracle', () => {
 		} finally {
 			carousel.destroy()
 			fixture.element.remove()
-			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		}
 	})
 	it('records pause, typed detail, and destruction departures with a bounded no-event window', async () => {
@@ -371,7 +376,7 @@ describe('Carousel oracle', () => {
 		}
 	})
 	it('records touch disposal classes and timeout errors', async () => {
-		await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 		const fixture = buildCarousel()
 		fixture.host.querySelector('.carousel-indicators')?.remove()
 		fixture.host.setAttribute('data-bs-interval', '30')
@@ -461,11 +466,11 @@ describe('Carousel oracle', () => {
 			carousel.destroy()
 			oracle.destroy()
 			fixture.element.remove()
-			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		}
 	})
 	it('keeps a slide in flight through the swipe and hover pauses, as Bootstrap does', async () => {
-		await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 		const fixture = buildCarousel()
 		const oracle = await createOracle({ plugin: 'Carousel', markup: fixture.element.outerHTML })
 		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
@@ -513,7 +518,7 @@ describe('Carousel oracle', () => {
 			carousel.destroy()
 			oracle.destroy()
 			fixture.element.remove()
-			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		}
 	})
 	it.each(['animated', 'synchronous', 'reduced', 'disabled', 'encoded'])(
@@ -652,7 +657,7 @@ describe('Carousel oracle', () => {
 	])('matches controlled motion and bounded absence windows for %s', async (scenario) => {
 		const touch = scenario.startsWith('swipe') || scenario.startsWith('touch')
 		if (touch)
-			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 		const fixture = buildCarousel()
 		fixture.element.append(build('style', { text: '.carousel-item{transition:none!important}' }))
 		fixture.host.setAttribute('data-bs-interval', '30')
@@ -697,7 +702,7 @@ describe('Carousel oracle', () => {
 		try {
 			oracle.call(expectedHost, 'pause')
 			if (scenario === 'hidden') {
-				await cdp().send('Runtime.evaluate', {
+				await sendProtocol('Runtime.evaluate', {
 					expression:
 						"for (const frame of document.querySelectorAll('iframe')) { const root = frame.contentDocument; if (!root) continue; for (const target of [root, ...Array.from(root.querySelectorAll('iframe'), child => child.contentDocument)]) if (target) Object.defineProperty(target, 'hidden', { configurable: true, value: true }); }",
 				})
@@ -868,11 +873,11 @@ describe('Carousel oracle', () => {
 			oracle.destroy()
 			fixture.element.remove()
 			if (scenario === 'hidden')
-				await cdp().send('Runtime.evaluate', {
+				await sendProtocol('Runtime.evaluate', {
 					expression:
 						"for (const frame of document.querySelectorAll('iframe')) if (frame.contentDocument) delete frame.contentDocument.hidden",
 				})
-			if (touch) await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
+			if (touch) await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		}
 	})
 	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {

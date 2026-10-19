@@ -17,6 +17,7 @@ import {
 	clickAccessibleWithin,
 	clickDisclosure,
 	chooseAccessible,
+	collectScrollRegions,
 	fillAccessible,
 	createHarness,
 	createJournal,
@@ -30,8 +31,10 @@ import {
 	isRendered,
 	matchesColor,
 	mount,
+	parkPointer,
 	pressKeys,
 	readCensus,
+	readColorContrast,
 	readContrast,
 	readFocus,
 	readName,
@@ -60,10 +63,12 @@ import {
 	waitForFrame,
 	waitForAnimations,
 	waitForState,
+	walkFocus,
+	readProtocolPoint,
 } from '@orkestrel/test/browser'
 import { UNDECLARED_CLASS_NAMES, createVeneer } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
-import { cdp, commands, page, userEvent } from 'vitest/browser'
+import { commands, page, userEvent } from 'vitest/browser'
 import { afterAll, afterEach, assert, beforeAll, describe, expect, inject, it } from 'vitest'
 import type { PackScreen } from '../../setupBrowser.js'
 import {
@@ -98,7 +103,6 @@ import {
 	collectPageControls,
 	collectPlaceholderSubjects,
 	collectStateMarks,
-	readPlaceholderContrast,
 	readMarkContrast,
 	collectAutocompleteFields,
 	visitPackScreen,
@@ -112,13 +116,10 @@ import {
 	COMPONENT_WAIT,
 	collectShowcaseControls,
 	collectShowcaseTabStops,
-	walkShowcaseFocus,
 	readShowcasePointer,
 	guardShowcaseScenarios,
 	collectShowcaseReferences,
 	collectMissingShowcaseClasses,
-	collectScrollRegions,
-	parkShowcasePointer,
 	DISABLED_SPECIMENS,
 	DISPATCH_ORDERS,
 	readDisabledSpecimen,
@@ -156,8 +157,6 @@ import {
 	readTheme,
 	traverseFocus,
 	waitForPaint,
-	isCDPSender,
-	readCDPPoint,
 	sendTouch,
 	tapTouch,
 	sendPen,
@@ -431,7 +430,7 @@ const rows: string[] = []
  */
 async function frameFigure(title: string, id: string, state: string): Promise<void> {
 	await clickContents(title)
-	await parkShowcasePointer()
+	await parkPointer()
 	await placeShowcaseCapture(PORTFOLIO, state, CAPTURE, requireValue(document.getElementById(id)))
 	placed.add(state)
 }
@@ -479,7 +478,7 @@ afterEach(async () => {
 		localStorage.removeItem(PACK_STORAGE)
 		// A fresh load starts at the page top, so no case opens scrolled by the one before it.
 		scrollTo({ left: 0, top: 0, behavior: 'instant' })
-		await parkShowcasePointer()
+		await parkPointer()
 	}
 })
 
@@ -660,7 +659,7 @@ describe('showcase journeys', () => {
 			requireValue(SECTIONS.find((entry) => entry.title === title))
 			const region = page.getByRole('region', { name: title, exact: true }).element()
 			expect(isRendered(region)).toBe(true)
-			await parkShowcasePointer()
+			await parkPointer()
 			if (title === 'Flush controls') {
 				await traverseAccessible('Route name')
 				assert.equal(
@@ -702,7 +701,7 @@ describe('showcase journeys', () => {
 		expect(readActive()).toStrictEqual([
 			OWN.width >= 1200 ? 'xl, 1200 px and up' : 'Base, under 576 px',
 		])
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'breakpoints-rest', CAPTURE, region)
 		placed.add('breakpoints-rest')
 		const readings: string[] = []
@@ -730,30 +729,28 @@ describe('showcase journeys', () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Splitter')
 		const region = page.getByRole('region', { name: 'Splitter', exact: true }).element()
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'splitter-rest', CAPTURE, region)
 		placed.add('splitter-rest')
 		const separator = resolveRendered('separator', 'Shipment list size')
 		const host = requireValue(separator.parentElement)
 		const primary = requireValue(document.getElementById('splitter-horizontal-primary'))
 		const output = requireValue(host.parentElement?.querySelector(':scope > output'))
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Chromium exposes no CDP sender')
 		// The default-motion journey scrolls smoothly, so the grip lands in place before its point is read.
 		separator.scrollIntoView({ block: 'center', behavior: 'instant' })
 		await waitForFrame()
 		const box = separator.getBoundingClientRect()
-		const grip = readCDPPoint(separator, { x: box.width / 2, y: box.height / 2 })
+		const grip = readProtocolPoint(separator, { x: box.width / 2, y: box.height / 2 })
 		try {
-			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...grip })
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', ...grip })
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mousePressed',
 				...grip,
 				button: 'left',
 				buttons: 1,
 				clickCount: 1,
 			})
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseMoved',
 				x: grip.x + 40,
 				y: grip.y,
@@ -782,7 +779,7 @@ describe('showcase journeys', () => {
 			// The drag holds through the placement, so the frame pictures the tinted grip.
 			expect(host.hasAttribute('data-vn-resizing')).toBe(true)
 		} finally {
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseReleased',
 				x: grip.x + 40,
 				y: grip.y,
@@ -790,7 +787,7 @@ describe('showcase journeys', () => {
 				buttons: 0,
 				clickCount: 1,
 			})
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 		expect(host.hasAttribute('data-vn-resizing')).toBe(false)
 		expect(output.textContent.startsWith('end.vn.splitter {"from":50,')).toBe(true)
@@ -864,7 +861,7 @@ describe('showcase journeys', () => {
 		const region = page.getByRole('region', { name: 'Reboot', exact: true }).element()
 		const figure = requireValue(document.getElementById('reboot-controls'))
 		const fields = [...figure.querySelectorAll<HTMLElement>('input, select, textarea')]
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'reboot-rest', CAPTURE, region)
 		placed.add('reboot-rest')
 		// Tab reaches the first field and marks none: a pristine field stays neutral.
@@ -892,7 +889,7 @@ describe('showcase journeys', () => {
 		const figure = requireValue(document.getElementById('file-drop-area'))
 		const drop = requireValue(figure.querySelector<HTMLElement>('[data-vn-intake]'))
 		expect(readPerception('Intake status')).toBe('No files accepted.')
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'file-drop-rest', CAPTURE, region)
 		placed.add('file-drop-rest')
 		const rest = readStyle(drop, 'background-color')
@@ -1124,7 +1121,7 @@ describe('showcase journeys', () => {
 				.elements()
 				.map(readName),
 		).toEqual(['Delivered', 'Delayed', 'Held at customs'])
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'status-dots-rest', CAPTURE, figure)
 		placed.add('status-dots-rest')
 		proven.add('Journey')
@@ -1146,7 +1143,7 @@ describe('showcase journeys', () => {
 			COMPONENT_WAIT,
 		)
 		assert.equal(readPerception('Marked stage'), 'Booked')
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'scrollspy-rest', CAPTURE, figure)
 		placed.add('scrollspy-rest')
 		assert.equal(await traverseFocus('region', 'Voyage log'), log)
@@ -1268,7 +1265,7 @@ describe('showcase journeys', () => {
 			'both pushed receipts occupy the stack',
 			() => stack.getByRole('button').elements().length === 2,
 		)
-		await parkShowcasePointer()
+		await parkPointer()
 		await waitForCondition(
 			'ordinary receipt expires while the alert persists',
 			() =>
@@ -1397,7 +1394,7 @@ describe('showcase journeys', () => {
 			.element(page.getByRole('treeitem', { name: 'North Sea sailings', exact: true }))
 			.toBeVisible()
 		expect(readPerception('Archive status')).toBe('2 folders opened')
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'tree-lazy-loaded', CAPTURE, region)
 		placed.add('tree-lazy-loaded')
 		await pressKeys('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowRight}')
@@ -1413,7 +1410,7 @@ describe('showcase journeys', () => {
 				.element()
 				.getAttribute('aria-expanded'),
 		).toBe('false')
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'tree-lazy-failed', CAPTURE, region)
 		placed.add('tree-lazy-failed')
 	})
@@ -1439,7 +1436,7 @@ describe('showcase journeys', () => {
 		expect(
 			page.getByRole('button', { name: /^Remove (lead|audit|third)@/u }).elements(),
 		).toHaveLength(2)
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'input-tags-maximum', CAPTURE, region)
 		placed.add('input-tags-maximum')
 		await field.fill('')
@@ -1515,7 +1512,7 @@ describe('showcase journeys', () => {
 		expect(requireValue(document.querySelector<HTMLInputElement>('#clear-closed')).value).toBe(
 			'LF-2042',
 		)
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'clear-command-guard', CAPTURE, region)
 		placed.add('clear-command-guard')
 	})
@@ -2918,12 +2915,10 @@ describe('showcase journeys', () => {
 				}
 			}
 			if (OWN.width === 390) {
-				const session: unknown = cdp()
-				if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 				try {
-					await tapTouch(session, options.nth(1).element())
+					await tapTouch(options.nth(1).element())
 				} finally {
-					await releaseTouch(session)
+					await releaseTouch()
 				}
 			} else await pressKeys('{ArrowDown}{ArrowDown}{Enter}')
 			expect(readValue('combobox', 'To (required)')).toBe('')
@@ -3118,8 +3113,6 @@ describe('showcase journeys', () => {
 			await clickContents('Board')
 			await clickAccessible('checkbox', 'Select Review navigation labels')
 			await clickAccessible('checkbox', 'Select Walk the keyboard flow')
-			const session: unknown = cdp()
-			if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 			try {
 				await page.viewport(1280, 800)
 				await waitForPaint()
@@ -3134,16 +3127,16 @@ describe('showcase journeys', () => {
 					})
 				else {
 					if (input === 'touch') {
-						await session.send('Emulation.setTouchEmulationEnabled', {
+						await sendProtocol('Emulation.setTouchEmulationEnabled', {
 							enabled: true,
 							maxTouchPoints: 1,
 						})
-						await sendTouch(session, 'touchStart', grip, {
+						await sendTouch('touchStart', grip, {
 							x: handle.width / 2,
 							y: handle.height / 2,
 						})
 					} else
-						await sendPen(session, 'mousePressed', grip, {
+						await sendPen('mousePressed', grip, {
 							x: handle.width / 2,
 							y: handle.height / 2,
 						})
@@ -3156,12 +3149,12 @@ describe('showcase journeys', () => {
 								handle.height / 2 +
 								(target.top + target.height / 2 - handle.top - handle.height / 2) * fraction,
 						}
-						if (input === 'touch') await sendTouch(session, 'touchMove', grip, point)
-						else await sendPen(session, 'mouseMoved', grip, point)
+						if (input === 'touch') await sendTouch('touchMove', grip, point)
+						else await sendPen('mouseMoved', grip, point)
 					}
-					if (input === 'touch') await sendTouch(session, 'touchEnd')
+					if (input === 'touch') await sendTouch('touchEnd')
 					else
-						await sendPen(session, 'mouseReleased', destination, {
+						await sendPen('mouseReleased', destination, {
 							x: target.width / 2,
 							y: target.height / 2,
 						})
@@ -3190,8 +3183,8 @@ describe('showcase journeys', () => {
 					`${innerWidth}x${innerHeight}: ${readPerception('Board status')}`,
 				)
 			} finally {
-				if (input === 'touch') await releaseTouch(session)
-				else await releaseNativeDrag(session)
+				if (input === 'touch') await releaseTouch()
+				else await releaseNativeDrag()
 				await page.viewport(OWN.width, OWN.height)
 			}
 		},
@@ -3545,7 +3538,7 @@ describe('showcase journeys', () => {
 		expect(remove.getBoundingClientRect().width).toBeGreaterThanOrEqual(resting.width - 0.5)
 		expect(remove.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
 		expect(readStates(resolveRendered('button', 'release-notes.txt'))).toContain('pressed=true')
-		await parkShowcasePointer()
+		await parkPointer()
 		await waitForAnimations(remove, COMPONENT_WAIT)
 		// The armed button keeps the danger outline it rests in; only its label and glyph change.
 		expect(readStyle(remove, 'color')).toBe(resting.color)
@@ -4774,7 +4767,7 @@ describe('showcase journeys', () => {
 			{ budget: 8000 },
 		)
 		await waitForAnimations(document.body, COMPONENT_WAIT)
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(
 			PORTFOLIO,
 			'carousel-options',
@@ -4815,7 +4808,7 @@ describe('showcase journeys', () => {
 			page.getByRole('region', { name: 'Tooltips', exact: true }).element(),
 		)
 		placed.add('tooltips-options')
-		await parkShowcasePointer()
+		await parkPointer()
 
 		await clickContents('Popovers')
 		await clickAccessible('button', 'HTML content')
@@ -4852,7 +4845,7 @@ describe('showcase journeys', () => {
 		// The capture parks the pointer, which would let the hovered popover close, so the trigger
 		// also takes keyboard focus, whose focus trigger holds the popover open for the frame.
 		await traverseFocus('button', 'Draft storage details')
-		await parkShowcasePointer()
+		await parkPointer()
 		await waitForAnimations(document.body, COMPONENT_WAIT)
 		expect(
 			page.getByRole('tooltip', { name: /Removing a draft deletes its saved copy/u }).elements(),
@@ -5118,9 +5111,7 @@ describe('showcase journeys', () => {
 
 	it('reports a plain refusal and the denied permission when the browser denies the screen lock', async () => {
 		await page.viewport(OWN.width, OWN.height)
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Chromium exposes no CDP sender')
-		const browserContextId = readCDPField(await session.send('Target.getTargetInfo'), [
+		const browserContextId = readCDPField(await sendProtocol('Target.getTargetInfo'), [
 			'targetInfo',
 			'browserContextId',
 		])
@@ -5130,7 +5121,7 @@ describe('showcase journeys', () => {
 			],
 		)()
 		try {
-			await session.send('Browser.setPermission', {
+			await sendProtocol('Browser.setPermission', {
 				permission: { name: 'screen-wake-lock' },
 				setting: 'denied',
 				origin: location.origin,
@@ -5165,7 +5156,7 @@ describe('showcase journeys', () => {
 			])
 			expect(lines.slice(8)).toEqual(['permission screen-wake-lock: denied'])
 		} finally {
-			await session.send('Browser.resetPermissions', { browserContextId })
+			await sendProtocol('Browser.resetPermissions', { browserContextId })
 			window.dispatchEvent(new PageTransitionEvent('pagehide'))
 		}
 	})
@@ -5427,7 +5418,7 @@ describe('showcase journeys', () => {
 			.toBeVisible()
 		expect(field.classList.contains('is-invalid')).toBe(true)
 		expect(readPerception('Form renders')).toMatch(/^Rendered \d+ times?$/u)
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'unsaved-changes-invalid', CAPTURE, region)
 		placed.add('unsaved-changes-invalid')
 		await fillAccessible('Contact email (required)', 'desk@harborexpress.test')
@@ -5490,7 +5481,7 @@ describe('showcase journeys', () => {
 			{ exact: true },
 		)
 		expect(readPerception('Consignment selection')).toBe('1 consignment selected')
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'column-sort-selected', CAPTURE, region)
 		placed.add('column-sort-selected')
 		await fillAccessible('Find a consignment', '')
@@ -5508,7 +5499,7 @@ describe('showcase journeys', () => {
 			() => lane.children[1]?.textContent === 'Danger parcel A',
 		)
 		expect(lane.nextElementSibling?.textContent).toBe('Moved to position 2 of 2')
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'sortable-list-roles', CAPTURE, region)
 		placed.add('sortable-list-roles')
 		await pressKeys('{Alt>}{ArrowUp}{/Alt}')
@@ -5722,16 +5713,14 @@ describe('showcase journeys', () => {
 		{
 			// A native drag held over a row paints the dragged row and the insertion edge, the state a
 			// person sees mid-drag.
-			const session: unknown = cdp()
-			if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 			try {
-				await startNativeDrag(session, resolveRendered('button', 'Move Review orders'))
+				await startNativeDrag(resolveRendered('button', 'Move Review orders'))
 				// The slot follows the row, which wraps taller than its handle on a phone, so the drag holds
 				// over the lower part of the Prepare labels row and not of its handle.
 				const prepare = page
 					.getByRole('listitem', { name: 'Prepare labels', exact: true })
 					.element()
-				await moveNativeDrag(session, prepare, {
+				await moveNativeDrag(prepare, {
 					x: 10,
 					y: prepare.getBoundingClientRect().height * 0.75,
 				})
@@ -5748,7 +5737,7 @@ describe('showcase journeys', () => {
 				)
 				placed.add('sortable-list-dragging')
 				// The held drag returns over its own row, where no insertion edge stands, so the release drops nothing.
-				await moveNativeDrag(session, resolveRendered('button', 'Move Review orders'), {
+				await moveNativeDrag(resolveRendered('button', 'Move Review orders'), {
 					x: 10,
 					y: 10,
 				})
@@ -5757,7 +5746,7 @@ describe('showcase journeys', () => {
 					() => list.querySelector('[data-vn-insert]') === null,
 				)
 			} finally {
-				await releaseNativeDrag(session)
+				await releaseNativeDrag()
 			}
 			await waitForCondition(
 				'the drag ends without a drop',
@@ -5843,8 +5832,6 @@ describe('showcase journeys', () => {
 			const scope = createVeneer(
 				requireValue(document.querySelector<HTMLElement>('[data-workbench]')),
 			)
-			const session: unknown = cdp()
-			if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 			try {
 				await page.viewport(384, 854)
 				const queue = page.getByRole('list', { name: 'Packing queue', exact: true }).element()
@@ -5863,13 +5850,13 @@ describe('showcase journeys', () => {
 				const hose = page.getByRole('listitem', { name: 'Garden hose', exact: true }).element()
 				const handle = grip.getBoundingClientRect()
 				const destination = hose.getBoundingClientRect()
-				await session.send('Emulation.setTouchEmulationEnabled', {
+				await sendProtocol('Emulation.setTouchEmulationEnabled', {
 					enabled: true,
 					maxTouchPoints: 1,
 				})
-				await sendTouch(session, 'touchStart', grip, { x: handle.width / 2, y: handle.height / 2 })
+				await sendTouch('touchStart', grip, { x: handle.width / 2, y: handle.height / 2 })
 				for (const fraction of [0.25, 0.5, 0.75, 1])
-					await sendTouch(session, 'touchMove', grip, {
+					await sendTouch('touchMove', grip, {
 						x:
 							handle.width / 2 +
 							(destination.left + destination.width / 2 - handle.left - handle.width / 2) *
@@ -5879,7 +5866,7 @@ describe('showcase journeys', () => {
 							(destination.top + destination.height * 0.75 - handle.top - handle.height / 2) *
 								fraction,
 					})
-				await sendTouch(session, 'touchEnd')
+				await sendTouch('touchEnd')
 				expect(
 					[queue, dock].map((list) => Array.from(list.children, (item) => readName(item))),
 				).toEqual([
@@ -5888,7 +5875,7 @@ describe('showcase journeys', () => {
 				])
 				expect(readPerception('Sort status')).toBe('Moved to Loading dock, position 2 of 3')
 			} finally {
-				await releaseTouch(session)
+				await releaseTouch()
 				await page.viewport(OWN.width, OWN.height)
 				scope.destroy()
 			}
@@ -6279,7 +6266,7 @@ describe('showcase journeys', () => {
 			expect(index).toHaveLength(1)
 			proven.add('Journey')
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -7442,7 +7429,7 @@ describe('showcase journeys', () => {
 		// keys move between its rows.
 		await pressKeys('{Tab}')
 		const group = requireValue(
-			(await walkShowcaseFocus((focused) => readRole(focused) === 'treeitem')).at(-1),
+			(await walkFocus((focused) => readRole(focused) === 'treeitem')).at(-1),
 		)
 		expect(readRole(group)).toBe('treeitem')
 		expect(group.getAttribute('aria-level')).toBe('1')
@@ -7558,7 +7545,7 @@ describe('showcase journeys', () => {
 					expect(unhinted).toEqual([])
 					placed.add(section.id)
 					// The pointer parks first, so no hovered specimen paints its hover state into the capture.
-					await parkShowcasePointer()
+					await parkPointer()
 					await placeShowcaseCapture(PORTFOLIO, section.id, CAPTURE, region)
 					if (section.id === 'focus-ring') {
 						// A Tab to the link paints the ring the section teaches, so the frame shows it.
@@ -7590,7 +7577,7 @@ describe('showcase journeys', () => {
 							const target = requireValue(document.getElementById(href.slice(1)))
 							assert.closeTo(target.getBoundingClientRect().top, 72, 1)
 							// The click left the pointer over a specimen button, so it parks before the shot.
-							await parkShowcasePointer()
+							await parkPointer()
 							await waitForAnimations(target)
 							await placeShowcaseCapture(PORTFOLIO, 'reference-anchor', CAPTURE, target)
 							placed.add('reference-anchor')
@@ -7620,7 +7607,7 @@ describe('showcase journeys', () => {
 				)
 				proven.add('Journey')
 			} finally {
-				await parkShowcasePointer()
+				await parkPointer()
 			}
 		},
 		CAPTURE ? 420_000 : 240_000,
@@ -7669,7 +7656,7 @@ describe('showcase journeys', () => {
 			await applyTheme(THEME)
 			proven.add('Journey')
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 120_000)
 
@@ -7694,7 +7681,7 @@ describe('showcase journeys', () => {
 			}
 			proven.add('Journey')
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -7758,7 +7745,7 @@ describe('showcase journeys', () => {
 				JOURNAL.record('submit', 'Book shipment', location.href)
 				proven.add('Journey')
 			} finally {
-				await parkShowcasePointer()
+				await parkPointer()
 			}
 		},
 		120_000,
@@ -7966,7 +7953,7 @@ describe('showcase journeys', () => {
 				}
 				proven.add('Journey')
 			} finally {
-				await parkShowcasePointer()
+				await parkPointer()
 			}
 		},
 		120_000,
@@ -8223,7 +8210,7 @@ describe('showcase refusals', () => {
 					)
 				}
 				await traverseAccessible('Skip to content')
-				const reached = await walkShowcaseFocus()
+				const reached = await walkFocus()
 				expect(stops.length).toBeGreaterThan(0)
 				expect(stops.filter((control) => !reached.includes(control)).map(readName)).toEqual([])
 				const controls = collectShowcaseControls()
@@ -8249,7 +8236,7 @@ describe('showcase refusals', () => {
 				expect(blocked).toEqual([])
 				proven.add('Refusal')
 			} finally {
-				await parkShowcasePointer()
+				await parkPointer()
 			}
 		},
 		120_000,
@@ -8277,7 +8264,7 @@ describe('showcase refusals', () => {
 							assert.equal(trigger.tabIndex, -1)
 						} else {
 							if ('opener' in specimen) {
-								await walkShowcaseFocus((focused) => focused === trigger)
+								await walkFocus((focused) => focused === trigger)
 							} else trigger.focus()
 							assert.equal(trigger.tabIndex, 0)
 							assert.equal(document.activeElement, trigger)
@@ -8305,12 +8292,12 @@ describe('showcase refusals', () => {
 						}
 					}
 				} finally {
-					await parkShowcasePointer()
+					await parkPointer()
 					destroyShowcase()
 				}
 				proven.add('Refusal')
 			} finally {
-				await parkShowcasePointer()
+				await parkPointer()
 			}
 		},
 		120_000,
@@ -8336,7 +8323,7 @@ describe('showcase refusals', () => {
 			expect(readRefusal('textbox', 'Email address')).toBeUndefined()
 			proven.add('Refusal')
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -8424,13 +8411,13 @@ describe('showcase refusals', () => {
 					expect(collectOverlays()).toEqual([])
 					expect(countDialogs()).toBe(0)
 				} finally {
-					await parkShowcasePointer()
+					await parkPointer()
 					await page.viewport(OWN.width, OWN.height)
 					engine.destroy()
 				}
 				proven.add('Refusal')
 			} finally {
-				await parkShowcasePointer()
+				await parkPointer()
 			}
 		},
 		120_000,
@@ -8510,7 +8497,7 @@ describe('showcase matrix', () => {
 					})),
 					...collectPlaceholderSubjects(document.body).map((field) => ({
 						element: `${field.localName}#${field.id} placeholder`,
-						ratio: readPlaceholderContrast(field),
+						ratio: readColorContrast(field, readStyle(field, 'color', '::placeholder')),
 					})),
 				].filter(({ ratio }) => ratio < 4.5)
 				expect(below).toEqual([])
@@ -8700,7 +8687,7 @@ describe('showcase matrix', () => {
 			}
 			proven.add('Matrix')
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 300_000)
 
@@ -8801,7 +8788,7 @@ describe('showcase matrix', () => {
 				matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS[theme]),
 			).toBe(true)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	}, 300_000)
 })
@@ -8901,7 +8888,7 @@ describe('showcase statecharts', () => {
 						})),
 					}),
 				)
-				await parkShowcasePointer()
+				await parkPointer()
 			}
 		},
 		120_000,
@@ -9005,7 +8992,7 @@ describe('showcase statecharts', () => {
 						})),
 					}),
 				)
-				await parkShowcasePointer()
+				await parkPointer()
 			}
 		},
 		// Rule R7: the bound grows with the longest table, so a table that gains rows gains time.
@@ -9042,7 +9029,7 @@ describe('getting started journeys', () => {
 			'6px',
 		)
 		JOURNAL.record('observe', 'Stylesheets accessibility', describeTree(region))
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'stylesheets-rest', CAPTURE, region)
 		placed.add('stylesheets-rest')
 	})
@@ -9051,7 +9038,7 @@ describe('getting started journeys', () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Environments')
 		const region = page.getByRole('region', { name: 'Environments', exact: true }).element()
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'environments-rest', CAPTURE, region)
 		placed.add('environments-rest')
 
@@ -9085,7 +9072,7 @@ describe('getting started journeys', () => {
 			COMPONENT_WAIT,
 		)
 		assert.equal(readStyle(requireValue(stops[1]), 'transition-duration'), '0s')
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'environments-reduced-motion', CAPTURE, region)
 		placed.add('environments-reduced-motion')
 
@@ -9166,7 +9153,7 @@ describe('getting started journeys', () => {
 			matchesColor(requireValue(parseColor(readStyle(active, 'background-color'))), highlight),
 		)
 		assert.equal(document.activeElement, port)
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'environments-forced', CAPTURE, region)
 		placed.add('environments-forced')
 		await pressKeys('{Escape}')
@@ -9192,7 +9179,7 @@ describe('getting started journeys', () => {
 			)
 			await typeAccessible('Port of call', 'k')
 			assert.equal(readStyle(kiel, 'padding-top'), '10px')
-			await parkShowcasePointer()
+			await parkPointer()
 			await placeShowcaseCapture(PORTFOLIO, 'environments-coarse', CAPTURE, region)
 			placed.add('environments-coarse')
 			await pressKeys('{Escape}')
@@ -9223,7 +9210,7 @@ describe('getting started journeys', () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Options')
 		const region = page.getByRole('region', { name: 'Options', exact: true }).element()
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'options-rest', CAPTURE, region)
 		placed.add('options-rest')
 		const heading = requireValue(document.getElementById('options-title'))
@@ -9265,7 +9252,7 @@ describe('getting started journeys', () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Events')
 		const region = page.getByRole('region', { name: 'Events', exact: true }).element()
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'events-rest', CAPTURE, region)
 		placed.add('events-rest')
 		const log = requireValue(document.getElementById('events-entries'))
@@ -9331,7 +9318,7 @@ describe('getting started journeys', () => {
 			'show.bs.tab canceled',
 		])
 		JOURNAL.record('observe', 'Events log', readLog().join(', '))
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'events-logged', CAPTURE, region)
 		placed.add('events-logged')
 	})
@@ -9340,7 +9327,7 @@ describe('getting started journeys', () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Commands')
 		const region = page.getByRole('region', { name: 'Commands', exact: true }).element()
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'commands-rest', CAPTURE, region)
 		placed.add('commands-rest')
 		const [working, refused] = ['Reference copy status', 'Archived reference copy status'].map(
@@ -9358,7 +9345,7 @@ describe('getting started journeys', () => {
 		await waitForFrame()
 		assert.equal(requireValue(refused).value, '')
 		assert.equal(document.activeElement, resolveRendered('button', 'Copy archived reference'))
-		await parkShowcasePointer()
+		await parkPointer()
 		await placeShowcaseCapture(PORTFOLIO, 'commands-copied', CAPTURE, region)
 		placed.add('commands-copied')
 	})
@@ -9366,14 +9353,21 @@ describe('getting started journeys', () => {
 
 describe('showcase portfolio', () => {
 	it.skipIf(CAPTURE)('writes no capture when the isolated output is disabled', async () => {
-		try {
-			await buildJourney(OWN, false)
-			// The portfolio itself is called: J1 places this state through the guarded helper.
-			expect(await PORTFOLIO.place('arrival')).toBeUndefined()
-			expect(await commands.showcaseFiles()).toEqual([])
-		} finally {
-			await parkShowcasePointer()
-		}
+		// A disabled portfolio of its own, so no earlier case's placement decides the outcome.
+		const portfolio = createPortfolio({
+			states: ['arrival'],
+			variants: VARIANTS,
+			variant: VARIANT,
+			directory: inject('directory'),
+			enabled: false,
+		})
+		expect(await portfolio.place('arrival')).toBeUndefined()
+		await expect(portfolio.place('arrival')).rejects.toThrow(
+			'Capture state "arrival" is already placed',
+		)
+		await expect(portfolio.place('unregistered')).rejects.toThrow('is not registered')
+		expect(portfolio.placements).toEqual([])
+		expect(await commands.showcaseFiles()).toEqual([])
 	})
 	it('places every registered state and writes the variant artifact', async () => {
 		try {
@@ -9430,7 +9424,7 @@ describe('showcase portfolio', () => {
 			)
 			expect(proven).toEqual(FAMILIES)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 })

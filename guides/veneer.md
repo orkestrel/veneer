@@ -2351,6 +2351,9 @@ The host receives these notifications.
 | `change.vn.fullscreen` | `active`         | Reports entry or departure, including a platform exit.                                             |
 | `error.vn.fullscreen`  | `error: unknown` | Carries the unchanged promise rejection value. An external native error event carries `undefined`. |
 
+The `enter()` and `exit()` methods settle after the host's change notification, so a caller that
+awaits them reads the button's `aria-pressed` current, as the `emits its change before enter and exit settle when the platform resolves ahead of fullscreenchange` case proves.
+
 Entry requires transient user activation and permission to use fullscreen. A frame's permissions
 policy can deny the feature; `allow="fullscreen 'none'"` is the refusal fixture. Omitting
 `allowfullscreen` and `allow` inherits the default allowlist and does not by itself prove denial.
@@ -3482,7 +3485,7 @@ attributes. It observes direct child changes; call `refresh()` after changing au
 Teardown removes adopted lazy rows still in the host, restores still-owned attribute values, and
 releases listeners and registry ownership.
 The `projects flat hierarchy metadata and roving focus without changing selection` case reads
-role, level, focus, and expansion through `readAXNode`. Chromium's accessibility protocol omits
+role, level, focus, and expansion through `readAccessibilityNode`. Chromium's accessibility protocol omits
 `setsize` and `posinset`; those attributes have DOM assertions, not a platform accessibility reading.
 
 The sheet derives indentation from typed `attr(aria-level)` and `--vn-tree-indent`, with a 1.25rem
@@ -4948,8 +4951,8 @@ The contrast population is every rendered text and state mark the app authors: t
 the examples, the pages, figure chrome, the index, headings, leads, tables, and overlays, in every
 reached state, in both color modes, under Bootstrap's look and under One Half. Text includes a
 field's typed value, a select's chosen label, and a shown placeholder, which
-`collectPlaceholderSubjects` and `readPlaceholderContrast` read through its `::placeholder`
-pseudo-element; a state mark includes a pressed or active button beside the checked boxes, active
+`collectPlaceholderSubjects` collects and `readColorContrast` from `@orkestrel/test/browser`
+measures through its `::placeholder` pseudo-element; a state mark includes a pressed or active button beside the checked boxes, active
 pills, pages, and list items, the valid and invalid borders, and the rest boundary of an unchecked
 check box, radio, or switch, which `readMarkContrast` reads from the border color over the box's own
 fill. Text must read 4.5:1 and a non-text state mark 3:1. The population excludes, by name,

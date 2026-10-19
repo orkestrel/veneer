@@ -11,9 +11,9 @@ import {
 import { createRecorder, requireValue, waitForDelay, waitForCondition } from '@orkestrel/test'
 import { isObject } from '@orkestrel/contract'
 import { isVeneerError } from '@src/core'
-import { createPointerEvent, waitForFrame, render } from '@orkestrel/test/browser'
+import { createPointerEvent, waitForFrame, render, sendProtocol } from '@orkestrel/test/browser'
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import { cdp, page } from 'vitest/browser'
+import { page } from 'vitest/browser'
 import { readDepartures } from '../../../setup.js'
 import {
 	DepartureLedger,
@@ -372,7 +372,7 @@ describe('Dropdown oracle', () => {
 		},
 	)
 	it('skips touch workaround listeners inside navbar-nav', async () => {
-		await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 		const markup =
 			'<section id="sentinel"></section><ul class="navbar-nav"><li class="dropdown"><button id="toggle" data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu">Item</div></li></ul>'
 		const native = await createOracle({ plugin: 'Dropdown', markup })
@@ -396,7 +396,7 @@ describe('Dropdown oracle', () => {
 			component.destroy()
 			native.destroy()
 			oracle.destroy()
-			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		}
 	})
 	it.each(
@@ -627,7 +627,7 @@ describe('Dropdown oracle', () => {
 		},
 	)
 	it('opens under touch emulation in a fresh frame, as Bootstrap does', async () => {
-		await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 		const markup =
 			'<section><div class="dropdown"><button data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu">Menu</div></div></section>'
 		const native = await createOracle({ plugin: 'Dropdown', markup })
@@ -655,7 +655,7 @@ describe('Dropdown oracle', () => {
 			dropdown.destroy()
 			oracle.destroy()
 			native.destroy()
-			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		}
 	})
 

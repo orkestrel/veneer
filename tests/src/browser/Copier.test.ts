@@ -1,10 +1,15 @@
 import type { CopierEventMap } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForEvent } from '@orkestrel/test'
-import { render } from '@orkestrel/test/browser'
+import {
+	parkPointer,
+	render,
+	sendProtocol,
+	readProtocolPoint,
+	readAccessibilityNode,
+} from '@orkestrel/test/browser'
 import { COPIER_EVENTS, createCopier, createCopierPlugin, Registry, Trap } from '@src/browser'
-import { cdp, userEvent } from 'vitest/browser'
+import { userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
-import { isCDPSender, parkShowcasePointer, readAXNode, readCDPPoint } from '../../setupBrowser.js'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Copier', () => {
@@ -115,7 +120,7 @@ describe('Copier', () => {
 		} finally {
 			copier.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -147,7 +152,7 @@ describe('Copier', () => {
 		} finally {
 			lasting.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -178,7 +183,7 @@ describe('Copier', () => {
 			one.destroy()
 			two.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -193,23 +198,23 @@ describe('Copier', () => {
 		const copier = createCopier(host, { duration: 150 })
 		try {
 			await userEvent.click(host)
-			expect((await readAXNode(labeled)).name).toBe('Copy tracking number')
+			expect((await readAccessibilityNode(labeled)).name).toBe('Copy tracking number')
 			await copier.copy(labeled)
 			await copier.copy(linked)
-			expect((await readAXNode(labeled)).name).toBe('Copied')
-			expect((await readAXNode(linked)).name).toBe('Copied')
+			expect((await readAccessibilityNode(labeled)).name).toBe('Copied')
+			expect((await readAccessibilityNode(linked)).name).toBe('Copied')
 			await waitForCondition(
 				'success windows end',
 				() => !labeled.hasAttribute('data-vn-copied') && !linked.hasAttribute('data-vn-copied'),
 			)
 			expect(labeled.getAttribute('aria-label')).toBe('Copy tracking number')
 			expect(linked.getAttribute('aria-labelledby')).toBe('name-by')
-			expect((await readAXNode(labeled)).name).toBe('Copy tracking number')
-			expect((await readAXNode(linked)).name).toBe('Copy by reference')
+			expect((await readAccessibilityNode(labeled)).name).toBe('Copy tracking number')
+			expect((await readAccessibilityNode(linked)).name).toBe('Copy by reference')
 		} finally {
 			copier.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -241,7 +246,7 @@ describe('Copier', () => {
 		} finally {
 			copier.destroy()
 			frame.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -298,21 +303,19 @@ describe('Copier', () => {
 		const paste = document.createElement('textarea')
 		paste.setAttribute('aria-label', 'Paste trapped copy')
 		document.body.append(paste)
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
 			await userEvent.click(paste)
 			await navigator.clipboard.writeText('Stale clipboard')
 			trap.activate()
-			const point = readCDPPoint(button, { x: 10, y: 10 })
-			await session.send('Input.dispatchMouseEvent', {
+			const point = readProtocolPoint(button, { x: 10, y: 10 })
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mousePressed',
 				...point,
 				button: 'left',
 				buttons: 1,
 				clickCount: 1,
 			})
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseReleased',
 				...point,
 				button: 'left',
@@ -329,7 +332,7 @@ describe('Copier', () => {
 			copier.destroy()
 			paste.remove()
 			frame.remove()
-			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 		}
 	})
 
@@ -356,20 +359,18 @@ describe('Copier', () => {
 		const paste = document.createElement('textarea')
 		paste.setAttribute('aria-label', 'Paste canceled copy')
 		document.body.append(paste)
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
 			await userEvent.click(paste)
 			await navigator.clipboard.writeText('Stale clipboard')
-			const point = readCDPPoint(button, { x: 10, y: 10 })
-			await session.send('Input.dispatchMouseEvent', {
+			const point = readProtocolPoint(button, { x: 10, y: 10 })
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mousePressed',
 				...point,
 				button: 'left',
 				buttons: 1,
 				clickCount: 1,
 			})
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseReleased',
 				...point,
 				button: 'left',
@@ -387,7 +388,7 @@ describe('Copier', () => {
 			copier.destroy()
 			paste.remove()
 			frame.remove()
-			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 		}
 	})
 
@@ -427,22 +428,20 @@ describe('Copier', () => {
 		const paste = document.createElement('textarea')
 		paste.setAttribute('aria-label', 'Paste fallback result')
 		document.body.append(paste)
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
 			button.focus()
 			selection.setBaseAndExtent(selected, 14, selected, 5)
 			const before = selection.toString()
 			const markup = root.documentElement.outerHTML
-			const point = readCDPPoint(button, { x: 10, y: 10 })
-			await session.send('Input.dispatchMouseEvent', {
+			const point = readProtocolPoint(button, { x: 10, y: 10 })
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mousePressed',
 				...point,
 				button: 'left',
 				buttons: 1,
 				clickCount: 1,
 			})
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseReleased',
 				...point,
 				button: 'left',
@@ -467,7 +466,7 @@ describe('Copier', () => {
 			copier.destroy()
 			paste.remove()
 			frame.remove()
-			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 		}
 	})
 
@@ -599,18 +598,16 @@ describe('Copier', () => {
 		const paste = document.createElement('textarea')
 		paste.setAttribute('aria-label', 'Paste without clipboard API')
 		document.body.append(paste)
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
-			const point = readCDPPoint(button, { x: 10, y: 10 })
-			await session.send('Input.dispatchMouseEvent', {
+			const point = readProtocolPoint(button, { x: 10, y: 10 })
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mousePressed',
 				...point,
 				button: 'left',
 				buttons: 1,
 				clickCount: 1,
 			})
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseReleased',
 				...point,
 				button: 'left',
@@ -643,7 +640,7 @@ describe('Copier', () => {
 			copier.destroy()
 			paste.remove()
 			frame.remove()
-			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 		}
 	})
 
@@ -672,7 +669,7 @@ describe('Copier', () => {
 		} finally {
 			copier.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -695,7 +692,7 @@ describe('Copier', () => {
 		} finally {
 			copier.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -828,7 +825,7 @@ describe('Copier', () => {
 		} finally {
 			copier.destroy()
 			root.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 
@@ -853,7 +850,7 @@ describe('Copier', () => {
 		} finally {
 			copier.destroy()
 			host.remove()
-			await parkShowcasePointer()
+			await parkPointer()
 		}
 	})
 })

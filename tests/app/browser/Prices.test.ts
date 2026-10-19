@@ -1,6 +1,7 @@
 import {
 	clickAccessible,
 	clickAccessibleWithin,
+	collectScrollRegions,
 	isRendered,
 	pressKeys,
 	readClasses,
@@ -17,7 +18,6 @@ import { ICONS } from '../../../app/browser/templates.js'
 import {
 	buildShowcase,
 	collectRequiredFields,
-	collectScrollRegions,
 	enterExample,
 	readInlineShortfall,
 	readRowKeys,

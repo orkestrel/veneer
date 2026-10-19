@@ -14,6 +14,7 @@ import {
 	matchesColor,
 	pressKeys,
 	readBackdrop,
+	readColorContrast,
 	readContrast,
 	readPerception,
 	readStates,
@@ -21,8 +22,10 @@ import {
 	readToken,
 	traverseAccessibleWithin,
 	waitForFrame,
+	sendProtocol,
+	readProtocolPoint,
 } from '@orkestrel/test/browser'
-import { cdp, page } from 'vitest/browser'
+import { page } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
 	buildShowcase,
@@ -31,9 +34,6 @@ import {
 	dispatchIntakeSelection,
 	dispatchFilesDrop,
 	FILE_CAPTURE_ACTIONS,
-	isCDPSender,
-	readCDPPoint,
-	readColorContrast,
 	releaseNativeDrag,
 	settleShowcaseScroll,
 } from '../../setupBrowser.js'
@@ -276,8 +276,6 @@ describe('Files', () => {
 		'%s retires native capture without late movement or completion',
 		async (action) => {
 			const original = { width: innerWidth, height: innerHeight }
-			const session: unknown = cdp()
-			if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 			try {
 				await page.viewport(1280, 844)
 				await buildShowcase()
@@ -300,8 +298,11 @@ describe('Files', () => {
 				panes.addEventListener(SPLITTER_EVENTS.end, ends.handler)
 				separator.scrollIntoView({ block: 'center', behavior: 'instant' })
 				const rect = separator.getBoundingClientRect()
-				const point = readCDPPoint(separator, { x: rect.width / 2, y: rect.height / 2 })
-				const destination = readCDPPoint(separator, { x: rect.width / 2 + 90, y: rect.height / 2 })
+				const point = readProtocolPoint(separator, { x: rect.width / 2, y: rect.height / 2 })
+				const destination = readProtocolPoint(separator, {
+					x: rect.width / 2 + 90,
+					y: rect.height / 2,
+				})
 				let pointer = 0
 				separator.addEventListener(
 					'pointerdown',
@@ -310,15 +311,15 @@ describe('Files', () => {
 					},
 					{ once: true },
 				)
-				await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point })
-				await session.send('Input.dispatchMouseEvent', {
+				await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point })
+				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mousePressed',
 					...point,
 					button: 'left',
 					buttons: 1,
 					clickCount: 1,
 				})
-				await session.send('Input.dispatchMouseEvent', {
+				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mouseMoved',
 					...destination,
 					button: 'left',
@@ -361,13 +362,13 @@ describe('Files', () => {
 				expect(document.activeElement).toBe(action === 'Reset' ? input : reset)
 				const changes = createRecorder<[Event]>()
 				panes.addEventListener(SPLITTER_EVENTS.change, changes.handler)
-				await session.send('Input.dispatchMouseEvent', {
+				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mouseMoved',
 					...destination,
 					button: 'left',
 					buttons: 1,
 				})
-				await session.send('Input.dispatchMouseEvent', {
+				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mouseReleased',
 					...destination,
 					button: 'left',
@@ -380,7 +381,7 @@ describe('Files', () => {
 				expect(changes.count).toBe(0)
 				expect(ends.count).toBe(0)
 			} finally {
-				await releaseNativeDrag(session)
+				await releaseNativeDrag()
 				await page.viewport(original.width, original.height)
 			}
 		},

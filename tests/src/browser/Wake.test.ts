@@ -1,39 +1,34 @@
 import type { WakeEventMap } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForEvent } from '@orkestrel/test'
-import { render, waitForFrame } from '@orkestrel/test/browser'
+import { render, waitForFrame, sendProtocol } from '@orkestrel/test/browser'
 import { WAKE_EVENTS, createWake, createWakePlugin, Registry } from '@src/browser'
-import { cdp } from 'vitest/browser'
 import { afterEach, beforeEach, expect, it } from 'vitest'
-import { isCDPSender, readCDPField } from '../../setupBrowser.js'
+import { readCDPField } from '../../setupBrowser.js'
 
 beforeEach(async () => {
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	const grant = {
 		permissions: ['wakeLockScreen'],
 		origin: location.origin,
-		browserContextId: readCDPField(await session.send('Target.getTargetInfo'), [
+		browserContextId: readCDPField(await sendProtocol('Target.getTargetInfo'), [
 			'targetInfo',
 			'browserContextId',
 		]),
 	}
-	await session.send('Browser.grantPermissions', grant)
+	await sendProtocol('Browser.grantPermissions', grant)
 	console.log(
 		'wake-grant',
 		JSON.stringify({
 			browser: navigator.userAgent,
 			command: 'Browser.grantPermissions',
-			version: readCDPField(await session.send('Browser.getVersion'), ['product']),
+			version: readCDPField(await sendProtocol('Browser.getVersion'), ['product']),
 			...grant,
 		}),
 	)
 })
 
 afterEach(async () => {
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
-	await session.send('Browser.resetPermissions', {
-		browserContextId: readCDPField(await session.send('Target.getTargetInfo'), [
+	await sendProtocol('Browser.resetPermissions', {
+		browserContextId: readCDPField(await sendProtocol('Target.getTargetInfo'), [
 			'targetInfo',
 			'browserContextId',
 		]),
@@ -167,18 +162,16 @@ it('requests another lock on a visible visibilitychange only while intent is ret
 	const changes = createRecorder<readonly [WakeEventMap['change']]>()
 	const requests = createRecorder<readonly [Event]>()
 	const wake = createWake(host, { on: { acquire: requests.handler, change: changes.handler } })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	const objectGroup = crypto.randomUUID()
 	try {
 		await wake.acquire()
 		expect(wake.active).toBe(true)
-		await session.send('DOM.getDocument', { depth: -1, pierce: true })
-		const search = await session.send('DOM.performSearch', { query: `[id="${host.id}"]` })
+		await sendProtocol('DOM.getDocument', { depth: -1, pierce: true })
+		const search = await sendProtocol('DOM.performSearch', { query: `[id="${host.id}"]` })
 		const searchId = readCDPField(search, ['searchId'])
 		if (typeof searchId !== 'string') throw new Error('Missing search id')
 		try {
-			const nodes = await session.send('DOM.getSearchResults', {
+			const nodes = await sendProtocol('DOM.getSearchResults', {
 				searchId,
 				fromIndex: 0,
 				toIndex: 1,
@@ -186,10 +179,10 @@ it('requests another lock on a visible visibilitychange only while intent is ret
 			const ids = readCDPField(nodes, ['nodeIds'])
 			const nodeId: unknown = Array.isArray(ids) ? ids[0] : undefined
 			if (typeof nodeId !== 'number') throw new Error('Missing node id')
-			const resolved = await session.send('DOM.resolveNode', { nodeId, objectGroup })
+			const resolved = await sendProtocol('DOM.resolveNode', { nodeId, objectGroup })
 			const hostId = readCDPField(resolved, ['object', 'objectId'])
 			if (typeof hostId !== 'string') throw new Error('Missing host object')
-			const prototype = await session.send('Runtime.callFunctionOn', {
+			const prototype = await sendProtocol('Runtime.callFunctionOn', {
 				objectId: hostId,
 				objectGroup,
 				functionDeclaration:
@@ -197,13 +190,13 @@ it('requests another lock on a visible visibilitychange only while intent is ret
 			})
 			const prototypeObjectId = readCDPField(prototype, ['result', 'objectId'])
 			if (typeof prototypeObjectId !== 'string') throw new Error('Missing sentinel prototype')
-			const sentinels = await session.send('Runtime.queryObjects', {
+			const sentinels = await sendProtocol('Runtime.queryObjects', {
 				prototypeObjectId,
 				objectGroup,
 			})
 			const objectId = readCDPField(sentinels, ['objects', 'objectId'])
 			if (typeof objectId !== 'string') throw new Error('Missing sentinel references')
-			const released = await session.send('Runtime.callFunctionOn', {
+			const released = await sendProtocol('Runtime.callFunctionOn', {
 				objectId,
 				functionDeclaration:
 					'async function () { const live = this.filter(sentinel => !sentinel.released); await Promise.all(live.map(sentinel => sentinel.release())); return live.length }',
@@ -212,7 +205,7 @@ it('requests another lock on a visible visibilitychange only while intent is ret
 			})
 			expect(readCDPField(released, ['result', 'value'])).toBe(1)
 		} finally {
-			await session.send('DOM.discardSearchResults', { searchId })
+			await sendProtocol('DOM.discardSearchResults', { searchId })
 		}
 		await waitForCondition('platform release arrives', () => changes.count === 2)
 		expect(wake.pressed).toBe(true)
@@ -234,7 +227,7 @@ it('requests another lock on a visible visibilitychange only while intent is ret
 	} finally {
 		wake.destroy()
 		host.remove()
-		await session.send('Runtime.releaseObjectGroup', { objectGroup })
+		await sendProtocol('Runtime.releaseObjectGroup', { objectGroup })
 	}
 })
 
@@ -257,36 +250,34 @@ it('reads a platform sentinel release without visibility changes from focus and 
 		{ signal: lifetime.signal },
 	)
 	const wake = createWake(host, { on: { acquire: requests.handler, change: changes.handler } })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
 		await wake.acquire()
 		expect(wake.active).toBe(true)
-		await session.send('DOM.getDocument', { depth: -1, pierce: true })
-		const search = await session.send('DOM.performSearch', {
+		await sendProtocol('DOM.getDocument', { depth: -1, pierce: true })
+		const search = await sendProtocol('DOM.performSearch', {
 			query: `[id="${host.id}"]`,
 			includeUserAgentShadowDOM: true,
 		})
 		const searchId = readCDPField(search, ['searchId'])
 		if (typeof searchId !== 'string') throw new Error('Missing search id')
-		const nodes = await session.send('DOM.getSearchResults', { searchId, fromIndex: 0, toIndex: 1 })
+		const nodes = await sendProtocol('DOM.getSearchResults', { searchId, fromIndex: 0, toIndex: 1 })
 		const ids = readCDPField(nodes, ['nodeIds'])
 		const nodeId: unknown = Array.isArray(ids) ? ids[0] : undefined
 		if (typeof nodeId !== 'number') throw new Error('Missing node id')
-		const resolved = await session.send('DOM.resolveNode', { nodeId })
+		const resolved = await sendProtocol('DOM.resolveNode', { nodeId })
 		const hostId = readCDPField(resolved, ['object', 'objectId'])
 		if (typeof hostId !== 'string') throw new Error('Missing host object')
-		const prototype = await session.send('Runtime.callFunctionOn', {
+		const prototype = await sendProtocol('Runtime.callFunctionOn', {
 			objectId: hostId,
 			functionDeclaration:
 				'function () { return this.ownerDocument.defaultView.WakeLockSentinel.prototype }',
 		})
 		const prototypeObjectId = readCDPField(prototype, ['result', 'objectId'])
 		if (typeof prototypeObjectId !== 'string') throw new Error('Missing sentinel prototype')
-		const sentinels = await session.send('Runtime.queryObjects', { prototypeObjectId })
+		const sentinels = await sendProtocol('Runtime.queryObjects', { prototypeObjectId })
 		const objectId = readCDPField(sentinels, ['objects', 'objectId'])
 		if (typeof objectId !== 'string') throw new Error('Missing sentinel references')
-		const released = await session.send('Runtime.callFunctionOn', {
+		const released = await sendProtocol('Runtime.callFunctionOn', {
 			objectId,
 			functionDeclaration:
 				'async function () { const live = this.filter(sentinel => !sentinel.released); await Promise.all(live.map(sentinel => sentinel.release())); return live.length }',
@@ -299,11 +290,11 @@ it('reads a platform sentinel release without visibility changes from focus and 
 		expect(wake.pressed).toBe(true)
 		expect(button.getAttribute('aria-pressed')).toBe('true')
 		expect(changes.calls.map(([event]) => event.detail.active)).toEqual([true, false])
-		await session.send('Emulation.setFocusEmulationEnabled', { enabled: false })
-		await session.send('Emulation.setFocusEmulationEnabled', { enabled: true })
+		await sendProtocol('Emulation.setFocusEmulationEnabled', { enabled: false })
+		await sendProtocol('Emulation.setFocusEmulationEnabled', { enabled: true })
 		await Promise.all([
-			session.send('Page.setWebLifecycleState', { state: 'frozen' }),
-			session.send('Page.setWebLifecycleState', { state: 'active' }),
+			sendProtocol('Page.setWebLifecycleState', { state: 'frozen' }),
+			sendProtocol('Page.setWebLifecycleState', { state: 'active' }),
 		])
 		await waitForFrame()
 		console.log(
@@ -332,12 +323,12 @@ it('reads a platform sentinel release without visibility changes from focus and 
 
 		await wake.acquire()
 		expect(wake.active).toBe(true)
-		const held = await session.send('Runtime.queryObjects', { prototypeObjectId })
+		const held = await sendProtocol('Runtime.queryObjects', { prototypeObjectId })
 		const heldId = readCDPField(held, ['objects', 'objectId'])
 		if (typeof heldId !== 'string') throw new Error('Missing held sentinels')
 		wake.destroy()
 		await waitForFrame()
-		const teardown = await session.send('Runtime.callFunctionOn', {
+		const teardown = await sendProtocol('Runtime.callFunctionOn', {
 			objectId: heldId,
 			functionDeclaration:
 				'function () { return { count: this.length, released: this.every(sentinel => sentinel.released) } }',
@@ -359,10 +350,10 @@ it('reads a platform sentinel release without visibility changes from focus and 
 		const pending = replacement.acquire()
 		replacement.destroy()
 		await pending
-		const remaining = await session.send('Runtime.queryObjects', { prototypeObjectId })
+		const remaining = await sendProtocol('Runtime.queryObjects', { prototypeObjectId })
 		const remainingId = readCDPField(remaining, ['objects', 'objectId'])
 		if (typeof remainingId !== 'string') throw new Error('Missing remaining sentinels')
-		const live = await session.send('Runtime.callFunctionOn', {
+		const live = await sendProtocol('Runtime.callFunctionOn', {
 			objectId: remainingId,
 			functionDeclaration:
 				'function () { return this.filter(sentinel => !sentinel.released).length }',
@@ -376,15 +367,15 @@ it('reads a platform sentinel release without visibility changes from focus and 
 				live: readCDPField(live, ['result', 'value']),
 			}),
 		)
-		await session.send('Runtime.releaseObject', { objectId: remainingId })
-		await session.send('Runtime.releaseObject', { objectId: heldId })
+		await sendProtocol('Runtime.releaseObject', { objectId: remainingId })
+		await sendProtocol('Runtime.releaseObject', { objectId: heldId })
 		for (const id of [hostId, prototypeObjectId, objectId])
-			await session.send('Runtime.releaseObject', { objectId: id })
-		await session.send('DOM.discardSearchResults', { searchId })
+			await sendProtocol('Runtime.releaseObject', { objectId: id })
+		await sendProtocol('DOM.discardSearchResults', { searchId })
 	} finally {
 		lifetime.abort()
 		wake.destroy()
-		await session.send('Emulation.setFocusEmulationEnabled', { enabled: false })
+		await sendProtocol('Emulation.setFocusEmulationEnabled', { enabled: false })
 		root.remove()
 	}
 })

@@ -1,10 +1,10 @@
 import type { Departure } from './setup.js'
-import { requireValue } from '@orkestrel/test'
+import { collectSelectorClasses, requireValue } from '@orkestrel/test'
 import { matchesColor, readStyle, render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { page } from 'vitest/browser'
 import maps from './fixtures/bootstrap/maps.json'
-import { collectLeaves, collectSelectorClasses, matchesBootstrapRoot } from './setup.js'
+import { collectLeaves, matchesBootstrapRoot } from './setup.js'
 
 /** Names the input types admitted by the element-local control skin. */
 export const CONTROL_INPUTS = Object.freeze([

@@ -10,19 +10,19 @@ import {
 	parseCSSColor,
 	waitForAnimations,
 	waitForFrame,
+	sendProtocol,
+	readProtocolPoint,
 } from '@orkestrel/test/browser'
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import { afterEach, describe, expect, it } from 'vitest'
-import { cdp, page, userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import {
 	applyPack,
 	applyTheme,
 	buildShowcase,
 	DOCUMENT_WIDTHS,
 	enterExample,
-	isCDPSender,
 	readBadgeReading,
-	readCDPPoint,
 	readLineBoxes,
 	recordBlockSizes,
 	resetShowcase,
@@ -1038,30 +1038,28 @@ describe('Records', () => {
 		expect(table.getBoundingClientRect().width).toBeCloseTo(row, 0)
 		expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth)
 		// A pointer drags the same edge back toward the authored width.
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		const box = separator.element().getBoundingClientRect()
-		const origin = readCDPPoint(separator.element(), { x: box.width / 2, y: box.height / 2 })
-		const destination = readCDPPoint(separator.element(), {
+		const origin = readProtocolPoint(separator.element(), { x: box.width / 2, y: box.height / 2 })
+		const destination = readProtocolPoint(separator.element(), {
 			x: box.width / 2 + (requireValue(authored[1]) - requireValue(narrowed[1])),
 			y: box.height / 2,
 		})
 		try {
-			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...origin })
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', ...origin })
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mousePressed',
 				...origin,
 				button: 'left',
 				buttons: 1,
 				clickCount: 1,
 			})
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseMoved',
 				...destination,
 				button: 'left',
 				buttons: 1,
 			})
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseReleased',
 				...destination,
 				button: 'left',
@@ -1069,7 +1067,7 @@ describe('Records', () => {
 				clickCount: 1,
 			})
 		} finally {
-			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 		}
 		expect(requireValue(widths()[1])).toBeCloseTo(requireValue(authored[1]), 0)
 		expect(requireValue(table.tHead?.rows[0]?.cells[1]).style.getPropertyValue('width')).not.toBe(

@@ -1,5 +1,6 @@
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
+	collectTabStops,
 	matchesColor,
 	pressKeys,
 	readPerception,
@@ -13,15 +14,13 @@ import {
 import { Registry, createTagsPlugin, createModalPlugin } from '@src/browser'
 import { HIGHLIGHT_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
-import { cdp, page } from 'vitest/browser'
+import { page } from 'vitest/browser'
 import {
 	COMPONENT_WAIT,
 	buildShowcase,
 	clickContents,
-	collectTabStops,
 	destroyShowcase,
 	enterPage,
-	isCDPSender,
 	readBackgroundAlpha,
 	readBarEdges,
 	readHighlightText,
@@ -1391,15 +1390,13 @@ describe('Mail compose recipient', () => {
 		const recipients = requireValue(host.querySelector<HTMLSelectElement>('[name="to"]'))
 		const blurs = createRecorder<readonly [FocusEvent]>()
 		to.addEventListener('blur', blurs.handler)
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
 			await typeAccessible('To (required)', 'desk')
 			expect(readListboxOptions(listbox)).toHaveLength(2)
 			// The second option, so a tap that fell back to the first visible option fails.
 			const visible = [...listbox.querySelectorAll<HTMLElement>('[role="option"]:not([hidden])')]
 			const target = requireValue(visible[1])
-			await tapTouch(session, target)
+			await tapTouch(target)
 			await waitForCondition(
 				'the first tap writes the address',
 				() => recipients.selectedOptions[0]?.value === 'desk@harborexpress.test',
@@ -1411,7 +1408,7 @@ describe('Mail compose recipient', () => {
 			expect(blurs.count).toBe(0)
 			expect(modal.phase).toBe('shown')
 		} finally {
-			await releaseTouch(session)
+			await releaseTouch()
 		}
 	})
 

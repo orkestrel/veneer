@@ -18,10 +18,11 @@ import {
 	render,
 	stageMedia,
 	waitForAnimations,
+	readAccessibilityNode,
 } from '@orkestrel/test/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { CONTRAST_LOOKS, readAXNode, renderContrastLook } from '../../setupBrowser.js'
+import { CONTRAST_LOOKS, renderContrastLook } from '../../setupBrowser.js'
 import {
 	adoptSheet,
 	buildSortTable,
@@ -566,7 +567,7 @@ describe('style additions in the published cascade', () => {
 			const meter = requireValue(fixture.querySelector('meter'))
 			expect(readStyle(meter, 'appearance')).toBe('none')
 			expect(readToken(meter, '--bs-progress-height')).toBe('1rem')
-			expect((await readAXNode(meter)).role).toBe('meter')
+			expect((await readAccessibilityNode(meter)).role).toBe('meter')
 			const surface = requireValue(parseCSSColor(readToken(meter, '--bs-secondary-bg')))
 			for (const [state, key] of Object.entries({
 				optimum: 'success',
@@ -709,7 +710,7 @@ describe('style additions in the published cascade', () => {
 				).toBe(true)
 				expect(readStyle(mark, 'width')).toBe(readStyle(mark, 'font-size'))
 				expect(readStyle(mark, 'height')).toBe(readStyle(mark, 'font-size'))
-				expect((await readAXNode(mark)).name).toBe(mark.getAttribute('aria-label'))
+				expect((await readAccessibilityNode(mark)).name).toBe(mark.getAttribute('aria-label'))
 				for (const token of ['--bs-body-bg', '--bs-secondary-bg']) {
 					const surface = requireValue(parseCSSColor(readToken(mark, token)))
 					expect(

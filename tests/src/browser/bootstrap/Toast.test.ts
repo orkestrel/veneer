@@ -9,7 +9,7 @@ import {
 } from '@src/browser'
 import { readDepartures } from '../../../setup.js'
 import { createRecorder, requireValue, waitForDelay, waitForEvent } from '@orkestrel/test'
-import { build, createPointerEvent, render } from '@orkestrel/test/browser'
+import { build, createPointerEvent, parkPointer, render } from '@orkestrel/test/browser'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
 	DepartureLedger,
@@ -18,13 +18,12 @@ import {
 	recordTranscript,
 	recordWindowErrors,
 	runSteps,
-	parkShowcasePointer,
 } from '../../../setupBrowser.js'
 import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 // Oracle steps own interaction; a pointer left by another file must not hold dismissal.
-beforeEach(parkShowcasePointer)
+beforeEach(parkPointer)
 
 /** Drives the same real delays and mouseout events through either family method adapter. */
 export async function driveToast(

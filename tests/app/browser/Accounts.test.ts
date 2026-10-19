@@ -1,5 +1,6 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import {
+	collectScrollRegions,
 	describeTree,
 	readPerception,
 	readStyle,
@@ -11,7 +12,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import {
 	buildShowcase,
-	collectScrollRegions,
 	destroyShowcase,
 	enterPage,
 	readBackgroundAlpha,

@@ -6,6 +6,72 @@ import { userEvent } from 'vitest/browser'
 import { expect, it } from 'vitest'
 import { createOracle } from '../../setupBrowser.js'
 
+it('emits its change before enter and exit settle when the platform resolves ahead of fullscreenchange', async () => {
+	const host = document.createElement('section')
+	document.body.append(host)
+	const changes = createRecorder<readonly [FullscreenEventMap['change']]>()
+	const fullscreen = createFullscreen(host, { on: { change: changes.handler } })
+	const element = Object.getOwnPropertyDescriptor(document, 'fullscreenElement')
+	const request = Object.getOwnPropertyDescriptor(host, 'requestFullscreen')
+	const exit = Object.getOwnPropertyDescriptor(document, 'exitFullscreen')
+	try {
+		Object.defineProperty(document, 'fullscreenElement', {
+			configurable: true,
+			get: () => null,
+		})
+		Object.defineProperty(host, 'requestFullscreen', {
+			configurable: true,
+			value: () => {
+				Object.defineProperty(document, 'fullscreenElement', {
+					configurable: true,
+					get: () => host,
+				})
+				return Promise.resolve()
+			},
+		})
+		Object.defineProperty(document, 'exitFullscreen', {
+			configurable: true,
+			value: () => {
+				Object.defineProperty(document, 'fullscreenElement', {
+					configurable: true,
+					get: () => null,
+				})
+				return Promise.resolve()
+			},
+		})
+		await fullscreen.enter()
+		expect(changes.calls.map(([event]) => event.detail)).toEqual([{ active: true }])
+		await fullscreen.exit()
+		expect(changes.calls.map(([event]) => event.detail)).toEqual([
+			{ active: true },
+			{ active: false },
+		])
+		document.dispatchEvent(new Event('fullscreenchange'))
+		expect(changes.calls.map(([event]) => event.detail)).toEqual([
+			{ active: true },
+			{ active: false },
+		])
+		await fullscreen.enter()
+		host.addEventListener(FULLSCREEN_EVENTS.exit, (event) => event.preventDefault(), { once: true })
+		await fullscreen.exit()
+		expect(fullscreen.active).toBe(true)
+		expect(changes.calls.map(([event]) => event.detail)).toEqual([
+			{ active: true },
+			{ active: false },
+			{ active: true },
+		])
+	} finally {
+		fullscreen.destroy()
+		if (element) Object.defineProperty(document, 'fullscreenElement', element)
+		else Reflect.deleteProperty(document, 'fullscreenElement')
+		if (request) Object.defineProperty(host, 'requestFullscreen', request)
+		else Reflect.deleteProperty(host, 'requestFullscreen')
+		if (exit) Object.defineProperty(document, 'exitFullscreen', exit)
+		else Reflect.deleteProperty(document, 'exitFullscreen')
+		host.remove()
+	}
+})
+
 it('preserves a prevented entry and exit and reads Escape through the platform', async () => {
 	const host = render('<button type="button">Fullscreen</button>')
 	document.body.append(host)

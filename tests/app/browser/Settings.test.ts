@@ -17,6 +17,7 @@ import {
 	traverseAccessible,
 	typeAccessible,
 	waitForAnimations,
+	walkFocus,
 } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -31,7 +32,6 @@ import {
 	openPreferenceFixture,
 	readPaneNames,
 	readSettingsSlot,
-	walkShowcaseFocus,
 	writePreferenceFixture,
 } from '../../setupBrowser.js'
 
@@ -1301,7 +1301,7 @@ describe('Settings', () => {
 				try {
 					discard.focus()
 					expect(document.activeElement).toBe(discard)
-					const stops = await walkShowcaseFocus((element) => element.matches('[name=name]'))
+					const stops = await walkFocus((element) => element.matches('[name=name]'))
 					readings.push({
 						stops: readPaneNames(slot, stops, names),
 						buttons: readPaneNames(slot, page.getByRole('button').elements(), names),

@@ -1,6 +1,6 @@
 import sheet from '../../../dist/src/styles/index.css?raw'
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
-import { requireValue } from '@orkestrel/test'
+import { collectSelectorClasses, requireValue } from '@orkestrel/test'
 import {
 	ATTRIBUTE_NAMES,
 	CLASS_NAMES,
@@ -9,7 +9,7 @@ import {
 	TOKEN_NAMES,
 } from '@src/core'
 import { describe, expect, it } from 'vitest'
-import { LAYER_ORDER, LAYER_STATEMENT, collectLeaves, collectSelectorClasses } from '../../setup.js'
+import { LAYER_ORDER, LAYER_STATEMENT, collectLeaves } from '../../setup.js'
 import {
 	adoptSheet,
 	collectSheetClasses,

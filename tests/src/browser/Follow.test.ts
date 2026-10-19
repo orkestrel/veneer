@@ -1,10 +1,9 @@
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
-import { render } from '@orkestrel/test/browser'
+import { render, readAccessibilityNode } from '@orkestrel/test/browser'
 import * as entry from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import styles from '../../../dist/src/styles/index.css?raw'
-import { readAXNode } from '../../setupBrowser.js'
 import { stageMedia, releaseMedia } from '@orkestrel/test/browser'
 
 describe('following log', () => {
@@ -26,7 +25,7 @@ describe('following log', () => {
 			expect(host.scrollHeight - host.clientHeight - host.scrollTop).toBeLessThanOrEqual(1)
 			expect(document.activeElement).toBe(host)
 			expect(button.hidden).toBe(true)
-			expect((await readAXNode(host)).role).toBe('log')
+			expect((await readAccessibilityNode(host)).role).toBe('log')
 			expect(host.getAttribute('aria-live')).toBe('off')
 			expect(host.getAttribute('aria-busy')).toBe('true')
 			follow.destroy()

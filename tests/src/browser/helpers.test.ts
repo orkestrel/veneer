@@ -12,7 +12,6 @@ import {
 	ELEMENT_SELECTOR_SCENARIOS,
 	DRAG_SLOT_BOXES,
 	DRAG_SLOT_CASES,
-	isCDPSender,
 	renderIntakeFixture,
 	renderSplitterFixture,
 	renderResizerFixture,
@@ -21,7 +20,7 @@ import {
 } from '../../setupBrowser.js'
 import { attempt, isObject } from '@orkestrel/contract'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { build, render } from '@orkestrel/test/browser'
+import { build, render, sendProtocol } from '@orkestrel/test/browser'
 import {
 	readDragKeys,
 	describeTagsNotice,
@@ -119,7 +118,6 @@ import {
 	describeListboxCount,
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
-import { cdp } from 'vitest/browser'
 import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
@@ -1492,10 +1490,8 @@ describe('transition completion', () => {
 	it('waits out the padding under the browser reduced-motion preference, past the current task', async () => {
 		const host = build('div', { classes: 'fade', text: 'Reduced motion' })
 		document.body.append(host)
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
-			await session.send('Emulation.setEmulatedMedia', {
+			await sendProtocol('Emulation.setEmulatedMedia', {
 				features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
 			})
 			reflow(host)
@@ -1512,7 +1508,7 @@ describe('transition completion', () => {
 			await pending
 			expect(performance.now() - start).toBeGreaterThanOrEqual(4)
 		} finally {
-			await session.send('Emulation.setEmulatedMedia', { features: [] })
+			await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
 			host.remove()
 		}
 	})

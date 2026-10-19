@@ -8,14 +8,13 @@ import {
 	createTab,
 	createCollapse,
 } from '@src/browser'
-import { render } from '@orkestrel/test/browser'
+import { createKeyboardEvent, render } from '@orkestrel/test/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { readDepartures } from '../../../setup.js'
 import {
 	DepartureLedger,
 	buildTabs,
 	buildTabAudit,
-	createKeyboardEvent,
 	createOracle,
 	recordTranscript,
 	recordWindowErrors,

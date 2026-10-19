@@ -23,12 +23,12 @@ import type {
 	PlacementOptions,
 } from '../src/browser/types.js'
 import type { JourneyVariant, StateScenario, WaitOptions } from '@orkestrel/test'
-import type { HarnessInterface, PortfolioInterface } from '@orkestrel/test/browser'
+import type { HarnessInterface, PortfolioInterface, ProtocolPoint } from '@orkestrel/test/browser'
 import type { WorkspaceInterface } from '@orkestrel/workspace'
 import type { Pack, Showcase, ShowcaseOptions, Template, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
 import type { DragSlotInput, DragSlotResult } from '../src/browser/types.js'
-import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
+import { collectLeaves, createDepartureFamilies, matchesDepartureProof } from './setup.js'
 import { adoptSheet } from './setupStyles.js'
 import { isObject } from '@orkestrel/contract'
 import {
@@ -50,22 +50,24 @@ import {
 	measureLuminance,
 	parseCSSColor,
 	readBackdrop,
-	readClipEdge,
 	CANVAS_COLOR,
 	clickAccessible,
 	clickAccessibleWithin,
-	clipsOverflow,
+	collectScrollRegions,
 	describeFocus,
+	describeScrollRegions,
 	describeTree,
 	driveHold,
 	driveTraversal,
 	releasePointer,
 	hoverAccessible,
+	createKeyboardEvent,
 	createPointerEvent,
 	isOutsideViewport,
 	isReachable,
 	isRendered,
 	matchesColor,
+	parkPointer,
 	pressKeys,
 	readName,
 	readPerception,
@@ -73,18 +75,25 @@ import {
 	readStates,
 	readStyle,
 	readContrast,
+	readColorContrast,
 	readClasses,
 	readHit,
+	readProtocolNode,
+	readProtocolPoint,
 	readRing,
 	render,
 	resolveRendered,
 	resolveAccessibleWithin,
+	sendProtocol,
+	settleCapture,
 	traverseAccessibleWithin,
 	waitForAnimations,
 	waitForFrame,
+	waitForStability,
 	waitForState,
+	walkFocus,
 } from '@orkestrel/test/browser'
-import { cdp, commands, page, server, userEvent } from 'vitest/browser'
+import { commands, page, server, userEvent } from 'vitest/browser'
 import { TestRunner } from 'vitest'
 import bundleURL from 'bootstrap/dist/js/bootstrap.bundle.js?url'
 import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
@@ -317,33 +326,27 @@ export function renderTouchGroup(values: readonly string[] = ['parcels', 'parcel
 }
 
 /** Starts a touch session past the grip's slop boundary.
- * @param session - Browser protocol sender.
  * @param grip - Handle whose item starts the session.
  * @returns Completion after the item carries its grabbed state.
  */
-export async function startTouchDrag(session: CDPSender, grip: HTMLElement): Promise<void> {
-	await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
-	await sendTouch(session, 'touchStart', grip, { x: 10, y: 10 })
-	await sendTouch(session, 'touchMove', grip, { x: 10, y: 30 })
+export async function startTouchDrag(grip: HTMLElement): Promise<void> {
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	await sendTouch('touchStart', grip, { x: 10, y: 10 })
+	await sendTouch('touchMove', grip, { x: 10, y: 30 })
 	await waitForCondition('the touch session starts', () => !!grip.closest('[data-vn-dragging]'))
 }
 
 /** Moves the touch and waits for page-side input delivery before the caller reads its effects.
- * @param session - Browser protocol sender.
  * @param element - Connected element that locates the touch point.
  * @param point - Physical offsets from the element's top-left corner.
  * @returns Completion after a touch pointer move reaches the document.
  */
-export async function moveTouchDrag(
-	session: CDPSender,
-	element: Element,
-	point: { readonly x: number; readonly y: number },
-): Promise<void> {
+export async function moveTouchDrag(element: Element, point: ProtocolPoint): Promise<void> {
 	const document = element.ownerDocument
 	const moves = createRecorder<readonly [PointerEvent]>()
 	document.addEventListener('pointermove', moves.handler)
 	try {
-		await sendTouch(session, 'touchMove', element, point)
+		await sendTouch('touchMove', element, point)
 		await waitForCondition('the touch move reaches the document', () =>
 			moves.calls.some(([event]) => event.pointerType === 'touch'),
 		)
@@ -445,45 +448,26 @@ export const DRAG_POINTER_ENDINGS = Object.freeze(['release', 'Escape', 'destroy
  * @returns Counts in the order of `DRAG_POINTER_EVENTS`.
  */
 export async function readDragListeners(element: HTMLElement): Promise<readonly number[]> {
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
-	const marker = crypto.randomUUID()
-	const previous = element.id
-	element.id = marker
-	let searchId: string | undefined
-	let hostId: string | undefined
-	let objectId: string | undefined
+	const resolved = await sendProtocol('DOM.resolveNode', {
+		nodeId: await readProtocolNode(element),
+	})
+	const hostId = readCDPField(resolved, ['object', 'objectId'])
+	if (typeof hostId !== 'string') throw new Error('Missing host object')
 	try {
-		await session.send('DOM.getDocument', { depth: -1, pierce: true })
-		const search = await session.send('DOM.performSearch', {
-			query: `[id="${marker}"]`,
-			includeUserAgentShadowDOM: true,
-		})
-		const searchValue = readCDPField(search, ['searchId'])
-		if (typeof searchValue !== 'string') throw new Error('Missing search id')
-		searchId = searchValue
-		const nodes = await session.send('DOM.getSearchResults', { searchId, fromIndex: 0, toIndex: 1 })
-		const ids = readCDPField(nodes, ['nodeIds'])
-		const nodeId: unknown = Array.isArray(ids) ? ids[0] : undefined
-		if (typeof nodeId !== 'number') throw new Error('Missing node id')
-		const resolved = await session.send('DOM.resolveNode', { nodeId })
-		const hostValue = readCDPField(resolved, ['object', 'objectId'])
-		if (typeof hostValue !== 'string') throw new Error('Missing host object')
-		hostId = hostValue
-		const owner = await session.send('Runtime.callFunctionOn', {
+		const owner = await sendProtocol('Runtime.callFunctionOn', {
 			objectId: hostId,
 			functionDeclaration: 'function () { return this.ownerDocument }',
 		})
-		const ownerValue = readCDPField(owner, ['result', 'objectId'])
-		if (typeof ownerValue !== 'string') throw new Error('Missing document object')
-		objectId = ownerValue
-		const reading = await session.send('DOMDebugger.getEventListeners', { objectId })
-		return DRAG_POINTER_EVENTS.map((name) => countCDPListeners(reading, name))
+		const objectId = readCDPField(owner, ['result', 'objectId'])
+		if (typeof objectId !== 'string') throw new Error('Missing document object')
+		try {
+			const reading = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
+			return DRAG_POINTER_EVENTS.map((name) => countCDPListeners(reading, name))
+		} finally {
+			await sendProtocol('Runtime.releaseObject', { objectId })
+		}
 	} finally {
-		element.id = previous
-		if (objectId) await session.send('Runtime.releaseObject', { objectId })
-		if (hostId) await session.send('Runtime.releaseObject', { objectId: hostId })
-		if (searchId) await session.send('DOM.discardSearchResults', { searchId })
+		await sendProtocol('Runtime.releaseObject', { objectId: hostId })
 	}
 }
 
@@ -955,7 +939,7 @@ function carriesRenderedValue(element: Element): boolean {
  * An element with its own text node is the element whose `color` paints that text, so each member
  * is one `readContrast` reading. Text set only through descendants is read on those descendants.
  * A field's placeholder is painted by its `::placeholder` pseudo-element, which
- * `collectPlaceholderSubjects` and `readPlaceholderContrast` read.
+ * `collectPlaceholderSubjects` collects and `readColorContrast` measures.
  *
  * @example
  * ```ts
@@ -984,7 +968,9 @@ export function collectTextSubjects(root: Element): readonly Element[] {
  *
  * @example
  * ```ts
- * collectPlaceholderSubjects(document.body).filter((field) => readPlaceholderContrast(field) < 4.5)
+ * collectPlaceholderSubjects(document.body).filter(
+ * 	(field) => readColorContrast(field, readStyle(field, 'color', '::placeholder')) < 4.5,
+ * )
  * ```
  */
 export function collectPlaceholderSubjects(root: Element): readonly Element[] {
@@ -999,25 +985,6 @@ export function collectPlaceholderSubjects(root: Element): readonly Element[] {
 				element.closest(SWEEP_EXCLUSIONS) === null,
 		),
 	)
-}
-
-/**
- * Reads a shown placeholder's paint against the field behind it.
- *
- * @param field - A rendered field that `collectPlaceholderSubjects` returns.
- * @returns The contrast ratio of the `::placeholder` color, composited over the field's backdrop,
- * against that backdrop.
- * @throws Thrown when the placeholder paints an unreadable color.
- *
- * @example
- * ```ts
- * readPlaceholderContrast(resolveRendered('searchbox', 'Find a section')) >= 4.5
- * ```
- */
-export function readPlaceholderContrast(field: Element): number {
-	const paint = requireValue(parseCSSColor(getComputedStyle(field, '::placeholder').color))
-	const backdrop = readBackdrop(field, CANVAS_COLOR)
-	return measureContrast(blendColor(paint, backdrop), backdrop)
 }
 
 /**
@@ -1066,17 +1033,17 @@ export function collectStateMarks(root: Element): readonly Element[] {
 export function readMarkContrast(mark: Element): number {
 	if (mark.matches(ROW_SELECTOR))
 		return readMarkContrast(requireValue(mark.closest('.list-group-item.active')))
-	const backdrop = readBackdrop(requireValue(mark.parentElement), CANVAS_COLOR)
-	if (mark.matches('.is-valid, .is-invalid')) {
-		const border = requireValue(parseCSSColor(readStyle(mark, 'border-top-color')))
-		return measureContrast(blendColor(border, backdrop), backdrop)
-	}
+	const parent = requireValue(mark.parentElement)
+	if (mark.matches('.is-valid, .is-invalid'))
+		return readColorContrast(parent, readStyle(mark, 'border-top-color'), { floor: CANVAS_COLOR })
 	if (mark.matches(UNCHECKED_BOX)) {
 		const edge = requireValue(parseCSSColor(readStyle(mark, 'border-top-color')))
-		return measureContrast(blendColor(edge, readBackdrop(mark, CANVAS_COLOR)), backdrop)
+		return measureContrast(
+			blendColor(edge, readBackdrop(mark, CANVAS_COLOR)),
+			readBackdrop(parent, CANVAS_COLOR),
+		)
 	}
-	const paint = requireValue(parseCSSColor(readStyle(mark, 'background-color')))
-	return measureContrast(blendColor(paint, backdrop), backdrop)
+	return readColorContrast(parent, readStyle(mark, 'background-color'), { floor: CANVAS_COLOR })
 }
 
 /** Carries how a badge in a table cell reads against the surface that cell paints. */
@@ -2200,7 +2167,8 @@ export function indexByName(
  * @throws Thrown when focus is absent, a stop is hidden, or the Tab order ends or cycles without the destination.
  * @remarks
  * Unlike the published resolver-driven traversal, this walk reads only the element Tab reached.
- * It requires an already focused control and refuses every hidden stop along the route.
+ * It requires an already focused control and refuses every hidden stop along the route. The refusal
+ * is this verb's own: the published `walkFocus` returns every stop and refuses none.
  * @example
  * ```ts
  * await traverseFocus('textbox', 'Email address')
@@ -2208,7 +2176,7 @@ export function indexByName(
  */
 export async function traverseFocus(role: string, name: string): Promise<HTMLElement> {
 	await pressKeys('{Tab}')
-	const reached = await walkShowcaseFocus((focused) => {
+	const reached = await walkFocus((focused) => {
 		if (!isReachable(focused) || !isRendered(focused))
 			throw new Error('Tab reached a hidden or disabled stop')
 		return readRole(focused) === role && readName(focused) === name
@@ -2761,13 +2729,6 @@ export function readDisabledSpecimen(specimen: (typeof DISABLED_SPECIMENS)[numbe
 		.join('\n')
 }
 
-/** Parks Chromium's real pointer outside the next mounted page. */
-export async function parkShowcasePointer(): Promise<void> {
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Chromium exposes no CDP sender')
-	await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
-}
-
 /**
  * Reads whether the body carries an inline `overflow`, which the scroll lock an open dialog or
  * drawer holds sets.
@@ -2820,11 +2781,9 @@ export async function readOutlineColors(button: HTMLElement): Promise<{
 	button.after(counterpart)
 	const solid = readStyle(counterpart, 'color')
 	counterpart.remove()
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Chromium exposes no CDP sender')
 	try {
 		button.classList.remove('active')
-		await parkShowcasePointer()
+		await parkPointer()
 		// A transition outside the button can still move or cover it: a dialog or drawer the case has
 		// closed releases its scroll lock and returns focus to its opener after its backdrop fades, and
 		// that focus can scroll the page; a smooth scroll or a disclosure above can move the button; a
@@ -2837,13 +2796,17 @@ export async function readOutlineColors(button: HTMLElement): Promise<{
 			() => button.closest('[aria-modal="true"]') !== null || !isPageLocked(),
 			COMPONENT_WAIT,
 		)
-		await waitForSteady(`${subject} holds its box before centring`, () =>
-			JSON.stringify(button.getBoundingClientRect().toJSON()),
+		await waitForStability(
+			`${subject} holds its box before centring`,
+			() => JSON.stringify(button.getBoundingClientRect().toJSON()),
+			COMPONENT_WAIT,
 		)
 		button.scrollIntoView({ behavior: 'instant', block: 'center' })
 		await waitForAnimations(button, COMPONENT_WAIT)
-		await waitForSteady(`${subject} holds its centred box`, () =>
-			JSON.stringify(button.getBoundingClientRect().toJSON()),
+		await waitForStability(
+			`${subject} holds its centred box`,
+			() => JSON.stringify(button.getBoundingClientRect().toJSON()),
+			COMPONENT_WAIT,
 		)
 		const rest = readStyle(button, 'color')
 		try {
@@ -2862,9 +2825,9 @@ export async function readOutlineColors(button: HTMLElement): Promise<{
 			)
 		}
 		const box = button.getBoundingClientRect()
-		await session.send('Input.dispatchMouseEvent', {
+		await sendProtocol('Input.dispatchMouseEvent', {
 			type: 'mouseMoved',
-			...readCDPPoint(button, { x: box.width / 2, y: box.height / 2 }),
+			...readProtocolPoint(button),
 		})
 		await waitForAnimations(button, COMPONENT_WAIT)
 		if (!button.matches(':hover'))
@@ -2881,7 +2844,7 @@ export async function readOutlineColors(button: HTMLElement): Promise<{
 		// Release outside the page so the color probe does not activate a header choice or opener. The
 		// button-up clears the hold marker, so the cleanup below parks the pointer without releasing
 		// again at the hold point, which would carry the pointer back over the button.
-		await session.send('Input.dispatchMouseEvent', {
+		await sendProtocol('Input.dispatchMouseEvent', {
 			type: 'mouseReleased',
 			x: -1,
 			y: -1,
@@ -2890,7 +2853,7 @@ export async function readOutlineColors(button: HTMLElement): Promise<{
 			clickCount: 1,
 		})
 		document.documentElement.removeAttribute(POINTER_HOLD)
-		await parkShowcasePointer()
+		await parkPointer()
 		await releasePointer()
 		button.classList.add('active')
 		await waitForAnimations(button, COMPONENT_WAIT)
@@ -2903,7 +2866,6 @@ export async function readOutlineColors(button: HTMLElement): Promise<{
 			contrast: { hover: hovered, press: pressed },
 		}
 	} finally {
-		await parkShowcasePointer()
 		await releasePointer()
 		button.classList.toggle('active', selected)
 		// The press focuses the button, and a tip that opens on focus would stay over the next
@@ -2959,25 +2921,6 @@ export function collectShowcaseTabStops(): readonly HTMLElement[] {
 				)
 			),
 	)
-}
-
-/** Walks forward from the focused element until the predicate accepts it or the Tab order ends.
- * @param stop - Accepts the destination; omit to census the remaining document.
- * @returns Every node Chromium reached, including automatically focusable scroll regions.
- */
-export async function walkShowcaseFocus(
-	stop?: (element: HTMLElement) => boolean,
-): Promise<readonly HTMLElement[]> {
-	const reached = new Set<HTMLElement>()
-	for (let count = 0; count <= document.getElementsByTagName('*').length; count++) {
-		const active = document.activeElement
-		if (!(active instanceof HTMLElement) || active === document.body || reached.has(active))
-			return [...reached]
-		reached.add(active)
-		if (stop?.(active)) return [...reached]
-		await pressKeys('{Tab}')
-	}
-	throw new Error('Showcase focus traversal did not end')
 }
 
 /** Carries one look a contrast scope is proven in: a color mode, and whether One Half applies. */
@@ -3174,6 +3117,10 @@ export const DARK_SPECIMENS: ReadonlyArray<readonly [string, string]> = Object.f
  * @returns The WCAG contrast ratio between the element's paint, at its alpha and opacity over the
  * stage's backdrop, and that backdrop; 1 when the element paints nothing.
  *
+ * @remarks
+ * The backdrop walk ends on `CANVAS_COLOR`, because a specimen stage whose surfaces paint nothing
+ * shows the canvas a browser paints behind the document.
+ *
  * @example
  * ```ts
  * readPaintContrast(bar, bar.parentElement, 'border-top-color') // 4.5
@@ -3184,10 +3131,10 @@ export function readPaintContrast(
 	stage: Element,
 	property: 'background-color' | 'border-top-color',
 ): number {
-	const surface = readBackdrop(stage, CANVAS_COLOR)
-	const own = requireValue(parseCSSColor(readStyle(element, property)))
-	const opacity = Number.parseFloat(readStyle(element, 'opacity'))
-	return measureContrast(blendColor([own[0], own[1], own[2], own[3] * opacity], surface), surface)
+	return readColorContrast(stage, readStyle(element, property), {
+		floor: CANVAS_COLOR,
+		opacity: Number.parseFloat(readStyle(element, 'opacity')),
+	})
 }
 
 /**
@@ -3378,24 +3325,6 @@ export interface RingReading {
 }
 
 /**
- * Reads the contrast a resolved color reaches against the surface behind an element.
- *
- * @param element - The element whose own and ancestor backgrounds paint the surface.
- * @param color - A resolved CSS color, such as the `border-left-color` of a pseudo-element.
- * @returns The contrast ratio of the color composited over the surface, against that surface.
- * @throws Thrown when the color is unreadable.
- *
- * @example
- * ```ts
- * readColorContrast(separator, readStyle(separator, 'border-left-color', '::after')) >= 3
- * ```
- */
-export function readColorContrast(element: Element, color: string): number {
-	const backdrop = readBackdrop(element, CANVAS_COLOR)
-	return measureContrast(blendColor(requireValue(parseCSSColor(color)), backdrop), backdrop)
-}
-
-/**
  * Reads the ring one focused control paints: its contrast against the surface behind it, and the
  * resolved outline and shadow that paint it.
  *
@@ -3408,7 +3337,9 @@ export function readColorContrast(element: Element, color: string): number {
  * The reading never moves focus: it asks `:focus-visible` of the control, so a control that took
  * focus without a keyboard reads `visible` as `false` and carries no ring. A splitter separator wears
  * its ring on the `::after` grip, which the reading takes in place of the separator's own box, so the
- * ring of a separator that paints none on its grip reads as none.
+ * ring of a separator that paints none on its grip reads as none. The grip's ratio ends its backdrop
+ * walk on `CANVAS_COLOR`, the floor `readRing` names for every other control, so the two readings
+ * in one record share a floor.
  *
  * @example
  * ```ts
@@ -3427,7 +3358,9 @@ export function readFocusRing(control: Element, worn?: Element): RingReading {
 		(!grip || Number.parseFloat(style.outlineWidth) > 0)
 	const visible = control.matches(':focus-visible')
 	const gripRatio =
-		grip && visible && painted ? readColorContrast(control, style.outlineColor) : undefined
+		grip && visible && painted
+			? readColorContrast(control, style.outlineColor, { floor: CANVAS_COLOR })
+			: undefined
 	return Object.freeze({
 		name: `${control.localName}${classes === '' ? '' : `.${classes}`}`,
 		label: readName(control),
@@ -3658,24 +3591,9 @@ export function collectShowcaseReferences(): readonly string[] {
 /** Reads absent registry leaves after a real dismissal or close. */
 export async function collectMissingShowcaseClasses(): Promise<readonly string[]> {
 	const tokens = readClasses(document.body)
-	return readRegistryLeaves(CLASS_NAMES.bootstrap).filter((name) => !tokens.has(name))
-}
-
-/**
- * Reads every class name a registry group holds, its nested groups included, in map order.
- * @param tree - A registry leaf or group.
- * @returns The group's class names.
- * @example
- * ```ts
- * readRegistryLeaves({ '25': 'svh-25', lg: { '25': 'svh-lg-25' } }) // ['svh-25', 'svh-lg-25']
- * ```
- */
-export function readRegistryLeaves(tree: unknown): readonly string[] {
-	if (typeof tree === 'string') return [tree]
-	if (typeof tree !== 'object' || tree === null) {
-		throw new Error('A registry node is neither a class name nor a group')
-	}
-	return Object.values(tree).flatMap((node: unknown) => readRegistryLeaves(node))
+	return collectLeaves(CLASS_NAMES.bootstrap)
+		.map(([, name]) => name)
+		.filter((name) => !tokens.has(name))
 }
 
 /** Derives frozen engine states from the shipped markup, including static active navigation.
@@ -3712,31 +3630,9 @@ export function readFrozenShowcase(roots: readonly HTMLElement[]): readonly stri
 	)
 }
 
-/**
- * Waits for a reading to hold across consecutive painted frames.
- * @param description - The wait described in a timeout error.
- * @param read - The reading to compare from frame to frame, such as a scroll position or a box.
- * @returns Completion after the reading stays the same across four painted frames.
- */
-async function waitForSteady(description: string, read: () => string): Promise<void> {
-	let previous = read()
-	let stable = 0
-	await waitForCondition(
-		description,
-		async () => {
-			await waitForFrame()
-			const current = read()
-			stable = current === previous ? stable + 1 : 0
-			previous = current
-			return stable >= 4
-		},
-		COMPONENT_WAIT,
-	)
-}
-
 /** Waits for the window's scroll position to remain settled across consecutive painted frames. */
 export async function settleShowcaseScroll(): Promise<void> {
-	await waitForSteady('showcase scroll settles', () => `${scrollX}:${scrollY}`)
+	await waitForStability('showcase scroll settles', () => `${scrollX}:${scrollY}`, COMPONENT_WAIT)
 }
 
 /** Names the class and ARIA witnesses used by the transient-write controls. */
@@ -6526,149 +6422,122 @@ export const TIP_OFFSET_CASES = Object.freeze([
 	'nondefault',
 ] as const)
 
-/** Sends Chrome DevTools Protocol commands through the session the browser provider supplies. */
-export interface CDPSender {
-	/** Sends one command and resolves its reply. */
-	send(method: string, params?: Readonly<Record<string, unknown>>): Promise<unknown>
-}
-
-/** Projects an element-relative point through the browser runner's frames.
- * @param element - Connected element in the test document.
- * @param point - Physical offsets from its top-left corner.
- * @returns Coordinates in the protocol's top-level viewport.
+/** Presses the real mouse at a point of the protocol's top-level viewport.
+ * @param point - Coordinates in the protocol's top-level viewport, as `readProtocolPoint` returns them.
+ * @returns Completion after the mouse moves to the point and presses.
  */
-export function readCDPPoint(
-	element: Element,
-	point: { readonly x: number; readonly y: number },
-): { readonly x: number; readonly y: number } {
-	const box = element.getBoundingClientRect()
-	let x = box.x + point.x
-	let y = box.y + point.y
-	for (
-		let frame = element.ownerDocument.defaultView?.frameElement;
-		frame;
-		frame = frame.ownerDocument.defaultView?.frameElement
-	) {
-		const bounds = frame.getBoundingClientRect()
-		x = bounds.x + (x * bounds.width) / frame.clientWidth
-		y = bounds.y + (y * bounds.height) / frame.clientHeight
-	}
-	return { x, y }
-}
-
-/** Presses and moves the real mouse to begin a native drag.
- * @param session - Browser protocol sender.
- * @param source - Authored draggable element.
- * @returns Completion after the initial mouse movement.
- */
-export async function startNativeDrag(session: CDPSender, source: Element): Promise<void> {
-	const point = readCDPPoint(source, { x: 10, y: 10 })
-	await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point })
-	await session.send('Input.dispatchMouseEvent', {
+export async function pressMouse(point: ProtocolPoint): Promise<void> {
+	await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point })
+	await sendProtocol('Input.dispatchMouseEvent', {
 		type: 'mousePressed',
 		...point,
 		button: 'left',
 		buttons: 1,
 		clickCount: 1,
 	})
-	await session.send('Input.dispatchMouseEvent', {
+}
+
+/** Moves the held mouse to a point of the protocol's top-level viewport.
+ * @param point - Coordinates in the protocol's top-level viewport, as `readProtocolPoint` returns them.
+ * @returns Completion after the move.
+ */
+export async function dragMouse(point: ProtocolPoint): Promise<void> {
+	await sendProtocol('Input.dispatchMouseEvent', {
 		type: 'mouseMoved',
-		x: point.x + 10,
-		y: point.y + 10,
+		...point,
 		button: 'left',
 		buttons: 1,
 	})
 }
 
-/** Moves the held mouse through native drag entry and over delivery.
- * @param session - Browser protocol sender.
- * @param target - Element that locates the destination.
- * @param point - Physical offsets from its top-left corner.
- * @returns Completion after native mouse delivery.
+/** Releases the held mouse at a point of the protocol's top-level viewport.
+ * @param point - Coordinates in the protocol's top-level viewport, as `readProtocolPoint` returns them.
+ * @returns Completion after the release.
  */
-export async function moveNativeDrag(
-	session: CDPSender,
-	target: Element,
-	point: { readonly x: number; readonly y: number },
-): Promise<void> {
-	const destination = readCDPPoint(target, point)
-	for (const _ of [0, 1]) {
-		await session.send('Input.dispatchMouseEvent', {
-			type: 'mouseMoved',
-			...destination,
-			button: 'left',
-			buttons: 1,
-		})
-	}
-}
-
-/** Releases the real mouse and parks it outside the page after a drag proof.
- * @param session - Browser protocol sender.
- * @returns Completion after release and pointer cleanup.
- */
-export async function releaseNativeDrag(session: CDPSender): Promise<void> {
-	await session.send('Input.dispatchMouseEvent', {
+export async function releaseMouse(point: ProtocolPoint): Promise<void> {
+	await sendProtocol('Input.dispatchMouseEvent', {
 		type: 'mouseReleased',
-		x: -1,
-		y: -1,
+		...point,
 		button: 'left',
 		buttons: 0,
 		clickCount: 1,
 	})
-	await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+}
+
+/** Presses and moves the real mouse to begin a native drag.
+ * @param source - Authored draggable element.
+ * @returns Completion after the initial mouse movement.
+ */
+export async function startNativeDrag(source: Element): Promise<void> {
+	const point = readProtocolPoint(source, { x: 10, y: 10 })
+	await pressMouse(point)
+	await dragMouse({ x: point.x + 10, y: point.y + 10 })
+}
+
+/** Moves the held mouse through native drag entry and over delivery.
+ * @param target - Element that locates the destination.
+ * @param point - Physical offsets from its top-left corner.
+ * @returns Completion after native mouse delivery.
+ */
+export async function moveNativeDrag(target: Element, point: ProtocolPoint): Promise<void> {
+	const destination = readProtocolPoint(target, point)
+	for (const _ of [0, 1]) await dragMouse(destination)
+}
+
+/** Releases the real mouse and parks it outside the page after a drag proof.
+ * @returns Completion after release and pointer cleanup.
+ */
+export async function releaseNativeDrag(): Promise<void> {
+	await releaseMouse({ x: -1, y: -1 })
+	await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 }
 
 /** Sends one emulated touch event through the browser protocol.
- * @param session - Browser protocol sender.
  * @param type - Protocol touch event type.
  * @param element - Connected element that locates the touch point; omit it to end or cancel every touch point.
  * @param point - Physical offsets from the element's top-left corner.
  * @returns Completion after the browser accepts the event.
  */
 export async function sendTouch(
-	session: CDPSender,
 	type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',
 	element?: Element,
-	point: { readonly x: number; readonly y: number } = { x: 20, y: 20 },
+	point: ProtocolPoint = { x: 20, y: 20 },
 ): Promise<void> {
-	await session.send('Input.dispatchTouchEvent', {
+	await sendProtocol('Input.dispatchTouchEvent', {
 		type,
-		touchPoints: element ? [readCDPPoint(element, point)] : [],
+		touchPoints: element ? [readProtocolPoint(element, point)] : [],
 	})
 }
 
 /** Releases emulated touch input after either completion or assertion failure.
- * @param session - Browser protocol sender.
  * @returns Completion after touch cancellation and pointer cleanup.
  */
-export async function releaseTouch(session: CDPSender): Promise<void> {
+export async function releaseTouch(): Promise<void> {
 	try {
-		await sendTouch(session, 'touchCancel')
+		await sendTouch('touchCancel')
 	} catch (error) {
 		const message = readCDPField(error, ['message'])
 		if (typeof message !== 'string' || !message.includes('Must send a TouchStart first'))
 			throw error
 	}
-	await session.send('Emulation.setTouchEmulationEnabled', { enabled: false })
-	await releaseNativeDrag(session)
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+	await releaseNativeDrag()
 }
 
 /** Sends one pen event through the browser protocol with the tip pressed for a press or a move.
- * @param session - Browser protocol sender.
  * @param type - Protocol mouse event type.
  * @param element - Connected element that locates the pen.
  * @param point - Physical offsets from the element's top-left corner.
  * @returns Completion after the browser accepts the event.
  */
 export async function sendPen(
-	session: CDPSender,
 	type: 'mousePressed' | 'mouseMoved' | 'mouseReleased',
 	element: Element,
-	point: { readonly x: number; readonly y: number } = { x: 20, y: 20 },
+	point: ProtocolPoint = { x: 20, y: 20 },
 ): Promise<void> {
-	await session.send('Input.dispatchMouseEvent', {
+	await sendProtocol('Input.dispatchMouseEvent', {
 		type,
-		...readCDPPoint(element, point),
+		...readProtocolPoint(element, point),
 		button: 'left',
 		buttons: type === 'mouseReleased' ? 0 : 1,
 		clickCount: 1,
@@ -6706,8 +6575,6 @@ export async function sendFileDrag(
 	name: string,
 	names: readonly string[],
 ): Promise<void> {
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Chromium exposes no CDP sender')
 	const matches = page
 		.getByRole(role, { name, exact: true })
 		.elements()
@@ -6734,16 +6601,12 @@ export async function sendFileDrag(
 	}
 	const data = { items: [], files, dragOperationsMask: 1 }
 	if (type === 'dragCancel')
-		await session.send('Input.dispatchDragEvent', { type: 'dragOver', x: -1, y: -1, data })
-	await session.send('Input.dispatchDragEvent', { type, ...readCDPPoint(target, center), data })
-}
-
-/** Reports whether a value sends Chrome DevTools Protocol commands.
- * @param value - The session `cdp()` returns, read as unknown so no scope needs the provider's types.
- * @returns True if the value carries a `send` function; false otherwise.
- */
-export function isCDPSender(value: unknown): value is CDPSender {
-	return isObject(value) && typeof Reflect.get(value, 'send') === 'function'
+		await sendProtocol('Input.dispatchDragEvent', { type: 'dragOver', x: -1, y: -1, data })
+	await sendProtocol('Input.dispatchDragEvent', {
+		type,
+		...readProtocolPoint(target, center),
+		data,
+	})
 }
 
 /** Reads a nested object field of a Chrome DevTools Protocol reply.
@@ -6772,58 +6635,29 @@ export function countCDPListeners(reply: unknown, type: string): number {
 /** Reads native mouseover listeners after proving the reader observes a sentinel's acquisition and release.
  * @param element - Connected element whose listeners are measured.
  * @returns The native mouseover listener count.
- * @throws Error - Thrown when no CDP session is available, the host cannot be resolved uniquely, a CDP reply lacks a field the reader needs, or the sentinel does not record acquisition and release.
+ * @throws Error - Thrown when the element is not one connected node, a CDP reply lacks a field the reader needs, or the sentinel does not record acquisition and release.
  */
 export async function readTouchListeners(element: HTMLElement): Promise<number> {
 	const key = crypto.randomUUID()
-	const attribute = 'data-veneer-listeners'
-	const previous = element.getAttribute(attribute)
-	element.setAttribute(attribute, key)
-	const session: unknown = cdp()
 	const controller = new AbortController()
+	const resolved = await sendProtocol('DOM.resolveNode', {
+		nodeId: await readProtocolNode(element),
+	})
+	const objectId = readCDPField(resolved, ['object', 'objectId'])
+	if (typeof objectId !== 'string') throw new Error('Listener reader received no object id')
 	try {
-		if (!isCDPSender(session)) throw new Error('Listener reader requires a CDP session')
-		await session.send('DOM.getDocument', { depth: -1, pierce: true })
-		const search = await session.send('DOM.performSearch', {
-			query: `[${attribute}="${key}"]`,
-			includeUserAgentShadowDOM: true,
-		})
-		const searchId = readCDPField(search, ['searchId'])
-		if (typeof searchId !== 'string') throw new Error('Listener reader received no search id')
-		try {
-			if (readCDPField(search, ['resultCount']) !== 1)
-				throw new Error('Listener reader requires one connected host')
-			const nodes = await session.send('DOM.getSearchResults', {
-				searchId,
-				fromIndex: 0,
-				toIndex: 1,
-			})
-			const ids = readCDPField(nodes, ['nodeIds'])
-			const nodeId: unknown = Array.isArray(ids) ? ids[0] : undefined
-			if (typeof nodeId !== 'number') throw new Error('Listener reader received no node id')
-			const resolved = await session.send('DOM.resolveNode', { nodeId })
-			const objectId = readCDPField(resolved, ['object', 'objectId'])
-			if (typeof objectId !== 'string') throw new Error('Listener reader received no object id')
-			try {
-				const before = await session.send('DOMDebugger.getEventListeners', { objectId })
-				element.addEventListener(key, () => {}, { signal: controller.signal })
-				const during = await session.send('DOMDebugger.getEventListeners', { objectId })
-				controller.abort()
-				const after = await session.send('DOMDebugger.getEventListeners', { objectId })
-				const control = [before, during, after].map((reading) => countCDPListeners(reading, key))
-				if (control.join(',') !== '0,1,0')
-					throw new Error(`Listener sentinel failed: ${control.join(',')}`)
-				return countCDPListeners(after, 'mouseover')
-			} finally {
-				await session.send('Runtime.releaseObject', { objectId })
-			}
-		} finally {
-			await session.send('DOM.discardSearchResults', { searchId })
-		}
+		const before = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
+		element.addEventListener(key, () => {}, { signal: controller.signal })
+		const during = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
+		controller.abort()
+		const after = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
+		const control = [before, during, after].map((reading) => countCDPListeners(reading, key))
+		if (control.join(',') !== '0,1,0')
+			throw new Error(`Listener sentinel failed: ${control.join(',')}`)
+		return countCDPListeners(after, 'mouseover')
 	} finally {
 		controller.abort()
-		if (previous === null) element.removeAttribute(attribute)
-		else element.setAttribute(attribute, previous)
+		await sendProtocol('Runtime.releaseObject', { objectId })
 	}
 }
 
@@ -7987,15 +7821,6 @@ export async function createPlacementFixture(scenario: PlacementScenario) {
 		else document.documentElement.setAttribute('dir', originalDirection)
 		throw error
 	}
-}
-
-/** Creates a bubbling cancelable keyboard event for synthetic boundary proofs.
- * @param name - DOM event name.
- * @param options - Keyboard fields, overriding the bubbling and cancellation defaults.
- * @returns A real browser KeyboardEvent.
- */
-export function createKeyboardEvent(name: string, options: KeyboardEventInit = {}): KeyboardEvent {
-	return new KeyboardEvent(name, { bubbles: true, cancelable: true, ...options })
 }
 
 /** Records DOM changes while retaining detached hosts and final event cancellation. */
@@ -9514,97 +9339,27 @@ export function renderTreeFixture(): {
 
 /**
  * Taps an element's center once with emulated touch through the browser protocol.
- * @param session - Browser protocol sender.
  * @param element - Connected element that locates the tap.
  * @returns Completion after the browser accepts the touch end; release the emulation with `releaseTouch`.
  * @remarks The tap waits until the element's box holds across consecutive painted frames. A touch that
  * lands on a scroller still carrying the momentum of an earlier drag stops that scroll, and Chromium
  * raises no click for the touch that stopped it.
  */
-export async function tapTouch(session: CDPSender, element: Element): Promise<void> {
-	await waitForSteady('the tap target holds still', () => {
-		const { x, y, width, height } = element.getBoundingClientRect()
-		return `${x}:${y}:${width}:${height}`
-	})
+export async function tapTouch(element: Element): Promise<void> {
+	await waitForStability(
+		'the tap target holds still',
+		() => {
+			const { x, y, width, height } = element.getBoundingClientRect()
+			return `${x}:${y}:${width}:${height}`
+		},
+		COMPONENT_WAIT,
+	)
 	const box = element.getBoundingClientRect()
-	await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
-	await sendTouch(session, 'touchStart', element, { x: box.width / 2, y: box.height / 2 })
-	await sendTouch(session, 'touchEnd')
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	await sendTouch('touchStart', element, { x: box.width / 2, y: box.height / 2 })
+	await sendTouch('touchEnd')
 }
 
-/** Carries one element's computed accessibility node: role, name, and each property's value. */
-export interface AXReading {
-	readonly role: string | undefined
-	readonly name: string | undefined
-	/** Maps each property name to its value; an ID reference reads as the list of referenced IDs. */
-	readonly properties: Readonly<Record<string, unknown>>
-}
-
-/**
- * Reads an element's computed accessibility node through the browser protocol.
- * @param element - Connected element in the test document.
- * @returns The node's role, name, and properties.
- * @throws Error - Thrown when no CDP session is available or the element cannot be resolved uniquely.
- */
-export async function readAXNode(element: Element): Promise<AXReading> {
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('The accessibility reader requires a CDP session')
-	const key = crypto.randomUUID()
-	const attribute = 'data-veneer-ax'
-	const previous = element.getAttribute(attribute)
-	element.setAttribute(attribute, key)
-	try {
-		await session.send('DOM.getDocument', { depth: -1, pierce: true })
-		const search = await session.send('DOM.performSearch', {
-			query: `[${attribute}="${key}"]`,
-			includeUserAgentShadowDOM: true,
-		})
-		const searchId = readCDPField(search, ['searchId'])
-		if (typeof searchId !== 'string')
-			throw new Error('The accessibility reader received no search id')
-		try {
-			if (readCDPField(search, ['resultCount']) !== 1)
-				throw new Error('The accessibility reader requires one connected element')
-			const nodes = await session.send('DOM.getSearchResults', {
-				searchId,
-				fromIndex: 0,
-				toIndex: 1,
-			})
-			const ids = readCDPField(nodes, ['nodeIds'])
-			const nodeId: unknown = Array.isArray(ids) ? ids[0] : undefined
-			if (typeof nodeId !== 'number')
-				throw new Error('The accessibility reader received no node id')
-			const tree = await session.send('Accessibility.getPartialAXTree', {
-				nodeId,
-				fetchRelatives: false,
-			})
-			const list = readCDPField(tree, ['nodes'])
-			const node: unknown = Array.isArray(list) ? list[0] : undefined
-			const role = readCDPField(node, ['role', 'value'])
-			const name = readCDPField(node, ['name', 'value'])
-			const entries = readCDPField(node, ['properties'])
-			const properties: Record<string, unknown> = {}
-			for (const entry of Array.isArray(entries) ? entries : []) {
-				const property = readCDPField(entry, ['name'])
-				const related = readCDPField(entry, ['value', 'relatedNodes'])
-				if (typeof property === 'string')
-					properties[property] = Array.isArray(related)
-						? related.map((reference: unknown) => readCDPField(reference, ['idref']))
-						: readCDPField(entry, ['value', 'value'])
-			}
-			return Object.freeze({
-				role: typeof role === 'string' ? role : undefined,
-				name: typeof name === 'string' ? name : undefined,
-				properties: Object.freeze(properties),
-			})
-		} finally {
-			await session.send('DOM.discardSearchResults', { searchId })
-		}
-	} finally {
-		if (previous === null) element.removeAttribute(attribute)
-		else element.setAttribute(attribute, previous)
-	}
-}
 /**
  * Reads the text of each listbox option a selector matches, in DOM order.
  * @param listbox - Listbox element.
@@ -9867,7 +9622,7 @@ export function renderComboboxFixture(options: ComboboxFixtureOptions = {}): Com
  */
 export const VIEWPORT_FRAMES: string = [
 	CLASS_NAMES.bootstrap.utilities.vh['100'],
-	...readRegistryLeaves(CLASS_NAMES.veneer.utilities.svh),
+	...collectLeaves(CLASS_NAMES.veneer.utilities.svh).map(([, name]) => name),
 ]
 	.map((name) => `.${name}`)
 	.join(', ')
@@ -9897,88 +9652,6 @@ export function createCapturePortfolio(
 }
 
 /**
- * Reads one painted pixel of an element's screenshot.
- * @param element - The rendered element to shoot.
- * @param fractionX - The pixel's horizontal position as a fraction of the shot's width, from 0 to 1.
- * @param fractionY - The pixel's vertical position as a fraction of the shot's height, from 0 to 1.
- * @returns The pixel's red, green, blue, and alpha channels, each from 0 to 255.
- * @remarks The runner scales the tester frame, so the position is a fraction of the shot and never a
- * pixel offset. The shot is not saved.
- * @example
- * ```ts
- * const [red, green, blue] = await readShotPixel(figure, 0.5, 0.5)
- * ```
- */
-export async function readShotPixel(
-	element: Element,
-	fractionX: number,
-	fractionY: number,
-): Promise<readonly [number, number, number, number]> {
-	const base64 = await page.screenshot({ element, save: false })
-	const bitmap = await createImageBitmap(
-		await (await fetch(`data:image/png;base64,${base64}`)).blob(),
-	)
-	const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
-	const context = requireValue(canvas.getContext('2d'))
-	context.drawImage(bitmap, 0, 0)
-	const x = Math.min(bitmap.width - 1, Math.floor(bitmap.width * fractionX))
-	const y = Math.min(bitmap.height - 1, Math.floor(bitmap.height * fractionY))
-	const [red = 0, green = 0, blue = 0, alpha = 0] = context.getImageData(x, y, 1, 1).data
-	return [red, green, blue, alpha]
-}
-
-/**
- * Reads the animations the page runs, split by whether each one ever ends.
- * @returns The running animations that finish, and the running animations that repeat without end.
- * @example
- * ```ts
- * readRunningAnimations().finite.length // 0 after every transition settles
- * ```
- */
-export function readRunningAnimations(): {
-	readonly finite: readonly Animation[]
-	readonly endless: readonly Animation[]
-} {
-	const running = document.getAnimations().filter((animation) => animation.playState === 'running')
-	const endless = running.filter(
-		(animation) => animation.effect?.getComputedTiming().iterations === Number.POSITIVE_INFINITY,
-	)
-	return { finite: running.filter((animation) => !endless.includes(animation)), endless }
-}
-
-/**
- * Settles the page for one capture: parks the real pointer outside the page, waits out every
- * transition, and holds each endless animation at its first frame.
- * @param pointer - If `true`, parks the real pointer outside the page; if `false`, leaves it where
- * the journey holds it. Default: `true`.
- * @returns A function that sets the held animations running again.
- * @remarks A pointer left over a control paints that control's hover fill, and a transition still
- * running paints an in-between fill, so neither is a state the interface rests in. An endless
- * animation, such as a spinner or a placeholder shimmer, is at a different phase in every variant
- * unless it is held at the same frame. Pass `false` only where a held pointer is the state, such as
- * a drag in flight.
- * @example
- * ```ts
- * const release = await settleShowcaseCapture()
- * release()
- * ```
- */
-export async function settleShowcaseCapture(pointer = true): Promise<() => void> {
-	if (pointer) await parkShowcasePointer()
-	await waitForFrame()
-	await waitForAnimations(document.body, COMPONENT_WAIT)
-	const held = readRunningAnimations().endless
-	for (const animation of held) {
-		animation.pause()
-		animation.currentTime = 0
-	}
-	await waitForFrame()
-	return () => {
-		for (const animation of held) animation.play()
-	}
-}
-
-/**
  * Describes the mounted page: the accessible tree of its main region and the forward Tab order
  * through it.
  * @returns The tree, then the focus order, as the text a journey's written artifact records.
@@ -9994,58 +9667,6 @@ export function describePage(): string {
 }
 
 /**
- * Collects the rendered boxes a person can scroll.
- * @param root - The element whose subtree is searched, root included.
- * @param axis - If `'inline'`, keeps only boxes that scroll horizontally; if `'block'`, only boxes
- * that scroll vertically. Default: both axes.
- * @returns Each rendered element whose resolved overflow scrolls on a searched axis where its
- * content is larger than its box.
- * @remarks The capture browser hides scrollbars, so an image never shows that a pane scrolls.
- * @example
- * ```ts
- * collectScrollRegions(document.documentElement).map((region) => region.id)
- * collectScrollRegions(document.documentElement, 'inline').map((region) => region.id)
- * ```
- */
-export function collectScrollRegions(
-	root: Element,
-	axis?: 'inline' | 'block',
-): readonly HTMLElement[] {
-	return [root, ...root.querySelectorAll('*')].filter((element): element is HTMLElement => {
-		if (!(element instanceof HTMLElement) || !isRendered(element)) return false
-		const style = getComputedStyle(element)
-		const inline =
-			['auto', 'scroll'].includes(style.overflowX) && element.scrollWidth > element.clientWidth
-		const block =
-			['auto', 'scroll'].includes(style.overflowY) && element.scrollHeight > element.clientHeight
-		return (axis !== 'block' && inline) || (axis !== 'inline' && block)
-	})
-}
-
-/**
- * Describes the window's scroll position and each scroll region's offsets and extents.
- * @param regions - The regions `collectScrollRegions` returned.
- * @returns One line for the window and one line per region, with each offset beside the largest
- * offset the region reaches.
- * @example
- * ```ts
- * describeScrollRegions(collectScrollRegions(document.documentElement))
- * ```
- */
-export function describeScrollRegions(regions: readonly HTMLElement[]): string {
-	const root = document.documentElement
-	return [
-		`window ${String(innerWidth)}x${String(innerHeight)} scroll ${String(scrollX)},${String(scrollY)} of ${String(root.scrollWidth - innerWidth)},${String(root.scrollHeight - innerHeight)}`,
-		...(regions.length === 0
-			? ['no scroll region overflows']
-			: regions.map((region) => {
-					const name = readName(region).slice(0, 40)
-					return `scroll ${region.localName}${region.id === '' ? '' : `#${region.id}`}${name === '' ? '' : ` "${name}"`}: left ${String(region.scrollLeft)}/${String(region.scrollWidth - region.clientWidth)} top ${String(region.scrollTop)}/${String(region.scrollHeight - region.clientHeight)} box ${String(region.clientWidth)}x${String(region.clientHeight)} content ${String(region.scrollWidth)}x${String(region.scrollHeight)}`
-				})),
-	].join('\n')
-}
-
-/**
  * Captures a showcase state while retaining the declared viewport's viewport-height frames.
  * @param portfolio - The existing registry and output owner.
  * @param state - The registered state reached by the journey.
@@ -10054,9 +9675,9 @@ export function describeScrollRegions(regions: readonly HTMLElement[]): string {
  * @param pointer - If `true`, the placement parks the real pointer; if `false`, it leaves the pointer
  * where the journey holds it, for a drag in flight. Default: `true`.
  * @returns The existing portfolio's written path, or undefined when disabled.
- * @throws If the portfolio already holds the state, with capture on or off; the message names the
- * state and both placing cases. A placement that throws records nothing.
- * @remarks A capturing placement first settles the page through `settleShowcaseCapture` and logs
+ * @throws Thrown when the portfolio refuses the state, as an unregistered name or a second placement
+ * with capture on or off, and when the settle or the shot fails.
+ * @remarks A capturing placement first settles the page through `settleCapture` and logs
  * `describeScrollRegions` of the framed subtree, so the journey's output records which regions
  * scroll and where they stand. A whole-page frame also shows every scroll region at its origin,
  * except the region that holds focus, and puts each offset back after the shot, so no state's
@@ -10080,30 +9701,6 @@ export async function placeShowcaseCapture(
 	capture: boolean,
 	element?: Element,
 	pointer = true,
-): Promise<string | undefined> {
-	const placed = PLACED_STATES.get(portfolio) ?? new Map<string, string>()
-	PLACED_STATES.set(portfolio, placed)
-	const earlier = placed.get(state)
-	const current = TestRunner.getCurrentTest()?.name ?? ''
-	if (earlier !== undefined)
-		throw new Error(
-			`Capture state "${state}" is already placed by "${earlier}" and placed again by "${current}"`,
-		)
-	const path = await placeFrame(portfolio, state, capture, element, pointer)
-	placed.set(state, current)
-	return path
-}
-
-/** Holds, per portfolio, each placed state and the case that placed it. */
-const PLACED_STATES = new WeakMap<PortfolioInterface, Map<string, string>>()
-
-/** Places one frame, staged when capture is on and plain when it is off. */
-async function placeFrame(
-	portfolio: PortfolioInterface,
-	state: string,
-	capture: boolean,
-	element: Element | undefined,
-	pointer: boolean,
 ): Promise<string | undefined> {
 	if (!capture) return portfolio.place(state, element)
 	const frames = Array.from(document.querySelectorAll<HTMLElement>(VIEWPORT_FRAMES))
@@ -10134,7 +9731,7 @@ async function placeFrame(
 					.filter((region) => !region.contains(document.activeElement))
 					.map((region) => ({ region, left: region.scrollLeft, top: region.scrollTop }))
 			: []
-	const release = await settleShowcaseCapture(pointer)
+	const release = await settleCapture({ ...COMPONENT_WAIT, pointer })
 	try {
 		for (const entry of frames)
 			entry.frame.style.setProperty('height', `${entry.height}px`, 'important')
@@ -10194,7 +9791,7 @@ async function placeFrame(
  * pane and the page keeps its scroll. A whole-page frame restages the tester at the document's
  * height and the page top: a scroll-driven mark, such as the Scrollspy entry that names the section
  * in view, then reads against that taller viewport and no longer names what a person sees. The box
- * is removed on every path. The placement settles the page through `settleShowcaseCapture` and
+ * is removed on every path. The placement settles the page through `settleCapture` and
  * logs `describeScrollRegions` of the document, and it leaves every scroll offset as the journey
  * reached it, because the frame pictures what the person sees.
  * @example
@@ -10211,7 +9808,7 @@ export async function placeViewportCapture(
 	console.info(
 		`capture ${state}\n${describeScrollRegions(collectScrollRegions(document.documentElement))}`,
 	)
-	const release = await settleShowcaseCapture()
+	const release = await settleCapture(COMPONENT_WAIT)
 	const sheet = document.createElement('div')
 	sheet.id = 'capture-viewport'
 	sheet.setAttribute('aria-hidden', 'true')
@@ -10440,34 +10037,6 @@ export function readBackgroundAlpha(element: Element): number {
 }
 
 /**
- * Reads the block size an element shows after every clipping ancestor cuts it.
- * @param element - The rendered element to read.
- * @returns The height in CSS pixels of the part of the element's box that lies inside the clip of
- * each ancestor that clips its overflow, or 0 when none of it does.
- * @remarks `getBoundingClientRect` reports the full box of a clipped element, so a bar taller than
- * its frame still reads its own height there; this reading is the height a person sees. An
- * ancestor clips when the `clipsOverflow` helper says so, and its bottom edge is the one the
- * `readClipEdge` helper measures, so paint containment and an `overflow-clip-margin` length count.
- * @example
- * ```ts
- * readClippedBlock(bar) // the frame's height when the frame clips a taller bar
- * ```
- */
-export function readClippedBlock(element: Element): number {
-	const box = element.getBoundingClientRect()
-	let top = box.top
-	let bottom = box.bottom
-	for (let ancestor = element.parentElement; ancestor !== null; ancestor = ancestor.parentElement) {
-		if (!clipsOverflow(ancestor)) continue
-		top = Math.max(top, ancestor.getBoundingClientRect().top + ancestor.clientTop)
-		// The installed helper reports the edge in document coordinates; the box above is in viewport ones.
-		const edge = readClipEdge(ancestor)
-		if (edge !== undefined) bottom = Math.min(bottom, edge - window.scrollY)
-	}
-	return Math.max(0, bottom - top)
-}
-
-/**
  * Reads the key of each row a table binding draws under a root, in drawn order.
  * @param root - The subtree whose table bodies hold the rows.
  * @param mark - A selector that keeps only the rows holding a rendered element it matches. Default:
@@ -10558,27 +10127,4 @@ export function readLineBoxes(element: Element): readonly DOMRect[] {
 		boxes.push(...Array.from(range.getClientRects()).filter((box) => box.width > 0))
 	}
 	return boxes
-}
-
-/**
- * Collects the elements of a region that a forward Tab walk reaches from a starting element.
- * @param root - The region whose stops are collected; the walk ends where focus leaves it.
- * @param start - The element that takes focus first; it is not a stop.
- * @returns The region's Tab stops in order, including a scroll container Chromium focuses
- * automatically.
- * @throws Thrown when `start` cannot take focus.
- * @example
- * ```ts
- * const stops = await collectTabStops(screen, heading)
- * ```
- */
-export async function collectTabStops(
-	root: Element,
-	start: HTMLElement,
-): Promise<readonly Element[]> {
-	start.focus()
-	if (document.activeElement !== start) throw new Error('The start element cannot take focus')
-	await pressKeys('{Tab}')
-	const reached = await walkShowcaseFocus((focused) => !root.contains(focused))
-	return reached.filter((stop) => stop !== start && root.contains(stop))
 }

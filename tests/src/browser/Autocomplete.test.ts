@@ -14,10 +14,9 @@ import {
 	createVeneer,
 	createVeneerForm,
 } from '@src/browser'
-import { cdp, page, userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
-	isCDPSender,
 	readListboxOptions,
 	releaseTouch,
 	renderListboxFixture,
@@ -25,6 +24,7 @@ import {
 	tapTouch,
 } from '../../setupBrowser.js'
 import { adoptSheet } from '../../setupStyles.js'
+import { sendProtocol } from '@orkestrel/test/browser'
 
 const sheets: Array<{ release(): void }> = []
 beforeAll(() => {
@@ -56,13 +56,11 @@ describe('Autocomplete', () => {
 		active.host.setAttribute('data-vn-filter', 'none')
 		active.host.setAttribute('data-vn-debounce', 'invalid')
 		const field = createAutocomplete(active.host, { on: { query: queries.handler } })
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
 			active.input.focus()
 			await userEvent.keyboard('g')
 			await waitForCondition('query before composition', () => queries.count === 1)
-			await session.send('Input.imeSetComposition', {
+			await sendProtocol('Input.imeSetComposition', {
 				text: 'gd',
 				selectionStart: 2,
 				selectionEnd: 2,
@@ -70,7 +68,7 @@ describe('Autocomplete', () => {
 			expect(queries.calls[0]?.[0].detail.signal.aborted).toBe(true)
 			await waitForDelay(20)
 			expect(queries.count).toBe(1)
-			await session.send('Input.insertText', { text: 'gd' })
+			await sendProtocol('Input.insertText', { text: 'gd' })
 			await waitForCondition('query after composition', () => queries.count === 2)
 			field.hide()
 			expect(queries.calls[1]?.[0].detail.signal.aborted).toBe(true)
@@ -369,8 +367,6 @@ describe('Autocomplete', () => {
 		const blurs = createRecorder<readonly [FocusEvent]>()
 		fixture.input.addEventListener('blur', blurs.handler)
 		const autocomplete = createAutocomplete(fixture.host, { on: { change: changes.handler } })
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
 			fixture.input.focus()
 			await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
@@ -378,21 +374,20 @@ describe('Autocomplete', () => {
 				fixture.host.getBoundingClientRect().width,
 			)
 			expect(requireValue(fixture.options[0]).getBoundingClientRect().height).toBe(44)
-			await session.send('Emulation.setTouchEmulationEnabled', {
+			await sendProtocol('Emulation.setTouchEmulationEnabled', {
 				enabled: true,
 				maxTouchPoints: 1,
 			})
 			const option = requireValue(fixture.options[3])
-			await sendTouch(session, 'touchStart', option, { x: 40, y: 20 })
-			for (const y of [10, -10, -30, -50])
-				await sendTouch(session, 'touchMove', option, { x: 40, y })
-			await sendTouch(session, 'touchEnd')
+			await sendTouch('touchStart', option, { x: 40, y: 20 })
+			for (const y of [10, -10, -30, -50]) await sendTouch('touchMove', option, { x: 40, y })
+			await sendTouch('touchEnd')
 			await waitForCondition('the touch drag scrolls the frame', () => fixture.frame.scrollTop > 0)
 			expect(changes.count).toBe(0)
 			expect(autocomplete.visible).toBe(true)
 			expect(document.activeElement).toBe(fixture.input)
 			const target = requireValue(fixture.options[4])
-			await tapTouch(session, target)
+			await tapTouch(target)
 			await waitForCondition('the first tap commits', () => changes.count === 1)
 			expect(changes.calls[0]?.[0].detail).toMatchObject({ value: 'klaipeda', by: 'pointer' })
 			expect(fixture.input.value).toBe('klaipeda')
@@ -400,7 +395,7 @@ describe('Autocomplete', () => {
 			expect(blurs.count).toBe(0)
 			expect(autocomplete.visible).toBe(false)
 		} finally {
-			await releaseTouch(session)
+			await releaseTouch()
 			autocomplete.destroy()
 			fixture.root.remove()
 			await page.viewport(width, height)

@@ -10,12 +10,14 @@ import {
 	mount,
 	clickAccessible,
 	isRendered,
+	parkPointer,
 	readName,
 	readStates,
 	resolveRendered,
 	matchesColor,
 	parseCSSColor,
 	readBackdrop,
+	readColorContrast,
 	readContrast,
 	readPerception,
 	readRole,
@@ -76,7 +78,6 @@ import {
 	collectPlaceholderSubjects,
 	collectStateMarks,
 	collectTextSubjects,
-	readPlaceholderContrast,
 	fillStorage,
 	CONTRAST_LOOKS,
 	readFocusRing,
@@ -108,11 +109,11 @@ import {
 	readPanelLengths,
 	resolveSpecimen,
 	Z_INDEX_SELECTORS,
-	parkShowcasePointer,
 	readOutlineColors,
 	settleShowcaseScroll,
 	holdPreferenceFixture,
 } from '../../setupBrowser.js'
+import { scanSheetRules } from '../../setupStyles.js'
 import { Showcase } from '../../../app/browser/Showcase.js'
 
 beforeEach(() => {
@@ -617,7 +618,7 @@ describe('Showcase', () => {
 				// Control: a toast outside this page's ownership survives its departure.
 				expect(borrowed.visible).toBe(true)
 			} finally {
-				await parkShowcasePointer()
+				await parkPointer()
 				borrowed.destroy()
 				outside.remove()
 				showcase.destroy()
@@ -1302,7 +1303,7 @@ describe('Showcase', () => {
 					.toStrictEqual([])
 			}
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			showcase.destroy()
 			await page.viewport(original.width, original.height)
 		}
@@ -1325,7 +1326,7 @@ describe('Showcase', () => {
 			for (const width of [390, 1280]) {
 				await page.viewport(width, width === 390 ? 844 : 800)
 				await clickAccessible('button', 'Light')
-				await parkShowcasePointer()
+				await parkPointer()
 				await waitForFrame()
 				const layers = [...document.querySelectorAll('main *')].filter(
 					(element) => Number.parseFloat(getComputedStyle(element).zIndex) >= 3,
@@ -1413,7 +1414,7 @@ describe('Showcase', () => {
 				}
 			}
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			engine.destroy()
 			showcase.destroy()
 			await page.viewport(original.width, original.height)
@@ -1459,7 +1460,7 @@ describe('Showcase', () => {
 			engine.destroy()
 			expect(existing.destroyed).toBe(true)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			engine.destroy()
 			showcase.destroy()
 			main?.remove()
@@ -1534,7 +1535,7 @@ describe('Showcase', () => {
 			expect(Array.from(document.head.childNodes)).toStrictEqual([...head, after])
 			expect(host.textContent).toBe('.harbor-host { color: inherit; }')
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			showcase.destroy()
 			host.remove()
 			after.remove()
@@ -1574,7 +1575,7 @@ describe('Showcase', () => {
 			expect(root.getAttribute('data-vn-theme')).toBe('one-half')
 			expect(localStorage.getItem('veneer.workbench.pack')).toBe('one-half')
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			showcase.destroy()
 			localStorage.removeItem(PACK_STORAGE)
 		}
@@ -1674,7 +1675,7 @@ describe('Showcase', () => {
 				matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS.dark),
 			).toBe(true)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			showcase.destroy()
 			localStorage.removeItem(PACK_STORAGE)
 		}
@@ -1721,7 +1722,7 @@ describe('Showcase', () => {
 			expect(localStorage.getItem('veneer.workbench.pack')).toBe('one-half')
 		} finally {
 			for (const key of keys) localStorage.removeItem(key)
-			await parkShowcasePointer()
+			await parkPointer()
 			showcase.destroy()
 			localStorage.removeItem(PACK_STORAGE)
 		}
@@ -1743,7 +1744,7 @@ describe('Showcase', () => {
 			] as const) {
 				await clickAccessible('button', theme)
 				await applyPack(pack)
-				await parkShowcasePointer()
+				await parkPointer()
 				await waitForCondition(
 					'the header buttons finish their color transitions',
 					() =>
@@ -1799,7 +1800,7 @@ describe('Showcase', () => {
 				expect(readContrast(jump)).toBeGreaterThanOrEqual(4.5)
 				expect(jumping.contrast.hover).toBeGreaterThanOrEqual(4.5)
 				expect(jumping.contrast.press).toBeGreaterThanOrEqual(4.5)
-				await parkShowcasePointer()
+				await parkPointer()
 				const summary = requireValue(
 					document.querySelector('button[aria-controls="contents-panel"]'),
 				)
@@ -1810,7 +1811,7 @@ describe('Showcase', () => {
 				)
 				expect(readContrast(summary)).toBeGreaterThanOrEqual(4.5)
 				await openContents()
-				await parkShowcasePointer()
+				await parkPointer()
 				await waitForCondition(
 					'the expanded Contents summary finishes its color transition',
 					() => readStates(summary).includes('expanded') && summary.getAnimations().length === 0,
@@ -1844,7 +1845,6 @@ describe('Showcase', () => {
 				)
 			}
 		} finally {
-			await parkShowcasePointer()
 			await releasePointer()
 			showcase.destroy()
 			localStorage.removeItem(PACK_STORAGE)
@@ -1893,7 +1893,7 @@ describe('Showcase', () => {
 							subject: `${field.localName}${field.id === '' ? '' : `#${field.id}`} placeholder "${readName(field)}"`,
 							foreground: getComputedStyle(field, '::placeholder').color,
 							background: `rgba(${readBackdrop(field, surface).join(', ')})`,
-							ratio: readPlaceholderContrast(field),
+							ratio: readColorContrast(field, readStyle(field, 'color', '::placeholder')),
 							bootstrap: undefined,
 						})),
 					]
@@ -1958,7 +1958,7 @@ describe('Showcase', () => {
 			}
 			expect(failures).toEqual([])
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			showcase.destroy()
 			localStorage.removeItem(PACK_STORAGE)
 			await page.viewport(original.width, original.height)
@@ -2023,7 +2023,7 @@ describe('Showcase', () => {
 			console.info('Focus ring sweep', JSON.stringify({ reached, failures: failures.length }))
 			expect(failures).toEqual([])
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			showcase.destroy()
 			localStorage.removeItem(PACK_STORAGE)
 			await page.viewport(original.width, original.height)
@@ -2108,7 +2108,7 @@ describe('Showcase', () => {
 						}
 					}
 				} finally {
-					await parkShowcasePointer()
+					await parkPointer()
 					showcase.destroy()
 					localStorage.removeItem(PACK_STORAGE)
 				}
@@ -2407,7 +2407,6 @@ describe('Showcase', () => {
 					planted.classList.remove('text-body-emphasis')
 				}
 			} finally {
-				await parkShowcasePointer()
 				await releasePointer()
 				showcase.destroy()
 				await page.viewport(original.width, original.height)
@@ -2500,7 +2499,7 @@ describe('Showcase', () => {
 					if (input !== undefined && !(input instanceof HTMLInputElement))
 						throw new Error('Document name is not an input')
 					const filename = input?.value
-					await parkShowcasePointer()
+					await parkPointer()
 					await waitForAnimations(target, COMPONENT_WAIT)
 					const resting = {
 						background: readStyle(target, 'background-color'),
@@ -2592,7 +2591,7 @@ describe('Showcase', () => {
 				expect(editor).toHaveProperty('rows', innerWidth >= 992 ? 14 : 10)
 				if (theme.value === 'dark') {
 					const control = resolveRendered('button', 'New')
-					await parkShowcasePointer()
+					await parkPointer()
 					await waitForAnimations(control, COMPONENT_WAIT)
 					const prior = control.style.cssText
 					const background = readStyle(control, 'background-color')
@@ -2631,7 +2630,6 @@ describe('Showcase', () => {
 					}),
 				)
 			} finally {
-				await parkShowcasePointer()
 				await releasePointer()
 				showcase.destroy()
 			}
@@ -2701,7 +2699,7 @@ describe('Showcase', () => {
 					Array.from(document.body.children),
 				]).toStrictEqual(before)
 			} finally {
-				await parkShowcasePointer()
+				await parkPointer()
 				showcase.destroy()
 				localStorage.removeItem(PACK_STORAGE)
 				document.title = title
@@ -2728,7 +2726,7 @@ describe('Showcase', () => {
 				for (const theme of ['Light', 'Dark']) {
 					await clickAccessible('button', theme)
 					await applyPack(theme === 'Dark')
-					await parkShowcasePointer()
+					await parkPointer()
 					await waitForFrame()
 					const box = header.getBoundingClientRect()
 					expect(box.height).toBeLessThanOrEqual(innerHeight * 0.3)
@@ -2816,7 +2814,7 @@ describe('Showcase', () => {
 				}
 			}
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			showcase.destroy()
 			localStorage.removeItem(PACK_STORAGE)
 			await page.viewport(original.width, original.height)
@@ -3149,7 +3147,7 @@ describe('Showcase', () => {
 				)
 			}
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			showcase.destroy()
 			history.replaceState(null, '', href)
 			await page.viewport(original.width, original.height)
@@ -3215,7 +3213,7 @@ describe('Showcase', () => {
 			await clickAccessible('button', 'Dark')
 			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark')
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			showcase.destroy()
 		}
 	})
@@ -3241,7 +3239,7 @@ describe('Showcase', () => {
 			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark')
 			expect(readPerception('Showcase state')).toBe('Dark color mode')
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			showcase.destroy()
 		}
 	})
@@ -3261,7 +3259,7 @@ describe('Showcase', () => {
 			showcase.destroy()
 			expect(document.title).toBe(title)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			showcase.destroy()
 		}
 	})
@@ -3306,7 +3304,7 @@ describe('Showcase', () => {
 			trigger.click()
 			expect(toast.visible).toBe(false)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			showcase.destroy()
 			createVeneer(document, { plugins: createBootstrapPlugins() }).destroy()
 		}
@@ -3332,7 +3330,7 @@ describe('Showcase', () => {
 			await clickContents('Accordion')
 			expect(location.hash).toBe('#accordion')
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			showcase.destroy()
 			history.replaceState(null, '', href)
 		}
@@ -3391,7 +3389,7 @@ describe('Showcase', () => {
 			expect(bootstrap.isConnected).toBe(false)
 			expect(styles.isConnected).toBe(false)
 		} finally {
-			await parkShowcasePointer()
+			await parkPointer()
 			showcase.destroy()
 		}
 	})
@@ -3862,7 +3860,7 @@ describe('Go to', () => {
 				await applyTheme(theme)
 				await clickContents('Buttons')
 				if (width < 992) await openContents()
-				await parkShowcasePointer()
+				await parkPointer()
 				const link = requireValue(
 					document.querySelector<HTMLElement>('#contents-panel a[aria-current="location"]'),
 				)
@@ -4103,7 +4101,7 @@ describe('workbench styles', () => {
 				await applyTheme(theme)
 				for (const name of EXAMPLE_SECTIONS.map(({ title }) => title)) {
 					await clickContents(name)
-					await parkShowcasePointer()
+					await parkPointer()
 					const link = requireValue(
 						document.querySelector<HTMLElement>(
 							'[data-workbench-examples] a[aria-current="location"]',
@@ -4134,7 +4132,7 @@ describe('workbench styles', () => {
 				// The current row's link is Bootstrap's active pill and reads in the pill's own ink.
 				const row = requireValue(current.parentElement)
 				expect(row.getAttribute('aria-current')).toBe('location')
-				await parkShowcasePointer()
+				await parkPointer()
 				// The link's color transition settles before its ink is read.
 				await waitForAnimations(current)
 				expect(
@@ -4155,7 +4153,6 @@ describe('workbench styles', () => {
 				expect(idle.hasAttribute('aria-current')).toBe(false)
 				expect(idle.classList.contains('link-body-emphasis')).toBe(true)
 			} finally {
-				await parkShowcasePointer()
 				await releasePointer()
 				await page.viewport(original.width, original.height)
 			}
@@ -4198,7 +4195,7 @@ describe('workbench styles', () => {
 						() => rows().some((row) => row.classList.contains('active')),
 						COMPONENT_WAIT,
 					)
-					await parkShowcasePointer()
+					await parkPointer()
 					const active = requireValue(rows().find((row) => row.classList.contains('active')))
 					const rest = requireValue(rows().find((row) => !row.classList.contains('active')))
 					await waitForAnimations(active)
@@ -4218,7 +4215,7 @@ describe('workbench styles', () => {
 					readings.map((reading) => [...reading.slice(0, 2), true, true, true, true, true]),
 				)
 			} finally {
-				await parkShowcasePointer()
+				await parkPointer()
 				await page.viewport(original.width, original.height)
 			}
 		},
@@ -4313,35 +4310,16 @@ const BOOTSTRAP_KINDS: ReadonlySet<string | undefined> = new Set([
 	'veneer-engine',
 ])
 
-/** Reads the selectors a rule list declares inside the elements layer, pseudo-elements cut. */
-function collectElementSelectors(rules: CSSRuleList, inside: boolean): readonly string[] {
-	return [...rules].flatMap((rule) => {
-		if (rule instanceof CSSLayerBlockRule)
-			return collectElementSelectors(rule.cssRules, inside || rule.name === 'elements')
-		if (rule instanceof CSSStyleRule)
-			return inside ? [rule.selectorText.replaceAll(/::[-\w]+(\([^)]*\))?/gu, '')] : []
-		if (rule instanceof CSSGroupingRule) return collectElementSelectors(rule.cssRules, inside)
-		return []
-	})
-}
-
-/** Reads each style rule a rule list declares, with the layer that holds it. */
-function collectLayerRules(
-	rules: CSSRuleList,
-	layer: string,
-): ReadonlyArray<{ readonly layer: string; readonly rule: CSSStyleRule }> {
-	return [...rules].flatMap((rule) => {
-		if (rule instanceof CSSLayerBlockRule) return collectLayerRules(rule.cssRules, rule.name)
-		if (rule instanceof CSSStyleRule) return [{ layer, rule }]
-		if (rule instanceof CSSGroupingRule) return collectLayerRules(rule.cssRules, layer)
-		return []
-	})
-}
-
 const STYLES = new CSSStyleSheet()
 STYLES.replaceSync(stylesSheet)
+// Each style rule of the built sheet, with the qualified layer that holds it.
+const STYLE_RULES = scanSheetRules(STYLES).flatMap(({ rule, layer }) =>
+	rule instanceof CSSStyleRule ? [{ rule, layer }] : [],
+)
 // The built sheet's elements layer is Veneer's default skin for an unclassed element.
-const ELEMENT_SELECTORS: readonly string[] = collectElementSelectors(STYLES.cssRules, false)
+const ELEMENT_SELECTORS: readonly string[] = STYLE_RULES.filter(
+	({ layer }) => layer?.split('.').includes('elements') === true,
+).map(({ rule }) => rule.selectorText.replaceAll(/::[-\w]+(\([^)]*\))?/gu, ''))
 const CANCEL = '::-webkit-search-cancel-button'
 
 /** Lists what in one subtree only Veneer provides: classes, attributes, tokens, commands, exports, and element defaults. */
@@ -4496,7 +4474,7 @@ describe('native search cancel control', () => {
 
 	it('hides the native cancel control only on a search field that a Clear button follows', async () => {
 		// The engine resolves no computed style for this pseudo-element, so the proof reads the rule.
-		const hidden = collectLayerRules(STYLES.cssRules, '').filter(
+		const hidden = STYLE_RULES.filter(
 			({ rule }) =>
 				rule.selectorText.includes(CANCEL) && rule.style.getPropertyValue('display') === 'none',
 		)

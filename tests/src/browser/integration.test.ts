@@ -1,5 +1,5 @@
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
-import { build, render } from '@orkestrel/test/browser'
+import { build, render, sendProtocol } from '@orkestrel/test/browser'
 import {
 	createAlert,
 	createBootstrapPlugins,
@@ -28,14 +28,13 @@ import {
 	readTouchListeners,
 	DepartureLedger,
 } from '../../setupBrowser.js'
-import { cdp } from 'vitest/browser'
 import { readDepartures } from '../../setup.js'
 import 'bootstrap/dist/css/bootstrap.css'
 import guide from '../../../guides/veneer.md?raw'
 
 describe('browser composition', () => {
 	it('retains each touch workaround owner through overlap and first release', async () => {
-		await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 		const markup =
 			'<section><button title="Hint" data-bs-animation="false">Hint</button><div class="dropdown"><button data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu">Menu</div></div></section>'
 		const native = await createOracle({ plugin: 'Tooltip', markup })
@@ -109,7 +108,7 @@ describe('browser composition', () => {
 			dropdown.destroy()
 			native.destroy()
 			oracle.destroy()
-			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		}
 	})
 	it('restores and migrates a single replacement tip title with Bootstrap final state', async () => {

@@ -8,6 +8,7 @@ import {
 	parseColor,
 	parseCSSColor,
 	pressKeys,
+	readColorContrast,
 	readStyle,
 	readToken,
 	releaseMedia,
@@ -16,7 +17,7 @@ import {
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { CONTRAST_LOOKS, readColorContrast, renderResizerLook } from '../../../setupBrowser.js'
+import { CONTRAST_LOOKS, renderResizerLook } from '../../../setupBrowser.js'
 import { adoptSheet, readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()

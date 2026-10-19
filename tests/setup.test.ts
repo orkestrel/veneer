@@ -521,7 +521,6 @@ import {
 	CLASS_EXPECTATIONS,
 	ENGINE_SAMPLE,
 	isEngineRecord,
-	collectSelectorClasses,
 	joinKeys,
 	collectPaths,
 	collectInventoryClasses,
@@ -735,41 +734,6 @@ describe('class projections', () => {
 			'Citation text differs: root at node_modules/bootstrap/js/src/sample.js:1',
 		])
 	})
-	it('reads every selector token, excludes quoted and attribute text, and decodes escapes', () => {
-		expect(
-			collectSelectorClasses(
-				'.panel.active:is(.child, .other):not([title=".false"]) > .-offset, .panel',
-			),
-		).toEqual(['-offset', 'active', 'child', 'other', 'panel'])
-		expect(
-			collectSelectorClasses(
-				String.raw`.\31 0, .a\:b, .\000061 lpha, .x\00002e y, .café, .\0 , .\110000 `,
-			),
-		).toEqual(['10', 'a:b', 'alpha', 'café', 'x.y', '�'])
-		expect(
-			collectSelectorClasses(
-				String.raw`[title='escaped\' .false'][data-value=\.ignored] .real /* .comment */ :lang('.string')`,
-			),
-		).toEqual(['real'])
-		expect(collectSelectorClasses(String.raw`type\.not-a-class #id\.not-a-class .actual`)).toEqual([
-			'actual',
-		])
-		expect(collectSelectorClasses('')).toEqual([])
-		for (const selector of [
-			'.valid { color: red }',
-			'.valid[',
-			'.valid]',
-			'.valid:not(',
-			'.valid)',
-			'.valid\\',
-			'.1bad',
-			'.valid/*',
-			'.valid[title="x]',
-			'.valid[[]]',
-		])
-			expect(() => collectSelectorClasses(selector)).toThrow('Unreadable selector')
-	})
-
 	it('derives canonical paths and refuses duplicate, empty, and base-conflicting names', () => {
 		expect(collectPaths(['btn-primary', 'lh-base', 'btn', 'w-25', 'base'])).toEqual([
 			[['base', 'base'], 'base'],

@@ -9,10 +9,11 @@ import {
 	readToken,
 	releaseMedia,
 	stageMedia,
+	readAccessibilityNode,
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { adoptSheet } from '../../../setupStyles.js'
-import { readAXNode, renderTreeFixture } from '../../../setupBrowser.js'
+import { renderTreeFixture } from '../../../setupBrowser.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())
@@ -46,7 +47,7 @@ describe('tree composables', () => {
 				const closed = readStyle(parent, 'transform', '::before')
 				parent.setAttribute('aria-expanded', 'true')
 				expect(readStyle(parent, 'transform', '::before')).not.toBe(closed)
-				expect((await readAXNode(parent)).name).toBe('Projects')
+				expect((await readAccessibilityNode(parent)).name).toBe('Projects')
 				parent.setAttribute('aria-expanded', 'false')
 			}
 		}

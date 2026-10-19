@@ -1,8 +1,8 @@
 import type { TimeEventMap } from '@src/browser'
 import { createRecorder, waitForDelay, requireValue, waitForCondition } from '@orkestrel/test'
 import { TIME_EVENTS, createTime } from '@src/browser'
-import { cdp } from 'vitest/browser'
 import { expect, it } from 'vitest'
+import { sendProtocol } from '@orkestrel/test/browser'
 
 it.each([-1, 1])(
 	'writes each magnitude with direction %s and preserves attributes',
@@ -195,7 +195,7 @@ it('reads visibility support and proves release and re-arm through public lifecy
 	host.dateTime = new Date().toISOString()
 	const time = createTime(host)
 	try {
-		await cdp().send('Emulation.setFocusEmulationEnabled', { enabled: false })
+		await sendProtocol('Emulation.setFocusEmulationEnabled', { enabled: false })
 		const before = document.visibilityState
 		document.dispatchEvent(new Event('visibilitychange'))
 		expect(document.visibilityState).toBe(before)
