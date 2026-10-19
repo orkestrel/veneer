@@ -3481,7 +3481,7 @@ attributes. It observes direct child changes; call `refresh()` after changing au
 Teardown removes adopted lazy rows still in the host, restores still-owned attribute values, and
 releases listeners and registry ownership.
 The `projects flat hierarchy metadata and roving focus without changing selection` case reads
-role, level, focus, and expansion through `readAXNode`. Chromium's accessibility protocol omits
+role, level, focus, and expansion through `readAccessibilityNode`. Chromium's accessibility protocol omits
 `setsize` and `posinset`; those attributes have DOM assertions, not a platform accessibility reading.
 
 The sheet derives indentation from typed `attr(aria-level)` and `--vn-tree-indent`, with a 1.25rem

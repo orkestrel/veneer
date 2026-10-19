@@ -1,6 +1,12 @@
 import type { DragEventMap, DragOptions, DragProposal } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { createDragEvent, createPointerEvent, render } from '@orkestrel/test/browser'
+import {
+	createDragEvent,
+	createPointerEvent,
+	render,
+	sendProtocol,
+	readProtocolPoint,
+} from '@orkestrel/test/browser'
 import {
 	DRAG_EVENTS,
 	DRAG_SLOP,
@@ -9,18 +15,16 @@ import {
 	createVeneer,
 	readDragKeys,
 } from '@src/browser'
-import { cdp, userEvent } from 'vitest/browser'
+import { userEvent } from 'vitest/browser'
 import { expect, it } from 'vitest'
 import {
 	DRAG_AXIS_CASES,
 	DRAG_SCROLL_CASES,
 	readDragListeners,
-	isCDPSender,
 	readCDPField,
 	startNativeDrag,
 	moveNativeDrag,
 	releaseNativeDrag,
-	readCDPPoint,
 	readDragNames,
 	renderDragGroup,
 	DRAG_TOUCH_ACTIONS,
@@ -426,13 +430,11 @@ it('releases a hovered peer that ends during cancellation cleanup before its nex
 		},
 		{ once: true },
 	)
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await startTouchDrag(session, grip)
-		await moveTouchDrag(session, target, { x: 10, y: 20 })
+		await startTouchDrag(grip)
+		await moveTouchDrag(target, { x: 10, y: 20 })
 		expect(target.hasAttribute('data-vn-over')).toBe(true)
-		await sendTouch(session, 'touchCancel')
+		await sendTouch('touchCancel')
 		expect(reactions.calls).toEqual([[0]])
 		expect(Array.from(source.children)).toEqual(originalSource)
 		expect(Array.from(target.children)).toEqual(originalTarget)
@@ -451,7 +453,7 @@ it('releases a hovered peer that ends during cancellation cleanup before its nex
 			'moved',
 		])
 	} finally {
-		await releaseTouch(session)
+		await releaseTouch()
 		scope.destroy()
 		sourceController.destroy()
 		targetController.destroy()
@@ -572,14 +574,12 @@ it.each(['mouse', 'touch', 'pen'])(
 				}),
 			],
 		})
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
-			if (input === 'mouse') await startNativeDrag(session, grip)
-			else if (input === 'touch') await startTouchDrag(session, grip)
+			if (input === 'mouse') await startNativeDrag(grip)
+			else if (input === 'touch') await startTouchDrag(grip)
 			else {
-				await sendPen(session, 'mousePressed', grip)
-				await sendPen(session, 'mouseMoved', grip, { x: 10, y: 32 })
+				await sendPen('mousePressed', grip)
+				await sendPen('mouseMoved', grip, { x: 10, y: 32 })
 			}
 			await waitForCondition(
 				'both group members are painted',
@@ -587,19 +587,19 @@ it.each(['mouse', 'touch', 'pen'])(
 			)
 			selected = [middle]
 			if (input === 'mouse') {
-				await moveNativeDrag(session, target, { x: 10, y: 40 })
-				await session.send('Input.dispatchMouseEvent', {
+				await moveNativeDrag(target, { x: 10, y: 40 })
+				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mouseReleased',
-					...readCDPPoint(target, { x: 10, y: 40 }),
+					...readProtocolPoint(target, { x: 10, y: 40 }),
 					button: 'left',
 					buttons: 0,
 				})
 			} else if (input === 'touch') {
-				await moveTouchDrag(session, target, { x: 10, y: 40 })
-				await sendTouch(session, 'touchEnd')
+				await moveTouchDrag(target, { x: 10, y: 40 })
+				await sendTouch('touchEnd')
 			} else {
-				await sendPen(session, 'mouseMoved', target, { x: 10, y: 40 })
-				await sendPen(session, 'mouseReleased', target, { x: 10, y: 40 })
+				await sendPen('mouseMoved', target, { x: 10, y: 40 })
+				await sendPen('mouseReleased', target, { x: 10, y: 40 })
 			}
 			await waitForCondition('the grouped gesture ends', () => ends.count === 1)
 			expect(Array.from(source.children)).toEqual([middle])
@@ -616,8 +616,8 @@ it.each(['mouse', 'touch', 'pen'])(
 			expect(ends.calls[0]?.[0].detail.outcome).toBe('moved')
 			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 		} finally {
-			await releaseNativeDrag(session)
-			await releaseTouch(session)
+			await releaseNativeDrag()
+			await releaseTouch()
 			scope.destroy()
 			root.remove()
 		}
@@ -640,19 +640,17 @@ it('refuses a stale source group after a real touch starts', async () => {
 			}),
 		],
 	})
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await startTouchDrag(session, grip)
+		await startTouchDrag(grip)
 		source.append(first)
-		await moveTouchDrag(session, target, { x: 10, y: 40 })
-		await sendTouch(session, 'touchEnd')
+		await moveTouchDrag(target, { x: 10, y: 40 })
+		await sendTouch('touchEnd')
 		await waitForCondition('the stale group ends', () => ends.count === 1)
 		expect(moves.count).toBe(0)
 		expect(ends.calls[0]?.[0].detail.outcome).toBe('interrupted')
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 	} finally {
-		await releaseTouch(session)
+		await releaseTouch()
 		scope.destroy()
 		root.remove()
 	}
@@ -1264,12 +1262,10 @@ it('moves an item into a group host by touch with the native event contract', as
 	for (const name of Object.values(DRAG_EVENTS)) root.addEventListener(name, events.handler)
 	root.addEventListener('pointerdown', pointers.handler)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await startTouchDrag(session, grip)
-		await moveTouchDrag(session, target, { x: 120, y: 30 })
-		await sendTouch(session, 'touchEnd')
+		await startTouchDrag(grip)
+		await moveTouchDrag(target, { x: 120, y: 30 })
+		await sendTouch('touchEnd')
 		await waitForCondition('the source ends the crossing', () =>
 			events.calls.some(([event]) => event.type === DRAG_EVENTS.end),
 		)
@@ -1293,7 +1289,7 @@ it('moves an item into a group host by touch with the native event contract', as
 		expect(source.hasPointerCapture(requireValue(pointers.calls[0])[0].pointerId)).toBe(false)
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 	} finally {
-		await releaseTouch(session)
+		await releaseTouch()
 		scope.destroy()
 		root.remove()
 	}
@@ -1303,23 +1299,21 @@ it('moves the over state and insert edge to the group host under the touch and c
 	const { root, source, target, grip } = renderTouchGroup()
 	document.body.append(root)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await startTouchDrag(session, grip)
-		await moveTouchDrag(session, source, { x: 120, y: 110 })
+		await startTouchDrag(grip)
+		await moveTouchDrag(source, { x: 120, y: 110 })
 		expect(Array.from(root.querySelectorAll('[data-vn-over]'))).toEqual([source])
 		expect(source.lastElementChild?.getAttribute('data-vn-insert')).toBe('bottom')
-		await moveTouchDrag(session, target, { x: 120, y: 30 })
+		await moveTouchDrag(target, { x: 120, y: 30 })
 		expect(Array.from(root.querySelectorAll('[data-vn-over]'))).toEqual([target])
 		expect(source.querySelector('[data-vn-insert]')).toBeNull()
 		expect(target.lastElementChild?.getAttribute('data-vn-insert')).toBe('top')
-		await moveTouchDrag(session, source, { x: 120, y: 110 })
+		await moveTouchDrag(source, { x: 120, y: 110 })
 		expect(Array.from(root.querySelectorAll('[data-vn-over]'))).toEqual([source])
 		expect(target.querySelector('[data-vn-insert]')).toBeNull()
 		expect(source.lastElementChild?.getAttribute('data-vn-insert')).toBe('bottom')
 	} finally {
-		await releaseTouch(session)
+		await releaseTouch()
 		scope.destroy()
 		root.remove()
 	}
@@ -1332,14 +1326,12 @@ it('drops by touch into an empty group host and names the target in the announce
 	const moves = createRecorder<readonly [Event]>()
 	root.addEventListener(DRAG_EVENTS.move, moves.handler)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await startTouchDrag(session, grip)
-		await moveTouchDrag(session, target, { x: 120, y: 30 })
+		await startTouchDrag(grip)
+		await moveTouchDrag(target, { x: 120, y: 30 })
 		expect(target.hasAttribute('data-vn-over')).toBe(true)
 		expect(root.querySelector('[data-vn-insert]')).toBeNull()
-		await sendTouch(session, 'touchEnd')
+		await sendTouch('touchEnd')
 		expect(item.parentElement).toBe(target)
 		expect(moves.calls[0]?.[0]).toMatchObject({
 			target,
@@ -1350,7 +1342,7 @@ it('drops by touch into an empty group host and names the target in the announce
 			.toBe('Moved to Loading dock, position 1 of 1')
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 	} finally {
-		await releaseTouch(session)
+		await releaseTouch()
 		scope.destroy()
 		root.remove()
 	}
@@ -1367,20 +1359,18 @@ it.each(DRAG_CROSS_ENDINGS)(
 		root.addEventListener('pointerdown', pointers.handler)
 		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
 		const drag = createDrag(source)
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
-			await startTouchDrag(session, grip)
-			await moveTouchDrag(session, target, { x: 120, y: 30 })
+			await startTouchDrag(grip)
+			await moveTouchDrag(target, { x: 120, y: 30 })
 			expect(target.hasAttribute('data-vn-over')).toBe(true)
 			expect(target.querySelector('[data-vn-insert]')).not.toBeNull()
 			const pointer = requireValue(pointers.calls[0])[0].pointerId
-			if (ending === 'touchCancel') await sendTouch(session, 'touchCancel')
+			if (ending === 'touchCancel') await sendTouch('touchCancel')
 			else if (ending === 'Escape') await userEvent.keyboard('{Escape}')
 			else if (ending === 'destroy') drag.destroy()
 			else {
 				source.releasePointerCapture(pointer)
-				await moveTouchDrag(session, target, { x: 121, y: 30 })
+				await moveTouchDrag(target, { x: 121, y: 30 })
 			}
 			expect(source.hasPointerCapture(pointer)).toBe(false)
 			expect(item.parentElement).toBe(source)
@@ -1394,7 +1384,7 @@ it.each(DRAG_CROSS_ENDINGS)(
 				ending === 'destroy' ? [] : [{ anchor: item, members: [item], outcome: 'unchanged' }],
 			)
 		} finally {
-			await releaseTouch(session)
+			await releaseTouch()
 			drag.destroy()
 			scope.destroy()
 			root.remove()
@@ -1411,12 +1401,10 @@ it('leaves both hosts unchanged when the target prevents a touch move and ends o
 	root.addEventListener(DRAG_EVENTS.move, events.handler)
 	root.addEventListener(DRAG_EVENTS.end, events.handler)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await startTouchDrag(session, grip)
-		await moveTouchDrag(session, target, { x: 120, y: 30 })
-		await sendTouch(session, 'touchEnd')
+		await startTouchDrag(grip)
+		await moveTouchDrag(target, { x: 120, y: 30 })
+		await sendTouch('touchEnd')
 		expect(events.calls).toEqual([
 			[expect.objectContaining({ type: DRAG_EVENTS.move, target, defaultPrevented: true })],
 			[
@@ -1430,7 +1418,7 @@ it('leaves both hosts unchanged when the target prevents a touch move and ends o
 		expect([...source.children, ...target.children]).toEqual(children)
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 	} finally {
-		await releaseTouch(session)
+		await releaseTouch()
 		scope.destroy()
 		root.remove()
 	}
@@ -1441,21 +1429,19 @@ it('scrolls the group host under the touch on each move in its edge zone', async
 	target.style.cssText += ';min-height:0;max-height:50px;overflow:auto'
 	document.body.append(root)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
 		expect(target.scrollHeight).toBeGreaterThan(target.clientHeight)
 		const pageTop = scrollY
-		await startTouchDrag(session, grip)
-		await moveTouchDrag(session, target, { x: 120, y: 46 })
+		await startTouchDrag(grip)
+		await moveTouchDrag(target, { x: 120, y: 46 })
 		expect(target.scrollTop).toBeGreaterThan(0)
 		const stepped = target.scrollTop
-		await moveTouchDrag(session, target, { x: 120, y: 47 })
+		await moveTouchDrag(target, { x: 120, y: 47 })
 		expect(target.scrollTop).toBeGreaterThan(stepped)
 		expect(source.scrollTop).toBe(0)
 		expect(scrollY).toBe(pageTop)
 	} finally {
-		await releaseTouch(session)
+		await releaseTouch()
 		scope.destroy()
 		root.remove()
 	}
@@ -1467,16 +1453,14 @@ it('scrolls the page outside every host while a scrollable source column keeps s
 	root.style.height = '200vh'
 	document.body.append(root)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
 		scrollTo({ top: 0, behavior: 'instant' })
 		expect(source.scrollHeight).toBeGreaterThan(source.clientHeight)
-		await startTouchDrag(session, grip)
+		await startTouchDrag(grip)
 		const before = source.scrollTop
 		const point = { x: innerWidth - 10, y: innerHeight - 4 }
 		expect(document.elementFromPoint(point.x, point.y)?.closest('[data-vn-drag]')).toBeNull()
-		await moveTouchDrag(session, source, {
+		await moveTouchDrag(source, {
 			x: point.x - source.getBoundingClientRect().left,
 			y: point.y - source.getBoundingClientRect().top,
 		})
@@ -1486,7 +1470,7 @@ it('scrolls the page outside every host while a scrollable source column keeps s
 		await waitForDelay(100)
 		expect(scrollY).toBe(held)
 	} finally {
-		await releaseTouch(session)
+		await releaseTouch()
 		scope.destroy()
 		root.remove()
 		scrollTo({ top: 0, behavior: 'instant' })
@@ -1503,18 +1487,16 @@ it('moves an item into another group host by pen and prevents a competing native
 	root.addEventListener('dragstart', natives.handler)
 	root.addEventListener('pointerdown', pointers.handler)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await sendPen(session, 'mousePressed', grip, { x: 10, y: 10 })
+		await sendPen('mousePressed', grip, { x: 10, y: 10 })
 		// Chromium can deliver pen pointers without a native dragstart; exercise the collision explicitly.
 		const native = createDragEvent('dragstart')
 		grip.dispatchEvent(native)
 		expect(native.defaultPrevented).toBe(true)
 		for (const step of [4, 10, DRAG_SLOP + 1])
-			await sendPen(session, 'mouseMoved', grip, { x: 10, y: 10 + step })
-		await sendPen(session, 'mouseMoved', target, { x: 120, y: 30 })
-		await sendPen(session, 'mouseReleased', target, { x: 120, y: 30 })
+			await sendPen('mouseMoved', grip, { x: 10, y: 10 + step })
+		await sendPen('mouseMoved', target, { x: 120, y: 30 })
+		await sendPen('mouseReleased', target, { x: 120, y: 30 })
 		expect(item.parentElement).toBe(target)
 		expect(readDragNames(source)).toEqual(['Trail boots', 'Gift wrap'])
 		expect(readDragNames(target)).toEqual(['Garden hose', 'Desk lamp', 'Book bundle'])
@@ -1535,7 +1517,7 @@ it('moves an item into another group host by pen and prevents a competing native
 		expect(source.hasPointerCapture(requireValue(pointers.calls[0])[0].pointerId)).toBe(false)
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 	} finally {
-		await releaseNativeDrag(session)
+		await releaseNativeDrag()
 		scope.destroy()
 		root.remove()
 	}
@@ -1547,11 +1529,9 @@ it('keeps a touch crossing and the target over state through an unrelated native
 	const outside = document.createElement('div')
 	root.append(outside)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await startTouchDrag(session, grip)
-		await moveTouchDrag(session, target, { x: 120, y: 30 })
+		await startTouchDrag(grip)
+		await moveTouchDrag(target, { x: 120, y: 30 })
 		expect(target.hasAttribute('data-vn-over')).toBe(true)
 		const adjacent = requireValue(target.querySelector('[data-vn-insert]'))
 		outside.dispatchEvent(createDragEvent('drop'))
@@ -1560,11 +1540,11 @@ it('keeps a touch crossing and the target over state through an unrelated native
 		outside.dispatchEvent(createDragEvent('dragend'))
 		expect(target.hasAttribute('data-vn-over')).toBe(true)
 		expect(adjacent.getAttribute('data-vn-insert')).toBe('top')
-		await sendTouch(session, 'touchEnd')
+		await sendTouch('touchEnd')
 		expect(item.parentElement).toBe(target)
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 	} finally {
-		await releaseTouch(session)
+		await releaseTouch()
 		scope.destroy()
 		root.remove()
 	}
@@ -1581,19 +1561,20 @@ it('refuses a touch press that lands while another touch is down and a pen press
 	root.addEventListener(DRAG_EVENTS.start, starts.handler)
 	root.addEventListener('pointerdown', pointers.handler)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 })
-		const outside = { ...readCDPPoint(beside, { x: 20, y: 20 }), id: 1 }
-		await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [outside] })
-		await session.send('Input.dispatchTouchEvent', {
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 })
+		const outside = { ...readProtocolPoint(beside, { x: 20, y: 20 }), id: 1 }
+		await sendProtocol('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [outside] })
+		await sendProtocol('Input.dispatchTouchEvent', {
 			type: 'touchStart',
-			touchPoints: [outside, { ...readCDPPoint(grip, { x: 20, y: 20 }), id: 2 }],
+			touchPoints: [outside, { ...readProtocolPoint(grip, { x: 20, y: 20 }), id: 2 }],
 		})
-		await session.send('Input.dispatchTouchEvent', {
+		await sendProtocol('Input.dispatchTouchEvent', {
 			type: 'touchMove',
-			touchPoints: [outside, { ...readCDPPoint(grip, { x: 20, y: 20 + DRAG_SLOP + 1 }), id: 2 }],
+			touchPoints: [
+				outside,
+				{ ...readProtocolPoint(grip, { x: 20, y: 20 + DRAG_SLOP + 1 }), id: 2 },
+			],
 		})
 		await waitForCondition('the second touch reaches the grip', () =>
 			pointers.calls.some(([event]) => event.target === grip),
@@ -1601,7 +1582,7 @@ it('refuses a touch press that lands while another touch is down and a pen press
 		const press = requireValue(pointers.calls.find(([event]) => event.target === grip))[0]
 		expect(press.isPrimary).toBe(false)
 		expect(host.hasPointerCapture(press.pointerId)).toBe(false)
-		await sendTouch(session, 'touchEnd')
+		await sendTouch('touchEnd')
 		expect(starts.count).toBe(0)
 		expect(root.querySelector('[data-vn-dragging]')).toBeNull()
 		expect(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
@@ -1622,7 +1603,7 @@ it('refuses a touch press that lands while another touch is down and a pen press
 		expect(host.hasPointerCapture(pen.pointerId)).toBe(false)
 		expect(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
 	} finally {
-		await releaseTouch(session)
+		await releaseTouch()
 		scope.destroy()
 		root.remove()
 	}
@@ -1641,12 +1622,10 @@ it('refuses an external file drag over the host while a touch session holds an i
 	root.addEventListener(DRAG_EVENTS.move, events.handler)
 	root.addEventListener(DRAG_EVENTS.end, events.handler)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
-		await sendTouch(session, 'touchStart', grip)
-		await sendTouch(session, 'touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		await sendTouch('touchStart', grip)
+		await sendTouch('touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
 		await waitForCondition('the touch session starts', () => first.hasAttribute('data-vn-dragging'))
 		const transfer = new DataTransfer()
 		transfer.items.add(new File(['parcel'], 'parcel.txt'))
@@ -1682,7 +1661,7 @@ it('refuses an external file drag over the host while a touch session holds an i
 		expect.soft(events.count).toBe(0)
 		expect.soft(first.hasAttribute('data-vn-dragging')).toBe(true)
 		expect.soft(host.hasPointerCapture(requireValue(pointers.calls[0])[0].pointerId)).toBe(true)
-		await sendTouch(session, 'touchEnd')
+		await sendTouch('touchEnd')
 		await waitForCondition('the finger release ends the session', () => events.count === 1)
 		expect(events.calls[0]?.[0]).toMatchObject({
 			type: DRAG_EVENTS.end,
@@ -1691,7 +1670,7 @@ it('refuses an external file drag over the host while a touch session holds an i
 		expect(first.hasAttribute('data-vn-dragging')).toBe(false)
 		expect(host.hasPointerCapture(requireValue(pointers.calls[0])[0].pointerId)).toBe(false)
 	} finally {
-		await releaseTouch(session)
+		await releaseTouch()
 		scope.destroy()
 		root.remove()
 	}
@@ -1732,27 +1711,25 @@ it.each(DRAG_SCROLL_CASES.map(({ title, layout }) => [title, layout] as const))(
 		const motions = createRecorder<readonly [PointerEvent]>()
 		root.addEventListener('pointermove', motions.handler)
 		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
 			scrollTo({ top: 0, behavior: 'instant' })
 			expect(target.scrollHeight).toBeGreaterThan(target.clientHeight)
-			await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
-			await sendTouch(session, 'touchStart', grip)
-			await sendTouch(session, 'touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+			await sendTouch('touchStart', grip)
+			await sendTouch('touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
 			await waitForCondition('the touch session starts', () =>
 				first.hasAttribute('data-vn-dragging'),
 			)
 			for (const inset of [4, 3]) {
 				const box = host.getBoundingClientRect()
 				const before = motions.count
-				await sendTouch(session, 'touchMove', host, { x: 120, y: innerHeight - inset - box.top })
+				await sendTouch('touchMove', host, { x: 120, y: innerHeight - inset - box.top })
 				await waitForCondition('the edge-zone move reaches the page', () => motions.count > before)
 			}
 			await waitForCondition('the edge-zone move scrolls the target', () => target.scrollTop > 0)
 			const stepped = target.scrollTop
 			const before = motions.count
-			await sendTouch(session, 'touchMove', host, {
+			await sendTouch('touchMove', host, {
 				x: 120,
 				y: innerHeight - 2 - host.getBoundingClientRect().top,
 			})
@@ -1764,9 +1741,9 @@ it.each(DRAG_SCROLL_CASES.map(({ title, layout }) => [title, layout] as const))(
 			const held = target.scrollTop
 			await waitForDelay(100)
 			expect(target.scrollTop).toBe(held)
-			await sendTouch(session, 'touchEnd')
+			await sendTouch('touchEnd')
 		} finally {
-			await releaseTouch(session)
+			await releaseTouch()
 			scope.destroy()
 			root.remove()
 			document.documentElement.style.cssText = htmlStyle
@@ -1832,27 +1809,25 @@ it.each(DRAG_AXIS_CASES)(
 		const first = requireValue(host.firstElementChild)
 		const second = requireValue(host.lastElementChild)
 		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
-			await startNativeDrag(session, first)
-			await moveNativeDrag(session, second, { x: 80 * x, y: 80 * y })
+			await startNativeDrag(first)
+			await moveNativeDrag(second, { x: 80 * x, y: 80 * y })
 			await waitForCondition('native drag writes a physical edge', () =>
 				second.hasAttribute('data-vn-insert'),
 			)
 			expect(second.getAttribute('data-vn-insert')).toBe(
 				key === 'ArrowLeft' ? 'left' : key === 'ArrowUp' ? 'top' : 'bottom',
 			)
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseReleased',
-				...readCDPPoint(second, { x: 80 * x, y: 80 * y }),
+				...readProtocolPoint(second, { x: 80 * x, y: 80 * y }),
 				button: 'left',
 				buttons: 0,
 				clickCount: 1,
 			})
 			expect(host.lastElementChild).toBe(first)
 		} finally {
-			await releaseNativeDrag(session)
+			await releaseNativeDrag()
 			scope.destroy()
 			root.remove()
 		}
@@ -1868,28 +1843,26 @@ it('reads a changed flex axis during the same native drag', async () => {
 	const first = requireValue(host.firstElementChild)
 	const second = requireValue(host.lastElementChild)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await startNativeDrag(session, first)
-		await moveNativeDrag(session, second, { x: 60, y: 40 })
+		await startNativeDrag(first)
+		await moveNativeDrag(second, { x: 60, y: 40 })
 		await waitForCondition(
 			'row drag writes the right edge',
 			() => second.getAttribute('data-vn-insert') === 'right',
 		)
 		host.style.flexDirection = 'column-reverse'
-		await moveNativeDrag(session, second, { x: 40, y: 20 })
+		await moveNativeDrag(second, { x: 40, y: 20 })
 		expect(second.getAttribute('data-vn-insert')).toBe('top')
-		await session.send('Input.dispatchMouseEvent', {
+		await sendProtocol('Input.dispatchMouseEvent', {
 			type: 'mouseReleased',
-			...readCDPPoint(second, { x: 40, y: 20 }),
+			...readProtocolPoint(second, { x: 40, y: 20 }),
 			button: 'left',
 			buttons: 0,
 			clickCount: 1,
 		})
 		expect(host.lastElementChild).toBe(first)
 	} finally {
-		await releaseNativeDrag(session)
+		await releaseNativeDrag()
 		scope.destroy()
 		root.remove()
 	}
@@ -2533,22 +2506,20 @@ it('reorders by touch with start, move, and end while the source keeps its place
 			},
 		},
 	})
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
-	await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 	try {
 		const box = first.getBoundingClientRect().toJSON()
-		await sendTouch(session, 'touchStart', grip)
+		await sendTouch('touchStart', grip)
 		await waitForCondition('the touch press arrives', () => pointers.count === 1)
 		const press = requireValue(pointers.calls[0])[0]
 		expect(press.pointerType).toBe('touch')
-		await sendTouch(session, 'touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
+		await sendTouch('touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
 		await waitForCondition('a touch past the slop starts the session', () =>
 			first.hasAttribute('data-vn-dragging'),
 		)
 		expect(order.calls).toEqual([['start']])
 		expect(host.hasPointerCapture(press.pointerId)).toBe(true)
-		await sendTouch(session, 'touchMove', third, { x: 120, y: 36 })
+		await sendTouch('touchMove', third, { x: 120, y: 36 })
 		await waitForCondition(
 			'the touch writes the slot edge',
 			() => fourth.getAttribute('data-vn-insert') === 'top',
@@ -2557,7 +2528,7 @@ it('reorders by touch with start, move, and end while the source keeps its place
 		expect(first.getBoundingClientRect().toJSON()).toEqual(box)
 		// A finger that rests before it lifts starts no fling, and a later touch press that cancels a fling loses its tap.
 		await waitForDelay(150)
-		await sendTouch(session, 'touchEnd')
+		await sendTouch('touchEnd')
 		await waitForCondition('the touch release ends the session', () => ends.count === 1)
 		expect(readDragNames(host)).toEqual([
 			'Prepare labels',
@@ -2581,7 +2552,7 @@ it('reorders by touch with start, move, and end while the source keeps its place
 		expect(host.hasPointerCapture(press.pointerId)).toBe(false)
 		await expect.poll(() => host.nextElementSibling?.textContent).toBe('Moved to position 3 of 6')
 	} finally {
-		await session.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		drag.destroy()
 		scope.destroy()
 		root.remove()
@@ -2598,21 +2569,19 @@ it('keeps a pen tap and a touch tap within the slop as clicks on the grip with n
 	root.addEventListener('click', clicks.handler)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
 	const drag = createDrag(host, { on: { start: starts.handler } })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await session.send('Input.dispatchMouseEvent', {
+		await sendProtocol('Input.dispatchMouseEvent', {
 			type: 'mouseMoved',
-			...readCDPPoint(grip, { x: 20, y: 20 }),
+			...readProtocolPoint(grip, { x: 20, y: 20 }),
 			pointerType: 'pen',
 		})
-		await sendPen(session, 'mousePressed', grip)
-		await sendPen(session, 'mouseReleased', grip)
+		await sendPen('mousePressed', grip)
+		await sendPen('mouseReleased', grip)
 		await waitForCondition('the pen tap clicks', () => clicks.count === 1)
-		await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
-		await sendTouch(session, 'touchStart', grip)
-		await sendTouch(session, 'touchMove', grip, { x: 20, y: 20 + DRAG_SLOP - 1 })
-		await sendTouch(session, 'touchEnd')
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		await sendTouch('touchStart', grip)
+		await sendTouch('touchMove', grip, { x: 20, y: 20 + DRAG_SLOP - 1 })
+		await sendTouch('touchEnd')
 		await waitForCondition('the touch tap within the slop clicks', () => clicks.count === 2)
 		expect(clicks.calls.map(([event]) => event.target)).toEqual([grip, grip])
 		expect(starts.count).toBe(0)
@@ -2620,8 +2589,8 @@ it('keeps a pen tap and a touch tap within the slop as clicks on the grip with n
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 		expect(host.nextElementSibling?.textContent).toBe('')
 	} finally {
-		await session.send('Emulation.setTouchEmulationEnabled', { enabled: false })
-		await releaseNativeDrag(session)
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+		await releaseNativeDrag()
 		drag.destroy()
 		scope.destroy()
 		root.remove()
@@ -2636,24 +2605,23 @@ it('sets the slop at the touch click boundary of the browser in device-independe
 	const next = requireValue(host.children[1]?.querySelector('button'))
 	const clicks = createRecorder<readonly [MouseEvent]>()
 	root.addEventListener('click', clicks.handler)
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	// The browser measures its tap slop in the top-level page, where the runner may scale this frame.
-	const scale = readCDPPoint(grip, { x: 0, y: 1 }).y - readCDPPoint(grip, { x: 0, y: 0 }).y
-	await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	const scale =
+		readProtocolPoint(grip, { x: 0, y: 1 }).y - readProtocolPoint(grip, { x: 0, y: 0 }).y
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 	try {
 		for (const distance of [DRAG_SLOP - 0.5, DRAG_SLOP + 1]) {
-			await sendTouch(session, 'touchStart', grip, { x: 20, y: 2 })
-			await sendTouch(session, 'touchMove', grip, { x: 20, y: 2 + distance / scale })
-			await sendTouch(session, 'touchEnd')
+			await sendTouch('touchStart', grip, { x: 20, y: 2 })
+			await sendTouch('touchMove', grip, { x: 20, y: 2 + distance / scale })
+			await sendTouch('touchEnd')
 		}
-		await sendTouch(session, 'touchStart', next)
-		await sendTouch(session, 'touchEnd')
+		await sendTouch('touchStart', next)
+		await sendTouch('touchEnd')
 		await waitForCondition('the taps deliver their clicks', () => clicks.count >= 2)
 		// Input arrives in order, so a click from the gesture past the slop precedes the click on the next grip.
 		expect(clicks.calls.map(([event]) => event.target)).toEqual([grip, next])
 	} finally {
-		await session.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		root.remove()
 	}
 })
@@ -2672,20 +2640,18 @@ it('ends a touch session on touchCancel with moved false and releases the captur
 	root.addEventListener('pointerdown', pointers.handler)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
 	const drag = createDrag(host, { on: { move: moves.handler, end: ends.handler } })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
-	await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 	try {
-		await sendTouch(session, 'touchStart', grip)
-		await sendTouch(session, 'touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
-		await sendTouch(session, 'touchMove', third, { x: 120, y: 36 })
+		await sendTouch('touchStart', grip)
+		await sendTouch('touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
+		await sendTouch('touchMove', third, { x: 120, y: 36 })
 		await waitForCondition(
 			'the touch writes the slot edge',
 			() => fourth.getAttribute('data-vn-insert') === 'top',
 		)
 		const press = requireValue(pointers.calls[0])[0]
 		expect(host.hasPointerCapture(press.pointerId)).toBe(true)
-		await sendTouch(session, 'touchCancel')
+		await sendTouch('touchCancel')
 		await waitForCondition('the touch cancel ends the session', () => ends.count === 1)
 		expect(ends.calls[0]?.[0].detail).toEqual({
 			anchor: first,
@@ -2698,7 +2664,7 @@ it('ends a touch session on touchCancel with moved false and releases the captur
 		expect(host.hasPointerCapture(press.pointerId)).toBe(false)
 		expect(host.nextElementSibling?.textContent).toBe('')
 	} finally {
-		await session.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		drag.destroy()
 		scope.destroy()
 		root.remove()
@@ -2720,37 +2686,35 @@ it('refuses a touch grab on an aria-disabled item or outside a handle and leaves
 	root.addEventListener('pointerup', releases.handler)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
 	const drag = createDrag(host, { on: { start: starts.handler, end: ends.handler } })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
-	await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 	try {
 		first.setAttribute('aria-disabled', 'true')
 		for (const [target, point] of [
 			[grip, { x: 20, y: 20 }],
 			[second, { x: 160, y: 20 }],
 		] as const) {
-			await sendTouch(session, 'touchStart', target, point)
-			await sendTouch(session, 'touchMove', target, { x: point.x, y: point.y + DRAG_SLOP + 1 })
-			await sendTouch(session, 'touchEnd')
+			await sendTouch('touchStart', target, point)
+			await sendTouch('touchMove', target, { x: point.x, y: point.y + DRAG_SLOP + 1 })
+			await sendTouch('touchEnd')
 		}
 		await waitForCondition('both refused touches end', () => releases.count === 2)
 		expect(starts.count).toBe(0)
 		first.removeAttribute('aria-disabled')
 		host.addEventListener(DRAG_EVENTS.start, (event) => event.preventDefault(), { once: true })
-		await sendTouch(session, 'touchStart', grip)
-		await sendTouch(session, 'touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
+		await sendTouch('touchStart', grip)
+		await sendTouch('touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
 		await waitForCondition('the admitted touch emits start', () => starts.count === 1)
 		const press = requireValue(pointers.calls[2])[0]
 		expect(host.hasPointerCapture(press.pointerId)).toBe(false)
-		await sendTouch(session, 'touchMove', second, { x: 120, y: 36 })
-		await sendTouch(session, 'touchEnd')
+		await sendTouch('touchMove', second, { x: 120, y: 36 })
+		await sendTouch('touchEnd')
 		await waitForCondition('the prevented touch ends', () => releases.count === 3)
 		expect(starts.count).toBe(1)
 		expect(ends.count).toBe(0)
 		expect(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 	} finally {
-		await session.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		drag.destroy()
 		scope.destroy()
 		root.remove()
@@ -2773,14 +2737,12 @@ it('ends a touch session on Escape and on a lost host capture with moved false',
 	document.addEventListener('pointerup', releases.handler)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
 	const drag = createDrag(host, { on: { move: moves.handler, end: ends.handler } })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
-	await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 	try {
 		for (const ending of ['Escape', 'capture']) {
-			await sendTouch(session, 'touchStart', grip)
-			await sendTouch(session, 'touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
-			await sendTouch(session, 'touchMove', third, { x: 120, y: 36 })
+			await sendTouch('touchStart', grip)
+			await sendTouch('touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
+			await sendTouch('touchMove', third, { x: 120, y: 36 })
 			await waitForCondition(
 				'the touch writes the slot edge',
 				() => fourth.getAttribute('data-vn-insert') === 'top',
@@ -2789,11 +2751,11 @@ it('ends a touch session on Escape and on a lost host capture with moved false',
 			if (ending === 'Escape') await userEvent.keyboard('{Escape}')
 			else host.releasePointerCapture(press.pointerId)
 			// The platform delivers a lost capture before the next pointer event.
-			await sendTouch(session, 'touchMove', third, { x: 120, y: 30 })
+			await sendTouch('touchMove', third, { x: 120, y: 30 })
 			await waitForCondition(`${ending} ends the session`, () => ends.count === pointers.count)
 			expect(host.hasPointerCapture(press.pointerId)).toBe(false)
 			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
-			await sendTouch(session, 'touchEnd')
+			await sendTouch('touchEnd')
 			await waitForCondition('the touch release arrives', () => releases.count === pointers.count)
 		}
 		expect(ends.calls.map(([event]) => event.detail)).toEqual([
@@ -2805,7 +2767,7 @@ it('ends a touch session on Escape and on a lost host capture with moved false',
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 	} finally {
 		document.removeEventListener('pointerup', releases.handler)
-		await session.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		drag.destroy()
 		scope.destroy()
 		root.remove()
@@ -2833,13 +2795,11 @@ it('releases the capture and removes the session attributes when destroyed durin
 			end: () => events.handler('end'),
 		},
 	})
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
-	await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 	try {
-		await sendTouch(session, 'touchStart', grip)
-		await sendTouch(session, 'touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
-		await sendTouch(session, 'touchMove', third, { x: 120, y: 36 })
+		await sendTouch('touchStart', grip)
+		await sendTouch('touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
+		await sendTouch('touchMove', third, { x: 120, y: 36 })
 		await waitForCondition(
 			'the touch writes the slot edge',
 			() => fourth.getAttribute('data-vn-insert') === 'top',
@@ -2850,15 +2810,15 @@ it('releases the capture and removes the session attributes when destroyed durin
 		expect(host.hasPointerCapture(press.pointerId)).toBe(false)
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 		expect(root.querySelector('output')).toBeNull()
-		await sendTouch(session, 'touchMove', second, { x: 120, y: 10 })
-		await sendTouch(session, 'touchEnd')
+		await sendTouch('touchMove', second, { x: 120, y: 10 })
+		await sendTouch('touchEnd')
 		await waitForCondition('the touch release arrives', () => releases.count === 1)
 		expect(events.count).toBe(0)
 		expect(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 	} finally {
 		document.removeEventListener('pointerup', releases.handler)
-		await session.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		drag.destroy()
 		scope.destroy()
 		root.remove()
@@ -2877,18 +2837,16 @@ it.each(DRAG_TOUCH_ACTIONS)(
 		root.addEventListener('touchend', touches.handler)
 		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
 		const drag = createDrag(host, { on: { end: ends.handler } })
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		scrollTo({ top: 0, behavior: 'instant' })
-		await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 		try {
 			expect(scrollY).toBe(0)
-			await sendTouch(session, 'touchStart', grip)
+			await sendTouch('touchStart', grip)
 			for (const step of [10, 20, 40, 80])
-				await sendTouch(session, 'touchMove', grip, { x: 20, y: 20 - step })
+				await sendTouch('touchMove', grip, { x: 20, y: 20 - step })
 			// A finger that rests before it lifts starts no fling, so no momentum scroll outlives the case.
 			await waitForDelay(150)
-			await sendTouch(session, 'touchEnd')
+			await sendTouch('touchEnd')
 			await waitForCondition('the touch ends', () => touches.count === 1)
 			await waitForCondition('the session ends', () => ends.count === moved.length)
 			expect(scrollY > 0).toBe(scrolled)
@@ -2896,7 +2854,7 @@ it.each(DRAG_TOUCH_ACTIONS)(
 			expect(ends.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual(moved)
 			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 		} finally {
-			await session.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 			scrollTo({ top: 0, behavior: 'instant' })
 			drag.destroy()
 			scope.destroy()
@@ -2914,22 +2872,20 @@ it('scrolls a scrollable host on each touch move in its edge zone and holds stil
 	const ends = createRecorder<readonly [DragEventMap['end']]>()
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
 	const drag = createDrag(host, { on: { end: ends.handler } })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	scrollTo({ top: 0, behavior: 'instant' })
-	await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 	try {
 		expect(host.scrollHeight).toBeGreaterThan(host.clientHeight)
-		await sendTouch(session, 'touchStart', grip)
-		await sendTouch(session, 'touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
+		await sendTouch('touchStart', grip)
+		await sendTouch('touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
 		await waitForCondition('a touch past the slop starts the session', () =>
 			first.hasAttribute('data-vn-dragging'),
 		)
 		expect(host.scrollTop).toBe(0)
-		await sendTouch(session, 'touchMove', host, { x: 120, y: 146 })
+		await sendTouch('touchMove', host, { x: 120, y: 146 })
 		await waitForCondition('an edge-zone move scrolls the host', () => host.scrollTop > 0)
 		const stepped = host.scrollTop
-		await sendTouch(session, 'touchMove', host, { x: 120, y: 147 })
+		await sendTouch('touchMove', host, { x: 120, y: 147 })
 		await waitForCondition(
 			'the next edge-zone move scrolls further',
 			() => host.scrollTop > stepped,
@@ -2938,12 +2894,12 @@ it('scrolls a scrollable host on each touch move in its edge zone and holds stil
 		await waitForDelay(100)
 		expect(host.scrollTop).toBe(held)
 		expect(scrollY).toBe(0)
-		await sendTouch(session, 'touchEnd')
+		await sendTouch('touchEnd')
 		await waitForCondition('the touch release ends the session', () => ends.count === 1)
 		expect(ends.calls[0]?.[0].detail).toEqual({ anchor: first, members: [first], outcome: 'moved' })
 		expect(host.firstElementChild).not.toBe(first)
 	} finally {
-		await session.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		scrollTo({ top: 0, behavior: 'instant' })
 		drag.destroy()
 		scope.destroy()
@@ -2968,25 +2924,23 @@ it('keeps host capture and withholds pointer events from other elements when a l
 	host.addEventListener(DRAG_EVENTS.start, () => host.append(...Array.from(host.children)), {
 		once: true,
 	})
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
-	await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 	try {
-		await sendTouch(session, 'touchStart', grip)
-		await sendTouch(session, 'touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
+		await sendTouch('touchStart', grip)
+		await sendTouch('touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
 		await waitForCondition('the touch over the host marks it', () =>
 			host.hasAttribute('data-vn-over'),
 		)
 		const press = requireValue(pointers.calls[0])[0]
-		await sendTouch(session, 'touchMove', beside, { x: 40, y: 100 })
-		await sendTouch(session, 'touchMove', beside, { x: 40, y: 120 })
+		await sendTouch('touchMove', beside, { x: 40, y: 100 })
+		await sendTouch('touchMove', beside, { x: 40, y: 120 })
 		await waitForCondition(
 			'the touch beside the host clears its over state',
 			() => !host.hasAttribute('data-vn-over'),
 		)
 		expect(host.hasPointerCapture(press.pointerId)).toBe(true)
 		expect(hovers.count).toBe(0)
-		await sendTouch(session, 'touchEnd')
+		await sendTouch('touchEnd')
 		await waitForCondition('the touch release ends the session', () => ends.count === 1)
 		expect(ends.calls[0]?.[0].detail).toEqual({
 			anchor: first,
@@ -2996,7 +2950,7 @@ it('keeps host capture and withholds pointer events from other elements when a l
 		expect(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
 		expect(host.hasPointerCapture(press.pointerId)).toBe(false)
 	} finally {
-		await session.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		drag.destroy()
 		scope.destroy()
 		root.remove()
@@ -3021,25 +2975,23 @@ it('prevents a native dragstart while a touch session is armed and then complete
 			end: () => order.handler('end'),
 		},
 	})
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
-	await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 	try {
-		await sendTouch(session, 'touchStart', grip)
+		await sendTouch('touchStart', grip)
 		await waitForCondition('the touch press arrives', () => pointers.count === 1)
 		const native = createDragEvent('dragstart')
 		grip.dispatchEvent(native)
 		expect(native.defaultPrevented).toBe(true)
 		expect(order.count).toBe(0)
 		expect(first.hasAttribute('data-vn-dragging')).toBe(false)
-		await sendTouch(session, 'touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
-		await sendTouch(session, 'touchMove', third, { x: 120, y: 36 })
-		await sendTouch(session, 'touchEnd')
+		await sendTouch('touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
+		await sendTouch('touchMove', third, { x: 120, y: 36 })
+		await sendTouch('touchEnd')
 		await waitForCondition('the touch release ends the session', () => order.count === 3)
 		expect(order.calls).toEqual([['start'], ['move'], ['end']])
 		expect(host.children[2]).toBe(first)
 	} finally {
-		await session.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		drag.destroy()
 		scope.destroy()
 		root.remove()
@@ -3069,25 +3021,23 @@ it('reorders by pen and prevents a competing native dragstart', async () => {
 			end: () => order.handler('end'),
 		},
 	})
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await sendPen(session, 'mousePressed', grip)
+		await sendPen('mousePressed', grip)
 		// Keep refusal non-vacuous on hosts whose pen gesture emits only pointer events.
 		const native = createDragEvent('dragstart')
 		grip.dispatchEvent(native)
 		expect(native.defaultPrevented).toBe(true)
 		for (const step of [4, 10, DRAG_SLOP + 1])
-			await sendPen(session, 'mouseMoved', grip, { x: 20, y: 20 + step })
+			await sendPen('mouseMoved', grip, { x: 20, y: 20 + step })
 		await waitForCondition('a pen past the slop starts the session', () =>
 			first.hasAttribute('data-vn-dragging'),
 		)
-		await sendPen(session, 'mouseMoved', third, { x: 120, y: 36 })
+		await sendPen('mouseMoved', third, { x: 120, y: 36 })
 		await waitForCondition(
 			'the pen writes the slot edge',
 			() => fourth.getAttribute('data-vn-insert') === 'top',
 		)
-		await sendPen(session, 'mouseReleased', third, { x: 120, y: 36 })
+		await sendPen('mouseReleased', third, { x: 120, y: 36 })
 		await waitForCondition('the pen release ends the session', () => order.count === 3)
 		expect(order.calls).toEqual([['start'], ['move'], ['end']])
 		expect(moves.calls[0]?.[0].detail).toEqual({
@@ -3100,7 +3050,7 @@ it('reorders by pen and prevents a competing native dragstart', async () => {
 		})
 		expect(natives.count).toBeGreaterThan(0)
 		expect(natives.calls.every(([event]) => event.defaultPrevented)).toBe(true)
-		const browser = await session.send('Browser.getVersion')
+		const browser = await sendProtocol('Browser.getVersion')
 		console.info(
 			'Pen dragstart reading',
 			JSON.stringify({
@@ -3111,7 +3061,7 @@ it('reorders by pen and prevents a competing native dragstart', async () => {
 		)
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 	} finally {
-		await releaseNativeDrag(session)
+		await releaseNativeDrag()
 		drag.destroy()
 		scope.destroy()
 		root.remove()
@@ -3133,10 +3083,8 @@ it('leaves the mouse on the native drag path without pointer capture', async () 
 	root.addEventListener('dragstart', natives.handler)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
 	const drag = createDrag(host, { on: { move: moves.handler } })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await startNativeDrag(session, grip)
+		await startNativeDrag(grip)
 		await waitForCondition('the native drag marks the item', () =>
 			first.hasAttribute('data-vn-dragging'),
 		)
@@ -3144,14 +3092,14 @@ it('leaves the mouse on the native drag path without pointer capture', async () 
 		expect(press.pointerType).toBe('mouse')
 		expect(host.hasPointerCapture(press.pointerId)).toBe(false)
 		expect(natives.calls.map(([event]) => event.defaultPrevented)).toEqual([false])
-		await moveNativeDrag(session, third, { x: 120, y: 36 })
+		await moveNativeDrag(third, { x: 120, y: 36 })
 		await waitForCondition(
 			'the native drag writes the slot edge',
 			() => fourth.getAttribute('data-vn-insert') === 'top',
 		)
-		await session.send('Input.dispatchMouseEvent', {
+		await sendProtocol('Input.dispatchMouseEvent', {
 			type: 'mouseReleased',
-			...readCDPPoint(third, { x: 120, y: 36 }),
+			...readProtocolPoint(third, { x: 120, y: 36 }),
 			button: 'left',
 			buttons: 0,
 			clickCount: 1,
@@ -3160,7 +3108,7 @@ it('leaves the mouse on the native drag path without pointer capture', async () 
 		expect(moves.calls[0]?.[0].detail.by).toBe('pointer')
 		expect(host.children[2]).toBe(first)
 	} finally {
-		await releaseNativeDrag(session)
+		await releaseNativeDrag()
 		drag.destroy()
 		scope.destroy()
 		root.remove()

@@ -3,7 +3,8 @@ import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import { createTreePlugin, createVeneer, readTreeEntries, Registry, Tree } from '@src/browser'
 import { userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
-import { DragReaction, readAXNode, renderTreeFixture } from '../../setupBrowser.js'
+import { DragReaction, renderTreeFixture } from '../../setupBrowser.js'
+import { readAccessibilityNode } from '@orkestrel/test/browser'
 
 describe('Tree', () => {
 	it('skips CSS-hidden rows while preserving a tab stop when the whole host is hidden', async () => {
@@ -152,7 +153,7 @@ describe('Tree', () => {
 			projects.focus()
 			await userEvent.keyboard('{ArrowRight}{Enter}')
 			expect(projects.getAttribute('aria-expanded')).toBe('false')
-			expect((await readAXNode(projects)).properties).toMatchObject({
+			expect((await readAccessibilityNode(projects)).properties).toMatchObject({
 				disabled: true,
 				focused: true,
 			})
@@ -200,14 +201,14 @@ describe('Tree', () => {
 				['1', '3', '3'],
 			])
 			projects.focus()
-			expect(await readAXNode(projects)).toMatchObject({
+			expect(await readAccessibilityNode(projects)).toMatchObject({
 				role: 'treeitem',
 				name: 'Projects',
 				properties: { level: 1, expanded: false, focused: true },
 			})
 			await userEvent.keyboard('{ArrowRight}{ArrowRight}')
 			expect(tree.active).toBe(baltic)
-			expect(await readAXNode(baltic)).toMatchObject({
+			expect(await readAccessibilityNode(baltic)).toMatchObject({
 				role: 'treeitem',
 				properties: { level: 2, expanded: false, focused: true, selected: true },
 			})
@@ -254,7 +255,7 @@ describe('Tree', () => {
 			expect(requireValue(nodes[1]).getAttribute('aria-expanded')).toBe('false')
 			await userEvent.keyboard('r')
 			expect(document.activeElement).toBe(nodes[3])
-			expect((await readAXNode(requireValue(nodes[3]))).properties).toMatchObject({
+			expect((await readAccessibilityNode(requireValue(nodes[3]))).properties).toMatchObject({
 				level: 2,
 				focused: true,
 			})
@@ -310,7 +311,7 @@ describe('Tree', () => {
 				child.getAttribute('aria-setsize'),
 				child.getAttribute('aria-posinset'),
 			]).toEqual(['2', '1', '1'])
-			expect((await readAXNode(child)).properties).toMatchObject({ level: 2 })
+			expect((await readAccessibilityNode(child)).properties).toMatchObject({ level: 2 })
 			await userEvent.keyboard('{ArrowRight}')
 			expect(document.activeElement).toBe(child)
 			tree.collapse(archive)

@@ -62,7 +62,6 @@ import {
 	readOverlayHolds,
 	readTouchListeners,
 	readAnchorStylesheet,
-	isCDPSender,
 	readCDPField,
 	countCDPListeners,
 	BROWSER_PROOFS,
@@ -140,8 +139,10 @@ import {
 	resolveAccessibleWithin,
 	stagePane,
 	walkFocus,
+	sendProtocol,
+	readProtocolPoint,
 } from '@orkestrel/test/browser'
-import { cdp, page, userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
 	BODY_BACKGROUNDS,
@@ -228,7 +229,6 @@ import {
 	renderResizerFixture,
 	LISTBOX_PORTS,
 	createCodeErrorListener,
-	readAXNode,
 	renderTreeFixture,
 	readHighlightText,
 	readListboxOptions,
@@ -260,7 +260,6 @@ import {
 	DARK_SPECIMENS,
 	DEMONSTRATION_FILLS,
 	describePage,
-	readCDPPoint,
 	readImageLuminance,
 	readPaintContrast,
 	readPaneNames,
@@ -535,10 +534,7 @@ describe('consumer plugin recorder', () => {
 			root.remove()
 		}
 	})
-	it('narrows a CDP session and its replies without the provider types', () => {
-		expect(isCDPSender({ send: () => Promise.resolve(undefined) })).toBe(true)
-		expect(isCDPSender({ send: 'DOM.getDocument' })).toBe(false)
-		expect(isCDPSender(undefined)).toBe(false)
+	it('narrows the replies of a protocol command without the provider types', () => {
 		expect(readCDPField({ object: { objectId: 'node-1' } }, ['object', 'objectId'])).toBe('node-1')
 		expect(readCDPField({ object: 'node-1' }, ['object', 'objectId'])).toBeUndefined()
 		expect(readCDPField(undefined, ['searchId'])).toBeUndefined()
@@ -547,8 +543,8 @@ describe('consumer plugin recorder', () => {
 		expect(countCDPListeners(reply, 'keydown')).toBe(0)
 		expect(countCDPListeners({ listeners: 'none' }, 'mouseover')).toBe(0)
 	})
-	it('reads native listeners with a sentinel control and restores the host attribute', async () => {
-		const root = render('<button data-veneer-listeners="author">Host</button>')
+	it('reads native listeners with a sentinel control and leaves the host as it found it', async () => {
+		const root = render('<button>Host</button>')
 		const host = requireValue(root.querySelector('button'))
 		const controller = new AbortController()
 		try {
@@ -557,7 +553,7 @@ describe('consumer plugin recorder', () => {
 			expect(await readTouchListeners(host)).toBe(1)
 			controller.abort()
 			expect(await readTouchListeners(host)).toBe(0)
-			expect(host.getAttribute('data-veneer-listeners')).toBe('author')
+			expect(host.getAttributeNames()).toEqual([])
 		} finally {
 			controller.abort()
 			root.remove()
@@ -4765,8 +4761,6 @@ describe('file and pane engine fixtures', () => {
 				},
 				{ signal: lifetime.signal },
 			)
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
 			await sendFileDrag('dragEnter', 'status', 'Drop status', ['probe.txt'])
 			try {
@@ -4783,14 +4777,14 @@ describe('file and pane engine fixtures', () => {
 			expect(record.calls.every(([, trusted, files]) => trusted && files)).toBe(true)
 			// Control: a drag carrying text and no file reaches the same target without the Files type.
 			record.clear()
-			const point = readCDPPoint(target, { x: 4, y: 4 })
+			const point = readProtocolPoint(target, { x: 4, y: 4 })
 			const data = { items: [{ mimeType: 'text/plain', data: 'note' }], dragOperationsMask: 1 }
 			for (const step of [
 				{ type: 'dragEnter', ...point },
 				{ type: 'dragOver', x: -1, y: -1 },
 				{ type: 'dragCancel', ...point },
 			])
-				await session.send('Input.dispatchDragEvent', { ...step, data })
+				await sendProtocol('Input.dispatchDragEvent', { ...step, data })
 			await waitForCondition('the text drag leaves its target', () =>
 				record.calls.some(([type]) => type === 'dragleave'),
 			)
@@ -5073,44 +5067,13 @@ describe('listbox engine fixtures', () => {
 			if (event instanceof PointerEvent) taps.handler(event)
 		})
 		requireValue(sibling).addEventListener('click', others.handler)
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
-			await tapTouch(session, requireValue(target))
+			await tapTouch(requireValue(target))
 			await waitForCondition('the tap clicks', () => taps.count === 1)
 			expect(taps.calls[0]?.[0].pointerType).toBe('touch')
 			expect(others.count).toBe(0)
 		} finally {
-			await releaseTouch(session)
-			root.remove()
-		}
-	})
-
-	it('reads computed roles, names, and properties through the browser protocol, with an unprojected control', async () => {
-		const root = render(
-			'<label for="ax-field">Port</label><input id="ax-field"><div role="combobox" aria-expanded="true" aria-label="Ports" aria-activedescendant="ax-option" tabindex="0"></div><div role="listbox" aria-label="Choices"><div role="option" id="ax-option" aria-selected="true">Kiel</div></div>',
-		)
-		try {
-			const field = await readAXNode(requireValue(root.querySelector('input')))
-			expect([field.role, field.name]).toEqual(['textbox', 'Port'])
-			expect(field.properties).not.toHaveProperty('expanded')
-			const combobox = await readAXNode(requireValue(root.querySelector('[role="combobox"]')))
-			expect([combobox.role, combobox.name]).toEqual(['combobox', 'Ports'])
-			expect(combobox.properties).toMatchObject({
-				expanded: true,
-				activedescendant: ['ax-option'],
-			})
-			const option = await readAXNode(requireValue(root.querySelector('[role="option"]')))
-			expect([option.role, option.name, option.properties.selected]).toEqual([
-				'option',
-				'Kiel',
-				true,
-			])
-			expect(root.querySelector('[data-veneer-ax]')).toBeNull()
-			await expect(readAXNode(document.createElement('div'))).rejects.toThrow(
-				'The accessibility reader requires one connected element',
-			)
-		} finally {
+			await releaseTouch()
 			root.remove()
 		}
 	})

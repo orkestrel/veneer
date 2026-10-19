@@ -23,7 +23,7 @@ import type {
 	PlacementOptions,
 } from '../src/browser/types.js'
 import type { JourneyVariant, StateScenario, WaitOptions } from '@orkestrel/test'
-import type { HarnessInterface, PortfolioInterface } from '@orkestrel/test/browser'
+import type { HarnessInterface, PortfolioInterface, ProtocolPoint } from '@orkestrel/test/browser'
 import type { WorkspaceInterface } from '@orkestrel/workspace'
 import type { Pack, Showcase, ShowcaseOptions, Template, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
@@ -78,10 +78,13 @@ import {
 	readColorContrast,
 	readClasses,
 	readHit,
+	readProtocolNode,
+	readProtocolPoint,
 	readRing,
 	render,
 	resolveRendered,
 	resolveAccessibleWithin,
+	sendProtocol,
 	settleCapture,
 	traverseAccessibleWithin,
 	waitForAnimations,
@@ -90,7 +93,7 @@ import {
 	waitForState,
 	walkFocus,
 } from '@orkestrel/test/browser'
-import { cdp, commands, page, server, userEvent } from 'vitest/browser'
+import { commands, page, server, userEvent } from 'vitest/browser'
 import { TestRunner } from 'vitest'
 import bundleURL from 'bootstrap/dist/js/bootstrap.bundle.js?url'
 import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
@@ -323,33 +326,27 @@ export function renderTouchGroup(values: readonly string[] = ['parcels', 'parcel
 }
 
 /** Starts a touch session past the grip's slop boundary.
- * @param session - Browser protocol sender.
  * @param grip - Handle whose item starts the session.
  * @returns Completion after the item carries its grabbed state.
  */
-export async function startTouchDrag(session: CDPSender, grip: HTMLElement): Promise<void> {
-	await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
-	await sendTouch(session, 'touchStart', grip, { x: 10, y: 10 })
-	await sendTouch(session, 'touchMove', grip, { x: 10, y: 30 })
+export async function startTouchDrag(grip: HTMLElement): Promise<void> {
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	await sendTouch('touchStart', grip, { x: 10, y: 10 })
+	await sendTouch('touchMove', grip, { x: 10, y: 30 })
 	await waitForCondition('the touch session starts', () => !!grip.closest('[data-vn-dragging]'))
 }
 
 /** Moves the touch and waits for page-side input delivery before the caller reads its effects.
- * @param session - Browser protocol sender.
  * @param element - Connected element that locates the touch point.
  * @param point - Physical offsets from the element's top-left corner.
  * @returns Completion after a touch pointer move reaches the document.
  */
-export async function moveTouchDrag(
-	session: CDPSender,
-	element: Element,
-	point: { readonly x: number; readonly y: number },
-): Promise<void> {
+export async function moveTouchDrag(element: Element, point: ProtocolPoint): Promise<void> {
 	const document = element.ownerDocument
 	const moves = createRecorder<readonly [PointerEvent]>()
 	document.addEventListener('pointermove', moves.handler)
 	try {
-		await sendTouch(session, 'touchMove', element, point)
+		await sendTouch('touchMove', element, point)
 		await waitForCondition('the touch move reaches the document', () =>
 			moves.calls.some(([event]) => event.pointerType === 'touch'),
 		)
@@ -451,45 +448,26 @@ export const DRAG_POINTER_ENDINGS = Object.freeze(['release', 'Escape', 'destroy
  * @returns Counts in the order of `DRAG_POINTER_EVENTS`.
  */
 export async function readDragListeners(element: HTMLElement): Promise<readonly number[]> {
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
-	const marker = crypto.randomUUID()
-	const previous = element.id
-	element.id = marker
-	let searchId: string | undefined
-	let hostId: string | undefined
-	let objectId: string | undefined
+	const resolved = await sendProtocol('DOM.resolveNode', {
+		nodeId: await readProtocolNode(element),
+	})
+	const hostId = readCDPField(resolved, ['object', 'objectId'])
+	if (typeof hostId !== 'string') throw new Error('Missing host object')
 	try {
-		await session.send('DOM.getDocument', { depth: -1, pierce: true })
-		const search = await session.send('DOM.performSearch', {
-			query: `[id="${marker}"]`,
-			includeUserAgentShadowDOM: true,
-		})
-		const searchValue = readCDPField(search, ['searchId'])
-		if (typeof searchValue !== 'string') throw new Error('Missing search id')
-		searchId = searchValue
-		const nodes = await session.send('DOM.getSearchResults', { searchId, fromIndex: 0, toIndex: 1 })
-		const ids = readCDPField(nodes, ['nodeIds'])
-		const nodeId: unknown = Array.isArray(ids) ? ids[0] : undefined
-		if (typeof nodeId !== 'number') throw new Error('Missing node id')
-		const resolved = await session.send('DOM.resolveNode', { nodeId })
-		const hostValue = readCDPField(resolved, ['object', 'objectId'])
-		if (typeof hostValue !== 'string') throw new Error('Missing host object')
-		hostId = hostValue
-		const owner = await session.send('Runtime.callFunctionOn', {
+		const owner = await sendProtocol('Runtime.callFunctionOn', {
 			objectId: hostId,
 			functionDeclaration: 'function () { return this.ownerDocument }',
 		})
-		const ownerValue = readCDPField(owner, ['result', 'objectId'])
-		if (typeof ownerValue !== 'string') throw new Error('Missing document object')
-		objectId = ownerValue
-		const reading = await session.send('DOMDebugger.getEventListeners', { objectId })
-		return DRAG_POINTER_EVENTS.map((name) => countCDPListeners(reading, name))
+		const objectId = readCDPField(owner, ['result', 'objectId'])
+		if (typeof objectId !== 'string') throw new Error('Missing document object')
+		try {
+			const reading = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
+			return DRAG_POINTER_EVENTS.map((name) => countCDPListeners(reading, name))
+		} finally {
+			await sendProtocol('Runtime.releaseObject', { objectId })
+		}
 	} finally {
-		element.id = previous
-		if (objectId) await session.send('Runtime.releaseObject', { objectId })
-		if (hostId) await session.send('Runtime.releaseObject', { objectId: hostId })
-		if (searchId) await session.send('DOM.discardSearchResults', { searchId })
+		await sendProtocol('Runtime.releaseObject', { objectId: hostId })
 	}
 }
 
@@ -2802,8 +2780,6 @@ export async function readOutlineColors(button: HTMLElement): Promise<{
 	button.after(counterpart)
 	const solid = readStyle(counterpart, 'color')
 	counterpart.remove()
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Chromium exposes no CDP sender')
 	try {
 		button.classList.remove('active')
 		await parkPointer()
@@ -2848,9 +2824,9 @@ export async function readOutlineColors(button: HTMLElement): Promise<{
 			)
 		}
 		const box = button.getBoundingClientRect()
-		await session.send('Input.dispatchMouseEvent', {
+		await sendProtocol('Input.dispatchMouseEvent', {
 			type: 'mouseMoved',
-			...readCDPPoint(button, { x: box.width / 2, y: box.height / 2 }),
+			...readProtocolPoint(button),
 		})
 		await waitForAnimations(button, COMPONENT_WAIT)
 		if (!button.matches(':hover'))
@@ -2867,7 +2843,7 @@ export async function readOutlineColors(button: HTMLElement): Promise<{
 		// Release outside the page so the color probe does not activate a header choice or opener. The
 		// button-up clears the hold marker, so the cleanup below parks the pointer without releasing
 		// again at the hold point, which would carry the pointer back over the button.
-		await session.send('Input.dispatchMouseEvent', {
+		await sendProtocol('Input.dispatchMouseEvent', {
 			type: 'mouseReleased',
 			x: -1,
 			y: -1,
@@ -6445,149 +6421,122 @@ export const TIP_OFFSET_CASES = Object.freeze([
 	'nondefault',
 ] as const)
 
-/** Sends Chrome DevTools Protocol commands through the session the browser provider supplies. */
-export interface CDPSender {
-	/** Sends one command and resolves its reply. */
-	send(method: string, params?: Readonly<Record<string, unknown>>): Promise<unknown>
-}
-
-/** Projects an element-relative point through the browser runner's frames.
- * @param element - Connected element in the test document.
- * @param point - Physical offsets from its top-left corner.
- * @returns Coordinates in the protocol's top-level viewport.
+/** Presses the real mouse at a point of the protocol's top-level viewport.
+ * @param point - Coordinates in the protocol's top-level viewport, as `readProtocolPoint` returns them.
+ * @returns Completion after the mouse moves to the point and presses.
  */
-export function readCDPPoint(
-	element: Element,
-	point: { readonly x: number; readonly y: number },
-): { readonly x: number; readonly y: number } {
-	const box = element.getBoundingClientRect()
-	let x = box.x + point.x
-	let y = box.y + point.y
-	for (
-		let frame = element.ownerDocument.defaultView?.frameElement;
-		frame;
-		frame = frame.ownerDocument.defaultView?.frameElement
-	) {
-		const bounds = frame.getBoundingClientRect()
-		x = bounds.x + (x * bounds.width) / frame.clientWidth
-		y = bounds.y + (y * bounds.height) / frame.clientHeight
-	}
-	return { x, y }
-}
-
-/** Presses and moves the real mouse to begin a native drag.
- * @param session - Browser protocol sender.
- * @param source - Authored draggable element.
- * @returns Completion after the initial mouse movement.
- */
-export async function startNativeDrag(session: CDPSender, source: Element): Promise<void> {
-	const point = readCDPPoint(source, { x: 10, y: 10 })
-	await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point })
-	await session.send('Input.dispatchMouseEvent', {
+export async function pressMouse(point: ProtocolPoint): Promise<void> {
+	await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point })
+	await sendProtocol('Input.dispatchMouseEvent', {
 		type: 'mousePressed',
 		...point,
 		button: 'left',
 		buttons: 1,
 		clickCount: 1,
 	})
-	await session.send('Input.dispatchMouseEvent', {
+}
+
+/** Moves the held mouse to a point of the protocol's top-level viewport.
+ * @param point - Coordinates in the protocol's top-level viewport, as `readProtocolPoint` returns them.
+ * @returns Completion after the move.
+ */
+export async function dragMouse(point: ProtocolPoint): Promise<void> {
+	await sendProtocol('Input.dispatchMouseEvent', {
 		type: 'mouseMoved',
-		x: point.x + 10,
-		y: point.y + 10,
+		...point,
 		button: 'left',
 		buttons: 1,
 	})
 }
 
-/** Moves the held mouse through native drag entry and over delivery.
- * @param session - Browser protocol sender.
- * @param target - Element that locates the destination.
- * @param point - Physical offsets from its top-left corner.
- * @returns Completion after native mouse delivery.
+/** Releases the held mouse at a point of the protocol's top-level viewport.
+ * @param point - Coordinates in the protocol's top-level viewport, as `readProtocolPoint` returns them.
+ * @returns Completion after the release.
  */
-export async function moveNativeDrag(
-	session: CDPSender,
-	target: Element,
-	point: { readonly x: number; readonly y: number },
-): Promise<void> {
-	const destination = readCDPPoint(target, point)
-	for (const _ of [0, 1]) {
-		await session.send('Input.dispatchMouseEvent', {
-			type: 'mouseMoved',
-			...destination,
-			button: 'left',
-			buttons: 1,
-		})
-	}
-}
-
-/** Releases the real mouse and parks it outside the page after a drag proof.
- * @param session - Browser protocol sender.
- * @returns Completion after release and pointer cleanup.
- */
-export async function releaseNativeDrag(session: CDPSender): Promise<void> {
-	await session.send('Input.dispatchMouseEvent', {
+export async function releaseMouse(point: ProtocolPoint): Promise<void> {
+	await sendProtocol('Input.dispatchMouseEvent', {
 		type: 'mouseReleased',
-		x: -1,
-		y: -1,
+		...point,
 		button: 'left',
 		buttons: 0,
 		clickCount: 1,
 	})
-	await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+}
+
+/** Presses and moves the real mouse to begin a native drag.
+ * @param source - Authored draggable element.
+ * @returns Completion after the initial mouse movement.
+ */
+export async function startNativeDrag(source: Element): Promise<void> {
+	const point = readProtocolPoint(source, { x: 10, y: 10 })
+	await pressMouse(point)
+	await dragMouse({ x: point.x + 10, y: point.y + 10 })
+}
+
+/** Moves the held mouse through native drag entry and over delivery.
+ * @param target - Element that locates the destination.
+ * @param point - Physical offsets from its top-left corner.
+ * @returns Completion after native mouse delivery.
+ */
+export async function moveNativeDrag(target: Element, point: ProtocolPoint): Promise<void> {
+	const destination = readProtocolPoint(target, point)
+	for (const _ of [0, 1]) await dragMouse(destination)
+}
+
+/** Releases the real mouse and parks it outside the page after a drag proof.
+ * @returns Completion after release and pointer cleanup.
+ */
+export async function releaseNativeDrag(): Promise<void> {
+	await releaseMouse({ x: -1, y: -1 })
+	await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 }
 
 /** Sends one emulated touch event through the browser protocol.
- * @param session - Browser protocol sender.
  * @param type - Protocol touch event type.
  * @param element - Connected element that locates the touch point; omit it to end or cancel every touch point.
  * @param point - Physical offsets from the element's top-left corner.
  * @returns Completion after the browser accepts the event.
  */
 export async function sendTouch(
-	session: CDPSender,
 	type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',
 	element?: Element,
-	point: { readonly x: number; readonly y: number } = { x: 20, y: 20 },
+	point: ProtocolPoint = { x: 20, y: 20 },
 ): Promise<void> {
-	await session.send('Input.dispatchTouchEvent', {
+	await sendProtocol('Input.dispatchTouchEvent', {
 		type,
-		touchPoints: element ? [readCDPPoint(element, point)] : [],
+		touchPoints: element ? [readProtocolPoint(element, point)] : [],
 	})
 }
 
 /** Releases emulated touch input after either completion or assertion failure.
- * @param session - Browser protocol sender.
  * @returns Completion after touch cancellation and pointer cleanup.
  */
-export async function releaseTouch(session: CDPSender): Promise<void> {
+export async function releaseTouch(): Promise<void> {
 	try {
-		await sendTouch(session, 'touchCancel')
+		await sendTouch('touchCancel')
 	} catch (error) {
 		const message = readCDPField(error, ['message'])
 		if (typeof message !== 'string' || !message.includes('Must send a TouchStart first'))
 			throw error
 	}
-	await session.send('Emulation.setTouchEmulationEnabled', { enabled: false })
-	await releaseNativeDrag(session)
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+	await releaseNativeDrag()
 }
 
 /** Sends one pen event through the browser protocol with the tip pressed for a press or a move.
- * @param session - Browser protocol sender.
  * @param type - Protocol mouse event type.
  * @param element - Connected element that locates the pen.
  * @param point - Physical offsets from the element's top-left corner.
  * @returns Completion after the browser accepts the event.
  */
 export async function sendPen(
-	session: CDPSender,
 	type: 'mousePressed' | 'mouseMoved' | 'mouseReleased',
 	element: Element,
-	point: { readonly x: number; readonly y: number } = { x: 20, y: 20 },
+	point: ProtocolPoint = { x: 20, y: 20 },
 ): Promise<void> {
-	await session.send('Input.dispatchMouseEvent', {
+	await sendProtocol('Input.dispatchMouseEvent', {
 		type,
-		...readCDPPoint(element, point),
+		...readProtocolPoint(element, point),
 		button: 'left',
 		buttons: type === 'mouseReleased' ? 0 : 1,
 		clickCount: 1,
@@ -6625,8 +6574,6 @@ export async function sendFileDrag(
 	name: string,
 	names: readonly string[],
 ): Promise<void> {
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Chromium exposes no CDP sender')
 	const matches = page
 		.getByRole(role, { name, exact: true })
 		.elements()
@@ -6653,16 +6600,12 @@ export async function sendFileDrag(
 	}
 	const data = { items: [], files, dragOperationsMask: 1 }
 	if (type === 'dragCancel')
-		await session.send('Input.dispatchDragEvent', { type: 'dragOver', x: -1, y: -1, data })
-	await session.send('Input.dispatchDragEvent', { type, ...readCDPPoint(target, center), data })
-}
-
-/** Reports whether a value sends Chrome DevTools Protocol commands.
- * @param value - The session `cdp()` returns, read as unknown so no scope needs the provider's types.
- * @returns True if the value carries a `send` function; false otherwise.
- */
-export function isCDPSender(value: unknown): value is CDPSender {
-	return isObject(value) && typeof Reflect.get(value, 'send') === 'function'
+		await sendProtocol('Input.dispatchDragEvent', { type: 'dragOver', x: -1, y: -1, data })
+	await sendProtocol('Input.dispatchDragEvent', {
+		type,
+		...readProtocolPoint(target, center),
+		data,
+	})
 }
 
 /** Reads a nested object field of a Chrome DevTools Protocol reply.
@@ -6691,58 +6634,29 @@ export function countCDPListeners(reply: unknown, type: string): number {
 /** Reads native mouseover listeners after proving the reader observes a sentinel's acquisition and release.
  * @param element - Connected element whose listeners are measured.
  * @returns The native mouseover listener count.
- * @throws Error - Thrown when no CDP session is available, the host cannot be resolved uniquely, a CDP reply lacks a field the reader needs, or the sentinel does not record acquisition and release.
+ * @throws Error - Thrown when the element is not one connected node, a CDP reply lacks a field the reader needs, or the sentinel does not record acquisition and release.
  */
 export async function readTouchListeners(element: HTMLElement): Promise<number> {
 	const key = crypto.randomUUID()
-	const attribute = 'data-veneer-listeners'
-	const previous = element.getAttribute(attribute)
-	element.setAttribute(attribute, key)
-	const session: unknown = cdp()
 	const controller = new AbortController()
+	const resolved = await sendProtocol('DOM.resolveNode', {
+		nodeId: await readProtocolNode(element),
+	})
+	const objectId = readCDPField(resolved, ['object', 'objectId'])
+	if (typeof objectId !== 'string') throw new Error('Listener reader received no object id')
 	try {
-		if (!isCDPSender(session)) throw new Error('Listener reader requires a CDP session')
-		await session.send('DOM.getDocument', { depth: -1, pierce: true })
-		const search = await session.send('DOM.performSearch', {
-			query: `[${attribute}="${key}"]`,
-			includeUserAgentShadowDOM: true,
-		})
-		const searchId = readCDPField(search, ['searchId'])
-		if (typeof searchId !== 'string') throw new Error('Listener reader received no search id')
-		try {
-			if (readCDPField(search, ['resultCount']) !== 1)
-				throw new Error('Listener reader requires one connected host')
-			const nodes = await session.send('DOM.getSearchResults', {
-				searchId,
-				fromIndex: 0,
-				toIndex: 1,
-			})
-			const ids = readCDPField(nodes, ['nodeIds'])
-			const nodeId: unknown = Array.isArray(ids) ? ids[0] : undefined
-			if (typeof nodeId !== 'number') throw new Error('Listener reader received no node id')
-			const resolved = await session.send('DOM.resolveNode', { nodeId })
-			const objectId = readCDPField(resolved, ['object', 'objectId'])
-			if (typeof objectId !== 'string') throw new Error('Listener reader received no object id')
-			try {
-				const before = await session.send('DOMDebugger.getEventListeners', { objectId })
-				element.addEventListener(key, () => {}, { signal: controller.signal })
-				const during = await session.send('DOMDebugger.getEventListeners', { objectId })
-				controller.abort()
-				const after = await session.send('DOMDebugger.getEventListeners', { objectId })
-				const control = [before, during, after].map((reading) => countCDPListeners(reading, key))
-				if (control.join(',') !== '0,1,0')
-					throw new Error(`Listener sentinel failed: ${control.join(',')}`)
-				return countCDPListeners(after, 'mouseover')
-			} finally {
-				await session.send('Runtime.releaseObject', { objectId })
-			}
-		} finally {
-			await session.send('DOM.discardSearchResults', { searchId })
-		}
+		const before = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
+		element.addEventListener(key, () => {}, { signal: controller.signal })
+		const during = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
+		controller.abort()
+		const after = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
+		const control = [before, during, after].map((reading) => countCDPListeners(reading, key))
+		if (control.join(',') !== '0,1,0')
+			throw new Error(`Listener sentinel failed: ${control.join(',')}`)
+		return countCDPListeners(after, 'mouseover')
 	} finally {
 		controller.abort()
-		if (previous === null) element.removeAttribute(attribute)
-		else element.setAttribute(attribute, previous)
+		await sendProtocol('Runtime.releaseObject', { objectId })
 	}
 }
 
@@ -9424,14 +9338,13 @@ export function renderTreeFixture(): {
 
 /**
  * Taps an element's center once with emulated touch through the browser protocol.
- * @param session - Browser protocol sender.
  * @param element - Connected element that locates the tap.
  * @returns Completion after the browser accepts the touch end; release the emulation with `releaseTouch`.
  * @remarks The tap waits until the element's box holds across consecutive painted frames. A touch that
  * lands on a scroller still carrying the momentum of an earlier drag stops that scroll, and Chromium
  * raises no click for the touch that stopped it.
  */
-export async function tapTouch(session: CDPSender, element: Element): Promise<void> {
+export async function tapTouch(element: Element): Promise<void> {
 	await waitForStability(
 		'the tap target holds still',
 		() => {
@@ -9441,84 +9354,11 @@ export async function tapTouch(session: CDPSender, element: Element): Promise<vo
 		COMPONENT_WAIT,
 	)
 	const box = element.getBoundingClientRect()
-	await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
-	await sendTouch(session, 'touchStart', element, { x: box.width / 2, y: box.height / 2 })
-	await sendTouch(session, 'touchEnd')
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	await sendTouch('touchStart', element, { x: box.width / 2, y: box.height / 2 })
+	await sendTouch('touchEnd')
 }
 
-/** Carries one element's computed accessibility node: role, name, and each property's value. */
-export interface AXReading {
-	readonly role: string | undefined
-	readonly name: string | undefined
-	/** Maps each property name to its value; an ID reference reads as the list of referenced IDs. */
-	readonly properties: Readonly<Record<string, unknown>>
-}
-
-/**
- * Reads an element's computed accessibility node through the browser protocol.
- * @param element - Connected element in the test document.
- * @returns The node's role, name, and properties.
- * @throws Error - Thrown when no CDP session is available or the element cannot be resolved uniquely.
- */
-export async function readAXNode(element: Element): Promise<AXReading> {
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('The accessibility reader requires a CDP session')
-	const key = crypto.randomUUID()
-	const attribute = 'data-veneer-ax'
-	const previous = element.getAttribute(attribute)
-	element.setAttribute(attribute, key)
-	try {
-		await session.send('DOM.getDocument', { depth: -1, pierce: true })
-		const search = await session.send('DOM.performSearch', {
-			query: `[${attribute}="${key}"]`,
-			includeUserAgentShadowDOM: true,
-		})
-		const searchId = readCDPField(search, ['searchId'])
-		if (typeof searchId !== 'string')
-			throw new Error('The accessibility reader received no search id')
-		try {
-			if (readCDPField(search, ['resultCount']) !== 1)
-				throw new Error('The accessibility reader requires one connected element')
-			const nodes = await session.send('DOM.getSearchResults', {
-				searchId,
-				fromIndex: 0,
-				toIndex: 1,
-			})
-			const ids = readCDPField(nodes, ['nodeIds'])
-			const nodeId: unknown = Array.isArray(ids) ? ids[0] : undefined
-			if (typeof nodeId !== 'number')
-				throw new Error('The accessibility reader received no node id')
-			const tree = await session.send('Accessibility.getPartialAXTree', {
-				nodeId,
-				fetchRelatives: false,
-			})
-			const list = readCDPField(tree, ['nodes'])
-			const node: unknown = Array.isArray(list) ? list[0] : undefined
-			const role = readCDPField(node, ['role', 'value'])
-			const name = readCDPField(node, ['name', 'value'])
-			const entries = readCDPField(node, ['properties'])
-			const properties: Record<string, unknown> = {}
-			for (const entry of Array.isArray(entries) ? entries : []) {
-				const property = readCDPField(entry, ['name'])
-				const related = readCDPField(entry, ['value', 'relatedNodes'])
-				if (typeof property === 'string')
-					properties[property] = Array.isArray(related)
-						? related.map((reference: unknown) => readCDPField(reference, ['idref']))
-						: readCDPField(entry, ['value', 'value'])
-			}
-			return Object.freeze({
-				role: typeof role === 'string' ? role : undefined,
-				name: typeof name === 'string' ? name : undefined,
-				properties: Object.freeze(properties),
-			})
-		} finally {
-			await session.send('DOM.discardSearchResults', { searchId })
-		}
-	} finally {
-		if (previous === null) element.removeAttribute(attribute)
-		else element.setAttribute(attribute, previous)
-	}
-}
 /**
  * Reads the text of each listbox option a selector matches, in DOM order.
  * @param listbox - Listbox element.

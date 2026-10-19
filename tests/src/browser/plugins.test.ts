@@ -13,10 +13,8 @@ import {
 	renderTouchList,
 	sendTouch,
 	releaseTouch,
-	isCDPSender,
 	readCDPField,
 	DRAG_HOST_CASES,
-	readCDPPoint,
 	startNativeDrag,
 	moveNativeDrag,
 	releaseNativeDrag,
@@ -39,7 +37,14 @@ import {
 } from '../../setupBrowser.js'
 import { STRING_LIMIT } from '@orkestrel/table'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { build, render, createDragEvent, parkPointer } from '@orkestrel/test/browser'
+import {
+	build,
+	render,
+	createDragEvent,
+	parkPointer,
+	sendProtocol,
+	readProtocolPoint,
+} from '@orkestrel/test/browser'
 import {
 	Alert,
 	Button,
@@ -74,7 +79,7 @@ import {
 	createComboboxPlugin,
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
-import { userEvent, cdp } from 'vitest/browser'
+import { userEvent } from 'vitest/browser'
 import stylesheet from '../../../dist/src/bootstrap/index.css?raw'
 
 describe('plugin factories', () => {
@@ -612,20 +617,18 @@ it('refuses a touch drop on a host of another group', async () => {
 	root.addEventListener(DRAG_EVENTS.move, moves.handler)
 	root.addEventListener(DRAG_EVENTS.end, ends.handler)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await startTouchDrag(session, grip)
-		await moveTouchDrag(session, target, { x: 120, y: 30 })
+		await startTouchDrag(grip)
+		await moveTouchDrag(target, { x: 120, y: 30 })
 		expect(target.hasAttribute('data-vn-over')).toBe(false)
-		await sendTouch(session, 'touchEnd')
+		await sendTouch('touchEnd')
 		expect(item.parentElement).toBe(source)
 		expect(moves.calls).toEqual([])
 		expect(ends.calls[0]?.[0]).toMatchObject({
 			detail: { anchor: item, members: [item], outcome: 'unchanged' },
 		})
 	} finally {
-		await releaseTouch(session)
+		await releaseTouch()
 		scope.destroy()
 		root.remove()
 	}
@@ -642,21 +645,19 @@ it('refuses a touch drop on an element covering a group host', async () => {
 	root.addEventListener(DRAG_EVENTS.move, moves.handler)
 	root.addEventListener(DRAG_EVENTS.end, ends.handler)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await startTouchDrag(session, grip)
+		await startTouchDrag(grip)
 		expect(document.elementFromPoint(140, 230)).toBe(cover)
-		await moveTouchDrag(session, cover, { x: 120, y: 30 })
+		await moveTouchDrag(cover, { x: 120, y: 30 })
 		expect(target.hasAttribute('data-vn-over')).toBe(false)
-		await sendTouch(session, 'touchEnd')
+		await sendTouch('touchEnd')
 		expect(item.parentElement).toBe(source)
 		expect(moves.calls).toEqual([])
 		expect(ends.calls[0]?.[0]).toMatchObject({
 			detail: { anchor: item, members: [item], outcome: 'unchanged' },
 		})
 	} finally {
-		await releaseTouch(session)
+		await releaseTouch()
 		scope.destroy()
 		root.remove()
 	}
@@ -672,20 +673,18 @@ it('refuses a touch drop on a group host nested inside the moved item', async ()
 	root.addEventListener(DRAG_EVENTS.move, moves.handler)
 	root.addEventListener(DRAG_EVENTS.end, ends.handler)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await startTouchDrag(session, grip)
-		await moveTouchDrag(session, target, { x: 120, y: 30 })
+		await startTouchDrag(grip)
+		await moveTouchDrag(target, { x: 120, y: 30 })
 		expect(target.hasAttribute('data-vn-over')).toBe(false)
-		await sendTouch(session, 'touchEnd')
+		await sendTouch('touchEnd')
 		expect(ends.calls[0]?.[0]).toMatchObject({
 			detail: { anchor: item, members: [item], outcome: 'unchanged' },
 		})
 		expect(source.firstElementChild).toBe(item)
 		expect(moves.calls).toEqual([])
 	} finally {
-		await releaseTouch(session)
+		await releaseTouch()
 		scope.destroy()
 		root.remove()
 	}
@@ -701,20 +700,18 @@ it('refuses a touch drop on a host of another group nested in a sibling item', a
 	root.addEventListener(DRAG_EVENTS.move, moves.handler)
 	root.addEventListener(DRAG_EVENTS.end, ends.handler)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await startTouchDrag(session, grip)
-		await moveTouchDrag(session, target, { x: 120, y: 30 })
+		await startTouchDrag(grip)
+		await moveTouchDrag(target, { x: 120, y: 30 })
 		expect(target.hasAttribute('data-vn-over')).toBe(false)
-		await sendTouch(session, 'touchEnd')
+		await sendTouch('touchEnd')
 		expect(ends.calls[0]?.[0]).toMatchObject({
 			detail: { anchor: item, members: [item], outcome: 'unchanged' },
 		})
 		expect(source.firstElementChild).toBe(item)
 		expect(moves.calls).toEqual([])
 	} finally {
-		await releaseTouch(session)
+		await releaseTouch()
 		scope.destroy()
 		root.remove()
 	}
@@ -730,23 +727,21 @@ it.each(DRAG_POINTER_ENDINGS)(
 		const grip = requireValue(first.querySelector('button'))
 		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
 		const drag = createDrag(host)
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
 			const before = await readDragListeners(host)
-			await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
-			await sendTouch(session, 'touchStart', grip)
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+			await sendTouch('touchStart', grip)
 			expect(await readDragListeners(host)).toEqual(before.map((count) => count + 1))
-			await sendTouch(session, 'touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
+			await sendTouch('touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
 			await waitForCondition('the touch session starts', () =>
 				first.hasAttribute('data-vn-dragging'),
 			)
-			if (ending === 'release') await sendTouch(session, 'touchEnd')
+			if (ending === 'release') await sendTouch('touchEnd')
 			else if (ending === 'Escape') await userEvent.keyboard('{Escape}')
 			else drag.destroy()
 			expect(await readDragListeners(host)).toEqual(before)
 		} finally {
-			await releaseTouch(session)
+			await releaseTouch()
 			drag.destroy()
 			scope.destroy()
 			root.remove()
@@ -808,8 +803,6 @@ it('skips a group host nested inside the moved item for crossing keys, --forward
 	inner.addEventListener('dragover', overs.handler)
 	const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
 		await userEvent.click(grip)
 		await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
@@ -827,14 +820,14 @@ it('skips a group host nested inside the moved item for crossing keys, --forward
 		moves.clear()
 		ends.clear()
 		errors.clear()
-		await startNativeDrag(session, grip)
+		await startNativeDrag(grip)
 		const child = requireValue(inner.firstElementChild)
-		await moveNativeDrag(session, child, { x: 120, y: 30 })
+		await moveNativeDrag(child, { x: 120, y: 30 })
 		await waitForCondition('the native drag reaches the nested host', () => overs.count > 0)
 		expect.soft(overs.calls.every(([event]) => !event.defaultPrevented)).toBe(true)
-		await session.send('Input.dispatchMouseEvent', {
+		await sendProtocol('Input.dispatchMouseEvent', {
 			type: 'mouseReleased',
-			...readCDPPoint(child, { x: 120, y: 30 }),
+			...readProtocolPoint(child, { x: 120, y: 30 }),
 			button: 'left',
 			buttons: 0,
 			clickCount: 1,
@@ -844,7 +837,7 @@ it('skips a group host nested inside the moved item for crossing keys, --forward
 		expect.soft(moves.calls).toEqual([])
 		expect.soft(errors.calls).toEqual([])
 	} finally {
-		await releaseNativeDrag(session)
+		await releaseNativeDrag()
 		scope.destroy()
 		stop()
 		root.remove()
@@ -1006,11 +999,9 @@ it('command host resolution reads the native element reference when available', 
 	const first = requireValue(host.firstElementChild)
 	const button = requireValue(first.querySelector<HTMLButtonElement>('[command="--next"]'))
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
 		const available = 'commandForElement' in button
-		const browser = await session.send('Browser.getVersion')
+		const browser = await sendProtocol('Browser.getVersion')
 		console.info(
 			'Command host reading',
 			JSON.stringify({
@@ -1052,21 +1043,19 @@ it.each(DRAG_HOST_CASES)(
 		host.addEventListener('drop', drops.handler)
 		host.addEventListener(DRAG_EVENTS.end, ends.handler)
 		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
 			const bounds = host.getBoundingClientRect()
 			expect(document.elementFromPoint(bounds.left + 30, bounds.top + y)).toBe(host)
-			await startNativeDrag(session, first)
-			await moveNativeDrag(session, host, { x: 30, y })
+			await startNativeDrag(first)
+			await moveNativeDrag(host, { x: 30, y })
 			await waitForCondition('host drag has an insertion edge', () =>
 				adjacent.hasAttribute('data-vn-insert'),
 			)
 			expect(adjacent.getAttribute('data-vn-insert')).toBe(edge)
 			expect(host.hasAttribute('data-vn-over')).toBe(true)
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseReleased',
-				...readCDPPoint(host, { x: 30, y }),
+				...readProtocolPoint(host, { x: 30, y }),
 				button: 'left',
 				buttons: 0,
 				clickCount: 1,
@@ -1078,7 +1067,7 @@ it.each(DRAG_HOST_CASES)(
 			expect(host.hasAttribute('data-vn-over')).toBe(false)
 			expect(host.querySelector('[data-vn-insert], [data-vn-dragging]')).toBeNull()
 		} finally {
-			await releaseNativeDrag(session)
+			await releaseNativeDrag()
 			scope.destroy()
 			root.remove()
 		}
@@ -1099,11 +1088,9 @@ it('writes insertion state only on change and clears over state on native leave 
 	const observer = new MutationObserver((records) => mutations.push(...records))
 	observer.observe(host, { attributes: true, subtree: true, attributeFilter: ['data-vn-insert'] })
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await startNativeDrag(session, first)
-		await moveNativeDrag(session, second, { x: 10, y: 50 })
+		await startNativeDrag(first)
+		await moveNativeDrag(second, { x: 10, y: 50 })
 		await waitForCondition(
 			'native hover sets the leading edge',
 			() => third.getAttribute('data-vn-insert') === 'top',
@@ -1111,21 +1098,21 @@ it('writes insertion state only on change and clears over state on native leave 
 		expect(host.hasAttribute('data-vn-over')).toBe(true)
 		expect(mutations.length).toBeGreaterThan(0)
 		mutations.length = 0
-		await moveNativeDrag(session, second, { x: 12, y: 52 })
+		await moveNativeDrag(second, { x: 12, y: 52 })
 		expect(mutations).toEqual([])
-		await moveNativeDrag(session, third, { x: 10, y: 50 })
+		await moveNativeDrag(third, { x: 10, y: 50 })
 		expect(third.getAttribute('data-vn-insert')).toBe('bottom')
 		expect(mutations.length).toBeGreaterThan(0)
-		await moveNativeDrag(session, first, { x: 10, y: 10 })
+		await moveNativeDrag(first, { x: 10, y: 10 })
 		expect(host.querySelector('[data-vn-insert]')).toBeNull()
 		expect(host.hasAttribute('data-vn-over')).toBe(true)
-		await moveNativeDrag(session, outside, { x: 10, y: 10 })
+		await moveNativeDrag(outside, { x: 10, y: 10 })
 		expect(host.hasAttribute('data-vn-over')).toBe(false)
-		await moveNativeDrag(session, third, { x: 10, y: 50 })
+		await moveNativeDrag(third, { x: 10, y: 50 })
 		expect(host.hasAttribute('data-vn-over')).toBe(true)
-		await session.send('Input.dispatchMouseEvent', {
+		await sendProtocol('Input.dispatchMouseEvent', {
 			type: 'mouseReleased',
-			...readCDPPoint(third, { x: 10, y: 50 }),
+			...readProtocolPoint(third, { x: 10, y: 50 }),
 			button: 'left',
 			buttons: 0,
 			clickCount: 1,
@@ -1134,7 +1121,7 @@ it('writes insertion state only on change and clears over state on native leave 
 		expect(host.hasAttribute('data-vn-over')).toBe(false)
 		expect(host.querySelector('[data-vn-insert]')).toBeNull()
 	} finally {
-		await releaseNativeDrag(session)
+		await releaseNativeDrag()
 		observer.disconnect()
 		scope.destroy()
 		root.remove()
@@ -1198,32 +1185,30 @@ it('command and drag listeners require composition and are released on destroy',
 	for (const button of host.querySelectorAll('button')) button.setAttribute('commandfor', marker)
 	const first = requireValue(host.firstElementChild)
 	const button = requireValue(first.querySelector('[command="--next"]'))
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
-	await session.send('DOM.getDocument', { depth: -1, pierce: true })
-	const search = await session.send('DOM.performSearch', {
+	await sendProtocol('DOM.getDocument', { depth: -1, pierce: true })
+	const search = await sendProtocol('DOM.performSearch', {
 		query: `[id="${marker}"]`,
 		includeUserAgentShadowDOM: true,
 	})
 	const searchId = readCDPField(search, ['searchId'])
 	if (typeof searchId !== 'string') throw new Error('Missing search id')
-	const nodes = await session.send('DOM.getSearchResults', { searchId, fromIndex: 0, toIndex: 1 })
+	const nodes = await sendProtocol('DOM.getSearchResults', { searchId, fromIndex: 0, toIndex: 1 })
 	const ids = readCDPField(nodes, ['nodeIds'])
 	const nodeId: unknown = Array.isArray(ids) ? ids[0] : undefined
 	if (typeof nodeId !== 'number') throw new Error('Missing node id')
-	const resolved = await session.send('DOM.resolveNode', { nodeId })
+	const resolved = await sendProtocol('DOM.resolveNode', { nodeId })
 	const hostId = readCDPField(resolved, ['object', 'objectId'])
 	if (typeof hostId !== 'string') throw new Error('Missing host object')
-	const owner = await session.send('Runtime.callFunctionOn', {
+	const owner = await sendProtocol('Runtime.callFunctionOn', {
 		objectId: hostId,
 		functionDeclaration: 'function () { return this.ownerDocument }',
 	})
 	const objectId = readCDPField(owner, ['result', 'objectId'])
 	if (typeof objectId !== 'string') throw new Error('Missing document object')
-	const before = await session.send('DOMDebugger.getEventListeners', { objectId })
+	const before = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
 	const blank = createVeneer(root)
 	try {
-		const idle = await session.send('DOMDebugger.getEventListeners', { objectId })
+		const idle = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
 		expect(countCDPListeners(idle, 'dragstart')).toBe(countCDPListeners(before, 'dragstart'))
 		expect(countCDPListeners(idle, 'click')).toBe(countCDPListeners(before, 'click'))
 		expect(root.querySelector('output')).toBeNull()
@@ -1233,7 +1218,7 @@ it('command and drag listeners require composition and are released on destroy',
 		blank.destroy()
 		const composed = createVeneer(root, { plugins: [createDragPlugin()] })
 		try {
-			const active = await session.send('DOMDebugger.getEventListeners', { objectId })
+			const active = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
 			expect(countCDPListeners(active, 'click')).toBe(countCDPListeners(before, 'click') + 1)
 			expect(countCDPListeners(active, 'dragstart')).toBe(
 				countCDPListeners(before, 'dragstart') + 1,
@@ -1244,7 +1229,7 @@ it('command and drag listeners require composition and are released on destroy',
 		} finally {
 			composed.destroy()
 		}
-		const after = await session.send('DOMDebugger.getEventListeners', { objectId })
+		const after = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
 		expect(countCDPListeners(after, 'dragstart')).toBe(countCDPListeners(before, 'dragstart'))
 		expect(countCDPListeners(after, 'click')).toBe(countCDPListeners(before, 'click'))
 		await userEvent.click(button)
@@ -1252,9 +1237,9 @@ it('command and drag listeners require composition and are released on destroy',
 		expect(root.querySelector('output')).toBeNull()
 	} finally {
 		blank.destroy()
-		await session.send('Runtime.releaseObject', { objectId })
-		await session.send('Runtime.releaseObject', { objectId: hostId })
-		await session.send('DOM.discardSearchResults', { searchId })
+		await sendProtocol('Runtime.releaseObject', { objectId })
+		await sendProtocol('Runtime.releaseObject', { objectId: hostId })
+		await sendProtocol('DOM.discardSearchResults', { searchId })
 		root.remove()
 	}
 })
@@ -1305,11 +1290,9 @@ it.each(['none', 'move'])(
 		if (prevention === 'move')
 			destination.addEventListener(DRAG_EVENTS.move, (event) => event.preventDefault())
 		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
-			await startNativeDrag(session, requireValue(lamp.querySelector('[draggable]')))
-			await moveNativeDrag(session, hose, { x: 200, y: 30 })
+			await startNativeDrag(requireValue(lamp.querySelector('[draggable]')))
+			await moveNativeDrag(hose, { x: 200, y: 30 })
 			await waitForCondition(
 				'group drag marks the target slot',
 				() => bundle.getAttribute('data-vn-insert') === 'top',
@@ -1317,9 +1300,9 @@ it.each(['none', 'move'])(
 			expect(destination.hasAttribute('data-vn-over')).toBe(true)
 			expect(source.hasAttribute('data-vn-over')).toBe(false)
 			expect(source.querySelector('[data-vn-insert]')).toBeNull()
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseReleased',
-				...readCDPPoint(hose, { x: 200, y: 30 }),
+				...readProtocolPoint(hose, { x: 200, y: 30 }),
 				button: 'left',
 				buttons: 0,
 				clickCount: 1,
@@ -1353,7 +1336,7 @@ it.each(['none', 'move'])(
 			expect(types).toEqual([[]])
 			expect(root.querySelector('[data-vn-over], [data-vn-insert], [data-vn-dragging]')).toBeNull()
 		} finally {
-			await releaseNativeDrag(session)
+			await releaseNativeDrag()
 			scope.destroy()
 			root.remove()
 		}
@@ -1370,18 +1353,16 @@ it('drops into an empty group host through native mouse input', async () => {
 	const moves = createRecorder<readonly [Event]>()
 	destination.addEventListener(DRAG_EVENTS.move, moves.handler)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await startNativeDrag(session, requireValue(boots.querySelector('[draggable]')))
-		await moveNativeDrag(session, destination, { x: 20, y: 40 })
+		await startNativeDrag(requireValue(boots.querySelector('[draggable]')))
+		await moveNativeDrag(destination, { x: 20, y: 40 })
 		await waitForCondition('empty group host takes the over state', () =>
 			destination.hasAttribute('data-vn-over'),
 		)
 		expect(root.querySelector('[data-vn-insert]')).toBeNull()
-		await session.send('Input.dispatchMouseEvent', {
+		await sendProtocol('Input.dispatchMouseEvent', {
 			type: 'mouseReleased',
-			...readCDPPoint(destination, { x: 20, y: 40 }),
+			...readProtocolPoint(destination, { x: 20, y: 40 }),
 			button: 'left',
 			buttons: 0,
 			clickCount: 1,
@@ -1396,7 +1377,7 @@ it('drops into an empty group host through native mouse input', async () => {
 		)
 		expect(destination.hasAttribute('data-vn-over')).toBe(false)
 	} finally {
-		await releaseNativeDrag(session)
+		await releaseNativeDrag()
 		scope.destroy()
 		root.remove()
 	}
@@ -1427,19 +1408,17 @@ it.each(DRAG_GROUP_REFUSALS)(
 			attributeFilter: ['data-vn-over', 'data-vn-insert'],
 		})
 		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
-			await startNativeDrag(session, requireValue(lamp.querySelector('[draggable]')))
-			await moveNativeDrag(session, hose, { x: 200, y: 30 })
+			await startNativeDrag(requireValue(lamp.querySelector('[draggable]')))
+			await moveNativeDrag(hose, { x: 200, y: 30 })
 			await waitForCondition('native dragover reaches the destination', () => overs.count > 0)
 			expect(overs.calls.every(([event]) => !event.defaultPrevented)).toBe(true)
 			await waitForCondition('refused drag still grabs the source', () =>
 				lamp.hasAttribute('data-vn-dragging'),
 			)
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseReleased',
-				...readCDPPoint(hose, { x: 200, y: 30 }),
+				...readProtocolPoint(hose, { x: 200, y: 30 }),
 				button: 'left',
 				buttons: 0,
 				clickCount: 1,
@@ -1453,7 +1432,7 @@ it.each(DRAG_GROUP_REFUSALS)(
 			expect(mutations).toEqual([])
 			expect(destination.nextElementSibling?.textContent).toBe('')
 		} finally {
-			await releaseNativeDrag(session)
+			await releaseNativeDrag()
 			observer.disconnect()
 			scope.destroy()
 			root.remove()
@@ -1646,9 +1625,7 @@ it('keeps the indicator across a real nested-child crossing and reads swallowed 
 		leaves.push({ retained: second.getAttribute('data-vn-insert'), related: event.relatedTarget })
 	})
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
-	const browser = await session.send('Browser.getVersion')
+	const browser = await sendProtocol('Browser.getVersion')
 	let escapeEnds = 0
 	try {
 		await userEvent.click(first)
@@ -1656,15 +1633,15 @@ it('keeps the indicator across a real nested-child crossing and reads swallowed 
 		expect(keys.calls.filter(([event]) => event.key === 'Escape')).toHaveLength(1)
 		keys.clear()
 		const points = [first, second, nested].map((element) => {
-			return readCDPPoint(element, { x: 10, y: element === second ? 45 : 10 })
+			return readProtocolPoint(element, { x: 10, y: element === second ? 45 : 10 })
 		})
-		await startNativeDrag(session, first)
-		await moveNativeDrag(session, second, { x: 10, y: 45 })
+		await startNativeDrag(first)
+		await moveNativeDrag(second, { x: 10, y: 45 })
 		await waitForCondition('native drag reaches target', () =>
 			second.hasAttribute('data-vn-insert'),
 		)
 		leaves.length = 0
-		await moveNativeDrag(session, nested, { x: 10, y: 10 })
+		await moveNativeDrag(nested, { x: 10, y: 10 })
 		await waitForCondition('native drag crosses nested child', () =>
 			leaves.some((entry) => entry.related === nested),
 		)
@@ -1672,13 +1649,13 @@ it('keeps the indicator across a real nested-child crossing and reads swallowed 
 			leaves.filter((entry) => entry.related === nested).map((entry) => entry.retained),
 		).toEqual(['top'])
 		expect(second.getAttribute('data-vn-insert')).toBe('top')
-		await session.send('Input.dispatchKeyEvent', {
+		await sendProtocol('Input.dispatchKeyEvent', {
 			type: 'rawKeyDown',
 			key: 'Escape',
 			code: 'Escape',
 			windowsVirtualKeyCode: 27,
 		})
-		await session.send('Input.dispatchKeyEvent', {
+		await sendProtocol('Input.dispatchKeyEvent', {
 			type: 'keyUp',
 			key: 'Escape',
 			code: 'Escape',
@@ -1688,7 +1665,7 @@ it('keeps the indicator across a real nested-child crossing and reads swallowed 
 		escapeEnds = ends.count
 		expect(keys.calls.filter(([event]) => event.key === 'Escape')).toHaveLength(0)
 		expect(escapeEnds).toBe(0)
-		await session.send('Input.dispatchDragEvent', {
+		await sendProtocol('Input.dispatchDragEvent', {
 			type: 'dragCancel',
 			...requireValue(points[2]),
 			data: { items: [], dragOperationsMask: 65535 },
@@ -1700,7 +1677,7 @@ it('keeps the indicator across a real nested-child crossing and reads swallowed 
 		})
 		expect(second.hasAttribute('data-vn-insert')).toBe(false)
 	} finally {
-		await releaseNativeDrag(session)
+		await releaseNativeDrag()
 		console.info(
 			'Native drag Escape reading',
 			JSON.stringify({
@@ -1876,33 +1853,31 @@ it('adds no platform listeners without composition and releases the composed con
 	host.id = crypto.randomUUID()
 	const button = requireValue(host.querySelector('button'))
 	button.setAttribute('commandfor', host.id)
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
-	await session.send('DOM.getDocument', { depth: -1, pierce: true })
-	const search = await session.send('DOM.performSearch', {
+	await sendProtocol('DOM.getDocument', { depth: -1, pierce: true })
+	const search = await sendProtocol('DOM.performSearch', {
 		query: `[id="${host.id}"]`,
 		includeUserAgentShadowDOM: true,
 	})
 	const searchId = readCDPField(search, ['searchId'])
 	if (typeof searchId !== 'string') throw new Error('Missing search id')
-	const nodes = await session.send('DOM.getSearchResults', { searchId, fromIndex: 0, toIndex: 1 })
+	const nodes = await sendProtocol('DOM.getSearchResults', { searchId, fromIndex: 0, toIndex: 1 })
 	const ids = readCDPField(nodes, ['nodeIds'])
 	const nodeId: unknown = Array.isArray(ids) ? ids[0] : undefined
 	if (typeof nodeId !== 'number') throw new Error('Missing node id')
-	const resolved = await session.send('DOM.resolveNode', { nodeId })
+	const resolved = await sendProtocol('DOM.resolveNode', { nodeId })
 	const hostId = readCDPField(resolved, ['object', 'objectId'])
 	if (typeof hostId !== 'string') throw new Error('Missing host object')
-	const owner = await session.send('Runtime.callFunctionOn', {
+	const owner = await sendProtocol('Runtime.callFunctionOn', {
 		objectId: hostId,
 		functionDeclaration: 'function () { return this.ownerDocument }',
 	})
 	const objectId = readCDPField(owner, ['result', 'objectId'])
 	if (typeof objectId !== 'string') throw new Error('Missing document object')
-	const before = await session.send('DOMDebugger.getEventListeners', { objectId })
+	const before = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
 	const blank = createVeneer(root, { plugins: createBootstrapPlugins() })
 	try {
 		await userEvent.click(button)
-		const idle = await session.send('DOMDebugger.getEventListeners', { objectId })
+		const idle = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
 		for (const name of ['fullscreenchange', 'fullscreenerror'])
 			expect(countCDPListeners(idle, name)).toBe(countCDPListeners(before, name))
 		expect(new Registry(document).component(createFullscreenPlugin(), host)).toBeUndefined()
@@ -1913,20 +1888,20 @@ it('adds no platform listeners without composition and releases the composed con
 		})
 		try {
 			await userEvent.click(button)
-			const active = await session.send('DOMDebugger.getEventListeners', { objectId })
+			const active = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
 			for (const name of ['fullscreenchange', 'fullscreenerror'])
 				expect(countCDPListeners(active, name)).toBe(countCDPListeners(before, name) + 1)
 		} finally {
 			composed.destroy()
 		}
-		const after = await session.send('DOMDebugger.getEventListeners', { objectId })
+		const after = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
 		for (const name of ['fullscreenchange', 'fullscreenerror'])
 			expect(countCDPListeners(after, name)).toBe(countCDPListeners(before, name))
 	} finally {
 		blank.destroy()
-		await session.send('Runtime.releaseObject', { objectId })
-		await session.send('Runtime.releaseObject', { objectId: hostId })
-		await session.send('DOM.discardSearchResults', { searchId })
+		await sendProtocol('Runtime.releaseObject', { objectId })
+		await sendProtocol('Runtime.releaseObject', { objectId: hostId })
+		await sendProtocol('DOM.discardSearchResults', { searchId })
 		root.remove()
 	}
 })
@@ -2185,14 +2160,12 @@ it('writes pressed intent only onto --wake buttons on a host that other commands
 	const changes = createRecorder<readonly [WakeEventMap['change']]>()
 	const scope = createVeneer(root, { plugins: [createWakePlugin()] })
 	const wake = createWake(host, { on: { change: changes.handler } })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
-	const browserContextId = readCDPField(await session.send('Target.getTargetInfo'), [
+	const browserContextId = readCDPField(await sendProtocol('Target.getTargetInfo'), [
 		'targetInfo',
 		'browserContextId',
 	])
 	try {
-		await session.send('Browser.grantPermissions', {
+		await sendProtocol('Browser.grantPermissions', {
 			permissions: ['wakeLockScreen'],
 			origin: location.origin,
 			browserContextId,
@@ -2211,7 +2184,7 @@ it('writes pressed intent only onto --wake buttons on a host that other commands
 		wake.destroy()
 		scope.destroy()
 		root.remove()
-		await session.send('Browser.resetPermissions', { browserContextId })
+		await sendProtocol('Browser.resetPermissions', { browserContextId })
 	}
 })
 
@@ -2239,24 +2212,22 @@ it('routes real clicks through commandForElement and updates every bound button 
 			},
 		},
 	})
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	const grant = {
 		permissions: ['wakeLockScreen'],
 		origin: location.origin,
-		browserContextId: readCDPField(await session.send('Target.getTargetInfo'), [
+		browserContextId: readCDPField(await sendProtocol('Target.getTargetInfo'), [
 			'targetInfo',
 			'browserContextId',
 		]),
 	}
 	try {
-		await session.send('Browser.grantPermissions', grant)
+		await sendProtocol('Browser.grantPermissions', grant)
 		console.log(
 			'wake-grant',
 			JSON.stringify({
 				browser: navigator.userAgent,
 				command: 'Browser.grantPermissions',
-				version: readCDPField(await session.send('Browser.getVersion'), ['product']),
+				version: readCDPField(await sendProtocol('Browser.getVersion'), ['product']),
 				...grant,
 			}),
 		)
@@ -2295,8 +2266,8 @@ it('routes real clicks through commandForElement and updates every bound button 
 		wake.destroy()
 		scope.destroy()
 		root.remove()
-		await session.send('Browser.resetPermissions', {
-			browserContextId: readCDPField(await session.send('Target.getTargetInfo'), [
+		await sendProtocol('Browser.resetPermissions', {
+			browserContextId: readCDPField(await sendProtocol('Target.getTargetInfo'), [
 				'targetInfo',
 				'browserContextId',
 			]),
@@ -2314,15 +2285,13 @@ it('projects retained intent onto a button inserted after acquisition when the p
 	const changes = createRecorder<readonly [WakeEventMap['change']]>()
 	const scope = createVeneer(root, { plugins: [createWakePlugin()] })
 	const wake = createWake(host, { on: { change: changes.handler } })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
-	const browserContextId = readCDPField(await session.send('Target.getTargetInfo'), [
+	const browserContextId = readCDPField(await sendProtocol('Target.getTargetInfo'), [
 		'targetInfo',
 		'browserContextId',
 	])
 	const objectGroup = crypto.randomUUID()
 	try {
-		await session.send('Browser.grantPermissions', {
+		await sendProtocol('Browser.grantPermissions', {
 			permissions: ['wakeLockScreen'],
 			origin: location.origin,
 			browserContextId,
@@ -2337,12 +2306,12 @@ it('projects retained intent onto a button inserted after acquisition when the p
 		added.textContent = 'Keep screen on outside'
 		root.append(added)
 		expect(added.getAttribute('aria-pressed')).toBe('false')
-		await session.send('DOM.getDocument', { depth: -1, pierce: true })
-		const search = await session.send('DOM.performSearch', { query: `[id="${host.id}"]` })
+		await sendProtocol('DOM.getDocument', { depth: -1, pierce: true })
+		const search = await sendProtocol('DOM.performSearch', { query: `[id="${host.id}"]` })
 		const searchId = readCDPField(search, ['searchId'])
 		if (typeof searchId !== 'string') throw new Error('Missing search id')
 		try {
-			const nodes = await session.send('DOM.getSearchResults', {
+			const nodes = await sendProtocol('DOM.getSearchResults', {
 				searchId,
 				fromIndex: 0,
 				toIndex: 1,
@@ -2350,10 +2319,10 @@ it('projects retained intent onto a button inserted after acquisition when the p
 			const ids = readCDPField(nodes, ['nodeIds'])
 			const nodeId: unknown = Array.isArray(ids) ? ids[0] : undefined
 			if (typeof nodeId !== 'number') throw new Error('Missing node id')
-			const resolved = await session.send('DOM.resolveNode', { nodeId, objectGroup })
+			const resolved = await sendProtocol('DOM.resolveNode', { nodeId, objectGroup })
 			const hostId = readCDPField(resolved, ['object', 'objectId'])
 			if (typeof hostId !== 'string') throw new Error('Missing host object')
-			const prototype = await session.send('Runtime.callFunctionOn', {
+			const prototype = await sendProtocol('Runtime.callFunctionOn', {
 				objectId: hostId,
 				objectGroup,
 				functionDeclaration:
@@ -2361,13 +2330,13 @@ it('projects retained intent onto a button inserted after acquisition when the p
 			})
 			const prototypeObjectId = readCDPField(prototype, ['result', 'objectId'])
 			if (typeof prototypeObjectId !== 'string') throw new Error('Missing sentinel prototype')
-			const sentinels = await session.send('Runtime.queryObjects', {
+			const sentinels = await sendProtocol('Runtime.queryObjects', {
 				prototypeObjectId,
 				objectGroup,
 			})
 			const objectId = readCDPField(sentinels, ['objects', 'objectId'])
 			if (typeof objectId !== 'string') throw new Error('Missing sentinel references')
-			const released = await session.send('Runtime.callFunctionOn', {
+			const released = await sendProtocol('Runtime.callFunctionOn', {
 				objectId,
 				functionDeclaration:
 					'async function () { const live = this.filter(sentinel => !sentinel.released); await Promise.all(live.map(sentinel => sentinel.release())); return live.length }',
@@ -2376,7 +2345,7 @@ it('projects retained intent onto a button inserted after acquisition when the p
 			})
 			expect(readCDPField(released, ['result', 'value'])).toBe(1)
 		} finally {
-			await session.send('DOM.discardSearchResults', { searchId })
+			await sendProtocol('DOM.discardSearchResults', { searchId })
 		}
 		await waitForCondition('platform release arrives', () => changes.count === 2)
 		expect(wake.pressed).toBe(true)
@@ -2386,8 +2355,8 @@ it('projects retained intent onto a button inserted after acquisition when the p
 		wake.destroy()
 		scope.destroy()
 		root.remove()
-		await session.send('Runtime.releaseObjectGroup', { objectGroup })
-		await session.send('Browser.resetPermissions', { browserContextId })
+		await sendProtocol('Runtime.releaseObjectGroup', { objectGroup })
+		await sendProtocol('Browser.resetPermissions', { browserContextId })
 	}
 })
 
@@ -2405,11 +2374,9 @@ it('records acquisition under the harness default permission without a wake gran
 		on: { acquire: requests.handler, error: errors.handler, change: changes.handler },
 	})
 	const scope = createVeneer(root, { plugins: [createWakePlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await session.send('Browser.resetPermissions', {
-			browserContextId: readCDPField(await session.send('Target.getTargetInfo'), [
+		await sendProtocol('Browser.resetPermissions', {
+			browserContextId: readCDPField(await sendProtocol('Target.getTargetInfo'), [
 				'targetInfo',
 				'browserContextId',
 			]),
@@ -2464,33 +2431,31 @@ it('adds no platform listeners without composition and releases the composed con
 	host.id = crypto.randomUUID()
 	const button = requireValue(host.querySelector('button'))
 	button.setAttribute('commandfor', host.id)
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
-	await session.send('DOM.getDocument', { depth: -1, pierce: true })
-	const search = await session.send('DOM.performSearch', {
+	await sendProtocol('DOM.getDocument', { depth: -1, pierce: true })
+	const search = await sendProtocol('DOM.performSearch', {
 		query: `[id="${host.id}"]`,
 		includeUserAgentShadowDOM: true,
 	})
 	const searchId = readCDPField(search, ['searchId'])
 	if (typeof searchId !== 'string') throw new Error('Missing search id')
-	const nodes = await session.send('DOM.getSearchResults', { searchId, fromIndex: 0, toIndex: 1 })
+	const nodes = await sendProtocol('DOM.getSearchResults', { searchId, fromIndex: 0, toIndex: 1 })
 	const ids = readCDPField(nodes, ['nodeIds'])
 	const nodeId: unknown = Array.isArray(ids) ? ids[0] : undefined
 	if (typeof nodeId !== 'number') throw new Error('Missing node id')
-	const resolved = await session.send('DOM.resolveNode', { nodeId })
+	const resolved = await sendProtocol('DOM.resolveNode', { nodeId })
 	const hostId = readCDPField(resolved, ['object', 'objectId'])
 	if (typeof hostId !== 'string') throw new Error('Missing host object')
-	const owner = await session.send('Runtime.callFunctionOn', {
+	const owner = await sendProtocol('Runtime.callFunctionOn', {
 		objectId: hostId,
 		functionDeclaration: 'function () { return this.ownerDocument }',
 	})
 	const objectId = readCDPField(owner, ['result', 'objectId'])
 	if (typeof objectId !== 'string') throw new Error('Missing document object')
-	const before = await session.send('DOMDebugger.getEventListeners', { objectId })
+	const before = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
 	const blank = createVeneer(root, { plugins: createBootstrapPlugins() })
 	try {
 		await userEvent.click(button)
-		const idle = await session.send('DOMDebugger.getEventListeners', { objectId })
+		const idle = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
 		for (const name of ['visibilitychange'])
 			expect(countCDPListeners(idle, name)).toBe(countCDPListeners(before, name))
 		expect(new Registry(document).component(createWakePlugin(), host)).toBeUndefined()
@@ -2501,20 +2466,20 @@ it('adds no platform listeners without composition and releases the composed con
 		})
 		try {
 			await userEvent.click(button)
-			const active = await session.send('DOMDebugger.getEventListeners', { objectId })
+			const active = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
 			for (const name of ['visibilitychange'])
 				expect(countCDPListeners(active, name)).toBe(countCDPListeners(before, name) + 1)
 		} finally {
 			composed.destroy()
 		}
-		const after = await session.send('DOMDebugger.getEventListeners', { objectId })
+		const after = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
 		for (const name of ['visibilitychange'])
 			expect(countCDPListeners(after, name)).toBe(countCDPListeners(before, name))
 	} finally {
 		blank.destroy()
-		await session.send('Runtime.releaseObject', { objectId })
-		await session.send('Runtime.releaseObject', { objectId: hostId })
-		await session.send('DOM.discardSearchResults', { searchId })
+		await sendProtocol('Runtime.releaseObject', { objectId })
+		await sendProtocol('Runtime.releaseObject', { objectId: hostId })
+		await sendProtocol('DOM.discardSearchResults', { searchId })
 		root.remove()
 	}
 })
@@ -2533,13 +2498,11 @@ it('relays a denied platform rejection unchanged and clears the pressed intent',
 		on: { acquire: requests.handler, error: errors.handler, change: changes.handler },
 	})
 	const scope = createVeneer(root, { plugins: [createWakePlugin()] })
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
-		await session.send('Browser.setPermission', {
+		await sendProtocol('Browser.setPermission', {
 			permission: { name: 'screen-wake-lock' },
 			setting: 'denied',
-			browserContextId: readCDPField(await session.send('Target.getTargetInfo'), [
+			browserContextId: readCDPField(await sendProtocol('Target.getTargetInfo'), [
 				'targetInfo',
 				'browserContextId',
 			]),
@@ -2597,8 +2560,8 @@ it('relays a denied platform rejection unchanged and clears the pressed intent',
 		wake.destroy()
 		scope.destroy()
 		root.remove()
-		await session.send('Browser.resetPermissions', {
-			browserContextId: readCDPField(await session.send('Target.getTargetInfo'), [
+		await sendProtocol('Browser.resetPermissions', {
+			browserContextId: readCDPField(await sendProtocol('Target.getTargetInfo'), [
 				'targetInfo',
 				'browserContextId',
 			]),

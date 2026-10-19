@@ -1,6 +1,6 @@
 import type { SplitterEventMap, SplitterInterface } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
-import { createPointerEvent } from '@orkestrel/test/browser'
+import { createPointerEvent, sendProtocol, readProtocolPoint } from '@orkestrel/test/browser'
 import {
 	createSplitter,
 	createSplitterPlugin,
@@ -8,14 +8,9 @@ import {
 	Registry,
 	Splitter,
 } from '@src/browser'
-import { cdp, userEvent } from 'vitest/browser'
+import { userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
-import {
-	createEngineErrorListener,
-	isCDPSender,
-	readCDPPoint,
-	renderSplitterFixture,
-} from '../../setupBrowser.js'
+import { createEngineErrorListener, renderSplitterFixture } from '../../setupBrowser.js'
 
 describe('Splitter', () => {
 	it('projects accessible values and actual pane percentages with fixed handle and gaps excluded', () => {
@@ -125,14 +120,15 @@ describe('Splitter', () => {
 		const splitter = createSplitter(host, {
 			on: { start: started.handler, change: changed.handler, end: ended.handler },
 		})
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		const rect = separator.getBoundingClientRect()
-		const { x, y } = readCDPPoint(separator, { x: rect.width / 2, y: rect.height / 2 })
-		const destination = readCDPPoint(separator, { x: rect.width / 2 + 55.2, y: rect.height / 2 })
+		const { x, y } = readProtocolPoint(separator, { x: rect.width / 2, y: rect.height / 2 })
+		const destination = readProtocolPoint(separator, {
+			x: rect.width / 2 + 55.2,
+			y: rect.height / 2,
+		})
 		try {
-			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mousePressed',
 				x,
 				y,
@@ -149,7 +145,7 @@ describe('Splitter', () => {
 				createPointerEvent('pointerdown', { pointerId: 99, isPrimary: true, button: 0 }),
 			)
 			expect(started.count).toBe(1)
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseMoved',
 				...destination,
 				button: 'left',
@@ -157,7 +153,7 @@ describe('Splitter', () => {
 			})
 			await waitForCondition('native pointer pane change', () => splitter.size !== 50)
 			expect(splitter.size).toBeCloseTo(60, 0)
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseReleased',
 				...destination,
 				button: 'left',
@@ -174,14 +170,14 @@ describe('Splitter', () => {
 		} finally {
 			splitter.destroy()
 			host.remove()
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseReleased',
 				x,
 				y,
 				button: 'left',
 				buttons: 0,
 			})
-			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 		}
 	})
 
@@ -194,14 +190,12 @@ describe('Splitter', () => {
 		separator.addEventListener('pointerdown', (event) => {
 			pointer = event.pointerId
 		})
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
 			for (const ending of ['escape', 'cancel', 'capture', 'blur', 'disconnect', 'geometry']) {
 				const rect = separator.getBoundingClientRect()
-				const { x, y } = readCDPPoint(separator, { x: rect.width / 2, y: rect.height / 2 })
-				await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
-				await session.send('Input.dispatchMouseEvent', {
+				const { x, y } = readProtocolPoint(separator, { x: rect.width / 2, y: rect.height / 2 })
+				await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mousePressed',
 					x,
 					y,
@@ -209,7 +203,7 @@ describe('Splitter', () => {
 					buttons: 1,
 					clickCount: 1,
 				})
-				await session.send('Input.dispatchMouseEvent', {
+				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mouseMoved',
 					x: x + 50,
 					y,
@@ -231,7 +225,7 @@ describe('Splitter', () => {
 				expect(ended.calls.at(-1)?.[0].detail.canceled).toBe(true)
 				if (!host.isConnected) document.body.append(host)
 				host.style.width = '600px'
-				await session.send('Input.dispatchMouseEvent', {
+				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mouseReleased',
 					x,
 					y,
@@ -243,14 +237,14 @@ describe('Splitter', () => {
 		} finally {
 			splitter.destroy()
 			host.remove()
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseReleased',
 				x: 0,
 				y: 0,
 				button: 'left',
 				buttons: 0,
 			})
-			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 		}
 	})
 
@@ -445,8 +439,6 @@ describe('Splitter', () => {
 	})
 
 	it('uses native pointer signs on stacked and reversed panes and restores collapsed history on cancel', async () => {
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
 			for (const vertical of [false, true]) {
 				const { host, separator } = renderSplitterFixture(vertical)
@@ -456,27 +448,27 @@ describe('Splitter', () => {
 				const splitter = createSplitter(host, { vertical, size: 40, collapsible: true })
 				try {
 					const rect = separator.getBoundingClientRect()
-					const point = readCDPPoint(separator, { x: rect.width / 2, y: rect.height / 2 })
-					const destination = readCDPPoint(separator, {
+					const point = readProtocolPoint(separator, { x: rect.width / 2, y: rect.height / 2 })
+					const destination = readProtocolPoint(separator, {
 						x: rect.width / 2 - (vertical ? 0 : 40),
 						y: rect.height / 2 - (vertical ? 30 : 0),
 					})
-					await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point })
-					await session.send('Input.dispatchMouseEvent', {
+					await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point })
+					await sendProtocol('Input.dispatchMouseEvent', {
 						type: 'mousePressed',
 						...point,
 						button: 'left',
 						buttons: 1,
 						clickCount: 1,
 					})
-					await session.send('Input.dispatchMouseEvent', {
+					await sendProtocol('Input.dispatchMouseEvent', {
 						type: 'mouseMoved',
 						...destination,
 						button: 'left',
 						buttons: 1,
 					})
 					await waitForCondition('reversed native pane size', () => splitter.size > 40)
-					await session.send('Input.dispatchMouseEvent', {
+					await sendProtocol('Input.dispatchMouseEvent', {
 						type: 'mouseReleased',
 						...destination,
 						button: 'left',
@@ -487,16 +479,16 @@ describe('Splitter', () => {
 					expect(splitter.collapse()).toBe(true)
 					expect(splitter.collapsed).toBe(true)
 					const collapsed = separator.getBoundingClientRect()
-					const origin = readCDPPoint(separator, {
+					const origin = readProtocolPoint(separator, {
 						x: collapsed.width / 2,
 						y: collapsed.height / 2,
 					})
-					const expanded = readCDPPoint(separator, {
+					const expanded = readProtocolPoint(separator, {
 						x: collapsed.width / 2 - (vertical ? 0 : 80),
 						y: collapsed.height / 2 - (vertical ? 60 : 0),
 					})
-					await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...origin })
-					await session.send('Input.dispatchMouseEvent', {
+					await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', ...origin })
+					await sendProtocol('Input.dispatchMouseEvent', {
 						type: 'mousePressed',
 						...origin,
 						button: 'left',
@@ -504,7 +496,7 @@ describe('Splitter', () => {
 						clickCount: 1,
 					})
 					expect(splitter.resizing).toBe(true)
-					await session.send('Input.dispatchMouseEvent', {
+					await sendProtocol('Input.dispatchMouseEvent', {
 						type: 'mouseMoved',
 						...expanded,
 						button: 'left',
@@ -516,7 +508,7 @@ describe('Splitter', () => {
 					expect(splitter.collapsed).toBe(true)
 					splitter.expand()
 					expect(splitter.size).toBe(40)
-					await session.send('Input.dispatchMouseEvent', {
+					await sendProtocol('Input.dispatchMouseEvent', {
 						type: 'mouseReleased',
 						...expanded,
 						button: 'left',
@@ -528,14 +520,14 @@ describe('Splitter', () => {
 				}
 			}
 		} finally {
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseReleased',
 				x: 0,
 				y: 0,
 				button: 'left',
 				buttons: 0,
 			})
-			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 		}
 	})
 
@@ -552,23 +544,24 @@ describe('Splitter', () => {
 				},
 			},
 		})
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
 			for (const action of ['cancel', 'destroy']) {
 				mode = action
 				const rect = separator.getBoundingClientRect()
-				const point = readCDPPoint(separator, { x: rect.width / 2, y: rect.height / 2 })
-				const destination = readCDPPoint(separator, { x: rect.width / 2 + 60, y: rect.height / 2 })
-				await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point })
-				await session.send('Input.dispatchMouseEvent', {
+				const point = readProtocolPoint(separator, { x: rect.width / 2, y: rect.height / 2 })
+				const destination = readProtocolPoint(separator, {
+					x: rect.width / 2 + 60,
+					y: rect.height / 2,
+				})
+				await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point })
+				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mousePressed',
 					...point,
 					button: 'left',
 					buttons: 1,
 					clickCount: 1,
 				})
-				await session.send('Input.dispatchMouseEvent', {
+				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mouseMoved',
 					...destination,
 					button: 'left',
@@ -577,7 +570,7 @@ describe('Splitter', () => {
 				await waitForCondition('callback cancels native capture', () => !splitter.resizing)
 				expect(splitter.size).toBe(50)
 				expect(ends.count).toBe(1)
-				await session.send('Input.dispatchMouseEvent', {
+				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mouseReleased',
 					...destination,
 					button: 'left',
@@ -590,14 +583,14 @@ describe('Splitter', () => {
 		} finally {
 			splitter.destroy()
 			host.remove()
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseReleased',
 				x: 0,
 				y: 0,
 				button: 'left',
 				buttons: 0,
 			})
-			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 		}
 	})
 })

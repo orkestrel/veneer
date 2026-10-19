@@ -1,7 +1,6 @@
 import type { TranscriptCheckpoint } from '../../../setupBrowser.js'
 import { createRecorder, requireValue } from '@orkestrel/test'
-import { build, createPointerEvent } from '@orkestrel/test/browser'
-import { cdp } from 'vitest/browser'
+import { build, createPointerEvent, sendProtocol } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { Swipe } from '@src/browser'
 import { compareTranscripts, createHelperOracle, recordTranscript } from '../../../setupBrowser.js'
@@ -10,7 +9,7 @@ describe('Swipe', () => {
 	it.each([false, true])(
 		'matches Bootstrap pointer support with ontouchstart alone: present=%s',
 		async (present) => {
-			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 			const host = build('div', { attributes: { id: 'swipe' } })
 			const oracle = await createHelperOracle(host.outerHTML)
 			const expectedHost = requireValue(oracle.root.querySelector<HTMLElement>('#swipe'))
@@ -64,7 +63,7 @@ describe('Swipe', () => {
 	it.each([false, true])(
 		'retains a shared pointer class until the last owner: author=%s',
 		async (author) => {
-			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 			const host = build('div', { classes: author ? 'pointer-event' : '' })
 			const first = new Swipe(host)
 			const end = createRecorder<readonly []>()
@@ -81,7 +80,7 @@ describe('Swipe', () => {
 			} finally {
 				first.destroy()
 				second.destroy()
-				await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
+				await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 			}
 		},
 	)
@@ -93,7 +92,7 @@ describe('Swipe', () => {
 	] as const)(
 		'recognizes %s displacement %s with a strict threshold',
 		async (pointerType, distance, accepted) => {
-			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 			const host = build('div')
 			const calls = createRecorder<readonly [string]>()
 			const swipe = new Swipe(host, {
@@ -120,12 +119,12 @@ describe('Swipe', () => {
 				expect(calls.count).toBe(accepted ? 2 : 1)
 			} finally {
 				swipe.destroy()
-				await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
+				await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 			}
 		},
 	)
 	it('keeps an existing pointer class and refuses unsupported input', async () => {
-		await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		const host = build('div', { classes: 'pointer-event' })
 		const end = createRecorder<readonly []>()
 		const swipe = new Swipe(host, { end: end.handler })

@@ -19,9 +19,8 @@ import {
 	buildPlugin,
 } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { createPointerEvent, waitForFrame, render } from '@orkestrel/test/browser'
+import { createPointerEvent, waitForFrame, render, sendProtocol } from '@orkestrel/test/browser'
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import { cdp } from 'vitest/browser'
 import {
 	DepartureLedger,
 	buildTooltip,
@@ -552,7 +551,7 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 				for (const container of [oracle.root, root]) {
 					root.style.visibility = container === root ? 'visible' : 'hidden'
 					oracle.frame.style.visibility = container === oracle.root ? 'visible' : 'hidden'
-					await cdp().send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 })
+					await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 })
 					const element = requireValue(container.querySelector<HTMLElement>('button'))
 					const reference =
 						container === oracle.root
@@ -586,7 +585,7 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 							x = bounds.x + (x * bounds.width) / frame.clientWidth
 							y = bounds.y + (y * bounds.height) / frame.clientHeight
 						}
-						await cdp().send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+						await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
 					}
 					expect(entered.count).toBe(hovered ? 1 : 0)
 					if (reference) reference.call('disable')
@@ -615,7 +614,7 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 				).toEqual({ differences: [], unused: [] })
 			} finally {
 				// A resting cursor hovers whatever a later file renders under it, which pauses a carousel.
-				await cdp().send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+				await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 				tip.destroy()
 				oracle.destroy()
 				root.remove()

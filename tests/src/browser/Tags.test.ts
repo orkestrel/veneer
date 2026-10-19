@@ -4,8 +4,9 @@ import * as entry from '@src/browser'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import { userEvent, page } from 'vitest/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { readAXNode, renderTagsFixture } from '../../setupBrowser.js'
+import { renderTagsFixture } from '../../setupBrowser.js'
 import { adoptSheet } from '../../setupStyles.js'
+import { readAccessibilityNode } from '@orkestrel/test/browser'
 
 const sheets: Array<{ release(): void }> = []
 beforeAll(() => sheets.push(adoptSheet(bootstrap), adoptSheet(styles)))
@@ -184,14 +185,14 @@ describe('Tags', () => {
 			expect(fixture.control.classList.contains('visually-hidden')).toBe(true)
 			expect(fixture.control.tabIndex).toBe(-1)
 			expect(fixture.control.getAttribute('aria-hidden')).toBe('true')
-			const input = await readAXNode(fixture.input)
+			const input = await readAccessibilityNode(fixture.input)
 			expect([input.role, input.name, input.properties.required]).toEqual([
 				'combobox',
 				'Recipients',
 				true,
 			])
 			const button = page.getByRole('button', { name: 'Remove Harbor desk', exact: true })
-			expect((await readAXNode(button.element())).name).toBe('Remove Harbor desk')
+			expect((await readAccessibilityNode(button.element())).name).toBe('Remove Harbor desk')
 			fixture.control.focus()
 			expect(document.activeElement).toBe(fixture.input)
 		} finally {

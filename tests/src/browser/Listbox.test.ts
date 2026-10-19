@@ -4,18 +4,16 @@ import type { ListboxSelection } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { HIGHLIGHT_NAMES } from '@src/core'
 import { LISTBOX_SETTLE, Listbox, readListboxAnatomy } from '@src/browser'
-import { cdp, userEvent } from 'vitest/browser'
+import { userEvent } from 'vitest/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
-	isCDPSender,
-	readAXNode,
-	readCDPPoint,
 	readHighlightText,
 	readListboxOptions,
 	readListboxState,
 	renderListboxFixture,
 } from '../../setupBrowser.js'
 import { adoptSheet } from '../../setupStyles.js'
+import { sendProtocol, readProtocolPoint, readAccessibilityNode } from '@orkestrel/test/browser'
 
 const sheets: Array<{ release(): void }> = []
 beforeAll(() => {
@@ -38,7 +36,7 @@ describe('Listbox', () => {
 			fixture.listbox.replaceChildren()
 			await waitForCondition('removed active option cleared', () => listbox.active === undefined)
 			expect(fixture.input.hasAttribute('aria-activedescendant')).toBe(false)
-			const reading = await readAXNode(fixture.input)
+			const reading = await readAccessibilityNode(fixture.input)
 			expect(reading.properties.activedescendant).toBeUndefined()
 			listbox.collapse()
 			expect(fixture.host.hasAttribute('data-vn-expanded')).toBe(false)
@@ -247,28 +245,28 @@ describe('Listbox', () => {
 	it('reads the active option through activedescendant and selected in the accessibility tree', async () => {
 		const fixture = renderListboxFixture()
 		const option = requireValue(fixture.options[0])
-		const before = await readAXNode(fixture.input)
+		const before = await readAccessibilityNode(fixture.input)
 		const listbox = new Listbox(readListboxAnatomy(fixture.host), { select: () => undefined })
 		try {
 			expect(before.role).toBe('textbox')
 			expect(before.properties).not.toHaveProperty('expanded')
-			const projected = await readAXNode(fixture.input)
+			const projected = await readAccessibilityNode(fixture.input)
 			expect([projected.role, projected.name]).toEqual(['combobox', 'Destination port'])
 			expect(projected.properties).toMatchObject({ expanded: false, autocomplete: 'list' })
 			expect(projected.properties).not.toHaveProperty('activedescendant')
 			fixture.input.focus()
 			await userEvent.keyboard('{ArrowDown}')
-			const open = await readAXNode(fixture.input)
+			const open = await readAccessibilityNode(fixture.input)
 			expect(open.properties).toMatchObject({ expanded: true, activedescendant: [option.id] })
-			const selected = await readAXNode(option)
+			const selected = await readAccessibilityNode(option)
 			expect([selected.role, selected.name]).toEqual(['option', 'Gdańsk'])
 			expect(selected.properties).toMatchObject({ selected: true })
-			const list = await readAXNode(fixture.listbox)
+			const list = await readAccessibilityNode(fixture.listbox)
 			expect([list.role, list.name]).toEqual(['listbox', 'Ports'])
 			await userEvent.keyboard('{ArrowDown}')
-			expect((await readAXNode(option)).properties).not.toMatchObject({ selected: true })
+			expect((await readAccessibilityNode(option)).properties).not.toMatchObject({ selected: true })
 			await userEvent.keyboard('{Escape}')
-			const closed = await readAXNode(fixture.input)
+			const closed = await readAccessibilityNode(fixture.input)
 			expect(closed.properties).toMatchObject({ expanded: false })
 			expect(closed.properties).not.toHaveProperty('activedescendant')
 		} finally {
@@ -293,12 +291,10 @@ describe('Listbox', () => {
 			expect(selections.calls).toEqual([[option, 'pointer']])
 			expect(document.activeElement).toBe(fixture.input)
 			expect(listbox.expanded).toBe(true)
-			const session: unknown = cdp()
-			if (!isCDPSender(session)) throw new Error('Missing CDP sender')
-			const padding = readCDPPoint(fixture.frame, { x: 4, y: 2 })
+			const padding = readProtocolPoint(fixture.frame, { x: 4, y: 2 })
 			try {
 				for (const type of ['mousePressed', 'mouseReleased'])
-					await session.send('Input.dispatchMouseEvent', {
+					await sendProtocol('Input.dispatchMouseEvent', {
 						type,
 						...padding,
 						button: 'left',
@@ -306,7 +302,7 @@ describe('Listbox', () => {
 						clickCount: 1,
 					})
 			} finally {
-				await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+				await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 			}
 			expect(selections.count).toBe(1)
 			expect(document.activeElement).toBe(fixture.input)
@@ -324,11 +320,9 @@ describe('Listbox', () => {
 		const fixture = renderListboxFixture()
 		const selections = createRecorder<readonly [HTMLElement, ListboxSelection['by']]>()
 		const listbox = new Listbox(readListboxAnatomy(fixture.host), { select: selections.handler })
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
 			fixture.input.focus()
-			await session.send('Input.imeSetComposition', {
+			await sendProtocol('Input.imeSetComposition', {
 				text: 'gd',
 				selectionStart: 2,
 				selectionEnd: 2,
@@ -336,7 +330,7 @@ describe('Listbox', () => {
 			expect(fixture.input.value).toBe('gd')
 			expect(fixture.options.some((option) => option.hidden)).toBe(false)
 			expect(listbox.expanded).toBe(false)
-			await session.send('Input.insertText', { text: 'gd' })
+			await sendProtocol('Input.insertText', { text: 'gd' })
 			await waitForCondition('composition commits', () => listbox.expanded)
 			expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk', 'Gdynia'])
 			expect(listbox.next()).toBe(true)

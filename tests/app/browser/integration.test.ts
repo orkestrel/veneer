@@ -64,10 +64,11 @@ import {
 	waitForAnimations,
 	waitForState,
 	walkFocus,
+	readProtocolPoint,
 } from '@orkestrel/test/browser'
 import { UNDECLARED_CLASS_NAMES, createVeneer } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
-import { cdp, commands, page, userEvent } from 'vitest/browser'
+import { commands, page, userEvent } from 'vitest/browser'
 import { afterAll, afterEach, assert, beforeAll, describe, expect, inject, it } from 'vitest'
 import type { PackScreen } from '../../setupBrowser.js'
 import {
@@ -156,8 +157,6 @@ import {
 	readTheme,
 	traverseFocus,
 	waitForPaint,
-	isCDPSender,
-	readCDPPoint,
 	sendTouch,
 	tapTouch,
 	sendPen,
@@ -737,23 +736,21 @@ describe('showcase journeys', () => {
 		const host = requireValue(separator.parentElement)
 		const primary = requireValue(document.getElementById('splitter-horizontal-primary'))
 		const output = requireValue(host.parentElement?.querySelector(':scope > output'))
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Chromium exposes no CDP sender')
 		// The default-motion journey scrolls smoothly, so the grip lands in place before its point is read.
 		separator.scrollIntoView({ block: 'center', behavior: 'instant' })
 		await waitForFrame()
 		const box = separator.getBoundingClientRect()
-		const grip = readCDPPoint(separator, { x: box.width / 2, y: box.height / 2 })
+		const grip = readProtocolPoint(separator, { x: box.width / 2, y: box.height / 2 })
 		try {
-			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...grip })
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', ...grip })
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mousePressed',
 				...grip,
 				button: 'left',
 				buttons: 1,
 				clickCount: 1,
 			})
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseMoved',
 				x: grip.x + 40,
 				y: grip.y,
@@ -782,7 +779,7 @@ describe('showcase journeys', () => {
 			// The drag holds through the placement, so the frame pictures the tinted grip.
 			expect(host.hasAttribute('data-vn-resizing')).toBe(true)
 		} finally {
-			await session.send('Input.dispatchMouseEvent', {
+			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mouseReleased',
 				x: grip.x + 40,
 				y: grip.y,
@@ -2918,12 +2915,10 @@ describe('showcase journeys', () => {
 				}
 			}
 			if (OWN.width === 390) {
-				const session: unknown = cdp()
-				if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 				try {
-					await tapTouch(session, options.nth(1).element())
+					await tapTouch(options.nth(1).element())
 				} finally {
-					await releaseTouch(session)
+					await releaseTouch()
 				}
 			} else await pressKeys('{ArrowDown}{ArrowDown}{Enter}')
 			expect(readValue('combobox', 'To (required)')).toBe('')
@@ -3118,8 +3113,6 @@ describe('showcase journeys', () => {
 			await clickContents('Board')
 			await clickAccessible('checkbox', 'Select Review navigation labels')
 			await clickAccessible('checkbox', 'Select Walk the keyboard flow')
-			const session: unknown = cdp()
-			if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 			try {
 				await page.viewport(1280, 800)
 				await waitForPaint()
@@ -3134,16 +3127,16 @@ describe('showcase journeys', () => {
 					})
 				else {
 					if (input === 'touch') {
-						await session.send('Emulation.setTouchEmulationEnabled', {
+						await sendProtocol('Emulation.setTouchEmulationEnabled', {
 							enabled: true,
 							maxTouchPoints: 1,
 						})
-						await sendTouch(session, 'touchStart', grip, {
+						await sendTouch('touchStart', grip, {
 							x: handle.width / 2,
 							y: handle.height / 2,
 						})
 					} else
-						await sendPen(session, 'mousePressed', grip, {
+						await sendPen('mousePressed', grip, {
 							x: handle.width / 2,
 							y: handle.height / 2,
 						})
@@ -3156,12 +3149,12 @@ describe('showcase journeys', () => {
 								handle.height / 2 +
 								(target.top + target.height / 2 - handle.top - handle.height / 2) * fraction,
 						}
-						if (input === 'touch') await sendTouch(session, 'touchMove', grip, point)
-						else await sendPen(session, 'mouseMoved', grip, point)
+						if (input === 'touch') await sendTouch('touchMove', grip, point)
+						else await sendPen('mouseMoved', grip, point)
 					}
-					if (input === 'touch') await sendTouch(session, 'touchEnd')
+					if (input === 'touch') await sendTouch('touchEnd')
 					else
-						await sendPen(session, 'mouseReleased', destination, {
+						await sendPen('mouseReleased', destination, {
 							x: target.width / 2,
 							y: target.height / 2,
 						})
@@ -3190,8 +3183,8 @@ describe('showcase journeys', () => {
 					`${innerWidth}x${innerHeight}: ${readPerception('Board status')}`,
 				)
 			} finally {
-				if (input === 'touch') await releaseTouch(session)
-				else await releaseNativeDrag(session)
+				if (input === 'touch') await releaseTouch()
+				else await releaseNativeDrag()
 				await page.viewport(OWN.width, OWN.height)
 			}
 		},
@@ -5118,9 +5111,7 @@ describe('showcase journeys', () => {
 
 	it('reports a plain refusal and the denied permission when the browser denies the screen lock', async () => {
 		await page.viewport(OWN.width, OWN.height)
-		const session: unknown = cdp()
-		if (!isCDPSender(session)) throw new Error('Chromium exposes no CDP sender')
-		const browserContextId = readCDPField(await session.send('Target.getTargetInfo'), [
+		const browserContextId = readCDPField(await sendProtocol('Target.getTargetInfo'), [
 			'targetInfo',
 			'browserContextId',
 		])
@@ -5130,7 +5121,7 @@ describe('showcase journeys', () => {
 			],
 		)()
 		try {
-			await session.send('Browser.setPermission', {
+			await sendProtocol('Browser.setPermission', {
 				permission: { name: 'screen-wake-lock' },
 				setting: 'denied',
 				origin: location.origin,
@@ -5165,7 +5156,7 @@ describe('showcase journeys', () => {
 			])
 			expect(lines.slice(8)).toEqual(['permission screen-wake-lock: denied'])
 		} finally {
-			await session.send('Browser.resetPermissions', { browserContextId })
+			await sendProtocol('Browser.resetPermissions', { browserContextId })
 			window.dispatchEvent(new PageTransitionEvent('pagehide'))
 		}
 	})
@@ -5722,16 +5713,14 @@ describe('showcase journeys', () => {
 		{
 			// A native drag held over a row paints the dragged row and the insertion edge, the state a
 			// person sees mid-drag.
-			const session: unknown = cdp()
-			if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 			try {
-				await startNativeDrag(session, resolveRendered('button', 'Move Review orders'))
+				await startNativeDrag(resolveRendered('button', 'Move Review orders'))
 				// The slot follows the row, which wraps taller than its handle on a phone, so the drag holds
 				// over the lower part of the Prepare labels row and not of its handle.
 				const prepare = page
 					.getByRole('listitem', { name: 'Prepare labels', exact: true })
 					.element()
-				await moveNativeDrag(session, prepare, {
+				await moveNativeDrag(prepare, {
 					x: 10,
 					y: prepare.getBoundingClientRect().height * 0.75,
 				})
@@ -5748,7 +5737,7 @@ describe('showcase journeys', () => {
 				)
 				placed.add('sortable-list-dragging')
 				// The held drag returns over its own row, where no insertion edge stands, so the release drops nothing.
-				await moveNativeDrag(session, resolveRendered('button', 'Move Review orders'), {
+				await moveNativeDrag(resolveRendered('button', 'Move Review orders'), {
 					x: 10,
 					y: 10,
 				})
@@ -5757,7 +5746,7 @@ describe('showcase journeys', () => {
 					() => list.querySelector('[data-vn-insert]') === null,
 				)
 			} finally {
-				await releaseNativeDrag(session)
+				await releaseNativeDrag()
 			}
 			await waitForCondition(
 				'the drag ends without a drop',
@@ -5843,8 +5832,6 @@ describe('showcase journeys', () => {
 			const scope = createVeneer(
 				requireValue(document.querySelector<HTMLElement>('[data-workbench]')),
 			)
-			const session: unknown = cdp()
-			if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 			try {
 				await page.viewport(384, 854)
 				const queue = page.getByRole('list', { name: 'Packing queue', exact: true }).element()
@@ -5863,13 +5850,13 @@ describe('showcase journeys', () => {
 				const hose = page.getByRole('listitem', { name: 'Garden hose', exact: true }).element()
 				const handle = grip.getBoundingClientRect()
 				const destination = hose.getBoundingClientRect()
-				await session.send('Emulation.setTouchEmulationEnabled', {
+				await sendProtocol('Emulation.setTouchEmulationEnabled', {
 					enabled: true,
 					maxTouchPoints: 1,
 				})
-				await sendTouch(session, 'touchStart', grip, { x: handle.width / 2, y: handle.height / 2 })
+				await sendTouch('touchStart', grip, { x: handle.width / 2, y: handle.height / 2 })
 				for (const fraction of [0.25, 0.5, 0.75, 1])
-					await sendTouch(session, 'touchMove', grip, {
+					await sendTouch('touchMove', grip, {
 						x:
 							handle.width / 2 +
 							(destination.left + destination.width / 2 - handle.left - handle.width / 2) *
@@ -5879,7 +5866,7 @@ describe('showcase journeys', () => {
 							(destination.top + destination.height * 0.75 - handle.top - handle.height / 2) *
 								fraction,
 					})
-				await sendTouch(session, 'touchEnd')
+				await sendTouch('touchEnd')
 				expect(
 					[queue, dock].map((list) => Array.from(list.children, (item) => readName(item))),
 				).toEqual([
@@ -5888,7 +5875,7 @@ describe('showcase journeys', () => {
 				])
 				expect(readPerception('Sort status')).toBe('Moved to Loading dock, position 2 of 3')
 			} finally {
-				await releaseTouch(session)
+				await releaseTouch()
 				await page.viewport(OWN.width, OWN.height)
 				scope.destroy()
 			}

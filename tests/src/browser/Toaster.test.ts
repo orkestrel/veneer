@@ -9,10 +9,9 @@ import {
 	describeDragMove,
 } from '@src/browser'
 import { requireValue, waitForDelay } from '@orkestrel/test'
-import { render } from '@orkestrel/test/browser'
+import { render, sendProtocol, readAccessibilityNode } from '@orkestrel/test/browser'
 import { afterEach, expect, it } from 'vitest'
-import { cdp, userEvent } from 'vitest/browser'
-import { isCDPSender, readAXNode } from '../../setupBrowser.js'
+import { userEvent } from 'vitest/browser'
 import 'bootstrap/dist/css/bootstrap.css'
 
 afterEach(async () => {
@@ -67,8 +66,8 @@ it('mounts live channels before filling, clears identical repeats, and keeps sil
 		const polite = requireValue(host.querySelector('output'))
 		const alert = requireValue(host.querySelector('[role="alert"]'))
 		expect(polite.textContent).toBe('')
-		expect((await readAXNode(polite)).role).toBe('status')
-		expect((await readAXNode(alert)).role).toBe('alert')
+		expect((await readAccessibilityNode(polite)).role).toBe('status')
+		expect((await readAccessibilityNode(alert)).role).toBe('alert')
 		stack.push({ text: 'Saved' })
 		await expect.poll(() => polite.textContent).toBe('Saved')
 		stack.push({ text: 'Saved' })
@@ -278,9 +277,7 @@ it('keeps overlay holding opt-in and honors explicit automatic dismissal for ale
 })
 
 it('inherits reduced motion while releasing a template clone after its real transition', async () => {
-	const session: unknown = cdp()
-	if (!isCDPSender(session)) throw new Error('Reduced motion requires CDP')
-	await session.send('Emulation.setEmulatedMedia', {
+	await sendProtocol('Emulation.setEmulatedMedia', {
 		features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
 	})
 	const host = requireValue(
@@ -300,6 +297,6 @@ it('inherits reduced motion while releasing a template clone after its real tran
 	} finally {
 		stack.destroy()
 		host.remove()
-		await session.send('Emulation.setEmulatedMedia', { features: [] })
+		await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
 	}
 })
