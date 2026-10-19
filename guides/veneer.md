@@ -1181,8 +1181,9 @@ until their own exit or Escape. Delegated tips inherit this option. The default 
 Bootstrap's behavior. The `records persistent tip departures for %s` cases compare both profiles.
 
 The Overlay focus reference section demonstrates a menu opener that disappears, an
-`alertdialog` confirmation whose Keep draft button has `autofocus`, and a hoverable hint.
-Its journey places `overlay-focus-confirmation` and `overlay-focus-hint`.
+`alertdialog` confirmation preview whose Keep draft button has `autofocus`, and a hoverable hint.
+Its `returns confirmation focus to a fallback and holds an escapable hint` journey places
+`overlay-focus-confirmation` and `overlay-focus-hint`.
 
 ### Grouped dropdown sections
 
@@ -2209,8 +2210,8 @@ A host that isn't a native button throws `CONFIRM_BUTTON`. Teardown restores the
 without an event.
 
 The gate announces nothing itself beyond the changed name: subscribe to `arm` and `disarm` and
-write the consequence into a live region the page owns, as Workspace does in its status line. Keep a
-confirmation dialog only where the confirmation must say more than a button and a status line can.
+write the consequence into a live region the page owns, as Workspace does in its status line. Gate a
+button-triggered destructive action this way rather than with a confirmation dialog.
 
 | Event               | Detail | Behavior                                                                             |
 | ------------------- | ------ | ------------------------------------------------------------------------------------ |
@@ -3810,26 +3811,45 @@ that every at-rule the sheet writes sits inside an owned layer and that no owned
 
 The sheet holds the following partials:
 
-| Partial                      | Layer         | Rules                                                                                                                                                            |
-| ---------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `elements/_controls.scss`    | `elements`    | Neutral defaults on admitted individual controls                                                                                                                 |
-| `elements/_progress.scss`    | `elements`    | Native progress tracks and value fills from Bootstrap tokens                                                                                                     |
-| `components/_tabs.scss`      | `components`  | The `level` tab content's shared pane cell and pane visibility                                                                                                   |
-| `components/_paint.scss`     | `components`  | Bootstrap's compiled variant and state paint, read through tokens                                                                                                |
-| `surfaces/_drag.scss`        | `surfaces`    | The sortable handle's cursor, touch action, and selection                                                                                                        |
-| `surfaces/_listbox.scss`     | `surfaces`    | The listbox popup's anchoring, room bound, option cursor, and touch-width targets                                                                                |
-| `composables/_clear.scss`    | `composables` | No native cancel control on a search field that a `--clear` button follows                                                                                       |
-| `composables/_copier.scss`   | `composables` | The copied outline button's success surface and emphasis ink                                                                                                     |
-| `composables/_drag.scss`     | `composables` | The sortable's dim, insertion line, over tint, and empty-host outline                                                                                            |
-| `composables/_intake.scss`   | `composables` | The intake host's over tint and outline while a file drag is over it                                                                                             |
-| `composables/_listbox.scss`  | `composables` | The active option's paint in a dropdown menu or list group, the matched-text highlight, and the forced-colors active mark                                        |
-| `composables/_splitter.scss` | `composables` | The separator's resize cursor, its full-length divider, its centered grip, the focus ring on that grip, and its transparent fill, which takes the host's surface |
-| `composables/_sort.scss`     | `composables` | The resting sort cue and sorted table header's direction mark                                                                                                    |
-| `modifiers/_contrast.scss`   | `modifiers`   | The `contrast-check` boundary and `contrast-outline` secondary, primary, success, and danger buttons                                                             |
-| `modifiers/_drag.scss`       | `modifiers`   | The sortable's `drag-KEY` variant classes                                                                                                                        |
-| `utilities/_sizing.scss`     | `utilities`   | Base and responsive small viewport heights and zero minimum flex dimensions                                                                                      |
-| `utilities/_borders.scss`    | `utilities`   | The `border-dashed` border style                                                                                                                                 |
-| `utilities/_overflow.scss`   | `utilities`   | The `overflow-BREAKPOINT-VALUE`, `overflow-x-BREAKPOINT-VALUE`, and `overflow-y-BREAKPOINT-VALUE` classes                                                        |
+| Partial                        | Layer         | Rules                                                                                                                                                            |
+| ------------------------------ | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `elements/_controls.scss`      | `elements`    | Neutral defaults on admitted individual controls                                                                                                                 |
+| `elements/_progress.scss`      | `elements`    | Native progress tracks and value fills from Bootstrap tokens                                                                                                     |
+| `elements/_details.scss`       | `elements`    | Native `details` and `summary` defaults: the summary chevron and the disclosure's size transition                                                                |
+| `elements/_meter.scss`         | `elements`    | Native meter tracks and state fills from Bootstrap's progress tokens                                                                                             |
+| `components/_tabs.scss`        | `components`  | The `level` tab content's shared pane cell and pane visibility                                                                                                   |
+| `components/_paint.scss`       | `components`  | Bootstrap's compiled variant and state paint, read through tokens                                                                                                |
+| `components/_flush.scss`       | `components`  | The `form-control-flush` underline field and its hover, focus, and validation states                                                                             |
+| `components/_current.scss`     | `components`  | Active paint for a nonempty, non-false `aria-current` on navigation and list-group items                                                                         |
+| `components/_steps.scss`       | `components`  | The `steps` horizontal numbered sequence and its current, completed, and invalid steps                                                                           |
+| `components/_status.scss`      | `components`  | The `status-dot` glyph mask and its forced-colors paint                                                                                                          |
+| `components/_timeline.scss`    | `components`  | The `timeline` list group's connecting line and markers                                                                                                          |
+| `components/_keycap.scss`      | `components`  | The `kbd.keycap` key surface and its nested key combinations                                                                                                     |
+| `components/_placeholder.scss` | `components`  | Placeholder glow and wave stopped under reduced motion                                                                                                           |
+| `components/_chip.scss`        | `components`  | The `chip` token and its `chip-remove` button geometry                                                                                                           |
+| `components/_tags.scss`        | `components`  | The `tags` token field, its focus-within border, and its `tags-input` field                                                                                      |
+| `surfaces/_drag.scss`          | `surfaces`    | The sortable handle's cursor, touch action, and selection                                                                                                        |
+| `surfaces/_follow.scss`        | `surfaces`    | The follow log host's smooth scroll, scroll anchoring, and end sentinel                                                                                          |
+| `surfaces/_listbox.scss`       | `surfaces`    | The listbox popup's anchoring, room bound, option cursor, and touch-width targets                                                                                |
+| `surfaces/_resizer.scss`       | `surfaces`    | The column separator's hit area on its header cell's edge                                                                                                        |
+| `surfaces/_splitter.scss`      | `surfaces`    | The splitter host's pane layout, axis, and `--vn-splitter-size` basis                                                                                            |
+| `composables/_clear.scss`      | `composables` | No native cancel control on a search field that a `--clear` button follows                                                                                       |
+| `composables/_copier.scss`     | `composables` | The copied outline button's success surface and emphasis ink                                                                                                     |
+| `composables/_drag.scss`       | `composables` | The sortable's dim, insertion line, over tint, and empty-host outline                                                                                            |
+| `composables/_expand.scss`     | `composables` | The table row toggle's turning chevron and its detail row's tertiary surface                                                                                     |
+| `composables/_intake.scss`     | `composables` | The intake host's over tint and outline while a file drag is over it                                                                                             |
+| `composables/_listbox.scss`    | `composables` | The active option's paint in a dropdown menu or list group, the matched-text highlight, and the forced-colors active mark                                        |
+| `composables/_resizer.scss`    | `composables` | The column separator's resize cursor, its divider, and its focus ring                                                                                            |
+| `composables/_sort.scss`       | `composables` | The resting sort cue and sorted table header's direction mark                                                                                                    |
+| `composables/_splitter.scss`   | `composables` | The separator's resize cursor, its full-length divider, its centered grip, the focus ring on that grip, and its transparent fill, which takes the host's surface |
+| `composables/_toaster.scss`    | `composables` | The danger subtle paint of an alert toast in a Toaster stack                                                                                                     |
+| `composables/_tree.scss`       | `composables` | The tree's level indentation, parent chevron, current row fill, and focus ring                                                                                   |
+| `modifiers/_contrast.scss`     | `modifiers`   | The `contrast-check` boundary and `contrast-outline` secondary, primary, success, and danger buttons                                                             |
+| `modifiers/_drag.scss`         | `modifiers`   | The sortable's `drag-KEY` variant classes                                                                                                                        |
+| `modifiers/_status.scss`       | `modifiers`   | The `status-dot-KEY` variant colors and glyphs                                                                                                                   |
+| `utilities/_sizing.scss`       | `utilities`   | Base and responsive small viewport heights and zero minimum flex dimensions                                                                                      |
+| `utilities/_borders.scss`      | `utilities`   | The `border-dashed` border style                                                                                                                                 |
+| `utilities/_overflow.scss`     | `utilities`   | The `overflow-BREAKPOINT-VALUE`, `overflow-x-BREAKPOINT-VALUE`, and `overflow-y-BREAKPOINT-VALUE` classes                                                        |
 
 § Listbox states the listbox selectors, the `--vn-listbox-height` property, and the listbox proofs,
 § Sortable list states the drag selectors, the `--vn-drag-*` properties, and the drag proofs,
@@ -3861,7 +3881,9 @@ load `src/bootstrap/_maps.scss` for the keys and values of their variant classes
 `_variants.scss` loads it for the keys of its paint tokens. The `elements/_controls.scss` partial reads that
 module's spacer scale and theme-color keys for its component exclusions, and the
 `surfaces/_listbox.scss` partial reads its `md` grid breakpoint for the touch-width option target.
-Every other partial loads nothing from `src/bootstrap`. A partial reads the
+The `utilities/_sizing.scss` and `utilities/_overflow.scss` partials read its `$grid-breakpoints`
+for their responsive classes, and the `modifiers/_status.scss` partial reads its `$theme-colors`
+keys for the status classes. Every other partial loads nothing from `src/bootstrap`. A partial reads the
 token that a Bootstrap class already varies on its host instead of generating a rule per variant.
 Where no Bootstrap class varies a color on
 the host, as for the sortable's line, over tint, and outline, the partial generates one variant
@@ -4091,7 +4113,7 @@ every control keeps Bootstrap's own focus ring, which § Theme packs states for 
 
 Bootstrap draws an unchecked check box, radio, and switch with `--bs-border-color`, which reads
 1.30:1 on the light body, 1.89:1 on the dark one, 1.42:1 under One Half light, and 1.68:1 under
-One Half dark (library gap 41). Inside a `contrast-check` scope, each unchecked box draws that
+One Half dark (library gap 41a, closed). Inside a `contrast-check` scope, each unchecked box draws that
 boundary in `--bs-secondary-color`, the secondary text color, and the reading rises to 5.18:1 or
 better in the four looks. The rule skips every state that paints its own border: a checked box, an
 indeterminate check box, `is-valid`, `is-invalid`, and a valid or invalid box inside `was-validated`.
@@ -4601,12 +4623,12 @@ states:
   `resolves a dark island inside One Half, a light island inside that, and a nested default pack by inheritance`
   case pins the One Half islands.
 - A nested `data-vn-theme` element stops the outer pack's selectors. The boundary stops selectors,
-  not inheritance: a token the inner pack omits inherits the outer pack's value, so every pack
-  declares its complete defaults. The
+  not inheritance: a token the inner pack omits inherits the outer pack's value, so a pack stops
+  inherited paint only where it declares the token. The
   `stops selectors at a nested pack but keeps inheritance (pack first: %s)` case pins the limit. A
   nested `data-vn-theme="default"` element inherits One Half's values, because the default pack
-  declares none, and a `data-bs-theme` element inside it takes Bootstrap's mode tokens beside One
-  Half's inherited fills and paint tokens.
+  declares none yet (library gap 56), and a `data-bs-theme` element inside it takes Bootstrap's mode
+  tokens beside One Half's inherited fills and paint tokens.
 - A pack root inside a dark ancestor carries its own `data-bs-theme="dark"` attribute, or it
   renders light, because the pack's light values sit on the pack root itself. The
   `requires dark on the pack root inside a dark ancestor (pack first: %s)` case pins the rule.
@@ -4671,23 +4693,39 @@ captures those pages plus expanded Workspace, Shipments, `article-comparison`, a
 
 The browser showcase is a workbench on Bootstrap's markup and classes alone, run by Veneer's sheets
 and engine. It opens on Overview with “Bootstrap. Put to work.” and the actual Board. An empty hash
-or `#overview` shows that opening; `#board` shows the same mounted Board without it. Each
-destination shows one `h1`: the opening's headline on Overview, where the Board's task heading
-becomes an `h2` beside it, and the Board's own heading, an `h1` again, on `#board`, as the
+or `#overview` shows that opening; `#board` shows the same mounted Board without it. Overview shows
+one `h1`, the opening's headline, and the Board's task heading becomes an `h2` beside it; on
+`#board` the Board's own heading is the `h1` again, and Settings shows its task heading as its one
+`h1`, as the
 `shows one h1 on every destination and heads the Board with an h2 only beside the Overview opening`
-case reads. Six examples
+case reads on Overview, Board, and Settings. Each example and page stage heads its task with an
+`h1`; the Dispatch and Accounts fragments add an `h1.h3` page header inside their frame, as
+§ Page header and empty states draws it, and the Typography section's Display headings figure keeps
+Bootstrap's six `h1` elements beside the section title. Six examples
 (Board, Settings, Records, Prices, Files, and Workspace), six pages for Harborline, a fictional freight
 dispatcher (Dispatch, Mail, Accounts, Launch, Sign in, and Article), the Reference index, and each
 retained reference section have focused destinations. Settings saves real workspace preferences on
 this device through versioned IndexedDB; every other example and every page holds sample data for
-one page session. See [design decisions](../DESIGN.md) and the
-[behavior contract](../UX-CONTRACT.md) for composition and ownership.
+one page session.
+
+The Overview opening sets the headline in `display-3 fw-bold lh-1 mb-4` beside a lead, a primary Try
+the board link to `#board`, and an outline secondary Open the pages link to `#dispatch`. The How
+this page is built plates stack on one left edge and one right edge at every width, each led by its
+figure in `strong` and closed by a link of two words, and they stay still under either motion
+preference. A gallery follows with one linked card and component preview per page, in
+`PAGE_SECTIONS` order. The page footer separates its inline facts with `vr` rules hidden from
+readers. The `shell design shows component previews for every page and leads each plate with its figure`,
+`keeps Overview plates still under either motion preference and points the secondary action to pages`,
+`stacks the Overview plates on one left edge and one right edge at narrow and wide widths, beside a planted indent`,
+and `shell design separates footer facts with vertical rules` cases read the opening; see the
+[factory proofs](../tests/app/browser/factories.test.ts).
 
 The page loads no app stylesheet. `Showcase.start` appends the built Bootstrap, styles, and themes
 sheets to the head as `style#veneer-bootstrap`, `style#veneer-styles`, and `style#veneer-themes`,
 in that order. Every class the app authors is a registry name: a `CLASS_NAMES.bootstrap` class, a
-Veneer class such as `drag-primary`, `level`, or `contrast-check`, the carousel's `UNDECLARED_CLASS_NAMES.slide`
-marker, or an icon token. Authored markup carries no `style` attribute, and the shell's hooks are
+Veneer class such as `drag-primary`, `level`, or `contrast-check`, an `UNDECLARED_CLASS_NAMES`
+marker, which is the carousel's `slide` or, inside the State classes section alone, `hide` and
+`modal-open`, or an icon token. Authored markup carries no `style` attribute, and the shell's hooks are
 attributes: the root `[data-workbench]`, the banner `[data-workbench-banner]`, the body container
 `[data-workbench-body]`, each destination's `[data-workbench-screen]`, each example or page stage's
 `[data-workbench-stage]`, and each page's `[data-workbench-frame]`. The
@@ -4696,8 +4734,8 @@ sheets in that order with no app rule and no root inline style; see the
 [Showcase proofs](../tests/app/browser/Showcase.test.ts). The
 `carries only registry, engine marker, and icon class tokens, no style attribute, and unique ids`
 case reads the mounted shell's classes; see the [factory proofs](../tests/app/browser/factories.test.ts).
-Where stock classes fall short, the page composes the nearest stock answer, and the Next section of
-the [roadmap](../ROADMAP.md) records the need as a numbered library gap.
+Where stock classes fall short, the page composes the nearest stock answer, and the
+Library gaps section of the [roadmap](../ROADMAP.md) records the need as a numbered gap.
 
 Build the package before the page, because the page reads the built Bootstrap sheet:
 
@@ -4916,7 +4954,7 @@ pills, pages, and list items, the valid and invalid borders, and the rest bounda
 check box, radio, or switch, which `readMarkContrast` reads from the border color over the box's own
 fill. Text must read 4.5:1 and a non-text state mark 3:1. The population excludes, by name,
 disabled controls (library gap 18), the rest boundary of a text control, which Bootstrap's
-`--bs-border-color` draws under 3:1 in every look (library gap 41), the reference specimen
+`--bs-border-color` draws under 3:1 in every look (library gap 41b, open), the reference specimen
 interiors, whose isolation the reference proofs read, and the clipped skip link while it is
 unfocused. The
 `reads every example and page text at 4.5:1 and every state mark at 3:1 under One Half in both color modes`
@@ -5107,8 +5145,10 @@ case reads. The Updated cell prints the record's date in the one date form, `Oct
 the document keeps the ISO value that sorts, as the
 `shows each updated date in the one date form and sorts by the date underneath` case reads.
 
-The table region is `table-responsive position-relative border rounded-3 svh-50`, so it keeps half
-the small viewport at every page, open detail, and filter. `position-relative` holds the visually hidden Selection and Actions headers inside the
+The table region is `table-responsive position-relative border rounded-3 svh-lg-50`, so from `lg`
+it keeps half the small viewport at every page, open detail, and filter, and below `lg` it follows
+its rows at their natural height, as the `lets the Records region follow its rows below lg at %i px`
+case reads at 320, 360, 390, 440, 768, and 991 px. `position-relative` holds the visually hidden Selection and Actions headers inside the
 region, because an absolutely positioned box with no positioned ancestor widens the document and
 not the scroller. A sort and a filter open the rows at their top. The Title column takes `w-100`
 and the other columns take their content, so a page of different titles moves no column while the
@@ -5121,8 +5161,8 @@ case reads at 1280 px. Each cell draws its rule on its top edge, so the region's
 edge when a short page ends above it. The
 `holds the Records table region at one height across pages, details, and an empty search, and its columns at one position where the table fits, at $width × $height`
 case reads the region's height, the pager's offset, the cue, a sort and a filter that open the rows
-at their top, and the columns at 1280, 768, 390, and 320 px, beside a region without `svh-50` that
-follows its rows.
+at their top, and the columns at 1280 × 800 and 1280 × 600, beside a region without `svh-lg-50`
+that follows its rows.
 
 Each status is a `badge rounded-pill border` toned by `RECORD_TONES`. The Open tone fills with the
 body surface, and In progress and Reviewed take a subtle fill, emphasis text, and a subtle border,
@@ -5405,9 +5445,8 @@ resize grip. Pane resizing remains in Files. The
 secondary and link action at 4.5:1 at rest, on hover, and under a held press; see the
 [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
-Workspace `0.0.12` is an exact development dependency consumed only by the application; Veneer
-publishes no Workspace wrapper. Retained Form, Table, and Test local candidates establish local
-integration only. Registry reproduction and publication remain separate work.
+`@orkestrel/workspace` is a development dependency consumed only by the application, at the range
+`package.json` declares; Veneer publishes no Workspace wrapper.
 
 ### Harborline pages
 
@@ -5418,7 +5457,9 @@ here disclosure names, and its reference links. `createPage(document, page)` reu
 `div[data-workbench-frame].border.rounded-3.shadow-sm.bg-body` frame holding the page's fragment,
 `app/browser/pages/ID.html`, which the `PAGE_FRAGMENTS` glob bundles. A fragment writes each icon as
 a `span[data-workbench-icon]` slot that `createIcon` replaces, opens with the page's app bar, starts
-its headings at `h2`, and prefixes every id with the page id. Static copy lives in the fragment;
+its section headings at `h2` under the stage's `h1`, and prefixes every id with the page id; the
+Dispatch and Accounts fragments also open their panes with the `h1.h3` page header that
+§ Page header and empty states draws. Static copy lives in the fragment;
 data a controller mutates or derives from lives in `app/browser/constants.ts`. The frame carries no
 `overflow-hidden`, so overlays escape it. `createPages` constructs the `Dispatch`, `Mail`,
 `Accounts`, `Launch`, `Access`, and `Article` controllers before `Reference` boots the shared Veneer
@@ -5440,10 +5481,11 @@ moves the controls off them; see the [Mail proofs](../tests/app/browser/Mail.tes
 [Dispatch proofs](../tests/app/browser/Dispatch.test.ts), the
 [Accounts proofs](../tests/app/browser/Accounts.test.ts), and the
 [Article proofs](../tests/app/browser/Article.test.ts). A
-copy button's result goes to its authored `output[for]`: Copier writes `Copied` or the failure
-reason to the output associated with the invoking button's id, and a successful copy also labels
-the button `Copied` in its success paint for two seconds. Dispatch assigns each row's
-button and output a shared identity. The
+copy button shows its result on itself alone: a successful copy labels the button `Copied` in its
+success paint for two seconds, and a failure leaves it at rest. Its authored `output[for]` is
+`visually-hidden` and carries the announcement: Copier writes `Copied` or the failure reason to the
+output associated with the invoking button's id. Dispatch assigns each row's button and output a
+shared identity. The
 `announces copying beside the matching button through authored Copier outputs` case
 reads; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
@@ -5472,7 +5514,8 @@ column sits on the region's border. The Tracking number, Destination, Carrier, S
 ETA headers end in separators that resize each column against the next one. At 1280 px most columns
 hold little more than their one-line width, so a trade moves the width a wrapping column such as
 ETA holds above its content minimum. A small outline
-Actions dropdown holds Mark delivered and Copy, whose feedback stays beside it in the open menu.
+Actions dropdown holds Mark delivered and Copy, which reports on itself in the open menu while its
+visually hidden output announces the copy.
 Ship by
 and ETA print in the one date form, `Oct 10, 2026` and `Oct 12, 2026, 10:00 UTC`, with the instant in
 the cell's `datetime`, as the
@@ -5480,7 +5523,7 @@ the cell's `datetime`, as the
 reads. Clear empties the filters and returns focus to the search. Mark delivered, in
 the bulk strip and in each row's Actions menu, sets the chosen shipments to Delivered and shows a
 toast with Undo that restores their previous status, and each row's Copy writes its tracking number
-and reports beside itself. Exceptions lists each open exception as a warning alert with Resolve,
+and reports on itself. Exceptions lists each open exception as a warning alert with Resolve,
 which removes it and adds an Activity entry. Nothing reopens an exception, so each Resolve confirms
 through its own `createConfirm` gate with a second press, and the status names the exception while
 it is armed, because the armed word replaces the button's hidden subject; the gate is destroyed with
@@ -5509,7 +5552,7 @@ Views beside Switch to by showing the brand glyph with its full accessible name.
 [Dispatch proofs](../tests/app/browser/Dispatch.test.ts).
 
 Mail runs `createOffcanvas` for its folders and reader, Dropdown, `createModal` for Compose,
-`createAutocomplete` for the To field, `createToaster`, Form with `createVeneerForm`, Relative time, and Copy
+`createTags` for the To field, `createToaster`, Form with `createVeneerForm`, Relative time, and Copy
 over the sample messages. The Inbox, Flagged, Sent, and Archive folders carry derived unread badges
 in an `offcanvas-lg offcanvas-start` panel that Folders opens below `lg`. The folders, the list, and
 the reader share one `row g-0 flex-lg-nowrap svh-lg-75` window from `lg`, with one scroller per pane.
@@ -5699,8 +5742,10 @@ email pays for the same derivation, so timing tells nothing. The sample account 
 email and the password, and Fill writes both through the form document, so the binding paints the
 fields and the draft turns dirty, then focuses Sign in. The named password control stays bound
 when Show password switches its type between `password` and `text`; the Form binding owns its
-value, validity, feedback, and summary link. Show password keeps its label and `aria-pressed`
-carries the state. Sign in and Create account use native `required` and email constraints with
+value, validity, feedback, and summary link. Show password is a glyph-only button with no `title`,
+at least 24 px in each dimension: an eye glyph while the password is hidden and an eye-slash glyph
+while it shows, under the fixed accessible name Show password, with `aria-pressed` carrying the
+state. Sign in and Create account use native `required` and email constraints with
 named rule messages. Each blank field reports `Enter a value for this field.` once, beside its
 label in the summary. Their bindings set `defer: true`, so blur feedback waits through a footer
 press without canceling the button's native focus behavior. A mismatch shows the refusal alert and selects
@@ -5749,8 +5794,9 @@ Below `lg` an inline contents list leads the article and the aside adds nothing 
 beyond the row gutter. Footnotes are popovers that stay open until their own trigger, Escape, or a click
 elsewhere closes them, and a close that arrives while one is still opening hides it when the
 opening ends. Full screen shows the carrier event figure on its own. The snippet's Copy and the
-Share card's Copy each report beside themselves and keep the word Copy first in a name of their
-own, Copy snippet and Copy link, as the
+Share card's Copy each report on themselves, reading `Copied` in the success paint of their own
+style for two seconds while the visually hidden output beside each carries the announcement, and
+keep the word Copy first in a name of their own, Copy snippet and Copy link, as the
 `names the snippet Copy and the Share card Copy apart while each still shows the word Copy` case
 reads. The Share card holds the fixed sample address
 `https://harborline.example/journal/shipment-timeline` in a readonly small input group. The snippet
@@ -5868,9 +5914,7 @@ pages. A refused dismissal retains the owner and restores its committed fragment
 acquired fullscreen and wake resources before departure, pauses cycling carousels while hidden, and
 refreshes Scrollspy on reveal. Superseded arrivals cannot apply their focus change. See the
 [navigation proofs](../tests/app/browser/Showcase.test.ts) for the declared route, refusal,
-fullscreen, and offscreen-save readings. Earlier phases' acceptance evidence, failed invocations,
-and physical-input limits are dated in the [audit](../AUDIT.md); registry publication remains
-deferred.
+fullscreen, and offscreen-save readings. § Journey families states the physical-input limits.
 
 ### Page header and empty states
 
@@ -6186,15 +6230,16 @@ The following cases pin the coverage:
   `gives every row at least one leaf it wins` case refuses a dead prefix and a row that a broader
   row shadows; see the [constant proofs](../tests/app/browser/constants.test.ts).
 - The `%s shows every class it owns and only admitted classes` case renders each section and finds
-  every name it owns, no class outside the registry, the `UNDECLARED_CLASS_NAMES.slide` marker,
-  and the icon tokens, no `style` attribute, and no `hidden` attribute except the Combobox host's
+  every name it owns, no class outside the registry, the `UNDECLARED_CLASS_NAMES` markers, and the
+  icon tokens, no `style` attribute, and no `hidden` attribute except the Combobox host's
   progressive text input, which the engine reveals at init; the Combobox section holds exactly one.
   The `reports a removed owned class, a planted class, a style attribute, and a hidden element`
   case is its control; see the [section proofs](../tests/app/browser/sections/integration.test.ts).
 - The matrix case reads the class tokens of the complete mounted population, pages included, equal
   to the `CLASS_NAMES` registry, Bootstrap's names and Veneer's `drag-KEY`, `level`, and `svh-KEY`
-  classes, plus the `UNDECLARED_CLASS_NAMES.slide` marker and the icon tokens, with a planted
-  census fixture as the control. At rest the `style` attributes on the page are Splitter's
+  classes, plus every `UNDECLARED_CLASS_NAMES` marker and the icon tokens, with a planted census
+  fixture as the control. The State classes section holds the `hide` and `modal-open` specimens, and
+  the case refuses either class outside it, so a toast left hidden or a dialog left open fails. At rest the `style` attributes on the page are Splitter's
   `--vn-splitter-size` on each host it runs, the Files panes and the Splitter specimens, and the
   Go to dialog's `display`; see the [browser journeys](../tests/app/browser/integration.test.ts).
 
@@ -6260,7 +6305,8 @@ cases drive the live specimens; see the [reference proofs](../tests/app/browser/
 
 Reference cards end at their content, and tall specimens and the final unpaired frame fill a row.
 The index uses cards with list-group links. Copy readouts follow their icon buttons, the Column sort
-table explains its blank count, and JavaScript scrolls with the document beneath sticky pills.
+table explains its blank count, and JavaScript scrolls with the document, with no scroll-spy region,
+no fixed ratio, and no nested scroller.
 The `D11 composes native controls with adjacent readouts and document scrolling`,
 `D10 detects stretched cards and an isolated half-width final frame`, and
 `D11 updates range readouts through keyboard input` cases pin the composition and range feedback;

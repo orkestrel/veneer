@@ -904,8 +904,9 @@ const ROW_SELECTOR = '.list-group-item.active .btn[aria-pressed="true"]'
  * check input, an active pill, an active page, an active list item, an active listbox option, and a
  * pressed or active button by their fill, a valid or invalid field by its border, and an unchecked
  * check box, radio, or switch by its rest boundary. Bootstrap's `--bs-border-color` draws that
- * boundary under 3:1 in every look (library gap 41), so an unchecked box reads at the bar only inside
- * a page that opts in to the `contrast-check` class.
+ * boundary under 3:1 in every look, so an unchecked box reads at the bar only inside a page that
+ * opts in to the `contrast-check` class (library gap 41a, closed). The ordinary text-control and
+ * select rest boundary remains under 3:1 (library gap 41b, open).
  *
  * @example
  * ```ts

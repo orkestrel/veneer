@@ -49,7 +49,7 @@ import { inject } from 'vitest'
   scroller. Under `lg` that panel is a real Offcanvas drawer; from `lg` it is the rail on
   reference destinations, and its column carries `d-lg-none` everywhere else.
 - Record each need the registry leaves unmet as a numbered library gap in the roadmap's
-  Next section, as the showcase records its gaps there.
+  Library gaps section, as the showcase records its gaps there.
 
 ## Clear the fixed banner
 
@@ -135,9 +135,10 @@ Read each example as one composition answer on stock classes:
   `bg-body-tertiary` band kept its own tone beside the tint. The band's status shares one
   `tab-content level` cell with an `invisible` alert-shaped sizer, so a count and a refusal
   leave the window at one height, and a refusal is `alert alert-danger` with its glyph. The
-  first action that admits no file returns the status to a count. The splitter frame is
-  `svh-75` at every width; under `md` the engine's vertical option stacks the panes in it,
-  and an axis change recreates only the splitter. The separator keeps a transparent fill, so
+  first action that admits no file returns the status to a count. The window is
+  `card svh-lg-75`: from `lg` the splitter frame scrolls its panes inside it, and below `lg`
+  the panes take their natural height and the page scrolls. Under `md` the engine's vertical
+  option stacks the panes, and an axis change recreates only the splitter. The separator keeps a transparent fill, so
   the tinted window's surface shows on both sides of its divider, a `::before` line in
   `--bs-border-color` that runs the separator's full length with the grip on it. The grip
   is a short pill centered on that line, and the one focus ring draws around it, so no
@@ -149,13 +150,13 @@ Read each example as one composition answer on stock classes:
   window starts at 320 px depends on the banner, the wrapped switcher, the intro, the help
   text, and the file name.
 - Workspace: one `border rounded-3 shadow-sm` editor window holds a
-  `row g-0 flex-lg-nowrap align-content-start svh-75 overflow-y-auto` row. Its rail and its
-  editor are `overflow-y-auto` columns separated by `hr.d-lg-none` and `vr.d-none.d-lg-block`,
-  and an `invisible` Clear keeps the results row's height while the query is empty. The
-  results row is `align-items-baseline`, so Clear stays on the first line of a sentence that
-  wraps. A list glyph carries `flex-shrink-0`, so it keeps its size beside a wrapped name.
-  From `lg` the rail and the editor each scroll inside the window; under `lg` the row scrolls
-  the stacked pair as one, and `align-content-start` packs it at the row's top. Save and
+  `row g-0 flex-lg-nowrap svh-lg-75 min-h-0` row. Its rail and its editor are
+  `overflow-y-auto` columns separated by `hr.d-lg-none` and `vr.d-none.d-lg-block`, and an
+  `invisible` Clear keeps the results row's height while the query is empty. The results row
+  is `align-items-baseline`, so Clear stays on the first line of a sentence that wraps. A list
+  glyph carries `flex-shrink-0`, so it keeps its size beside a wrapped name. From `lg` the rail
+  and the editor each scroll inside the window; below `lg` the rail stacks before the editor at
+  its natural height and the page scrolls, with no pane scrolling inside another. Save and
   Discard are disabled while they have nothing to do, with focus moved to the text first, and
   a failed save is the status as `alert alert-danger` with its glyph.
 - Every example's header row carries the eyebrow, the task heading, the lead, a scope pill
@@ -168,20 +169,23 @@ Read each example as one composition answer on stock classes:
 
 ## Hold a window at one height
 
-Give each region whose content varies an `svh-25`, `svh-50`, `svh-75`, or `svh-100` height
-from the guide's Viewport heights section, and scroll inside it. The showcase's uses:
+Give each region whose content varies a responsive height from the guide's Viewport heights
+section, such as `svh-lg-75` or `svh-md-50`, and scroll inside it from that breakpoint; below
+it the region takes its natural height and the page scrolls, so no scroll region sits inside
+another. The showcase's uses:
 
-- Mail: one `row g-0 flex-lg-nowrap svh-75` window holds the folders, the list, and the
-  reader from `lg`; under `lg` the list fills it, and the folders and the reader are drawers.
-  The folders column is `col-lg-3 col-xl-2 border-end d-flex flex-column` around an
-  `offcanvas-lg offcanvas-start flex-grow-1 overflow-y-auto` panel, and the reader column is
-  `col-lg-5 col-xl-6 border-start d-flex flex-column` around an
-  `offcanvas-lg offcanvas-end flex-grow-1 overflow-y-auto` panel. The list is
-  `section.col-lg-4.h-100.d-flex.flex-column`: the folder name and the results line share one
-  block, `px-3 pt-3 pb-2 border-bottom`, over a `flex-grow-1 overflow-y-auto` scroller.
-- Dispatch: the same row holds the sidebar column around an `offcanvas-lg` panel and a
-  `col-lg-9 h-100 d-flex flex-column` main column. The pinned status line sits over a
-  `tab-content flex-grow-1 overflow-y-auto` pane scroller, so each pane keeps its own height.
+- Mail: one `row g-0 flex-lg-nowrap svh-lg-75` window holds the folders, the list, and the
+  reader from `lg`; below `lg` the list takes its natural height, and the folders and the
+  reader are drawers. The folders column is `col-lg-3 col-xl-2 border-end d-flex flex-column min-h-0`
+  around an `offcanvas-lg offcanvas-start flex-grow-1 overflow-y-auto` panel, and the reader
+  column is `col-lg-5 col-xl-6 border-start d-flex flex-column min-h-0` around an
+  `offcanvas-lg offcanvas-end d-flex flex-column flex-grow-1 overflow-y-auto` panel. The list
+  is `section.col-lg-4.d-flex.flex-column.min-h-0`: the folder name and the results line share
+  one block, `px-3 pt-3 pb-2 border-bottom`, over a `flex-grow-1 overflow-y-auto` scroller.
+- Dispatch: the same `svh-lg-75` row holds the sidebar column around an `offcanvas-lg` panel
+  and a `col-lg-9 col-xl-10 min-w-0 min-h-0 d-flex flex-column` main column. The pinned status
+  line sits over a `tab-content flex-grow-1 overflow-y-auto` pane scroller, so each pane keeps
+  its own height.
   The status line is `small text-body-secondary` in a `position-relative` row whose
   `invisible` sizer holds the longest sentence, with the sentence on the row's `bottom-0`
   edge, so a sentence that wraps at 390 px moves nothing under it. Dispatch carries no `level`: the window bounds its panes, so a short pane leaves no blank
@@ -195,9 +199,10 @@ from the guide's Viewport heights section, and scroll inside it. The showcase's 
   `collectScrollRegions` over the window for the panes alone, with a region given a height as
   its control, and reads the region's overflow at zero across pages, a saved view, and an empty
   search.
-- Accounts: the table region is `table-responsive border rounded-3 bg-body-tertiary svh-50`. It
-  holds the no-match sentence and scrolls on both axes, so no stage, filter, sort, or page moves
-  the pager, and it is the Accounts window's one vertical scroller. Its tertiary surface shows as
+- Accounts: the table region is `table-responsive border rounded-3 bg-body-tertiary svh-md-50`.
+  From `md` it holds the no-match sentence and scrolls on both axes, so no stage, filter, sort,
+  or page moves the pager, and it is the Accounts window's one vertical scroller; below `md`
+  list-group cards take their natural height. Its tertiary surface shows as
   the band under a page shorter than the region, so the band reads as space and not as a
   missing row. Each row draws its rule on its top edge, with `border-top border-bottom-0` on
   the cells the row paints, so the region's border is the only bottom edge where the rows fill
@@ -208,7 +213,7 @@ from the guide's Viewport heights section, and scroll inside it. The showcase's 
   column where the table fits, and the other columns take their content. Save focuses the saved
   row's selection box, because focusing Open scrolls a table that scrolls sideways away from
   the saved name.
-- Records: the table region is `table-responsive position-relative border rounded-3 svh-50`
+- Records: the table region is `table-responsive position-relative border rounded-3 svh-lg-50`
   and carries the same top-edge rules. It folds the header and the rows into one `tfoot` row for
   a filter that matches nothing, so the region keeps its height there too. Add `position-relative`
   to a scrolling table region whose last header cell holds a `visually-hidden` label, because
@@ -217,7 +222,7 @@ from the guide's Viewport heights section, and scroll inside it. The showcase's 
   `position-sticky start-0` with a column class for its width, so the note stays in view where the
   region scrolls sideways. The proof reads the note inside the region at the end of the scroll,
   beside a note that does not stick.
-- Workspace and Files hold `svh-75`, as the preceding section states.
+- Workspace and Files hold `svh-lg-75`, as the preceding section states.
 - Keep `vh-100` on the Contents rail's panel, which must be one visible viewport tall while
   sticky; library gap 2 records the dynamic viewport need that no desktop proof separates
   from `vh`.
@@ -242,7 +247,8 @@ Read these in the proofs:
   Accounts read at 1280 × 800, where the content fits, at 1280 × 600, where it overflows, and
   at 390 × 844, with Mail also at 992 × 700; Accounts' one-line rows fit at 390 × 844 and
   320 × 844 and overflow at 390 × 600 and 320 × 600; Workspace reads at 1280, 390, and 320 px.
-- Plant the control by removing `svh-75` or `svh-50` and read the frame follow its content:
+- Plant the control by removing `svh-lg-75`, `svh-lg-50`, or `svh-md-50` and read the frame
+  follow its content:
   Sent reads shorter than Inbox, and the Accounts frame reads shorter for Proposal than for
   All.
 - Read each scroller scrolled away from its top before the change and at 0 after it, and
@@ -256,9 +262,11 @@ Read these in the proofs:
 - Frame each page as `div[data-workbench-frame].border.rounded-3.shadow-sm.bg-body` with no
   `overflow-hidden`, so its overlays escape the frame.
 - Open each page fragment with an app bar on `bg-body-tertiary border-bottom rounded-top-3`
-  laid out on the body's own `row g-0` column classes. Start its headings at `h2`, prefix
-  every id with the page id, keep static copy in the fragment, and keep the data a
-  controller mutates or derives from in the constants module.
+  laid out on the body's own `row g-0` column classes. Start its section headings at `h2`
+  under the stage's `h1`, except a page header that follows the guide's Page header recipe
+  with its `h1.h3`, as Dispatch and Accounts carry. Prefix every id with the page id, keep
+  static copy in the fragment, and keep the data a controller mutates or derives from in the
+  constants module.
 - Construct each page controller before the shared Veneer scope boots, call its `reveal`
   on arrival and its `destroy` on teardown, and dismiss a departing page's live dropdown,
   modal, offcanvas, toast, tooltip, and popover through their controllers before hiding
@@ -267,9 +275,12 @@ Read these in the proofs:
   handling: Veneer's Modal keeps `modal-open` on the body only while another engine-owned
   modal is shown, so a frozen `.modal.show` specimen drawn in flow never holds it
   (`tests/src/browser/bootstrap/Modal.test.ts`).
-- Hide a page's toast before showing a drawer or dialog it would cover, because Bootstrap
-  stacks the toast container at 1090, over the modal at 1055 and the offcanvas at 1045
-  (library gap 24). At 390 px the Accounts save toast covers the pager until it hides.
+- Put a page's receipts in a Toaster with its `overlay` hold, because Bootstrap stacks the
+  toast container at 1090, over the modal at 1055 and the offcanvas at 1045: an open drawer
+  or dialog then pauses admission and timers while visible receipts stay, and no page hides a
+  receipt before it opens an overlay (library gap 24, closed). Set the container below the
+  overlay controls, `z-1` on Mail and `z-3` on Dispatch and Accounts, so a held receipt
+  covers no drawer action.
 - Give each page toast `bg-body`, because Bootstrap's toast surface resolves to an alpha of
   0.85 and lets the content under a toast show through its text. The Dispatch, Mail, and
   Accounts proofs read the resolved background alpha at 1 with the class and under 1 without
@@ -316,10 +327,11 @@ Take these answers from the Harborline pages:
   heading with `d-none d-lg-block` where the title must show inline (library gap 46). A
   search that leaves out the chosen message empties the reader, and Archive marks the
   neighbour it selects read only where the reader is not a drawer. The
-  compose dialog's To field is an autocomplete field whose first Escape closes the
-  suggestions and whose next Escape closes the dialog. Its popup opens under the field, below
-  the label and the error summary, while the room below holds the list, and flips above only
-  when only the room above does (library gap 42, closed in `surfaces/_listbox.scss`). The
+  compose dialog's To field is an Input tags field over a required native multiple select,
+  bound as the Form's open list, so each address is a chip and each invalid address takes its
+  own named message; Sent shows every recipient. Its first Escape closes the suggestions.
+  After suggestions close, Escape closes a clean Compose; with a changed draft, it arms Cancel
+  and retains the dialog. For popup positioning, follow guide § Listbox. The
   proof opens the list after a refused Send at 1280 × 800, 1280 × 720, and 390 × 844 and reads
   the popup's top against the field, the label, and the summary.
 - Accounts: the status row uses the Records sizer with the sentence on its bottom edge
@@ -347,7 +359,8 @@ Take these answers from the Harborline pages:
   390 × 844, beside a frame whose sizer is removed.
 - Article: the table of contents is a Scrollspy `list-group` in the sticky aside, created
   with the `edges` option so it marks Intake at rest and Lessons at the page end, with no
-  spacer after the last section, and each Copy reports beside itself. The share link truncates to one line with `text-truncate`,
+  spacer after the last section, and each Copy reports on its own button while its visually
+  hidden output carries the announcement. The share link truncates to one line with `text-truncate`,
   and the brand and the carrier table keep one line with `text-nowrap`, so the table
   scrolls sideways as its hint says.
 
@@ -456,9 +469,8 @@ when the placement rejects:
   beside an unclipped control, and the whole-page frame from the top beside an uncaptured
   control.
 
-Before a section placement, park Chromium's real pointer through `parkShowcasePointer`, a
-Chrome DevTools Protocol mouse move to -1, -1, and park it again after a click that leaves it
-over a specimen; `placeShowcaseCapture` parks nothing.
+Use `placeShowcaseCapture`'s default pointer settling before the shot. Pass `false` as the
+`pointer` argument only for a state whose drag holds the pointer in flight.
 
 Frame each state as a person sees it:
 
@@ -522,7 +534,7 @@ showcase's `tests/setupBrowser.ts` does; no package exports them.
   applies: hidden and presentational subtrees, visually hidden text and the unfocused skip
   link, disabled, `aria-disabled`, and `.disabled` controls (library gap 18), loading
   placeholders, a select's `option` elements, the rest boundary of a text control
-  (library gap 41), and reference specimen interiors. Bootstrap's `--bs-border-color` draws
+  (library gap 41b, open), and reference specimen interiors. Bootstrap's `--bs-border-color` draws
   that boundary at 1.30:1 on the light body and 1.89:1 on the dark one, and the One Half pack's
   derived border at 1.42:1 and 1.68:1; a page that adds the `contrast-check` class reads the
   boundary of an unchecked check box, radio, and switch at 3:1.

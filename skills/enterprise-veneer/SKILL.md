@@ -148,11 +148,17 @@ Fit copy and layout to the task around each control:
   word where an adjacent heading, field, card, or region names the object, and a second
   word only where two same-word controls share a region, two controls that render at one
   viewport width would share a name, or the object is out of view. Keep the full nouns in status
-  sentences, and write a count with its singular for one.
+  sentences, and write a count with its singular for one. Where a label names an engine term,
+  write the reader's words even when the label grows.
+- End a required field's label text with `(required)`.
 - Write a control's result into a polite `output` that immediately follows the control.
   Keep a region's status line for changes the whole region reports. Write a failure as its
   own sentence when it already names the unchanged state and the next step, and append no
-  recovery sentence that repeats it.
+  recovery sentence that repeats it. Apply `ROADMAP.md` tenet H9 to status and Copy feedback.
+- Give a glyph-only handle or icon link `text-decoration-none`, so it draws no underline.
+- When painting a component Bootstrap does not ship, compare Bootstrap-native admin templates
+  such as ModernAdmin and NiceAdmin and draw ideas from Vuetify, then paint the result in
+  Bootstrap's own treatment.
 - Lay out a bar that heads a grid on the grid's own column classes, so the bar's leading
   and trailing content edges align with the first and last columns' content edges.
 - Where tab panes in flow must share the tallest pane's height, add Veneer's `level` class
@@ -170,15 +176,10 @@ Fit copy and layout to the task around each control:
 - Seat a check control on `bg-body`, and keep a bulk strip's edge with `border rounded-3`.
   Measure a checked or indeterminate box on any tinted surface before using it, because
   Bootstrap's primary fill falls under 3:1 on `bg-body-tertiary` in the dark mode.
-- Confirm a button-triggered destructive action with Veneer's two-step Confirm: the first
-  press arms the button and words the consequence in the status, and the second press runs
-  it. Open a dialog only where the confirmation must say more than a button and its status
-  can, such as naming what else the action removes.
+- Apply `ROADMAP.md` tenet H10 to button-triggered destructive actions.
 - Draw every active or selected item with Bootstrap's native solid active paint, as
   `nav-pills`, tabs, `list-group-item.active`, and `dropdown-item.active` draw it. Add no
   tinted fill and no edge mark to show a selection.
-- Show a Copy button's affirmative word on the button only. Keep the sentence beside it
-  visually hidden, because it stays the accessible announcement.
 - Leave focus to Bootstrap's own ring and focus border, which every pack draws by
   Bootstrap's formulas over its own primary. Add no solid, dark, or contrast-stepped outline.
 - Put a field's feedback after its control and before its help text, and put a dialog's
@@ -189,26 +190,28 @@ Fit copy and layout to the task around each control:
   token on a credential or personal-data field. Give a search field a `name` that never
   reads like a credential.
 
-When the installed Veneer lists the `svh-KEY` heights, where `KEY` is 25, 50, 75, or 100, in
-its guide's Viewport heights section, hold a region at one height where its content changes
-with a count, a folder, a tab, a view, a page, a filter, or a sort. Give the region one of
-those heights, which read the small viewport, and put Bootstrap's `overflow-y-auto` on the
-part that scrolls. Otherwise report the need to the owning package as a gap. Read the
-Viewport heights section for the classes and the window markup, and the workbench
-reference's Hold a window at one height section for each use:
+When the installed Veneer lists the `svh-KEY` heights and their responsive `svh-BREAKPOINT-KEY`
+forms, where `KEY` is 25, 50, 75, or 100, in its guide's Viewport heights section, hold a region
+at one height where its content changes with a count, a folder, a tab, a view, a page, a filter,
+or a sort. Give the region one of those heights, which read the small viewport, and put
+Bootstrap's `overflow-y-auto` on the part that scrolls. Below `lg`, nest no scroll region inside
+another: hold a window with an `svh-lg-KEY` class and let its panes take their natural height
+below `lg`. Otherwise report the need to the owning package as a gap. Read the Viewport heights
+section for the classes and the window markup, and the workbench reference's Hold a window at one
+height section for each use:
 
 - Pair no `svh-KEY` class with an `h-*` class on one element, because Bootstrap writes each
   `h-*` utility `!important` outside every layer, so it wins over the layered `svh-KEY`
   height.
-- Build a side-by-side window as a `row g-0 flex-lg-nowrap svh-75` row. Give a column that
+- Build a side-by-side window as a `row g-0 flex-lg-nowrap svh-lg-75` row. Give a column that
   is one pane `overflow-y-auto`. Make a column that holds a fixed block beside a scroller
   `d-flex flex-column` and the scroller a `flex-grow-1 overflow-y-auto` item, because a
   scroll container's automatic minimum size is zero and a wrapping row sizes its line to
   the tallest pane and overflows.
 - Keep an `offcanvas-lg` panel inside its wrapper column and scroll the panel. Under `lg`
-  the fixed panel lays its wrapper column out zero tall, so give each in-flow column `h-100`,
-  and draw each divider on a drawer's wrapper column: its `border-end` before an in-flow
-  column and its `border-start` after one, which draw from `lg` only.
+  the fixed panel lays its wrapper column out zero tall, and draw each divider on a drawer's
+  wrapper column: its `border-end` before an in-flow column and its `border-start` after one,
+  which draw from `lg` only.
 - Scroll the part that varies to its top after a folder, tab, view, page, filter, or sort
   change, because a scroller keeps the outgoing offset. Act on the Tab engine's `show`
   event, which runs before the panes swap, and again after a programmatic change that keeps

@@ -8,7 +8,8 @@ The browser workbench includes grouped card movement in Board, page-session text
 Workspace, and local Files over Intake and Splitter. Workspace offers explicit Save/Discard,
 guarded naming and removal, and saved-text search. Choose files, inspect their
 declared metadata, and resize or collapse the list. Files stay on the page without upload or
-storage; reloading or resetting clears the list. See the [workbench contract](UX-CONTRACT.md).
+storage; reloading or resetting clears the list. See the
+[Working examples](guides/veneer.md#working-examples) section of the Veneer guide.
 
 ## Development
 
