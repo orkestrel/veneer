@@ -50,12 +50,12 @@ import {
 	measureLuminance,
 	parseCSSColor,
 	readBackdrop,
-	readClipEdge,
 	CANVAS_COLOR,
 	clickAccessible,
 	clickAccessibleWithin,
-	clipsOverflow,
+	collectScrollRegions,
 	describeFocus,
+	describeScrollRegions,
 	describeTree,
 	driveHold,
 	driveTraversal,
@@ -82,6 +82,7 @@ import {
 	render,
 	resolveRendered,
 	resolveAccessibleWithin,
+	settleCapture,
 	traverseAccessibleWithin,
 	waitForAnimations,
 	waitForFrame,
@@ -9810,88 +9811,6 @@ export function createCapturePortfolio(
 }
 
 /**
- * Reads one painted pixel of an element's screenshot.
- * @param element - The rendered element to shoot.
- * @param fractionX - The pixel's horizontal position as a fraction of the shot's width, from 0 to 1.
- * @param fractionY - The pixel's vertical position as a fraction of the shot's height, from 0 to 1.
- * @returns The pixel's red, green, blue, and alpha channels, each from 0 to 255.
- * @remarks The runner scales the tester frame, so the position is a fraction of the shot and never a
- * pixel offset. The shot is not saved.
- * @example
- * ```ts
- * const [red, green, blue] = await readShotPixel(figure, 0.5, 0.5)
- * ```
- */
-export async function readShotPixel(
-	element: Element,
-	fractionX: number,
-	fractionY: number,
-): Promise<readonly [number, number, number, number]> {
-	const base64 = await page.screenshot({ element, save: false })
-	const bitmap = await createImageBitmap(
-		await (await fetch(`data:image/png;base64,${base64}`)).blob(),
-	)
-	const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
-	const context = requireValue(canvas.getContext('2d'))
-	context.drawImage(bitmap, 0, 0)
-	const x = Math.min(bitmap.width - 1, Math.floor(bitmap.width * fractionX))
-	const y = Math.min(bitmap.height - 1, Math.floor(bitmap.height * fractionY))
-	const [red = 0, green = 0, blue = 0, alpha = 0] = context.getImageData(x, y, 1, 1).data
-	return [red, green, blue, alpha]
-}
-
-/**
- * Reads the animations the page runs, split by whether each one ever ends.
- * @returns The running animations that finish, and the running animations that repeat without end.
- * @example
- * ```ts
- * readRunningAnimations().finite.length // 0 after every transition settles
- * ```
- */
-export function readRunningAnimations(): {
-	readonly finite: readonly Animation[]
-	readonly endless: readonly Animation[]
-} {
-	const running = document.getAnimations().filter((animation) => animation.playState === 'running')
-	const endless = running.filter(
-		(animation) => animation.effect?.getComputedTiming().iterations === Number.POSITIVE_INFINITY,
-	)
-	return { finite: running.filter((animation) => !endless.includes(animation)), endless }
-}
-
-/**
- * Settles the page for one capture: parks the real pointer outside the page, waits out every
- * transition, and holds each endless animation at its first frame.
- * @param pointer - If `true`, parks the real pointer outside the page; if `false`, leaves it where
- * the journey holds it. Default: `true`.
- * @returns A function that sets the held animations running again.
- * @remarks A pointer left over a control paints that control's hover fill, and a transition still
- * running paints an in-between fill, so neither is a state the interface rests in. An endless
- * animation, such as a spinner or a placeholder shimmer, is at a different phase in every variant
- * unless it is held at the same frame. Pass `false` only where a held pointer is the state, such as
- * a drag in flight.
- * @example
- * ```ts
- * const release = await settleShowcaseCapture()
- * release()
- * ```
- */
-export async function settleShowcaseCapture(pointer = true): Promise<() => void> {
-	if (pointer) await parkPointer()
-	await waitForFrame()
-	await waitForAnimations(document.body, COMPONENT_WAIT)
-	const held = readRunningAnimations().endless
-	for (const animation of held) {
-		animation.pause()
-		animation.currentTime = 0
-	}
-	await waitForFrame()
-	return () => {
-		for (const animation of held) animation.play()
-	}
-}
-
-/**
  * Describes the mounted page: the accessible tree of its main region and the forward Tab order
  * through it.
  * @returns The tree, then the focus order, as the text a journey's written artifact records.
@@ -9907,58 +9826,6 @@ export function describePage(): string {
 }
 
 /**
- * Collects the rendered boxes a person can scroll.
- * @param root - The element whose subtree is searched, root included.
- * @param axis - If `'inline'`, keeps only boxes that scroll horizontally; if `'block'`, only boxes
- * that scroll vertically. Default: both axes.
- * @returns Each rendered element whose resolved overflow scrolls on a searched axis where its
- * content is larger than its box.
- * @remarks The capture browser hides scrollbars, so an image never shows that a pane scrolls.
- * @example
- * ```ts
- * collectScrollRegions(document.documentElement).map((region) => region.id)
- * collectScrollRegions(document.documentElement, 'inline').map((region) => region.id)
- * ```
- */
-export function collectScrollRegions(
-	root: Element,
-	axis?: 'inline' | 'block',
-): readonly HTMLElement[] {
-	return [root, ...root.querySelectorAll('*')].filter((element): element is HTMLElement => {
-		if (!(element instanceof HTMLElement) || !isRendered(element)) return false
-		const style = getComputedStyle(element)
-		const inline =
-			['auto', 'scroll'].includes(style.overflowX) && element.scrollWidth > element.clientWidth
-		const block =
-			['auto', 'scroll'].includes(style.overflowY) && element.scrollHeight > element.clientHeight
-		return (axis !== 'block' && inline) || (axis !== 'inline' && block)
-	})
-}
-
-/**
- * Describes the window's scroll position and each scroll region's offsets and extents.
- * @param regions - The regions `collectScrollRegions` returned.
- * @returns One line for the window and one line per region, with each offset beside the largest
- * offset the region reaches.
- * @example
- * ```ts
- * describeScrollRegions(collectScrollRegions(document.documentElement))
- * ```
- */
-export function describeScrollRegions(regions: readonly HTMLElement[]): string {
-	const root = document.documentElement
-	return [
-		`window ${String(innerWidth)}x${String(innerHeight)} scroll ${String(scrollX)},${String(scrollY)} of ${String(root.scrollWidth - innerWidth)},${String(root.scrollHeight - innerHeight)}`,
-		...(regions.length === 0
-			? ['no scroll region overflows']
-			: regions.map((region) => {
-					const name = readName(region).slice(0, 40)
-					return `scroll ${region.localName}${region.id === '' ? '' : `#${region.id}`}${name === '' ? '' : ` "${name}"`}: left ${String(region.scrollLeft)}/${String(region.scrollWidth - region.clientWidth)} top ${String(region.scrollTop)}/${String(region.scrollHeight - region.clientHeight)} box ${String(region.clientWidth)}x${String(region.clientHeight)} content ${String(region.scrollWidth)}x${String(region.scrollHeight)}`
-				})),
-	].join('\n')
-}
-
-/**
  * Captures a showcase state while retaining the declared viewport's viewport-height frames.
  * @param portfolio - The existing registry and output owner.
  * @param state - The registered state reached by the journey.
@@ -9967,9 +9834,9 @@ export function describeScrollRegions(regions: readonly HTMLElement[]): string {
  * @param pointer - If `true`, the placement parks the real pointer; if `false`, it leaves the pointer
  * where the journey holds it, for a drag in flight. Default: `true`.
  * @returns The existing portfolio's written path, or undefined when disabled.
- * @throws If the portfolio already holds the state, with capture on or off; the message names the
- * state and both placing cases. A placement that throws records nothing.
- * @remarks A capturing placement first settles the page through `settleShowcaseCapture` and logs
+ * @throws Thrown when the portfolio refuses the state, as an unregistered name or a second placement
+ * with capture on or off, and when the settle or the shot fails.
+ * @remarks A capturing placement first settles the page through `settleCapture` and logs
  * `describeScrollRegions` of the framed subtree, so the journey's output records which regions
  * scroll and where they stand. A whole-page frame also shows every scroll region at its origin,
  * except the region that holds focus, and puts each offset back after the shot, so no state's
@@ -9993,30 +9860,6 @@ export async function placeShowcaseCapture(
 	capture: boolean,
 	element?: Element,
 	pointer = true,
-): Promise<string | undefined> {
-	const placed = PLACED_STATES.get(portfolio) ?? new Map<string, string>()
-	PLACED_STATES.set(portfolio, placed)
-	const earlier = placed.get(state)
-	const current = TestRunner.getCurrentTest()?.name ?? ''
-	if (earlier !== undefined)
-		throw new Error(
-			`Capture state "${state}" is already placed by "${earlier}" and placed again by "${current}"`,
-		)
-	const path = await placeFrame(portfolio, state, capture, element, pointer)
-	placed.set(state, current)
-	return path
-}
-
-/** Holds, per portfolio, each placed state and the case that placed it. */
-const PLACED_STATES = new WeakMap<PortfolioInterface, Map<string, string>>()
-
-/** Places one frame, staged when capture is on and plain when it is off. */
-async function placeFrame(
-	portfolio: PortfolioInterface,
-	state: string,
-	capture: boolean,
-	element: Element | undefined,
-	pointer: boolean,
 ): Promise<string | undefined> {
 	if (!capture) return portfolio.place(state, element)
 	const frames = Array.from(document.querySelectorAll<HTMLElement>(VIEWPORT_FRAMES))
@@ -10047,7 +9890,7 @@ async function placeFrame(
 					.filter((region) => !region.contains(document.activeElement))
 					.map((region) => ({ region, left: region.scrollLeft, top: region.scrollTop }))
 			: []
-	const release = await settleShowcaseCapture(pointer)
+	const release = await settleCapture({ ...COMPONENT_WAIT, pointer })
 	try {
 		for (const entry of frames)
 			entry.frame.style.setProperty('height', `${entry.height}px`, 'important')
@@ -10107,7 +9950,7 @@ async function placeFrame(
  * pane and the page keeps its scroll. A whole-page frame restages the tester at the document's
  * height and the page top: a scroll-driven mark, such as the Scrollspy entry that names the section
  * in view, then reads against that taller viewport and no longer names what a person sees. The box
- * is removed on every path. The placement settles the page through `settleShowcaseCapture` and
+ * is removed on every path. The placement settles the page through `settleCapture` and
  * logs `describeScrollRegions` of the document, and it leaves every scroll offset as the journey
  * reached it, because the frame pictures what the person sees.
  * @example
@@ -10124,7 +9967,7 @@ export async function placeViewportCapture(
 	console.info(
 		`capture ${state}\n${describeScrollRegions(collectScrollRegions(document.documentElement))}`,
 	)
-	const release = await settleShowcaseCapture()
+	const release = await settleCapture(COMPONENT_WAIT)
 	const sheet = document.createElement('div')
 	sheet.id = 'capture-viewport'
 	sheet.setAttribute('aria-hidden', 'true')
@@ -10350,34 +10193,6 @@ export function readBackgroundAlpha(element: Element): number {
 	const color = parseCSSColor(readStyle(element, 'background-color'))
 	if (color === undefined) throw new Error('The resolved background color is not a color')
 	return color[3]
-}
-
-/**
- * Reads the block size an element shows after every clipping ancestor cuts it.
- * @param element - The rendered element to read.
- * @returns The height in CSS pixels of the part of the element's box that lies inside the clip of
- * each ancestor that clips its overflow, or 0 when none of it does.
- * @remarks `getBoundingClientRect` reports the full box of a clipped element, so a bar taller than
- * its frame still reads its own height there; this reading is the height a person sees. An
- * ancestor clips when the `clipsOverflow` helper says so, and its bottom edge is the one the
- * `readClipEdge` helper measures, so paint containment and an `overflow-clip-margin` length count.
- * @example
- * ```ts
- * readClippedBlock(bar) // the frame's height when the frame clips a taller bar
- * ```
- */
-export function readClippedBlock(element: Element): number {
-	const box = element.getBoundingClientRect()
-	let top = box.top
-	let bottom = box.bottom
-	for (let ancestor = element.parentElement; ancestor !== null; ancestor = ancestor.parentElement) {
-		if (!clipsOverflow(ancestor)) continue
-		top = Math.max(top, ancestor.getBoundingClientRect().top + ancestor.clientTop)
-		// The installed helper reports the edge in document coordinates; the box above is in viewport ones.
-		const edge = readClipEdge(ancestor)
-		if (edge !== undefined) bottom = Math.min(bottom, edge - window.scrollY)
-	}
-	return Math.max(0, bottom - top)
 }
 
 /**

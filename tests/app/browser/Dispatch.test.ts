@@ -1,5 +1,6 @@
 import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
+	collectScrollRegions,
 	parkPointer,
 	readContrast,
 	readPerception,
@@ -13,7 +14,6 @@ import { page, userEvent } from 'vitest/browser'
 import {
 	COMPONENT_WAIT,
 	buildShowcase,
-	collectScrollRegions,
 	destroyShowcase,
 	enterPage,
 	readBackgroundAlpha,

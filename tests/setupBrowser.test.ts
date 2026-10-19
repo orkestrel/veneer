@@ -113,6 +113,7 @@ import {
 	build,
 	clickAccessible,
 	clickAccessibleWithin,
+	collectScrollRegions,
 	hoverAccessible,
 	waitForAnimations,
 	waitForFrame,
@@ -123,12 +124,14 @@ import {
 	createPointerEvent,
 	describeFocus,
 	matchesColor,
+	readAnimations,
 	readColorContrast,
 	readContrast,
 	readName,
 	readPerception,
 	readRefusal,
 	readRole,
+	readShotPixel,
 	readStates,
 	isRendered,
 	readStyle,
@@ -244,34 +247,28 @@ import {
 	createCapturePortfolio,
 	placeShowcaseCapture,
 	placeViewportCapture,
-	readShotPixel,
 	BAR_INSETS,
 	readBackgroundAlpha,
 	readBarEdges,
 	readBarOffsets,
-	readClippedBlock,
 	readInlineShortfall,
 	readLineBoxes,
 	readRowKeys,
 	readTextEdge,
 	CONTENDED_TEXT,
 	buildContendedWorkspace,
-	collectScrollRegions,
 	DARK_SPECIMENS,
 	DEMONSTRATION_FILLS,
 	describePage,
-	describeScrollRegions,
 	readCDPPoint,
 	readImageLuminance,
 	readPaintContrast,
 	readPaneNames,
 	readPanelReach,
-	readRunningAnimations,
 	recordAttribute,
 	recordBlockSizes,
 	resetShowcase,
 	sendFileDrag,
-	settleShowcaseCapture,
 } from './setupBrowser.js'
 import { adoptSheet } from './setupStyles.js'
 
@@ -1975,37 +1972,6 @@ describe('capture frames', () => {
 		expect(idle.calls).toEqual([[undefined, null]])
 	})
 
-	it('refuses a second placement of a state in one portfolio with capture on or off, beside two states and two portfolios that pass', async () => {
-		const placed = createRecorder<[state: string]>()
-		const recording = () =>
-			createCapturePortfolio(async (state) => {
-				placed.handler(state)
-				return `${state}.png`
-			})
-		const off = recording()
-		expect(await placeShowcaseCapture(off, 'once', false)).toBe('once.png')
-		await expect(placeShowcaseCapture(off, 'once', false)).rejects.toThrow(
-			/Capture state "once" is already placed by ".+" and placed again by ".+"/,
-		)
-		expect(placed.calls).toEqual([['once']])
-		const on = recording()
-		expect(await placeShowcaseCapture(on, 'once', true)).toBe('once.png')
-		await expect(placeShowcaseCapture(on, 'once', true)).rejects.toThrow(
-			/Capture state "once" is already placed/,
-		)
-		// Control: two different states in one portfolio, and the same state in two portfolios, pass.
-		const control = recording()
-		expect(await placeShowcaseCapture(control, 'first', false)).toBe('first.png')
-		expect(await placeShowcaseCapture(control, 'second', false)).toBe('second.png')
-		expect(await placeShowcaseCapture(recording(), 'first', false)).toBe('first.png')
-		// A placement that throws records nothing, so the state can still be placed.
-		const failing = createCapturePortfolio(async () => {
-			throw new Error('shot failed')
-		})
-		await expect(placeShowcaseCapture(failing, 'retry', false)).rejects.toThrow('shot failed')
-		await expect(placeShowcaseCapture(failing, 'retry', false)).rejects.toThrow('shot failed')
-	})
-
 	it('frames the viewport a person has at the scroll the page keeps and leaves no frame behind, beside a whole-page frame and an uncaptured control', async () => {
 		const tolerance = 0.5
 		const root = render('<div style="height: 3000px">Tall page</div>')
@@ -2064,34 +2030,54 @@ describe('capture frames', () => {
 		teardown.add(() => root.remove())
 		const button = requireValue(root.querySelector('button'))
 		const turn = requireValue(root.querySelector<HTMLElement>('.capture-turn'))
-		await userEvent.hover(button)
-		// Control: before the settle the pointer holds the hover, a transition runs, and the spinner turns.
-		expect(button.matches(':hover')).toBe(true)
-		expect(readRunningAnimations().finite.length).toBeGreaterThan(0)
-		expect(readRunningAnimations().endless.map((animation) => animation.playState)).toEqual([
-			'running',
-		])
-		const release = await settleShowcaseCapture()
-		try {
-			expect(button.matches(':hover')).toBe(false)
-			expect(readRunningAnimations().finite).toEqual([])
-			expect(readStyle(button, 'background-color')).toBe('rgb(255, 255, 255)')
+		// The script reads the page at the moment the frame would be shot.
+		const inside =
+			createRecorder<
+				[
+					state: string,
+					hovered: boolean,
+					finite: number,
+					held: string | undefined,
+					time: CSSNumberish | null | undefined,
+					background: string,
+				]
+			>()
+		const portfolio = createCapturePortfolio(async (state) => {
 			const [held] = turn.getAnimations()
-			expect(held?.playState).toBe('paused')
-			expect(held?.currentTime).toBe(0)
-			expect(readStyle(turn, 'transform')).toBe('matrix(1, 0, 0, 1, 0, 0)')
-		} finally {
-			release()
-		}
-		expect(turn.getAnimations()[0]?.playState).toBe('running')
-		// Control: a settle asked to leave the pointer keeps the hover a drag in flight depends on.
+			inside.handler(
+				state,
+				button.matches(':hover'),
+				readAnimations(document.documentElement).finite.length,
+				held?.playState,
+				held?.currentTime,
+				readStyle(button, 'background-color'),
+			)
+			return undefined
+		})
 		await userEvent.hover(button)
-		const kept = await settleShowcaseCapture(false)
-		try {
-			expect(button.matches(':hover')).toBe(true)
-		} finally {
-			kept()
-		}
+		// Control: before the placement the pointer holds the hover, a transition runs, and the spinner turns.
+		expect(button.matches(':hover')).toBe(true)
+		expect(readAnimations(document.documentElement).finite.length).toBeGreaterThan(0)
+		expect(
+			readAnimations(document.documentElement).endless.map((animation) => animation.playState),
+		).toEqual(['running'])
+		await placeShowcaseCapture(portfolio, 'whole', true)
+		await placeViewportCapture(portfolio, 'viewport', true)
+		expect(inside.calls).toEqual([
+			['whole', false, 0, 'paused', 0, 'rgb(255, 255, 255)'],
+			['viewport', false, 0, 'paused', 0, 'rgb(255, 255, 255)'],
+		])
+		expect(turn.getAnimations()[0]?.playState).toBe('running')
+		// Control: an uncaptured placement leaves the hover and the turning spinner as the journey left
+		// them, and a capture asked to leave the pointer keeps the hover a drag in flight depends on.
+		await userEvent.hover(button)
+		await placeShowcaseCapture(portfolio, 'idle', false)
+		await placeShowcaseCapture(portfolio, 'dragging', true, undefined, false)
+		const later = inside.calls.slice(2).map(([state, hovered, , held]) => [state, hovered, held])
+		expect(later).toEqual([
+			['idle', true, 'running'],
+			['dragging', true, 'paused'],
+		])
 	})
 
 	it('describes the mounted main region as its accessible tree followed by its forward Tab order, beside a control outside it', () => {
@@ -2114,31 +2100,6 @@ describe('capture frames', () => {
 		const second = render('<main>Second region</main>')
 		teardown.add(() => second.remove())
 		expect(() => describePage()).toThrow("getByRole('main') resolved to 2 elements")
-	})
-
-	it('collects the rendered boxes that scroll and describes each offset beside the largest one it reaches', () => {
-		const root = render(
-			[
-				'<div id="vertical" style="overflow: auto; height: 50px"><div style="height: 200px"></div></div>',
-				'<div id="horizontal" style="overflow-x: auto; width: 100px; height: 40px"><div style="width: 300px; height: 10px"></div></div>',
-				'<div id="fits" style="overflow: auto; height: 100px"><div style="height: 20px"></div></div>',
-				'<div id="clipped" style="overflow: hidden; height: 50px"><div style="height: 200px"></div></div>',
-				'<div id="absent" hidden style="overflow: auto; height: 50px"><div style="height: 200px"></div></div>',
-			].join(''),
-		)
-		teardown.add(() => root.remove())
-		const regions = collectScrollRegions(root)
-		expect(regions.map(({ id }) => id)).toEqual(['vertical', 'horizontal'])
-		// Each axis keeps only the boxes that scroll along it.
-		expect(collectScrollRegions(root, 'inline').map(({ id }) => id)).toEqual(['horizontal'])
-		expect(collectScrollRegions(root, 'block').map(({ id }) => id)).toEqual(['vertical'])
-		const text = describeScrollRegions(regions)
-		expect(text.split('\n')[0]).toMatch(/^window \d+x\d+ scroll /u)
-		expect(text).toContain('scroll div#vertical: left 0/0 top 0/150')
-		expect(text).toContain('scroll div#horizontal: left 0/200 top 0/0')
-		for (const id of ['fits', 'clipped', 'absent']) expect(text).not.toContain(`#${id}`)
-		// Control: a population with no scrolling box says so.
-		expect(describeScrollRegions([]).split('\n')[1]).toBe('no scroll region overflows')
 	})
 
 	it('shows each scroll region at its origin for a whole-page frame except the one holding focus, restores every offset, and logs the regions, beside element, viewport, and uncaptured placements', async () => {
@@ -2340,9 +2301,9 @@ describe('capture frames', () => {
 		// Controls: the same point reads the footer's red without the paint, and again without the rise
 		// above the in-flow footer.
 		expect(shots).toEqual([
-			[240, 248, 255, 255],
-			[255, 0, 0, 255],
-			[255, 0, 0, 255],
+			[240, 248, 255, 1],
+			[255, 0, 0, 1],
+			[255, 0, 0, 1],
 		])
 		expect([scroller, index, free].map((owner) => owner.getAttribute('style'))).toEqual(priors)
 		expect(readStyle(index, 'background-color')).toBe(transparent)
@@ -2363,22 +2324,6 @@ describe('capture frames', () => {
 			[transparent, 'static', `${String(priors[2])}; scroll-margin-top: 24px;`],
 		])
 		expect(free.getAttribute('style')).toBe(priors[2])
-	})
-
-	it('reads one painted pixel of an element shot at a fraction of the shot, clamped to its last pixel, beside the opposite half', async () => {
-		const root = render(
-			'<div data-shot style="width: 200px; height: 100px; background: linear-gradient(to right, rgb(255, 0, 0) 50%, rgb(0, 0, 255) 50%)"></div>',
-		)
-		teardown.add(() => root.remove())
-		const shot = requireValue(root.querySelector<HTMLElement>('[data-shot]'))
-		expect(await readShotPixel(shot, 0.25, 0.5)).toEqual([255, 0, 0, 255])
-		// Control: the opposite half reads the other color, so the position selects the pixel read.
-		expect(await readShotPixel(shot, 0.75, 0.5)).toEqual([0, 0, 255, 255])
-		// The shot's edge pixels blend with the page when the runner scales the frame, so the corners
-		// read as the half they sit in rather than as the pure color.
-		const [first, last] = [await readShotPixel(shot, 0, 0), await readShotPixel(shot, 1, 1)]
-		expect(first[0]).toBeGreaterThan(first[2])
-		expect(last[2]).toBeGreaterThan(last[0])
 	})
 
 	it.each([
@@ -2598,34 +2543,6 @@ describe('layout and recording readings', () => {
 		expect(() => readBackgroundAlpha(document.createElement('div'))).toThrow(
 			'The resolved background color is not a color',
 		)
-	})
-
-	it('reads the block size a clipping ancestor leaves of a taller element, beside an unclipped one', () => {
-		const root = render(
-			[
-				'<div data-frame style="height: 80px; overflow: hidden">',
-				'<div data-tall style="height: 200px"></div>',
-				'<div data-below style="height: 40px"></div>',
-				'</div>',
-				'<div data-open style="height: 80px"><div data-free style="height: 200px"></div></div>',
-				'<div data-inner style="height: 50px; overflow: hidden"><div data-outer style="height: 20px; margin-top: 60px"></div></div>',
-				'<div data-paint style="height: 80px; contain: paint"><div data-paint-tall style="height: 200px"></div></div>',
-				'<div data-margin style="height: 80px; overflow: clip; overflow-clip-margin: 20px"><div data-margin-tall style="height: 200px"></div></div>',
-			].join(''),
-		)
-		teardown.add(() => root.remove())
-		const tall = requireValue(root.querySelector('[data-tall]'))
-		expect(tall.getBoundingClientRect().height).toBe(200)
-		expect(readClippedBlock(tall)).toBe(80)
-		// A frame whose overflow stays visible clips by paint containment, and an `overflow: clip` frame
-		// lets its content show as far as its clip margin reaches.
-		expect(readClippedBlock(requireValue(root.querySelector('[data-paint-tall]')))).toBe(80)
-		expect(readClippedBlock(requireValue(root.querySelector('[data-margin-tall]')))).toBe(100)
-		// An element wholly under the frame's edge shows nothing.
-		expect(readClippedBlock(requireValue(root.querySelector('[data-below]')))).toBe(0)
-		expect(readClippedBlock(requireValue(root.querySelector('[data-outer]')))).toBe(0)
-		// Control: a parent that clips nothing leaves the full box.
-		expect(readClippedBlock(requireValue(root.querySelector('[data-free]')))).toBe(200)
 	})
 
 	it('reads the keys of drawn body rows in order, and only the rows whose mark renders when asked', () => {
