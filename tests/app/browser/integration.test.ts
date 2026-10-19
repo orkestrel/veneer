@@ -4600,7 +4600,9 @@ describe('showcase journeys', () => {
 			describeTree(page.getByRole('main').element()),
 		)
 		proven.add('Journey')
-	})
+		// Sized from the contended two-variant run, where the 15 s default expired; alone it takes
+		// about 12 s (scaffold tests.md: budgets come from a full contended run).
+	}, 25_000)
 
 	it('completes a pending Settings receipt offscreen without acknowledging newer edits or taking focus', async () => {
 		await removeDatabase(PREFERENCES_DATABASE)
