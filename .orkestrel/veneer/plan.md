@@ -58,6 +58,13 @@ The round follows `orkestrel-polish` and closes when every one of these holds:
   - gates and lookups run on Luna;
   - Claude orchestrates and runs the adversarial Workflow when ultracode is on;
   - Grok runs no lane on this host, because the Cursor CLI leaks console hosts (memory `cursor-grok-conhost-leak`).
+- **Launch through T3** (the user's ruling of 2026-10-19; memory `launch-lanes-through-t3`). Start every lane with T3's `delegate_task`, so the user sees it in T3:
+  - provider `codex`;
+  - model `gpt-6-astra`, `gpt-6.1-sol`, or `gpt-6-luna`, with option `reasoningEffort`;
+  - `mode` `async`;
+  - `isolation` `shared` in the main checkout.
+
+  Never launch a lane as a direct `codex exec`. U3's sessions were started the direct way before this ruling and run to completion.
 - **Bounds** (memory `bounded-parallel-lanes`). Run at most three lanes, and at most one running Vitest or a browser. Give a journey run the machine to itself.
 - **Launch failures.** A Codex launch can fail on a required MCP server's handshake timeout when two sessions start together. Relaunch the failed lane alone.
 - **Briefs.** Every brief carries `tmp/units/law-common.md`. `brief.js --check` resolves paths against the main checkout, so name scaffold files by absolute path.
