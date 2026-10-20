@@ -1,4 +1,16 @@
 import type {
+	BootstrapAlertInterface,
+	BootstrapButtonInterface,
+	BootstrapCarouselInterface,
+	BootstrapCollapseInterface,
+	BootstrapDropdownInterface,
+	BootstrapModalInterface,
+	BootstrapOffcanvasInterface,
+	BootstrapScrollspyInterface,
+	BootstrapTabInterface,
+	BootstrapToastInterface,
+	BootstrapTooltipInterface,
+	BootstrapPopoverInterface,
 	VeneerDragInterface,
 	VeneerToasterInterface,
 	VeneerTableInterface,
@@ -143,8 +155,8 @@ export function createVeneerTreePlugin(
  * @example
  * createBootstrapAlertPlugin()
  */
-export function createBootstrapAlertPlugin(): PluginInterface<BootstrapAlert> {
-	return buildPlugin<BootstrapAlert>({
+export function createBootstrapAlertPlugin(): PluginInterface<BootstrapAlertInterface> {
+	return buildPlugin<BootstrapAlertInterface>({
 		name: 'alert',
 		is: (value): value is BootstrapAlert => isInstance(value, BootstrapAlert),
 		create: (element, context) => new BootstrapAlert(element, context),
@@ -166,8 +178,8 @@ export function createBootstrapAlertPlugin(): PluginInterface<BootstrapAlert> {
  * @example
  * createBootstrapButtonPlugin()
  */
-export function createBootstrapButtonPlugin(): PluginInterface<BootstrapButton> {
-	return buildPlugin<BootstrapButton>({
+export function createBootstrapButtonPlugin(): PluginInterface<BootstrapButtonInterface> {
+	return buildPlugin<BootstrapButtonInterface>({
 		name: 'button',
 		is: (value): value is BootstrapButton => isInstance(value, BootstrapButton),
 		create: (element, context) => new BootstrapButton(element, context),
@@ -188,8 +200,8 @@ export function createBootstrapButtonPlugin(): PluginInterface<BootstrapButton> 
  * @example
  * createBootstrapCarouselPlugin()
  */
-export function createBootstrapCarouselPlugin(): PluginInterface<BootstrapCarousel> {
-	return buildPlugin<BootstrapCarousel>({
+export function createBootstrapCarouselPlugin(): PluginInterface<BootstrapCarouselInterface> {
+	return buildPlugin<BootstrapCarouselInterface>({
 		name: 'carousel',
 		is: (value): value is BootstrapCarousel => isInstance(value, BootstrapCarousel),
 		create: (element, context) => new BootstrapCarousel(element, context),
@@ -220,8 +232,8 @@ export function createBootstrapCarouselPlugin(): PluginInterface<BootstrapCarous
  * @example
  * createBootstrapCollapsePlugin()
  */
-export function createBootstrapCollapsePlugin(): PluginInterface<BootstrapCollapse> {
-	return buildPlugin<BootstrapCollapse>({
+export function createBootstrapCollapsePlugin(): PluginInterface<BootstrapCollapseInterface> {
+	return buildPlugin<BootstrapCollapseInterface>({
 		name: 'collapse',
 		is: (value): value is BootstrapCollapse => isInstance(value, BootstrapCollapse),
 		create: (element, context) => new BootstrapCollapse(element, context, { toggle: false }),
@@ -245,8 +257,8 @@ export function createBootstrapCollapsePlugin(): PluginInterface<BootstrapCollap
  * @example
  * createBootstrapDropdownPlugin()
  */
-export function createBootstrapDropdownPlugin(): PluginInterface<BootstrapDropdown> {
-	return buildPlugin<BootstrapDropdown>({
+export function createBootstrapDropdownPlugin(): PluginInterface<BootstrapDropdownInterface> {
+	return buildPlugin<BootstrapDropdownInterface>({
 		name: 'dropdown',
 		is: (value): value is BootstrapDropdown => isInstance(value, BootstrapDropdown),
 		create: (element, context) => new BootstrapDropdown(element, context),
@@ -312,8 +324,8 @@ export function createBootstrapDropdownPlugin(): PluginInterface<BootstrapDropdo
  * @example
  * createBootstrapModalPlugin()
  */
-export function createBootstrapModalPlugin(): PluginInterface<BootstrapModal> {
-	return buildPlugin<BootstrapModal>({
+export function createBootstrapModalPlugin(): PluginInterface<BootstrapModalInterface> {
+	return buildPlugin<BootstrapModalInterface>({
 		name: 'modal',
 		is: (value): value is BootstrapModal => isInstance(value, BootstrapModal),
 		create: (element, context) => new BootstrapModal(element, context),
@@ -352,8 +364,8 @@ export function createBootstrapModalPlugin(): PluginInterface<BootstrapModal> {
  * @example
  * createBootstrapOffcanvasPlugin()
  */
-export function createBootstrapOffcanvasPlugin(): PluginInterface<BootstrapOffcanvas> {
-	return buildPlugin<BootstrapOffcanvas>({
+export function createBootstrapOffcanvasPlugin(): PluginInterface<BootstrapOffcanvasInterface> {
+	return buildPlugin<BootstrapOffcanvasInterface>({
 		name: 'offcanvas',
 		is: (value): value is BootstrapOffcanvas => isInstance(value, BootstrapOffcanvas),
 		create: (element, context) => new BootstrapOffcanvas(element, context),
@@ -402,8 +414,8 @@ export function createBootstrapOffcanvasPlugin(): PluginInterface<BootstrapOffca
  */
 export function createBootstrapPopoverPlugin(
 	options: BootstrapTipPluginOptions = {},
-): PluginInterface<BootstrapTip<'popover'>> {
-	return buildPlugin<BootstrapTip<'popover'>>({
+): PluginInterface<BootstrapPopoverInterface> {
+	return buildPlugin<BootstrapPopoverInterface>({
 		name: 'popover',
 		is: (value): value is BootstrapTip<'popover'> =>
 			isInstance(value, BootstrapTip) && value.profile === 'popover',
@@ -418,8 +430,8 @@ export function createBootstrapPopoverPlugin(
  * @example
  * createBootstrapScrollspyPlugin()
  */
-export function createBootstrapScrollspyPlugin(): PluginInterface<BootstrapScrollspy> {
-	return buildPlugin<BootstrapScrollspy>({
+export function createBootstrapScrollspyPlugin(): PluginInterface<BootstrapScrollspyInterface> {
+	return buildPlugin<BootstrapScrollspyInterface>({
 		name: 'scrollspy',
 		is: (value): value is BootstrapScrollspy => isInstance(value, BootstrapScrollspy),
 		create: (element, context) => new BootstrapScrollspy(element, context),
@@ -434,8 +446,8 @@ export function createBootstrapScrollspyPlugin(): PluginInterface<BootstrapScrol
  * @example
  * createBootstrapTabPlugin()
  */
-export function createBootstrapTabPlugin(): PluginInterface<BootstrapTab> {
-	return buildPlugin<BootstrapTab>({
+export function createBootstrapTabPlugin(): PluginInterface<BootstrapTabInterface> {
+	return buildPlugin<BootstrapTabInterface>({
 		name: 'tab',
 		is: (value): value is BootstrapTab => isInstance(value, BootstrapTab),
 		create: (element, context) => new BootstrapTab(element, context),
@@ -460,8 +472,8 @@ export function createBootstrapTabPlugin(): PluginInterface<BootstrapTab> {
  * @example
  * createBootstrapToastPlugin()
  */
-export function createBootstrapToastPlugin(): PluginInterface<BootstrapToast> {
-	return buildPlugin<BootstrapToast>({
+export function createBootstrapToastPlugin(): PluginInterface<BootstrapToastInterface> {
+	return buildPlugin<BootstrapToastInterface>({
 		name: 'toast',
 		is: (value): value is BootstrapToast => isInstance(value, BootstrapToast),
 		create: (element, context) => new BootstrapToast(element, context),
@@ -486,8 +498,8 @@ export function createBootstrapToastPlugin(): PluginInterface<BootstrapToast> {
  */
 export function createBootstrapTooltipPlugin(
 	options: BootstrapTipPluginOptions = {},
-): PluginInterface<BootstrapTip<'tooltip'>> {
-	return buildPlugin<BootstrapTip<'tooltip'>>({
+): PluginInterface<BootstrapTooltipInterface> {
+	return buildPlugin<BootstrapTooltipInterface>({
 		name: 'tooltip',
 		is: (value): value is BootstrapTip<'tooltip'> =>
 			isInstance(value, BootstrapTip) && value.profile === 'tooltip',

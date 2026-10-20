@@ -68,7 +68,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	constructor(
 		element: HTMLElement,
 		context: ComponentContext<VeneerPaletteInterface>,
-		modals: ComponentContext<BootstrapModal>,
+		modals: ComponentContext<BootstrapModalInterface>,
 		options: VeneerPaletteOptions = VENEER_PALETTE_DEFAULTS,
 	) {
 		if (!element.classList.contains(CLASS_NAMES.bootstrap.components.modal.base))

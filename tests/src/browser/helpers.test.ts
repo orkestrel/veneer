@@ -1,4 +1,5 @@
 import type {
+	BootstrapButtonInterface,
 	ComponentContext,
 	ComponentEvent,
 	BootstrapModalEventMap,
@@ -487,7 +488,7 @@ describe('plugin binding helpers', () => {
 		})
 		try {
 			const component = plugin.create(host, registry)
-			expectTypeOf(component).toEqualTypeOf<BootstrapButton>()
+			expectTypeOf(component).toEqualTypeOf<BootstrapButtonInterface>()
 			expectTypeOf<VeneerToasterEventMap['admit']>().toEqualTypeOf<
 				ComponentEvent<{ readonly toast: HTMLElement }>
 			>()
@@ -622,7 +623,7 @@ describe('plugin binding helpers', () => {
 		const input = Object.assign({
 			name: 'button',
 			is: createBootstrapButtonPlugin().is,
-			create: (element: HTMLElement, context: ComponentContext<BootstrapButton>) =>
+			create: (element: HTMLElement, context: ComponentContext<BootstrapButtonInterface>) =>
 				new BootstrapButton(element, context),
 			routes: [
 				{

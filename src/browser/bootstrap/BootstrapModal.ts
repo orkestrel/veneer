@@ -29,7 +29,7 @@ import { BootstrapTrap } from './BootstrapTrap.js'
 export class BootstrapModal implements BootstrapModalInterface {
 	#element: HTMLElement
 	#dialog: HTMLElement
-	#context: ComponentContext<BootstrapModal>
+	#context: ComponentContext<BootstrapModalInterface>
 	#options: BootstrapModalOptions
 	#lifetime = new AbortController()
 	#showing: AbortController | undefined
@@ -51,7 +51,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<BootstrapModal>,
+		context: ComponentContext<BootstrapModalInterface>,
 		options: BootstrapModalOptions = {},
 	) {
 		this.#element = element

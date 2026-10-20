@@ -28,7 +28,7 @@ import { VeneerHold } from '../VeneerHold.js'
 /** Owns carousel selection, slide transitions, cycling, and interaction pauses. */
 export class BootstrapCarousel implements BootstrapCarouselInterface {
 	#element: HTMLElement
-	#context: ComponentContext<BootstrapCarousel>
+	#context: ComponentContext<BootstrapCarouselInterface>
 	#options: BootstrapCarouselOptions
 	#lifetime = new AbortController()
 	#unbind: () => void
@@ -55,7 +55,7 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<BootstrapCarousel>,
+		context: ComponentContext<BootstrapCarouselInterface>,
 		options: BootstrapCarouselOptions = {},
 	) {
 		this.#element = element

@@ -17,7 +17,7 @@ import { VeneerHold } from '../VeneerHold.js'
 /** Owns a tab selection, its pane, and keyboard navigation within an engine scope. */
 export class BootstrapTab implements BootstrapTabInterface {
 	#element: HTMLElement
-	#context: ComponentContext<BootstrapTab>
+	#context: ComponentContext<BootstrapTabInterface>
 	#parent: Element | null
 	#failed = false
 	#controller = new AbortController()
@@ -31,7 +31,7 @@ export class BootstrapTab implements BootstrapTabInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<BootstrapTab>,
+		context: ComponentContext<BootstrapTabInterface>,
 		options: BootstrapTabOptions = {},
 	) {
 		this.#element = element

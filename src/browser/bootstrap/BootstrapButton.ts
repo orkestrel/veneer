@@ -10,7 +10,7 @@ import { bindEventMap, emitEvent } from '../helpers.js'
 /** Owns a button's synchronous pressed-state writes and toggle notification. */
 export class BootstrapButton implements BootstrapButtonInterface {
 	#element: HTMLElement
-	#context: ComponentContext<BootstrapButton>
+	#context: ComponentContext<BootstrapButtonInterface>
 	#lifetime = new AbortController()
 	#unbind: () => void
 
@@ -22,7 +22,7 @@ export class BootstrapButton implements BootstrapButtonInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<BootstrapButton>,
+		context: ComponentContext<BootstrapButtonInterface>,
 		options: BootstrapButtonOptions = {},
 	) {
 		this.#element = element

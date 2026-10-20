@@ -1,5 +1,34 @@
 import type { TableInterface } from '@orkestrel/table'
 import type {
+	ComponentContext,
+	BootstrapAlertInterface,
+	BootstrapButtonInterface,
+	BootstrapCarouselInterface,
+	BootstrapCollapseInterface,
+	BootstrapDropdownInterface,
+	BootstrapModalInterface,
+	BootstrapOffcanvasInterface,
+	BootstrapScrollspyInterface,
+	BootstrapTabInterface,
+	BootstrapToastInterface,
+	BootstrapTooltipInterface,
+	BootstrapPopoverInterface,
+	BootstrapCarousel,
+	BootstrapCollapse,
+	BootstrapDropdown,
+	BootstrapModal,
+	BootstrapOffcanvas,
+	BootstrapScrollspy,
+	BootstrapTab,
+	BootstrapToast,
+	BootstrapTip,
+	createBootstrapCarouselPlugin,
+	createBootstrapCollapsePlugin,
+	createBootstrapDropdownPlugin,
+	createBootstrapOffcanvasPlugin,
+	createBootstrapScrollspyPlugin,
+	createBootstrapTabPlugin,
+	createBootstrapToastPlugin,
 	PluginInterface,
 	VeneerAutocompleteInterface,
 	VeneerComboboxInterface,
@@ -2798,4 +2827,113 @@ it('infers interface lookup and refuses incompatible registration types', () => 
 	expectTypeOf<VeneerCopierInterface>().not.toMatchTypeOf<Parameters<typeof context.own>[0]>()
 	expectTypeOf<VeneerCopierInterface>().not.toMatchTypeOf<Parameters<typeof context.release>[0]>()
 	expect(component).toBeUndefined()
+})
+
+it('exposes each Bootstrap plugin and constructor through its public engine interface', () => {
+	expectTypeOf<ReturnType<typeof createBootstrapAlertPlugin>>().toEqualTypeOf<
+		PluginInterface<BootstrapAlertInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createBootstrapButtonPlugin>>().toEqualTypeOf<
+		PluginInterface<BootstrapButtonInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createBootstrapCarouselPlugin>>().toEqualTypeOf<
+		PluginInterface<BootstrapCarouselInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createBootstrapCollapsePlugin>>().toEqualTypeOf<
+		PluginInterface<BootstrapCollapseInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createBootstrapDropdownPlugin>>().toEqualTypeOf<
+		PluginInterface<BootstrapDropdownInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createBootstrapModalPlugin>>().toEqualTypeOf<
+		PluginInterface<BootstrapModalInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createBootstrapOffcanvasPlugin>>().toEqualTypeOf<
+		PluginInterface<BootstrapOffcanvasInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createBootstrapScrollspyPlugin>>().toEqualTypeOf<
+		PluginInterface<BootstrapScrollspyInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createBootstrapTabPlugin>>().toEqualTypeOf<
+		PluginInterface<BootstrapTabInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createBootstrapToastPlugin>>().toEqualTypeOf<
+		PluginInterface<BootstrapToastInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createBootstrapTooltipPlugin>>().toEqualTypeOf<
+		PluginInterface<BootstrapTooltipInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createBootstrapPopoverPlugin>>().toEqualTypeOf<
+		PluginInterface<BootstrapPopoverInterface>
+	>()
+	expectTypeOf<ConstructorParameters<typeof BootstrapAlert>[1]>().toEqualTypeOf<
+		ComponentContext<BootstrapAlertInterface>
+	>()
+	expectTypeOf<ConstructorParameters<typeof BootstrapButton>[1]>().toEqualTypeOf<
+		ComponentContext<BootstrapButtonInterface>
+	>()
+	expectTypeOf<ConstructorParameters<typeof BootstrapCarousel>[1]>().toEqualTypeOf<
+		ComponentContext<BootstrapCarouselInterface>
+	>()
+	expectTypeOf<ConstructorParameters<typeof BootstrapCollapse>[1]>().toEqualTypeOf<
+		ComponentContext<BootstrapCollapseInterface>
+	>()
+	expectTypeOf<ConstructorParameters<typeof BootstrapDropdown>[1]>().toEqualTypeOf<
+		ComponentContext<BootstrapDropdownInterface>
+	>()
+	expectTypeOf<ConstructorParameters<typeof BootstrapModal>[1]>().toEqualTypeOf<
+		ComponentContext<BootstrapModalInterface>
+	>()
+	expectTypeOf<ConstructorParameters<typeof BootstrapOffcanvas>[1]>().toEqualTypeOf<
+		ComponentContext<BootstrapOffcanvasInterface>
+	>()
+	expectTypeOf<ConstructorParameters<typeof BootstrapScrollspy>[1]>().toEqualTypeOf<
+		ComponentContext<BootstrapScrollspyInterface>
+	>()
+	expectTypeOf<ConstructorParameters<typeof BootstrapTab>[1]>().toEqualTypeOf<
+		ComponentContext<BootstrapTabInterface>
+	>()
+	expectTypeOf<ConstructorParameters<typeof BootstrapToast>[1]>().toEqualTypeOf<
+		ComponentContext<BootstrapToastInterface>
+	>()
+	expectTypeOf<ConstructorParameters<typeof BootstrapTip<'tooltip'>>[1]>().toEqualTypeOf<
+		ComponentContext<BootstrapTooltipInterface>
+	>()
+	expectTypeOf<ConstructorParameters<typeof BootstrapTip<'popover'>>[1]>().toEqualTypeOf<
+		ComponentContext<BootstrapPopoverInterface>
+	>()
+})
+
+it('infers Bootstrap context ownership and refuses a different engine family', () => {
+	const registry = new VeneerRegistry(document)
+	const plugin = createBootstrapButtonPlugin()
+	const context = registry.context(plugin)
+	const host = document.createElement('button')
+	const component = registry.component(plugin, host)
+	expectTypeOf(plugin.create).returns.toEqualTypeOf<BootstrapButtonInterface>()
+	expectTypeOf(component).toEqualTypeOf<BootstrapButtonInterface | undefined>()
+	expectTypeOf(context).toEqualTypeOf<ConstructorParameters<typeof BootstrapButton>[1]>()
+	expectTypeOf(context.component).returns.toEqualTypeOf<BootstrapButtonInterface | undefined>()
+	expectTypeOf(context.own).parameter(0).toEqualTypeOf<BootstrapButtonInterface>()
+	expectTypeOf(context.release).parameter(0).toEqualTypeOf<BootstrapButtonInterface>()
+	expectTypeOf<BootstrapAlertInterface>().not.toMatchTypeOf<Parameters<typeof context.own>[0]>()
+	expectTypeOf<BootstrapAlertInterface>().not.toMatchTypeOf<Parameters<typeof context.release>[0]>()
+	expect(component).toBeUndefined()
+})
+
+it('keeps tooltip and popover ownership profiles separate through inferred contexts', () => {
+	const registry = new VeneerRegistry(document)
+	const tooltip = registry.context(createBootstrapTooltipPlugin())
+	const popover = registry.context(createBootstrapPopoverPlugin())
+	expectTypeOf(tooltip).toEqualTypeOf<ConstructorParameters<typeof BootstrapTip<'tooltip'>>[1]>()
+	expectTypeOf(popover).toEqualTypeOf<ConstructorParameters<typeof BootstrapTip<'popover'>>[1]>()
+	expectTypeOf(tooltip.own).parameter(0).toEqualTypeOf<BootstrapTooltipInterface>()
+	expectTypeOf(popover.own).parameter(0).toEqualTypeOf<BootstrapPopoverInterface>()
+	expectTypeOf<BootstrapPopoverInterface>().not.toMatchTypeOf<Parameters<typeof tooltip.own>[0]>()
+	expectTypeOf<BootstrapTooltipInterface>().not.toMatchTypeOf<Parameters<typeof popover.own>[0]>()
+	expectTypeOf(tooltip).not.toMatchTypeOf<typeof popover>()
+	expectTypeOf(popover).not.toMatchTypeOf<typeof tooltip>()
+	const host = document.createElement('button')
+	expect(tooltip.component(host)).toBeUndefined()
+	expect(popover.component(host)).toBeUndefined()
 })

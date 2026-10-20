@@ -8,6 +8,7 @@ import type {
 	VisibilityPhase,
 	BootstrapTipProfile,
 } from '../types.js'
+import { isInstance } from '@orkestrel/contract'
 import { CLASS_NAMES } from '../../core/constants.js'
 import { VeneerError } from '@src/core'
 import {
@@ -39,7 +40,7 @@ export class BootstrapTip<
 	static #sequence = 0
 	static #hosts = new WeakMap<HTMLElement, Set<BootstrapTipInterface>>()
 	#element: HTMLElement
-	#context: ComponentContext<BootstrapTip<P>>
+	#context: ComponentContext<BootstrapTipInterface<P>>
 	#profile: P
 	#options: BootstrapPopoverOptions
 	#offset: boolean
@@ -67,7 +68,7 @@ export class BootstrapTip<
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<BootstrapTip<NoInfer<P>>>,
+		context: ComponentContext<BootstrapTipInterface<NoInfer<P>>>,
 		options: BootstrapTipProfileMap[NoInfer<P>]['options'],
 		profile: P,
 	) {
@@ -398,7 +399,7 @@ export class BootstrapTip<
 			),
 		)
 	}
-	#resolveContext(event: Event): BootstrapTip<P> | undefined {
+	#resolveContext(event: Event): BootstrapTipInterface<P> | undefined {
 		const selector = this.#options.selector
 		if (selector) {
 			const element = isRealmElement(event.target) ? event.target.closest(selector) : undefined
@@ -422,7 +423,7 @@ export class BootstrapTip<
 	}
 	#handleTrigger(event: Event): void {
 		const context = this.#resolveContext(event)
-		if (!context) return
+		if (!isInstance(context, BootstrapTip)) return
 		if (event.type === 'click') {
 			context.#active.click = !(context.visible && context.#active.click)
 			context.toggle()

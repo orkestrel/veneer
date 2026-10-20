@@ -1,4 +1,9 @@
-import type { ComponentContext, ComponentInterface, VeneerRegistryInterface } from '@src/browser'
+import type {
+	BootstrapButtonInterface,
+	ComponentContext,
+	ComponentInterface,
+	VeneerRegistryInterface,
+} from '@src/browser'
 import { attempt, isObject } from '@orkestrel/contract'
 import {
 	createRecorder,
@@ -58,7 +63,7 @@ describe('engine contexts and routing', () => {
 	it('removes released live components from scope ownership and preserves their replacements', () => {
 		const host = build('button', { attributes: { 'data-notice': '' } })
 		document.body.append(host)
-		const contexts = createRecorder<readonly [ComponentContext<BootstrapButton>]>()
+		const contexts = createRecorder<readonly [ComponentContext<BootstrapButtonInterface>]>()
 		const plugin = buildPlugin({
 			name: 'button',
 			is: createBootstrapButtonPlugin().is,
@@ -378,7 +383,7 @@ describe('engine contexts and routing', () => {
 			const host = requireValue(root.querySelector<HTMLElement>('button'))
 			const realm = requireValue(root.defaultView)
 			const plugin = createBootstrapButtonPlugin()
-			const created = createRecorder<readonly [BootstrapButton]>()
+			const created = createRecorder<readonly [BootstrapButtonInterface]>()
 			const observed = createRecorder<readonly [unknown]>()
 			const failure = new Error('Settled boot failed')
 			const stop = recordWindowErrors(realm, (event) => observed.handler(event.error))
@@ -508,7 +513,7 @@ describe('engine contexts and routing', () => {
 	it('refuses a retained dead context before writes and leaves plain factories usable', () => {
 		const root = render('<button data-notice>First</button><button>Second</button>')
 		const rejected = createRecorder<readonly [Event]>()
-		const contexts = createRecorder<readonly [ComponentContext<BootstrapButton>]>()
+		const contexts = createRecorder<readonly [ComponentContext<BootstrapButtonInterface>]>()
 		const plugin = buildPlugin({
 			name: 'button',
 			is: createBootstrapButtonPlugin().is,

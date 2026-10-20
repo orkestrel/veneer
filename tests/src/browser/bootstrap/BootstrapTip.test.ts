@@ -843,7 +843,7 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 		} finally {
 			const child = requireValue(root.querySelector<HTMLElement>('button'))
 			new VeneerRegistry(document)
-				.component<BootstrapTip<'tooltip'> | BootstrapTip<'popover'>>(
+				.component<BootstrapTooltipInterface | BootstrapPopoverInterface>(
 					profile === 'tooltip' ? createBootstrapTooltipPlugin() : createBootstrapPopoverPlugin(),
 					child,
 				)
@@ -1081,7 +1081,7 @@ describe('Tip profile contracts', () => {
 		const root = render(
 			'<button data-bs-toggle="popover" data-bs-content="Body" data-bs-animation="false">Host</button>',
 		)
-		const plugin = buildPlugin<BootstrapTip<'popover'>>({
+		const plugin = buildPlugin<BootstrapPopoverInterface>({
 			name: 'popover',
 			is: createBootstrapPopoverPlugin().is,
 			create: (element, context) => new BootstrapTip(element, context, {}, 'popover'),
@@ -1194,10 +1194,10 @@ describe('Tip profile contracts', () => {
 				'<section id="scoped"><button class="child" title="Scoped">Host</button></section><section id="factory"><button class="child" title="Factory">Host</button></section>',
 			)
 			const plugin: ReturnType<
-				typeof buildPlugin<BootstrapTip<'tooltip'> | BootstrapTip<'popover'>>
+				typeof buildPlugin<BootstrapTooltipInterface | BootstrapPopoverInterface>
 			> =
 				profile === 'tooltip'
-					? buildPlugin<BootstrapTip<'tooltip'>>({
+					? buildPlugin<BootstrapTooltipInterface>({
 							name: profile,
 							is: createBootstrapTooltipPlugin().is,
 							create: (element, context) =>
@@ -1213,7 +1213,7 @@ describe('Tip profile contracts', () => {
 								),
 							boot: { selector: '#scoped' },
 						})
-					: buildPlugin<BootstrapTip<'popover'>>({
+					: buildPlugin<BootstrapPopoverInterface>({
 							name: profile,
 							is: createBootstrapPopoverPlugin().is,
 							create: (element, context) =>
@@ -1350,7 +1350,7 @@ describe('Tip profile contracts', () => {
 				child.click()
 				await waitForDelay(20)
 				const delegated = requireValue(
-					registry.component<BootstrapTip<'tooltip'> | BootstrapTip<'popover'>>(plugin, child),
+					registry.component<BootstrapTooltipInterface | BootstrapPopoverInterface>(plugin, child),
 				)
 				expect(delegated.visible).toBe(true)
 				expect(delegated.panel?.classList.contains('child-panel')).toBe(true)
@@ -1359,7 +1359,7 @@ describe('Tip profile contracts', () => {
 				expect(hook.count).toBe(1)
 			} finally {
 				registry
-					.component<BootstrapTip<'tooltip'> | BootstrapTip<'popover'>>(plugin, child)
+					.component<BootstrapTooltipInterface | BootstrapPopoverInterface>(plugin, child)
 					?.destroy()
 				tip.destroy()
 				host.remove()
@@ -1407,9 +1407,9 @@ describe('Tip profile contracts', () => {
 			expectTypeOf(popover.profile).toEqualTypeOf<'popover'>()
 			expectTypeOf(tooltip.write).parameter(0).toEqualTypeOf<BootstrapTooltipContent>()
 			expectTypeOf(popover.write).parameter(0).toEqualTypeOf<BootstrapPopoverContent>()
-			expectTypeOf(createBootstrapTooltipPlugin().create).returns.toEqualTypeOf<
-				BootstrapTip<'tooltip'>
-			>()
+			expectTypeOf(
+				createBootstrapTooltipPlugin().create,
+			).returns.toEqualTypeOf<BootstrapTooltipInterface>()
 		} finally {
 			tooltip.destroy()
 			popover.destroy()
@@ -1462,13 +1462,13 @@ describe('Tip profile contracts', () => {
 				expect(retained.destroyed).toBe(false)
 				const registry = new VeneerRegistry(document)
 				expect(
-					registry.component<BootstrapTip<'tooltip'> | BootstrapTip<'popover'>>(
+					registry.component<BootstrapTooltipInterface | BootstrapPopoverInterface>(
 						profile === 'tooltip' ? createBootstrapTooltipPlugin() : createBootstrapPopoverPlugin(),
 						host,
 					),
 				).toBeUndefined()
 				expect(
-					registry.component<BootstrapTip<'tooltip'> | BootstrapTip<'popover'>>(
+					registry.component<BootstrapTooltipInterface | BootstrapPopoverInterface>(
 						profile === 'tooltip' ? createBootstrapPopoverPlugin() : createBootstrapTooltipPlugin(),
 						host,
 					),
@@ -1506,7 +1506,7 @@ describe('Tip profile contracts', () => {
 			try {
 				child.click()
 				const delegated = requireValue(
-					registry.component<BootstrapTip<'tooltip'> | BootstrapTip<'popover'>>(plugin, child),
+					registry.component<BootstrapTooltipInterface | BootstrapPopoverInterface>(plugin, child),
 				)
 				expect(delegated.profile).toBe(parent.profile)
 				expect(delegated.profile).toBe(profile)
@@ -1516,14 +1516,14 @@ describe('Tip profile contracts', () => {
 				)
 				expect(delegated.visible).toBe(true)
 				expect(
-					registry.component<BootstrapTip<'tooltip'> | BootstrapTip<'popover'>>(
+					registry.component<BootstrapTooltipInterface | BootstrapPopoverInterface>(
 						profile === 'tooltip' ? createBootstrapPopoverPlugin() : createBootstrapTooltipPlugin(),
 						child,
 					),
 				).toBeUndefined()
 			} finally {
 				registry
-					.component<BootstrapTip<'tooltip'> | BootstrapTip<'popover'>>(plugin, child)
+					.component<BootstrapTooltipInterface | BootstrapPopoverInterface>(plugin, child)
 					?.destroy()
 				parent.destroy()
 				host.remove()
@@ -1556,7 +1556,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			expect(tip.visible).toBe(false)
 		} finally {
 			new VeneerRegistry(document)
-				.component<BootstrapTip<'tooltip'> | BootstrapTip<'popover'>>(
+				.component<BootstrapTooltipInterface | BootstrapPopoverInterface>(
 					plugin === 'tooltip' ? createBootstrapTooltipPlugin() : createBootstrapPopoverPlugin(),
 					fixture.element,
 				)
@@ -1576,7 +1576,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 		})
 		const owner = new VeneerRegistry(document)
 		const boot = requireValue(
-			owner.component<BootstrapTip<'tooltip'> | BootstrapTip<'popover'>>(
+			owner.component<BootstrapTooltipInterface | BootstrapPopoverInterface>(
 				plugin === 'tooltip' ? createBootstrapTooltipPlugin() : createBootstrapPopoverPlugin(),
 				fixture.element,
 			),
@@ -1607,7 +1607,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			)
 		} finally {
 			new VeneerRegistry(document)
-				.component<BootstrapTip<'tooltip'> | BootstrapTip<'popover'>>(
+				.component<BootstrapTooltipInterface | BootstrapPopoverInterface>(
 					plugin === 'tooltip' ? createBootstrapTooltipPlugin() : createBootstrapPopoverPlugin(),
 					fixture.element,
 				)
@@ -1642,7 +1642,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			expect(tip.phase).toBe('shown')
 		} finally {
 			new VeneerRegistry(document)
-				.component<BootstrapTip<'tooltip'> | BootstrapTip<'popover'>>(
+				.component<BootstrapTooltipInterface | BootstrapPopoverInterface>(
 					plugin === 'tooltip' ? createBootstrapTooltipPlugin() : createBootstrapPopoverPlugin(),
 					fixture.element,
 				)
@@ -1719,7 +1719,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			expect(tip.placement).toBeUndefined()
 		} finally {
 			new VeneerRegistry(document)
-				.component<BootstrapTip<'tooltip'> | BootstrapTip<'popover'>>(
+				.component<BootstrapTooltipInterface | BootstrapPopoverInterface>(
 					plugin === 'tooltip' ? createBootstrapTooltipPlugin() : createBootstrapPopoverPlugin(),
 					fixture.element,
 				)
@@ -1753,14 +1753,16 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 				expect(opened.count).toBe(0)
 				expect(tip.panel).toBeUndefined()
 				expect(
-					new VeneerRegistry(document).component<BootstrapTip<'tooltip'> | BootstrapTip<'popover'>>(
+					new VeneerRegistry(document).component<
+						BootstrapTooltipInterface | BootstrapPopoverInterface
+					>(
 						plugin === 'tooltip' ? createBootstrapTooltipPlugin() : createBootstrapPopoverPlugin(),
 						fixture.element,
 					),
 				).toBeUndefined()
 			} finally {
 				new VeneerRegistry(document)
-					.component<BootstrapTip<'tooltip'> | BootstrapTip<'popover'>>(
+					.component<BootstrapTooltipInterface | BootstrapPopoverInterface>(
 						plugin === 'tooltip' ? createBootstrapTooltipPlugin() : createBootstrapPopoverPlugin(),
 						fixture.element,
 					)
@@ -1808,7 +1810,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			expect(component.destroyed).toBe(true)
 			expect(component.panel).toBeUndefined()
 			expect(
-				owner.component<BootstrapTip<'tooltip'> | BootstrapTip<'popover'>>(
+				owner.component<BootstrapTooltipInterface | BootstrapPopoverInterface>(
 					plugin === 'tooltip' ? createBootstrapTooltipPlugin() : createBootstrapPopoverPlugin(),
 					fixture.element,
 				),
@@ -1855,7 +1857,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			component.destroy()
 			scope?.destroy()
 			new VeneerRegistry(document)
-				.component<BootstrapTip<'tooltip'> | BootstrapTip<'popover'>>(
+				.component<BootstrapTooltipInterface | BootstrapPopoverInterface>(
 					plugin === 'tooltip' ? createBootstrapTooltipPlugin() : createBootstrapPopoverPlugin(),
 					fixture.element,
 				)

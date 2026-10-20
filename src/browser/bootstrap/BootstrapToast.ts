@@ -22,7 +22,7 @@ import {
 /** Owns a toast's transitions, automatic dismissal, and interaction pauses. */
 export class BootstrapToast implements BootstrapToastInterface {
 	#element: HTMLElement
-	#context: ComponentContext<BootstrapToast>
+	#context: ComponentContext<BootstrapToastInterface>
 	#options: BootstrapToastOptions
 	#lifetime = new AbortController()
 	#pending = new Map<AbortController, 'showing' | 'hiding'>()
@@ -39,7 +39,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<BootstrapToast>,
+		context: ComponentContext<BootstrapToastInterface>,
 		options: BootstrapToastOptions = {},
 	) {
 		this.#element = element

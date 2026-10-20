@@ -27,7 +27,7 @@ import { BootstrapTrap } from './BootstrapTrap.js'
  */
 export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 	#element: HTMLElement
-	#context: ComponentContext<BootstrapOffcanvas>
+	#context: ComponentContext<BootstrapOffcanvasInterface>
 	#options: BootstrapOffcanvasOptions
 	#lifetime = new AbortController()
 	#visible = false
@@ -48,7 +48,7 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<BootstrapOffcanvas>,
+		context: ComponentContext<BootstrapOffcanvasInterface>,
 		options: BootstrapOffcanvasOptions = {},
 	) {
 		this.#element = element

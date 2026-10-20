@@ -1,4 +1,5 @@
 import type {
+	BootstrapToastInterface,
 	ComponentContext,
 	VeneerToasterEntry,
 	VeneerToasterInput,
@@ -16,7 +17,7 @@ import { TOASTER_ATTRIBUTES } from '../core/constants.js'
 export class VeneerToaster implements VeneerToasterInterface {
 	#element: HTMLElement
 	#context: ComponentContext<VeneerToasterInterface>
-	#toasts: ComponentContext<BootstrapToast>
+	#toasts: ComponentContext<BootstrapToastInterface>
 	#options: VeneerToasterOptions
 	#limit: number
 	#entries = new Map<HTMLElement, VeneerToasterEntry>()
@@ -45,7 +46,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 	constructor(
 		element: HTMLElement,
 		context: ComponentContext<VeneerToasterInterface>,
-		toasts: ComponentContext<BootstrapToast>,
+		toasts: ComponentContext<BootstrapToastInterface>,
 		options: VeneerToasterOptions = {},
 	) {
 		const limit = options.limit ?? Number(element.getAttribute('data-vn-limit') ?? 3)

@@ -21,7 +21,7 @@ import { VeneerHold } from '../VeneerHold.js'
 /** Owns a measured disclosure and its accordion interactions within an engine scope. */
 export class BootstrapCollapse implements BootstrapCollapseInterface {
 	#element: HTMLElement
-	#context: ComponentContext<BootstrapCollapse>
+	#context: ComponentContext<BootstrapCollapseInterface>
 	#options: BootstrapCollapseOptions
 	#triggers: readonly Element[]
 	#controller = new AbortController()
@@ -35,7 +35,7 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<BootstrapCollapse>,
+		context: ComponentContext<BootstrapCollapseInterface>,
 		options: BootstrapCollapseOptions = {},
 	) {
 		this.#element = element

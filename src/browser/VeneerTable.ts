@@ -1,6 +1,7 @@
 import type { TableInterface, TableOrder } from '@orkestrel/table'
 import type { TableBindingInterface, TableExpansion } from '@orkestrel/table/browser'
 import type {
+	BootstrapCollapseInterface,
 	ComponentContext,
 	VeneerClassState,
 	VeneerTableInterface,
@@ -23,12 +24,12 @@ export class VeneerTable implements VeneerTableInterface {
 	readonly #element: HTMLTableElement
 	readonly #document: TableInterface
 	readonly #context: ComponentContext<VeneerTableInterface>
-	readonly #collapses: ComponentContext<BootstrapCollapse>
+	readonly #collapses: ComponentContext<BootstrapCollapseInterface>
 	readonly #options: VeneerTableOptions
 	readonly #lifetime = new AbortController()
 	readonly #classes = new Map<Element, VeneerClassState>()
 	readonly #panels = new Map<HTMLElement, string>()
-	readonly #owned = new Set<BootstrapCollapse>()
+	readonly #owned = new Set<BootstrapCollapseInterface>()
 	readonly #closing = new Set<HTMLElement>()
 	readonly #unbind: () => void
 	readonly #expand = this.#onExpand.bind(this)
@@ -49,7 +50,7 @@ export class VeneerTable implements VeneerTableInterface {
 		element: HTMLTableElement,
 		document: TableInterface,
 		context: ComponentContext<VeneerTableInterface>,
-		collapses: ComponentContext<BootstrapCollapse>,
+		collapses: ComponentContext<BootstrapCollapseInterface>,
 		options: VeneerTableOptions = VENEER_TABLE_DEFAULTS,
 	) {
 		this.#element = element
@@ -222,8 +223,8 @@ export class VeneerTable implements VeneerTableInterface {
 		}
 	}
 
-	#collapsesOf(key: string): readonly BootstrapCollapse[] {
-		const found: BootstrapCollapse[] = []
+	#collapsesOf(key: string): readonly BootstrapCollapseInterface[] {
+		const found: BootstrapCollapseInterface[] = []
 		for (const [panel, held] of this.#panels) {
 			const collapse = held === key ? this.#collapses.component(panel) : undefined
 			if (collapse !== undefined) found.push(collapse)

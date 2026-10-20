@@ -25,7 +25,7 @@ import { BootstrapPlacement } from './BootstrapPlacement.js'
 export class BootstrapDropdown implements BootstrapDropdownInterface {
 	#element: HTMLElement
 	#menu: HTMLElement | undefined
-	#context: ComponentContext<BootstrapDropdown>
+	#context: ComponentContext<BootstrapDropdownInterface>
 	#options: BootstrapDropdownOptions
 	#controller = new AbortController()
 	#touch: AbortController | undefined
@@ -40,7 +40,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<BootstrapDropdown>,
+		context: ComponentContext<BootstrapDropdownInterface>,
 		options: BootstrapDropdownOptions = {},
 	) {
 		this.#element = element

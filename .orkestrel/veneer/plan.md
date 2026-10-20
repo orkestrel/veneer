@@ -79,10 +79,13 @@ The round follows `orkestrel-polish` and closes when every one of these holds:
      1. **DONE.** B2 investigation (`b2-investigate`, Astra), in parallel with a read-only export inventory (`export-inventory`, Astra).
         - B2 was a fixture tie: the two child collapses shared one duration, and Bootstrap alone reversed their completions in 2 of 24 runs. The fixture now gives them 0.2 s and 0.1 s, and the full file passed 5 of 5 runs. ROADMAP row T02 is resolved.
         - The inventory is `tmp/units/export-inventory.md`. Every top-level TypeScript declaration is already exported. The remaining work is 26 collaborator getters (21 singular, 5 collection snapshots) and 14 explicit Sass package routes. No pass-through factories, because the wrapper rule forbids them.
-     2. The atomic interface migration with its foundation proofs (design units 2 and 3), brief `tmp/units/engine-bootstrap-1-brief.md`.
-     3. The export-everything implementation, in the inventory's four ordered units.
-     4. Docs and a falsify review.
-     5. Commit.
+     2. **Running.** The atomic interface migration with its foundation proofs (design units 2 and 3): lane `engine-bootstrap-1-r1`, Astra, brief `tmp/units/engine-bootstrap-1-brief.md`.
+     3. The export-everything implementation, one lane at a time, each on Astra:
+        - `export-1`: the 26 getters (inventory units 1 and 2), brief `tmp/units/export-1-brief.md`;
+        - `export-2`: the meter move and the 14 Sass routes (inventory unit 3), brief `tmp/units/export-2-brief.md`;
+        - `export-3`: the packed-consumer proofs and the guide (inventory unit 4 with design unit 4), brief `tmp/units/export-3-brief.md`.
+     4. A multi-lens adversarial review on Claude over the whole diff (Ultracode), with fix rounds on Astra. A verifier lane then runs the `src:browser` project boundary.
+     5. Commit and push.
    - S2 stays on hold until the user says go.
    - Issue 1's detail follows.
 3. **Engine issue 1** (the user, 2026-10-20). Clean up the `Veneer` prefix on the custom engines with proper types and naming, and decide how the custom engines in flat `src/browser/` use the `Veneer` scope.

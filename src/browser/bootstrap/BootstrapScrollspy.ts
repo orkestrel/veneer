@@ -18,7 +18,7 @@ import { isBrowserElement } from '../validators.js'
 /** Owns section observation, navigation activation, and smooth scrolling within an engine scope. */
 export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 	#element: HTMLElement
-	#context: ComponentContext<BootstrapScrollspy>
+	#context: ComponentContext<BootstrapScrollspyInterface>
 	#target: HTMLElement
 	#root: HTMLElement | undefined
 	#options: BootstrapScrollspyOptions
@@ -44,7 +44,7 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<BootstrapScrollspy>,
+		context: ComponentContext<BootstrapScrollspyInterface>,
 		options: BootstrapScrollspyOptions = {},
 	) {
 		this.#element = element

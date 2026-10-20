@@ -11,7 +11,7 @@ import { awaitTransition, bindEventMap, emitEvent } from '../helpers.js'
 /** Owns an alert's cancellable close and detached completion within an engine scope. */
 export class BootstrapAlert implements BootstrapAlertInterface {
 	#element: HTMLElement
-	#context: ComponentContext<BootstrapAlert>
+	#context: ComponentContext<BootstrapAlertInterface>
 	#lifetime = new AbortController()
 	#pending = new Set<AbortController>()
 	#unbind: () => void
@@ -24,7 +24,7 @@ export class BootstrapAlert implements BootstrapAlertInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<BootstrapAlert>,
+		context: ComponentContext<BootstrapAlertInterface>,
 		options: BootstrapAlertOptions = {},
 	) {
 		this.#element = element
