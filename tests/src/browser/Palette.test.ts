@@ -2,7 +2,7 @@ import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../dist/src/styles/index.css?raw'
 import type { PaletteEventMap, PaletteInterface } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
-import { createKeyboardEvent } from '@orkestrel/test/browser'
+import { adoptSheet, createKeyboardEvent, releaseTouch, tapTouch } from '@orkestrel/test/browser'
 import {
 	COPIER_EVENTS,
 	PALETTE_EVENTS,
@@ -19,13 +19,7 @@ import {
 } from '@src/browser'
 import { userEvent } from 'vitest/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import {
-	readListboxOptions,
-	releaseTouch,
-	renderPaletteFixture,
-	tapTouch,
-} from '../../setupBrowser.js'
-import { adoptSheet } from '../../setupStyles.js'
+import { COMPONENT_WAIT, readListboxOptions, renderPaletteFixture } from '../../setupBrowser.js'
 
 const sheets: Array<{ release(): void }> = []
 beforeAll(() => {
@@ -433,7 +427,7 @@ describe('Palette', () => {
 			expect(clicks[1]).toEqual(['hidden', fixture.opener])
 			await userEvent.keyboard('{Control>}k{/Control}')
 			expect(document.activeElement).toBe(fixture.input)
-			await tapTouch(option)
+			await tapTouch(option, COMPONENT_WAIT)
 			await waitForCondition('the tap activates the option', () => clicks.length === 3)
 			expect(clicks[2]).toEqual(['hidden', fixture.opener])
 			expect(palette.modal.phase).toBe('hidden')

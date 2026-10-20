@@ -1,11 +1,10 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import { createTeardown } from '@orkestrel/test'
-import { readStyle, render } from '@orkestrel/test/browser'
+import { adoptSheet, readStyle, render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { adoptSheet } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())

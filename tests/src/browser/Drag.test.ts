@@ -3,9 +3,10 @@ import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@o
 import {
 	createDragEvent,
 	createPointerEvent,
+	readProtocolPoint,
 	render,
 	sendProtocol,
-	readProtocolPoint,
+	sendTouch,
 } from '@orkestrel/test/browser'
 import {
 	DRAG_EVENTS,
@@ -19,28 +20,27 @@ import { userEvent } from 'vitest/browser'
 import { expect, it } from 'vitest'
 import {
 	DRAG_AXIS_CASES,
+	DRAG_CLEANUP_CASES,
+	DRAG_CROSS_ENDINGS,
 	DRAG_SCROLL_CASES,
-	readDragListeners,
-	readCDPField,
-	startNativeDrag,
-	moveNativeDrag,
-	releaseNativeDrag,
-	readDragNames,
-	renderDragGroup,
 	DRAG_TOUCH_ACTIONS,
 	DRAG_TOUCH_ITEMS,
+	DragReaction,
+	moveNativeDrag,
+	moveTouchDrag,
+	readCDPField,
+	readDragListeners,
+	readDragNames,
+	recordWindowErrors,
+	releaseNativeDrag,
+	releaseTouchDrag,
+	renderDragGroup,
+	renderDragReactions,
+	renderTouchGroup,
 	renderTouchList,
 	sendPen,
-	sendTouch,
-	releaseTouch,
-	renderTouchGroup,
+	startNativeDrag,
 	startTouchDrag,
-	moveTouchDrag,
-	DRAG_CROSS_ENDINGS,
-	DragReaction,
-	renderDragReactions,
-	DRAG_CLEANUP_CASES,
-	recordWindowErrors,
 } from '../../setupBrowser.js'
 
 it('clears before repeating a move sentence and describes the output and outcome', async () => {
@@ -453,7 +453,7 @@ it('releases a hovered peer that ends during cancellation cleanup before its nex
 			'moved',
 		])
 	} finally {
-		await releaseTouch()
+		await releaseTouchDrag()
 		scope.destroy()
 		sourceController.destroy()
 		targetController.destroy()
@@ -617,7 +617,7 @@ it.each(['mouse', 'touch', 'pen'])(
 			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 		} finally {
 			await releaseNativeDrag()
-			await releaseTouch()
+			await releaseTouchDrag()
 			scope.destroy()
 			root.remove()
 		}
@@ -650,7 +650,7 @@ it('refuses a stale source group after a real touch starts', async () => {
 		expect(ends.calls[0]?.[0].detail.outcome).toBe('interrupted')
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 	} finally {
-		await releaseTouch()
+		await releaseTouchDrag()
 		scope.destroy()
 		root.remove()
 	}
@@ -1289,7 +1289,7 @@ it('moves an item into a group host by touch with the native event contract', as
 		expect(source.hasPointerCapture(requireValue(pointers.calls[0])[0].pointerId)).toBe(false)
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 	} finally {
-		await releaseTouch()
+		await releaseTouchDrag()
 		scope.destroy()
 		root.remove()
 	}
@@ -1313,7 +1313,7 @@ it('moves the over state and insert edge to the group host under the touch and c
 		expect(target.querySelector('[data-vn-insert]')).toBeNull()
 		expect(source.lastElementChild?.getAttribute('data-vn-insert')).toBe('bottom')
 	} finally {
-		await releaseTouch()
+		await releaseTouchDrag()
 		scope.destroy()
 		root.remove()
 	}
@@ -1342,7 +1342,7 @@ it('drops by touch into an empty group host and names the target in the announce
 			.toBe('Moved to Loading dock, position 1 of 1')
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 	} finally {
-		await releaseTouch()
+		await releaseTouchDrag()
 		scope.destroy()
 		root.remove()
 	}
@@ -1384,7 +1384,7 @@ it.each(DRAG_CROSS_ENDINGS)(
 				ending === 'destroy' ? [] : [{ anchor: item, members: [item], outcome: 'unchanged' }],
 			)
 		} finally {
-			await releaseTouch()
+			await releaseTouchDrag()
 			drag.destroy()
 			scope.destroy()
 			root.remove()
@@ -1418,7 +1418,7 @@ it('leaves both hosts unchanged when the target prevents a touch move and ends o
 		expect([...source.children, ...target.children]).toEqual(children)
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 	} finally {
-		await releaseTouch()
+		await releaseTouchDrag()
 		scope.destroy()
 		root.remove()
 	}
@@ -1441,7 +1441,7 @@ it('scrolls the group host under the touch on each move in its edge zone', async
 		expect(source.scrollTop).toBe(0)
 		expect(scrollY).toBe(pageTop)
 	} finally {
-		await releaseTouch()
+		await releaseTouchDrag()
 		scope.destroy()
 		root.remove()
 	}
@@ -1470,7 +1470,7 @@ it('scrolls the page outside every host while a scrollable source column keeps s
 		await waitForDelay(100)
 		expect(scrollY).toBe(held)
 	} finally {
-		await releaseTouch()
+		await releaseTouchDrag()
 		scope.destroy()
 		root.remove()
 		scrollTo({ top: 0, behavior: 'instant' })
@@ -1544,7 +1544,7 @@ it('keeps a touch crossing and the target over state through an unrelated native
 		expect(item.parentElement).toBe(target)
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 	} finally {
-		await releaseTouch()
+		await releaseTouchDrag()
 		scope.destroy()
 		root.remove()
 	}
@@ -1603,7 +1603,7 @@ it('refuses a touch press that lands while another touch is down and a pen press
 		expect(host.hasPointerCapture(pen.pointerId)).toBe(false)
 		expect(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
 	} finally {
-		await releaseTouch()
+		await releaseTouchDrag()
 		scope.destroy()
 		root.remove()
 	}
@@ -1670,7 +1670,7 @@ it('refuses an external file drag over the host while a touch session holds an i
 		expect(first.hasAttribute('data-vn-dragging')).toBe(false)
 		expect(host.hasPointerCapture(requireValue(pointers.calls[0])[0].pointerId)).toBe(false)
 	} finally {
-		await releaseTouch()
+		await releaseTouchDrag()
 		scope.destroy()
 		root.remove()
 	}
@@ -1743,7 +1743,7 @@ it.each(DRAG_SCROLL_CASES.map(({ title, layout }) => [title, layout] as const))(
 			expect(target.scrollTop).toBe(held)
 			await sendTouch('touchEnd')
 		} finally {
-			await releaseTouch()
+			await releaseTouchDrag()
 			scope.destroy()
 			root.remove()
 			document.documentElement.style.cssText = htmlStyle

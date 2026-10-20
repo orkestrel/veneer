@@ -390,30 +390,6 @@ export function readChromiumMajor(agent = navigator.userAgent): number {
 }
 
 /**
- * Adopts CSS text into the document with an idempotent release operation.
- * @param text - The compiled sheet text.
- * @returns The adopted sheet and its release operation.
- * @example
- * ```ts
- * const adopted = adoptSheet('.sample { color: red }')
- * adopted.release()
- * ```
- */
-export function adoptSheet(text: string): { readonly sheet: CSSStyleSheet; release(): void } {
-	const sheet = new CSSStyleSheet()
-	sheet.replaceSync(text)
-	document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
-	return {
-		sheet,
-		release() {
-			document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
-				(candidate) => candidate !== sheet,
-			)
-		},
-	}
-}
-
-/**
  * Scans CSSOM rules in source order with their enclosing layer and conditions.
  * @param sheet - The parsed sheet.
  * @returns Rules paired with their ancestor context and selector; an empty layer name denotes an anonymous layer.
@@ -470,29 +446,6 @@ export function scanSheetRules(sheet: CSSStyleSheet): readonly SheetEntry[] {
 		}
 	}
 	return entries
-}
-
-/**
- * Reads layer statements and blocks in declaration order, including repeated names.
- * @param sheet - The parsed sheet.
- * @returns Qualified names of declared layers.
- * @example
- * ```ts
- * readLayerNames(new CSSStyleSheet()) // []
- * ```
- */
-export function readLayerNames(sheet: CSSStyleSheet): readonly string[] {
-	const names: string[] = []
-	for (const { rule, layer } of scanSheetRules(sheet)) {
-		const declared =
-			rule instanceof CSSLayerStatementRule
-				? rule.nameList
-				: rule instanceof CSSLayerBlockRule
-					? [rule.name]
-					: []
-		for (const name of declared) names.push(layer === undefined ? name : `${layer}.${name}`)
-	}
-	return names
 }
 
 /**

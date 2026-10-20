@@ -132,7 +132,7 @@
 		"@orkestrel/html": "^0.0.12",
 		"@orkestrel/probe": "^0.0.24",
 		"@orkestrel/scaffold": "^0.0.103",
-		"@orkestrel/test": "^0.0.27",
+		"@orkestrel/test": "^0.0.28",
 		"@orkestrel/workspace": "^0.0.12",
 		"@types/node": "^26.6.5",
 		"@vitejs/plugin-vue": "^6.0.10",

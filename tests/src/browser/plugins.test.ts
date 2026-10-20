@@ -4,46 +4,46 @@ import type { TableInterface } from '@orkestrel/table'
 import type { FullscreenEventMap, WakeEventMap } from '@src/browser'
 import {
 	BOOTSTRAP_PLUGIN_SITES,
-	createOracle,
-	recordTranscript,
-	DepartureLedger,
-	countCDPListeners,
-	DRAG_POINTER_ENDINGS,
-	readDragListeners,
-	renderTouchList,
-	sendTouch,
-	releaseTouch,
-	readCDPField,
-	DRAG_HOST_CASES,
-	startNativeDrag,
-	moveNativeDrag,
-	releaseNativeDrag,
 	DRAG_COMMAND_CASES,
 	DRAG_COMMAND_REFUSALS,
 	DRAG_COMMAND_STAGES,
-	renderDragCommands,
 	DRAG_GROUP_REFUSALS,
+	DRAG_HOST_CASES,
+	DRAG_POINTER_ENDINGS,
 	DRAG_TRANSFER_AXES,
-	readDragNames,
-	renderDragGroup,
-	renderTouchGroup,
-	startTouchDrag,
-	moveTouchDrag,
-	renderListboxFixture,
+	DepartureLedger,
+	countCDPListeners,
 	createCodeErrorListener,
+	createOracle,
+	moveNativeDrag,
+	moveTouchDrag,
+	readCDPField,
+	readDragListeners,
+	readDragNames,
+	recordTranscript,
 	recordWindowErrors,
-	renderPaletteFixture,
+	releaseNativeDrag,
+	releaseTouchDrag,
 	renderComboboxFixture,
+	renderDragCommands,
+	renderDragGroup,
+	renderListboxFixture,
+	renderPaletteFixture,
+	renderTouchGroup,
+	renderTouchList,
+	startNativeDrag,
+	startTouchDrag,
 } from '../../setupBrowser.js'
 import { STRING_LIMIT } from '@orkestrel/table'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
 	build,
-	render,
 	createDragEvent,
 	parkPointer,
-	sendProtocol,
 	readProtocolPoint,
+	render,
+	sendProtocol,
+	sendTouch,
 } from '@orkestrel/test/browser'
 import {
 	Alert,
@@ -628,7 +628,7 @@ it('refuses a touch drop on a host of another group', async () => {
 			detail: { anchor: item, members: [item], outcome: 'unchanged' },
 		})
 	} finally {
-		await releaseTouch()
+		await releaseTouchDrag()
 		scope.destroy()
 		root.remove()
 	}
@@ -657,7 +657,7 @@ it('refuses a touch drop on an element covering a group host', async () => {
 			detail: { anchor: item, members: [item], outcome: 'unchanged' },
 		})
 	} finally {
-		await releaseTouch()
+		await releaseTouchDrag()
 		scope.destroy()
 		root.remove()
 	}
@@ -684,7 +684,7 @@ it('refuses a touch drop on a group host nested inside the moved item', async ()
 		expect(source.firstElementChild).toBe(item)
 		expect(moves.calls).toEqual([])
 	} finally {
-		await releaseTouch()
+		await releaseTouchDrag()
 		scope.destroy()
 		root.remove()
 	}
@@ -711,7 +711,7 @@ it('refuses a touch drop on a host of another group nested in a sibling item', a
 		expect(source.firstElementChild).toBe(item)
 		expect(moves.calls).toEqual([])
 	} finally {
-		await releaseTouch()
+		await releaseTouchDrag()
 		scope.destroy()
 		root.remove()
 	}
@@ -741,7 +741,7 @@ it.each(DRAG_POINTER_ENDINGS)(
 			else drag.destroy()
 			expect(await readDragListeners(host)).toEqual(before)
 		} finally {
-			await releaseTouch()
+			await releaseTouchDrag()
 			drag.destroy()
 			scope.destroy()
 			root.remove()

@@ -1,8 +1,7 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
-import { render, readStyle, stageMedia, releaseMedia } from '@orkestrel/test/browser'
+import { adoptSheet, readStyle, releaseMedia, render, stageMedia } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import { adoptSheet } from '../../../setupStyles.js'
 
 describe('follow surface', () => {
 	it('opens at the end without script and confines anchoring to the sentinel', async () => {

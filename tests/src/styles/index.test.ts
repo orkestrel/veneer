@@ -1,3 +1,4 @@
+import { adoptSheet, readLayerNames } from '@orkestrel/test/browser'
 import sheet from '../../../dist/src/styles/index.css?raw'
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import { collectSelectorClasses, requireValue } from '@orkestrel/test'
@@ -11,12 +12,10 @@ import {
 import { describe, expect, it } from 'vitest'
 import { LAYER_ORDER, LAYER_STATEMENT, collectLeaves } from '../../setup.js'
 import {
-	adoptSheet,
 	collectSheetClasses,
 	collectSheetNames,
 	collectSheetRootNames,
 	readAtPlacement,
-	readLayerNames,
 	readPlacement,
 	scanSheetRules,
 } from '../../setupStyles.js'

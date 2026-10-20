@@ -1,5 +1,5 @@
 import { createTeardown, requireValue } from '@orkestrel/test'
-import { readStyle, readToken, render } from '@orkestrel/test/browser'
+import { adoptSheet, readLayerNames, readStyle, readToken, render } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import built from '../dist/src/bootstrap/index.css?raw'
@@ -21,7 +21,7 @@ import lower from './fixtures/integration/consumer-lower.scss?inline'
 import higher from './fixtures/integration/consumer-higher.scss?inline'
 import same from './fixtures/integration/consumer-bootstrap.scss?inline'
 import { BOOTSTRAP_WITNESSES, LAYER_ORDER, SHEET_LAYERS } from './setup.js'
-import { adoptSheet, collectLayerClasses, readLayerNames } from './setupStyles.js'
+import { collectLayerClasses } from './setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())

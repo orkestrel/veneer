@@ -3,6 +3,7 @@ import styles from '../../../../dist/src/styles/index.css?raw'
 import partial from '../../../../src/styles/composables/_drag.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
+	adoptSheet,
 	matchesColor,
 	parseCSSColor,
 	parseColor,
@@ -17,7 +18,6 @@ import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
 	DRAG_EDGES,
-	adoptSheet,
 	buildDragCells,
 	readAtPlacement,
 	readDragItem,

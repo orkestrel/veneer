@@ -5,6 +5,7 @@ import themes from '../../../dist/src/styles/themes/index.css?raw'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
 	CANVAS_COLOR,
+	adoptSheet,
 	blendColor,
 	describeTree,
 	measureContrast,
@@ -62,7 +63,6 @@ import {
 	describeState,
 } from '../../../app/browser/helpers.js'
 import { ICONS } from '../../../app/browser/templates.js'
-import { adoptSheet } from '../../setupStyles.js'
 import {
 	CONTRAST_LOOKS,
 	DARK_SPECIMENS,

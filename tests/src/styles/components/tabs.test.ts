@@ -2,12 +2,12 @@ import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import partial from '../../../../src/styles/components/_tabs.scss?inline'
 import { createTeardown, requireValue, waitForEvent } from '@orkestrel/test'
-import { readStyle, render, walkFocus } from '@orkestrel/test/browser'
+import { adoptSheet, readStyle, render, walkFocus } from '@orkestrel/test/browser'
 import { createTab } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { adoptSheet, readAtPlacement, readPlacement } from '../../../setupStyles.js'
+import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())

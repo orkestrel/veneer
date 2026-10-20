@@ -16,15 +16,13 @@ import {
 import { userEvent } from 'vitest/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
+	COMPONENT_WAIT,
 	LISTBOX_PORTS,
 	createPortFormDocument,
 	readListboxOptions,
-	releaseTouch,
 	renderComboboxFixture,
-	tapTouch,
 } from '../../setupBrowser.js'
-import { adoptSheet } from '../../setupStyles.js'
-import { readAccessibilityNode } from '@orkestrel/test/browser'
+import { adoptSheet, readAccessibilityNode, releaseTouch, tapTouch } from '@orkestrel/test/browser'
 
 const sheets: Array<{ release(): void }> = []
 beforeAll(() => {
@@ -239,7 +237,10 @@ describe('Combobox', () => {
 			})
 			expect(document.activeElement).toBe(fixture.input)
 			expect(combobox.show()).toBe(true)
-			await tapTouch(requireValue(combobox.listbox.querySelector('[data-vn-value="kiel"]')))
+			await tapTouch(
+				requireValue(combobox.listbox.querySelector('[data-vn-value="kiel"]')),
+				COMPONENT_WAIT,
+			)
 			await waitForCondition('the tap commits', () => changes.count === 3)
 			expect(changes.calls[2]?.[0].detail).toMatchObject({ to: { value: 'kiel' }, by: 'pointer' })
 			expect(model.values.port).toBe('kiel')

@@ -12,8 +12,12 @@ import {
 	readListboxState,
 	renderListboxFixture,
 } from '../../setupBrowser.js'
-import { adoptSheet } from '../../setupStyles.js'
-import { sendProtocol, readProtocolPoint, readAccessibilityNode } from '@orkestrel/test/browser'
+import {
+	adoptSheet,
+	readAccessibilityNode,
+	readProtocolPoint,
+	sendProtocol,
+} from '@orkestrel/test/browser'
 
 const sheets: Array<{ release(): void }> = []
 beforeAll(() => {

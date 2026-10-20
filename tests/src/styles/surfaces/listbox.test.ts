@@ -2,11 +2,11 @@ import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import partial from '../../../../src/styles/surfaces/_listbox.scss?inline'
 import { createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
-import { parseCSSColor, readStyle, render, waitForFrame } from '@orkestrel/test/browser'
+import { adoptSheet, parseCSSColor, readStyle, render, waitForFrame } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { renderListboxOptions, LISTBOX_PORTS } from '../../../setupBrowser.js'
-import { adoptSheet, readAtPlacement, readPlacement } from '../../../setupStyles.js'
+import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())

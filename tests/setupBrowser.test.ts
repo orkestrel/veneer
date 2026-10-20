@@ -17,78 +17,83 @@ import {
 	Registry,
 	createButtonPlugin,
 	createCollapse,
+	createDragPlugin,
 	createToast,
 	createVeneer,
 } from '@src/browser'
 import {
-	openPreferenceFixture,
-	writePreferenceFixture,
-	holdPreferenceFixture,
-	renderDragGroup,
-	DragReaction,
-	renderDragReactions,
-	createAdapterFormDocument,
-	createAdapterTableDocument,
-	buildEnginePlugin,
-	openContents,
-	openGoTo,
-	clickContents,
-	enterShowcaseRegion,
-	readDestinations,
-	readShellSheets,
-	collectPageControls,
-	enterExample,
-	enterPage,
-	readArrivalOffset,
-	readStageOverflow,
 	AUTOCOMPLETE_INPUT_TYPES,
-	collectAutocompleteFields,
-	collectRequiredFields,
+	BOARD_INPUTS,
+	BROWSER_PROOFS,
+	DOCUMENT_WIDTHS,
+	DragReaction,
+	FILE_CAPTURE_ACTIONS,
+	FROZEN_CONTROLS,
+	PACK_SCREENS,
+	PANE_TERMS,
+	REFUSAL_ATTRIBUTES,
+	REFUSED_CONTROLS,
 	REQUIRED_MARKER,
 	SUMMARY_HOOKS,
-	PACK_SCREENS,
-	visitPackScreen,
-	describeSubject,
-	FROZEN_CONTROLS,
-	REFUSED_CONTROLS,
-	FILE_CAPTURE_ACTIONS,
-	DOCUMENT_WIDTHS,
-	PANE_TERMS,
-	BOARD_INPUTS,
-	readReferenceIsolation,
-	readPanelLengths,
 	buildConflict,
+	buildEnginePlugin,
 	buildOverlayHolds,
-	readOverlayHolds,
-	readTouchListeners,
-	readAnchorStylesheet,
-	readCDPField,
-	countCDPListeners,
-	BROWSER_PROOFS,
-	readStrayTipPanels,
-	collectMissingShowcaseClasses,
-	collectShowcaseReferences,
+	buildScrollspy,
+	clickContents,
+	clickDialogBackdrop,
+	collectAutocompleteFields,
 	collectFrozenShowcase,
-	readFrozenShowcase,
+	collectMissingShowcaseClasses,
+	collectPageControls,
+	collectRequiredFields,
+	collectShowcaseControls,
+	collectShowcaseReferences,
+	collectShowcaseTabStops,
+	countCDPListeners,
+	createAdapterFormDocument,
+	createAdapterTableDocument,
+	describeSubject,
+	enterExample,
+	enterPage,
+	enterShowcaseRegion,
 	guardShowcaseScenarios,
+	holdPreferenceFixture,
 	isModalSettled,
 	isPageLocked,
-	clickDialogBackdrop,
-	readOutlineColors,
-	collectShowcaseControls,
-	collectShowcaseTabStops,
-	readShowcasePointer,
-	settleShowcaseScroll,
-	pressScrollKey,
-	readScrollspySelection,
-	readScrollspyScroller,
-	readShowcaseWindow,
-	observeShowcaseStability,
 	observeShowcaseRefusal,
-	REFUSAL_ATTRIBUTES,
-	buildScrollspy,
-	settleScrollspy,
+	observeShowcaseStability,
+	openContents,
+	openGoTo,
+	openPreferenceFixture,
+	pressScrollKey,
+	readAnchorStylesheet,
+	readArrivalOffset,
+	readCDPField,
+	readDestinations,
+	readFrozenShowcase,
 	readOpenGroups,
+	readOutlineColors,
+	readOverlayHolds,
+	readPanelLengths,
+	readReferenceIsolation,
+	readScrollspyScroller,
+	readScrollspySelection,
+	readShellSheets,
+	readShowcasePointer,
+	readShowcaseWindow,
+	readStageOverflow,
+	readStrayTipPanels,
+	readTouchListeners,
+	releaseTouchDrag,
+	renderDragGroup,
+	renderDragReactions,
+	renderTouchGroup,
+	settleScrollspy,
+	settleShowcaseScroll,
+	startNativeDrag,
+	startTouchDrag,
+	visitPackScreen,
+	writePreferenceFixture,
 } from './setupBrowser.js'
 import {
 	createRecorder,
@@ -101,28 +106,24 @@ import {
 } from '@orkestrel/test'
 import {
 	FOCUSABLE_SELECTOR,
-	removeDatabase,
 	MEDIA_STAGE,
 	POINTER_HOLD,
-	stageMedia,
-	parkPointer,
-	pressKeys,
-	traverseAccessible,
-	releaseMedia,
+	adoptSheet,
 	build,
 	clickAccessible,
 	clickAccessibleWithin,
 	collectScrollRegions,
-	hoverAccessible,
-	waitForAnimations,
-	waitForFrame,
-	isOutsideViewport,
 	createHarness,
 	createJournal,
 	createKeyboardEvent,
 	createPointerEvent,
 	describeFocus,
+	hoverAccessible,
+	isOutsideViewport,
+	isRendered,
 	matchesColor,
+	parkPointer,
+	pressKeys,
 	readAnimations,
 	readColorContrast,
 	readContrast,
@@ -132,144 +133,176 @@ import {
 	readRole,
 	readShotPixel,
 	readStates,
-	isRendered,
 	readStyle,
+	releaseMedia,
 	releasePane,
+	removeDatabase,
 	render,
 	resolveAccessibleWithin,
+	stageMedia,
 	stagePane,
+	traverseAccessible,
+	waitForAnimations,
+	waitForFrame,
 	walkFocus,
-	sendProtocol,
-	readProtocolPoint,
 } from '@orkestrel/test/browser'
 import { page, userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+	ALERT_SCENARIOS,
+	BAR_INSETS,
 	BODY_BACKGROUNDS,
+	BOUNDARY_CONTROLS,
+	BUTTON_SCENARIOS,
+	COMPONENT_TABLES,
+	COMPONENT_WAIT,
+	CONTENDED_TEXT,
+	CONTRAST_LOOKS,
+	DARK_SPECIMENS,
+	DEMONSTRATION_FILLS,
+	DIALOG_DROPDOWN_SCENARIOS,
+	DepartureLedger,
+	FOCUS_CONTROLS,
 	JOURNEY_PLACEMENTS,
+	LEAKED_VALUES,
+	LISTBOX_PORTS,
+	MODAL_SCENARIOS,
+	NAVBAR_SCENARIOS,
+	ORACLE_EVENTS,
+	OVERLAID_CONTROLS,
 	PACK_BACKGROUNDS,
 	PACK_LABEL,
 	PACK_SCENARIOS,
-	applyPack,
-	BOUNDARY_CONTROLS,
-	CONTRAST_LOOKS,
-	FOCUS_CONTROLS,
-	OVERLAID_CONTROLS,
-	collectBoundaryBoxes,
-	collectBareFocus,
-	collectHeavyRings,
-	plantHeavyRing,
-	collectPlaceholderSubjects,
-	collectStateMarks,
-	collectTextSubjects,
-	readFocusRing,
-	readFocusWalk,
-	readShowcaseRings,
-	renderContrastLook,
-	renderSplitterLook,
-	renderResizerLook,
-	fillStorage,
-	readBadgeReading,
-	readMarkContrast,
-	readPack,
-	BUTTON_SCENARIOS,
-	ALERT_SCENARIOS,
-	COMPONENT_TABLES,
-	MODAL_SCENARIOS,
-	NAVBAR_SCENARIOS,
-	COMPONENT_WAIT,
-	DIALOG_DROPDOWN_SCENARIOS,
-	sequenceComponentScenarios,
-	executeShowcaseHarness,
-	LEAKED_VALUES,
-	ORACLE_EVENTS,
+	PALETTE_ACTIONS,
 	THEME_SCENARIOS,
+	TIP_TRANSCRIPT_SAMPLE,
 	TOAST_SCENARIOS,
+	VIEWPORT_FRAMES,
+	applyPack,
 	applyTheme,
 	buildAlert,
-	buildJourney,
-	indexByName,
 	buildComponent,
+	buildContendedWorkspace,
+	buildJourney,
 	buildModal,
 	buildShowcase,
 	clickDialogControl,
 	clickNavigationControl,
+	collectBareFocus,
 	collectBootstrapGroups,
+	collectBoundaryBoxes,
 	collectContrastSubjects,
+	collectHeavyRings,
 	collectOverlays,
+	collectPlaceholderSubjects,
+	collectStateMarks,
+	collectTextSubjects,
 	compareTranscripts,
-	DepartureLedger,
-	matchesTipAnchors,
-	TIP_TRANSCRIPT_SAMPLE,
 	countDialogs,
-	createOracle,
-	createPlacementFixture,
-	destroyShowcase,
-	isDimension,
-	parseTheme,
-	readPlacementGeometry,
-	readPressed,
-	readTheme,
-	recordTranscript,
-	readTipTranscript,
-	normalizeTipTranscript,
-	dropTipPlacement,
-	renderTranscriptReading,
-	resolveSpecimen,
-	runSteps,
-	traverseFocus,
-	waitForPaint,
+	createCapturePortfolio,
+	createCodeErrorListener,
 	createEngineErrorListener,
 	createErrorListener,
-	recordWindowErrors,
-	dispatchIntakeSelection,
-	dispatchFilesDrop,
-	renderIntakeFixture,
-	renderSplitterFixture,
-	renderResizerFixture,
-	LISTBOX_PORTS,
-	createCodeErrorListener,
-	renderTreeFixture,
-	readHighlightText,
-	readListboxOptions,
-	readListboxState,
-	renderListboxFixture,
-	renderTagsFixture,
-	renderListboxOptions,
-	tapTouch,
-	releaseTouch,
-	PALETTE_ACTIONS,
-	renderPaletteFixture,
+	createOracle,
+	createPlacementFixture,
 	createPortFormDocument,
-	renderComboboxFixture,
-	renderComboboxOptions,
-	VIEWPORT_FRAMES,
-	createCapturePortfolio,
+	describePage,
+	destroyShowcase,
+	dispatchFilesDrop,
+	dispatchIntakeSelection,
+	dropTipPlacement,
+	executeShowcaseHarness,
+	fillStorage,
+	indexByName,
+	isDimension,
+	matchesTipAnchors,
+	normalizeTipTranscript,
+	parseTheme,
 	placeShowcaseCapture,
 	placeViewportCapture,
-	BAR_INSETS,
+	plantHeavyRing,
 	readBackgroundAlpha,
+	readBadgeReading,
 	readBarEdges,
 	readBarOffsets,
+	readFocusRing,
+	readFocusWalk,
+	readHighlightText,
+	readImageLuminance,
 	readInlineShortfall,
 	readLineBoxes,
-	readRowKeys,
-	readTextEdge,
-	CONTENDED_TEXT,
-	buildContendedWorkspace,
-	DARK_SPECIMENS,
-	DEMONSTRATION_FILLS,
-	describePage,
-	readImageLuminance,
+	readListboxOptions,
+	readListboxState,
+	readMarkContrast,
+	readPack,
 	readPaintContrast,
 	readPaneNames,
 	readPanelReach,
+	readPlacementGeometry,
+	readPressed,
+	readRowKeys,
+	readShowcaseRings,
+	readTextEdge,
+	readTheme,
+	readTipTranscript,
 	recordAttribute,
 	recordBlockSizes,
+	recordTranscript,
+	recordWindowErrors,
+	renderComboboxFixture,
+	renderComboboxOptions,
+	renderContrastLook,
+	renderIntakeFixture,
+	renderListboxFixture,
+	renderListboxOptions,
+	renderPaletteFixture,
+	renderResizerFixture,
+	renderResizerLook,
+	renderSplitterFixture,
+	renderSplitterLook,
+	renderTagsFixture,
+	renderTranscriptReading,
+	renderTreeFixture,
 	resetShowcase,
-	sendFileDrag,
+	resolveSpecimen,
+	runSteps,
+	sequenceComponentScenarios,
+	traverseFocus,
+	waitForPaint,
 } from './setupBrowser.js'
-import { adoptSheet } from './setupStyles.js'
+
+it('releases a touch-started drag and a held native mouse drag', async () => {
+	const { root, item, grip } = renderTouchGroup()
+	document.body.append(root)
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const ends = createRecorder<readonly [Event]>()
+	root.addEventListener('end.vn.drag', ends.handler)
+	const nativeStarts = createRecorder<readonly [DragEvent]>()
+	const nativeEnds = createRecorder<readonly [DragEvent]>()
+	grip.addEventListener('dragstart', nativeStarts.handler)
+	grip.addEventListener('dragend', nativeEnds.handler)
+	try {
+		await startTouchDrag(grip)
+		expect(item.hasAttribute('data-vn-dragging')).toBe(true)
+		expect(ends.count).toBe(0)
+		await releaseTouchDrag()
+		await waitForCondition('touch cleanup ends the drag', () => ends.count === 1)
+		expect(root.querySelector('[data-vn-dragging], [data-vn-over], [data-vn-insert]')).toBeNull()
+		expect(matchMedia('(pointer: coarse)').matches).toBe(false)
+		scope.destroy()
+		await startNativeDrag(grip)
+		await waitForCondition('the native mouse drag starts', () => nativeStarts.count === 1)
+		expect(nativeStarts.calls[0]?.[0].isTrusted).toBe(true)
+		expect(nativeEnds.count).toBe(0)
+		await releaseTouchDrag()
+		await waitForCondition('cleanup releases the native mouse drag', () => nativeEnds.count === 1)
+		expect(nativeEnds.calls[0]?.[0].isTrusted).toBe(true)
+	} finally {
+		await releaseTouchDrag()
+		scope.destroy()
+		root.remove()
+	}
+})
 
 it('creates explicit caller-owned documents for form and table adapter proofs', () => {
 	const form = createAdapterFormDocument()
@@ -4741,113 +4774,6 @@ describe('file and pane engine fixtures', () => {
 			host.remove()
 		}
 	})
-	it('carries files from outside the page over a named target as trusted drag events whose types list Files, beside a text drag that lists none', async () => {
-		const root = render(
-			'<section><p role="status" aria-label="Drop status">Drop files here.</p></section>',
-		)
-		const target = requireValue(root.querySelector('p'))
-		const record = createRecorder<readonly [type: string, trusted: boolean, files: boolean]>()
-		const lifetime = new AbortController()
-		for (const name of ['dragenter', 'dragover', 'dragleave'])
-			root.addEventListener(
-				name,
-				(event) => {
-					if (event instanceof DragEvent)
-						record.handler(
-							event.type,
-							event.isTrusted,
-							Array.from(event.dataTransfer?.types ?? []).includes('Files'),
-						)
-				},
-				{ signal: lifetime.signal },
-			)
-		try {
-			await sendFileDrag('dragEnter', 'status', 'Drop status', ['probe.txt'])
-			try {
-				await sendFileDrag('dragOver', 'status', 'Drop status', ['probe.txt'])
-			} finally {
-				await sendFileDrag('dragCancel', 'status', 'Drop status', ['probe.txt'])
-			}
-			await waitForCondition('the cancelled file drag leaves its target', () =>
-				record.calls.some(([type]) => type === 'dragleave'),
-			)
-			expect(record.calls[0]?.[0]).toBe('dragenter')
-			expect(record.calls.map(([type]) => type)).toContain('dragover')
-			expect(record.calls.at(-1)?.[0]).toBe('dragleave')
-			expect(record.calls.every(([, trusted, files]) => trusted && files)).toBe(true)
-			// Control: a drag carrying text and no file reaches the same target without the Files type.
-			record.clear()
-			const point = readProtocolPoint(target, { x: 4, y: 4 })
-			const data = { items: [{ mimeType: 'text/plain', data: 'note' }], dragOperationsMask: 1 }
-			for (const step of [
-				{ type: 'dragEnter', ...point },
-				{ type: 'dragOver', x: -1, y: -1 },
-				{ type: 'dragCancel', ...point },
-			])
-				await sendProtocol('Input.dispatchDragEvent', { ...step, data })
-			await waitForCondition('the text drag leaves its target', () =>
-				record.calls.some(([type]) => type === 'dragleave'),
-			)
-			expect(record.calls.map(([type]) => type)).toContain('dragenter')
-			expect(record.calls.every(([, trusted]) => trusted)).toBe(true)
-			expect(record.calls.some(([, , files]) => files)).toBe(false)
-		} finally {
-			lifetime.abort()
-			root.remove()
-		}
-	})
-	it('refuses a file drag whose target is ambiguous, not rendered, or outside the viewport and sends no drag event, beside a lone in-view target that receives one', async () => {
-		const record = createRecorder<readonly [type: string]>()
-		const lifetime = new AbortController()
-		for (const name of ['dragenter', 'dragover', 'dragleave'])
-			document.addEventListener(name, (event) => record.handler(event.type), {
-				signal: lifetime.signal,
-			})
-		const status = '<p role="status" aria-label="Drop status"'
-		const refusals = [
-			{
-				html: `${status}>First</p>${status}>Second</p>`,
-				message: 'Drag target "Drop status" is ambiguous across 2 elements',
-			},
-			{
-				html: `${status} hidden>Hidden</p>`,
-				message: 'Drag target "Drop status" is not rendered',
-			},
-			{
-				html: `${status} style="position: fixed; top: -100px; left: 0; height: 20px; margin: 0">Above</p>`,
-				message: 'Drag target "Drop status" lies outside the viewport',
-			},
-		]
-		try {
-			for (const { html, message } of refusals) {
-				const root = render(html)
-				try {
-					await expect(
-						sendFileDrag('dragEnter', 'status', 'Drop status', ['refused.txt']),
-					).rejects.toThrow(message)
-					expect(record.count).toBe(0)
-				} finally {
-					root.remove()
-				}
-			}
-			// Control: a lone in-view target receives the drag, so the recorder hears what the refusals withheld.
-			const root = render(`${status}>Ready</p>`)
-			try {
-				await sendFileDrag('dragEnter', 'status', 'Drop status', ['accepted.txt'])
-				try {
-					await waitForCondition('the lone target receives the file drag', () =>
-						record.calls.some(([type]) => type === 'dragenter'),
-					)
-				} finally {
-					await sendFileDrag('dragCancel', 'status', 'Drop status', ['accepted.txt'])
-				}
-			} finally {
-				root.remove()
-			}
-		} finally {
-			lifetime.abort()
-		}
-	})
 	it('builds the seeded session store whose next save a second writer replaces, beside the same store unarmed', async () => {
 		const workspace = await buildContendedWorkspace()
 		const plain = createWorkspace({ id: 'showcase-documents' })
@@ -5054,28 +4980,6 @@ describe('listbox engine fixtures', () => {
 		listener(expected)
 		expect(recorded.count).toBe(1)
 		expect(expected.defaultPrevented).toBe(true)
-	})
-
-	it('taps an element once with emulated touch while a sibling records nothing', async () => {
-		const root = render(
-			'<button type="button" style="width:120px;height:44px">Tap target</button><button type="button" style="width:120px;height:44px">Sibling</button>',
-		)
-		const [target, sibling] = Array.from(root.querySelectorAll('button'))
-		const taps = createRecorder<readonly [PointerEvent]>()
-		const others = createRecorder<readonly [Event]>()
-		requireValue(target).addEventListener('click', (event) => {
-			if (event instanceof PointerEvent) taps.handler(event)
-		})
-		requireValue(sibling).addEventListener('click', others.handler)
-		try {
-			await tapTouch(requireValue(target))
-			await waitForCondition('the tap clicks', () => taps.count === 1)
-			expect(taps.calls[0]?.[0].pointerType).toBe('touch')
-			expect(others.count).toBe(0)
-		} finally {
-			await releaseTouch()
-			root.remove()
-		}
 	})
 
 	it('renders the port combobox over a native select with each optional part and the port form document', () => {

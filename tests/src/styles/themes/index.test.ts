@@ -3,10 +3,12 @@ import styles from '../../../../dist/src/styles/index.css?raw'
 import stock from '../../../../dist/src/bootstrap/index.css?raw'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
+	adoptSheet,
 	buildContrast,
 	matchesColor,
 	parseColor,
 	readContrast,
+	readLayerNames,
 	readStyle,
 	readToken,
 	render,
@@ -20,10 +22,8 @@ import early from '../../../fixtures/styles/early.scss?inline'
 import derived from '../../../fixtures/styles/one-half.json'
 import { LAYER_ORDER, LAYER_STATEMENT, collectLeaves } from '../../../setup.js'
 import {
-	adoptSheet,
 	buildPackBars,
 	flattenRules,
-	readLayerNames,
 	readPlacement,
 	readScopes,
 	scanSheetRules,

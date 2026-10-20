@@ -2,17 +2,17 @@ import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
+	adoptSheet,
 	matchesColor,
-	parseColor,
 	parseCSSColor,
+	parseColor,
+	readAccessibilityNode,
 	readStyle,
 	readToken,
 	releaseMedia,
 	stageMedia,
-	readAccessibilityNode,
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
-import { adoptSheet } from '../../../setupStyles.js'
 import { renderTreeFixture } from '../../../setupBrowser.js'
 
 const teardown = createTeardown()

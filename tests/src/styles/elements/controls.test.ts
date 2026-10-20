@@ -3,9 +3,10 @@ import styles from '../../../../dist/src/styles/index.css?raw'
 import partial from '../../../../src/styles/elements/_controls.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
+	adoptSheet,
 	matchesColor,
-	parseColor,
 	parseCSSColor,
+	parseColor,
 	readContrast,
 	readName,
 	readStyle,
@@ -19,9 +20,8 @@ import { page, userEvent } from 'vitest/browser'
 import { CLASS_NAMES } from '@src/core'
 import { LAYER_STATEMENT, collectLeaves } from '../../../setup.js'
 import {
-	CONTROL_INPUTS,
 	CONTROL_EXCLUDED_INPUTS,
-	adoptSheet,
+	CONTROL_INPUTS,
 	buildControlComponents,
 	readAtPlacement,
 	readControlStyles,

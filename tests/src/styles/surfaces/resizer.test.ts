@@ -2,10 +2,10 @@ import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import partial from '../../../../src/styles/surfaces/_resizer.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
-import { readStyle } from '@orkestrel/test/browser'
+import { adoptSheet, readStyle } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { CONTRAST_LOOKS, renderResizerLook } from '../../../setupBrowser.js'
-import { adoptSheet, readAtPlacement, readPlacement } from '../../../setupStyles.js'
+import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())

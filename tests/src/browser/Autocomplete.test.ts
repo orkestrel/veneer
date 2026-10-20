@@ -16,15 +16,14 @@ import {
 } from '@src/browser'
 import { page, userEvent } from 'vitest/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { COMPONENT_WAIT, readListboxOptions, renderListboxFixture } from '../../setupBrowser.js'
 import {
-	readListboxOptions,
+	adoptSheet,
 	releaseTouch,
-	renderListboxFixture,
+	sendProtocol,
 	sendTouch,
 	tapTouch,
-} from '../../setupBrowser.js'
-import { adoptSheet } from '../../setupStyles.js'
-import { sendProtocol } from '@orkestrel/test/browser'
+} from '@orkestrel/test/browser'
 
 const sheets: Array<{ release(): void }> = []
 beforeAll(() => {
@@ -380,14 +379,27 @@ describe('Autocomplete', () => {
 			})
 			const option = requireValue(fixture.options[3])
 			await sendTouch('touchStart', option, { x: 40, y: 20 })
-			for (const y of [10, -10, -30, -50]) await sendTouch('touchMove', option, { x: 40, y })
+			for (const y of [10, -10, -30]) await sendTouch('touchMove', option, { x: 40, y })
+			const resting = {
+				x: option.getBoundingClientRect().left + 40,
+				y: option.getBoundingClientRect().top - 50,
+			}
+			await sendTouch('touchMove', option, { x: 40, y: -50 })
+			// Rest before lifting so the next tap does not stop a fling instead of clicking.
+			for (const _ of Array.from({ length: 6 })) {
+				await waitForDelay(30)
+				await sendTouch('touchMove', option, {
+					x: resting.x - option.getBoundingClientRect().left,
+					y: resting.y - option.getBoundingClientRect().top,
+				})
+			}
 			await sendTouch('touchEnd')
 			await waitForCondition('the touch drag scrolls the frame', () => fixture.frame.scrollTop > 0)
 			expect(changes.count).toBe(0)
 			expect(autocomplete.visible).toBe(true)
 			expect(document.activeElement).toBe(fixture.input)
 			const target = requireValue(fixture.options[4])
-			await tapTouch(target)
+			await tapTouch(target, COMPONENT_WAIT)
 			await waitForCondition('the first tap commits', () => changes.count === 1)
 			expect(changes.calls[0]?.[0].detail).toMatchObject({ value: 'klaipeda', by: 'pointer' })
 			expect(fixture.input.value).toBe('klaipeda')

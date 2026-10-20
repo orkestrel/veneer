@@ -1,7 +1,12 @@
 import type { ProtocolPoint } from '@orkestrel/test/browser'
 import type { ResizerEventMap, ResizerOptions } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
-import { readAccessibilityNode, readProtocolPoint, sendProtocol } from '@orkestrel/test/browser'
+import {
+	readAccessibilityNode,
+	readProtocolPoint,
+	sendProtocol,
+	sendTouch,
+} from '@orkestrel/test/browser'
 import {
 	Registry,
 	RESIZER_EVENTS,
@@ -17,9 +22,8 @@ import {
 	pressMouse,
 	releaseMouse,
 	releaseNativeDrag,
-	releaseTouch,
+	releaseTouchDrag,
 	renderResizerFixture,
-	sendTouch,
 } from '../../setupBrowser.js'
 import 'bootstrap/dist/css/bootstrap.css'
 
@@ -436,8 +440,7 @@ describe('Resizer', () => {
 		} finally {
 			resizer.destroy()
 			host.remove()
-			await releaseTouch()
-			await releaseNativeDrag()
+			await releaseTouchDrag()
 		}
 	})
 

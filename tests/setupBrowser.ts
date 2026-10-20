@@ -29,7 +29,6 @@ import type { Pack, Showcase, ShowcaseOptions, Template, Theme } from '@app/brow
 import type { EngineDeparture } from './setup.js'
 import type { DragSlotInput, DragSlotResult } from '../src/browser/types.js'
 import { collectLeaves, createDepartureFamilies, matchesDepartureProof } from './setup.js'
-import { adoptSheet } from './setupStyles.js'
 import { isObject } from '@orkestrel/contract'
 import {
 	createRecorder,
@@ -41,51 +40,54 @@ import {
 	waitForText,
 } from '@orkestrel/test'
 import {
+	CANVAS_COLOR,
 	FOCUSABLE_SELECTOR,
 	POINTER_HOLD,
-	stageMedia,
-	build,
+	adoptSheet,
 	blendColor,
-	measureContrast,
-	measureLuminance,
-	parseCSSColor,
-	readBackdrop,
-	CANVAS_COLOR,
+	build,
 	clickAccessible,
 	clickAccessibleWithin,
 	collectScrollRegions,
+	createKeyboardEvent,
+	createPointerEvent,
 	describeFocus,
 	describeScrollRegions,
 	describeTree,
 	driveHold,
 	driveTraversal,
-	releasePointer,
 	hoverAccessible,
-	createKeyboardEvent,
-	createPointerEvent,
 	isOutsideViewport,
 	isReachable,
 	isRendered,
 	matchesColor,
+	measureContrast,
+	measureLuminance,
 	parkPointer,
+	parseCSSColor,
 	pressKeys,
+	readBackdrop,
+	readClasses,
+	readColorContrast,
+	readContrast,
+	readHit,
 	readName,
 	readPerception,
-	readRole,
-	readStates,
-	readStyle,
-	readContrast,
-	readColorContrast,
-	readClasses,
-	readHit,
 	readProtocolNode,
 	readProtocolPoint,
 	readRing,
+	readRole,
+	readStates,
+	readStyle,
+	releasePointer,
+	releaseTouch,
 	render,
-	resolveRendered,
 	resolveAccessibleWithin,
+	resolveRendered,
 	sendProtocol,
+	sendTouch,
 	settleCapture,
+	stageMedia,
 	traverseAccessibleWithin,
 	waitForAnimations,
 	waitForFrame,
@@ -93,7 +95,7 @@ import {
 	waitForState,
 	walkFocus,
 } from '@orkestrel/test/browser'
-import { commands, page, server, userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { TestRunner } from 'vitest'
 import bundleURL from 'bootstrap/dist/js/bootstrap.bundle.js?url'
 import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
@@ -6492,35 +6494,11 @@ export async function releaseNativeDrag(): Promise<void> {
 	await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 }
 
-/** Sends one emulated touch event through the browser protocol.
- * @param type - Protocol touch event type.
- * @param element - Connected element that locates the touch point; omit it to end or cancel every touch point.
- * @param point - Physical offsets from the element's top-left corner.
- * @returns Completion after the browser accepts the event.
+/** Releases emulated touch and any native drag it started.
+ * @returns Completion after touch cancellation, mouse release, and pointer cleanup.
  */
-export async function sendTouch(
-	type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',
-	element?: Element,
-	point: ProtocolPoint = { x: 20, y: 20 },
-): Promise<void> {
-	await sendProtocol('Input.dispatchTouchEvent', {
-		type,
-		touchPoints: element ? [readProtocolPoint(element, point)] : [],
-	})
-}
-
-/** Releases emulated touch input after either completion or assertion failure.
- * @returns Completion after touch cancellation and pointer cleanup.
- */
-export async function releaseTouch(): Promise<void> {
-	try {
-		await sendTouch('touchCancel')
-	} catch (error) {
-		const message = readCDPField(error, ['message'])
-		if (typeof message !== 'string' || !message.includes('Must send a TouchStart first'))
-			throw error
-	}
-	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+export async function releaseTouchDrag(): Promise<void> {
+	await releaseTouch()
 	await releaseNativeDrag()
 }
 
@@ -6542,70 +6520,6 @@ export async function sendPen(
 		buttons: type === 'mouseReleased' ? 0 : 1,
 		clickCount: 1,
 		pointerType: 'pen',
-	})
-}
-
-/**
- * Carries files dragged in from outside the page over a rendered target through the browser
- * protocol, the drag input a desktop file drag enters the page through.
- * @param type - `dragEnter` and `dragOver` carry the files over the target; `dragCancel` moves them
- * out of the page and ends the drag without a drop.
- * @param role - The target's accessible role.
- * @param name - The target's exact accessible name.
- * @param names - The dragged file names. Each is written under `tmp/drag` first, so the drag names a
- * file the host holds.
- * @returns Completion after the browser accepts the event.
- * @throws Thrown when Chromium exposes no protocol session, when no rendered element or more than one
- * carries the role and name, or when the target's center lies outside the viewport after it scrolls
- * into view.
- * @remarks The target needs no focus reachability: a drag lands on a status or a region that a
- * person cannot Tab to, so the target is the one rendered element of that role and name. It scrolls
- * to the viewport's center first. The page receives trusted drag events, and a drag carrying a file
- * lists `Files` among its types. Chromium raises no `dragleave` for a protocol `dragCancel` alone,
- * so the cancel first moves the held drag outside the page, where the target receives `dragleave`
- * as it does when a person drags a file away. No drop is sent, so no file content reaches the page.
- * @example
- * ```ts
- * await sendFileDrag('dragEnter', 'status', 'Files status', ['over.txt'])
- * ```
- */
-export async function sendFileDrag(
-	type: 'dragEnter' | 'dragOver' | 'dragCancel',
-	role: string,
-	name: string,
-	names: readonly string[],
-): Promise<void> {
-	const matches = page
-		.getByRole(role, { name, exact: true })
-		.elements()
-		.filter((element) => isRendered(element))
-	if (matches.length > 1)
-		throw new Error(`Drag target "${name}" is ambiguous across ${String(matches.length)} elements`)
-	const [target] = matches
-	if (target === undefined) throw new Error(`Drag target "${name}" is not rendered`)
-	target.scrollIntoView({ block: 'center', inline: 'center' })
-	await waitForFrame()
-	const box = target.getBoundingClientRect()
-	const center = { x: box.width / 2, y: box.height / 2 }
-	if (
-		box.left + center.x < 0 ||
-		box.top + center.y < 0 ||
-		box.left + center.x > innerWidth ||
-		box.top + center.y > innerHeight
-	)
-		throw new Error(`Drag target "${name}" lies outside the viewport`)
-	const files: string[] = []
-	for (const file of names) {
-		await commands.writeFile(`tmp/drag/${file}`, file)
-		files.push(`${server.config.root}/tmp/drag/${file}`)
-	}
-	const data = { items: [], files, dragOperationsMask: 1 }
-	if (type === 'dragCancel')
-		await sendProtocol('Input.dispatchDragEvent', { type: 'dragOver', x: -1, y: -1, data })
-	await sendProtocol('Input.dispatchDragEvent', {
-		type,
-		...readProtocolPoint(target, center),
-		data,
 	})
 }
 
@@ -9335,29 +9249,6 @@ export function renderTreeFixture(): {
 		host,
 		nodes: Object.freeze(Array.from(host.querySelectorAll<HTMLElement>('[role="treeitem"]'))),
 	})
-}
-
-/**
- * Taps an element's center once with emulated touch through the browser protocol.
- * @param element - Connected element that locates the tap.
- * @returns Completion after the browser accepts the touch end; release the emulation with `releaseTouch`.
- * @remarks The tap waits until the element's box holds across consecutive painted frames. A touch that
- * lands on a scroller still carrying the momentum of an earlier drag stops that scroll, and Chromium
- * raises no click for the touch that stopped it.
- */
-export async function tapTouch(element: Element): Promise<void> {
-	await waitForStability(
-		'the tap target holds still',
-		() => {
-			const { x, y, width, height } = element.getBoundingClientRect()
-			return `${x}:${y}:${width}:${height}`
-		},
-		COMPONENT_WAIT,
-	)
-	const box = element.getBoundingClientRect()
-	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
-	await sendTouch('touchStart', element, { x: box.width / 2, y: box.height / 2 })
-	await sendTouch('touchEnd')
 }
 
 /**

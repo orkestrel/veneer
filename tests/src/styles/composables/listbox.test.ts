@@ -4,10 +4,11 @@ import themes from '../../../../dist/src/styles/themes/index.css?raw'
 import partial from '../../../../src/styles/composables/_listbox.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
+	adoptSheet,
 	matchesColor,
 	measureContrast,
-	parseColor,
 	parseCSSColor,
+	parseColor,
 	readStyle,
 	readToken,
 	releaseMedia,
@@ -15,7 +16,7 @@ import {
 	stageMedia,
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
-import { adoptSheet, readAtPlacement, readPlacement } from '../../../setupStyles.js'
+import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())

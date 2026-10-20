@@ -21,11 +21,13 @@ import { HIGHLIGHT_NAMES, TOKEN_NAMES } from '@src/core'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
 	MEDIA_STAGE,
+	adoptSheet,
 	clickAccessible,
 	describeFocus,
 	describeTree,
 	fillAccessible,
 	matchesColor,
+	mount,
 	pressKeys,
 	readName,
 	readPerception,
@@ -38,7 +40,6 @@ import {
 	stageMedia,
 	traverseAccessibleWithin,
 	typeAccessible,
-	mount,
 	waitForFrame,
 } from '@orkestrel/test/browser'
 import { isObject, isString } from '@orkestrel/contract'
@@ -72,7 +73,6 @@ import {
 	readScrollspySelection,
 	readTheme,
 } from '../../setupBrowser.js'
-import { adoptSheet } from '../../setupStyles.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 

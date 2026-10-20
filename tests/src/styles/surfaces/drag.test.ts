@@ -2,10 +2,9 @@ import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import partial from '../../../../src/styles/surfaces/_drag.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
-import { readStyle, render } from '@orkestrel/test/browser'
+import { adoptSheet, readStyle, render } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-	adoptSheet,
 	buildDragCells,
 	readAtPlacement,
 	readPlacement,

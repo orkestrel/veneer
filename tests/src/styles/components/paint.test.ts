@@ -4,6 +4,7 @@ import partial from '../../../../src/styles/components/_paint.scss?inline'
 import pack from '../../../fixtures/styles/paint.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
+	adoptSheet,
 	driveHold,
 	matchesColor,
 	readName,
@@ -19,7 +20,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import {
 	THEME_KEYS,
-	adoptSheet,
 	buildPaintRows,
 	readAtPlacement,
 	readPlacement,

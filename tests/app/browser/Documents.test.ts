@@ -8,6 +8,7 @@ import { createVeneer, createBootstrapPlugins, createAutocompletePlugin } from '
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	CANVAS_COLOR,
+	adoptSheet,
 	clickAccessible,
 	collectTabStops,
 	describeTree,
@@ -24,7 +25,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { Documents } from '../../../app/browser/Documents.js'
 import { DOCUMENT_SEEDS } from '../../../app/browser/constants.js'
-import { adoptSheet } from '../../setupStyles.js'
 import { DOCUMENT_WIDTHS, recordBlockSizes, readMarkContrast } from '../../setupBrowser.js'
 
 let documents: Documents | undefined

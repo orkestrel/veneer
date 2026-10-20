@@ -7009,8 +7009,8 @@ under forced colors. The File drop journey carries a file over the area through 
 the Files journey does, and chooses files through Tab and Enter on Add files here.
 
 Every capture comes from a journey. The Files journey places `files-over` after it carries a file
-over the window through the browser protocol's external drag, through `sendFileDrag` in the
-[browser setup module](../tests/setupBrowser.ts); the page receives trusted drag events whose types
+over the window through the browser protocol's external drag, through `sendFileDrag` from
+`@orkestrel/test/browser`; the page receives trusted drag events whose types
 list `Files`, and the drag ends without a drop. Chromium raises no `dragleave` for a protocol
 cancel alone, so the helper first moves the held drag outside the page, where the target receives
 the event as it does when a person drags a file away. The

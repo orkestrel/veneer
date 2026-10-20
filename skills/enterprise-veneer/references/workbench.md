@@ -435,7 +435,7 @@ Take these answers from the Harborline pages:
   its screen.
 - Take every capture from an acceptance journey, at every declared variant. Where a state follows
   a drag from outside the page, carry the files in through the browser protocol's external drag,
-  as `sendFileDrag` does for the Files drop tint. Where a state follows a store failure, build the
+  as `sendFileDrag` from `@orkestrel/test/browser` does for the Files drop tint. Where a state follows a store failure, build the
   store in the transport family and hand it to the application through its store option, as the
   Workspace save failure does through `ShowcaseOptions.documents`. Write no capture from a
   component case.

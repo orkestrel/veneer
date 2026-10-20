@@ -4,9 +4,10 @@ import themes from '../../../../dist/src/styles/themes/index.css?raw'
 import partial from '../../../../src/styles/composables/_resizer.scss?inline'
 import { createTeardown } from '@orkestrel/test'
 import {
+	adoptSheet,
 	matchesColor,
-	parseColor,
 	parseCSSColor,
+	parseColor,
 	pressKeys,
 	readColorContrast,
 	readStyle,
@@ -18,7 +19,7 @@ import {
 import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { CONTRAST_LOOKS, renderResizerLook } from '../../../setupBrowser.js'
-import { adoptSheet, readAtPlacement, readPlacement } from '../../../setupStyles.js'
+import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())

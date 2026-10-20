@@ -3,6 +3,7 @@ import styles from '../../../../dist/src/styles/index.css?raw'
 import partial from '../../../../src/styles/composables/_expand.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
+	adoptSheet,
 	matchesColor,
 	readStyle,
 	readToken,
@@ -13,7 +14,7 @@ import {
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { adoptSheet, readAtPlacement, readPlacement, readSortMark } from '../../../setupStyles.js'
+import { readAtPlacement, readPlacement, readSortMark } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())

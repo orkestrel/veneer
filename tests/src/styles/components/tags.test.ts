@@ -1,9 +1,8 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import { createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
-import { render, readStyle, waitForFrame } from '@orkestrel/test/browser'
+import { adoptSheet, readStyle, render, waitForFrame } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
-import { adoptSheet } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())

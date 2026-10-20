@@ -1,3 +1,4 @@
+import { adoptSheet, readLayerNames } from '@orkestrel/test/browser'
 import sheet from '../../../dist/src/bootstrap/index.css?raw'
 import bundled from '../../fixtures/bootstrap/bundled.scss?inline'
 import layered from '../../fixtures/bootstrap/alone-layered.scss?inline'
@@ -26,16 +27,14 @@ import {
 	isSassPassRecord,
 } from '../../setup.js'
 import {
-	adoptSheet,
-	collectSheetNames,
 	collectSheetClasses,
+	collectSheetNames,
 	collectSheetRootNames,
 	flattenRules,
-	readLayerNames,
-	readPlacement,
 	readKeyframes,
-	readSequences,
 	readLayerExceptions,
+	readPlacement,
+	readSequences,
 	scanSheetRules,
 } from '../../setupStyles.js'
 

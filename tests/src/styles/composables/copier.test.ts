@@ -4,6 +4,7 @@ import themes from '../../../../dist/src/styles/themes/index.css?raw'
 import partial from '../../../../src/styles/composables/_copier.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
+	adoptSheet,
 	matchesColor,
 	readContrast,
 	readStyle,
@@ -15,7 +16,7 @@ import {
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { CONTRAST_LOOKS } from '../../../setupBrowser.js'
-import { adoptSheet, readAtPlacement, readPlacement } from '../../../setupStyles.js'
+import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())

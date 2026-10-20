@@ -3,6 +3,7 @@ import styles from '../../../../dist/src/styles/index.css?raw'
 import partial from '../../../../src/styles/composables/_sort.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
+	adoptSheet,
 	readContrast,
 	readRootToken,
 	readStyle,
@@ -14,7 +15,6 @@ import { page } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
 	SORT_VALUES,
-	adoptSheet,
 	buildSortTable,
 	readAtPlacement,
 	readPlacement,

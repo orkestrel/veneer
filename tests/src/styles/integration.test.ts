@@ -3,6 +3,7 @@ import styles from '../../../dist/src/styles/index.css?raw'
 import themes from '../../../dist/src/styles/themes/index.css?raw'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
+	adoptSheet,
 	blendColor,
 	captureFrame,
 	describeTree,
@@ -10,6 +11,7 @@ import {
 	measureContrast,
 	parseCSSColor,
 	pressKeys,
+	readAccessibilityNode,
 	readContrast,
 	readName,
 	readStyle,
@@ -18,18 +20,11 @@ import {
 	render,
 	stageMedia,
 	waitForAnimations,
-	readAccessibilityNode,
 } from '@orkestrel/test/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { CONTRAST_LOOKS, renderContrastLook } from '../../setupBrowser.js'
-import {
-	adoptSheet,
-	buildSortTable,
-	readSequences,
-	readSortMark,
-	THEME_KEYS,
-} from '../../setupStyles.js'
+import { THEME_KEYS, buildSortTable, readSequences, readSortMark } from '../../setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())

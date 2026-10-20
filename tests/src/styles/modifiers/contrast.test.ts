@@ -4,6 +4,7 @@ import themes from '../../../../dist/src/styles/themes/index.css?raw'
 import partial from '../../../../src/styles/modifiers/_contrast.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
+	adoptSheet,
 	matchesColor,
 	pressKeys,
 	readContrast,
@@ -19,7 +20,7 @@ import {
 	readMarkContrast,
 	renderContrastLook,
 } from '../../../setupBrowser.js'
-import { adoptSheet, readAtPlacement, readPlacement, scanSheetRules } from '../../../setupStyles.js'
+import { readAtPlacement, readPlacement, scanSheetRules } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())

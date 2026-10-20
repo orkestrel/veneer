@@ -3,15 +3,10 @@ import styles from '../../../../dist/src/styles/index.css?raw'
 import partial from '../../../../src/styles/surfaces/_splitter.scss?inline'
 import controlSheet from '../../../../src/styles/elements/_controls.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
-import { readStyle, readToken, render } from '@orkestrel/test/browser'
+import { adoptSheet, readStyle, readToken, render } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import {
-	adoptSheet,
-	readAtPlacement,
-	readControlStyles,
-	readPlacement,
-} from '../../../setupStyles.js'
+import { readAtPlacement, readControlStyles, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())

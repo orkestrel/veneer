@@ -7,6 +7,8 @@ import {
 	readStyle,
 	readText,
 	readToken,
+	releaseTouch,
+	tapTouch,
 	typeAccessible,
 	waitForAnimations,
 	waitForFrame,
@@ -27,9 +29,7 @@ import {
 	readListboxOptions,
 	readPanelReach,
 	recordBlockSizes,
-	releaseTouch,
 	resetShowcase,
-	tapTouch,
 } from '../../setupBrowser.js'
 
 // The correspondents in `MAIL_MESSAGES` order, written out rather than derived, without the
@@ -1396,7 +1396,7 @@ describe('Mail compose recipient', () => {
 			// The second option, so a tap that fell back to the first visible option fails.
 			const visible = [...listbox.querySelectorAll<HTMLElement>('[role="option"]:not([hidden])')]
 			const target = requireValue(visible[1])
-			await tapTouch(target)
+			await tapTouch(target, COMPONENT_WAIT)
 			await waitForCondition(
 				'the first tap writes the address',
 				() => recipients.selectedOptions[0]?.value === 'desk@harborexpress.test',

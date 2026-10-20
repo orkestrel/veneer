@@ -5,6 +5,7 @@ import maps from '../../../fixtures/bootstrap/maps.json'
 import { CLASS_NAMES } from '@src/core'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
+	adoptSheet,
 	blendColor,
 	matchesColor,
 	measureContrast,
@@ -18,7 +19,6 @@ import {
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-	adoptSheet,
 	DRAG_EDGES,
 	buildDragCells,
 	readAtPlacement,

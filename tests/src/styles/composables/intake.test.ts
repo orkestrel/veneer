@@ -4,10 +4,11 @@ import partial from '../../../../src/styles/composables/_intake.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
 	CANVAS_COLOR,
+	adoptSheet,
 	matchesColor,
 	measureContrast,
-	parseColor,
 	parseCSSColor,
+	parseColor,
 	readBackdrop,
 	readContrast,
 	readStyle,
@@ -17,12 +18,7 @@ import {
 	stageMedia,
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
-import {
-	adoptSheet,
-	readAtPlacement,
-	readControlStyles,
-	readPlacement,
-} from '../../../setupStyles.js'
+import { readAtPlacement, readControlStyles, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())

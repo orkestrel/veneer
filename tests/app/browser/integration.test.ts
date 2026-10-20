@@ -6,19 +6,16 @@ import {
 	waitForText,
 } from '@orkestrel/test'
 import {
-	removeDatabase,
 	CANVAS_COLOR,
 	MEDIA_STAGE,
-	releaseMedia,
 	buildCensus,
 	buildContrast,
 	buildEscapes,
+	chooseAccessible,
 	clickAccessible,
 	clickAccessibleWithin,
 	clickDisclosure,
-	chooseAccessible,
 	collectScrollRegions,
-	fillAccessible,
 	createHarness,
 	createJournal,
 	createPortfolio,
@@ -26,12 +23,15 @@ import {
 	describeTree,
 	expandCaptures,
 	extractStyles,
+	fillAccessible,
 	hoverAccessible,
 	isReachable,
 	isRendered,
 	matchesColor,
 	mount,
 	parkPointer,
+	parseCSSColor,
+	parseColor,
 	pressKeys,
 	readCensus,
 	readColorContrast,
@@ -40,31 +40,35 @@ import {
 	readName,
 	readPage,
 	readPerception,
+	readProtocolPoint,
 	readRefusal,
-	readRows,
 	readRole,
 	readRootToken,
-	readToken,
+	readRows,
 	readStates,
-	readText,
 	readStyle,
+	readText,
+	readToken,
 	readValue,
-	parseColor,
-	parseCSSColor,
-	sendProtocol,
+	releaseMedia,
+	releaseTouch,
+	removeDatabase,
 	resolveAccessible,
-	resolveFileInput,
 	resolveAccessibleWithin,
+	resolveFileInput,
 	resolveRendered,
+	sendFileDrag,
+	sendProtocol,
+	sendTouch,
 	stageMedia,
+	tapTouch,
 	traverseAccessible,
 	traverseAccessibleWithin,
 	typeAccessible,
-	waitForFrame,
 	waitForAnimations,
+	waitForFrame,
 	waitForState,
 	walkFocus,
-	readProtocolPoint,
 } from '@orkestrel/test/browser'
 import { UNDECLARED_CLASS_NAMES, createVeneer } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
@@ -87,89 +91,86 @@ import { collectNames } from '../../../app/browser/helpers.js'
 import { ICONS } from '../../../app/browser/templates.js'
 import { Preferences } from '../../../app/browser/Preferences.js'
 import {
-	placeShowcaseCapture,
-	placeViewportCapture,
-	readScrollspySelection,
-	BODY_BACKGROUNDS,
 	BOARD_INPUTS,
+	BODY_BACKGROUNDS,
+	COMPONENT_TABLES,
+	COMPONENT_WAIT,
+	DISABLED_SPECIMENS,
+	DISPATCH_ORDERS,
 	DOCUMENT_WIDTHS,
+	FROZEN_CONTROLS,
+	JOURNEY_PLACEMENTS,
+	LEAKED_VALUES,
 	PACK_BACKGROUNDS,
 	PACK_LABEL,
 	PACK_SCENARIOS,
 	PACK_SCREENS,
-	readShellSheets,
-	readStageOverflow,
-	enterPage,
-	collectPageControls,
-	collectPlaceholderSubjects,
-	collectStateMarks,
-	readMarkContrast,
-	collectAutocompleteFields,
-	visitPackScreen,
-	describeSubject,
 	PANE_TERMS,
-	applyPack,
-	applyTheme,
-	collectTextSubjects,
-	readPack,
-	COMPONENT_TABLES,
-	COMPONENT_WAIT,
-	collectShowcaseControls,
-	collectShowcaseTabStops,
-	readShowcasePointer,
-	guardShowcaseScenarios,
-	collectShowcaseReferences,
-	collectMissingShowcaseClasses,
-	DISABLED_SPECIMENS,
-	DISPATCH_ORDERS,
-	readDisabledSpecimen,
-	observeShowcaseStability,
-	settleShowcaseScroll,
-	collectFrozenShowcase,
-	readFrozenShowcase,
-	executeShowcaseHarness,
-	JOURNEY_PLACEMENTS,
-	FROZEN_CONTROLS,
-	LEAKED_VALUES,
+	REFERENCE_PROPERTIES,
 	REFUSED_CONTROLS,
 	THEME_LABELS,
 	THEME_SCENARIOS,
-	buildJourney,
-	buildShowcase,
+	applyPack,
+	applyTheme,
 	buildComponent,
 	buildContendedWorkspace,
-	collectContrastSubjects,
-	enterShowcaseRegion,
-	readReferenceIsolation,
-	REFERENCE_PROPERTIES,
-	openContents,
-	openGoTo,
-	readDestinations,
-	readOpenGroups,
+	buildJourney,
+	buildShowcase,
 	clickContents,
 	clickDialogControl,
 	clickNavigationControl,
+	collectAutocompleteFields,
+	collectContrastSubjects,
+	collectFrozenShowcase,
+	collectMissingShowcaseClasses,
 	collectOverlays,
+	collectPageControls,
+	collectPlaceholderSubjects,
+	collectShowcaseControls,
+	collectShowcaseReferences,
+	collectShowcaseTabStops,
+	collectStateMarks,
+	collectTextSubjects,
 	countDialogs,
 	describePage,
+	describeSubject,
 	destroyShowcase,
-	parseTheme,
-	readTheme,
-	traverseFocus,
-	waitForPaint,
-	sendTouch,
-	tapTouch,
-	sendPen,
-	sendFileDrag,
-	startNativeDrag,
-	moveNativeDrag,
-	releaseNativeDrag,
-	releaseTouch,
-	readCDPField,
-	readRowKeys,
+	enterPage,
+	enterShowcaseRegion,
+	executeShowcaseHarness,
+	guardShowcaseScenarios,
 	holdPreferenceFixture,
+	moveNativeDrag,
+	observeShowcaseStability,
+	openContents,
+	openGoTo,
 	openPreferenceFixture,
+	parseTheme,
+	placeShowcaseCapture,
+	placeViewportCapture,
+	readCDPField,
+	readDestinations,
+	readDisabledSpecimen,
+	readFrozenShowcase,
+	readMarkContrast,
+	readOpenGroups,
+	readPack,
+	readReferenceIsolation,
+	readRowKeys,
+	readScrollspySelection,
 	readSettingsSlot,
+	readShellSheets,
+	readShowcasePointer,
+	readStageOverflow,
+	readTheme,
+	releaseNativeDrag,
+	releaseTouchDrag,
+	sendPen,
+	settleShowcaseScroll,
+	startNativeDrag,
+	traverseFocus,
+	visitPackScreen,
+	waitForPaint,
 	writePreferenceFixture,
 } from '../../setupBrowser.js'
 import { DRAG_EDGES, readSortMark } from '../../setupStyles.js'
@@ -2916,7 +2917,7 @@ describe('showcase journeys', () => {
 			}
 			if (OWN.width === 390) {
 				try {
-					await tapTouch(options.nth(1).element())
+					await tapTouch(options.nth(1).element(), COMPONENT_WAIT)
 				} finally {
 					await releaseTouch()
 				}
@@ -3183,7 +3184,7 @@ describe('showcase journeys', () => {
 					`${innerWidth}x${innerHeight}: ${readPerception('Board status')}`,
 				)
 			} finally {
-				if (input === 'touch') await releaseTouch()
+				if (input === 'touch') await releaseTouchDrag()
 				else await releaseNativeDrag()
 				await page.viewport(OWN.width, OWN.height)
 			}
@@ -5877,7 +5878,7 @@ describe('showcase journeys', () => {
 				])
 				expect(readPerception('Sort status')).toBe('Moved to Loading dock, position 2 of 3')
 			} finally {
-				await releaseTouch()
+				await releaseTouchDrag()
 				await page.viewport(OWN.width, OWN.height)
 				scope.destroy()
 			}
@@ -9172,13 +9173,8 @@ describe('getting started journeys', () => {
 		if (OWN.width >= 768) assert.notEqual(readStyle(kiel, 'padding-top'), '10px')
 		else assert.equal(readStyle(kiel, 'padding-top'), '10px')
 		await pressKeys('{Escape}')
-		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		await stageMedia({ pointer: 'coarse' })
 		try {
-			await waitForCondition(
-				'the pointer reads coarse',
-				() => matchMedia('(pointer: coarse)').matches,
-				COMPONENT_WAIT,
-			)
 			await typeAccessible('Port of call', 'k')
 			assert.equal(readStyle(kiel, 'padding-top'), '10px')
 			await parkPointer()
@@ -9186,7 +9182,7 @@ describe('getting started journeys', () => {
 			placed.add('environments-coarse')
 			await pressKeys('{Escape}')
 		} finally {
-			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+			await releaseMedia()
 		}
 
 		await page.viewport(OWN.width, 480)

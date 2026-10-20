@@ -5,9 +5,10 @@ import partial from '../../../../src/styles/composables/_splitter.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
 	CANVAS_COLOR,
+	adoptSheet,
 	matchesColor,
-	parseColor,
 	parseCSSColor,
+	parseColor,
 	pressKeys,
 	readBackdrop,
 	readColorContrast,
@@ -21,7 +22,7 @@ import {
 import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { CONTRAST_LOOKS, renderSplitterLook } from '../../../setupBrowser.js'
-import { adoptSheet, readAtPlacement, readPlacement } from '../../../setupStyles.js'
+import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())

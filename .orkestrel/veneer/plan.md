@@ -14,29 +14,46 @@ The round follows `orkestrel-polish` and closes when every one of these holds:
 4. Serialized fix units, objective lane first, each with its failing proof's red count, its green count, and a commit.
 5. One recapture, one re-verdict of the repaired items, and the tree-wide gates run once by the Orchestrator.
 
-## Handoff (updated 2026-10-19, evening)
+## Handoff (updated 2026-10-20)
 
 ### State
 
-- **One checkout.** `main` is level with `origin/main`. There are no worktrees or Veneer copies, and the test repository's `main` equals its `origin/main`. Under the user's ruling (memory `work-on-main-only`), work only in this checkout, committed and pushed, so the user runs the same dev server and sees the same diff. `scaffold-release-0103` belongs to the Agent session.
+- **One checkout.** `main` is level with `origin/main`. There are no worktrees or Veneer copies, and the test repository's `main` equals its `origin/main` (`266dcd7`). Under the user's ruling (memory `work-on-main-only`), work only in this checkout, committed and pushed, so the user runs the same dev server and sees the same diff. `scaffold-release-0103` belongs to the Agent session.
+- **`@orkestrel/test` 0.0.28 is published and adopted** (the user's ruling, 2026-10-20: take the 0.0.28 window before S2).
+  - **The test repository.** It took scaffold 0.0.103 in `e4e3e8f`, holding its catalog table at the committed bytes: the registry lists `@orkestrel/study`, which scaffold 0.0.103 hosts no guide for. Then come `b6d081c`, the features, and `266dcd7`, the release preparation.
+  - **The features:**
+    - `sendTouch`, `tapTouch`, and `releaseTouch`;
+    - `sendFileDrag`;
+    - `stageMedia({ pointer })`;
+    - `adoptSheet`, `SheetAdoption`, and `readLayerNames`.
+  - **The audit.**
+    - One falsify round broke claims 4, 5, 8, 10, 13, 14, and 15: `reviewer` on Opus, over Astra's build. The verdict is `.orkestrel/test/test-0028-audit-verdict.md`, which is deleted when this seam closes.
+    - The fixes closed by mutation probe.
+    - The `prepublishOnly` chain went green in a standalone clone, since deleted.
+    - The user published with a one-time code, and the registry serves 0.0.28 as `latest`.
+  - **Veneer's adoption.**
+    - It deleted the six copies, repointed about 45 files, and added `releaseTouchDrag` for the native-drag release.
+    - The five `tapTouch` callers pass `COMPONENT_WAIT`.
+    - The Environments journey stages `pointer: 'coarse'`.
+    - Gaps 34b, 47, and 58 are closed.
+  - **The Autocomplete touch case.** It passed only inside the full `test:src` run: in isolation, its quick drag starts a fling the headless shell never ends, so the next tap raises no `click`. Its drag now rests before the finger lifts.
+  - **The scaffold side.** The `styles` seed's copies of the sheet helpers go in scaffold 0.0.104. The Agent session builds that release, as asked in scaffold `PARALLEL.md`, 2026-10-20.
 - **S1 is closed.**
   - The helpers lane merged as `621a2c1`: `@orkestrel/test` 0.0.27, scaffold 0.0.102, and the Fullscreen settle fix `47477aa`.
   - `npm ci` installed from the registry.
   - The tree-wide gates on `main` (`main-gate-4` r2, Luna through T3) passed every gate. The one journey timeout was Records retention, given a 25 s budget from the contended run in `72703a7` and proven on both variants alone.
   - Scaffold 0.0.103 was adopted through `repair` and `catalog` in `ab70cde`, together with `@orkestrel/browser` ^0.0.29 and `@orkestrel/probe` ^0.0.24; the targeted checks passed.
-  - Gaps 34a and 68b moved to the closed index. Gaps 34b, 47, and 58 wait for the `@orkestrel/test` 0.0.28 window. Gap 39c moved to S7, because the installed `appJourney` takes no override, which made 39b OBSOLETE.
+  - Gaps 34a and 68b moved to the closed index. Gap 39c moved to S7, because the installed `appJourney` takes no override, which made 39b OBSOLETE.
   - The guide § Journey families provenance states the registry install.
 - **The reference completion plan** is in `ROADMAP.md` § Sequence, with the map in `.orkestrel/veneer/uicookies.md` and the design in `.orkestrel/veneer/scoped-captures.md`.
 
 ### Next, in order
 
-1. Wait for the user's go-ahead.
-2. Then work `ROADMAP.md` § Sequence from S2, the regroup, in this checkout. Leave each change uncommitted for the user's review, then commit and push it.
-3. Launch every lane through T3 (memory `launch-lanes-through-t3`), and run only the tests a change touches (memory `agents-scoped-test-runs`).
+1. Work `ROADMAP.md` § Sequence from S2, the regroup, in this checkout. The user named S2 as next after the 0.0.28 window. Leave each change uncommitted for the user's review, then commit and push it.
+2. Launch every lane through T3 (memory `launch-lanes-through-t3`), and run only the tests a change touches (memory `agents-scoped-test-runs`).
 
 ### Open for the user
 
-- The go-ahead to start S2.
 - The nested-scroll decision for the Scrollspy and Log tail references, at the `scrollspy` sitting.
 - The selected Board card's paint and Prices' required marking, parked until S15.
 

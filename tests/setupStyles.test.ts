@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { createTeardown, requireValue } from '@orkestrel/test'
-import { readToken, render } from '@orkestrel/test/browser'
+import { adoptSheet, readToken, render } from '@orkestrel/test/browser'
 import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import bootstrap from '../dist/src/bootstrap/index.css?raw'
 import plain from './fixtures/styles/plain.css?inline'
@@ -10,33 +10,31 @@ import lossy from './fixtures/styles/lossy.css?inline'
 import reduced from './fixtures/styles/reduced.css?inline'
 import placement from './fixtures/styles/placement.css?inline'
 import {
+	THEME_INKS,
+	THEME_KEYS,
+	buildControlComponents,
+	buildDragCells,
+	buildPackBars,
+	buildPaintRows,
+	buildSortTable,
+	collectLayerClasses,
 	collectSheetClasses,
-	adoptSheet,
-	flattenRules,
-	readLayerNames,
-	readPlacement,
-	readLayerExceptions,
-	scanSheetRules,
-	readSequences,
-	readKeyframes,
 	collectSheetNames,
 	collectSheetRootNames,
-	readChromiumMajor,
-	collectLayerClasses,
+	flattenRules,
 	readAtPlacement,
-	buildDragCells,
-	visitDragCells,
-	readDragItem,
-	buildSortTable,
-	readSortMark,
+	readChromiumMajor,
 	readControlStyles,
-	buildControlComponents,
+	readDragItem,
+	readKeyframes,
+	readLayerExceptions,
+	readPlacement,
 	readScopes,
-	buildPaintRows,
-	buildPackBars,
-	THEME_KEYS,
-	THEME_INKS,
+	readSequences,
+	readSortMark,
+	scanSheetRules,
 	type PackMode,
+	visitDragCells,
 } from './setupStyles.js'
 import { CLASS_SHEET_SAMPLE, CLASS_SHEET_NAMES, collectLeaves } from './setup.js'
 
@@ -264,20 +262,6 @@ describe('CSSOM instruments', () => {
 		fallback.replaceSync('.sample { position: -webkit-sticky !important }')
 		expect(readSequences(fallback)).toEqual({ normal: [], important: [] })
 	})
-	it('adopts and releases only its own sheet, including repeated release', () => {
-		const previous = [...document.adoptedStyleSheets]
-		const first = adoptSheet(plain)
-		teardown.add(() => first.release())
-		const second = adoptSheet(reduced)
-		teardown.add(() => second.release())
-		expect(document.adoptedStyleSheets).toEqual([...previous, first.sheet, second.sheet])
-		expect(first.sheet.cssRules.length).toBeGreaterThan(0)
-		first.release()
-		first.release()
-		expect(document.adoptedStyleSheets).toEqual([...previous, second.sheet])
-		second.release()
-		expect(document.adoptedStyleSheets).toEqual(previous)
-	})
 
 	it('reads nested container declarations with their media context and layer beside a flat control', () => {
 		const sheet = new CSSStyleSheet()
@@ -412,10 +396,9 @@ describe('CSSOM instruments', () => {
 		expect(flattenRules(original.sheet)).toEqual(flattenRules(control.sheet))
 	})
 
-	it('reads statement and block names and reports planted layered importance', () => {
+	it('reports planted layered importance', () => {
 		const adopted = adoptSheet(placement)
 		teardown.add(() => adopted.release())
-		expect(readLayerNames(adopted.sheet)).toEqual(['first', 'second', 'first', 'first.nested', ''])
 		expect(readPlacement(adopted.sheet)).toEqual([
 			{ selector: '.sample', property: 'color', important: false, layered: true, layer: 'first' },
 			{
@@ -458,7 +441,6 @@ describe('CSSOM instruments', () => {
 		teardown.add(() => adopted.release())
 		expect(scanSheetRules(adopted.sheet)).toEqual([])
 		expect(flattenRules(adopted.sheet)).toEqual([])
-		expect(readLayerNames(adopted.sheet)).toEqual([])
 		expect(readPlacement(adopted.sheet)).toEqual([])
 		expect(readSequences(adopted.sheet)).toEqual({ normal: [], important: [] })
 		expect(readKeyframes(adopted.sheet)).toEqual([])

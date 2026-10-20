@@ -5,8 +5,7 @@ import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import { userEvent, page } from 'vitest/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { renderTagsFixture } from '../../setupBrowser.js'
-import { adoptSheet } from '../../setupStyles.js'
-import { readAccessibilityNode } from '@orkestrel/test/browser'
+import { adoptSheet, readAccessibilityNode } from '@orkestrel/test/browser'
 
 const sheets: Array<{ release(): void }> = []
 beforeAll(() => sheets.push(adoptSheet(bootstrap), adoptSheet(styles)))
