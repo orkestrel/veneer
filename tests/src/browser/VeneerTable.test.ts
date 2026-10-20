@@ -4,12 +4,12 @@ import { STRING_LIMIT } from '@orkestrel/table'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { render } from '@orkestrel/test/browser'
 import {
-	createCollapse,
-	createCollapsePlugin,
+	createBootstrapCollapse,
+	createBootstrapCollapsePlugin,
 	createVeneerTable,
-	createTablePlugin,
-	Registry,
-	TABLE_EVENTS,
+	createVeneerTablePlugin,
+	VeneerRegistry,
+	VENEER_TABLE_EVENTS,
 } from '@src/browser'
 import { userEvent } from 'vitest/browser'
 import { expect, it } from 'vitest'
@@ -35,7 +35,7 @@ it('opens a newly expanded detail panel through Collapse, keeps a hidden open ro
 		},
 	})
 	const button = requireValue(body.rows[0]?.querySelector('button'))
-	const collapses = new Registry(document)
+	const collapses = new VeneerRegistry(document)
 	try {
 		await userEvent.click(button)
 		await waitForCondition('the detail row opens', () => body.rows.length === 3)
@@ -44,7 +44,7 @@ it('opens a newly expanded detail panel through Collapse, keeps a hidden open ro
 		// The panel opens through Collapse's measured height transition, which the binding's controls
 		// describe: the button keeps the binding's expanded state and points at the detail row.
 		expect(panel.classList.contains('collapsing')).toBe(true)
-		expect(collapses.component(createCollapsePlugin(), panel)?.phase).toBe('showing')
+		expect(collapses.component(createBootstrapCollapsePlugin(), panel)?.phase).toBe('showing')
 		expect(button.getAttribute('aria-expanded')).toBe('true')
 		expect(button.getAttribute('aria-controls')).toBe(detail.id)
 		await waitForCondition('the panel settles open', () => panel.classList.contains('show'))
@@ -63,7 +63,7 @@ it('opens a newly expanded detail panel through Collapse, keeps a hidden open ro
 		await userEvent.click(button)
 		expect(body.rows.length).toBe(3)
 		expect(panel.classList.contains('collapsing')).toBe(true)
-		expect(collapses.component(createCollapsePlugin(), panel)?.phase).toBe('hiding')
+		expect(collapses.component(createBootstrapCollapsePlugin(), panel)?.phase).toBe('hiding')
 		expect(model.expansion.keys.size).toBe(1)
 		await userEvent.click(button)
 		expect(body.rows.length).toBe(3)
@@ -71,13 +71,13 @@ it('opens a newly expanded detail panel through Collapse, keeps a hidden open ro
 		await waitForCondition('the detail row closes', () => body.rows.length === 2)
 		expect(model.expansion.keys.size).toBe(0)
 		expect(panel.className).toBe('collapse')
-		expect(collapses.component(createCollapsePlugin(), panel)).toBeUndefined()
+		expect(collapses.component(createBootstrapCollapsePlugin(), panel)).toBeUndefined()
 		await userEvent.click(button)
 		await waitForCondition('the detail row opens again', () => body.rows.length === 3)
 		expect(body.rows[1]).toBe(detail)
 		expect(panel.classList.contains('collapsing')).toBe(true)
 		adapter.destroy()
-		expect(collapses.component(createCollapsePlugin(), panel)).toBeUndefined()
+		expect(collapses.component(createBootstrapCollapsePlugin(), panel)).toBeUndefined()
 		expect(panel.className).toBe('collapse')
 	} finally {
 		adapter.destroy()
@@ -115,7 +115,7 @@ function renderDetailTable(options: DetailTableOptions = {}) {
 					panel.className = 'collapse'
 					panel.textContent = `Notes ${String(index)} for ${String(row['0'])}`
 					cell.append(panel)
-					if (owned) createCollapse(panel, { toggle: false })
+					if (owned) createBootstrapCollapse(panel, { toggle: false })
 				}
 			},
 		},
@@ -239,7 +239,7 @@ it('holds no released panel in the closing set, so a later outside hide clears n
 		await userEvent.click(button)
 		await waitForCondition('the row opens again', () => body.rows.length === 3)
 		await waitForCondition('the panel settles open again', () => panel.classList.contains('show'))
-		createCollapse(panel).hide()
+		createBootstrapCollapse(panel).hide()
 		await waitForCondition('the outside hide completes', () => panel.className === 'collapse')
 		await waitForDelay(50)
 		expect(model.expansion.keys.size).toBe(1)
@@ -389,8 +389,8 @@ it('accepts unambiguous spanned metadata and releases reentrant initial native r
 	)
 	const host = requireValue(root.querySelector('table'))
 	const model = createAdapterTableDocument(host)
-	const registry = new Registry(document)
-	const plugin: PluginInterface<VeneerTable> = createTablePlugin(() => model, {
+	const registry = new VeneerRegistry(document)
+	const plugin: PluginInterface<VeneerTable> = createVeneerTablePlugin(() => model, {
 		binding: { on: { render: () => registry.component(plugin, host)?.destroy() } },
 	})
 	const adapter = plugin.create(host, registry)
@@ -538,7 +538,7 @@ it('cycles ascending, descending, and store order through real header clicks', a
 		expect(host.querySelectorAll('[aria-sort]')).toHaveLength(1)
 		expect(events.count).toBe(1)
 		expect(events.calls[0]?.[0]).toMatchObject({
-			type: TABLE_EVENTS.sort,
+			type: VENEER_TABLE_EVENTS.sort,
 			cancelable: true,
 			detail: [{ column: '0', direction: 'ascending' }],
 		})
@@ -694,7 +694,9 @@ it('honors a canceled request and ignores clicks outside the header button', asy
 		on: { sort: events.handler },
 	})
 	try {
-		host.addEventListener(TABLE_EVENTS.sort, (event) => event.preventDefault(), { once: true })
+		host.addEventListener(VENEER_TABLE_EVENTS.sort, (event) => event.preventDefault(), {
+			once: true,
+		})
 		await userEvent.click(requireValue(header.querySelector('button')))
 		expect(events.count).toBe(1)
 		expect(sorter.document.sort.orders()[0]).toBeUndefined()
@@ -706,7 +708,9 @@ it('honors a canceled request and ignores clicks outside the header button', asy
 		expect(header.tabIndex).toBe(-1)
 		await userEvent.click(requireValue(header.querySelector('button')))
 		expect(Array.from(body.rows)).toEqual([original[1], original[0]])
-		host.addEventListener(TABLE_EVENTS.sort, (event) => event.preventDefault(), { once: true })
+		host.addEventListener(VENEER_TABLE_EVENTS.sort, (event) => event.preventDefault(), {
+			once: true,
+		})
 		requireValue(header.querySelector('button')).click()
 		expect(sorter.document.sort.orders()[0]?.direction).toBe('ascending')
 		expect(header.getAttribute('aria-sort')).toBe('ascending')
@@ -816,7 +820,7 @@ it('stops a request whose event destroys the controller and refuses undeclared c
 		expect(() => sorter.document.sort.set({ column: '5', direction: 'ascending' })).toThrow(
 			expect.objectContaining({ code: 'COLUMN' }),
 		)
-		host.addEventListener(TABLE_EVENTS.sort, () => sorter.destroy(), { once: true })
+		host.addEventListener(VENEER_TABLE_EVENTS.sort, () => sorter.destroy(), { once: true })
 		expect(() => requireValue(host.querySelector('button')).click()).not.toThrow()
 		expect(sorter.destroyed).toBe(true)
 		expect(sorter.document.sort.orders()[0]).toBeUndefined()

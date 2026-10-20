@@ -1,16 +1,16 @@
 import type {
-	AutocompleteInterface,
+	VeneerAutocompleteInterface,
 	ComponentContext,
 	ComponentInterface,
-	ListboxQuery,
+	VeneerListboxQuery,
 } from '@src/browser'
-import { createAutocomplete, computeMatch } from '@src/browser'
+import { createVeneerAutocomplete, computeMatch } from '@src/browser'
 
 /** Runs the remote-suggestion specimen against its delayed sample directory. */
 export class Remote implements ComponentInterface {
 	readonly #element: HTMLElement
 	readonly #context: ComponentContext<Remote>
-	#autocomplete: AutocompleteInterface | undefined
+	#autocomplete: VeneerAutocompleteInterface | undefined
 	#timer: ReturnType<typeof setTimeout> | undefined
 	#destroyed = false
 
@@ -23,7 +23,7 @@ export class Remote implements ComponentInterface {
 		this.#context = context
 		context.own(this)
 		try {
-			this.#autocomplete = createAutocomplete(element, {
+			this.#autocomplete = createVeneerAutocomplete(element, {
 				on: { query: (event) => this.#query(event.detail) },
 			})
 		} catch (error) {
@@ -62,7 +62,7 @@ export class Remote implements ComponentInterface {
 		return null
 	}
 
-	#query(request: ListboxQuery): void {
+	#query(request: VeneerListboxQuery): void {
 		const output = this.#find('[data-remote-status]')
 		if (output) output.value = `Searching for “${request.query}”…`
 		const timer = setTimeout(

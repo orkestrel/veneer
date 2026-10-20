@@ -31,18 +31,18 @@ import {
 	typeAccessible,
 } from '@orkestrel/test/browser'
 import {
-	Registry,
+	VeneerRegistry,
 	createBootstrapPlugins,
 	createVeneer,
-	createModal,
-	createModalPlugin,
-	createToast,
-	createToastPlugin,
-	createCarousel,
-	createFullscreenPlugin,
-	FULLSCREEN_EVENTS,
-	MODAL_EVENTS,
-	OFFCANVAS_EVENTS,
+	createBootstrapModal,
+	createBootstrapModalPlugin,
+	createBootstrapToast,
+	createBootstrapToastPlugin,
+	createBootstrapCarousel,
+	createVeneerFullscreenPlugin,
+	VENEER_FULLSCREEN_EVENTS,
+	BOOTSTRAP_MODAL_EVENTS,
+	BOOTSTRAP_OFFCANVAS_EVENTS,
 } from '@src/browser'
 import * as browser from '@src/browser'
 import { CLASS_NAMES, OVERLAY_ATTRIBUTES, TIP_ATTRIBUTES, TOKEN_NAMES } from '@src/core'
@@ -535,7 +535,7 @@ describe('Showcase', () => {
 			const showcase = new Showcase(document)
 			const outside = mount(document.createElement('div'))
 			outside.className = 'toast'
-			const borrowed = createToast(outside, { dismiss: { automatic: false } })
+			const borrowed = createBootstrapToast(outside, { dismiss: { automatic: false } })
 			try {
 				await page.viewport(family === 'offcanvas' ? 390 : 1280, 900)
 				showcase.start()
@@ -580,7 +580,7 @@ describe('Showcase', () => {
 					const refusal = new AbortController()
 					let refused = false
 					opened.addEventListener(
-						family === 'modal' ? MODAL_EVENTS.hide : OFFCANVAS_EVENTS.hide,
+						family === 'modal' ? BOOTSTRAP_MODAL_EVENTS.hide : BOOTSTRAP_OFFCANVAS_EVENTS.hide,
 						(event) => {
 							event.preventDefault()
 							refused = true
@@ -1066,13 +1066,15 @@ describe('Showcase', () => {
 			showcase.start()
 			const host = requireValue(document.getElementById('example-modal'))
 			await clickAccessible('button', 'Open dialog')
-			const modal = requireValue(new Registry(document).component(createModalPlugin(), host))
+			const modal = requireValue(
+				new VeneerRegistry(document).component(createBootstrapModalPlugin(), host),
+			)
 			await waitForCondition(
 				'the modal settles open',
 				() => modal.phase === 'shown',
 				COMPONENT_WAIT,
 			)
-			host.addEventListener(MODAL_EVENTS.hide, (event) => event.preventDefault(), {
+			host.addEventListener(BOOTSTRAP_MODAL_EVENTS.hide, (event) => event.preventDefault(), {
 				signal: refusal.signal,
 			})
 			location.hash = '#records'
@@ -1097,7 +1099,7 @@ describe('Showcase', () => {
 				{ signal: lifetime.signal },
 			)
 			host.addEventListener(
-				MODAL_EVENTS.hide,
+				BOOTSTRAP_MODAL_EVENTS.hide,
 				() => {
 					location.hash = '#records'
 				},
@@ -1140,7 +1142,9 @@ describe('Showcase', () => {
 		try {
 			showcase.start()
 			await clickContents('JavaScript')
-			const carousel = createCarousel(requireValue(document.getElementById('example-carousel')))
+			const carousel = createBootstrapCarousel(
+				requireValue(document.getElementById('example-carousel')),
+			)
 			carousel.select(1)
 			await waitForCondition(
 				'the real slide settles',
@@ -1149,7 +1153,7 @@ describe('Showcase', () => {
 			await clickContents('Board')
 			expect(carousel.cycling).toBe(false)
 			await clickContents('JavaScript')
-			expect(createCarousel(carousel.element)).toBe(carousel)
+			expect(createBootstrapCarousel(carousel.element)).toBe(carousel)
 			expect(carousel.index).toBe(1)
 		} finally {
 			showcase.destroy()
@@ -1164,13 +1168,13 @@ describe('Showcase', () => {
 			showcase.start()
 			const host = requireValue(document.getElementById('fullscreen-preview'))
 			const fullscreen = requireValue(
-				new Registry(document).component(createFullscreenPlugin(), host),
+				new VeneerRegistry(document).component(createVeneerFullscreenPlugin(), host),
 			)
 			await clickAccessible('button', 'Fullscreen')
 			await waitForCondition('the real browser acquires fullscreen', () => fullscreen.active)
 			expect(document.fullscreenElement).toBe(host)
 			expect(host.querySelector('button')?.getAttribute('aria-pressed')).toBe('true')
-			host.addEventListener(FULLSCREEN_EVENTS.exit, (event) => event.preventDefault(), {
+			host.addEventListener(VENEER_FULLSCREEN_EVENTS.exit, (event) => event.preventDefault(), {
 				signal: refusal.signal,
 			})
 			location.hash = '#records'
@@ -1311,7 +1315,7 @@ describe('Showcase', () => {
 	it('keeps every specimen layer under the sticky header at narrow and wide viewports', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		const showcase = new Showcase(document)
-		const engine = createVeneer(document, { plugins: [createToastPlugin()] })
+		const engine = createVeneer(document, { plugins: [createBootstrapToastPlugin()] })
 		try {
 			showcase.start()
 			// Short destinations need scroll runway to place each painted layer behind the header.
@@ -1423,7 +1427,7 @@ describe('Showcase', () => {
 	it('destroys only its own toasts and preserves a toast registered by the engine first', async () => {
 		const showcase = new Showcase(document)
 		const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
-		const registry = new Registry(document)
+		const registry = new VeneerRegistry(document)
 		let main: HTMLElement | undefined
 		try {
 			showcase.start()
@@ -1435,17 +1439,17 @@ describe('Showcase', () => {
 			document.body.append(element)
 			element.classList.add('show')
 			await clickAccessible('button', 'Dismiss notification')
-			const existing = requireValue(registry.component(createToastPlugin(), element))
+			const existing = requireValue(registry.component(createBootstrapToastPlugin(), element))
 			slot.replaceWith(element)
 			expect(existing.visible).toBe(false)
 			await clickAccessible('button', 'Show notification')
-			expect(registry.component(createToastPlugin(), element)).toBe(existing)
+			expect(registry.component(createBootstrapToastPlugin(), element)).toBe(existing)
 			expect(existing.visible).toBe(true)
 			await clickContents('Toasts')
 			await clickAccessible('button', 'Show the upload toast')
 			const owned = requireValue(
 				registry.component(
-					createToastPlugin(),
+					createBootstrapToastPlugin(),
 					requireValue(document.getElementById('toasts-live-toast')),
 				),
 			)
@@ -3271,7 +3275,7 @@ describe('Showcase', () => {
 			await clickContents('JavaScript')
 			const status = requireValue(document.getElementById('dialog-status'))
 			expect(status.textContent).toBe(DIALOG_STATUS.close)
-			const modal = createModal(requireValue(document.getElementById('example-modal')))
+			const modal = createBootstrapModal(requireValue(document.getElementById('example-modal')))
 			modal.show()
 			await waitForCondition(
 				'the status reports the open dialog',
@@ -3286,13 +3290,15 @@ describe('Showcase', () => {
 			)
 
 			const trigger = requireValue(document.getElementById('show-notification'))
-			const toast = createToast(requireValue(document.getElementById('example-toast')))
+			const toast = createBootstrapToast(requireValue(document.getElementById('example-toast')))
 			expect(toast.visible).toBe(false)
 			await page.getByRole('button', { name: 'Show notification', exact: true }).click()
 			expect(toast.visible).toBe(true)
 			toast.hide()
 			expect(toast.visible).toBe(false)
-			const upload = createToast(requireValue(document.getElementById('toasts-live-toast')))
+			const upload = createBootstrapToast(
+				requireValue(document.getElementById('toasts-live-toast')),
+			)
 			await clickContents('Toasts')
 			await clickAccessible('button', 'Show the upload toast')
 			expect(upload.visible).toBe(true)
@@ -3989,7 +3995,9 @@ describe('Go to', () => {
 			await clickContents('Modal')
 			await clickAccessible('button', 'Open the archive dialog')
 			const archive = requireValue(document.getElementById('modal-live-archive'))
-			const dialog = requireValue(new Registry(document).component(createModalPlugin(), archive))
+			const dialog = requireValue(
+				new VeneerRegistry(document).component(createBootstrapModalPlugin(), archive),
+			)
 			await waitForCondition(
 				'the archive dialog shows',
 				() => dialog.phase === 'shown',

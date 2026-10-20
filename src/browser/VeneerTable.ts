@@ -9,22 +9,26 @@ import type {
 import { createTableBinding } from '@orkestrel/table/browser'
 import { CLASS_NAMES } from '../core/constants.js'
 import { VeneerError } from '../core/errors.js'
-import { COLLAPSE_EVENTS, TABLE_DEFAULTS, TABLE_EVENTS } from './constants.js'
+import {
+	BOOTSTRAP_COLLAPSE_EVENTS,
+	VENEER_TABLE_DEFAULTS,
+	VENEER_TABLE_EVENTS,
+} from './constants.js'
 import { bindEventMap, emitEvent, projectVeneerClasses, restoreVeneerClasses } from './helpers.js'
 import { isBrowserElement } from './validators.js'
-import { Collapse } from './bootstrap/Collapse.js'
+import { BootstrapCollapse } from './bootstrap/BootstrapCollapse.js'
 
 /** Presents a native table binding with Bootstrap selection, opening detail panels, and cancelable sort notifications. */
 export class VeneerTable implements VeneerTableInterface {
 	readonly #element: HTMLTableElement
 	readonly #document: TableInterface
 	readonly #context: ComponentContext<VeneerTable>
-	readonly #collapses: ComponentContext<Collapse>
+	readonly #collapses: ComponentContext<BootstrapCollapse>
 	readonly #options: VeneerTableOptions
 	readonly #lifetime = new AbortController()
 	readonly #classes = new Map<Element, VeneerClassState>()
 	readonly #panels = new Map<HTMLElement, string>()
-	readonly #owned = new Set<Collapse>()
+	readonly #owned = new Set<BootstrapCollapse>()
 	readonly #closing = new Set<HTMLElement>()
 	readonly #unbind: () => void
 	readonly #expand = this.#onExpand.bind(this)
@@ -45,15 +49,15 @@ export class VeneerTable implements VeneerTableInterface {
 		element: HTMLTableElement,
 		document: TableInterface,
 		context: ComponentContext<VeneerTable>,
-		collapses: ComponentContext<Collapse>,
-		options: VeneerTableOptions = TABLE_DEFAULTS,
+		collapses: ComponentContext<BootstrapCollapse>,
+		options: VeneerTableOptions = VENEER_TABLE_DEFAULTS,
 	) {
 		this.#element = element
 		this.#document = document
 		this.#context = context
 		this.#collapses = collapses
 		this.#options = { ...options }
-		this.#unbind = bindEventMap(element, TABLE_EVENTS, options.on)
+		this.#unbind = bindEventMap(element, VENEER_TABLE_EVENTS, options.on)
 		try {
 			context.own(this)
 			this.#binding = createTableBinding(element, document, options.binding)
@@ -171,7 +175,7 @@ export class VeneerTable implements VeneerTableInterface {
 			if (this.#panels.has(panel) || this.destroyed) continue
 			this.#panels.set(panel, held)
 			const existing = this.#collapses.component(panel)
-			const collapse = existing ?? new Collapse(panel, this.#collapses, { toggle: false })
+			const collapse = existing ?? new BootstrapCollapse(panel, this.#collapses, { toggle: false })
 			if (existing === undefined) this.#owned.add(collapse)
 			collapse.show()
 		}
@@ -211,15 +215,15 @@ export class VeneerTable implements VeneerTableInterface {
 				collapse.hide()
 				if (collapse.visible) continue
 				this.#closing.add(collapse.element)
-				collapse.element.addEventListener(COLLAPSE_EVENTS.close, this.#hidden, {
+				collapse.element.addEventListener(BOOTSTRAP_COLLAPSE_EVENTS.close, this.#hidden, {
 					signal: this.#lifetime.signal,
 				})
 			}
 		}
 	}
 
-	#collapsesOf(key: string): readonly Collapse[] {
-		const found: Collapse[] = []
+	#collapsesOf(key: string): readonly BootstrapCollapse[] {
+		const found: BootstrapCollapse[] = []
 		for (const [panel, held] of this.#panels) {
 			const collapse = held === key ? this.#collapses.component(panel) : undefined
 			if (collapse !== undefined) found.push(collapse)
@@ -239,19 +243,19 @@ export class VeneerTable implements VeneerTableInterface {
 	#onRender(): void {
 		if (this.destroyed) return
 		this.#project()
-		if (!this.destroyed) emitEvent(this.#element, TABLE_EVENTS.render)
+		if (!this.destroyed) emitEvent(this.#element, VENEER_TABLE_EVENTS.render)
 	}
 
 	#onSort(request: CustomEvent<readonly TableOrder[]>): void {
 		if (this.destroyed || request.defaultPrevented) return
 		if (
-			emitEvent(this.#element, TABLE_EVENTS.sort, request.detail).defaultPrevented ||
+			emitEvent(this.#element, VENEER_TABLE_EVENTS.sort, request.detail).defaultPrevented ||
 			this.destroyed
 		)
 			request.preventDefault()
 	}
 
 	#onError(error: unknown): void {
-		if (!this.destroyed) emitEvent(this.#element, TABLE_EVENTS.error, { error })
+		if (!this.destroyed) emitEvent(this.#element, VENEER_TABLE_EVENTS.error, { error })
 	}
 }

@@ -1,55 +1,55 @@
 import type {
 	PluginInterface,
 	VeneerInteraction,
-	TipPluginOptions,
+	BootstrapTipPluginOptions,
 	PluginRouteInput,
 	PluginBootInterface,
-	DragOptions,
+	VeneerDragOptions,
 	VeneerFormDocumentHandler,
 	VeneerFormOptions,
 	VeneerTableDocumentHandler,
 	VeneerTableOptions,
-	IntakeOptions,
-	SplitterOptions,
-	ResizerOptions,
-	AutocompleteOptions,
-	PaletteOptions,
-	ComboboxOptions,
-	CopierOptions,
-	ConfirmOptions,
-	FollowOptions,
-	ToasterOptions,
-	TagsOptions,
+	VeneerIntakeOptions,
+	VeneerSplitterOptions,
+	VeneerResizerOptions,
+	VeneerAutocompleteOptions,
+	VeneerPaletteOptions,
+	VeneerComboboxOptions,
+	VeneerCopierOptions,
+	VeneerConfirmOptions,
+	VeneerFollowOptions,
+	VeneerToasterOptions,
+	VeneerTaggerOptions,
 	NavigationTreeOptions,
 } from './types.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, TREE_ATTRIBUTES } from '../core/constants.js'
 import { VeneerError, isVeneerError } from '../core/errors.js'
-import { Alert } from './bootstrap/Alert.js'
-import { Button } from './bootstrap/Button.js'
-import { Carousel } from './bootstrap/Carousel.js'
-import { Collapse } from './bootstrap/Collapse.js'
-import { Dropdown } from './bootstrap/Dropdown.js'
-import { Modal } from './bootstrap/Modal.js'
-import { Offcanvas } from './bootstrap/Offcanvas.js'
-import { Scrollspy } from './bootstrap/Scrollspy.js'
-import { Tab } from './bootstrap/Tab.js'
-import { Tip } from './bootstrap/Tip.js'
-import { Toast } from './bootstrap/Toast.js'
+import { BootstrapAlert } from './bootstrap/BootstrapAlert.js'
+import { BootstrapButton } from './bootstrap/BootstrapButton.js'
+import { BootstrapCarousel } from './bootstrap/BootstrapCarousel.js'
+import { BootstrapCollapse } from './bootstrap/BootstrapCollapse.js'
+import { BootstrapDropdown } from './bootstrap/BootstrapDropdown.js'
+import { BootstrapModal } from './bootstrap/BootstrapModal.js'
+import { BootstrapOffcanvas } from './bootstrap/BootstrapOffcanvas.js'
+import { BootstrapScrollspy } from './bootstrap/BootstrapScrollspy.js'
+import { BootstrapTab } from './bootstrap/BootstrapTab.js'
+import { BootstrapTip } from './bootstrap/BootstrapTip.js'
+import { BootstrapToast } from './bootstrap/BootstrapToast.js'
 import {
-	DROPDOWN_TOGGLE,
-	MODAL_EVENTS,
-	OFFCANVAS_EVENTS,
-	FULLSCREEN_EVENTS,
-	WAKE_EVENTS,
-	DRAG_DEFAULTS,
-	PALETTE_DEFAULTS,
-	CONFIRM_DEFAULTS,
+	BOOTSTRAP_DROPDOWN_TOGGLE,
+	BOOTSTRAP_MODAL_EVENTS,
+	BOOTSTRAP_OFFCANVAS_EVENTS,
+	VENEER_FULLSCREEN_EVENTS,
+	VENEER_WAKE_EVENTS,
+	VENEER_DRAG_DEFAULTS,
+	VENEER_PALETTE_DEFAULTS,
+	VENEER_CONFIRM_DEFAULTS,
 } from './constants.js'
-import { Confirm } from './Confirm.js'
-import { Copier } from './Copier.js'
-import { Follow } from './Follow.js'
-import { Drag } from './Drag.js'
-import { Fullscreen } from './Fullscreen.js'
+import { VeneerConfirm } from './VeneerConfirm.js'
+import { VeneerCopier } from './VeneerCopier.js'
+import { VeneerFollow } from './VeneerFollow.js'
+import { VeneerDrag } from './VeneerDrag.js'
+import { VeneerFullscreen } from './VeneerFullscreen.js'
 import {
 	buildPlugin,
 	resolveTargets,
@@ -64,23 +64,23 @@ import {
 import { parseDatum } from './parsers.js'
 import { VeneerForm } from './VeneerForm.js'
 import { VeneerTable } from './VeneerTable.js'
-import { Time } from './Time.js'
+import { VeneerTime } from './VeneerTime.js'
 import { isBrowserElement } from './validators.js'
-import { Wake } from './Wake.js'
+import { VeneerWake } from './VeneerWake.js'
 import { isInstance } from '@orkestrel/contract'
 import { isFormError } from '@orkestrel/form'
 import { isTableError } from '@orkestrel/table'
 import { isFormBindingError } from '@orkestrel/form/browser'
 import { isTableBindingError } from '@orkestrel/table/browser'
-import { Intake } from './Intake.js'
-import { Splitter } from './Splitter.js'
-import { Resizer } from './Resizer.js'
-import { Autocomplete } from './Autocomplete.js'
-import { Palette } from './Palette.js'
-import { Combobox } from './Combobox.js'
-import { Tags } from './Tags.js'
-import { Registry } from './Registry.js'
-import { Toaster } from './Toaster.js'
+import { VeneerIntake } from './VeneerIntake.js'
+import { VeneerSplitter } from './VeneerSplitter.js'
+import { VeneerResizer } from './VeneerResizer.js'
+import { VeneerAutocomplete } from './VeneerAutocomplete.js'
+import { VeneerPalette } from './VeneerPalette.js'
+import { VeneerCombobox } from './VeneerCombobox.js'
+import { VeneerTagger } from './VeneerTagger.js'
+import { VeneerRegistry } from './VeneerRegistry.js'
+import { VeneerToaster } from './VeneerToaster.js'
 
 /** Creates the toast stack plugin without registering components or listeners.
  * @param options - Capacity, timing, wording, and hooks.
@@ -88,22 +88,24 @@ import { Toaster } from './Toaster.js'
  * @example
  * createToasterPlugin({ overlay: true })
  */
-export function createToasterPlugin(options: ToasterOptions = {}): PluginInterface<Toaster> {
-	return buildPlugin<Toaster>({
+export function createVeneerToasterPlugin(
+	options: VeneerToasterOptions = {},
+): PluginInterface<VeneerToaster> {
+	return buildPlugin<VeneerToaster>({
 		name: 'toaster',
-		is: (value): value is Toaster => isInstance(value, Toaster),
+		is: (value): value is VeneerToaster => isInstance(value, VeneerToaster),
 		create: (element, context) =>
-			new Toaster(
+			new VeneerToaster(
 				element,
 				context,
-				new Registry(element.ownerDocument).context(createToastPlugin()),
+				new VeneerRegistry(element.ownerDocument).context(createBootstrapToastPlugin()),
 				options,
 			),
 		boot: { selector: '[data-vn-toaster]' },
 	})
 }
 
-import { Tree } from './Tree.js'
+import { VeneerTree } from './VeneerTree.js'
 
 /**
  * Creates the flat navigation tree plugin without binding a host.
@@ -112,11 +114,13 @@ import { Tree } from './Tree.js'
  * @example
  * createVeneer(document, { plugins: [createTreePlugin()] })
  */
-export function createTreePlugin(options: NavigationTreeOptions = {}): PluginInterface<Tree> {
-	return buildPlugin<Tree>({
+export function createVeneerTreePlugin(
+	options: NavigationTreeOptions = {},
+): PluginInterface<VeneerTree> {
+	return buildPlugin<VeneerTree>({
 		name: 'tree',
-		is: (value): value is Tree => isInstance(value, Tree),
-		create: (element, context) => new Tree(element, context, options),
+		is: (value): value is VeneerTree => isInstance(value, VeneerTree),
+		create: (element, context) => new VeneerTree(element, context, options),
 		boot: { selector: `[${TREE_ATTRIBUTES.host}]` },
 	})
 }
@@ -127,11 +131,11 @@ export function createTreePlugin(options: NavigationTreeOptions = {}): PluginInt
  * @example
  * createAlertPlugin()
  */
-export function createAlertPlugin(): PluginInterface<Alert> {
-	return buildPlugin<Alert>({
+export function createBootstrapAlertPlugin(): PluginInterface<BootstrapAlert> {
+	return buildPlugin<BootstrapAlert>({
 		name: 'alert',
-		is: (value): value is Alert => isInstance(value, Alert),
-		create: (element, context) => new Alert(element, context),
+		is: (value): value is BootstrapAlert => isInstance(value, BootstrapAlert),
+		create: (element, context) => new BootstrapAlert(element, context),
 		routes: [
 			{
 				event: 'click',
@@ -150,11 +154,11 @@ export function createAlertPlugin(): PluginInterface<Alert> {
  * @example
  * createButtonPlugin()
  */
-export function createButtonPlugin(): PluginInterface<Button> {
-	return buildPlugin<Button>({
+export function createBootstrapButtonPlugin(): PluginInterface<BootstrapButton> {
+	return buildPlugin<BootstrapButton>({
 		name: 'button',
-		is: (value): value is Button => isInstance(value, Button),
-		create: (element, context) => new Button(element, context),
+		is: (value): value is BootstrapButton => isInstance(value, BootstrapButton),
+		create: (element, context) => new BootstrapButton(element, context),
 		routes: [
 			{
 				event: 'click',
@@ -172,11 +176,11 @@ export function createButtonPlugin(): PluginInterface<Button> {
  * @example
  * createCarouselPlugin()
  */
-export function createCarouselPlugin(): PluginInterface<Carousel> {
-	return buildPlugin<Carousel>({
+export function createBootstrapCarouselPlugin(): PluginInterface<BootstrapCarousel> {
+	return buildPlugin<BootstrapCarousel>({
 		name: 'carousel',
-		is: (value): value is Carousel => isInstance(value, Carousel),
-		create: (element, context) => new Carousel(element, context),
+		is: (value): value is BootstrapCarousel => isInstance(value, BootstrapCarousel),
+		create: (element, context) => new BootstrapCarousel(element, context),
 		routes: [
 			{
 				event: 'click',
@@ -204,11 +208,11 @@ export function createCarouselPlugin(): PluginInterface<Carousel> {
  * @example
  * createCollapsePlugin()
  */
-export function createCollapsePlugin(): PluginInterface<Collapse> {
-	return buildPlugin<Collapse>({
+export function createBootstrapCollapsePlugin(): PluginInterface<BootstrapCollapse> {
+	return buildPlugin<BootstrapCollapse>({
 		name: 'collapse',
-		is: (value): value is Collapse => isInstance(value, Collapse),
-		create: (element, context) => new Collapse(element, context, { toggle: false }),
+		is: (value): value is BootstrapCollapse => isInstance(value, BootstrapCollapse),
+		create: (element, context) => new BootstrapCollapse(element, context, { toggle: false }),
 		routes: [
 			{
 				event: 'click',
@@ -229,15 +233,15 @@ export function createCollapsePlugin(): PluginInterface<Collapse> {
  * @example
  * createDropdownPlugin()
  */
-export function createDropdownPlugin(): PluginInterface<Dropdown> {
-	return buildPlugin<Dropdown>({
+export function createBootstrapDropdownPlugin(): PluginInterface<BootstrapDropdown> {
+	return buildPlugin<BootstrapDropdown>({
 		name: 'dropdown',
-		is: (value): value is Dropdown => isInstance(value, Dropdown),
-		create: (element, context) => new Dropdown(element, context),
+		is: (value): value is BootstrapDropdown => isInstance(value, BootstrapDropdown),
+		create: (element, context) => new BootstrapDropdown(element, context),
 		routes: [
 			{
 				event: 'keydown',
-				selector: DROPDOWN_TOGGLE + ', .dropdown-menu',
+				selector: BOOTSTRAP_DROPDOWN_TOGGLE + ', .dropdown-menu',
 				hosts: resolveDropdownToggle,
 				execute: (component, interaction) => {
 					const event = interaction.event
@@ -271,7 +275,7 @@ export function createDropdownPlugin(): PluginInterface<Dropdown> {
 			},
 			{
 				event: 'click',
-				selector: DROPDOWN_TOGGLE,
+				selector: BOOTSTRAP_DROPDOWN_TOGGLE,
 				prevent: () => true,
 				execute: (component) => component.toggle(),
 			},
@@ -281,7 +285,9 @@ export function createDropdownPlugin(): PluginInterface<Dropdown> {
 			execute: (event, context) => {
 				const root = event.currentTarget
 				if (!isInstance(root, Document)) return
-				for (const element of root.querySelectorAll<HTMLElement>(`${DROPDOWN_TOGGLE}.show`))
+				for (const element of root.querySelectorAll<HTMLElement>(
+					`${BOOTSTRAP_DROPDOWN_TOGGLE}.show`,
+				))
 					context.component(element)?.dismiss(event)
 			},
 		},
@@ -294,11 +300,11 @@ export function createDropdownPlugin(): PluginInterface<Dropdown> {
  * @example
  * createModalPlugin()
  */
-export function createModalPlugin(): PluginInterface<Modal> {
-	return buildPlugin<Modal>({
+export function createBootstrapModalPlugin(): PluginInterface<BootstrapModal> {
+	return buildPlugin<BootstrapModal>({
 		name: 'modal',
-		is: (value): value is Modal => isInstance(value, Modal),
-		create: (element, context) => new Modal(element, context),
+		is: (value): value is BootstrapModal => isInstance(value, BootstrapModal),
+		create: (element, context) => new BootstrapModal(element, context),
 		routes: [
 			{
 				event: 'click',
@@ -314,7 +320,7 @@ export function createModalPlugin(): PluginInterface<Modal> {
 						`.${CLASS_NAMES.bootstrap.components.modal.base}.${CLASS_NAMES.bootstrap.composables.show}`,
 					)
 					const previous = opened ? interaction.context.component(opened) : undefined
-					activateOverlay(component, interaction.trigger, MODAL_EVENTS, previous, true)
+					activateOverlay(component, interaction.trigger, BOOTSTRAP_MODAL_EVENTS, previous, true)
 				},
 			},
 			{
@@ -334,11 +340,11 @@ export function createModalPlugin(): PluginInterface<Modal> {
  * @example
  * createOffcanvasPlugin()
  */
-export function createOffcanvasPlugin(): PluginInterface<Offcanvas> {
-	return buildPlugin<Offcanvas>({
+export function createBootstrapOffcanvasPlugin(): PluginInterface<BootstrapOffcanvas> {
+	return buildPlugin<BootstrapOffcanvas>({
 		name: 'offcanvas',
-		is: (value): value is Offcanvas => isInstance(value, Offcanvas),
-		create: (element, context) => new Offcanvas(element, context),
+		is: (value): value is BootstrapOffcanvas => isInstance(value, BootstrapOffcanvas),
+		create: (element, context) => new BootstrapOffcanvas(element, context),
 		routes: [
 			{
 				event: 'click',
@@ -354,7 +360,13 @@ export function createOffcanvasPlugin(): PluginInterface<Offcanvas> {
 						opened && opened !== component.element
 							? interaction.context.component(opened)
 							: undefined
-					activateOverlay(component, interaction.trigger, OFFCANVAS_EVENTS, previous, false)
+					activateOverlay(
+						component,
+						interaction.trigger,
+						BOOTSTRAP_OFFCANVAS_EVENTS,
+						previous,
+						false,
+					)
 				},
 			},
 			{
@@ -376,13 +388,14 @@ export function createOffcanvasPlugin(): PluginInterface<Offcanvas> {
  * @example
  * createPopoverPlugin()
  */
-export function createPopoverPlugin(
-	options: TipPluginOptions = {},
-): PluginInterface<Tip<'popover'>> {
-	return buildPlugin<Tip<'popover'>>({
+export function createBootstrapPopoverPlugin(
+	options: BootstrapTipPluginOptions = {},
+): PluginInterface<BootstrapTip<'popover'>> {
+	return buildPlugin<BootstrapTip<'popover'>>({
 		name: 'popover',
-		is: (value): value is Tip<'popover'> => isInstance(value, Tip) && value.profile === 'popover',
-		create: (element, context) => new Tip(element, context, {}, 'popover'),
+		is: (value): value is BootstrapTip<'popover'> =>
+			isInstance(value, BootstrapTip) && value.profile === 'popover',
+		create: (element, context) => new BootstrapTip(element, context, {}, 'popover'),
 		...(options.boot ? { boot: { selector: '[data-bs-toggle="popover"]' } } : {}),
 	})
 }
@@ -393,11 +406,11 @@ export function createPopoverPlugin(
  * @example
  * createScrollspyPlugin()
  */
-export function createScrollspyPlugin(): PluginInterface<Scrollspy> {
-	return buildPlugin<Scrollspy>({
+export function createBootstrapScrollspyPlugin(): PluginInterface<BootstrapScrollspy> {
+	return buildPlugin<BootstrapScrollspy>({
 		name: 'scrollspy',
-		is: (value): value is Scrollspy => isInstance(value, Scrollspy),
-		create: (element, context) => new Scrollspy(element, context),
+		is: (value): value is BootstrapScrollspy => isInstance(value, BootstrapScrollspy),
+		create: (element, context) => new BootstrapScrollspy(element, context),
 		routes: [],
 		boot: { selector: '[data-bs-spy="scroll"]' },
 	})
@@ -409,11 +422,11 @@ export function createScrollspyPlugin(): PluginInterface<Scrollspy> {
  * @example
  * createTabPlugin()
  */
-export function createTabPlugin(): PluginInterface<Tab> {
-	return buildPlugin<Tab>({
+export function createBootstrapTabPlugin(): PluginInterface<BootstrapTab> {
+	return buildPlugin<BootstrapTab>({
 		name: 'tab',
-		is: (value): value is Tab => isInstance(value, Tab),
-		create: (element, context) => new Tab(element, context),
+		is: (value): value is BootstrapTab => isInstance(value, BootstrapTab),
+		create: (element, context) => new BootstrapTab(element, context),
 		routes: [
 			{
 				event: 'click',
@@ -435,11 +448,11 @@ export function createTabPlugin(): PluginInterface<Tab> {
  * @example
  * createToastPlugin()
  */
-export function createToastPlugin(): PluginInterface<Toast> {
-	return buildPlugin<Toast>({
+export function createBootstrapToastPlugin(): PluginInterface<BootstrapToast> {
+	return buildPlugin<BootstrapToast>({
 		name: 'toast',
-		is: (value): value is Toast => isInstance(value, Toast),
-		create: (element, context) => new Toast(element, context),
+		is: (value): value is BootstrapToast => isInstance(value, BootstrapToast),
+		create: (element, context) => new BootstrapToast(element, context),
 		routes: [
 			{
 				event: 'click',
@@ -459,13 +472,14 @@ export function createToastPlugin(): PluginInterface<Toast> {
  * @example
  * createTooltipPlugin()
  */
-export function createTooltipPlugin(
-	options: TipPluginOptions = {},
-): PluginInterface<Tip<'tooltip'>> {
-	return buildPlugin<Tip<'tooltip'>>({
+export function createBootstrapTooltipPlugin(
+	options: BootstrapTipPluginOptions = {},
+): PluginInterface<BootstrapTip<'tooltip'>> {
+	return buildPlugin<BootstrapTip<'tooltip'>>({
 		name: 'tooltip',
-		is: (value): value is Tip<'tooltip'> => isInstance(value, Tip) && value.profile === 'tooltip',
-		create: (element, context) => new Tip(element, context, {}, 'tooltip'),
+		is: (value): value is BootstrapTip<'tooltip'> =>
+			isInstance(value, BootstrapTip) && value.profile === 'tooltip',
+		create: (element, context) => new BootstrapTip(element, context, {}, 'tooltip'),
 		...(options.boot ? { boot: { selector: '[data-bs-toggle="tooltip"]' } } : {}),
 	})
 }
@@ -478,18 +492,18 @@ export function createTooltipPlugin(
  */
 export function createBootstrapPlugins(): readonly PluginInterface[] {
 	return Object.freeze([
-		createAlertPlugin(),
-		createButtonPlugin(),
-		createCarouselPlugin(),
-		createCollapsePlugin(),
-		createDropdownPlugin(),
-		createModalPlugin(),
-		createOffcanvasPlugin(),
-		createPopoverPlugin(),
-		createScrollspyPlugin(),
-		createTabPlugin(),
-		createToastPlugin(),
-		createTooltipPlugin(),
+		createBootstrapAlertPlugin(),
+		createBootstrapButtonPlugin(),
+		createBootstrapCarouselPlugin(),
+		createBootstrapCollapsePlugin(),
+		createBootstrapDropdownPlugin(),
+		createBootstrapModalPlugin(),
+		createBootstrapOffcanvasPlugin(),
+		createBootstrapPopoverPlugin(),
+		createBootstrapScrollspyPlugin(),
+		createBootstrapTabPlugin(),
+		createBootstrapToastPlugin(),
+		createBootstrapTooltipPlugin(),
 	])
 }
 
@@ -504,11 +518,13 @@ export function createBootstrapPlugins(): readonly PluginInterface[] {
  * @example
  * createCopierPlugin()
  */
-export function createCopierPlugin(options: CopierOptions = {}): PluginInterface<Copier> {
-	return buildPlugin<Copier>({
+export function createVeneerCopierPlugin(
+	options: VeneerCopierOptions = {},
+): PluginInterface<VeneerCopier> {
+	return buildPlugin<VeneerCopier>({
 		name: 'copier',
-		is: (value): value is Copier => isInstance(value, Copier),
-		create: (element, context) => new Copier(element, context, options),
+		is: (value): value is VeneerCopier => isInstance(value, VeneerCopier),
+		create: (element, context) => new VeneerCopier(element, context, options),
 		routes: [
 			{
 				event: 'click',
@@ -538,16 +554,16 @@ export function createCopierPlugin(options: CopierOptions = {}): PluginInterface
  * @example
  * createConfirmPlugin({ describe: () => 'Remove now' })
  */
-export function createConfirmPlugin(
-	options: ConfirmOptions = CONFIRM_DEFAULTS,
-): PluginInterface<Confirm> {
+export function createVeneerConfirmPlugin(
+	options: VeneerConfirmOptions = VENEER_CONFIRM_DEFAULTS,
+): PluginInterface<VeneerConfirm> {
 	const selector = `button[${ATTRIBUTE_NAMES.confirm.host}]`
-	return buildPlugin<Confirm>({
+	return buildPlugin<VeneerConfirm>({
 		name: 'confirm',
-		is: (value): value is Confirm => isInstance(value, Confirm),
-		create: (element, context) => new Confirm(element, context, options),
+		is: (value): value is VeneerConfirm => isInstance(value, VeneerConfirm),
+		create: (element, context) => new VeneerConfirm(element, context, options),
 		boot: { selector },
-		routes: ['pointerdown', 'focusin', 'keydown', 'click'].map<PluginRouteInput<Confirm>>(
+		routes: ['pointerdown', 'focusin', 'keydown', 'click'].map<PluginRouteInput<VeneerConfirm>>(
 			(event) => ({
 				event,
 				selector,
@@ -567,11 +583,13 @@ export function createConfirmPlugin(
  * @example
  * createFollowPlugin()
  */
-export function createFollowPlugin(options: FollowOptions = {}): PluginInterface<Follow> {
-	return buildPlugin<Follow>({
+export function createVeneerFollowPlugin(
+	options: VeneerFollowOptions = {},
+): PluginInterface<VeneerFollow> {
+	return buildPlugin<VeneerFollow>({
 		name: 'follow',
-		is: (value): value is Follow => isInstance(value, Follow),
-		create: (element, context) => new Follow(element, context, options),
+		is: (value): value is VeneerFollow => isInstance(value, VeneerFollow),
+		create: (element, context) => new VeneerFollow(element, context, options),
 		boot: { selector: '[data-vn-follow]' },
 		routes: [
 			{
@@ -596,11 +614,13 @@ export function createFollowPlugin(options: FollowOptions = {}): PluginInterface
  * @example
  * createDragPlugin()
  */
-export function createDragPlugin(options: DragOptions = DRAG_DEFAULTS): PluginInterface<Drag> {
-	return buildPlugin<Drag>({
+export function createVeneerDragPlugin(
+	options: VeneerDragOptions = VENEER_DRAG_DEFAULTS,
+): PluginInterface<VeneerDrag> {
+	return buildPlugin<VeneerDrag>({
 		name: 'drag',
-		is: (value): value is Drag => isInstance(value, Drag),
-		create: (element, context) => new Drag(element, context, options),
+		is: (value): value is VeneerDrag => isInstance(value, VeneerDrag),
+		create: (element, context) => new VeneerDrag(element, context, options),
 		boot: { selector: '[data-vn-drag]' },
 		routes: [
 			{
@@ -643,7 +663,7 @@ export function createDragPlugin(options: DragOptions = DRAG_DEFAULTS): PluginIn
 				'drop',
 				'dragend',
 				'keydown',
-			].map<PluginRouteInput<Drag>>((event) => ({
+			].map<PluginRouteInput<VeneerDrag>>((event) => ({
 				event,
 				selector: ['dragenter', 'dragover', 'dragleave', 'drop'].includes(event)
 					? '[data-vn-drag], [data-vn-drag] > *'
@@ -690,11 +710,11 @@ export function createDragPlugin(options: DragOptions = DRAG_DEFAULTS): PluginIn
  * @example
  * createFullscreenPlugin()
  */
-export function createFullscreenPlugin(): PluginInterface<Fullscreen> {
-	return buildPlugin<Fullscreen>({
+export function createVeneerFullscreenPlugin(): PluginInterface<VeneerFullscreen> {
+	return buildPlugin<VeneerFullscreen>({
 		name: 'fullscreen',
-		is: (value): value is Fullscreen => isInstance(value, Fullscreen),
-		create: (element, context) => new Fullscreen(element, context),
+		is: (value): value is VeneerFullscreen => isInstance(value, VeneerFullscreen),
+		create: (element, context) => new VeneerFullscreen(element, context),
 		routes: [
 			{
 				event: 'click',
@@ -710,7 +730,7 @@ export function createFullscreenPlugin(): PluginInterface<Fullscreen> {
 			},
 		],
 		clear: {
-			events: [FULLSCREEN_EVENTS.change],
+			events: [VENEER_FULLSCREEN_EVENTS.change],
 			execute: (event, context) => {
 				const host = event.target
 				if (!(host instanceof HTMLElement)) return
@@ -742,7 +762,7 @@ export function createFullscreenPlugin(): PluginInterface<Fullscreen> {
  * @example
  * createFormPlugin((element) => forms.get(element))
  */
-export function createFormPlugin(
+export function createVeneerFormPlugin(
 	resolve: VeneerFormDocumentHandler,
 	options?: VeneerFormOptions,
 ): PluginInterface<VeneerForm> {
@@ -787,11 +807,11 @@ export function createFormPlugin(
  * @example
  * createTablePlugin((element) => tables.get(element))
  */
-export function createTablePlugin(
+export function createVeneerTablePlugin(
 	resolve: VeneerTableDocumentHandler,
 	options?: VeneerTableOptions,
 ): PluginInterface<VeneerTable> {
-	const collapses = createCollapsePlugin()
+	const collapses = createBootstrapCollapsePlugin()
 	const plugin = buildPlugin<VeneerTable>({
 		name: 'table',
 		is: (value): value is VeneerTable => isInstance(value, VeneerTable),
@@ -803,7 +823,7 @@ export function createTablePlugin(
 				element,
 				resolve(element),
 				context,
-				new Registry(element.ownerDocument).context(collapses),
+				new VeneerRegistry(element.ownerDocument).context(collapses),
 				options,
 			)
 		},
@@ -840,11 +860,11 @@ export function createTablePlugin(
  * @example
  * createTimePlugin()
  */
-export function createTimePlugin(): PluginInterface<Time> {
-	return buildPlugin<Time>({
+export function createVeneerTimePlugin(): PluginInterface<VeneerTime> {
+	return buildPlugin<VeneerTime>({
 		name: 'time',
-		is: (value): value is Time => isInstance(value, Time),
-		create: (element, context) => new Time(element, context),
+		is: (value): value is VeneerTime => isInstance(value, VeneerTime),
+		create: (element, context) => new VeneerTime(element, context),
 		boot: { selector: 'time[data-vn-time]' },
 	})
 }
@@ -857,11 +877,11 @@ export function createTimePlugin(): PluginInterface<Time> {
  * @example
  * createWakePlugin()
  */
-export function createWakePlugin(): PluginInterface<Wake> {
-	return buildPlugin<Wake>({
+export function createVeneerWakePlugin(): PluginInterface<VeneerWake> {
+	return buildPlugin<VeneerWake>({
 		name: 'wake',
-		is: (value): value is Wake => isInstance(value, Wake),
-		create: (element, context) => new Wake(element, context),
+		is: (value): value is VeneerWake => isInstance(value, VeneerWake),
+		create: (element, context) => new VeneerWake(element, context),
 		routes: [
 			{
 				event: 'click',
@@ -879,7 +899,7 @@ export function createWakePlugin(): PluginInterface<Wake> {
 			},
 		],
 		clear: {
-			events: [WAKE_EVENTS.change, WAKE_EVENTS.error],
+			events: [VENEER_WAKE_EVENTS.change, VENEER_WAKE_EVENTS.error],
 			execute: (event, context) => {
 				const host = event.target
 				if (!isBrowserElement(host)) return
@@ -904,10 +924,12 @@ export function createWakePlugin(): PluginInterface<Wake> {
  * @example
  * createIntakePlugin({ limit: { count: 5 } })
  */
-export function createIntakePlugin(options: IntakeOptions = {}): PluginInterface<Intake> {
-	return buildPlugin<Intake>({
+export function createVeneerIntakePlugin(
+	options: VeneerIntakeOptions = {},
+): PluginInterface<VeneerIntake> {
+	return buildPlugin<VeneerIntake>({
 		name: 'intake',
-		is: (value): value is Intake => isInstance(value, Intake),
+		is: (value): value is VeneerIntake => isInstance(value, VeneerIntake),
 		create: (element, context) => {
 			const realm = element.ownerDocument.defaultView ?? window
 			const input = element.ownerDocument.getElementById(
@@ -915,7 +937,7 @@ export function createIntakePlugin(options: IntakeOptions = {}): PluginInterface
 			)
 			if (!(input instanceof realm.HTMLInputElement))
 				throw new VeneerError('INTAKE_INPUT', 'The intake marker requires an exact native input id')
-			return new Intake(element, input, context, options)
+			return new VeneerIntake(element, input, context, options)
 		},
 		boot: { selector: '[data-vn-intake]' },
 	})
@@ -928,11 +950,13 @@ export function createIntakePlugin(options: IntakeOptions = {}): PluginInterface
  * @example
  * createSplitterPlugin({ collapsible: true })
  */
-export function createSplitterPlugin(options: SplitterOptions = {}): PluginInterface<Splitter> {
-	return buildPlugin<Splitter>({
+export function createVeneerSplitterPlugin(
+	options: VeneerSplitterOptions = {},
+): PluginInterface<VeneerSplitter> {
+	return buildPlugin<VeneerSplitter>({
 		name: 'splitter',
-		is: (value): value is Splitter => isInstance(value, Splitter),
-		create: (element, context) => new Splitter(element, context, options),
+		is: (value): value is VeneerSplitter => isInstance(value, VeneerSplitter),
+		create: (element, context) => new VeneerSplitter(element, context, options),
 		boot: { selector: '[data-vn-splitter]' },
 	})
 }
@@ -944,15 +968,17 @@ export function createSplitterPlugin(options: SplitterOptions = {}): PluginInter
  * @example
  * createResizerPlugin({ step: 5 })
  */
-export function createResizerPlugin(options: ResizerOptions = {}): PluginInterface<Resizer> {
-	return buildPlugin<Resizer>({
+export function createVeneerResizerPlugin(
+	options: VeneerResizerOptions = {},
+): PluginInterface<VeneerResizer> {
+	return buildPlugin<VeneerResizer>({
 		name: 'resizer',
-		is: (value): value is Resizer => isInstance(value, Resizer),
+		is: (value): value is VeneerResizer => isInstance(value, VeneerResizer),
 		create: (element, context) => {
 			const realm = element.ownerDocument.defaultView ?? window
 			if (!(element instanceof realm.HTMLTableElement))
 				throw new VeneerError('RESIZER_ANATOMY', 'The resizer host must be a native table')
-			return new Resizer(element, context, options)
+			return new VeneerResizer(element, context, options)
 		},
 		boot: { selector: 'table[data-vn-resizer]' },
 	})
@@ -965,13 +991,13 @@ export function createResizerPlugin(options: ResizerOptions = {}): PluginInterfa
  * @example
  * createAutocompletePlugin({ describe: (count) => `${count} contacts` })
  */
-export function createAutocompletePlugin(
-	options: AutocompleteOptions = {},
-): PluginInterface<Autocomplete> {
-	const plugin = buildPlugin<Autocomplete>({
+export function createVeneerAutocompletePlugin(
+	options: VeneerAutocompleteOptions = {},
+): PluginInterface<VeneerAutocomplete> {
+	const plugin = buildPlugin<VeneerAutocomplete>({
 		name: 'autocomplete',
-		is: (value): value is Autocomplete => isInstance(value, Autocomplete),
-		create: (element, context) => new Autocomplete(element, context, options),
+		is: (value): value is VeneerAutocomplete => isInstance(value, VeneerAutocomplete),
+		create: (element, context) => new VeneerAutocomplete(element, context, options),
 		boot: { selector: '[data-vn-autocomplete]' },
 		routes: [
 			{
@@ -1047,15 +1073,20 @@ export function createAutocompletePlugin(
  * @example
  * createPalettePlugin({ key: 'k' })
  */
-export function createPalettePlugin(
-	options: PaletteOptions = PALETTE_DEFAULTS,
-): PluginInterface<Palette> {
-	const modals = createModalPlugin()
-	return buildPlugin<Palette>({
+export function createVeneerPalettePlugin(
+	options: VeneerPaletteOptions = VENEER_PALETTE_DEFAULTS,
+): PluginInterface<VeneerPalette> {
+	const modals = createBootstrapModalPlugin()
+	return buildPlugin<VeneerPalette>({
 		name: 'palette',
-		is: (value): value is Palette => isInstance(value, Palette),
+		is: (value): value is VeneerPalette => isInstance(value, VeneerPalette),
 		create: (element, context) =>
-			new Palette(element, context, new Registry(element.ownerDocument).context(modals), options),
+			new VeneerPalette(
+				element,
+				context,
+				new VeneerRegistry(element.ownerDocument).context(modals),
+				options,
+			),
 		boot: { selector: '.modal[data-vn-palette]' },
 	})
 }
@@ -1067,11 +1098,13 @@ export function createPalettePlugin(
  * @example
  * createComboboxPlugin({ message: 'Choose a port from the list.' })
  */
-export function createComboboxPlugin(options: ComboboxOptions = {}): PluginInterface<Combobox> {
-	return buildPlugin<Combobox>({
+export function createVeneerComboboxPlugin(
+	options: VeneerComboboxOptions = {},
+): PluginInterface<VeneerCombobox> {
+	return buildPlugin<VeneerCombobox>({
 		name: 'combobox',
-		is: (value): value is Combobox => isInstance(value, Combobox),
-		create: (element, context) => new Combobox(element, context, options),
+		is: (value): value is VeneerCombobox => isInstance(value, VeneerCombobox),
+		create: (element, context) => new VeneerCombobox(element, context, options),
 		boot: { selector: '[data-vn-combobox]' },
 		routes: [
 			{
@@ -1103,11 +1136,13 @@ export function createComboboxPlugin(options: ComboboxOptions = {}): PluginInter
  * @example
  * createTagsPlugin({ maximum: 5 })
  */
-export function createTagsPlugin(options: TagsOptions = {}): PluginInterface<Tags> {
-	return buildPlugin<Tags>({
+export function createVeneerTaggerPlugin(
+	options: VeneerTaggerOptions = {},
+): PluginInterface<VeneerTagger> {
+	return buildPlugin<VeneerTagger>({
 		name: 'tags',
-		is: (value): value is Tags => isInstance(value, Tags),
-		create: (element, context) => new Tags(element, context, options),
+		is: (value): value is VeneerTagger => isInstance(value, VeneerTagger),
+		create: (element, context) => new VeneerTagger(element, context, options),
 		boot: { selector: '[data-vn-tags]' },
 	})
 }

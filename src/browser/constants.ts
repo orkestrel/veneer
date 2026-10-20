@@ -1,48 +1,48 @@
 import type {
-	AlertEventMap,
-	ButtonEventMap,
-	CarouselEventMap,
-	CollapseEventMap,
-	DropdownEventMap,
-	ModalEventMap,
-	OffcanvasEventMap,
-	ScrollspyEventMap,
-	TabEventMap,
-	ToastEventMap,
-	ToasterEventMap,
-	TooltipEventMap,
-	TipProfile,
+	BootstrapAlertEventMap,
+	BootstrapButtonEventMap,
+	BootstrapCarouselEventMap,
+	BootstrapCollapseEventMap,
+	BootstrapDropdownEventMap,
+	BootstrapModalEventMap,
+	BootstrapOffcanvasEventMap,
+	BootstrapScrollspyEventMap,
+	BootstrapTabEventMap,
+	BootstrapToastEventMap,
+	VeneerToasterEventMap,
+	BootstrapTooltipEventMap,
+	BootstrapTipProfile,
 	FloatingPlacement,
-	CopierEventMap,
-	CopierOptions,
-	ConfirmEventMap,
-	ConfirmOptions,
-	FollowEventMap,
-	DragEventMap,
-	DragOptions,
-	FullscreenEventMap,
-	FullscreenOptions,
+	VeneerCopierEventMap,
+	VeneerCopierOptions,
+	VeneerConfirmEventMap,
+	VeneerConfirmOptions,
+	VeneerFollowEventMap,
+	VeneerDragEventMap,
+	VeneerDragOptions,
+	VeneerFullscreenEventMap,
+	VeneerFullscreenOptions,
 	VeneerFormEventMap,
 	VeneerFormOptions,
 	VeneerTableEventMap,
 	VeneerTableOptions,
-	TimeEventMap,
-	TimeOptions,
-	WakeEventMap,
-	WakeOptions,
-	IntakeEventMap,
-	SplitterEventMap,
-	TreeEventMap,
-	SplitterOptions,
-	ResizerEventMap,
-	ResizerOptions,
-	AutocompleteEventMap,
-	AutocompleteOptions,
-	PaletteEventMap,
-	PaletteOptions,
-	ComboboxEventMap,
-	ComboboxOptions,
-	TagsEventMap,
+	VeneerTimeEventMap,
+	VeneerTimeOptions,
+	VeneerWakeEventMap,
+	VeneerWakeOptions,
+	VeneerIntakeEventMap,
+	VeneerSplitterEventMap,
+	VeneerTreeEventMap,
+	VeneerSplitterOptions,
+	VeneerResizerEventMap,
+	VeneerResizerOptions,
+	VeneerAutocompleteEventMap,
+	VeneerAutocompleteOptions,
+	VeneerPaletteEventMap,
+	VeneerPaletteOptions,
+	VeneerComboboxEventMap,
+	VeneerComboboxOptions,
+	VeneerTaggerEventMap,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 
@@ -68,24 +68,27 @@ export const UNDECLARED_CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 })
 
 /** Maps alert hooks to their wire events. */
-export const ALERT_EVENTS: Readonly<Record<keyof AlertEventMap, string>> = Object.freeze({
-	close: 'close.bs.alert',
-	remove: 'closed.bs.alert',
-})
+export const BOOTSTRAP_ALERT_EVENTS: Readonly<Record<keyof BootstrapAlertEventMap, string>> =
+	Object.freeze({
+		close: 'close.bs.alert',
+		remove: 'closed.bs.alert',
+	})
 
 /** Maps button hooks to their wire events. */
-export const BUTTON_EVENTS: Readonly<Record<keyof ButtonEventMap, string>> = Object.freeze({
-	toggle: 'toggle.vn.button',
-})
+export const BOOTSTRAP_BUTTON_EVENTS: Readonly<Record<keyof BootstrapButtonEventMap, string>> =
+	Object.freeze({
+		toggle: 'toggle.vn.button',
+	})
 
 /** Maps carousel hooks to their wire events. */
-export const CAROUSEL_EVENTS: Readonly<Record<keyof CarouselEventMap, string>> = Object.freeze({
-	slide: 'slide.bs.carousel',
-	change: 'slid.bs.carousel',
-})
+export const BOOTSTRAP_CAROUSEL_EVENTS: Readonly<Record<keyof BootstrapCarouselEventMap, string>> =
+	Object.freeze({
+		slide: 'slide.bs.carousel',
+		change: 'slid.bs.carousel',
+	})
 
 /** Supplies Bootstrap carousel option defaults. */
-export const CAROUSEL_DEFAULTS = Object.freeze({
+export const BOOTSTRAP_CAROUSEL_DEFAULTS = Object.freeze({
 	interval: 5000,
 	keyboard: true,
 	pause: 'hover',
@@ -95,45 +98,54 @@ export const CAROUSEL_DEFAULTS = Object.freeze({
 })
 
 /** Maps collapse hooks to their wire events. */
-export const COLLAPSE_EVENTS: Readonly<Record<keyof CollapseEventMap, string>> = Object.freeze({
-	show: 'show.bs.collapse',
-	open: 'shown.bs.collapse',
-	hide: 'hide.bs.collapse',
-	close: 'hidden.bs.collapse',
-})
+export const BOOTSTRAP_COLLAPSE_EVENTS: Readonly<Record<keyof BootstrapCollapseEventMap, string>> =
+	Object.freeze({
+		show: 'show.bs.collapse',
+		open: 'shown.bs.collapse',
+		hide: 'hide.bs.collapse',
+		close: 'hidden.bs.collapse',
+	})
 
 /** Supplies Bootstrap collapse option defaults. */
-export const COLLAPSE_DEFAULTS = Object.freeze({ toggle: true })
+export const BOOTSTRAP_COLLAPSE_DEFAULTS = Object.freeze({ toggle: true })
 
 /** Maps dropdown hooks to their wire events. */
-export const DROPDOWN_EVENTS: Readonly<Record<keyof DropdownEventMap, string>> = Object.freeze({
-	show: 'show.bs.dropdown',
-	open: 'shown.bs.dropdown',
-	hide: 'hide.bs.dropdown',
-	close: 'hidden.bs.dropdown',
-})
+export const BOOTSTRAP_DROPDOWN_EVENTS: Readonly<Record<keyof BootstrapDropdownEventMap, string>> =
+	Object.freeze({
+		show: 'show.bs.dropdown',
+		open: 'shown.bs.dropdown',
+		hide: 'hide.bs.dropdown',
+		close: 'hidden.bs.dropdown',
+	})
 
 /** Supplies Bootstrap dropdown option defaults. */
-export const DROPDOWN_DEFAULTS = Object.freeze({
+export const BOOTSTRAP_DROPDOWN_DEFAULTS = Object.freeze({
 	distance: 2,
 	display: 'dynamic',
 	reference: 'toggle',
 })
 
 /** Maps modal hooks to their wire events. */
-export const MODAL_EVENTS: Readonly<Record<keyof ModalEventMap, string>> = Object.freeze({
-	show: 'show.bs.modal',
-	open: 'shown.bs.modal',
-	hide: 'hide.bs.modal',
-	close: 'hidden.bs.modal',
-	prevent: 'hidePrevented.bs.modal',
-})
+export const BOOTSTRAP_MODAL_EVENTS: Readonly<Record<keyof BootstrapModalEventMap, string>> =
+	Object.freeze({
+		show: 'show.bs.modal',
+		open: 'shown.bs.modal',
+		hide: 'hide.bs.modal',
+		close: 'hidden.bs.modal',
+		prevent: 'hidePrevented.bs.modal',
+	})
 
 /** Supplies Bootstrap modal option defaults. */
-export const MODAL_DEFAULTS = Object.freeze({ backdrop: true, keyboard: true, focus: true })
+export const BOOTSTRAP_MODAL_DEFAULTS = Object.freeze({
+	backdrop: true,
+	keyboard: true,
+	focus: true,
+})
 
 /** Maps offcanvas hooks to their wire events. */
-export const OFFCANVAS_EVENTS: Readonly<Record<keyof OffcanvasEventMap, string>> = Object.freeze({
+export const BOOTSTRAP_OFFCANVAS_EVENTS: Readonly<
+	Record<keyof BootstrapOffcanvasEventMap, string>
+> = Object.freeze({
 	show: 'show.bs.offcanvas',
 	open: 'shown.bs.offcanvas',
 	hide: 'hide.bs.offcanvas',
@@ -142,48 +154,61 @@ export const OFFCANVAS_EVENTS: Readonly<Record<keyof OffcanvasEventMap, string>>
 })
 
 /** Supplies Bootstrap offcanvas option defaults. */
-export const OFFCANVAS_DEFAULTS = Object.freeze({ backdrop: true, keyboard: true, scroll: false })
+export const BOOTSTRAP_OFFCANVAS_DEFAULTS = Object.freeze({
+	backdrop: true,
+	keyboard: true,
+	scroll: false,
+})
 
 /** Maps scrollspy hooks to their wire events. */
-export const SCROLLSPY_EVENTS: Readonly<Record<keyof ScrollspyEventMap, string>> = Object.freeze({
+export const BOOTSTRAP_SCROLLSPY_EVENTS: Readonly<
+	Record<keyof BootstrapScrollspyEventMap, string>
+> = Object.freeze({
 	activate: 'activate.bs.scrollspy',
 })
 
 /** Supplies Bootstrap scrollspy option defaults. */
-export const SCROLLSPY_DEFAULTS = Object.freeze({
+export const BOOTSTRAP_SCROLLSPY_DEFAULTS = Object.freeze({
 	margin: '0px 0px -25%',
 	threshold: Object.freeze([0.1, 0.5, 1]),
 	smooth: false,
 })
 
 /** Maps tab hooks to their wire events. */
-export const TAB_EVENTS: Readonly<Record<keyof TabEventMap, string>> = Object.freeze({
-	show: 'show.bs.tab',
-	open: 'shown.bs.tab',
-	hide: 'hide.bs.tab',
-	close: 'hidden.bs.tab',
-})
+export const BOOTSTRAP_TAB_EVENTS: Readonly<Record<keyof BootstrapTabEventMap, string>> =
+	Object.freeze({
+		show: 'show.bs.tab',
+		open: 'shown.bs.tab',
+		hide: 'hide.bs.tab',
+		close: 'hidden.bs.tab',
+	})
 
 /** Maps toast hooks to their wire events. */
-export const TOAST_EVENTS: Readonly<Record<keyof ToastEventMap, string>> = Object.freeze({
-	show: 'show.bs.toast',
-	open: 'shown.bs.toast',
-	hide: 'hide.bs.toast',
-	close: 'hidden.bs.toast',
-})
+export const BOOTSTRAP_TOAST_EVENTS: Readonly<Record<keyof BootstrapToastEventMap, string>> =
+	Object.freeze({
+		show: 'show.bs.toast',
+		open: 'shown.bs.toast',
+		hide: 'hide.bs.toast',
+		close: 'hidden.bs.toast',
+	})
 
 /** Supplies Bootstrap toast option defaults. */
-export const TOAST_DEFAULTS = Object.freeze({ animation: true, autohide: true, delay: 5000 })
-
-/** Maps stack hooks to their wire events. */
-export const TOASTER_EVENTS: Readonly<Record<keyof ToasterEventMap, string>> = Object.freeze({
-	admit: 'admit.vn.toaster',
-	release: 'release.vn.toaster',
+export const BOOTSTRAP_TOAST_DEFAULTS = Object.freeze({
+	animation: true,
+	autohide: true,
+	delay: 5000,
 })
 
+/** Maps stack hooks to their wire events. */
+export const VENEER_TOASTER_EVENTS: Readonly<Record<keyof VeneerToasterEventMap, string>> =
+	Object.freeze({
+		admit: 'admit.vn.toaster',
+		release: 'release.vn.toaster',
+	})
+
 /** Maps tip profile hooks to Bootstrap wire events. */
-export const TIP_EVENTS: Readonly<
-	Record<TipProfile, Readonly<Record<keyof TooltipEventMap, string>>>
+export const BOOTSTRAP_TIP_EVENTS: Readonly<
+	Record<BootstrapTipProfile, Readonly<Record<keyof BootstrapTooltipEventMap, string>>>
 > = Object.freeze({
 	tooltip: Object.freeze({
 		show: 'show.bs.tooltip',
@@ -202,7 +227,7 @@ export const TIP_EVENTS: Readonly<
 })
 
 /** Supplies Bootstrap tip defaults by profile. */
-export const TIP_DEFAULTS = Object.freeze({
+export const BOOTSTRAP_TIP_DEFAULTS = Object.freeze({
 	tooltip: Object.freeze({
 		animation: true,
 		placement: 'top',
@@ -213,7 +238,7 @@ export const TIP_DEFAULTS = Object.freeze({
 })
 
 /** Lists Bootstrap tip fallback sides in preference order. */
-export const TIP_FALLBACK: readonly FloatingPlacement[] = Object.freeze([
+export const BOOTSTRAP_TIP_FALLBACK: readonly FloatingPlacement[] = Object.freeze([
 	'top',
 	'right',
 	'bottom',
@@ -221,10 +246,10 @@ export const TIP_FALLBACK: readonly FloatingPlacement[] = Object.freeze([
 ])
 
 /** Selects an enabled dropdown toggle, as Bootstrap's data API and keyboard handler do (`node_modules/bootstrap/js/src/dropdown.js:55`). */
-export const DROPDOWN_TOGGLE = '[data-bs-toggle="dropdown"]:not(.disabled):not(:disabled)'
+export const BOOTSTRAP_DROPDOWN_TOGGLE = '[data-bs-toggle="dropdown"]:not(.disabled):not(:disabled)'
 
 /** Names Bootstrap's fixed and sticky content selectors for scrollbar compensation. */
-export const LOCK_SELECTORS = Object.freeze({
+export const BOOTSTRAP_LOCK_SELECTORS = Object.freeze({
 	fixed: `.${CLASS_NAMES.bootstrap.components.fixed.top}, .${CLASS_NAMES.bootstrap.components.fixed.bottom}, .is-fixed, .${CLASS_NAMES.bootstrap.components.sticky.top}`,
 	sticky: `.${CLASS_NAMES.bootstrap.components.sticky.top}`,
 })
@@ -283,13 +308,13 @@ export const HTML_URI_ATTRIBUTES: readonly string[] = Object.freeze([
 export const HTML_URI_PATTERN = /^(?!javascript:)(?:[a-z0-9+.-]+:|[^&:/?#]*(?:[/?#]|$))/i
 
 /** Supplies Bootstrap tooltip and popover templates using the declared class registry. */
-export const TIP_TEMPLATES = Object.freeze({
+export const BOOTSTRAP_TIP_TEMPLATES = Object.freeze({
 	tooltip: `<div class="${CLASS_NAMES.bootstrap.components.tooltip.base}" role="tooltip"><div class="${CLASS_NAMES.bootstrap.components.tooltip.arrow}"></div><div class="${CLASS_NAMES.bootstrap.components.tooltip.inner}"></div></div>`,
 	popover: `<div class="${CLASS_NAMES.bootstrap.components.popover.base}" role="tooltip"><div class="${CLASS_NAMES.bootstrap.components.popover.arrow}"></div><h3 class="${CLASS_NAMES.bootstrap.components.popover.header}"></h3><div class="${CLASS_NAMES.bootstrap.components.popover.body}"></div></div>`,
 })
 
 /** Maps each tip profile to its content selectors and keys. */
-export const TIP_SLOTS = Object.freeze({
+export const BOOTSTRAP_TIP_SLOTS = Object.freeze({
 	tooltip: Object.freeze([
 		Object.freeze({
 			selector: `.${CLASS_NAMES.bootstrap.components.tooltip.inner}`,
@@ -309,25 +334,25 @@ export const TIP_SLOTS = Object.freeze({
 })
 
 /** Supplies the automatic placement class for each tip profile. */
-export const TIP_CLASSES = Object.freeze({
+export const BOOTSTRAP_TIP_CLASSES = Object.freeze({
 	tooltip: CLASS_NAMES.bootstrap.components.bs.tooltip.auto,
 	popover: CLASS_NAMES.bootstrap.components.bs.popover.auto,
 })
 
 /** Selects the placement arrow for each tip profile. */
-export const TIP_ARROWS = Object.freeze({
+export const BOOTSTRAP_TIP_ARROWS = Object.freeze({
 	tooltip: `.${CLASS_NAMES.bootstrap.components.tooltip.arrow}`,
 	popover: `.${CLASS_NAMES.bootstrap.components.popover.arrow}`,
 })
 
 /** Names the placement attribute and the physical sides used in fallback ranking. */
-export const PLACEMENT_NAMES = Object.freeze({
+export const BOOTSTRAP_PLACEMENT_NAMES = Object.freeze({
 	attribute: 'data-popper-placement',
 	sides: Object.freeze(['top', 'bottom', 'right', 'left'] as const),
 })
 
 /** Lists inline properties restored after a floating lifetime ends. */
-export const PLACEMENT_PROPERTIES = Object.freeze({
+export const BOOTSTRAP_PLACEMENT_PROPERTIES = Object.freeze({
 	element: Object.freeze([
 		'position',
 		'position-anchor',
@@ -348,119 +373,133 @@ export const PLACEMENT_PROPERTIES = Object.freeze({
 })
 
 /** Maps copy hooks to their wire events. */
-export const COPIER_EVENTS: Readonly<Record<keyof CopierEventMap, string>> = Object.freeze({
-	copy: 'copy.vn.copier',
-	result: 'result.vn.copier',
-})
+export const VENEER_COPIER_EVENTS: Readonly<Record<keyof VeneerCopierEventMap, string>> =
+	Object.freeze({
+		copy: 'copy.vn.copier',
+		result: 'result.vn.copier',
+	})
 
 /** Supplies copy options with no initial hooks. */
-export const COPIER_DEFAULTS: CopierOptions = Object.freeze({})
+export const VENEER_COPIER_DEFAULTS: VeneerCopierOptions = Object.freeze({})
 
 /** Sets how long a copy button shows its success label and paint, in milliseconds. */
-export const COPIER_DURATION = 2000
+export const VENEER_COPIER_DURATION = 2000
 
 /** Maps confirmation hooks to their wire events. */
-export const CONFIRM_EVENTS: Readonly<Record<keyof ConfirmEventMap, string>> = Object.freeze({
-	arm: 'arm.vn.confirm',
-	disarm: 'disarm.vn.confirm',
-})
+export const VENEER_CONFIRM_EVENTS: Readonly<Record<keyof VeneerConfirmEventMap, string>> =
+	Object.freeze({
+		arm: 'arm.vn.confirm',
+		disarm: 'disarm.vn.confirm',
+	})
 
 /** Supplies confirmation options with no initial hooks. */
-export const CONFIRM_DEFAULTS: ConfirmOptions = Object.freeze({})
+export const VENEER_CONFIRM_DEFAULTS: VeneerConfirmOptions = Object.freeze({})
 
 /** Sets how long an armed button waits for its second press, in milliseconds. */
-export const CONFIRM_DURATION = 5000
+export const VENEER_CONFIRM_DURATION = 5000
 
 /**
  * Draws the armed button's warning glyph, Bootstrap Icons 1.13.2 `exclamation-triangle-fill`, on a 16 by 16 view box.
  * @example
  * CONFIRM_ICON.startsWith('M8.982') // true
  */
-export const CONFIRM_ICON =
+export const VENEER_CONFIRM_ICON =
 	'M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2'
 
 /** Maps settled following hooks to their wire events. */
-export const FOLLOW_EVENTS: Readonly<Record<keyof FollowEventMap, string>> = Object.freeze({
-	follow: 'follow.vn.follow',
-	leave: 'leave.vn.follow',
-})
+export const VENEER_FOLLOW_EVENTS: Readonly<Record<keyof VeneerFollowEventMap, string>> =
+	Object.freeze({
+		follow: 'follow.vn.follow',
+		leave: 'leave.vn.follow',
+	})
 
 /** Maps sortable-list hooks to their wire events. */
-export const DRAG_EVENTS: Readonly<Record<keyof DragEventMap, string>> = Object.freeze({
-	start: 'start.vn.drag',
-	move: 'move.vn.drag',
-	end: 'end.vn.drag',
-})
+export const VENEER_DRAG_EVENTS: Readonly<Record<keyof VeneerDragEventMap, string>> = Object.freeze(
+	{
+		start: 'start.vn.drag',
+		move: 'move.vn.drag',
+		end: 'end.vn.drag',
+	},
+)
 
 /** Supplies sortable-list options with no initial hooks. */
-export const DRAG_DEFAULTS: DragOptions = Object.freeze({})
+export const VENEER_DRAG_DEFAULTS: VeneerDragOptions = Object.freeze({})
 
 /** Sets the CSS pixel distance that a touch or pen press travels before its drag starts. */
-export const DRAG_SLOP = 15
+export const VENEER_DRAG_SLOP = 15
 
 /** Sets the auto-scroll edge-zone depth and the largest per-move step in CSS pixels. */
-export const DRAG_SCROLL: Readonly<{ zone: number; step: number }> = Object.freeze({
+export const VENEER_DRAG_SCROLL: Readonly<{ zone: number; step: number }> = Object.freeze({
 	zone: 48,
 	step: 24,
 })
 
 /** Maps fullscreen hooks to their wire events. */
-export const FULLSCREEN_EVENTS: Readonly<Record<keyof FullscreenEventMap, string>> = Object.freeze({
-	enter: 'enter.vn.fullscreen',
-	exit: 'exit.vn.fullscreen',
-	change: 'change.vn.fullscreen',
-	error: 'error.vn.fullscreen',
-})
+export const VENEER_FULLSCREEN_EVENTS: Readonly<Record<keyof VeneerFullscreenEventMap, string>> =
+	Object.freeze({
+		enter: 'enter.vn.fullscreen',
+		exit: 'exit.vn.fullscreen',
+		change: 'change.vn.fullscreen',
+		error: 'error.vn.fullscreen',
+	})
 
 /** Supplies fullscreen options with no initial hooks. */
-export const FULLSCREEN_DEFAULTS: FullscreenOptions = Object.freeze({})
+export const VENEER_FULLSCREEN_DEFAULTS: VeneerFullscreenOptions = Object.freeze({})
 
 /** Maps unsaved-changes and render hooks to their wire events. */
-export const FORM_EVENTS: Readonly<Record<keyof VeneerFormEventMap, string>> = Object.freeze({
-	dirty: 'dirty.vn.form',
-	clean: 'clean.vn.form',
-	render: 'render.vn.form',
-})
+export const VENEER_FORM_EVENTS: Readonly<Record<keyof VeneerFormEventMap, string>> = Object.freeze(
+	{
+		dirty: 'dirty.vn.form',
+		clean: 'clean.vn.form',
+		render: 'render.vn.form',
+	},
+)
 
 /** Supplies unsaved-changes options with no initial hooks. */
-export const FORM_DEFAULTS: VeneerFormOptions = Object.freeze({})
+export const VENEER_FORM_DEFAULTS: VeneerFormOptions = Object.freeze({})
 
 /** Maps native table hooks to their wire events. */
-export const TABLE_EVENTS: Readonly<Record<keyof VeneerTableEventMap, string>> = Object.freeze({
-	sort: 'sort.vn.table',
-	render: 'render.vn.table',
-	error: 'error.vn.table',
-})
+export const VENEER_TABLE_EVENTS: Readonly<Record<keyof VeneerTableEventMap, string>> =
+	Object.freeze({
+		sort: 'sort.vn.table',
+		render: 'render.vn.table',
+		error: 'error.vn.table',
+	})
 
 /** Supplies column sorting options with no initial hooks. */
-export const TABLE_DEFAULTS: VeneerTableOptions = Object.freeze({})
+export const VENEER_TABLE_DEFAULTS: VeneerTableOptions = Object.freeze({})
 
 /** Maps relative-time hooks to their wire events. */
-export const TIME_EVENTS: Readonly<Record<keyof TimeEventMap, string>> = Object.freeze({
-	change: 'change.vn.time',
-	error: 'error.vn.time',
-})
+export const VENEER_TIME_EVENTS: Readonly<Record<keyof VeneerTimeEventMap, string>> = Object.freeze(
+	{
+		change: 'change.vn.time',
+		error: 'error.vn.time',
+	},
+)
 
 /** Supplies relative-time options with no initial hooks. */
-export const TIME_DEFAULTS: TimeOptions = Object.freeze({})
+export const VENEER_TIME_DEFAULTS: VeneerTimeOptions = Object.freeze({})
 
 /** Maps screen wake lock hooks to their wire events. */
-export const WAKE_EVENTS: Readonly<Record<keyof WakeEventMap, string>> = Object.freeze({
-	acquire: 'acquire.vn.wake',
-	release: 'release.vn.wake',
-	change: 'change.vn.wake',
-	error: 'error.vn.wake',
-})
+export const VENEER_WAKE_EVENTS: Readonly<Record<keyof VeneerWakeEventMap, string>> = Object.freeze(
+	{
+		acquire: 'acquire.vn.wake',
+		release: 'release.vn.wake',
+		change: 'change.vn.wake',
+		error: 'error.vn.wake',
+	},
+)
 
 /** Supplies screen wake lock options with no initial hooks. */
-export const WAKE_DEFAULTS: WakeOptions = Object.freeze({})
+export const VENEER_WAKE_DEFAULTS: VeneerWakeOptions = Object.freeze({})
 
 /** Maps file admission hooks to their wire events. */
-export const INTAKE_EVENTS: Readonly<Record<keyof IntakeEventMap, string>> = Object.freeze({
-	intake: 'intake.vn.intake',
-	accept: 'accept.vn.intake',
-	refuse: 'refuse.vn.intake',
-})
+export const VENEER_INTAKE_EVENTS: Readonly<Record<keyof VeneerIntakeEventMap, string>> =
+	Object.freeze({
+		intake: 'intake.vn.intake',
+		accept: 'accept.vn.intake',
+		refuse: 'refuse.vn.intake',
+	})
 
 /**
  * Matches normalized exact MIME spelling with HTTP token punctuation and no parameters.
@@ -470,43 +509,47 @@ export const INTAKE_EVENTS: Readonly<Record<keyof IntakeEventMap, string>> = Obj
  * @example
  * INTAKE_MIME.test('application/x-review~draft') // true
  */
-export const INTAKE_MIME =
+export const VENEER_INTAKE_MIME =
 	/^(?!\*\/|[^/]+\/\*$)[a-z0-9!#$%&'*+.^_`|~-]+\/[a-z0-9!#$%&'*+.^_`|~-]+$(?![\s\S])/u
 
 /** Maps pane interaction hooks to their wire events. */
-export const SPLITTER_EVENTS: Readonly<Record<keyof SplitterEventMap, string>> = Object.freeze({
-	start: 'start.vn.splitter',
-	resize: 'resize.vn.splitter',
-	change: 'change.vn.splitter',
-	end: 'end.vn.splitter',
-})
+export const VENEER_SPLITTER_EVENTS: Readonly<Record<keyof VeneerSplitterEventMap, string>> =
+	Object.freeze({
+		start: 'start.vn.splitter',
+		resize: 'resize.vn.splitter',
+		change: 'change.vn.splitter',
+		end: 'end.vn.splitter',
+	})
 
 /** Maps column-width interaction hooks to their wire events. */
-export const RESIZER_EVENTS: Readonly<Record<keyof ResizerEventMap, string>> = Object.freeze({
-	start: 'start.vn.resizer',
-	resize: 'resize.vn.resizer',
-	change: 'change.vn.resizer',
-	end: 'end.vn.resizer',
-})
+export const VENEER_RESIZER_EVENTS: Readonly<Record<keyof VeneerResizerEventMap, string>> =
+	Object.freeze({
+		start: 'start.vn.resizer',
+		resize: 'resize.vn.resizer',
+		change: 'change.vn.resizer',
+		end: 'end.vn.resizer',
+	})
 
 /** Supplies the column minimum in CSS pixels and the keyboard percentage step. */
-export const RESIZER_DEFAULTS: Required<Omit<ResizerOptions, 'on'>> = Object.freeze({
+export const VENEER_RESIZER_DEFAULTS: Required<Omit<VeneerResizerOptions, 'on'>> = Object.freeze({
 	min: 48,
 	step: 2,
 })
 
 /** Maps lazy tree hooks to their wire events. */
-export const TREE_EVENTS: Readonly<Record<keyof TreeEventMap, string>> = Object.freeze({
-	request: 'request.vn.tree',
-	load: 'load.vn.tree',
-	error: 'error.vn.tree',
-})
+export const VENEER_TREE_EVENTS: Readonly<Record<keyof VeneerTreeEventMap, string>> = Object.freeze(
+	{
+		request: 'request.vn.tree',
+		load: 'load.vn.tree',
+		error: 'error.vn.tree',
+	},
+)
 
 /** Sets the idle milliseconds that clear a tree's typeahead prefix. */
-export const TREE_SETTLE = 500
+export const VENEER_TREE_SETTLE = 500
 
 /** Supplies expanded pane bounds and physical interaction defaults. */
-export const SPLITTER_DEFAULTS: Required<Omit<SplitterOptions, 'on'>> = Object.freeze({
+export const VENEER_SPLITTER_DEFAULTS: Required<Omit<VeneerSplitterOptions, 'on'>> = Object.freeze({
 	size: 50,
 	min: 10,
 	max: 90,
@@ -516,46 +559,51 @@ export const SPLITTER_DEFAULTS: Required<Omit<SplitterOptions, 'on'>> = Object.f
 })
 
 /** Maps autocomplete hooks to their wire events. */
-export const AUTOCOMPLETE_EVENTS: Readonly<Record<keyof AutocompleteEventMap, string>> =
-	Object.freeze({
-		select: 'select.vn.autocomplete',
-		query: 'query.vn.autocomplete',
-		change: 'change.vn.autocomplete',
-	})
+export const VENEER_AUTOCOMPLETE_EVENTS: Readonly<
+	Record<keyof VeneerAutocompleteEventMap, string>
+> = Object.freeze({
+	select: 'select.vn.autocomplete',
+	query: 'query.vn.autocomplete',
+	change: 'change.vn.autocomplete',
+})
 
 /** Supplies autocomplete options with the default status sentence and no initial hooks. */
-export const AUTOCOMPLETE_DEFAULTS: AutocompleteOptions = Object.freeze({})
+export const VENEER_AUTOCOMPLETE_DEFAULTS: VeneerAutocompleteOptions = Object.freeze({})
 
 /** Maps token change hooks to their wire events. */
-export const TAGS_EVENTS: Readonly<Record<keyof TagsEventMap, string>> = Object.freeze({
-	change: 'change.vn.tags',
-})
+export const VENEER_TAGGER_EVENTS: Readonly<Record<keyof VeneerTaggerEventMap, string>> =
+	Object.freeze({
+		change: 'change.vn.tags',
+	})
 
 /** Sets the milliseconds a listbox waits after its last filter before writing the status sentence. */
-export const LISTBOX_SETTLE = 500
+export const VENEER_LISTBOX_SETTLE = 500
 
 /** Maps palette hooks to their wire events. */
-export const PALETTE_EVENTS: Readonly<Record<keyof PaletteEventMap, string>> = Object.freeze({
-	select: 'select.vn.palette',
-})
+export const VENEER_PALETTE_EVENTS: Readonly<Record<keyof VeneerPaletteEventMap, string>> =
+	Object.freeze({
+		select: 'select.vn.palette',
+	})
 
 /** Supplies palette options with no shortcut, the default status sentence, and no initial hooks. */
-export const PALETTE_DEFAULTS: PaletteOptions = Object.freeze({})
+export const VENEER_PALETTE_DEFAULTS: VeneerPaletteOptions = Object.freeze({})
 
 /** Sets how many chosen options a palette's recent group lists, most recent first. */
-export const PALETTE_RECENT = 5
+export const VENEER_PALETTE_RECENT = 5
 
 /** Sets the minimum pointer travel allowance between an opted-in trigger and its tip, in milliseconds. */
-export const TIP_HOVER_DELAY = 100
+export const BOOTSTRAP_TIP_HOVER_DELAY = 100
 
 /** Maps combobox hooks to their wire events. */
-export const COMBOBOX_EVENTS: Readonly<Record<keyof ComboboxEventMap, string>> = Object.freeze({
-	query: 'query.vn.combobox',
-	select: 'select.vn.combobox',
-	change: 'change.vn.combobox',
-})
+export const VENEER_COMBOBOX_EVENTS: Readonly<Record<keyof VeneerComboboxEventMap, string>> =
+	Object.freeze({
+		query: 'query.vn.combobox',
+		select: 'select.vn.combobox',
+		change: 'change.vn.combobox',
+	})
 
 /** Supplies combobox options with the default refusal message and no initial hooks. */
-export const COMBOBOX_DEFAULTS: Required<Pick<ComboboxOptions, 'message'>> = Object.freeze({
-	message: 'Choose an option from the list.',
-})
+export const VENEER_COMBOBOX_DEFAULTS: Required<Pick<VeneerComboboxOptions, 'message'>> =
+	Object.freeze({
+		message: 'Choose an option from the list.',
+	})

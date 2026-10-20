@@ -1,6 +1,11 @@
-import type { ScrollspyInterface } from '@src/browser'
+import type { BootstrapScrollspyInterface } from '@src/browser'
 import type { PageInterface } from './types.js'
-import { Registry, TIP_EVENTS, createPopoverPlugin, createScrollspy } from '@src/browser'
+import {
+	VeneerRegistry,
+	BOOTSTRAP_TIP_EVENTS,
+	createBootstrapPopoverPlugin,
+	createBootstrapScrollspy,
+} from '@src/browser'
 
 /**
  * Composes the engineering journal page over the shared scope's popover, relative time, copy, and
@@ -16,7 +21,7 @@ export class Article implements PageInterface {
 	readonly #stage: HTMLElement
 	readonly #link: HTMLInputElement
 	readonly #copy: HTMLButtonElement
-	readonly #spy: ScrollspyInterface
+	readonly #spy: BootstrapScrollspyInterface
 	readonly #lifetime = new AbortController()
 
 	/**
@@ -35,7 +40,7 @@ export class Article implements PageInterface {
 		this.#stage = stage
 		this.#link = link
 		this.#copy = copy
-		this.#spy = createScrollspy(body, { edges: true })
+		this.#spy = createBootstrapScrollspy(body, { edges: true })
 		const settings = { signal: this.#lifetime.signal }
 		stage.addEventListener(
 			'click',
@@ -74,15 +79,15 @@ export class Article implements PageInterface {
 	// footnote never hides the next. A close that arrives while a footnote is still opening waits
 	// for the opening to finish and then hides it, so the person's request is kept, not dropped.
 	#dismiss(keep: Element | null): void {
-		const registry = new Registry(this.#stage.ownerDocument)
+		const registry = new VeneerRegistry(this.#stage.ownerDocument)
 		for (const trigger of this.#stage.querySelectorAll<HTMLElement>('[data-bs-toggle="popover"]')) {
 			if (trigger === keep) continue
-			const popover = registry.component(createPopoverPlugin(), trigger)
+			const popover = registry.component(createBootstrapPopoverPlugin(), trigger)
 			if (popover === undefined) continue
 			if (popover.phase === 'shown') popover.hide()
 			else if (popover.phase === 'showing')
 				trigger.addEventListener(
-					TIP_EVENTS.popover.open,
+					BOOTSTRAP_TIP_EVENTS.popover.open,
 					() => {
 						if (popover.phase === 'shown') popover.hide()
 					},

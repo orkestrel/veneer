@@ -8,61 +8,61 @@ import {
 import { createRecorder, waitForCondition, requireValue } from '@orkestrel/test'
 import { build, render } from '@orkestrel/test/browser'
 import {
-	createButtonPlugin,
-	createPopoverPlugin,
-	createTooltipPlugin,
+	createBootstrapButtonPlugin,
+	createBootstrapPopoverPlugin,
+	createBootstrapTooltipPlugin,
 	createVeneer,
-	createModal,
-	createOffcanvas,
-	Button,
+	createBootstrapModal,
+	createBootstrapOffcanvas,
+	BootstrapButton,
 	Veneer,
-	Registry,
+	VeneerRegistry,
 	buildPlugin,
 	createBootstrapPlugins,
-	createModalPlugin,
-	COPIER_EVENTS,
-	Copier,
-	createCopier,
-	createCopierPlugin,
-	CONFIRM_EVENTS,
-	Confirm,
-	createConfirm,
-	createConfirmPlugin,
-	DRAG_EVENTS,
-	Drag,
-	createDrag,
-	createDragPlugin,
-	FULLSCREEN_EVENTS,
-	Fullscreen,
-	createFullscreen,
-	createFullscreenPlugin,
+	createBootstrapModalPlugin,
+	VENEER_COPIER_EVENTS,
+	VeneerCopier,
+	createVeneerCopier,
+	createVeneerCopierPlugin,
+	VENEER_CONFIRM_EVENTS,
+	VeneerConfirm,
+	createVeneerConfirm,
+	createVeneerConfirmPlugin,
+	VENEER_DRAG_EVENTS,
+	VeneerDrag,
+	createVeneerDrag,
+	createVeneerDragPlugin,
+	VENEER_FULLSCREEN_EVENTS,
+	VeneerFullscreen,
+	createVeneerFullscreen,
+	createVeneerFullscreenPlugin,
 	VeneerForm,
-	FORM_EVENTS,
+	VENEER_FORM_EVENTS,
 	createVeneerForm,
-	createFormPlugin,
+	createVeneerFormPlugin,
 	createVeneerTable,
-	createTablePlugin,
+	createVeneerTablePlugin,
 	VeneerTable,
-	TABLE_EVENTS,
-	Time,
-	createTime,
-	createTimePlugin,
-	WAKE_EVENTS,
-	Wake,
-	createWake,
-	createWakePlugin,
-	AUTOCOMPLETE_EVENTS,
-	Autocomplete,
-	createAutocomplete,
-	createAutocompletePlugin,
-	PALETTE_EVENTS,
-	Palette,
-	createPalette,
-	createPalettePlugin,
-	COMBOBOX_EVENTS,
-	Combobox,
-	createCombobox,
-	createComboboxPlugin,
+	VENEER_TABLE_EVENTS,
+	VeneerTime,
+	createVeneerTime,
+	createVeneerTimePlugin,
+	VENEER_WAKE_EVENTS,
+	VeneerWake,
+	createVeneerWake,
+	createVeneerWakePlugin,
+	VENEER_AUTOCOMPLETE_EVENTS,
+	VeneerAutocomplete,
+	createVeneerAutocomplete,
+	createVeneerAutocompletePlugin,
+	VENEER_PALETTE_EVENTS,
+	VeneerPalette,
+	createVeneerPalette,
+	createVeneerPalettePlugin,
+	VENEER_COMBOBOX_EVENTS,
+	VeneerCombobox,
+	createVeneerCombobox,
+	createVeneerComboboxPlugin,
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 
@@ -84,7 +84,7 @@ describe('engine boot factory', () => {
 			for (const button of root.querySelectorAll('button')) button.click()
 			window.dispatchEvent(new Event('load'))
 			expect(root.innerHTML).toBe(before)
-			const registry = new Registry(document)
+			const registry = new VeneerRegistry(document)
 			for (const plugin of createBootstrapPlugins())
 				for (const host of root.querySelectorAll<HTMLElement>('*'))
 					expect(registry.component(plugin, host)).toBeUndefined()
@@ -97,12 +97,14 @@ describe('engine boot factory', () => {
 	})
 	it('executes the guide composition with individual plugins and a default-list replacement', () => {
 		const root = document.createElement('section')
-		const selected = createVeneer(root, { plugins: [createButtonPlugin(), createModalPlugin()] })
+		const selected = createVeneer(root, {
+			plugins: [createBootstrapButtonPlugin(), createBootstrapModalPlugin()],
+		})
 		selected.destroy()
 		const replacement = buildPlugin({
 			name: 'button',
-			is: createButtonPlugin().is,
-			create: (element, context) => new Button(element, context),
+			is: createBootstrapButtonPlugin().is,
+			create: (element, context) => new BootstrapButton(element, context),
 			routes: [
 				{
 					event: 'click',
@@ -139,12 +141,14 @@ describe('engine boot factory', () => {
 		const toggle = root.querySelector<HTMLElement>('[data-bs-toggle="button"]')
 		const tip = root.querySelector<HTMLElement>('[data-bs-toggle="tooltip"]')
 		if (!host || !toggle || !tip) throw new Error('Missing factory fixture')
-		const modal = createModal(host)
+		const modal = createBootstrapModal(host)
 		try {
 			toggle.click()
 			expect(toggle.classList.contains('active')).toBe(false)
 			expect(tip.getAttribute('title')).toBe('Hint')
-			expect(new Registry(document).component(createTooltipPlugin(), tip)).toBeUndefined()
+			expect(
+				new VeneerRegistry(document).component(createBootstrapTooltipPlugin(), tip),
+			).toBeUndefined()
 		} finally {
 			modal.destroy()
 			root.remove()
@@ -172,24 +176,24 @@ describe('engine boot factory', () => {
 		const popover = build('button', { attributes: { 'data-bs-toggle': 'popover', title: 'Help' } })
 		root.append(tooltip, popover)
 		document.body.append(root)
-		const registry = new Registry(document)
-		const without = createVeneer(root, { plugins: [createButtonPlugin()] })
+		const registry = new VeneerRegistry(document)
+		const without = createVeneer(root, { plugins: [createBootstrapButtonPlugin()] })
 		try {
-			expect(registry.component(createTooltipPlugin(), tooltip)).toBeUndefined()
-			expect(registry.component(createPopoverPlugin(), popover)).toBeUndefined()
+			expect(registry.component(createBootstrapTooltipPlugin(), tooltip)).toBeUndefined()
+			expect(registry.component(createBootstrapPopoverPlugin(), popover)).toBeUndefined()
 		} finally {
 			without.destroy()
 		}
 		const withTips = createVeneer(root, {
 			plugins: [
-				createButtonPlugin(),
-				createTooltipPlugin({ boot: true }),
-				createPopoverPlugin({ boot: true }),
+				createBootstrapButtonPlugin(),
+				createBootstrapTooltipPlugin({ boot: true }),
+				createBootstrapPopoverPlugin({ boot: true }),
 			],
 		})
 		try {
-			expect(registry.component(createTooltipPlugin(), tooltip)).toBeDefined()
-			expect(registry.component(createPopoverPlugin(), popover)).toBeDefined()
+			expect(registry.component(createBootstrapTooltipPlugin(), tooltip)).toBeDefined()
+			expect(registry.component(createBootstrapPopoverPlugin(), popover)).toBeDefined()
 		} finally {
 			withTips.destroy()
 			root.remove()
@@ -201,8 +205,8 @@ describe('engine boot factory', () => {
 		const clicks = createRecorder<readonly []>()
 		const replacement = buildPlugin({
 			name: 'button',
-			is: createButtonPlugin().is,
-			create: (element, context) => new Button(element, context),
+			is: createBootstrapButtonPlugin().is,
+			create: (element, context) => new BootstrapButton(element, context),
 			routes: [
 				{ event: 'click', selector: '[data-bs-toggle="button"]', execute: () => clicks.handler() },
 			],
@@ -231,7 +235,7 @@ describe('engine boot factory', () => {
 			const opener = build('button', { text: 'Open' })
 			document.body.append(opener, element)
 			const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
-			const factory = plugin === 'modal' ? createModal : createOffcanvas
+			const factory = plugin === 'modal' ? createBootstrapModal : createBootstrapOffcanvas
 			const open = createRecorder<readonly [Event]>()
 			let veto = true
 			const component = factory(element, {
@@ -302,45 +306,45 @@ describe('engine boot factory', () => {
 
 it('settles one configured lifetime and replaces it after destruction', () => {
 	const host = document.createElement('pre')
-	const plugin = createCopierPlugin()
-	const automatic = plugin.create(host, new Registry(document))
+	const plugin = createVeneerCopierPlugin()
+	const automatic = plugin.create(host, new VeneerRegistry(document))
 	const first = createRecorder<readonly [Event]>()
 	const second = createRecorder<readonly [Event]>()
-	const configured = createCopier(host, { on: { copy: first.handler } })
+	const configured = createVeneerCopier(host, { on: { copy: first.handler } })
 	try {
 		expect(automatic.destroyed).toBe(true)
-		expect(configured).toBeInstanceOf(Copier)
-		expect(createCopier(host)).toBe(configured)
-		expect(createCopier(host, { on: { copy: second.handler } })).toBe(configured)
-		host.dispatchEvent(new Event(COPIER_EVENTS.copy))
+		expect(configured).toBeInstanceOf(VeneerCopier)
+		expect(createVeneerCopier(host)).toBe(configured)
+		expect(createVeneerCopier(host, { on: { copy: second.handler } })).toBe(configured)
+		host.dispatchEvent(new Event(VENEER_COPIER_EVENTS.copy))
 		expect(first.count).toBe(1)
 		expect(second.count).toBe(0)
 	} finally {
 		configured.destroy()
 	}
-	const replacement = createCopier(host)
+	const replacement = createVeneerCopier(host)
 	expect(replacement).not.toBe(configured)
 	replacement.destroy()
 })
 
 it('settles one configured confirmation and replaces it after destruction', () => {
 	const button = document.createElement('button')
-	const automatic = createConfirmPlugin().create(button, new Registry(document))
+	const automatic = createVeneerConfirmPlugin().create(button, new VeneerRegistry(document))
 	const first = createRecorder<readonly [Event]>()
 	const second = createRecorder<readonly [Event]>()
-	const configured = createConfirm(button, { on: { arm: first.handler } })
+	const configured = createVeneerConfirm(button, { on: { arm: first.handler } })
 	try {
 		expect(automatic.destroyed).toBe(true)
-		expect(configured).toBeInstanceOf(Confirm)
-		expect(createConfirm(button)).toBe(configured)
-		expect(createConfirm(button, { on: { arm: second.handler } })).toBe(configured)
-		button.dispatchEvent(new Event(CONFIRM_EVENTS.arm))
+		expect(configured).toBeInstanceOf(VeneerConfirm)
+		expect(createVeneerConfirm(button)).toBe(configured)
+		expect(createVeneerConfirm(button, { on: { arm: second.handler } })).toBe(configured)
+		button.dispatchEvent(new Event(VENEER_CONFIRM_EVENTS.arm))
 		expect(first.count).toBe(1)
 		expect(second.count).toBe(0)
 	} finally {
 		configured.destroy()
 	}
-	const replacement = createConfirm(button)
+	const replacement = createVeneerConfirm(button)
 	expect(replacement).not.toBe(configured)
 	replacement.destroy()
 })
@@ -349,18 +353,18 @@ it('settles one configured lifetime and removes only its owned output on destruc
 	const host = document.createElement('div')
 	host.innerHTML = '<div draggable="true" tabindex="0">First</div><output>Authored</output>'
 	document.body.append(host)
-	const automatic = createDragPlugin().create(host, new Registry(document))
+	const automatic = createVeneerDragPlugin().create(host, new VeneerRegistry(document))
 	const first = createRecorder<readonly [Event]>()
 	const second = createRecorder<readonly [Event]>()
-	const configured = createDrag(host, { on: { start: first.handler } })
+	const configured = createVeneerDrag(host, { on: { start: first.handler } })
 	try {
 		expect(automatic.destroyed).toBe(true)
-		expect(configured).toBeInstanceOf(Drag)
-		expect(createDrag(host)).toBe(configured)
-		expect(createDrag(host, { on: { start: second.handler } })).toBe(configured)
+		expect(configured).toBeInstanceOf(VeneerDrag)
+		expect(createVeneerDrag(host)).toBe(configured)
+		expect(createVeneerDrag(host, { on: { start: second.handler } })).toBe(configured)
 		expect(host.querySelectorAll('output')).toHaveLength(1)
 		expect(host.nextElementSibling?.tagName).toBe('OUTPUT')
-		host.dispatchEvent(new Event(DRAG_EVENTS.start))
+		host.dispatchEvent(new Event(VENEER_DRAG_EVENTS.start))
 		expect(first.count).toBe(1)
 		expect(second.count).toBe(0)
 	} finally {
@@ -371,31 +375,31 @@ it('settles one configured lifetime and removes only its owned output on destruc
 	expect(host.nextElementSibling).toBeNull()
 	host.remove()
 	expect(host.querySelector('[draggable]')?.getAttribute('draggable')).toBe('true')
-	expect(new Registry(document).component(createDragPlugin(), host)).toBeUndefined()
-	const replacement = createDrag(host)
+	expect(new VeneerRegistry(document).component(createVeneerDragPlugin(), host)).toBeUndefined()
+	const replacement = createVeneerDrag(host)
 	expect(replacement).not.toBe(configured)
 	replacement.destroy()
 })
 
 it('settles one configured lifetime and replaces it after destruction', () => {
 	const host = document.createElement('pre')
-	const plugin = createFullscreenPlugin()
-	const automatic = plugin.create(host, new Registry(document))
+	const plugin = createVeneerFullscreenPlugin()
+	const automatic = plugin.create(host, new VeneerRegistry(document))
 	const first = createRecorder<readonly [Event]>()
 	const second = createRecorder<readonly [Event]>()
-	const configured = createFullscreen(host, { on: { enter: first.handler } })
+	const configured = createVeneerFullscreen(host, { on: { enter: first.handler } })
 	try {
 		expect(automatic.destroyed).toBe(true)
-		expect(configured).toBeInstanceOf(Fullscreen)
-		expect(createFullscreen(host)).toBe(configured)
-		expect(createFullscreen(host, { on: { enter: second.handler } })).toBe(configured)
-		host.dispatchEvent(new Event(FULLSCREEN_EVENTS.enter))
+		expect(configured).toBeInstanceOf(VeneerFullscreen)
+		expect(createVeneerFullscreen(host)).toBe(configured)
+		expect(createVeneerFullscreen(host, { on: { enter: second.handler } })).toBe(configured)
+		host.dispatchEvent(new Event(VENEER_FULLSCREEN_EVENTS.enter))
 		expect(first.count).toBe(1)
 		expect(second.count).toBe(0)
 	} finally {
 		configured.destroy()
 	}
-	const replacement = createFullscreen(host)
+	const replacement = createVeneerFullscreen(host)
 	expect(replacement).not.toBe(configured)
 	replacement.destroy()
 })
@@ -403,7 +407,7 @@ it('settles one configured lifetime and replaces it after destruction', () => {
 it('settles one configured form lifetime without transferring document ownership', () => {
 	const host = document.createElement('form')
 	const model = createAdapterFormDocument()
-	const automatic = createFormPlugin(() => model).create(host, new Registry(document))
+	const automatic = createVeneerFormPlugin(() => model).create(host, new VeneerRegistry(document))
 	const first = createRecorder<readonly [Event]>()
 	const second = createRecorder<readonly [Event]>()
 	const configured = createVeneerForm(host, model, { on: { dirty: first.handler } })
@@ -412,7 +416,7 @@ it('settles one configured form lifetime without transferring document ownership
 		expect(configured).toBeInstanceOf(VeneerForm)
 		expect(createVeneerForm(host, model)).toBe(configured)
 		expect(createVeneerForm(host, model, { on: { dirty: second.handler } })).toBe(configured)
-		host.dispatchEvent(new Event(FORM_EVENTS.dirty))
+		host.dispatchEvent(new Event(VENEER_FORM_EVENTS.dirty))
 		expect(first.count).toBe(1)
 		expect(second.count).toBe(0)
 		const other = createAdapterFormDocument()
@@ -431,7 +435,10 @@ it('settles one configured form lifetime without transferring document ownership
 	replacement.destroy()
 	expect(model.status).toBe('editing')
 	expect(() =>
-		createFormPlugin(() => model).create(document.createElement('div'), new Registry(document)),
+		createVeneerFormPlugin(() => model).create(
+			document.createElement('div'),
+			new VeneerRegistry(document),
+		),
 	).toThrow('The form host must be a native form')
 	model.destroy()
 })
@@ -442,7 +449,7 @@ it('settles a configured table lifetime and rejects another borrowed document', 
 	)
 	const host = requireValue(root.querySelector('table'))
 	const model = createAdapterTableDocument(host)
-	const automatic = createTablePlugin(() => model).create(host, new Registry(document))
+	const automatic = createVeneerTablePlugin(() => model).create(host, new VeneerRegistry(document))
 	const first = createRecorder<readonly [Event]>()
 	const second = createRecorder<readonly [Event]>()
 	const configured = createVeneerTable(host, model, { on: { sort: first.handler } })
@@ -453,7 +460,7 @@ it('settles a configured table lifetime and rejects another borrowed document', 
 		expect(createVeneerTable(host, model, { on: { sort: second.handler } })).toBe(configured)
 		requireValue(host.querySelector('button')).click()
 		expect(first.count).toBe(1)
-		expect(first.calls[0]?.[0].type).toBe(TABLE_EVENTS.sort)
+		expect(first.calls[0]?.[0].type).toBe(VENEER_TABLE_EVENTS.sort)
 		expect(second.count).toBe(0)
 		const other = createAdapterTableDocument(host)
 		try {
@@ -471,7 +478,10 @@ it('settles a configured table lifetime and rejects another borrowed document', 
 	replacement.destroy()
 	expect(() => model.sort.set({ column: '0', direction: 'ascending' })).not.toThrow()
 	expect(() =>
-		createTablePlugin(() => model).create(document.createElement('div'), new Registry(document)),
+		createVeneerTablePlugin(() => model).create(
+			document.createElement('div'),
+			new VeneerRegistry(document),
+		),
 	).toThrow('The table host must be a native table')
 	model.destroy()
 })
@@ -492,57 +502,62 @@ it('propagates explicit authored table structure and cell refusals', () => {
 it('settles a configured lifetime and replaces it after destruction', () => {
 	const host = document.createElement('time')
 	host.dateTime = new Date().toISOString()
-	const automatic = createTimePlugin().create(host, new Registry(document))
+	const automatic = createVeneerTimePlugin().create(host, new VeneerRegistry(document))
 	const changes = createRecorder<readonly [Event]>()
-	const configured = createTime(host, { on: { change: changes.handler } })
+	const configured = createVeneerTime(host, { on: { change: changes.handler } })
 	try {
 		expect(automatic.destroyed).toBe(true)
-		expect(configured).toBeInstanceOf(Time)
-		expect(createTime(host)).toBe(configured)
+		expect(configured).toBeInstanceOf(VeneerTime)
+		expect(createVeneerTime(host)).toBe(configured)
 	} finally {
 		configured.destroy()
 	}
-	const replacement = createTime(host)
+	const replacement = createVeneerTime(host)
 	expect(replacement).not.toBe(configured)
 	replacement.destroy()
 })
 
 it('settles one configured lifetime and replaces it after destruction', () => {
 	const host = document.createElement('pre')
-	const plugin = createWakePlugin()
-	const automatic = plugin.create(host, new Registry(document))
+	const plugin = createVeneerWakePlugin()
+	const automatic = plugin.create(host, new VeneerRegistry(document))
 	const first = createRecorder<readonly [Event]>()
 	const second = createRecorder<readonly [Event]>()
-	const configured = createWake(host, { on: { acquire: first.handler } })
+	const configured = createVeneerWake(host, { on: { acquire: first.handler } })
 	try {
 		expect(automatic.destroyed).toBe(true)
-		expect(configured).toBeInstanceOf(Wake)
-		expect(createWake(host)).toBe(configured)
-		expect(createWake(host, { on: { acquire: second.handler } })).toBe(configured)
-		host.dispatchEvent(new Event(WAKE_EVENTS.acquire))
+		expect(configured).toBeInstanceOf(VeneerWake)
+		expect(createVeneerWake(host)).toBe(configured)
+		expect(createVeneerWake(host, { on: { acquire: second.handler } })).toBe(configured)
+		host.dispatchEvent(new Event(VENEER_WAKE_EVENTS.acquire))
 		expect(first.count).toBe(1)
 		expect(second.count).toBe(0)
 	} finally {
 		configured.destroy()
 	}
-	const replacement = createWake(host)
+	const replacement = createVeneerWake(host)
 	expect(replacement).not.toBe(configured)
 	replacement.destroy()
 })
 
 it('replaces a markup-built autocomplete with explicit hooks and keeps the configured lifetime', () => {
 	const fixture = renderListboxFixture()
-	const automatic = createAutocompletePlugin().create(fixture.host, new Registry(document))
+	const automatic = createVeneerAutocompletePlugin().create(
+		fixture.host,
+		new VeneerRegistry(document),
+	)
 	const first = createRecorder<readonly [Event]>()
 	const second = createRecorder<readonly [Event]>()
-	const configured = createAutocomplete(fixture.host, { on: { select: first.handler } })
+	const configured = createVeneerAutocomplete(fixture.host, { on: { select: first.handler } })
 	try {
 		expect(automatic.destroyed).toBe(true)
-		expect(configured).toBeInstanceOf(Autocomplete)
+		expect(configured).toBeInstanceOf(VeneerAutocomplete)
 		expect(fixture.host.querySelectorAll('output')).toHaveLength(1)
-		expect(createAutocomplete(fixture.host)).toBe(configured)
-		expect(createAutocomplete(fixture.host, { on: { select: second.handler } })).toBe(configured)
-		fixture.host.dispatchEvent(new Event(AUTOCOMPLETE_EVENTS.select))
+		expect(createVeneerAutocomplete(fixture.host)).toBe(configured)
+		expect(createVeneerAutocomplete(fixture.host, { on: { select: second.handler } })).toBe(
+			configured,
+		)
+		fixture.host.dispatchEvent(new Event(VENEER_AUTOCOMPLETE_EVENTS.select))
 		expect(first.count).toBe(1)
 		expect(second.count).toBe(0)
 	} finally {
@@ -550,7 +565,7 @@ it('replaces a markup-built autocomplete with explicit hooks and keeps the confi
 	}
 	expect(fixture.host.querySelectorAll('output')).toHaveLength(0)
 	expect(fixture.input.hasAttribute('role')).toBe(false)
-	const replacement = createAutocomplete(fixture.host)
+	const replacement = createVeneerAutocomplete(fixture.host)
 	expect(replacement).not.toBe(configured)
 	replacement.destroy()
 	fixture.root.remove()
@@ -558,33 +573,37 @@ it('replaces a markup-built autocomplete with explicit hooks and keeps the confi
 
 it('replaces a markup-built palette with explicit hooks, keeps the configured lifetime, and refuses a host that is not a modal', () => {
 	const fixture = renderPaletteFixture()
-	const automatic = createPalettePlugin().create(fixture.host, new Registry(document))
+	const automatic = createVeneerPalettePlugin().create(fixture.host, new VeneerRegistry(document))
 	const first = createRecorder<readonly [Event]>()
 	const second = createRecorder<readonly [Event]>()
-	const configured = createPalette(fixture.host, { key: 'k', on: { select: first.handler } })
+	const configured = createVeneerPalette(fixture.host, { key: 'k', on: { select: first.handler } })
 	const plain = document.createElement('div')
 	plain.setAttribute('data-vn-palette', '')
 	document.body.append(plain)
 	try {
 		expect(automatic.destroyed).toBe(true)
 		expect(automatic.modal.destroyed).toBe(true)
-		expect(configured).toBeInstanceOf(Palette)
+		expect(configured).toBeInstanceOf(VeneerPalette)
 		expect(configured.modal.destroyed).toBe(false)
 		expect(fixture.host.querySelectorAll('output')).toHaveLength(1)
-		expect(createPalette(fixture.host)).toBe(configured)
-		expect(createPalette(fixture.host, { on: { select: second.handler } })).toBe(configured)
-		fixture.host.dispatchEvent(new Event(PALETTE_EVENTS.select))
+		expect(createVeneerPalette(fixture.host)).toBe(configured)
+		expect(createVeneerPalette(fixture.host, { on: { select: second.handler } })).toBe(configured)
+		fixture.host.dispatchEvent(new Event(VENEER_PALETTE_EVENTS.select))
 		expect(first.count).toBe(1)
 		expect(second.count).toBe(0)
-		expect(() => createPalette(plain)).toThrow(expect.objectContaining({ code: 'PALETTE_MODAL' }))
-		expect(new Registry(document).component(createModalPlugin(), plain)).toBeUndefined()
+		expect(() => createVeneerPalette(plain)).toThrow(
+			expect.objectContaining({ code: 'PALETTE_MODAL' }),
+		)
+		expect(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), plain),
+		).toBeUndefined()
 	} finally {
 		configured.destroy()
 		plain.remove()
 	}
 	expect(fixture.host.querySelectorAll('output')).toHaveLength(0)
 	expect(fixture.input.hasAttribute('aria-keyshortcuts')).toBe(false)
-	const replacement = createPalette(fixture.host, { key: 'k' })
+	const replacement = createVeneerPalette(fixture.host, { key: 'k' })
 	expect(replacement).not.toBe(configured)
 	replacement.destroy()
 	fixture.root.remove()
@@ -592,18 +611,18 @@ it('replaces a markup-built palette with explicit hooks, keeps the configured li
 
 it('replaces a markup-built combobox with explicit hooks and keeps the configured lifetime', () => {
 	const fixture = renderComboboxFixture({ value: 'kiel' })
-	const automatic = createComboboxPlugin().create(fixture.host, new Registry(document))
+	const automatic = createVeneerComboboxPlugin().create(fixture.host, new VeneerRegistry(document))
 	const first = createRecorder<readonly [Event]>()
 	const second = createRecorder<readonly [Event]>()
-	const configured = createCombobox(fixture.host, { on: { select: first.handler } })
+	const configured = createVeneerCombobox(fixture.host, { on: { select: first.handler } })
 	try {
 		expect(automatic.destroyed).toBe(true)
-		expect(configured).toBeInstanceOf(Combobox)
+		expect(configured).toBeInstanceOf(VeneerCombobox)
 		expect(fixture.host.querySelectorAll('output')).toHaveLength(1)
 		expect(fixture.listbox.querySelectorAll('[data-vn-value="kiel"]')).toHaveLength(1)
-		expect(createCombobox(fixture.host)).toBe(configured)
-		expect(createCombobox(fixture.host, { on: { select: second.handler } })).toBe(configured)
-		fixture.host.dispatchEvent(new Event(COMBOBOX_EVENTS.select))
+		expect(createVeneerCombobox(fixture.host)).toBe(configured)
+		expect(createVeneerCombobox(fixture.host, { on: { select: second.handler } })).toBe(configured)
+		fixture.host.dispatchEvent(new Event(VENEER_COMBOBOX_EVENTS.select))
 		expect(first.count).toBe(1)
 		expect(second.count).toBe(0)
 	} finally {
@@ -612,7 +631,7 @@ it('replaces a markup-built combobox with explicit hooks and keeps the configure
 	expect(fixture.host.querySelectorAll('output')).toHaveLength(0)
 	expect(fixture.listbox.children).toHaveLength(0)
 	expect(fixture.control.value).toBe('kiel')
-	const replacement = createCombobox(fixture.host)
+	const replacement = createVeneerCombobox(fixture.host)
 	expect(replacement).not.toBe(configured)
 	replacement.destroy()
 	fixture.root.remove()

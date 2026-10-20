@@ -35,35 +35,35 @@ import type {
 	Theme,
 } from './types.js'
 import {
-	ALERT_EVENTS,
-	AUTOCOMPLETE_EVENTS,
-	BUTTON_EVENTS,
-	CAROUSEL_EVENTS,
-	COLLAPSE_EVENTS,
-	COMBOBOX_EVENTS,
-	CONFIRM_EVENTS,
-	COPIER_EVENTS,
-	DRAG_EVENTS,
-	DROPDOWN_EVENTS,
-	FOLLOW_EVENTS,
-	FORM_EVENTS,
-	FULLSCREEN_EVENTS,
-	INTAKE_EVENTS,
-	MODAL_EVENTS,
-	OFFCANVAS_EVENTS,
-	PALETTE_EVENTS,
-	RESIZER_EVENTS,
-	SCROLLSPY_EVENTS,
-	SPLITTER_EVENTS,
-	TABLE_EVENTS,
-	TAB_EVENTS,
-	TAGS_EVENTS,
-	TIME_EVENTS,
-	TIP_EVENTS,
-	TOASTER_EVENTS,
-	TOAST_EVENTS,
-	TREE_EVENTS,
-	WAKE_EVENTS,
+	BOOTSTRAP_ALERT_EVENTS,
+	VENEER_AUTOCOMPLETE_EVENTS,
+	BOOTSTRAP_BUTTON_EVENTS,
+	BOOTSTRAP_CAROUSEL_EVENTS,
+	BOOTSTRAP_COLLAPSE_EVENTS,
+	VENEER_COMBOBOX_EVENTS,
+	VENEER_CONFIRM_EVENTS,
+	VENEER_COPIER_EVENTS,
+	VENEER_DRAG_EVENTS,
+	BOOTSTRAP_DROPDOWN_EVENTS,
+	VENEER_FOLLOW_EVENTS,
+	VENEER_FORM_EVENTS,
+	VENEER_FULLSCREEN_EVENTS,
+	VENEER_INTAKE_EVENTS,
+	BOOTSTRAP_MODAL_EVENTS,
+	BOOTSTRAP_OFFCANVAS_EVENTS,
+	VENEER_PALETTE_EVENTS,
+	VENEER_RESIZER_EVENTS,
+	BOOTSTRAP_SCROLLSPY_EVENTS,
+	VENEER_SPLITTER_EVENTS,
+	VENEER_TABLE_EVENTS,
+	BOOTSTRAP_TAB_EVENTS,
+	VENEER_TAGGER_EVENTS,
+	VENEER_TIME_EVENTS,
+	BOOTSTRAP_TIP_EVENTS,
+	VENEER_TOASTER_EVENTS,
+	BOOTSTRAP_TOAST_EVENTS,
+	VENEER_TREE_EVENTS,
+	VENEER_WAKE_EVENTS,
 	createBootstrapPlugins,
 } from '@src/browser'
 
@@ -4087,13 +4087,13 @@ export const ENGINE_ROWS: readonly EngineRow[] = Object.freeze([
 export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	Object.freeze({
 		component: 'Alert',
-		events: ALERT_EVENTS,
+		events: BOOTSTRAP_ALERT_EVENTS,
 		payload: Object.freeze({ close: 'None', remove: 'None' }),
 		cancelable: Object.freeze(['close']),
 	}),
 	Object.freeze({
 		component: 'Autocomplete',
-		events: AUTOCOMPLETE_EVENTS,
+		events: VENEER_AUTOCOMPLETE_EVENTS,
 		payload: Object.freeze({
 			select: 'option, value, label, by',
 			query: 'query, signal',
@@ -4103,13 +4103,13 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	}),
 	Object.freeze({
 		component: 'Button',
-		events: BUTTON_EVENTS,
+		events: BOOTSTRAP_BUTTON_EVENTS,
 		payload: Object.freeze({ toggle: 'active' }),
 		cancelable: Object.freeze([]),
 	}),
 	Object.freeze({
 		component: 'Carousel',
-		events: CAROUSEL_EVENTS,
+		events: BOOTSTRAP_CAROUSEL_EVENTS,
 		payload: Object.freeze({
 			slide: 'related, direction, from, to',
 			change: 'related, direction, from, to',
@@ -4118,19 +4118,19 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	}),
 	Object.freeze({
 		component: 'Clipboard copy',
-		events: COPIER_EVENTS,
+		events: VENEER_COPIER_EVENTS,
 		payload: Object.freeze({ copy: 'text', result: 'text, and error on a failure' }),
 		cancelable: Object.freeze(['copy']),
 	}),
 	Object.freeze({
 		component: 'Collapse',
-		events: COLLAPSE_EVENTS,
+		events: BOOTSTRAP_COLLAPSE_EVENTS,
 		payload: Object.freeze({ show: 'None', open: 'None', hide: 'None', close: 'None' }),
 		cancelable: Object.freeze(['show', 'hide']),
 	}),
 	Object.freeze({
 		component: 'Combobox',
-		events: COMBOBOX_EVENTS,
+		events: VENEER_COMBOBOX_EVENTS,
 		payload: Object.freeze({
 			query: 'query, signal',
 			select: 'option, value, label, by',
@@ -4140,25 +4140,25 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	}),
 	Object.freeze({
 		component: 'Command palette',
-		events: PALETTE_EVENTS,
+		events: VENEER_PALETTE_EVENTS,
 		payload: Object.freeze({ select: 'option, value, label, by' }),
 		cancelable: Object.freeze(['select']),
 	}),
 	Object.freeze({
 		component: 'Confirm',
-		events: CONFIRM_EVENTS,
+		events: VENEER_CONFIRM_EVENTS,
 		payload: Object.freeze({ arm: 'None', disarm: 'None' }),
 		cancelable: Object.freeze([]),
 	}),
 	Object.freeze({
 		component: 'Data table',
-		events: TABLE_EVENTS,
+		events: VENEER_TABLE_EVENTS,
 		payload: Object.freeze({ sort: 'The requested sort orders', render: 'None', error: 'error' }),
 		cancelable: Object.freeze(['sort']),
 	}),
 	Object.freeze({
 		component: 'Dropdown',
-		events: DROPDOWN_EVENTS,
+		events: BOOTSTRAP_DROPDOWN_EVENTS,
 		payload: Object.freeze({
 			show: 'related',
 			open: 'related',
@@ -4169,7 +4169,7 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	}),
 	Object.freeze({
 		component: 'File drop',
-		events: INTAKE_EVENTS,
+		events: VENEER_INTAKE_EVENTS,
 		payload: Object.freeze({
 			intake: 'files, by',
 			accept: 'files, by',
@@ -4179,31 +4179,31 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	}),
 	Object.freeze({
 		component: 'Form state',
-		events: FORM_EVENTS,
+		events: VENEER_FORM_EVENTS,
 		payload: Object.freeze({ dirty: 'None', clean: 'None', render: 'None' }),
 		cancelable: Object.freeze([]),
 	}),
 	Object.freeze({
 		component: 'Fullscreen',
-		events: FULLSCREEN_EVENTS,
+		events: VENEER_FULLSCREEN_EVENTS,
 		payload: Object.freeze({ enter: 'None', exit: 'None', change: 'active', error: 'error' }),
 		cancelable: Object.freeze(['enter', 'exit']),
 	}),
 	Object.freeze({
 		component: 'Input tags',
-		events: TAGS_EVENTS,
+		events: VENEER_TAGGER_EVENTS,
 		payload: Object.freeze({ change: 'The chosen options' }),
 		cancelable: Object.freeze([]),
 	}),
 	Object.freeze({
 		component: 'Log tail',
-		events: FOLLOW_EVENTS,
+		events: VENEER_FOLLOW_EVENTS,
 		payload: Object.freeze({ follow: 'None', leave: 'None' }),
 		cancelable: Object.freeze([]),
 	}),
 	Object.freeze({
 		component: 'Modal',
-		events: MODAL_EVENTS,
+		events: BOOTSTRAP_MODAL_EVENTS,
 		payload: Object.freeze({
 			show: 'related',
 			open: 'related',
@@ -4215,7 +4215,7 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	}),
 	Object.freeze({
 		component: 'Offcanvas',
-		events: OFFCANVAS_EVENTS,
+		events: BOOTSTRAP_OFFCANVAS_EVENTS,
 		payload: Object.freeze({
 			show: 'related',
 			open: 'related',
@@ -4227,7 +4227,7 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	}),
 	Object.freeze({
 		component: 'Popover',
-		events: TIP_EVENTS.popover,
+		events: BOOTSTRAP_TIP_EVENTS.popover,
 		payload: Object.freeze({
 			show: 'None',
 			open: 'None',
@@ -4239,13 +4239,13 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	}),
 	Object.freeze({
 		component: 'Relative time',
-		events: TIME_EVENTS,
+		events: VENEER_TIME_EVENTS,
 		payload: Object.freeze({ change: 'value, unit', error: 'error' }),
 		cancelable: Object.freeze([]),
 	}),
 	Object.freeze({
 		component: 'Resizer',
-		events: RESIZER_EVENTS,
+		events: VENEER_RESIZER_EVENTS,
 		payload: Object.freeze({
 			start: 'column',
 			resize: 'from, to, by',
@@ -4256,13 +4256,13 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	}),
 	Object.freeze({
 		component: 'Scrollspy',
-		events: SCROLLSPY_EVENTS,
+		events: BOOTSTRAP_SCROLLSPY_EVENTS,
 		payload: Object.freeze({ activate: 'related' }),
 		cancelable: Object.freeze([]),
 	}),
 	Object.freeze({
 		component: 'Sortable list',
-		events: DRAG_EVENTS,
+		events: VENEER_DRAG_EVENTS,
 		payload: Object.freeze({
 			start: 'anchor, members',
 			move: 'anchor, members, source, from, to, by',
@@ -4272,7 +4272,7 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	}),
 	Object.freeze({
 		component: 'Splitter',
-		events: SPLITTER_EVENTS,
+		events: VENEER_SPLITTER_EVENTS,
 		payload: Object.freeze({
 			start: 'size',
 			resize: 'from, to, by',
@@ -4283,25 +4283,25 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	}),
 	Object.freeze({
 		component: 'Tab',
-		events: TAB_EVENTS,
+		events: BOOTSTRAP_TAB_EVENTS,
 		payload: Object.freeze({ show: 'related', open: 'related', hide: 'related', close: 'related' }),
 		cancelable: Object.freeze(['show', 'hide']),
 	}),
 	Object.freeze({
 		component: 'Toast',
-		events: TOAST_EVENTS,
+		events: BOOTSTRAP_TOAST_EVENTS,
 		payload: Object.freeze({ show: 'None', open: 'None', hide: 'None', close: 'None' }),
 		cancelable: Object.freeze(['show', 'hide']),
 	}),
 	Object.freeze({
 		component: 'Toast queue',
-		events: TOASTER_EVENTS,
+		events: VENEER_TOASTER_EVENTS,
 		payload: Object.freeze({ admit: 'toast', release: 'toast' }),
 		cancelable: Object.freeze(['admit']),
 	}),
 	Object.freeze({
 		component: 'Tooltip',
-		events: TIP_EVENTS.tooltip,
+		events: BOOTSTRAP_TIP_EVENTS.tooltip,
 		payload: Object.freeze({
 			show: 'None',
 			open: 'None',
@@ -4313,7 +4313,7 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	}),
 	Object.freeze({
 		component: 'Tree',
-		events: TREE_EVENTS,
+		events: VENEER_TREE_EVENTS,
 		payload: Object.freeze({
 			request: 'node, signal, respond',
 			load: 'node, children',
@@ -4323,7 +4323,7 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	}),
 	Object.freeze({
 		component: 'Wake lock',
-		events: WAKE_EVENTS,
+		events: VENEER_WAKE_EVENTS,
 		payload: Object.freeze({ acquire: 'None', release: 'None', change: 'active', error: 'error' }),
 		cancelable: Object.freeze(['acquire', 'release']),
 	}),

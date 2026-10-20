@@ -1,14 +1,19 @@
 import type { FormInterface, FormSubmission } from '@orkestrel/form'
 import type { TableInterface, TableRow } from '@orkestrel/table'
 import type {
-	ConfirmInterface,
-	ResizerInterface,
+	VeneerConfirmInterface,
+	VeneerResizerInterface,
 	VeneerFormInterface,
 	VeneerTableInterface,
 } from '@src/browser'
 import { extractChanges, Form } from '@orkestrel/form'
 import { createTable, filterRows, isTableError, sortRows } from '@orkestrel/table'
-import { createConfirm, createResizer, createVeneerForm, createVeneerTable } from '@src/browser'
+import {
+	createVeneerConfirm,
+	createVeneerResizer,
+	createVeneerForm,
+	createVeneerTable,
+} from '@src/browser'
 import { PRICE_MESSAGES, PRICE_ROWS, PRICE_SCHEMA } from './constants.js'
 import {
 	buildPricePatches,
@@ -46,10 +51,10 @@ export class Prices {
 	readonly #table: TableInterface
 	readonly #document: FormInterface
 	readonly #feedback: ReadonlyMap<string, HTMLElement>
-	readonly #discarding: ConfirmInterface
-	readonly #resetting: ConfirmInterface
+	readonly #discarding: VeneerConfirmInterface
+	readonly #resetting: VeneerConfirmInterface
 	readonly #binding: VeneerTableInterface
-	readonly #resizer: ResizerInterface
+	readonly #resizer: VeneerResizerInterface
 	readonly #adapter: VeneerFormInterface
 	readonly #observer: ResizeObserver
 	readonly #lifetime = new AbortController()
@@ -112,10 +117,10 @@ export class Prices {
 		this.#feedback = new Map(
 			schema.fields.map((field) => [field.name, host.ownerDocument.createElement('div')]),
 		)
-		this.#discarding = createConfirm(discard, {
+		this.#discarding = createVeneerConfirm(discard, {
 			on: { arm: () => this.#paint(), disarm: () => this.#paint() },
 		})
-		this.#resetting = createConfirm(reset, {
+		this.#resetting = createVeneerConfirm(reset, {
 			when: () => this.#changed(),
 			on: { arm: () => this.#paint(), disarm: () => this.#paint() },
 		})
@@ -138,7 +143,7 @@ export class Prices {
 				},
 			},
 		})
-		this.#resizer = createResizer(table)
+		this.#resizer = createVeneerResizer(table)
 		this.#adapter = createVeneerForm(form, this.#document, {
 			binding: {
 				defer: true,

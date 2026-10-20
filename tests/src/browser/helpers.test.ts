@@ -1,4 +1,9 @@
-import type { ComponentContext, ComponentEvent, ModalEventMap, RelatedDetail } from '@src/browser'
+import type {
+	ComponentContext,
+	ComponentEvent,
+	BootstrapModalEventMap,
+	RelatedDetail,
+} from '@src/browser'
 import { readDepartures } from '../../setup.js'
 import {
 	DepartureLedger,
@@ -28,9 +33,9 @@ import {
 	parseAttributes,
 	createVeneer,
 	createBootstrapPlugins,
-	createCollapse,
-	createModal,
-	createOffcanvas,
+	createBootstrapCollapse,
+	createBootstrapModal,
+	createBootstrapOffcanvas,
 	parseTipInput,
 	renderTip,
 	sanitizeMarkup,
@@ -56,8 +61,8 @@ import {
 	buildConfirmIcon,
 	inferCopierPaint,
 	holdWidth,
-	Hold,
-	CONFIRM_ICON,
+	VeneerHold,
+	VENEER_CONFIRM_ICON,
 	resolveClearTargets,
 	isBrowserElement,
 	findNext,
@@ -81,18 +86,18 @@ import {
 	resolvePlacementInsets,
 	resolvePlacementOptions,
 	resolvePlacementOverflow,
-	ALERT_EVENTS,
-	MODAL_EVENTS,
-	OFFCANVAS_EVENTS,
-	Button,
-	Registry,
+	BOOTSTRAP_ALERT_EVENTS,
+	BOOTSTRAP_MODAL_EVENTS,
+	BOOTSTRAP_OFFCANVAS_EVENTS,
+	BootstrapButton,
+	VeneerRegistry,
 	buildPlugin,
-	createButtonPlugin,
+	createBootstrapButtonPlugin,
 	resolvePlugins,
 	resolveDismiss,
 	resolveDropdownToggle,
 	focusDropdownItem,
-	DRAG_SCROLL,
+	VENEER_DRAG_SCROLL,
 	computeScroll,
 	findSlot,
 	projectVeneerClasses,
@@ -254,7 +259,7 @@ describe('touch workaround ownership', () => {
 		expect(icon.getAttribute('focusable')).toBe('false')
 		expect(icon.getAttribute('fill')).toBe('currentColor')
 		expect(icon.getAttribute('viewBox')).toBe('0 0 16 16')
-		expect(icon.querySelector('path')?.getAttribute('d')).toBe(CONFIRM_ICON)
+		expect(icon.querySelector('path')?.getAttribute('d')).toBe(VENEER_CONFIRM_ICON)
 		expect(icon.textContent).toBe('')
 	})
 	it('infers the success class of the same fill for a theme button only', () => {
@@ -286,7 +291,7 @@ describe('touch workaround ownership', () => {
 				const button = requireValue(root.querySelector<HTMLElement>(`#${id}`))
 				const authored = button.getAttribute('style')
 				const width = button.getBoundingClientRect().width
-				const hold = new Hold()
+				const hold = new VeneerHold()
 				holdWidth(button, hold)
 				expect(Number.parseFloat(button.style.minWidth)).toBeCloseTo(width, 3)
 				button.textContent = 'X'
@@ -295,7 +300,7 @@ describe('touch workaround ownership', () => {
 				expect(button.getAttribute('style')).toBe(authored)
 			}
 			const hidden = requireValue(root.querySelector<HTMLElement>('#hidden'))
-			const hold = new Hold()
+			const hold = new VeneerHold()
 			holdWidth(hidden, hold)
 			expect(hidden.hasAttribute('style')).toBe(false)
 			hold.release()
@@ -369,15 +374,15 @@ describe('plugin binding helpers', () => {
 		const created = createRecorder<readonly [HTMLElement]>()
 		const plugin = buildPlugin({
 			name: 'button',
-			is: createButtonPlugin().is,
+			is: createBootstrapButtonPlugin().is,
 			create: (element, context) => {
 				created.handler(element)
-				return new Button(element, context)
+				return new BootstrapButton(element, context)
 			},
 			routes: [{ event: 'click', selector: '[data-host]' }],
 			boot: { selector: '[data-host]' },
 		})
-		const registry = new Registry(document)
+		const registry = new VeneerRegistry(document)
 		try {
 			requireValue(plugin.routes[0]).execute({ trigger: svg, registry })
 			requireValue(plugin.boot).execute({ trigger: svg, registry })
@@ -462,13 +467,13 @@ describe('plugin binding helpers', () => {
 	it('calls plugin construction and route, boot, and clear callbacks with no receiver', () => {
 		const host = build('button')
 		const calls = createRecorder<readonly [string, unknown]>()
-		const registry = new Registry(document)
+		const registry = new VeneerRegistry(document)
 		const plugin = buildPlugin({
 			name: 'button',
-			is: createButtonPlugin().is,
+			is: createBootstrapButtonPlugin().is,
 			create(this: unknown, element, context) {
 				calls.handler('create', this)
-				return new Button(element, context)
+				return new BootstrapButton(element, context)
 			},
 			routes: [
 				{
@@ -522,8 +527,8 @@ describe('plugin binding helpers', () => {
 		const calls = createRecorder<readonly [Element, Event]>()
 		const plugin = buildPlugin({
 			name: 'button',
-			is: createButtonPlugin().is,
-			create: (element, context) => new Button(element, context),
+			is: createBootstrapButtonPlugin().is,
+			create: (element, context) => new BootstrapButton(element, context),
 			routes: [
 				{
 					event: 'click',
@@ -535,7 +540,7 @@ describe('plugin binding helpers', () => {
 				},
 			],
 		})
-		const registry = new Registry(document)
+		const registry = new VeneerRegistry(document)
 		try {
 			const event = new MouseEvent('click', { cancelable: true })
 			const route = requireValue(plugin.routes[0])
@@ -554,8 +559,8 @@ describe('plugin binding helpers', () => {
 			const host = build('button', { classes: 'disabled' })
 			const plugin = buildPlugin({
 				name: 'button',
-				is: createButtonPlugin().is,
-				create: (element, context) => new Button(element, context),
+				is: createBootstrapButtonPlugin().is,
+				create: (element, context) => new BootstrapButton(element, context),
 				routes: [
 					{
 						event: 'click',
@@ -565,7 +570,7 @@ describe('plugin binding helpers', () => {
 					},
 				],
 			})
-			const registry = new Registry(document)
+			const registry = new VeneerRegistry(document)
 			try {
 				requireValue(plugin.routes[0]).execute({ trigger: host, registry })
 				expect(host.classList.contains('active')).toBe(true)
@@ -577,12 +582,12 @@ describe('plugin binding helpers', () => {
 	it('captures route, construction, boot, and clear leaves without freezing caller input', () => {
 		const host = build('button', { classes: 'disabled' })
 		const calls = createRecorder<readonly [string]>()
-		const registry = new Registry(document)
+		const registry = new VeneerRegistry(document)
 		const input = Object.assign({
 			name: 'button',
-			is: createButtonPlugin().is,
-			create: (element: HTMLElement, context: ComponentContext<Button>) =>
-				new Button(element, context),
+			is: createBootstrapButtonPlugin().is,
+			create: (element: HTMLElement, context: ComponentContext<BootstrapButton>) =>
+				new BootstrapButton(element, context),
 			routes: [
 				{
 					event: 'click',
@@ -677,13 +682,13 @@ describe('plugin binding helpers', () => {
 		const trigger = requireValue(root.querySelector<HTMLElement>('a'))
 		const host = requireValue(root.querySelector<HTMLElement>('button'))
 		const calls = createRecorder<readonly [string]>()
-		const registry = new Registry(document)
+		const registry = new VeneerRegistry(document)
 		const plugin = buildPlugin({
 			name: 'button',
-			is: createButtonPlugin().is,
+			is: createBootstrapButtonPlugin().is,
 			create: (element, context) => {
 				calls.handler('create')
-				return new Button(element, context)
+				return new BootstrapButton(element, context)
 			},
 			routes: [
 				{
@@ -731,13 +736,13 @@ describe('plugin binding helpers', () => {
 		}
 	})
 	it('replaces duplicate names in their original position', () => {
-		const first = createButtonPlugin()
+		const first = createBootstrapButtonPlugin()
 		const other = buildPlugin({
 			name: 'notice',
 			is: first.is,
-			create: (element, context) => new Button(element, context),
+			create: (element, context) => new BootstrapButton(element, context),
 		})
-		const replacement = createButtonPlugin()
+		const replacement = createBootstrapButtonPlugin()
 		expect(resolvePlugins([first, other, replacement])).toEqual([replacement, other])
 	})
 	it('resolves dismiss targets and enabled dropdown toggles and focuses visible entries', () => {
@@ -1374,7 +1379,7 @@ describe('component events', () => {
 		root.append(element)
 		const observed = createRecorder<readonly [Event]>()
 		root.addEventListener('close.bs.alert', observed.handler)
-		const unbind = bindEventMap(element, ALERT_EVENTS, {
+		const unbind = bindEventMap(element, BOOTSTRAP_ALERT_EVENTS, {
 			close: (event: Event) => event.preventDefault(),
 		})
 		const transcript = await recordTranscript(root, (checkpoint) => {
@@ -1447,7 +1452,7 @@ describe('component events', () => {
 		const show = createRecorder<readonly [Event]>()
 		const unknown = createRecorder<readonly [Event]>()
 		const hooks = { show: show.handler, unknown: unknown.handler }
-		const unbind = bindEventMap<ModalEventMap>(host, MODAL_EVENTS, hooks)
+		const unbind = bindEventMap<BootstrapModalEventMap>(host, BOOTSTRAP_MODAL_EVENTS, hooks)
 		try {
 			expect(emitEvent(host, 'show.bs.modal', { target: 'legacy', from: 2 }).target).toBe('legacy')
 			const absent = emitEvent(host, 'show.bs.tab', {}, { relatedTarget: null })
@@ -1696,7 +1701,9 @@ describe('overlay activation', () => {
 				on: { show: events.handler, open: events.handler },
 			} as const
 			const component =
-				family === 'modal' ? createModal(host, options) : createOffcanvas(host, options)
+				family === 'modal'
+					? createBootstrapModal(host, options)
+					: createBootstrapOffcanvas(host, options)
 			try {
 				component.show(trigger)
 				await waitForCondition('SVG related show completes', () => component.phase === 'shown')
@@ -1743,7 +1750,7 @@ describe('overlay activation', () => {
 		} as const
 		const previous = { ...overlay, element: other, hide: () => hides.handler() } as const
 		try {
-			activateOverlay(overlay, trigger, MODAL_EVENTS, previous, true)
+			activateOverlay(overlay, trigger, BOOTSTRAP_MODAL_EVENTS, previous, true)
 			expect(hides.count).toBe(1)
 			expect(toggles.calls[0]?.[0]).toBe(trigger)
 			host.dispatchEvent(new Event('hidden.bs.modal'))
@@ -1752,7 +1759,7 @@ describe('overlay activation', () => {
 			host.dispatchEvent(new Event('hidden.bs.modal'))
 			expect(document.activeElement).toBe(trigger)
 			trigger.blur()
-			activateOverlay(overlay, trigger, OFFCANVAS_EVENTS, undefined, false)
+			activateOverlay(overlay, trigger, BOOTSTRAP_OFFCANVAS_EVENTS, undefined, false)
 			expect(hides.count).toBe(1)
 			host.dispatchEvent(new Event('hidden.bs.offcanvas'))
 			expect(document.activeElement).toBe(trigger)
@@ -1762,7 +1769,7 @@ describe('overlay activation', () => {
 			expect(document.activeElement).toBe(trigger)
 			trigger.blur()
 			trigger.hidden = true
-			activateOverlay(overlay, trigger, OFFCANVAS_EVENTS, undefined, false)
+			activateOverlay(overlay, trigger, BOOTSTRAP_OFFCANVAS_EVENTS, undefined, false)
 			host.dispatchEvent(new Event('hidden.bs.offcanvas'))
 			expect(document.activeElement).not.toBe(trigger)
 		} finally {
@@ -2043,7 +2050,7 @@ describe('F1 helper oracle', () => {
 		const oracle = await createOracle({ plugin: 'Collapse', markup: root.innerHTML })
 		document.body.append(root)
 		const host = requireValue(root.querySelector<HTMLElement>('#panel'))
-		const component = createCollapse(host, { toggle: false })
+		const component = createBootstrapCollapse(host, { toggle: false })
 		let errors = 0
 		try {
 			try {
@@ -2107,7 +2114,7 @@ describe('F1 helper oracle', () => {
 			document.body.append(root)
 			const host = requireValue(root.querySelector<HTMLElement>('.collapse'))
 			const expectedHost = requireValue(oracle.root.querySelector('.collapse'))
-			const component = createCollapse(host)
+			const component = createBootstrapCollapse(host)
 			try {
 				oracle.construct(expectedHost, 'Collapse')
 				await waitForDelay(40)
@@ -2363,7 +2370,7 @@ it('counts every slot for a source from another list, including an empty list', 
 })
 
 it('steps by the depth into each edge zone and holds still between the zones', () => {
-	const { zone, step } = DRAG_SCROLL
+	const { zone, step } = VENEER_DRAG_SCROLL
 	const box = Object.freeze({ top: 100, left: 50, width: 300, height: 400 })
 	const point = Object.freeze({ x: 200, y: 300 })
 	const input = Object.freeze({ box, point })
@@ -2384,7 +2391,7 @@ it('steps by the depth into each edge zone and holds still between the zones', (
 })
 
 it('takes the full step beyond an edge and splits an axis shorter than two zones', () => {
-	const { zone, step } = DRAG_SCROLL
+	const { zone, step } = VENEER_DRAG_SCROLL
 	const box = { top: 0, left: 0, width: 300, height: zone }
 	expect(computeScroll({ box, point: { x: -40, y: zone / 2 } })).toEqual({ x: -step, y: 0 })
 	expect(computeScroll({ box, point: { x: 900, y: zone * 3 } })).toEqual({ x: step, y: step })
@@ -2407,7 +2414,7 @@ it('returns no step for an empty box or a coordinate that is not a number', () =
 		point: { x: Number.NaN, y: -0 },
 	})
 	expect(Object.is(unknown.x, 0)).toBe(true)
-	expect(unknown.y).toBe(-DRAG_SCROLL.step)
+	expect(unknown.y).toBe(-VENEER_DRAG_SCROLL.step)
 })
 
 it('projects owned classes idempotently and restores only the last owned membership', async () => {

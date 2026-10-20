@@ -1,4 +1,4 @@
-import { DRAG_EVENTS, createDrag } from '@src/browser'
+import { VENEER_DRAG_EVENTS, createVeneerDrag } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	clickAccessibleWithin,
@@ -145,7 +145,7 @@ describe('Board', () => {
 		expect(clear.nextElementSibling).toBe(add)
 		const starts = createRecorder<readonly [Event]>()
 		const lifetime = new AbortController()
-		board.addEventListener(DRAG_EVENTS.start, starts.handler, { signal: lifetime.signal })
+		board.addEventListener(VENEER_DRAG_EVENTS.start, starts.handler, { signal: lifetime.signal })
 		try {
 			await page
 				.getByRole('checkbox', { name: 'Select Review navigation labels', exact: true })
@@ -258,9 +258,9 @@ describe('Board', () => {
 		const moves = createRecorder<readonly [Event]>()
 		const ends = createRecorder<readonly [Event]>()
 		const lifetime = new AbortController()
-		board.addEventListener(DRAG_EVENTS.start, starts.handler, { signal: lifetime.signal })
-		board.addEventListener(DRAG_EVENTS.move, moves.handler, { signal: lifetime.signal })
-		board.addEventListener(DRAG_EVENTS.end, ends.handler, { signal: lifetime.signal })
+		board.addEventListener(VENEER_DRAG_EVENTS.start, starts.handler, { signal: lifetime.signal })
+		board.addEventListener(VENEER_DRAG_EVENTS.move, moves.handler, { signal: lifetime.signal })
+		board.addEventListener(VENEER_DRAG_EVENTS.end, ends.handler, { signal: lifetime.signal })
 		try {
 			await clickAccessibleWithin('Plan a release', 'button', 'Move Check release handoff')
 			await clickAccessibleWithin('Plan a release', 'button', 'First Check release handoff')
@@ -462,7 +462,7 @@ describe('Board', () => {
 		const planned = requireValue(document.getElementById('board-planned'))
 		const navigation = requireValue(planned.firstElementChild)
 		const lifetime = new AbortController()
-		board.addEventListener(DRAG_EVENTS.move, () => planned.append(navigation), {
+		board.addEventListener(VENEER_DRAG_EVENTS.move, () => planned.append(navigation), {
 			signal: lifetime.signal,
 		})
 		try {
@@ -601,7 +601,7 @@ describe('Board', () => {
 		await buildShowcase()
 		const board = page.getByRole('region', { name: 'Plan a release', exact: true }).element()
 		const lifetime = new AbortController()
-		board.addEventListener(DRAG_EVENTS.move, (event) => event.preventDefault(), {
+		board.addEventListener(VENEER_DRAG_EVENTS.move, (event) => event.preventDefault(), {
 			signal: lifetime.signal,
 		})
 		try {
@@ -659,7 +659,7 @@ describe('Board', () => {
 		expect(
 			page.getByRole('checkbox', { name: 'Select Check recovery notes', exact: true }).element(),
 		).toHaveProperty('checked', true)
-		const controller = createDrag(requireValue(document.getElementById('board-planned')))
+		const controller = createVeneerDrag(requireValue(document.getElementById('board-planned')))
 		const selection = requireValue(document.querySelector('[data-board-selection]'))
 		const clear = requireValue(document.querySelector<HTMLButtonElement>('[data-board-clear]'))
 		destroyShowcase()

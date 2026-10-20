@@ -1,15 +1,19 @@
 import type { FormInterface, FormSubmission } from '@orkestrel/form'
 import type { WorkspaceInterface } from '@orkestrel/workspace'
-import type { ConfirmInterface, ModalInterface, VeneerFormInterface } from '@src/browser'
+import type {
+	VeneerConfirmInterface,
+	BootstrapModalInterface,
+	VeneerFormInterface,
+} from '@src/browser'
 import type { DocumentsOptions } from './types.js'
 import template from './sections/workspace.html?raw'
 import { Form } from '@orkestrel/form'
 import { createWorkspace } from '@orkestrel/workspace'
 import {
-	createConfirm,
-	createModal,
+	createVeneerConfirm,
+	createBootstrapModal,
 	createVeneerForm,
-	MODAL_EVENTS,
+	BOOTSTRAP_MODAL_EVENTS,
 	returnFocus,
 } from '@src/browser'
 import { DOCUMENT_SCHEMA, DOCUMENT_SEEDS } from './constants.js'
@@ -31,9 +35,9 @@ export class Documents {
 	readonly #list: HTMLElement
 	readonly #status: HTMLElement
 	readonly #lifetime = new AbortController()
-	readonly #dialogs = new Map<string, ModalInterface>()
-	readonly #confirm: ConfirmInterface
-	readonly #discard: ConfirmInterface
+	readonly #dialogs = new Map<string, BootstrapModalInterface>()
+	readonly #confirm: VeneerConfirmInterface
+	readonly #discard: VeneerConfirmInterface
 	readonly #handed: WorkspaceInterface | undefined
 	#workspace: WorkspaceInterface | undefined
 	#document: FormInterface | undefined
@@ -87,7 +91,7 @@ export class Documents {
 		const media = (element.ownerDocument.defaultView ?? window).matchMedia('(min-width: 992px)')
 		media.addEventListener('change', () => this.#layout(media), { signal })
 		this.#layout(media)
-		this.#confirm = createConfirm(remove, {
+		this.#confirm = createVeneerConfirm(remove, {
 			on: {
 				arm: () => {
 					this.#message = this.#warning()
@@ -101,7 +105,7 @@ export class Documents {
 			},
 		})
 		// Discard is disabled while the draft is clean, so every press that reaches it would lose work.
-		this.#discard = createConfirm(discard, {
+		this.#discard = createVeneerConfirm(discard, {
 			on: {
 				arm: () => {
 					this.#message = this.#caution()
@@ -117,9 +121,9 @@ export class Documents {
 		for (const name of ['new', 'rename']) {
 			const dialog = content.querySelector<HTMLElement>(`#documents-${name}`)
 			if (dialog === null) throw new Error('Workspace dialog is incomplete')
-			this.#dialogs.set(name, createModal(dialog))
+			this.#dialogs.set(name, createBootstrapModal(dialog))
 			dialog.addEventListener(
-				MODAL_EVENTS.close,
+				BOOTSTRAP_MODAL_EVENTS.close,
 				() => {
 					this.#source = undefined
 					returnFocus(dialog, this.#opener, {

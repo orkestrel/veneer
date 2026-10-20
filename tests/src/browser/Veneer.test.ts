@@ -1,4 +1,4 @@
-import type { ComponentContext, ComponentInterface, RegistryInterface } from '@src/browser'
+import type { ComponentContext, ComponentInterface, VeneerRegistryInterface } from '@src/browser'
 import { attempt, isObject } from '@orkestrel/contract'
 import {
 	createRecorder,
@@ -10,21 +10,21 @@ import {
 import { build, createKeyboardEvent, createPointerEvent, render } from '@orkestrel/test/browser'
 import {
 	Veneer,
-	Button,
+	BootstrapButton,
 	buildPlugin,
-	createButton,
-	Registry,
+	createBootstrapButton,
+	VeneerRegistry,
 	createVeneer,
-	createButtonPlugin,
-	createDropdown,
-	createModalPlugin,
-	createAlertPlugin,
-	createToastPlugin,
-	createCollapse,
-	createCollapsePlugin,
-	createTabPlugin,
-	createTooltipPlugin,
-	createPopoverPlugin,
+	createBootstrapButtonPlugin,
+	createBootstrapDropdown,
+	createBootstrapModalPlugin,
+	createBootstrapAlertPlugin,
+	createBootstrapToastPlugin,
+	createBootstrapCollapse,
+	createBootstrapCollapsePlugin,
+	createBootstrapTabPlugin,
+	createBootstrapTooltipPlugin,
+	createBootstrapPopoverPlugin,
 	createBootstrapPlugins,
 } from '@src/browser'
 import { isVeneerError } from '@src/core'
@@ -104,7 +104,7 @@ describe('engine contexts and routing', () => {
 		const second = buildEnginePlugin({ name: 'second', boot: { selector: '[data-notice]' } })
 		try {
 			const scope = createVeneer(root, { plugins: [first.plugin, second.plugin] })
-			const registry = new Registry(document)
+			const registry = new VeneerRegistry(document)
 			expect(scope.destroyed).toBe(false)
 			expect(registry.component(first.plugin, later)?.destroyed).toBe(false)
 			for (const host of hosts)
@@ -152,7 +152,7 @@ describe('engine contexts and routing', () => {
 			const errors = createRecorder<readonly [unknown]>()
 			const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
 			const first = buildEnginePlugin({ routes: [{ event: 'click', selector }] })
-			const scope = createVeneer(host, { plugins: [first.plugin, createButtonPlugin()] })
+			const scope = createVeneer(host, { plugins: [first.plugin, createBootstrapButtonPlugin()] })
 			try {
 				host.click()
 				expect(errors.count).toBe(selector === '[' ? 1 : 0)
@@ -173,8 +173,8 @@ describe('engine contexts and routing', () => {
 			const root = render('<button>Host</button><button>Later</button>')
 			const host = requireValue(root.querySelector<HTMLElement>('button'))
 			const later = requireValue(root.querySelectorAll<HTMLElement>('button')[1])
-			const captured = createRecorder<readonly [RegistryInterface]>()
-			const plugin = createButtonPlugin()
+			const captured = createRecorder<readonly [VeneerRegistryInterface]>()
+			const plugin = createBootstrapButtonPlugin()
 			const scope = new Veneer(root, [
 				{
 					...plugin,
@@ -194,22 +194,32 @@ describe('engine contexts and routing', () => {
 					},
 				},
 			])
-			const plain = new Registry(document)
+			const plain = new VeneerRegistry(document)
 			try {
 				host.click()
 				const registry = requireValue(captured.calls[0]?.[0])
-				const owned = registry.settle(plugin, host, {}, (context) => new Button(host, context))
-				const independent = plain.settle(plugin, later, {}, (context) => new Button(later, context))
+				const owned = registry.settle(
+					plugin,
+					host,
+					{},
+					(context) => new BootstrapButton(host, context),
+				)
+				const independent = plain.settle(
+					plugin,
+					later,
+					{},
+					(context) => new BootstrapButton(later, context),
+				)
 				expect(owned.destroyed).toBe(false)
 				scope.destroy()
 				expect(owned.destroyed).toBe(true)
 				expect(plain.component(plugin, host)).toBeUndefined()
 				expect(independent.destroyed).toBe(false)
 				expect(() =>
-					registry.settle(plugin, host, {}, (context) => new Button(host, context)),
+					registry.settle(plugin, host, {}, (context) => new BootstrapButton(host, context)),
 				).toThrow(expect.objectContaining({ code: 'VENEER_DESTROYED' }))
 				expect(() =>
-					registry.settle(plugin, later, {}, (context) => new Button(later, context)),
+					registry.settle(plugin, later, {}, (context) => new BootstrapButton(later, context)),
 				).toThrow(expect.objectContaining({ code: 'VENEER_DESTROYED' }))
 				expect(plain.component(plugin, host)).toBeUndefined()
 				independent.toggle()
@@ -233,8 +243,8 @@ describe('engine contexts and routing', () => {
 			root.body.innerHTML = '<button>Host</button>'
 			const host = requireValue(root.querySelector<HTMLElement>('button'))
 			const realm = requireValue(root.defaultView)
-			const plugin = createButtonPlugin()
-			const created = createRecorder<readonly [Button]>()
+			const plugin = createBootstrapButtonPlugin()
+			const created = createRecorder<readonly [BootstrapButton]>()
 			const observed = createRecorder<readonly [unknown]>()
 			const failure = new Error('Settled boot failed')
 			const stop = recordWindowErrors(realm, (event) => observed.handler(event.error))
@@ -248,7 +258,12 @@ describe('engine contexts and routing', () => {
 									selector: 'button',
 									execute: ({ registry }) => {
 										created.handler(
-											registry.settle(plugin, host, {}, (context) => new Button(host, context)),
+											registry.settle(
+												plugin,
+												host,
+												{},
+												(context) => new BootstrapButton(host, context),
+											),
 										)
 										throw failure
 									},
@@ -261,7 +276,7 @@ describe('engine contexts and routing', () => {
 				expect(observed.calls).toEqual([[failure]])
 				expect(created.count).toBe(1)
 				expect(created.calls[0]?.[0].destroyed).toBe(false)
-				expect(new Registry(root).component(plugin, host)).toBe(created.calls[0]?.[0])
+				expect(new VeneerRegistry(root).component(plugin, host)).toBe(created.calls[0]?.[0])
 				expect(result.success ? result.value.destroyed : undefined).toBe(false)
 				host.setAttribute('data-bs-toggle', 'button')
 				host.click()
@@ -290,17 +305,17 @@ describe('engine contexts and routing', () => {
 			const first = requireValue(hosts[0])
 			const second = requireValue(hosts[1])
 			const holder = buildEnginePlugin({ name: 'button' })
-			const registry = new Registry(frameDocument)
+			const registry = new VeneerRegistry(frameDocument)
 			const incumbent = holder.plugin.create(second, registry)
 			const failures = createRecorder<readonly [unknown]>()
 			const observed = createRecorder<readonly [unknown]>()
 			const scopes = createRecorder<readonly [ReturnType<typeof createVeneer>]>()
 			const plugin = buildPlugin({
 				name: 'button',
-				is: createButtonPlugin().is,
+				is: createBootstrapButtonPlugin().is,
 				create: (element, context) => {
 					scopes.handler(createVeneer(root, { plugins: createBootstrapPlugins() }))
-					const result = attempt(() => new Button(element, context))
+					const result = attempt(() => new BootstrapButton(element, context))
 					if (result.success) return result.value
 					failures.handler(result.error)
 					throw result.error
@@ -338,7 +353,7 @@ describe('engine contexts and routing', () => {
 		const root = render(
 			'<button data-bs-toggle="collapse" data-bs-target=".multi">Open</button><div class="collapse multi"></div><div class="collapse multi"></div>',
 		)
-		const scope = createVeneer(root, { plugins: [createCollapsePlugin()] })
+		const scope = createVeneer(root, { plugins: [createBootstrapCollapsePlugin()] })
 		const panels = root.querySelectorAll<HTMLElement>('.multi')
 		const second = requireValue(panels[1])
 		const shows = createRecorder<readonly [Event]>()
@@ -348,7 +363,9 @@ describe('engine contexts and routing', () => {
 			requireValue(root.querySelector<HTMLElement>('button')).click()
 			expect(shows.count).toBe(0)
 			expect(second.className).toBe('collapse multi')
-			expect(new Registry(document).component(createCollapsePlugin(), second)).toBeUndefined()
+			expect(
+				new VeneerRegistry(document).component(createBootstrapCollapsePlugin(), second),
+			).toBeUndefined()
 		} finally {
 			scope.destroy()
 			root.remove()
@@ -357,13 +374,13 @@ describe('engine contexts and routing', () => {
 	it('refuses a retained dead context before writes and leaves plain factories usable', () => {
 		const root = render('<button data-notice>First</button><button>Second</button>')
 		const rejected = createRecorder<readonly [Event]>()
-		const contexts = createRecorder<readonly [ComponentContext<Button>]>()
+		const contexts = createRecorder<readonly [ComponentContext<BootstrapButton>]>()
 		const plugin = buildPlugin({
 			name: 'button',
-			is: createButtonPlugin().is,
+			is: createBootstrapButtonPlugin().is,
 			create: (element, context) => {
 				contexts.handler(context)
-				return new Button(element, context)
+				return new BootstrapButton(element, context)
 			},
 			boot: { selector: '[data-notice]' },
 		})
@@ -372,12 +389,12 @@ describe('engine contexts and routing', () => {
 		try {
 			scope.destroy()
 			const context = requireValue(contexts.calls[0]?.[0])
-			expect(() => new Button(second, context, { on: { toggle: rejected.handler } })).toThrow(
-				expect.objectContaining({ code: 'VENEER_DESTROYED' }),
-			)
+			expect(
+				() => new BootstrapButton(second, context, { on: { toggle: rejected.handler } }),
+			).toThrow(expect.objectContaining({ code: 'VENEER_DESTROYED' }))
 			expect(second.getAttribute('aria-pressed')).toBeNull()
 			expect(context.component(second)).toBeUndefined()
-			const independent = createButton(second)
+			const independent = createBootstrapButton(second)
 			independent.toggle()
 			expect(second.getAttribute('aria-pressed')).toBe('true')
 			expect(rejected.count).toBe(0)
@@ -533,7 +550,7 @@ describe('engine contexts and routing', () => {
 			host.dispatchEvent(new Event('mechanics-route', { bubbles: true }))
 			expect(fixture.creations.count).toBe(1)
 			expect(fixture.dispatches.count).toBe(1)
-			const component = requireValue(new Registry(document).component(fixture.plugin, host))
+			const component = requireValue(new VeneerRegistry(document).component(fixture.plugin, host))
 			expect(fixture.dispatches.calls[0]?.[1].context.component(host)).toBe(component)
 			engine.destroy()
 			expect(component.destroyed).toBe(true)
@@ -547,7 +564,7 @@ describe('engine contexts and routing', () => {
 		document.body.append(host)
 		const engine = createVeneer(host, { plugins: [] })
 		try {
-			expect(createVeneer(host, { plugins: [createButtonPlugin()] })).toBe(engine)
+			expect(createVeneer(host, { plugins: [createBootstrapButtonPlugin()] })).toBe(engine)
 			expect(() => new Veneer(host)).toThrow(expect.objectContaining({ code: 'VENEER_ROOT' }))
 			host.click()
 			expect(host.classList.contains('active')).toBe(false)
@@ -621,7 +638,7 @@ describe('engine contexts and routing', () => {
 			child.dispatchEvent(createPointerEvent('click'))
 			expect(button.classList.contains('active')).toBe(true)
 			expect(fixture.creations.count).toBe(1)
-			const component = requireValue(new Registry(document).component(fixture.plugin, button))
+			const component = requireValue(new VeneerRegistry(document).component(fixture.plugin, button))
 			inner.destroy()
 			expect(component.destroyed).toBe(true)
 			child.dispatchEvent(createPointerEvent('click'))
@@ -677,7 +694,7 @@ describe('engine contexts and routing', () => {
 		try {
 			document.body.click()
 			expect(contexts.count).toBe(2)
-			const component = requireValue(new Registry(document).component(fixture.plugin, host))
+			const component = requireValue(new VeneerRegistry(document).component(fixture.plugin, host))
 			expect(
 				contexts.calls.filter(([context]) => context.component(host) === component),
 			).toHaveLength(1)
@@ -692,12 +709,12 @@ describe('engine contexts and routing', () => {
 			'<section id="context-accordion"><button data-bs-toggle="collapse" data-bs-target="#context-panel">Open</button><div id="context-panel" class="collapse" data-bs-parent="#context-accordion"></div><div class="collapse show" data-bs-parent="#context-accordion"></div></section>',
 		)
 		document.body.append(root)
-		const engine = createVeneer(root, { plugins: [createCollapsePlugin()] })
+		const engine = createVeneer(root, { plugins: [createBootstrapCollapsePlugin()] })
 		try {
 			requireValue(root.querySelector<HTMLElement>('button')).click()
 			const sibling = requireValue(root.querySelectorAll<HTMLElement>('.collapse, .collapsing')[1])
 			const component = requireValue(
-				new Registry(document).component(createCollapsePlugin(), sibling),
+				new VeneerRegistry(document).component(createBootstrapCollapsePlugin(), sibling),
 			)
 			engine.destroy()
 			expect(component.destroyed).toBe(true)
@@ -711,13 +728,15 @@ describe('engine contexts and routing', () => {
 			'<nav class="nav"><button class="active" data-bs-toggle="tab">First</button><button data-bs-toggle="tab">Next</button></nav>',
 		)
 		document.body.append(root)
-		const engine = createVeneer(root, { plugins: [createTabPlugin()] })
+		const engine = createVeneer(root, { plugins: [createBootstrapTabPlugin()] })
 		try {
 			requireValue(root.querySelector('button')).dispatchEvent(
 				createKeyboardEvent('keydown', { key: 'ArrowRight' }),
 			)
 			const target = requireValue(root.querySelectorAll<HTMLElement>('button')[1])
-			const component = requireValue(new Registry(document).component(createTabPlugin(), target))
+			const component = requireValue(
+				new VeneerRegistry(document).component(createBootstrapTabPlugin(), target),
+			)
 			engine.destroy()
 			expect(component.destroyed).toBe(true)
 		} finally {
@@ -730,11 +749,13 @@ describe('engine contexts and routing', () => {
 			'<section data-bs-toggle="tooltip" data-bs-selector=".child" data-bs-trigger="click"><button class="child" title="Child">Child</button></section>',
 		)
 		document.body.append(root)
-		const engine = createVeneer(root, { plugins: [createTooltipPlugin({ boot: true })] })
+		const engine = createVeneer(root, { plugins: [createBootstrapTooltipPlugin({ boot: true })] })
 		try {
 			const child = requireValue(root.querySelector<HTMLElement>('button'))
 			child.click()
-			const component = requireValue(new Registry(document).component(createTooltipPlugin(), child))
+			const component = requireValue(
+				new VeneerRegistry(document).component(createBootstrapTooltipPlugin(), child),
+			)
 			engine.destroy()
 			expect(component.destroyed).toBe(true)
 		} finally {
@@ -749,17 +770,19 @@ describe('engine contexts and routing', () => {
 		document.body.append(root)
 		const panel = requireValue(root.querySelector<HTMLElement>('.collapse'))
 		const sibling = requireValue(root.querySelectorAll<HTMLElement>('.collapse')[1])
-		const component = createCollapse(panel, { toggle: false })
+		const component = createBootstrapCollapse(panel, { toggle: false })
 		const engine = createVeneer(root, { plugins: createBootstrapPlugins() })
 		try {
 			component.show()
-			const other = requireValue(new Registry(document).component(createCollapsePlugin(), sibling))
+			const other = requireValue(
+				new VeneerRegistry(document).component(createBootstrapCollapsePlugin(), sibling),
+			)
 			engine.destroy()
 			expect(component.destroyed).toBe(false)
 			expect(other.destroyed).toBe(false)
 		} finally {
 			component.destroy()
-			new Registry(document).component(createCollapsePlugin(), sibling)?.destroy()
+			new VeneerRegistry(document).component(createBootstrapCollapsePlugin(), sibling)?.destroy()
 			engine.destroy()
 			root.remove()
 		}
@@ -820,7 +843,7 @@ describe('engine contexts and routing', () => {
 			})
 			expect(engine.destroyed).toBe(true)
 			expect(lifetime.destroyed).toBe(true)
-			expect(new Registry(document).component(fixture.plugin, host)).toBeUndefined()
+			expect(new VeneerRegistry(document).component(fixture.plugin, host)).toBeUndefined()
 			expect(() => engine.destroy()).not.toThrow()
 		} finally {
 			engine.destroy()
@@ -887,7 +910,7 @@ describe('engine oracle departures', () => {
 			root.tabIndex = -1
 			const oracle = await createOracle({ plugin: 'Toast', markup: root.outerHTML })
 			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('div'))
-			const scope = createVeneer(root, { plugins: [createToastPlugin()] })
+			const scope = createVeneer(root, { plugins: [createBootstrapToastPlugin()] })
 			try {
 				const transcripts = []
 				for (const container of [expectedRoot, root]) {
@@ -964,17 +987,19 @@ describe('engine oracle departures', () => {
 		)
 		const outer = createVeneer(root, { plugins: createBootstrapPlugins() })
 		const inner = createVeneer(requireValue(root.querySelector<HTMLElement>('section')), {
-			plugins: [createButtonPlugin()],
+			plugins: [createBootstrapButtonPlugin()],
 		})
-		const menu = createDropdown(requireValue(root.querySelector<HTMLElement>('#limited-menu')))
+		const menu = createBootstrapDropdown(
+			requireValue(root.querySelector<HTMLElement>('#limited-menu')),
+		)
 		try {
 			menu.show()
 			document.body.click()
 			expect(menu.visible).toBe(true)
 			requireValue(root.querySelector<HTMLElement>('[data-bs-toggle="modal"]')).click()
 			expect(
-				new Registry(document).component(
-					createModalPlugin(),
+				new VeneerRegistry(document).component(
+					createBootstrapModalPlugin(),
 					requireValue(root.querySelector<HTMLElement>('#limited-dialog')),
 				),
 			).toBeUndefined()
@@ -999,13 +1024,17 @@ describe('engine oracle departures', () => {
 		const inner = createVeneer(subtree, { plugins: createBootstrapPlugins() })
 		try {
 			requireValue(subtree.querySelector<HTMLElement>('button')).click()
-			const modal = requireValue(new Registry(document).component(createModalPlugin(), host))
+			const modal = requireValue(
+				new VeneerRegistry(document).component(createBootstrapModalPlugin(), host),
+			)
 			expect(modal.visible).toBe(true)
 			outer.destroy()
 			expect(modal.destroyed).toBe(false)
 			inner.destroy()
 			expect(modal.destroyed).toBe(true)
-			expect(new Registry(document).component(createModalPlugin(), host)).toBeUndefined()
+			expect(
+				new VeneerRegistry(document).component(createBootstrapModalPlugin(), host),
+			).toBeUndefined()
 		} finally {
 			inner.destroy()
 			outer.destroy()
@@ -1070,12 +1099,14 @@ describe('engine oracle departures', () => {
 		const inner = build('section')
 		outer.append(inner)
 		document.body.append(outer)
-		const first = createVeneer(outer, { plugins: [createAlertPlugin()] })
-		const second = createVeneer(inner, { plugins: [createToastPlugin()] })
-		const alert = createAlertPlugin().create(inner, new Registry(document))
-		const toast = createToastPlugin().create(inner, new Registry(document))
+		const first = createVeneer(outer, { plugins: [createBootstrapAlertPlugin()] })
+		const second = createVeneer(inner, { plugins: [createBootstrapToastPlugin()] })
+		const alert = createBootstrapAlertPlugin().create(inner, new VeneerRegistry(document))
+		const toast = createBootstrapToastPlugin().create(inner, new VeneerRegistry(document))
 		try {
-			expect(new Registry(document).component(createAlertPlugin(), inner)).toBe(alert)
+			expect(new VeneerRegistry(document).component(createBootstrapAlertPlugin(), inner)).toBe(
+				alert,
+			)
 			const oracle = await createOracle({
 				plugin: 'Alert',
 				markup: '<div id="registry-host" class="alert toast"></div>',
@@ -1112,8 +1143,14 @@ describe('engine oracle departures', () => {
 										path: 'element',
 										property: 'registered-plugins',
 										value:
-											new Registry(document).component(createAlertPlugin(), inner) === alert &&
-											new Registry(document).component(createToastPlugin(), inner) === toast
+											new VeneerRegistry(document).component(
+												createBootstrapAlertPlugin(),
+												inner,
+											) === alert &&
+											new VeneerRegistry(document).component(
+												createBootstrapToastPlugin(),
+												inner,
+											) === toast
 												? 'Several plugins'
 												: 'One plugin',
 									},
@@ -1129,8 +1166,12 @@ describe('engine oracle departures', () => {
 			first.destroy()
 			expect(alert.destroyed).toBe(false)
 			expect(toast.destroyed).toBe(false)
-			expect(new Registry(document).component(createAlertPlugin(), inner)).toBe(alert)
-			expect(new Registry(document).component(createToastPlugin(), inner)).toBe(toast)
+			expect(new VeneerRegistry(document).component(createBootstrapAlertPlugin(), inner)).toBe(
+				alert,
+			)
+			expect(new VeneerRegistry(document).component(createBootstrapToastPlugin(), inner)).toBe(
+				toast,
+			)
 		} finally {
 			first.destroy()
 			second.destroy()
@@ -1157,8 +1198,8 @@ describe('engine oracle departures', () => {
 				plugins: boot
 					? [
 							...createBootstrapPlugins(),
-							createTooltipPlugin({ boot: true }),
-							createPopoverPlugin({ boot: true }),
+							createBootstrapTooltipPlugin({ boot: true }),
+							createBootstrapPopoverPlugin({ boot: true }),
 						]
 					: createBootstrapPlugins(),
 			})
@@ -1185,10 +1226,10 @@ describe('engine oracle departures', () => {
 					const host = requireValue(
 						root.querySelector<HTMLElement>('[data-bs-toggle="' + plugin.name + '"]'),
 					)
-					const original = new Registry(document).component(plugin, host)
+					const original = new VeneerRegistry(document).component(plugin, host)
 					expect(original !== undefined).toBe(boot)
 					original?.destroy()
-					expect(new Registry(document).component(plugin, host)).toBeUndefined()
+					expect(new VeneerRegistry(document).component(plugin, host)).toBeUndefined()
 				}
 			} finally {
 				scope.destroy()

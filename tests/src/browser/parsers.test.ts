@@ -1,4 +1,4 @@
-import { INTAKE_MIME, parseDatum, parseIntakeAccept } from '@src/browser'
+import { VENEER_INTAKE_MIME, parseDatum, parseIntakeAccept } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 
 describe('Bootstrap datum decoding', () => {
@@ -36,11 +36,11 @@ describe('native file accept parsing', () => {
 			expect(parseIntakeAccept(mime)).toEqual([mime.toLowerCase()])
 			const leading = `${punctuation}REVIEW/DRAFT${punctuation}`
 			expect(parseIntakeAccept(leading)).toEqual([leading.toLowerCase()])
-			expect(INTAKE_MIME.test(mime.toLowerCase())).toBe(true)
-			expect(INTAKE_MIME.test(mime.toLowerCase())).toBe(true)
+			expect(VENEER_INTAKE_MIME.test(mime.toLowerCase())).toBe(true)
+			expect(VENEER_INTAKE_MIME.test(mime.toLowerCase())).toBe(true)
 		}
-		expect(INTAKE_MIME.global).toBe(false)
-		expect(INTAKE_MIME.sticky).toBe(false)
+		expect(VENEER_INTAKE_MIME.global).toBe(false)
+		expect(VENEER_INTAKE_MIME.sticky).toBe(false)
 		for (const mime of [
 			'application/x:review',
 			'application/x@review',
@@ -62,9 +62,9 @@ describe('native file accept parsing', () => {
 			'*/*',
 		]) {
 			expect(parseIntakeAccept(mime)).toBeUndefined()
-			expect(INTAKE_MIME.test(mime)).toBe(false)
+			expect(VENEER_INTAKE_MIME.test(mime)).toBe(false)
 		}
-		expect(INTAKE_MIME.test('application/review\n')).toBe(false)
+		expect(VENEER_INTAKE_MIME.test('application/review\n')).toBe(false)
 		expect(parseIntakeAccept('image/*,audio/*,video/*,.PDF')).toEqual([
 			'image/*',
 			'audio/*',

@@ -12,13 +12,13 @@ import { CLASS_NAMES } from '@src/core'
 import { readTable } from '@orkestrel/table/browser'
 import { createWorkspace } from '@orkestrel/workspace'
 import {
-	COLLAPSE_EVENTS,
-	Lock,
-	Registry,
-	createButtonPlugin,
-	createCollapse,
-	createDragPlugin,
-	createToast,
+	BOOTSTRAP_COLLAPSE_EVENTS,
+	BootstrapLock,
+	VeneerRegistry,
+	createBootstrapButtonPlugin,
+	createBootstrapCollapse,
+	createVeneerDragPlugin,
+	createBootstrapToast,
 	createVeneer,
 } from '@src/browser'
 import {
@@ -274,7 +274,7 @@ import {
 it('releases a touch-started drag and a held native mouse drag', async () => {
 	const { root, item, grip } = renderTouchGroup()
 	document.body.append(root)
-	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
 	const ends = createRecorder<readonly [Event]>()
 	root.addEventListener('end.vn.drag', ends.handler)
 	const nativeStarts = createRecorder<readonly [DragEvent]>()
@@ -597,18 +597,22 @@ describe('consumer plugin recorder', () => {
 		const hook = createRecorder<readonly [Event]>()
 		const component = buildConflict('button', host, hook.handler)
 		try {
-			expect(new Registry(document).component(createButtonPlugin(), host)).toBe(component)
+			expect(new VeneerRegistry(document).component(createBootstrapButtonPlugin(), host)).toBe(
+				component,
+			)
 			host.dispatchEvent(new Event('toggle.vn.button'))
 			expect(hook.count).toBe(1)
 			expect(() => buildConflict('unknown', host, hook.handler)).toThrow('Unknown family unknown')
 		} finally {
 			component.destroy()
 		}
-		expect(new Registry(document).component(createButtonPlugin(), host)).toBeUndefined()
+		expect(
+			new VeneerRegistry(document).component(createBootstrapButtonPlugin(), host),
+		).toBeUndefined()
 	})
 	it('records creation, typed dispatch, and clearing around a real DOM lifetime', () => {
 		const fixture = buildEnginePlugin()
-		const registry = new Registry(document)
+		const registry = new VeneerRegistry(document)
 		const host = build('button')
 		const component = fixture.plugin.create(host, registry)
 		try {
@@ -1243,7 +1247,7 @@ describe('component statechart setup', () => {
 			cleanup.add(() => controller.abort())
 			const events = createRecorder<readonly [Event]>()
 			const inputs = createRecorder<readonly [Event]>()
-			for (const name of Object.values(COLLAPSE_EVENTS))
+			for (const name of Object.values(BOOTSTRAP_COLLAPSE_EVENTS))
 				panel.addEventListener(name, events.handler, { signal: controller.signal })
 			trigger.addEventListener('click', inputs.handler, { signal: controller.signal })
 			const immediate = adoptSheet(`#${CSS.escape(panel.id)}.collapsing { transition: height 1s; }`)
@@ -1279,7 +1283,7 @@ describe('component statechart setup', () => {
 			const outside = render('<div class="collapse">Unrelated panel</div>')
 			cleanup.add(() => outside.remove())
 			const sibling = requireValue(outside.querySelector<HTMLElement>('.collapse'))
-			const component = createCollapse(sibling, { toggle: false })
+			const component = createBootstrapCollapse(sibling, { toggle: false })
 			cleanup.add(() => component.destroy())
 			const unrelated = createRecorder<readonly [Event]>()
 			sibling.addEventListener('show.bs.collapse', unrelated.handler, { signal: controller.signal })
@@ -1320,7 +1324,7 @@ describe('component statechart setup', () => {
 				const controller = new AbortController()
 				const events = createRecorder<readonly [Event]>()
 				try {
-					for (const name of Object.values(COLLAPSE_EVENTS))
+					for (const name of Object.values(BOOTSTRAP_COLLAPSE_EVENTS))
 						panel.addEventListener(name, events.handler, { signal: controller.signal })
 					await row.arrange(context, row.transition.from)
 					expect(panel.getAnimations()).toEqual([])
@@ -3477,8 +3481,11 @@ describe('statechart tables', () => {
 		const parent = requireValue(root.querySelector('section'))
 		const panel = requireValue(parent.querySelector<HTMLElement>('.toast'))
 		const sibling = requireValue(root.querySelector<HTMLElement>(':scope > .toast'))
-		const inside = createToast(panel, { animation: false, dismiss: { automatic: false } })
-		const outside = createToast(sibling, { animation: false, dismiss: { automatic: false } })
+		const inside = createBootstrapToast(panel, { animation: false, dismiss: { automatic: false } })
+		const outside = createBootstrapToast(sibling, {
+			animation: false,
+			dismiss: { automatic: false },
+		})
 		const delivered = createRecorder<readonly [Event]>()
 		const controller = new AbortController()
 		let timer: ReturnType<typeof setTimeout> | undefined
@@ -3731,7 +3738,7 @@ describe('statechart tables', () => {
 	})
 
 	it('reads the scroll lock an overlay holds until it releases it', () => {
-		const lock = new Lock(document)
+		const lock = new BootstrapLock(document)
 		expect(isPageLocked()).toBe(false)
 		try {
 			lock.acquire()
@@ -3815,7 +3822,7 @@ describe('statechart tables', () => {
 				'keydown',
 				() => {
 					setTimeout(() => {
-						createCollapse(panel).hide()
+						createBootstrapCollapse(panel).hide()
 						delayed.handler()
 					}, 150)
 				},
@@ -4062,12 +4069,12 @@ describe('Bootstrap oracle', () => {
 			bootstrap: 'Before',
 			engine: 'After',
 			reason: 'Control',
-			proof: 'bootstrap/Tip.test.ts: ledger control',
+			proof: 'bootstrap/BootstrapTip.test.ts: ledger control',
 		}
 		const foreign = { ...row, proof: 'Veneer.test.ts: foreign control' }
-		const cited = { ...row, proof: `bootstrap/Tip.test.ts: ${task.name}` }
-		const ledger = new DepartureLedger([row, cited, foreign], 'Tip')
-		const separate = new DepartureLedger([row], 'Tip')
+		const cited = { ...row, proof: `bootstrap/BootstrapTip.test.ts: ${task.name}` }
+		const ledger = new DepartureLedger([row, cited, foreign], 'BootstrapTip')
+		const separate = new DepartureLedger([row], 'BootstrapTip')
 		const expected = [
 			{ label: 'ledger', readings: [{ path: '$', property: 'title', value: 'Before' }] },
 		]

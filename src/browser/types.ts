@@ -5,7 +5,7 @@ import type { TableInterface, TableOrder } from '@orkestrel/table'
 import type { TableBindingInterface, TableBindingOptions } from '@orkestrel/table/browser'
 
 /** Describes a flat navigation tree and its owned focus and disclosure state. */
-export interface TreeInterface extends ComponentInterface {
+export interface VeneerTreeInterface extends ComponentInterface {
 	/** Returns the row holding the tree's tab stop, independently of selection. */
 	readonly active: HTMLElement | undefined
 	/** Reconciles authored direct rows, hierarchy metadata, and the visible tab stop. */
@@ -30,11 +30,11 @@ export interface TreeInterface extends ComponentInterface {
 /** Configures navigation tree event hooks. */
 export interface NavigationTreeOptions {
 	/** Supplies request, load, and error hooks; request is cancelable. */
-	readonly on?: ComponentHooks<TreeEventMap>
+	readonly on?: ComponentHooks<VeneerTreeEventMap>
 }
 
 /** Carries a lazy parent and the lifetime of its child request. */
-export interface TreeRequest {
+export interface VeneerTreeRequest {
 	readonly node: HTMLElement
 	readonly signal: AbortSignal
 	/** Supplies detached direct children during request dispatch; later calls are ignored. */
@@ -42,8 +42,8 @@ export interface TreeRequest {
 }
 
 /** Maps lazy child requests and their settled outcomes to DOM notifications. */
-export interface TreeEventMap {
-	readonly request: ComponentEvent<TreeRequest>
+export interface VeneerTreeEventMap {
+	readonly request: ComponentEvent<VeneerTreeRequest>
 	readonly load: ComponentEvent<{
 		readonly node: HTMLElement
 		readonly children: readonly HTMLElement[]
@@ -52,7 +52,7 @@ export interface TreeEventMap {
 }
 
 /** Carries a validated flat row and its structural parent. */
-export interface TreeEntry {
+export interface VeneerTreeEntry {
 	readonly node: HTMLElement
 	readonly level: number
 	readonly parent: HTMLElement | undefined
@@ -95,7 +95,7 @@ export type SlideDirection = 'left' | 'right'
  * const ride: CarouselRide = 'load'
  * ```
  */
-export type CarouselRide = false | 'interaction' | 'load'
+export type BootstrapCarouselRide = false | 'interaction' | 'load'
 
 /**
  * Names the physical side of its anchor a floating part sits on, as Popper 2 names it.
@@ -135,7 +135,7 @@ export type FloatingPlacement =
  * const display: DropdownDisplay = 'static'
  * ```
  */
-export type DropdownDisplay = 'dynamic' | 'static'
+export type BootstrapDropdownDisplay = 'dynamic' | 'static'
 
 /**
  * Names the element a dropdown places its menu against, as Bootstrap's `reference` config values name it.
@@ -148,7 +148,7 @@ export type DropdownDisplay = 'dynamic' | 'static'
  * const reference: DropdownReference = 'parent'
  * ```
  */
-export type DropdownReference = 'toggle' | 'parent'
+export type BootstrapDropdownReference = 'toggle' | 'parent'
 
 /**
  * Describes the gap between a floating part and its anchor, as Popper's `offset` modifier reads `[skidding, distance]`.
@@ -282,7 +282,7 @@ export type ComponentHooks<TMap> = {
  * type Close = AlertEventMap['close']
  * ```
  */
-export interface AlertEventMap {
+export interface BootstrapAlertEventMap {
 	/** Carries `close.bs.alert`, dispatched on the alert before any class change; `preventDefault` keeps the alert. */
 	readonly close: ComponentEvent
 	/** Carries `closed.bs.alert`, dispatched on the detached alert after its removal. */
@@ -300,7 +300,7 @@ export interface AlertEventMap {
  * type Toggle = ButtonEventMap['toggle']
  * ```
  */
-export interface ButtonEventMap {
+export interface BootstrapButtonEventMap {
 	/** Carries `toggle.vn.button`, dispatched on the button after its synchronous `active` and `aria-pressed` write; `preventDefault` changes nothing. */
 	readonly toggle: ComponentEvent<ToggleDetail>
 }
@@ -313,7 +313,7 @@ export interface ButtonEventMap {
  * type Slide = CarouselEventMap['slide']
  * ```
  */
-export interface CarouselEventMap {
+export interface BootstrapCarouselEventMap {
 	/** Carries `slide.bs.carousel`, dispatched on the carousel before the class writes; `preventDefault` keeps the active item. */
 	readonly slide: ComponentEvent<SlideDetail>
 	/** Carries `slid.bs.carousel`, dispatched on the carousel after the slide transition completes. */
@@ -328,7 +328,7 @@ export interface CarouselEventMap {
  * type Show = CollapseEventMap['show']
  * ```
  */
-export interface CollapseEventMap {
+export interface BootstrapCollapseEventMap {
 	/** Carries `show.bs.collapse`, dispatched on the panel before it expands; `preventDefault` keeps it collapsed. */
 	readonly show: ComponentEvent
 	/** Carries `shown.bs.collapse`, dispatched on the panel after it expands. */
@@ -347,7 +347,7 @@ export interface CollapseEventMap {
  * type Hide = DropdownEventMap['hide']
  * ```
  */
-export interface DropdownEventMap {
+export interface BootstrapDropdownEventMap {
 	/** Carries `show.bs.dropdown`, dispatched on the toggle before the menu opens; `preventDefault` keeps it closed. */
 	readonly show: ComponentEvent<MenuDetail>
 	/** Carries `shown.bs.dropdown`, dispatched on the toggle after the menu opens. */
@@ -366,7 +366,7 @@ export interface DropdownEventMap {
  * type Prevent = ModalEventMap['prevent']
  * ```
  */
-export interface ModalEventMap {
+export interface BootstrapModalEventMap {
 	/** Carries `show.bs.modal`, dispatched on the modal before it opens; `preventDefault` keeps it closed. */
 	readonly show: ComponentEvent<RelatedDetail>
 	/** Carries `shown.bs.modal`, dispatched on the modal after its dialog transition completes. */
@@ -387,7 +387,7 @@ export interface ModalEventMap {
  * type Show = OffcanvasEventMap['show']
  * ```
  */
-export interface OffcanvasEventMap {
+export interface BootstrapOffcanvasEventMap {
 	/** Carries `show.bs.offcanvas`, dispatched on the panel before it opens; `preventDefault` keeps it closed. */
 	readonly show: ComponentEvent<RelatedDetail>
 	/** Carries `shown.bs.offcanvas`, dispatched on the panel after its transition completes. */
@@ -408,7 +408,7 @@ export interface OffcanvasEventMap {
  * type Insert = PopoverEventMap['insert']
  * ```
  */
-export interface PopoverEventMap {
+export interface BootstrapPopoverEventMap {
 	/** Carries `show.bs.popover`, dispatched on the trigger before the tip renders; `preventDefault` keeps it hidden. */
 	readonly show: ComponentEvent
 	/** Carries `inserted.bs.popover`, dispatched on the trigger after the tip enters its container and before placement. */
@@ -429,7 +429,7 @@ export interface PopoverEventMap {
  * type Activate = ScrollspyEventMap['activate']
  * ```
  */
-export interface ScrollspyEventMap {
+export interface BootstrapScrollspyEventMap {
 	/** Carries `activate.bs.scrollspy`, dispatched on the spied element after a link gains class `active`; `preventDefault` changes nothing. */
 	readonly activate: ComponentEvent<RelatedDetail>
 }
@@ -442,7 +442,7 @@ export interface ScrollspyEventMap {
  * type Show = TabEventMap['show']
  * ```
  */
-export interface TabEventMap {
+export interface BootstrapTabEventMap {
 	/** Carries `show.bs.tab`, dispatched on the tab becoming active; `preventDefault` keeps the selection. */
 	readonly show: ComponentEvent<RelatedDetail>
 	/** Carries `shown.bs.tab`, dispatched on the tab that became active after its transition completes. */
@@ -461,7 +461,7 @@ export interface TabEventMap {
  * type Close = ToastEventMap['close']
  * ```
  */
-export interface ToastEventMap {
+export interface BootstrapToastEventMap {
 	/** Carries `show.bs.toast`, dispatched on the toast before the class writes; `preventDefault` keeps it hidden. */
 	readonly show: ComponentEvent
 	/** Carries `shown.bs.toast`, dispatched on the toast after its transition completes. */
@@ -480,7 +480,7 @@ export interface ToastEventMap {
  * type Insert = TooltipEventMap['insert']
  * ```
  */
-export interface TooltipEventMap {
+export interface BootstrapTooltipEventMap {
 	/** Carries `show.bs.tooltip`, dispatched on the trigger before the tip renders; `preventDefault` keeps it hidden. */
 	readonly show: ComponentEvent
 	/** Carries `inserted.bs.tooltip`, dispatched on the trigger after the tip enters its container and before placement. */
@@ -547,7 +547,7 @@ export interface VeneerInterface {
  * }
  * ```
  */
-export interface AlertInterface extends ComponentInterface {
+export interface BootstrapAlertInterface extends ComponentInterface {
 	/** If `true`, the alert is in the document and no close is in flight; if `false`, it is closing or removed. */
 	readonly visible: boolean
 	/** Reports the alert's phase: `shown` while it stays, `hiding` during its fade, and `hidden` after its removal. */
@@ -566,7 +566,7 @@ export interface AlertInterface extends ComponentInterface {
  * }
  * ```
  */
-export interface ButtonInterface extends ComponentInterface {
+export interface BootstrapButtonInterface extends ComponentInterface {
 	/** If `true`, the button has class `active`; if `false`, it lacks the class. */
 	readonly active: boolean
 	/** Toggles class `active`, writes `aria-pressed` to match, and dispatches `toggle.vn.button`. */
@@ -583,7 +583,7 @@ export interface ButtonInterface extends ComponentInterface {
  * }
  * ```
  */
-export interface CarouselInterface extends ComponentInterface {
+export interface BootstrapCarouselInterface extends ComponentInterface {
 	/** Reports the index of the active item among the carousel's items; `undefined` when no item is active. */
 	readonly index: number | undefined
 	/** If `true`, an interval is cycling the items; if `false`, none is running. */
@@ -618,7 +618,7 @@ export interface CarouselInterface extends ComponentInterface {
  * }
  * ```
  */
-export interface CollapseInterface extends ComponentInterface {
+export interface BootstrapCollapseInterface extends ComponentInterface {
 	/** If `true`, the panel is expanded or expanding; if `false`, it is collapsed or collapsing. */
 	readonly visible: boolean
 	/** Reports the panel's transition phase. */
@@ -641,7 +641,7 @@ export interface CollapseInterface extends ComponentInterface {
  * }
  * ```
  */
-export interface DropdownInterface extends ComponentInterface {
+export interface BootstrapDropdownInterface extends ComponentInterface {
 	/**
 	 * Closes an enabled open menu when the event satisfies its dismissal policy.
 	 * @param event - Native click or key release to evaluate.
@@ -673,7 +673,7 @@ export interface DropdownInterface extends ComponentInterface {
  * }
  * ```
  */
-export interface ModalInterface extends ComponentInterface {
+export interface BootstrapModalInterface extends ComponentInterface {
 	/** Reports whether the component owns conditional focus return. */
 	readonly returning: boolean
 	/** If `true`, the modal is shown or showing; if `false`, it is hidden or hiding. */
@@ -708,7 +708,7 @@ export interface ModalInterface extends ComponentInterface {
  * }
  * ```
  */
-export interface OffcanvasInterface extends ComponentInterface {
+export interface BootstrapOffcanvasInterface extends ComponentInterface {
 	/** Reports whether the component owns conditional focus return. */
 	readonly returning: boolean
 	/** If `true`, the panel is shown or showing; if `false`, it is hidden or hiding. */
@@ -744,7 +744,9 @@ export interface OffcanvasInterface extends ComponentInterface {
  * }
  * ```
  */
-export interface TipInterface<P extends TipProfile = TipProfile> extends ComponentInterface {
+export interface BootstrapTipInterface<
+	P extends BootstrapTipProfile = BootstrapTipProfile,
+> extends ComponentInterface {
 	/** Names the Bootstrap profile supplying this tip's content and behavior. */
 	readonly profile: P
 	/** If `true`, the tip is shown or showing; if `false`, it is hidden or hiding. */
@@ -779,7 +781,7 @@ export interface TipInterface<P extends TipProfile = TipProfile> extends Compone
 	 *
 	 * @param content - The slots the tip shows from this call on; a tooltip reads the title, a popover the title and body.
 	 */
-	write(content: TipProfileMap[P]['content']): void
+	write(content: BootstrapTipProfileMap[P]['content']): void
 }
 
 /**
@@ -790,7 +792,7 @@ export interface TipInterface<P extends TipProfile = TipProfile> extends Compone
  * const content: TooltipContent = { title: 'Saved to drafts' }
  * ```
  */
-export interface TooltipContent {
+export interface BootstrapTooltipContent {
 	/** Supplies the text or element the tip's `.tooltip-inner` or `.popover-header` slot shows; omission keeps the template's content on the first render and the last rendered value afterward. */
 	readonly title?: string | HTMLElement
 }
@@ -803,7 +805,7 @@ export interface TooltipContent {
  * const content: PopoverContent = { title: 'Shipping', body: 'Orders leave the warehouse in two days.' }
  * ```
  */
-export interface PopoverContent extends TooltipContent {
+export interface BootstrapPopoverContent extends BootstrapTooltipContent {
 	/** Supplies the text or element the `.popover-body` slot shows; omission keeps the template's content on the first render and the last rendered value afterward. */
 	readonly body?: string | HTMLElement
 }
@@ -818,7 +820,7 @@ export interface PopoverContent extends TooltipContent {
  * }
  * ```
  */
-export interface TooltipInterface extends TipInterface<'tooltip'> {
+export interface BootstrapTooltipInterface extends BootstrapTipInterface<'tooltip'> {
 	/**
 	 * Stores the map used by subsequent renders and renders a shown tooltip again.
 	 *
@@ -829,7 +831,7 @@ export interface TooltipInterface extends TipInterface<'tooltip'> {
 	 *
 	 * @param content - The title the tooltip shows from this call on.
 	 */
-	write(content: TooltipContent): void
+	write(content: BootstrapTooltipContent): void
 }
 
 /**
@@ -842,7 +844,7 @@ export interface TooltipInterface extends TipInterface<'tooltip'> {
  * }
  * ```
  */
-export interface PopoverInterface extends TipInterface<'popover'> {
+export interface BootstrapPopoverInterface extends BootstrapTipInterface<'popover'> {
 	/**
 	 * Stores the map used by subsequent renders and renders a shown popover again.
 	 *
@@ -853,7 +855,7 @@ export interface PopoverInterface extends TipInterface<'popover'> {
 	 *
 	 * @param content - The header and body the popover shows from this call on.
 	 */
-	write(content: PopoverContent): void
+	write(content: BootstrapPopoverContent): void
 }
 
 /**
@@ -866,7 +868,7 @@ export interface PopoverInterface extends TipInterface<'popover'> {
  * }
  * ```
  */
-export interface ScrollspyInterface extends ComponentInterface {
+export interface BootstrapScrollspyInterface extends ComponentInterface {
 	/** Names the link the spy marked active; `undefined` while none is active. */
 	readonly current: HTMLAnchorElement | HTMLAreaElement | undefined
 	/** Rereads the target's links and sections and observes them again. */
@@ -883,7 +885,7 @@ export interface ScrollspyInterface extends ComponentInterface {
  * }
  * ```
  */
-export interface TabInterface extends ComponentInterface {
+export interface BootstrapTabInterface extends ComponentInterface {
 	/** If `true`, the tab has class `active`; if `false`, it lacks the class. */
 	readonly active: boolean
 	/** Names the pane `data-bs-target` or `href` resolves to; `undefined` when neither matches an element. */
@@ -902,7 +904,7 @@ export interface TabInterface extends ComponentInterface {
  * }
  * ```
  */
-export interface ToastInterface extends ComponentInterface {
+export interface BootstrapToastInterface extends ComponentInterface {
 	/** If `true`, the toast is shown or showing; if `false`, it is hidden or hiding. */
 	readonly visible: boolean
 	/** Reports the toast's transition phase. */
@@ -947,7 +949,7 @@ export interface OverlayDismissOptions {
  * const dismiss: DropdownDismissOptions = { inside: false, outside: true }
  * ```
  */
-export interface DropdownDismissOptions {
+export interface BootstrapDropdownDismissOptions {
 	/**
 	 * If `true`, a click inside the menu closes it; if `false`, the menu stays open.
 	 *
@@ -970,7 +972,7 @@ export interface DropdownDismissOptions {
  * const dismiss: ToastDismissOptions = { automatic: true, delay: 8000 }
  * ```
  */
-export interface ToastDismissOptions {
+export interface BootstrapToastDismissOptions {
 	/** If `true`, hides when a modal or offcanvas show event reaches the document. Default: `false`. */
 	readonly overlay?: boolean
 	/**
@@ -995,7 +997,7 @@ export interface ToastDismissOptions {
  * const position: DropdownPositionOptions = { reference: 'parent', offset: { skid: 0, distance: 4 } }
  * ```
  */
-export interface DropdownPositionOptions {
+export interface BootstrapDropdownPositionOptions {
 	/**
 	 * Carries the serializable Popper configuration Bootstrap's `popperConfig` key supplies, which the placement mechanism reads for the placement, offset, flip, and overflow options it covers; a function-valued configuration and a modifier callback are refused as JavaScript API. Projects Bootstrap's `popperConfig` key.
 	 *
@@ -1013,13 +1015,13 @@ export interface DropdownPositionOptions {
 	 *
 	 * Default: `'toggle'`.
 	 */
-	readonly reference?: DropdownReference | HTMLElement
+	readonly reference?: BootstrapDropdownReference | HTMLElement
 	/**
 	 * Selects dynamic placement or the sheet's static position. Projects Bootstrap's `display` key.
 	 *
 	 * Default: `'dynamic'`.
 	 */
-	readonly display?: DropdownDisplay
+	readonly display?: BootstrapDropdownDisplay
 	/**
 	 * Sets the gap between the menu and its reference. Projects Bootstrap's `offset` key.
 	 *
@@ -1036,7 +1038,7 @@ export interface DropdownPositionOptions {
  * const position: TipPositionOptions = { side: 'bottom', fallback: ['top'] }
  * ```
  */
-export interface TipPositionOptions {
+export interface BootstrapTipPositionOptions {
 	/**
 	 * Carries the serializable Popper configuration Bootstrap's `popperConfig` key supplies, which the placement mechanism reads for the placement (an aligned placement such as `bottom-end` arrives here, because Bootstrap's `placement` key names a side alone), offset, flip, and overflow options it covers; a function-valued configuration and a modifier callback are refused as JavaScript API. Projects Bootstrap's `popperConfig` key.
 	 *
@@ -1080,7 +1082,7 @@ export interface TipPositionOptions {
  * const trigger: TipTriggerOptions = { click: true, hover: false, focus: false }
  * ```
  */
-export interface TipTriggerOptions {
+export interface BootstrapTipTriggerOptions {
 	/**
 	 * If `true`, a click on the trigger toggles the tip; if `false`, clicks do nothing.
 	 *
@@ -1109,7 +1111,7 @@ export interface TipTriggerOptions {
  * const delay: TipDelayOptions = { show: 300, hide: 100 }
  * ```
  */
-export interface TipDelayOptions {
+export interface BootstrapTipDelayOptions {
 	/**
 	 * Sets the milliseconds between a showing trigger and the tip showing.
 	 *
@@ -1135,7 +1137,7 @@ export interface TipDelayOptions {
  * const content: TooltipContentOptions = { title: 'Saved to drafts', class: 'tooltip-wide' }
  * ```
  */
-export interface TooltipContentOptions extends TooltipContent {
+export interface BootstrapTooltipContentOptions extends BootstrapTooltipContent {
 	/**
 	 * If `true`, a string title is inserted as sanitized HTML; if `false`, it is inserted as text. Projects Bootstrap's `html` key.
 	 *
@@ -1164,7 +1166,7 @@ export interface TooltipContentOptions extends TooltipContent {
  * const content: PopoverContentOptions = { title: 'Shipping', body: 'Orders leave the warehouse in two days.' }
  * ```
  */
-export interface PopoverContentOptions extends TooltipContentOptions {
+export interface BootstrapPopoverContentOptions extends BootstrapTooltipContentOptions {
 	/**
 	 * Supplies the text or element the `.popover-body` slot shows. Projects Bootstrap's `content` key; an empty body removes the slot.
 	 *
@@ -1184,7 +1186,7 @@ export interface PopoverContentOptions extends TooltipContentOptions {
  * const sanitize: TipSanitizeOptions = { allowlist: { a: ['href', 'title'], strong: [] } }
  * ```
  */
-export interface TipSanitizeOptions {
+export interface BootstrapTipSanitizeOptions {
 	/**
 	 * If `true`, the template and HTML content pass through the sanitizer; if `false`, they are inserted as written. Projects Bootstrap's `sanitize` key.
 	 *
@@ -1213,7 +1215,7 @@ export interface TipSanitizeOptions {
  * const autoplay: CarouselAutoplayOptions = { interval: 4000, ride: 'load', hover: false }
  * ```
  */
-export interface CarouselAutoplayOptions {
+export interface BootstrapCarouselAutoplayOptions {
 	/**
 	 * Sets the milliseconds between slides while cycling; an item's `data-bs-interval` overrides it while that item is active. Projects Bootstrap's `interval` key.
 	 *
@@ -1225,7 +1227,7 @@ export interface CarouselAutoplayOptions {
 	 *
 	 * Default: `false`.
 	 */
-	readonly ride?: CarouselRide
+	readonly ride?: BootstrapCarouselRide
 	/**
 	 * If `true`, the pointer over the carousel pauses cycling and a swipe holds it; if `false`, neither pauses it. Projects Bootstrap's `pause` key.
 	 *
@@ -1242,7 +1244,7 @@ export interface CarouselAutoplayOptions {
  * const intersection: ScrollspyIntersectionOptions = { margin: '0px 0px -40%', threshold: [0.5] }
  * ```
  */
-export interface ScrollspyIntersectionOptions {
+export interface BootstrapScrollspyIntersectionOptions {
 	/**
 	 * Sets the observer's root margin. Projects Bootstrap's `rootMargin` key.
 	 *
@@ -1271,7 +1273,7 @@ export interface ScrollspyIntersectionOptions {
  * const scroll: ScrollspyScrollOptions = { smooth: true }
  * ```
  */
-export interface ScrollspyScrollOptions {
+export interface BootstrapScrollspyScrollOptions {
 	/**
 	 * If `true`, a click on a spied link scrolls smoothly to its section; if `false`, the browser follows the link. Projects Bootstrap's `smoothScroll` key.
 	 *
@@ -1288,9 +1290,9 @@ export interface ScrollspyScrollOptions {
  * const options: AlertOptions = { on: { remove: (event) => event.type } }
  * ```
  */
-export interface AlertOptions {
+export interface BootstrapAlertOptions {
 	/** Lists the hooks the factory binds to the alert's wire events. */
-	readonly on?: ComponentHooks<AlertEventMap>
+	readonly on?: ComponentHooks<BootstrapAlertEventMap>
 }
 
 /**
@@ -1301,9 +1303,9 @@ export interface AlertOptions {
  * const options: ButtonOptions = { on: { toggle: (event) => event.detail.active } }
  * ```
  */
-export interface ButtonOptions {
+export interface BootstrapButtonOptions {
 	/** Lists the hooks the factory binds to the button's wire event. */
-	readonly on?: ComponentHooks<ButtonEventMap>
+	readonly on?: ComponentHooks<BootstrapButtonEventMap>
 }
 
 /**
@@ -1317,9 +1319,9 @@ export interface ButtonOptions {
  * const options: CarouselOptions = { autoplay: { ride: 'load' }, wrap: false }
  * ```
  */
-export interface CarouselOptions {
+export interface BootstrapCarouselOptions {
 	/** Configures when and how fast the carousel cycles. */
-	readonly autoplay?: CarouselAutoplayOptions
+	readonly autoplay?: BootstrapCarouselAutoplayOptions
 	/**
 	 * If `true`, ArrowLeft and ArrowRight on the carousel slide it; if `false`, keys do nothing. Projects Bootstrap's `keyboard` key.
 	 *
@@ -1339,7 +1341,7 @@ export interface CarouselOptions {
 	 */
 	readonly wrap?: boolean
 	/** Lists the hooks the factory binds to the carousel's wire events. */
-	readonly on?: ComponentHooks<CarouselEventMap>
+	readonly on?: ComponentHooks<BootstrapCarouselEventMap>
 }
 
 /**
@@ -1353,7 +1355,7 @@ export interface CarouselOptions {
  * const options: CollapseOptions = { toggle: false }
  * ```
  */
-export interface CollapseOptions {
+export interface BootstrapCollapseOptions {
 	/**
 	 * Names the accordion container; showing the panel hides its open first-level siblings there. Projects Bootstrap's `parent` key.
 	 *
@@ -1367,7 +1369,7 @@ export interface CollapseOptions {
 	 */
 	readonly toggle?: boolean
 	/** Lists the hooks the factory binds to the panel's wire events. */
-	readonly on?: ComponentHooks<CollapseEventMap>
+	readonly on?: ComponentHooks<BootstrapCollapseEventMap>
 }
 
 /**
@@ -1381,15 +1383,15 @@ export interface CollapseOptions {
  * const options: DropdownOptions = { dismiss: { inside: false }, position: { display: 'static' } }
  * ```
  */
-export interface DropdownOptions {
+export interface BootstrapDropdownOptions {
 	/** Returns focus after an item click when enabled. Default: false. */
 	readonly returnFocus?: boolean | FocusReturnOptions
 	/** Configures which clicks close the open menu. */
-	readonly dismiss?: DropdownDismissOptions
+	readonly dismiss?: BootstrapDropdownDismissOptions
 	/** Configures where the menu is placed. */
-	readonly position?: DropdownPositionOptions
+	readonly position?: BootstrapDropdownPositionOptions
 	/** Lists the hooks the factory binds to the toggle's wire events. */
-	readonly on?: ComponentHooks<DropdownEventMap>
+	readonly on?: ComponentHooks<BootstrapDropdownEventMap>
 }
 
 /**
@@ -1422,7 +1424,7 @@ export interface FocusReturnInput {
  * const options: ModalOptions = { dismiss: { backdrop: 'static', escape: false } }
  * ```
  */
-export interface ModalOptions {
+export interface BootstrapModalOptions {
 	/** Returns focus after closing when enabled. Default: false. */
 	readonly returnFocus?: boolean | FocusReturnOptions
 	/** Configures how the modal dismisses. */
@@ -1434,7 +1436,7 @@ export interface ModalOptions {
 	 */
 	readonly focus?: boolean
 	/** Lists the hooks the factory binds to the modal's wire events. */
-	readonly on?: ComponentHooks<ModalEventMap>
+	readonly on?: ComponentHooks<BootstrapModalEventMap>
 }
 
 /**
@@ -1448,7 +1450,7 @@ export interface ModalOptions {
  * const options: OffcanvasOptions = { scroll: true, dismiss: { backdrop: false } }
  * ```
  */
-export interface OffcanvasOptions {
+export interface BootstrapOffcanvasOptions {
 	/** Returns focus after closing when enabled. Default: false. */
 	readonly returnFocus?: boolean | FocusReturnOptions
 	/** Configures how the panel dismisses. */
@@ -1460,7 +1462,7 @@ export interface OffcanvasOptions {
 	 */
 	readonly scroll?: boolean
 	/** Lists the hooks the factory binds to the panel's wire events. */
-	readonly on?: ComponentHooks<OffcanvasEventMap>
+	readonly on?: ComponentHooks<BootstrapOffcanvasEventMap>
 }
 
 /**
@@ -1474,7 +1476,7 @@ export interface OffcanvasOptions {
  * const options: PopoverOptions = { content: { title: 'Shipping', body: 'Two days.' }, trigger: { focus: true, click: false } }
  * ```
  */
-export interface PopoverOptions {
+export interface BootstrapPopoverOptions {
 	/** Hides on Escape and keeps the panel open under the pointer. Default: false. */
 	readonly persistent?: boolean
 	/**
@@ -1484,13 +1486,13 @@ export interface PopoverOptions {
 	 */
 	readonly animation?: boolean
 	/** Configures where the tip is placed. */
-	readonly position?: TipPositionOptions
+	readonly position?: BootstrapTipPositionOptions
 	/** Configures which interactions with the trigger open and close the tip. */
-	readonly trigger?: TipTriggerOptions
+	readonly trigger?: BootstrapTipTriggerOptions
 	/** Configures the waits before the tip shows and hides. */
-	readonly delay?: TipDelayOptions
+	readonly delay?: BootstrapTipDelayOptions
 	/** Configures the tip's header, body, and markup. */
-	readonly content?: PopoverContentOptions
+	readonly content?: BootstrapPopoverContentOptions
 	/**
 	 * Names the element the tip is appended to. Projects Bootstrap's `container` key.
 	 *
@@ -1504,9 +1506,9 @@ export interface PopoverOptions {
 	 */
 	readonly selector?: string
 	/** Configures how the tip sanitizes the HTML it inserts. */
-	readonly sanitize?: TipSanitizeOptions
+	readonly sanitize?: BootstrapTipSanitizeOptions
 	/** Lists the hooks the factory binds to the trigger's wire events. */
-	readonly on?: ComponentHooks<PopoverEventMap>
+	readonly on?: ComponentHooks<BootstrapPopoverEventMap>
 }
 
 /**
@@ -1520,7 +1522,7 @@ export interface PopoverOptions {
  * const options: ScrollspyOptions = { scroll: { smooth: true }, intersection: { threshold: [0.5] } }
  * ```
  */
-export interface ScrollspyOptions {
+export interface BootstrapScrollspyOptions {
 	/**
 	 * Names the navigation whose `[href]` links the spy marks active. Projects Bootstrap's `target` key.
 	 *
@@ -1528,9 +1530,9 @@ export interface ScrollspyOptions {
 	 */
 	readonly target?: HTMLElement
 	/** Configures the observer the spy reads its sections with. */
-	readonly intersection?: ScrollspyIntersectionOptions
+	readonly intersection?: BootstrapScrollspyIntersectionOptions
 	/** Configures how a link click scrolls to its section. */
-	readonly scroll?: ScrollspyScrollOptions
+	readonly scroll?: BootstrapScrollspyScrollOptions
 	/**
 	 * If `true`, the spy marks the first link while the scroll position is at its start and the last link while it is at its end, each only while its section is in view, and hands the mark back to the observer's link when the position leaves the edge; if `false`, only the observer's band marks a link, as in Bootstrap. A Veneer addition, with no Bootstrap key and no markup input.
 	 *
@@ -1538,7 +1540,7 @@ export interface ScrollspyOptions {
 	 */
 	readonly edges?: boolean
 	/** Lists the hooks the factory binds to the spied element's wire event. */
-	readonly on?: ComponentHooks<ScrollspyEventMap>
+	readonly on?: ComponentHooks<BootstrapScrollspyEventMap>
 }
 
 /**
@@ -1549,9 +1551,9 @@ export interface ScrollspyOptions {
  * const options: TabOptions = { on: { show: (event) => event.preventDefault() } }
  * ```
  */
-export interface TabOptions {
+export interface BootstrapTabOptions {
 	/** Lists the hooks the factory binds to the tab's wire events. */
-	readonly on?: ComponentHooks<TabEventMap>
+	readonly on?: ComponentHooks<BootstrapTabEventMap>
 }
 
 /**
@@ -1565,7 +1567,7 @@ export interface TabOptions {
  * const options: ToastOptions = { dismiss: { delay: 8000 } }
  * ```
  */
-export interface ToastOptions {
+export interface BootstrapToastOptions {
 	/**
 	 * If `true`, the toast fades with class `fade`; if `false`, it shows and hides without a transition. Projects Bootstrap's `animation` key.
 	 *
@@ -1573,9 +1575,9 @@ export interface ToastOptions {
 	 */
 	readonly animation?: boolean
 	/** Configures how the toast hides itself. */
-	readonly dismiss?: ToastDismissOptions
+	readonly dismiss?: BootstrapToastDismissOptions
 	/** Lists the hooks the factory binds to the toast's wire events. */
-	readonly on?: ComponentHooks<ToastEventMap>
+	readonly on?: ComponentHooks<BootstrapToastEventMap>
 }
 
 /**
@@ -1589,7 +1591,7 @@ export interface ToastOptions {
  * const options: TooltipOptions = { position: { side: 'bottom' }, delay: { show: 300 } }
  * ```
  */
-export interface TooltipOptions {
+export interface BootstrapTooltipOptions {
 	/** Hides on Escape and keeps the panel open under the pointer. Default: false. */
 	readonly persistent?: boolean
 	/**
@@ -1599,13 +1601,13 @@ export interface TooltipOptions {
 	 */
 	readonly animation?: boolean
 	/** Configures where the tip is placed. */
-	readonly position?: TipPositionOptions
+	readonly position?: BootstrapTipPositionOptions
 	/** Configures which interactions with the trigger open and close the tip. */
-	readonly trigger?: TipTriggerOptions
+	readonly trigger?: BootstrapTipTriggerOptions
 	/** Configures the waits before the tip shows and hides. */
-	readonly delay?: TipDelayOptions
+	readonly delay?: BootstrapTipDelayOptions
 	/** Configures the tip's title and markup. */
-	readonly content?: TooltipContentOptions
+	readonly content?: BootstrapTooltipContentOptions
 	/**
 	 * Names the element the tip is appended to. Projects Bootstrap's `container` key.
 	 *
@@ -1619,9 +1621,9 @@ export interface TooltipOptions {
 	 */
 	readonly selector?: string
 	/** Configures how the tip sanitizes the HTML it inserts. */
-	readonly sanitize?: TipSanitizeOptions
+	readonly sanitize?: BootstrapTipSanitizeOptions
 	/** Lists the hooks the factory binds to the trigger's wire events. */
-	readonly on?: ComponentHooks<TooltipEventMap>
+	readonly on?: ComponentHooks<BootstrapTooltipEventMap>
 }
 
 /**
@@ -1672,7 +1674,7 @@ export interface PopperModifierInput {
  * const input: CarouselInput = { interval: 4000, ride: 'carousel', pause: false }
  * ```
  */
-export interface CarouselInput {
+export interface BootstrapCarouselInput {
 	/**
 	 * Mirrors Bootstrap's `interval` key (`node_modules/bootstrap/js/src/carousel.js:71`, type `(number|boolean)` at `:80`), read from `data-bs-interval`.
 	 *
@@ -1722,7 +1724,7 @@ export interface CarouselInput {
  * const input: CollapseInput = { parent: '#faq', toggle: false }
  * ```
  */
-export interface CollapseInput {
+export interface BootstrapCollapseInput {
 	/**
 	 * Mirrors Bootstrap's `parent` key (`node_modules/bootstrap/js/src/collapse.js:46`, type `(null|element)` at `:51`), read from `data-bs-parent` as a selector; the element form reaches the engine through the collapse options.
 	 *
@@ -1748,7 +1750,7 @@ export interface CollapseInput {
  * const input: DropdownInput = { autoClose: 'outside', offset: '0,8' }
  * ```
  */
-export interface DropdownInput {
+export interface BootstrapDropdownInput {
 	/** Enables Veneer's item-click focus return through config or data-bs-return-focus. */
 	readonly returnFocus?: boolean | FocusReturnInput
 	/**
@@ -1800,7 +1802,7 @@ export interface DropdownInput {
  * const input: ModalInput = { backdrop: 'static', keyboard: false }
  * ```
  */
-export interface ModalInput {
+export interface BootstrapModalInput {
 	/** Enables Veneer's conditional focus return through config or data-bs-return-focus. */
 	readonly returnFocus?: boolean | FocusReturnInput
 	/**
@@ -1834,7 +1836,7 @@ export interface ModalInput {
  * const input: OffcanvasInput = { scroll: true, backdrop: false }
  * ```
  */
-export interface OffcanvasInput {
+export interface BootstrapOffcanvasInput {
 	/** Enables Veneer's conditional focus return through config or data-bs-return-focus. */
 	readonly returnFocus?: boolean | FocusReturnInput
 	/**
@@ -1868,7 +1870,7 @@ export interface OffcanvasInput {
  * const input: ScrollspyInput = { target: '#chapters', smoothScroll: true }
  * ```
  */
-export interface ScrollspyInput {
+export interface BootstrapScrollspyInput {
 	/**
 	 * Mirrors Bootstrap's deprecated `offset` key (`node_modules/bootstrap/js/src/scrollspy.js:42`, type `(number|null)` at `:50`), read from `data-bs-offset`.
 	 *
@@ -1912,7 +1914,7 @@ export interface ScrollspyInput {
  * const input: ToastInput = { autohide: false }
  * ```
  */
-export interface ToastInput {
+export interface BootstrapToastInput {
 	/**
 	 * Mirrors Bootstrap's `animation` key (`node_modules/bootstrap/js/src/toast.js:42`, type at `:36`), read from `data-bs-animation`.
 	 *
@@ -1944,7 +1946,7 @@ export interface ToastInput {
  * const input: TooltipInput = { placement: 'bottom', trigger: 'hover', delay: { show: 300, hide: 0 } }
  * ```
  */
-export interface TooltipInput {
+export interface BootstrapTooltipInput {
 	/** Enables Veneer's Escape dismissal and hoverable panel through data-bs-persistent. */
 	readonly persistent?: boolean
 	/**
@@ -1982,7 +1984,7 @@ export interface TooltipInput {
 	 *
 	 * Default: `0`.
 	 */
-	readonly delay?: number | TipDelayOptions
+	readonly delay?: number | BootstrapTipDelayOptions
 	/**
 	 * Mirrors Bootstrap's `fallbackPlacements` key (`node_modules/bootstrap/js/src/tooltip.js:65`, type `array` at `:88`), read from `data-bs-fallback-placements`.
 	 *
@@ -2062,7 +2064,7 @@ export interface TooltipInput {
  * const input: PopoverInput = { title: 'Shipping', content: 'Orders leave the warehouse in two days.' }
  * ```
  */
-export interface PopoverInput extends TooltipInput {
+export interface BootstrapPopoverInput extends BootstrapTooltipInput {
 	/**
 	 * Mirrors Bootstrap's `content` key (`node_modules/bootstrap/js/src/popover.js:22`, type `(null|string|element|function)` at `:35`), read from `data-bs-content`; a number reads as its string (`node_modules/bootstrap/js/src/tooltip.js:572-574`).
 	 *
@@ -2078,7 +2080,7 @@ export interface VeneerInteraction {
 	/** Carries native input; absent for boot initialization. */
 	readonly event?: Event
 	/** Supplies document lookup and creator ownership for this interaction. */
-	readonly registry: RegistryInterface
+	readonly registry: VeneerRegistryInterface
 	/** Cancels work belonging to the dispatching scope; absent for dispatch without a scope. */
 	readonly signal?: AbortSignal
 }
@@ -2170,7 +2172,7 @@ export interface PluginClearInterface {
 	/** Lists the native events that request clearing. */
 	readonly events: readonly string[]
 	/** Clears components through a registry filtered to the nearest live scope; the engine reports failures and continues. */
-	readonly execute: (event: Event, registry: RegistryInterface) => void
+	readonly execute: (event: Event, registry: VeneerRegistryInterface) => void
 }
 
 /** Describes a plugin's name, guard, construction, routing, boot, and clearing. */
@@ -2222,7 +2224,7 @@ export interface PluginInterface<T extends ComponentInterface = ComponentInterfa
 	 */
 	readonly is: Guard<T>
 	/** Creates a component that registers with the supplied registry. */
-	readonly create: (element: HTMLElement, registry: RegistryInterface) => T
+	readonly create: (element: HTMLElement, registry: VeneerRegistryInterface) => T
 	/** Lists bound routes in dispatch order. */
 	readonly routes: readonly PluginRouteInterface[]
 	/** Describes initialization after document load. Default: absent. */
@@ -2232,7 +2234,7 @@ export interface PluginInterface<T extends ComponentInterface = ComponentInterfa
 }
 
 /** Describes document-wide lookup, component contexts, and factory settlement by plugin and host. */
-export interface RegistryInterface {
+export interface VeneerRegistryInterface {
 	/**
 	 * Returns a live component accepted by the plugin's guard, or undefined.
 	 * @param plugin - Plugin key and implementation guard.
@@ -2272,22 +2274,28 @@ export interface VeneerOptions {
 }
 
 /** Configures optional initialization of a tip profile at scope boot. */
-export interface TipPluginOptions {
+export interface BootstrapTipPluginOptions {
 	/** If `true`, the scope that lists the plugin creates a tip on every host its profile's toggle selector matches when the scope boots, as Bootstrap's documented page script does; if `false`, a tip host stays inert until a factory call. Default: false. */
 	readonly boot?: boolean
 }
 
 /** Names a tip's Bootstrap profile. */
-export type TipProfile = 'tooltip' | 'popover'
+export type BootstrapTipProfile = 'tooltip' | 'popover'
 
 /** Maps each Bootstrap tip profile to its options and writable content. */
-export interface TipProfileMap {
-	readonly tooltip: { readonly options: TooltipOptions; readonly content: TooltipContent }
-	readonly popover: { readonly options: PopoverOptions; readonly content: PopoverContent }
+export interface BootstrapTipProfileMap {
+	readonly tooltip: {
+		readonly options: BootstrapTooltipOptions
+		readonly content: BootstrapTooltipContent
+	}
+	readonly popover: {
+		readonly options: BootstrapPopoverOptions
+		readonly content: BootstrapPopoverContent
+	}
 }
 
 /** Configures a backdrop node and its mousedown callback. */
-export interface BackdropOptions {
+export interface BootstrapBackdropOptions {
 	/** Names the append root. Default: document.body. */
 	readonly root?: HTMLElement
 	/** Names the backdrop class. Default: Bootstrap's modal-backdrop class. */
@@ -2301,7 +2309,7 @@ export interface BackdropOptions {
 }
 
 /** Describes a backdrop lifetime with abortable show and hide transitions. */
-export interface BackdropInterface {
+export interface BootstrapBackdropInterface {
 	/** Names the created backdrop node; absent before the first show. */
 	readonly element: HTMLElement | undefined
 	/** If true, teardown ran and future operations do nothing; if false, the lifetime is live. */
@@ -2315,13 +2323,13 @@ export interface BackdropInterface {
 }
 
 /** Configures the initial focus of a Bootstrap focus trap. */
-export interface TrapOptions {
+export interface BootstrapTrapOptions {
 	/** If true, focuses the container on activation; if false, leaves initial focus alone. Default: true. */
 	readonly autofocus?: boolean
 }
 
 /** Describes the active document focus trap and its owned listeners. */
-export interface TrapInterface extends ComponentInterface {
+export interface BootstrapTrapInterface extends ComponentInterface {
 	/** If true, this trap owns the document's focus wrapping; if false, it does not. */
 	readonly active: boolean
 	/** Activates wrapping and replaces the document's previous active trap. */
@@ -2331,7 +2339,7 @@ export interface TrapInterface extends ComponentInterface {
 }
 
 /** Describes a reference-counted body scroll lock for one document. */
-export interface LockInterface {
+export interface BootstrapLockInterface {
 	/** If true, this lifetime holds a document lock; if false, it holds none. */
 	readonly active: boolean
 	/** Reports the shared measured scrollbar width while locked, or the current width while unlocked. */
@@ -2347,7 +2355,7 @@ export interface LockInterface {
 }
 
 /** Acquires counted holds on one shape of single-valued DOM slot. */
-export interface HoldSlotInterface {
+export interface VeneerHoldSlotInterface {
 	/**
 	 * Retains a slot without changing its live value.
 	 * @param element - Element carrying the slot.
@@ -2362,13 +2370,13 @@ export interface HoldSlotInterface {
 }
 
 /** Retains single-valued DOM slots until their last owner releases them. */
-export interface HoldInterface {
+export interface VeneerHoldInterface {
 	/** Retains attribute values, distinguishing an absent attribute from an empty one. */
-	readonly attributes: HoldSlotInterface
+	readonly attributes: VeneerHoldSlotInterface
 	/** Retains individual class tokens without retaining the whole class attribute. */
-	readonly classes: HoldSlotInterface
+	readonly classes: VeneerHoldSlotInterface
 	/** Retains inline properties together with their priorities. */
-	readonly styles: HoldSlotInterface
+	readonly styles: VeneerHoldSlotInterface
 	/**
 	 * Releases this owner's holds in acquisition order, restoring only slots with no remaining owner.
 	 * @remarks
@@ -2379,15 +2387,15 @@ export interface HoldInterface {
 }
 
 /** Carries a slot's recorded value and its live owners. */
-export interface HoldEntry<V> {
+export interface VeneerHoldEntry<V> {
 	/** Carries the value preceding the first acquisition. */
 	readonly original: V
 	/** Lists the owners retaining the slot. */
-	readonly owners: ReadonlySet<HoldInterface>
+	readonly owners: ReadonlySet<VeneerHoldInterface>
 }
 
 /** Carries an inline property's recorded value and priority. */
-export interface HoldStyle {
+export interface VeneerHoldStyle {
 	/** Carries the inline value, empty when absent. */
 	readonly value: string
 	/** Carries the inline priority. */
@@ -2395,27 +2403,27 @@ export interface HoldStyle {
 }
 
 /** Groups the held slots on one element by their shape. */
-export interface HoldGroup {
+export interface VeneerHoldGroup {
 	/** Maps attribute names to their held values. */
-	readonly attributes: ReadonlyMap<string, HoldEntry<string | undefined>>
+	readonly attributes: ReadonlyMap<string, VeneerHoldEntry<string | undefined>>
 	/** Maps class tokens to their held membership. */
-	readonly classes: ReadonlyMap<string, HoldEntry<boolean>>
+	readonly classes: ReadonlyMap<string, VeneerHoldEntry<boolean>>
 	/** Maps inline property names to their held declarations. */
-	readonly styles: ReadonlyMap<string, HoldEntry<HoldStyle>>
+	readonly styles: ReadonlyMap<string, VeneerHoldEntry<VeneerHoldStyle>>
 }
 
 /** Names an owner's acquisition for ordered release. */
-export interface HoldRecord {
+export interface VeneerHoldRecord {
 	/** Names the element carrying the slot. */
 	readonly element: HTMLElement
 	/** Selects the slot map. */
-	readonly shape: keyof HoldGroup
+	readonly shape: keyof VeneerHoldGroup
 	/** Names the slot within its map. */
 	readonly name: string
 }
 
 /** Names a compensated scroll-lock property without retaining its original value. */
-export interface LockTarget {
+export interface BootstrapLockTarget {
 	/** Names the compensated node. */
 	readonly element: HTMLElement
 	/** Names the CSS property. */
@@ -2423,17 +2431,17 @@ export interface LockTarget {
 }
 
 /** Carries the shared document compensation and the lifetimes holding it. */
-export interface LockContext {
+export interface BootstrapLockContext {
 	/** Reports the scrollbar width measured by the first owner. */
 	readonly width: number
 	/** Lists the lifetimes holding the lock. */
-	readonly owners: ReadonlySet<LockInterface>
+	readonly owners: ReadonlySet<BootstrapLockInterface>
 	/** Lists the first owner's compensation footprint in write order. */
-	readonly targets: readonly LockTarget[]
+	readonly targets: readonly BootstrapLockTarget[]
 }
 
 /** Configures the markup a tip renders. */
-export interface TipRenderOptions {
+export interface BootstrapTipRenderOptions {
 	/** Supplies the root markup. */
 	readonly template: string
 	/** Maps selectors to text or elements; a falsy value removes its slot. */
@@ -2443,7 +2451,7 @@ export interface TipRenderOptions {
 	/** Lists space-separated classes added to the root. Default: absent. */
 	readonly class?: string
 	/** Configures the allowlist or replacement sanitizer. Default: Bootstrap's sanitizer. */
-	readonly sanitize?: TipSanitizeOptions
+	readonly sanitize?: BootstrapTipSanitizeOptions
 }
 
 /**
@@ -2452,7 +2460,7 @@ export interface TipRenderOptions {
  * placement.update()
  * placement.destroy()
  */
-export interface PlacementInterface {
+export interface BootstrapPlacementInterface {
 	/** Reports the resolved physical placement after layout; absent before resolution and after destruction. */
 	readonly placement: FloatingPlacement | undefined
 	/** Requests one coalesced correction after the next frame resolves anchor scroll snapshots. */
@@ -2470,7 +2478,7 @@ export interface PlacementInterface {
  * @example
  * const options: PlacementOptions = { reference: trigger, element: menu, placement: 'bottom-start' }
  */
-export interface PlacementOptions {
+export interface BootstrapPlacementOptions {
 	/** Names the connected reference whose border box anchors the floating element. */
 	readonly reference: HTMLElement
 	/** Names the connected, visible floating element. */
@@ -2490,7 +2498,7 @@ export interface PlacementOptions {
 }
 
 /** Describes physical inset values in CSS pixels. */
-export interface PlacementInsets {
+export interface BootstrapPlacementInsets {
 	/** Sets the top inset in CSS pixels. */
 	readonly top: number
 	/** Sets the right inset in CSS pixels. */
@@ -2502,7 +2510,7 @@ export interface PlacementInsets {
 }
 
 /** Describes narrowed overflow checks shared by flip and tether correction. */
-export interface PlacementOverflowOptions {
+export interface BootstrapPlacementOverflowOptions {
 	/** If true, applies the overflow check; if false, skips it. */
 	readonly enabled: boolean
 	/** If true, checks the main axis; if false, skips it. */
@@ -2516,11 +2524,11 @@ export interface PlacementOverflowOptions {
 	/** If true, checks reference clipping; if false, checks floating clipping. */
 	readonly reference: boolean
 	/** Sets the inset from each boundary edge. */
-	readonly padding: PlacementInsets
+	readonly padding: BootstrapPlacementInsets
 }
 
 /** Carries the narrowed serializable Popper subset consumed by the anchor mechanism. */
-export interface PlacementSettings {
+export interface BootstrapPlacementSettings {
 	/** Requests the floating side and alignment. */
 	readonly placement: FloatingPlacement
 	/** Lists fallbacks in preference order. */
@@ -2528,9 +2536,9 @@ export interface PlacementSettings {
 	/** Sets skidding and separation in CSS pixels. */
 	readonly offset: FloatingOffset
 	/** Configures the flip boundary checks. */
-	readonly flip: PlacementOverflowOptions
+	readonly flip: BootstrapPlacementOverflowOptions
 	/** Configures the position correction checks. */
-	readonly overflow: PlacementOverflowOptions
+	readonly overflow: BootstrapPlacementOverflowOptions
 	/** If true, permits alignment flips; if false, retains alignment. */
 	readonly variations: boolean
 	/** Lists placements available to automatic selection. */
@@ -2544,7 +2552,7 @@ export interface PlacementSettings {
 }
 
 /** Describes a fallback value and the constructed rules it references. */
-export interface PlacementFallback {
+export interface BootstrapPlacementFallback {
 	/** Carries the position-try-fallbacks declaration value. */
 	readonly value: string
 	/** Lists the constructed CSS rules referenced by the value. */
@@ -2552,7 +2560,7 @@ export interface PlacementFallback {
 }
 
 /** Carries one inline declaration restored when an anchor lifetime ends. */
-export interface PlacementSnapshot {
+export interface BootstrapPlacementSnapshot {
 	/** Names the element whose declaration is saved. */
 	readonly element: HTMLElement
 	/** Names the saved CSS property. */
@@ -2572,7 +2580,7 @@ export interface PlacementSnapshot {
  * @example
  * const options: SwipeOptions = { left: () => carousel.next() }
  */
-export interface SwipeOptions {
+export interface BootstrapSwipeOptions {
 	/** Receives a swipe toward the physical left. Default: absent. */
 	readonly left?: () => void
 	/** Receives a swipe toward the physical right. Default: absent. */
@@ -2590,19 +2598,19 @@ export interface SwipeOptions {
  * @example
  * function releaseSwipe(swipe: SwipeInterface): void { swipe.destroy() }
  */
-export interface SwipeInterface extends ComponentInterface {
+export interface BootstrapSwipeInterface extends ComponentInterface {
 	/** Removes the owned gesture listeners and the pointer-event class this lifetime added. */
 	destroy(): void
 }
 
 /** Describes a host whose text can be copied to the clipboard. */
-export interface CopierInterface extends ComponentInterface {
+export interface VeneerCopierInterface extends ComponentInterface {
 	/** Copies the current host text after a cancelable notification and reports the settled write. */
 	copy(trigger?: HTMLButtonElement): Promise<void>
 }
 
 /** Maps copy notifications to their payloads. */
-export interface CopierEventMap {
+export interface VeneerCopierEventMap {
 	/** Carries the text before the write; preventing the event cancels the operation. */
 	readonly copy: ComponentEvent<{ readonly text: string }>
 	/** Carries the attempted text and, only on failure, the platform rejection or the controller's `NotAllowedError`, `NotSupportedError`, or `UnknownError` DOMException. */
@@ -2617,13 +2625,13 @@ export interface CopierEventMap {
  * `duration` milliseconds before its resting label and paint return. A button that wears a role
  * other than `button`, such as a palette option, keeps its label and paint.
  */
-export interface CopierOptions {
+export interface VeneerCopierOptions {
 	/** Describes success or a platform failure; the success wording also labels the button. Default: English wording derived from the error name. */
 	readonly describe?: (error: DOMException | undefined) => string
 	/** Keeps the success label, the success paint, and data-vn-copied on the button for this duration in milliseconds. Default: 2000; zero or a value that is not finite turns the feedback off. */
 	readonly duration?: number
 	/** Supplies hooks for this component lifetime. Default: none. */
-	readonly on?: ComponentHooks<CopierEventMap>
+	readonly on?: ComponentHooks<VeneerCopierEventMap>
 }
 
 /**
@@ -2631,7 +2639,7 @@ export interface CopierOptions {
  * @example
  * const paint: CopierPaint = { rest: 'btn-outline-secondary', success: 'btn-outline-success' }
  */
-export interface CopierPaint {
+export interface VeneerCopierPaint {
 	/** Names the resting variant class. */
 	readonly rest: string
 	/** Names the success class that replaces it while the button reports success. */
@@ -2654,7 +2662,7 @@ export interface CopierPaint {
  * @example
  * function readConfirmation(confirm: ConfirmInterface): boolean { return confirm.armed }
  */
-export interface ConfirmInterface extends ComponentInterface {
+export interface VeneerConfirmInterface extends ComponentInterface {
 	/** Returns the gated button. */
 	readonly element: HTMLButtonElement
 	/** Reports whether the button shows its confirmation label and waits for the second press. */
@@ -2664,7 +2672,7 @@ export interface ConfirmInterface extends ComponentInterface {
 }
 
 /** Maps confirmation transitions to their notifications. */
-export interface ConfirmEventMap {
+export interface VeneerConfirmEventMap {
 	/** Reports that the button shows its confirmation label and waits for the second press. */
 	readonly arm: ComponentEvent<Record<string, never>>
 	/** Reports that the button shows its resting label again, before a confirming press acts or without one. */
@@ -2672,19 +2680,19 @@ export interface ConfirmEventMap {
 }
 
 /** Configures the confirmation label, its window, the initial hooks, and which presses arm. */
-export interface ConfirmOptions {
+export interface VeneerConfirmOptions {
 	/** Words the armed label for the button. Default: `Confirm`. */
 	readonly describe?: (button: HTMLButtonElement) => string
 	/** Keeps the button armed for this duration in milliseconds. Default: 5000; zero or a value that is not finite keeps it armed until Escape, focus leaving, or the second press. */
 	readonly duration?: number
 	/** Supplies hooks for this component lifetime. Default: none. */
-	readonly on?: ComponentHooks<ConfirmEventMap>
+	readonly on?: ComponentHooks<VeneerConfirmEventMap>
 	/** Reports whether a press of the resting button arms it. Default: every press arms. */
 	readonly when?: (button: HTMLButtonElement) => boolean
 }
 
 /** Describes a scroller whose end sentinel anchors appended and streaming content. */
-export interface FollowInterface extends ComponentInterface {
+export interface VeneerFollowInterface extends ComponentInterface {
 	/** Reports whether the scroller rests at its end. */
 	readonly following: boolean
 	/** Scrolls to the end sentinel and focuses the log before hiding its Jump controls. */
@@ -2692,7 +2700,7 @@ export interface FollowInterface extends ComponentInterface {
 }
 
 /** Maps settled scroll transitions to their notifications. */
-export interface FollowEventMap {
+export interface VeneerFollowEventMap {
 	/** Reports arrival at the end. */
 	readonly follow: ComponentEvent<Record<string, never>>
 	/** Reports departure from the end. */
@@ -2700,13 +2708,13 @@ export interface FollowEventMap {
 }
 
 /** Configures hooks for a following scroller. */
-export interface FollowOptions {
+export interface VeneerFollowOptions {
 	/** Supplies hooks for this component lifetime. Default: none. */
-	readonly on?: ComponentHooks<FollowEventMap>
+	readonly on?: ComponentHooks<VeneerFollowEventMap>
 }
 
 /** Supplies ordered item geometry and a pointer for slot resolution. */
-export interface DragSlotInput {
+export interface VeneerDragSlotInput {
 	/** Supplies item rectangles in DOM order, including every source member. */
 	readonly boxes: ReadonlyArray<{
 		readonly top: number
@@ -2723,7 +2731,7 @@ export interface DragSlotInput {
 }
 
 /** Describes an insertion among the remaining items and its adjacent physical edge. */
-export interface DragSlotResult {
+export interface VeneerDragSlotResult {
 	/** Gives the insertion index after removing every source member. */
 	readonly index: number
 	/** Names the next item's leading edge, or the last item's trailing edge at the end. */
@@ -2731,15 +2739,15 @@ export interface DragSlotResult {
 }
 
 /** Supplies a scroll container's visible rectangle and a pointer for auto-scroll. */
-export interface DragScrollInput {
+export interface VeneerDragScrollInput {
 	/** Supplies the container's visible rectangle in viewport coordinates. */
-	readonly box: DragSlotInput['boxes'][number]
+	readonly box: VeneerDragSlotInput['boxes'][number]
 	/** Supplies the pointer in the rectangle's coordinate space. */
-	readonly point: DragSlotInput['point']
+	readonly point: VeneerDragSlotInput['point']
 }
 
 /** Describes one auto-scroll step in CSS pixels along each physical axis. */
-export interface DragScrollResult {
+export interface VeneerDragScrollResult {
 	/** Gives the horizontal step; a negative step scrolls toward the left edge. */
 	readonly x: number
 	/** Gives the vertical step; a negative step scrolls toward the top edge. */
@@ -2747,7 +2755,7 @@ export interface DragScrollResult {
 }
 
 /** Describes a list controller that receives native pointer and keyboard input. */
-export interface DragInterface extends ComponentInterface {
+export interface VeneerDragInterface extends ComponentInterface {
 	/** Routes native input for a direct child or drag target input for the host. */
 	receive(event: Event, item: HTMLElement): void
 	/**
@@ -2758,7 +2766,7 @@ export interface DragInterface extends ComponentInterface {
 }
 
 /** Maps sortable-list notifications to their payloads. */
-export interface DragEventMap {
+export interface VeneerDragEventMap {
 	/** Carries the anchor and ordered members before a grab; prevention refuses the grab. */
 	readonly start: ComponentEvent<{
 		readonly anchor: HTMLElement
@@ -2777,18 +2785,18 @@ export interface DragEventMap {
 	readonly end: ComponentEvent<{
 		readonly anchor: HTMLElement
 		readonly members: readonly HTMLElement[]
-		readonly outcome: DragOutcome
+		readonly outcome: VeneerDragOutcome
 	}>
 }
 
 /** Names the verified terminal state of an admitted drag. */
-export type DragOutcome = 'moved' | 'unchanged' | 'interrupted'
+export type VeneerDragOutcome = 'moved' | 'unchanged' | 'interrupted'
 
 /** Resolves the source host's selected direct children at session preparation. */
-export type DragSelectionHandler = (source: HTMLElement) => readonly HTMLElement[]
+export type VeneerDragSelectionHandler = (source: HTMLElement) => readonly HTMLElement[]
 
 /** Captures immutable source membership before admission. */
-export interface DragSession {
+export interface VeneerDragSession {
 	/** Identifies the grabbed child independently of the first selected member. */
 	readonly anchor: HTMLElement
 	/** Lists members in original source DOM order. */
@@ -2804,7 +2812,7 @@ export interface DragSession {
 }
 
 /** Describes one proposed move of ordered stable-keyed members between model-owned lists. */
-export interface DragProposal {
+export interface VeneerDragProposal {
 	/** Names the grabbed member's nonempty data-vn-key, unique across the participating lists. */
 	readonly anchor: string
 	/** Names the members in their original source order. */
@@ -2820,18 +2828,18 @@ export interface DragProposal {
 	/** Gives the proposed zero-based target position after removing all members. */
 	readonly to: number
 	/** Names the input that proposed the move. */
-	readonly by: DragEventMap['move']['detail']['by']
+	readonly by: VeneerDragEventMap['move']['detail']['by']
 }
 
 /** Commits a proposal synchronously and returns true after rendering the accepted keyed order. */
-export type DragCommitHandler = (proposal: DragProposal) => boolean
+export type VeneerDragCommitHandler = (proposal: VeneerDragProposal) => boolean
 
 /** Configures sortable-list ownership and initial hooks. */
-export interface DragOptions {
+export interface VeneerDragOptions {
 	/** Supplies the output name and move sentences. Default: English sort status. */
-	readonly describe?: DragDescribeHandler
+	readonly describe?: VeneerDragDescribeHandler
 	/** Resolves source selection at session preparation. Default: the anchor alone. */
-	readonly selection?: DragSelectionHandler
+	readonly selection?: VeneerDragSelectionHandler
 	/**
 	 * Owns model mutation and synchronous rendering after an unprevented move. Default: DOM ownership.
 	 * @remarks
@@ -2839,16 +2847,16 @@ export interface DragOptions {
 	 * children. A false return refuses the move. A true return succeeds only when both lists render
 	 * the proposed keyed order. The controller never rolls back application-owned changes.
 	 */
-	readonly commit?: DragCommitHandler
+	readonly commit?: VeneerDragCommitHandler
 	/** Supplies hooks for this component lifetime. Default: none. */
-	readonly on?: ComponentHooks<DragEventMap>
+	readonly on?: ComponentHooks<VeneerDragEventMap>
 }
 
 /** Describes the accepted move, or the output's name when absent. */
-export type DragDescribeHandler = (move?: DragAnnouncement) => string
+export type VeneerDragDescribeHandler = (move?: VeneerDragAnnouncement) => string
 
 /** Carries the position and destination of an accepted move. */
-export interface DragAnnouncement {
+export interface VeneerDragAnnouncement {
 	/** Counts moved members. */
 	readonly count: number
 	/** Names the first member's one-based destination position. */
@@ -2860,28 +2868,28 @@ export interface DragAnnouncement {
 }
 
 /** Names the live channel of a toast. */
-export type ToasterSeverity = 'status' | 'alert'
+export type VeneerToasterSeverity = 'status' | 'alert'
 
 /** Supplies text and optional dismissal policy for a template clone. */
-export interface ToasterInput {
+export interface VeneerToasterInput {
 	/** Supplies plain text for the template's marked slot. */
 	readonly text: string
 	/** Opts into automatic dismissal after this finite nonnegative duration in milliseconds. */
 	readonly delay?: number
 	/** Selects the live channel. Default: status. */
-	readonly severity?: ToasterSeverity
+	readonly severity?: VeneerToasterSeverity
 	/** If true, suppresses announcement; if false, announces through the severity channel. Default: false. */
 	readonly silent?: boolean
 }
 
 /** Maps stack admission and completed dismissal to host events. */
-export interface ToasterEventMap {
+export interface VeneerToasterEventMap {
 	readonly admit: CustomEvent<{ readonly toast: HTMLElement }>
 	readonly release: CustomEvent<{ readonly toast: HTMLElement }>
 }
 
 /** Configures stack capacity, timers, overlay holding, count wording, and hooks. */
-export interface ToasterOptions {
+export interface VeneerToasterOptions {
 	/** Sets a positive integer visible limit. Default: data-vn-limit or 3. */
 	readonly limit?: number
 	/** Sets the ordinary toast duration in milliseconds. Default: 5000. */
@@ -2891,22 +2899,22 @@ export interface ToasterOptions {
 	/** Describes the waiting count. Default: English count text, empty at zero. */
 	readonly describe?: (count: number) => string
 	/** Supplies admission and release hooks. */
-	readonly on?: ComponentHooks<ToasterEventMap>
+	readonly on?: ComponentHooks<VeneerToasterEventMap>
 }
 
 /** Describes a stack that adopts page toasts and clones its template. */
-export interface ToasterInterface extends ComponentInterface {
+export interface VeneerToasterInterface extends ComponentInterface {
 	/** Clones and queues text.
 	 * @param input - Text and optional dismissal policy.
 	 * @returns The clone, or undefined after destruction or for invalid template anatomy.
 	 */
-	push(input: ToasterInput): HTMLElement | undefined
+	push(input: VeneerToasterInput): HTMLElement | undefined
 }
 
 /** Retains one adopted toast's admission and remaining timer budget. */
-export interface ToasterEntry {
-	readonly toast: ToastInterface
-	readonly hold: HoldInterface
+export interface VeneerToasterEntry {
+	readonly toast: BootstrapToastInterface
+	readonly hold: VeneerHoldInterface
 	readonly cloned: boolean
 	readonly active: boolean
 	readonly remaining: number | undefined
@@ -2915,7 +2923,7 @@ export interface ToasterEntry {
 }
 
 /** Describes a host's platform fullscreen session. */
-export interface FullscreenInterface extends ComponentInterface {
+export interface VeneerFullscreenInterface extends ComponentInterface {
 	/** Reports whether this host is the document's fullscreen element. */
 	readonly active: boolean
 	/** Requests fullscreen after a cancelable notification and reports any rejection. */
@@ -2927,7 +2935,7 @@ export interface FullscreenInterface extends ComponentInterface {
 }
 
 /** Maps fullscreen notifications to their payloads. */
-export interface FullscreenEventMap {
+export interface VeneerFullscreenEventMap {
 	/** Announces an entry request; prevention cancels it. */
 	readonly enter: ComponentEvent
 	/** Announces an exit request; prevention cancels it. */
@@ -2939,9 +2947,9 @@ export interface FullscreenEventMap {
 }
 
 /** Configures the initial fullscreen hooks. */
-export interface FullscreenOptions {
+export interface VeneerFullscreenOptions {
 	/** Supplies hooks for this component lifetime. Default: none. */
-	readonly on?: ComponentHooks<FullscreenEventMap>
+	readonly on?: ComponentHooks<VeneerFullscreenEventMap>
 }
 
 /** Presents a borrowed form document through its native binding and Bootstrap feedback. */
@@ -3014,7 +3022,7 @@ export interface VeneerClassState {
 }
 
 /** Describes a host whose text follows its datetime attribute. */
-export interface TimeInterface extends ComponentInterface {
+export interface VeneerTimeInterface extends ComponentInterface {
 	/** Reports whether a timeout is armed. */
 	readonly active: boolean
 	/** Re-reads the instant, writes relative text, and re-arms its timeout. */
@@ -3022,7 +3030,7 @@ export interface TimeInterface extends ComponentInterface {
 }
 
 /** Maps relative-time notifications to their payloads. */
-export interface TimeEventMap {
+export interface VeneerTimeEventMap {
 	/** Carries the signed value and unit written to the host. */
 	readonly change: ComponentEvent<{
 		readonly value: number
@@ -3033,13 +3041,13 @@ export interface TimeEventMap {
 }
 
 /** Configures the initial relative-time hooks. */
-export interface TimeOptions {
+export interface VeneerTimeOptions {
 	/** Supplies hooks for this component lifetime. Default: none. */
-	readonly on?: ComponentHooks<TimeEventMap>
+	readonly on?: ComponentHooks<VeneerTimeEventMap>
 }
 
 /** Describes a host's screen wake lock and retained intent. */
-export interface WakeInterface extends ComponentInterface {
+export interface VeneerWakeInterface extends ComponentInterface {
 	/** Reports whether a live sentinel is held. */
 	readonly active: boolean
 	/** Reports whether the screen lock remains requested after a platform release. */
@@ -3053,7 +3061,7 @@ export interface WakeInterface extends ComponentInterface {
 }
 
 /** Maps screen wake lock notifications to their payloads. */
-export interface WakeEventMap {
+export interface VeneerWakeEventMap {
 	/** Announces an acquisition request; prevention cancels it. */
 	readonly acquire: ComponentEvent
 	/** Announces a held sentinel's release request; prevention keeps it. */
@@ -3065,12 +3073,12 @@ export interface WakeEventMap {
 }
 
 /** Configures the initial screen wake lock hooks. */
-export interface WakeOptions {
+export interface VeneerWakeOptions {
 	/** Supplies hooks for this component lifetime. Default: none. */
-	readonly on?: ComponentHooks<WakeEventMap>
+	readonly on?: ComponentHooks<VeneerWakeEventMap>
 }
 /** Describes atomic delivery from a contained native file input or file drop. */
-export interface IntakeInterface extends ComponentInterface {
+export interface VeneerIntakeInterface extends ComponentInterface {
 	/** Returns the borrowed native file input. */
 	readonly input: HTMLInputElement
 	/** Reports an owned file drag over the host. */
@@ -3078,7 +3086,7 @@ export interface IntakeInterface extends ComponentInterface {
 }
 
 /** Carries an ordered immutable snapshot of native file references. */
-export interface IntakeBatch {
+export interface VeneerIntakeBatch {
 	/** Carries the files without freezing platform objects. */
 	readonly files: readonly File[]
 	/** Names the native admission path. */
@@ -3086,7 +3094,7 @@ export interface IntakeBatch {
 }
 
 /** Describes a batch or indexed file admission failure. */
-export interface IntakeIssue {
+export interface VeneerIntakeIssue {
 	/** Names the failed admission constraint. */
 	readonly reason: 'format' | 'size' | 'count' | 'payload'
 	/** Identifies the file, absent for a batch issue. */
@@ -3094,25 +3102,27 @@ export interface IntakeIssue {
 }
 
 /** Configures file metadata limits and admission hooks. */
-export interface IntakeOptions {
+export interface VeneerIntakeOptions {
 	/** Bounds bytes per file and files per batch; absent leaves impose no extra limit. */
 	readonly limit?: { readonly size?: number; readonly count?: number }
 	/** Supplies lifetime hooks. Only intake is cancelable. */
-	readonly on?: ComponentHooks<IntakeEventMap>
+	readonly on?: ComponentHooks<VeneerIntakeEventMap>
 }
 
 /** Maps file admission proposals, deliveries, and atomic refusals. */
-export interface IntakeEventMap {
+export interface VeneerIntakeEventMap {
 	/** Proposes a valid batch before delivery; prevention vetoes it. */
-	readonly intake: ComponentEvent<IntakeBatch>
+	readonly intake: ComponentEvent<VeneerIntakeBatch>
 	/** Reports delivery without uploading or retaining files. */
-	readonly accept: ComponentEvent<IntakeBatch>
+	readonly accept: ComponentEvent<VeneerIntakeBatch>
 	/** Reports a refused batch and its ordered issues. */
-	readonly refuse: ComponentEvent<IntakeBatch & { readonly issues: readonly IntakeIssue[] }>
+	readonly refuse: ComponentEvent<
+		VeneerIntakeBatch & { readonly issues: readonly VeneerIntakeIssue[] }
+	>
 }
 
 /** Carries the immutable native validation constraints of one batch. */
-export interface IntakeSnapshot {
+export interface VeneerIntakeSnapshot {
 	readonly accept: readonly string[] | undefined
 	readonly multiple: boolean
 	readonly disabled: boolean
@@ -3121,14 +3131,14 @@ export interface IntakeSnapshot {
 }
 
 /** Carries synchronously read file-drop payloads and unreadable-entry issues. */
-export interface IntakePayload {
+export interface VeneerIntakePayload {
 	readonly files: readonly File[]
-	readonly issues: readonly IntakeIssue[]
+	readonly issues: readonly VeneerIntakeIssue[]
 	readonly positions: readonly number[]
 }
 
 /** Describes an explicit paired-pane separator and its lifetime. */
-export interface SplitterInterface extends ComponentInterface {
+export interface VeneerSplitterInterface extends ComponentInterface {
 	/** Returns the primary pane's distributable-space percentage. */
 	readonly size: number
 	/** Reports whether the primary is collapsed to zero. */
@@ -3154,7 +3164,7 @@ export interface SplitterInterface extends ComponentInterface {
 }
 
 /** Configures pane bounds, physical axis, collapse, and hooks. */
-export interface SplitterOptions {
+export interface VeneerSplitterOptions {
 	/** Sets initial percentage. Default: 50. */
 	readonly size?: number
 	/** Sets expanded lower percentage. Default: 10. */
@@ -3168,21 +3178,21 @@ export interface SplitterOptions {
 	/** Admits primary collapse when true. Default: false. */
 	readonly collapsible?: boolean
 	/** Supplies lifetime hooks. Start and resize are cancelable. */
-	readonly on?: ComponentHooks<SplitterEventMap>
+	readonly on?: ComponentHooks<VeneerSplitterEventMap>
 }
 
 /** Carries one proposed or committed pane percentage transition. */
-export interface SplitterChange {
+export interface VeneerSplitterChange {
 	readonly from: number
 	readonly to: number
 	readonly by: 'pointer' | 'keyboard' | 'api' | 'restore'
 }
 
 /** Maps captured gesture and pane transition notifications. */
-export interface SplitterEventMap {
+export interface VeneerSplitterEventMap {
 	readonly start: ComponentEvent<{ readonly size: number }>
-	readonly resize: ComponentEvent<SplitterChange>
-	readonly change: ComponentEvent<SplitterChange>
+	readonly resize: ComponentEvent<VeneerSplitterChange>
+	readonly change: ComponentEvent<VeneerSplitterChange>
 	readonly end: ComponentEvent<{
 		readonly from: number
 		readonly to: number
@@ -3191,14 +3201,14 @@ export interface SplitterEventMap {
 }
 
 /** Carries validated direct paired-pane anatomy. */
-export interface SplitterAnatomy {
+export interface VeneerSplitterAnatomy {
 	readonly primary: HTMLElement
 	readonly separator: HTMLElement
 	readonly secondary: HTMLElement
 }
 
 /** Carries physical pane geometry used by one captured gesture. */
-export interface SplitterGeometry {
+export interface VeneerSplitterGeometry {
 	readonly start: number
 	readonly end: number
 	readonly cross: number
@@ -3208,16 +3218,16 @@ export interface SplitterGeometry {
 }
 
 /** Carries a captured pointer's starting size and physical geometry. */
-export interface SplitterGesture {
+export interface VeneerSplitterGesture {
 	readonly pointer: number
 	readonly coordinate: number
 	readonly size: number
 	readonly expanded: number
-	readonly geometry: SplitterGeometry
+	readonly geometry: VeneerSplitterGeometry
 }
 
 /** Describes the resizable columns of a native table and the widths the user chose for them. */
-export interface ResizerInterface extends ComponentInterface {
+export interface VeneerResizerInterface extends ComponentInterface {
 	/** Returns each header cell's percentage of the header row, absent while the table keeps its authored layout. */
 	readonly sizes: readonly number[] | undefined
 	/** Reports an active captured pointer gesture. */
@@ -3242,42 +3252,42 @@ export interface ResizerInterface extends ComponentInterface {
  * `min` is the narrowest column in CSS pixels, and a column never narrows past its content either.
  * `step` is the keyboard step as a percentage of the header row.
  */
-export interface ResizerOptions {
+export interface VeneerResizerOptions {
 	/** Sets the narrowest column in CSS pixels. Default: 48. */
 	readonly min?: number
 	/** Sets the keyboard percentage step. Default: 2. */
 	readonly step?: number
 	/** Supplies lifetime hooks. Start and resize are cancelable. */
-	readonly on?: ComponentHooks<ResizerEventMap>
+	readonly on?: ComponentHooks<VeneerResizerEventMap>
 }
 
 /** Carries one proposed or committed transition of the column widths, absent for the authored layout. */
-export interface ResizerChange {
+export interface VeneerResizerChange {
 	readonly from: readonly number[] | undefined
 	readonly to: readonly number[] | undefined
 	readonly by: 'pointer' | 'keyboard' | 'api' | 'restore'
 }
 
 /** Maps captured gesture and column-width transition notifications. */
-export interface ResizerEventMap {
+export interface VeneerResizerEventMap {
 	/** Announces a captured pointer gesture before it begins; preventing the event refuses the gesture. Keyboard, double click, and API changes emit no start. */
 	readonly start: ComponentEvent<{ readonly column: number }>
 	/** Proposes a transition before any width is written; every change trades width with the next column too. Preventing the event refuses the change. */
-	readonly resize: ComponentEvent<ResizerChange>
+	readonly resize: ComponentEvent<VeneerResizerChange>
 	/** Reports a committed transition after the widths are written; every change also moves the next column. */
-	readonly change: ComponentEvent<ResizerChange>
+	readonly change: ComponentEvent<VeneerResizerChange>
 	/** Closes a captured pointer gesture after its capture is released, and reports whether the widths were rolled back. Keyboard, double click, and API changes emit no end. */
 	readonly end: ComponentEvent<{ readonly column: number; readonly canceled: boolean }>
 }
 
 /** Carries a table's validated header row and the column each separator resizes. */
-export interface ResizerAnatomy {
+export interface VeneerResizerAnatomy {
 	readonly cells: readonly HTMLTableCellElement[]
 	readonly separators: ReadonlyMap<HTMLElement, number>
 }
 
 /** Carries measured column percentages, content minimums, the header row width, and its physical order. */
-export interface ResizerGeometry {
+export interface VeneerResizerGeometry {
 	readonly sizes: readonly number[]
 	readonly floors: readonly number[]
 	readonly width: number
@@ -3285,12 +3295,12 @@ export interface ResizerGeometry {
 }
 
 /** Carries a captured pointer's column, the widths before it, and its starting geometry. */
-export interface ResizerGesture {
+export interface VeneerResizerGesture {
 	readonly pointer: number
 	readonly coordinate: number
 	readonly column: number
 	readonly sizes: readonly number[] | undefined
-	readonly geometry: ResizerGeometry
+	readonly geometry: VeneerResizerGeometry
 }
 
 /** Records authored and latest projected values of an owned DOM property. */
@@ -3317,7 +3327,7 @@ export interface EngineProjection {
  * }
  * ```
  */
-export interface ListboxAnatomy {
+export interface VeneerListboxAnatomy {
 	/** Names the marked host that wraps the field's box and the frame. */
 	readonly host: HTMLElement
 	/** Names the host's one text-like native input, which carries `autocomplete="off"`. */
@@ -3338,7 +3348,7 @@ export interface ListboxAnatomy {
  * const option: ListboxOption = { value: 'gdansk', label: 'Gdańsk' }
  * ```
  */
-export interface ListboxOption {
+export interface VeneerListboxOption {
 	/** Carries `data-vn-value`, or the label when the option declares none. */
 	readonly value: string
 	/** Carries `data-vn-label`, or the option's text with whitespace collapsed and trimmed. */
@@ -3353,7 +3363,7 @@ export interface ListboxOption {
  * const range: ListboxRange = { start: 0, end: 3 }
  * ```
  */
-export interface ListboxRange {
+export interface VeneerListboxRange {
 	/** Names the first matched source index. */
 	readonly start: number
 	/** Names the source index after the last matched character. */
@@ -3371,7 +3381,7 @@ export interface ListboxRange {
  * const folding: ListboxFolding = { text: 'gdansk', offsets: [0, 1, 2, 3, 4, 5, 6] }
  * ```
  */
-export interface ListboxFolding {
+export interface VeneerListboxFolding {
 	/** Carries the case- and mark-folded text. */
 	readonly text: string
 	/** Maps each folded code unit to the start of its source code point. */
@@ -3388,7 +3398,7 @@ export interface ListboxFolding {
  * }
  * ```
  */
-export interface ListboxSelection {
+export interface VeneerListboxSelection {
 	/** Names the chosen option element. */
 	readonly option: HTMLElement
 	/** Carries the option's value. */
@@ -3407,7 +3417,10 @@ export interface ListboxSelection {
  * const select: ListboxSelectHandler = (option) => option.click()
  * ```
  */
-export type ListboxSelectHandler = (option: HTMLElement, by: ListboxSelection['by']) => void
+export type VeneerListboxSelectHandler = (
+	option: HTMLElement,
+	by: VeneerListboxSelection['by'],
+) => void
 
 /**
  * Returns the polite status sentence for a filter result; an empty string announces nothing.
@@ -3417,7 +3430,7 @@ export type ListboxSelectHandler = (option: HTMLElement, by: ListboxSelection['b
  * const describe: ListboxDescribeHandler = (count) => `${count} contacts`
  * ```
  */
-export type ListboxDescribeHandler = (count: number, query: string) => string
+export type VeneerListboxDescribeHandler = (count: number, query: string) => string
 
 /**
  * Decides whether typed text shows the list, given the enabled match count and the query.
@@ -3427,7 +3440,7 @@ export type ListboxDescribeHandler = (count: number, query: string) => string
  * const show: ListboxShowHandler = (count, query) => query.trim() !== ''
  * ```
  */
-export type ListboxShowHandler = (count: number, query: string) => boolean
+export type VeneerListboxShowHandler = (count: number, query: string) => boolean
 
 /**
  * Configures the shared listbox engine.
@@ -3440,17 +3453,17 @@ export type ListboxShowHandler = (count: number, query: string) => boolean
  * const options: ListboxOptions = { select: (option) => option.click() }
  * ```
  */
-export interface ListboxOptions {
+export interface VeneerListboxOptions {
 	/** Receives debounced remote queries when the host declares `data-vn-filter="none"`; complete a response by clearing the host's `aria-busy`. */
-	readonly query?: (query: ListboxQuery) => void
+	readonly query?: (query: VeneerListboxQuery) => void
 	/** If `true`, the first visible enabled option stays active after every filter; if `false`, no option is active until the person moves to one. Default: false. */
 	readonly automatic?: boolean
 	/** Supplies the status sentence. Default: `describeListboxCount`. */
-	readonly describe?: ListboxDescribeHandler
+	readonly describe?: VeneerListboxDescribeHandler
 	/** Decides whether typed text shows the list. Default: typed text always shows it. */
-	readonly show?: ListboxShowHandler
+	readonly show?: VeneerListboxShowHandler
 	/** Receives every commit request. */
-	readonly select: ListboxSelectHandler
+	readonly select: VeneerListboxSelectHandler
 }
 
 /** Carries remote suggestion text and the signal that invalidates its response.
@@ -3459,7 +3472,7 @@ export interface ListboxOptions {
  * function canceled(query: ListboxQuery): boolean { return query.signal.aborted }
  * ```
  */
-export interface ListboxQuery {
+export interface VeneerListboxQuery {
 	/** Carries the unmodified field text. */
 	readonly query: string
 	/** Aborts when another input or composition supersedes this request, the field is dismissed, or the engine is destroyed. */
@@ -3479,7 +3492,7 @@ export interface ListboxQuery {
  * }
  * ```
  */
-export interface ListboxInterface extends ComponentInterface {
+export interface VeneerListboxInterface extends ComponentInterface {
 	/** Returns the borrowed text-like input. */
 	readonly input: HTMLInputElement
 	/** Returns the manual popover or in-flow parent that holds the listbox. */
@@ -3544,7 +3557,7 @@ export interface ListboxInterface extends ComponentInterface {
  * }
  * ```
  */
-export interface AutocompleteInterface extends ComponentInterface {
+export interface VeneerAutocompleteInterface extends ComponentInterface {
 	/** Returns the borrowed text-like input. */
 	readonly input: HTMLInputElement
 	/** Returns the `[role="listbox"]` element. */
@@ -3579,13 +3592,13 @@ export interface AutocompleteInterface extends ComponentInterface {
  * type Select = AutocompleteEventMap['select']
  * ```
  */
-export interface AutocompleteEventMap {
+export interface VeneerAutocompleteEventMap {
 	/** Requests suggestions after the host's debounce; the next input or teardown aborts the signal. */
-	readonly query: ComponentEvent<ListboxQuery>
+	readonly query: ComponentEvent<VeneerListboxQuery>
 	/** Proposes a commit before any write; prevention keeps the text and the popup. */
-	readonly select: ComponentEvent<ListboxSelection>
+	readonly select: ComponentEvent<VeneerListboxSelection>
 	/** Reports the written value after the input and change events and the popup's closing. */
-	readonly change: ComponentEvent<ListboxSelection>
+	readonly change: ComponentEvent<VeneerListboxSelection>
 }
 
 /**
@@ -3596,11 +3609,11 @@ export interface AutocompleteEventMap {
  * const options: AutocompleteOptions = { describe: (count) => `${count} contacts` }
  * ```
  */
-export interface AutocompleteOptions {
+export interface VeneerAutocompleteOptions {
 	/** Supplies the status sentence. Default: `describeListboxCount`. */
-	readonly describe?: ListboxDescribeHandler
+	readonly describe?: VeneerListboxDescribeHandler
 	/** Supplies hooks for this component lifetime. Only select is cancelable. Default: none. */
-	readonly on?: ComponentHooks<AutocompleteEventMap>
+	readonly on?: ComponentHooks<VeneerAutocompleteEventMap>
 }
 
 /**
@@ -3616,9 +3629,9 @@ export interface AutocompleteOptions {
  * }
  * ```
  */
-export interface PaletteInterface extends ComponentInterface {
+export interface VeneerPaletteInterface extends ComponentInterface {
 	/** Returns the borrowed or owned modal that shows the palette. */
-	readonly modal: ModalInterface
+	readonly modal: BootstrapModalInterface
 	/** Returns the borrowed text-like input. */
 	readonly input: HTMLInputElement
 	/** Returns the `[role="listbox"]` element. */
@@ -3641,9 +3654,9 @@ export interface PaletteInterface extends ComponentInterface {
  * type Select = PaletteEventMap['select']
  * ```
  */
-export interface PaletteEventMap {
+export interface VeneerPaletteEventMap {
 	/** Proposes an activation before the modal hides; prevention keeps the palette open. The detail names the source option, never a recent copy. */
-	readonly select: ComponentEvent<ListboxSelection>
+	readonly select: ComponentEvent<VeneerListboxSelection>
 }
 
 /**
@@ -3654,13 +3667,13 @@ export interface PaletteEventMap {
  * const options: PaletteOptions = { key: 'k' }
  * ```
  */
-export interface PaletteOptions {
+export interface VeneerPaletteOptions {
 	/** Names the one letter or digit that, with Control or Meta, opens and closes the palette from anywhere in its document. Default: no shortcut. */
 	readonly key?: string
 	/** Supplies the status sentence. Default: `describeListboxCount`. */
-	readonly describe?: ListboxDescribeHandler
+	readonly describe?: VeneerListboxDescribeHandler
 	/** Supplies hooks for this component lifetime. Default: none. */
-	readonly on?: ComponentHooks<PaletteEventMap>
+	readonly on?: ComponentHooks<VeneerPaletteEventMap>
 }
 
 /**
@@ -3677,7 +3690,7 @@ export interface PaletteOptions {
  * }
  * ```
  */
-export interface ComboboxInterface extends ComponentInterface {
+export interface VeneerComboboxInterface extends ComponentInterface {
 	/** Returns the text-like input the person types into. */
 	readonly input: HTMLInputElement
 	/** Returns the borrowed native select that holds the value. */
@@ -3727,13 +3740,13 @@ export interface ComboboxInterface extends ComponentInterface {
  * }
  * ```
  */
-export interface ComboboxChange {
+export interface VeneerComboboxChange {
 	/** Carries the option chosen before the commit. */
-	readonly from?: ListboxOption
+	readonly from?: VeneerListboxOption
 	/** Carries the option chosen by the commit. */
-	readonly to?: ListboxOption
+	readonly to?: VeneerListboxOption
 	/** Names the input path of the commit. */
-	readonly by: ListboxSelection['by']
+	readonly by: VeneerListboxSelection['by']
 }
 
 /**
@@ -3744,13 +3757,13 @@ export interface ComboboxChange {
  * type Change = ComboboxEventMap['change']
  * ```
  */
-export interface ComboboxEventMap {
+export interface VeneerComboboxEventMap {
 	/** Requests options for the borrowed select; complete through native Option nodes and clear the host's aria-busy. */
-	readonly query: ComponentEvent<ListboxQuery>
+	readonly query: ComponentEvent<VeneerListboxQuery>
 	/** Proposes a commit before any write; prevention keeps the text, the select, and the popup. */
-	readonly select: ComponentEvent<ListboxSelection>
+	readonly select: ComponentEvent<VeneerListboxSelection>
 	/** Reports a changed value after the select's input and change events and the popup's closing. */
-	readonly change: ComponentEvent<ComboboxChange>
+	readonly change: ComponentEvent<VeneerComboboxChange>
 }
 
 /**
@@ -3761,17 +3774,17 @@ export interface ComboboxEventMap {
  * const options: ComboboxOptions = { message: 'Choose a port from the list.' }
  * ```
  */
-export interface ComboboxOptions {
+export interface VeneerComboboxOptions {
 	/** Words the custom validity that refused text sets on the field and the select; blank text falls back to the default. Default: `Choose an option from the list.` */
 	readonly message?: string
 	/** Supplies the status sentence. Default: `describeListboxCount`. */
-	readonly describe?: ListboxDescribeHandler
+	readonly describe?: VeneerListboxDescribeHandler
 	/** Supplies hooks for this component lifetime. Only select is cancelable. Default: none. */
-	readonly on?: ComponentHooks<ComboboxEventMap>
+	readonly on?: ComponentHooks<VeneerComboboxEventMap>
 }
 
 /** Carries a token operation or a suggestion count for localized wording. */
-export interface TagsNotice {
+export interface VeneerTaggerNotice {
 	readonly reason: 'add' | 'remove' | 'duplicate' | 'maximum' | 'suggestions' | 'reset' | 'label'
 	readonly label: string
 	readonly count: number
@@ -3779,33 +3792,33 @@ export interface TagsNotice {
 }
 
 /** Returns the wording for a token operation, remove button, or suggestion count. */
-export type TagsDescribeHandler = (notice: TagsNotice) => string
+export type VeneerTaggerDescribeHandler = (notice: VeneerTaggerNotice) => string
 
 /** Maps token changes to the committed values the native select holds. */
-export interface TagsEventMap {
-	readonly change: ComponentEvent<readonly ListboxOption[]>
+export interface VeneerTaggerEventMap {
+	readonly change: ComponentEvent<readonly VeneerListboxOption[]>
 }
 
 /** Configures the token limit, localized wording, and change hooks. */
-export interface TagsOptions {
+export interface VeneerTaggerOptions {
 	/** Limits committed tokens to a nonnegative integer. Default: no limit. */
 	readonly maximum?: number
 	/** Supplies every engine-written sentence and remove label. Default: `describeTagsNotice`. */
-	readonly describe?: TagsDescribeHandler
-	readonly on?: ComponentHooks<TagsEventMap>
+	readonly describe?: VeneerTaggerDescribeHandler
+	readonly on?: ComponentHooks<VeneerTaggerEventMap>
 }
 
 /** Describes a token field backed by a borrowed native multiple select. */
-export interface TagsInterface extends ComponentInterface {
+export interface VeneerTaggerInterface extends ComponentInterface {
 	readonly input: HTMLInputElement
 	readonly control: HTMLSelectElement
-	readonly values: readonly ListboxOption[]
+	readonly values: readonly VeneerListboxOption[]
 	readonly visible: boolean
 	/** Adds a trimmed token, refusing an empty value, duplicate, or exceeded limit.
 	 * @param token - A free-text value or a value and displayed label.
 	 * @returns True if the token was committed; false otherwise.
 	 */
-	add(token: string | ListboxOption): boolean
+	add(token: string | VeneerListboxOption): boolean
 	/** Removes a selected value and returns focus to an adjacent chip or the input.
 	 * @param value - Submitted value to remove.
 	 * @returns True if the token was removed; false otherwise.

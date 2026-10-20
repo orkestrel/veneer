@@ -4,7 +4,12 @@ import { createForm, STRING_LIMIT } from '@orkestrel/form'
 import { createAdapterFormDocument } from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { readContrast, render } from '@orkestrel/test/browser'
-import { createVeneerForm, createFormPlugin, Registry, FORM_EVENTS } from '@src/browser'
+import {
+	createVeneerForm,
+	createVeneerFormPlugin,
+	VeneerRegistry,
+	VENEER_FORM_EVENTS,
+} from '@src/browser'
 import { userEvent } from 'vitest/browser'
 import { expect, it } from 'vitest'
 import stylesheet from '../../../dist/src/bootstrap/index.css?raw'
@@ -13,8 +18,8 @@ it('releases a binding destroyed reentrantly from its initial native render hook
 	const root = render('<form><input name="title"></form>')
 	const host = requireValue(root.querySelector('form'))
 	const model = createAdapterFormDocument()
-	const registry = new Registry(document)
-	const plugin: PluginInterface<VeneerForm> = createFormPlugin(() => model, {
+	const registry = new VeneerRegistry(document)
+	const plugin: PluginInterface<VeneerForm> = createVeneerFormPlugin(() => model, {
 		binding: { on: { render: () => registry.component(plugin, host)?.destroy() } },
 	})
 	const adapter = plugin.create(host, registry)
@@ -43,7 +48,7 @@ it('emits render after each binding render, after its own projection, without a 
 	const native = createRecorder<readonly []>()
 	const renders = createRecorder<readonly [Event]>()
 	const projected: boolean[] = []
-	host.addEventListener(FORM_EVENTS.render, () =>
+	host.addEventListener(VENEER_FORM_EVENTS.render, () =>
 		projected.push(input.classList.contains('is-invalid')),
 	)
 	const adapter = createVeneerForm(host, model, {
@@ -54,7 +59,7 @@ it('emits render after each binding render, after its own projection, without a 
 	try {
 		expect([native.count, renders.count]).toEqual([1, 1])
 		expect(renders.calls[0]?.[0]).toMatchObject({
-			type: FORM_EVENTS.render,
+			type: VENEER_FORM_EVENTS.render,
 			detail: null,
 			bubbles: true,
 			cancelable: false,
@@ -357,7 +362,7 @@ it('honors canceled native submission and destruction inside a dirty notificatio
 	try {
 		await userEvent.click(requireValue(host.querySelector('button')))
 		expect(receipts.count).toBe(0)
-		host.addEventListener(FORM_EVENTS.dirty, () => adapter.destroy(), { once: true })
+		host.addEventListener(VENEER_FORM_EVENTS.dirty, () => adapter.destroy(), { once: true })
 		await userEvent.type(requireValue(host.querySelector('input')), 'x')
 		expect(adapter.destroyed).toBe(true)
 		expect(adapter.binding.destroyed).toBe(true)
@@ -385,12 +390,12 @@ it('tracks a real text edit and its reversal with one notification per transitio
 		await userEvent.type(input, ' plan')
 		expect(sentinel.document.dirty).toBe(true)
 		expect(dirty.count).toBe(1)
-		expect(dirty.calls[0]?.[0]).toMatchObject({ type: FORM_EVENTS.dirty, detail: null })
+		expect(dirty.calls[0]?.[0]).toMatchObject({ type: VENEER_FORM_EVENTS.dirty, detail: null })
 		await userEvent.keyboard('{Control>}a{/Control}Dispatch')
 		expect(input.value).toBe('Dispatch')
 		expect(sentinel.document.dirty).toBe(false)
 		expect(clean.count).toBe(1)
-		expect(clean.calls[0]?.[0]).toMatchObject({ type: FORM_EVENTS.clean, detail: null })
+		expect(clean.calls[0]?.[0]).toMatchObject({ type: VENEER_FORM_EVENTS.clean, detail: null })
 		input.dispatchEvent(new Event('change', { bubbles: true }))
 		expect(clean.count).toBe(1)
 		console.info(

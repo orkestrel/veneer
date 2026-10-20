@@ -1,9 +1,9 @@
 import type {
-	ToastInterface,
-	OffcanvasInterface,
-	ModalInterface,
-	PaletteInterface,
-	TipInterface,
+	BootstrapToastInterface,
+	BootstrapOffcanvasInterface,
+	BootstrapModalInterface,
+	VeneerPaletteInterface,
+	BootstrapTipInterface,
 } from '@src/browser'
 import type { Pack, PageInterface, ShowcaseOptions, Theme } from './types.js'
 import { Board } from './Board.js'
@@ -17,22 +17,22 @@ import bootstrap from '../../dist/src/bootstrap/index.css?raw'
 import styles from '../../dist/src/styles/index.css?raw'
 import themes from '../../dist/src/styles/themes/index.css?raw'
 import {
-	MODAL_EVENTS,
-	OFFCANVAS_EVENTS,
-	TOAST_EVENTS,
-	TIP_EVENTS,
-	Registry,
+	BOOTSTRAP_MODAL_EVENTS,
+	BOOTSTRAP_OFFCANVAS_EVENTS,
+	BOOTSTRAP_TOAST_EVENTS,
+	BOOTSTRAP_TIP_EVENTS,
+	VeneerRegistry,
 	computeMatch,
-	createModalPlugin,
-	createOffcanvasPlugin,
-	createDropdownPlugin,
-	createTooltipPlugin,
-	createPopoverPlugin,
-	createTreePlugin,
-	createOffcanvas,
-	createPalette,
-	createToast,
-	createToastPlugin,
+	createBootstrapModalPlugin,
+	createBootstrapOffcanvasPlugin,
+	createBootstrapDropdownPlugin,
+	createBootstrapTooltipPlugin,
+	createBootstrapPopoverPlugin,
+	createVeneerTreePlugin,
+	createBootstrapOffcanvas,
+	createVeneerPalette,
+	createBootstrapToast,
+	createBootstrapToastPlugin,
 } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import {
@@ -66,8 +66,8 @@ export class Showcase {
 	#documents: Documents | undefined
 	#settings: Settings | undefined
 
-	#navigation: OffcanvasInterface | undefined
-	#palette: PaletteInterface | undefined
+	#navigation: BootstrapOffcanvasInterface | undefined
+	#palette: VeneerPaletteInterface | undefined
 	#contents: readonly HTMLElement[] = []
 	// The Contents groups the reader had open when a search began; absent while the field is blank.
 	#disclosed: ReadonlySet<HTMLElement> | undefined
@@ -75,7 +75,7 @@ export class Showcase {
 	#location = ''
 	#page: HTMLElement | undefined
 	#controller: AbortController | undefined
-	readonly #toasts = new Set<ToastInterface>()
+	readonly #toasts = new Set<BootstrapToastInterface>()
 	#title = ''
 	#attribute: string | undefined
 	#packAttribute: string | undefined
@@ -168,7 +168,7 @@ export class Showcase {
 		main?.addEventListener('click', (event) => this.#guard(event), { signal })
 		main?.addEventListener('click', (event) => this.#notify(event.target), { signal })
 		main?.addEventListener('submit', (event) => event.preventDefault(), { signal })
-		for (const name of [MODAL_EVENTS.open, MODAL_EVENTS.close])
+		for (const name of [BOOTSTRAP_MODAL_EVENTS.open, BOOTSTRAP_MODAL_EVENTS.close])
 			page.addEventListener(name, (event) => this.#report(event), { signal })
 		const panel = page.querySelector<HTMLElement>('#contents-panel')
 		const search = page.querySelector<HTMLInputElement>('#contents-search')
@@ -227,8 +227,8 @@ export class Showcase {
 		this.#page = page
 		this.#controller = controller
 		if (panel !== null) {
-			this.#navigation = createOffcanvas(panel)
-			for (const name of [OFFCANVAS_EVENTS.open, OFFCANVAS_EVENTS.close])
+			this.#navigation = createBootstrapOffcanvas(panel)
+			for (const name of [BOOTSTRAP_OFFCANVAS_EVENTS.open, BOOTSTRAP_OFFCANVAS_EVENTS.close])
 				panel.addEventListener(
 					name,
 					() => {
@@ -241,7 +241,8 @@ export class Showcase {
 		}
 		// The palette exists before the reference scope boots, so the scope keeps it and its key.
 		const jump = page.querySelector<HTMLElement>('#go-to')
-		if (jump !== null) this.#palette = createPalette(jump, { key: 'k', describe: describeSections })
+		if (jump !== null)
+			this.#palette = createVeneerPalette(jump, { key: 'k', describe: describeSections })
 		const board = page.querySelector<HTMLElement>('#board')
 		if (board !== null) this.#board = new Board(board)
 		const records = page.querySelector<HTMLElement>('#records')
@@ -457,7 +458,8 @@ export class Showcase {
 		if (group.getAttribute('aria-expanded') === 'true') return
 		group.setAttribute('aria-expanded', 'true')
 		const tree = group.parentElement
-		if (tree !== null) new Registry(this.#document).component(createTreePlugin(), tree)?.refresh()
+		if (tree !== null)
+			new VeneerRegistry(this.#document).component(createVeneerTreePlugin(), tree)?.refresh()
 	}
 
 	#locate(initial = false): void {
@@ -554,8 +556,8 @@ export class Showcase {
 			this.#navigation.phase !== 'hidden' &&
 			!(await this.#dismiss(
 				this.#navigation,
-				OFFCANVAS_EVENTS.open,
-				OFFCANVAS_EVENTS.close,
+				BOOTSTRAP_OFFCANVAS_EVENTS.open,
+				BOOTSTRAP_OFFCANVAS_EVENTS.close,
 				signal,
 			))
 		) {
@@ -680,30 +682,41 @@ export class Showcase {
 		// start (Back, Forward, a typed hash) dismisses it before the arriving heading takes focus.
 		if (
 			this.#palette !== undefined &&
-			!(await this.#dismiss(this.#palette.modal, MODAL_EVENTS.open, MODAL_EVENTS.close, signal))
+			!(await this.#dismiss(
+				this.#palette.modal,
+				BOOTSTRAP_MODAL_EVENTS.open,
+				BOOTSTRAP_MODAL_EVENTS.close,
+				signal,
+			))
 		)
 			return false
-		const registry = new Registry(this.#document)
+		const registry = new VeneerRegistry(this.#document)
 		for (const element of screen.querySelectorAll<HTMLElement>('*')) {
-			const dropdown = registry.component(createDropdownPlugin(), element)
+			const dropdown = registry.component(createBootstrapDropdownPlugin(), element)
 			if (dropdown?.visible) {
 				dropdown.hide()
 				if (dropdown.visible) return false
 			}
 			for (const entry of [
-				{ component: registry.component(createModalPlugin(), element), events: MODAL_EVENTS },
 				{
-					component: registry.component(createOffcanvasPlugin(), element),
-					events: OFFCANVAS_EVENTS,
-				},
-				{ component: registry.component(createToastPlugin(), element), events: TOAST_EVENTS },
-				{
-					component: registry.component(createTooltipPlugin(), element),
-					events: TIP_EVENTS.tooltip,
+					component: registry.component(createBootstrapModalPlugin(), element),
+					events: BOOTSTRAP_MODAL_EVENTS,
 				},
 				{
-					component: registry.component(createPopoverPlugin(), element),
-					events: TIP_EVENTS.popover,
+					component: registry.component(createBootstrapOffcanvasPlugin(), element),
+					events: BOOTSTRAP_OFFCANVAS_EVENTS,
+				},
+				{
+					component: registry.component(createBootstrapToastPlugin(), element),
+					events: BOOTSTRAP_TOAST_EVENTS,
+				},
+				{
+					component: registry.component(createBootstrapTooltipPlugin(), element),
+					events: BOOTSTRAP_TIP_EVENTS.tooltip,
+				},
+				{
+					component: registry.component(createBootstrapPopoverPlugin(), element),
+					events: BOOTSTRAP_TIP_EVENTS.popover,
 				},
 			]) {
 				if (signal.aborted) return false
@@ -719,7 +732,11 @@ export class Showcase {
 	}
 
 	async #dismiss(
-		component: ModalInterface | OffcanvasInterface | ToastInterface | TipInterface,
+		component:
+			| BootstrapModalInterface
+			| BootstrapOffcanvasInterface
+			| BootstrapToastInterface
+			| BootstrapTipInterface,
 		open: string,
 		close: string,
 		signal: AbortSignal,
@@ -778,8 +795,11 @@ export class Showcase {
 			!toast.classList.contains(CLASS_NAMES.bootstrap.components.toast.base)
 		)
 			return
-		const existing = new Registry(this.#document).component(createToastPlugin(), toast)
-		const component = existing ?? createToast(toast)
+		const existing = new VeneerRegistry(this.#document).component(
+			createBootstrapToastPlugin(),
+			toast,
+		)
+		const component = existing ?? createBootstrapToast(toast)
 		if (existing === undefined) this.#toasts.add(component)
 		component.show()
 	}
@@ -790,7 +810,7 @@ export class Showcase {
 		const status = this.#page?.querySelector('#dialog-status')
 		if (status)
 			status.textContent =
-				event.type === MODAL_EVENTS.open ? DIALOG_STATUS.open : DIALOG_STATUS.close
+				event.type === BOOTSTRAP_MODAL_EVENTS.open ? DIALOG_STATUS.open : DIALOG_STATUS.close
 	}
 
 	// The root attributes are the one appearance state: a Color mode button changes data-bs-theme and

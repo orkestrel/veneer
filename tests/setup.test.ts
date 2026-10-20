@@ -458,17 +458,19 @@ it('matches departure proof titles to consumers and rejects missing or unrelated
 		bootstrap: 'Before',
 		engine: 'After',
 		reason: 'Title control',
-		proof: 'bootstrap/Tip.test.ts: preserves the title, profile=%s',
+		proof: 'bootstrap/BootstrapTip.test.ts: preserves the title, profile=%s',
 	}
 	expect(matchesDepartureProof(row, 'preserves the title, profile=tooltip')).toBe(true)
 	expect(matchesDepartureProof(row, 'removes the title, profile=tooltip')).toBe(false)
-	expect(matchesDepartureProof({ ...row, proof: 'bootstrap/Tip.test.ts: $name' }, 'anything')).toBe(
-		false,
-	)
-	expect(matchesDepartureProof({ ...row, proof: 'bootstrap/Tip.test.ts:' }, 'anything')).toBe(false)
+	expect(
+		matchesDepartureProof({ ...row, proof: 'bootstrap/BootstrapTip.test.ts: $name' }, 'anything'),
+	).toBe(false)
+	expect(
+		matchesDepartureProof({ ...row, proof: 'bootstrap/BootstrapTip.test.ts:' }, 'anything'),
+	).toBe(false)
 	expect(
 		matchesDepartureProof(
-			{ ...row, proof: 'bootstrap/Tip.test.ts: preserves the title' },
+			{ ...row, proof: 'bootstrap/BootstrapTip.test.ts: preserves the title' },
 			'preserves the title',
 		),
 	).toBe(true)
@@ -503,7 +505,7 @@ it('assigns every Engine departure to exactly one proof family', () => {
 		)
 	}
 	for (const [family, file] of Object.entries({
-		Tip: 'bootstrap/Tip',
+		BootstrapTip: 'bootstrap/BootstrapTip',
 		Veneer: 'Veneer',
 		helpers: 'helpers',
 	})) {

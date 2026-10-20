@@ -2,7 +2,7 @@ import type { PopperInput, PopperModifierInput } from './types.js'
 import { attempt, isString, isArray, isBoolean, parseJSON } from '@orkestrel/contract'
 import { isBrowserRecord, isFloatingPlacement } from './validators.js'
 import { valueToSerializable } from './helpers.js'
-import { INTAKE_MIME } from './constants.js'
+import { VENEER_INTAKE_MIME } from './constants.js'
 
 /**
  * Decodes Bootstrap attribute scalars and URI-encoded JSON without changing non-string values.
@@ -115,7 +115,7 @@ export function parseIntakeAccept(value: string): readonly string[] | undefined 
 	for (const token of tokens) {
 		if (/^\.[^\s,;/\\*]+$/u.test(token)) continue
 		if (/^(?:image|audio|video)\/\*$/u.test(token)) continue
-		if (INTAKE_MIME.test(token)) continue
+		if (VENEER_INTAKE_MIME.test(token)) continue
 		return undefined
 	}
 	return Object.freeze(tokens)

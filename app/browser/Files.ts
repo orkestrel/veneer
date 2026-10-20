@@ -1,6 +1,10 @@
-import type { ConfirmInterface, IntakeInterface, SplitterInterface } from '@src/browser'
+import type {
+	VeneerConfirmInterface,
+	VeneerIntakeInterface,
+	VeneerSplitterInterface,
+} from '@src/browser'
 import type { Attachment } from './types.js'
-import { createConfirm, createIntake, createSplitter } from '@src/browser'
+import { createVeneerConfirm, createVeneerIntake, createVeneerSplitter } from '@src/browser'
 import { FILE_KINDS, FILE_LIMITS, FILE_PANES } from './constants.js'
 import { createIcon } from './factories.js'
 import {
@@ -26,12 +30,12 @@ export class Files {
 	readonly #input: HTMLInputElement
 	readonly #status: HTMLOutputElement
 	readonly #panes: HTMLElement
-	readonly #intake: IntakeInterface
-	readonly #confirm: ConfirmInterface
+	readonly #intake: VeneerIntakeInterface
+	readonly #confirm: VeneerConfirmInterface
 	readonly #media: MediaQueryList
 	readonly #observer: ResizeObserver
 	readonly #lifetime = new AbortController()
-	#splitter: SplitterInterface | undefined
+	#splitter: VeneerSplitterInterface | undefined
 	#vertical: boolean
 	#expanded: number = FILE_PANES.size
 	#entries: readonly Attachment[] = []
@@ -66,7 +70,7 @@ export class Files {
 		this.#panes = panes
 		this.#media = (host.ownerDocument.defaultView ?? window).matchMedia('(max-width: 767.98px)')
 		this.#vertical = this.#media.matches
-		this.#intake = createIntake(intake, input, {
+		this.#intake = createVeneerIntake(intake, input, {
 			limit: { size: FILE_LIMITS.size, count: FILE_LIMITS.count },
 			on: {
 				intake: (event) => {
@@ -106,7 +110,7 @@ export class Files {
 		this.#compose()
 		const warning =
 			'Reset removes every held file and restores the list size. Choose Confirm to reset.'
-		this.#confirm = createConfirm(reset, {
+		this.#confirm = createVeneerConfirm(reset, {
 			when: () => this.#entries.length > 0,
 			on: {
 				arm: () => this.#announce(warning),
@@ -158,7 +162,7 @@ export class Files {
 	}
 
 	#compose(): void {
-		this.#splitter = createSplitter(this.#panes, {
+		this.#splitter = createVeneerSplitter(this.#panes, {
 			...FILE_PANES,
 			size: this.#expanded,
 			vertical: this.#vertical,

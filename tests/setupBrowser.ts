@@ -6,28 +6,28 @@ import { readTable } from '@orkestrel/table/browser'
 import type { PreferenceBlock } from './types.js'
 
 import type {
-	ButtonInterface,
-	AlertInterface,
-	CollapseInterface,
-	DropdownInterface,
-	TipInterface,
-	ToastInterface,
-	CarouselInterface,
-	ModalInterface,
-	OffcanvasInterface,
+	BootstrapButtonInterface,
+	BootstrapAlertInterface,
+	BootstrapCollapseInterface,
+	BootstrapDropdownInterface,
+	BootstrapTipInterface,
+	BootstrapToastInterface,
+	BootstrapCarouselInterface,
+	BootstrapModalInterface,
+	BootstrapOffcanvasInterface,
 	ComponentInterface,
 	PluginInput,
 	PluginInteraction,
 	ComponentContext,
 	FloatingPlacement,
-	PlacementOptions,
+	BootstrapPlacementOptions,
 } from '../src/browser/types.js'
 import type { JourneyVariant, StateScenario, WaitOptions } from '@orkestrel/test'
 import type { HarnessInterface, PortfolioInterface, ProtocolPoint } from '@orkestrel/test/browser'
 import type { WorkspaceInterface } from '@orkestrel/workspace'
 import type { Pack, Showcase, ShowcaseOptions, Template, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
-import type { DragSlotInput, DragSlotResult } from '../src/browser/types.js'
+import type { VeneerDragSlotInput, VeneerDragSlotResult } from '../src/browser/types.js'
 import { collectLeaves, createDepartureFamilies, matchesDepartureProof } from './setup.js'
 import { isObject } from '@orkestrel/contract'
 import {
@@ -104,33 +104,33 @@ import manipulatorURL from 'bootstrap/js/src/dom/manipulator.js?url'
 import templateURL from 'bootstrap/js/src/util/template-factory.js?url'
 import { buildPlugin, resolveDropdownOptions, resolveTipOptions } from '../src/browser/helpers.js'
 import { parseInput, parseTipInput } from '../src/browser/parsers.js'
-import { Placement } from '../src/browser/bootstrap/Placement.js'
+import { BootstrapPlacement } from '../src/browser/bootstrap/BootstrapPlacement.js'
 import {
-	Alert,
-	Button,
-	Carousel,
-	Collapse,
-	Dropdown,
-	Modal,
-	Offcanvas,
-	Scrollspy,
-	Tab,
-	Toast,
-	Tip,
-	Registry,
-	createAlertPlugin,
-	createAlert,
-	createButtonPlugin,
-	createCarouselPlugin,
-	createCollapsePlugin,
-	createDropdownPlugin,
-	createModalPlugin,
-	createOffcanvasPlugin,
-	createScrollspyPlugin,
-	createTabPlugin,
-	createToastPlugin,
-	createTooltipPlugin,
-	createPopoverPlugin,
+	BootstrapAlert,
+	BootstrapButton,
+	BootstrapCarousel,
+	BootstrapCollapse,
+	BootstrapDropdown,
+	BootstrapModal,
+	BootstrapOffcanvas,
+	BootstrapScrollspy,
+	BootstrapTab,
+	BootstrapToast,
+	BootstrapTip,
+	VeneerRegistry,
+	createBootstrapAlertPlugin,
+	createBootstrapAlert,
+	createBootstrapButtonPlugin,
+	createBootstrapCarouselPlugin,
+	createBootstrapCollapsePlugin,
+	createBootstrapDropdownPlugin,
+	createBootstrapModalPlugin,
+	createBootstrapOffcanvasPlugin,
+	createBootstrapScrollspyPlugin,
+	createBootstrapTabPlugin,
+	createBootstrapToastPlugin,
+	createBootstrapTooltipPlugin,
+	createBootstrapPopoverPlugin,
 	createVeneer,
 	createBootstrapPlugins,
 	resolveTargets,
@@ -521,7 +521,7 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 	readonly reversed: boolean
 	readonly sources: readonly number[]
 	readonly coordinate: number
-	readonly expected: DragSlotResult | undefined
+	readonly expected: VeneerDragSlotResult | undefined
 }> = Object.freeze([
 	{
 		name: 'start',
@@ -678,7 +678,7 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 ])
 
 /** Supplies frozen item rectangles with gaps on either physical axis. */
-export const DRAG_SLOT_BOXES: DragSlotInput['boxes'] = Object.freeze(
+export const DRAG_SLOT_BOXES: VeneerDragSlotInput['boxes'] = Object.freeze(
 	[0, 40, 80].map((offset) => Object.freeze({ top: offset, left: offset, width: 20, height: 20 })),
 )
 
@@ -717,7 +717,7 @@ export const BROWSER_PROOFS = Object.freeze(
 )
 
 /** Records update requests while executing the real placement lifetime. */
-export class PlacementRecorder extends Placement {
+export class PlacementRecorder extends BootstrapPlacement {
 	readonly requests = createRecorder<readonly []>()
 	/** Records each trigger, including callbacks reaching an already destroyed lifetime. */
 	override update(): void {
@@ -3953,7 +3953,7 @@ export async function buildComponent(
  */
 export function readButtonSelection(
 	context: ComponentSpecimen,
-): `pressed=${ButtonInterface['active']}` {
+): `pressed=${BootstrapButtonInterface['active']}` {
 	return readStates(resolveAccessibleWithin(context.region, 'button', context.control)).includes(
 		'pressed=true',
 	)
@@ -3963,7 +3963,7 @@ export function readButtonSelection(
 
 async function arrangeButtonSelection(
 	context: ComponentSpecimen,
-	state: `pressed=${ButtonInterface['active']}`,
+	state: `pressed=${BootstrapButtonInterface['active']}`,
 ): Promise<void> {
 	if (document.activeElement !== context.buttons?.get(context.control))
 		await clickAccessibleWithin(context.region, 'button', context.control)
@@ -3981,7 +3981,7 @@ async function actOnComponentButton(context: ComponentSpecimen, event: string): 
 
 async function assertButtonSelection(
 	context: ComponentSpecimen,
-	state: `pressed=${ButtonInterface['active']}`,
+	state: `pressed=${BootstrapButtonInterface['active']}`,
 ): Promise<void> {
 	await waitForCondition(
 		`${context.region} ${context.control} announces ${state}`,
@@ -3992,7 +3992,7 @@ async function assertButtonSelection(
 
 /** Lists click, keyboard activation, and unchanged Escape doors on every live toggle button. */
 export const BUTTON_SCENARIOS: ReadonlyArray<
-	ComponentScenario<`pressed=${ButtonInterface['active']}`>
+	ComponentScenario<`pressed=${BootstrapButtonInterface['active']}`>
 > = Object.freeze(
 	[
 		{ region: 'Buttons', control: 'Email updates' },
@@ -4002,7 +4002,7 @@ export const BUTTON_SCENARIOS: ReadonlyArray<
 		.flatMap((specimen) =>
 			[false, true].flatMap((pressed) =>
 				['click', '{Enter}', ' ', '{Escape}'].map(
-					(event): ComponentScenario<`pressed=${ButtonInterface['active']}`> => ({
+					(event): ComponentScenario<`pressed=${BootstrapButtonInterface['active']}`> => ({
 						specimen,
 						transition: {
 							name: `${specimen.control} ${pressed} through ${event}`,
@@ -4032,7 +4032,7 @@ export const BUTTON_SCENARIOS: ReadonlyArray<
  */
 export function readAlertVisibility(
 	context: ComponentSpecimen,
-): Extract<AlertInterface['phase'], 'shown' | 'hidden'> {
+): Extract<BootstrapAlertInterface['phase'], 'shown' | 'hidden'> {
 	return readPerception(context.region).includes(requireValue(context.text)) ? 'shown' : 'hidden'
 }
 
@@ -4079,7 +4079,7 @@ async function actOnAlertDismissal(context: ComponentSpecimen, event: string): P
 
 /** Lists the dismiss and unchanged Escape doors on both live alerts. */
 export const ALERT_SCENARIOS: ReadonlyArray<
-	ComponentScenario<Extract<AlertInterface['phase'], 'shown' | 'hidden'>>
+	ComponentScenario<Extract<BootstrapAlertInterface['phase'], 'shown' | 'hidden'>>
 > = Object.freeze(
 	[
 		{ region: 'Alerts', control: 'Close', text: 'Unsaved changes.' },
@@ -4087,7 +4087,9 @@ export const ALERT_SCENARIOS: ReadonlyArray<
 	]
 		.flatMap((specimen) =>
 			['{Escape}', 'click', '{Enter}', ' '].map(
-				(event): ComponentScenario<Extract<AlertInterface['phase'], 'shown' | 'hidden'>> => ({
+				(
+					event,
+				): ComponentScenario<Extract<BootstrapAlertInterface['phase'], 'shown' | 'hidden'>> => ({
 					specimen,
 					transition: {
 						name: `${specimen.control} through ${event}`,
@@ -4116,7 +4118,7 @@ export const ALERT_SCENARIOS: ReadonlyArray<
  */
 export function readDisclosureVisibility(
 	context: ComponentSpecimen,
-): Extract<CollapseInterface['phase'], 'shown' | 'hidden'> {
+): Extract<BootstrapCollapseInterface['phase'], 'shown' | 'hidden'> {
 	return readStates(requireValue(context.buttons?.get(context.control))).includes('expanded')
 		? 'shown'
 		: 'hidden'
@@ -4216,7 +4218,7 @@ async function actOnDisclosureControl(context: ComponentSpecimen, event: string)
 
 /** Lists both directions and Escape on vertical, horizontal, and live-example disclosures. */
 export const COLLAPSE_SCENARIOS: ReadonlyArray<
-	ComponentScenario<Extract<CollapseInterface['phase'], 'shown' | 'hidden'>>
+	ComponentScenario<Extract<BootstrapCollapseInterface['phase'], 'shown' | 'hidden'>>
 > = Object.freeze(
 	[
 		{
@@ -4239,7 +4241,11 @@ export const COLLAPSE_SCENARIOS: ReadonlyArray<
 		.flatMap((specimen) =>
 			[false, true].flatMap((shown) =>
 				['click', '{Enter}', ' ', '{Escape}', '{Enter}{Enter}'].map(
-					(event): ComponentScenario<Extract<CollapseInterface['phase'], 'shown' | 'hidden'>> => ({
+					(
+						event,
+					): ComponentScenario<
+						Extract<BootstrapCollapseInterface['phase'], 'shown' | 'hidden'>
+					> => ({
 						specimen,
 						transition: {
 							name: `${specimen.control} ${shown ? 'shown' : 'hidden'} through ${event}`,
@@ -4521,7 +4527,7 @@ export const TAB_SCENARIOS: readonly ComponentScenario[] = Object.freeze(
  */
 export function readDropdownExpansion(
 	context: ComponentSpecimen,
-): `expanded=${DropdownInterface['visible']}` {
+): `expanded=${BootstrapDropdownInterface['visible']}` {
 	return readStates(requireValue(context.buttons?.get(context.control))).includes('expanded')
 		? 'expanded=true'
 		: 'expanded=false'
@@ -4590,7 +4596,7 @@ async function actOnDropdownControl(context: ComponentSpecimen, event: string): 
 
 /** Lists each live section menu's opening, closing, item, outside-click, and keyboard refusal doors. */
 export const DROPDOWN_SCENARIOS: ReadonlyArray<
-	ComponentScenario<`expanded=${DropdownInterface['visible']}`>
+	ComponentScenario<`expanded=${BootstrapDropdownInterface['visible']}`>
 > = Object.freeze(
 	[
 		{
@@ -4623,7 +4629,7 @@ export const DROPDOWN_SCENARIOS: ReadonlyArray<
 					'{Escape}',
 					'outside',
 					...(expanded ? specimen.options : []),
-				].map((event): ComponentScenario<`expanded=${DropdownInterface['visible']}`> => ({
+				].map((event): ComponentScenario<`expanded=${BootstrapDropdownInterface['visible']}`> => ({
 					specimen,
 					transition: {
 						name: `${specimen.control} ${expanded} through ${event}`,
@@ -4652,7 +4658,7 @@ export const DROPDOWN_SCENARIOS: ReadonlyArray<
  */
 export function readTipVisibility(
 	context: ComponentSpecimen,
-): Extract<TipInterface['phase'], 'shown' | 'hidden'> {
+): Extract<BootstrapTipInterface['phase'], 'shown' | 'hidden'> {
 	return readStates(requireValue(context.buttons?.get(context.control))).includes('described')
 		? 'shown'
 		: 'hidden'
@@ -4660,11 +4666,11 @@ export function readTipVisibility(
 
 async function assertTipVisibility(context: ComponentSpecimen, state: string): Promise<void> {
 	const host = requireValue(context.buttons?.get(context.control))
-	const registry = new Registry(document)
+	const registry = new VeneerRegistry(document)
 	const component =
 		host.getAttribute('data-bs-toggle') === 'popover'
-			? registry.component(createPopoverPlugin(), host)
-			: registry.component(createTooltipPlugin(), host)
+			? registry.component(createBootstrapPopoverPlugin(), host)
+			: registry.component(createBootstrapTooltipPlugin(), host)
 	await waitForCondition(
 		`${context.control} description is ${state}`,
 		() => readTipVisibility(context) === state && component?.phase === state,
@@ -4738,7 +4744,7 @@ async function actOnTipControl(context: ComponentSpecimen, event: string): Promi
 
 /** Lists hover, focus, leave, blur, and unchanged doors on each live section tooltip. */
 export const TOOLTIP_SCENARIOS: ReadonlyArray<
-	ComponentScenario<Extract<TipInterface['phase'], 'shown' | 'hidden'>>
+	ComponentScenario<Extract<BootstrapTipInterface['phase'], 'shown' | 'hidden'>>
 > = Object.freeze(
 	[
 		{ control: 'Hint above', text: 'Tooltip on top' },
@@ -4748,7 +4754,7 @@ export const TOOLTIP_SCENARIOS: ReadonlyArray<
 	]
 		.flatMap((specimen) =>
 			['hover', 'focus', 'leave', 'blur', '{Escape}', 'hover again'].map(
-				(door): ComponentScenario<Extract<TipInterface['phase'], 'shown' | 'hidden'>> => ({
+				(door): ComponentScenario<Extract<BootstrapTipInterface['phase'], 'shown' | 'hidden'>> => ({
 					specimen: {
 						...specimen,
 						region: 'Tooltips',
@@ -4823,7 +4829,7 @@ async function arrangePopoverVisibility(context: ComponentSpecimen, state: strin
 
 /** Lists pointer and keyboard toggles and unchanged Escape on every live popover. */
 export const POPOVER_SCENARIOS: ReadonlyArray<
-	ComponentScenario<Extract<TipInterface['phase'], 'shown' | 'hidden'>>
+	ComponentScenario<Extract<BootstrapTipInterface['phase'], 'shown' | 'hidden'>>
 > = Object.freeze(
 	[
 		{
@@ -4850,7 +4856,9 @@ export const POPOVER_SCENARIOS: ReadonlyArray<
 		.flatMap((specimen) =>
 			[false, true].flatMap((shown) =>
 				['click', '{Enter}', ' ', '{Escape}'].map(
-					(event): ComponentScenario<Extract<TipInterface['phase'], 'shown' | 'hidden'>> => ({
+					(
+						event,
+					): ComponentScenario<Extract<BootstrapTipInterface['phase'], 'shown' | 'hidden'>> => ({
 						specimen,
 						transition: {
 							name: `${specimen.control} ${shown} through ${event}`,
@@ -4880,7 +4888,7 @@ export const POPOVER_SCENARIOS: ReadonlyArray<
  */
 export function readToastVisibility(
 	context: ComponentSpecimen,
-): Extract<ToastInterface['phase'], 'shown' | 'hidden'> {
+): Extract<BootstrapToastInterface['phase'], 'shown' | 'hidden'> {
 	// The dismiss-only specimens have no role; their named controls identify the toast host.
 	const host = requireValue(requireValue(context.buttons?.get(context.control)).closest('.toast'))
 	return isRendered(host) ? 'shown' : 'hidden'
@@ -4950,7 +4958,7 @@ async function actOnToastControl(context: ComponentSpecimen, event: string): Pro
 
 /** Lists show, repeated-show, dismiss, and Escape doors on the page's toasts. */
 export const TOAST_SCENARIOS: ReadonlyArray<
-	ComponentScenario<Extract<ToastInterface['phase'], 'shown' | 'hidden'>>
+	ComponentScenario<Extract<BootstrapToastInterface['phase'], 'shown' | 'hidden'>>
 > = Object.freeze([
 	...[
 		{
@@ -4977,24 +4985,28 @@ export const TOAST_SCENARIOS: ReadonlyArray<
 							...(specimen.region === 'Toasts' ? ['dismiss:{Enter}', 'dismiss: '] : []),
 						]
 					: []),
-			].map((event): ComponentScenario<Extract<ToastInterface['phase'], 'shown' | 'hidden'>> => ({
-				specimen,
-				transition: {
-					name: `${specimen.control} ${shown ? 'shown' : 'hidden'} through ${event}`,
-					from: shown ? 'shown' : 'hidden',
+			].map(
+				(
 					event,
-					to: event.startsWith('escape')
-						? shown
-							? 'shown'
-							: 'hidden'
-						: event.startsWith('show')
-							? 'shown'
-							: 'hidden',
-				},
-				arrange: arrangeToastVisibility,
-				act: actOnToastControl,
-				assert: assertToastVisibility,
-			})),
+				): ComponentScenario<Extract<BootstrapToastInterface['phase'], 'shown' | 'hidden'>> => ({
+					specimen,
+					transition: {
+						name: `${specimen.control} ${shown ? 'shown' : 'hidden'} through ${event}`,
+						from: shown ? 'shown' : 'hidden',
+						event,
+						to: event.startsWith('escape')
+							? shown
+								? 'shown'
+								: 'hidden'
+							: event.startsWith('show')
+								? 'shown'
+								: 'hidden',
+					},
+					arrange: arrangeToastVisibility,
+					act: actOnToastControl,
+					assert: assertToastVisibility,
+				}),
+			),
 		),
 	),
 	...[
@@ -5007,7 +5019,9 @@ export const TOAST_SCENARIOS: ReadonlyArray<
 		{ control: 'Close the calendar toast', text: 'Design review starts at 14:00 in room 3.' },
 	].flatMap((specimen) =>
 		['escape:{Escape}', 'dismiss:click'].map(
-			(event): ComponentScenario<Extract<ToastInterface['phase'], 'shown' | 'hidden'>> => ({
+			(
+				event,
+			): ComponentScenario<Extract<BootstrapToastInterface['phase'], 'shown' | 'hidden'>> => ({
 				specimen: { ...specimen, region: 'Toasts' },
 				transition: {
 					name: `${specimen.control} through ${event}`,
@@ -5044,7 +5058,7 @@ export function readCarouselItems(context: ComponentSpecimen): readonly HTMLElem
  */
 export function readCarouselSelection(
 	context: ComponentSpecimen,
-): `${Exclude<CarouselInterface['index'], undefined>}` {
+): `${Exclude<BootstrapCarouselInterface['index'], undefined>}` {
 	const selected = readCarouselItems(context).findIndex(
 		(slide) => slide.classList.contains('active') && isRendered(slide),
 	)
@@ -5183,7 +5197,7 @@ async function actOnCarouselControl(context: ComponentSpecimen, event: string): 
 
 /** Lists carousel wrapping, directional keys, indicators, and unchanged selection doors. */
 export const CAROUSEL_SCENARIOS: ReadonlyArray<
-	ComponentScenario<`${Exclude<CarouselInterface['index'], undefined>}`>
+	ComponentScenario<`${Exclude<BootstrapCarouselInterface['index'], undefined>}`>
 > = Object.freeze(
 	[
 		{
@@ -5234,18 +5248,22 @@ export const CAROUSEL_SCENARIOS: ReadonlyArray<
 							...specimen.indicators.filter((_name, index) => index === from),
 						]),
 				'{Escape}',
-			].map((event): ComponentScenario<`${Exclude<CarouselInterface['index'], undefined>}`> => ({
-				specimen,
-				transition: {
-					name: `${specimen.control} slide ${from} through ${event}`,
-					from: `${from}`,
+			].map(
+				(
 					event,
-					to: `${event === '{Escape}' ? from : specimen.indicators.includes(event) ? specimen.indicators.indexOf(event) : (from + (event.startsWith('previous') || event === '{ArrowLeft}' ? -1 : 1) + specimen.siblings.length) % specimen.siblings.length}`,
-				},
-				arrange: arrangeCarouselSelection,
-				act: actOnCarouselControl,
-				assert: assertCarouselSelection,
-			})),
+				): ComponentScenario<`${Exclude<BootstrapCarouselInterface['index'], undefined>}`> => ({
+					specimen,
+					transition: {
+						name: `${specimen.control} slide ${from} through ${event}`,
+						from: `${from}`,
+						event,
+						to: `${event === '{Escape}' ? from : specimen.indicators.includes(event) ? specimen.indicators.indexOf(event) : (from + (event.startsWith('previous') || event === '{ArrowLeft}' ? -1 : 1) + specimen.siblings.length) % specimen.siblings.length}`,
+					},
+					arrange: arrangeCarouselSelection,
+					act: actOnCarouselControl,
+					assert: assertCarouselSelection,
+				}),
+			),
 		),
 	),
 )
@@ -5321,17 +5339,20 @@ export function readOverlayHost(context: ComponentSpecimen): HTMLElement {
  */
 export function readOverlayVisibility(
 	context: ComponentSpecimen,
-): Extract<ModalInterface['phase'] | OffcanvasInterface['phase'], 'shown' | 'hidden'> {
+): Extract<
+	BootstrapModalInterface['phase'] | BootstrapOffcanvasInterface['phase'],
+	'shown' | 'hidden'
+> {
 	const host = readOverlayHost(context)
 	return readRole(host) === 'dialog' && isRendered(host) ? 'shown' : 'hidden'
 }
 
 async function assertOverlayVisibility(context: ComponentSpecimen, state: string): Promise<void> {
 	const host = readOverlayHost(context)
-	const registry = new Registry(document)
+	const registry = new VeneerRegistry(document)
 	const component = host.classList.contains('modal')
-		? registry.component(createModalPlugin(), host)
-		: registry.component(createOffcanvasPlugin(), host)
+		? registry.component(createBootstrapModalPlugin(), host)
+		: registry.component(createBootstrapOffcanvasPlugin(), host)
 	await waitForCondition(
 		`${context.control} is ${state}`,
 		() =>
@@ -5455,7 +5476,7 @@ async function actOnOverlayControl(context: ComponentSpecimen, event: string): P
 
 /** Lists edge panel activation, dismissal, focus trapping, and hidden Escape doors. */
 export const OFFCANVAS_SCENARIOS: ReadonlyArray<
-	ComponentScenario<Extract<OffcanvasInterface['phase'], 'shown' | 'hidden'>>
+	ComponentScenario<Extract<BootstrapOffcanvasInterface['phase'], 'shown' | 'hidden'>>
 > = Object.freeze(
 	[
 		{
@@ -5502,24 +5523,28 @@ export const OFFCANVAS_SCENARIOS: ReadonlyArray<
 			...(specimen.control === 'Open the start panel'
 				? ['open:{Enter}', 'open: ', '0:{Enter}', '0: ', 'escape:shown', 'backdrop:shown']
 				: []),
-		].map((event): ComponentScenario<Extract<OffcanvasInterface['phase'], 'shown' | 'hidden'>> => ({
-			specimen,
-			transition: {
-				name: `${specimen.control} through ${event}`,
-				from: event.startsWith('open') || event === 'escape:hidden' ? 'hidden' : 'shown',
+		].map(
+			(
 				event,
-				to: event.startsWith('open') || event === 'tab:shown' ? 'shown' : 'hidden',
-			},
-			arrange: arrangeOverlayVisibility,
-			act: actOnOverlayControl,
-			assert: assertOverlayVisibility,
-		})),
+			): ComponentScenario<Extract<BootstrapOffcanvasInterface['phase'], 'shown' | 'hidden'>> => ({
+				specimen,
+				transition: {
+					name: `${specimen.control} through ${event}`,
+					from: event.startsWith('open') || event === 'escape:hidden' ? 'hidden' : 'shown',
+					event,
+					to: event.startsWith('open') || event === 'tab:shown' ? 'shown' : 'hidden',
+				},
+				arrange: arrangeOverlayVisibility,
+				act: actOnOverlayControl,
+				assert: assertOverlayVisibility,
+			}),
+		),
 	),
 )
 
 /** Lists modal activation, each dismiss control, static refusals, and trapped Tab doors. */
 export const MODAL_SCENARIOS: ReadonlyArray<
-	ComponentScenario<Extract<ModalInterface['phase'], 'shown' | 'hidden'>>
+	ComponentScenario<Extract<BootstrapModalInterface['phase'], 'shown' | 'hidden'>>
 > = Object.freeze(
 	[
 		{
@@ -5575,24 +5600,28 @@ export const MODAL_SCENARIOS: ReadonlyArray<
 					]
 				: []),
 			...(specimen.control === 'Open the static dialog' ? ['escape:shown', 'backdrop:shown'] : []),
-		].map((event): ComponentScenario<Extract<ModalInterface['phase'], 'shown' | 'hidden'>> => ({
-			specimen,
-			transition: {
-				name: `${specimen.control} through ${event}`,
-				from: event.startsWith('open') || event === 'escape:hidden' ? 'hidden' : 'shown',
+		].map(
+			(
 				event,
-				to:
-					event.startsWith('open') ||
-					event === 'tab:shown' ||
-					(specimen.control === 'Open the static dialog' &&
-						(event === 'escape:shown' || event === 'backdrop:shown'))
-						? 'shown'
-						: 'hidden',
-			},
-			arrange: arrangeOverlayVisibility,
-			act: actOnOverlayControl,
-			assert: assertOverlayVisibility,
-		})),
+			): ComponentScenario<Extract<BootstrapModalInterface['phase'], 'shown' | 'hidden'>> => ({
+				specimen,
+				transition: {
+					name: `${specimen.control} through ${event}`,
+					from: event.startsWith('open') || event === 'escape:hidden' ? 'hidden' : 'shown',
+					event,
+					to:
+						event.startsWith('open') ||
+						event === 'tab:shown' ||
+						(specimen.control === 'Open the static dialog' &&
+							(event === 'escape:shown' || event === 'backdrop:shown'))
+							? 'shown'
+							: 'hidden',
+				},
+				arrange: arrangeOverlayVisibility,
+				act: actOnOverlayControl,
+				assert: assertOverlayVisibility,
+			}),
+		),
 	),
 )
 
@@ -5618,7 +5647,7 @@ export async function openComponentDialog(context: ComponentSpecimen): Promise<v
 
 /** Lists the nested menu's wiring, button item, singleton arrow boundaries, and Escape refusal. */
 export const DIALOG_DROPDOWN_SCENARIOS: ReadonlyArray<
-	ComponentScenario<`expanded=${DropdownInterface['visible']}`>
+	ComponentScenario<`expanded=${BootstrapDropdownInterface['visible']}`>
 > = Object.freeze(
 	[
 		{ from: false, event: 'click', to: true },
@@ -5629,25 +5658,31 @@ export const DIALOG_DROPDOWN_SCENARIOS: ReadonlyArray<
 		{ from: true, event: '{ArrowDown}{ArrowDown}', to: true },
 		{ from: true, event: 'Close menu', to: false },
 		{ from: true, event: 'outside', to: false },
-	].map(({ from, event, to }): ComponentScenario<`expanded=${DropdownInterface['visible']}`> => ({
-		specimen: {
-			region: 'JavaScript',
-			control: 'Example menu',
-			opener: 'Open dialog',
-			dialog: 'Dialog example',
-			options: ['Close menu'],
-			role: 'button',
-		},
-		transition: {
-			name: `Example menu ${from} through ${event}`,
-			from: `expanded=${from}`,
+	].map(
+		({
+			from,
 			event,
-			to: `expanded=${to}`,
-		},
-		arrange: arrangeDropdownExpansion,
-		act: actOnDropdownControl,
-		assert: assertDropdownExpansion,
-	})),
+			to,
+		}): ComponentScenario<`expanded=${BootstrapDropdownInterface['visible']}`> => ({
+			specimen: {
+				region: 'JavaScript',
+				control: 'Example menu',
+				opener: 'Open dialog',
+				dialog: 'Dialog example',
+				options: ['Close menu'],
+				role: 'button',
+			},
+			transition: {
+				name: `Example menu ${from} through ${event}`,
+				from: `expanded=${from}`,
+				event,
+				to: `expanded=${to}`,
+			},
+			arrange: arrangeDropdownExpansion,
+			act: actOnDropdownControl,
+			assert: assertDropdownExpansion,
+		}),
+	),
 )
 
 async function arrangeDialogHint(context: ComponentSpecimen, state: string): Promise<void> {
@@ -5711,7 +5746,7 @@ async function actOnDialogHint(context: ComponentSpecimen, event: string): Promi
 
 /** Lists the dialog hint's combined hover, focus, click latch, and modal-dismissal doors. */
 export const DIALOG_TOOLTIP_SCENARIOS: ReadonlyArray<
-	ComponentScenario<Extract<TipInterface['phase'], 'shown' | 'hidden'>>
+	ComponentScenario<Extract<BootstrapTipInterface['phase'], 'shown' | 'hidden'>>
 > = Object.freeze(
 	[
 		{ door: 'hover', event: 'hover', from: false, to: true, focused: false, clicks: 0 },
@@ -5748,7 +5783,7 @@ export const DIALOG_TOOLTIP_SCENARIOS: ReadonlyArray<
 			to,
 			focused,
 			clicks,
-		}): ComponentScenario<Extract<TipInterface['phase'], 'shown' | 'hidden'>> => ({
+		}): ComponentScenario<Extract<BootstrapTipInterface['phase'], 'shown' | 'hidden'>> => ({
 			specimen: {
 				region: 'JavaScript',
 				control: 'Show hint',
@@ -5797,7 +5832,7 @@ export async function clickNavigationControl(
 
 /** Lists responsive navigation controls only at widths where their togglers render. */
 export const NAVBAR_SCENARIOS: ReadonlyArray<
-	ComponentScenario<Extract<CollapseInterface['phase'], 'shown' | 'hidden'>>
+	ComponentScenario<Extract<BootstrapCollapseInterface['phase'], 'shown' | 'hidden'>>
 > = Object.freeze(
 	[
 		{ navigation: 'Field notes', text: 'Today', widths: [390, 1280] },
@@ -5813,7 +5848,9 @@ export const NAVBAR_SCENARIOS: ReadonlyArray<
 				? ['click', '{Enter}', ' ', '{Escape}', '{Enter}{Enter}']
 				: ['click', '{Escape}']
 			).map(
-				(event): ComponentScenario<Extract<CollapseInterface['phase'], 'shown' | 'hidden'>> => ({
+				(
+					event,
+				): ComponentScenario<Extract<BootstrapCollapseInterface['phase'], 'shown' | 'hidden'>> => ({
 					specimen: { ...specimen, region: 'Navbar', control: 'Toggle navigation' },
 					transition: {
 						name: `${specimen.navigation} ${shown ? 'shown' : 'hidden'} through ${event}`,
@@ -5832,11 +5869,13 @@ export const NAVBAR_SCENARIOS: ReadonlyArray<
 
 /** Lists the responsive drawer wiring, hidden Escape, and trapped Tab at each rendered width. */
 export const RESPONSIVE_OFFCANVAS_SCENARIOS: ReadonlyArray<
-	ComponentScenario<Extract<OffcanvasInterface['phase'], 'shown' | 'hidden'>>
+	ComponentScenario<Extract<BootstrapOffcanvasInterface['phase'], 'shown' | 'hidden'>>
 > = Object.freeze(
 	['sm', 'md', 'lg', 'xl', 'xxl'].flatMap((breakpoint) =>
 		['open:click', '0:click', 'escape:hidden', 'tab:shown'].map(
-			(event): ComponentScenario<Extract<OffcanvasInterface['phase'], 'shown' | 'hidden'>> => ({
+			(
+				event,
+			): ComponentScenario<Extract<BootstrapOffcanvasInterface['phase'], 'shown' | 'hidden'>> => ({
 				specimen: {
 					region: 'Offcanvas',
 					control: `Open the ${breakpoint} drawer`,
@@ -7066,8 +7105,8 @@ export async function buildAlertErrors(fade = false, orphan = false) {
 	const expectedHost = requireValue(expectedRoot.querySelector<HTMLElement>('.alert'))
 	const expectedButton = requireValue(expectedRoot.querySelector('button'))
 	document.body.append(root)
-	const scope = createVeneer(root, { plugins: [createAlertPlugin()] })
-	const alert = createAlert(fixture.element)
+	const scope = createVeneer(root, { plugins: [createBootstrapAlertPlugin()] })
+	const alert = createBootstrapAlert(fixture.element)
 	const instance = oracle.construct(expectedHost, 'Alert')
 	const errors = createRecorder<readonly [string]>()
 	const engineErrors = createRecorder<readonly [string]>()
@@ -7686,7 +7725,7 @@ export async function createPlacementFixture(scenario: PlacementScenario) {
 			? undefined
 			: resolveTipOptions(input, {}, scenario.plugin === 'Tooltip' ? 'tooltip' : 'popover').position
 					?.fallback
-		const options: PlacementOptions = {
+		const options: BootstrapPlacementOptions = {
 			reference:
 				scenario.reference === 'parent'
 					? host
@@ -8669,33 +8708,54 @@ export function buildConflict(
 	element: HTMLElement,
 	hook: (event: Event) => void,
 ): ComponentInterface {
-	const registry = new Registry(element.ownerDocument)
+	const registry = new VeneerRegistry(element.ownerDocument)
 	const on = { show: hook, hide: hook, close: hook, toggle: hook, slide: hook, activate: hook }
 	switch (name) {
 		case 'alert':
-			return new Alert(element, registry.context(createAlertPlugin()), { on })
+			return new BootstrapAlert(element, registry.context(createBootstrapAlertPlugin()), { on })
 		case 'button':
-			return new Button(element, registry.context(createButtonPlugin()), { on })
+			return new BootstrapButton(element, registry.context(createBootstrapButtonPlugin()), { on })
 		case 'carousel':
-			return new Carousel(element, registry.context(createCarouselPlugin()), { on })
+			return new BootstrapCarousel(element, registry.context(createBootstrapCarouselPlugin()), {
+				on,
+			})
 		case 'collapse':
-			return new Collapse(element, registry.context(createCollapsePlugin()), { on, toggle: false })
+			return new BootstrapCollapse(element, registry.context(createBootstrapCollapsePlugin()), {
+				on,
+				toggle: false,
+			})
 		case 'dropdown':
-			return new Dropdown(element, registry.context(createDropdownPlugin()), { on })
+			return new BootstrapDropdown(element, registry.context(createBootstrapDropdownPlugin()), {
+				on,
+			})
 		case 'modal':
-			return new Modal(element, registry.context(createModalPlugin()), { on })
+			return new BootstrapModal(element, registry.context(createBootstrapModalPlugin()), { on })
 		case 'offcanvas':
-			return new Offcanvas(element, registry.context(createOffcanvasPlugin()), { on })
+			return new BootstrapOffcanvas(element, registry.context(createBootstrapOffcanvasPlugin()), {
+				on,
+			})
 		case 'scrollspy':
-			return new Scrollspy(element, registry.context(createScrollspyPlugin()), { on })
+			return new BootstrapScrollspy(element, registry.context(createBootstrapScrollspyPlugin()), {
+				on,
+			})
 		case 'tab':
-			return new Tab(element, registry.context(createTabPlugin()), { on })
+			return new BootstrapTab(element, registry.context(createBootstrapTabPlugin()), { on })
 		case 'toast':
-			return new Toast(element, registry.context(createToastPlugin()), { on })
+			return new BootstrapToast(element, registry.context(createBootstrapToastPlugin()), { on })
 		case 'tooltip':
-			return new Tip(element, registry.context(createTooltipPlugin()), { on }, 'tooltip')
+			return new BootstrapTip(
+				element,
+				registry.context(createBootstrapTooltipPlugin()),
+				{ on },
+				'tooltip',
+			)
 		case 'popover':
-			return new Tip(element, registry.context(createPopoverPlugin()), { on }, 'popover')
+			return new BootstrapTip(
+				element,
+				registry.context(createBootstrapPopoverPlugin()),
+				{ on },
+				'popover',
+			)
 		default:
 			throw new Error(`Unknown family ${name}`)
 	}

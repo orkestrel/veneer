@@ -8,7 +8,7 @@ import {
 	isVisible,
 	isDisabled,
 	createVeneer,
-	createToastPlugin,
+	createBootstrapToastPlugin,
 } from '@src/browser'
 import { requireValue } from '@orkestrel/test'
 import { build, render } from '@orkestrel/test/browser'
@@ -86,7 +86,7 @@ describe('browser input guards', () => {
 				`<div class="toast show" data-bs-animation="false" data-bs-autohide="false"><div id="dismiss" data-bs-dismiss="toast" disabled="${attribute}">Dismiss</div></div>`,
 			)
 			const oracle = await createOracle({ plugin: 'Toast', markup: root.innerHTML })
-			const scope = createVeneer(root, { plugins: [createToastPlugin()] })
+			const scope = createVeneer(root, { plugins: [createBootstrapToastPlugin()] })
 			try {
 				const candidate = requireValue(root.querySelector<HTMLElement>('#dismiss'))
 				const expected = requireValue(oracle.root.querySelector<HTMLElement>('#dismiss'))

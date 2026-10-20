@@ -1,141 +1,141 @@
 import type { FormInterface } from '@orkestrel/form'
 import type { TableInterface } from '@orkestrel/table'
 import type {
-	AlertInterface,
-	AlertOptions,
-	ButtonInterface,
-	ButtonOptions,
-	CarouselInterface,
-	CarouselOptions,
-	CollapseInterface,
-	CollapseOptions,
-	DropdownInterface,
-	DropdownOptions,
+	BootstrapAlertInterface,
+	BootstrapAlertOptions,
+	BootstrapButtonInterface,
+	BootstrapButtonOptions,
+	BootstrapCarouselInterface,
+	BootstrapCarouselOptions,
+	BootstrapCollapseInterface,
+	BootstrapCollapseOptions,
+	BootstrapDropdownInterface,
+	BootstrapDropdownOptions,
 	VeneerInterface,
 	VeneerOptions,
-	ModalInterface,
-	ModalOptions,
-	OffcanvasInterface,
-	OffcanvasOptions,
-	PopoverInterface,
-	PopoverOptions,
-	ScrollspyInterface,
-	ScrollspyOptions,
-	TabInterface,
-	TabOptions,
-	ToastInterface,
-	ToastOptions,
-	ToasterInterface,
-	ToasterOptions,
-	TooltipInterface,
-	TooltipOptions,
-	CopierInterface,
-	CopierOptions,
-	ConfirmInterface,
-	ConfirmOptions,
-	FollowInterface,
-	FollowOptions,
-	DragInterface,
-	DragOptions,
-	FullscreenInterface,
-	FullscreenOptions,
+	BootstrapModalInterface,
+	BootstrapModalOptions,
+	BootstrapOffcanvasInterface,
+	BootstrapOffcanvasOptions,
+	BootstrapPopoverInterface,
+	BootstrapPopoverOptions,
+	BootstrapScrollspyInterface,
+	BootstrapScrollspyOptions,
+	BootstrapTabInterface,
+	BootstrapTabOptions,
+	BootstrapToastInterface,
+	BootstrapToastOptions,
+	VeneerToasterInterface,
+	VeneerToasterOptions,
+	BootstrapTooltipInterface,
+	BootstrapTooltipOptions,
+	VeneerCopierInterface,
+	VeneerCopierOptions,
+	VeneerConfirmInterface,
+	VeneerConfirmOptions,
+	VeneerFollowInterface,
+	VeneerFollowOptions,
+	VeneerDragInterface,
+	VeneerDragOptions,
+	VeneerFullscreenInterface,
+	VeneerFullscreenOptions,
 	VeneerFormInterface,
 	VeneerFormOptions,
 	VeneerTableInterface,
 	VeneerTableOptions,
-	TimeInterface,
-	TimeOptions,
-	WakeInterface,
-	WakeOptions,
-	IntakeInterface,
-	IntakeOptions,
-	SplitterInterface,
-	SplitterOptions,
-	ResizerInterface,
-	ResizerOptions,
-	AutocompleteInterface,
-	AutocompleteOptions,
-	PaletteInterface,
-	PaletteOptions,
-	ComboboxInterface,
-	ComboboxOptions,
-	TagsInterface,
-	TagsOptions,
+	VeneerTimeInterface,
+	VeneerTimeOptions,
+	VeneerWakeInterface,
+	VeneerWakeOptions,
+	VeneerIntakeInterface,
+	VeneerIntakeOptions,
+	VeneerSplitterInterface,
+	VeneerSplitterOptions,
+	VeneerResizerInterface,
+	VeneerResizerOptions,
+	VeneerAutocompleteInterface,
+	VeneerAutocompleteOptions,
+	VeneerPaletteInterface,
+	VeneerPaletteOptions,
+	VeneerComboboxInterface,
+	VeneerComboboxOptions,
+	VeneerTaggerInterface,
+	VeneerTaggerOptions,
 } from './types.js'
-import { Alert } from './bootstrap/Alert.js'
-import { Button } from './bootstrap/Button.js'
-import { Carousel } from './bootstrap/Carousel.js'
-import { Collapse } from './bootstrap/Collapse.js'
-import { Dropdown } from './bootstrap/Dropdown.js'
-import { Modal } from './bootstrap/Modal.js'
-import { Offcanvas } from './bootstrap/Offcanvas.js'
-import { Scrollspy } from './bootstrap/Scrollspy.js'
-import { Tab } from './bootstrap/Tab.js'
-import { Tip } from './bootstrap/Tip.js'
-import { Toast } from './bootstrap/Toast.js'
-import { Toaster } from './Toaster.js'
+import { BootstrapAlert } from './bootstrap/BootstrapAlert.js'
+import { BootstrapButton } from './bootstrap/BootstrapButton.js'
+import { BootstrapCarousel } from './bootstrap/BootstrapCarousel.js'
+import { BootstrapCollapse } from './bootstrap/BootstrapCollapse.js'
+import { BootstrapDropdown } from './bootstrap/BootstrapDropdown.js'
+import { BootstrapModal } from './bootstrap/BootstrapModal.js'
+import { BootstrapOffcanvas } from './bootstrap/BootstrapOffcanvas.js'
+import { BootstrapScrollspy } from './bootstrap/BootstrapScrollspy.js'
+import { BootstrapTab } from './bootstrap/BootstrapTab.js'
+import { BootstrapTip } from './bootstrap/BootstrapTip.js'
+import { BootstrapToast } from './bootstrap/BootstrapToast.js'
+import { VeneerToaster } from './VeneerToaster.js'
 import {
-	COPIER_DEFAULTS,
-	CONFIRM_DEFAULTS,
-	DRAG_DEFAULTS,
-	FULLSCREEN_DEFAULTS,
-	FORM_DEFAULTS,
-	TABLE_DEFAULTS,
-	TIME_DEFAULTS,
-	WAKE_DEFAULTS,
-	AUTOCOMPLETE_DEFAULTS,
-	PALETTE_DEFAULTS,
+	VENEER_COPIER_DEFAULTS,
+	VENEER_CONFIRM_DEFAULTS,
+	VENEER_DRAG_DEFAULTS,
+	VENEER_FULLSCREEN_DEFAULTS,
+	VENEER_FORM_DEFAULTS,
+	VENEER_TABLE_DEFAULTS,
+	VENEER_TIME_DEFAULTS,
+	VENEER_WAKE_DEFAULTS,
+	VENEER_AUTOCOMPLETE_DEFAULTS,
+	VENEER_PALETTE_DEFAULTS,
 } from './constants.js'
-import { Confirm } from './Confirm.js'
-import { Copier } from './Copier.js'
-import { Follow } from './Follow.js'
-import { Drag } from './Drag.js'
-import { Fullscreen } from './Fullscreen.js'
+import { VeneerConfirm } from './VeneerConfirm.js'
+import { VeneerCopier } from './VeneerCopier.js'
+import { VeneerFollow } from './VeneerFollow.js'
+import { VeneerDrag } from './VeneerDrag.js'
+import { VeneerFullscreen } from './VeneerFullscreen.js'
 import {
-	createAlertPlugin,
-	createButtonPlugin,
-	createCarouselPlugin,
-	createCollapsePlugin,
-	createDropdownPlugin,
-	createModalPlugin,
-	createOffcanvasPlugin,
-	createPopoverPlugin,
-	createScrollspyPlugin,
-	createTabPlugin,
-	createToastPlugin,
-	createToasterPlugin,
-	createTooltipPlugin,
-	createCopierPlugin,
-	createConfirmPlugin,
-	createFollowPlugin,
-	createDragPlugin,
-	createFullscreenPlugin,
-	createFormPlugin,
-	createTablePlugin,
-	createTimePlugin,
-	createWakePlugin,
-	createIntakePlugin,
-	createSplitterPlugin,
-	createResizerPlugin,
-	createAutocompletePlugin,
-	createPalettePlugin,
-	createComboboxPlugin,
-	createTagsPlugin,
+	createBootstrapAlertPlugin,
+	createBootstrapButtonPlugin,
+	createBootstrapCarouselPlugin,
+	createBootstrapCollapsePlugin,
+	createBootstrapDropdownPlugin,
+	createBootstrapModalPlugin,
+	createBootstrapOffcanvasPlugin,
+	createBootstrapPopoverPlugin,
+	createBootstrapScrollspyPlugin,
+	createBootstrapTabPlugin,
+	createBootstrapToastPlugin,
+	createVeneerToasterPlugin,
+	createBootstrapTooltipPlugin,
+	createVeneerCopierPlugin,
+	createVeneerConfirmPlugin,
+	createVeneerFollowPlugin,
+	createVeneerDragPlugin,
+	createVeneerFullscreenPlugin,
+	createVeneerFormPlugin,
+	createVeneerTablePlugin,
+	createVeneerTimePlugin,
+	createVeneerWakePlugin,
+	createVeneerIntakePlugin,
+	createVeneerSplitterPlugin,
+	createVeneerResizerPlugin,
+	createVeneerAutocompletePlugin,
+	createVeneerPalettePlugin,
+	createVeneerComboboxPlugin,
+	createVeneerTaggerPlugin,
 } from './plugins.js'
-import { Registry } from './Registry.js'
+import { VeneerRegistry } from './VeneerRegistry.js'
 import { VeneerForm } from './VeneerForm.js'
 import { VeneerTable } from './VeneerTable.js'
-import { Time } from './Time.js'
+import { VeneerTime } from './VeneerTime.js'
 import { Veneer } from './Veneer.js'
-import { Wake } from './Wake.js'
+import { VeneerWake } from './VeneerWake.js'
 import { VeneerError } from '../core/errors.js'
-import { Intake } from './Intake.js'
-import { Splitter } from './Splitter.js'
-import { Resizer } from './Resizer.js'
-import { Autocomplete } from './Autocomplete.js'
-import { Palette } from './Palette.js'
-import { Combobox } from './Combobox.js'
-import { Tags } from './Tags.js'
+import { VeneerIntake } from './VeneerIntake.js'
+import { VeneerSplitter } from './VeneerSplitter.js'
+import { VeneerResizer } from './VeneerResizer.js'
+import { VeneerAutocomplete } from './VeneerAutocomplete.js'
+import { VeneerPalette } from './VeneerPalette.js'
+import { VeneerCombobox } from './VeneerCombobox.js'
+import { VeneerTagger } from './VeneerTagger.js'
 
 /** Creates or returns the registered popover with resolved markup and typed options.
  * @param element - Popover trigger.
@@ -144,16 +144,16 @@ import { Tags } from './Tags.js'
  * @example
  * createPopover(trigger).show()
  */
-export function createPopover(
+export function createBootstrapPopover(
 	element: HTMLElement,
-	options: PopoverOptions = {},
-): PopoverInterface {
-	const registry = new Registry(element.ownerDocument)
+	options: BootstrapPopoverOptions = {},
+): BootstrapPopoverInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createPopoverPlugin(),
+		createBootstrapPopoverPlugin(),
 		element,
 		options,
-		(context) => new Tip(element, context, options, 'popover'),
+		(context) => new BootstrapTip(element, context, options, 'popover'),
 	)
 }
 
@@ -164,16 +164,16 @@ export function createPopover(
  * @example
  * createTooltip(trigger).show()
  */
-export function createTooltip(
+export function createBootstrapTooltip(
 	element: HTMLElement,
-	options: TooltipOptions = {},
-): TooltipInterface {
-	const registry = new Registry(element.ownerDocument)
+	options: BootstrapTooltipOptions = {},
+): BootstrapTooltipInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createTooltipPlugin(),
+		createBootstrapTooltipPlugin(),
 		element,
 		options,
-		(context) => new Tip(element, context, options, 'tooltip'),
+		(context) => new BootstrapTip(element, context, options, 'tooltip'),
 	)
 }
 
@@ -186,16 +186,16 @@ export function createTooltip(
  * const spy = createScrollspy(document.body)
  * spy.refresh()
  */
-export function createScrollspy(
+export function createBootstrapScrollspy(
 	element: HTMLElement,
-	options: ScrollspyOptions = {},
-): ScrollspyInterface {
-	const registry = new Registry(element.ownerDocument)
+	options: BootstrapScrollspyOptions = {},
+): BootstrapScrollspyInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createScrollspyPlugin(),
+		createBootstrapScrollspyPlugin(),
 		element,
 		options,
-		(context) => new Scrollspy(element, context, options),
+		(context) => new BootstrapScrollspy(element, context, options),
 	)
 }
 
@@ -207,16 +207,16 @@ export function createScrollspy(
  * @example
  * createCarousel(document.body).next()
  */
-export function createCarousel(
+export function createBootstrapCarousel(
 	element: HTMLElement,
-	options: CarouselOptions = {},
-): CarouselInterface {
-	const registry = new Registry(element.ownerDocument)
+	options: BootstrapCarouselOptions = {},
+): BootstrapCarouselInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createCarouselPlugin(),
+		createBootstrapCarouselPlugin(),
 		element,
 		options,
-		(context) => new Carousel(element, context, options),
+		(context) => new BootstrapCarousel(element, context, options),
 	)
 }
 
@@ -227,16 +227,16 @@ export function createCarousel(
  * @example
  * createDropdown(toggle).show()
  */
-export function createDropdown(
+export function createBootstrapDropdown(
 	element: HTMLElement,
-	options: DropdownOptions = {},
-): DropdownInterface {
-	const registry = new Registry(element.ownerDocument)
+	options: BootstrapDropdownOptions = {},
+): BootstrapDropdownInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createDropdownPlugin(),
+		createBootstrapDropdownPlugin(),
 		element,
 		options,
-		(context) => new Dropdown(element, context, options),
+		(context) => new BootstrapDropdown(element, context, options),
 	)
 }
 
@@ -265,13 +265,16 @@ export function createVeneer(
  * const tab = createTab(document.body)
  * tab.show()
  */
-export function createTab(element: HTMLElement, options: TabOptions = {}): TabInterface {
-	const registry = new Registry(element.ownerDocument)
+export function createBootstrapTab(
+	element: HTMLElement,
+	options: BootstrapTabOptions = {},
+): BootstrapTabInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createTabPlugin(),
+		createBootstrapTabPlugin(),
 		element,
 		options,
-		(context) => new Tab(element, context, options),
+		(context) => new BootstrapTab(element, context, options),
 	)
 }
 
@@ -284,16 +287,16 @@ export function createTab(element: HTMLElement, options: TabOptions = {}): TabIn
  * const collapse = createCollapse(document.body, { toggle: false })
  * collapse.show()
  */
-export function createCollapse(
+export function createBootstrapCollapse(
 	element: HTMLElement,
-	options: CollapseOptions = {},
-): CollapseInterface {
-	const registry = new Registry(element.ownerDocument)
+	options: BootstrapCollapseOptions = {},
+): BootstrapCollapseInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createCollapsePlugin(),
+		createBootstrapCollapsePlugin(),
 		element,
 		options,
-		(context) => new Collapse(element, context, options),
+		(context) => new BootstrapCollapse(element, context, options),
 	)
 }
 
@@ -306,13 +309,16 @@ export function createCollapse(
  * const alert = createAlert(document.body)
  * alert.close()
  */
-export function createAlert(element: HTMLElement, options: AlertOptions = {}): AlertInterface {
-	const registry = new Registry(element.ownerDocument)
+export function createBootstrapAlert(
+	element: HTMLElement,
+	options: BootstrapAlertOptions = {},
+): BootstrapAlertInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createAlertPlugin(),
+		createBootstrapAlertPlugin(),
 		element,
 		options,
-		(context) => new Alert(element, context, options),
+		(context) => new BootstrapAlert(element, context, options),
 	)
 }
 
@@ -325,13 +331,16 @@ export function createAlert(element: HTMLElement, options: AlertOptions = {}): A
  * const button = createButton(document.createElement('button'))
  * button.toggle()
  */
-export function createButton(element: HTMLElement, options: ButtonOptions = {}): ButtonInterface {
-	const registry = new Registry(element.ownerDocument)
+export function createBootstrapButton(
+	element: HTMLElement,
+	options: BootstrapButtonOptions = {},
+): BootstrapButtonInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createButtonPlugin(),
+		createBootstrapButtonPlugin(),
 		element,
 		options,
-		(context) => new Button(element, context, options),
+		(context) => new BootstrapButton(element, context, options),
 	)
 }
 
@@ -344,13 +353,16 @@ export function createButton(element: HTMLElement, options: ButtonOptions = {}):
  * const toast = createToast(document.createElement('div'), { dismiss: { automatic: false } })
  * toast.show()
  */
-export function createToast(element: HTMLElement, options: ToastOptions = {}): ToastInterface {
-	const registry = new Registry(element.ownerDocument)
+export function createBootstrapToast(
+	element: HTMLElement,
+	options: BootstrapToastOptions = {},
+): BootstrapToastInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createToastPlugin(),
+		createBootstrapToastPlugin(),
 		element,
 		options,
-		(context) => new Toast(element, context, options),
+		(context) => new BootstrapToast(element, context, options),
 	)
 }
 
@@ -362,13 +374,16 @@ export function createToast(element: HTMLElement, options: ToastOptions = {}): T
  * @example
  * createModal(element, { dismiss: { backdrop: 'static' } }).show()
  */
-export function createModal(element: HTMLElement, options: ModalOptions = {}): ModalInterface {
-	const registry = new Registry(element.ownerDocument)
+export function createBootstrapModal(
+	element: HTMLElement,
+	options: BootstrapModalOptions = {},
+): BootstrapModalInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createModalPlugin(),
+		createBootstrapModalPlugin(),
 		element,
 		options,
-		(context) => new Modal(element, context, options),
+		(context) => new BootstrapModal(element, context, options),
 	)
 }
 
@@ -380,16 +395,16 @@ export function createModal(element: HTMLElement, options: ModalOptions = {}): M
  * @example
  * createOffcanvas(element, { scroll: true }).show()
  */
-export function createOffcanvas(
+export function createBootstrapOffcanvas(
 	element: HTMLElement,
-	options: OffcanvasOptions = {},
-): OffcanvasInterface {
-	const registry = new Registry(element.ownerDocument)
+	options: BootstrapOffcanvasOptions = {},
+): BootstrapOffcanvasInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createOffcanvasPlugin(),
+		createBootstrapOffcanvasPlugin(),
 		element,
 		options,
-		(context) => new Offcanvas(element, context, options),
+		(context) => new BootstrapOffcanvas(element, context, options),
 	)
 }
 
@@ -402,16 +417,16 @@ export function createOffcanvas(
  * const copier = createCopier(document.createElement('pre'))
  * await copier.copy()
  */
-export function createCopier(
+export function createVeneerCopier(
 	element: HTMLElement,
-	options: CopierOptions = COPIER_DEFAULTS,
-): CopierInterface {
-	const registry = new Registry(element.ownerDocument)
+	options: VeneerCopierOptions = VENEER_COPIER_DEFAULTS,
+): VeneerCopierInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createCopierPlugin(),
+		createVeneerCopierPlugin(),
 		element,
 		options,
-		(context) => new Copier(element, context, options),
+		(context) => new VeneerCopier(element, context, options),
 	)
 }
 
@@ -424,16 +439,16 @@ export function createCopier(
  * @example
  * createConfirm(document.createElement('button')).armed // false
  */
-export function createConfirm(
+export function createVeneerConfirm(
 	element: HTMLButtonElement,
-	options: ConfirmOptions = CONFIRM_DEFAULTS,
-): ConfirmInterface {
-	const registry = new Registry(element.ownerDocument)
+	options: VeneerConfirmOptions = VENEER_CONFIRM_DEFAULTS,
+): VeneerConfirmInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createConfirmPlugin(),
+		createVeneerConfirmPlugin(),
 		element,
 		options,
-		(context) => new Confirm(element, context, options),
+		(context) => new VeneerConfirm(element, context, options),
 	)
 }
 
@@ -445,13 +460,16 @@ export function createConfirm(
  * @example
  * createFollow(host).jump()
  */
-export function createFollow(element: HTMLElement, options: FollowOptions = {}): FollowInterface {
-	const registry = new Registry(element.ownerDocument)
+export function createVeneerFollow(
+	element: HTMLElement,
+	options: VeneerFollowOptions = {},
+): VeneerFollowInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createFollowPlugin(),
+		createVeneerFollowPlugin(),
 		element,
 		options,
-		(context) => new Follow(element, context, options),
+		(context) => new VeneerFollow(element, context, options),
 	)
 }
 
@@ -464,16 +482,16 @@ export function createFollow(element: HTMLElement, options: FollowOptions = {}):
  * const drag = createDrag(document.createElement('div'))
  * drag.end()
  */
-export function createDrag(
+export function createVeneerDrag(
 	element: HTMLElement,
-	options: DragOptions = DRAG_DEFAULTS,
-): DragInterface {
-	const registry = new Registry(element.ownerDocument)
+	options: VeneerDragOptions = VENEER_DRAG_DEFAULTS,
+): VeneerDragInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createDragPlugin(),
+		createVeneerDragPlugin(),
 		element,
 		options,
-		(context) => new Drag(element, context, options),
+		(context) => new VeneerDrag(element, context, options),
 	)
 }
 
@@ -486,16 +504,16 @@ export function createDrag(
  * const fullscreen = createFullscreen(document.createElement('section'))
  * fullscreen.active // false
  */
-export function createFullscreen(
+export function createVeneerFullscreen(
 	element: HTMLElement,
-	options: FullscreenOptions = FULLSCREEN_DEFAULTS,
-): FullscreenInterface {
-	const registry = new Registry(element.ownerDocument)
+	options: VeneerFullscreenOptions = VENEER_FULLSCREEN_DEFAULTS,
+): VeneerFullscreenInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createFullscreenPlugin(),
+		createVeneerFullscreenPlugin(),
 		element,
 		options,
-		(context) => new Fullscreen(element, context, options),
+		(context) => new VeneerFullscreen(element, context, options),
 	)
 }
 
@@ -513,10 +531,10 @@ export function createFullscreen(
 export function createVeneerForm(
 	element: HTMLFormElement,
 	document: FormInterface,
-	options: VeneerFormOptions = FORM_DEFAULTS,
+	options: VeneerFormOptions = VENEER_FORM_DEFAULTS,
 ): VeneerFormInterface {
-	const registry = new Registry(element.ownerDocument)
-	const plugin = createFormPlugin(() => document)
+	const registry = new VeneerRegistry(element.ownerDocument)
+	const plugin = createVeneerFormPlugin(() => document)
 	const existing = registry.component(plugin, element)
 	if (existing !== undefined && existing.document !== document)
 		throw new VeneerError('REGISTRY_CONFLICT', 'The form already borrows another document')
@@ -542,10 +560,10 @@ export function createVeneerForm(
 export function createVeneerTable(
 	element: HTMLTableElement,
 	document: TableInterface,
-	options: VeneerTableOptions = TABLE_DEFAULTS,
+	options: VeneerTableOptions = VENEER_TABLE_DEFAULTS,
 ): VeneerTableInterface {
-	const registry = new Registry(element.ownerDocument)
-	const plugin = createTablePlugin(() => document)
+	const registry = new VeneerRegistry(element.ownerDocument)
+	const plugin = createVeneerTablePlugin(() => document)
 	const existing = registry.component(plugin, element)
 	if (existing !== undefined && existing.document !== document)
 		throw new VeneerError('REGISTRY_CONFLICT', 'The table already borrows another document')
@@ -558,7 +576,7 @@ export function createVeneerTable(
 				element,
 				document,
 				context,
-				registry.context(createCollapsePlugin()),
+				registry.context(createBootstrapCollapsePlugin()),
 				options,
 			),
 	)
@@ -573,16 +591,16 @@ export function createVeneerTable(
  * const time = createTime(document.createElement('time'))
  * time.destroy()
  */
-export function createTime(
+export function createVeneerTime(
 	element: HTMLElement,
-	options: TimeOptions = TIME_DEFAULTS,
-): TimeInterface {
-	const registry = new Registry(element.ownerDocument)
+	options: VeneerTimeOptions = VENEER_TIME_DEFAULTS,
+): VeneerTimeInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createTimePlugin(),
+		createVeneerTimePlugin(),
 		element,
 		options,
-		(context) => new Time(element, context, options),
+		(context) => new VeneerTime(element, context, options),
 	)
 }
 
@@ -595,16 +613,16 @@ export function createTime(
  * const wake = createWake(document.createElement('section'))
  * wake.active // false
  */
-export function createWake(
+export function createVeneerWake(
 	element: HTMLElement,
-	options: WakeOptions = WAKE_DEFAULTS,
-): WakeInterface {
-	const registry = new Registry(element.ownerDocument)
+	options: VeneerWakeOptions = VENEER_WAKE_DEFAULTS,
+): VeneerWakeInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createWakePlugin(),
+		createVeneerWakePlugin(),
 		element,
 		options,
-		(context) => new Wake(element, context, options),
+		(context) => new VeneerWake(element, context, options),
 	)
 }
 
@@ -619,13 +637,13 @@ export function createWake(
  * const intake = createIntake(host, input)
  * intake.input === input // true
  */
-export function createIntake(
+export function createVeneerIntake(
 	element: HTMLElement,
 	input: HTMLInputElement,
-	options: IntakeOptions = {},
-): IntakeInterface {
-	const registry = new Registry(element.ownerDocument)
-	const plugin = createIntakePlugin()
+	options: VeneerIntakeOptions = {},
+): VeneerIntakeInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
+	const plugin = createVeneerIntakePlugin()
 	const existing = registry.component(plugin, element)
 	if (existing !== undefined && existing.input !== input)
 		throw new VeneerError('INTAKE_OWNER', 'The host already borrows another input')
@@ -633,7 +651,7 @@ export function createIntake(
 		plugin,
 		element,
 		options,
-		(context) => new Intake(element, input, context, options),
+		(context) => new VeneerIntake(element, input, context, options),
 	)
 }
 
@@ -645,16 +663,16 @@ export function createIntake(
  * @example
  * createSplitter(host).resize(60)
  */
-export function createSplitter(
+export function createVeneerSplitter(
 	element: HTMLElement,
-	options: SplitterOptions = {},
-): SplitterInterface {
-	const registry = new Registry(element.ownerDocument)
+	options: VeneerSplitterOptions = {},
+): VeneerSplitterInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createSplitterPlugin(),
+		createVeneerSplitterPlugin(),
 		element,
 		options,
-		(context) => new Splitter(element, context, options),
+		(context) => new VeneerSplitter(element, context, options),
 	)
 }
 
@@ -667,16 +685,16 @@ export function createSplitter(
  * @example
  * createResizer(table).resize(1, 30)
  */
-export function createResizer(
+export function createVeneerResizer(
 	element: HTMLTableElement,
-	options: ResizerOptions = {},
-): ResizerInterface {
-	const registry = new Registry(element.ownerDocument)
+	options: VeneerResizerOptions = {},
+): VeneerResizerInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createResizerPlugin(),
+		createVeneerResizerPlugin(),
 		element,
 		options,
-		(context) => new Resizer(element, context, options),
+		(context) => new VeneerResizer(element, context, options),
 	)
 }
 
@@ -688,16 +706,16 @@ export function createResizer(
  * @example
  * createAutocomplete(host).show()
  */
-export function createAutocomplete(
+export function createVeneerAutocomplete(
 	element: HTMLElement,
-	options: AutocompleteOptions = AUTOCOMPLETE_DEFAULTS,
-): AutocompleteInterface {
-	const registry = new Registry(element.ownerDocument)
+	options: VeneerAutocompleteOptions = VENEER_AUTOCOMPLETE_DEFAULTS,
+): VeneerAutocompleteInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createAutocompletePlugin(),
+		createVeneerAutocompletePlugin(),
 		element,
 		options,
-		(context) => new Autocomplete(element, context, options),
+		(context) => new VeneerAutocomplete(element, context, options),
 	)
 }
 
@@ -710,16 +728,17 @@ export function createAutocomplete(
  * @example
  * createPalette(host, { key: 'k' }).modal.show()
  */
-export function createPalette(
+export function createVeneerPalette(
 	element: HTMLElement,
-	options: PaletteOptions = PALETTE_DEFAULTS,
-): PaletteInterface {
-	const registry = new Registry(element.ownerDocument)
+	options: VeneerPaletteOptions = VENEER_PALETTE_DEFAULTS,
+): VeneerPaletteInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createPalettePlugin(),
+		createVeneerPalettePlugin(),
 		element,
 		options,
-		(context) => new Palette(element, context, registry.context(createModalPlugin()), options),
+		(context) =>
+			new VeneerPalette(element, context, registry.context(createBootstrapModalPlugin()), options),
 	)
 }
 
@@ -732,16 +751,16 @@ export function createPalette(
  * @example
  * createCombobox(host).show()
  */
-export function createCombobox(
+export function createVeneerCombobox(
 	element: HTMLElement,
-	options: ComboboxOptions = {},
-): ComboboxInterface {
-	const registry = new Registry(element.ownerDocument)
+	options: VeneerComboboxOptions = {},
+): VeneerComboboxInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createComboboxPlugin(),
+		createVeneerComboboxPlugin(),
 		element,
 		options,
-		(context) => new Combobox(element, context, options),
+		(context) => new VeneerCombobox(element, context, options),
 	)
 }
 
@@ -752,16 +771,17 @@ export function createCombobox(
  * @example
  * createToaster(host).push({ text: 'Saved.' })
  */
-export function createToaster(
+export function createVeneerToaster(
 	element: HTMLElement,
-	options: ToasterOptions = {},
-): ToasterInterface {
-	const registry = new Registry(element.ownerDocument)
+	options: VeneerToasterOptions = {},
+): VeneerToasterInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createToasterPlugin(),
+		createVeneerToasterPlugin(),
 		element,
 		options,
-		(context) => new Toaster(element, context, registry.context(createToastPlugin()), options),
+		(context) =>
+			new VeneerToaster(element, context, registry.context(createBootstrapToastPlugin()), options),
 	)
 }
 
@@ -773,12 +793,15 @@ export function createToaster(
  * @example
  * createTags(host, { maximum: 5 }).add('desk@example.test')
  */
-export function createTags(element: HTMLElement, options: TagsOptions = {}): TagsInterface {
-	const registry = new Registry(element.ownerDocument)
+export function createVeneerTagger(
+	element: HTMLElement,
+	options: VeneerTaggerOptions = {},
+): VeneerTaggerInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
-		createTagsPlugin(),
+		createVeneerTaggerPlugin(),
 		element,
 		options,
-		(context) => new Tags(element, context, options),
+		(context) => new VeneerTagger(element, context, options),
 	)
 }

@@ -1,46 +1,46 @@
 import type { WakeReading } from './types.js'
 import { createRemotePlugin } from './sections/plugins.js'
-import type { CarouselInterface, IntakeBatch, IntakeIssue } from '@src/browser'
+import type { BootstrapCarouselInterface, VeneerIntakeBatch, VeneerIntakeIssue } from '@src/browser'
 import {
 	createVeneer,
-	createConfirm,
-	createAutocomplete,
-	createAutocompletePlugin,
-	createComboboxPlugin,
-	createTags,
-	createTagsPlugin,
+	createVeneerConfirm,
+	createVeneerAutocomplete,
+	createVeneerAutocompletePlugin,
+	createVeneerComboboxPlugin,
+	createVeneerTagger,
+	createVeneerTaggerPlugin,
 	describeTagsNotice,
-	createWake,
-	createWakePlugin,
+	createVeneerWake,
+	createVeneerWakePlugin,
 	createBootstrapPlugins,
-	createTooltipPlugin,
-	createPopoverPlugin,
-	createCopierPlugin,
-	createDragPlugin,
-	createFollowPlugin,
-	createToaster,
-	createToasterPlugin,
-	createFullscreen,
-	createFullscreenPlugin,
-	createPalettePlugin,
+	createBootstrapTooltipPlugin,
+	createBootstrapPopoverPlugin,
+	createVeneerCopierPlugin,
+	createVeneerDragPlugin,
+	createVeneerFollowPlugin,
+	createVeneerToaster,
+	createVeneerToasterPlugin,
+	createVeneerFullscreen,
+	createVeneerFullscreenPlugin,
+	createVeneerPalettePlugin,
 	createVeneerForm,
-	createTimePlugin,
+	createVeneerTimePlugin,
 	createVeneerTable,
-	createResizer,
-	DRAG_EVENTS,
-	PALETTE_EVENTS,
-	TIME_EVENTS,
-	Registry,
-	createCarouselPlugin,
-	createScrollspyPlugin,
-	createTreePlugin,
-	createScrollspy,
-	createIntakePlugin,
-	createSplitter,
-	createSplitterPlugin,
-	SPLITTER_EVENTS,
-	createDropdown,
-	createModal,
+	createVeneerResizer,
+	VENEER_DRAG_EVENTS,
+	VENEER_PALETTE_EVENTS,
+	VENEER_TIME_EVENTS,
+	VeneerRegistry,
+	createBootstrapCarouselPlugin,
+	createBootstrapScrollspyPlugin,
+	createVeneerTreePlugin,
+	createBootstrapScrollspy,
+	createVeneerIntakePlugin,
+	createVeneerSplitter,
+	createVeneerSplitterPlugin,
+	VENEER_SPLITTER_EVENTS,
+	createBootstrapDropdown,
+	createBootstrapModal,
 } from '@src/browser'
 import { TOKEN_NAMES } from '@src/core'
 import { isFunction, isObject } from '@orkestrel/contract'
@@ -76,7 +76,7 @@ import {
 export class Reference {
 	readonly #lifetime = new AbortController()
 	readonly #root: HTMLElement
-	readonly #cycling = new Set<CarouselInterface>()
+	readonly #cycling = new Set<BootstrapCarouselInterface>()
 	readonly #absent = new WeakMap<HTMLElement, string>()
 
 	/** Binds the reference within its owned page scope.
@@ -101,7 +101,7 @@ export class Reference {
 		// The Scrollspy section's voyage log passes the script-only edges option and reports each mark.
 		for (const host of root.querySelectorAll<HTMLElement>('#scrollspy-voyage')) {
 			const output = host.closest('.card-body')?.querySelector<HTMLOutputElement>(':scope > output')
-			const spy = createScrollspy(host, {
+			const spy = createBootstrapScrollspy(host, {
 				edges: true,
 				on: {
 					activate: (event) => {
@@ -127,7 +127,7 @@ export class Reference {
 		for (const section of root.querySelectorAll<HTMLElement>('#relative-time')) {
 			let count = 0
 			section.addEventListener(
-				TIME_EVENTS.change,
+				VENEER_TIME_EVENTS.change,
 				() => {
 					count += 1
 					const output = section.querySelector('output')
@@ -140,7 +140,7 @@ export class Reference {
 		// (library gap 53), so the stacked specimen is composed first with its own axis and bounds, and
 		// the boot keeps it.
 		for (const host of root.querySelectorAll<HTMLElement>('#splitter-vertical-host')) {
-			const splitter = createSplitter(host, {
+			const splitter = createVeneerSplitter(host, {
 				vertical: true,
 				size: 40,
 				min: 25,
@@ -152,7 +152,7 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('#splitter-horizontal-host')) {
 			const output = host.parentElement?.querySelector(':scope > output')
 			if (!(output instanceof HTMLOutputElement)) continue
-			for (const name of Object.values(SPLITTER_EVENTS))
+			for (const name of Object.values(VENEER_SPLITTER_EVENTS))
 				host.addEventListener(
 					name,
 					(event) => {
@@ -165,21 +165,21 @@ export class Reference {
 		createVeneer(root, {
 			plugins: [
 				...createBootstrapPlugins(),
-				createTooltipPlugin({ boot: true }),
-				createPopoverPlugin({ boot: true }),
-				createCopierPlugin(),
+				createBootstrapTooltipPlugin({ boot: true }),
+				createBootstrapPopoverPlugin({ boot: true }),
+				createVeneerCopierPlugin(),
 				createRemotePlugin(),
-				createAutocompletePlugin(),
-				createComboboxPlugin(),
-				createTagsPlugin(),
-				createPalettePlugin(),
-				createDragPlugin(),
-				createFollowPlugin(),
-				createToasterPlugin(),
-				createFullscreenPlugin(),
-				createTimePlugin(),
-				createWakePlugin(),
-				createTreePlugin({
+				createVeneerAutocompletePlugin(),
+				createVeneerComboboxPlugin(),
+				createVeneerTaggerPlugin(),
+				createVeneerPalettePlugin(),
+				createVeneerDragPlugin(),
+				createVeneerFollowPlugin(),
+				createVeneerToasterPlugin(),
+				createVeneerFullscreenPlugin(),
+				createVeneerTimePlugin(),
+				createVeneerWakePlugin(),
+				createVeneerTreePlugin({
 					on: {
 						request: (event) => {
 							const { node } = event.detail
@@ -200,8 +200,8 @@ export class Reference {
 						},
 					},
 				}),
-				createSplitterPlugin({ collapsible: true }),
-				createIntakePlugin({
+				createVeneerSplitterPlugin({ collapsible: true }),
+				createVeneerIntakePlugin({
 					limit: { size: FILE_LIMITS.size, count: FILE_LIMITS.count },
 					on: {
 						accept: (event) => {
@@ -217,7 +217,7 @@ export class Reference {
 		})
 		for (const host of root.querySelectorAll<HTMLElement>('#input-tags [data-tags-maximum]')) {
 			const maximum = Number.parseInt(host.dataset.tagsMaximum ?? '', 10)
-			const tags = createTags(host, {
+			const tags = createVeneerTagger(host, {
 				maximum,
 				describe: (notice) =>
 					notice.reason === 'maximum'
@@ -237,7 +237,7 @@ export class Reference {
 			// Reset loses work only while the options differ from the ones the markup authored.
 			const authored = new Set(select.options)
 			const warning = 'Reset returns the recipients to Harbor desk. Choose Confirm to reset.'
-			const confirm = createConfirm(reset, {
+			const confirm = createVeneerConfirm(reset, {
 				when: () =>
 					Array.from(select.options).some(
 						(option) => !authored.has(option) || option.selected !== option.defaultSelected,
@@ -256,7 +256,7 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('#command-palette-recent')) {
 			const output = host.parentElement?.querySelector('output')
 			host.addEventListener(
-				PALETTE_EVENTS.select,
+				VENEER_PALETTE_EVENTS.select,
 				(event) => {
 					const detail: unknown = event instanceof CustomEvent ? event.detail : undefined
 					if (
@@ -273,7 +273,7 @@ export class Reference {
 		}
 		const stack = root.querySelector<HTMLElement>('#toaster-stack')
 		if (stack !== null) {
-			const toaster = createToaster(stack)
+			const toaster = createVeneerToaster(stack)
 			for (const button of root.querySelectorAll<HTMLButtonElement>('button[data-toaster-push]'))
 				button.addEventListener(
 					'click',
@@ -334,7 +334,7 @@ export class Reference {
 			// failed release rather than a refusal.
 			let started: DocumentVisibilityState | undefined
 			let refusal: object | undefined
-			const wake = createWake(host, {
+			const wake = createVeneerWake(host, {
 				on: {
 					acquire: () => {
 						started = document.visibilityState
@@ -414,7 +414,7 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>('#autocomplete [data-vn-autocomplete]')) {
 			// The engine's own status output sits inside the host, so the readout is the host's sibling.
 			const output = host.parentElement?.querySelector<HTMLOutputElement>(':scope > output') ?? null
-			const autocomplete = createAutocomplete(host, {
+			const autocomplete = createVeneerAutocomplete(host, {
 				on: {
 					change: (event) => {
 						if (output !== null) output.value = `Picked: ${event.detail.label}`
@@ -473,7 +473,7 @@ export class Reference {
 		for (const host of root.querySelectorAll<HTMLElement>(
 			'#fullscreen-preview, #command-palette-preview',
 		)) {
-			const fullscreen = createFullscreen(host, {
+			const fullscreen = createVeneerFullscreen(host, {
 				on: {
 					change: (event) => {
 						const output = host.querySelector('output')
@@ -486,7 +486,7 @@ export class Reference {
 		// A move with nowhere to go is disabled, as the Board's own edge moves are.
 		for (const section of root.querySelectorAll<HTMLElement>('#sortable-list')) {
 			syncCommands(section)
-			section.addEventListener(DRAG_EVENTS.end, () => syncCommands(section), {
+			section.addEventListener(VENEER_DRAG_EVENTS.end, () => syncCommands(section), {
 				signal: lifetime.signal,
 			})
 		}
@@ -521,7 +521,7 @@ export class Reference {
 			const confirm =
 				reset === null
 					? undefined
-					: createConfirm(reset, {
+					: createVeneerConfirm(reset, {
 							on: {
 								arm: () => {
 									if (output !== null) output.value = warning
@@ -642,7 +642,7 @@ export class Reference {
 				)
 			}
 			// The sortable reference table also resizes its columns from the separators ending its headers.
-			const resizer = host.hasAttribute('data-vn-resizer') ? createResizer(host) : undefined
+			const resizer = host.hasAttribute('data-vn-resizer') ? createVeneerResizer(host) : undefined
 			lifetime.signal.addEventListener(
 				'abort',
 				() => {
@@ -655,7 +655,7 @@ export class Reference {
 		}
 		// The script source of the Options merge order sits over the markup sources the toggle carries.
 		for (const toggle of root.querySelectorAll<HTMLElement>('#options-script')) {
-			const dropdown = createDropdown(toggle, { dismiss: { inside: false } })
+			const dropdown = createBootstrapDropdown(toggle, { dismiss: { inside: false } })
 			lifetime.signal.addEventListener('abort', () => dropdown.destroy(), { once: true })
 		}
 		for (const section of root.querySelectorAll<HTMLElement>('#events')) {
@@ -715,7 +715,7 @@ export class Reference {
 				'output[aria-label="Locked dialog status"]',
 			)
 			if (locked !== null && status !== null) {
-				const modal = createModal(locked, {
+				const modal = createBootstrapModal(locked, {
 					on: {
 						prevent: () => {
 							status.value = 'The dialog stayed open.'
@@ -738,9 +738,9 @@ export class Reference {
 			},
 			{ signal: lifetime.signal },
 		)
-		const registry = new Registry(document)
+		const registry = new VeneerRegistry(document)
 		for (const element of root.querySelectorAll<HTMLElement>('.carousel')) {
-			const carousel = registry.component(createCarouselPlugin(), element)
+			const carousel = registry.component(createBootstrapCarouselPlugin(), element)
 			if (carousel?.cycling && element.closest('[hidden]') !== null) {
 				this.#cycling.add(carousel)
 				carousel.pause()
@@ -753,7 +753,11 @@ export class Reference {
 	 * @param batch - The batch's files and the path they arrived by.
 	 * @param issues - The refusal's issues; absent for an accepted batch.
 	 */
-	#settle(host: HTMLElement, batch: IntakeBatch, issues?: readonly IntakeIssue[]): void {
+	#settle(
+		host: HTMLElement,
+		batch: VeneerIntakeBatch,
+		issues?: readonly VeneerIntakeIssue[],
+	): void {
 		const document = host.ownerDocument
 		const status = host.querySelector('output')
 		const accepted = host.querySelector('#file-drop-accepted')
@@ -817,11 +821,11 @@ export class Reference {
 	 */
 	reveal(root: HTMLElement): void {
 		if (this.#lifetime.signal.aborted) return
-		const registry = new Registry(root.ownerDocument)
+		const registry = new VeneerRegistry(root.ownerDocument)
 		for (const element of root.querySelectorAll<HTMLElement>('[data-bs-spy="scroll"]'))
-			registry.component(createScrollspyPlugin(), element)?.refresh()
+			registry.component(createBootstrapScrollspyPlugin(), element)?.refresh()
 		for (const element of root.querySelectorAll<HTMLElement>('.carousel')) {
-			const carousel = registry.component(createCarouselPlugin(), element)
+			const carousel = registry.component(createBootstrapCarouselPlugin(), element)
 			if (carousel !== undefined && this.#cycling.delete(carousel)) carousel.start()
 		}
 	}
@@ -832,17 +836,17 @@ export class Reference {
 	 * @returns True if resources were released; false if a release was refused or teardown ran.
 	 */
 	async depart(root: HTMLElement, signal: AbortSignal): Promise<boolean> {
-		const registry = new Registry(root.ownerDocument)
+		const registry = new VeneerRegistry(root.ownerDocument)
 		for (const element of [root, ...root.querySelectorAll<HTMLElement>('*')]) {
 			if (this.#lifetime.signal.aborted || signal.aborted) return false
-			const wake = registry.component(createWakePlugin(), element)
+			const wake = registry.component(createVeneerWakePlugin(), element)
 			if (wake !== undefined && (wake.active || wake.pressed)) {
 				await wake.release()
 				const toggle = element.querySelector<HTMLInputElement>('#dispatch-screen-lock')
 				if (toggle !== null) toggle.checked = wake.pressed
 				if (wake.active || wake.pressed) return false
 			}
-			const fullscreen = registry.component(createFullscreenPlugin(), element)
+			const fullscreen = registry.component(createVeneerFullscreenPlugin(), element)
 			if (fullscreen?.active) {
 				await fullscreen.exit()
 				if (fullscreen.active) return false
@@ -850,7 +854,7 @@ export class Reference {
 		}
 		if (this.#lifetime.signal.aborted || signal.aborted) return false
 		for (const element of root.querySelectorAll<HTMLElement>('.carousel')) {
-			const carousel = registry.component(createCarouselPlugin(), element)
+			const carousel = registry.component(createBootstrapCarouselPlugin(), element)
 			if (carousel?.cycling) {
 				this.#cycling.add(carousel)
 				carousel.pause()
@@ -861,11 +865,11 @@ export class Reference {
 
 	/** Releases every reference controller and listener. */
 	destroy(): void {
-		const registry = new Registry(this.#root.ownerDocument)
+		const registry = new VeneerRegistry(this.#root.ownerDocument)
 		for (const element of [this.#root, ...this.#root.querySelectorAll<HTMLElement>('*')]) {
-			const fullscreen = registry.component(createFullscreenPlugin(), element)
+			const fullscreen = registry.component(createVeneerFullscreenPlugin(), element)
 			if (fullscreen?.active) void fullscreen.exit()
-			const wake = registry.component(createWakePlugin(), element)
+			const wake = registry.component(createVeneerWakePlugin(), element)
 			if (wake !== undefined && (wake.active || wake.pressed)) void wake.release()
 		}
 		this.#lifetime.abort()

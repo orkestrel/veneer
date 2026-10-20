@@ -1,79 +1,79 @@
 import type {
-	DragAnnouncement,
+	VeneerDragAnnouncement,
 	ComponentHooks,
 	VeneerInteraction,
-	RegistryInterface,
+	VeneerRegistryInterface,
 	PluginInput,
 	PluginInterface,
-	TipRenderOptions,
-	TipProfile,
-	CarouselOptions,
-	CollapseOptions,
+	BootstrapTipRenderOptions,
+	BootstrapTipProfile,
+	BootstrapCarouselOptions,
+	BootstrapCollapseOptions,
 	ComponentEvent,
 	ComponentInterface,
-	DropdownOptions,
+	BootstrapDropdownOptions,
 	FloatingOffset,
-	ModalInterface,
+	BootstrapModalInterface,
 	FloatingPlacement,
 	FloatingSide,
-	PlacementFallback,
-	PlacementInsets,
-	PlacementOptions,
-	PlacementOverflowOptions,
-	PlacementSettings,
-	ModalOptions,
-	OffcanvasInterface,
-	OffcanvasOptions,
-	PopoverOptions,
+	BootstrapPlacementFallback,
+	BootstrapPlacementInsets,
+	BootstrapPlacementOptions,
+	BootstrapPlacementOverflowOptions,
+	BootstrapPlacementSettings,
+	BootstrapModalOptions,
+	BootstrapOffcanvasInterface,
+	BootstrapOffcanvasOptions,
+	BootstrapPopoverOptions,
 	PopperModifierInput,
-	ScrollspyOptions,
-	TipSanitizeOptions,
-	ToastOptions,
-	TooltipOptions,
+	BootstrapScrollspyOptions,
+	BootstrapTipSanitizeOptions,
+	BootstrapToastOptions,
+	BootstrapTooltipOptions,
 	VeneerClassState,
-	DragScrollInput,
-	DragScrollResult,
-	DragSlotInput,
-	DragSlotResult,
+	VeneerDragScrollInput,
+	VeneerDragScrollResult,
+	VeneerDragSlotInput,
+	VeneerDragSlotResult,
 	EngineProjection,
-	IntakeIssue,
-	IntakePayload,
-	IntakeSnapshot,
-	SplitterAnatomy,
-	SplitterGeometry,
-	ResizerAnatomy,
-	ResizerGeometry,
-	ListboxAnatomy,
-	ListboxFolding,
-	ListboxOption,
-	ListboxRange,
+	VeneerIntakeIssue,
+	VeneerIntakePayload,
+	VeneerIntakeSnapshot,
+	VeneerSplitterAnatomy,
+	VeneerSplitterGeometry,
+	VeneerResizerAnatomy,
+	VeneerResizerGeometry,
+	VeneerListboxAnatomy,
+	VeneerListboxFolding,
+	VeneerListboxOption,
+	VeneerListboxRange,
 	FocusReturnOptions,
-	TagsNotice,
-	TreeEntry,
-	CopierPaint,
-	HoldInterface,
+	VeneerTaggerNotice,
+	VeneerTreeEntry,
+	VeneerCopierPaint,
+	VeneerHoldInterface,
 } from './types.js'
 
 import { CLASS_NAMES } from '../core/constants.js'
 import {
-	CAROUSEL_DEFAULTS,
-	COLLAPSE_DEFAULTS,
-	DROPDOWN_DEFAULTS,
-	MODAL_DEFAULTS,
-	OFFCANVAS_DEFAULTS,
-	SCROLLSPY_DEFAULTS,
-	TOAST_DEFAULTS,
-	TIP_DEFAULTS,
-	TIP_FALLBACK,
-	DROPDOWN_TOGGLE,
+	BOOTSTRAP_CAROUSEL_DEFAULTS,
+	BOOTSTRAP_COLLAPSE_DEFAULTS,
+	BOOTSTRAP_DROPDOWN_DEFAULTS,
+	BOOTSTRAP_MODAL_DEFAULTS,
+	BOOTSTRAP_OFFCANVAS_DEFAULTS,
+	BOOTSTRAP_SCROLLSPY_DEFAULTS,
+	BOOTSTRAP_TOAST_DEFAULTS,
+	BOOTSTRAP_TIP_DEFAULTS,
+	BOOTSTRAP_TIP_FALLBACK,
+	BOOTSTRAP_DROPDOWN_TOGGLE,
 	HTML_ALLOWLIST,
 	HTML_URI_ATTRIBUTES,
 	HTML_URI_PATTERN,
-	PLACEMENT_NAMES,
-	TIP_TEMPLATES,
-	DRAG_SCROLL,
-	INTAKE_MIME,
-	CONFIRM_ICON,
+	BOOTSTRAP_PLACEMENT_NAMES,
+	BOOTSTRAP_TIP_TEMPLATES,
+	VENEER_DRAG_SCROLL,
+	VENEER_INTAKE_MIME,
+	VENEER_CONFIRM_ICON,
 } from './constants.js'
 import { parseIntakeAccept, parsePopper } from './parsers.js'
 import {
@@ -148,7 +148,7 @@ export function buildPlugin<T extends ComponentInterface>(
 	const plugin: PluginInterface<T> = Object.freeze({
 		name: input.name,
 		is: input.is,
-		create: (element: HTMLElement, registry: RegistryInterface) =>
+		create: (element: HTMLElement, registry: VeneerRegistryInterface) =>
 			create(element, registry.context(plugin)),
 		routes: Object.freeze(
 			(input.routes ?? []).map(
@@ -211,7 +211,7 @@ export function buildPlugin<T extends ComponentInterface>(
 			? {
 					clear: Object.freeze({
 						events: Object.freeze([...clearEvents]),
-						execute: (event: Event, registry: RegistryInterface) =>
+						execute: (event: Event, registry: VeneerRegistryInterface) =>
 							clearExecute(event, registry.context(plugin)),
 					}),
 				}
@@ -277,11 +277,11 @@ export function resolveDismiss(trigger: Element, selector: string): readonly HTM
  * resolveDropdownToggle(menu)
  */
 export function resolveDropdownToggle(trigger: Element): readonly HTMLElement[] {
-	if (trigger.matches(DROPDOWN_TOGGLE)) return isBrowserElement(trigger) ? [trigger] : []
+	if (trigger.matches(BOOTSTRAP_DROPDOWN_TOGGLE)) return isBrowserElement(trigger) ? [trigger] : []
 	for (const direction of ['previousElementSibling', 'nextElementSibling'] as const)
 		for (let sibling = trigger[direction]; sibling; sibling = sibling[direction])
-			if (isBrowserElement(sibling) && sibling.matches(DROPDOWN_TOGGLE)) return [sibling]
-	const toggle = trigger.parentElement?.querySelector(DROPDOWN_TOGGLE)
+			if (isBrowserElement(sibling) && sibling.matches(BOOTSTRAP_DROPDOWN_TOGGLE)) return [sibling]
+	const toggle = trigger.parentElement?.querySelector(BOOTSTRAP_DROPDOWN_TOGGLE)
 	return isBrowserElement(toggle) ? [toggle] : []
 }
 
@@ -310,7 +310,10 @@ export function focusDropdownItem(menu: HTMLElement, target: HTMLElement, forwar
  * @example
  * renderTip(document, { template: '<div><span></span></div>', content: { span: 'Saved' } })
  */
-export function renderTip(document: Document, options: TipRenderOptions): HTMLElement | undefined {
+export function renderTip(
+	document: Document,
+	options: BootstrapTipRenderOptions,
+): HTMLElement | undefined {
 	const wrapper = document.createElement('div')
 	wrapper.innerHTML = sanitizeMarkup(options.template, options.sanitize)
 	for (const [selector, content] of Object.entries(options.content)) {
@@ -386,10 +389,10 @@ export function resolveElement(value: unknown, root: Document = document): HTMLE
  */
 export function resolveCarouselOptions(
 	input: unknown,
-	options: CarouselOptions = {},
-): CarouselOptions {
+	options: BootstrapCarouselOptions = {},
+): BootstrapCarouselOptions {
 	const record = isBrowserRecord(input) ? input : {}
-	const defaults = CAROUSEL_DEFAULTS
+	const defaults = BOOTSTRAP_CAROUSEL_DEFAULTS
 	const ride = isString(record.ride) || isBoolean(record.ride) ? record.ride : false
 	return {
 		...options,
@@ -422,16 +425,16 @@ export function resolveCarouselOptions(
  */
 export function resolveCollapseOptions(
 	input: unknown,
-	options: CollapseOptions = {},
+	options: BootstrapCollapseOptions = {},
 	root: Document = document,
-): CollapseOptions {
+): BootstrapCollapseOptions {
 	const record = isBrowserRecord(input) ? input : {}
 	const parent = options.parent ?? resolveElement(record.parent, root)
 	return {
 		...options,
 		toggle:
 			options.toggle ??
-			Boolean(record.toggle === undefined ? COLLAPSE_DEFAULTS.toggle : record.toggle),
+			Boolean(record.toggle === undefined ? BOOTSTRAP_COLLAPSE_DEFAULTS.toggle : record.toggle),
 		...(parent ? { parent } : {}),
 	}
 }
@@ -447,11 +450,11 @@ export function resolveCollapseOptions(
  */
 export function resolveModalOptions(
 	input: unknown,
-	options: ModalOptions = {},
+	options: BootstrapModalOptions = {},
 	root: Document = document,
-): ModalOptions {
+): BootstrapModalOptions {
 	const record = isBrowserRecord(input) ? input : {}
-	const defaults = MODAL_DEFAULTS
+	const defaults = BOOTSTRAP_MODAL_DEFAULTS
 	return {
 		...options,
 		focus: options.focus ?? resolveScalar(record.focus, defaults.focus),
@@ -480,11 +483,11 @@ export function resolveModalOptions(
  */
 export function resolveOffcanvasOptions(
 	input: unknown,
-	options: OffcanvasOptions = {},
+	options: BootstrapOffcanvasOptions = {},
 	root: Document = document,
-): OffcanvasOptions {
+): BootstrapOffcanvasOptions {
 	const record = isBrowserRecord(input) ? input : {}
-	const defaults = OFFCANVAS_DEFAULTS
+	const defaults = BOOTSTRAP_OFFCANVAS_DEFAULTS
 	return {
 		...options,
 		scroll: options.scroll ?? resolveScalar(record.scroll, defaults.scroll),
@@ -510,9 +513,12 @@ export function resolveOffcanvasOptions(
  * @example
  * resolveToastOptions({ autohide: false })
  */
-export function resolveToastOptions(input: unknown, options: ToastOptions = {}): ToastOptions {
+export function resolveToastOptions(
+	input: unknown,
+	options: BootstrapToastOptions = {},
+): BootstrapToastOptions {
 	const record = isBrowserRecord(input) ? input : {}
-	const defaults = TOAST_DEFAULTS
+	const defaults = BOOTSTRAP_TOAST_DEFAULTS
 	return {
 		...options,
 		animation: options.animation ?? resolveScalar(record.animation, defaults.animation),
@@ -530,7 +536,7 @@ export function resolveToastOptions(input: unknown, options: ToastOptions = {}):
  * @example
  * describeDragMove() // 'Sort status'
  */
-export function describeDragMove(move?: DragAnnouncement): string {
+export function describeDragMove(move?: VeneerDragAnnouncement): string {
 	if (!move) return 'Sort status'
 	const position =
 		move.count === 1
@@ -611,16 +617,16 @@ export function valueToSerializable(value: unknown, ancestors: readonly unknown[
  */
 export function resolveDropdownOptions(
 	input: unknown,
-	options: DropdownOptions = {},
+	options: BootstrapDropdownOptions = {},
 	_root: Document = document,
-): DropdownOptions {
+): BootstrapDropdownOptions {
 	const record = isBrowserRecord(input) ? input : {}
 	const close = record.autoClose
 	const boundary =
 		options.position?.boundary ?? (isBrowserElement(record.boundary) ? record.boundary : undefined)
 	const supplied = parsePopper(options.position?.config ?? record.popperConfig)
 	const offset = {
-		...resolveOffset(record.offset, DROPDOWN_DEFAULTS.distance),
+		...resolveOffset(record.offset, BOOTSTRAP_DROPDOWN_DEFAULTS.distance),
 		...options.position?.offset,
 	}
 	const config =
@@ -665,11 +671,11 @@ export function resolveDropdownOptions(
  */
 export function resolveScrollspyOptions(
 	input: unknown,
-	options: ScrollspyOptions = {},
+	options: BootstrapScrollspyOptions = {},
 	root: Document = document,
-): ScrollspyOptions {
+): BootstrapScrollspyOptions {
 	const record = isBrowserRecord(input) ? input : {}
-	const defaults = SCROLLSPY_DEFAULTS
+	const defaults = BOOTSTRAP_SCROLLSPY_DEFAULTS
 	const threshold: readonly unknown[] = isString(record.threshold)
 		? record.threshold.split(',').map((part) => Number.parseFloat(part))
 		: isArray(record.threshold)
@@ -707,12 +713,12 @@ export function resolveScrollspyOptions(
  */
 export function resolveTipOptions(
 	input: unknown,
-	options: TooltipOptions | PopoverOptions,
-	profile: TipProfile,
+	options: BootstrapTooltipOptions | BootstrapPopoverOptions,
+	profile: BootstrapTipProfile,
 	root: Document = document,
-): PopoverOptions {
+): BootstrapPopoverOptions {
 	const record = isBrowserRecord(input) ? input : {}
-	const defaults = TIP_DEFAULTS[profile]
+	const defaults = BOOTSTRAP_TIP_DEFAULTS[profile]
 	const trigger = resolveScalar(record.trigger, defaults.trigger).split(' ')
 	const delay = isNumber(record.delay)
 		? { show: record.delay, hide: record.delay }
@@ -727,7 +733,7 @@ export function resolveTipOptions(
 	const fallback =
 		isArray(record.fallbackPlacements) && record.fallbackPlacements.every(isFloatingPlacement)
 			? record.fallbackPlacements
-			: TIP_FALLBACK
+			: BOOTSTRAP_TIP_FALLBACK
 	return {
 		...options,
 		animation: options.animation ?? resolveScalar(record.animation, defaults.animation),
@@ -757,7 +763,7 @@ export function resolveTipOptions(
 			body,
 			html: resolveScalar(record.html, false),
 			class: resolveScalar(record.customClass, ''),
-			template: resolveScalar(record.template, TIP_TEMPLATES[profile]),
+			template: resolveScalar(record.template, BOOTSTRAP_TIP_TEMPLATES[profile]),
 			...options.content,
 		},
 		sanitize: {
@@ -777,10 +783,10 @@ export function resolveTipOptions(
  * resolveTipDelegate(resolveTipOptions({}, {}, 'tooltip'), 'tooltip', false)
  */
 export function resolveTipDelegate(
-	options: PopoverOptions,
-	profile: TipProfile,
+	options: BootstrapPopoverOptions,
+	profile: BootstrapTipProfile,
 	supplied: boolean,
-): PopoverOptions {
+): BootstrapPopoverOptions {
 	const defaults = resolveTipOptions({}, {}, profile)
 	const position = options.position
 	const content = options.content
@@ -1041,10 +1047,10 @@ export function emitEvent(
  * activateOverlay(modal, trigger, MODAL_EVENTS, undefined, true)
  */
 export function activateOverlay(
-	component: ModalInterface | OffcanvasInterface,
+	component: BootstrapModalInterface | BootstrapOffcanvasInterface,
 	trigger: Element,
 	names: { readonly show: string; readonly close: string },
-	previous: ModalInterface | OffcanvasInterface | undefined,
+	previous: BootstrapModalInterface | BootstrapOffcanvasInterface | undefined,
 	deferred: boolean,
 ): void {
 	if (deferred)
@@ -1179,7 +1185,7 @@ export function awaitTransition(
  * @example
  * sanitizeMarkup('<b onclick="bad()">Text</b>') // '<b>Text</b>'
  */
-export function sanitizeMarkup(html: string, options: TipSanitizeOptions = {}): string {
+export function sanitizeMarkup(html: string, options: BootstrapTipSanitizeOptions = {}): string {
 	if (!html.length || options.enabled === false) return html
 	if (options.transform) return options.transform(html)
 	const allowlist = options.allowlist ?? HTML_ALLOWLIST
@@ -1277,7 +1283,7 @@ export function resolvePlacementFallbacks(
 	offset: FloatingOffset,
 	rtl: boolean,
 	name: string,
-): PlacementFallback {
+): BootstrapPlacementFallback {
 	const [side, alignment] = placement.split('-')
 	const vertical = side === 'top' || side === 'bottom'
 	const values: string[] = []
@@ -1314,7 +1320,7 @@ export function resolvePlacementFallbacks(
 export function computePlacementMargin(
 	placement: FloatingPlacement,
 	offset: FloatingOffset,
-): PlacementInsets {
+): BootstrapPlacementInsets {
 	const side = placement.split('-')[0]
 	const vertical = side !== 'left' && side !== 'right'
 	return {
@@ -1332,7 +1338,7 @@ export function computePlacementMargin(
  * @example
  * resolvePlacementInsets(4) // { top: 4, right: 4, bottom: 4, left: 4 }
  */
-export function resolvePlacementInsets(value: unknown): PlacementInsets {
+export function resolvePlacementInsets(value: unknown): BootstrapPlacementInsets {
 	const record = isBrowserRecord(value)
 		? value
 		: { top: value, right: value, bottom: value, left: value }
@@ -1357,7 +1363,7 @@ export function resolvePlacementOverflow(
 	modifier: PopperModifierInput | undefined,
 	alternate: boolean,
 	boundary?: HTMLElement,
-): PlacementOverflowOptions {
+): BootstrapPlacementOverflowOptions {
 	const options = modifier?.options ?? {}
 	const candidate = options.boundary
 	return {
@@ -1384,7 +1390,9 @@ export function resolvePlacementOverflow(
  * @example
  * resolvePlacementOptions({ reference: trigger, element: menu, placement: 'bottom-start' })
  */
-export function resolvePlacementOptions(options: PlacementOptions): PlacementSettings {
+export function resolvePlacementOptions(
+	options: BootstrapPlacementOptions,
+): BootstrapPlacementSettings {
 	const modifiers = new Map<string, PopperModifierInput>()
 	for (const modifier of options.config?.modifiers ?? []) {
 		const previous = modifiers.get(modifier.name)
@@ -1438,7 +1446,7 @@ export function resolvePlacementOptions(options: PlacementOptions): PlacementSet
 			isArray(flip?.options?.allowedAutoPlacements) &&
 			flip.options.allowedAutoPlacements.every(isFloatingPlacement)
 				? flip.options.allowedAutoPlacements
-				: PLACEMENT_NAMES.sides,
+				: BOOTSTRAP_PLACEMENT_NAMES.sides,
 		tether: overflow?.options?.tether !== false,
 		shift: isNumber(tetherOffset)
 			? { main: tetherOffset, alternate: tetherOffset }
@@ -1628,7 +1636,7 @@ export function buildButtonLabel(button: Element, word: string): readonly Node[]
  * const button = document.createElement('button')
  * holdWidth(button, new Hold())
  */
-export function holdWidth(element: HTMLElement, hold: HoldInterface): void {
+export function holdWidth(element: HTMLElement, hold: VeneerHoldInterface): void {
 	const width = element.getBoundingClientRect().width
 	if (width <= 0) return
 	hold.attributes.acquire(element, 'style')
@@ -1656,7 +1664,7 @@ export function buildConfirmIcon(document: Document): SVGSVGElement {
 		focusable: 'false',
 	}))
 		icon.setAttribute(name, value)
-	path.setAttribute('d', CONFIRM_ICON)
+	path.setAttribute('d', VENEER_CONFIRM_ICON)
 	icon.append(path)
 	return icon
 }
@@ -1671,7 +1679,7 @@ export function buildConfirmIcon(document: Document): SVGSVGElement {
  * button.className = 'btn btn-outline-secondary'
  * inferCopierPaint(button) // { rest: 'btn-outline-secondary', success: 'btn-outline-success' }
  */
-export function inferCopierPaint(button: Element): CopierPaint | undefined {
+export function inferCopierPaint(button: Element): VeneerCopierPaint | undefined {
 	const btn = CLASS_NAMES.bootstrap.components.btn
 	for (const [key, outline] of Object.entries(btn.outline)) {
 		if (button.classList.contains(outline))
@@ -1716,7 +1724,7 @@ export function resolveClearTargets(trigger: Element): readonly HTMLElement[] {
  *   sources: [0],
  * }) // { index: 1, edge: 'bottom' }
  */
-export function findSlot(input: DragSlotInput): DragSlotResult | undefined {
+export function findSlot(input: VeneerDragSlotInput): VeneerDragSlotResult | undefined {
 	const { sources } = input
 	if (
 		new Set(sources).size !== sources.length ||
@@ -1745,18 +1753,18 @@ export function findSlot(input: DragSlotInput): DragSlotResult | undefined {
  *   point: { x: 150, y: 388 },
  * }) // { x: 0, y: 18 }
  */
-export function computeScroll(input: DragScrollInput): DragScrollResult {
+export function computeScroll(input: VeneerDragScrollInput): VeneerDragScrollResult {
 	const { box, point } = input
 	const [x = 0, y = 0] = [
 		{ coordinate: point.x, start: box.left, size: box.width },
 		{ coordinate: point.y, start: box.top, size: box.height },
 	].map(({ coordinate, start, size }) => {
-		const zone = Math.min(DRAG_SCROLL.zone, size / 2)
+		const zone = Math.min(VENEER_DRAG_SCROLL.zone, size / 2)
 		const leading = zone - (coordinate - start)
 		const trailing = zone - (start + size - coordinate)
 		if (!(zone > 0)) return 0
-		if (leading > 0) return -Math.ceil((DRAG_SCROLL.step * Math.min(leading, zone)) / zone)
-		if (trailing > 0) return Math.ceil((DRAG_SCROLL.step * Math.min(trailing, zone)) / zone)
+		if (leading > 0) return -Math.ceil((VENEER_DRAG_SCROLL.step * Math.min(leading, zone)) / zone)
+		if (trailing > 0) return Math.ceil((VENEER_DRAG_SCROLL.step * Math.min(trailing, zone)) / zone)
 		return 0
 	})
 	return { x, y }
@@ -1891,7 +1899,7 @@ export function restoreEngineProperties(states: readonly EngineProjection[]): vo
 export function readIntakeSnapshot(
 	input: HTMLInputElement,
 	limit: { readonly size?: number; readonly count?: number },
-): IntakeSnapshot {
+): VeneerIntakeSnapshot {
 	return Object.freeze({
 		accept: parseIntakeAccept(input.accept),
 		multiple: input.multiple,
@@ -1921,9 +1929,9 @@ export function hasIntakeFiles(transfer: DataTransfer): boolean {
  * @example
  * readIntakePayload(new DataTransfer()).issues // [{ reason: 'payload' }]
  */
-export function readIntakePayload(transfer: DataTransfer): IntakePayload {
+export function readIntakePayload(transfer: DataTransfer): VeneerIntakePayload {
 	const files: File[] = []
-	const issues: IntakeIssue[] = []
+	const issues: VeneerIntakeIssue[] = []
 	const positions: number[] = []
 	const entries = Array.from(transfer.items)
 	if (entries.length === 0) {
@@ -1960,9 +1968,9 @@ export function readIntakePayload(transfer: DataTransfer): IntakePayload {
  */
 export function auditIntakeFiles(
 	files: readonly File[],
-	snapshot: IntakeSnapshot,
-): readonly IntakeIssue[] {
-	const issues: IntakeIssue[] = []
+	snapshot: VeneerIntakeSnapshot,
+): readonly VeneerIntakeIssue[] {
+	const issues: VeneerIntakeIssue[] = []
 	const count = snapshot.multiple ? snapshot.count : Math.min(1, snapshot.count ?? 1)
 	if (count !== undefined && files.length > count) issues.push(Object.freeze({ reason: 'count' }))
 	if (snapshot.accept === undefined) issues.push(Object.freeze({ reason: 'payload' }))
@@ -1976,7 +1984,7 @@ export function auditIntakeFiles(
 					? file.name.toLowerCase().endsWith(token)
 					: token.endsWith('/*')
 						? file.type.toLowerCase().startsWith(token.slice(0, -1)) &&
-							INTAKE_MIME.test(file.type.toLowerCase())
+							VENEER_INTAKE_MIME.test(file.type.toLowerCase())
 						: file.type.toLowerCase() === token,
 			)
 		)
@@ -1995,7 +2003,7 @@ export function auditIntakeFiles(
  * @example
  * readSplitterAnatomy(document.querySelector('[data-vn-splitter]'))
  */
-export function readSplitterAnatomy(element: HTMLElement): SplitterAnatomy {
+export function readSplitterAnatomy(element: HTMLElement): VeneerSplitterAnatomy {
 	const children = Array.from(element.children)
 	const primary = children.filter((child) => child.getAttribute('data-vn-pane') === 'primary')
 	const secondary = children.filter((child) => child.getAttribute('data-vn-pane') === 'secondary')
@@ -2060,9 +2068,9 @@ export function hasAuthoredName(element: Element): boolean {
  */
 export function readSplitterGeometry(
 	element: HTMLElement,
-	anatomy: SplitterAnatomy,
+	anatomy: VeneerSplitterAnatomy,
 	vertical: boolean,
-): SplitterGeometry {
+): VeneerSplitterGeometry {
 	const host = element.getBoundingClientRect()
 	const primary = anatomy.primary.getBoundingClientRect()
 	const secondary = anatomy.secondary.getBoundingClientRect()
@@ -2098,7 +2106,7 @@ export function readSplitterGeometry(
  * @example
  * readResizerAnatomy(document.querySelector('table[data-vn-resizer]'))
  */
-export function readResizerAnatomy(element: HTMLTableElement): ResizerAnatomy {
+export function readResizerAnatomy(element: HTMLTableElement): VeneerResizerAnatomy {
 	const row = element.tHead?.rows[element.tHead.rows.length - 1]
 	if (!element.hasAttribute('data-vn-resizer') || row === undefined)
 		throw new VeneerError('RESIZER_ANATOMY', 'The table requires its marker and a header row')
@@ -2145,9 +2153,9 @@ export function readResizerAnatomy(element: HTMLTableElement): ResizerAnatomy {
  */
 export function readResizerGeometry(
 	element: HTMLTableElement,
-	anatomy: ResizerAnatomy,
+	anatomy: VeneerResizerAnatomy,
 	min: number,
-): ResizerGeometry {
+): VeneerResizerGeometry {
 	const widths = anatomy.cells.map((cell) => cell.getBoundingClientRect().width)
 	const width = widths.reduce((total, value) => total + value, 0)
 	const value = element.style.getPropertyValue('width')
@@ -2226,7 +2234,7 @@ export function computeResizerSizes(
  * @example
  * computeFolding('Gdańsk').text // 'gdansk'
  */
-export function computeFolding(text: string): ListboxFolding {
+export function computeFolding(text: string): VeneerListboxFolding {
 	let folded = ''
 	const offsets: number[] = []
 	let index = 0
@@ -2248,14 +2256,17 @@ export function computeFolding(text: string): ListboxFolding {
  * @example
  * computeMatch('Files Resizable and collapsible panes', 'panes resizable') // [{ start: 6, end: 15 }, { start: 32, end: 37 }]
  */
-export function computeMatch(text: string, query: string): readonly ListboxRange[] | undefined {
+export function computeMatch(
+	text: string,
+	query: string,
+): readonly VeneerListboxRange[] | undefined {
 	const tokens = query
 		.split(/\s+/u)
 		.map((token) => computeFolding(token).text)
 		.filter((token) => token !== '')
 	if (tokens.length === 0) return Object.freeze([])
 	const folding = computeFolding(text)
-	const ranges: ListboxRange[] = []
+	const ranges: VeneerListboxRange[] = []
 	for (const token of tokens) {
 		const start = folding.text.indexOf(token)
 		if (start === -1) return undefined
@@ -2266,7 +2277,7 @@ export function computeMatch(text: string, query: string): readonly ListboxRange
 			text.length
 		ranges.push({ start: first, end })
 	}
-	const merged: ListboxRange[] = []
+	const merged: VeneerListboxRange[] = []
 	for (const range of ranges.sort((left, right) => left.start - right.start)) {
 		const previous = merged.at(-1)
 		if (previous && range.start <= previous.end)
@@ -2283,7 +2294,7 @@ export function computeMatch(text: string, query: string): readonly ListboxRange
  * @example
  * readListboxOption(document.createElement('div')) // { value: '', label: '' }
  */
-export function readListboxOption(option: HTMLElement): ListboxOption {
+export function readListboxOption(option: HTMLElement): VeneerListboxOption {
 	const label =
 		option.getAttribute('data-vn-label') ?? option.textContent.replace(/\s+/gu, ' ').trim()
 	return Object.freeze({ value: option.getAttribute('data-vn-value') ?? label, label })
@@ -2297,7 +2308,7 @@ export function readListboxOption(option: HTMLElement): ListboxOption {
  * @example
  * readListboxAnatomy(document.querySelector('[data-vn-autocomplete]'))
  */
-export function readListboxAnatomy(element: HTMLElement): ListboxAnatomy {
+export function readListboxAnatomy(element: HTMLElement): VeneerListboxAnatomy {
 	const realm = element.ownerDocument.defaultView ?? window
 	const inputs = Array.from(element.querySelectorAll('input')).filter((input) =>
 		['text', 'search', 'email', 'url', 'tel'].includes(input.type),
@@ -2374,7 +2385,7 @@ export function describeListboxCount(count: number, query: string): string {
  * @example
  * describeTagsNotice({ reason: 'label', label: 'Harbor desk', count: 1 }) // 'Remove Harbor desk'
  */
-export function describeTagsNotice(notice: TagsNotice): string {
+export function describeTagsNotice(notice: VeneerTaggerNotice): string {
 	switch (notice.reason) {
 		case 'label':
 			return `Remove ${notice.label}`
@@ -2399,8 +2410,8 @@ export function describeTagsNotice(notice: TagsNotice): string {
  * @returns Rows with their structural parents in document order.
  * @throws Thrown when rows are nested or levels skip a parent.
  */
-export function readTreeEntries(host: HTMLElement): readonly TreeEntry[] {
-	const entries: TreeEntry[] = []
+export function readTreeEntries(host: HTMLElement): readonly VeneerTreeEntry[] {
+	const entries: VeneerTreeEntry[] = []
 	const parents: HTMLElement[] = []
 	for (const node of host.querySelectorAll('[role="treeitem"]')) {
 		if (!isBrowserElement(node) || node.parentElement !== host)

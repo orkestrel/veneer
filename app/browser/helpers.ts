@@ -1,7 +1,7 @@
 import type { FormField, FormSchema, FormValues } from '@orkestrel/form'
 import type { TableCell, TableRow } from '@orkestrel/table'
 import type { TableRange } from '@orkestrel/table/browser'
-import type { IntakeIssue } from '@src/browser'
+import type { VeneerIntakeIssue } from '@src/browser'
 import type {
 	Breakpoint,
 	Matrix,
@@ -68,7 +68,7 @@ export function describeFileSize(size: number): string {
  * @example
  * describeFileRefusal({ reason: 'count' }, []) // 'Choose up to 5 files per batch.'
  */
-export function describeFileRefusal(issue: IntakeIssue, files: readonly File[]): string {
+export function describeFileRefusal(issue: VeneerIntakeIssue, files: readonly File[]): string {
 	const file = issue.index === undefined ? undefined : files[issue.index]
 	const subject = file === undefined ? 'A file' : file.name
 	if (issue.reason === 'count') return 'Choose up to 5 files per batch.'
@@ -84,7 +84,7 @@ export function describeFileRefusal(issue: IntakeIssue, files: readonly File[]):
  * @example
  * describeFileRow({ reason: 'size', index: 0 }, [new File([], 'a.txt')]) // 'a.txt: exceeds 5 MiB.'
  */
-export function describeFileRow(issue: IntakeIssue, files: readonly File[]): string {
+export function describeFileRow(issue: VeneerIntakeIssue, files: readonly File[]): string {
 	const file = issue.index === undefined ? undefined : files[issue.index]
 	if (file !== undefined && issue.reason === 'size') return `${file.name}: exceeds 5 MiB.`
 	if (file !== undefined && issue.reason === 'format')

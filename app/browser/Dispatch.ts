@@ -1,27 +1,27 @@
 import type { TableCell, TableFilter, TableInterface, TableRow } from '@orkestrel/table'
 import type {
-	ConfirmInterface,
-	OffcanvasInterface,
-	ResizerInterface,
-	TabInterface,
-	TimeInterface,
-	ToasterInterface,
+	VeneerConfirmInterface,
+	BootstrapOffcanvasInterface,
+	VeneerResizerInterface,
+	BootstrapTabInterface,
+	VeneerTimeInterface,
+	VeneerToasterInterface,
 	VeneerTableInterface,
 } from '@src/browser'
 import type { DispatchException, DispatchMetrics } from './types.js'
 import { createTable } from '@orkestrel/table'
 import { readTableSchema } from '@orkestrel/table/browser'
 import {
-	OFFCANVAS_EVENTS,
-	Registry,
-	TAB_EVENTS,
-	createConfirm,
-	createOffcanvas,
-	createResizer,
-	createTab,
-	createTabPlugin,
-	createTime,
-	createToaster,
+	BOOTSTRAP_OFFCANVAS_EVENTS,
+	VeneerRegistry,
+	BOOTSTRAP_TAB_EVENTS,
+	createVeneerConfirm,
+	createBootstrapOffcanvas,
+	createVeneerResizer,
+	createBootstrapTab,
+	createBootstrapTabPlugin,
+	createVeneerTime,
+	createVeneerToaster,
 	createVeneerTable,
 } from '@src/browser'
 import {
@@ -61,12 +61,12 @@ export class Dispatch {
 	readonly #lifetime = new AbortController()
 	readonly #document: TableInterface
 	readonly #binding: VeneerTableInterface
-	readonly #resizer: ResizerInterface
-	readonly #drawer: OffcanvasInterface | undefined
-	readonly #toaster: ToasterInterface | undefined
-	readonly #tabs = new Set<TabInterface>()
-	readonly #times = new Set<TimeInterface>()
-	readonly #confirms = new Map<HTMLButtonElement, ConfirmInterface>()
+	readonly #resizer: VeneerResizerInterface
+	readonly #drawer: BootstrapOffcanvasInterface | undefined
+	readonly #toaster: VeneerToasterInterface | undefined
+	readonly #tabs = new Set<BootstrapTabInterface>()
+	readonly #times = new Set<VeneerTimeInterface>()
+	readonly #confirms = new Map<HTMLButtonElement, VeneerConfirmInterface>()
 	readonly #numbers = new Intl.NumberFormat('en')
 	// The sample's dispatch day is its latest ship date, so "Due today" stays stable on any clock.
 	readonly #day: string
@@ -137,14 +137,14 @@ export class Dispatch {
 				},
 			},
 		})
-		this.#resizer = createResizer(table)
+		this.#resizer = createVeneerResizer(table)
 		const sidebar = stage.querySelector<HTMLElement>('[data-dispatch-sidebar]')
-		this.#drawer = sidebar === null ? undefined : createOffcanvas(sidebar)
+		this.#drawer = sidebar === null ? undefined : createBootstrapOffcanvas(sidebar)
 		const notifications = stage.querySelector<HTMLElement>('[data-dispatch-notifications]')
 		this.#toaster =
 			notifications === null
 				? undefined
-				: createToaster(notifications, {
+				: createVeneerToaster(notifications, {
 						overlay: true,
 						on: {
 							release: (event) => {
@@ -199,7 +199,7 @@ export class Dispatch {
 			{ signal },
 		)
 		stage.addEventListener(
-			TAB_EVENTS.show,
+			BOOTSTRAP_TAB_EVENTS.show,
 			(event) => {
 				// The incoming pane opens at its top; the show event runs before the panes swap, and the
 				// scroller would keep the outgoing pane's offset.
@@ -273,7 +273,7 @@ export class Dispatch {
 		const drawer = this.#drawer
 		if (drawer === undefined || !drawer.visible) return
 		drawer.element.addEventListener(
-			OFFCANVAS_EVENTS.close,
+			BOOTSTRAP_OFFCANVAS_EVENTS.close,
 			() => this.#stage.querySelector<HTMLElement>('[data-dispatch-menu]')?.focus(),
 			{ once: true, signal: this.#lifetime.signal },
 		)
@@ -289,8 +289,11 @@ export class Dispatch {
 		this.#filter(false)
 		const trigger = this.#stage.querySelector<HTMLElement>('#dispatch-shipments-tab')
 		if (trigger !== null) {
-			const existing = new Registry(this.#owner).component(createTabPlugin(), trigger)
-			const tab = existing ?? createTab(trigger)
+			const existing = new VeneerRegistry(this.#owner).component(
+				createBootstrapTabPlugin(),
+				trigger,
+			)
+			const tab = existing ?? createBootstrapTab(trigger)
 			if (existing === undefined) this.#tabs.add(tab)
 			tab.show()
 		}
@@ -419,7 +422,7 @@ export class Dispatch {
 		)
 		this.#stage.querySelector('[data-dispatch-activity]')?.prepend(entry)
 		const time = entry.querySelector('time')
-		if (time !== null) this.#times.add(createTime(time))
+		if (time !== null) this.#times.add(createVeneerTime(time))
 		const remaining = this.#stage.querySelectorAll('[data-dispatch-exception-item]').length
 		const empty = this.#stage.querySelector<HTMLElement>('[data-dispatch-resolved]')
 		if (empty !== null) empty.hidden = remaining !== 0
@@ -529,7 +532,7 @@ export class Dispatch {
 		const warning = `Resolve ${exception.title}? It cannot be reopened. Choose Confirm to resolve it.`
 		this.#confirms.set(
 			resolve,
-			createConfirm(resolve, {
+			createVeneerConfirm(resolve, {
 				on: { arm: () => this.#arm(warning), disarm: () => this.#disarm(warning) },
 			}),
 		)

@@ -1,0 +1,3126 @@
+import type { VeneerDragEventMap, VeneerDragOptions, VeneerDragProposal } from '@src/browser'
+import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
+import {
+	createDragEvent,
+	createPointerEvent,
+	readProtocolPoint,
+	render,
+	sendProtocol,
+	sendTouch,
+} from '@orkestrel/test/browser'
+import {
+	VENEER_DRAG_EVENTS,
+	VENEER_DRAG_SLOP,
+	createVeneerDrag,
+	createVeneerDragPlugin,
+	createVeneer,
+	readDragKeys,
+} from '@src/browser'
+import { userEvent } from 'vitest/browser'
+import { expect, it } from 'vitest'
+import {
+	DRAG_AXIS_CASES,
+	DRAG_CLEANUP_CASES,
+	DRAG_CROSS_ENDINGS,
+	DRAG_SCROLL_CASES,
+	DRAG_TOUCH_ACTIONS,
+	DRAG_TOUCH_ITEMS,
+	DragReaction,
+	moveNativeDrag,
+	moveTouchDrag,
+	readCDPField,
+	readDragListeners,
+	readDragNames,
+	recordWindowErrors,
+	releaseNativeDrag,
+	releaseTouchDrag,
+	renderDragGroup,
+	renderDragReactions,
+	renderTouchGroup,
+	renderTouchList,
+	sendPen,
+	startNativeDrag,
+	startTouchDrag,
+} from '../../setupBrowser.js'
+
+it('clears before repeating a move sentence and describes the output and outcome', async () => {
+	const root = render(
+		'<ol data-vn-drag><li draggable="true" tabindex="0">First</li><li>Second</li></ol>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('ol'))
+	const first = requireValue(host.querySelector<HTMLElement>('li'))
+	const scope = createVeneer(root, {
+		plugins: [
+			createVeneerDragPlugin({
+				describe: (move) => (move ? `Place ${move.position}/${move.total}` : 'Ordre'),
+			}),
+		],
+	})
+	try {
+		const output = requireValue(root.querySelector('output'))
+		expect(output.getAttribute('aria-label')).toBe('Ordre')
+		await userEvent.click(first)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		await expect.poll(() => output.value).toBe('Place 2/2')
+		await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+		await expect.poll(() => output.value).toBe('Place 1/2')
+		const event = new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown', altKey: true })
+		first.dispatchEvent(event)
+		expect(output.value).toBe('')
+		await expect.poll(() => output.value).toBe('Place 2/2')
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('clears identical drag announcements and cancels a pending fill on destruction', async () => {
+	const root = render(
+		'<ol data-vn-drag><li draggable="true" tabindex="0">First</li><li>Second</li></ol>',
+	)
+	document.body.append(root)
+	const scope = createVeneer(root, {
+		plugins: [createVeneerDragPlugin({ describe: (move) => (move ? 'Moved' : 'Sort status') })],
+	})
+	const first = requireValue(root.querySelector<HTMLElement>('li'))
+	try {
+		const output = requireValue(root.querySelector('output'))
+		await userEvent.click(first)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		await expect.poll(() => output.value).toBe('Moved')
+		first.dispatchEvent(
+			new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowUp', altKey: true }),
+		)
+		expect(output.value).toBe('')
+		await expect.poll(() => output.value).toBe('Moved')
+		first.dispatchEvent(
+			new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown', altKey: true }),
+		)
+		expect(output.value).toBe('')
+		scope.destroy()
+		await waitForDelay(30)
+		expect(output.value).toBe('')
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it.each([false, true])(
+	'retains the frozen model anchor after detached key change=%s',
+	async (change) => {
+		const root = renderDragGroup(undefined, '', true)
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const first = requireValue(source.children[0])
+		const middle = requireValue(source.children[1])
+		const last = requireValue(source.querySelector<HTMLElement>(':scope > li:last-child'))
+		const starts = createRecorder<readonly [VeneerDragEventMap['start']]>()
+		const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+		const proposals = createRecorder<readonly [VeneerDragProposal]>()
+		const scope = createVeneer(root, {
+			plugins: [
+				createVeneerDragPlugin({
+					selection: (host) =>
+						Array.from(host.querySelectorAll<HTMLElement>(':scope > li')).filter(
+							(child) => child !== middle,
+						),
+					commit: (proposal) => {
+						proposals.handler(proposal)
+						source.replaceChildren(...[middle, first, last].map((member) => member.cloneNode(true)))
+						if (change) last.setAttribute('data-vn-key', 'Trail boots')
+						return true
+					},
+					on: { start: starts.handler, end: ends.handler },
+				}),
+			],
+		})
+		try {
+			await userEvent.click(requireValue(last.querySelector('button[command="--last"]')))
+			expect(starts.count).toBe(1)
+			expect(proposals.count).toBe(1)
+			expect(proposals.calls[0]?.[0].anchor).toBe('Gift wrap')
+			expect(readDragKeys(source)).toEqual(['Trail boots', 'Desk lamp', 'Gift wrap'])
+			expect(ends.calls.map(([event]) => event.detail.outcome)).toEqual(['moved'])
+			expect(document.activeElement?.closest('[data-vn-key]')?.getAttribute('data-vn-key')).toBe(
+				'Gift wrap',
+			)
+			expect(source.nextElementSibling?.textContent).toBe('Moved to 2 items, positions 2–3 of 3')
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each([false, true])(
+	'verifies group completion after paint cleanup interference=%s',
+	async (interfere) => {
+		const root = renderDragReactions()
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const first = requireValue(source.querySelector<HTMLElement>(':scope > :first-child'))
+		const middle = requireValue(source.children[1])
+		const last = requireValue(source.querySelector<HTMLElement>(':scope > :last-child'))
+		const starts = createRecorder<readonly [VeneerDragEventMap['start']]>()
+		const moves = createRecorder<readonly [VeneerDragEventMap['move']]>()
+		const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+		const reactions = createRecorder<readonly [number, string | null | undefined]>()
+		first.addEventListener(
+			'cleanup',
+			() => {
+				reactions.handler(ends.count, source.nextElementSibling?.textContent)
+				if (interfere) source.append(middle)
+			},
+			{ once: true },
+		)
+		const scope = createVeneer(root, {
+			plugins: [
+				createVeneerDragPlugin({
+					selection: () => [first, last],
+					on: { start: starts.handler, move: moves.handler, end: ends.handler },
+				}),
+			],
+		})
+		try {
+			const button = requireValue(last.querySelector('button[command="--last"]'))
+			await userEvent.click(button)
+			expect(starts.count).toBe(1)
+			expect(moves.count).toBe(1)
+			expect(reactions.count).toBe(1)
+			expect(Array.from(source.children)).toEqual(
+				interfere ? [first, last, middle] : [middle, first, last],
+			)
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+			expect(ends.calls.map(([event]) => event.detail.outcome)).toEqual([
+				interfere ? 'interrupted' : 'moved',
+			])
+			expect(source.nextElementSibling?.textContent).toBe(
+				interfere ? '' : 'Moved to 2 items, positions 2–3 of 3',
+			)
+			expect(reactions.calls).toEqual([[0, '']])
+			expect(document.activeElement).toBe(button)
+			await userEvent.click(
+				requireValue(
+					last.querySelector(interfere ? 'button[command="--last"]' : 'button[command="--first"]'),
+				),
+			)
+			expect(ends.calls.map(([event]) => event.detail.outcome)).toEqual([
+				interfere ? 'interrupted' : 'moved',
+				'moved',
+			])
+			expect(Array.from(source.children)).toEqual(
+				interfere ? [middle, first, last] : [first, last, middle],
+			)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each([false, true])(
+	'verifies keyed completion after cleanup replaces nodes with changed order=%s',
+	async (interfere) => {
+		const root = renderDragReactions(true)
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const first = requireValue(source.querySelector<HTMLElement>(':scope > :first-child'))
+		const middle = requireValue(source.children[1])
+		const last = requireValue(source.querySelector<HTMLElement>(':scope > :last-child'))
+		const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+		const proposals = createRecorder<readonly [VeneerDragProposal]>()
+		first.addEventListener(
+			'cleanup',
+			() => {
+				source.replaceChildren(
+					...(interfere ? [first, last, middle] : [middle, first, last]).map((child) =>
+						child.cloneNode(true),
+					),
+				)
+			},
+			{ once: true },
+		)
+		const scope = createVeneer(root, {
+			plugins: [
+				createVeneerDragPlugin({
+					selection: () => [first, last],
+					commit: (proposal) => {
+						proposals.handler(proposal)
+						source.append(first, last)
+						return true
+					},
+					on: { end: ends.handler },
+				}),
+			],
+		})
+		try {
+			await userEvent.click(requireValue(last.querySelector('button[command="--last"]')))
+			expect(proposals.count).toBe(1)
+			expect(readDragKeys(source)).toEqual(
+				interfere
+					? ['Desk lamp', 'Gift wrap', 'Trail boots']
+					: ['Trail boots', 'Desk lamp', 'Gift wrap'],
+			)
+			expect(ends.calls.map(([event]) => event.detail.outcome)).toEqual([
+				interfere ? 'interrupted' : 'moved',
+			])
+			expect(source.nextElementSibling?.textContent).toBe(
+				interfere ? '' : 'Moved to 2 items, positions 2–3 of 3',
+			)
+			expect(document.activeElement?.closest('[data-vn-key]')?.getAttribute('data-vn-key')).toBe(
+				'Gift wrap',
+			)
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each(DRAG_CLEANUP_CASES)(
+	'settles a transfer after target paint cleanup requests %s',
+	async (reaction) => {
+		const root = renderDragReactions()
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		const first = requireValue(source.querySelector<HTMLElement>(':scope > :first-child'))
+		const middle = requireValue(source.children[1])
+		const last = requireValue(source.querySelector<HTMLElement>(':scope > :last-child'))
+		const original = Array.from(target.children)
+		const grip = requireValue(last.querySelector<HTMLElement>('[draggable]'))
+		const starts = createRecorder<readonly [VeneerDragEventMap['start']]>()
+		const moves = createRecorder<readonly [VeneerDragEventMap['move']]>()
+		const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+		const reactions = createRecorder<readonly [number, number, string | null | undefined]>()
+		const releases = createRecorder<readonly [Element | null]>()
+		const sourceController = createVeneerDrag(source, {
+			selection: (host) =>
+				Array.from(host.children).filter(
+					(child): child is HTMLElement =>
+						child instanceof HTMLElement && (child === first || child === last),
+				),
+			on: { start: starts.handler, end: ends.handler },
+		})
+		const targetController = createVeneerDrag(target, {
+			on: { start: starts.handler, move: moves.handler },
+		})
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		target.addEventListener(
+			'cleanup',
+			() => {
+				if (reaction === 'source order') source.append(first)
+				else if (reaction === 'target order') target.append(first)
+				else if (reaction === 'original orders') {
+					source.replaceChildren(first, middle, last)
+					target.replaceChildren(...original)
+				} else if (reaction === 'end source') sourceController.end()
+				else if (reaction === 'end target') targetController.end()
+				else if (reaction === 'destroy source') sourceController.destroy()
+				else if (reaction === 'destroy target') targetController.destroy()
+				if (!sourceController.destroyed && !targetController.destroyed) {
+					requireValue(middle.querySelector('[draggable]')).dispatchEvent(
+						createDragEvent('dragstart'),
+					)
+					requireValue(last.querySelector('[draggable]')).dispatchEvent(
+						createDragEvent('dragstart'),
+					)
+				}
+				reactions.handler(starts.count, ends.count, target.nextElementSibling?.textContent)
+				if (sourceController.destroyed)
+					releases.handler(
+						root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]'),
+					)
+			},
+			{ once: true },
+		)
+		try {
+			grip.focus()
+			grip.dispatchEvent(createDragEvent('dragstart'))
+			const box = target.getBoundingClientRect()
+			target.dispatchEvent(
+				createDragEvent('dragover', { clientX: box.left + 4, clientY: box.top + 4 }),
+			)
+			expect(target.hasAttribute('data-vn-over')).toBe(true)
+			expect(root.querySelector('[data-vn-insert]')).not.toBeNull()
+			target.dispatchEvent(createDragEvent('drop', { clientX: box.left + 4, clientY: box.top + 4 }))
+			expect(reactions.calls).toEqual([[1, 0, reaction === 'destroy target' ? undefined : '']])
+			expect(releases.calls).toEqual(reaction === 'destroy source' ? [[null]] : [])
+			expect(moves.count).toBe(1)
+			expect(Array.from(source.children)).toEqual(
+				reaction === 'original orders'
+					? [first, middle, last]
+					: reaction === 'source order'
+						? [middle, first]
+						: [middle],
+			)
+			expect(Array.from(target.children)).toEqual(
+				reaction === 'original orders'
+					? original
+					: reaction === 'source order'
+						? [last, ...original]
+						: reaction === 'target order'
+							? [last, ...original, first]
+							: [first, last, ...original],
+			)
+			const accepted = ['inert', 'end source', 'end target'].includes(reaction)
+			expect(ends.calls.map(([event]) => event.detail.outcome)).toEqual(
+				reaction === 'destroy source'
+					? []
+					: [accepted ? 'moved' : reaction === 'original orders' ? 'unchanged' : 'interrupted'],
+			)
+			await expect
+				.poll(() => target.nextElementSibling?.textContent ?? '')
+				.toBe(accepted ? 'Moved to Loading dock, 2 items, positions 1–2 of 4' : '')
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+			expect(document.activeElement).toBe(grip)
+			const available = !sourceController.destroyed && !targetController.destroyed
+			if (available) {
+				requireValue(middle.querySelector('[draggable]')).dispatchEvent(
+					createDragEvent('dragstart'),
+				)
+			}
+			expect(starts.count).toBe(available ? 2 : 1)
+			sourceController.end()
+			expect(ends.count).toBe(available ? 2 : reaction === 'destroy source' ? 0 : 1)
+			if (available) {
+				requireValue(original[0]?.querySelector('[draggable]')).dispatchEvent(
+					createDragEvent('dragstart'),
+				)
+			}
+			expect(starts.count).toBe(available ? 3 : 1)
+			targetController.end()
+		} finally {
+			scope.destroy()
+			sourceController.destroy()
+			targetController.destroy()
+			root.remove()
+		}
+	},
+)
+
+it('releases a hovered peer that ends during cancellation cleanup before its next move', async () => {
+	const root = renderDragReactions()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const first = requireValue(source.querySelector<HTMLElement>(':scope > :first-child'))
+	const last = requireValue(source.querySelector<HTMLElement>(':scope > :last-child'))
+	const grip = requireValue(last.querySelector<HTMLElement>('[draggable]'))
+	grip.style.touchAction = 'none'
+	const originalSource = Array.from(source.children)
+	const originalTarget = Array.from(target.children)
+	const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const reactions = createRecorder<readonly [number]>()
+	const sourceController = createVeneerDrag(source, {
+		selection: () => [first, last],
+		on: { end: ends.handler },
+	})
+	const targetController = createVeneerDrag(target, { on: { end: ends.handler } })
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	target.addEventListener(
+		'cleanup',
+		() => {
+			targetController.end()
+			reactions.handler(ends.count)
+		},
+		{ once: true },
+	)
+	try {
+		await startTouchDrag(grip)
+		await moveTouchDrag(target, { x: 10, y: 20 })
+		expect(target.hasAttribute('data-vn-over')).toBe(true)
+		await sendTouch('touchCancel')
+		expect(reactions.calls).toEqual([[0]])
+		expect(Array.from(source.children)).toEqual(originalSource)
+		expect(Array.from(target.children)).toEqual(originalTarget)
+		expect(ends.calls.map(([event]) => event.detail.outcome)).toEqual(['unchanged'])
+		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+		await userEvent.click(
+			requireValue(originalTarget[0]?.querySelector('button[command="--last"]')),
+		)
+		expect(Array.from(target.children)).toEqual([originalTarget[1], originalTarget[0]])
+		expect(ends.calls.map(([event]) => event.detail.outcome)).toEqual(['unchanged', 'moved'])
+		await userEvent.click(requireValue(last.querySelector('button[command="--last"]')))
+		expect(Array.from(source.children)).toEqual([originalSource[1], first, last])
+		expect(ends.calls.map(([event]) => event.detail.outcome)).toEqual([
+			'unchanged',
+			'moved',
+			'moved',
+		])
+	} finally {
+		await releaseTouchDrag()
+		scope.destroy()
+		sourceController.destroy()
+		targetController.destroy()
+		root.remove()
+	}
+})
+
+it('orders a reverse noncontiguous selection, compacts at the edge, and preserves the anchor focus', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const members = Array.from(source.querySelectorAll<HTMLElement>(':scope > li'))
+	const first = requireValue(members[0])
+	const middle = requireValue(members[1])
+	const last = requireValue(members[2])
+	const grip = requireValue(last.querySelector<HTMLElement>('[draggable]'))
+	const starts = createRecorder<readonly [VeneerDragEventMap['start']]>()
+	const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const resolutions = createRecorder<readonly [HTMLElement]>()
+	const scope = createVeneer(root, {
+		plugins: [
+			createVeneerDragPlugin({
+				selection: (host) => {
+					resolutions.handler(host)
+					return [last, first]
+				},
+				on: { start: starts.handler, end: ends.handler },
+			}),
+		],
+	})
+	try {
+		await userEvent.click(grip)
+		await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+		expect(starts.count).toBe(0)
+		await userEvent.click(requireValue(last.querySelector('button[command="--first"]')))
+		expect(Array.from(source.children)).toEqual([first, last, middle])
+		expect(starts.calls[0]?.[0].detail).toEqual({ anchor: last, members: [first, last] })
+		expect(Object.isFrozen(starts.calls[0]?.[0].detail.members)).toBe(true)
+		expect(ends.calls[0]?.[0].detail.outcome).toBe('moved')
+		expect(document.activeElement).toBe(last.querySelector('button[command="--first"]'))
+		expect(root.querySelector('output')?.value).toBe('Moved to 2 items, positions 1–2 of 3')
+		await userEvent.click(grip)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(Array.from(source.children)).toEqual([middle, first, last])
+		expect(document.activeElement).toBe(grip)
+		expect(resolutions.count).toBe(3)
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('moves an anchor outside selection alone and refuses duplicate, foreign, and disabled membership before start', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const members = Array.from(source.querySelectorAll<HTMLElement>(':scope > li'))
+	const first = requireValue(members[0])
+	const middle = requireValue(members[1])
+	const last = requireValue(members[2])
+	let selection: readonly HTMLElement[] = [first, last]
+	const starts = createRecorder<readonly [VeneerDragEventMap['start']]>()
+	const scope = createVeneer(root, {
+		plugins: [
+			createVeneerDragPlugin({ selection: () => selection, on: { start: starts.handler } }),
+		],
+	})
+	try {
+		await userEvent.click(requireValue(middle.querySelector('button[command="--first"]')))
+		expect(Array.from(source.children)).toEqual([middle, first, last])
+		expect(starts.calls[0]?.[0].detail.members).toEqual([middle])
+		starts.clear()
+		for (const invalid of [
+			[first, first],
+			[requireValue(target.querySelector<HTMLElement>('li'))],
+			[first, last],
+		]) {
+			selection = invalid
+			if (invalid.length === 2 && invalid[0] !== invalid[1])
+				last.setAttribute('aria-disabled', 'true')
+			await userEvent.click(requireValue(first.querySelector('button[command="--last"]')))
+			expect(starts.count).toBe(0)
+			expect(Array.from(source.children)).toEqual([middle, first, last])
+		}
+		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it.each(['mouse', 'touch', 'pen'])(
+	'transfers a frozen noncontiguous group into an empty peer by real %s input',
+	async (input) => {
+		const root = renderDragGroup()
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		target.replaceChildren()
+		const members = Array.from(source.querySelectorAll<HTMLElement>(':scope > li'))
+		const first = requireValue(members[0])
+		const middle = requireValue(members[1])
+		const last = requireValue(members[2])
+		const grip = requireValue(last.querySelector<HTMLElement>('[draggable]'))
+		for (const handle of root.querySelectorAll<HTMLElement>('[draggable]'))
+			handle.style.touchAction = 'none'
+		let selected: readonly HTMLElement[] = [last, first]
+		const resolutions = createRecorder<readonly [HTMLElement]>()
+		const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+		const moves = createRecorder<readonly [VeneerDragEventMap['move']]>()
+		const scope = createVeneer(root, {
+			plugins: [
+				createVeneerDragPlugin({
+					selection: (host) => {
+						resolutions.handler(host)
+						return selected
+					},
+					on: { move: moves.handler, end: ends.handler },
+				}),
+			],
+		})
+		try {
+			if (input === 'mouse') await startNativeDrag(grip)
+			else if (input === 'touch') await startTouchDrag(grip)
+			else {
+				await sendPen('mousePressed', grip)
+				await sendPen('mouseMoved', grip, { x: 10, y: 32 })
+			}
+			await waitForCondition(
+				'both group members are painted',
+				() => root.querySelectorAll('[data-vn-dragging]').length === 2,
+			)
+			selected = [middle]
+			if (input === 'mouse') {
+				await moveNativeDrag(target, { x: 10, y: 40 })
+				await sendProtocol('Input.dispatchMouseEvent', {
+					type: 'mouseReleased',
+					...readProtocolPoint(target, { x: 10, y: 40 }),
+					button: 'left',
+					buttons: 0,
+				})
+			} else if (input === 'touch') {
+				await moveTouchDrag(target, { x: 10, y: 40 })
+				await sendTouch('touchEnd')
+			} else {
+				await sendPen('mouseMoved', target, { x: 10, y: 40 })
+				await sendPen('mouseReleased', target, { x: 10, y: 40 })
+			}
+			await waitForCondition('the grouped gesture ends', () => ends.count === 1)
+			expect(Array.from(source.children)).toEqual([middle])
+			expect(Array.from(target.children)).toEqual([first, last])
+			expect(resolutions.calls).toEqual([[source]])
+			expect(moves.calls[0]?.[0].detail).toEqual({
+				anchor: last,
+				members: [first, last],
+				source,
+				from: [0, 2],
+				to: 0,
+				by: 'pointer',
+			})
+			expect(ends.calls[0]?.[0].detail.outcome).toBe('moved')
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+		} finally {
+			await releaseNativeDrag()
+			await releaseTouchDrag()
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it('refuses a stale source group after a real touch starts', async () => {
+	const { root, source, target, grip } = renderTouchGroup()
+	document.body.append(root)
+	const members = Array.from(source.querySelectorAll<HTMLElement>(':scope > li'))
+	const first = requireValue(members[0])
+	const last = requireValue(members[2])
+	const moves = createRecorder<readonly [VeneerDragEventMap['move']]>()
+	const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const scope = createVeneer(root, {
+		plugins: [
+			createVeneerDragPlugin({
+				selection: () => [last, first],
+				on: { move: moves.handler, end: ends.handler },
+			}),
+		],
+	})
+	try {
+		await startTouchDrag(grip)
+		source.append(first)
+		await moveTouchDrag(target, { x: 10, y: 40 })
+		await sendTouch('touchEnd')
+		await waitForCondition('the stale group ends', () => ends.count === 1)
+		expect(moves.count).toBe(0)
+		expect(ends.calls[0]?.[0].detail.outcome).toBe('interrupted')
+		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+	} finally {
+		await releaseTouchDrag()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it.each(['accept', 'veto', 'false', 'misrender', 'reentrant'])(
+	'makes one frozen group proposal with truthful %s completion',
+	async (behavior) => {
+		const root = renderDragGroup(undefined, '', true)
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		const members = Array.from(source.querySelectorAll<HTMLElement>(':scope > li'))
+		const first = requireValue(members[0])
+		const middle = requireValue(members[1])
+		const last = requireValue(members[2])
+		const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+		const proposals = createRecorder<readonly [VeneerDragProposal]>()
+		const reentrancy = createRecorder<readonly [number]>()
+		const options: VeneerDragOptions = {
+			selection: () => [last, first],
+			commit: (proposal) => {
+				proposals.handler(proposal)
+				expect(Object.isFrozen(proposal.keys)).toBe(true)
+				expect(Object.isFrozen(proposal.from)).toBe(true)
+				if (behavior === 'false') return false
+				const reference = proposal.target.children[proposal.to] ?? null
+				for (const member of [first, last]) proposal.target.insertBefore(member, reference)
+				if (behavior === 'misrender') target.append(middle)
+				if (behavior === 'reentrant') {
+					firstController.end()
+					secondController.end()
+					reentrancy.handler(ends.count)
+				}
+				return true
+			},
+			on: {
+				end: ends.handler,
+				move: (event) => {
+					if (behavior === 'veto') event.preventDefault()
+				},
+			},
+		}
+		const firstController = createVeneerDrag(source, options)
+		const secondController = createVeneerDrag(target, options)
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		try {
+			await userEvent.click(requireValue(last.querySelector('button[command="--forward"]')))
+			expect(proposals.count).toBe(behavior === 'veto' ? 0 : 1)
+			expect(proposals.calls[0]?.[0].from).toEqual(behavior === 'veto' ? undefined : [0, 2])
+			expect(ends.count).toBe(1)
+			expect(ends.calls[0]?.[0].detail.outcome).toBe(
+				behavior === 'accept'
+					? 'moved'
+					: behavior === 'veto' || behavior === 'false'
+						? 'unchanged'
+						: 'interrupted',
+			)
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+			expect(reentrancy.calls).toEqual(behavior === 'reentrant' ? [[0]] : [])
+			expect(target.nextElementSibling?.textContent).toBe(
+				behavior === 'accept' ? 'Moved to Loading dock, 2 items, positions 1–2 of 4' : '',
+			)
+		} finally {
+			scope.destroy()
+			firstController.destroy()
+			secondController.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each(['mutate', 'end', 'destroy source', 'destroy target'])(
+	'stops a group DOM move when a real custom element reaction requests %s',
+	async (behavior) => {
+		if (!customElements.get('vn-drag-reaction'))
+			customElements.define('vn-drag-reaction', DragReaction)
+		const root = renderDragGroup()
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		const members = Array.from(source.querySelectorAll<HTMLElement>(':scope > li'))
+		const first = requireValue(members[0])
+		const middle = requireValue(members[1])
+		const last = requireValue(members[2])
+		const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+		const reactions = createRecorder<readonly [number]>()
+		const firstController = createVeneerDrag(source, {
+			selection: () => [last, first],
+			on: { end: ends.handler },
+		})
+		const secondController = createVeneerDrag(target)
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		const reaction = document.createElement('vn-drag-reaction')
+		first.append(reaction)
+		reaction.addEventListener('reaction', () => {
+			if (behavior === 'mutate') source.append(middle)
+			else if (behavior === 'end') {
+				firstController.end()
+				secondController.end()
+			} else if (behavior === 'destroy source') firstController.destroy()
+			else secondController.destroy()
+			reactions.handler(ends.count)
+		})
+		try {
+			await userEvent.click(requireValue(last.querySelector('button[command="--forward"]')))
+			expect(reactions.calls).toEqual([[0]])
+			expect(first.parentElement).toBe(target)
+			expect(last.parentElement).toBe(source)
+			expect(ends.calls.map(([event]) => event.detail.outcome)).toEqual(
+				behavior === 'destroy source' ? [] : ['interrupted'],
+			)
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+			expect(target.nextElementSibling?.textContent ?? '').toBe('')
+		} finally {
+			scope.destroy()
+			firstController.destroy()
+			secondController.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each(['source', 'destination'])(
+	'refuses a model move when the move callback detaches its %s before commit and permits retry',
+	async (host) => {
+		const root = renderDragGroup(undefined, '', true)
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		const item = requireValue(source.firstElementChild)
+		const detached = host === 'source' ? source : target
+		const initial = readDragKeys(source)
+		const proposals = createRecorder<readonly [VeneerDragProposal]>()
+		const endings = createRecorder<readonly [VeneerDragEventMap['end']]>()
+		let remove = true
+		const options = Object.freeze<VeneerDragOptions>({
+			commit: (proposal) => {
+				proposals.handler(proposal)
+				proposal.target.insertBefore(item, proposal.target.children[proposal.to] ?? null)
+				return true
+			},
+			on: { end: endings.handler },
+		})
+		const first = createVeneerDrag(source, options)
+		const second = createVeneerDrag(target, {
+			...options,
+			on: {
+				move: () => {
+					if (remove) detached.remove()
+				},
+				end: endings.handler,
+			},
+		})
+		const output = requireValue(detached.nextElementSibling)
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		try {
+			await userEvent.click(requireValue(item.querySelector('button[command="--forward"]')))
+			expect(detached.isConnected).toBe(false)
+			expect(proposals.count).toBe(0)
+			expect(readDragKeys(source)).toEqual(initial)
+			expect(item.parentElement).toBe(source)
+			expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([false])
+			expect(Array.from(root.querySelectorAll('output'), (element) => element.value)).toEqual([
+				'',
+				'',
+			])
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+			expect(item.hasAttribute('data-vn-dragging')).toBe(false)
+			root.insertBefore(detached, output)
+			remove = false
+			await userEvent.click(requireValue(item.querySelector('button[command="--forward"]')))
+			expect(proposals.count).toBe(1)
+			expect(item.parentElement).toBe(target)
+			expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([
+				false,
+				true,
+			])
+		} finally {
+			scope.destroy()
+			first.destroy()
+			second.destroy()
+			root.remove()
+			detached.remove()
+		}
+	},
+)
+
+it.each(['source', 'destination'])(
+	'refuses model success when the accepted commit detaches its %s without rolling back and permits retry',
+	async (host) => {
+		const root = renderDragGroup(undefined, '', true)
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		const item = requireValue(source.firstElementChild)
+		const key = requireValue(item.getAttribute('data-vn-key'))
+		const detached = host === 'source' ? source : target
+		const initialSource = requireValue(readDragKeys(source))
+		const initialTarget = requireValue(readDragKeys(target))
+		const model = new Map([
+			[source, [...initialSource]],
+			[target, [...initialTarget]],
+		])
+		const proposals = createRecorder<readonly [VeneerDragProposal]>()
+		const endings = createRecorder<readonly [VeneerDragEventMap['end']]>()
+		let remove = true
+		const options = Object.freeze<VeneerDragOptions>({
+			commit: (proposal) => {
+				proposals.handler(proposal)
+				requireValue(model.get(proposal.source)).splice(requireValue(proposal.from[0]), 1)
+				requireValue(model.get(proposal.target)).splice(proposal.to, 0, proposal.anchor)
+				proposal.target.insertBefore(item, proposal.target.children[proposal.to] ?? null)
+				if (remove) detached.remove()
+				return true
+			},
+			on: { end: endings.handler },
+		})
+		const first = createVeneerDrag(source, options)
+		const second = createVeneerDrag(target, options)
+		const output = requireValue(detached.nextElementSibling)
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		try {
+			await userEvent.click(requireValue(item.querySelector('button[command="--forward"]')))
+			expect(detached.isConnected).toBe(false)
+			expect(proposals.count).toBe(1)
+			expect(model.get(source)).toEqual(initialSource.slice(1))
+			expect(model.get(target)).toEqual([key, ...initialTarget])
+			expect(readDragKeys(source)).toEqual(model.get(source))
+			expect(readDragKeys(target)).toEqual(model.get(target))
+			expect(item.parentElement).toBe(target)
+			expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([false])
+			expect(Array.from(root.querySelectorAll('output'), (element) => element.value)).toEqual([
+				'',
+				'',
+			])
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+			expect(item.hasAttribute('data-vn-dragging')).toBe(false)
+			root.insertBefore(detached, output)
+			remove = false
+			await userEvent.click(requireValue(item.querySelector('button[command="--backward"]')))
+			expect(proposals.count).toBe(2)
+			expect(readDragKeys(source)).toEqual(initialSource)
+			expect(readDragKeys(target)).toEqual(initialTarget)
+			expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([
+				false,
+				true,
+			])
+		} finally {
+			scope.destroy()
+			first.destroy()
+			second.destroy()
+			root.remove()
+			detached.remove()
+		}
+	},
+)
+
+it('constructs model peers before mounting and transfers connected standalone peers across routing scopes', async () => {
+	const root = renderDragGroup(undefined, '', true)
+	root.remove()
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const item = requireValue(source.firstElementChild)
+	const proposals = createRecorder<readonly [VeneerDragProposal]>()
+	const endings = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const options = Object.freeze<VeneerDragOptions>({
+		commit: (proposal) => {
+			proposals.handler(proposal)
+			proposal.target.insertBefore(item, proposal.target.children[proposal.to] ?? null)
+			return true
+		},
+		on: { end: endings.handler },
+	})
+	const first = createVeneerDrag(source, options)
+	const second = createVeneerDrag(target, options)
+	const connected = [source.isConnected, target.isConnected]
+	document.body.append(root)
+	const outer = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const inner = createVeneer(target, { plugins: [createVeneerDragPlugin()] })
+	try {
+		expect(connected).toEqual([false, false])
+		expect(first.destroyed).toBe(false)
+		expect(second.destroyed).toBe(false)
+		await userEvent.click(requireValue(item.querySelector('button[command="--forward"]')))
+		expect(proposals.count).toBe(1)
+		expect(item.parentElement).toBe(target)
+		await userEvent.click(requireValue(item.querySelector('button[command="--backward"]')))
+		expect(proposals.count).toBe(2)
+		expect(item.parentElement).toBe(source)
+		expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([true, true])
+		inner.destroy()
+		outer.destroy()
+		expect(first.destroyed).toBe(false)
+		expect(second.destroyed).toBe(false)
+	} finally {
+		inner.destroy()
+		outer.destroy()
+		first.destroy()
+		second.destroy()
+		root.remove()
+	}
+})
+
+it('commits model-owned keyboard and command moves once and verifies the keyed projection', async () => {
+	const root = renderDragGroup(undefined, '', true)
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const item = requireValue(source.firstElementChild)
+	const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
+	const key = requireValue(item.getAttribute('data-vn-key'))
+	const model = new Map([
+		[source, [...requireValue(readDragKeys(source))]],
+		[target, [...requireValue(readDragKeys(target))]],
+	])
+	const proposals = createRecorder<readonly [VeneerDragProposal]>()
+	const endings = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const scope = createVeneer(root, {
+		plugins: [
+			createVeneerDragPlugin({
+				commit: (proposal) => {
+					proposals.handler(proposal)
+					const from = requireValue(model.get(proposal.source))
+					const to = requireValue(model.get(proposal.target))
+					from.splice(requireValue(proposal.from[0]), 1)
+					to.splice(proposal.to, 0, proposal.anchor)
+					const moving = requireValue(
+						Array.from(proposal.source.children).find(
+							(child) => child.getAttribute('data-vn-key') === proposal.anchor,
+						),
+					)
+					const before = Array.from(proposal.target.children).find(
+						(child) => child.getAttribute('data-vn-key') === proposal.before,
+					)
+					proposal.target.insertBefore(moving, before ?? null)
+					return true
+				},
+				on: { end: endings.handler },
+			}),
+		],
+	})
+	try {
+		await userEvent.click(grip)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(proposals.count).toBe(1)
+		expect(proposals.calls[0]?.[0]).toMatchObject({
+			anchor: key,
+			keys: [key],
+			source,
+			target: source,
+			from: [0],
+			to: 1,
+			by: 'keyboard',
+		})
+		expect(Object.isFrozen(proposals.calls[0]?.[0])).toBe(true)
+		expect(readDragKeys(source)).toEqual(model.get(source))
+		expect(document.activeElement).toBe(grip)
+		await userEvent.click(requireValue(item.querySelector('button[command="--forward"]')))
+		expect(proposals.count).toBe(2)
+		expect(proposals.calls[1]?.[0]).toMatchObject({
+			anchor: key,
+			keys: [key],
+			source,
+			target,
+			from: [1],
+			to: 1,
+			by: 'command',
+		})
+		expect(readDragKeys(source)).toEqual(model.get(source))
+		expect(readDragKeys(target)).toEqual(model.get(target))
+		expect(target.children[1]).toBe(item)
+		expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([true, true])
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('refuses a model-owned move when vetoed, rejected, or not rendered and permits retry', async () => {
+	const root = renderDragGroup(undefined, '', true)
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const item = requireValue(source.firstElementChild)
+	const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
+	const initial = readDragKeys(source)
+	let veto = true
+	let accept = false
+	let renderMove = false
+	const proposals = createRecorder<readonly [VeneerDragProposal]>()
+	const endings = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const scope = createVeneer(root, {
+		plugins: [
+			createVeneerDragPlugin({
+				commit: (proposal) => {
+					proposals.handler(proposal)
+					if (renderMove)
+						proposal.target.insertBefore(
+							item,
+							Array.from(proposal.target.children).filter((child) => child !== item)[proposal.to] ??
+								null,
+						)
+					return accept
+				},
+				on: {
+					move: (event) => {
+						if (veto) event.preventDefault()
+					},
+					end: endings.handler,
+				},
+			}),
+		],
+	})
+	try {
+		await userEvent.click(grip)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(proposals.count).toBe(0)
+		veto = false
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(proposals.count).toBe(1)
+		accept = true
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(proposals.count).toBe(2)
+		expect(readDragKeys(source)).toEqual(initial)
+		expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([
+			false,
+			false,
+			false,
+		])
+		renderMove = true
+		await userEvent.click(requireValue(item.querySelector('button[command="--next"]')))
+		expect(endings.calls.at(-1)?.[0].detail.outcome === 'moved').toBe(true)
+		expect(source.children[1]).toBe(item)
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('refuses model-owned key drift and duplicate keys before invoking the commit callback', async () => {
+	const root = renderDragGroup(undefined, '', true)
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const first = requireValue(source.firstElementChild)
+	const second = requireValue(first.nextElementSibling)
+	const grip = requireValue(first.querySelector<HTMLElement>('[draggable]'))
+	const original = requireValue(first.getAttribute('data-vn-key'))
+	const proposals = createRecorder<readonly [VeneerDragProposal]>()
+	let change = false
+	const scope = createVeneer(root, {
+		plugins: [
+			createVeneerDragPlugin({
+				commit: (proposal) => {
+					proposals.handler(proposal)
+					return true
+				},
+				on: {
+					move: () => {
+						if (change) first.setAttribute('data-vn-key', 'changed')
+					},
+				},
+			}),
+		],
+	})
+	try {
+		await userEvent.click(grip)
+		first.removeAttribute('data-vn-key')
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(proposals.count).toBe(0)
+		first.setAttribute('data-vn-key', requireValue(second.getAttribute('data-vn-key')))
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(proposals.count).toBe(0)
+		first.setAttribute('data-vn-key', original)
+		change = true
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(proposals.count).toBe(0)
+		expect(source.firstElementChild).toBe(first)
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('keeps grouped drag peers inside the nearest live scope including an inert nested scope', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const item = requireValue(source.firstElementChild)
+	const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
+	const nested = createVeneer(target, { plugins: [] })
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		await userEvent.click(grip)
+		await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+		expect(item.parentElement).toBe(source)
+		expect(root.querySelectorAll('output')).toHaveLength(1)
+		nested.destroy()
+		await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+		expect(item.parentElement).toBe(target)
+	} finally {
+		scope.destroy()
+		nested.destroy()
+		root.remove()
+	}
+})
+
+it('contains a throwing model commit, releases the session and permits a later accepted move', async () => {
+	const root = renderDragGroup(undefined, '', true)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const item = requireValue(host.firstElementChild)
+	const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
+	const failure = new Error('The application commit failed')
+	const errors = createRecorder<readonly [unknown]>()
+	const endings = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
+	let refuse = true
+	let destroy = false
+	const scope = createVeneer(root, {
+		plugins: [
+			createVeneerDragPlugin({
+				commit: (proposal) => {
+					if (refuse) throw failure
+					proposal.target.insertBefore(
+						item,
+						Array.from(proposal.target.children).filter((child) => child !== item)[proposal.to] ??
+							null,
+					)
+					if (destroy) scope.destroy()
+					return true
+				},
+				on: { end: endings.handler },
+			}),
+		],
+	})
+	try {
+		await userEvent.click(grip)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(errors.calls).toEqual([[failure]])
+		expect(host.firstElementChild).toBe(item)
+		expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([false])
+		refuse = false
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(host.children[1]).toBe(item)
+		expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([false, true])
+		destroy = true
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(scope.destroyed).toBe(true)
+		expect(root.querySelectorAll('output')).toHaveLength(0)
+		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+		expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([false, true])
+	} finally {
+		scope.destroy()
+		stop()
+		root.remove()
+	}
+})
+
+it('refuses model transfers into a differently owned peer and duplicate cross-list keys', async () => {
+	const root = renderDragGroup(undefined, '', true)
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const item = requireValue(source.firstElementChild)
+	const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
+	const proposals = createRecorder<readonly [VeneerDragProposal]>()
+	const scope = createVeneer(root, {
+		plugins: [
+			createVeneerDragPlugin({
+				commit: (proposal) => {
+					proposals.handler(proposal)
+					return true
+				},
+			}),
+		],
+	})
+	let peer = createVeneerDrag(target)
+	try {
+		requireValue(target.firstElementChild).setAttribute(
+			'data-vn-key',
+			requireValue(item.getAttribute('data-vn-key')),
+		)
+		await userEvent.click(grip)
+		await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+		expect(proposals.count).toBe(0)
+		peer.destroy()
+		peer = createVeneerDrag(target)
+		await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+		expect(proposals.count).toBe(0)
+		expect(item.parentElement).toBe(source)
+		peer.destroy()
+		peer = createVeneerDrag(target, { commit: () => true })
+		await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+		expect(proposals.count).toBe(0)
+		expect(item.parentElement).toBe(source)
+	} finally {
+		peer.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('moves an item into a group host by touch with the native event contract', async () => {
+	const { root, source, target, item, grip } = renderTouchGroup()
+	document.body.append(root)
+	const events = createRecorder<readonly [Event]>()
+	const pointers = createRecorder<readonly [PointerEvent]>()
+	for (const name of Object.values(VENEER_DRAG_EVENTS)) root.addEventListener(name, events.handler)
+	root.addEventListener('pointerdown', pointers.handler)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		await startTouchDrag(grip)
+		await moveTouchDrag(target, { x: 120, y: 30 })
+		await sendTouch('touchEnd')
+		await waitForCondition('the source ends the crossing', () =>
+			events.calls.some(([event]) => event.type === VENEER_DRAG_EVENTS.end),
+		)
+		expect(item.parentElement).toBe(target)
+		expect(readDragNames(source)).toEqual(['Trail boots', 'Gift wrap'])
+		expect(readDragNames(target)).toEqual(['Garden hose', 'Desk lamp', 'Book bundle'])
+		expect(events.calls.map(([event]) => [event.type, event.target])).toEqual([
+			[VENEER_DRAG_EVENTS.start, source],
+			[VENEER_DRAG_EVENTS.move, target],
+			[VENEER_DRAG_EVENTS.end, source],
+		])
+		expect(events.calls[1]?.[0]).toMatchObject({
+			detail: { anchor: item, members: [item], source, from: [0], to: 1, by: 'pointer' },
+		})
+		expect(events.calls[2]?.[0]).toMatchObject({
+			detail: { anchor: item, members: [item], outcome: 'moved' },
+		})
+		await expect
+			.poll(() => target.nextElementSibling?.textContent)
+			.toBe('Moved to Loading dock, position 2 of 3')
+		expect(source.hasPointerCapture(requireValue(pointers.calls[0])[0].pointerId)).toBe(false)
+		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+	} finally {
+		await releaseTouchDrag()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('moves the over state and insert edge to the group host under the touch and clears the host it left', async () => {
+	const { root, source, target, grip } = renderTouchGroup()
+	document.body.append(root)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		await startTouchDrag(grip)
+		await moveTouchDrag(source, { x: 120, y: 110 })
+		expect(Array.from(root.querySelectorAll('[data-vn-over]'))).toEqual([source])
+		expect(source.lastElementChild?.getAttribute('data-vn-insert')).toBe('bottom')
+		await moveTouchDrag(target, { x: 120, y: 30 })
+		expect(Array.from(root.querySelectorAll('[data-vn-over]'))).toEqual([target])
+		expect(source.querySelector('[data-vn-insert]')).toBeNull()
+		expect(target.lastElementChild?.getAttribute('data-vn-insert')).toBe('top')
+		await moveTouchDrag(source, { x: 120, y: 110 })
+		expect(Array.from(root.querySelectorAll('[data-vn-over]'))).toEqual([source])
+		expect(target.querySelector('[data-vn-insert]')).toBeNull()
+		expect(source.lastElementChild?.getAttribute('data-vn-insert')).toBe('bottom')
+	} finally {
+		await releaseTouchDrag()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('drops by touch into an empty group host and names the target in the announcement', async () => {
+	const { root, source, target, item, grip } = renderTouchGroup()
+	target.replaceChildren()
+	document.body.append(root)
+	const moves = createRecorder<readonly [Event]>()
+	root.addEventListener(VENEER_DRAG_EVENTS.move, moves.handler)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		await startTouchDrag(grip)
+		await moveTouchDrag(target, { x: 120, y: 30 })
+		expect(target.hasAttribute('data-vn-over')).toBe(true)
+		expect(root.querySelector('[data-vn-insert]')).toBeNull()
+		await sendTouch('touchEnd')
+		expect(item.parentElement).toBe(target)
+		expect(moves.calls[0]?.[0]).toMatchObject({
+			target,
+			detail: { anchor: item, members: [item], source, from: [0], to: 0, by: 'pointer' },
+		})
+		await expect
+			.poll(() => target.nextElementSibling?.textContent)
+			.toBe('Moved to Loading dock, position 1 of 1')
+		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+	} finally {
+		await releaseTouchDrag()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it.each(DRAG_CROSS_ENDINGS)(
+	'ends a touch crossing by %s and clears the target host',
+	async (ending) => {
+		const { root, source, target, item, grip } = renderTouchGroup()
+		document.body.append(root)
+		const ends = createRecorder<readonly [Event]>()
+		const pointers = createRecorder<readonly [PointerEvent]>()
+		root.addEventListener(VENEER_DRAG_EVENTS.end, ends.handler)
+		root.addEventListener('pointerdown', pointers.handler)
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		const drag = createVeneerDrag(source)
+		try {
+			await startTouchDrag(grip)
+			await moveTouchDrag(target, { x: 120, y: 30 })
+			expect(target.hasAttribute('data-vn-over')).toBe(true)
+			expect(target.querySelector('[data-vn-insert]')).not.toBeNull()
+			const pointer = requireValue(pointers.calls[0])[0].pointerId
+			if (ending === 'touchCancel') await sendTouch('touchCancel')
+			else if (ending === 'Escape') await userEvent.keyboard('{Escape}')
+			else if (ending === 'destroy') drag.destroy()
+			else {
+				source.releasePointerCapture(pointer)
+				await moveTouchDrag(target, { x: 121, y: 30 })
+			}
+			expect(source.hasPointerCapture(pointer)).toBe(false)
+			expect(item.parentElement).toBe(source)
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+			expect(ends.calls.map(([event]) => event.target)).toEqual(
+				ending === 'destroy' ? [] : [source],
+			)
+			expect(
+				ends.calls.map(([event]) => (event instanceof CustomEvent ? event.detail : undefined)),
+			).toEqual(
+				ending === 'destroy' ? [] : [{ anchor: item, members: [item], outcome: 'unchanged' }],
+			)
+		} finally {
+			await releaseTouchDrag()
+			drag.destroy()
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it('leaves both hosts unchanged when the target prevents a touch move and ends on the source', async () => {
+	const { root, source, target, item, grip } = renderTouchGroup()
+	document.body.append(root)
+	const events = createRecorder<readonly [Event]>()
+	const children = [...source.children, ...target.children]
+	target.addEventListener(VENEER_DRAG_EVENTS.move, (event) => event.preventDefault())
+	root.addEventListener(VENEER_DRAG_EVENTS.move, events.handler)
+	root.addEventListener(VENEER_DRAG_EVENTS.end, events.handler)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		await startTouchDrag(grip)
+		await moveTouchDrag(target, { x: 120, y: 30 })
+		await sendTouch('touchEnd')
+		expect(events.calls).toEqual([
+			[expect.objectContaining({ type: VENEER_DRAG_EVENTS.move, target, defaultPrevented: true })],
+			[
+				expect.objectContaining({
+					type: VENEER_DRAG_EVENTS.end,
+					target: source,
+					detail: { anchor: item, members: [item], outcome: 'unchanged' },
+				}),
+			],
+		])
+		expect([...source.children, ...target.children]).toEqual(children)
+		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+	} finally {
+		await releaseTouchDrag()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('scrolls the group host under the touch on each move in its edge zone', async () => {
+	const { root, source, target, grip } = renderTouchGroup()
+	target.style.cssText += ';min-height:0;max-height:50px;overflow:auto'
+	document.body.append(root)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		expect(target.scrollHeight).toBeGreaterThan(target.clientHeight)
+		const pageTop = scrollY
+		await startTouchDrag(grip)
+		await moveTouchDrag(target, { x: 120, y: 46 })
+		expect(target.scrollTop).toBeGreaterThan(0)
+		const stepped = target.scrollTop
+		await moveTouchDrag(target, { x: 120, y: 47 })
+		expect(target.scrollTop).toBeGreaterThan(stepped)
+		expect(source.scrollTop).toBe(0)
+		expect(scrollY).toBe(pageTop)
+	} finally {
+		await releaseTouchDrag()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('scrolls the page outside every host while a scrollable source column keeps still', async () => {
+	const { root, source, grip } = renderTouchGroup()
+	source.style.cssText += ';min-height:0;max-height:90px;overflow:auto'
+	root.style.height = '200vh'
+	document.body.append(root)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		scrollTo({ top: 0, behavior: 'instant' })
+		expect(source.scrollHeight).toBeGreaterThan(source.clientHeight)
+		await startTouchDrag(grip)
+		const before = source.scrollTop
+		const point = { x: innerWidth - 10, y: innerHeight - 4 }
+		expect(document.elementFromPoint(point.x, point.y)?.closest('[data-vn-drag]')).toBeNull()
+		await moveTouchDrag(source, {
+			x: point.x - source.getBoundingClientRect().left,
+			y: point.y - source.getBoundingClientRect().top,
+		})
+		expect(scrollY).toBeGreaterThan(0)
+		expect(source.scrollTop).toBe(before)
+		const held = scrollY
+		await waitForDelay(100)
+		expect(scrollY).toBe(held)
+	} finally {
+		await releaseTouchDrag()
+		scope.destroy()
+		root.remove()
+		scrollTo({ top: 0, behavior: 'instant' })
+	}
+})
+
+it('moves an item into another group host by pen and prevents a competing native dragstart', async () => {
+	const { root, source, target, item, grip } = renderTouchGroup()
+	document.body.append(root)
+	const events = createRecorder<readonly [Event]>()
+	const natives = createRecorder<readonly [DragEvent]>()
+	const pointers = createRecorder<readonly [PointerEvent]>()
+	for (const name of Object.values(VENEER_DRAG_EVENTS)) root.addEventListener(name, events.handler)
+	root.addEventListener('dragstart', natives.handler)
+	root.addEventListener('pointerdown', pointers.handler)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		await sendPen('mousePressed', grip, { x: 10, y: 10 })
+		// Chromium can deliver pen pointers without a native dragstart; exercise the collision explicitly.
+		const native = createDragEvent('dragstart')
+		grip.dispatchEvent(native)
+		expect(native.defaultPrevented).toBe(true)
+		for (const step of [4, 10, VENEER_DRAG_SLOP + 1])
+			await sendPen('mouseMoved', grip, { x: 10, y: 10 + step })
+		await sendPen('mouseMoved', target, { x: 120, y: 30 })
+		await sendPen('mouseReleased', target, { x: 120, y: 30 })
+		expect(item.parentElement).toBe(target)
+		expect(readDragNames(source)).toEqual(['Trail boots', 'Gift wrap'])
+		expect(readDragNames(target)).toEqual(['Garden hose', 'Desk lamp', 'Book bundle'])
+		expect(events.calls.map(([event]) => [event.type, event.target])).toEqual([
+			[VENEER_DRAG_EVENTS.start, source],
+			[VENEER_DRAG_EVENTS.move, target],
+			[VENEER_DRAG_EVENTS.end, source],
+		])
+		expect(events.calls[1]?.[0]).toMatchObject({
+			detail: { anchor: item, members: [item], source, from: [0], to: 1, by: 'pointer' },
+		})
+		expect(events.calls[2]?.[0]).toMatchObject({
+			detail: { anchor: item, members: [item], outcome: 'moved' },
+		})
+		expect(target.nextElementSibling?.textContent).toBe('Moved to Loading dock, position 2 of 3')
+		expect(natives.count).toBeGreaterThan(0)
+		expect(natives.calls.every(([event]) => event.defaultPrevented)).toBe(true)
+		expect(source.hasPointerCapture(requireValue(pointers.calls[0])[0].pointerId)).toBe(false)
+		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+	} finally {
+		await releaseNativeDrag()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('keeps a touch crossing and the target over state through an unrelated native drop', async () => {
+	const { root, target, item, grip } = renderTouchGroup()
+	document.body.append(root)
+	const outside = document.createElement('div')
+	root.append(outside)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		await startTouchDrag(grip)
+		await moveTouchDrag(target, { x: 120, y: 30 })
+		expect(target.hasAttribute('data-vn-over')).toBe(true)
+		const adjacent = requireValue(target.querySelector('[data-vn-insert]'))
+		outside.dispatchEvent(createDragEvent('drop'))
+		expect(target.hasAttribute('data-vn-over')).toBe(true)
+		expect(adjacent.getAttribute('data-vn-insert')).toBe('top')
+		outside.dispatchEvent(createDragEvent('dragend'))
+		expect(target.hasAttribute('data-vn-over')).toBe(true)
+		expect(adjacent.getAttribute('data-vn-insert')).toBe('top')
+		await sendTouch('touchEnd')
+		expect(item.parentElement).toBe(target)
+		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+	} finally {
+		await releaseTouchDrag()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('refuses a touch press that lands while another touch is down and a pen press with a non-zero button', async () => {
+	const root = renderTouchList()
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const grip = requireValue(host.querySelector('button'))
+	const beside = requireValue(root.querySelector('p'))
+	const starts = createRecorder<readonly [Event]>()
+	const pointers = createRecorder<readonly [PointerEvent]>()
+	root.addEventListener(VENEER_DRAG_EVENTS.start, starts.handler)
+	root.addEventListener('pointerdown', pointers.handler)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 })
+		const outside = { ...readProtocolPoint(beside, { x: 20, y: 20 }), id: 1 }
+		await sendProtocol('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [outside] })
+		await sendProtocol('Input.dispatchTouchEvent', {
+			type: 'touchStart',
+			touchPoints: [outside, { ...readProtocolPoint(grip, { x: 20, y: 20 }), id: 2 }],
+		})
+		await sendProtocol('Input.dispatchTouchEvent', {
+			type: 'touchMove',
+			touchPoints: [
+				outside,
+				{ ...readProtocolPoint(grip, { x: 20, y: 20 + VENEER_DRAG_SLOP + 1 }), id: 2 },
+			],
+		})
+		await waitForCondition('the second touch reaches the grip', () =>
+			pointers.calls.some(([event]) => event.target === grip),
+		)
+		const press = requireValue(pointers.calls.find(([event]) => event.target === grip))[0]
+		expect(press.isPrimary).toBe(false)
+		expect(host.hasPointerCapture(press.pointerId)).toBe(false)
+		await sendTouch('touchEnd')
+		expect(starts.count).toBe(0)
+		expect(root.querySelector('[data-vn-dragging]')).toBeNull()
+		expect(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
+		const before = await readDragListeners(host)
+		const pen = createPointerEvent('pointerdown', {
+			pointerType: 'pen',
+			pointerId: 9,
+			isPrimary: true,
+			button: 5,
+		})
+		grip.dispatchEvent(pen)
+		expect(await readDragListeners(host)).toEqual(before)
+		grip.dispatchEvent(
+			createPointerEvent('pointermove', { pointerType: 'pen', pointerId: 9, clientY: 40 }),
+		)
+		expect(starts.count).toBe(0)
+		expect(root.querySelector('[data-vn-dragging]')).toBeNull()
+		expect(host.hasPointerCapture(pen.pointerId)).toBe(false)
+		expect(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
+	} finally {
+		await releaseTouchDrag()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('refuses an external file drag over the host while a touch session holds an item', async () => {
+	const root = renderTouchList()
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.firstElementChild)
+	const third = requireValue(host.children[2])
+	const grip = requireValue(first.querySelector('button'))
+	const pointers = createRecorder<readonly [PointerEvent]>()
+	const events = createRecorder<readonly [Event]>()
+	root.addEventListener('pointerdown', pointers.handler)
+	root.addEventListener(VENEER_DRAG_EVENTS.move, events.handler)
+	root.addEventListener(VENEER_DRAG_EVENTS.end, events.handler)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		await sendTouch('touchStart', grip)
+		await sendTouch('touchMove', grip, { x: 20, y: 20 + VENEER_DRAG_SLOP + 1 })
+		await waitForCondition('the touch session starts', () => first.hasAttribute('data-vn-dragging'))
+		const transfer = new DataTransfer()
+		transfer.items.add(new File(['parcel'], 'parcel.txt'))
+		const box = third.getBoundingClientRect()
+		const enter = createDragEvent('dragenter', {
+			dataTransfer: transfer,
+			clientX: box.left + 120,
+			clientY: box.bottom - 4,
+		})
+		const over = createDragEvent('dragover', {
+			dataTransfer: transfer,
+			clientX: box.left + 120,
+			clientY: box.bottom - 4,
+		})
+		third.dispatchEvent(enter)
+		third.dispatchEvent(over)
+		expect.soft(over.defaultPrevented).toBe(false)
+		expect.soft(root.querySelector('[data-vn-insert]')).toBeNull()
+		expect(events.count).toBe(0)
+		expect(host.hasPointerCapture(requireValue(pointers.calls[0])[0].pointerId)).toBe(true)
+		third.dispatchEvent(
+			createDragEvent('drop', {
+				dataTransfer: transfer,
+				clientX: box.left + 120,
+				clientY: box.bottom - 4,
+			}),
+		)
+		expect.soft(events.count).toBe(0)
+		expect.soft(first.hasAttribute('data-vn-dragging')).toBe(true)
+		expect.soft(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
+		expect.soft(host.hasPointerCapture(requireValue(pointers.calls[0])[0].pointerId)).toBe(true)
+		third.dispatchEvent(createDragEvent('dragend', { dataTransfer: transfer }))
+		expect.soft(events.count).toBe(0)
+		expect.soft(first.hasAttribute('data-vn-dragging')).toBe(true)
+		expect.soft(host.hasPointerCapture(requireValue(pointers.calls[0])[0].pointerId)).toBe(true)
+		await sendTouch('touchEnd')
+		await waitForCondition('the finger release ends the session', () => events.count === 1)
+		expect(events.calls[0]?.[0]).toMatchObject({
+			type: VENEER_DRAG_EVENTS.end,
+			detail: { outcome: 'unchanged' },
+		})
+		expect(first.hasAttribute('data-vn-dragging')).toBe(false)
+		expect(host.hasPointerCapture(requireValue(pointers.calls[0])[0].pointerId)).toBe(false)
+	} finally {
+		await releaseTouchDrag()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it.each(DRAG_SCROLL_CASES.map(({ title, layout }) => [title, layout] as const))(
+	'%s',
+	async (_title, layout) => {
+		const root = renderTouchList()
+		const htmlStyle = document.documentElement.style.cssText
+		const bodyStyle = document.body.style.cssText
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+		const first = requireValue(host.firstElementChild)
+		const grip = requireValue(first.querySelector('button'))
+		if (layout === 'wrapper') {
+			const wrapper = document.createElement('div')
+			wrapper.style.cssText = 'position:absolute;top:120px;left:0;width:100%;overflow-x:auto'
+			host.before(wrapper)
+			wrapper.append(host)
+			host.style.cssText += ';position:relative;top:0;left:0;min-width:200vw'
+		}
+		if (layout === 'host') {
+			host.style.cssText += ';top:calc(20vh + 100px);height:80vh;max-height:80vh;overflow-y:auto'
+			for (const child of host.children)
+				if (child instanceof HTMLElement) child.style.height = '200px'
+		}
+		if (layout === 'body') {
+			document.documentElement.style.cssText = 'overflow:hidden;height:100%'
+			document.body.style.cssText = 'overflow:auto;height:100%;margin:0'
+		}
+		const target =
+			layout === 'host'
+				? host
+				: layout === 'body'
+					? document.body
+					: requireValue(document.scrollingElement)
+		const motions = createRecorder<readonly [PointerEvent]>()
+		root.addEventListener('pointermove', motions.handler)
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		try {
+			scrollTo({ top: 0, behavior: 'instant' })
+			expect(target.scrollHeight).toBeGreaterThan(target.clientHeight)
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+			await sendTouch('touchStart', grip)
+			await sendTouch('touchMove', grip, { x: 20, y: 20 + VENEER_DRAG_SLOP + 1 })
+			await waitForCondition('the touch session starts', () =>
+				first.hasAttribute('data-vn-dragging'),
+			)
+			for (const inset of [4, 3]) {
+				const box = host.getBoundingClientRect()
+				const before = motions.count
+				await sendTouch('touchMove', host, { x: 120, y: innerHeight - inset - box.top })
+				await waitForCondition('the edge-zone move reaches the page', () => motions.count > before)
+			}
+			await waitForCondition('the edge-zone move scrolls the target', () => target.scrollTop > 0)
+			const stepped = target.scrollTop
+			const before = motions.count
+			await sendTouch('touchMove', host, {
+				x: 120,
+				y: innerHeight - 2 - host.getBoundingClientRect().top,
+			})
+			await waitForCondition(
+				'the final edge-zone move reaches the page',
+				() => motions.count > before,
+			)
+			await waitForCondition('the next move scrolls further', () => target.scrollTop > stepped)
+			const held = target.scrollTop
+			await waitForDelay(100)
+			expect(target.scrollTop).toBe(held)
+			await sendTouch('touchEnd')
+		} finally {
+			await releaseTouchDrag()
+			scope.destroy()
+			root.remove()
+			document.documentElement.style.cssText = htmlStyle
+			document.body.style.cssText = bodyStyle
+			scrollTo({ top: 0, behavior: 'instant' })
+		}
+	},
+)
+
+it('refuses aria-disabled pointer and keyboard grabs and retains the item as a slot neighbor', async () => {
+	const root = render(
+		'<div data-vn-drag><div aria-disabled="true" class="disabled" style="height:60px"><button draggable="true">First grip</button></div><div draggable="true" tabindex="0" style="height:60px">Second</div></div>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.querySelector<HTMLElement>('[aria-disabled]'))
+	const handle = requireValue(first.querySelector('button'))
+	const second = requireValue(host.querySelector<HTMLElement>(':scope > [draggable]'))
+	const starts = createRecorder<readonly [VeneerDragEventMap['start']]>()
+	const moves = createRecorder<readonly [VeneerDragEventMap['move']]>()
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, { on: { start: starts.handler, move: moves.handler } })
+	try {
+		await userEvent.dragAndDrop(handle, second, { targetPosition: { x: 10, y: 50 } })
+		await userEvent.click(second)
+		await userEvent.keyboard('{Shift>}{Tab}{/Shift}')
+		expect(document.activeElement).toBe(handle)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(starts.count).toBe(0)
+		expect(host.firstElementChild).toBe(first)
+		await userEvent.dragAndDrop(second, first, { targetPosition: { x: 200, y: 5 } })
+		expect(host.firstElementChild).toBe(second)
+		expect(moves.calls[0]?.[0].detail).toEqual({
+			anchor: second,
+			members: [second],
+			source: host,
+			from: [1],
+			to: 0,
+			by: 'pointer',
+		})
+		first.removeAttribute('aria-disabled')
+		await userEvent.dragAndDrop(handle, second, { targetPosition: { x: 10, y: 5 } })
+		expect(host.firstElementChild).toBe(first)
+		await userEvent.click(handle)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(host.lastElementChild).toBe(first)
+		expect(first.classList.contains('disabled')).toBe(true)
+	} finally {
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it.each(DRAG_AXIS_CASES)(
+	'writes the physical trailing edge on $name hosts during a native drag',
+	async ({ style, key, x, y }) => {
+		const root = render(
+			`<div data-vn-drag style="position:fixed;top:20px;left:20px;display:flex;${style};width:240px;height:240px"><div draggable="true" style="width:80px;height:80px;flex-shrink:0">First</div><div style="width:80px;height:80px;flex-shrink:0">Second</div></div>`,
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+		const first = requireValue(host.firstElementChild)
+		const second = requireValue(host.lastElementChild)
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		try {
+			await startNativeDrag(first)
+			await moveNativeDrag(second, { x: 80 * x, y: 80 * y })
+			await waitForCondition('native drag writes a physical edge', () =>
+				second.hasAttribute('data-vn-insert'),
+			)
+			expect(second.getAttribute('data-vn-insert')).toBe(
+				key === 'ArrowLeft' ? 'left' : key === 'ArrowUp' ? 'top' : 'bottom',
+			)
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...readProtocolPoint(second, { x: 80 * x, y: 80 * y }),
+				button: 'left',
+				buttons: 0,
+				clickCount: 1,
+			})
+			expect(host.lastElementChild).toBe(first)
+		} finally {
+			await releaseNativeDrag()
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it('reads a changed flex axis during the same native drag', async () => {
+	const root = render(
+		'<div data-vn-drag style="position:fixed;top:20px;left:20px;display:flex;flex-direction:row;width:240px;height:240px"><div draggable="true" style="width:80px;height:80px;flex-shrink:0">First</div><div style="width:80px;height:80px;flex-shrink:0">Second</div></div>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.firstElementChild)
+	const second = requireValue(host.lastElementChild)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		await startNativeDrag(first)
+		await moveNativeDrag(second, { x: 60, y: 40 })
+		await waitForCondition(
+			'row drag writes the right edge',
+			() => second.getAttribute('data-vn-insert') === 'right',
+		)
+		host.style.flexDirection = 'column-reverse'
+		await moveNativeDrag(second, { x: 40, y: 20 })
+		expect(second.getAttribute('data-vn-insert')).toBe('top')
+		await sendProtocol('Input.dispatchMouseEvent', {
+			type: 'mouseReleased',
+			...readProtocolPoint(second, { x: 40, y: 20 }),
+			button: 'left',
+			buttons: 0,
+			clickCount: 1,
+		})
+		expect(host.lastElementChild).toBe(first)
+	} finally {
+		await releaseNativeDrag()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('moves into the last slot after an item is appended after mount by keyboard and pointer', async () => {
+	const root = render(
+		'<ul data-vn-drag><li draggable="true" tabindex="0" style="padding:20px">First</li><li draggable="true" tabindex="0" style="padding:20px">Second</li></ul>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('ul'))
+	const second = requireValue(host.querySelector<HTMLElement>('li:last-child'))
+	const moves = createRecorder<readonly [VeneerDragEventMap['move']]>()
+	const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, { on: { move: moves.handler, end: ends.handler } })
+	const third = document.createElement('li')
+	third.textContent = 'Third'
+	third.style.padding = '20px'
+	host.append(third)
+	try {
+		await userEvent.click(second)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(host.lastElementChild).toBe(second)
+		expect(moves.calls[0]?.[0].detail).toEqual({
+			anchor: second,
+			members: [second],
+			source: host,
+			from: [1],
+			to: 2,
+			by: 'keyboard',
+		})
+		expect(root.querySelector('output')?.value).toBe('Moved to position 3 of 3')
+		await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+		moves.clear()
+		ends.clear()
+		await userEvent.dragAndDrop(second, third, {
+			targetPosition: { x: 10, y: third.getBoundingClientRect().height * 0.75 },
+		})
+		expect(host.lastElementChild).toBe(second)
+		expect(moves.calls[0]?.[0].detail).toEqual({
+			anchor: second,
+			members: [second],
+			source: host,
+			from: [1],
+			to: 2,
+			by: 'pointer',
+		})
+		expect(ends.calls[0]?.[0].detail).toEqual({
+			anchor: second,
+			members: [second],
+			outcome: 'moved',
+		})
+		expect(root.querySelector('output')?.value).toBe('Moved to position 3 of 3')
+	} finally {
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('keeps the owned output after the list and restores its position before announcing', async () => {
+	const root = render(
+		'<ol data-vn-drag><li draggable="true" tabindex="0">First</li><li>Second</li></ol><p>Following content</p>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('ol'))
+	const first = requireValue(host.querySelector<HTMLElement>('li'))
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		const output = requireValue(root.querySelector('output'))
+		expect(host.nextElementSibling).toBe(output)
+		expect(Array.from(host.children)).not.toContain(output)
+		expect(host.lastElementChild?.matches('li:last-child')).toBe(true)
+		root.append(output)
+		await userEvent.click(first)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(host.nextElementSibling).toBe(output)
+		expect(output.value).toBe('Moved to position 2 of 2')
+		output.remove()
+		await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+		expect(host.nextElementSibling).toBe(output)
+		expect(output.value).toBe('Moved to position 1 of 2')
+		scope.destroy()
+		expect(root.querySelector('output')).toBeNull()
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('moves after a listener detaches and reattaches the same children and removes the output', async () => {
+	const root = render(
+		'<ul data-vn-drag><li draggable="true" tabindex="0">First</li><li>Second</li></ul>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('ul'))
+	const first = requireValue(host.querySelector<HTMLElement>('li'))
+	const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, { on: { end: ends.handler } })
+	host.addEventListener(
+		VENEER_DRAG_EVENTS.move,
+		() => {
+			root.querySelector('output')?.remove()
+			const children = Array.from(host.children)
+			host.replaceChildren()
+			host.append(...children)
+		},
+		{ once: true },
+	)
+	try {
+		await userEvent.click(first)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(host.lastElementChild).toBe(first)
+		expect(ends.calls[0]?.[0].detail).toEqual({ anchor: first, members: [first], outcome: 'moved' })
+		expect(host.nextElementSibling).toBe(root.querySelector('output'))
+		await userEvent.click(first)
+		await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+		expect(host.firstElementChild).toBe(first)
+		expect(ends.count).toBe(2)
+	} finally {
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it.each(DRAG_AXIS_CASES)(
+	'maps keyboard and pointer moves on $name hosts',
+	async ({ style, key, x, y }) => {
+		const root = render(
+			`<div data-vn-drag style="display:flex;${style};width:240px;height:240px"><div draggable="true" tabindex="0" style="width:80px;height:80px;flex-shrink:0">First</div><div style="width:80px;height:80px;flex-shrink:0">Second</div></div>`,
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+		const first = requireValue(host.querySelector<HTMLElement>('[draggable]'))
+		const second = requireValue(first.nextElementSibling)
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		try {
+			await userEvent.click(first)
+			await userEvent.keyboard(`{Alt>}{${key}}{/Alt}`)
+			expect(host.children[1]).toBe(first)
+			expect(document.activeElement).toBe(first)
+			host.moveBefore(first, second)
+			await userEvent.dragAndDrop(first, second, {
+				targetPosition: {
+					x: second.getBoundingClientRect().width * x,
+					y: second.getBoundingClientRect().height * y,
+				},
+			})
+			expect(host.children[1]).toBe(first)
+			expect(root.querySelector('output')?.value).toBe('Moved to position 2 of 2')
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it('uses the dragstart target when a stale press belongs to another item', () => {
+	const root = render(
+		'<div data-vn-drag><div><button draggable="true">First grip</button></div><div><button draggable="true">Second grip</button></div></div>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.querySelector('button'))
+	const second = requireValue(host.querySelector(':scope > div:last-child button'))
+	const starts = createRecorder<readonly [VeneerDragEventMap['start']]>()
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, { on: { start: starts.handler } })
+	try {
+		expect(first).not.toBe(second)
+		first.dispatchEvent(createPointerEvent('pointerdown'))
+		const event = createDragEvent('dragstart')
+		second.dispatchEvent(event)
+		expect(event.defaultPrevented).toBe(false)
+		expect(starts.calls[0]?.[0].detail.anchor).toBe(second.parentElement)
+		expect(second.parentElement?.hasAttribute('data-vn-dragging')).toBe(true)
+	} finally {
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('counts every authored element child and emits nothing beyond either end', async () => {
+	const root = render(
+		'<div data-vn-drag><div draggable="true" tabindex="0">First</div><svg aria-label="Diagram"></svg><output>Authored status</output></div>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.querySelector<HTMLElement>('[draggable]'))
+	const events = createRecorder<readonly [string]>()
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, {
+		on: {
+			start: () => events.handler('start'),
+			move: () => events.handler('move'),
+			end: () => events.handler('end'),
+		},
+	})
+	try {
+		await userEvent.click(first)
+		await userEvent.keyboard('{Alt>}{Home}{End}{/Alt}')
+		expect(host.firstElementChild).toBe(first)
+		expect(events.count).toBe(0)
+		await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+		expect(events.count).toBe(0)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(host.children[1]).toBe(first)
+		expect(host.nextElementSibling?.textContent).toBe('Moved to position 2 of 3')
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(host.lastElementChild).toBe(first)
+		expect(events.calls).toEqual([['start'], ['move'], ['end'], ['start'], ['move'], ['end']])
+		events.clear()
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(events.count).toBe(0)
+		expect(host.querySelector('output')?.value).toBe('Authored status')
+	} finally {
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('ends without a controller move when a listener renders a different order and admits a later key', async () => {
+	const root = render(
+		'<ul data-vn-drag><li draggable="true" tabindex="0">First</li><li>Second</li><li>Third</li></ul>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('ul'))
+	const first = requireValue(host.querySelector<HTMLElement>('li'))
+	const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, { on: { end: ends.handler } })
+	host.addEventListener(VENEER_DRAG_EVENTS.move, () => host.append(first), { once: true })
+	try {
+		await userEvent.click(first)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(host.lastElementChild).toBe(first)
+		expect(ends.calls[0]?.[0].detail).toEqual({
+			anchor: first,
+			members: [first],
+			outcome: 'interrupted',
+		})
+		expect(root.querySelector('output')?.value).toBe('')
+		await userEvent.click(first)
+		await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+		expect(host.children[1]).toBe(first)
+		expect(ends.calls[1]?.[0].detail).toEqual({ anchor: first, members: [first], outcome: 'moved' })
+	} finally {
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('removes session attributes and the output when destroyed during a keyboard move', async () => {
+	const root = render(
+		'<ul data-vn-drag><li draggable="true" tabindex="0">First</li><li>Second</li></ul>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('ul'))
+	const first = requireValue(host.querySelector<HTMLElement>('li'))
+	const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, { on: { end: ends.handler } })
+	host.addEventListener(VENEER_DRAG_EVENTS.move, () => drag.destroy(), { once: true })
+	try {
+		await userEvent.click(first)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(drag.destroyed).toBe(true)
+		expect(host.firstElementChild).toBe(first)
+		expect(root.querySelector('output')).toBeNull()
+		expect(host.querySelector('[data-vn-dragging], [data-vn-insert]')).toBeNull()
+		expect(ends.count).toBe(0)
+	} finally {
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('moves one place by a real pointer drag and by Alt+ArrowDown with matching indexes and retained focus', async () => {
+	const root = render(
+		'<div data-vn-drag><div draggable="true" tabindex="0" style="padding:20px">First</div><div draggable="true" tabindex="0" style="padding:20px">Second</div><div draggable="true" tabindex="0" style="padding:20px">Third</div></div>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.querySelector<HTMLElement>('[draggable]'))
+	const second = requireValue(first.nextElementSibling)
+	const order = createRecorder<readonly [string]>()
+	const moves = createRecorder<readonly [VeneerDragEventMap['move']]>()
+	const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, {
+		on: {
+			start: () => order.handler('start'),
+			move: (event) => {
+				order.handler('move')
+				moves.handler(event)
+			},
+			end: (event) => {
+				order.handler('end')
+				ends.handler(event)
+			},
+		},
+	})
+	try {
+		await userEvent.dragAndDrop(first, second, {
+			targetPosition: { x: 10, y: second.getBoundingClientRect().height * 0.75 },
+		})
+		expect(
+			Array.from(host.children)
+				.slice(0, 3)
+				.map((child) => child.textContent),
+		).toEqual(['Second', 'First', 'Third'])
+		expect(order.calls).toEqual([['start'], ['move'], ['end']])
+		expect(moves.calls[0]?.[0].detail).toEqual({
+			anchor: first,
+			members: [first],
+			source: host,
+			from: [0],
+			to: 1,
+			by: 'pointer',
+		})
+		expect(ends.calls[0]?.[0].detail).toEqual({ anchor: first, members: [first], outcome: 'moved' })
+		expect(root.querySelector('output')?.value).toBe('Moved to position 2 of 3')
+		await userEvent.click(first)
+		await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+		moves.clear()
+		order.clear()
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(moves.calls[0]?.[0].detail).toEqual({
+			anchor: first,
+			members: [first],
+			source: host,
+			from: [0],
+			to: 1,
+			by: 'keyboard',
+		})
+		expect(order.calls).toEqual([['start'], ['move'], ['end']])
+		expect(document.activeElement).toBe(first)
+		expect(root.querySelector('output')?.value).toBe('Moved to position 2 of 3')
+		expect(first.hasAttribute('data-vn-dragging')).toBe(false)
+	} finally {
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('leaves order unchanged when a pointer or keyboard move is prevented', async () => {
+	const root = render(
+		'<div data-vn-drag><div draggable="true" tabindex="0" style="padding:20px">First</div><div draggable="true" style="padding:20px">Second</div></div>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.querySelector<HTMLElement>('[draggable]'))
+	const second = requireValue(first.nextElementSibling)
+	const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const moves = createRecorder<readonly [VeneerDragEventMap['move']]>()
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, {
+		on: {
+			move: (event) => {
+				event.preventDefault()
+				moves.handler(event)
+			},
+			end: ends.handler,
+		},
+	})
+	try {
+		await userEvent.dragAndDrop(first, second, {
+			targetPosition: { x: 10, y: second.getBoundingClientRect().height * 0.75 },
+		})
+		await userEvent.click(first)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(moves.calls.map(([event]) => event.detail.by)).toEqual(['pointer', 'keyboard'])
+		expect(host.firstElementChild).toBe(first)
+		expect(ends.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([false, false])
+		expect(root.querySelector('output')?.value).toBe('')
+	} finally {
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('refuses grabs outside a handle, input descendants, and prevented starts', async () => {
+	const root = render(
+		'<div data-vn-drag><div draggable="true" style="padding:20px"><button draggable="true">Grip</button><span style="display:inline-block;padding:20px">Outside grip</span></div><div draggable="true" style="padding:20px"><input draggable="false" value="Input text"></div><div style="padding:20px">Target</div></div>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const handle = requireValue(host.querySelector('button'))
+	const outside = requireValue(host.querySelector('span'))
+	const input = requireValue(host.querySelector('input'))
+	const target = requireValue(host.lastElementChild)
+	const starts = createRecorder<readonly [VeneerDragEventMap['start']]>()
+	const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, { on: { start: starts.handler, end: ends.handler } })
+	try {
+		await userEvent.dragAndDrop(outside, target)
+		await userEvent.dragAndDrop(input, target)
+		expect(starts.count).toBe(0)
+		const inputStart = createDragEvent('dragstart')
+		input.dispatchEvent(inputStart)
+		expect(inputStart.defaultPrevented).toBe(true)
+		expect(starts.count).toBe(0)
+		host.addEventListener(VENEER_DRAG_EVENTS.start, (event) => event.preventDefault(), {
+			once: true,
+		})
+		await userEvent.dragAndDrop(handle, target)
+		expect(starts.count).toBe(1)
+		expect(ends.count).toBe(0)
+		expect(host.firstElementChild).toBe(handle.parentElement)
+		expect(handle.getAttribute('draggable')).toBe('true')
+	} finally {
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('ends a real drop outside its host without moving or exporting a text payload', async () => {
+	const root = render(
+		'<div data-vn-drag><div draggable="true" style="padding:20px">First</div><div style="padding:20px">Second</div></div><textarea aria-label="Outside"></textarea>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.firstElementChild)
+	const outside = requireValue(root.querySelector('textarea'))
+	const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const types: string[][] = []
+	root.addEventListener('dragstart', (event) => {
+		types.push(Array.from(event.dataTransfer?.types ?? []))
+	})
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, { on: { end: ends.handler } })
+	try {
+		await userEvent.dragAndDrop(first, outside)
+		expect(types).toEqual([[]])
+		expect(outside.value).toBe('')
+		expect(host.firstElementChild).toBe(first)
+		expect(ends.calls[0]?.[0].detail).toEqual({
+			anchor: first,
+			members: [first],
+			outcome: 'unchanged',
+		})
+		expect(ends.count).toBe(1)
+	} finally {
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('keeps an input value and focus through moveBefore and refuses unrelated keyboard input', async () => {
+	const root = render(
+		'<div data-vn-drag><div><input draggable="true" value="Original"></div><div>Second</div></div>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const input = requireValue(host.querySelector('input'))
+	const first = requireValue(input.parentElement)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		expect(typeof host.moveBefore).toBe('function')
+		await userEvent.fill(input, 'Retained edit')
+		await userEvent.keyboard('{ArrowDown}')
+		expect(host.firstElementChild).toBe(first)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(host.children[1]).toBe(first)
+		expect(document.activeElement).toBe(input)
+		expect(input.value).toBe('Retained edit')
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(host.children[1]).toBe(first)
+		expect(root.querySelector('output')?.value).toBe('Moved to position 2 of 2')
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('uses row-axis keys and stops at either end without wrapping', async () => {
+	const root = render(
+		'<div data-vn-drag style="display:flex;flex-direction:row"><div draggable="true" tabindex="0">First</div><div>Second</div></div>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.querySelector<HTMLElement>('[draggable]'))
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		await userEvent.click(first)
+		await userEvent.keyboard('{Alt>}{ArrowLeft}{ArrowDown}{/Alt}')
+		expect(host.firstElementChild).toBe(first)
+		await userEvent.keyboard('{Alt>}{ArrowRight}{ArrowRight}{/Alt}')
+		expect(host.children[1]).toBe(first)
+		expect(document.activeElement).toBe(first)
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('ends a transfer without a controller move when a target listener renders the item itself', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const destination = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const lamp = requireValue(source.querySelector<HTMLElement>(':scope > li'))
+	const grip = requireValue(lamp.querySelector('[draggable]'))
+	const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drags = [source, destination].map((host) =>
+		createVeneerDrag(host, { on: { end: ends.handler } }),
+	)
+	destination.addEventListener(VENEER_DRAG_EVENTS.move, () => destination.append(lamp), {
+		once: true,
+	})
+	try {
+		await userEvent.click(grip)
+		await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+		expect(readDragNames(destination)).toEqual(['Garden hose', 'Book bundle', 'Desk lamp'])
+		expect(ends.calls.map(([event]) => event.detail)).toEqual([
+			{ anchor: lamp, members: [lamp], outcome: 'interrupted' },
+		])
+		expect(destination.nextElementSibling?.textContent).toBe('')
+		// The listener's plain append drops focus, so the grip is focused again for the next key.
+		await userEvent.click(grip)
+		await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}')
+		expect(readDragNames(source)).toEqual(['Trail boots', 'Gift wrap', 'Desk lamp'])
+		expect(ends.calls.map(([event]) => event.detail)).toEqual([
+			{ anchor: lamp, members: [lamp], outcome: 'interrupted' },
+			{ anchor: lamp, members: [lamp], outcome: 'moved' },
+		])
+		expect(source.nextElementSibling?.textContent).toBe('Moved to Packing queue, position 3 of 3')
+	} finally {
+		for (const drag of drags) drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('clears the source output after a move into another host and keeps its own sentence through a reorder', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const hose = requireValue(target.firstElementChild)
+	const lamp = requireValue(source.firstElementChild)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		await userEvent.click(requireValue(hose.querySelector('button[command="--backward"]')))
+		expect(hose.parentElement).toBe(source)
+		expect(source.nextElementSibling?.textContent).toBe(
+			`Moved to Packing queue, position ${Array.from(source.children).indexOf(hose) + 1} of ${source.children.length}`,
+		)
+		expect(target.nextElementSibling?.textContent).toBe('')
+		await userEvent.click(requireValue(lamp.querySelector('button[command="--forward"]')))
+		expect(lamp.parentElement).toBe(target)
+		expect(target.nextElementSibling?.textContent).toBe(
+			`Moved to Loading dock, position ${Array.from(target.children).indexOf(lamp) + 1} of ${target.children.length}`,
+		)
+		// The source gave the lamp away, so its earlier sentence no longer describes it.
+		expect(source.nextElementSibling?.textContent).toBe('')
+		// Control: a reorder inside the target names its new place and leaves the source empty.
+		await userEvent.click(requireValue(lamp.querySelector('button[command="--first"]')))
+		expect(Array.from(target.children).indexOf(lamp)).toBe(0)
+		expect(target.nextElementSibling?.textContent).toBe(
+			`Moved to position 1 of ${target.children.length}`,
+		)
+		expect(source.nextElementSibling?.textContent).toBe('')
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('clears a host sentence when its children change outside the engine and keeps it through a same-order re-append', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const lamp = requireValue(source.firstElementChild)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		await userEvent.click(requireValue(lamp.querySelector('button[command="--forward"]')))
+		const sentence = `Moved to Loading dock, position ${Array.from(target.children).indexOf(lamp) + 1} of ${target.children.length}`
+		expect(target.nextElementSibling?.textContent).toBe(sentence)
+		// Control: the host's own nodes re-appended in their own order leave the positions it counted.
+		target.append(...Array.from(target.children))
+		await waitForDelay()
+		expect(target.nextElementSibling?.textContent).toBe(sentence)
+		// A child added outside the engine leaves the sentence counting a list that is gone.
+		target.append(document.createElement('li'))
+		await waitForCondition(
+			'the sentence clears',
+			() => target.nextElementSibling?.textContent === '',
+		)
+		// A reorder outside the engine does the same to the sentence of the move that followed.
+		await userEvent.click(requireValue(lamp.querySelector('button[command="--last"]')))
+		expect(target.lastElementChild).toBe(lamp)
+		expect(target.nextElementSibling?.textContent).toBe(
+			`Moved to position ${target.children.length} of ${target.children.length}`,
+		)
+		target.append(requireValue(target.firstElementChild))
+		await waitForCondition(
+			'the sentence clears after a reorder',
+			() => target.nextElementSibling?.textContent === '',
+		)
+		// The source, emptied when the lamp left it, stays empty.
+		expect(source.nextElementSibling?.textContent).toBe('')
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('reorders by touch with start, move, and end while the source keeps its place', async () => {
+	const root = renderTouchList()
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.children[0])
+	const third = requireValue(host.children[2])
+	const fourth = requireValue(host.children[3])
+	const grip = requireValue(first.querySelector('button'))
+	const order = createRecorder<readonly [string]>()
+	const moves = createRecorder<readonly [VeneerDragEventMap['move']]>()
+	const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const pointers = createRecorder<readonly [PointerEvent]>()
+	root.addEventListener('pointerdown', pointers.handler)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, {
+		on: {
+			start: () => order.handler('start'),
+			move: (event) => {
+				order.handler('move')
+				moves.handler(event)
+			},
+			end: (event) => {
+				order.handler('end')
+				ends.handler(event)
+			},
+		},
+	})
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	try {
+		const box = first.getBoundingClientRect().toJSON()
+		await sendTouch('touchStart', grip)
+		await waitForCondition('the touch press arrives', () => pointers.count === 1)
+		const press = requireValue(pointers.calls[0])[0]
+		expect(press.pointerType).toBe('touch')
+		await sendTouch('touchMove', grip, { x: 20, y: 20 + VENEER_DRAG_SLOP + 1 })
+		await waitForCondition('a touch past the slop starts the session', () =>
+			first.hasAttribute('data-vn-dragging'),
+		)
+		expect(order.calls).toEqual([['start']])
+		expect(host.hasPointerCapture(press.pointerId)).toBe(true)
+		await sendTouch('touchMove', third, { x: 120, y: 36 })
+		await waitForCondition(
+			'the touch writes the slot edge',
+			() => fourth.getAttribute('data-vn-insert') === 'top',
+		)
+		expect(host.hasAttribute('data-vn-over')).toBe(true)
+		expect(first.getBoundingClientRect().toJSON()).toEqual(box)
+		// A finger that rests before it lifts starts no fling, and a later touch press that cancels a fling loses its tap.
+		await waitForDelay(150)
+		await sendTouch('touchEnd')
+		await waitForCondition('the touch release ends the session', () => ends.count === 1)
+		expect(readDragNames(host)).toEqual([
+			'Prepare labels',
+			'Pack boxes',
+			'Review orders',
+			'Book courier',
+			'Print invoices',
+			'Notify buyers',
+		])
+		expect(order.calls).toEqual([['start'], ['move'], ['end']])
+		expect(moves.calls[0]?.[0].detail).toEqual({
+			anchor: first,
+			members: [first],
+			source: host,
+			from: [0],
+			to: 2,
+			by: 'pointer',
+		})
+		expect(ends.calls[0]?.[0].detail).toEqual({ anchor: first, members: [first], outcome: 'moved' })
+		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+		expect(host.hasPointerCapture(press.pointerId)).toBe(false)
+		await expect.poll(() => host.nextElementSibling?.textContent).toBe('Moved to position 3 of 6')
+	} finally {
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('keeps a pen tap and a touch tap within the slop as clicks on the grip with no session', async () => {
+	const root = renderTouchList()
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const grip = requireValue(host.querySelector('button'))
+	const clicks = createRecorder<readonly [MouseEvent]>()
+	const starts = createRecorder<readonly [VeneerDragEventMap['start']]>()
+	root.addEventListener('click', clicks.handler)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, { on: { start: starts.handler } })
+	try {
+		await sendProtocol('Input.dispatchMouseEvent', {
+			type: 'mouseMoved',
+			...readProtocolPoint(grip, { x: 20, y: 20 }),
+			pointerType: 'pen',
+		})
+		await sendPen('mousePressed', grip)
+		await sendPen('mouseReleased', grip)
+		await waitForCondition('the pen tap clicks', () => clicks.count === 1)
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		await sendTouch('touchStart', grip)
+		await sendTouch('touchMove', grip, { x: 20, y: 20 + VENEER_DRAG_SLOP - 1 })
+		await sendTouch('touchEnd')
+		await waitForCondition('the touch tap within the slop clicks', () => clicks.count === 2)
+		expect(clicks.calls.map(([event]) => event.target)).toEqual([grip, grip])
+		expect(starts.count).toBe(0)
+		expect(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
+		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+		expect(host.nextElementSibling?.textContent).toBe('')
+	} finally {
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+		await releaseNativeDrag()
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('sets the slop at the touch click boundary of the browser in device-independent pixels', async () => {
+	const root = renderTouchList()
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const grip = requireValue(host.children[0]?.querySelector('button'))
+	const next = requireValue(host.children[1]?.querySelector('button'))
+	const clicks = createRecorder<readonly [MouseEvent]>()
+	root.addEventListener('click', clicks.handler)
+	// The browser measures its tap slop in the top-level page, where the runner may scale this frame.
+	const scale =
+		readProtocolPoint(grip, { x: 0, y: 1 }).y - readProtocolPoint(grip, { x: 0, y: 0 }).y
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	try {
+		for (const distance of [VENEER_DRAG_SLOP - 0.5, VENEER_DRAG_SLOP + 1]) {
+			await sendTouch('touchStart', grip, { x: 20, y: 2 })
+			await sendTouch('touchMove', grip, { x: 20, y: 2 + distance / scale })
+			await sendTouch('touchEnd')
+		}
+		await sendTouch('touchStart', next)
+		await sendTouch('touchEnd')
+		await waitForCondition('the taps deliver their clicks', () => clicks.count >= 2)
+		// Input arrives in order, so a click from the gesture past the slop precedes the click on the next grip.
+		expect(clicks.calls.map(([event]) => event.target)).toEqual([grip, next])
+	} finally {
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+		root.remove()
+	}
+})
+
+it('ends a touch session on touchCancel with moved false and releases the capture', async () => {
+	const root = renderTouchList()
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.children[0])
+	const third = requireValue(host.children[2])
+	const fourth = requireValue(host.children[3])
+	const grip = requireValue(first.querySelector('button'))
+	const moves = createRecorder<readonly [VeneerDragEventMap['move']]>()
+	const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const pointers = createRecorder<readonly [PointerEvent]>()
+	root.addEventListener('pointerdown', pointers.handler)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, { on: { move: moves.handler, end: ends.handler } })
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	try {
+		await sendTouch('touchStart', grip)
+		await sendTouch('touchMove', grip, { x: 20, y: 20 + VENEER_DRAG_SLOP + 1 })
+		await sendTouch('touchMove', third, { x: 120, y: 36 })
+		await waitForCondition(
+			'the touch writes the slot edge',
+			() => fourth.getAttribute('data-vn-insert') === 'top',
+		)
+		const press = requireValue(pointers.calls[0])[0]
+		expect(host.hasPointerCapture(press.pointerId)).toBe(true)
+		await sendTouch('touchCancel')
+		await waitForCondition('the touch cancel ends the session', () => ends.count === 1)
+		expect(ends.calls[0]?.[0].detail).toEqual({
+			anchor: first,
+			members: [first],
+			outcome: 'unchanged',
+		})
+		expect(moves.count).toBe(0)
+		expect(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
+		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+		expect(host.hasPointerCapture(press.pointerId)).toBe(false)
+		expect(host.nextElementSibling?.textContent).toBe('')
+	} finally {
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('refuses a touch grab on an aria-disabled item or outside a handle and leaves a prevented start uncaptured', async () => {
+	const root = renderTouchList('touch-action:none', 'touch-action:none')
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.children[0])
+	const second = requireValue(host.children[1])
+	const grip = requireValue(first.querySelector('button'))
+	const starts = createRecorder<readonly [VeneerDragEventMap['start']]>()
+	const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const pointers = createRecorder<readonly [PointerEvent]>()
+	const releases = createRecorder<readonly [PointerEvent]>()
+	root.addEventListener('pointerdown', pointers.handler)
+	root.addEventListener('pointerup', releases.handler)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, { on: { start: starts.handler, end: ends.handler } })
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	try {
+		first.setAttribute('aria-disabled', 'true')
+		for (const [target, point] of [
+			[grip, { x: 20, y: 20 }],
+			[second, { x: 160, y: 20 }],
+		] as const) {
+			await sendTouch('touchStart', target, point)
+			await sendTouch('touchMove', target, { x: point.x, y: point.y + VENEER_DRAG_SLOP + 1 })
+			await sendTouch('touchEnd')
+		}
+		await waitForCondition('both refused touches end', () => releases.count === 2)
+		expect(starts.count).toBe(0)
+		first.removeAttribute('aria-disabled')
+		host.addEventListener(VENEER_DRAG_EVENTS.start, (event) => event.preventDefault(), {
+			once: true,
+		})
+		await sendTouch('touchStart', grip)
+		await sendTouch('touchMove', grip, { x: 20, y: 20 + VENEER_DRAG_SLOP + 1 })
+		await waitForCondition('the admitted touch emits start', () => starts.count === 1)
+		const press = requireValue(pointers.calls[2])[0]
+		expect(host.hasPointerCapture(press.pointerId)).toBe(false)
+		await sendTouch('touchMove', second, { x: 120, y: 36 })
+		await sendTouch('touchEnd')
+		await waitForCondition('the prevented touch ends', () => releases.count === 3)
+		expect(starts.count).toBe(1)
+		expect(ends.count).toBe(0)
+		expect(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
+		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+	} finally {
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('ends a touch session on Escape and on a lost host capture with moved false', async () => {
+	const root = renderTouchList()
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.children[0])
+	const third = requireValue(host.children[2])
+	const fourth = requireValue(host.children[3])
+	const grip = requireValue(first.querySelector('button'))
+	const moves = createRecorder<readonly [VeneerDragEventMap['move']]>()
+	const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const pointers = createRecorder<readonly [PointerEvent]>()
+	const releases = createRecorder<readonly [PointerEvent]>()
+	root.addEventListener('pointerdown', pointers.handler)
+	document.addEventListener('pointerup', releases.handler)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, { on: { move: moves.handler, end: ends.handler } })
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	try {
+		for (const ending of ['Escape', 'capture']) {
+			await sendTouch('touchStart', grip)
+			await sendTouch('touchMove', grip, { x: 20, y: 20 + VENEER_DRAG_SLOP + 1 })
+			await sendTouch('touchMove', third, { x: 120, y: 36 })
+			await waitForCondition(
+				'the touch writes the slot edge',
+				() => fourth.getAttribute('data-vn-insert') === 'top',
+			)
+			const press = requireValue(pointers.calls.at(-1))[0]
+			if (ending === 'Escape') await userEvent.keyboard('{Escape}')
+			else host.releasePointerCapture(press.pointerId)
+			// The platform delivers a lost capture before the next pointer event.
+			await sendTouch('touchMove', third, { x: 120, y: 30 })
+			await waitForCondition(`${ending} ends the session`, () => ends.count === pointers.count)
+			expect(host.hasPointerCapture(press.pointerId)).toBe(false)
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+			await sendTouch('touchEnd')
+			await waitForCondition('the touch release arrives', () => releases.count === pointers.count)
+		}
+		expect(ends.calls.map(([event]) => event.detail)).toEqual([
+			{ anchor: first, members: [first], outcome: 'unchanged' },
+			{ anchor: first, members: [first], outcome: 'unchanged' },
+		])
+		expect(moves.count).toBe(0)
+		expect(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
+		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+	} finally {
+		document.removeEventListener('pointerup', releases.handler)
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('releases the capture and removes the session attributes when destroyed during a touch drag', async () => {
+	const root = renderTouchList()
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.children[0])
+	const second = requireValue(host.children[1])
+	const third = requireValue(host.children[2])
+	const fourth = requireValue(host.children[3])
+	const grip = requireValue(first.querySelector('button'))
+	const events = createRecorder<readonly [string]>()
+	const pointers = createRecorder<readonly [PointerEvent]>()
+	const releases = createRecorder<readonly [PointerEvent]>()
+	root.addEventListener('pointerdown', pointers.handler)
+	document.addEventListener('pointerup', releases.handler)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, {
+		on: {
+			move: () => events.handler('move'),
+			end: () => events.handler('end'),
+		},
+	})
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	try {
+		await sendTouch('touchStart', grip)
+		await sendTouch('touchMove', grip, { x: 20, y: 20 + VENEER_DRAG_SLOP + 1 })
+		await sendTouch('touchMove', third, { x: 120, y: 36 })
+		await waitForCondition(
+			'the touch writes the slot edge',
+			() => fourth.getAttribute('data-vn-insert') === 'top',
+		)
+		const press = requireValue(pointers.calls[0])[0]
+		expect(host.hasPointerCapture(press.pointerId)).toBe(true)
+		drag.destroy()
+		expect(host.hasPointerCapture(press.pointerId)).toBe(false)
+		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+		expect(root.querySelector('output')).toBeNull()
+		await sendTouch('touchMove', second, { x: 120, y: 10 })
+		await sendTouch('touchEnd')
+		await waitForCondition('the touch release arrives', () => releases.count === 1)
+		expect(events.count).toBe(0)
+		expect(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
+		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+	} finally {
+		document.removeEventListener('pointerup', releases.handler)
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it.each(DRAG_TOUCH_ACTIONS)(
+	'reads the page scroll during a vertical touch drag from $name',
+	async ({ grip: style, scrolled, names, moved }) => {
+		const root = renderTouchList(style)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+		const grip = requireValue(host.children[3]?.querySelector('button'))
+		const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+		const touches = createRecorder<readonly [TouchEvent]>()
+		root.addEventListener('touchend', touches.handler)
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		const drag = createVeneerDrag(host, { on: { end: ends.handler } })
+		scrollTo({ top: 0, behavior: 'instant' })
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		try {
+			expect(scrollY).toBe(0)
+			await sendTouch('touchStart', grip)
+			for (const step of [10, 20, 40, 80])
+				await sendTouch('touchMove', grip, { x: 20, y: 20 - step })
+			// A finger that rests before it lifts starts no fling, so no momentum scroll outlives the case.
+			await waitForDelay(150)
+			await sendTouch('touchEnd')
+			await waitForCondition('the touch ends', () => touches.count === 1)
+			await waitForCondition('the session ends', () => ends.count === moved.length)
+			expect(scrollY > 0).toBe(scrolled)
+			expect(readDragNames(host)).toEqual(names)
+			expect(ends.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual(moved)
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+		} finally {
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+			scrollTo({ top: 0, behavior: 'instant' })
+			drag.destroy()
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it('scrolls a scrollable host on each touch move in its edge zone and holds still while the touch rests', async () => {
+	const root = renderTouchList('touch-action:none', 'height:150px;overflow-y:auto')
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.children[0])
+	const grip = requireValue(first.querySelector('button'))
+	const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, { on: { end: ends.handler } })
+	scrollTo({ top: 0, behavior: 'instant' })
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	try {
+		expect(host.scrollHeight).toBeGreaterThan(host.clientHeight)
+		await sendTouch('touchStart', grip)
+		await sendTouch('touchMove', grip, { x: 20, y: 20 + VENEER_DRAG_SLOP + 1 })
+		await waitForCondition('a touch past the slop starts the session', () =>
+			first.hasAttribute('data-vn-dragging'),
+		)
+		expect(host.scrollTop).toBe(0)
+		await sendTouch('touchMove', host, { x: 120, y: 146 })
+		await waitForCondition('an edge-zone move scrolls the host', () => host.scrollTop > 0)
+		const stepped = host.scrollTop
+		await sendTouch('touchMove', host, { x: 120, y: 147 })
+		await waitForCondition(
+			'the next edge-zone move scrolls further',
+			() => host.scrollTop > stepped,
+		)
+		const held = host.scrollTop
+		await waitForDelay(100)
+		expect(host.scrollTop).toBe(held)
+		expect(scrollY).toBe(0)
+		await sendTouch('touchEnd')
+		await waitForCondition('the touch release ends the session', () => ends.count === 1)
+		expect(ends.calls[0]?.[0].detail).toEqual({ anchor: first, members: [first], outcome: 'moved' })
+		expect(host.firstElementChild).not.toBe(first)
+	} finally {
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+		scrollTo({ top: 0, behavior: 'instant' })
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('keeps host capture and withholds pointer events from other elements when a listener re-renders the items', async () => {
+	const root = renderTouchList()
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.children[0])
+	const beside = requireValue(root.querySelector('p'))
+	const grip = requireValue(first.querySelector('button'))
+	const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+	const pointers = createRecorder<readonly [PointerEvent]>()
+	const hovers = createRecorder<readonly [PointerEvent]>()
+	root.addEventListener('pointerdown', pointers.handler)
+	beside.addEventListener('pointermove', hovers.handler)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, { on: { end: ends.handler } })
+	host.addEventListener(VENEER_DRAG_EVENTS.start, () => host.append(...Array.from(host.children)), {
+		once: true,
+	})
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	try {
+		await sendTouch('touchStart', grip)
+		await sendTouch('touchMove', grip, { x: 20, y: 20 + VENEER_DRAG_SLOP + 1 })
+		await waitForCondition('the touch over the host marks it', () =>
+			host.hasAttribute('data-vn-over'),
+		)
+		const press = requireValue(pointers.calls[0])[0]
+		await sendTouch('touchMove', beside, { x: 40, y: 100 })
+		await sendTouch('touchMove', beside, { x: 40, y: 120 })
+		await waitForCondition(
+			'the touch beside the host clears its over state',
+			() => !host.hasAttribute('data-vn-over'),
+		)
+		expect(host.hasPointerCapture(press.pointerId)).toBe(true)
+		expect(hovers.count).toBe(0)
+		await sendTouch('touchEnd')
+		await waitForCondition('the touch release ends the session', () => ends.count === 1)
+		expect(ends.calls[0]?.[0].detail).toEqual({
+			anchor: first,
+			members: [first],
+			outcome: 'unchanged',
+		})
+		expect(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
+		expect(host.hasPointerCapture(press.pointerId)).toBe(false)
+	} finally {
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('prevents a native dragstart while a touch session is armed and then completes the touch move', async () => {
+	const root = renderTouchList()
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.children[0])
+	const third = requireValue(host.children[2])
+	const grip = requireValue(first.querySelector('button'))
+	const order = createRecorder<readonly [string]>()
+	const pointers = createRecorder<readonly [PointerEvent]>()
+	root.addEventListener('pointerdown', pointers.handler)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, {
+		on: {
+			start: () => order.handler('start'),
+			move: () => order.handler('move'),
+			end: () => order.handler('end'),
+		},
+	})
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	try {
+		await sendTouch('touchStart', grip)
+		await waitForCondition('the touch press arrives', () => pointers.count === 1)
+		const native = createDragEvent('dragstart')
+		grip.dispatchEvent(native)
+		expect(native.defaultPrevented).toBe(true)
+		expect(order.count).toBe(0)
+		expect(first.hasAttribute('data-vn-dragging')).toBe(false)
+		await sendTouch('touchMove', grip, { x: 20, y: 20 + VENEER_DRAG_SLOP + 1 })
+		await sendTouch('touchMove', third, { x: 120, y: 36 })
+		await sendTouch('touchEnd')
+		await waitForCondition('the touch release ends the session', () => order.count === 3)
+		expect(order.calls).toEqual([['start'], ['move'], ['end']])
+		expect(host.children[2]).toBe(first)
+	} finally {
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('reorders by pen and prevents a competing native dragstart', async () => {
+	const root = renderTouchList()
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.children[0])
+	const third = requireValue(host.children[2])
+	const fourth = requireValue(host.children[3])
+	const grip = requireValue(first.querySelector('button'))
+	const order = createRecorder<readonly [string]>()
+	const moves = createRecorder<readonly [VeneerDragEventMap['move']]>()
+	const natives = createRecorder<readonly [DragEvent]>()
+	root.addEventListener('dragstart', natives.handler)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, {
+		on: {
+			start: () => order.handler('start'),
+			move: (event) => {
+				order.handler('move')
+				moves.handler(event)
+			},
+			end: () => order.handler('end'),
+		},
+	})
+	try {
+		await sendPen('mousePressed', grip)
+		// Keep refusal non-vacuous on hosts whose pen gesture emits only pointer events.
+		const native = createDragEvent('dragstart')
+		grip.dispatchEvent(native)
+		expect(native.defaultPrevented).toBe(true)
+		for (const step of [4, 10, VENEER_DRAG_SLOP + 1])
+			await sendPen('mouseMoved', grip, { x: 20, y: 20 + step })
+		await waitForCondition('a pen past the slop starts the session', () =>
+			first.hasAttribute('data-vn-dragging'),
+		)
+		await sendPen('mouseMoved', third, { x: 120, y: 36 })
+		await waitForCondition(
+			'the pen writes the slot edge',
+			() => fourth.getAttribute('data-vn-insert') === 'top',
+		)
+		await sendPen('mouseReleased', third, { x: 120, y: 36 })
+		await waitForCondition('the pen release ends the session', () => order.count === 3)
+		expect(order.calls).toEqual([['start'], ['move'], ['end']])
+		expect(moves.calls[0]?.[0].detail).toEqual({
+			anchor: first,
+			members: [first],
+			source: host,
+			from: [0],
+			to: 2,
+			by: 'pointer',
+		})
+		expect(natives.count).toBeGreaterThan(0)
+		expect(natives.calls.every(([event]) => event.defaultPrevented)).toBe(true)
+		const browser = await sendProtocol('Browser.getVersion')
+		console.info(
+			'Pen dragstart reading',
+			JSON.stringify({
+				browser: readCDPField(browser, ['product']),
+				trusted: natives.calls.filter(([event]) => event.isTrusted).length,
+				competing: natives.calls.filter(([event]) => !event.isTrusted).length,
+			}),
+		)
+		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+	} finally {
+		await releaseNativeDrag()
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('leaves the mouse on the native drag path without pointer capture', async () => {
+	const root = renderTouchList()
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.children[0])
+	const third = requireValue(host.children[2])
+	const fourth = requireValue(host.children[3])
+	const grip = requireValue(first.querySelector('button'))
+	const moves = createRecorder<readonly [VeneerDragEventMap['move']]>()
+	const pointers = createRecorder<readonly [PointerEvent]>()
+	const natives = createRecorder<readonly [DragEvent]>()
+	root.addEventListener('pointerdown', pointers.handler)
+	root.addEventListener('dragstart', natives.handler)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	const drag = createVeneerDrag(host, { on: { move: moves.handler } })
+	try {
+		await startNativeDrag(grip)
+		await waitForCondition('the native drag marks the item', () =>
+			first.hasAttribute('data-vn-dragging'),
+		)
+		const press = requireValue(pointers.calls[0])[0]
+		expect(press.pointerType).toBe('mouse')
+		expect(host.hasPointerCapture(press.pointerId)).toBe(false)
+		expect(natives.calls.map(([event]) => event.defaultPrevented)).toEqual([false])
+		await moveNativeDrag(third, { x: 120, y: 36 })
+		await waitForCondition(
+			'the native drag writes the slot edge',
+			() => fourth.getAttribute('data-vn-insert') === 'top',
+		)
+		await sendProtocol('Input.dispatchMouseEvent', {
+			type: 'mouseReleased',
+			...readProtocolPoint(third, { x: 120, y: 36 }),
+			button: 'left',
+			buttons: 0,
+			clickCount: 1,
+		})
+		await waitForCondition('the native drop moves the item', () => moves.count === 1)
+		expect(moves.calls[0]?.[0].detail.by).toBe('pointer')
+		expect(host.children[2]).toBe(first)
+	} finally {
+		await releaseNativeDrag()
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})

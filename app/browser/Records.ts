@@ -1,7 +1,11 @@
 import type { TableInterface, TableRow } from '@orkestrel/table'
-import type { ConfirmInterface, ResizerInterface, VeneerTableInterface } from '@src/browser'
+import type {
+	VeneerConfirmInterface,
+	VeneerResizerInterface,
+	VeneerTableInterface,
+} from '@src/browser'
 import { createTable } from '@orkestrel/table'
-import { createConfirm, createResizer, createVeneerTable } from '@src/browser'
+import { createVeneerConfirm, createVeneerResizer, createVeneerTable } from '@src/browser'
 import { RECORD_ROWS, RECORD_SCHEMA } from './constants.js'
 import { renderRecordDetail, renderRecordRow } from './helpers.js'
 import { RECORDS_TEMPLATE } from './templates.js'
@@ -18,8 +22,8 @@ export class Records {
 	readonly #host: HTMLElement
 	readonly #document: TableInterface
 	readonly #binding: VeneerTableInterface
-	readonly #resizer: ResizerInterface
-	readonly #confirm: ConfirmInterface
+	readonly #resizer: VeneerResizerInterface
+	readonly #confirm: VeneerConfirmInterface
 	readonly #lifetime = new AbortController()
 	#undo: readonly TableRow[] | undefined
 	// The status sentence an armed Reset replaced, which returns when it disarms.
@@ -75,9 +79,9 @@ export class Records {
 				on: { render: () => this.#pager() },
 			},
 		})
-		this.#resizer = createResizer(table)
+		this.#resizer = createVeneerResizer(table)
 		const warning = 'Reset drops your reviews. Choose Confirm to reset.'
-		this.#confirm = createConfirm(reset, {
+		this.#confirm = createVeneerConfirm(reset, {
 			when: () => this.#changed(),
 			on: {
 				arm: () => {

@@ -1,5 +1,5 @@
 import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { createVeneer, Registry } from '@src/browser'
+import { createVeneer, VeneerRegistry } from '@src/browser'
 import { createRemotePlugin } from '@app/browser'
 import markup from '../../../../app/browser/sections/remote-suggestions.html?raw'
 import { userEvent } from 'vitest/browser'
@@ -12,7 +12,7 @@ describe('Remote', () => {
 		document.body.append(root)
 		const scope = createVeneer(root, { plugins: [createRemotePlugin()] })
 		const host = requireValue(root.querySelector<HTMLElement>('[data-remote-suggestions]'))
-		const remote = requireValue(new Registry(document).component(createRemotePlugin(), host))
+		const remote = requireValue(new VeneerRegistry(document).component(createRemotePlugin(), host))
 		const input = requireValue(host.querySelector('input'))
 		const listbox = requireValue(host.querySelector('[role="listbox"]'))
 		// The feedback sits beside the host, outside the box the popup anchors to.
@@ -35,7 +35,7 @@ describe('Remote', () => {
 			expect(remote.destroyed).toBe(true)
 			await waitForDelay(1900)
 			expect(listbox.children).toHaveLength(2)
-			expect(new Registry(document).component(createRemotePlugin(), host)).toBeUndefined()
+			expect(new VeneerRegistry(document).component(createRemotePlugin(), host)).toBeUndefined()
 		} finally {
 			scope.destroy()
 			root.remove()

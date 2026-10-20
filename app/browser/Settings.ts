@@ -1,9 +1,9 @@
 import type { FormInterface, FormSubmission } from '@orkestrel/form'
-import type { ConfirmInterface, VeneerFormInterface } from '@src/browser'
+import type { VeneerConfirmInterface, VeneerFormInterface } from '@src/browser'
 import type { PreferenceRecord, SettingsOptions, SettingsPane, SettingsState } from './types.js'
 import template from './sections/settings.html?raw'
 import { Form } from '@orkestrel/form'
-import { createConfirm, createVeneerForm } from '@src/browser'
+import { createVeneerConfirm, createVeneerForm } from '@src/browser'
 import { PREFERENCES_ID, PREFERENCES_SCHEMA, SETTINGS_PANES } from './constants.js'
 import { PreferenceError } from './errors.js'
 import { createIcon } from './factories.js'
@@ -26,9 +26,9 @@ export class Settings {
 	#fields: HTMLFieldSetElement
 	#status: HTMLElement
 	#spinner: HTMLElement
-	#discard: ConfirmInterface
-	#reloads: readonly ConfirmInterface[]
-	#reset: ConfirmInterface
+	#discard: VeneerConfirmInterface
+	#reloads: readonly VeneerConfirmInterface[]
+	#reset: VeneerConfirmInterface
 	#panes: ReadonlyMap<SettingsPane, HTMLElement>
 	#pane: SettingsPane = 'rest'
 	#editing: HTMLElement | undefined
@@ -83,18 +83,18 @@ export class Settings {
 		this.#spinner = spinner
 		this.#panes = panes
 		// Each armed or disarmed gate renders, so the status reads the armed gate's consequence.
-		this.#discard = createConfirm(discard, {
+		this.#discard = createVeneerConfirm(discard, {
 			on: { arm: () => this.#render(), disarm: () => this.#render() },
 		})
 		this.#reloads = Array.from(
 			content.querySelectorAll<HTMLButtonElement>('button[data-settings-reload]'),
 			(button) =>
-				createConfirm(button, {
+				createVeneerConfirm(button, {
 					when: () => this.#document?.dirty === true,
 					on: { arm: () => this.#render(), disarm: () => this.#render() },
 				}),
 		)
-		this.#reset = createConfirm(recover)
+		this.#reset = createVeneerConfirm(recover)
 		this.#preferences = new Preferences(options.database)
 		fields.addEventListener(
 			'focusin',

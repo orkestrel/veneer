@@ -1,0 +1,864 @@
+import type { VeneerCopierEventMap } from '@src/browser'
+import { createRecorder, requireValue, waitForCondition, waitForEvent } from '@orkestrel/test'
+import {
+	parkPointer,
+	render,
+	sendProtocol,
+	readProtocolPoint,
+	readAccessibilityNode,
+} from '@orkestrel/test/browser'
+import {
+	VENEER_COPIER_EVENTS,
+	createVeneerCopier,
+	createVeneerCopierPlugin,
+	VeneerRegistry,
+	BootstrapTrap,
+} from '@src/browser'
+import { userEvent } from 'vitest/browser'
+import { describe, expect, it } from 'vitest'
+import 'bootstrap/dist/css/bootstrap.css'
+
+describe('Copier', () => {
+	it('keeps every overlapping result while only the last attempt fills feedback', async () => {
+		const root = render(
+			'<pre id="overlap-host">Dispatch note</pre><button id="overlap-first" command="--copy" commandfor="overlap-host">First copy</button><output for="overlap-first"></output><button id="overlap-last" command="--copy" commandfor="overlap-host">Last copy</button><output for="overlap-last"></output>',
+		)
+		const host = requireValue(root.querySelector('pre'))
+		const first = requireValue(root.querySelector<HTMLButtonElement>('#overlap-first'))
+		const last = requireValue(root.querySelector<HTMLButtonElement>('#overlap-last'))
+		const results = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+		const copier = createVeneerCopier(host, { on: { result: results.handler } })
+		try {
+			await userEvent.click(first)
+			await Promise.all([copier.copy(first), copier.copy(last)])
+			expect(results.count).toBe(2)
+			expect(root.querySelector('output[for="overlap-first"]')?.textContent).toBe('')
+			expect(root.querySelector('output[for="overlap-last"]')?.textContent).toBe('Copied')
+		} finally {
+			copier.destroy()
+			root.remove()
+		}
+	})
+	it('fills the invoking output after clearing repeat feedback and expires the copied hook', async () => {
+		const root = render(
+			'<pre id="feedback-host">Dispatch note</pre><button id="feedback-copy" command="--copy" commandfor="feedback-host">Copy note</button><output for="feedback-copy">Earlier feedback</output><output for="another-copy">Keep this</output>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('pre'))
+		const button = requireValue(root.querySelector('button'))
+		const output = requireValue(root.querySelector('output'))
+		const mutations = createRecorder<readonly [readonly MutationRecord[]]>()
+		const observer = new MutationObserver((records) => mutations.handler(records))
+		const copier = createVeneerCopier(host, {
+			duration: 30,
+			describe: (error) => (error ? error.name : 'Note copied'),
+		})
+		try {
+			observer.observe(output, { childList: true })
+			await userEvent.click(button)
+			await copier.copy(button)
+			expect(output.value).toBe('Note copied')
+			expect(button.hasAttribute('data-vn-copied')).toBe(true)
+			await copier.copy(button)
+			expect(output.value).toBe('Note copied')
+			const records = [...mutations.calls.flatMap(([batch]) => batch), ...observer.takeRecords()]
+			expect(
+				records.some((record) => record.removedNodes.length > 0 && record.addedNodes.length === 0),
+			).toBe(true)
+			expect(root.querySelector('output[for="another-copy"]')?.textContent).toBe('Keep this')
+			await waitForCondition('copied hook expires', () => !button.hasAttribute('data-vn-copied'))
+		} finally {
+			observer.disconnect()
+			copier.destroy()
+			root.remove()
+		}
+	})
+
+	it('labels each invoking button with the success word in its success paint until the duration ends', async () => {
+		const root = render(
+			'<pre id="paint-host">Dispatch note</pre><button id="paint-outline" class="btn btn-sm btn-outline-secondary" command="--copy" commandfor="paint-host"><svg aria-hidden="true" width="16" height="16"></svg> Copy note</button><button id="paint-fill" class="btn btn-primary" command="--copy" commandfor="paint-host">Copy<span class="visually-hidden"> link</span></button><button id="paint-icon" class="btn btn-outline-secondary" command="--copy" commandfor="paint-host"><svg aria-hidden="true" width="16" height="16"></svg><span class="visually-hidden">Copy number</span></button><button id="paint-item" class="dropdown-item" command="--copy" commandfor="paint-host">Copy</button><button id="paint-option" role="option" class="btn btn-outline-secondary" command="--copy" commandfor="paint-host">Copy the note</button>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('pre'))
+		const [outline, fill, icon, item, option] = Array.from(root.querySelectorAll('button'))
+		if (!outline || !fill || !icon || !item || !option) throw new Error('Missing copy buttons')
+		const resting = new Map(
+			[outline, fill, icon, item].map((button) => [
+				button,
+				{ nodes: Array.from(button.childNodes), classes: button.className },
+			]),
+		)
+		const widths = new Map(
+			[outline, fill, icon, item].map((button) => [button, button.getBoundingClientRect().width]),
+		)
+		const copier = createVeneerCopier(host, { duration: 80, describe: () => 'Copied' })
+		try {
+			await userEvent.click(host)
+			for (const button of [outline, fill, icon, item, option]) await copier.copy(button)
+			// An option names its action, so it keeps its label and paint; its output reports the copy.
+			expect(option.textContent).toBe('Copy the note')
+			expect(option.className).toBe('btn btn-outline-secondary')
+			expect(option.hasAttribute('data-vn-copied')).toBe(false)
+			expect(outline.textContent).toBe(' Copied')
+			expect(outline.firstElementChild?.tagName.toLowerCase()).toBe('svg')
+			expect(outline.className).toBe('btn btn-sm btn-outline-success')
+			expect(fill.textContent).toBe('Copied')
+			expect(fill.className).toBe('btn btn-success')
+			expect(icon.firstElementChild?.tagName.toLowerCase()).toBe('svg')
+			expect(icon.querySelector('.visually-hidden')?.textContent).toBe('Copied')
+			expect(icon.className).toBe('btn btn-outline-success')
+			expect(item.textContent).toBe('Copied')
+			expect(item.className).toBe('dropdown-item')
+			for (const button of [outline, fill, icon, item]) {
+				expect(button.hasAttribute('data-vn-copied')).toBe(true)
+				expect(button.getBoundingClientRect().width).toBeGreaterThanOrEqual(
+					requireValue(widths.get(button)) - 0.5,
+				)
+			}
+			await waitForCondition('every button rests again', () =>
+				[outline, fill, icon, item].every((button) => !button.hasAttribute('data-vn-copied')),
+			)
+			for (const [button, rest] of resting) {
+				expect(Array.from(button.childNodes)).toEqual(rest.nodes)
+				expect(button.className).toBe(rest.classes)
+				expect(button.hasAttribute('style')).toBe(false)
+			}
+		} finally {
+			copier.destroy()
+			root.remove()
+			await parkPointer()
+		}
+	})
+
+	it('keeps success feedback off for a zero duration and restores an armed label on destroy', async () => {
+		const root = render(
+			'<pre id="quiet-host">Dispatch note</pre><button id="quiet-copy" class="btn btn-outline-secondary" command="--copy" commandfor="quiet-host">Copy</button>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('pre'))
+		const button = requireValue(root.querySelector('button'))
+		const quiet = createVeneerCopier(host, { duration: 0 })
+		try {
+			await userEvent.click(host)
+			await quiet.copy(button)
+			expect(button.textContent).toBe('Copy')
+			expect(button.hasAttribute('data-vn-copied')).toBe(false)
+		} finally {
+			quiet.destroy()
+		}
+		const lasting = createVeneerCopier(host)
+		try {
+			await lasting.copy(button)
+			expect(button.textContent).toBe('Copied')
+			expect(button.className).toBe('btn btn-outline-success')
+			lasting.destroy()
+			expect(button.textContent).toBe('Copy')
+			expect(button.className).toBe('btn btn-outline-secondary')
+			expect(button.hasAttribute('data-vn-copied')).toBe(false)
+		} finally {
+			lasting.destroy()
+			root.remove()
+			await parkPointer()
+		}
+	})
+
+	it('restores the resting label after a button moves between two copiers within the success window', async () => {
+		const root = render(
+			'<pre id="move-first">First note</pre><pre id="move-second">Second note</pre><button id="move-copy" class="btn btn-outline-secondary" command="--copy" commandfor="move-first">Copy</button>',
+		)
+		document.body.append(root)
+		const [first, second] = Array.from(root.querySelectorAll('pre'))
+		const button = requireValue(root.querySelector('button'))
+		if (!first || !second) throw new Error('Missing copy hosts')
+		const one = createVeneerCopier(first, { duration: 150 })
+		const two = createVeneerCopier(second, { duration: 150 })
+		try {
+			await userEvent.click(first)
+			await one.copy(button)
+			expect(button.textContent).toBe('Copied')
+			button.setAttribute('commandfor', 'move-second')
+			await two.copy(button)
+			await waitForCondition(
+				'both success windows end',
+				() => !button.hasAttribute('data-vn-copied'),
+			)
+			expect(button.textContent).toBe('Copy')
+			expect(button.className).toBe('btn btn-outline-secondary')
+			expect(button.hasAttribute('style')).toBe(false)
+		} finally {
+			one.destroy()
+			two.destroy()
+			root.remove()
+			await parkPointer()
+		}
+	})
+
+	it('names a labeled button by the success word while it shows and returns its label after', async () => {
+		const root = render(
+			'<pre id="name-host">Tracking note</pre><button id="name-copy" class="btn btn-outline-secondary" aria-label="Copy tracking number" command="--copy" commandfor="name-host">Copy</button><span id="name-by">Copy by reference</span><button id="name-linked" class="btn btn-outline-secondary" aria-labelledby="name-by" command="--copy" commandfor="name-host">Copy</button>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('pre'))
+		const labeled = requireValue(root.querySelector<HTMLButtonElement>('#name-copy'))
+		const linked = requireValue(root.querySelector<HTMLButtonElement>('#name-linked'))
+		const copier = createVeneerCopier(host, { duration: 150 })
+		try {
+			await userEvent.click(host)
+			expect((await readAccessibilityNode(labeled)).name).toBe('Copy tracking number')
+			await copier.copy(labeled)
+			await copier.copy(linked)
+			expect((await readAccessibilityNode(labeled)).name).toBe('Copied')
+			expect((await readAccessibilityNode(linked)).name).toBe('Copied')
+			await waitForCondition(
+				'success windows end',
+				() => !labeled.hasAttribute('data-vn-copied') && !linked.hasAttribute('data-vn-copied'),
+			)
+			expect(labeled.getAttribute('aria-label')).toBe('Copy tracking number')
+			expect(linked.getAttribute('aria-labelledby')).toBe('name-by')
+			expect((await readAccessibilityNode(labeled)).name).toBe('Copy tracking number')
+			expect((await readAccessibilityNode(linked)).name).toBe('Copy by reference')
+		} finally {
+			copier.destroy()
+			root.remove()
+			await parkPointer()
+		}
+	})
+
+	it('keeps a button whose text hides below sm icon-only while success shows', async () => {
+		const frame = document.createElement('iframe')
+		frame.style.width = '360px'
+		document.body.append(frame)
+		const target = requireValue(frame.contentDocument)
+		for (const sheet of document.querySelectorAll('style, link[rel="stylesheet"]'))
+			target.head.append(sheet.cloneNode(true))
+		target.body.innerHTML =
+			'<pre id="narrow-host">Narrow note</pre><button id="narrow-copy" class="btn btn-outline-secondary" command="--copy" commandfor="narrow-host"><svg aria-hidden="true" width="16" height="16"></svg><span class="d-none d-sm-inline">Copy</span></button>'
+		const host = requireValue(target.querySelector('pre'))
+		const button = requireValue(target.querySelector('button'))
+		const copier = createVeneerCopier(host, { duration: 150 })
+		try {
+			expect(requireValue(button.querySelector('span')).checkVisibility()).toBe(false)
+			await userEvent.click(frame)
+			await copier.copy(button)
+			expect(button.hasAttribute('data-vn-copied')).toBe(true)
+			expect(button.querySelector('svg')).not.toBeNull()
+			const word = requireValue(button.querySelector('.visually-hidden'))
+			expect(word.textContent).toBe('Copied')
+			expect(
+				Array.from(button.childNodes).some(
+					(node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim() !== '',
+				),
+			).toBe(false)
+		} finally {
+			copier.destroy()
+			frame.remove()
+			await parkPointer()
+		}
+	})
+
+	it('writes a named clipboard failure as an alert and restores its authored role', async () => {
+		const frame = document.createElement('iframe')
+		frame.allow = "clipboard-write 'none'"
+		frame.srcdoc =
+			'<pre id="denied-host">Denied text</pre><button id="denied-copy" command="--copy" commandfor="denied-host">Copy</button><output for="denied-copy" role="status"></output>'
+		const loaded = waitForEvent<readonly [Event]>((listener) => {
+			frame.addEventListener('load', listener)
+			return () => frame.removeEventListener('load', listener)
+		}, 'denied feedback frame loads')
+		document.body.append(frame)
+		await loaded
+		const root = requireValue(frame.contentDocument)
+		const host = requireValue(root.querySelector('pre'))
+		const button = requireValue(root.querySelector('button'))
+		const output = requireValue(root.querySelector('output'))
+		const copier = createVeneerCopier(host)
+		try {
+			await copier.copy(button)
+			expect(output.value).toBe('Clipboard access was denied. Select and copy the text instead.')
+			expect(output.getAttribute('role')).toBe('alert')
+			expect(button.textContent).toBe('Copy')
+			expect(button.hasAttribute('data-vn-copied')).toBe(false)
+			copier.destroy()
+			expect(output.getAttribute('role')).toBe('status')
+		} finally {
+			copier.destroy()
+			frame.remove()
+		}
+	})
+	it('copies through the selection fallback inside an active focus trap', async () => {
+		const frame = document.createElement('iframe')
+		frame.style.border = '0'
+		frame.srcdoc =
+			'<div id="panel" tabindex="-1"><pre>Trapped copy</pre><button>Copy</button></div><p>Outside the panel</p>'
+		const loaded = waitForEvent<readonly [Event]>((listener) => {
+			frame.addEventListener('load', listener)
+			return () => frame.removeEventListener('load', listener)
+		}, 'trapped copy frame loads')
+		document.body.append(frame)
+		await loaded
+		const root = requireValue(frame.contentDocument)
+		const realm = requireValue(root.defaultView)
+		Object.defineProperty(realm.navigator, 'clipboard', { value: undefined, configurable: true })
+		const panel = requireValue(root.querySelector<HTMLElement>('#panel'))
+		const host = requireValue(root.querySelector('pre'))
+		const button = requireValue(root.querySelector('button'))
+		const trap = new BootstrapTrap(panel)
+		const results = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+		const copier = createVeneerCopier(host, { on: { result: results.handler } })
+		button.addEventListener('click', () => void copier.copy())
+		const paste = document.createElement('textarea')
+		paste.setAttribute('aria-label', 'Paste trapped copy')
+		document.body.append(paste)
+		try {
+			await userEvent.click(paste)
+			await navigator.clipboard.writeText('Stale clipboard')
+			trap.activate()
+			const point = readProtocolPoint(button, { x: 10, y: 10 })
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mousePressed',
+				...point,
+				button: 'left',
+				buttons: 1,
+				clickCount: 1,
+			})
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...point,
+				button: 'left',
+				buttons: 0,
+				clickCount: 1,
+			})
+			await waitForCondition('trapped copy result', () => results.count === 1)
+			expect(results.calls[0]?.[0].detail).toEqual({ text: 'Trapped copy' })
+			await userEvent.click(paste)
+			await userEvent.keyboard('{Control>}v{/Control}')
+			expect(paste.value).toBe('Trapped copy')
+		} finally {
+			trap.destroy()
+			copier.destroy()
+			paste.remove()
+			frame.remove()
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+		}
+	})
+
+	it('reports refusal when a page copy listener cancels the selection fallback', async () => {
+		const frame = document.createElement('iframe')
+		frame.style.border = '0'
+		frame.srcdoc =
+			'<pre id="copy-host">withheld text</pre><button commandfor="copy-host" command="--copy">Copy</button>'
+		const loaded = waitForEvent<readonly [Event]>((listener) => {
+			frame.addEventListener('load', listener)
+			return () => frame.removeEventListener('load', listener)
+		}, 'canceled copy frame loads')
+		document.body.append(frame)
+		await loaded
+		const root = requireValue(frame.contentDocument)
+		const realm = requireValue(root.defaultView)
+		Object.defineProperty(realm.navigator, 'clipboard', { value: undefined, configurable: true })
+		root.addEventListener('copy', (event) => event.preventDefault())
+		const host = requireValue(root.querySelector('pre'))
+		const button = requireValue(root.querySelector('button'))
+		const results = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+		const copier = createVeneerCopier(host, { on: { result: results.handler } })
+		button.addEventListener('click', () => void copier.copy())
+		const paste = document.createElement('textarea')
+		paste.setAttribute('aria-label', 'Paste canceled copy')
+		document.body.append(paste)
+		try {
+			await userEvent.click(paste)
+			await navigator.clipboard.writeText('Stale clipboard')
+			const point = readProtocolPoint(button, { x: 10, y: 10 })
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mousePressed',
+				...point,
+				button: 'left',
+				buttons: 1,
+				clickCount: 1,
+			})
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...point,
+				button: 'left',
+				buttons: 0,
+				clickCount: 1,
+			})
+			await waitForCondition('canceled copy result', () => results.count === 1)
+			const detail = requireValue(results.calls[0]?.[0].detail)
+			expect(detail.error).toBeInstanceOf(realm.DOMException)
+			expect(detail.error?.name).toBe('NotSupportedError')
+			await userEvent.click(paste)
+			await userEvent.keyboard('{Control>}v{/Control}')
+			expect(paste.value).not.toBe('withheld text')
+		} finally {
+			copier.destroy()
+			paste.remove()
+			frame.remove()
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+		}
+	})
+
+	it('copies a rejected write on a real click and restores the frame selection', async () => {
+		const frame = document.createElement('iframe')
+		frame.style.border = '0'
+		frame.srcdoc =
+			'<pre>Fallback α\nsecond line</pre><p>Keep this selection</p><button>Copy</button>'
+		const loaded = waitForEvent<readonly [Event]>((listener) => {
+			frame.addEventListener('load', listener)
+			return () => frame.removeEventListener('load', listener)
+		}, 'fallback frame loads')
+		document.body.append(frame)
+		await loaded
+		const root = requireValue(frame.contentDocument)
+		const realm = requireValue(root.defaultView)
+		const rejection = new realm.DOMException(
+			'Clipboard write denied by the platform',
+			'NotAllowedError',
+		)
+		const writes = createRecorder<readonly [string, boolean]>()
+		// Desktop grants activated writes; this frame supplies the platform's denied-write boundary.
+		Object.defineProperty(realm.navigator.clipboard, 'writeText', {
+			value: (text: string) => {
+				writes.handler(text, realm.navigator.userActivation.isActive)
+				return Promise.reject(rejection)
+			},
+			configurable: true,
+		})
+		const host = requireValue(root.querySelector('pre'))
+		const button = requireValue(root.querySelector('button'))
+		const selected = requireValue(root.querySelector('p')?.firstChild)
+		const selection = requireValue(root.getSelection())
+		const results = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+		const copier = createVeneerCopier(host, { on: { result: results.handler } })
+		button.addEventListener('click', () => void copier.copy())
+		const paste = document.createElement('textarea')
+		paste.setAttribute('aria-label', 'Paste fallback result')
+		document.body.append(paste)
+		try {
+			button.focus()
+			selection.setBaseAndExtent(selected, 14, selected, 5)
+			const before = selection.toString()
+			const markup = root.documentElement.outerHTML
+			const point = readProtocolPoint(button, { x: 10, y: 10 })
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mousePressed',
+				...point,
+				button: 'left',
+				buttons: 1,
+				clickCount: 1,
+			})
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...point,
+				button: 'left',
+				buttons: 0,
+				clickCount: 1,
+			})
+			await waitForCondition('fallback copy result', () => results.count === 1)
+			expect(writes.calls).toEqual([['Fallback α\nsecond line', true]])
+			console.info('Fallback rejection:', rejection.name, rejection.message)
+			expect(results.calls[0]?.[0].detail).toEqual({ text: 'Fallback α\nsecond line' })
+			expect(selection.toString()).toBe(before)
+			expect(selection.anchorNode).toBe(selected)
+			expect(selection.anchorOffset).toBe(14)
+			expect(selection.focusNode).toBe(selected)
+			expect(selection.focusOffset).toBe(5)
+			expect(root.activeElement).toBe(button)
+			expect(root.documentElement.outerHTML).toBe(markup)
+			await userEvent.click(paste)
+			await userEvent.keyboard('{Control>}v{/Control}')
+			expect(paste.value).toBe('Fallback α\nsecond line')
+		} finally {
+			copier.destroy()
+			paste.remove()
+			frame.remove()
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+		}
+	})
+
+	it('reports the platform write rejection after transient activation expires', async () => {
+		const frame = document.createElement('iframe')
+		frame.allow = "clipboard-write 'none'"
+		frame.srcdoc = '<pre>Denied after activation</pre>'
+		const loaded = waitForEvent<readonly [Event]>((listener) => {
+			frame.addEventListener('load', listener)
+			return () => frame.removeEventListener('load', listener)
+		}, 'expired activation frame loads')
+		document.body.append(frame)
+		await loaded
+		const root = requireValue(frame.contentDocument)
+		const realm = requireValue(root.defaultView)
+		const host = requireValue(root.querySelector('pre'))
+		const results = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+		const copier = createVeneerCopier(host, { on: { result: results.handler } })
+		try {
+			frame.focus()
+			expect(root.hasFocus()).toBe(true)
+			const rejection: unknown = await realm.navigator.clipboard
+				.writeText('Platform rejection probe')
+				.catch((error: unknown) => error)
+			expect(rejection).toBeInstanceOf(realm.DOMException)
+			if (!(rejection instanceof realm.DOMException)) throw new Error('Missing platform rejection')
+			expect(rejection.name).toBe('NotAllowedError')
+			await userEvent.click(frame)
+			expect(realm.navigator.userActivation.isActive).toBe(true)
+			// Chromium's activation window lasts 5 seconds; the budget also permits scheduling delay.
+			await waitForCondition(
+				'transient activation expires',
+				() => !realm.navigator.userActivation.isActive,
+				{ budget: 10000 },
+			)
+			await copier.copy()
+			expect(results.count).toBe(1)
+			expect(results.calls[0]?.[0].detail.text).toBe('Denied after activation')
+			const error = results.calls[0]?.[0].detail.error
+			expect(error).toBeInstanceOf(realm.DOMException)
+			expect(error?.name).toBe('NotAllowedError')
+			expect(error?.message).toBe(rejection.message)
+			expect(error?.message).not.toBe('The clipboard needs a secure context')
+			expect(root.querySelector('textarea')).toBeNull()
+		} finally {
+			copier.destroy()
+			frame.remove()
+		}
+	})
+
+	it('leaves the document untouched when the write rejects after transient activation expires', async () => {
+		const frame = document.createElement('iframe')
+		frame.allow = "clipboard-write 'none'"
+		frame.srcdoc = '<pre>Denied after activation</pre><button>Keep focus</button>'
+		const loaded = waitForEvent<readonly [Event]>((listener) => {
+			frame.addEventListener('load', listener)
+			return () => frame.removeEventListener('load', listener)
+		}, 'untouched document frame loads')
+		document.body.append(frame)
+		await loaded
+		const root = requireValue(frame.contentDocument)
+		const realm = requireValue(root.defaultView)
+		const host = requireValue(root.querySelector('pre'))
+		const button = requireValue(root.querySelector('button'))
+		const results = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+		const copier = createVeneerCopier(host, { on: { result: results.handler } })
+		const focusouts = createRecorder<readonly [FocusEvent]>()
+		const mutations = createRecorder<readonly [readonly MutationRecord[]]>()
+		const observer = new realm.MutationObserver((records) => mutations.handler(records))
+		try {
+			frame.focus()
+			expect(root.hasFocus()).toBe(true)
+			const rejection: unknown = await realm.navigator.clipboard
+				.writeText('Platform rejection probe')
+				.catch((error: unknown) => error)
+			expect(rejection).toBeInstanceOf(realm.DOMException)
+			if (!(rejection instanceof realm.DOMException)) throw new Error('Missing platform rejection')
+			await userEvent.click(frame)
+			expect(realm.navigator.userActivation.isActive).toBe(true)
+			await waitForCondition(
+				'transient activation expires before observing the document',
+				() => !realm.navigator.userActivation.isActive,
+				{ budget: 10000 },
+			)
+			button.focus()
+			button.addEventListener('focusout', focusouts.handler)
+			observer.observe(root.body, { childList: true, subtree: true })
+			await copier.copy()
+			const records = [...mutations.calls.flatMap(([batch]) => batch), ...observer.takeRecords()]
+			expect(records).toHaveLength(0)
+			expect(focusouts.count).toBe(0)
+			expect(results.count).toBe(1)
+			const detail = requireValue(results.calls[0]?.[0].detail)
+			expect(detail.text).toBe('Denied after activation')
+			expect(detail.error).toBeInstanceOf(realm.DOMException)
+			expect(detail.error?.name).toBe('NotAllowedError')
+			expect(detail.error?.message).toBe(rejection.message)
+			expect(detail.error?.message).not.toBe('The clipboard needs a secure context')
+		} finally {
+			observer.disconnect()
+			button.removeEventListener('focusout', focusouts.handler)
+			copier.destroy()
+			frame.remove()
+		}
+	})
+
+	it('copies without the clipboard API on a real click and reports refusal after activation expires', async () => {
+		const frame = document.createElement('iframe')
+		frame.style.border = '0'
+		frame.srcdoc =
+			'<pre id="copy-host">withheld text</pre><button commandfor="copy-host" command="--copy">Copy</button>'
+		const loaded = waitForEvent<readonly [Event]>((listener) => {
+			frame.addEventListener('load', listener)
+			return () => frame.removeEventListener('load', listener)
+		}, 'copy frame loads')
+		document.body.append(frame)
+		await loaded
+		const root = requireValue(frame.contentDocument)
+		const realm = requireValue(root.defaultView)
+		// The harness has no insecure origin, so this frame alone lacks the platform clipboard.
+		Object.defineProperty(realm.navigator, 'clipboard', { value: undefined, configurable: true })
+		const host = requireValue(root.querySelector('pre'))
+		const button = requireValue(root.querySelector('button'))
+		const markup = root.documentElement.outerHTML
+		const results = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+		// No success feedback, so the markup reading isolates the selection path's own trace.
+		const copier = createVeneerCopier(host, { duration: 0, on: { result: results.handler } })
+		button.addEventListener('click', () => void copier.copy())
+		const paste = document.createElement('textarea')
+		paste.setAttribute('aria-label', 'Paste without clipboard API')
+		document.body.append(paste)
+		try {
+			const point = readProtocolPoint(button, { x: 10, y: 10 })
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mousePressed',
+				...point,
+				button: 'left',
+				buttons: 1,
+				clickCount: 1,
+			})
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...point,
+				button: 'left',
+				buttons: 0,
+				clickCount: 1,
+			})
+			expect(results.count).toBe(1)
+			expect(realm.navigator.userActivation.isActive).toBe(true)
+			expect(results.calls[0]?.[0].detail).toEqual({ text: 'withheld text' })
+			expect(root.documentElement.outerHTML).toBe(markup)
+			await userEvent.click(paste)
+			await userEvent.keyboard('{Control>}v{/Control}')
+			expect(paste.value).toBe('withheld text')
+			// Chromium's activation window lasts 5 seconds; the budget also permits scheduling delay.
+			await waitForCondition(
+				'transient activation expires without the clipboard API',
+				() => !realm.navigator.userActivation.isActive,
+				{ budget: 10000 },
+			)
+			await copier.copy()
+			expect(results.count).toBe(2)
+			const detail = requireValue(results.calls[1]?.[0].detail)
+			expect(detail.text).toBe('withheld text')
+			expect(detail.error).toBeInstanceOf(realm.DOMException)
+			expect(detail.error?.name).toBe('NotSupportedError')
+			expect(detail.error?.message).toBe('This browser does not support the clipboard API')
+			expect(root.documentElement.outerHTML).toBe(markup)
+			expect(frame.contentDocument).toBe(root)
+		} finally {
+			copier.destroy()
+			paste.remove()
+			frame.remove()
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+		}
+	})
+
+	it.each([
+		['<pre>  Clipboard α\nsecond line  </pre>', 'Clipboard α\nsecond line'],
+		['<input value="  input value  ">', '  input value  '],
+		['<textarea>  textarea value\n  </textarea>', '  textarea value\n  '],
+		['<div>   </div>', ''],
+	])('copies the current text of %s and reads it by real paste', async (markup, expected) => {
+		const root = render(`${markup}<textarea aria-label="Paste result"></textarea>`)
+		document.body.append(root)
+		const host = requireValue(root.firstElementChild)
+		expect(host).toBeInstanceOf(HTMLElement)
+		if (!(host instanceof HTMLElement)) throw new Error('Missing copy host')
+		const paste = requireValue(
+			root.querySelector<HTMLTextAreaElement>('[aria-label="Paste result"]'),
+		)
+		const results = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+		const copier = createVeneerCopier(host, { on: { result: results.handler } })
+		try {
+			await userEvent.click(paste)
+			await copier.copy()
+			expect(results.calls[0]?.[0].detail).toEqual({ text: expected })
+			await userEvent.keyboard('{Control>}v{/Control}')
+			expect(paste.value).toBe(expected)
+		} finally {
+			copier.destroy()
+			root.remove()
+			await parkPointer()
+		}
+	})
+
+	it('leaves the clipboard unchanged and emits no result when copy is prevented', async () => {
+		const root = render('<pre>replacement</pre><textarea aria-label="Paste control"></textarea>')
+		document.body.append(root)
+		const host = requireValue(root.querySelector('pre'))
+		const paste = requireValue(root.querySelector('textarea'))
+		const results = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+		const copier = createVeneerCopier(host, {
+			on: { copy: (event) => event.preventDefault(), result: results.handler },
+		})
+		try {
+			await userEvent.click(paste)
+			await navigator.clipboard.writeText('preserved control')
+			await copier.copy()
+			await userEvent.keyboard('{Control>}v{/Control}')
+			expect(paste.value).toBe('preserved control')
+			expect(results.count).toBe(0)
+		} finally {
+			copier.destroy()
+			root.remove()
+			await parkPointer()
+		}
+	})
+
+	it('reports a NotAllowedError DOMException without activation in an insecure context', async () => {
+		const frame = document.createElement('iframe')
+		frame.srcdoc = '<pre>Insecure copy</pre>'
+		const loaded = waitForEvent<readonly [Event]>((listener) => {
+			frame.addEventListener('load', listener)
+			return () => frame.removeEventListener('load', listener)
+		}, 'insecure copy frame loads')
+		document.body.append(frame)
+		await loaded
+		const root = requireValue(frame.contentDocument)
+		const realm = requireValue(root.defaultView)
+		// The harness serves no insecure origin, so this frame alone reports an insecure context.
+		Object.defineProperty(realm, 'isSecureContext', { value: false, configurable: true })
+		const host = requireValue(root.querySelector('pre'))
+		const results = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+		const copier = createVeneerCopier(host, { on: { result: results.handler } })
+		try {
+			expect(realm.isSecureContext).toBe(false)
+			expect(realm.navigator.clipboard).toBeInstanceOf(realm.Clipboard)
+			expect(realm.navigator.userActivation.isActive).toBe(false)
+			await expect(copier.copy()).resolves.toBeUndefined()
+			expect(results.count).toBe(1)
+			const detail = requireValue(results.calls[0]?.[0].detail)
+			expect(detail.text).toBe('Insecure copy')
+			expect(detail.error).toBeInstanceOf(realm.DOMException)
+			expect(detail.error?.name).toBe('NotAllowedError')
+			expect(detail.error?.message).toBe('The clipboard needs a secure context')
+		} finally {
+			copier.destroy()
+			frame.remove()
+		}
+	})
+
+	it('reports a NotSupportedError DOMException without activation when a secure context has no clipboard API', async () => {
+		const frame = document.createElement('iframe')
+		frame.srcdoc = '<pre>Unsupported copy</pre>'
+		const loaded = waitForEvent<readonly [Event]>((listener) => {
+			frame.addEventListener('load', listener)
+			return () => frame.removeEventListener('load', listener)
+		}, 'unsupported copy frame loads')
+		document.body.append(frame)
+		await loaded
+		const root = requireValue(frame.contentDocument)
+		const realm = requireValue(root.defaultView)
+		Object.defineProperty(realm.navigator, 'clipboard', { value: undefined, configurable: true })
+		const host = requireValue(root.querySelector('pre'))
+		const results = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+		const copier = createVeneerCopier(host, { on: { result: results.handler } })
+		try {
+			expect(realm.isSecureContext).toBe(true)
+			expect(realm.navigator.userActivation.isActive).toBe(false)
+			await expect(copier.copy()).resolves.toBeUndefined()
+			expect(results.count).toBe(1)
+			const detail = requireValue(results.calls[0]?.[0].detail)
+			expect(detail.text).toBe('Unsupported copy')
+			expect(detail.error).toBeInstanceOf(realm.DOMException)
+			expect(detail.error?.name).toBe('NotSupportedError')
+			expect(detail.error?.message).toBe('This browser does not support the clipboard API')
+		} finally {
+			copier.destroy()
+			frame.remove()
+		}
+	})
+
+	it('reports a real permission rejection without rejecting copy', async () => {
+		const frame = document.createElement('iframe')
+		frame.allow = "clipboard-write 'none'"
+		frame.srcdoc = '<pre>withheld text</pre>'
+		const loaded = waitForEvent<readonly [Event]>((listener) => {
+			frame.addEventListener('load', listener)
+			return () => frame.removeEventListener('load', listener)
+		}, 'copy frame loads')
+		document.body.append(frame)
+		await loaded
+		const host = requireValue(frame.contentDocument?.querySelector('pre'))
+		const realm = requireValue(frame.contentDocument?.defaultView)
+		const results = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+		const copier = createVeneerCopier(host, { on: { result: results.handler } })
+		try {
+			await expect(copier.copy()).resolves.toBeUndefined()
+			const detail = requireValue(results.calls[0]?.[0].detail)
+			expect(detail.text).toBe('withheld text')
+			expect(detail.error).toBeInstanceOf(realm.DOMException)
+			expect(detail.error?.name).toBe('NotAllowedError')
+		} finally {
+			copier.destroy()
+			frame.remove()
+		}
+	})
+
+	it('releases ownership and hooks and stays inert after destroy', async () => {
+		const host = document.createElement('pre')
+		const copies = createRecorder<readonly [VeneerCopierEventMap['copy']]>()
+		const external = createRecorder<readonly [Event]>()
+		host.addEventListener(VENEER_COPIER_EVENTS.copy, external.handler)
+		const copier = createVeneerCopier(host, { on: { copy: copies.handler } })
+		copier.destroy()
+		copier.destroy()
+		await copier.copy()
+		expect(external.count).toBe(0)
+		host.dispatchEvent(new CustomEvent(VENEER_COPIER_EVENTS.copy, { detail: { text: 'control' } }))
+		expect(external.count).toBe(1)
+		expect(copier.destroyed).toBe(true)
+		expect(copies.count).toBe(0)
+		expect(new VeneerRegistry(document).component(createVeneerCopierPlugin(), host)).toBeUndefined()
+	})
+
+	it('does not write when a copy observer destroys the component', async () => {
+		const root = render(
+			'<pre>replacement</pre><textarea aria-label="Paste after destroy"></textarea>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('pre'))
+		const paste = requireValue(root.querySelector('textarea'))
+		const results = createRecorder<readonly [Event]>()
+		host.addEventListener(VENEER_COPIER_EVENTS.result, results.handler)
+		const copier = createVeneerCopier(host)
+		host.addEventListener(VENEER_COPIER_EVENTS.copy, () => copier.destroy(), { once: true })
+		try {
+			await userEvent.click(paste)
+			await navigator.clipboard.writeText('destroy control')
+			await copier.copy()
+			await userEvent.keyboard('{Control>}v{/Control}')
+			expect(paste.value).toBe('destroy control')
+			expect(copier.destroyed).toBe(true)
+			expect(results.count).toBe(0)
+		} finally {
+			copier.destroy()
+			root.remove()
+			await parkPointer()
+		}
+	})
+
+	it('suppresses the result of an in-flight write after destroy', async () => {
+		const host = document.createElement('pre')
+		host.textContent = 'pending copy'
+		document.body.append(host)
+		const results = createRecorder<readonly [Event]>()
+		host.addEventListener(VENEER_COPIER_EVENTS.result, results.handler)
+		const copier = createVeneerCopier(host)
+		try {
+			// A focused document without transient activation leaves the write pending, so the case
+			// grants activation and focus by a real click whatever an earlier case left behind.
+			await userEvent.click(host)
+			expect(document.hasFocus()).toBe(true)
+			expect(navigator.userActivation.isActive).toBe(true)
+			const pending = copier.copy()
+			copier.destroy()
+			await pending
+			expect(results.count).toBe(0)
+			expect(
+				new VeneerRegistry(document).component(createVeneerCopierPlugin(), host),
+			).toBeUndefined()
+		} finally {
+			copier.destroy()
+			host.remove()
+			await parkPointer()
+		}
+	})
+})

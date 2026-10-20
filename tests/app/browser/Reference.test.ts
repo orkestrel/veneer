@@ -2,19 +2,19 @@ import derived from '../../fixtures/styles/one-half.json'
 import styles from '../../../dist/src/styles/index.css?raw'
 import * as browser from '@src/browser'
 import {
-	COPIER_EVENTS,
-	createAutocompletePlugin,
-	createComboboxPlugin,
-	createCopierPlugin,
-	createFollowPlugin,
-	createFullscreenPlugin,
-	createTime,
+	VENEER_COPIER_EVENTS,
+	createVeneerAutocompletePlugin,
+	createVeneerComboboxPlugin,
+	createVeneerCopierPlugin,
+	createVeneerFollowPlugin,
+	createVeneerFullscreenPlugin,
+	createVeneerTime,
 	createVeneer,
-	createWake,
-	createWakePlugin,
-	createFullscreen,
-	LISTBOX_SETTLE,
-	SPLITTER_EVENTS,
+	createVeneerWake,
+	createVeneerWakePlugin,
+	createVeneerFullscreen,
+	VENEER_LISTBOX_SETTLE,
+	VENEER_SPLITTER_EVENTS,
 	Veneer,
 } from '@src/browser'
 import { HIGHLIGHT_NAMES, TOKEN_NAMES } from '@src/core'
@@ -416,9 +416,11 @@ describe('Reference', () => {
 			}
 			expect(createVeneer(root)).toBe(scope)
 			expect(() => new Veneer(root)).toThrow('The root has a live scope')
-			const wake = createWake(requireValue(root.querySelector<HTMLElement>('#dispatch-checklist')))
+			const wake = createVeneerWake(
+				requireValue(root.querySelector<HTMLElement>('#dispatch-checklist')),
+			)
 			const host = requireValue(root.querySelector<HTMLElement>('#fullscreen-preview'))
-			const fullscreen = createFullscreen(host)
+			const fullscreen = createVeneerFullscreen(host)
 			// Control: the unacquired engines hold no platform resource.
 			expect(wake.pressed).toBe(false)
 			expect(fullscreen.active).toBe(false)
@@ -454,7 +456,7 @@ describe('Reference', () => {
 
 	it('uses the same reference lifetime for a test mount and production departure', async () => {
 		await buildShowcase()
-		const time = createTime(
+		const time = createVeneerTime(
 			requireValue(document.querySelector<HTMLElement>('#relative-time time')),
 		)
 		window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
@@ -1350,12 +1352,12 @@ describe('getting started sections', () => {
 		])
 		// Every command a plugin route names in its selector has a row.
 		const routed = [
-			createCopierPlugin(),
-			createFullscreenPlugin(),
-			createWakePlugin(),
-			createAutocompletePlugin(),
-			createComboboxPlugin(),
-			createFollowPlugin(),
+			createVeneerCopierPlugin(),
+			createVeneerFullscreenPlugin(),
+			createVeneerWakePlugin(),
+			createVeneerAutocompletePlugin(),
+			createVeneerComboboxPlugin(),
+			createVeneerFollowPlugin(),
 		].flatMap((plugin) =>
 			plugin.routes.flatMap(
 				(route) => /command="(--[a-z]+)"/u.exec(route.selector)?.slice(1) ?? [],
@@ -1368,7 +1370,7 @@ describe('getting started sections', () => {
 		const copies: string[] = []
 		const recording = new AbortController()
 		document.addEventListener(
-			COPIER_EVENTS.copy,
+			VENEER_COPIER_EVENTS.copy,
 			(event) => {
 				const detail: unknown = event instanceof CustomEvent ? event.detail : undefined
 				const text: unknown = isObject(detail) ? Reflect.get(detail, 'text') : undefined
@@ -1610,7 +1612,7 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 		expect(readHighlightText(HIGHLIGHT_NAMES.match)).toStrictEqual(['Hav', 'hav', 'hav'])
 		// The sentence waits out the settle, so it is still empty right after the last keystroke.
 		expect(status.textContent).toBe('')
-		await waitForDelay(LISTBOX_SETTLE)
+		await waitForDelay(VENEER_LISTBOX_SETTLE)
 		await waitForCondition(
 			'the count sentence settles',
 			() => status.textContent === '3 results',
@@ -1995,7 +1997,7 @@ describe('reference foundations', () => {
 		expect(readRange()).toStrictEqual(['50', '0', '90', 'vertical'])
 		expect(output.textContent).toBe('No event yet.')
 		const recorder = createRecorder<readonly [string, boolean]>()
-		for (const name of Object.values(SPLITTER_EVENTS))
+		for (const name of Object.values(VENEER_SPLITTER_EVENTS))
 			host.addEventListener(name, (event) => recorder.handler(event.type, event.cancelable))
 		await traverseAccessibleWithin('Splitter', 'separator', 'Shipment list size')
 		await pressKeys('{ArrowRight}')
@@ -2016,8 +2018,8 @@ describe('reference foundations', () => {
 			]),
 		)
 		expect(recorder.calls).toStrictEqual([
-			[SPLITTER_EVENTS.resize, table.get(SPLITTER_EVENTS.resize)],
-			[SPLITTER_EVENTS.change, table.get(SPLITTER_EVENTS.change)],
+			[VENEER_SPLITTER_EVENTS.resize, table.get(VENEER_SPLITTER_EVENTS.resize)],
+			[VENEER_SPLITTER_EVENTS.change, table.get(VENEER_SPLITTER_EVENTS.change)],
 		])
 		expect(recorder.calls.map(([, cancelable]) => cancelable)).toStrictEqual([true, false])
 		await pressKeys('{Home}')

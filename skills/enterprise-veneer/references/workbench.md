@@ -274,7 +274,7 @@ Read these in the proofs:
 - Destroy a departing page's modal through its controller and write no `modal-open`
   handling: Veneer's Modal keeps `modal-open` on the body only while another engine-owned
   modal is shown, so a frozen `.modal.show` specimen drawn in flow never holds it
-  (`tests/src/browser/bootstrap/Modal.test.ts`).
+  (`tests/src/browser/bootstrap/BootstrapModal.test.ts`).
 - Put a page's receipts in a Toaster with its `overlay` hold, because Bootstrap stacks the
   toast container at 1090, over the modal at 1055 and the offcanvas at 1045: an open drawer
   or dialog then pauses admission and timers while visible receipts stay, and no page hides a

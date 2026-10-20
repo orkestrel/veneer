@@ -1,10 +1,10 @@
 import { Files } from '@app/browser'
 import {
-	createSplitterPlugin,
+	createVeneerSplitterPlugin,
 	emitEngineEvent,
-	INTAKE_EVENTS,
-	Registry,
-	SPLITTER_EVENTS,
+	VENEER_INTAKE_EVENTS,
+	VeneerRegistry,
+	VENEER_SPLITTER_EVENTS,
 } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
@@ -226,7 +226,7 @@ describe('Files', () => {
 		// Event fixtures prove application translation; they do not fabricate unreadable native items.
 		emitEngineEvent(
 			intake,
-			INTAKE_EVENTS.refuse,
+			VENEER_INTAKE_EVENTS.refuse,
 			{
 				by: 'drop',
 				files: [bad, good],
@@ -244,7 +244,7 @@ describe('Files', () => {
 		expect(readPerception('File list')).toContain('0 files')
 		emitEngineEvent(
 			intake,
-			INTAKE_EVENTS.refuse,
+			VENEER_INTAKE_EVENTS.refuse,
 			{
 				by: 'drop',
 				files: [bad, good],
@@ -292,10 +292,10 @@ describe('Files', () => {
 					.getByRole('separator', { name: 'File list size', exact: true })
 					.element()
 				const panes = requireValue(separator.parentElement)
-				const registry = new Registry(document)
-				const engine = requireValue(registry.component(createSplitterPlugin(), panes))
+				const registry = new VeneerRegistry(document)
+				const engine = requireValue(registry.component(createVeneerSplitterPlugin(), panes))
 				const ends = createRecorder<[Event]>()
-				panes.addEventListener(SPLITTER_EVENTS.end, ends.handler)
+				panes.addEventListener(VENEER_SPLITTER_EVENTS.end, ends.handler)
 				separator.scrollIntoView({ block: 'center', behavior: 'instant' })
 				const rect = separator.getBoundingClientRect()
 				const point = readProtocolPoint(separator, { x: rect.width / 2, y: rect.height / 2 })
@@ -334,7 +334,7 @@ describe('Files', () => {
 				if (action === 'Reset') await pressKeys('{Enter}{Enter}')
 				else await page.viewport(390, 844)
 				await waitForCondition('Files retires the captured controller', () => engine.destroyed)
-				const current = requireValue(registry.component(createSplitterPlugin(), panes))
+				const current = requireValue(registry.component(createVeneerSplitterPlugin(), panes))
 				expect(current).not.toBe(engine)
 				expect(engine.resizing).toBe(false)
 				expect(separator.hasPointerCapture(pointer)).toBe(false)
@@ -361,7 +361,7 @@ describe('Files', () => {
 				)
 				expect(document.activeElement).toBe(action === 'Reset' ? input : reset)
 				const changes = createRecorder<[Event]>()
-				panes.addEventListener(SPLITTER_EVENTS.change, changes.handler)
+				panes.addEventListener(VENEER_SPLITTER_EVENTS.change, changes.handler)
 				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mouseMoved',
 					...destination,
@@ -948,7 +948,7 @@ describe('Files', () => {
 				expect(frame.classList.contains(retired)).toBe(false)
 			expect(window.getBoundingClientRect().height).toBeCloseTo(innerHeight * 0.75, 0)
 			const originalEngine = requireValue(
-				new Registry(document).component(createSplitterPlugin(), panes),
+				new VeneerRegistry(document).component(createVeneerSplitterPlugin(), panes),
 			)
 			await clickAccessible('button', 'Larger list')
 			expect(separator.getAttribute('aria-valuenow')).toBe('50')

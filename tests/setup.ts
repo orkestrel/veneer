@@ -462,7 +462,7 @@ export const SIGNAL_LISTENER_POPULATION = Object.freeze([
 	'tests/app/browser/integration.test.ts',
 	'tests/src/browser/Veneer.test.ts',
 	'tests/src/browser/plugins.test.ts',
-	'tests/src/browser/bootstrap/Dropdown.test.ts',
+	'tests/src/browser/bootstrap/BootstrapDropdown.test.ts',
 ])
 
 /** Isolates each listener form the signal scan must report or must leave alone, with the lines it reports. */
@@ -804,22 +804,22 @@ export function createDepartureFamilies(): Readonly<
 	return Object.freeze(
 		Object.fromEntries(
 			[
-				'bootstrap/Alert',
-				'bootstrap/Button',
-				'bootstrap/Carousel',
-				'bootstrap/Collapse',
-				'bootstrap/Dropdown',
+				'bootstrap/BootstrapAlert',
+				'bootstrap/BootstrapButton',
+				'bootstrap/BootstrapCarousel',
+				'bootstrap/BootstrapCollapse',
+				'bootstrap/BootstrapDropdown',
 				'Veneer',
 				'helpers',
 				'integration',
-				'bootstrap/Lock',
-				'bootstrap/Offcanvas',
-				'bootstrap/Modal',
-				'bootstrap/Placement',
-				'bootstrap/Scrollspy',
-				'bootstrap/Tab',
-				'bootstrap/Tip',
-				'bootstrap/Toast',
+				'bootstrap/BootstrapLock',
+				'bootstrap/BootstrapOffcanvas',
+				'bootstrap/BootstrapModal',
+				'bootstrap/BootstrapPlacement',
+				'bootstrap/BootstrapScrollspy',
+				'bootstrap/BootstrapTab',
+				'bootstrap/BootstrapTip',
+				'bootstrap/BootstrapToast',
 			].map((file) => [
 				file.slice(file.lastIndexOf('/') + 1),
 				(row: EngineDeparture) => row.proof.startsWith(`${file}.test.ts:`),

@@ -8,7 +8,7 @@ import type {
 } from './types.js'
 import { createFormBinding, isFormControl } from '@orkestrel/form/browser'
 import { VeneerError } from '../core/errors.js'
-import { FORM_DEFAULTS, FORM_EVENTS } from './constants.js'
+import { VENEER_FORM_DEFAULTS, VENEER_FORM_EVENTS } from './constants.js'
 import {
 	bindEventMap,
 	emitEngineEvent,
@@ -40,14 +40,14 @@ export class VeneerForm implements VeneerFormInterface {
 		element: HTMLFormElement,
 		document: FormInterface,
 		context: ComponentContext<VeneerForm>,
-		options: VeneerFormOptions = FORM_DEFAULTS,
+		options: VeneerFormOptions = VENEER_FORM_DEFAULTS,
 	) {
 		this.#element = element
 		this.#document = document
 		this.#context = context
 		this.#options = { ...options }
 		this.#observed = document.dirty
-		this.#unbind = bindEventMap(element, FORM_EVENTS, options.on)
+		this.#unbind = bindEventMap(element, VENEER_FORM_EVENTS, options.on)
 		try {
 			context.own(this)
 			this.#binding = createFormBinding(element, document, options.binding)
@@ -102,7 +102,7 @@ export class VeneerForm implements VeneerFormInterface {
 	#onRender(): void {
 		if (this.destroyed) return
 		this.#project()
-		if (!this.destroyed) emitEngineEvent(this.#element, FORM_EVENTS.render, null, false)
+		if (!this.destroyed) emitEngineEvent(this.#element, VENEER_FORM_EVENTS.render, null, false)
 	}
 
 	#project(): void {
@@ -178,7 +178,7 @@ export class VeneerForm implements VeneerFormInterface {
 		const dirty = this.#document.dirty
 		if (dirty !== this.#observed) {
 			this.#observed = dirty
-			emitEvent(this.#element, dirty ? FORM_EVENTS.dirty : FORM_EVENTS.clean)
+			emitEvent(this.#element, dirty ? VENEER_FORM_EVENTS.dirty : VENEER_FORM_EVENTS.clean)
 		}
 	}
 

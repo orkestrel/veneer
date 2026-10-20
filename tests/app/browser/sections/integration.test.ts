@@ -12,8 +12,8 @@ import {
 	waitForAnimations,
 } from '@orkestrel/test/browser'
 import {
-	INTAKE_EVENTS,
-	SPLITTER_EVENTS,
+	VENEER_INTAKE_EVENTS,
+	VENEER_SPLITTER_EVENTS,
 	UNDECLARED_CLASS_NAMES,
 	readListboxAnatomy,
 } from '@src/browser'
@@ -854,8 +854,8 @@ describe('reference foundations', () => {
 	})
 
 	it.each([
-		['Splitter', 'splitter', '#splitter-events', SPLITTER_EVENTS],
-		['File drop', 'file-drop', '#file-drop-events', INTAKE_EVENTS],
+		['Splitter', 'splitter', '#splitter-events', VENEER_SPLITTER_EVENTS],
+		['File drop', 'file-drop', '#file-drop-events', VENEER_INTAKE_EVENTS],
 	] as const)('lists every %s event in the order of its map', (_title, id, selector, events) => {
 		const element = readSection(id)
 		const rows = readCells(element, selector)

@@ -3,7 +3,7 @@ import styles from '../../../../dist/src/styles/index.css?raw'
 import partial from '../../../../src/styles/components/_tabs.scss?inline'
 import { createTeardown, requireValue, waitForEvent } from '@orkestrel/test'
 import { adoptSheet, readStyle, render, walkFocus } from '@orkestrel/test/browser'
-import { createTab } from '@src/browser'
+import { createBootstrapTab } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
@@ -66,7 +66,7 @@ describe('tabs components', () => {
 		const content = requireValue(fixture.querySelector('.tab-content'))
 		const panes = Array.from(content.children)
 		const tabs = Array.from(fixture.querySelectorAll<HTMLElement>('.nav-link'), (toggle) =>
-			createTab(toggle),
+			createBootstrapTab(toggle),
 		)
 		for (const tab of tabs) teardown.add(() => tab.destroy())
 		const readings = [true, false].map((level) => {
@@ -116,7 +116,7 @@ describe('tabs components', () => {
 		const fixture = render(MARKUP)
 		teardown.add(() => fixture.remove())
 		const tabs = Array.from(fixture.querySelectorAll<HTMLElement>('.nav-link'), (toggle) =>
-			createTab(toggle),
+			createBootstrapTab(toggle),
 		)
 		for (const tab of tabs) teardown.add(() => tab.destroy())
 		requireValue(tabs[1]).show()
@@ -169,7 +169,7 @@ describe('tabs components', () => {
 		const content = requireValue(fixture.querySelector('.tab-content'))
 		const panes = Array.from(content.children)
 		const tabs = Array.from(fixture.querySelectorAll<HTMLElement>('.nav-link'), (toggle) =>
-			createTab(toggle),
+			createBootstrapTab(toggle),
 		)
 		for (const tab of tabs) teardown.add(() => tab.destroy())
 		requireValue(tabs[1]).show()
@@ -223,7 +223,7 @@ describe('tabs components', () => {
 		const panes = Array.from(content.children)
 		for (const pane of panes) pane.classList.add(FADE)
 		const tabs = Array.from(fixture.querySelectorAll<HTMLElement>('.nav-link'), (toggle) =>
-			createTab(toggle),
+			createBootstrapTab(toggle),
 		)
 		for (const tab of tabs) teardown.add(() => tab.destroy())
 		const incoming = requireValue(fixture.querySelector<HTMLElement>('#level-tall'))
@@ -268,7 +268,7 @@ describe('tabs components', () => {
 		wide.innerHTML =
 			'<div style="overflow-x: auto"><div style="inline-size: 2000px; block-size: 300px"></div></div>'
 		const tabs = Array.from(fixture.querySelectorAll<HTMLElement>('.nav-link'), (toggle) =>
-			createTab(toggle),
+			createBootstrapTab(toggle),
 		)
 		for (const tab of tabs) teardown.add(() => tab.destroy())
 		const widths = [true, false].map((level) => {

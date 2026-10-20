@@ -2,25 +2,25 @@ import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import { isRendered, parkPointer } from '@orkestrel/test/browser'
 import {
 	createBootstrapPlugins,
-	createButton,
-	createCarousel,
-	createCollapse,
-	createDropdown,
+	createBootstrapButton,
+	createBootstrapCarousel,
+	createBootstrapCollapse,
+	createBootstrapDropdown,
 	createVeneer,
-	createModal,
-	createOffcanvas,
-	createPopover,
-	createScrollspy,
-	createTab,
-	createToast,
-	createTooltip,
-	createWake,
-	createFullscreen,
-	createFormPlugin,
-	Registry,
-	createTablePlugin,
-	createTime,
-	TIME_EVENTS,
+	createBootstrapModal,
+	createBootstrapOffcanvas,
+	createBootstrapPopover,
+	createBootstrapScrollspy,
+	createBootstrapTab,
+	createBootstrapToast,
+	createBootstrapTooltip,
+	createVeneerWake,
+	createVeneerFullscreen,
+	createVeneerFormPlugin,
+	VeneerRegistry,
+	createVeneerTablePlugin,
+	createVeneerTime,
+	VENEER_TIME_EVENTS,
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
@@ -42,21 +42,21 @@ describe('application browser entry', () => {
 			expect(readShellSheets()).toEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes'])
 			await enterPage('Launch')
 			await page.getByRole('button', { name: 'Next quote', exact: true }).click()
-			const launch = createCarousel(requireValue(document.getElementById('launch-quotes')))
+			const launch = createBootstrapCarousel(requireValue(document.getElementById('launch-quotes')))
 			await waitForCondition('the page carousel reaches its second quote', () => launch.index === 1)
 			await enterPage('Article')
-			const article = createScrollspy(
+			const article = createBootstrapScrollspy(
 				requireValue(document.querySelector<HTMLElement>('#article [data-bs-spy="scroll"]')),
 			)
 			await clickContents('JavaScript')
-			const wake = createWake(requireValue(document.getElementById('dispatch-checklist')))
-			const fullscreen = createFullscreen(
+			const wake = createVeneerWake(requireValue(document.getElementById('dispatch-checklist')))
+			const fullscreen = createVeneerFullscreen(
 				requireValue(document.getElementById('fullscreen-preview')),
 			)
-			const registry = new Registry(document)
+			const registry = new VeneerRegistry(document)
 			const sentinel = requireValue(
 				registry.component(
-					createFormPlugin(() => {
+					createVeneerFormPlugin(() => {
 						throw new Error('Lookup only')
 					}),
 					requireValue(
@@ -67,15 +67,15 @@ describe('application browser entry', () => {
 			const table = requireValue(
 				document.querySelector<HTMLTableElement>('#column-sort table[data-vn-table]'),
 			)
-			const plugin = createTablePlugin(() => {
+			const plugin = createVeneerTablePlugin(() => {
 				throw new Error('Lookup only')
 			})
 			const sorter = requireValue(registry.component(plugin, table))
 			const section = requireValue(document.getElementById('relative-time'))
-			const time = createTime(requireValue(section.querySelector('time')))
+			const time = createVeneerTime(requireValue(section.querySelector('time')))
 			const output = requireValue(section.querySelector('output'))
 			await page.getByRole('button', { name: 'Toggle selection', exact: true }).click()
-			const button = createButton(requireValue(document.getElementById('example-button')))
+			const button = createBootstrapButton(requireValue(document.getElementById('example-button')))
 			await wake.acquire()
 			expect(wake.pressed).toBe(true)
 			const components = [wake, fullscreen, sentinel, sorter, time, button, launch, article]
@@ -84,7 +84,7 @@ describe('application browser entry', () => {
 			expect(wake.pressed).toBe(true)
 			expect(button.active).toBe(true)
 			window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
-			expect(createWake(wake.element)).toBe(wake)
+			expect(createVeneerWake(wake.element)).toBe(wake)
 			expect(registry.component(plugin, table)).toBe(sorter)
 			const count = Number.parseInt(output.value, 10)
 			time.element.setAttribute('datetime', '2000-01-01T00:00:00Z')
@@ -96,7 +96,7 @@ describe('application browser entry', () => {
 			for (const component of components) expect(component.destroyed).toBe(true)
 			expect(wake.pressed).toBe(false)
 			expect(section.isConnected).toBe(false)
-			section.dispatchEvent(new CustomEvent(TIME_EVENTS.change))
+			section.dispatchEvent(new CustomEvent(VENEER_TIME_EVENTS.change))
 			expect(output.value).toBe(`${count + 1} changes`)
 		} finally {
 			await parkPointer()
@@ -143,32 +143,38 @@ describe('application browser entry', () => {
 			await page.getByRole('button', { name: 'Dismiss notice', exact: true }).click()
 			expect(root.querySelector('#example-alert')).toBeNull()
 			await page.getByRole('button', { name: 'Toggle selection', exact: true }).click()
-			const button = createButton(requireValue(document.getElementById('example-button')))
+			const button = createBootstrapButton(requireValue(document.getElementById('example-button')))
 			expect(button.active).toBe(true)
 			await page.getByRole('button', { name: 'Show notification', exact: true }).click()
-			const toast = createToast(requireValue(document.getElementById('example-toast')))
+			const toast = createBootstrapToast(requireValue(document.getElementById('example-toast')))
 			expect(toast.visible).toBe(true)
 			await page.getByRole('button', { name: 'Dismiss notification', exact: true }).click()
 			expect(toast.visible).toBe(false)
 			await page.getByRole('button', { name: 'Expand details', exact: true }).click()
-			const collapse = createCollapse(requireValue(document.getElementById('example-collapse')))
+			const collapse = createBootstrapCollapse(
+				requireValue(document.getElementById('example-collapse')),
+			)
 			await waitForCondition('details expanded', () => collapse.phase === 'shown')
 			await page.getByRole('tab', { name: 'Notes', exact: true }).click()
-			const tab = createTab(requireValue(document.getElementById('notes-tab')))
+			const tab = createBootstrapTab(requireValue(document.getElementById('notes-tab')))
 			expect(tab.active).toBe(true)
 			await page.getByRole('button', { name: 'Open dialog', exact: true }).click()
-			const modal = createModal(requireValue(document.getElementById('example-modal')))
+			const modal = createBootstrapModal(requireValue(document.getElementById('example-modal')))
 			await waitForCondition(
 				'dialog status reports the open dialog',
 				() => document.getElementById('dialog-status')?.textContent === DIALOG_STATUS.open,
 			)
 			await page.getByRole('button', { name: 'Example menu', exact: true }).click()
-			const dropdown = createDropdown(requireValue(document.getElementById('example-dropdown')))
+			const dropdown = createBootstrapDropdown(
+				requireValue(document.getElementById('example-dropdown')),
+			)
 			expect(dropdown.visible).toBe(true)
 			await page.getByRole('button', { name: 'Close menu', exact: true }).click()
 			expect(dropdown.visible).toBe(false)
 			await page.getByRole('button', { name: 'Show hint', exact: true }).hover()
-			const tooltip = createTooltip(requireValue(document.getElementById('example-tooltip')))
+			const tooltip = createBootstrapTooltip(
+				requireValue(document.getElementById('example-tooltip')),
+			)
 			await waitForCondition('hint shown', () => tooltip.visible)
 			await page.getByRole('button', { name: 'Done', exact: true }).click()
 			await waitForCondition(
@@ -177,17 +183,23 @@ describe('application browser entry', () => {
 			)
 			expect(tooltip.visible).toBe(false)
 			await page.getByRole('button', { name: 'Open side panel', exact: true }).click()
-			const offcanvas = createOffcanvas(requireValue(document.getElementById('example-offcanvas')))
+			const offcanvas = createBootstrapOffcanvas(
+				requireValue(document.getElementById('example-offcanvas')),
+			)
 			await waitForCondition('side panel shown', () => offcanvas.phase === 'shown')
 			await page.getByRole('button', { name: 'Close side panel', exact: true }).click()
 			await waitForCondition('side panel closed', () => offcanvas.phase === 'hidden')
 			await page.getByRole('button', { name: 'More context', exact: true }).click()
-			const popover = createPopover(requireValue(document.getElementById('example-popover')))
+			const popover = createBootstrapPopover(
+				requireValue(document.getElementById('example-popover')),
+			)
 			await waitForCondition('context shown', () => popover.visible)
 			await page.getByRole('button', { name: 'More context', exact: true }).click()
 			await waitForCondition('context closed', () => !popover.visible)
 			await page.getByRole('button', { name: 'Next slide', exact: true }).click()
-			const carousel = createCarousel(requireValue(document.getElementById('example-carousel')))
+			const carousel = createBootstrapCarousel(
+				requireValue(document.getElementById('example-carousel')),
+			)
 			await waitForCondition('second slide selected', () => carousel.index === 1)
 			window.dispatchEvent(new PageTransitionEvent('pagehide'))
 			for (const component of [

@@ -1,14 +1,20 @@
 import type {
-	ConfirmInterface,
-	DragCommitHandler,
-	DragProposal,
-	DragInterface,
-	DragSelectionHandler,
-	DropdownInterface,
-	ModalInterface,
+	VeneerConfirmInterface,
+	VeneerDragCommitHandler,
+	VeneerDragProposal,
+	VeneerDragInterface,
+	VeneerDragSelectionHandler,
+	BootstrapDropdownInterface,
+	BootstrapModalInterface,
 } from '@src/browser'
 import type { BoardCard, BoardColumn } from './types.js'
-import { createConfirm, createDrag, createDropdown, createModal, MODAL_EVENTS } from '@src/browser'
+import {
+	createVeneerConfirm,
+	createVeneerDrag,
+	createBootstrapDropdown,
+	createBootstrapModal,
+	BOOTSTRAP_MODAL_EVENTS,
+} from '@src/browser'
 import { BOARD_COLUMNS, BOARD_MOVEMENTS } from './constants.js'
 import { createIcon } from './factories.js'
 import { buildElement } from './helpers.js'
@@ -25,17 +31,17 @@ import { BOARD_TEMPLATE } from './templates.js'
 export class Board {
 	readonly #host: HTMLElement
 	readonly #lifetime = new AbortController()
-	readonly #controllers: DragInterface[] = []
-	readonly #menus: DropdownInterface[] = []
+	readonly #controllers: VeneerDragInterface[] = []
+	readonly #menus: BootstrapDropdownInterface[] = []
 	readonly #nodes = new Map<string, HTMLElement>()
 	readonly #lists = new Map<string, HTMLElement>()
-	readonly #dialog: ModalInterface
+	readonly #dialog: BootstrapModalInterface
 	readonly #cancel: HTMLButtonElement
 	readonly #note: HTMLElement
 	readonly #warning: HTMLOutputElement
-	readonly #confirm: ConfirmInterface
-	readonly #commit: DragCommitHandler = this.#move.bind(this)
-	readonly #selection: DragSelectionHandler = this.#members.bind(this)
+	readonly #confirm: VeneerConfirmInterface
+	readonly #commit: VeneerDragCommitHandler = this.#move.bind(this)
+	readonly #selection: VeneerDragSelectionHandler = this.#members.bind(this)
 	#columns: readonly BoardColumn[] = BOARD_COLUMNS
 	#selected: readonly string[] = []
 	#editing: string | undefined
@@ -70,11 +76,11 @@ export class Board {
 			throw new Error(
 				'Board template is incomplete: columns, editor, selection, clear, and the editor footer are required',
 			)
-		this.#dialog = createModal(dialog)
+		this.#dialog = createBootstrapModal(dialog)
 		this.#cancel = cancel
 		this.#note = note
 		this.#warning = warning
-		this.#confirm = createConfirm(cancel, {
+		this.#confirm = createVeneerConfirm(cancel, {
 			when: () => this.#dirty(),
 			on: { arm: () => this.#warn(), disarm: () => this.#warn() },
 		})
@@ -130,7 +136,7 @@ export class Board {
 		this.#render()
 		for (const list of this.#lists.values()) {
 			this.#controllers.push(
-				createDrag(list, {
+				createVeneerDrag(list, {
 					commit: this.#commit,
 					selection: this.#selection,
 					on: {
@@ -182,15 +188,15 @@ export class Board {
 			.querySelector('form')
 			?.addEventListener('submit', (event) => this.#save(event), { signal: this.#lifetime.signal })
 		dialog.addEventListener(
-			MODAL_EVENTS.open,
+			BOOTSTRAP_MODAL_EVENTS.open,
 			() => dialog.querySelector<HTMLInputElement>('#board-card-title')?.focus(),
 			{ signal: this.#lifetime.signal },
 		)
-		dialog.addEventListener(MODAL_EVENTS.hide, (event) => this.#guard(event), {
+		dialog.addEventListener(BOOTSTRAP_MODAL_EVENTS.hide, (event) => this.#guard(event), {
 			signal: this.#lifetime.signal,
 		})
 		dialog.addEventListener(
-			MODAL_EVENTS.close,
+			BOOTSTRAP_MODAL_EVENTS.close,
 			() => {
 				this.#baseline = undefined
 				this.#opener?.focus()
@@ -245,7 +251,7 @@ export class Board {
 		this.#render()
 	}
 
-	#move(proposal: DragProposal): boolean {
+	#move(proposal: VeneerDragProposal): boolean {
 		const source = this.#columns.find((column) => this.#lists.get(column.id) === proposal.source)
 		const target = this.#columns.find((column) => this.#lists.get(column.id) === proposal.target)
 		if (
@@ -406,7 +412,7 @@ export class Board {
 					body.append(metadata, check, notes)
 					node.append(body, footer)
 					this.#menus.push(
-						createDropdown(toggle, {
+						createBootstrapDropdown(toggle, {
 							on: {
 								close: (event) => {
 									const target = event.detail.click?.target

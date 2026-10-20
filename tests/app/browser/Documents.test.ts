@@ -4,7 +4,7 @@ import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
 import { Form } from '@orkestrel/form'
 import { Workspace, createWorkspace } from '@orkestrel/workspace'
-import { createVeneer, createBootstrapPlugins, createAutocompletePlugin } from '@src/browser'
+import { createVeneer, createBootstrapPlugins, createVeneerAutocompletePlugin } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	CANVAS_COLOR,
@@ -37,7 +37,9 @@ beforeEach(() => {
 	host = mount(document.createElement('section'))
 	host.className = 'p-3'
 	documents = new Documents(host)
-	scope = createVeneer(host, { plugins: [...createBootstrapPlugins(), createAutocompletePlugin()] })
+	scope = createVeneer(host, {
+		plugins: [...createBootstrapPlugins(), createVeneerAutocompletePlugin()],
+	})
 })
 
 afterEach(() => {

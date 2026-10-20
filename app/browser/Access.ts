@@ -3,10 +3,10 @@ import type { VeneerFormInterface } from '@src/browser'
 import type { AccessAccount } from './types.js'
 import { Form } from '@orkestrel/form'
 import {
-	BUTTON_EVENTS,
-	Registry,
-	createButtonPlugin,
-	createTabPlugin,
+	BOOTSTRAP_BUTTON_EVENTS,
+	VeneerRegistry,
+	createBootstrapButtonPlugin,
+	createBootstrapTabPlugin,
 	createVeneerForm,
 } from '@src/browser'
 import { ACCESS_ACCOUNT, ACCESS_PARAMETERS } from './constants.js'
@@ -104,7 +104,7 @@ export class Access {
 		// The label stays Show password and aria-pressed carries the state, so the name a person
 		// meets never flips under them.
 		reveal.addEventListener(
-			BUTTON_EVENTS.toggle,
+			BOOTSTRAP_BUTTON_EVENTS.toggle,
 			() => {
 				const shown = reveal.getAttribute('aria-pressed') === 'true'
 				password.type = shown ? 'text' : 'password'
@@ -469,7 +469,8 @@ export class Access {
 		if (this.#checking === undefined) this.#idle()
 		this.#signIn?.document.fill('email', address)
 		const tab = this.#stage.querySelector<HTMLElement>('#sign-in-tab')
-		if (tab !== null) new Registry(this.#document).component(createTabPlugin(), tab)?.show()
+		if (tab !== null)
+			new VeneerRegistry(this.#document).component(createBootstrapTabPlugin(), tab)?.show()
 		this.#announce('Account created for this page session. Sign in to continue.')
 		this.#status.classList.add('alert', 'alert-success', 'mb-0', 'py-2')
 		this.#password.focus()
@@ -501,7 +502,10 @@ export class Access {
 
 	// Hides a revealed password through the Button engine, so its pressed state stays truthful.
 	#conceal(): void {
-		const button = new Registry(this.#document).component(createButtonPlugin(), this.#reveal)
+		const button = new VeneerRegistry(this.#document).component(
+			createBootstrapButtonPlugin(),
+			this.#reveal,
+		)
 		if (button?.active === true) button.toggle()
 		this.#password.type = 'password'
 	}

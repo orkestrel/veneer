@@ -1,0 +1,542 @@
+import type { VeneerTreeRequest } from '@src/browser'
+import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
+import {
+	createVeneerTreePlugin,
+	createVeneer,
+	readTreeEntries,
+	VeneerRegistry,
+	VeneerTree,
+} from '@src/browser'
+import { userEvent } from 'vitest/browser'
+import { describe, expect, it } from 'vitest'
+import { DragReaction, renderTreeFixture } from '../../setupBrowser.js'
+import { readAccessibilityNode } from '@orkestrel/test/browser'
+
+describe('Tree', () => {
+	it('skips CSS-hidden rows while preserving a tab stop when the whole host is hidden', async () => {
+		const { host, nodes } = renderTreeFixture()
+		const projects = requireValue(nodes[0])
+		const ports = requireValue(nodes[4])
+		projects.style.display = 'none'
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+		)
+		try {
+			expect(tree.active).toBe(ports)
+			projects.style.removeProperty('display')
+			ports.style.display = 'none'
+			tree.activate(projects)
+			await userEvent.keyboard('{ArrowDown}')
+			expect(document.activeElement).toBe(nodes[6])
+			tree.expand(projects)
+			requireValue(nodes[1]).style.display = 'none'
+			tree.activate(projects)
+			await userEvent.keyboard('{ArrowRight}')
+			expect(document.activeElement).toBe(nodes[3])
+			tree.destroy()
+			host.style.display = 'none'
+			const hidden = new VeneerTree(
+				host,
+				new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			)
+			try {
+				expect(hidden.active).toBe(projects)
+				expect(projects.tabIndex).toBe(0)
+			} finally {
+				hidden.destroy()
+			}
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+
+	it.each(['destroy', 'collapse'])(
+		'rolls back lazy insertion when a native connection reaction invokes %s',
+		async (action) => {
+			if (!customElements.get('vn-drag-reaction'))
+				customElements.define('vn-drag-reaction', DragReaction)
+			const { host, nodes } = renderTreeFixture()
+			const archive = requireValue(nodes[6])
+			const child = document.createElement('vn-drag-reaction')
+			child.setAttribute('role', 'treeitem')
+			child.textContent = 'October'
+			const loads = createRecorder<readonly [Event]>()
+			let request: VeneerTreeRequest | undefined
+			const tree = new VeneerTree(
+				host,
+				new VeneerRegistry(document).context(createVeneerTreePlugin()),
+				{
+					on: {
+						request: (event) => {
+							request = event.detail
+							event.detail.respond([child])
+						},
+						load: loads.handler,
+					},
+				},
+			)
+			child.addEventListener('reaction', () => {
+				if (action === 'destroy') tree.destroy()
+				else tree.collapse(archive)
+			})
+			try {
+				tree.expand(archive)
+				await Promise.resolve()
+				expect(request?.signal.aborted).toBe(true)
+				expect(child.parentElement).toBeNull()
+				expect(child.hasAttribute('aria-level')).toBe(false)
+				expect(archive.hasAttribute('data-vn-lazy')).toBe(true)
+				expect(archive.getAttribute('aria-expanded')).toBe('false')
+				expect(loads.count).toBe(0)
+			} finally {
+				tree.destroy()
+				host.remove()
+			}
+		},
+	)
+
+	it('expands a row when the pointer lands on its SVG icon', async () => {
+		const { host, nodes } = renderTreeFixture()
+		const parent = requireValue(nodes[0])
+		const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+		icon.setAttribute('width', '24')
+		icon.setAttribute('height', '24')
+		icon.setAttribute('aria-hidden', 'true')
+		parent.prepend(icon)
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+		)
+		try {
+			await userEvent.click(icon)
+			expect(parent.getAttribute('aria-expanded')).toBe('true')
+			expect(document.activeElement).toBe(parent)
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+
+	it('refuses reentrant requests during destruction and removes adopted lazy rows on teardown', async () => {
+		const { host, nodes } = renderTreeFixture()
+		const archive = requireValue(nodes[6])
+		const requests: VeneerTreeRequest[] = []
+		const pending = Promise.withResolvers<readonly HTMLElement[]>()
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			{
+				on: {
+					request: (event) => {
+						requests.push(event.detail)
+						event.detail.respond(pending.promise)
+					},
+				},
+			},
+		)
+		try {
+			tree.expand(archive)
+			requireValue(requests[0]).signal.addEventListener('abort', () => tree.expand(archive))
+			tree.destroy()
+			expect(requests).toHaveLength(1)
+			pending.resolve([])
+			await Promise.resolve()
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+		const loaded = renderTreeFixture()
+		const child = document.createElement('div')
+		child.setAttribute('role', 'treeitem')
+		child.textContent = 'October'
+		const owner = new VeneerTree(
+			loaded.host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			{
+				on: { request: (event) => event.detail.respond([child]) },
+			},
+		)
+		try {
+			owner.expand(requireValue(loaded.nodes[6]))
+			await waitForCondition('lazy child adopted', () => child.parentElement === loaded.host)
+			owner.destroy()
+			expect(child.parentElement).toBeNull()
+			expect(child.hasAttribute('aria-level')).toBe(false)
+			expect(loaded.host.children.length).toBe(loaded.nodes.length)
+		} finally {
+			owner.destroy()
+			loaded.host.remove()
+		}
+	})
+
+	it('keeps disabled rows discoverable and refuses their activation and expansion', async () => {
+		const { host, nodes } = renderTreeFixture()
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+		)
+		try {
+			const projects = requireValue(nodes[0])
+			projects.setAttribute('aria-disabled', 'true')
+			projects.focus()
+			await userEvent.keyboard('{ArrowRight}{Enter}')
+			expect(projects.getAttribute('aria-expanded')).toBe('false')
+			expect((await readAccessibilityNode(projects)).properties).toMatchObject({
+				disabled: true,
+				focused: true,
+			})
+			await userEvent.keyboard('{ArrowDown}{ArrowUp}')
+			expect(document.activeElement).toBe(projects)
+			expect(tree.expand(projects)).toBe(false)
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+
+	it('projects flat hierarchy metadata and roving focus without changing selection', async () => {
+		const { host, nodes } = renderTreeFixture()
+		const plugin = createVeneerTreePlugin()
+		const tree = new VeneerTree(host, new VeneerRegistry(document).context(plugin))
+		try {
+			const projects = requireValue(nodes[0])
+			const baltic = requireValue(nodes[1])
+			projects.setAttribute('aria-current', 'page')
+			baltic.setAttribute('aria-selected', 'true')
+			expect(tree.active).toBe(projects)
+			expect(nodes.map((node) => node.hidden)).toEqual([
+				false,
+				true,
+				true,
+				true,
+				false,
+				true,
+				false,
+			])
+			expect(
+				nodes.map((node) => [
+					node.getAttribute('aria-level'),
+					node.getAttribute('aria-setsize'),
+					node.getAttribute('aria-posinset'),
+				]),
+			).toEqual([
+				['1', '3', '1'],
+				['2', '2', '1'],
+				['3', '1', '1'],
+				['2', '2', '2'],
+				['1', '3', '2'],
+				['2', '1', '1'],
+				['1', '3', '3'],
+			])
+			projects.focus()
+			expect(await readAccessibilityNode(projects)).toMatchObject({
+				role: 'treeitem',
+				name: 'Projects',
+				properties: { level: 1, expanded: false, focused: true },
+			})
+			await userEvent.keyboard('{ArrowRight}{ArrowRight}')
+			expect(tree.active).toBe(baltic)
+			expect(await readAccessibilityNode(baltic)).toMatchObject({
+				role: 'treeitem',
+				properties: { level: 2, expanded: false, focused: true, selected: true },
+			})
+			expect(projects.getAttribute('aria-current')).toBe('page')
+			expect(nodes.filter((node) => node.hasAttribute('aria-selected'))).toEqual([baltic])
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+
+	it('drives every APG navigation key without wrapping or selecting', async () => {
+		const { host, nodes } = renderTreeFixture()
+		requireValue(nodes[3]).textContent = '\n\tReports \n'
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+		)
+		try {
+			const projects = requireValue(nodes[0])
+			projects.focus()
+			await userEvent.keyboard('{ArrowUp}')
+			expect(document.activeElement).toBe(projects)
+			await userEvent.keyboard('{ArrowDown}')
+			expect(document.activeElement).toBe(nodes[4])
+			await userEvent.keyboard('{ArrowUp}{ArrowRight}')
+			expect(document.activeElement).toBe(projects)
+			expect(projects.getAttribute('aria-expanded')).toBe('true')
+			await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}')
+			expect(document.activeElement).toBe(nodes[2])
+			await userEvent.keyboard('{ArrowRight}')
+			expect(document.activeElement).toBe(nodes[2])
+			await userEvent.keyboard('{ArrowLeft}')
+			expect(document.activeElement).toBe(nodes[1])
+			await userEvent.keyboard('{ArrowLeft}')
+			expect(requireValue(nodes[2]).hidden).toBe(true)
+			await userEvent.keyboard('{ArrowLeft}{ArrowLeft}{ArrowLeft}')
+			expect(document.activeElement).toBe(projects)
+			expect(projects.getAttribute('aria-expanded')).toBe('false')
+			await userEvent.keyboard('{End}{ArrowDown}')
+			expect(document.activeElement).toBe(nodes[6])
+			await userEvent.keyboard('{Home}*')
+			expect([nodes[0], nodes[4]].map((node) => node?.getAttribute('aria-expanded'))).toEqual([
+				'true',
+				'true',
+			])
+			expect(requireValue(nodes[1]).getAttribute('aria-expanded')).toBe('false')
+			await userEvent.keyboard('r')
+			expect(document.activeElement).toBe(nodes[3])
+			expect((await readAccessibilityNode(requireValue(nodes[3]))).properties).toMatchObject({
+				level: 2,
+				focused: true,
+			})
+			await userEvent.keyboard('{Home}pp')
+			expect(document.activeElement).toBe(nodes[0])
+			await userEvent.keyboard('{Home}po')
+			expect(document.activeElement).toBe(nodes[4])
+			await userEvent.keyboard('{Home}gd')
+			expect(document.activeElement).toBe(nodes[5])
+			expect(host.querySelector('[aria-selected]')).toBeNull()
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+
+	it('requests lazy children once, keeps focus on the parent, and exposes their hierarchy', async () => {
+		const { host, nodes } = renderTreeFixture()
+		const archive = requireValue(nodes[6])
+		const pending = Promise.withResolvers<readonly HTMLElement[]>()
+		const requests = createRecorder<readonly [VeneerTreeRequest]>()
+		const plugin = createVeneerTreePlugin({
+			on: {
+				request: (event) => {
+					requests.handler(event.detail)
+					event.detail.respond(pending.promise)
+				},
+			},
+		})
+		const tree = new VeneerTree(host, new VeneerRegistry(document).context(plugin), {
+			on: {
+				request: (event) => {
+					requests.handler(event.detail)
+					event.detail.respond(pending.promise)
+				},
+			},
+		})
+		try {
+			archive.focus()
+			await userEvent.keyboard('{ArrowRight}{ArrowRight}')
+			expect(requests.count).toBe(1)
+			expect(archive.getAttribute('aria-busy')).toBe('true')
+			const child = document.createElement('div')
+			child.setAttribute('role', 'treeitem')
+			child.textContent = 'October'
+			pending.resolve([child])
+			await waitForCondition('children commit', () => child.parentElement === host)
+			expect(archive.hasAttribute('aria-busy')).toBe(false)
+			expect(archive.hasAttribute('data-vn-lazy')).toBe(false)
+			expect(document.activeElement).toBe(archive)
+			expect([
+				child.getAttribute('aria-level'),
+				child.getAttribute('aria-setsize'),
+				child.getAttribute('aria-posinset'),
+			]).toEqual(['2', '1', '1'])
+			expect((await readAccessibilityNode(child)).properties).toMatchObject({ level: 2 })
+			await userEvent.keyboard('{ArrowRight}')
+			expect(document.activeElement).toBe(child)
+			tree.collapse(archive)
+			expect(document.activeElement).toBe(archive)
+			tree.expand(archive)
+			expect(requests.count).toBe(1)
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+
+	it('cancels requests, aborts collapse and destruction, and ignores stale completions', async () => {
+		const { host, nodes } = renderTreeFixture()
+		const archive = requireValue(nodes[6])
+		const requests: VeneerTreeRequest[] = []
+		const pending: Array<ReturnType<typeof Promise.withResolvers<readonly HTMLElement[]>>> = []
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			{
+				on: {
+					request: (event) => {
+						requests.push(event.detail)
+						const deferred = Promise.withResolvers<readonly HTMLElement[]>()
+						pending.push(deferred)
+						event.detail.respond(deferred.promise)
+						if (requests.length === 1) event.preventDefault()
+					},
+				},
+			},
+		)
+		try {
+			expect(tree.expand(archive)).toBe(false)
+			expect(requests[0]?.signal.aborted).toBe(true)
+			expect(tree.expand(archive)).toBe(true)
+			expect(tree.collapse(archive)).toBe(true)
+			expect(requests[1]?.signal.aborted).toBe(true)
+			expect(tree.expand(archive)).toBe(true)
+			pending[0]?.resolve([])
+			pending[1]?.reject(new Error('stale'))
+			await Promise.resolve()
+			expect(archive.getAttribute('aria-busy')).toBe('true')
+			tree.destroy()
+			expect(requests[2]?.signal.aborted).toBe(true)
+			pending[2]?.resolve([])
+			await Promise.resolve()
+			expect(archive.hasAttribute('data-vn-lazy')).toBe(true)
+			expect(archive.hasAttribute('aria-busy')).toBe(false)
+			expect(tree.expand(archive)).toBe(false)
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+
+	it('recovers from lazy rejection, refuses attached children, and turns an empty load into a leaf', async () => {
+		const { host, nodes } = renderTreeFixture()
+		const archive = requireValue(nodes[6])
+		const errors = createRecorder<readonly [unknown]>()
+		const failed = Promise.withResolvers<readonly HTMLElement[]>()
+		let response: readonly HTMLElement[] | Promise<readonly HTMLElement[]> = failed.promise
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			{
+				on: {
+					request: (event) => event.detail.respond(response),
+					error: (event) => errors.handler(event.detail.error),
+				},
+			},
+		)
+		try {
+			expect(tree.expand(archive)).toBe(true)
+			failed.reject(new Error('offline'))
+			await waitForCondition('failed load settles', () => errors.count === 1)
+			expect(archive.hasAttribute('aria-busy')).toBe(false)
+			expect(archive.getAttribute('aria-expanded')).toBe('false')
+			response = [requireValue(nodes[0])]
+			tree.expand(archive)
+			await waitForCondition('attached children refused', () => errors.count === 2)
+			expect(nodes[0]?.parentElement).toBe(host)
+			response = []
+			tree.expand(archive)
+			await waitForCondition('empty load settles', () => !archive.hasAttribute('data-vn-lazy'))
+			expect(archive.hasAttribute('aria-expanded')).toBe(false)
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+
+	it('reconciles removed rows, aborts detached requests, and restores only owned projections', async () => {
+		const { host, nodes } = renderTreeFixture()
+		const archive = requireValue(nodes[6])
+		let request: VeneerTreeRequest | undefined
+		const pending = Promise.withResolvers<readonly HTMLElement[]>()
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			{
+				on: {
+					request: (event) => {
+						request = event.detail
+						event.detail.respond(pending.promise)
+					},
+				},
+			},
+		)
+		try {
+			tree.expand(archive)
+			archive.remove()
+			await waitForCondition('removed parent aborts', () => request?.signal.aborted === true)
+			expect(requireValue(nodes[0]).getAttribute('aria-setsize')).toBe('2')
+			expect(archive.getAttribute('tabindex')).toBeNull()
+			requireValue(nodes[0]).setAttribute('tabindex', '7')
+			tree.destroy()
+			expect(requireValue(nodes[0]).getAttribute('tabindex')).toBe('7')
+			expect(nodes.some((node) => node.hasAttribute('data-vn-active'))).toBe(false)
+			expect(nodes.some((node) => node.hasAttribute('aria-posinset'))).toBe(false)
+			pending.resolve([])
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+
+	it('boots through the plugin, preserves native link activation, and ignores modified or composed keys', async () => {
+		const { host, nodes } = renderTreeFixture()
+		const plugin = createVeneerTreePlugin()
+		const veneer = createVeneer(host, { plugins: [plugin] })
+		const clicks = createRecorder<readonly [Event]>()
+		const link = requireValue(nodes[2])
+		link.addEventListener('click', (event) => {
+			event.preventDefault()
+			clicks.handler(event)
+		})
+		try {
+			const tree = requireValue(new VeneerRegistry(document).component(plugin, host))
+			tree.expand(requireValue(nodes[0]))
+			tree.expand(requireValue(nodes[1]))
+			tree.activate(link)
+			await userEvent.keyboard('{Enter}')
+			expect(clicks.count).toBe(1)
+			for (const options of [
+				{ isComposing: true },
+				{ ctrlKey: true },
+				{ altKey: true },
+				{ metaKey: true },
+				{ shiftKey: true },
+			]) {
+				const event = new KeyboardEvent('keydown', {
+					...options,
+					key: 'ArrowDown',
+					bubbles: true,
+					cancelable: true,
+				})
+				link.dispatchEvent(event)
+				expect(event.defaultPrevented).toBe(false)
+				expect(document.activeElement).toBe(link)
+			}
+			await userEvent.click(requireValue(nodes[0]))
+			expect(link.hidden).toBe(true)
+			veneer.destroy()
+			expect(tree.destroyed).toBe(true)
+			expect(new VeneerRegistry(document).component(plugin, host)).toBeUndefined()
+		} finally {
+			veneer.destroy()
+			host.remove()
+		}
+	})
+
+	it('rejects skipped levels and nested rows before writing and keeps an empty tree reachable', () => {
+		const { host, nodes } = renderTreeFixture()
+		const original = host.innerHTML
+		requireValue(nodes[1]).setAttribute('aria-level', '4')
+		expect(() => readTreeEntries(host)).toThrow(expect.objectContaining({ code: 'TREE_LEVEL' }))
+		host.innerHTML = original
+		const first = requireValue(host.firstElementChild)
+		first.append(requireValue(first.nextElementSibling))
+		expect(() => readTreeEntries(host)).toThrow(expect.objectContaining({ code: 'TREE_ANATOMY' }))
+		host.replaceChildren()
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+		)
+		try {
+			expect(host.tabIndex).toBe(0)
+			expect(tree.active).toBeUndefined()
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+})

@@ -1,0 +1,546 @@
+import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
+import styles from '../../../dist/src/styles/index.css?raw'
+import type { VeneerAutocompleteEventMap, VeneerAutocompleteInterface } from '@src/browser'
+import { createForm } from '@orkestrel/form'
+import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
+import {
+	VENEER_AUTOCOMPLETE_EVENTS,
+	VeneerAutocomplete,
+	VeneerRegistry,
+	createVeneerAutocomplete,
+	createVeneerAutocompletePlugin,
+	createBootstrapModal,
+	createBootstrapOffcanvas,
+	createVeneer,
+	createVeneerForm,
+} from '@src/browser'
+import { page, userEvent } from 'vitest/browser'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { COMPONENT_WAIT, readListboxOptions, renderListboxFixture } from '../../setupBrowser.js'
+import {
+	adoptSheet,
+	releaseTouch,
+	sendProtocol,
+	sendTouch,
+	tapTouch,
+} from '@orkestrel/test/browser'
+
+const sheets: Array<{ release(): void }> = []
+beforeAll(() => {
+	sheets.push(adoptSheet(bootstrap), adoptSheet(styles))
+})
+afterAll(() => {
+	for (const sheet of sheets) sheet.release()
+})
+
+describe('Autocomplete', () => {
+	it('cancels remote debounce on teardown and active work on dismissal or composition', async () => {
+		const fixture = renderListboxFixture()
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		fixture.host.setAttribute('data-vn-debounce', '80')
+		const queries = createRecorder<readonly [VeneerAutocompleteEventMap['query']]>()
+		const autocomplete = createVeneerAutocomplete(fixture.host, { on: { query: queries.handler } })
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('g')
+			autocomplete.destroy()
+			await waitForDelay(100)
+			expect(queries.count).toBe(0)
+			expect(fixture.host.hasAttribute('aria-busy')).toBe(false)
+		} finally {
+			autocomplete.destroy()
+			fixture.root.remove()
+		}
+		const active = renderListboxFixture({ empty: true })
+		active.host.setAttribute('data-vn-filter', 'none')
+		active.host.setAttribute('data-vn-debounce', 'invalid')
+		const field = createVeneerAutocomplete(active.host, { on: { query: queries.handler } })
+		try {
+			active.input.focus()
+			await userEvent.keyboard('g')
+			await waitForCondition('query before composition', () => queries.count === 1)
+			await sendProtocol('Input.imeSetComposition', {
+				text: 'gd',
+				selectionStart: 2,
+				selectionEnd: 2,
+			})
+			expect(queries.calls[0]?.[0].detail.signal.aborted).toBe(true)
+			await waitForDelay(20)
+			expect(queries.count).toBe(1)
+			await sendProtocol('Input.insertText', { text: 'gd' })
+			await waitForCondition('query after composition', () => queries.count === 2)
+			field.hide()
+			expect(queries.calls[1]?.[0].detail.signal.aborted).toBe(true)
+			expect(active.host.getAttribute('aria-busy')).toBe('false')
+			await waitForDelay(20)
+			expect(field.visible).toBe(false)
+		} finally {
+			field.destroy()
+			active.root.remove()
+		}
+	})
+
+	it('debounces remote queries, aborts superseded work, and suppresses counts until completion', async () => {
+		const fixture = renderListboxFixture()
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		fixture.host.setAttribute('data-vn-debounce', '40')
+		fixture.listbox.replaceChildren()
+		const loading = document.createElement('p')
+		loading.setAttribute('data-vn-loading', '')
+		loading.textContent = 'Loading ports'
+		loading.hidden = true
+		fixture.frame.append(loading)
+		const queries = createRecorder<readonly [VeneerAutocompleteEventMap['query']]>()
+		const autocomplete = createVeneerAutocomplete(fixture.host, { on: { query: queries.handler } })
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('g')
+			expect(autocomplete.visible).toBe(true)
+			expect(loading.hidden).toBe(false)
+			await waitForCondition('first remote query', () => queries.count === 1)
+			const first = requireValue(queries.calls[0]?.[0])
+			expect(first.detail.query).toBe('g')
+			expect(first.cancelable).toBe(false)
+			await userEvent.keyboard('d')
+			expect(first.detail.signal.aborted).toBe(true)
+			await waitForCondition('replacement query', () => queries.count === 2)
+			await waitForDelay(550)
+			expect(fixture.host.querySelector('output')?.textContent).toBe('')
+			const option = document.createElement('div')
+			option.setAttribute('role', 'option')
+			option.textContent = 'Remote recommendation'
+			fixture.listbox.replaceChildren(option)
+			fixture.host.setAttribute('aria-busy', 'false')
+			await waitForCondition(
+				'remote result announced',
+				() => fixture.host.querySelector('output')?.textContent === '1 result',
+			)
+			expect(loading.hidden).toBe(true)
+			expect(option.hidden).toBe(false)
+			await userEvent.keyboard('{ArrowDown}{Enter}')
+			expect(fixture.input.value).toBe('Remote recommendation')
+			expect(queries.count).toBe(2)
+			await userEvent.keyboard('x')
+			await waitForCondition('query before empty response', () => queries.count === 3)
+			fixture.listbox.replaceChildren()
+			fixture.host.setAttribute('aria-busy', 'false')
+			await waitForCondition(
+				'empty remote popup closes without an empty row',
+				() => !autocomplete.visible,
+			)
+			autocomplete.destroy()
+			expect(queries.calls[2]?.[0].detail.signal.aborted).toBe(true)
+		} finally {
+			autocomplete.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('opens on typed matches, stays closed on a blank query, and closes when nothing matches', async () => {
+		const fixture = renderListboxFixture()
+		const autocomplete = createVeneerAutocomplete(fixture.host)
+		try {
+			expect(autocomplete.element).toBe(fixture.host)
+			expect(autocomplete.input).toBe(fixture.input)
+			expect(autocomplete.listbox).toBe(fixture.listbox)
+			fixture.input.focus()
+			await userEvent.keyboard('{Space}')
+			expect(autocomplete.visible).toBe(false)
+			await userEvent.keyboard('{Backspace}gd')
+			expect(autocomplete.visible).toBe(true)
+			expect(fixture.frame.matches(':popover-open')).toBe(true)
+			expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk', 'Gdynia'])
+			expect(autocomplete.active).toBeUndefined()
+			await userEvent.keyboard('x')
+			expect(autocomplete.visible).toBe(false)
+			expect(fixture.input.value).toBe('gdx')
+			await userEvent.keyboard('{Backspace}')
+			expect(autocomplete.visible).toBe(true)
+			await userEvent.keyboard('{Backspace}{Backspace}')
+			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.show()).toBe(true)
+			expect(readListboxOptions(fixture.listbox)).toHaveLength(16)
+			expect(autocomplete.show()).toBe(false)
+			expect(autocomplete.hide()).toBe(true)
+			expect(autocomplete.hide()).toBe(false)
+			fixture.input.value = 'zz'
+			expect(autocomplete.show()).toBe(false)
+		} finally {
+			autocomplete.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('opens every option on ArrowDown from a blank field and none active on Alt+ArrowDown', async () => {
+		const fixture = renderListboxFixture()
+		const autocomplete = createVeneerAutocomplete(fixture.host)
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('{ArrowDown}')
+			expect(autocomplete.visible).toBe(true)
+			expect(readListboxOptions(fixture.listbox)).toHaveLength(16)
+			expect(autocomplete.active?.textContent).toBe('Gdańsk')
+			await userEvent.keyboard('{Escape}')
+			expect(autocomplete.visible).toBe(false)
+			await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+			expect(autocomplete.visible).toBe(true)
+			expect(autocomplete.active).toBeUndefined()
+			await userEvent.keyboard('{Escape}{ArrowUp}')
+			expect(autocomplete.active?.textContent).toBe('Felixstowe')
+		} finally {
+			autocomplete.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('commits the active option on Enter without submitting its form and lets Enter submit with none active', async () => {
+		const fixture = renderListboxFixture({ form: true })
+		const submits = createRecorder<readonly [Event]>()
+		const order: string[] = []
+		fixture.root.addEventListener('submit', (event) => {
+			event.preventDefault()
+			submits.handler(event)
+		})
+		for (const name of [
+			'input',
+			'change',
+			VENEER_AUTOCOMPLETE_EVENTS.select,
+			VENEER_AUTOCOMPLETE_EVENTS.change,
+		])
+			fixture.root.addEventListener(name, (event) =>
+				order.push(event instanceof InputEvent ? `${name}:${event.inputType}` : name),
+			)
+		const changes = createRecorder<readonly [VeneerAutocompleteEventMap['change']]>()
+		const autocomplete = createVeneerAutocomplete(fixture.host, { on: { change: changes.handler } })
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('klai{ArrowDown}')
+			order.length = 0
+			await userEvent.keyboard('{Enter}')
+			expect(submits.count).toBe(0)
+			expect(fixture.input.value).toBe('klaipeda')
+			expect(autocomplete.visible).toBe(false)
+			expect(order).toEqual([
+				VENEER_AUTOCOMPLETE_EVENTS.select,
+				'input:insertReplacementText',
+				'change',
+				VENEER_AUTOCOMPLETE_EVENTS.change,
+			])
+			expect(changes.calls[0]?.[0].detail).toEqual({
+				option: fixture.options[4],
+				value: 'klaipeda',
+				label: 'Klaipėda',
+				by: 'keyboard',
+			})
+			expect(changes.calls[0]?.[0].cancelable).toBe(false)
+			expect(document.activeElement).toBe(fixture.input)
+			expect(fixture.input.selectionStart).toBe('klaipeda'.length)
+			await userEvent.keyboard('{Enter}')
+			expect(submits.count).toBe(1)
+			await userEvent.keyboard('{Backspace}{ArrowDown}{Alt>}{ArrowUp}{/Alt}{Alt>}{ArrowDown}{/Alt}')
+			expect(autocomplete.visible).toBe(true)
+			await userEvent.keyboard('{Enter}')
+			expect(autocomplete.visible).toBe(false)
+			expect(submits.count).toBe(2)
+		} finally {
+			autocomplete.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('writes the value through insertReplacementText input and change events the form binding reads', async () => {
+		const fixture = renderListboxFixture({ form: true })
+		const next = document.createElement('input')
+		next.name = 'note'
+		next.setAttribute('aria-label', 'Note')
+		fixture.root.append(next)
+		const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
+		const model = createForm({
+			fields: [
+				{ name: 'port', control: 'text' },
+				{ name: 'note', control: 'text' },
+			],
+		})
+		const adapter = createVeneerForm(form, model, { guard: false })
+		const autocomplete = createVeneerAutocomplete(fixture.host)
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('rot')
+			expect(model.values.port).toBe('rot')
+			await userEvent.keyboard('{ArrowDown}{Enter}')
+			expect(fixture.input.value).toBe('rotterdam')
+			expect(model.values.port).toBe('rotterdam')
+			expect(model.dirty).toBe(true)
+			expect(model.touched.has('port')).toBe(false)
+			await userEvent.keyboard('{Tab}')
+			expect(document.activeElement).toBe(next)
+			expect(model.touched.has('port')).toBe(true)
+			expect(model.values.port).toBe('rotterdam')
+		} finally {
+			autocomplete.destroy()
+			adapter.destroy()
+			model.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('commits on Tab, keeps the text on Escape, and closes on blur and form reset', async () => {
+		const fixture = renderListboxFixture({ form: true })
+		const next = document.createElement('button')
+		next.type = 'button'
+		next.textContent = 'Next field'
+		fixture.root.append(next)
+		const autocomplete = createVeneerAutocomplete(fixture.host)
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('hel{ArrowDown}')
+			expect(autocomplete.visible).toBe(false)
+			await userEvent.keyboard('{Backspace}{Backspace}{Backspace}ham{ArrowDown}{Tab}')
+			expect(fixture.input.value).toBe('hamburg')
+			expect(document.activeElement).toBe(next)
+			expect(autocomplete.visible).toBe(false)
+			fixture.input.focus()
+			await userEvent.keyboard('{Control>}a{/Control}{Backspace}ki')
+			expect(autocomplete.visible).toBe(true)
+			await userEvent.keyboard('{Escape}')
+			expect(autocomplete.visible).toBe(false)
+			expect(fixture.input.value).toBe('ki')
+			await userEvent.keyboard('{Escape}')
+			expect(fixture.input.value).toBe('ki')
+			await userEvent.keyboard('e')
+			expect(autocomplete.visible).toBe(true)
+			await userEvent.keyboard('{Tab}')
+			expect(autocomplete.visible).toBe(false)
+			expect(fixture.input.value).toBe('kie')
+			fixture.input.focus()
+			await userEvent.keyboard('{ArrowDown}')
+			expect(autocomplete.visible).toBe(true)
+			requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined).reset()
+			expect(autocomplete.visible).toBe(false)
+		} finally {
+			autocomplete.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('vetoes a selection through the select hook and keeps the text and the popup', async () => {
+		const fixture = renderListboxFixture()
+		const changes = createRecorder<readonly [VeneerAutocompleteEventMap['change']]>()
+		const proposals = createRecorder<readonly [VeneerAutocompleteEventMap['select']]>()
+		let veto = true
+		const autocomplete = createVeneerAutocomplete(fixture.host, {
+			on: {
+				select: (event) => {
+					proposals.handler(event)
+					if (veto) event.preventDefault()
+				},
+				change: changes.handler,
+			},
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('tal{ArrowDown}{Enter}')
+			expect(proposals.count).toBe(1)
+			expect(proposals.calls[0]?.[0].cancelable).toBe(true)
+			expect(fixture.input.value).toBe('tal')
+			expect(autocomplete.visible).toBe(true)
+			expect(autocomplete.active?.textContent).toBe('Tallinn')
+			expect(changes.count).toBe(0)
+			expect(autocomplete.select(requireValue(fixture.options[0]))).toBe(false)
+			veto = false
+			const disabled = requireValue(fixture.options[1])
+			disabled.setAttribute('aria-disabled', 'true')
+			expect(autocomplete.select(disabled)).toBe(false)
+			expect(autocomplete.select(document.createElement('div'))).toBe(false)
+			expect(autocomplete.select(requireValue(fixture.options[0]))).toBe(true)
+			expect(fixture.input.value).toBe('gdansk')
+			expect(changes.calls[0]?.[0].detail.by).toBe('api')
+			expect(proposals.count).toBe(3)
+		} finally {
+			autocomplete.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('selects on the first touch tap at 390 while the input keeps focus, and a touch drag scrolls without a pick', async () => {
+		const width = innerWidth
+		const height = innerHeight
+		await page.viewport(390, 844)
+		const fixture = renderListboxFixture()
+		const changes = createRecorder<readonly [VeneerAutocompleteEventMap['change']]>()
+		const blurs = createRecorder<readonly [FocusEvent]>()
+		fixture.input.addEventListener('blur', blurs.handler)
+		const autocomplete = createVeneerAutocomplete(fixture.host, { on: { change: changes.handler } })
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+			expect(fixture.frame.getBoundingClientRect().width).toBe(
+				fixture.host.getBoundingClientRect().width,
+			)
+			expect(requireValue(fixture.options[0]).getBoundingClientRect().height).toBe(44)
+			await sendProtocol('Emulation.setTouchEmulationEnabled', {
+				enabled: true,
+				maxTouchPoints: 1,
+			})
+			const option = requireValue(fixture.options[3])
+			await sendTouch('touchStart', option, { x: 40, y: 20 })
+			for (const y of [10, -10, -30]) await sendTouch('touchMove', option, { x: 40, y })
+			const resting = {
+				x: option.getBoundingClientRect().left + 40,
+				y: option.getBoundingClientRect().top - 50,
+			}
+			await sendTouch('touchMove', option, { x: 40, y: -50 })
+			// Rest before lifting so the next tap does not stop a fling instead of clicking.
+			for (const _ of Array.from({ length: 6 })) {
+				await waitForDelay(30)
+				await sendTouch('touchMove', option, {
+					x: resting.x - option.getBoundingClientRect().left,
+					y: resting.y - option.getBoundingClientRect().top,
+				})
+			}
+			await sendTouch('touchEnd')
+			await waitForCondition('the touch drag scrolls the frame', () => fixture.frame.scrollTop > 0)
+			expect(changes.count).toBe(0)
+			expect(autocomplete.visible).toBe(true)
+			expect(document.activeElement).toBe(fixture.input)
+			const target = requireValue(fixture.options[4])
+			await tapTouch(target, COMPONENT_WAIT)
+			await waitForCondition('the first tap commits', () => changes.count === 1)
+			expect(changes.calls[0]?.[0].detail).toMatchObject({ value: 'klaipeda', by: 'pointer' })
+			expect(fixture.input.value).toBe('klaipeda')
+			expect(document.activeElement).toBe(fixture.input)
+			expect(blurs.count).toBe(0)
+			expect(autocomplete.visible).toBe(false)
+		} finally {
+			await releaseTouch()
+			autocomplete.destroy()
+			fixture.root.remove()
+			await page.viewport(width, height)
+		}
+	})
+
+	it('stays above an open modal and offcanvas panel and stops Escape at its open popup', async () => {
+		for (const family of ['modal', 'offcanvas'] as const) {
+			const fixture = renderListboxFixture()
+			const panel = document.createElement('div')
+			panel.className = family === 'modal' ? 'modal' : 'offcanvas offcanvas-start'
+			panel.tabIndex = -1
+			panel.setAttribute('aria-label', 'Dispatch')
+			panel.innerHTML =
+				family === 'modal'
+					? '<div class="modal-dialog"><div class="modal-content"><div class="modal-body"></div></div></div>'
+					: '<div class="offcanvas-body"></div>'
+			requireValue(panel.querySelector('.modal-body, .offcanvas-body')).append(fixture.root)
+			document.body.append(panel)
+			const overlay =
+				family === 'modal' ? createBootstrapModal(panel) : createBootstrapOffcanvas(panel)
+			const autocomplete = createVeneerAutocomplete(fixture.host)
+			try {
+				overlay.show()
+				await waitForCondition(`the ${family} shows`, () => overlay.phase === 'shown')
+				fixture.input.focus()
+				await userEvent.keyboard('{ArrowDown}')
+				expect(autocomplete.visible).toBe(true)
+				const option = requireValue(fixture.options[0]).getBoundingClientRect()
+				expect(
+					document.elementFromPoint(option.x + option.width / 2, option.y + option.height / 2),
+				).toBe(fixture.options[0])
+				await userEvent.keyboard('{Escape}')
+				expect(autocomplete.visible).toBe(false)
+				expect(overlay.phase).toBe('shown')
+				expect(document.activeElement).toBe(fixture.input)
+				await userEvent.keyboard('{Escape}')
+				await waitForCondition(`the ${family} hides`, () => overlay.phase === 'hidden')
+			} finally {
+				autocomplete.destroy()
+				overlay.destroy()
+				panel.remove()
+			}
+		}
+	})
+
+	it('boots and recreates through the actual scope, factory, and shared registry', () => {
+		const fixture = renderListboxFixture()
+		const scope = createVeneer(fixture.root, { plugins: [createVeneerAutocompletePlugin()] })
+		try {
+			const first = requireValue(
+				new VeneerRegistry(document).component(createVeneerAutocompletePlugin(), fixture.host),
+			)
+			expect(first).toBeInstanceOf(VeneerAutocomplete)
+			expect(fixture.input.getAttribute('role')).toBe('combobox')
+			expect(createVeneerAutocomplete(fixture.host)).toBe(first)
+			scope.destroy()
+			expect(first.destroyed).toBe(true)
+			expect(fixture.input.hasAttribute('role')).toBe(false)
+			const replacement = createVeneerAutocomplete(fixture.host)
+			expect(replacement).not.toBe(first)
+			replacement.destroy()
+		} finally {
+			scope.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('rejects invalid anatomy and rolls back registry construction failures', () => {
+		const fixture = renderListboxFixture()
+		const inflow = renderListboxFixture({ popup: false })
+		const unmarked = renderListboxFixture({ marker: 'data-port' })
+		try {
+			for (const host of [inflow.host, unmarked.host])
+				expect(() => createVeneerAutocomplete(host)).toThrow(
+					expect.objectContaining({ code: 'LISTBOX_ANATOMY' }),
+				)
+			fixture.input.removeAttribute('autocomplete')
+			expect(() => createVeneerAutocomplete(fixture.host)).toThrow(
+				expect.objectContaining({ code: 'LISTBOX_ANATOMY' }),
+			)
+			fixture.input.setAttribute('autocomplete', 'off')
+			const context = new VeneerRegistry(document).context(createVeneerAutocompletePlugin())
+			const first = new VeneerAutocomplete(fixture.host, context)
+			expect(() => new VeneerAutocomplete(fixture.host, context)).toThrow(
+				expect.objectContaining({ code: 'REGISTRY_CONFLICT' }),
+			)
+			expect(context.component(fixture.host)).toBe(first)
+			expect(fixture.host.querySelectorAll('output')).toHaveLength(1)
+			expect(fixture.input.getAttribute('role')).toBe('combobox')
+			first.destroy()
+			expect(fixture.input.hasAttribute('role')).toBe(false)
+			expect(fixture.host.querySelectorAll('output')).toHaveLength(0)
+			expect(inflow.input.hasAttribute('role')).toBe(false)
+		} finally {
+			new VeneerRegistry(document)
+				.component(createVeneerAutocompletePlugin(), fixture.host)
+				?.destroy()
+			fixture.root.remove()
+			inflow.root.remove()
+			unmarked.root.remove()
+		}
+	})
+
+	it('suppresses selection and change events after teardown inside a select hook', async () => {
+		const fixture = renderListboxFixture()
+		const changes = createRecorder<readonly [VeneerAutocompleteEventMap['change']]>()
+		const inputs = createRecorder<readonly [Event]>()
+		fixture.input.addEventListener('input', inputs.handler)
+		const autocomplete: VeneerAutocompleteInterface = createVeneerAutocomplete(fixture.host, {
+			on: { select: () => autocomplete.destroy(), change: changes.handler },
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('rig{ArrowDown}')
+			inputs.clear()
+			await userEvent.keyboard('{Enter}')
+			expect(autocomplete.destroyed).toBe(true)
+			expect(fixture.input.value).toBe('rig')
+			expect(inputs.count).toBe(0)
+			expect(changes.count).toBe(0)
+			expect(fixture.frame.matches(':popover-open')).toBe(false)
+			expect(fixture.input.hasAttribute('aria-expanded')).toBe(false)
+			expect(autocomplete.select(requireValue(fixture.options[0]))).toBe(false)
+			expect(autocomplete.show()).toBe(false)
+		} finally {
+			autocomplete.destroy()
+			fixture.root.remove()
+		}
+	})
+})

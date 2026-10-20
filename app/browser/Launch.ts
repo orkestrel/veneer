@@ -1,14 +1,14 @@
 import type { FormInterface, FormSubmission } from '@orkestrel/form'
-import type { ModalInterface, VeneerFormInterface } from '@src/browser'
+import type { BootstrapModalInterface, VeneerFormInterface } from '@src/browser'
 import type { PageInterface } from './types.js'
 import { Form } from '@orkestrel/form'
 import {
-	COLLAPSE_EVENTS,
-	createCollapsePlugin,
-	createModal,
+	BOOTSTRAP_COLLAPSE_EVENTS,
+	createBootstrapCollapsePlugin,
+	createBootstrapModal,
 	createVeneerForm,
-	MODAL_EVENTS,
-	Registry,
+	BOOTSTRAP_MODAL_EVENTS,
+	VeneerRegistry,
 } from '@src/browser'
 import { LAUNCH_PLANS } from './constants.js'
 
@@ -17,7 +17,7 @@ export class Launch implements PageInterface {
 	readonly #document: Document
 	readonly #stage: HTMLElement
 	readonly #lifetime = new AbortController()
-	readonly #modal: ModalInterface
+	readonly #modal: BootstrapModalInterface
 	readonly #form: HTMLFormElement
 	readonly #fields: HTMLElement
 	readonly #sent: HTMLElement
@@ -66,17 +66,17 @@ export class Launch implements PageInterface {
 		this.#send = send
 		this.#annual = annual
 		this.#billing = billing
-		this.#modal = createModal(host)
+		this.#modal = createBootstrapModal(host)
 		const signal = this.#lifetime.signal
 		host.addEventListener(
-			MODAL_EVENTS.open,
+			BOOTSTRAP_MODAL_EVENTS.open,
 			() => {
 				if (!this.#thanked) host.querySelector<HTMLElement>('input')?.focus()
 			},
 			{ signal },
 		)
 		host.addEventListener(
-			MODAL_EVENTS.close,
+			BOOTSTRAP_MODAL_EVENTS.close,
 			() => {
 				if (this.#thanked) this.#show(false)
 				if (this.#opener?.isConnected && this.#opener.checkVisibility()) this.#opener.focus()
@@ -126,12 +126,15 @@ export class Launch implements PageInterface {
 		if (link === null) return
 		const menu = this.#stage.querySelector<HTMLElement>('[data-launch-menu]')
 		if (menu === null) return
-		const collapse = new Registry(this.#document).component(createCollapsePlugin(), menu)
+		const collapse = new VeneerRegistry(this.#document).component(
+			createBootstrapCollapsePlugin(),
+			menu,
+		)
 		if (collapse === undefined) return
 		if (collapse.phase === 'shown') collapse.hide()
 		else if (collapse.phase === 'showing')
 			menu.addEventListener(
-				COLLAPSE_EVENTS.open,
+				BOOTSTRAP_COLLAPSE_EVENTS.open,
 				() => {
 					if (collapse.phase === 'shown') collapse.hide()
 				},

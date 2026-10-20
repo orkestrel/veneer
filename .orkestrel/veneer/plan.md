@@ -66,7 +66,24 @@ The round follows `orkestrel-polish` and closes when every one of these holds:
      - `tmp/units/reorg-rulings.md`.
      - The two proposals and the purpose alternative, `tmp/units/reorg-design-*.md`.
      - The visual, `tmp/units/reorg-visual.html`.
-   - **Next.** Write the ruling into `ROADMAP.md`: S2 becomes "Apply the accepted reference organization and names", the placement rule replaces H11, and S3 to S16 take the new ids and groups. Then start the new S2 at the user's go-ahead. Leave each change uncommitted for the user's review, then commit and push it.
+   - **Recorded** in `ROADMAP.md` (`16973f4`). The user said "Do not start S2 yet."
+2. **Engine issue 1** (the user, 2026-10-20). Clean up the `Veneer` prefix on the custom engines with proper types and naming, and decide how the custom engines in flat `src/browser/` use the `Veneer` scope.
+   - Bootstrap engines stay in `src/browser/bootstrap/`, with no separate export. They are issue 2, which follows: the scope supplements them and does not take over.
+   - **The constraint found.** The prefix exists for fleet name ownership, not for Bootstrap. `@orkestrel/form` and `@orkestrel/table` claim `Form`, `createForm`, `Table`, `createTable`, and their interface, options, and event-map names, and the `/browser` subpaths claim `createFormBinding` and `createTableBinding`.
+   - **The user's ruling, same day: "go all in".** Every custom engine family takes the `Veneer` prefix, and every Bootstrap engine family takes `Bootstrap`.
+     - The design lane was cancelled; the scope-use design reruns after the rename.
+     - `tmp/units/engine-prefix-map.ts` derives the map from the exported declarations: 341 identifiers, and 35 source and 35 test moves. `Tags` becomes `VeneerTagger`. Runtime strings, roles, attributes, and events are unchanged.
+   - **The rename.** Grok 4.7 applies the map by the user's ruling: "Have Grok 4.7 do the tedious renaming work and then just review with Astra". This departs from the contract's read-only Grok posture, at the user's instruction. The method is the TypeScript language service, never a regex. The brief is `tmp/units/engine-prefix-brief.md`.
+   - **The review.** Then an Astra review of the diff.
+   - **ROADMAP S2.** After the rename, its Tagger line keeps only the runtime renames, `data-vn-tagger` and `change.vn.tagger`.
+   - **Applied and reviewed.**
+     - Grok ran two passes: language-service symbol renames and moves, then the path references.
+     - Astra's review was `PASS`. All 126 changed files rebuilt from `HEAD` with zero residue, and a negative control caught an injected runtime-string rename.
+     - The gates passed: check, lint, format, policy 120, guides 21, setup 154, and `build:src:browser`. Index, Splitter, and the setup ledger passed their smoke runs.
+   - **Baseline failures found by the review.** Both are pre-existing: each fails the same way at the pre-rename `HEAD`. Carry them as separate units.
+     - **B1.** `tests/src/browser/plugins.test.ts` › "records acquisition under the harness default permission without a wake grant" waits for acquisition while the permission reads `prompt`. The browser moved from Chromium 153 to 156 since the last green `test:src`. The repair is in the proof and in the guide's harness claim (`guides/veneer.md:1897`), not in the engine.
+     - **B2.** In `tests/src/browser/bootstrap/BootstrapCollapse.test.ts`, the nested-accordion transcript fails at `2:settled` in a full-file run on mutation and event ordering, and passes alone. The repair needs a bounded investigation, and the DOM-state, event, and mutation assertions must be preserved.
+   - **Next.** The scope-use design for `Veneer.ts` across the custom engines, on the renamed code. Bootstrap's scope supplement is issue 2. Leave each change uncommitted for the user's review, then commit and push it.
 2. Launch every lane through T3 (memory `launch-lanes-through-t3`), and run only the tests a change touches (memory `agents-scoped-test-runs`).
 3. When the Agent session publishes scaffold 0.0.104 (scaffold `PARALLEL.md`, 2026-10-20):
    - **In Veneer:** confirm that the `styles` seed imports the sheet helpers (unit A10), re-pin, and run `repair`. Move the 42 sibling-environment relative imports in 32 files to their `@src/*` aliases (ask V2).

@@ -1,0 +1,371 @@
+import type {
+	ComponentContext,
+	EngineProjection,
+	VeneerListboxAnatomy,
+	VeneerListboxSelection,
+	BootstrapModalInterface,
+	VeneerPaletteInterface,
+	VeneerPaletteOptions,
+} from './types.js'
+import { CLASS_NAMES } from '../core/constants.js'
+import { VeneerError } from '../core/errors.js'
+import {
+	BOOTSTRAP_MODAL_EVENTS,
+	VENEER_PALETTE_DEFAULTS,
+	VENEER_PALETTE_EVENTS,
+	VENEER_PALETTE_RECENT,
+} from './constants.js'
+import {
+	bindEventMap,
+	emitEngineEvent,
+	findOpener,
+	returnFocus,
+	projectEngineProperty,
+	readListboxAnatomy,
+	readListboxOption,
+	restoreEngineProperties,
+} from './helpers.js'
+import { isBrowserElement } from './validators.js'
+import { BootstrapModal } from './bootstrap/BootstrapModal.js'
+import { VeneerListbox } from './VeneerListbox.js'
+
+/**
+ * Owns a command palette: a filtered list of actions in a Bootstrap modal, its shortcut, its recent group, and activation after the modal hides.
+ * @example
+ * const palette = createPalette(host, { key: 'k' })
+ * palette.modal.show()
+ * palette.destroy()
+ */
+export class VeneerPalette implements VeneerPaletteInterface {
+	static #claims = new WeakMap<Document, Map<string, VeneerPalette>>()
+	#element: HTMLElement
+	#context: ComponentContext<VeneerPalette>
+	#anatomy: VeneerListboxAnatomy
+	#modal: BootstrapModalInterface
+	#owned: boolean
+	#key: string | undefined
+	#group: HTMLElement | undefined
+	#lifetime = new AbortController()
+	#unbind: (() => void) | undefined
+	#listbox: VeneerListbox | undefined
+	#projections: readonly EngineProjection[] = []
+	#recent: ReadonlyArray<readonly [HTMLElement, HTMLElement]> = []
+	#opener: HTMLElement | undefined
+	#pending: HTMLElement | undefined
+	#busy = false
+	#dispatching = false
+
+	/**
+	 * Validates the palette's anatomy, borrows or constructs its modal, and composes its listbox.
+	 * @param element - Marked `.modal[data-vn-palette]` host that holds the input and an in-flow list.
+	 * @param context - Component registry ownership.
+	 * @param modals - Modal registry ownership, which supplies the host's live modal or registers the one the palette constructs.
+	 * @param options - Shortcut key, status wording, and hooks.
+	 * @throws Thrown for a host that is not a `.modal`: VeneerError with code PALETTE_MODAL.
+	 * @throws Thrown for an unmarked host, invalid anatomy, or a popover frame: VeneerError with code LISTBOX_ANATOMY.
+	 * @throws Thrown for a key that is not one letter or digit, or a key another live palette of the document claims: VeneerError with code PALETTE_KEY; partial work is rolled back.
+	 */
+	constructor(
+		element: HTMLElement,
+		context: ComponentContext<VeneerPalette>,
+		modals: ComponentContext<BootstrapModal>,
+		options: VeneerPaletteOptions = VENEER_PALETTE_DEFAULTS,
+	) {
+		if (!element.classList.contains(CLASS_NAMES.bootstrap.components.modal.base))
+			throw new VeneerError('PALETTE_MODAL', 'The palette host must be a .modal element')
+		if (!element.hasAttribute('data-vn-palette'))
+			throw new VeneerError('LISTBOX_ANATOMY', 'The palette host requires data-vn-palette')
+		const anatomy = readListboxAnatomy(element)
+		if (anatomy.frame.hasAttribute('popover'))
+			throw new VeneerError('LISTBOX_ANATOMY', 'The palette list stays in flow without a popover')
+		const key = options.key?.toLowerCase()
+		if (key !== undefined && !/^[\p{L}\p{N}]$/u.test(key))
+			throw new VeneerError('PALETTE_KEY', 'The palette key must be one letter or digit', { key })
+		const document = element.ownerDocument
+		const claims = VeneerPalette.#claims.get(document) ?? new Map<string, VeneerPalette>()
+		if (key !== undefined && claims.has(key))
+			throw new VeneerError('PALETTE_KEY', 'A live palette in this document claims the key', {
+				key,
+			})
+		this.#element = element
+		this.#context = context
+		this.#anatomy = anatomy
+		this.#key = key
+		const group = anatomy.listbox.querySelector('[role="group"][data-vn-recent]')
+		this.#group = isBrowserElement(group) ? group : undefined
+		const borrowed = modals.component(element)
+		this.#modal = borrowed ?? new BootstrapModal(element, modals)
+		this.#owned = borrowed === undefined
+		try {
+			context.own(this)
+			if (key !== undefined) {
+				claims.set(key, this)
+				VeneerPalette.#claims.set(document, claims)
+			}
+			const { input } = anatomy
+			const realm = document.defaultView ?? window
+			const settings = { signal: this.#lifetime.signal }
+			this.#unbind = bindEventMap(element, VENEER_PALETTE_EVENTS, options.on)
+			element.addEventListener(
+				BOOTSTRAP_MODAL_EVENTS.show,
+				(event) => this.#prepare(event),
+				settings,
+			)
+			element.addEventListener(
+				BOOTSTRAP_MODAL_EVENTS.open,
+				(event) => {
+					if (event.target === element) this.#reveal()
+				},
+				settings,
+			)
+			// The data API returns focus to its trigger from a host listener, so the activation waits
+			// for the document and clicks the option after every host listener has run.
+			document.addEventListener(
+				BOOTSTRAP_MODAL_EVENTS.close,
+				(event) => {
+					if (event.target === element) this.#finish()
+				},
+				settings,
+			)
+			// Recent copies leave the list before the listbox's own window listener filters typed text.
+			realm.addEventListener(
+				'input',
+				(event) => {
+					if (event.target === input && !(event instanceof realm.InputEvent && event.isComposing))
+						this.#arrange(input.value)
+				},
+				settings,
+			)
+			input.addEventListener('compositionend', () => this.#arrange(input.value), settings)
+			// A press on an option stops before the scope's capture routes, so the option's click runs
+			// once, after the modal hides.
+			realm.addEventListener('click', (event) => this.#intercept(event), {
+				capture: true,
+				signal: this.#lifetime.signal,
+			})
+			if (key !== undefined)
+				document.addEventListener('keydown', (event) => this.#shortcut(event), settings)
+			this.#listbox = new VeneerListbox(anatomy, {
+				automatic: true,
+				...(options.describe ? { describe: options.describe } : {}),
+				select: (option, by) => {
+					this.#commit(option, by)
+				},
+			})
+			if (key !== undefined) {
+				const letter = key.toUpperCase()
+				this.#projections = projectEngineProperty(
+					this.#projections,
+					input,
+					'aria-keyshortcuts',
+					`Control+${letter} Meta+${letter}`,
+					'attribute',
+				)
+			}
+		} catch (error) {
+			this.destroy()
+			throw error
+		}
+	}
+
+	/** Returns the palette's modal host. */
+	get element(): HTMLElement {
+		return this.#element
+	}
+	/** Reports whether teardown ran. */
+	get destroyed(): boolean {
+		return this.#lifetime.signal.aborted
+	}
+	/** Returns the borrowed or owned modal that shows the palette. */
+	get modal(): BootstrapModalInterface {
+		return this.#modal
+	}
+	/** Returns the borrowed text-like input. */
+	get input(): HTMLInputElement {
+		return this.#anatomy.input
+	}
+	/** Returns the `[role="listbox"]` element. */
+	get listbox(): HTMLElement {
+		return this.#anatomy.listbox
+	}
+	/** Returns the active option, absent when none is active. */
+	get active(): HTMLElement | undefined {
+		return this.#listbox?.active
+	}
+
+	/**
+	 * Activates an option through the cancelable select event, after the modal hides.
+	 * @param option - Enabled option of this palette's listbox, or a recent copy of one.
+	 * @returns True if the modal began hiding toward the activation; false when the palette is not shown, the option is refused, or the select event or the modal's hide is prevented.
+	 */
+	select(option: HTMLElement): boolean {
+		return this.#commit(option, 'api')
+	}
+
+	/** Removes the recent copies, the shortcut and its claim, destroys a modal the palette constructed, and releases the listbox, hooks, and registry entry. */
+	destroy(): void {
+		if (this.destroyed) return
+		this.#lifetime.abort()
+		this.#pending = undefined
+		this.#opener = undefined
+		for (const [, copy] of this.#recent) copy.remove()
+		this.#recent = []
+		this.#listbox?.destroy()
+		this.#listbox = undefined
+		restoreEngineProperties(this.#projections)
+		this.#projections = []
+		const claims = VeneerPalette.#claims.get(this.#element.ownerDocument)
+		if (this.#key !== undefined && claims?.get(this.#key) === this) claims.delete(this.#key)
+		if (this.#owned) this.#modal.destroy()
+		this.#unbind?.()
+		this.#context.release(this)
+	}
+
+	#prepare(event: Event): void {
+		const element = this.#element
+		const listbox = this.#listbox
+		if (event.target !== element || !listbox) return
+		const related: unknown = Reflect.get(event, 'relatedTarget')
+		this.#opener = findOpener(element, isBrowserElement(related) ? related : undefined)
+		this.#pending = undefined
+		this.#anatomy.input.value = ''
+		this.#arrange('')
+		listbox.filter('')
+	}
+
+	#reveal(): void {
+		if (this.destroyed || this.#modal.phase !== 'shown') return
+		this.#anatomy.input.focus()
+		this.#listbox?.expand()
+	}
+
+	#finish(): void {
+		if (this.destroyed) return
+		this.#listbox?.collapse()
+		const pending = this.#pending
+		const opener = this.#opener
+		this.#pending = undefined
+		this.#opener = undefined
+		returnFocus(this.#element, opener)
+		if (!pending?.isConnected || !this.#anatomy.listbox.contains(pending)) return
+		this.#record(pending)
+		this.#dispatching = true
+		try {
+			pending.click()
+		} finally {
+			this.#dispatching = false
+		}
+	}
+
+	#arrange(query: string): void {
+		const group = this.#group
+		if (!group) return
+		const blank = query.trim() === ''
+		for (const [source, copy] of this.#recent) {
+			if (blank && source.isConnected && this.#anatomy.listbox.contains(source)) group.append(copy)
+			else copy.remove()
+		}
+	}
+
+	#record(source: HTMLElement): void {
+		if (!this.#group) return
+		const previous = this.#recent.find(([entry]) => entry === source)
+		const copy = previous?.[1] ?? this.#copy(source)
+		if (!copy) return
+		const recent: ReadonlyArray<readonly [HTMLElement, HTMLElement]> = [
+			[source, copy],
+			...this.#recent.filter(([entry]) => entry !== source),
+		]
+		for (const [, dropped] of recent.slice(VENEER_PALETTE_RECENT)) dropped.remove()
+		this.#recent = Object.freeze(recent.slice(0, VENEER_PALETTE_RECENT))
+	}
+
+	#copy(source: HTMLElement): HTMLElement | undefined {
+		const copy = source.cloneNode(true)
+		if (!isBrowserElement(copy)) return undefined
+		for (const node of copy.querySelectorAll('[id]')) node.removeAttribute('id')
+		for (const name of ['id', 'aria-selected', 'data-vn-active', 'hidden'])
+			copy.removeAttribute(name)
+		if (source.id) copy.id = `${source.id}-recent`
+		return copy
+	}
+
+	#commit(option: HTMLElement, by: VeneerListboxSelection['by']): boolean {
+		const listbox = this.#listbox
+		if (
+			this.#busy ||
+			this.destroyed ||
+			!listbox ||
+			this.#modal.phase !== 'shown' ||
+			option.getAttribute('role') !== 'option' ||
+			!this.#anatomy.listbox.contains(option) ||
+			option.hidden ||
+			option.getAttribute('aria-disabled') === 'true'
+		)
+			return false
+		const source = this.#recent.find(([, copy]) => copy === option)?.[0] ?? option
+		if (!this.#anatomy.listbox.contains(source)) return false
+		this.#busy = true
+		try {
+			const { value, label } = readListboxOption(source)
+			const selection: VeneerListboxSelection = Object.freeze({ option: source, value, label, by })
+			if (
+				emitEngineEvent(this.#element, VENEER_PALETTE_EVENTS.select, selection, true)
+					.defaultPrevented ||
+				this.destroyed
+			)
+				return false
+			this.#pending = source
+			this.#modal.hide()
+			if (this.destroyed || this.#modal.phase === 'shown') {
+				this.#pending = undefined
+				return false
+			}
+			return true
+		} finally {
+			this.#busy = false
+		}
+	}
+
+	#shortcut(event: KeyboardEvent): void {
+		if (
+			this.destroyed ||
+			event.defaultPrevented ||
+			event.repeat ||
+			event.isComposing ||
+			event.altKey ||
+			event.shiftKey ||
+			!(event.ctrlKey || event.metaKey) ||
+			(event.key.toLowerCase() !== this.#key &&
+				!(/^[a-z]$/u.test(this.#key ?? '') && event.code.toLowerCase() === `key${this.#key}`))
+		)
+			return
+		const modal = this.#modal
+		if (modal.visible) {
+			event.preventDefault()
+			modal.hide()
+			return
+		}
+		// The Modal and Offcanvas engines write aria-modal only while they hold the page, so the
+		// attribute names an open dialog or drawer of any class; frozen markup never carries it.
+		const open = this.#element.ownerDocument.querySelectorAll('[aria-modal="true"]')
+		if (Array.from(open).some((element) => element !== this.#element)) return
+		event.preventDefault()
+		modal.show()
+	}
+
+	#intercept(event: Event): void {
+		if (this.destroyed || this.#dispatching || this.#modal.phase !== 'shown') return
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		const target = event.target
+		if (!(target instanceof realm.Element)) return
+		const option = target.closest('[role="option"]')
+		if (!isBrowserElement(option) || !this.#anatomy.listbox.contains(option)) return
+		event.preventDefault()
+		event.stopPropagation()
+		this.#commit(
+			option,
+			event instanceof realm.MouseEvent && event.detail === 0 ? 'keyboard' : 'pointer',
+		)
+	}
+}

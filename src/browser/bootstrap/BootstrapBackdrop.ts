@@ -1,0 +1,86 @@
+import type { BootstrapBackdropInterface, BootstrapBackdropOptions } from '../types.js'
+import { CLASS_NAMES } from '../../core/constants.js'
+import { awaitTransition, reflow } from '../helpers.js'
+
+/**
+ * Owns a Bootstrap backdrop node with abortable transition completion.
+ * @example
+ * const backdrop = new Backdrop({ animation: true })
+ * await backdrop.show()
+ * backdrop.destroy()
+ */
+export class BootstrapBackdrop implements BootstrapBackdropInterface {
+	#options: BootstrapBackdropOptions
+	#element: HTMLElement | undefined
+	#controller = new AbortController()
+	#transition: AbortController | undefined
+	#listeners: AbortController | undefined
+
+	/**
+	 * Configures a backdrop without creating a node.
+	 * @param options - Root, class, animation, visibility, and mousedown callback.
+	 */
+	constructor(options: BootstrapBackdropOptions = {}) {
+		this.#options = { ...options }
+	}
+	/** Returns the backdrop node after its first creation. */
+	get element(): HTMLElement | undefined {
+		return this.#element
+	}
+	/** Reports whether teardown ran. */
+	get destroyed(): boolean {
+		return this.#controller.signal.aborted
+	}
+
+	/** Appends and shows the backdrop, resolving after its transition. */
+	async show(): Promise<void> {
+		if (this.destroyed || this.#options.enabled === false) return
+		this.#transition?.abort()
+		const transition = new AbortController()
+		this.#transition = transition
+		const root = this.#options.root ?? document.body
+		if (!this.#element) {
+			this.#element = root.ownerDocument.createElement('div')
+			this.#element.className =
+				this.#options.class ?? CLASS_NAMES.bootstrap.components.modal.backdrop
+			if (this.#options.animation)
+				this.#element.classList.add(CLASS_NAMES.bootstrap.composables.fade)
+		}
+		if (this.#element.parentNode !== root) {
+			root.append(this.#element)
+			this.#listeners?.abort()
+			this.#listeners = new AbortController()
+			this.#element.addEventListener('mousedown', (event) => this.#options.click?.(event), {
+				signal: this.#listeners.signal,
+			})
+		}
+		if (this.#options.animation) reflow(this.#element)
+		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.show)
+		if (this.#options.animation) await awaitTransition(this.#element, true, transition.signal)
+		if (transition.signal.aborted) return
+		this.#transition = undefined
+	}
+
+	/** Hides and removes the backdrop after its transition. */
+	async hide(): Promise<void> {
+		if (this.destroyed || !this.#element) return
+		this.#transition?.abort()
+		const transition = new AbortController()
+		this.#transition = transition
+		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
+		if (this.#options.animation) await awaitTransition(this.#element, true, transition.signal)
+		if (transition.signal.aborted) return
+		this.#element.remove()
+		this.#listeners?.abort()
+		this.#transition = undefined
+	}
+
+	/** Aborts pending work and removes the node and all owned listeners. */
+	destroy(): void {
+		if (this.destroyed) return
+		this.#transition?.abort()
+		this.#controller.abort()
+		this.#listeners?.abort()
+		this.#element?.remove()
+	}
+}

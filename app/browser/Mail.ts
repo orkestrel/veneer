@@ -1,27 +1,27 @@
 import type { FormInterface, FormSchema, FormSubmission, FormValues } from '@orkestrel/form'
 import type {
-	ConfirmInterface,
-	TagsInterface,
-	TagsNotice,
-	ModalInterface,
-	OffcanvasInterface,
-	TimeInterface,
-	ToasterInterface,
+	VeneerConfirmInterface,
+	VeneerTaggerInterface,
+	VeneerTaggerNotice,
+	BootstrapModalInterface,
+	BootstrapOffcanvasInterface,
+	VeneerTimeInterface,
+	VeneerToasterInterface,
 	VeneerFormInterface,
 } from '@src/browser'
 import type { MailFolder, MailFolderEntry, MailMessage, PageInterface } from './types.js'
 import { Form } from '@orkestrel/form'
 import { arrayOf, isString } from '@orkestrel/contract'
 import {
-	MODAL_EVENTS,
-	OFFCANVAS_EVENTS,
-	createConfirm,
-	createTags,
+	BOOTSTRAP_MODAL_EVENTS,
+	BOOTSTRAP_OFFCANVAS_EVENTS,
+	createVeneerConfirm,
+	createVeneerTagger,
 	describeTagsNotice,
-	createModal,
-	createOffcanvas,
-	createTime,
-	createToaster,
+	createBootstrapModal,
+	createBootstrapOffcanvas,
+	createVeneerTime,
+	createVeneerToaster,
 	createVeneerForm,
 } from '@src/browser'
 import { ACCESS_ACCOUNT, MAIL_CONTACTS, MAIL_FOLDERS, MAIL_MESSAGES } from './constants.js'
@@ -68,16 +68,16 @@ export class Mail implements PageInterface {
 	readonly #cancel: HTMLButtonElement
 	readonly #note: HTMLElement
 	readonly #warning: HTMLOutputElement
-	readonly #confirm: ConfirmInterface
-	readonly #folders: OffcanvasInterface
-	readonly #drawer: OffcanvasInterface
-	readonly #modal: ModalInterface
-	readonly #recipient: TagsInterface
-	readonly #toaster: ToasterInterface
+	readonly #confirm: VeneerConfirmInterface
+	readonly #folders: BootstrapOffcanvasInterface
+	readonly #drawer: BootstrapOffcanvasInterface
+	readonly #modal: BootstrapModalInterface
+	readonly #recipient: VeneerTaggerInterface
+	readonly #toaster: VeneerToasterInterface
 	readonly #stamps = new Map<string, string>()
 	readonly #items = new Map<string, HTMLButtonElement>()
 	readonly #times = new Map<string, HTMLTimeElement>()
-	readonly #clocks = new Map<string, TimeInterface>()
+	readonly #clocks = new Map<string, VeneerTimeInterface>()
 	readonly #schema: FormSchema = {
 		label: 'Compose message',
 		fields: [
@@ -118,7 +118,7 @@ export class Mail implements PageInterface {
 	#filed: Pick<MailMessage, 'id' | 'folder'> | undefined
 	#draft: FormInterface | undefined
 	#adapter: VeneerFormInterface | undefined
-	#clock: TimeInterface | undefined
+	#clock: VeneerTimeInterface | undefined
 	#notification: HTMLElement | undefined
 	#sequence = 0
 
@@ -219,7 +219,7 @@ export class Mail implements PageInterface {
 		this.#cancel = cancel
 		this.#note = note
 		this.#warning = warning
-		this.#confirm = createConfirm(cancel, {
+		this.#confirm = createVeneerConfirm(cancel, {
 			when: () => this.#draft?.dirty === true,
 			on: { arm: () => this.#warn(), disarm: () => this.#warn() },
 		})
@@ -251,14 +251,14 @@ export class Mail implements PageInterface {
 			item.append(button)
 			folderList.append(item)
 		}
-		this.#folders = createOffcanvas(folders)
-		this.#drawer = createOffcanvas(reader)
-		this.#modal = createModal(dialog, { returnFocus: { fallback: [title] } })
+		this.#folders = createBootstrapOffcanvas(folders)
+		this.#drawer = createBootstrapOffcanvas(reader)
+		this.#modal = createBootstrapModal(dialog, { returnFocus: { fallback: [title] } })
 		contacts.replaceChildren(...MAIL_CONTACTS.map((contact) => this.#contact(contact)))
-		this.#recipient = createTags(recipient, {
+		this.#recipient = createVeneerTagger(recipient, {
 			describe: (notice) => this.#describe(notice),
 		})
-		this.#toaster = createToaster(notifications)
+		this.#toaster = createVeneerToaster(notifications)
 		const settings = { signal: this.#lifetime.signal }
 		this.#recipient.input.addEventListener(
 			'blur',
@@ -279,9 +279,9 @@ export class Mail implements PageInterface {
 		stage
 			.querySelector('[data-mail-searchbar]')
 			?.addEventListener('submit', (event) => event.preventDefault(), settings)
-		reader.addEventListener(OFFCANVAS_EVENTS.close, () => this.#return(), settings)
-		dialog.addEventListener(MODAL_EVENTS.hide, (event) => this.#guard(event), settings)
-		dialog.addEventListener(MODAL_EVENTS.close, () => this.#release(), settings)
+		reader.addEventListener(BOOTSTRAP_OFFCANVAS_EVENTS.close, () => this.#return(), settings)
+		dialog.addEventListener(BOOTSTRAP_MODAL_EVENTS.hide, (event) => this.#guard(event), settings)
+		dialog.addEventListener(BOOTSTRAP_MODAL_EVENTS.close, () => this.#release(), settings)
 		// The stage hears a submit after the form's own binding has refused or prepared it.
 		stage.addEventListener(
 			'submit',
@@ -367,7 +367,7 @@ export class Mail implements PageInterface {
 		time.setAttribute('data-vn-time', '')
 		this.#items.set(message.id, button)
 		this.#times.set(message.id, time)
-		this.#clocks.set(message.id, createTime(time))
+		this.#clocks.set(message.id, createVeneerTime(time))
 		return button
 	}
 
@@ -503,7 +503,7 @@ export class Mail implements PageInterface {
 	}
 
 	// Counts the contacts the typed text matches; a blank field says nothing.
-	#describe(notice: TagsNotice): string {
+	#describe(notice: VeneerTaggerNotice): string {
 		if (notice.reason !== 'suggestions') return describeTagsNotice(notice)
 		if (notice.label.trim() === '') return ''
 		if (notice.count === 0) return 'No matching contacts'
@@ -580,7 +580,7 @@ export class Mail implements PageInterface {
 		for (const paragraph of message.body)
 			nodes.push(buildElement(document, 'p', 'text-break', paragraph))
 		this.#content.replaceChildren(...nodes)
-		this.#clock = createTime(time)
+		this.#clock = createVeneerTime(time)
 		this.#track.hidden = message.tracking === undefined
 		this.#tracking.textContent = message.tracking ?? ''
 		this.#attachment.hidden = message.attachment === undefined

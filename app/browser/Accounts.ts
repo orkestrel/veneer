@@ -8,13 +8,13 @@ import type {
 	TableRow,
 } from '@orkestrel/table'
 import type {
-	ConfirmInterface,
-	ModalInterface,
-	OffcanvasInterface,
-	ResizerInterface,
-	TabInterface,
-	TimeInterface,
-	ToasterInterface,
+	VeneerConfirmInterface,
+	BootstrapModalInterface,
+	BootstrapOffcanvasInterface,
+	VeneerResizerInterface,
+	BootstrapTabInterface,
+	VeneerTimeInterface,
+	VeneerToasterInterface,
 	VeneerFormInterface,
 	VeneerTableInterface,
 } from '@src/browser'
@@ -22,18 +22,18 @@ import type { AccountChange, AccountContact, PageActivity } from './types.js'
 import { Form } from '@orkestrel/form'
 import { createTable, filterRows, isTableError, sortRows } from '@orkestrel/table'
 import {
-	createConfirm,
-	createModal,
-	createOffcanvas,
-	createResizer,
-	createTab,
-	createTime,
-	createToaster,
+	createVeneerConfirm,
+	createBootstrapModal,
+	createBootstrapOffcanvas,
+	createVeneerResizer,
+	createBootstrapTab,
+	createVeneerTime,
+	createVeneerToaster,
 	returnFocus,
 	createVeneerForm,
 	createVeneerTable,
-	MODAL_EVENTS,
-	OFFCANVAS_EVENTS,
+	BOOTSTRAP_MODAL_EVENTS,
+	BOOTSTRAP_OFFCANVAS_EVENTS,
 } from '@src/browser'
 import { ACCOUNT_OWNERS, ACCOUNT_ROWS, ACCOUNT_SCHEMA } from './constants.js'
 import { buildElement, describeDate } from './helpers.js'
@@ -52,12 +52,12 @@ export class Accounts {
 	readonly #lifetime = new AbortController()
 	readonly #table: TableInterface
 	readonly #binding: VeneerTableInterface
-	readonly #resizer: ResizerInterface
-	readonly #drawer: OffcanvasInterface
-	readonly #filters: OffcanvasInterface
-	readonly #dialog: ModalInterface
-	readonly #toaster: ToasterInterface
-	readonly #tab: TabInterface
+	readonly #resizer: VeneerResizerInterface
+	readonly #drawer: BootstrapOffcanvasInterface
+	readonly #filters: BootstrapOffcanvasInterface
+	readonly #dialog: BootstrapModalInterface
+	readonly #toaster: VeneerToasterInterface
+	readonly #tab: BootstrapTabInterface
 	readonly #form: HTMLFormElement
 	readonly #search: HTMLInputElement
 	readonly #owner: HTMLSelectElement
@@ -66,14 +66,14 @@ export class Accounts {
 	readonly #cancel: HTMLButtonElement
 	readonly #note: HTMLElement
 	readonly #warning: HTMLOutputElement
-	readonly #confirm: ConfirmInterface
+	readonly #confirm: VeneerConfirmInterface
 	readonly #matchers: Readonly<Record<string, CellMatcher>>
 	readonly #stages: readonly string[]
 	readonly #regions: readonly string[]
 	readonly #mounted = Date.now()
 	readonly #contacts = new Map<TableKey, readonly AccountContact[]>()
 	readonly #activity = new Map<TableKey, readonly PageActivity[]>()
-	#times: readonly TimeInterface[] = []
+	#times: readonly VeneerTimeInterface[] = []
 	#document: FormInterface | undefined
 	#adapter: VeneerFormInterface | undefined
 	#segment = ''
@@ -140,7 +140,7 @@ export class Accounts {
 		this.#cancel = cancel
 		this.#note = note
 		this.#warning = warning
-		this.#confirm = createConfirm(cancel, {
+		this.#confirm = createVeneerConfirm(cancel, {
 			when: () => this.#document?.dirty === true,
 			on: { arm: () => this.#warn(), disarm: () => this.#warn() },
 		})
@@ -234,11 +234,11 @@ export class Accounts {
 				},
 			},
 		})
-		this.#resizer = createResizer(table)
-		this.#drawer = createOffcanvas(detail, { returnFocus: { fallback: [region] } })
-		this.#filters = createOffcanvas(filters)
-		this.#dialog = createModal(editor, { returnFocus: { fallback: [region] } })
-		this.#toaster = createToaster(notifications, {
+		this.#resizer = createVeneerResizer(table)
+		this.#drawer = createBootstrapOffcanvas(detail, { returnFocus: { fallback: [region] } })
+		this.#filters = createBootstrapOffcanvas(filters)
+		this.#dialog = createBootstrapModal(editor, { returnFocus: { fallback: [region] } })
+		this.#toaster = createVeneerToaster(notifications, {
 			overlay: true,
 			on: {
 				release: (event) => {
@@ -249,7 +249,7 @@ export class Accounts {
 				},
 			},
 		})
-		this.#tab = createTab(tab)
+		this.#tab = createBootstrapTab(tab)
 		const signal = this.#lifetime.signal
 		stage.addEventListener('click', (event) => this.#act(event), { signal })
 		stage.addEventListener(
@@ -271,9 +271,9 @@ export class Accounts {
 			},
 			{ signal },
 		)
-		detail.addEventListener(OFFCANVAS_EVENTS.close, () => this.#close(), { signal })
-		editor.addEventListener(MODAL_EVENTS.hide, (event) => this.#guard(event), { signal })
-		editor.addEventListener(MODAL_EVENTS.close, () => this.#dismiss(), { signal })
+		detail.addEventListener(BOOTSTRAP_OFFCANVAS_EVENTS.close, () => this.#close(), { signal })
+		editor.addEventListener(BOOTSTRAP_MODAL_EVENTS.hide, (event) => this.#guard(event), { signal })
+		editor.addEventListener(BOOTSTRAP_MODAL_EVENTS.close, () => this.#dismiss(), { signal })
 		this.#render()
 		this.#output.value = this.#describe()
 	}
@@ -335,10 +335,14 @@ export class Accounts {
 			this.#segment = ''
 			this.#filter()
 			if (this.#filters.visible) {
-				this.#filters.element.addEventListener(OFFCANVAS_EVENTS.close, () => this.#search.focus(), {
-					once: true,
-					signal: this.#lifetime.signal,
-				})
+				this.#filters.element.addEventListener(
+					BOOTSTRAP_OFFCANVAS_EVENTS.close,
+					() => this.#search.focus(),
+					{
+						once: true,
+						signal: this.#lifetime.signal,
+					},
+				)
 				this.#filters.hide()
 			} else this.#search.focus()
 		} else if (button.hasAttribute('data-accounts-assign')) {
@@ -698,7 +702,7 @@ export class Accounts {
 					: items),
 			)
 			this.#times = [...activity.querySelectorAll<HTMLElement>('time[data-vn-time]')].map((time) =>
-				createTime(time),
+				createVeneerTime(time),
 			)
 		}
 		const edit = this.#host.querySelector<HTMLButtonElement>('[data-accounts-edit]')

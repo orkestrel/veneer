@@ -1,22 +1,22 @@
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import { build, render, sendProtocol } from '@orkestrel/test/browser'
 import {
-	createAlert,
+	createBootstrapAlert,
 	createBootstrapPlugins,
-	createTooltipPlugin,
-	createPopoverPlugin,
-	createButton,
-	createCarousel,
-	createCollapse,
-	createDropdown,
+	createBootstrapTooltipPlugin,
+	createBootstrapPopoverPlugin,
+	createBootstrapButton,
+	createBootstrapCarousel,
+	createBootstrapCollapse,
+	createBootstrapDropdown,
 	createVeneer,
-	createModal,
-	createOffcanvas,
-	createPopover,
-	createScrollspy,
-	createTab,
-	createToast,
-	createTooltip,
+	createBootstrapModal,
+	createBootstrapOffcanvas,
+	createBootstrapPopover,
+	createBootstrapScrollspy,
+	createBootstrapTab,
+	createBootstrapToast,
+	createBootstrapTooltip,
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import {
@@ -39,8 +39,10 @@ describe('browser composition', () => {
 			'<section><button title="Hint" data-bs-animation="false">Hint</button><div class="dropdown"><button data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu">Menu</div></div></section>'
 		const native = await createOracle({ plugin: 'Tooltip', markup })
 		const oracle = await createOracle({ plugin: 'Tooltip', markup })
-		const tip = createTooltip(requireValue(native.root.querySelector<HTMLElement>('[title]')))
-		const dropdown = createDropdown(
+		const tip = createBootstrapTooltip(
+			requireValue(native.root.querySelector<HTMLElement>('[title]')),
+		)
+		const dropdown = createBootstrapDropdown(
 			requireValue(native.root.querySelector<HTMLElement>('[data-bs-toggle]')),
 		)
 		const expectedTip = oracle.construct(
@@ -117,14 +119,14 @@ describe('browser composition', () => {
 		const oracle = await createOracle({ plugin: 'Tooltip', markup: host.outerHTML })
 		const expectedHost = requireValue(oracle.root.querySelector('button'))
 		const expected = oracle.construct(expectedHost, 'Tooltip')
-		const initial = createTooltip(host)
+		const initial = createBootstrapTooltip(host)
 		const recorder = new MutationObserver(() => undefined)
 		recorder.observe(host, {
 			attributes: true,
 			attributeOldValue: true,
 			attributeFilter: ['title'],
 		})
-		const replacement = createTooltip(host, { animation: false })
+		const replacement = createBootstrapTooltip(host, { animation: false })
 		try {
 			expect(initial.destroyed).toBe(true)
 			expect(recorder.takeRecords().map((record) => record.oldValue)).toEqual([
@@ -159,8 +161,8 @@ describe('browser composition', () => {
 				fixture.element.append(outside)
 				document.body.append(fixture.element)
 				const scope = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
-				const dropdown = createDropdown(fixture.toggle)
-				const tooltip = createTooltip(fixture.toggle, { animation: false })
+				const dropdown = createBootstrapDropdown(fixture.toggle)
+				const tooltip = createBootstrapTooltip(fixture.toggle, { animation: false })
 				try {
 					if (openFirst) fixture.toggle.click()
 					fixture.toggle.dispatchEvent(
@@ -228,7 +230,7 @@ describe('browser composition', () => {
 		const control = {
 			...requireValue(rows[0]),
 			scenario: 'unclaimed-mechanic',
-			proof: 'bootstrap/Button.test.ts: planted control',
+			proof: 'bootstrap/BootstrapButton.test.ts: planted control',
 		}
 		const unclaimed = [...rows, control].filter((row) => {
 			const source = BROWSER_PROOFS[`./src/browser/${row.proof.split(':')[0]}`]
@@ -266,25 +268,29 @@ describe('browser composition', () => {
 		const engine = createVeneer(document, {
 			plugins: [
 				...createBootstrapPlugins(),
-				createTooltipPlugin({ boot: true }),
-				createPopoverPlugin({ boot: true }),
+				createBootstrapTooltipPlugin({ boot: true }),
+				createBootstrapPopoverPlugin({ boot: true }),
 			],
 		})
 		try {
-			const alert = createAlert(requireValue(root.querySelector<HTMLElement>('#notice')))
-			const tooltip = createTooltip(requireValue(root.querySelector<HTMLElement>('#hint')))
-			const popover = createPopover(requireValue(root.querySelector<HTMLElement>('#help')))
-			const spy = createScrollspy(requireValue(root.querySelector<HTMLElement>('#reader')))
+			const alert = createBootstrapAlert(requireValue(root.querySelector<HTMLElement>('#notice')))
+			const tooltip = createBootstrapTooltip(requireValue(root.querySelector<HTMLElement>('#hint')))
+			const popover = createBootstrapPopover(requireValue(root.querySelector<HTMLElement>('#help')))
+			const spy = createBootstrapScrollspy(requireValue(root.querySelector<HTMLElement>('#reader')))
 			requireValue(root.querySelector<HTMLElement>('[data-bs-dismiss="alert"]')).click()
 			expect(alert.destroyed).toBe(true)
 			requireValue(root.querySelector<HTMLElement>('#pressed')).click()
-			const button = createButton(requireValue(root.querySelector<HTMLElement>('#pressed')))
+			const button = createBootstrapButton(
+				requireValue(root.querySelector<HTMLElement>('#pressed')),
+			)
 			expect(button.active).toBe(true)
 			requireValue(root.querySelector<HTMLElement>('#open-modal')).click()
-			const modal = createModal(requireValue(root.querySelector<HTMLElement>('#dialog')))
+			const modal = createBootstrapModal(requireValue(root.querySelector<HTMLElement>('#dialog')))
 			await waitForCondition('modal opened', () => modal.phase === 'shown')
 			requireValue(root.querySelector<HTMLElement>('#menu')).click()
-			const dropdown = createDropdown(requireValue(root.querySelector<HTMLElement>('#menu')))
+			const dropdown = createBootstrapDropdown(
+				requireValue(root.querySelector<HTMLElement>('#menu')),
+			)
 			expect(dropdown.visible).toBe(true)
 			requireValue(root.querySelector<HTMLElement>('#hint')).click()
 			await waitForCondition('tooltip opened', () => tooltip.visible)
@@ -296,20 +302,26 @@ describe('browser composition', () => {
 				() => modal.phase === 'hidden' && !tooltip.visible,
 			)
 			requireValue(root.querySelector<HTMLElement>('#expand')).click()
-			const collapse = createCollapse(requireValue(root.querySelector<HTMLElement>('#details')))
+			const collapse = createBootstrapCollapse(
+				requireValue(root.querySelector<HTMLElement>('#details')),
+			)
 			await waitForCondition('collapse opened', () => collapse.phase === 'shown')
 			requireValue(root.querySelector<HTMLElement>('#message-tab')).click()
-			const tab = createTab(requireValue(root.querySelector<HTMLElement>('#message-tab')))
+			const tab = createBootstrapTab(requireValue(root.querySelector<HTMLElement>('#message-tab')))
 			expect(tab.active).toBe(true)
 			expect(tab.panel?.id).toBe('message-pane')
 			requireValue(root.querySelector<HTMLElement>('[data-bs-dismiss="toast"]')).click()
-			const toast = createToast(requireValue(root.querySelector<HTMLElement>('#message')))
+			const toast = createBootstrapToast(requireValue(root.querySelector<HTMLElement>('#message')))
 			expect(toast.visible).toBe(false)
 			requireValue(root.querySelector<HTMLElement>('#next')).click()
-			const carousel = createCarousel(requireValue(root.querySelector<HTMLElement>('#slides')))
+			const carousel = createBootstrapCarousel(
+				requireValue(root.querySelector<HTMLElement>('#slides')),
+			)
 			expect(carousel.index).toBe(1)
 			requireValue(root.querySelector<HTMLElement>('#open-panel')).click()
-			const offcanvas = createOffcanvas(requireValue(root.querySelector<HTMLElement>('#panel')))
+			const offcanvas = createBootstrapOffcanvas(
+				requireValue(root.querySelector<HTMLElement>('#panel')),
+			)
 			await waitForCondition('offcanvas opened', () => offcanvas.phase === 'shown')
 			requireValue(root.querySelector<HTMLElement>('[data-bs-dismiss="offcanvas"]')).click()
 			await waitForCondition('offcanvas closed', () => offcanvas.phase === 'hidden')
@@ -365,18 +377,18 @@ describe('browser composition', () => {
 		try {
 			expect(createVeneer(document, { plugins: createBootstrapPlugins() })).toBe(documentScope)
 			expect(createVeneer(modal.element, { plugins: createBootstrapPlugins() })).toBe(nestedScope)
-			createModal(modal.element).show()
+			createBootstrapModal(modal.element).show()
 			await waitForCondition('modal opened', () => modal.element.classList.contains('show'))
 			nestedButton.element.click()
 			expect(notifications.count).toBe(1)
-			const inner = createButton(nestedButton.element)
+			const inner = createBootstrapButton(nestedButton.element)
 			expect(inner.active).toBe(true)
 			dropdown.toggle.click()
-			const menu = createDropdown(dropdown.toggle)
+			const menu = createBootstrapDropdown(dropdown.toggle)
 			expect(menu.visible).toBe(true)
 			outerButton.element.click()
 			expect(menu.visible).toBe(false)
-			const outer = createButton(outerButton.element)
+			const outer = createBootstrapButton(outerButton.element)
 			expect(outer.active).toBe(true)
 			nestedScope.destroy()
 			expect(inner.destroyed).toBe(true)
@@ -386,13 +398,13 @@ describe('browser composition', () => {
 			expect(outer.active).toBe(false)
 			nestedButton.element.click()
 			expect(notifications.count).toBe(2)
-			const replacement = createButton(nestedButton.element)
+			const replacement = createBootstrapButton(nestedButton.element)
 			expect(replacement).not.toBe(inner)
 			documentScope.destroy()
 			expect(outer.destroyed).toBe(true)
 			expect(replacement.destroyed).toBe(true)
 		} finally {
-			createModal(modal.element).destroy()
+			createBootstrapModal(modal.element).destroy()
 			nestedScope.destroy()
 			documentScope.destroy()
 			root.remove()

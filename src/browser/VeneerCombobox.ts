@@ -1,0 +1,667 @@
+import type {
+	VeneerComboboxChange,
+	VeneerComboboxInterface,
+	VeneerComboboxOptions,
+	ComponentContext,
+	EngineProjection,
+	VeneerListboxAnatomy,
+	VeneerListboxOption,
+	VeneerListboxSelection,
+	VeneerClassState,
+} from './types.js'
+import { CLASS_NAMES, LISTBOX_NAMES } from '../core/constants.js'
+import { VeneerError } from '../core/errors.js'
+import {
+	VENEER_COMBOBOX_DEFAULTS,
+	VENEER_COMBOBOX_EVENTS,
+	VENEER_FORM_EVENTS,
+} from './constants.js'
+import {
+	bindEventMap,
+	computeFolding,
+	emitEngineEvent,
+	projectEngineProperty,
+	projectVeneerClasses,
+	readListboxAnatomy,
+	readListboxOption,
+	restoreEngineProperties,
+	restoreVeneerClasses,
+} from './helpers.js'
+import { VeneerListbox } from './VeneerListbox.js'
+
+/**
+ * Owns a searchable select: the options of a borrowed native select rendered into a popup listbox, the commit into the select, and the refusal of text that matches no option.
+ * @example
+ * const combobox = createCombobox(host)
+ * combobox.show()
+ * combobox.destroy()
+ */
+export class VeneerCombobox implements VeneerComboboxInterface {
+	static #controls = new WeakMap<HTMLSelectElement, VeneerCombobox>()
+	static #serial = 0
+	#element: HTMLElement
+	#control: HTMLSelectElement
+	#context: ComponentContext<VeneerCombobox>
+	#anatomy: VeneerListboxAnatomy
+	#message: string
+	#lifetime = new AbortController()
+	#unbind: (() => void) | undefined
+	#listbox: VeneerListbox | undefined
+	#observer: MutationObserver | undefined
+	#projections: readonly EngineProjection[] = []
+	#classes = new Map<HTMLElement, VeneerClassState>()
+	#sources = new WeakMap<HTMLElement, HTMLOptionElement>()
+	#nodes: readonly HTMLElement[] = []
+	#options: readonly HTMLElement[] = []
+	#value = ''
+	#text = ''
+	#reset: Event | undefined
+	#timer: ReturnType<typeof setTimeout> | undefined
+	#reopening = false
+	#busy = false
+
+	/**
+	 * Validates the field's anatomy, borrows its select, renders the select's options, and composes the listbox.
+	 * @param element - Marked `data-vn-combobox` host that wraps one native select, the text-like input, and a `popover="manual"` frame with an empty row.
+	 * @param context - Component registry ownership.
+	 * @param options - Refusal message, status wording, and hooks.
+	 * @throws Thrown for a host without exactly one single native select, a select inside the frame, or a select another live combobox owns: VeneerError with code COMBOBOX_CONTROL.
+	 * @throws Thrown for an unmarked host, invalid anatomy, a frame that is not a manual popover, a frame without an empty row, or a listbox that already holds options: VeneerError with code LISTBOX_ANATOMY; partial work is rolled back.
+	 */
+	constructor(
+		element: HTMLElement,
+		context: ComponentContext<VeneerCombobox>,
+		options: VeneerComboboxOptions = {},
+	) {
+		if (!element.hasAttribute('data-vn-combobox'))
+			throw new VeneerError('LISTBOX_ANATOMY', 'The combobox host requires data-vn-combobox')
+		const realm = element.ownerDocument.defaultView ?? window
+		const selects = element.querySelectorAll('select')
+		const control = selects[0]
+		if (selects.length !== 1 || !(control instanceof realm.HTMLSelectElement) || control.multiple)
+			throw new VeneerError(
+				'COMBOBOX_CONTROL',
+				'The combobox host requires exactly one native select without multiple',
+			)
+		const anatomy = readListboxAnatomy(element)
+		if (anatomy.frame.getAttribute('popover')?.toLowerCase() !== 'manual')
+			throw new VeneerError(
+				'LISTBOX_ANATOMY',
+				'The combobox listbox requires a popover="manual" frame',
+			)
+		if (anatomy.empty === undefined)
+			throw new VeneerError(
+				'LISTBOX_ANATOMY',
+				'The combobox frame requires an empty row beside the listbox',
+			)
+		if (anatomy.frame.contains(control))
+			throw new VeneerError('COMBOBOX_CONTROL', 'The combobox select must sit outside its frame')
+		this.#element = element
+		this.#control = control
+		this.#context = context
+		this.#anatomy = anatomy
+		const message = options.message ?? ''
+		this.#message = message.trim() === '' ? VENEER_COMBOBOX_DEFAULTS.message : message
+		try {
+			context.own(this)
+			const owner = VeneerCombobox.#controls.get(control)
+			if (owner && !owner.destroyed)
+				throw new VeneerError('COMBOBOX_CONTROL', 'The native select already has a live combobox')
+			if (anatomy.listbox.querySelector('[role="option"]') !== null)
+				throw new VeneerError(
+					'LISTBOX_ANATOMY',
+					'The combobox listbox must hold no options; the engine renders the select options',
+				)
+			VeneerCombobox.#controls.set(control, this)
+			this.#unbind = bindEventMap(element, VENEER_COMBOBOX_EVENTS, options.on)
+			const { input } = anatomy
+			const document = element.ownerDocument
+			const settings = { signal: this.#lifetime.signal }
+			// Bound before the listbox's keys, so Enter settles typed text and an arrow records whether
+			// the list was closed before the listbox acts on the key.
+			input.addEventListener('keydown', (event) => this.#prepare(event), settings)
+			input.addEventListener('click', () => this.#toggle(), settings)
+			control.addEventListener(
+				'focus',
+				() => {
+					if (!input.disabled) input.focus()
+				},
+				settings,
+			)
+			// The select holds focus only on its way to the input, so a form binding never reads that
+			// hop as the person leaving the field.
+			control.addEventListener(
+				'focusout',
+				(event) => {
+					if (event.relatedTarget === input) event.stopPropagation()
+				},
+				settings,
+			)
+			element.addEventListener('focusout', (event) => this.#leave(event), settings)
+			document.addEventListener('reset', (event) => this.#schedule(event), {
+				capture: true,
+				signal: this.#lifetime.signal,
+			})
+			document.addEventListener(
+				VENEER_FORM_EVENTS.render,
+				(event) => {
+					if (event.target === control.form) this.#reflect(this.#reset !== undefined)
+				},
+				settings,
+			)
+			this.#listbox = new VeneerListbox(anatomy, {
+				query: (query) => {
+					emitEngineEvent(element, VENEER_COMBOBOX_EVENTS.query, query, false)
+				},
+				automatic: true,
+				...(options.describe ? { describe: options.describe } : {}),
+				select: (option, by) => {
+					this.#commit(option, by)
+				},
+			})
+			input.addEventListener('keydown', () => this.#reveal(), settings)
+			// Every option matches a blank query, so the listbox's first match is no choice a Tab or an
+			// Enter would commit; these listeners run after the listbox's own filter.
+			realm.addEventListener(
+				'input',
+				(event) => {
+					if (event.target === input && !(event instanceof realm.InputEvent && event.isComposing))
+						this.#blank()
+				},
+				settings,
+			)
+			input.addEventListener('compositionend', () => this.#blank(), settings)
+			this.#set(input, 'hidden', null)
+			// Chromium puts a scrollable element without a tabindex in the Tab order, so an open frame
+			// that overflows would take Tab's focus from the input and keep it inside the host.
+			this.#set(anatomy.frame, 'tabindex', '-1')
+			this.#set(control, 'tabindex', '-1')
+			this.#set(control, 'aria-hidden', 'true')
+			this.#classes.set(
+				control,
+				projectVeneerClasses(control, {
+					[CLASS_NAMES.bootstrap.components.visually.hidden.base]: true,
+				}),
+			)
+			this.#label()
+			this.#render()
+			this.#mirror()
+			this.#reflect(true)
+			this.#observer = new realm.MutationObserver((records) => this.#observe(records))
+			this.#observer.observe(control, {
+				subtree: true,
+				childList: true,
+				characterData: true,
+				attributes: true,
+				attributeFilter: [
+					'aria-invalid',
+					'aria-describedby',
+					'required',
+					'disabled',
+					'class',
+					'label',
+					'selected',
+					'value',
+					'hidden',
+				],
+			})
+		} catch (error) {
+			this.destroy()
+			throw error
+		}
+	}
+
+	/** Returns the combobox host. */
+	get element(): HTMLElement {
+		return this.#element
+	}
+	/** Reports whether teardown ran. */
+	get destroyed(): boolean {
+		return this.#lifetime.signal.aborted
+	}
+	/** Returns the text-like input the person types into. */
+	get input(): HTMLInputElement {
+		return this.#anatomy.input
+	}
+	/** Returns the borrowed native select that holds the value. */
+	get control(): HTMLSelectElement {
+		return this.#control
+	}
+	/** Returns the `[role="listbox"]` element the engine renders the select's options into. */
+	get listbox(): HTMLElement {
+		return this.#anatomy.listbox
+	}
+	/** Reports whether the popup shows. */
+	get visible(): boolean {
+		return this.#listbox?.expanded ?? false
+	}
+	/** Returns the active option, absent when none is active. */
+	get active(): HTMLElement | undefined {
+		return this.#listbox?.active
+	}
+	/** Returns the select's value, an empty string when no option with a value is chosen. */
+	get value(): string {
+		return this.#control.value
+	}
+	/** Returns the rendered option of the select's chosen option, absent when the chosen option has an empty value or none is chosen. */
+	get option(): HTMLElement | undefined {
+		return this.#current() === undefined ? undefined : this.#chosen()
+	}
+
+	/**
+	 * Opens the popup over every option with the chosen option active.
+	 * @returns True if the popup opened; false when it already shows or the field is unavailable.
+	 */
+	show(): boolean {
+		if (this.destroyed || this.#busy || !this.#listbox || this.#listbox.expanded) return false
+		return this.#open()
+	}
+
+	/**
+	 * Closes the popup and keeps the text.
+	 * @returns True if the popup closed; false when it was closed.
+	 */
+	hide(): boolean {
+		if (this.destroyed || this.#busy || !this.#listbox) return false
+		return this.#listbox.collapse()
+	}
+
+	/**
+	 * Commits an option through the cancelable select event.
+	 * @param option - Enabled rendered option of this field's listbox.
+	 * @returns True if the option was committed; false when the option is refused or the select event is prevented.
+	 */
+	select(option: HTMLElement): boolean {
+		return this.#commit(option, 'api')
+	}
+
+	/** Renders the select's options again and writes its chosen option into the field, clearing a refusal. */
+	refresh(): void {
+		if (this.destroyed || this.#busy) return
+		this.#render()
+		this.#mirror()
+		this.#reflect(true)
+	}
+
+	/** Empties the field, chooses the select's empty-value option or none, and clears a refusal. */
+	clear(): void {
+		this.#clear('api')
+	}
+
+	/** Removes the rendered options, restores the select and the input, and releases the listbox, hooks, and registry entry; the select keeps its value. */
+	destroy(): void {
+		if (this.destroyed) return
+		// A construction refused before it claimed the select leaves the live owner's refusal alone.
+		const owner = VeneerCombobox.#controls.get(this.#control) === this
+		this.#lifetime.abort()
+		this.#observer?.disconnect()
+		this.#observer = undefined
+		if (this.#timer !== undefined) clearTimeout(this.#timer)
+		this.#timer = undefined
+		this.#reset = undefined
+		this.#listbox?.destroy()
+		this.#listbox = undefined
+		for (const node of this.#nodes) node.remove()
+		this.#nodes = []
+		this.#options = []
+		if (owner) this.#release()
+		restoreEngineProperties(this.#projections)
+		this.#projections = []
+		for (const [element, state] of this.#classes) restoreVeneerClasses(element, state)
+		this.#classes.clear()
+		if (owner) VeneerCombobox.#controls.delete(this.#control)
+		this.#unbind?.()
+		this.#context.release(this)
+	}
+
+	#set(element: HTMLElement, name: string, value: string | null): void {
+		if (this.destroyed || element.getAttribute(name) === value) return
+		this.#projections = projectEngineProperty(this.#projections, element, name, value, 'attribute')
+	}
+
+	#identify(prefix: string): string {
+		const document = this.#element.ownerDocument
+		let id = ''
+		do id = `${prefix}-${++VeneerCombobox.#serial}`
+		while (document.getElementById(id) !== null)
+		return id
+	}
+
+	#label(): void {
+		const labels = Array.from(this.#control.labels)
+		if (labels.length === 0) return
+		for (const label of labels)
+			if (!label.id) this.#set(label, 'id', this.#identify('vn-combobox-label'))
+		this.#set(this.#anatomy.input, 'aria-labelledby', labels.map(({ id }) => id).join(' '))
+	}
+
+	#render(): void {
+		if (this.#element.getAttribute(LISTBOX_NAMES.filter) === 'none')
+			this.#listbox?.activate(undefined)
+		else this.#listbox?.collapse()
+		for (const node of this.#nodes) node.remove()
+		const document = this.#element.ownerDocument
+		const realm = document.defaultView ?? window
+		const nodes: HTMLElement[] = []
+		const options: HTMLElement[] = []
+		for (const child of this.#control.children) {
+			if (child instanceof realm.HTMLOptionElement) {
+				if (child.hidden) continue
+				const option = this.#build(child, false)
+				options.push(option)
+				nodes.push(option)
+			} else if (child instanceof realm.HTMLOptGroupElement) {
+				const members = Array.from(child.children).filter(
+					(member): member is HTMLOptionElement =>
+						member instanceof realm.HTMLOptionElement && !member.hidden,
+				)
+				if (members.length === 0) continue
+				const group = document.createElement('div')
+				const label = document.createElement('div')
+				const { utilities } = CLASS_NAMES.bootstrap
+				label.id = this.#identify('vn-combobox-group')
+				label.setAttribute('role', 'presentation')
+				label.className = [
+					CLASS_NAMES.bootstrap.components.small,
+					utilities.fw.semibold,
+					utilities.text.uppercase,
+					utilities.text.body.secondary,
+					utilities.px['3'],
+					utilities.pt['2'],
+					utilities.pb['1'],
+				].join(' ')
+				label.textContent = child.label
+				group.setAttribute('role', 'group')
+				group.setAttribute('aria-labelledby', label.id)
+				group.append(label)
+				for (const member of members) {
+					const option = this.#build(member, child.disabled)
+					options.push(option)
+					group.append(option)
+				}
+				nodes.push(group)
+			}
+		}
+		this.#anatomy.listbox.append(...nodes)
+		this.#nodes = Object.freeze(nodes)
+		this.#options = Object.freeze(options)
+	}
+
+	#build(source: HTMLOptionElement, disabled: boolean): HTMLElement {
+		const option = this.#element.ownerDocument.createElement('div')
+		option.setAttribute('role', 'option')
+		option.className = CLASS_NAMES.bootstrap.components.dropdown.item.base
+		option.setAttribute('data-vn-value', source.value)
+		option.textContent = source.label
+		if (disabled || source.disabled) option.setAttribute('aria-disabled', 'true')
+		this.#sources.set(option, source)
+		return option
+	}
+
+	#mirror(): void {
+		const { input } = this.#anatomy
+		const control = this.#control
+		const invalid = CLASS_NAMES.bootstrap.components.is.invalid
+		this.#set(input, 'aria-invalid', control.getAttribute('aria-invalid'))
+		this.#set(input, 'aria-describedby', control.getAttribute('aria-describedby'))
+		this.#set(input, 'aria-required', control.required ? 'true' : null)
+		this.#set(input, 'disabled', control.disabled ? '' : null)
+		if (control.disabled) this.#listbox?.collapse()
+		this.#classes.set(
+			input,
+			projectVeneerClasses(
+				input,
+				{ [invalid]: control.classList.contains(invalid) },
+				this.#classes.get(input),
+			),
+		)
+	}
+
+	#observe(records: readonly MutationRecord[]): void {
+		if (this.destroyed) return
+		const mirrored = ['aria-invalid', 'aria-describedby', 'required', 'disabled', 'class']
+		let rendered = false
+		let changed = false
+		for (const record of records) {
+			if (
+				record.target === this.#control &&
+				record.type === 'attributes' &&
+				mirrored.includes(record.attributeName ?? '')
+			)
+				changed = true
+			else rendered = true
+		}
+		if (rendered) {
+			this.#render()
+			if (
+				!(
+					this.#element.getAttribute(LISTBOX_NAMES.filter) === 'none' &&
+					this.input.ownerDocument.activeElement === this.input
+				)
+			)
+				this.#reflect(false)
+		}
+		if (changed) this.#mirror()
+	}
+
+	#current(): VeneerListboxOption | undefined {
+		const control = this.#control
+		const chosen = control.options.item(control.selectedIndex)
+		return chosen === null || chosen.value === ''
+			? undefined
+			: Object.freeze({ value: chosen.value, label: chosen.label })
+	}
+
+	#chosen(): HTMLElement | undefined {
+		const control = this.#control
+		const source = control.options.item(control.selectedIndex)
+		return source === null
+			? undefined
+			: this.#options.find((option) => this.#sources.get(option) === source)
+	}
+
+	#write(text: string): void {
+		this.#text = text
+		const { input } = this.#anatomy
+		if (input.value !== text) input.value = text
+	}
+
+	#reflect(force: boolean): void {
+		if (this.destroyed || this.#busy) return
+		const value = this.#control.value
+		const text = this.#current()?.label ?? ''
+		if (force || value !== this.#value) {
+			this.#value = value
+			this.#write(text)
+			this.#release()
+		} else if (text !== this.#text && this.#anatomy.input.value === this.#text) this.#write(text)
+	}
+
+	#schedule(event: Event): void {
+		if (this.destroyed || event.target !== this.#control.form) return
+		this.#reset = event
+		if (this.#timer !== undefined) clearTimeout(this.#timer)
+		// A native reset writes the controls after its event's dispatch; a form binding that cancels
+		// the reset renders inside it, and that render rereads at once while the reset is pending.
+		this.#timer = setTimeout(() => {
+			this.#timer = undefined
+			this.#reset = undefined
+			if (!event.defaultPrevented) this.#reflect(true)
+		})
+	}
+
+	#refuse(): void {
+		this.#anatomy.input.setCustomValidity(this.#message)
+		this.#control.setCustomValidity(this.#message)
+	}
+
+	#release(): void {
+		for (const element of [this.#anatomy.input, this.#control])
+			if (element.validity.customError && element.validationMessage === this.#message)
+				element.setCustomValidity('')
+	}
+
+	#dispatch(): boolean {
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		this.#control.dispatchEvent(new realm.Event('input', { bubbles: true }))
+		if (this.destroyed) return false
+		this.#control.dispatchEvent(new realm.Event('change', { bubbles: true }))
+		return !this.destroyed
+	}
+
+	#change(
+		from: VeneerListboxOption | undefined,
+		by: VeneerListboxSelection['by'],
+	): VeneerComboboxChange {
+		const to = this.#current()
+		return Object.freeze({ ...(from ? { from } : {}), ...(to ? { to } : {}), by })
+	}
+
+	#open(): boolean {
+		const listbox = this.#listbox
+		if (!listbox || (!listbox.expanded && !listbox.expand())) return false
+		this.#present()
+		return true
+	}
+
+	#present(): void {
+		const listbox = this.#listbox
+		if (!listbox?.expanded) return
+		listbox.filter('')
+		const chosen = this.#chosen()
+		if (!(chosen && listbox.activate(chosen)) && listbox.active !== chosen)
+			listbox.activate(undefined)
+	}
+
+	#toggle(): void {
+		const listbox = this.#listbox
+		if (this.destroyed || this.#busy || !listbox) return
+		if (listbox.expanded) listbox.collapse()
+		else this.#open()
+	}
+
+	#prepare(event: KeyboardEvent): void {
+		const listbox = this.#listbox
+		if (this.destroyed || !listbox || event.isComposing || event.ctrlKey || event.metaKey) return
+		if (event.key === 'Enter') {
+			if (!event.altKey && !(listbox.expanded && listbox.active)) this.#settle('keyboard')
+		} else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && !event.shiftKey)
+			this.#reopening = !listbox.expanded && this.#anatomy.input.value === this.#text
+	}
+
+	#blank(): void {
+		const listbox = this.#listbox
+		if (!this.destroyed && listbox?.expanded && this.#anatomy.input.value.trim() === '')
+			listbox.activate(undefined)
+	}
+
+	#reveal(): void {
+		if (!this.#reopening) return
+		this.#reopening = false
+		this.#present()
+	}
+
+	#leave(event: Event): void {
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		if (this.destroyed || !(event instanceof realm.FocusEvent) || event.target !== this.input)
+			return
+		const next = event.relatedTarget
+		if (next instanceof realm.Node && this.#element.contains(next)) return
+		this.#settle('blur')
+		if (this.destroyed) return
+		// A form binding touches a field when focus leaves its control, and the person left this
+		// field from the input.
+		this.#control.dispatchEvent(
+			new realm.FocusEvent('focusout', { bubbles: true, relatedTarget: next }),
+		)
+	}
+
+	#settle(by: VeneerListboxSelection['by']): void {
+		const text = this.#anatomy.input.value
+		if (this.destroyed || this.#busy || text === this.#text) return
+		const query = computeFolding(text.replace(/\s+/gu, ' ').trim()).text
+		const candidates = this.#options.filter(
+			(option) => option.getAttribute('aria-disabled') !== 'true',
+		)
+		if (query === '') {
+			const empty = candidates.find((option) => this.#sources.get(option)?.value === '')
+			if (empty === undefined) {
+				this.#clear(by)
+				return
+			}
+			if (this.#commit(empty, by)) return
+		} else {
+			const matches = candidates.filter(
+				(option) => computeFolding(readListboxOption(option).label).text === query,
+			)
+			const match = matches[0]
+			if (matches.length === 1 && match && this.#commit(match, by)) return
+		}
+		if (!this.destroyed) this.#refuse()
+	}
+
+	#clear(by: VeneerListboxSelection['by']): void {
+		const listbox = this.#listbox
+		if (this.destroyed || this.#busy || !listbox) return
+		this.#busy = true
+		try {
+			const control = this.#control
+			const from = this.#current()
+			const before = control.value
+			const empty = Array.from(control.options).find((option) => option.value === '')
+			if (empty) empty.selected = true
+			else control.selectedIndex = -1
+			this.#value = control.value
+			const changed = control.value !== before
+			if (changed && !this.#dispatch()) return
+			this.#write('')
+			this.#release()
+			listbox.collapse()
+			if (changed)
+				emitEngineEvent(this.#element, VENEER_COMBOBOX_EVENTS.change, this.#change(from, by), false)
+		} finally {
+			this.#busy = false
+		}
+	}
+
+	#commit(option: HTMLElement, by: VeneerListboxSelection['by']): boolean {
+		const listbox = this.#listbox
+		const source = this.#sources.get(option)
+		const control = this.#control
+		if (
+			this.#busy ||
+			this.destroyed ||
+			!listbox ||
+			source === undefined ||
+			!this.#options.includes(option) ||
+			!control.contains(source) ||
+			option.getAttribute('aria-disabled') === 'true'
+		)
+			return false
+		this.#busy = true
+		try {
+			const { value, label } = readListboxOption(option)
+			const selection: VeneerListboxSelection = Object.freeze({ option, value, label, by })
+			if (
+				emitEngineEvent(this.#element, VENEER_COMBOBOX_EVENTS.select, selection, true)
+					.defaultPrevented ||
+				this.destroyed
+			)
+				return false
+			const from = this.#current()
+			const before = control.value
+			source.selected = true
+			this.#value = control.value
+			const changed = control.value !== before
+			if (changed && !this.#dispatch()) return false
+			this.#write(this.#current()?.label ?? '')
+			this.#release()
+			listbox.collapse()
+			if (changed)
+				emitEngineEvent(this.#element, VENEER_COMBOBOX_EVENTS.change, this.#change(from, by), false)
+			return !this.destroyed
+		} finally {
+			this.#busy = false
+		}
+	}
+}

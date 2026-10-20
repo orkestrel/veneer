@@ -3,11 +3,11 @@ import type {
 	ComponentInterface,
 	VeneerInterface,
 	PluginInterface,
-	RegistryInterface,
+	VeneerRegistryInterface,
 } from './types.js'
 import { attempt } from '@orkestrel/contract'
 import { VeneerError } from '@src/core'
-import { Registry } from './Registry.js'
+import { VeneerRegistry } from './VeneerRegistry.js'
 import { resolvePlugins } from './helpers.js'
 import { isBrowserElement, isRealmElement } from './validators.js'
 
@@ -24,8 +24,8 @@ export class Veneer implements VeneerInterface {
 	#plugins: readonly PluginInterface[]
 	#controller = new AbortController()
 	#owned = new Map<ComponentInterface, PluginInterface>()
-	#context: RegistryInterface
-	#scoped: RegistryInterface
+	#context: VeneerRegistryInterface
+	#scoped: VeneerRegistryInterface
 
 	/**
 	 * Creates a scope over an unbooted root with the supplied plugins.
@@ -40,8 +40,8 @@ export class Veneer implements VeneerInterface {
 		this.#root = root
 		this.#document = 'documentElement' in root ? root : root.ownerDocument
 		this.#plugins = resolvePlugins(plugins)
-		const registry = new Registry(this.#document)
-		this.#context = Object.freeze<RegistryInterface>({
+		const registry = new VeneerRegistry(this.#document)
+		this.#context = Object.freeze<VeneerRegistryInterface>({
 			component: (plugin, element) => registry.component(plugin, element),
 			context: (plugin) => this.#componentContext(registry, plugin),
 			settle: (plugin, element, options, build) => {
@@ -52,7 +52,7 @@ export class Veneer implements VeneerInterface {
 				)
 			},
 		})
-		this.#scoped = Object.freeze<RegistryInterface>({
+		this.#scoped = Object.freeze<VeneerRegistryInterface>({
 			...this.#context,
 			component: (plugin, element) =>
 				this.#nearest(element) === this ? registry.component(plugin, element) : undefined,
@@ -129,7 +129,7 @@ export class Veneer implements VeneerInterface {
 	}
 
 	#componentContext<T extends ComponentInterface>(
-		registry: RegistryInterface,
+		registry: VeneerRegistryInterface,
 		plugin: PluginInterface<T>,
 	): ComponentContext<T> {
 		const context = registry.context(plugin)

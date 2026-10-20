@@ -13,7 +13,7 @@ import {
 	waitForAnimations,
 	waitForFrame,
 } from '@orkestrel/test/browser'
-import { Registry, createTagsPlugin, createModalPlugin } from '@src/browser'
+import { VeneerRegistry, createVeneerTaggerPlugin, createBootstrapModalPlugin } from '@src/browser'
 import { HIGHLIGHT_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
@@ -165,7 +165,9 @@ describe('Mail', () => {
 		await enterPage('Mail')
 		const opener = page.getByRole('button', { name: 'Compose', exact: true })
 		const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
-		const modal = requireValue(new Registry(document).component(createModalPlugin(), dialog))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+		)
 		await opener.click()
 		await waitForCondition(
 			'Compose focuses its first field after opening',
@@ -207,7 +209,9 @@ describe('Mail', () => {
 			await page.getByRole('button', { name: 'Compose', exact: true }).click()
 			await waitForAnimations(document.body)
 			const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
-			const modal = requireValue(new Registry(document).component(createModalPlugin(), dialog))
+			const modal = requireValue(
+				new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+			)
 			await waitForCondition(
 				'Compose finishes opening',
 				() => modal.phase === 'shown',
@@ -1068,7 +1072,9 @@ describe('Mail compose recipient', () => {
 		await page.getByRole('button', { name: 'Compose', exact: true }).click()
 		await waitForAnimations(document.body)
 		const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
-		const modal = requireValue(new Registry(document).component(createModalPlugin(), dialog))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+		)
 		await waitForCondition(
 			'Compose is shown for recipients',
 			() => modal.phase === 'shown',
@@ -1162,7 +1168,9 @@ describe('Mail compose recipient', () => {
 		await clickContents('Mail')
 		await page.getByRole('button', { name: 'Compose', exact: true }).click()
 		const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
-		const modal = requireValue(new Registry(document).component(createModalPlugin(), dialog))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+		)
 		await waitForCondition('compose shows', () => modal.phase === 'shown', COMPONENT_WAIT)
 		const host = requireValue(dialog.querySelector<HTMLElement>('[data-mail-recipient]'))
 		const frame = requireValue(host.querySelector<HTMLElement>('.dropdown-menu'))
@@ -1214,7 +1222,9 @@ describe('Mail compose recipient', () => {
 		await clickContents('Mail')
 		await page.getByRole('button', { name: 'Compose', exact: true }).click()
 		const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
-		const modal = requireValue(new Registry(document).component(createModalPlugin(), dialog))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+		)
 		await waitForCondition('compose shows', () => modal.phase === 'shown', COMPONENT_WAIT)
 		const to = requireValue(dialog.querySelector<HTMLInputElement>('#mail-compose-to'))
 		const frame = requireValue(
@@ -1268,7 +1278,9 @@ describe('Mail compose recipient', () => {
 		await clickContents('Mail')
 		await page.getByRole('button', { name: 'Compose', exact: true }).click()
 		const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
-		const modal = requireValue(new Registry(document).component(createModalPlugin(), dialog))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+		)
 		await waitForCondition('compose shows', () => modal.phase === 'shown', COMPONENT_WAIT)
 		const to = requireValue(dialog.querySelector<HTMLInputElement>('#mail-compose-to'))
 		const frame = requireValue(
@@ -1304,7 +1316,9 @@ describe('Mail compose recipient', () => {
 		await clickContents('Mail')
 		await page.getByRole('button', { name: 'Compose', exact: true }).click()
 		const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
-		const modal = requireValue(new Registry(document).component(createModalPlugin(), dialog))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+		)
 		await waitForCondition('compose shows', () => modal.phase === 'shown', COMPONENT_WAIT)
 		const to = requireValue(dialog.querySelector<HTMLInputElement>('#mail-compose-to'))
 		const frame = requireValue(
@@ -1331,7 +1345,9 @@ describe('Mail compose recipient', () => {
 		await clickContents('Mail')
 		await page.getByRole('button', { name: 'Compose', exact: true }).click()
 		const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
-		const modal = requireValue(new Registry(document).component(createModalPlugin(), dialog))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+		)
 		await waitForCondition('compose shows', () => modal.phase === 'shown', COMPONENT_WAIT)
 		const form = requireValue(dialog.querySelector<HTMLFormElement>('form'))
 		const to = requireValue(dialog.querySelector<HTMLInputElement>('#mail-compose-to'))
@@ -1381,7 +1397,9 @@ describe('Mail compose recipient', () => {
 		await clickContents('Mail')
 		await page.getByRole('button', { name: 'Compose', exact: true }).click()
 		const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
-		const modal = requireValue(new Registry(document).component(createModalPlugin(), dialog))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+		)
 		await waitForCondition('compose shows', () => modal.phase === 'shown', COMPONENT_WAIT)
 		const to = requireValue(dialog.querySelector<HTMLInputElement>('#mail-compose-to'))
 		const host = requireValue(dialog.querySelector<HTMLElement>('[data-mail-recipient]'))
@@ -1420,7 +1438,9 @@ describe('Mail compose recipient', () => {
 			await clickContents('Mail')
 			await page.getByRole('button', { name: 'Compose', exact: true }).click()
 			const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
-			const modal = requireValue(new Registry(document).component(createModalPlugin(), dialog))
+			const modal = requireValue(
+				new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+			)
 			await waitForCondition('compose shows', () => modal.phase === 'shown', COMPONENT_WAIT)
 			const host = requireValue(dialog.querySelector<HTMLElement>('[data-mail-recipient]'))
 			const frame = requireValue(host.querySelector<HTMLElement>('.dropdown-menu'))
@@ -1559,7 +1579,9 @@ describe('Mail compose recipient', () => {
 			await enterPage('Mail')
 			await page.getByRole('button', { name: 'Compose', exact: true }).click()
 			const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
-			const modal = requireValue(new Registry(document).component(createModalPlugin(), dialog))
+			const modal = requireValue(
+				new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+			)
 			await waitForCondition('compose shows', () => modal.phase === 'shown', COMPONENT_WAIT)
 			await typeAccessible('Subject (required)', 'Berth change')
 			const cancel = page.getByRole('button', { name: 'Cancel', exact: true }).element()
@@ -1600,7 +1622,9 @@ describe('Mail compose recipient', () => {
 		await enterPage('Mail')
 		await page.getByRole('button', { name: 'Compose', exact: true }).click()
 		const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
-		const modal = requireValue(new Registry(document).component(createModalPlugin(), dialog))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+		)
 		await waitForCondition('compose shows', () => modal.phase === 'shown', COMPONENT_WAIT)
 		const cancel = page.getByRole('button', { name: 'Cancel', exact: true }).element()
 		await page.getByRole('button', { name: 'Cancel', exact: true }).click()
@@ -1618,7 +1642,9 @@ describe('Mail compose recipient', () => {
 		await enterPage('Mail')
 		await page.getByRole('button', { name: 'Compose', exact: true }).click()
 		const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
-		const modal = requireValue(new Registry(document).component(createModalPlugin(), dialog))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+		)
 		await waitForCondition('compose shows', () => modal.phase === 'shown', COMPONENT_WAIT)
 		await page.getByRole('button', { name: 'Send', exact: true }).click()
 		expect(readPerception('Check your message')).toContain('Subject: Complete this field.')
@@ -1639,7 +1665,9 @@ describe('Mail compose recipient', () => {
 		await enterPage('Mail')
 		await page.getByRole('button', { name: 'Compose', exact: true }).click()
 		const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
-		const modal = requireValue(new Registry(document).component(createModalPlugin(), dialog))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+		)
 		await waitForCondition('compose shows', () => modal.phase === 'shown', COMPONENT_WAIT)
 		await typeAccessible('Message (required)', 'The berth moved to 4B.')
 		const cancel = page.getByRole('button', { name: 'Cancel', exact: true }).element()
@@ -1682,7 +1710,9 @@ describe('Mail compose recipient', () => {
 		await buildShowcase()
 		const host = requireValue(document.querySelector<HTMLElement>('[data-mail-recipient]'))
 		const input = requireValue(host.querySelector<HTMLInputElement>('input'))
-		const field = requireValue(new Registry(document).component(createTagsPlugin(), host))
+		const field = requireValue(
+			new VeneerRegistry(document).component(createVeneerTaggerPlugin(), host),
+		)
 		expect(field.destroyed).toBe(false)
 		expect(input.getAttribute('role')).toBe('combobox')
 		destroyShowcase()
