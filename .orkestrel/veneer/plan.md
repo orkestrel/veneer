@@ -83,7 +83,45 @@ The round follows `orkestrel-polish` and closes when every one of these holds:
    - **Baseline failures found by the review.** Both are pre-existing: each fails the same way at the pre-rename `HEAD`. Carry them as separate units.
      - **B1.** `tests/src/browser/plugins.test.ts` › "records acquisition under the harness default permission without a wake grant" waits for acquisition while the permission reads `prompt`. The browser moved from Chromium 153 to 156 since the last green `test:src`. The repair is in the proof and in the guide's harness claim (`guides/veneer.md:1897`), not in the engine.
      - **B2.** In `tests/src/browser/bootstrap/BootstrapCollapse.test.ts`, the nested-accordion transcript fails at `2:settled` in a full-file run on mutation and event ordering, and passes alone. The repair needs a bounded investigation, and the DOM-state, event, and mutation assertions must be preserved.
-   - **Next.** The scope-use design for `Veneer.ts` across the custom engines, on the renamed code. Bootstrap's scope supplement is issue 2. Leave each change uncommitted for the user's review, then commit and push it.
+   - **The scope-use design.** `tmp/units/engine-scope-design.md`, on Astra. The user ruled on it on 2026-10-20 and chose every recommendation:
+     - Option A: plugin `create(element, context, registry)` receives the scope's registry, so Palette, Table, and Toaster compose Modal, Collapse, and Toast through the scope. This closes gap 35's mechanism.
+     - Standalone factories keep creator ownership, and the design reuses `ComponentInterface`.
+     - Lifecycle: early cleanup is kept, scope teardown skips destroyed entries and continues after a throw, a registration from another document is refused, and a dead scope context refuses ownership.
+     - The narrow type cleanup: interface-typed custom plugin returns, `NavigationTreeOptions`→`VeneerTreeOptions`, and Toaster's map uses `ComponentEvent`.
+     - Verification runs named files only.
+   - **The implementation lanes.**
+     - Lane 1, design units 1–3: types and binding, registry and scope lifetime, and composite adoption.
+     - Lane 2, units 4–5: custom public types and app consumers.
+     - Both run on Astra, and each updates the guide where it changes a signature.
+     - Then a falsify review on Opus.
+     - S2 stays on hold.
+   - **Lane 1 is done,** uncommitted (`tmp/units/engine-scope-1-report.md`).
+     - Registry forwarding, the registry and scope lifetime boundaries, and the Palette, Table, and Toaster composition are in.
+     - Every new proof failed first and now passes, and every named file matches or beats its baseline.
+     - B1 recurs. B2 failed in the baseline and passed in the final run, so it is intermittent.
+     - The gates pass.
+   - **Lane 2 is running round 3:** custom public types and the consumers.
+     - Round 1 stopped on the Orchestrator's own scope error in the brief.
+     - Round 2 stopped on the B3 baseline.
+   - **The engine-logic comparison is ruled** (the user, 2026-10-20). The research ran on Grok 4.7 and covers all 51 collections and the 684-card snippets library; Astra ran the comparison. The report is `.orkestrel/veneer/uicookies-engines.md`, and the raw evidence is in `.orkestrel/veneer/uicookies-logic/`.
+     - **Adopted, in full:**
+       - C1, Tree and Drag structure (new gap, S12);
+       - C2 into gap 50, C3 into gap 36, and C4 into gap 54;
+       - C5, multiselect (S13);
+       - C6, tree filter (S12);
+       - C7, checkbox tree (S12);
+       - C8, kept file list (S11);
+       - C9, submenus and context menus (S12);
+       - C10, tabs overflow (S12);
+       - C11, Resizer bounds (S11);
+       - C12, grid drag (S12).
+     - **Declined:** C13 to C18, which are domain transport and undo, overlay replacement and tours, wizard and document-tab and treegrid stores, window, media, and clock engines, dual range and date picker (still behind the deferred-scope authorization), and decorative motion.
+     - New gaps take 71 onward under D4. The ROADMAP write-up runs on Astra.
+   - **The browser drift (B1 and B3).**
+     - The managed Playwright browser moved to Chromium 156 (`chromium-1248`, installed 2026-10-19 22:28). The last green `test:src` ran on Chromium 153.
+     - Permission grants for wake lock (B1) and the clipboard (B3: 7 `VeneerCopier.test.ts` cases, `writeText` denied, paste empty) no longer take effect.
+     - A separate unit investigates the harness permission grants after lane 2, one Vitest at a time.
+   - **For the scaffold queue.** The type-proof instrument returned no receipt. Its root-project boot reported unresolved Vue imports at a path that is not in Veneer, `app/vue/GroveApplication.ts`. Raise it in scaffold `PARALLEL.md` with the next scaffold section. Leave each change uncommitted for the user's review, then commit and push it.
 2. Launch every lane through T3 (memory `launch-lanes-through-t3`), and run only the tests a change touches (memory `agents-scoped-test-runs`).
 3. When the Agent session publishes scaffold 0.0.104 (scaffold `PARALLEL.md`, 2026-10-20):
    - **In Veneer:** confirm that the `styles` seed imports the sheet helpers (unit A10), re-pin, and run `repair`. Move the 42 sibling-environment relative imports in 32 files to their `@src/*` aliases (ask V2).
