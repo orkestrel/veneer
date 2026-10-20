@@ -1279,8 +1279,9 @@ There are no convenience factories: each would only forward to the constructor. 
 have no options types.
 
 The following browser example constructs each support object through its interface. The caller
-owns these objects and releases them after use. A collaborator read from a parent getter remains
-owned by that parent; reading it neither transfers ownership nor registers it with a scope.
+owns these objects and releases them after use. A collaborator the parent constructed remains
+owned by that parent. A borrowed collaborator returned by a getter, such as Table's `collapses`,
+stays owned by its creator. Reading a getter transfers no ownership and registers nothing with a scope.
 
 ```ts
 import type {
@@ -1430,9 +1431,12 @@ The Bootstrap factories return these contracts:
 | `createBootstrapToastPlugin`     | `PluginInterface<BootstrapToastInterface>`     |
 | `createBootstrapTooltipPlugin`   | `PluginInterface<BootstrapTooltipInterface>`   |
 
-Tip delegation requires a real `BootstrapTip` peer. If a custom plugin registered as `tooltip`
+Tip delegation requires a real `BootstrapTip` peer: the component already registered on the
+delegated element that the selector matches. If a custom plugin registered as `tooltip`
 or `popover` admits another implementation through its guard, Tip ignores that peer's delegated
-trigger. The interface type alone does not grant delegated trigger handling. Creator ownership
+trigger. See the case “ignores delegated triggers on foreign tooltip peers while opening real Tip peers”
+in the [Tip proofs](../tests/src/browser/bootstrap/BootstrapTip.test.ts).
+The interface type alone does not grant delegated trigger handling. Creator ownership
 is unchanged: the creator still releases the exact children it constructed.
 
 Palette, Table, and Toaster construct Modal, Collapse, and Toast collaborators through that

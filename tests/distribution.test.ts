@@ -634,10 +634,20 @@ function describeBrowser(options: PlaywrightProviderOptions): string {
 	return 'the Chromium Playwright installed for itself'
 }
 
-async function launchBrowser(options: PlaywrightProviderOptions): Promise<Browser> {
+async function launchBrowser(
+	options: PlaywrightProviderOptions,
+	context: TestContext,
+): Promise<Browser> {
 	const endpoint = options.connectOptions?.wsEndpoint
-	if (endpoint !== undefined) return chromium.connect(endpoint)
-	return chromium.launch({ ...options.launchOptions, headless: true })
+	return (
+		endpoint !== undefined
+			? chromium.connect(endpoint)
+			: chromium.launch({ ...options.launchOptions, headless: true })
+	).catch((error: unknown) => {
+		const cause = `${describeBrowser(options)} was rejected: ${String(error)}`
+		if (RELEASE) throw new Error(`The release gate requires a browser, and ${cause}`)
+		return context.skip(`No browser launched. ${cause}`)
+	})
 }
 
 // A consumer of one installed browser entry, bundled by the Vite toolchain this
@@ -1190,7 +1200,7 @@ describe('installed package consumer', () => {
 		)
 	})
 
-	it('constructs the documented support classes from the packed browser entry', async (context) => {
+	it('constructs the documented support classes from the packed browser entry [requires a browser]', async (context) => {
 		const stage = requireStage(context)
 		const guide = readFileSync(join(ROOT, 'guides/veneer.md'), 'utf8')
 		const source = /### Construct support classes\r?\n[\s\S]*?```ts\r?\n([\s\S]*?)\r?\n```/u.exec(
@@ -1219,6 +1229,7 @@ describe('installed package consumer', () => {
 		})
 		const browser = await launchBrowser(
 			resolveBrowser(resolvePinnedBrowser(), process.platform, process.env),
+			context,
 		)
 		try {
 			expect(await readBrowserExports(browser, join(page, 'bundle'))).toEqual(
@@ -1478,11 +1489,7 @@ for (const entry of STAGE?.entries ?? []) {
 					throw new Error(`${entry.subpath} publishes no browser declaration`)
 				}
 				const options = resolveBrowser(resolvePinnedBrowser(), process.platform, process.env)
-				const browser = await launchBrowser(options).catch((error: unknown) => {
-					const cause = `${describeBrowser(options)} was rejected: ${String(error)}`
-					if (RELEASE) throw new Error(`The release gate requires a browser, and ${cause}`)
-					return context.skip(`No browser launched. ${cause}`)
-				})
+				const browser = await launchBrowser(options, context)
 				try {
 					const bundle = await bundleEntry(stage, entry)
 					const published = await readBrowserExports(browser, bundle)

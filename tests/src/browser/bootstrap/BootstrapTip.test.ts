@@ -86,6 +86,84 @@ it.each(['tooltip', 'popover'] as const)(
 )
 
 describe('tip engine audit', () => {
+	it('ignores delegated triggers on foreign tooltip peers while opening real Tip peers', async () => {
+		const root = render('<button class="child" title="Delegated help">Help</button>')
+		document.body.append(root)
+		const trigger = requireValue(root.querySelector<HTMLButtonElement>('button'))
+		const shows = createRecorder<readonly []>()
+		const hides = createRecorder<readonly []>()
+		const toggles = createRecorder<readonly []>()
+		const unused = createRecorder<readonly []>()
+		const foreign = Object.freeze<BootstrapTooltipInterface>({
+			element: trigger,
+			destroyed: false,
+			profile: 'tooltip',
+			position: undefined,
+			visible: false,
+			phase: 'hidden',
+			enabled: true,
+			panel: undefined,
+			placement: undefined,
+			show: shows.handler,
+			hide: hides.handler,
+			toggle: toggles.handler,
+			enable: unused.handler,
+			disable: unused.handler,
+			update: unused.handler,
+			write: unused.handler,
+			destroy: unused.handler,
+		})
+		const plugin = buildPlugin<BootstrapTooltipInterface>({
+			name: 'tooltip',
+			is: (value): value is BootstrapTooltipInterface =>
+				value === foreign || createBootstrapTooltipPlugin().is(value),
+			create: (element, context) =>
+				new BootstrapTip(
+					element,
+					context,
+					{
+						selector: '.child',
+						animation: false,
+						trigger: { click: true, hover: false, focus: false },
+					},
+					'tooltip',
+				),
+		})
+		const registry = new VeneerRegistry(document)
+		const context = registry.context(plugin)
+		const parent = plugin.create(root, registry)
+		const errors = createRecorder<readonly [ErrorEvent]>()
+		const stop = recordWindowErrors(window, errors.handler)
+		try {
+			context.own(foreign)
+			expect(context.component(trigger)).toBe(foreign)
+			expect(() => trigger.click()).not.toThrow()
+			expect(shows.calls).toEqual([])
+			expect(hides.calls).toEqual([])
+			expect(toggles.calls).toEqual([])
+			expect(errors.calls).toEqual([])
+			expect(document.querySelector('.tooltip')).toBeNull()
+			context.release(foreign)
+			const peer = new BootstrapTip(
+				trigger,
+				context,
+				{ animation: false, trigger: { click: false, hover: false, focus: false } },
+				'tooltip',
+			)
+			expect(context.component(trigger)).toBe(peer)
+			expect(() => trigger.click()).not.toThrow()
+			await waitForCondition('real delegated Tip peer opens', () => peer.visible)
+			expect(peer.visible).toBe(true)
+			expect(peer.panel?.classList.contains('show')).toBe(true)
+			expect(errors.calls).toEqual([])
+		} finally {
+			context.component(trigger)?.destroy()
+			context.release(foreign)
+			parent.destroy()
+			stop()
+			root.remove()
+		}
+	})
 	it('inherits persistent dismissal in delegated tips and respects a hide veto', async () => {
 		const root = render('<button title="Delegated help">Help</button>')
 		document.body.append(root)
