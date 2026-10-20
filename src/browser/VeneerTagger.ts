@@ -1,4 +1,5 @@
 import type {
+	VeneerListboxInterface,
 	ComponentContext,
 	EngineProjection,
 	VeneerListboxAnatomy,
@@ -34,7 +35,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	#tokens: HTMLUListElement
 	#options: VeneerTaggerOptions
 	#lifetime = new AbortController()
-	#listbox: VeneerListbox | undefined
+	#listbox: VeneerListboxInterface | undefined
 	#output: HTMLOutputElement | undefined
 	#observer: MutationObserver | undefined
 	#unbind: (() => void) | undefined
@@ -251,6 +252,11 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			this.destroy()
 			throw error
 		}
+	}
+
+	/** Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox remains a separate value. */
+	get choices(): VeneerListboxInterface | undefined {
+		return this.#listbox
 	}
 
 	/** Returns the token field host. */

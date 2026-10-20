@@ -1,4 +1,7 @@
 import type {
+	BootstrapBackdropInterface,
+	BootstrapTrapInterface,
+	BootstrapLockInterface,
 	ComponentContext,
 	BootstrapOffcanvasInterface,
 	BootstrapOffcanvasOptions,
@@ -33,9 +36,9 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 	#visible = false
 	#showing: Promise<void> | undefined
 	#hiding: Promise<void> | undefined
-	#backdrop: BootstrapBackdrop
-	#trap: BootstrapTrap
-	#lock: BootstrapLock
+	#backdrop: BootstrapBackdropInterface
+	#trap: BootstrapTrapInterface
+	#lock: BootstrapLockInterface
 	#unbind: () => void
 	#role: string | undefined
 	#opener: HTMLElement | undefined
@@ -91,6 +94,21 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 			},
 			{ signal: this.#lifetime.signal },
 		)
+	}
+
+	/** Returns the composed backdrop, present from construction even when disabled. Its element can be absent; the parent owns its lifetime and retains the destroyed controller after teardown. */
+	get backdrop(): BootstrapBackdropInterface {
+		return this.#backdrop
+	}
+
+	/** Returns the focus trap, present from construction even when trapping is bypassed. The parent owns its lifetime and retains the destroyed controller after teardown. */
+	get trap(): BootstrapTrapInterface {
+		return this.#trap
+	}
+
+	/** Returns the scroll lock, present from construction even when scrolling is permitted. The parent owns its lifetime and retains the destroyed controller after teardown. */
+	get lock(): BootstrapLockInterface {
+		return this.#lock
 	}
 
 	/** Returns the panel host. */

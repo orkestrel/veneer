@@ -1,4 +1,9 @@
-import type { BootstrapLockContext, BootstrapLockInterface, BootstrapLockTarget } from '../types.js'
+import type {
+	VeneerHoldInterface,
+	BootstrapLockContext,
+	BootstrapLockInterface,
+	BootstrapLockTarget,
+} from '../types.js'
 import { VeneerHold } from '../VeneerHold.js'
 import { BOOTSTRAP_LOCK_SELECTORS } from '../constants.js'
 
@@ -13,7 +18,7 @@ export class BootstrapLock implements BootstrapLockInterface {
 	static #documents = new WeakMap<Document, BootstrapLockContext>()
 	#document: Document
 	#lifetime = new AbortController()
-	#hold = new VeneerHold()
+	#hold: VeneerHoldInterface = new VeneerHold()
 
 	/**
 	 * Configures a lock without changing document styles.
@@ -22,6 +27,11 @@ export class BootstrapLock implements BootstrapLockInterface {
 	constructor(root: Document = document) {
 		this.#document = root
 	}
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	get hold(): VeneerHoldInterface {
+		return this.#hold
+	}
+
 	/** Reports whether this lifetime holds the shared lock. */
 	get active(): boolean {
 		return BootstrapLock.#documents.get(this.#document)?.owners.has(this) ?? false

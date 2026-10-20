@@ -29,6 +29,67 @@ import {
 import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
+it('exposes the dropdown placement across replacement and cleanup', async () => {
+	const root = render(
+		'<div class="dropdown" style="margin:100px"><button>Actions</button><div class="dropdown-menu"><button class="dropdown-item">Open</button></div></div>',
+	)
+	document.body.append(root)
+	const trigger = requireValue(root.querySelector('button'))
+	const menu = requireValue(root.querySelector<HTMLElement>('.dropdown-menu'))
+	const dropdown = createBootstrapDropdown(trigger)
+	try {
+		expect(dropdown.position).toBeUndefined()
+		dropdown.show()
+		const first = requireValue(dropdown.position)
+		expect(first.placement).toBe('bottom-start')
+		expect(menu.getAttribute('data-popper-placement')).toBe(first.placement)
+		const before = menu.getBoundingClientRect().left
+		trigger.style.marginLeft = '40px'
+		first.update()
+		await waitForCondition(
+			'placement follows its trigger',
+			() => menu.getBoundingClientRect().left > before + 30,
+		)
+		dropdown.hide()
+		expect(dropdown.position).toBeUndefined()
+		expect(first.placement).toBeUndefined()
+		expect(trigger.style.getPropertyValue('anchor-name')).toBe('')
+		dropdown.show()
+		const second = requireValue(dropdown.position)
+		expect(second).not.toBe(first)
+		expect(second.placement).toBe('bottom-start')
+		dropdown.destroy()
+		expect(dropdown.position).toBeUndefined()
+		expect(second.placement).toBeUndefined()
+		expect(menu.style.getPropertyValue('position-anchor')).toBe('')
+	} finally {
+		dropdown.destroy()
+		root.remove()
+	}
+	for (const navbar of [false, true]) {
+		const bypassRoot = render(
+			'<div><button>Actions</button><div class="dropdown-menu">Menu</div></div>',
+		)
+		document.body.append(bypassRoot)
+		if (navbar) bypassRoot.classList.add('navbar')
+		const bypass = createBootstrapDropdown(
+			requireValue(bypassRoot.querySelector('button')),
+			navbar ? {} : { position: { display: 'static' } },
+		)
+		try {
+			expect(bypass.position).toBeUndefined()
+			bypass.show()
+			expect(bypass.menu?.getAttribute('data-bs-popper')).toBe('static')
+			expect(bypass.position).toBeUndefined()
+			bypass.destroy()
+			expect(bypass.position).toBeUndefined()
+		} finally {
+			bypass.destroy()
+			bypassRoot.remove()
+		}
+	}
+})
+
 describe('Dropdown oracle', () => {
 	it('matches grouped collapse navigation and growth inside a scrollable modal body', async () => {
 		const root = render(

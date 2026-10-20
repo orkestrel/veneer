@@ -1,4 +1,5 @@
 import type {
+	VeneerListboxInterface,
 	VeneerAutocompleteInterface,
 	VeneerAutocompleteOptions,
 	ComponentContext,
@@ -17,7 +18,7 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 	#anatomy: VeneerListboxAnatomy
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
-	#listbox: VeneerListbox | undefined
+	#listbox: VeneerListboxInterface | undefined
 	#busy = false
 
 	/**
@@ -64,6 +65,11 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 			this.destroy()
 			throw error
 		}
+	}
+
+	/** Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox remains a separate value. */
+	get choices(): VeneerListboxInterface | undefined {
+		return this.#listbox
 	}
 
 	/** Returns the autocomplete host. */

@@ -1,4 +1,5 @@
 import type {
+	BootstrapPlacementInterface,
 	ComponentContext,
 	FloatingPlacement,
 	BootstrapPopoverContent,
@@ -50,7 +51,7 @@ export class BootstrapTip<
 	#panel: HTMLElement | undefined
 	// A refused write releases the panel before its description token is replaced.
 	#description: string | undefined
-	#position: BootstrapPlacement | undefined
+	#position: BootstrapPlacementInterface | undefined
 	#timer: number | undefined
 	#hovered: boolean | undefined
 	#active = { click: false, hover: false, focus: false, panel: false }
@@ -123,6 +124,11 @@ export class BootstrapTip<
 				element.removeAttribute('title')
 			}
 		}
+	}
+
+	/** Returns the placement controller, absent before creation and after panel cleanup. The parent owns its lifetime and replaces it when rendering another panel; destruction clears it. */
+	get position(): BootstrapPlacementInterface | undefined {
+		return this.#position
 	}
 
 	/** Returns the Bootstrap profile supplying this tip's content and behavior. */

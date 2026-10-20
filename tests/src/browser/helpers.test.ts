@@ -94,6 +94,9 @@ import {
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
 	BootstrapButton,
+	BootstrapBackdrop,
+	BootstrapTrap,
+	BootstrapLock,
 	BootstrapToast,
 	createBootstrapToastPlugin,
 	VeneerRegistry,
@@ -1773,8 +1776,14 @@ describe('overlay activation', () => {
 		document.body.append(trigger, host, other)
 		const toggles = createRecorder<readonly [Element | undefined]>()
 		const hides = createRecorder<readonly []>()
+		const backdrop = new BootstrapBackdrop()
+		const trap = new BootstrapTrap(host)
+		const lock = new BootstrapLock(document)
 		const overlay = {
 			element: host,
+			backdrop,
+			trap,
+			lock,
 			destroyed: false,
 			returning: false,
 			visible: false,
@@ -1810,6 +1819,9 @@ describe('overlay activation', () => {
 			host.dispatchEvent(new Event('hidden.bs.offcanvas'))
 			expect(document.activeElement).not.toBe(trigger)
 		} finally {
+			backdrop.destroy()
+			trap.destroy()
+			lock.destroy()
 			trigger.remove()
 			host.remove()
 			other.remove()

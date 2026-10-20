@@ -1,4 +1,8 @@
-import type { BootstrapSwipeInterface, BootstrapSwipeOptions } from '../types.js'
+import type {
+	VeneerHoldInterface,
+	BootstrapSwipeInterface,
+	BootstrapSwipeOptions,
+} from '../types.js'
 import { CLASS_NAMES } from '../../core/constants.js'
 import { VeneerHold } from '../VeneerHold.js'
 
@@ -8,7 +12,7 @@ export class BootstrapSwipe implements BootstrapSwipeInterface {
 	#options: BootstrapSwipeOptions
 	#lifetime = new AbortController()
 	#delta = 0
-	#hold = new VeneerHold()
+	#hold: VeneerHoldInterface = new VeneerHold()
 
 	/**
 	 * Binds gesture input when the host document supports touch.
@@ -44,6 +48,11 @@ export class BootstrapSwipe implements BootstrapSwipeInterface {
 		)
 		this.#hold.classes.acquire(element, CLASS_NAMES.bootstrap.composables.pointer.event)
 		element.classList.add(CLASS_NAMES.bootstrap.composables.pointer.event)
+	}
+
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	get hold(): VeneerHoldInterface {
+		return this.#hold
 	}
 
 	/** Returns the gesture host. */

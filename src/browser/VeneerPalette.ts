@@ -1,4 +1,5 @@
 import type {
+	VeneerListboxInterface,
 	ComponentContext,
 	EngineProjection,
 	VeneerListboxAnatomy,
@@ -47,7 +48,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	#group: HTMLElement | undefined
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
-	#listbox: VeneerListbox | undefined
+	#listbox: VeneerListboxInterface | undefined
 	#projections: readonly EngineProjection[] = []
 	#recent: ReadonlyArray<readonly [HTMLElement, HTMLElement]> = []
 	#opener: HTMLElement | undefined
@@ -166,6 +167,11 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			this.destroy()
 			throw error
 		}
+	}
+
+	/** Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox remains a separate value. */
+	get choices(): VeneerListboxInterface | undefined {
+		return this.#listbox
 	}
 
 	/** Returns the palette's modal host. */

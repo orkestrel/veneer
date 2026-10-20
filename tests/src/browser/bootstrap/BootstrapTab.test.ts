@@ -24,6 +24,31 @@ import { afterEach, describe, expect, it } from 'vitest'
 import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
+it('exposes the tab hold used by parent cleanup', () => {
+	const root = render(
+		'<div class="nav"><button class="nav-link" data-bs-toggle="tab">Tab</button></div>',
+	)
+	const host = requireValue(root.querySelector('button'))
+	const tab = createBootstrapTab(host)
+	try {
+		const hold = requireValue(tab.hold)
+		hold.attributes.acquire(host, 'data-export-proof')
+		host.setAttribute('data-export-proof', 'held')
+		tab.show()
+		expect(host.getAttribute('aria-selected')).toBe('true')
+		expect(host.classList.contains('active')).toBe(true)
+		tab.destroy()
+		expect(tab.hold).toBe(hold)
+		expect(host.hasAttribute('role')).toBe(false)
+		expect(host.hasAttribute('aria-selected')).toBe(false)
+		expect(host.className).toBe('nav-link')
+		expect(host.hasAttribute('data-export-proof')).toBe(false)
+	} finally {
+		tab.destroy()
+		root.remove()
+	}
+})
+
 describe('Tab oracle', () => {
 	it.each(['Home', 'End'])('skips the disabled boundary toggle for %s', async (key) => {
 		const fixture = buildTabAudit(key)

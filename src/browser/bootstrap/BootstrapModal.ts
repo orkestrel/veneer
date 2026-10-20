@@ -1,4 +1,7 @@
 import type {
+	BootstrapBackdropInterface,
+	BootstrapTrapInterface,
+	BootstrapLockInterface,
 	ComponentContext,
 	BootstrapModalInterface,
 	BootstrapModalOptions,
@@ -36,9 +39,9 @@ export class BootstrapModal implements BootstrapModalInterface {
 	#hiding: AbortController | undefined
 	#bounce: AbortController | undefined
 	#overflow: string | undefined
-	#backdrop: BootstrapBackdrop
-	#trap: BootstrapTrap
-	#lock: BootstrapLock
+	#backdrop: BootstrapBackdropInterface
+	#trap: BootstrapTrapInterface
+	#lock: BootstrapLockInterface
 	#unbind: () => void
 	#role: string | undefined
 	#opener: HTMLElement | undefined
@@ -103,6 +106,21 @@ export class BootstrapModal implements BootstrapModalInterface {
 			},
 			{ signal: this.#lifetime.signal },
 		)
+	}
+
+	/** Returns the composed backdrop, present from construction even when disabled. Its element can be absent; the parent owns its lifetime and retains the destroyed controller after teardown. */
+	get backdrop(): BootstrapBackdropInterface {
+		return this.#backdrop
+	}
+
+	/** Returns the focus trap, present from construction. The parent owns its lifetime and retains the destroyed controller after teardown. */
+	get trap(): BootstrapTrapInterface {
+		return this.#trap
+	}
+
+	/** Returns the scroll lock, present from construction before acquisition. The parent owns its lifetime and retains the destroyed controller after teardown. */
+	get lock(): BootstrapLockInterface {
+		return this.#lock
 	}
 
 	/** Returns the modal host. */

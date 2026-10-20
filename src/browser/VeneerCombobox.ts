@@ -1,4 +1,5 @@
 import type {
+	VeneerListboxInterface,
 	VeneerComboboxChange,
 	VeneerComboboxInterface,
 	VeneerComboboxOptions,
@@ -46,7 +47,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	#message: string
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
-	#listbox: VeneerListbox | undefined
+	#listbox: VeneerListboxInterface | undefined
 	#observer: MutationObserver | undefined
 	#projections: readonly EngineProjection[] = []
 	#classes = new Map<HTMLElement, VeneerClassState>()
@@ -209,6 +210,11 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			this.destroy()
 			throw error
 		}
+	}
+
+	/** Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox remains a separate value. */
+	get choices(): VeneerListboxInterface | undefined {
+		return this.#listbox
 	}
 
 	/** Returns the combobox host. */

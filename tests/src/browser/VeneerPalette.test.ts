@@ -40,6 +40,31 @@ afterAll(() => {
 })
 
 describe('Palette', () => {
+	it('exposes its live choices and clears them after parent cleanup', () => {
+		const fixture = renderPaletteFixture()
+		const palette = createVeneerPalette(fixture.host)
+		try {
+			const choices = requireValue(palette.choices)
+			expect(choices.listbox).toBe(palette.listbox)
+			palette.modal.show()
+			expect(choices.expanded).toBe(true)
+			const option = requireValue(
+				fixture.options.find((candidate) => candidate.getAttribute('aria-disabled') !== 'true'),
+			)
+			choices.activate(undefined)
+			expect(palette.active).toBeUndefined()
+			choices.activate(option)
+			expect(palette.active).toBe(option)
+			expect(fixture.input.getAttribute('aria-activedescendant')).toBe(option.id)
+			palette.destroy()
+			expect(palette.choices).toBeUndefined()
+			expect(choices.destroyed).toBe(true)
+			expect(fixture.input.hasAttribute('aria-activedescendant')).toBe(false)
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
 	it('unwinds a failed scoped palette after acquiring its modal and permits a fresh shortcut claim', () => {
 		const fixture = renderPaletteFixture()
 		const failure = new Error('Palette options failed')

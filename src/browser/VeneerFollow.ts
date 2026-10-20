@@ -1,4 +1,9 @@
-import type { ComponentContext, VeneerFollowInterface, VeneerFollowOptions } from './types.js'
+import type {
+	VeneerHoldInterface,
+	ComponentContext,
+	VeneerFollowInterface,
+	VeneerFollowOptions,
+} from './types.js'
 import { ATTRIBUTE_NAMES } from '../core/constants.js'
 import { VeneerError } from '../core/errors.js'
 import { VENEER_FOLLOW_EVENTS } from './constants.js'
@@ -11,7 +16,7 @@ export class VeneerFollow implements VeneerFollowInterface {
 	#end: HTMLElement
 	#context: ComponentContext<VeneerFollowInterface>
 	#lifetime = new AbortController()
-	#hold = new VeneerHold()
+	#hold: VeneerHoldInterface = new VeneerHold()
 	#unbind: () => void
 	#frame: number
 
@@ -55,6 +60,11 @@ export class VeneerFollow implements VeneerFollowInterface {
 			},
 		)
 		this.#frame = realm.requestAnimationFrame(() => this.#settle(false))
+	}
+
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	get hold(): VeneerHoldInterface {
+		return this.#hold
 	}
 
 	/** Returns the scroll host. */

@@ -13,6 +13,29 @@ import { describe, expect, it } from 'vitest'
 import { readDepartures } from '../../../setup.js'
 import guide from '../../../../guides/veneer.md?raw'
 
+it('exposes the lock hold before acquisition and after release and destruction', () => {
+	const lock = new BootstrapLock(document)
+	const host = build('div')
+	const overflow = document.body.style.overflow
+	try {
+		const hold = requireValue(lock.hold)
+		lock.acquire()
+		expect(document.body.style.overflow).toBe('hidden')
+		lock.release()
+		expect(lock.hold).toBe(hold)
+		expect(document.body.style.overflow).toBe(overflow)
+		lock.acquire()
+		hold.attributes.acquire(host, 'data-export-proof')
+		host.setAttribute('data-export-proof', 'held')
+		lock.destroy()
+		expect(lock.hold).toBe(hold)
+		expect(host.hasAttribute('data-export-proof')).toBe(false)
+		expect(document.body.style.overflow).toBe(overflow)
+	} finally {
+		lock.destroy()
+	}
+})
+
 describe('body scrollbar lock', () => {
 	it('matches Bootstrap full-width checks after hiding overflow', async () => {
 		const markup = `<style>

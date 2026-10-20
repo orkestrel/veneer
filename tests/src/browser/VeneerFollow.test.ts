@@ -6,6 +6,25 @@ import { userEvent } from 'vitest/browser'
 import styles from '../../../dist/src/styles/index.css?raw'
 import { stageMedia, releaseMedia } from '@orkestrel/test/browser'
 
+it('exposes the follow hold used by parent cleanup', () => {
+	const root = render('<div data-vn-follow><div data-vn-follow-end></div></div>')
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-follow]'))
+	const follow = entry.createVeneerFollow(host)
+	try {
+		const hold = requireValue(follow.hold)
+		expect(host.tabIndex).toBe(-1)
+		hold.attributes.acquire(host, 'data-export-proof')
+		host.setAttribute('data-export-proof', 'held')
+		follow.destroy()
+		expect(follow.hold).toBe(hold)
+		expect(host.hasAttribute('tabindex')).toBe(false)
+		expect(host.hasAttribute('data-export-proof')).toBe(false)
+	} finally {
+		follow.destroy()
+		root.remove()
+	}
+})
+
 describe('following log', () => {
 	it('jumps instantly with reduced motion and restores borrowed attributes on destroy', async () => {
 		await stageMedia({ motion: false })

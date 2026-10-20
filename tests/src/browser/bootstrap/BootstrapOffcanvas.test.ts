@@ -37,6 +37,52 @@ import {
 import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
+it.each([false, true])(
+	'exposes parent-owned offcanvas collaborators with backdrop=%s',
+	async (enabled) => {
+		const root = render(
+			'<button>Outside</button><div class="offcanvas offcanvas-start" tabindex="-1"><button>Inside</button></div>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('.offcanvas'))
+		const outside = requireValue(root.querySelector('button'))
+		const panel = createBootstrapOffcanvas(host, { dismiss: { backdrop: enabled } })
+		try {
+			const backdrop = requireValue(panel.backdrop)
+			const trap = requireValue(panel.trap)
+			const lock = requireValue(panel.lock)
+			expect(backdrop.element).toBeUndefined()
+			expect(trap.active).toBe(false)
+			expect(lock.active).toBe(false)
+			panel.show()
+			await waitForCondition('offcanvas collaborators activate', () => panel.phase === 'shown')
+			expect(lock.active).toBe(true)
+			expect(document.body.style.overflow).toBe('hidden')
+			expect(trap.active).toBe(true)
+			outside.focus()
+			expect(host.contains(document.activeElement)).toBe(true)
+			expect(backdrop.element?.classList.contains('offcanvas-backdrop')).toBe(
+				enabled ? true : undefined,
+			)
+			expect(backdrop.element).toBe(root.querySelector('.offcanvas-backdrop') ?? undefined)
+			panel.destroy()
+			expect(panel.backdrop).toBe(backdrop)
+			expect(panel.trap).toBe(trap)
+			expect(panel.lock).toBe(lock)
+			expect(backdrop.destroyed).toBe(true)
+			expect(backdrop.element?.isConnected ?? false).toBe(false)
+			expect(trap.destroyed).toBe(true)
+			expect(lock.destroyed).toBe(true)
+			expect(lock.active).toBe(false)
+			outside.focus()
+			expect(document.activeElement).toBe(outside)
+		} finally {
+			panel.destroy()
+			root.remove()
+		}
+	},
+)
+
 describe('Offcanvas authored focus', () => {
 	it('records opted-in focus and authored dialog departures', async () => {
 		const root = render(

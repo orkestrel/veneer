@@ -14,6 +14,32 @@ afterAll(() => {
 })
 
 describe('Tags', () => {
+	it('exposes its live choices and clears them after parent cleanup', () => {
+		const fixture = renderTagsFixture()
+		const tagger = entry.createVeneerTagger(fixture.host)
+		try {
+			const choices = requireValue(tagger.choices)
+			expect(choices.input).toBe(tagger.input)
+			fixture.input.value = 'Operations'
+			expect(tagger.show()).toBe(true)
+			expect(choices.expanded).toBe(true)
+			expect(choices.filter('Operations')).toBe(1)
+			const option = requireValue(
+				fixture.frame.querySelector<HTMLElement>('[role="option"]:not([hidden])'),
+			)
+			choices.activate(option)
+			expect(fixture.input.getAttribute('aria-activedescendant')).toBe(option.id)
+			choices.collapse()
+			expect(tagger.visible).toBe(false)
+			tagger.destroy()
+			expect(tagger.choices).toBeUndefined()
+			expect(choices.destroyed).toBe(true)
+			expect(fixture.frame.matches(':popover-open')).toBe(false)
+		} finally {
+			tagger.destroy()
+			fixture.root.remove()
+		}
+	})
 	it('refuses a popup nested in an outer input group before borrowing controls', () => {
 		const fixture = renderTagsFixture()
 		fixture.root.classList.add('input-group')

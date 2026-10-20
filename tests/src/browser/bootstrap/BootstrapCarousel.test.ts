@@ -28,6 +28,69 @@ import {
 import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
+it.each([false, true])(
+	'exposes carousel holds and optional gestures with touch=%s',
+	async (touch) => {
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		const fixture = buildCarousel(false)
+		document.body.append(fixture.element)
+		const carousel = createBootstrapCarousel(fixture.host, { touch })
+		try {
+			const hold = requireValue(carousel.hold)
+			const swipe = carousel.swipe
+			hold.attributes.acquire(fixture.host, 'data-export-proof')
+			fixture.host.setAttribute('data-export-proof', 'held')
+			expect(swipe?.element).toBe(touch ? fixture.host : undefined)
+			fixture.host.dispatchEvent(
+				createPointerEvent('pointerdown', { pointerType: 'touch', clientX: 100 }),
+			)
+			fixture.host.dispatchEvent(
+				createPointerEvent('pointerup', { pointerType: 'touch', clientX: 10 }),
+			)
+			expect(carousel.index).toBe(touch ? 1 : 0)
+			if (!touch) carousel.next()
+			expect(carousel.index).toBe(1)
+			carousel.destroy()
+			expect(carousel.hold).toBe(hold)
+			expect(carousel.swipe).toBe(swipe)
+			expect(swipe?.destroyed).toBe(touch ? true : undefined)
+			expect(fixture.host.hasAttribute('data-export-proof')).toBe(false)
+			expect(fixture.host.classList.contains('pointer-event')).toBe(false)
+			expect(carousel.index).toBe(0)
+			fixture.host.dispatchEvent(
+				createPointerEvent('pointerup', { pointerType: 'touch', clientX: 10 }),
+			)
+			expect(carousel.index).toBe(0)
+		} finally {
+			carousel.destroy()
+			fixture.element.remove()
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+		}
+	},
+)
+
+it('exposes a carousel hold without allocating unsupported gestures', async () => {
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+	const fixture = buildCarousel(false)
+	const carousel = createBootstrapCarousel(fixture.host)
+	try {
+		expect(navigator.maxTouchPoints).toBe(0)
+		expect('ontouchstart' in document.documentElement).toBe(false)
+		const hold = requireValue(carousel.hold)
+		expect(carousel.swipe).toBeUndefined()
+		carousel.next()
+		expect(carousel.index).toBe(1)
+		hold.release()
+		expect(carousel.index).toBe(0)
+		carousel.destroy()
+		expect(carousel.hold).toBe(hold)
+		expect(carousel.swipe).toBeUndefined()
+	} finally {
+		carousel.destroy()
+		fixture.element.remove()
+	}
+})
+
 /** Compares matching carousel actions against the Bootstrap realm. */
 export async function compareCarousel(scenario: string, steps: readonly OracleStep[]) {
 	const fixture = buildCarousel(scenario !== 'synchronous', scenario === 'empty' ? 0 : 3)

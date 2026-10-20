@@ -42,6 +42,49 @@ import { isVeneerError } from '@src/core'
 import { readDepartures } from '../../../setup.js'
 import 'bootstrap/dist/css/bootstrap.css'
 
+it.each(['tooltip', 'popover'] as const)(
+	'exposes the %s placement across rendering and teardown',
+	(profile) => {
+		const root = render('<button title="Help" style="margin:100px">Help</button>')
+		document.body.append(root)
+		const trigger = requireValue(root.querySelector('button'))
+		const tip =
+			profile === 'tooltip'
+				? createBootstrapTooltip(trigger, { animation: false })
+				: createBootstrapPopover(trigger, { animation: false })
+		try {
+			expect(tip.position).toBeUndefined()
+			tip.disable()
+			tip.show()
+			expect(tip.position).toBeUndefined()
+			tip.enable()
+			tip.show()
+			const first = requireValue(tip.position)
+			const panel = requireValue(tip.panel)
+			expect(first.placement).toBe(tip.placement)
+			expect(panel.getAttribute('data-popper-placement')).toBe(first.placement)
+			tip.write({ title: 'Changed help' })
+			const second = requireValue(tip.position)
+			expect(second).not.toBe(first)
+			expect(first.placement).toBeUndefined()
+			expect(panel.isConnected).toBe(false)
+			expect(tip.panel?.textContent).toContain('Changed help')
+			tip.hide()
+			expect(tip.position).toBeUndefined()
+			expect(second.placement).toBeUndefined()
+			tip.show()
+			const last = requireValue(tip.position)
+			tip.destroy()
+			expect(tip.position).toBeUndefined()
+			expect(last.placement).toBeUndefined()
+			expect(trigger.style.getPropertyValue('anchor-name')).toBe('')
+		} finally {
+			tip.destroy()
+			root.remove()
+		}
+	},
+)
+
 describe('tip engine audit', () => {
 	it('inherits persistent dismissal in delegated tips and respects a hide veto', async () => {
 		const root = render('<button title="Delegated help">Help</button>')

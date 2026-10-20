@@ -1,4 +1,4 @@
-import type { ComponentContext } from './types.js'
+import type { VeneerHoldInterface, ComponentContext } from './types.js'
 import type { VeneerCopierInterface, VeneerCopierOptions } from './types.js'
 import { attempt } from '@orkestrel/contract'
 import {
@@ -28,8 +28,8 @@ export class VeneerCopier implements VeneerCopierInterface {
 	#unbind: () => void
 	#options: VeneerCopierOptions
 	#revision = 0
-	#alerts = new Map<HTMLOutputElement, VeneerHold>()
-	#hooks = new Map<HTMLButtonElement, VeneerHold>()
+	#alerts = new Map<HTMLOutputElement, VeneerHoldInterface>()
+	#hooks = new Map<HTMLButtonElement, VeneerHoldInterface>()
 	#timers = new Map<HTMLButtonElement, ReturnType<typeof setTimeout>>()
 
 	/**
@@ -48,6 +48,16 @@ export class VeneerCopier implements VeneerCopierInterface {
 		this.#options = options
 		context.own(this)
 		this.#unbind = bindEventMap(element, VENEER_COPIER_EVENTS, options.on)
+	}
+
+	/** Returns a fresh snapshot of error feedback outputs and their restoration owners. Empty before error feedback and after cleanup; the parent owns the live values and releases them when feedback clears or the parent is destroyed. */
+	get alerts(): ReadonlyMap<HTMLOutputElement, VeneerHoldInterface> {
+		return new Map(this.#alerts)
+	}
+
+	/** Returns a fresh snapshot of success feedback buttons and their restoration owners. Empty before successful feedback and after restoration; the parent owns the live values and releases them on restoration or destruction. */
+	get buttons(): ReadonlyMap<HTMLButtonElement, VeneerHoldInterface> {
+		return new Map(this.#hooks)
 	}
 
 	/** Returns the text host. */

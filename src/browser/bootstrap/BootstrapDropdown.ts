@@ -1,4 +1,5 @@
 import type {
+	BootstrapPlacementInterface,
 	BootstrapDropdownInterface,
 	BootstrapDropdownOptions,
 	ComponentContext,
@@ -29,7 +30,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 	#options: BootstrapDropdownOptions
 	#controller = new AbortController()
 	#touch: AbortController | undefined
-	#position: BootstrapPlacement | undefined
+	#position: BootstrapPlacementInterface | undefined
 	#navbar: boolean
 	#unbind: () => void
 
@@ -62,6 +63,11 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 		this.#options = resolveDropdownOptions(parseInput(element), options, element.ownerDocument)
 		context.own(this)
 		this.#unbind = bindEventMap(element, BOOTSTRAP_DROPDOWN_EVENTS, options.on)
+	}
+
+	/** Returns the dynamic placement controller, absent before creation, while placement is bypassed, and after hide or destruction clears it. The parent owns its lifetime; a later dynamic show creates a replacement. */
+	get position(): BootstrapPlacementInterface | undefined {
+		return this.#position
 	}
 
 	/** Returns the toggle host. */

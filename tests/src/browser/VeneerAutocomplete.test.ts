@@ -34,6 +34,34 @@ afterAll(() => {
 })
 
 describe('Autocomplete', () => {
+	it('exposes its live choices and clears them after parent cleanup', () => {
+		const fixture = renderListboxFixture()
+		const autocomplete = createVeneerAutocomplete(fixture.host)
+		try {
+			const choices = requireValue(autocomplete.choices)
+			expect(choices.listbox).toBe(autocomplete.listbox)
+			fixture.input.value = 'Gda'
+			expect(autocomplete.show()).toBe(true)
+			expect(choices.expanded).toBe(true)
+			const option = requireValue(
+				fixture.listbox.querySelector<HTMLElement>('[role="option"]:not([hidden])'),
+			)
+			choices.activate(option)
+			expect(autocomplete.active).toBe(option)
+			expect(fixture.input.getAttribute('aria-activedescendant')).toBe(option.id)
+			expect(choices.collapse()).toBe(true)
+			expect(autocomplete.visible).toBe(false)
+			autocomplete.show()
+			expect(autocomplete.choices).toBe(choices)
+			autocomplete.destroy()
+			expect(autocomplete.choices).toBeUndefined()
+			expect(choices.destroyed).toBe(true)
+			expect(fixture.frame.matches(':popover-open')).toBe(false)
+		} finally {
+			autocomplete.destroy()
+			fixture.root.remove()
+		}
+	})
 	it('cancels remote debounce on teardown and active work on dismissal or composition', async () => {
 		const fixture = renderListboxFixture()
 		fixture.host.setAttribute('data-vn-filter', 'none')

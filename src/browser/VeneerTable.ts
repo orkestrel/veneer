@@ -77,6 +77,16 @@ export class VeneerTable implements VeneerTableInterface {
 		}
 	}
 
+	/** Returns a fresh snapshot of live controllers for tracked detail panels without constructing any. Includes borrowed and created controllers; empty before tracking and after teardown. The parent destroys only controllers it created; borrowed controllers remain caller-owned. */
+	get collapses(): ReadonlyMap<HTMLElement, BootstrapCollapseInterface> {
+		return new Map(
+			[...this.#panels.keys()].flatMap((panel) => {
+				const collapse = this.#collapses.component(panel)
+				return collapse === undefined ? [] : [[panel, collapse] as const]
+			}),
+		)
+	}
+
 	get element(): HTMLTableElement {
 		return this.#element
 	}

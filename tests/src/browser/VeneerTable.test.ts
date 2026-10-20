@@ -22,6 +22,71 @@ import { userEvent } from 'vitest/browser'
 import { expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'
 
+it('exposes detached collapse snapshots while preserving borrowed ownership', async () => {
+	const root = render(
+		'<table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>Port</td></tr></tbody></table>',
+	)
+	const host = requireValue(root.querySelector('table'))
+	const model = createAdapterTableDocument(host)
+	const borrowedPanel = document.createElement('div')
+	borrowedPanel.className = 'collapse'
+	const createdPanel = document.createElement('div')
+	createdPanel.className = 'collapse'
+	const borrowed = createBootstrapCollapse(borrowedPanel, { toggle: false })
+	const registry = new VeneerRegistry(document)
+	const plugin = createBootstrapCollapsePlugin()
+	const adapter = createVeneerTable(host, model, {
+		binding: { detail: (row) => requireValue(row.cells[0]).append(borrowedPanel, createdPanel) },
+	})
+	try {
+		expect(adapter.collapses.size).toBe(0)
+		expect(registry.component(plugin, createdPanel)).toBeUndefined()
+		const key = requireValue(host.querySelector('[data-table-key]')?.getAttribute('data-table-key'))
+		model.expansion.expand(key)
+		await waitForCondition(
+			'exported detail panels open',
+			() =>
+				adapter.collapses.size === 2 &&
+				[...adapter.collapses.values()].every((collapse) => collapse.phase === 'shown'),
+		)
+		const retained = adapter.collapses
+		const created = requireValue(retained.get(createdPanel))
+		expect(retained.get(borrowedPanel)).toBe(borrowed)
+		expect(created).toBe(registry.component(plugin, createdPanel))
+		expect(borrowedPanel.classList.contains('show')).toBe(true)
+		expect(createdPanel.classList.contains('show')).toBe(true)
+		const cleared = adapter.collapses
+		if (!(cleared instanceof Map)) throw new Error('Expected a map snapshot')
+		cleared.clear()
+		expect(adapter.collapses.get(createdPanel)).toBe(created)
+		expect(adapter.collapses.get(borrowedPanel)).toBe(borrowed)
+		model.expansion.clear(key)
+		await waitForCondition('exported detail membership clears', () => adapter.collapses.size === 0)
+		expect(created.destroyed).toBe(true)
+		expect(borrowed.destroyed).toBe(false)
+		expect(retained.get(createdPanel)).toBe(created)
+		expect(retained.get(borrowedPanel)).toBe(borrowed)
+		model.expansion.expand(key)
+		await waitForCondition('exported detail membership returns', () => adapter.collapses.size === 2)
+		const replacement = requireValue(adapter.collapses.get(createdPanel))
+		expect(replacement).not.toBe(created)
+		const snapshot = adapter.collapses
+		if (!(snapshot instanceof Map)) throw new Error('Expected a map snapshot')
+		snapshot.clear()
+		adapter.destroy()
+		expect(adapter.collapses.size).toBe(0)
+		expect(replacement.destroyed).toBe(true)
+		expect(borrowed.destroyed).toBe(false)
+		expect(model.destroyed).toBe(false)
+		expect(registry.component(plugin, borrowedPanel)).toBe(borrowed)
+	} finally {
+		adapter.destroy()
+		borrowed.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
 it('releases a scoped detail panel early and leaves its caller replacement alive', async () => {
 	const root = render(
 		'<table data-vn-table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>Port</td></tr></tbody></table>',

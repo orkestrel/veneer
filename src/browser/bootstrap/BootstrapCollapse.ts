@@ -1,4 +1,5 @@
 import type {
+	VeneerHoldInterface,
 	BootstrapCollapseInterface,
 	BootstrapCollapseOptions,
 	ComponentContext,
@@ -26,7 +27,7 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 	#triggers: readonly Element[]
 	#controller = new AbortController()
 	#unbind: () => void
-	#hold = new VeneerHold()
+	#hold: VeneerHoldInterface = new VeneerHold()
 
 	/** Initializes trigger attributes and optionally toggles the panel.
 	 * @param element - Panel driven by this lifetime.
@@ -74,6 +75,11 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 			}
 		} else this.#writeTriggers(this.#triggers, this.visible)
 		if (options.toggle) this.toggle()
+	}
+
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	get hold(): VeneerHoldInterface {
+		return this.#hold
 	}
 
 	/** Returns the panel host. */

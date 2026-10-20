@@ -19,6 +19,90 @@ import { describe, expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Copier', () => {
+	it('exposes detached button hold snapshots across feedback restoration', async () => {
+		const root = render('<pre>Dispatch note</pre><button type="button">Copy note</button>')
+		document.body.append(root)
+		const host = requireValue(root.querySelector('pre'))
+		const button = requireValue(root.querySelector('button'))
+		const copier = createVeneerCopier(host, { duration: 80 })
+		try {
+			expect(copier.buttons.size).toBe(0)
+			expect(copier.alerts.size).toBe(0)
+			await userEvent.click(button)
+			await copier.copy(button)
+			const retained = copier.buttons
+			const hold = requireValue(retained.get(button))
+			expect(button.textContent).toBe('Copied')
+			expect(button.hasAttribute('data-vn-copied')).toBe(true)
+			hold.attributes.acquire(button, 'data-export-proof')
+			button.setAttribute('data-export-proof', 'held')
+			const cleared = copier.buttons
+			if (!(cleared instanceof Map)) throw new Error('Expected a map snapshot')
+			cleared.clear()
+			expect(copier.buttons.get(button)).toBe(hold)
+			await waitForCondition('exported copy hold expires', () => copier.buttons.size === 0)
+			expect(button.textContent).toBe('Copy note')
+			expect(button.hasAttribute('data-export-proof')).toBe(false)
+			expect(retained.get(button)).toBe(hold)
+			await copier.copy(button)
+			const replacement = requireValue(copier.buttons.get(button))
+			expect(replacement).not.toBe(hold)
+			replacement.attributes.acquire(button, 'data-export-proof')
+			button.setAttribute('data-export-proof', 'held again')
+			const snapshot = copier.buttons
+			if (!(snapshot instanceof Map)) throw new Error('Expected a map snapshot')
+			snapshot.clear()
+			copier.destroy()
+			expect(copier.buttons.size).toBe(0)
+			expect(copier.alerts.size).toBe(0)
+			expect(button.textContent).toBe('Copy note')
+			expect(button.hasAttribute('data-export-proof')).toBe(false)
+			expect(retained.get(button)).toBe(hold)
+		} finally {
+			copier.destroy()
+			root.remove()
+			await parkPointer()
+		}
+	})
+	it('exposes detached alert hold snapshots across parent cleanup', async () => {
+		const frame = document.createElement('iframe')
+		frame.allow = "clipboard-write 'none'"
+		frame.srcdoc =
+			'<pre>Denied text</pre><button id="export-copy">Copy</button><output for="export-copy" role="status"></output>'
+		const loaded = waitForEvent<readonly [Event]>((listener) => {
+			frame.addEventListener('load', listener)
+			return () => frame.removeEventListener('load', listener)
+		}, 'exported alert frame loads')
+		document.body.append(frame)
+		await loaded
+		const root = requireValue(frame.contentDocument)
+		const host = requireValue(root.querySelector('pre'))
+		const button = requireValue(root.querySelector('button'))
+		const output = requireValue(root.querySelector('output'))
+		const copier = createVeneerCopier(host)
+		try {
+			expect(copier.alerts.size).toBe(0)
+			await copier.copy(button)
+			const retained = copier.alerts
+			const hold = requireValue(retained.get(output))
+			expect(output.getAttribute('role')).toBe('alert')
+			expect(copier.buttons.size).toBe(0)
+			hold.attributes.acquire(output, 'data-export-proof')
+			output.setAttribute('data-export-proof', 'held')
+			const cleared = copier.alerts
+			if (!(cleared instanceof Map)) throw new Error('Expected a map snapshot')
+			cleared.clear()
+			expect(copier.alerts.get(output)).toBe(hold)
+			copier.destroy()
+			expect(copier.alerts.size).toBe(0)
+			expect(retained.get(output)).toBe(hold)
+			expect(output.getAttribute('role')).toBe('status')
+			expect(output.hasAttribute('data-export-proof')).toBe(false)
+		} finally {
+			copier.destroy()
+			frame.remove()
+		}
+	})
 	it('keeps every overlapping result while only the last attempt fills feedback', async () => {
 		const root = render(
 			'<pre id="overlap-host">Dispatch note</pre><button id="overlap-first" command="--copy" commandfor="overlap-host">First copy</button><output for="overlap-first"></output><button id="overlap-last" command="--copy" commandfor="overlap-host">Last copy</button><output for="overlap-last"></output>',

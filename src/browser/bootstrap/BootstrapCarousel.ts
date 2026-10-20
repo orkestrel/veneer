@@ -1,4 +1,5 @@
 import type {
+	VeneerHoldInterface,
 	BootstrapCarouselInterface,
 	BootstrapCarouselOptions,
 	ComponentContext,
@@ -36,7 +37,7 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 	#touch: number | undefined
 	#interval: number
 	#swipe: BootstrapSwipeInterface | undefined
-	#hold = new VeneerHold()
+	#hold: VeneerHoldInterface = new VeneerHold()
 	#pending:
 		| {
 				readonly controller: AbortController
@@ -115,6 +116,16 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 			})
 		}
 		if (options.autoplay?.ride === 'load') this.start()
+	}
+
+	/** Returns the gesture controller, absent when touch is disabled or unsupported. The parent owns its lifetime and retains the destroyed controller after teardown. */
+	get swipe(): BootstrapSwipeInterface | undefined {
+		return this.#swipe
+	}
+
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	get hold(): VeneerHoldInterface {
+		return this.#hold
 	}
 
 	/** Returns the carousel host. */

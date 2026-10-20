@@ -584,6 +584,10 @@ export interface BootstrapButtonInterface extends ComponentInterface {
  * ```
  */
 export interface BootstrapCarouselInterface extends ComponentInterface {
+	/** Returns the gesture controller, absent when touch is disabled or unsupported. The parent owns its lifetime and retains the destroyed controller after teardown. */
+	readonly swipe: BootstrapSwipeInterface | undefined
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	readonly hold: VeneerHoldInterface
 	/** Reports the index of the active item among the carousel's items; `undefined` when no item is active. */
 	readonly index: number | undefined
 	/** If `true`, an interval is cycling the items; if `false`, none is running. */
@@ -619,6 +623,8 @@ export interface BootstrapCarouselInterface extends ComponentInterface {
  * ```
  */
 export interface BootstrapCollapseInterface extends ComponentInterface {
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	readonly hold: VeneerHoldInterface
 	/** If `true`, the panel is expanded or expanding; if `false`, it is collapsed or collapsing. */
 	readonly visible: boolean
 	/** Reports the panel's transition phase. */
@@ -642,6 +648,8 @@ export interface BootstrapCollapseInterface extends ComponentInterface {
  * ```
  */
 export interface BootstrapDropdownInterface extends ComponentInterface {
+	/** Returns the dynamic placement controller, absent before creation, while placement is bypassed, and after hide or destruction clears it. The parent owns its lifetime; a later dynamic show creates a replacement. */
+	readonly position: BootstrapPlacementInterface | undefined
 	/**
 	 * Closes an enabled open menu when the event satisfies its dismissal policy.
 	 * @param event - Native click or key release to evaluate.
@@ -674,6 +682,12 @@ export interface BootstrapDropdownInterface extends ComponentInterface {
  * ```
  */
 export interface BootstrapModalInterface extends ComponentInterface {
+	/** Returns the composed backdrop, present from construction even when disabled. Its element can be absent; the parent owns its lifetime and retains the destroyed controller after teardown. */
+	readonly backdrop: BootstrapBackdropInterface
+	/** Returns the focus trap, present from construction. The parent owns its lifetime and retains the destroyed controller after teardown. */
+	readonly trap: BootstrapTrapInterface
+	/** Returns the scroll lock, present from construction before acquisition. The parent owns its lifetime and retains the destroyed controller after teardown. */
+	readonly lock: BootstrapLockInterface
 	/** Reports whether the component owns conditional focus return. */
 	readonly returning: boolean
 	/** If `true`, the modal is shown or showing; if `false`, it is hidden or hiding. */
@@ -709,6 +723,12 @@ export interface BootstrapModalInterface extends ComponentInterface {
  * ```
  */
 export interface BootstrapOffcanvasInterface extends ComponentInterface {
+	/** Returns the composed backdrop, present from construction even when disabled. Its element can be absent; the parent owns its lifetime and retains the destroyed controller after teardown. */
+	readonly backdrop: BootstrapBackdropInterface
+	/** Returns the focus trap, present from construction even when trapping is bypassed. The parent owns its lifetime and retains the destroyed controller after teardown. */
+	readonly trap: BootstrapTrapInterface
+	/** Returns the scroll lock, present from construction even when scrolling is permitted. The parent owns its lifetime and retains the destroyed controller after teardown. */
+	readonly lock: BootstrapLockInterface
 	/** Reports whether the component owns conditional focus return. */
 	readonly returning: boolean
 	/** If `true`, the panel is shown or showing; if `false`, it is hidden or hiding. */
@@ -747,6 +767,8 @@ export interface BootstrapOffcanvasInterface extends ComponentInterface {
 export interface BootstrapTipInterface<
 	P extends BootstrapTipProfile = BootstrapTipProfile,
 > extends ComponentInterface {
+	/** Returns the placement controller, absent before creation and after panel cleanup. The parent owns its lifetime and replaces it when rendering another panel; destruction clears it. */
+	readonly position: BootstrapPlacementInterface | undefined
 	/** Names the Bootstrap profile supplying this tip's content and behavior. */
 	readonly profile: P
 	/** If `true`, the tip is shown or showing; if `false`, it is hidden or hiding. */
@@ -886,6 +908,8 @@ export interface BootstrapScrollspyInterface extends ComponentInterface {
  * ```
  */
 export interface BootstrapTabInterface extends ComponentInterface {
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	readonly hold: VeneerHoldInterface
 	/** If `true`, the tab has class `active`; if `false`, it lacks the class. */
 	readonly active: boolean
 	/** Names the pane `data-bs-target` or `href` resolves to; `undefined` when neither matches an element. */
@@ -2344,6 +2368,8 @@ export interface BootstrapTrapInterface extends ComponentInterface {
 
 /** Describes a reference-counted body scroll lock for one document. */
 export interface BootstrapLockInterface {
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	readonly hold: VeneerHoldInterface
 	/** If true, this lifetime holds a document lock; if false, it holds none. */
 	readonly active: boolean
 	/** Reports the shared measured scrollbar width while locked, or the current width while unlocked. */
@@ -2603,12 +2629,18 @@ export interface BootstrapSwipeOptions {
  * function releaseSwipe(swipe: BootstrapSwipeInterface): void { swipe.destroy() }
  */
 export interface BootstrapSwipeInterface extends ComponentInterface {
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	readonly hold: VeneerHoldInterface
 	/** Removes the owned gesture listeners and the pointer-event class this lifetime added. */
 	destroy(): void
 }
 
 /** Describes a host whose text can be copied to the clipboard. */
 export interface VeneerCopierInterface extends ComponentInterface {
+	/** Returns a fresh snapshot of error feedback outputs and their restoration owners. Empty before error feedback and after cleanup; the parent owns the live values and releases them when feedback clears or the parent is destroyed. */
+	readonly alerts: ReadonlyMap<HTMLOutputElement, VeneerHoldInterface>
+	/** Returns a fresh snapshot of success feedback buttons and their restoration owners. Empty before successful feedback and after restoration; the parent owns the live values and releases them on restoration or destruction. */
+	readonly buttons: ReadonlyMap<HTMLButtonElement, VeneerHoldInterface>
 	/** Copies the current host text after a cancelable notification and reports the settled write. */
 	copy(trigger?: HTMLButtonElement): Promise<void>
 }
@@ -2667,6 +2699,8 @@ export interface VeneerCopierPaint {
  * function readConfirmation(confirm: VeneerConfirmInterface): boolean { return confirm.armed }
  */
 export interface VeneerConfirmInterface extends ComponentInterface {
+	/** Returns the armed restoration owner, absent while unarmed and after disarm or destruction. The parent owns its lifetime; each arming creates a replacement without reading this property allocating one. */
+	readonly hold: VeneerHoldInterface | undefined
 	/** Returns the gated button. */
 	readonly element: HTMLButtonElement
 	/** Reports whether the button shows its confirmation label and waits for the second press. */
@@ -2697,6 +2731,8 @@ export interface VeneerConfirmOptions {
 
 /** Describes a scroller whose end sentinel anchors appended and streaming content. */
 export interface VeneerFollowInterface extends ComponentInterface {
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	readonly hold: VeneerHoldInterface
 	/** Reports whether the scroller rests at its end. */
 	readonly following: boolean
 	/** Scrolls to the end sentinel and focuses the log before hiding its Jump controls. */
@@ -2908,6 +2944,12 @@ export interface VeneerToasterOptions {
 
 /** Describes a stack that adopts page toasts and clones its template. */
 export interface VeneerToasterInterface extends ComponentInterface {
+	/** Returns the stack restoration owner, distinct from each toast entry owner. Present from construction and retained after release; the parent owns its lifetime. */
+	readonly hold: VeneerHoldInterface
+	/** Returns a fresh snapshot of queued and admitted toast controllers, excluding unrelated registry incumbents. Empty when no entries are managed and after destruction; the parent owns each controller lifetime. */
+	readonly toasts: ReadonlyMap<HTMLElement, BootstrapToastInterface>
+	/** Returns a fresh snapshot of queued and admitted toast restoration owners. Empty when no entries are managed and after destruction; the parent owns their lifetimes and releases them with their entries. */
+	readonly holds: ReadonlyMap<HTMLElement, VeneerHoldInterface>
 	/** Clones and queues text.
 	 * @param input - Text and optional dismissal policy.
 	 * @returns The clone, or undefined after destruction or for invalid template anatomy.
@@ -2986,6 +3028,8 @@ export interface VeneerFormOptions {
 
 /** Presents a borrowed table document through its native binding and Bootstrap selection. */
 export interface VeneerTableInterface extends ComponentInterface {
+	/** Returns a fresh snapshot of live controllers for tracked detail panels without constructing any. Includes borrowed and created controllers; empty before tracking and after teardown. The parent destroys only controllers it created; borrowed controllers remain caller-owned. */
+	readonly collapses: ReadonlyMap<HTMLElement, BootstrapCollapseInterface>
 	readonly element: HTMLTableElement
 	readonly document: TableInterface
 	readonly binding: TableBindingInterface
@@ -3562,6 +3606,8 @@ export interface VeneerListboxInterface extends ComponentInterface {
  * ```
  */
 export interface VeneerAutocompleteInterface extends ComponentInterface {
+	/** Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox remains a separate value. */
+	readonly choices: VeneerListboxInterface | undefined
 	/** Returns the borrowed text-like input. */
 	readonly input: HTMLInputElement
 	/** Returns the `[role="listbox"]` element. */
@@ -3634,6 +3680,8 @@ export interface VeneerAutocompleteOptions {
  * ```
  */
 export interface VeneerPaletteInterface extends ComponentInterface {
+	/** Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox remains a separate value. */
+	readonly choices: VeneerListboxInterface | undefined
 	/** Returns the borrowed or owned modal that shows the palette. */
 	readonly modal: BootstrapModalInterface
 	/** Returns the borrowed text-like input. */
@@ -3695,6 +3743,8 @@ export interface VeneerPaletteOptions {
  * ```
  */
 export interface VeneerComboboxInterface extends ComponentInterface {
+	/** Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox remains a separate value. */
+	readonly choices: VeneerListboxInterface | undefined
 	/** Returns the text-like input the person types into. */
 	readonly input: HTMLInputElement
 	/** Returns the borrowed native select that holds the value. */
@@ -3814,6 +3864,8 @@ export interface VeneerTaggerOptions {
 
 /** Describes a token field backed by a borrowed native multiple select. */
 export interface VeneerTaggerInterface extends ComponentInterface {
+	/** Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox remains a separate value. */
+	readonly choices: VeneerListboxInterface | undefined
 	readonly input: HTMLInputElement
 	readonly control: HTMLSelectElement
 	readonly values: readonly VeneerListboxOption[]

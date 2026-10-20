@@ -18,6 +18,70 @@ import { afterEach, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import 'bootstrap/dist/css/bootstrap.css'
 
+it('exposes detached toast and hold snapshots including queued entries', () => {
+	const root = render(
+		'<div data-vn-toaster data-vn-hidden-count="authored"><template data-vn-toast><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span></div></template></div>',
+	)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+	const stack = createVeneerToaster(host, { limit: 1 })
+	try {
+		const hold = requireValue(stack.hold)
+		expect(stack.toasts.size).toBe(0)
+		expect(stack.holds.size).toBe(0)
+		const first = requireValue(stack.push({ text: 'First' }))
+		const queued = requireValue(stack.push({ text: 'Queued' }))
+		const toasts = stack.toasts
+		const holds = stack.holds
+		const toast = requireValue(toasts.get(first))
+		const waiting = requireValue(toasts.get(queued))
+		const firstHold = requireValue(holds.get(first))
+		const queuedHold = requireValue(holds.get(queued))
+		expect([...toasts.keys()]).toEqual([first, queued])
+		expect([...holds.keys()]).toEqual([first, queued])
+		expect(toast.visible).toBe(true)
+		expect(first.classList.contains('show')).toBe(true)
+		expect(waiting.visible).toBe(false)
+		expect(queued.classList.contains('show')).toBe(false)
+		expect(firstHold).not.toBe(hold)
+		expect(queuedHold).not.toBe(firstHold)
+		const clearedToasts = stack.toasts
+		const clearedHolds = stack.holds
+		if (!(clearedToasts instanceof Map) || !(clearedHolds instanceof Map))
+			throw new Error('Expected map snapshots')
+		clearedToasts.clear()
+		clearedHolds.clear()
+		expect(stack.toasts.get(first)).toBe(toast)
+		expect(stack.holds.get(first)).toBe(firstHold)
+		firstHold.attributes.acquire(first, 'data-export-proof')
+		first.setAttribute('data-export-proof', 'held')
+		toast.hide()
+		expect(toast.destroyed).toBe(true)
+		expect(first.hasAttribute('data-export-proof')).toBe(false)
+		expect(stack.toasts.has(first)).toBe(false)
+		expect(stack.holds.has(first)).toBe(false)
+		expect(toasts.get(first)).toBe(toast)
+		expect(holds.get(first)).toBe(firstHold)
+		expect(waiting.visible).toBe(true)
+		queuedHold.attributes.acquire(queued, 'data-export-proof')
+		queued.setAttribute('data-export-proof', 'held')
+		hold.attributes.acquire(host, 'data-export-proof')
+		host.setAttribute('data-export-proof', 'held')
+		stack.destroy()
+		expect(stack.hold).toBe(hold)
+		expect(stack.toasts.size).toBe(0)
+		expect(stack.holds.size).toBe(0)
+		expect(waiting.destroyed).toBe(true)
+		expect(queued.hasAttribute('data-export-proof')).toBe(false)
+		expect(host.hasAttribute('data-export-proof')).toBe(false)
+		expect(host.getAttribute('data-vn-hidden-count')).toBe('authored')
+		expect([...toasts.keys()]).toEqual([first, queued])
+		expect([...holds.keys()]).toEqual([first, queued])
+	} finally {
+		stack.destroy()
+		root.remove()
+	}
+})
+
 afterEach(async () => {
 	await userEvent.hover(document.documentElement)
 })

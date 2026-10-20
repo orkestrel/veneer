@@ -28,6 +28,28 @@ import { describe, expect, it } from 'vitest'
 import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
+it('exposes the collapse hold used by parent cleanup', async () => {
+	const fixture = buildCollapse()
+	document.body.append(fixture.element)
+	const host = requireValue(fixture.element.querySelector<HTMLElement>('.collapse'))
+	const collapse = createBootstrapCollapse(host, { toggle: false })
+	try {
+		const hold = requireValue(collapse.hold)
+		hold.attributes.acquire(host, 'data-export-proof')
+		host.setAttribute('data-export-proof', 'held')
+		collapse.show()
+		await waitForCondition('exported hold panel opens', () => collapse.phase === 'shown')
+		expect(host.classList.contains('show')).toBe(true)
+		collapse.destroy()
+		expect(collapse.hold).toBe(hold)
+		expect(host.className).toBe('collapse')
+		expect(host.hasAttribute('data-export-proof')).toBe(false)
+	} finally {
+		collapse.destroy()
+		fixture.element.remove()
+	}
+})
+
 describe('Collapse oracle', () => {
 	it.each(COLLAPSE_ORACLE_SCENARIOS)(
 		'matches $name through the collapse data API',

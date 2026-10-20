@@ -1,4 +1,5 @@
 import type {
+	VeneerHoldInterface,
 	BootstrapToastInterface,
 	ComponentContext,
 	VeneerToasterEntry,
@@ -23,7 +24,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 	#entries = new Map<HTMLElement, VeneerToasterEntry>()
 	#seen = new WeakSet<HTMLElement>()
 	#clones = new WeakSet<HTMLElement>()
-	#hold = new VeneerHold()
+	#hold: VeneerHoldInterface = new VeneerHold()
 	#lifetime = new AbortController()
 	#observer: MutationObserver | undefined
 	#overlays: MutationObserver | undefined
@@ -114,6 +115,21 @@ export class VeneerToaster implements VeneerToasterInterface {
 			this.destroy()
 			throw error
 		}
+	}
+
+	/** Returns the stack restoration owner, distinct from each toast entry owner. Present from construction and retained after release; the parent owns its lifetime. */
+	get hold(): VeneerHoldInterface {
+		return this.#hold
+	}
+
+	/** Returns a fresh snapshot of queued and admitted toast controllers, excluding unrelated registry incumbents. Empty when no entries are managed and after destruction; the parent owns each controller lifetime. */
+	get toasts(): ReadonlyMap<HTMLElement, BootstrapToastInterface> {
+		return new Map([...this.#entries].map(([node, entry]) => [node, entry.toast]))
+	}
+
+	/** Returns a fresh snapshot of queued and admitted toast restoration owners. Empty when no entries are managed and after destruction; the parent owns their lifetimes and releases them with their entries. */
+	get holds(): ReadonlyMap<HTMLElement, VeneerHoldInterface> {
+		return new Map([...this.#entries].map(([node, entry]) => [node, entry.hold]))
 	}
 
 	/** Returns the stack host. */

@@ -12,6 +12,37 @@ import { userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
 import { recordWindowErrors } from '../../setupBrowser.js'
 
+it('exposes each armed confirmation hold and clears it on disarm and destroy', () => {
+	const root = render('<button type="button" aria-label="Remove record">Remove</button>')
+	document.body.append(root)
+	const button = requireValue(root.querySelector('button'))
+	const confirm = createVeneerConfirm(button, { duration: 0 })
+	try {
+		expect(confirm.hold).toBeUndefined()
+		button.click()
+		const first = requireValue(confirm.hold)
+		expect(button.getAttribute('aria-label')).toBe('Confirm')
+		first.attributes.acquire(button, 'data-export-proof')
+		button.setAttribute('data-export-proof', 'held')
+		button.click()
+		expect(confirm.hold).toBeUndefined()
+		expect(button.getAttribute('aria-label')).toBe('Remove record')
+		expect(button.hasAttribute('data-export-proof')).toBe(false)
+		button.click()
+		const second = requireValue(confirm.hold)
+		expect(second).not.toBe(first)
+		second.attributes.acquire(button, 'data-export-proof')
+		button.setAttribute('data-export-proof', 'held again')
+		confirm.destroy()
+		expect(confirm.hold).toBeUndefined()
+		expect(button.getAttribute('aria-label')).toBe('Remove record')
+		expect(button.hasAttribute('data-export-proof')).toBe(false)
+	} finally {
+		confirm.destroy()
+		root.remove()
+	}
+})
+
 describe('Confirm', () => {
 	it('arms on the first click, holds the press back, and acts on the second click', async () => {
 		const root = render(

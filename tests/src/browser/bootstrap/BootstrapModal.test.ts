@@ -23,6 +23,53 @@ import {
 import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
+it.each([false, true])('exposes parent-owned modal collaborators with backdrop=%s', (enabled) => {
+	const body = new VeneerHold()
+	body.attributes.acquire(document.body, 'class')
+	body.attributes.acquire(document.body, 'style')
+	const root = render(
+		'<button>Outside</button><div class="modal" tabindex="-1"><div class="modal-dialog"><button>Inside</button></div></div>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('.modal'))
+	const outside = requireValue(root.querySelector('button'))
+	const modal = createBootstrapModal(host, { dismiss: { backdrop: enabled } })
+	try {
+		const backdrop = requireValue(modal.backdrop)
+		const trap = requireValue(modal.trap)
+		const lock = requireValue(modal.lock)
+		expect(backdrop.element).toBeUndefined()
+		expect(trap.active).toBe(false)
+		expect(lock.active).toBe(false)
+		const padding = Number.parseFloat(getComputedStyle(document.body).paddingRight)
+		const width = lock.width
+		modal.show()
+		expect(lock.active).toBe(true)
+		expect(document.body.style.overflow).toBe('hidden')
+		expect(document.body.style.paddingRight).toBe(`${padding + width}px`)
+		expect(trap.active).toBe(true)
+		outside.focus()
+		expect(host.contains(document.activeElement)).toBe(true)
+		expect(backdrop.element?.classList.contains('modal-backdrop')).toBe(enabled ? true : undefined)
+		expect(backdrop.element).toBe(document.querySelector('.modal-backdrop') ?? undefined)
+		modal.destroy()
+		expect(modal.backdrop).toBe(backdrop)
+		expect(modal.trap).toBe(trap)
+		expect(modal.lock).toBe(lock)
+		expect(backdrop.destroyed).toBe(true)
+		expect(backdrop.element?.isConnected ?? false).toBe(false)
+		expect(trap.destroyed).toBe(true)
+		expect(lock.destroyed).toBe(true)
+		expect(lock.active).toBe(false)
+		outside.focus()
+		expect(document.activeElement).toBe(outside)
+	} finally {
+		modal.destroy()
+		root.remove()
+		body.release()
+	}
+})
+
 describe('Modal authored focus', () => {
 	it('records opted-in focus and authored dialog departures', async () => {
 		const hold = new VeneerHold()

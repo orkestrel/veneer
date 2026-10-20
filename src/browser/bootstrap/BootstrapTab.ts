@@ -1,4 +1,9 @@
-import type { ComponentContext, BootstrapTabInterface, BootstrapTabOptions } from '../types.js'
+import type {
+	VeneerHoldInterface,
+	ComponentContext,
+	BootstrapTabInterface,
+	BootstrapTabOptions,
+} from '../types.js'
 import { attempt } from '@orkestrel/contract'
 import { CLASS_NAMES } from '../../core/constants.js'
 import { BOOTSTRAP_TAB_EVENTS } from '../constants.js'
@@ -22,7 +27,7 @@ export class BootstrapTab implements BootstrapTabInterface {
 	#failed = false
 	#controller = new AbortController()
 	#unbind: () => void
-	#hold = new VeneerHold()
+	#hold: VeneerHoldInterface = new VeneerHold()
 
 	/** Initializes tab roles and binds the host's keyboard and hook listeners.
 	 * @param element - Tab, pill, or list toggle.
@@ -81,6 +86,11 @@ export class BootstrapTab implements BootstrapTabInterface {
 		element.addEventListener('keydown', (event) => this.#keydown(event), {
 			signal: this.#controller.signal,
 		})
+	}
+
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	get hold(): VeneerHoldInterface {
+		return this.#hold
 	}
 
 	/** Returns the toggle host. */

@@ -1,4 +1,9 @@
-import type { ComponentContext, VeneerConfirmInterface, VeneerConfirmOptions } from './types.js'
+import type {
+	VeneerHoldInterface,
+	ComponentContext,
+	VeneerConfirmInterface,
+	VeneerConfirmOptions,
+} from './types.js'
 import { ATTRIBUTE_NAMES } from '../core/constants.js'
 import { VeneerError } from '../core/errors.js'
 import {
@@ -23,7 +28,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	#lifetime = new AbortController()
 	#unbind: () => void
 	#read = new WeakSet<Event>()
-	#hold: VeneerHold | undefined
+	#hold: VeneerHoldInterface | undefined
 	#rest: readonly Node[] = []
 	#timer: ReturnType<typeof setTimeout> | undefined
 
@@ -52,6 +57,11 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		realm.addEventListener('click', (event) => this.receive(event), settings)
 		realm.addEventListener('keydown', (event) => this.receive(event), settings)
 		element.addEventListener('focusout', () => this.#disarm(), { signal: this.#lifetime.signal })
+	}
+
+	/** Returns the armed restoration owner, absent while unarmed and after disarm or destruction. The parent owns its lifetime; each arming creates a replacement without reading this property allocating one. */
+	get hold(): VeneerHoldInterface | undefined {
+		return this.#hold
 	}
 
 	/** Returns the gated button. */

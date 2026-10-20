@@ -33,6 +33,34 @@ afterAll(() => {
 })
 
 describe('Combobox', () => {
+	it('exposes its live choices across refresh and parent cleanup', () => {
+		const fixture = renderComboboxFixture()
+		const combobox = createVeneerCombobox(fixture.host)
+		try {
+			const choices = requireValue(combobox.choices)
+			expect(choices.listbox).toBe(combobox.listbox)
+			expect(combobox.show()).toBe(true)
+			expect(choices.expanded).toBe(true)
+			const option = requireValue(fixture.listbox.querySelector<HTMLElement>('[role="option"]'))
+			choices.activate(option)
+			expect(combobox.active).toBe(option)
+			expect(fixture.input.getAttribute('aria-activedescendant')).toBe(option.id)
+			choices.collapse()
+			expect(combobox.visible).toBe(false)
+			fixture.control.add(new Option('Additional port', 'additional'))
+			combobox.refresh()
+			expect(combobox.choices).toBe(choices)
+			expect(choices.filter('Additional')).toBe(1)
+			expect(readListboxOptions(fixture.listbox)).toEqual(['Additional port'])
+			combobox.destroy()
+			expect(combobox.choices).toBeUndefined()
+			expect(choices.destroyed).toBe(true)
+			expect(fixture.control.hasAttribute('aria-hidden')).toBe(false)
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
 	it('keeps remote results in the native select and preserves the query during replacement', async () => {
 		const fixture = renderComboboxFixture({ form: true, required: true })
 		fixture.host.setAttribute('data-vn-filter', 'none')
