@@ -49,7 +49,24 @@ The round follows `orkestrel-polish` and closes when every one of these holds:
 
 ### Next, in order
 
-1. Work `ROADMAP.md` § Sequence from S2, the regroup, in this checkout. The user named S2 as next after the 0.0.28 window. Leave each change uncommitted for the user's review, then commit and push it.
+1. **The reorganization round is ruled** (the user, 2026-10-20: "rethink the organization of the references, imagine we ripped it out and started from scratch … have everything decided before we do anything … rename whatever you need to").
+   - **How it ran.**
+     - Research: an inventory and names on Codex Luna, and design systems on Cursor Grok.
+     - Two blind designs: `planner` on Opus through Claude Code, after Cursor's Opus failed at launch, and `analyst` on Astra.
+     - A steelmanned purpose-based alternative on Astra.
+     - The Orchestrator's rulings, R1 to R12.
+     - Checked ledgers on Astra: both options exactly once against the registry, with 10 negative controls refused.
+   - **The user chose:**
+     - Option A, the Bootstrap sidebar, merged: 10 groups and 114 sections.
+     - Search and selection kept as a group.
+     - All 16 section-id renames, and `Tags`→`Tagger`.
+     - Colors split from Text; Relative time and Log tail in Content; Keycaps and Tags input; Sticky offset under Helpers.
+   - **The evidence.**
+     - `tmp/units/reorg-ledger.md`, Option A, is the accepted ledger.
+     - `tmp/units/reorg-rulings.md`.
+     - The two proposals and the purpose alternative, `tmp/units/reorg-design-*.md`.
+     - The visual, `tmp/units/reorg-visual.html`.
+   - **Next.** Write the ruling into `ROADMAP.md`: S2 becomes "Apply the accepted reference organization and names", the placement rule replaces H11, and S3 to S16 take the new ids and groups. Then start the new S2 at the user's go-ahead. Leave each change uncommitted for the user's review, then commit and push it.
 2. Launch every lane through T3 (memory `launch-lanes-through-t3`), and run only the tests a change touches (memory `agents-scoped-test-runs`).
 3. When the Agent session publishes scaffold 0.0.104 (scaffold `PARALLEL.md`, 2026-10-20):
    - **In Veneer:** confirm that the `styles` seed imports the sheet helpers (unit A10), re-pin, and run `repair`. Move the 42 sibling-environment relative imports in 32 files to their `@src/*` aliases (ask V2).
