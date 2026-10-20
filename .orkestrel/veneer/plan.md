@@ -67,7 +67,25 @@ The round follows `orkestrel-polish` and closes when every one of these holds:
      - The two proposals and the purpose alternative, `tmp/units/reorg-design-*.md`.
      - The visual, `tmp/units/reorg-visual.html`.
    - **Recorded** in `ROADMAP.md` (`16973f4`). The user said "Do not start S2 yet."
-2. **Engine issue 1** (the user, 2026-10-20). Clean up the `Veneer` prefix on the custom engines with proper types and naming, and decide how the custom engines in flat `src/browser/` use the `Veneer` scope.
+2. **Engine issue 1 is DONE.**
+   - The prefix rename is `87b5323`. The scope and types work, the string-rename finish, and the fix round are `804ac7e`.
+   - Gap 35 is closed. The falsify round passed after fixes F9, F11, F12, and O1.
+   - **Engine issue 2 is ruled** (2026-10-20, design `tmp/units/engine-bootstrap-design.md`). The user's rulings:
+     - Option B: Bootstrap plugins and contexts become interface-typed, with Tip's `isInstance` narrowing.
+     - The extension approach as recommended. Opt-in features are separate Veneer components that borrow Bootstrap instances. An opted-in action menu owns its keys. Context menus anchor to an element first. Tab overflow proves reversible parking at its sitting.
+     - With one change: export everything (memory `export-everything`). No module-local helpers, types, or constants anywhere in `src/`. Engines expose their collaborators through readonly getters. Parent lifetime ownership stays, so exported does not mean scope-registered.
+     - Gap 51 is decided at its own sitting. Gaps 45, 76, and 77 stay at their sittings.
+   - **The order of work:**
+     1. **DONE.** B2 investigation (`b2-investigate`, Astra), in parallel with a read-only export inventory (`export-inventory`, Astra).
+        - B2 was a fixture tie: the two child collapses shared one duration, and Bootstrap alone reversed their completions in 2 of 24 runs. The fixture now gives them 0.2 s and 0.1 s, and the full file passed 5 of 5 runs. ROADMAP row T02 is resolved.
+        - The inventory is `tmp/units/export-inventory.md`. Every top-level TypeScript declaration is already exported. The remaining work is 26 collaborator getters (21 singular, 5 collection snapshots) and 14 explicit Sass package routes. No pass-through factories, because the wrapper rule forbids them.
+     2. The atomic interface migration with its foundation proofs (design units 2 and 3), brief `tmp/units/engine-bootstrap-1-brief.md`.
+     3. The export-everything implementation, in the inventory's four ordered units.
+     4. Docs and a falsify review.
+     5. Commit.
+   - S2 stays on hold until the user says go.
+   - Issue 1's detail follows.
+3. **Engine issue 1** (the user, 2026-10-20). Clean up the `Veneer` prefix on the custom engines with proper types and naming, and decide how the custom engines in flat `src/browser/` use the `Veneer` scope.
    - Bootstrap engines stay in `src/browser/bootstrap/`, with no separate export. They are issue 2, which follows: the scope supplements them and does not take over.
    - **The constraint found.** The prefix exists for fleet name ownership, not for Bootstrap. `@orkestrel/form` and `@orkestrel/table` claim `Form`, `createForm`, `Table`, `createTable`, and their interface, options, and event-map names, and the `/browser` subpaths claim `createFormBinding` and `createTableBinding`.
    - **The user's ruling, same day: "go all in".** Every custom engine family takes the `Veneer` prefix, and every Bootstrap engine family takes `Bootstrap`.
