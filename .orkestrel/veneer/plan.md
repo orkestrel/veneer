@@ -83,8 +83,13 @@ The round follows `orkestrel-polish` and closes when every one of these holds:
         - The four-lens Claude review (`wf_1809ae43-4fb`: types, runtime, tests, law) kept 0 of 6 findings after skeptic verification.
         - Two refuted points carry to `export-3`'s guide work: the plugin-factory section still scopes interface-typed results to the custom engines, and Tip ignores a trigger whose peer is not a real `BootstrapTip`.
      3. The export-everything implementation, one lane at a time, each on Astra:
-        - `export-1`: the 26 getters (inventory units 1 and 2), brief `tmp/units/export-1-brief.md`;
-        - `export-2`: the meter move and the 14 Sass routes (inventory unit 3), brief `tmp/units/export-2-brief.md`;
+        - `export-1`: the 26 getters (inventory units 1 and 2), brief `tmp/units/export-1-brief.md`. **Committed locally, not pushed: `337a352`.** Round 1 stopped on an overlay double in `helpers.test.ts`; round 2 gave it a real Backdrop, Trap, and Lock and finished. The 19 named files pass (787 cases before, 812 after). The four-lens review `wf_73a1a50d-7f8` is running; push after it passes.
+        - `export-2`: the meter move and the 14 Sass routes (inventory unit 3), brief `tmp/units/export-2-brief.md`. **Committed locally, not pushed: `f98437f`.** The compiled Veneer, theme, and Bootstrap sheets are byte-identical. Thirty-two conformance cases failed first and now pass (112 cases before, 144 after). The four-lens review `wf_f654a24b-af9` is running.
+        - **Review results.** The getters review kept 6 distinct findings (G1–G6). G1, medium, is a Table no-construct proof that cannot fail; the rest are low test and doc gaps, and none is a getter behavior bug. The Sass review kept 3 (S1–S3).
+        - **DONE: `402d732`** (`export-fix-r2`; r1 stopped on my brief's contradiction between mutation proofs and scope). All nine are repaired, and every strengthened test fails under its mutation.
+        - **S1 reproduced on win32 with Sass 1.105.2.** A `pkg:` route and a relative `@use` load one module twice under different canonical URLs. Configuring `bootstrap/scss/mixins` misses the utilities route, and an emission route loaded beside `styles/scss` emits twice. The guide names the supported paths (configure through `bootstrap/scss`; load the entry alone or first), and conformance pins them.
+          - This is Sass's behavior, and may be worth reporting upstream to dart-sass. Reporting it is outward-facing, so it needs the user's go.
+        - `export-3` is next: the packed-consumer proofs and the guide. It also measures S1 in the packed install.
         - `export-3`: the packed-consumer proofs and the guide (inventory unit 4 with design unit 4), brief `tmp/units/export-3-brief.md`.
      4. A multi-lens adversarial review on Claude over the whole diff (Ultracode), with fix rounds on Astra. A verifier lane then runs the `src:browser` project boundary.
      5. Commit and push.
