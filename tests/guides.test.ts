@@ -120,14 +120,46 @@ await new GuideCommand({
 		it('documents every Sass module side effect and executes its package import fence', () => {
 			const guide = requireValue(files['guides/veneer.md'])
 			const section = requireValue(/## Sass modules\r?\n([\s\S]*?)\r?\n## /u.exec(guide)?.[1])
+			const callables = Array.from(
+				section.matchAll(
+					/The `([^`]+)` module exports the ([\s\S]+?) (functions|mixins)\.(?: Its mixins are ([\s\S]+?)\.)?/gu,
+				),
+				(match) => ({
+					route: match[1],
+					functions: Array.from(
+						(match[3] === 'functions' ? requireValue(match[2]) : '').matchAll(/`([^`]+)`/gu),
+						(name) => name[1],
+					).sort(),
+					mixins: Array.from(
+						(match[3] === 'mixins' ? requireValue(match[2]) : (match[4] ?? '')).matchAll(
+							/`([^`]+)`/gu,
+						),
+						(name) => name[1],
+					).sort(),
+				}),
+			)
 			const documented = Array.from(
-				section.matchAll(/^\|\s*`@orkestrel\/veneer\/([^`]+)`\s*\|\s*([^|]+)\|/gmu),
+				section.matchAll(/^\|\s*`@orkestrel\/veneer\/([^`]+)`\s*\|\s*([^|]+)\|\s*([^|]+)\|/gmu),
 				(match) => ({
 					route: match[1],
 					emits: match[2]?.trim() !== 'None',
+					variables: Array.from(
+						requireValue(match[3]).matchAll(/`\$([^`]+)`/gu),
+						(name) => name[1],
+					).sort(),
+					functions: callables.find(({ route }) => route === match[1])?.functions ?? [],
+					mixins: callables.find(({ route }) => route === match[1])?.mixins ?? [],
 				}),
 			)
-			expect(documented).toEqual(modules.map(({ route, emits }) => ({ route, emits })))
+			expect(documented).toEqual(
+				modules.map(({ route, emits, variables, functions, mixins }) => ({
+					route,
+					emits,
+					variables: [...variables].sort(),
+					functions: [...functions].sort(),
+					mixins: [...mixins].sort(),
+				})),
+			)
 			const fence = requireValue(/```scss\r?\n([\s\S]*?)\r?\n```/u.exec(section)?.[1])
 			expect(roundTrip(compilePublicSass(fence))).toBe(
 				roundTrip('.custom-meter { background: var(--bs-success); }'),

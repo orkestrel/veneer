@@ -113,6 +113,8 @@ it.each([false, true])(
 		try {
 			expect(toast.visible).toBe(!existing)
 			expect(toast === incumbent).toBe(existing)
+			expect(stack.toasts.has(node)).toBe(!existing)
+			expect(stack.holds.has(node)).toBe(!existing)
 			requireValue(registries.calls[0]?.[0]).context(plugin).release(stack)
 			scope.destroy()
 			expect(stack.destroyed).toBe(false)

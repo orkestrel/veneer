@@ -31,6 +31,8 @@ describe('Tags', () => {
 			expect(fixture.input.getAttribute('aria-activedescendant')).toBe(option.id)
 			choices.collapse()
 			expect(tagger.visible).toBe(false)
+			expect(tagger.show()).toBe(true)
+			expect(fixture.frame.matches(':popover-open')).toBe(true)
 			tagger.destroy()
 			expect(tagger.choices).toBeUndefined()
 			expect(choices.destroyed).toBe(true)

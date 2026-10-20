@@ -254,7 +254,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		}
 	}
 
-	/** Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox remains a separate value. */
+	/** Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox is reachable through the controller's listbox property. */
 	get choices(): VeneerListboxInterface | undefined {
 		return this.#listbox
 	}

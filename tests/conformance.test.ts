@@ -50,6 +50,40 @@ import {
 } from './setupServer.js'
 
 describe('public Sass modules', () => {
+	it('configures unlayered utilities through the public Bootstrap sheet entry', () => {
+		const compiled = compilePublicSass(`
+			@use 'pkg:@orkestrel/veneer/bootstrap/scss' with ($layered: false);
+		`)
+		expect(compiled).toContain('.d-flex {')
+		expect(compiled).toContain('display: flex !important;')
+		expect(/@layer\s/u.test(compiled)).toBe(false)
+	})
+
+	it('emits drag rules once through the public sheet entry alone', () => {
+		const compiled = compilePublicSass(`
+			@use 'pkg:@orkestrel/veneer/styles/scss';
+		`)
+		expect(compiled.match(/\[data-vn-drag\] \{/gu)).toHaveLength(1)
+	})
+
+	it('orders layers through the sheet entry before an emission route opens its block', () => {
+		const standalone = compilePublicSass(
+			`@use 'pkg:@orkestrel/veneer/styles/scss/composables/drag';`,
+		)
+		expect(standalone).toContain('@layer composables {')
+		expect(standalone).toContain('[data-vn-drag] {')
+		expect(/@layer\s+[^{};]+;/u.test(standalone)).toBe(false)
+		const composed = compilePublicSass(`
+			@use 'pkg:@orkestrel/veneer/styles/scss';
+			@use 'pkg:@orkestrel/veneer/styles/scss/composables/drag';
+		`)
+		expect(composed).toContain('[data-vn-drag] {')
+		expect(composed.indexOf(LAYER_STATEMENT)).toBeGreaterThanOrEqual(0)
+		expect(composed.indexOf('@layer composables {')).toBeGreaterThan(
+			composed.indexOf(LAYER_STATEMENT),
+		)
+	})
+
 	it.each(modules)(
 		'publishes the exact members and target of $route',
 		({ route, target, functions, mixins, variables }) => {

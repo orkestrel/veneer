@@ -60,6 +60,12 @@ it('exposes detached collapse snapshots while preserving borrowed ownership', as
 		cleared.clear()
 		expect(adapter.collapses.get(createdPanel)).toBe(created)
 		expect(adapter.collapses.get(borrowedPanel)).toBe(borrowed)
+		created.destroy()
+		expect(registry.component(plugin, createdPanel)).toBeUndefined()
+		const withoutCreated = adapter.collapses
+		expect(withoutCreated.has(createdPanel)).toBe(false)
+		expect(withoutCreated.get(borrowedPanel)).toBe(borrowed)
+		expect(registry.component(plugin, createdPanel)).toBeUndefined()
 		model.expansion.clear(key)
 		await waitForCondition('exported detail membership clears', () => adapter.collapses.size === 0)
 		expect(created.destroyed).toBe(true)

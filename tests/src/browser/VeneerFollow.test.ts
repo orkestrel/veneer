@@ -12,7 +12,7 @@ it('exposes the follow hold used by parent cleanup', () => {
 	const follow = entry.createVeneerFollow(host)
 	try {
 		const hold = requireValue(follow.hold)
-		expect(host.tabIndex).toBe(-1)
+		expect(host.getAttribute('tabindex')).toBe('-1')
 		hold.attributes.acquire(host, 'data-export-proof')
 		host.setAttribute('data-export-proof', 'held')
 		follow.destroy()

@@ -584,7 +584,7 @@ Import the navigation engine from `@orkestrel/veneer/browser`:
 
 The following readonly properties expose the collaborators each parent uses. Reading a property changes no construction timing or ownership. Singular values are live instances. Collection properties return fresh map snapshots: changing a returned map cannot change parent membership, and an earlier snapshot retains its membership as the parent changes. The parent still owns cleanup of the collaborators it constructed. Independently constructed support objects remain caller-owned.
 
-Keep `placement` for the resolved placement value and `position` for its controller. Keep `listbox` for the DOM node and `choices` for the listbox controller. The tip profile interfaces inherit `position` from `BootstrapTipInterface`.
+Keep `placement` for the resolved placement value and `position` for its controller. For Autocomplete, Combobox, and Palette, keep `listbox` for the DOM node and `choices` for the listbox controller. The tip profile interfaces inherit `position` from `BootstrapTipInterface`.
 
 | Interface                     | Property    | Type                                                   | Lifetime                                                                                                                                                                                                                                                                         |
 | ----------------------------- | ----------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -605,7 +605,7 @@ Keep `placement` for the resolved placement value and `position` for its control
 | `VeneerAutocompleteInterface` | `choices`   | `VeneerListboxInterface \| undefined`                  | Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox remains a separate value.                                                                                 |
 | `VeneerComboboxInterface`     | `choices`   | `VeneerListboxInterface \| undefined`                  | Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox remains a separate value.                                                                                 |
 | `VeneerPaletteInterface`      | `choices`   | `VeneerListboxInterface \| undefined`                  | Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox remains a separate value.                                                                                 |
-| `VeneerTaggerInterface`       | `choices`   | `VeneerListboxInterface \| undefined`                  | Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox remains a separate value.                                                                                 |
+| `VeneerTaggerInterface`       | `choices`   | `VeneerListboxInterface \| undefined`                  | Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox is reachable through the controller's listbox property.                                                   |
 | `VeneerFollowInterface`       | `hold`      | `VeneerHoldInterface`                                  | Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime.                                                                                                                                            |
 | `VeneerConfirmInterface`      | `hold`      | `VeneerHoldInterface \| undefined`                     | Returns the armed restoration owner, absent while unarmed and after disarm or destruction. The parent owns its lifetime; each arming creates a replacement without reading this property allocating one.                                                                         |
 | `VeneerToasterInterface`      | `hold`      | `VeneerHoldInterface`                                  | Returns the stack restoration owner, distinct from each toast entry owner. Present from construction and retained after release; the parent owns its lifetime.                                                                                                                   |
@@ -3863,6 +3863,11 @@ CSS when loaded, even when the consumer only reads its variables.
 | `@orkestrel/veneer/bootstrap/scss/maps`             | None                  | `$grays`, `$colors`, `$theme-colors`, `$theme-colors-text`, `$theme-colors-bg-subtle`, `$theme-colors-border-subtle`, `$grid-breakpoints`, `$breakpoint-tokens`, `$container-max-widths`, `$spacers`, `$border-widths`, `$font-sizes`, `$display-font-sizes`, `$position-values`, `$aspect-ratios`, `$zindex-levels` |
 | `@orkestrel/veneer/bootstrap/scss/utilities`        | Bootstrap utilities   | `$utilities`, `$breakpoints`                                                                                                                                                                                                                                                                                         |
 
+Emission routes write their own layer blocks and no order statement, so load
+`styles/scss` or `bootstrap/scss` before any emission route. On Windows with Sass
+1.105.2, loading an emission route beside its sheet entry emits that route's CSS
+twice; load the entry alone when you need the complete sheet.
+
 The `styles/scss/mixins` module exports the `channels`, `linear-channel`,
 `relative-luminance`, `contrast-ratio`, `blend`, `require-key`, `format-ratio`,
 `require-contrast`, `pick-ink`, `composite-ratio`, `step`, `button-states`,
@@ -3873,9 +3878,10 @@ The `require-key` function reports a missing key by map label; `pick-ink` choose
 candidate meeting its contrast bar, or the most legible candidate when none meets it.
 
 The `bootstrap/scss/mixins` module exports the `reboot`, `layer`, `utility`, and
-`unlayer` mixins. Configure its `$layered` switch before loading a module that uses it.
-For a complete Bootstrap sheet, configure `$layered` on `bootstrap/scss` instead, as
-the Bootstrap sheet section describes. The recreation maps retain their `!default`
+`unlayer` mixins. Configure `$layered` through `bootstrap/scss`, as the Bootstrap
+sheet section describes. On Windows with Sass 1.105.2, configuring the mixins route
+doesn't configure the utilities route: package and relative imports can load the
+same module under different canonical URLs. The recreation maps retain their `!default`
 configuration; computed Veneer maps keep their existing inputs.
 
 The `publishes the exact members and target of $route`, `emits no CSS from $route`, and

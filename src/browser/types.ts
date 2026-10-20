@@ -3864,7 +3864,7 @@ export interface VeneerTaggerOptions {
 
 /** Describes a token field backed by a borrowed native multiple select. */
 export interface VeneerTaggerInterface extends ComponentInterface {
-	/** Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox remains a separate value. */
+	/** Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox is reachable through the controller's listbox property. */
 	readonly choices: VeneerListboxInterface | undefined
 	readonly input: HTMLInputElement
 	readonly control: HTMLSelectElement
