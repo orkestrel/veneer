@@ -27,12 +27,25 @@ import {
 	readInventoryRegion,
 	renderNodes,
 	compileEntry,
+	compilePublicSass,
 	collectUtilityPasses,
 	collectBootstrapPartials,
 	collectStatements,
 	diffStatements,
 	readStyleSources,
 } from './setupServer.js'
+
+describe('public Sass compilation', () => {
+	it('resolves the workspace package through its manifest and refuses an absent route', () => {
+		expect(
+			compilePublicSass("@use 'pkg:@orkestrel/veneer/bootstrap/scss' with ($layered: false);"),
+		).toBe(compileSass('tests/fixtures/bootstrap/published.scss'))
+		expect(() => compilePublicSass("@use 'pkg:@orkestrel/veneer/absent-module';")).toThrow(
+			"Can't find stylesheet",
+		)
+		expect(compilePublicSass('.consumer { width: 1px; }')).toBe('.consumer {\n  width: 1px;\n}')
+	})
+})
 
 describe('test title inventory', () => {
 	it('reads nested TypeScript registrations and excludes placeholder-only titles', () => {

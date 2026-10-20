@@ -354,3 +354,57 @@ $icons: (
 		}
 	}
 }
+
+// A meter fill takes Bootstrap's `bg-KEY` color where it reads 3:1 on the secondary-bg track, and the
+// `KEY-text-emphasis` color where it does not. Measured on the default pack: the `bg-*` fill reads
+// success 3.82 and danger 3.82 in light, warning 7.06 in dark; the emphasis fill is kept for warning
+// in light (1.37 for `bg-warning`) and for success 2.54 and danger 2.54 in dark.
+@function meter-fill($key, $solid) {
+	@if $solid {
+		@return var(--bs-#{$key});
+	}
+	@return var(--bs-#{$key}-text-emphasis);
+}
+
+$meter-states: (
+	'optimum': (
+		'moz': null,
+		'key': 'success',
+		'light': true,
+		'dark': false,
+	),
+	'suboptimum': (
+		'moz': '-moz-meter-sub-optimum',
+		'key': 'warning',
+		'light': false,
+		'dark': true,
+	),
+	'even-less-good': (
+		'moz': '-moz-meter-sub-sub-optimum',
+		'key': 'danger',
+		'light': true,
+		'dark': false,
+	),
+);
+
+// Declares every state's fill for one mode, under the given scope selector.
+@mixin meter-fills($scope, $mode) {
+	@each $state, $config in $meter-states {
+		$fill: meter-fill(map.get($config, 'key'), map.get($config, $mode));
+
+		:where(#{$scope}meter)::-webkit-meter-#{$state}-value {
+			background-image: none;
+			background-color: $fill;
+		}
+
+		@if map.get($config, 'moz') {
+			:where(#{$scope}meter:#{map.get($config, 'moz')})::-moz-meter-bar {
+				background: $fill;
+			}
+		} @else {
+			:where(#{$scope}meter)::-moz-meter-bar {
+				background: $fill;
+			}
+		}
+	}
+}

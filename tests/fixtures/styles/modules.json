@@ -1,0 +1,170 @@
+[
+	{
+		"route": "styles/scss/mixins",
+		"target": "src/styles/_mixins.scss",
+		"functions": [
+			"channels",
+			"linear-channel",
+			"relative-luminance",
+			"contrast-ratio",
+			"blend",
+			"require-key",
+			"format-ratio",
+			"require-contrast",
+			"pick-ink",
+			"composite-ratio",
+			"step",
+			"button-states",
+			"table-states",
+			"hex",
+			"valid-icon",
+			"invalid-icon",
+			"icon",
+			"paint-tokens",
+			"meter-fill"
+		],
+		"mixins": [
+			"defaults",
+			"retune",
+			"reduced-motion",
+			"transition",
+			"mark",
+			"chevron",
+			"ring",
+			"meter-fills"
+		],
+		"variables": ["icons", "meter-states"],
+		"emits": false
+	},
+	{
+		"route": "styles/scss/variants",
+		"target": "src/styles/_variants.scss",
+		"functions": [],
+		"mixins": [],
+		"variables": ["black", "white", "shade", "tint", "variants", "table-inks", "roles"],
+		"emits": false
+	},
+	{
+		"route": "styles/themes/scss/one-half",
+		"target": "src/styles/themes/_one-half.scss",
+		"functions": [],
+		"mixins": [],
+		"variables": [
+			"light",
+			"dark",
+			"modes",
+			"hues",
+			"neutral",
+			"navbar-alpha",
+			"focus-ring-opacity",
+			"focus-border-tint",
+			"maps"
+		],
+		"emits": true
+	},
+	{
+		"route": "styles/scss/elements/controls",
+		"target": "src/styles/elements/_controls.scss",
+		"functions": [],
+		"mixins": [],
+		"variables": ["components", "exclusions", "button", "fields", "field", "padding"],
+		"emits": true
+	},
+	{
+		"route": "styles/scss/composables/drag",
+		"target": "src/styles/composables/_drag.scss",
+		"functions": [],
+		"mixins": [],
+		"variables": ["color", "edges"],
+		"emits": true
+	},
+	{
+		"route": "styles/scss/composables/expand",
+		"target": "src/styles/composables/_expand.scss",
+		"functions": [],
+		"mixins": [],
+		"variables": ["toggle", "detail"],
+		"emits": true
+	},
+	{
+		"route": "styles/scss/composables/resizer",
+		"target": "src/styles/composables/_resizer.scss",
+		"functions": [],
+		"mixins": [],
+		"variables": ["separator", "disabled"],
+		"emits": true
+	},
+	{
+		"route": "styles/scss/composables/sort",
+		"target": "src/styles/composables/_sort.scss",
+		"functions": [],
+		"mixins": [],
+		"variables": ["stroke"],
+		"emits": true
+	},
+	{
+		"route": "styles/scss/surfaces/listbox",
+		"target": "src/styles/surfaces/_listbox.scss",
+		"functions": [],
+		"mixins": [],
+		"variables": ["height", "short"],
+		"emits": true
+	},
+	{
+		"route": "styles/scss/utilities/overflow",
+		"target": "src/styles/utilities/_overflow.scss",
+		"functions": [],
+		"mixins": [],
+		"variables": ["overflow-values", "overflow-properties"],
+		"emits": true
+	},
+	{
+		"route": "styles/scss/utilities/sizing",
+		"target": "src/styles/utilities/_sizing.scss",
+		"functions": [],
+		"mixins": [],
+		"variables": ["viewport-heights"],
+		"emits": true
+	},
+	{
+		"route": "bootstrap/scss/mixins",
+		"target": "src/bootstrap/_mixins.scss",
+		"functions": [],
+		"mixins": ["reboot", "layer", "utility", "unlayer"],
+		"variables": ["layered"],
+		"emits": false
+	},
+	{
+		"route": "bootstrap/scss/maps",
+		"target": "src/bootstrap/_maps.scss",
+		"functions": [],
+		"mixins": [],
+		"variables": [
+			"grays",
+			"colors",
+			"theme-colors",
+			"theme-colors-text",
+			"theme-colors-bg-subtle",
+			"theme-colors-border-subtle",
+			"grid-breakpoints",
+			"breakpoint-tokens",
+			"container-max-widths",
+			"spacers",
+			"border-widths",
+			"font-sizes",
+			"display-font-sizes",
+			"position-values",
+			"aspect-ratios",
+			"zindex-levels"
+		],
+		"emits": false
+	},
+	{
+		"route": "bootstrap/scss/utilities",
+		"target": "src/bootstrap/_utilities.scss",
+		"functions": [],
+		"mixins": [],
+		"variables": ["utilities", "breakpoints"],
+		"emits": true
+	}
+]

@@ -55,6 +55,62 @@
 		"./styles/scss": "./src/styles/index.scss",
 		"./styles/themes": "./dist/src/styles/themes/index.css",
 		"./styles/themes/scss": "./src/styles/themes/index.scss",
+		"./styles/scss/mixins": {
+			"sass": "./src/styles/_mixins.scss",
+			"default": "./src/styles/_mixins.scss"
+		},
+		"./styles/scss/variants": {
+			"sass": "./src/styles/_variants.scss",
+			"default": "./src/styles/_variants.scss"
+		},
+		"./styles/themes/scss/one-half": {
+			"sass": "./src/styles/themes/_one-half.scss",
+			"default": "./src/styles/themes/_one-half.scss"
+		},
+		"./styles/scss/elements/controls": {
+			"sass": "./src/styles/elements/_controls.scss",
+			"default": "./src/styles/elements/_controls.scss"
+		},
+		"./styles/scss/composables/drag": {
+			"sass": "./src/styles/composables/_drag.scss",
+			"default": "./src/styles/composables/_drag.scss"
+		},
+		"./styles/scss/composables/expand": {
+			"sass": "./src/styles/composables/_expand.scss",
+			"default": "./src/styles/composables/_expand.scss"
+		},
+		"./styles/scss/composables/resizer": {
+			"sass": "./src/styles/composables/_resizer.scss",
+			"default": "./src/styles/composables/_resizer.scss"
+		},
+		"./styles/scss/composables/sort": {
+			"sass": "./src/styles/composables/_sort.scss",
+			"default": "./src/styles/composables/_sort.scss"
+		},
+		"./styles/scss/surfaces/listbox": {
+			"sass": "./src/styles/surfaces/_listbox.scss",
+			"default": "./src/styles/surfaces/_listbox.scss"
+		},
+		"./styles/scss/utilities/overflow": {
+			"sass": "./src/styles/utilities/_overflow.scss",
+			"default": "./src/styles/utilities/_overflow.scss"
+		},
+		"./styles/scss/utilities/sizing": {
+			"sass": "./src/styles/utilities/_sizing.scss",
+			"default": "./src/styles/utilities/_sizing.scss"
+		},
+		"./bootstrap/scss/mixins": {
+			"sass": "./src/bootstrap/_mixins.scss",
+			"default": "./src/bootstrap/_mixins.scss"
+		},
+		"./bootstrap/scss/maps": {
+			"sass": "./src/bootstrap/_maps.scss",
+			"default": "./src/bootstrap/_maps.scss"
+		},
+		"./bootstrap/scss/utilities": {
+			"sass": "./src/bootstrap/_utilities.scss",
+			"default": "./src/bootstrap/_utilities.scss"
+		},
 		"./package.json": "./package.json"
 	},
 	"publishConfig": {

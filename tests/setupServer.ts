@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { isArray, isRecord, isString } from '@orkestrel/contract'
 import { requireValue, resolveRoot } from '@orkestrel/test'
 import { createScratch, readInventory } from '@orkestrel/test/server'
-import { compile, compileString } from 'sass'
+import { compile, compileString, NodePackageImporter } from 'sass'
 import { readCaseRegistrations, isEngineRecord, isInventoryRecord } from './setup.js'
 
 /** Names the workspace directory containing source and built faces. */
@@ -406,6 +406,34 @@ export function collectUtilityPasses(record: InventoryRecord): ReadonlyArray<{
  */
 export function compileEntry(text: string): string {
 	return compileString(text, { loadPaths: [WORKSPACE_ROOT], style: 'expanded' }).css
+}
+
+/**
+ * Compiles a consumer's package imports against the workspace manifest and Sass sources.
+ * @param text - Consumer Sass using the pkg: scheme.
+ * @returns Expanded CSS from the real Node package importer.
+ * @example
+ * compilePublicSass("@use 'pkg:@orkestrel/veneer/bootstrap/scss' with ($layered: false);")
+ */
+export function compilePublicSass(text: string): string {
+	const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+	try {
+		scratch.write(
+			'node_modules/@orkestrel/veneer/package.json',
+			readFileSync(resolve(WORKSPACE_ROOT, 'package.json'), 'utf8'),
+		)
+		for (const face of ['styles', 'bootstrap'])
+			scratch.link(
+				`node_modules/@orkestrel/veneer/src/${face}`,
+				resolve(WORKSPACE_ROOT, 'src', face),
+			)
+		return compileString(text, {
+			importers: [new NodePackageImporter(scratch.path)],
+			style: 'expanded',
+		}).css
+	} finally {
+		scratch.destroy()
+	}
 }
 
 /** Names the driver a child Node process runs to print a built module's export names. */

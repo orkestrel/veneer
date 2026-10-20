@@ -26,10 +26,11 @@ await new GuideCommand({
 	const { CLASS_NAMES, TOKEN_NAMES } = await import('@src/core')
 	const { findSlot } = await import('@src/browser')
 	const { default: maps } = await import('./fixtures/bootstrap/maps.json')
+	const { default: modules } = await import('./fixtures/styles/modules.json')
 	const { describe, expect, it } = await import('vitest')
 	const { readCaseCitations, filterUnresolvedCases, describeUnresolvedCases } =
 		await import('./setup.js')
-	const { readCaseTitles } = await import('./setupServer.js')
+	const { readCaseTitles, compilePublicSass, roundTrip } = await import('./setupServer.js')
 
 	describe('guides', () => {
 		it('resolves every cited case span to a test title', () => {
@@ -116,6 +117,23 @@ await new GuideCommand({
 	})
 
 	describe('guide examples', () => {
+		it('documents every Sass module side effect and executes its package import fence', () => {
+			const guide = requireValue(files['guides/veneer.md'])
+			const section = requireValue(/## Sass modules\r?\n([\s\S]*?)\r?\n## /u.exec(guide)?.[1])
+			const documented = Array.from(
+				section.matchAll(/^\|\s*`@orkestrel\/veneer\/([^`]+)`\s*\|\s*([^|]+)\|/gmu),
+				(match) => ({
+					route: match[1],
+					emits: match[2]?.trim() !== 'None',
+				}),
+			)
+			expect(documented).toEqual(modules.map(({ route, emits }) => ({ route, emits })))
+			const fence = requireValue(/```scss\r?\n([\s\S]*?)\r?\n```/u.exec(section)?.[1])
+			expect(roundTrip(compilePublicSass(fence))).toBe(
+				roundTrip('.custom-meter { background: var(--bs-success); }'),
+			)
+		})
+
 		it('resolves the grouped slot fence after excluding every source member', () => {
 			expect(
 				findSlot({

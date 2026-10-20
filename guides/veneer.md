@@ -3815,6 +3815,75 @@ describes. The
 `recreates Bootstrap 5.3.8 as whole-sheet priority sequences after one Sass pass on the bundled side (link 3)`
 case reads no such declaration.
 
+## Sass modules
+
+Load reusable functions, mixins, and maps through their owning module. Each route uses the
+`sass` export condition followed by a matching `default` condition. Members stay namespaced,
+and reading a variable doesn't make it configurable: only variables declared with `!default`
+accept a `with` configuration.
+
+With the Sass JavaScript API, import `NodePackageImporter` from `sass` and pass
+`importers: [new NodePackageImporter()]` to `compile` or `compileString`. Use the `pkg:` scheme:
+
+```scss
+@use 'pkg:@orkestrel/veneer/styles/scss/mixins' as veneer;
+
+.custom-meter {
+	background: veneer.meter-fill(success, true);
+}
+```
+
+A bundler with a package-aware Sass importer, such as Vite, uses the bare specifier:
+
+```scss
+@use '@orkestrel/veneer/styles/scss/mixins' as veneer;
+```
+
+A plain Sass load path doesn't supply the package importer. These routes expose modules;
+the existing `styles/scss`, `styles/themes/scss`, and `bootstrap/scss` entries compile sheets.
+
+The following table records each module's CSS side effect and variables. A module marked
+None emits no CSS on `@use`; calling its mixins can emit CSS. Every other row emits the named
+CSS when loaded, even when the consumer only reads its variables.
+
+| Module                                              | CSS on load           | Variables                                                                                                                                                                                                                                                                                                            |
+| --------------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@orkestrel/veneer/styles/scss/mixins`              | None                  | `$icons`, `$meter-states`                                                                                                                                                                                                                                                                                            |
+| `@orkestrel/veneer/styles/scss/variants`            | None                  | `$black`, `$white`, `$shade`, `$tint`, `$variants`, `$table-inks`, `$roles`                                                                                                                                                                                                                                          |
+| `@orkestrel/veneer/styles/themes/scss/one-half`     | One Half theme tokens | `$light`, `$dark`, `$modes`, `$hues`, `$neutral`, `$navbar-alpha`, `$focus-ring-opacity`, `$focus-border-tint`, `$maps`                                                                                                                                                                                              |
+| `@orkestrel/veneer/styles/scss/elements/controls`   | Element controls      | `$components`, `$exclusions`, `$button`, `$fields`, `$field`, `$padding`                                                                                                                                                                                                                                             |
+| `@orkestrel/veneer/styles/scss/composables/drag`    | Drag states           | `$color`, `$edges`                                                                                                                                                                                                                                                                                                   |
+| `@orkestrel/veneer/styles/scss/composables/expand`  | Expanded rows         | `$toggle`, `$detail`                                                                                                                                                                                                                                                                                                 |
+| `@orkestrel/veneer/styles/scss/composables/resizer` | Resizer handles       | `$separator`, `$disabled`                                                                                                                                                                                                                                                                                            |
+| `@orkestrel/veneer/styles/scss/composables/sort`    | Sort marks            | `$stroke`                                                                                                                                                                                                                                                                                                            |
+| `@orkestrel/veneer/styles/scss/surfaces/listbox`    | Listbox geometry      | `$height`, `$short`                                                                                                                                                                                                                                                                                                  |
+| `@orkestrel/veneer/styles/scss/utilities/overflow`  | Overflow utilities    | `$overflow-values`, `$overflow-properties`                                                                                                                                                                                                                                                                           |
+| `@orkestrel/veneer/styles/scss/utilities/sizing`    | Sizing utilities      | `$viewport-heights`                                                                                                                                                                                                                                                                                                  |
+| `@orkestrel/veneer/bootstrap/scss/mixins`           | None                  | `$layered`                                                                                                                                                                                                                                                                                                           |
+| `@orkestrel/veneer/bootstrap/scss/maps`             | None                  | `$grays`, `$colors`, `$theme-colors`, `$theme-colors-text`, `$theme-colors-bg-subtle`, `$theme-colors-border-subtle`, `$grid-breakpoints`, `$breakpoint-tokens`, `$container-max-widths`, `$spacers`, `$border-widths`, `$font-sizes`, `$display-font-sizes`, `$position-values`, `$aspect-ratios`, `$zindex-levels` |
+| `@orkestrel/veneer/bootstrap/scss/utilities`        | Bootstrap utilities   | `$utilities`, `$breakpoints`                                                                                                                                                                                                                                                                                         |
+
+The `styles/scss/mixins` module exports the `channels`, `linear-channel`,
+`relative-luminance`, `contrast-ratio`, `blend`, `require-key`, `format-ratio`,
+`require-contrast`, `pick-ink`, `composite-ratio`, `step`, `button-states`,
+`table-states`, `hex`, `valid-icon`, `invalid-icon`, `icon`, `paint-tokens`,
+and `meter-fill` functions. Its mixins are `defaults`, `retune`, `reduced-motion`,
+`transition`, `mark`, `chevron`, `ring`, and `meter-fills`.
+The `require-key` function reports a missing key by map label; `pick-ink` chooses the first
+candidate meeting its contrast bar, or the most legible candidate when none meets it.
+
+The `bootstrap/scss/mixins` module exports the `reboot`, `layer`, `utility`, and
+`unlayer` mixins. Configure its `$layered` switch before loading a module that uses it.
+For a complete Bootstrap sheet, configure `$layered` on `bootstrap/scss` instead, as
+the Bootstrap sheet section describes. The recreation maps retain their `!default`
+configuration; computed Veneer maps keep their existing inputs.
+
+The `publishes the exact members and target of $route`, `emits no CSS from $route`, and
+`retains the CSS emitted by $route` cases check these routes against Sass module introspection
+and direct compilation; see the [conformance proofs](../tests/conformance.test.ts).
+The `preserves the complete meter output through the public mixins` case compares the
+meter sheet with its recorded CSS.
+
 ## Styles sheet
 
 The `chip` component holds a label and a remove button the engine writes as `btn-close chip-remove`

@@ -9,6 +9,8 @@ import { compileString } from 'sass'
 import { describe, expect, it } from 'vitest'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import maps from './fixtures/bootstrap/maps.json'
+import modules from './fixtures/styles/modules.json'
+import meter from './fixtures/styles/meter.json'
 import {
 	LAYER_STATEMENT,
 	stripCharset,
@@ -30,6 +32,7 @@ import {
 	BOOTSTRAP_SHEET_PATH,
 	WORKSPACE_ROOT,
 	compileEntry,
+	compilePublicSass,
 	compileSass,
 	loadSheet,
 	readBootstrapVersion,
@@ -45,6 +48,118 @@ import {
 	diffStatements,
 	readStyleSources,
 } from './setupServer.js'
+
+describe('public Sass modules', () => {
+	it.each(modules)(
+		'publishes the exact members and target of $route',
+		({ route, target, functions, mixins, variables }) => {
+			const manifest: unknown = JSON.parse(
+				readFileSync(resolve(WORKSPACE_ROOT, 'package.json'), 'utf8'),
+			)
+			if (typeof manifest !== 'object' || manifest === null || !('exports' in manifest))
+				throw new Error('Expected package exports')
+			const exports = manifest.exports
+			if (typeof exports !== 'object' || exports === null) throw new Error('Expected export routes')
+			const entry: unknown = Reflect.get(exports, `./${route}`)
+			expect(entry).toEqual({ sass: `./${target}`, default: `./${target}` })
+			if (typeof entry !== 'object' || entry === null) throw new Error('Expected Sass conditions')
+			expect(Object.keys(entry)).toEqual(['sass', 'default'])
+			const compiled = compilePublicSass(`
+			@use 'sass:meta';
+			@use 'sass:map';
+			@use 'pkg:@orkestrel/veneer/${route}' as surface;
+			.inventory {
+				--functions: #{meta.inspect(map.keys(meta.module-functions('surface')))};
+				--mixins: #{meta.inspect(map.keys(meta.module-mixins('surface')))};
+				--variables: #{meta.inspect(map.keys(meta.module-variables('surface')))};
+			}
+		`)
+			for (const [category, names] of Object.entries({ functions, mixins, variables })) {
+				const value = requireValue(new RegExp(`--${category}: ([^;]+);`, 'u').exec(compiled)?.[1])
+				expect(Array.from(value.matchAll(/"([^"]+)"/gu), (match) => match[1]).sort()).toEqual(
+					[...names].sort(),
+				)
+			}
+		},
+	)
+
+	it.each(modules.filter(({ emits }) => !emits))('emits no CSS from $route', ({ route }) => {
+		expect(compilePublicSass(`@use 'pkg:@orkestrel/veneer/${route}';`)).toBe('')
+	})
+
+	it.each(modules.filter(({ emits }) => emits))(
+		'retains the CSS emitted by $route',
+		({ route, target }) => {
+			const expected = compileSass(target)
+			expect(expected.length).toBeGreaterThan(0)
+			expect(compilePublicSass(`@use 'pkg:@orkestrel/veneer/${route}';`)).toBe(expected)
+		},
+	)
+
+	it('executes public color, map, and transition callables', () => {
+		const compiled = compilePublicSass(`
+			@use 'pkg:@orkestrel/veneer/styles/scss/mixins' as veneer;
+			.probe {
+				color: veneer.pick-ink(#fff, (#fff, #000));
+				background: veneer.pick-ink(#777, (#888, #999));
+				width: veneer.require-key((width: 2px), width, 'geometry');
+				--channels: #{veneer.channels(#123456)};
+				--ratio: #{veneer.contrast-ratio(#000, #fff)};
+				--solid: #{veneer.meter-fill(success, true)};
+				--emphasis: #{veneer.meter-fill(warning, false)};
+				@include veneer.transition(opacity 0.2s ease);
+			}
+		`)
+		expect(roundTrip(compiled)).toBe(
+			roundTrip(`
+			.probe { color: #000; background: #999; width: 2px; --channels: 18, 52, 86; --ratio: 21; --solid: var(--bs-success); --emphasis: var(--bs-warning-text-emphasis); transition: opacity 0.2s ease; }
+			@media (prefers-reduced-motion: reduce) { .probe { transition: none; } }
+		`),
+		)
+	})
+
+	it('reports the public require-key missing-key error', () => {
+		expect(() =>
+			compilePublicSass(`
+			@use 'pkg:@orkestrel/veneer/styles/scss/mixins' as veneer;
+			.probe { width: veneer.require-key((width: 2px), height, 'geometry'); }
+		`),
+		).toThrow('geometry holds no height key')
+	})
+
+	it('executes the public recreation emitters with the configured switch', () => {
+		const compiled = compilePublicSass(`
+			@use 'pkg:@orkestrel/veneer/bootstrap/scss/mixins' as bootstrap with ($layered: false);
+			@include bootstrap.reboot { .reset { margin: 0; } }
+			@include bootstrap.layer { .normal { display: block; } }
+			@include bootstrap.utility((property: display, values: (flex: flex)));
+			.important { @include bootstrap.unlayer(((color red),)); }
+		`)
+		expect(roundTrip(compiled)).toBe(
+			roundTrip(
+				'.reset { margin: 0; } .normal { display: block; } .display-flex { display: flex !important; } .important { color: red !important; }',
+			),
+		)
+	})
+
+	it('preserves the complete meter output through the public mixins', () => {
+		expect(compileSass('src/styles/elements/_meter.scss')).toBe(meter)
+		const source = readFileSync(resolve(WORKSPACE_ROOT, 'src/styles/elements/_meter.scss'), 'utf8')
+		const consumer = source.replace(
+			/^@use [^\r\n]+;/u,
+			"@use 'pkg:@orkestrel/veneer/styles/scss/mixins' as *;",
+		)
+		expect(compilePublicSass(consumer)).toBe(meter)
+		expect(
+			compilePublicSass(
+				consumer.replace(
+					'--bs-progress-height: var(--bs-body-font-size);',
+					'--bs-progress-height: 1px;',
+				),
+			),
+		).not.toBe(meter)
+	})
+})
 
 describe('single-file dependency compatibility', () => {
 	it('inlines matching scripts and styles while preserving excluded assets', async () => {
