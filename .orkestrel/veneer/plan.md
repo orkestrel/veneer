@@ -79,7 +79,9 @@ The round follows `orkestrel-polish` and closes when every one of these holds:
      1. **DONE.** B2 investigation (`b2-investigate`, Astra), in parallel with a read-only export inventory (`export-inventory`, Astra).
         - B2 was a fixture tie: the two child collapses shared one duration, and Bootstrap alone reversed their completions in 2 of 24 runs. The fixture now gives them 0.2 s and 0.1 s, and the full file passed 5 of 5 runs. ROADMAP row T02 is resolved.
         - The inventory is `tmp/units/export-inventory.md`. Every top-level TypeScript declaration is already exported. The remaining work is 26 collaborator getters (21 singular, 5 collection snapshots) and 14 explicit Sass package routes. No pass-through factories, because the wrapper rule forbids them.
-     2. **Running.** The atomic interface migration with its foundation proofs (design units 2 and 3): lane `engine-bootstrap-1-r1`, Astra, brief `tmp/units/engine-bootstrap-1-brief.md`.
+     2. **DONE: `f4a2183`.** The atomic interface migration with its foundation proofs (design units 2 and 3): lane `engine-bootstrap-1-r1`, Astra, brief `tmp/units/engine-bootstrap-1-brief.md`. The 26 named files pass (1,207 cases before, 1,210 after).
+        - The four-lens Claude review (`wf_1809ae43-4fb`: types, runtime, tests, law) kept 0 of 6 findings after skeptic verification.
+        - Two refuted points carry to `export-3`'s guide work: the plugin-factory section still scopes interface-typed results to the custom engines, and Tip ignores a trigger whose peer is not a real `BootstrapTip`.
      3. The export-everything implementation, one lane at a time, each on Astra:
         - `export-1`: the 26 getters (inventory units 1 and 2), brief `tmp/units/export-1-brief.md`;
         - `export-2`: the meter move and the 14 Sass routes (inventory unit 3), brief `tmp/units/export-2-brief.md`;
