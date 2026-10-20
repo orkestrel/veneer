@@ -51,6 +51,9 @@ The round follows `orkestrel-polish` and closes when every one of these holds:
 
 1. Work `ROADMAP.md` § Sequence from S2, the regroup, in this checkout. The user named S2 as next after the 0.0.28 window. Leave each change uncommitted for the user's review, then commit and push it.
 2. Launch every lane through T3 (memory `launch-lanes-through-t3`), and run only the tests a change touches (memory `agents-scoped-test-runs`).
+3. When the Agent session publishes scaffold 0.0.104 (scaffold `PARALLEL.md`, 2026-10-20):
+   - **In Veneer:** confirm that the `styles` seed imports the sheet helpers (unit A10), re-pin, and run `repair`. Move the 42 sibling-environment relative imports in 32 files to their `@src/*` aliases (ask V2).
+   - **In the test repository:** rename the `Resolution` setup interface in `tests/setup.ts`, which the hosted Study guide claims (ask T1), before it takes 0.0.104.
 
 ### Open for the user
 
