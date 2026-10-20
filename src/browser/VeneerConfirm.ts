@@ -18,7 +18,7 @@ import { VeneerHold } from './VeneerHold.js'
 /** Owns a button's two-press confirmation, its armed label, and the window that ends it. */
 export class VeneerConfirm implements VeneerConfirmInterface {
 	#element: HTMLButtonElement
-	#context: ComponentContext<VeneerConfirm>
+	#context: ComponentContext<VeneerConfirmInterface>
 	#options: VeneerConfirmOptions
 	#lifetime = new AbortController()
 	#unbind: () => void
@@ -36,7 +36,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<VeneerConfirm>,
+		context: ComponentContext<VeneerConfirmInterface>,
 		options: VeneerConfirmOptions = VENEER_CONFIRM_DEFAULTS,
 	) {
 		const realm = element.ownerDocument.defaultView ?? window

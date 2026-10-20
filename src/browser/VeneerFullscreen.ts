@@ -6,7 +6,7 @@ import { VENEER_FULLSCREEN_DEFAULTS, VENEER_FULLSCREEN_EVENTS } from './constant
 /** Owns a host's cancelable fullscreen requests and platform notifications. */
 export class VeneerFullscreen implements VeneerFullscreenInterface {
 	#element: HTMLElement
-	#context: ComponentContext<VeneerFullscreen>
+	#context: ComponentContext<VeneerFullscreenInterface>
 	#lifetime = new AbortController()
 	#unbind: () => void
 	// Retains notification history, while active always reads the platform.
@@ -21,7 +21,7 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<VeneerFullscreen>,
+		context: ComponentContext<VeneerFullscreenInterface>,
 		options: VeneerFullscreenOptions = VENEER_FULLSCREEN_DEFAULTS,
 	) {
 		this.#element = element

@@ -9,6 +9,7 @@ import { createRecorder, waitForCondition, requireValue } from '@orkestrel/test'
 import { build, render } from '@orkestrel/test/browser'
 import {
 	createBootstrapButtonPlugin,
+	createBootstrapButton,
 	createBootstrapPopoverPlugin,
 	createBootstrapTooltipPlugin,
 	createVeneer,
@@ -67,6 +68,39 @@ import {
 import { describe, expect, it } from 'vitest'
 
 describe('engine boot factory', () => {
+	it.each([false, true])(
+		'keeps factory and boot ownership through empty and explicit calls: factory first=%s',
+		(first) => {
+			const host = build('button', { attributes: { 'data-factory': '' } })
+			const original = first ? createBootstrapButton(host) : undefined
+			const plugin = buildPlugin({
+				name: 'button',
+				is: createBootstrapButtonPlugin().is,
+				create: (element, context) => new BootstrapButton(element, context),
+				boot: { selector: '[data-factory]' },
+			})
+			const scope = createVeneer(host, { plugins: [plugin] })
+			const plain = new VeneerRegistry(document)
+			try {
+				const booted = requireValue(plain.component(plugin, host))
+				expect(booted === original).toBe(first)
+				expect(createBootstrapButton(host, {})).toBe(booted)
+				const configured = createBootstrapButton(host, { on: {} })
+				expect(configured).not.toBe(booted)
+				expect(booted.destroyed).toBe(true)
+				expect(createBootstrapButton(host, { on: {} })).toBe(configured)
+				scope.destroy()
+				expect(configured.destroyed).toBe(false)
+				expect(plain.component(plugin, host)).toBe(configured)
+				configured.destroy()
+			} finally {
+				scope.destroy()
+				plain.component(plugin, host)?.destroy()
+				original?.destroy()
+				host.remove()
+			}
+		},
+	)
 	it('executes the Bootstrap boot guide fence', () => {
 		const veneer = createVeneer(document, { plugins: createBootstrapPlugins() })
 		veneer.destroy()

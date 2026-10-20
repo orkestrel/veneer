@@ -102,10 +102,10 @@ describe('run labels', () => {
 	it('names the tags and toaster implementations already used by the page controllers', () => {
 		for (const id of ['dispatch', 'mail', 'accounts']) {
 			const page = requireValue(PAGE_SECTIONS.find((section) => section.id === id))
-			expect(page.runs.some((run) => run.name === 'createToaster')).toBe(true)
+			expect(page.runs.some((run) => run.name === 'createVeneerToaster')).toBe(true)
 		}
 		const mail = requireValue(PAGE_SECTIONS.find((section) => section.id === 'mail'))
-		expect(mail.runs.some((run) => run.name === 'createTags')).toBe(true)
+		expect(mail.runs.some((run) => run.name === 'createVeneerTagger')).toBe(true)
 		expect(mail.links).toContain('input-tags')
 		expect(Object.hasOwn(FRAGMENTS, 'workspace')).toBe(false)
 	})
@@ -133,8 +133,8 @@ describe('run labels', () => {
 		expect(labels.get('form/Form')).toStrictEqual(new Set(['Form validation']))
 		expect(labels.get('veneer/createVeneerTable')).toStrictEqual(new Set(['Table controls']))
 		expect(labels.get('table/createTable')).toStrictEqual(new Set(['Table rows']))
-		expect(labels.get('veneer/createIntake')).toStrictEqual(new Set(['File checks']))
-		expect(labels.get('veneer/createSplitter')).toStrictEqual(new Set(['Resizable panes']))
+		expect(labels.get('veneer/createVeneerIntake')).toStrictEqual(new Set(['File checks']))
+		expect(labels.get('veneer/createVeneerSplitter')).toStrictEqual(new Set(['Resizable panes']))
 		// Control: the engine terms the rule refuses are found where planted.
 		expect(
 			['Form binding', 'Table binding', 'Intake', 'Splitter', 'Tab'].filter((label) =>
@@ -598,7 +598,7 @@ describe('choices', () => {
 					role: 'The draft and its last saved text.',
 				},
 				{
-					name: 'createModal',
+					name: 'createBootstrapModal',
 					label: 'Modal',
 					source: 'veneer',
 					role: 'New, rename, and remove dialogs.',
@@ -619,13 +619,13 @@ describe('choices', () => {
 			note: 'Files stay on this page. Nothing is uploaded.',
 			runs: [
 				{
-					name: 'createIntake',
+					name: 'createVeneerIntake',
 					label: 'File checks',
 					source: 'veneer',
 					role: 'Checks chosen and dropped files before any are added.',
 				},
 				{
-					name: 'createSplitter',
+					name: 'createVeneerSplitter',
 					label: 'Resizable panes',
 					source: 'veneer',
 					role: 'Resizes and collapses the panes by pointer and keyboard.',

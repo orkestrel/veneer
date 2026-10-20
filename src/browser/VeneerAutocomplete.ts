@@ -13,7 +13,7 @@ import { VeneerListbox } from './VeneerListbox.js'
 /** Owns a free-text field's suggestion popup, its cancelable commit, and the value write a form binding reads. */
 export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 	#element: HTMLElement
-	#context: ComponentContext<VeneerAutocomplete>
+	#context: ComponentContext<VeneerAutocompleteInterface>
 	#anatomy: VeneerListboxAnatomy
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
@@ -29,7 +29,7 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<VeneerAutocomplete>,
+		context: ComponentContext<VeneerAutocompleteInterface>,
 		options: VeneerAutocompleteOptions = {},
 	) {
 		if (!element.hasAttribute('data-vn-autocomplete'))

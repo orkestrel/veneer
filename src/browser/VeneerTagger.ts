@@ -28,7 +28,7 @@ import { VeneerListbox } from './VeneerListbox.js'
 export class VeneerTagger implements VeneerTaggerInterface {
 	static #serial = 0
 	#element: HTMLElement
-	#context: ComponentContext<VeneerTagger>
+	#context: ComponentContext<VeneerTaggerInterface>
 	#anatomy: VeneerListboxAnatomy
 	#control: HTMLSelectElement
 	#tokens: HTMLUListElement
@@ -58,7 +58,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<VeneerTagger>,
+		context: ComponentContext<VeneerTaggerInterface>,
 		options: VeneerTaggerOptions = {},
 	) {
 		const realm = element.ownerDocument.defaultView ?? window

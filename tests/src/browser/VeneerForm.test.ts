@@ -1,5 +1,5 @@
 import type { FormSubmission } from '@orkestrel/form'
-import type { PluginInterface, VeneerForm } from '@src/browser'
+import type { PluginInterface, VeneerFormInterface } from '@src/browser'
 import { createForm, STRING_LIMIT } from '@orkestrel/form'
 import { createAdapterFormDocument } from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
@@ -19,7 +19,7 @@ it('releases a binding destroyed reentrantly from its initial native render hook
 	const host = requireValue(root.querySelector('form'))
 	const model = createAdapterFormDocument()
 	const registry = new VeneerRegistry(document)
-	const plugin: PluginInterface<VeneerForm> = createVeneerFormPlugin(() => model, {
+	const plugin: PluginInterface<VeneerFormInterface> = createVeneerFormPlugin(() => model, {
 		binding: { on: { render: () => registry.component(plugin, host)?.destroy() } },
 	})
 	const adapter = plugin.create(host, registry)

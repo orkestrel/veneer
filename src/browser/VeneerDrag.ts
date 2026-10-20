@@ -11,7 +11,7 @@ import type {
 	VeneerDragOutcome,
 	VeneerDragDescribeHandler,
 } from './types.js'
-import { attempt } from '@orkestrel/contract'
+import { attempt, isInstance } from '@orkestrel/contract'
 import { bindEventMap, emitEvent, describeDragMove } from './helpers.js'
 import { VENEER_DRAG_DEFAULTS, VENEER_DRAG_EVENTS, VENEER_DRAG_SLOP } from './constants.js'
 import { computeScroll, findSlot, readDragKeys, isDisabled } from './helpers.js'
@@ -19,7 +19,7 @@ import { computeScroll, findSlot, readDragKeys, isDisabled } from './helpers.js'
 /** Owns a list's native drag session, cancelable moves, and position announcement. */
 export class VeneerDrag implements VeneerDragInterface {
 	#element: HTMLElement
-	#context: ComponentContext<VeneerDrag>
+	#context: ComponentContext<VeneerDragInterface>
 	#commit: VeneerDragCommitHandler | undefined
 	#selection: VeneerDragSelectionHandler | undefined
 	#session: VeneerDragSession | undefined
@@ -62,7 +62,7 @@ export class VeneerDrag implements VeneerDragInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<VeneerDrag>,
+		context: ComponentContext<VeneerDragInterface>,
 		options: VeneerDragOptions = VENEER_DRAG_DEFAULTS,
 	) {
 		this.#element = element
@@ -270,7 +270,9 @@ export class VeneerDrag implements VeneerDragInterface {
 						...(this.#selection ? { selection: this.#selection } : {}),
 						describe: this.#describe,
 					}))
-		return peer && peer.#commit === this.#commit && peer.#context.admits(this.#element)
+		return isInstance(peer, VeneerDrag) &&
+			peer.#commit === this.#commit &&
+			peer.#context.admits(this.#element)
 			? peer
 			: undefined
 	}

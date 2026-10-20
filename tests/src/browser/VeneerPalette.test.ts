@@ -1,6 +1,10 @@
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../dist/src/styles/index.css?raw'
-import type { VeneerPaletteEventMap, VeneerPaletteInterface } from '@src/browser'
+import type {
+	VeneerPaletteEventMap,
+	VeneerPaletteInterface,
+	VeneerRegistryInterface,
+} from '@src/browser'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import { adoptSheet, createKeyboardEvent, releaseTouch, tapTouch } from '@orkestrel/test/browser'
 import {
@@ -16,10 +20,16 @@ import {
 	createVeneerPalette,
 	createVeneerPalettePlugin,
 	createVeneer,
+	buildPlugin,
 } from '@src/browser'
 import { userEvent } from 'vitest/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { COMPONENT_WAIT, readListboxOptions, renderPaletteFixture } from '../../setupBrowser.js'
+import {
+	COMPONENT_WAIT,
+	readListboxOptions,
+	renderPaletteFixture,
+	recordWindowErrors,
+} from '../../setupBrowser.js'
 
 const sheets: Array<{ release(): void }> = []
 beforeAll(() => {
@@ -30,6 +40,78 @@ afterAll(() => {
 })
 
 describe('Palette', () => {
+	it('unwinds a failed scoped palette after acquiring its modal and permits a fresh shortcut claim', () => {
+		const fixture = renderPaletteFixture()
+		const failure = new Error('Palette options failed')
+		const errors = createRecorder<readonly [unknown]>()
+		const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
+		const plugin = createVeneerPalettePlugin({
+			key: 'k',
+			get describe(): never {
+				throw failure
+			},
+		})
+		const scope = createVeneer(fixture.root, { plugins: [plugin] })
+		const registry = new VeneerRegistry(document)
+		try {
+			expect(errors.calls).toEqual([[failure]])
+			expect(registry.component(plugin, fixture.host)).toBeUndefined()
+			expect(registry.component(createBootstrapModalPlugin(), fixture.host)).toBeUndefined()
+			expect(fixture.host.querySelector('output')).toBeNull()
+			expect(fixture.input.hasAttribute('role')).toBe(false)
+			const replacement = createVeneerPalette(fixture.host, { key: 'k' })
+			scope.destroy()
+			expect(replacement.destroyed).toBe(false)
+			expect(replacement.modal.destroyed).toBe(false)
+			replacement.destroy()
+		} finally {
+			scope.destroy()
+			registry.component(plugin, fixture.host)?.destroy()
+			stop()
+			fixture.root.remove()
+		}
+	})
+	it.each([false, true])(
+		'tracks a modal through the scope while preserving creator ownership: borrowed=%s',
+		(borrowed) => {
+			const fixture = renderPaletteFixture()
+			const incumbent = borrowed ? createBootstrapModal(fixture.host) : undefined
+			const registries = createRecorder<readonly [VeneerRegistryInterface]>()
+			const palettePlugin = createVeneerPalettePlugin()
+			const plugin = buildPlugin({
+				name: palettePlugin.name,
+				is: palettePlugin.is,
+				create: (element, _context, registry) => {
+					registries.handler(registry)
+					return palettePlugin.create(element, registry)
+				},
+				boot: { selector: '.modal[data-vn-palette]' },
+			})
+			const scope = createVeneer(fixture.root, { plugins: [plugin] })
+			const plain = new VeneerRegistry(document)
+			const palette = requireValue(plain.component(plugin, fixture.host))
+			try {
+				const registry = requireValue(registries.calls[0]?.[0])
+				expect(registry.component(createBootstrapModalPlugin(), fixture.host)).toBe(palette.modal)
+				expect(palette.modal === incumbent).toBe(borrowed)
+				registry.context(plugin).release(palette)
+				scope.destroy()
+				expect(palette.destroyed).toBe(false)
+				expect(palette.modal.destroyed).toBe(!borrowed)
+				palette.destroy()
+				expect(fixture.input.hasAttribute('role')).toBe(false)
+				expect(incumbent?.destroyed).toBe(borrowed ? false : undefined)
+				expect(() => plugin.create(fixture.host, registry)).toThrow(
+					expect.objectContaining({ code: 'VENEER_DESTROYED' }),
+				)
+			} finally {
+				scope.destroy()
+				palette.destroy()
+				incumbent?.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
 	it('falls back to the physical letter code on a non-Latin keyboard layout', () => {
 		const fixture = renderPaletteFixture()
 		const palette = createVeneerPalette(fixture.host, { key: 'k' })

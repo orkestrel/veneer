@@ -22,7 +22,7 @@ import { BootstrapTrap } from './BootstrapTrap.js'
 /**
  * Composes panel dismissal, responsive hiding, focus, and document compensation.
  * @example
- * const panel = createOffcanvas(element)
+ * const panel = createBootstrapOffcanvas(element)
  * panel.show()
  */
 export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {

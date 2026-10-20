@@ -55,6 +55,140 @@ import { describe, expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('engine contexts and routing', () => {
+	it('removes released live components from scope ownership and preserves their replacements', () => {
+		const host = build('button', { attributes: { 'data-notice': '' } })
+		document.body.append(host)
+		const contexts = createRecorder<readonly [ComponentContext<BootstrapButton>]>()
+		const plugin = buildPlugin({
+			name: 'button',
+			is: createBootstrapButtonPlugin().is,
+			create: (element, context) => {
+				contexts.handler(context)
+				return new BootstrapButton(element, context)
+			},
+			boot: { selector: '[data-notice]' },
+		})
+		const scope = createVeneer(host, { plugins: [plugin] })
+		const plain = new VeneerRegistry(document)
+		const component = requireValue(plain.component(plugin, host))
+		const context = requireValue(contexts.calls[0]?.[0])
+		context.release(component)
+		const replacement = createBootstrapButton(host)
+		try {
+			context.release(component)
+			scope.destroy()
+			expect(component.destroyed).toBe(false)
+			expect(replacement.destroyed).toBe(false)
+			expect(plain.component(plugin, host)).toBe(replacement)
+			component.destroy()
+			expect(plain.component(plugin, host)).toBe(replacement)
+			replacement.toggle()
+			expect(host.getAttribute('aria-pressed')).toBe('true')
+		} finally {
+			scope.destroy()
+			component.destroy()
+			replacement.destroy()
+			host.remove()
+		}
+	})
+	it.each([false, true])(
+		'skips a composed child already destroyed and continues after a parent throws: child first=%s',
+		(first) => {
+			const host = build('button', { attributes: { 'data-notice': '' } })
+			document.body.append(host)
+			const calls = createRecorder<readonly [string]>()
+			const captured = createRecorder<readonly [VeneerRegistryInterface]>()
+			const child = buildEnginePlugin({
+				name: 'child',
+				create: (element) => {
+					const lifetime = buildComponentLifetime(element)
+					return {
+						element,
+						get destroyed() {
+							return lifetime.destroyed
+						},
+						destroy() {
+							calls.handler('child')
+							lifetime.destroy()
+						},
+					}
+				},
+			})
+			const parent = buildEnginePlugin({
+				create: (element, _context, registry) => {
+					captured.handler(registry)
+					if (first) child.plugin.create(element, registry)
+					const lifetime = buildComponentLifetime(element)
+					return {
+						element,
+						get destroyed() {
+							return lifetime.destroyed
+						},
+						destroy() {
+							calls.handler('parent')
+							lifetime.destroy()
+							registry.component(child.plugin, element)?.destroy()
+							throw new Error('Parent cleanup failed')
+						},
+					}
+				},
+			})
+			const scope = createVeneer(host, { plugins: [parent.plugin] })
+			const plain = new VeneerRegistry(document)
+			try {
+				host.dispatchEvent(new Event('mechanics-route', { bubbles: true }))
+				const registry = requireValue(captured.calls[0]?.[0])
+				if (!first) child.plugin.create(host, registry)
+				const sibling = createBootstrapButtonPlugin().create(host, registry)
+				expect(() => scope.destroy()).toThrow(expect.objectContaining({ code: 'VENEER_DESTROY' }))
+				expect(calls.calls).toEqual(first ? [['child'], ['parent']] : [['parent'], ['child']])
+				expect(sibling.destroyed).toBe(true)
+				expect(plain.component(parent.plugin, host)).toBeUndefined()
+				expect(plain.component(child.plugin, host)).toBeUndefined()
+				expect(() => createBootstrapButtonPlugin().create(host, registry)).toThrow(
+					expect.objectContaining({ code: 'VENEER_DESTROYED' }),
+				)
+				const independent = createBootstrapButton(host)
+				expect(independent.destroyed).toBe(false)
+				independent.destroy()
+			} finally {
+				scope.destroy()
+				host.remove()
+			}
+		},
+	)
+	it('releases a parent registration when destroy throws before destroying its lifetime', () => {
+		const host = build('button', { attributes: { 'data-notice': '' } })
+		document.body.append(host)
+		const lifetime = buildComponentLifetime(host)
+		const parent = buildEnginePlugin({
+			create: (element) => ({
+				element,
+				get destroyed() {
+					return lifetime.destroyed
+				},
+				destroy() {
+					throw new Error('Parent cleanup failed before lifetime destruction')
+				},
+			}),
+		})
+		const scope = createVeneer(host, { plugins: [parent.plugin] })
+		const plain = new VeneerRegistry(document)
+		try {
+			host.dispatchEvent(new Event('mechanics-route', { bubbles: true }))
+			const component = requireValue(plain.component(parent.plugin, host))
+			expect(component.destroyed).toBe(false)
+			expect(() => scope.destroy()).toThrow(expect.objectContaining({ code: 'VENEER_DESTROY' }))
+			expect(component.destroyed).toBe(false)
+			expect(plain.component(parent.plugin, host)).toBeUndefined()
+		} finally {
+			const retained = plain.component(parent.plugin, host)
+			if (retained) plain.context(parent.plugin).release(retained)
+			lifetime.destroy()
+			scope.destroy()
+			host.remove()
+		}
+	})
 	it.each([false, true])('stops clearing after a handler destroys its scope: %s', (destroyed) => {
 		const host = build('button')
 		document.body.append(host)

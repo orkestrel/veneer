@@ -1004,7 +1004,7 @@ describe('source browser consumer', () => {
 	it('keeps the explicit Bootstrap collection and drops it from a bare scope', async () => {
 		const factories = JSON.stringify(join(ROOT, 'src/browser/index.ts').replaceAll('\\', '/'))
 		const bundles: string[] = []
-		for (const factory of ['createBootstrapPlugins', 'createModal', 'createVeneer']) {
+		for (const factory of ['createBootstrapPlugins', 'createBootstrapModal', 'createVeneer']) {
 			const entry = join(SCRATCH, `${factory}.js`)
 			writeFileSync(entry, `import { ${factory} } from ${factories}\nconsole.log(${factory})\n`)
 			const result = await build({
@@ -1039,22 +1039,22 @@ describe('source browser consumer', () => {
 			'Toast',
 			'Tooltip',
 		])
-			expect.soft(collection).toContain(`function create${name}Plugin(`)
+			expect.soft(collection).toContain(`function createBootstrap${name}Plugin(`)
 		expect.soft(collection).toContain('function createBootstrapPlugins(')
 		expect(veneer).toContain('function createVeneer(')
 		expect(veneer).not.toContain('function createBootstrapPlugins(')
-		expect.soft(modal).toContain('function createModalPlugin(')
+		expect.soft(modal).toContain('function createBootstrapModalPlugin(')
 		for (const name of [
-			'Alert',
-			'Button',
-			'Carousel',
-			'Collapse',
-			'Dropdown',
-			'Offcanvas',
-			'Tip',
-			'Scrollspy',
-			'Tab',
-			'Toast',
+			'BootstrapAlert',
+			'BootstrapButton',
+			'BootstrapCarousel',
+			'BootstrapCollapse',
+			'BootstrapDropdown',
+			'BootstrapOffcanvas',
+			'BootstrapTip',
+			'BootstrapScrollspy',
+			'BootstrapTab',
+			'BootstrapToast',
 		]) {
 			const declaration = new RegExp(
 				'\\b(?:class\\s+' + name + '\\b|' + name + '\\s*=\\s*class\\b)',
@@ -1065,7 +1065,10 @@ describe('source browser consumer', () => {
 			expect.soft(veneer, name + ' excluded from bare scope').not.toMatch(declaration)
 		}
 		expect
-			.soft(modal.includes('function createTooltipPlugin('), 'createModal keeps the tooltip plugin')
+			.soft(
+				modal.includes('function createBootstrapTooltipPlugin('),
+				'createModal keeps the tooltip plugin',
+			)
 			.toBe(false)
 		expect
 			.soft(modal.includes('function createBootstrapPlugins('), 'createModal keeps the collection')
@@ -1112,7 +1115,7 @@ describe('installed package consumer', () => {
 			'Toast',
 			'Tooltip',
 		])
-			expect(code.includes(`function create${family}Plugin(`)).toBe(false)
+			expect(code.includes(`function createBootstrap${family}Plugin(`)).toBe(false)
 	})
 	it('drops the registry a packed consumer does not import', async (context) => {
 		const stage = requireStage(context)

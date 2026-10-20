@@ -429,7 +429,7 @@ export type Scope = 'session' | 'device'
  * @example
  * ```ts
  * const run: ExampleRun = {
- * 	name: 'createModal',
+ * 	name: 'createBootstrapModal',
  * 	label: 'Modal',
  * 	source: 'veneer',
  * 	role: 'The card editor dialog.',
@@ -464,7 +464,7 @@ export interface ExampleRun {
  * 	icon: 'kanban',
  * 	scope: 'session',
  * 	note: 'Changes last until you leave this page.',
- * 	runs: [{ name: 'createModal', label: 'Modal', source: 'veneer', role: 'The card editor dialog.' }],
+ * 	runs: [{ name: 'createBootstrapModal', label: 'Modal', source: 'veneer', role: 'The card editor dialog.' }],
  * 	links: ['modal'],
  * }
  * ```

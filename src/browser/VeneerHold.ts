@@ -9,7 +9,7 @@ import type {
 /**
  * Restores single-valued DOM slots when their last owner releases them.
  * @example
- * const hold = new Hold()
+ * const hold = new VeneerHold()
  * hold.classes.acquire(element, 'show')
  * element.classList.add('show')
  * hold.release()

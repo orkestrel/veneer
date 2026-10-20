@@ -4,7 +4,7 @@ import { findFocusable, isDisabled, isVisible } from '../helpers.js'
 /**
  * Wraps document focus through the visible enabled descendants of a container.
  * @example
- * const trap = new Trap(document.body)
+ * const trap = new BootstrapTrap(document.body)
  * trap.activate()
  * trap.destroy()
  */

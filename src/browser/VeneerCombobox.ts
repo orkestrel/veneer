@@ -32,7 +32,7 @@ import { VeneerListbox } from './VeneerListbox.js'
 /**
  * Owns a searchable select: the options of a borrowed native select rendered into a popup listbox, the commit into the select, and the refusal of text that matches no option.
  * @example
- * const combobox = createCombobox(host)
+ * const combobox = createVeneerCombobox(host)
  * combobox.show()
  * combobox.destroy()
  */
@@ -41,7 +41,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	static #serial = 0
 	#element: HTMLElement
 	#control: HTMLSelectElement
-	#context: ComponentContext<VeneerCombobox>
+	#context: ComponentContext<VeneerComboboxInterface>
 	#anatomy: VeneerListboxAnatomy
 	#message: string
 	#lifetime = new AbortController()
@@ -70,7 +70,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<VeneerCombobox>,
+		context: ComponentContext<VeneerComboboxInterface>,
 		options: VeneerComboboxOptions = {},
 	) {
 		if (!element.hasAttribute('data-vn-combobox'))

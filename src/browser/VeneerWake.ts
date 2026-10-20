@@ -6,7 +6,7 @@ import { VENEER_WAKE_DEFAULTS, VENEER_WAKE_EVENTS } from './constants.js'
 /** Owns a host's screen wake lock, retained intent, and visibility lifetime. */
 export class VeneerWake implements VeneerWakeInterface {
 	#element: HTMLElement
-	#context: ComponentContext<VeneerWake>
+	#context: ComponentContext<VeneerWakeInterface>
 	#lifetime = new AbortController()
 	#unbind: () => void
 	#sentinel: WakeLockSentinel | undefined
@@ -21,7 +21,7 @@ export class VeneerWake implements VeneerWakeInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<VeneerWake>,
+		context: ComponentContext<VeneerWakeInterface>,
 		options: VeneerWakeOptions = VENEER_WAKE_DEFAULTS,
 	) {
 		this.#element = element

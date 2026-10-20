@@ -100,7 +100,17 @@ The round follows `orkestrel-polish` and closes when every one of these holds:
      - Every new proof failed first and now passes, and every named file matches or beats its baseline.
      - B1 recurs. B2 failed in the baseline and passed in the final run, so it is intermittent.
      - The gates pass.
-   - **Lane 2 is running round 3:** custom public types and the consumers.
+   - **Lane 2, round 3, implemented units 4 and 5** (`tmp/units/engine-scope-2-report.md`).
+     - All 18 custom plugins return their interface, with typed contexts and no casts. Drag narrows its peers.
+     - The type proofs failed first and now pass, and a planted incompatible registration is refused.
+     - The emitted runtime is identical apart from Drag's narrowing. All 15 application consumers compile unchanged.
+     - The final runs did not happen: it stopped on a policy failure, the sweep's word "easier", which `99ca15e` fixed.
+   - **A rename regression.** The new baselines exposed string literals naming old exports, which the prefix rename (`87b5323`) left untouched:
+     - Tagger's barrel-key check, `createTags`;
+     - the Showcase provenance badges, about 40 factory names and the `overlay-focus` mismatch;
+     - possibly the Reference wake case.
+
+     The scan finds 173 exact hits, 106 of them in `app/browser/constants.ts`. The fix lane, `engine-prefix-strings`, runs on Astra and classifies each hit as rename or keep. Lane 2's final runs follow it.
      - Round 1 stopped on the Orchestrator's own scope error in the brief.
      - Round 2 stopped on the B3 baseline.
    - **The engine-logic comparison is ruled** (the user, 2026-10-20). The research ran on Grok 4.7 and covers all 51 collections and the 684-card snippets library; Astra ran the comparison. The report is `.orkestrel/veneer/uicookies-engines.md`, and the raw evidence is in `.orkestrel/veneer/uicookies-logic/`.
@@ -117,6 +127,11 @@ The round follows `orkestrel-polish` and closes when every one of these holds:
        - C12, grid drag (S12).
      - **Declined:** C13 to C18, which are domain transport and undo, overlay replacement and tours, wizard and document-tab and treegrid stores, window, media, and clock engines, dual range and date picker (still behind the deferred-scope authorization), and decorative motion.
      - New gaps take 71 onward under D4. The ROADMAP write-up runs on Astra.
+   - **The permission drift has its root cause** (2026-10-20, `tmp/units/permission-drift-report.md`).
+     - Scaffold's vendored `configs/browsers.ts` returns empty options when the managed browser equals the pinned one. Playwright then launches `chromium-headless-shell`, which answers every permission with ASK.
+     - With `PLAYWRIGHT_EXECUTABLE_PATH` pointed at the full `chromium-1248` executable, B1, B3 (the whole Copier file), and B4 (the Reference wake case) all pass.
+     - The fix was requested for scaffold 0.0.104 in its `PARALLEL.md` § B, with the instrument's wrong root as § I. The interim override is memory `full-chromium-override`. ROADMAP rows T01, T03, and T04 are updated.
+     - The engine-scope finals were CLEAN against their baselines: Tagger was fixed by the string fix, and `plugins.test.ts` reads 86 passed.
    - **The browser drift (B1 and B3).**
      - The managed Playwright browser moved to Chromium 156 (`chromium-1248`, installed 2026-10-19 22:28). The last green `test:src` ran on Chromium 153.
      - Permission grants for wake lock (B1) and the clipboard (B3: 7 `VeneerCopier.test.ts` cases, `writeText` denied, paste empty) no longer take effect.

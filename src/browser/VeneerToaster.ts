@@ -15,7 +15,7 @@ import { TOASTER_ATTRIBUTES } from '../core/constants.js'
 /** Owns a bounded toast stack, shared timer holds, and persistent live channels. */
 export class VeneerToaster implements VeneerToasterInterface {
 	#element: HTMLElement
-	#context: ComponentContext<VeneerToaster>
+	#context: ComponentContext<VeneerToasterInterface>
 	#toasts: ComponentContext<BootstrapToast>
 	#options: VeneerToasterOptions
 	#limit: number
@@ -24,7 +24,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 	#clones = new WeakSet<HTMLElement>()
 	#hold = new VeneerHold()
 	#lifetime = new AbortController()
-	#observer: MutationObserver
+	#observer: MutationObserver | undefined
 	#overlays: MutationObserver | undefined
 	#output: HTMLOutputElement
 	#alert: HTMLElement
@@ -33,7 +33,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 	#hover = false
 	#focus = false
 	#draining = false
-	#unbind: () => void
+	#unbind: (() => void) | undefined
 
 	/** Mounts live channels and adopts direct toast children.
 	 * @param element - Stack host carrying data-vn-toaster.
@@ -44,7 +44,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<VeneerToaster>,
+		context: ComponentContext<VeneerToasterInterface>,
 		toasts: ComponentContext<BootstrapToast>,
 		options: VeneerToasterOptions = {},
 	) {
@@ -73,40 +73,41 @@ export class VeneerToaster implements VeneerToasterInterface {
 			region.classList.add('visually-hidden')
 			region.setAttribute('aria-atomic', 'true')
 		}
-		context.own(this)
-		this.#unbind = bindEventMap(element, VENEER_TOASTER_EVENTS, options.on)
-		this.#hold.attributes.acquire(element, TOASTER_ATTRIBUTES.count)
-		element.append(this.#output, this.#alert)
-		const settings = { signal: this.#lifetime.signal }
-		for (const name of ['mouseover', 'mouseout', 'focusin', 'focusout'])
-			element.addEventListener(name, (event) => this.#interact(event), settings)
-		element.addEventListener('shown.bs.toast', (event) => this.#shown(event), settings)
-		element.addEventListener(
-			'hidden.bs.toast',
-			(event) => {
-				if (event.target instanceof realm.HTMLElement) this.#release(event.target)
-			},
-			settings,
-		)
-		this.#focus = element.contains(document.activeElement)
-		this.#hover = element.matches(':hover')
-		this.#observer = new realm.MutationObserver((records) => {
-			for (const record of records)
-				for (const node of record.removedNodes)
-					if (node instanceof realm.HTMLElement && !this.#entries.has(node)) this.#seen.delete(node)
-			this.#reconcile()
-		})
-		this.#observer.observe(element, { childList: true })
-		if (options.overlay ?? element.hasAttribute('data-vn-overlay')) {
-			this.#overlays = new realm.MutationObserver(() => this.#refresh())
-			this.#overlays.observe(document.documentElement, {
-				attributes: true,
-				attributeFilter: ['aria-modal'],
-				childList: true,
-				subtree: true,
-			})
-		}
 		try {
+			context.own(this)
+			this.#unbind = bindEventMap(element, VENEER_TOASTER_EVENTS, options.on)
+			this.#hold.attributes.acquire(element, TOASTER_ATTRIBUTES.count)
+			element.append(this.#output, this.#alert)
+			const settings = { signal: this.#lifetime.signal }
+			for (const name of ['mouseover', 'mouseout', 'focusin', 'focusout'])
+				element.addEventListener(name, (event) => this.#interact(event), settings)
+			element.addEventListener('shown.bs.toast', (event) => this.#shown(event), settings)
+			element.addEventListener(
+				'hidden.bs.toast',
+				(event) => {
+					if (event.target instanceof realm.HTMLElement) this.#release(event.target)
+				},
+				settings,
+			)
+			this.#focus = element.contains(document.activeElement)
+			this.#hover = element.matches(':hover')
+			this.#observer = new realm.MutationObserver((records) => {
+				for (const record of records)
+					for (const node of record.removedNodes)
+						if (node instanceof realm.HTMLElement && !this.#entries.has(node))
+							this.#seen.delete(node)
+				this.#reconcile()
+			})
+			this.#observer.observe(element, { childList: true })
+			if (options.overlay ?? element.hasAttribute('data-vn-overlay')) {
+				this.#overlays = new realm.MutationObserver(() => this.#refresh())
+				this.#overlays.observe(document.documentElement, {
+					attributes: true,
+					attributeFilter: ['aria-modal'],
+					childList: true,
+					subtree: true,
+				})
+			}
 			this.#reconcile()
 		} catch (error) {
 			this.destroy()
@@ -164,7 +165,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
-		this.#observer.disconnect()
+		this.#observer?.disconnect()
 		this.#overlays?.disconnect()
 		for (const timer of this.#speaking.values()) window.clearTimeout(timer)
 		this.#speaking.clear()
@@ -179,7 +180,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 		this.#output.remove()
 		this.#alert.remove()
 		this.#hold.release()
-		this.#unbind()
+		this.#unbind?.()
 		this.#context.release(this)
 	}
 

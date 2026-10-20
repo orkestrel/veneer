@@ -34,7 +34,7 @@
 								<th scope="row"><code>--copy</code></th>
 								<td>
 									<a href="#clipboard-copy">Clipboard copy</a>,
-									<code class="text-nowrap">createCopierPlugin</code>
+									<code class="text-nowrap">createVeneerCopierPlugin</code>
 								</td>
 								<td>
 									Any element; a field gives its value and any other element its trimmed text.
@@ -45,7 +45,7 @@
 								<th scope="row"><code>--fullscreen</code></th>
 								<td>
 									<a href="#fullscreen-toggle">Fullscreen</a>,
-									<code class="text-nowrap">createFullscreenPlugin</code>
+									<code class="text-nowrap">createVeneerFullscreenPlugin</code>
 								</td>
 								<td>The element to show full screen; a second press exits.</td>
 								<td>The press does nothing and no enter event fires.</td>
@@ -54,7 +54,7 @@
 								<th scope="row"><code>--wake</code></th>
 								<td>
 									<a href="#keep-screen-on">Wake lock</a>,
-									<code class="text-nowrap">createWakePlugin</code>
+									<code class="text-nowrap">createVeneerWakePlugin</code>
 								</td>
 								<td>The element that holds the wake lock; a second press releases it.</td>
 								<td>The press does nothing and no acquire event fires.</td>
@@ -63,8 +63,8 @@
 								<th scope="row"><code>--clear</code></th>
 								<td>
 									<a href="#clear-command">Clear button</a>,
-									<code class="text-nowrap">createAutocompletePlugin</code> and
-									<code class="text-nowrap">createComboboxPlugin</code>
+									<code class="text-nowrap">createVeneerAutocompletePlugin</code> and
+									<code class="text-nowrap">createVeneerComboboxPlugin</code>
 								</td>
 								<td>
 									An autocomplete or combobox field, or a plain text or search field that is neither
@@ -76,7 +76,7 @@
 								<th scope="row"><code>--follow</code></th>
 								<td>
 									<a href="#follow-log">Log tail</a>,
-									<code class="text-nowrap">createFollowPlugin</code>
+									<code class="text-nowrap">createVeneerFollowPlugin</code>
 								</td>
 								<td>
 									A log marked <code>data-vn-follow</code>; the press jumps to its newest entry.
@@ -90,7 +90,7 @@
 								</th>
 								<td>
 									<a href="#sortable-list">Sortable list</a>,
-									<code class="text-nowrap">createDragPlugin</code>
+									<code class="text-nowrap">createVeneerDragPlugin</code>
 								</td>
 								<td>
 									A list marked <code>data-vn-drag</code> that holds the button's item; the item
@@ -102,7 +102,7 @@
 								<th scope="row"><code>--backward</code>, <code>--forward</code></th>
 								<td>
 									<a href="#sortable-list">Sortable list</a>,
-									<code class="text-nowrap">createDragPlugin</code>
+									<code class="text-nowrap">createVeneerDragPlugin</code>
 								</td>
 								<td>
 									A list of a named group; the item moves to the group's previous or next list.

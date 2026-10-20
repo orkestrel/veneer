@@ -1,7 +1,36 @@
+import type { TableInterface } from '@orkestrel/table'
+import type {
+	PluginInterface,
+	VeneerAutocompleteInterface,
+	VeneerComboboxInterface,
+	VeneerConfirmInterface,
+	VeneerCopierInterface,
+	VeneerDragInterface,
+	VeneerFollowInterface,
+	VeneerFormInterface,
+	VeneerFullscreenEventMap,
+	VeneerFullscreenInterface,
+	VeneerIntakeInterface,
+	VeneerPaletteInterface,
+	VeneerResizerInterface,
+	VeneerSplitterInterface,
+	VeneerTableInterface,
+	VeneerTaggerInterface,
+	VeneerTimeInterface,
+	VeneerToasterInterface,
+	VeneerTreeInterface,
+	VeneerWakeEventMap,
+	VeneerWakeInterface,
+	createVeneerFollowPlugin,
+	createVeneerIntakePlugin,
+	createVeneerResizerPlugin,
+	createVeneerSplitterPlugin,
+	createVeneerTaggerPlugin,
+	createVeneerToasterPlugin,
+	createVeneerTreePlugin,
+} from '@src/browser'
 import { FormError } from '@orkestrel/form'
 import { createAdapterFormDocument, createAdapterTableDocument } from '../../setupBrowser.js'
-import type { TableInterface } from '@orkestrel/table'
-import type { VeneerFullscreenEventMap, VeneerWakeEventMap } from '@src/browser'
 import {
 	BOOTSTRAP_PLUGIN_SITES,
 	DRAG_COMMAND_CASES,
@@ -78,7 +107,7 @@ import {
 	createVeneerPalettePlugin,
 	createVeneerComboboxPlugin,
 } from '@src/browser'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import stylesheet from '../../../dist/src/bootstrap/index.css?raw'
 
@@ -2696,4 +2725,77 @@ it('boots marked palette hosts over their modals and reports a second shortcut c
 		window.removeEventListener('error', listener, { capture: true })
 		root.remove()
 	}
+})
+
+it('exposes each custom plugin through its public engine interface', () => {
+	expectTypeOf<ReturnType<typeof createVeneerAutocompletePlugin>>().toEqualTypeOf<
+		PluginInterface<VeneerAutocompleteInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createVeneerComboboxPlugin>>().toEqualTypeOf<
+		PluginInterface<VeneerComboboxInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createVeneerConfirmPlugin>>().toEqualTypeOf<
+		PluginInterface<VeneerConfirmInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createVeneerCopierPlugin>>().toEqualTypeOf<
+		PluginInterface<VeneerCopierInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createVeneerDragPlugin>>().toEqualTypeOf<
+		PluginInterface<VeneerDragInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createVeneerFollowPlugin>>().toEqualTypeOf<
+		PluginInterface<VeneerFollowInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createVeneerFormPlugin>>().toEqualTypeOf<
+		PluginInterface<VeneerFormInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createVeneerFullscreenPlugin>>().toEqualTypeOf<
+		PluginInterface<VeneerFullscreenInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createVeneerIntakePlugin>>().toEqualTypeOf<
+		PluginInterface<VeneerIntakeInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createVeneerPalettePlugin>>().toEqualTypeOf<
+		PluginInterface<VeneerPaletteInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createVeneerResizerPlugin>>().toEqualTypeOf<
+		PluginInterface<VeneerResizerInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createVeneerSplitterPlugin>>().toEqualTypeOf<
+		PluginInterface<VeneerSplitterInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createVeneerTablePlugin>>().toEqualTypeOf<
+		PluginInterface<VeneerTableInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createVeneerTaggerPlugin>>().toEqualTypeOf<
+		PluginInterface<VeneerTaggerInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createVeneerTimePlugin>>().toEqualTypeOf<
+		PluginInterface<VeneerTimeInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createVeneerToasterPlugin>>().toEqualTypeOf<
+		PluginInterface<VeneerToasterInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createVeneerTreePlugin>>().toEqualTypeOf<
+		PluginInterface<VeneerTreeInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createVeneerWakePlugin>>().toEqualTypeOf<
+		PluginInterface<VeneerWakeInterface>
+	>()
+})
+
+it('infers interface lookup and refuses incompatible registration types', () => {
+	const registry = new VeneerRegistry(document)
+	const plugin = createVeneerConfirmPlugin()
+	const context = registry.context(plugin)
+	const host = document.createElement('button')
+	const component = registry.component(plugin, host)
+	expectTypeOf(plugin.create).returns.toEqualTypeOf<VeneerConfirmInterface>()
+	expectTypeOf(component).toEqualTypeOf<VeneerConfirmInterface | undefined>()
+	expectTypeOf(context.component).returns.toEqualTypeOf<VeneerConfirmInterface | undefined>()
+	expectTypeOf(context.own).parameter(0).toEqualTypeOf<VeneerConfirmInterface>()
+	expectTypeOf(context.release).parameter(0).toEqualTypeOf<VeneerConfirmInterface>()
+	expectTypeOf<VeneerCopierInterface>().not.toMatchTypeOf<Parameters<typeof context.own>[0]>()
+	expectTypeOf<VeneerCopierInterface>().not.toMatchTypeOf<Parameters<typeof context.release>[0]>()
+	expect(component).toBeUndefined()
 })

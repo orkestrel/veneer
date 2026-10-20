@@ -149,7 +149,7 @@ export function buildPlugin<T extends ComponentInterface>(
 		name: input.name,
 		is: input.is,
 		create: (element: HTMLElement, registry: VeneerRegistryInterface) =>
-			create(element, registry.context(plugin)),
+			create(element, registry.context(plugin), registry),
 		routes: Object.freeze(
 			(input.routes ?? []).map(
 				({ event: name, selector, gate, prevent, restricted, hosts: resolve, execute }) =>
@@ -1044,7 +1044,7 @@ export function emitEvent(
  * @param previous - Open overlay of the same plugin to hide first, when one exists.
  * @param deferred - If `true`, arms the focus restoration only after a show event nobody prevented, as Bootstrap's modal does; if `false`, arms it at once, as Bootstrap's offcanvas does.
  * @example
- * activateOverlay(modal, trigger, MODAL_EVENTS, undefined, true)
+ * activateOverlay(modal, trigger, BOOTSTRAP_MODAL_EVENTS, undefined, true)
  */
 export function activateOverlay(
 	component: BootstrapModalInterface | BootstrapOffcanvasInterface,
@@ -1634,7 +1634,7 @@ export function buildButtonLabel(button: Element, word: string): readonly Node[]
  * @param hold - Owner that restores the authored `style` attribute, or its absence, on release.
  * @example
  * const button = document.createElement('button')
- * holdWidth(button, new Hold())
+ * holdWidth(button, new VeneerHold())
  */
 export function holdWidth(element: HTMLElement, hold: VeneerHoldInterface): void {
 	const width = element.getBoundingClientRect().width
@@ -1746,7 +1746,7 @@ export function findSlot(input: VeneerDragSlotInput): VeneerDragSlotResult | und
 /**
  * Computes one auto-scroll step from a pointer's depth into a container's edge zones.
  * @param input - The container's visible rectangle and the pointer.
- * @returns The step along each axis. It grows with the depth into an edge zone up to `DRAG_SCROLL.step` and is 0 outside both zones of that axis. A pointer beyond an edge takes the full step, and an axis shorter than two zones splits its extent between them.
+ * @returns The step along each axis. It grows with the depth into an edge zone up to `VENEER_DRAG_SCROLL.step` and is 0 outside both zones of that axis. A pointer beyond an edge takes the full step, and an axis shorter than two zones splits its extent between them.
  * @example
  * computeScroll({
  *   box: { top: 0, left: 0, width: 300, height: 400 },

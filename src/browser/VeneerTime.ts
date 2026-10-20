@@ -6,7 +6,7 @@ import { VENEER_TIME_DEFAULTS, VENEER_TIME_EVENTS } from './constants.js'
 /** Owns a host's relative text, boundary timeout, and visibility lifetime. */
 export class VeneerTime implements VeneerTimeInterface {
 	#element: HTMLElement
-	#context: ComponentContext<VeneerTime>
+	#context: ComponentContext<VeneerTimeInterface>
 	#lifetime = new AbortController()
 	#unbind: () => void
 	#timeout: number | undefined
@@ -21,7 +21,7 @@ export class VeneerTime implements VeneerTimeInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<VeneerTime>,
+		context: ComponentContext<VeneerTimeInterface>,
 		options: VeneerTimeOptions = VENEER_TIME_DEFAULTS,
 	) {
 		this.#element = element

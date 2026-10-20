@@ -9,8 +9,8 @@ import { VeneerError } from '@src/core'
 /**
  * Shares component identity and factory configuration across views of one document.
  * @example
- * const registry = new Registry(document)
- * registry.component(createModalPlugin(), element)
+ * const registry = new VeneerRegistry(document)
+ * registry.component(createBootstrapModalPlugin(), element)
  */
 export class VeneerRegistry implements VeneerRegistryInterface {
 	static #registries = new WeakMap<Document, Map<HTMLElement, Map<string, ComponentInterface>>>()
@@ -61,6 +61,11 @@ export class VeneerRegistry implements VeneerRegistryInterface {
 				if (!plugin.is(component))
 					throw new VeneerError('REGISTRY_COMPONENT', 'The plugin rejects this component', {
 						plugin: plugin.name,
+					})
+				if (component.element.ownerDocument !== this.#document)
+					throw new VeneerError('REGISTRY_COMPONENT', 'The component belongs to another document', {
+						plugin: plugin.name,
+						element: component.element,
 					})
 				if (component.destroyed) return
 				const entries =

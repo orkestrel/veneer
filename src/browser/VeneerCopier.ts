@@ -23,7 +23,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 	static #labels = new Map<HTMLButtonElement, readonly Node[]>()
 	static #holders = new Map<HTMLButtonElement, ReadonlySet<VeneerCopier>>()
 	#element: HTMLElement
-	#context: ComponentContext<VeneerCopier>
+	#context: ComponentContext<VeneerCopierInterface>
 	#lifetime = new AbortController()
 	#unbind: () => void
 	#options: VeneerCopierOptions
@@ -40,7 +40,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<VeneerCopier>,
+		context: ComponentContext<VeneerCopierInterface>,
 		options: VeneerCopierOptions = VENEER_COPIER_DEFAULTS,
 	) {
 		this.#element = element

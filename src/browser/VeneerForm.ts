@@ -21,7 +21,7 @@ import {
 export class VeneerForm implements VeneerFormInterface {
 	readonly #element: HTMLFormElement
 	readonly #document: FormInterface
-	readonly #context: ComponentContext<VeneerForm>
+	readonly #context: ComponentContext<VeneerFormInterface>
 	readonly #options: VeneerFormOptions
 	readonly #lifetime = new AbortController()
 	readonly #classes = new Map<Element, VeneerClassState>()
@@ -39,7 +39,7 @@ export class VeneerForm implements VeneerFormInterface {
 	constructor(
 		element: HTMLFormElement,
 		document: FormInterface,
-		context: ComponentContext<VeneerForm>,
+		context: ComponentContext<VeneerFormInterface>,
 		options: VeneerFormOptions = VENEER_FORM_DEFAULTS,
 	) {
 		this.#element = element

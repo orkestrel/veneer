@@ -78,31 +78,31 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 		note: 'Sample shipments for this page session. Nothing is sent.',
 		runs: Object.freeze([
 			Object.freeze({
-				name: 'createOffcanvas',
+				name: 'createBootstrapOffcanvas',
 				label: 'Offcanvas',
 				source: 'veneer',
 				role: 'The Views drawer.',
 			}),
 			Object.freeze({
-				name: 'createTab',
+				name: 'createBootstrapTab',
 				label: 'Tab',
 				source: 'veneer',
 				role: 'The dispatch views.',
 			}),
 			Object.freeze({
-				name: 'createTooltipPlugin',
+				name: 'createBootstrapTooltipPlugin',
 				label: 'Tooltip',
 				source: 'veneer',
 				role: 'The metric explanations.',
 			}),
 			Object.freeze({
-				name: 'createDropdownPlugin',
+				name: 'createBootstrapDropdownPlugin',
 				label: 'Dropdown',
 				source: 'veneer',
 				role: 'Shipment actions and destinations.',
 			}),
 			Object.freeze({
-				name: 'createToaster',
+				name: 'createVeneerToaster',
 				label: 'Toaster',
 				source: 'veneer',
 				role: 'Delivery receipts and Undo.',
@@ -114,7 +114,7 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 				role: 'The shipment table controls.',
 			}),
 			Object.freeze({
-				name: 'createResizer',
+				name: 'createVeneerResizer',
 				label: 'Column widths',
 				source: 'veneer',
 				role: 'The shipment columns you widen and narrow from their headers.',
@@ -126,13 +126,13 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 				role: 'Shipment filtering, selection, sorting, and paging.',
 			}),
 			Object.freeze({
-				name: 'createTime',
+				name: 'createVeneerTime',
 				label: 'Relative time',
 				source: 'veneer',
 				role: 'The activity timestamps.',
 			}),
 			Object.freeze({
-				name: 'createCopierPlugin',
+				name: 'createVeneerCopierPlugin',
 				label: 'Copy',
 				source: 'veneer',
 				role: 'Tracking numbers on the clipboard.',
@@ -159,31 +159,31 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 		note: 'Sample messages for this page session. Nothing is sent or received.',
 		runs: Object.freeze([
 			Object.freeze({
-				name: 'createOffcanvas',
+				name: 'createBootstrapOffcanvas',
 				label: 'Offcanvas',
 				source: 'veneer',
 				role: 'Folders and the message reader.',
 			}),
 			Object.freeze({
-				name: 'createDropdownPlugin',
+				name: 'createBootstrapDropdownPlugin',
 				label: 'Dropdown',
 				source: 'veneer',
 				role: 'Message actions.',
 			}),
 			Object.freeze({
-				name: 'createModal',
+				name: 'createBootstrapModal',
 				label: 'Modal',
 				source: 'veneer',
 				role: 'The compose dialog.',
 			}),
 			Object.freeze({
-				name: 'createTags',
+				name: 'createVeneerTagger',
 				label: 'Tags',
 				source: 'veneer',
 				role: 'The recipient chips and suggestions.',
 			}),
 			Object.freeze({
-				name: 'createToaster',
+				name: 'createVeneerToaster',
 				label: 'Toaster',
 				source: 'veneer',
 				role: 'Archive and Sent receipts.',
@@ -201,13 +201,13 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 				role: 'Compose validation.',
 			}),
 			Object.freeze({
-				name: 'createTime',
+				name: 'createVeneerTime',
 				label: 'Relative time',
 				source: 'veneer',
 				role: 'The message timestamps.',
 			}),
 			Object.freeze({
-				name: 'createCopierPlugin',
+				name: 'createVeneerCopierPlugin',
 				label: 'Copy',
 				source: 'veneer',
 				role: 'Tracking numbers on the clipboard.',
@@ -248,7 +248,7 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 				role: 'The account table controls.',
 			}),
 			Object.freeze({
-				name: 'createResizer',
+				name: 'createVeneerResizer',
 				label: 'Column widths',
 				source: 'veneer',
 				role: 'The account columns you widen and narrow from their headers.',
@@ -266,31 +266,31 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 				role: 'Account validation.',
 			}),
 			Object.freeze({
-				name: 'createOffcanvas',
+				name: 'createBootstrapOffcanvas',
 				label: 'Offcanvas',
 				source: 'veneer',
 				role: 'Account details.',
 			}),
 			Object.freeze({
-				name: 'createTab',
+				name: 'createBootstrapTab',
 				label: 'Tab',
 				source: 'veneer',
 				role: 'Overview, contacts, and activity.',
 			}),
 			Object.freeze({
-				name: 'createModal',
+				name: 'createBootstrapModal',
 				label: 'Modal',
 				source: 'veneer',
 				role: 'The account editor.',
 			}),
 			Object.freeze({
-				name: 'createToaster',
+				name: 'createVeneerToaster',
 				label: 'Toaster',
 				source: 'veneer',
 				role: 'Saved account receipts.',
 			}),
 			Object.freeze({
-				name: 'createTime',
+				name: 'createVeneerTime',
 				label: 'Relative time',
 				source: 'veneer',
 				role: 'The account activity timestamps.',
@@ -317,25 +317,25 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 		note: 'Sample product copy. Contact requests stay on this page.',
 		runs: Object.freeze([
 			Object.freeze({
-				name: 'createCollapsePlugin',
+				name: 'createBootstrapCollapsePlugin',
 				label: 'Collapse',
 				source: 'veneer',
 				role: 'The menu and questions.',
 			}),
 			Object.freeze({
-				name: 'createCarouselPlugin',
+				name: 'createBootstrapCarouselPlugin',
 				label: 'Carousel',
 				source: 'veneer',
 				role: 'The sample customer quotes.',
 			}),
 			Object.freeze({
-				name: 'createPopoverPlugin',
+				name: 'createBootstrapPopoverPlugin',
 				label: 'Popover',
 				source: 'veneer',
 				role: 'Plan terms.',
 			}),
 			Object.freeze({
-				name: 'createModal',
+				name: 'createBootstrapModal',
 				label: 'Modal',
 				source: 'veneer',
 				role: 'The contact dialog.',
@@ -374,13 +374,13 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 		note: 'Use the sample account on this page. No password leaves this page.',
 		runs: Object.freeze([
 			Object.freeze({
-				name: 'createTabPlugin',
+				name: 'createBootstrapTabPlugin',
 				label: 'Tab',
 				source: 'veneer',
 				role: 'Sign in and Create account.',
 			}),
 			Object.freeze({
-				name: 'createButtonPlugin',
+				name: 'createBootstrapButtonPlugin',
 				label: 'Button',
 				source: 'veneer',
 				role: 'Password visibility.',
@@ -417,31 +417,31 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 		note: 'Sample article. Copy buttons write to your clipboard only.',
 		runs: Object.freeze([
 			Object.freeze({
-				name: 'createScrollspy',
+				name: 'createBootstrapScrollspy',
 				label: 'Scrollspy',
 				source: 'veneer',
 				role: 'The article contents.',
 			}),
 			Object.freeze({
-				name: 'createPopoverPlugin',
+				name: 'createBootstrapPopoverPlugin',
 				label: 'Popover',
 				source: 'veneer',
 				role: 'The footnotes.',
 			}),
 			Object.freeze({
-				name: 'createTimePlugin',
+				name: 'createVeneerTimePlugin',
 				label: 'Relative time',
 				source: 'veneer',
 				role: 'The publication timestamp.',
 			}),
 			Object.freeze({
-				name: 'createCopierPlugin',
+				name: 'createVeneerCopierPlugin',
 				label: 'Copy',
 				source: 'veneer',
 				role: 'The snippet and article link.',
 			}),
 			Object.freeze({
-				name: 'createFullscreenPlugin',
+				name: 'createVeneerFullscreenPlugin',
 				label: 'Fullscreen',
 				source: 'veneer',
 				role: 'The carrier event figure.',
@@ -1661,13 +1661,13 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 		note: 'Changes last until you leave this page.',
 		runs: Object.freeze([
 			Object.freeze({
-				name: 'createDrag',
+				name: 'createVeneerDrag',
 				label: 'Drag',
 				source: 'veneer',
 				role: 'Grouped movement by pointer, Alt + arrow keys, and move buttons.',
 			}),
 			Object.freeze({
-				name: 'createModal',
+				name: 'createBootstrapModal',
 				label: 'Modal',
 				source: 'veneer',
 				role: 'The card editor dialog.',
@@ -1717,7 +1717,7 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 				role: 'Binds the table, its sort buttons, its selection, and its opening details.',
 			}),
 			Object.freeze({
-				name: 'createResizer',
+				name: 'createVeneerResizer',
 				label: 'Column widths',
 				source: 'veneer',
 				role: 'The record columns you widen and narrow from their headers.',
@@ -1760,7 +1760,7 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 				role: 'Binds the table, its sort buttons, and its pager.',
 			}),
 			Object.freeze({
-				name: 'createResizer',
+				name: 'createVeneerResizer',
 				label: 'Column widths',
 				source: 'veneer',
 				role: 'The price columns you widen and narrow from their headers.',
@@ -1772,7 +1772,7 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 				role: 'The saved prices, with search, sort, and paging.',
 			}),
 			Object.freeze({
-				name: 'createConfirm',
+				name: 'createVeneerConfirm',
 				label: 'Second press',
 				source: 'veneer',
 				role: 'Asks for a second press before Discard or Reset drops changes.',
@@ -1791,13 +1791,13 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 		note: 'Files stay on this page. Nothing is uploaded.',
 		runs: Object.freeze([
 			Object.freeze({
-				name: 'createIntake',
+				name: 'createVeneerIntake',
 				label: 'File checks',
 				source: 'veneer',
 				role: 'Checks chosen and dropped files before any are added.',
 			}),
 			Object.freeze({
-				name: 'createSplitter',
+				name: 'createVeneerSplitter',
 				label: 'Resizable panes',
 				source: 'veneer',
 				role: 'Resizes and collapses the panes by pointer and keyboard.',
@@ -1828,7 +1828,7 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 				role: 'The draft and its last saved text.',
 			}),
 			Object.freeze({
-				name: 'createModal',
+				name: 'createBootstrapModal',
 				label: 'Modal',
 				source: 'veneer',
 				role: 'New, rename, and remove dialogs.',

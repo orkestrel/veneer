@@ -28,7 +28,7 @@ export interface VeneerTreeInterface extends ComponentInterface {
 }
 
 /** Configures navigation tree event hooks. */
-export interface NavigationTreeOptions {
+export interface VeneerTreeOptions {
 	/** Supplies request, load, and error hooks; request is cancelable. */
 	readonly on?: ComponentHooks<VeneerTreeEventMap>
 }
@@ -92,7 +92,7 @@ export type SlideDirection = 'left' | 'right'
  *
  * @example
  * ```ts
- * const ride: CarouselRide = 'load'
+ * const ride: BootstrapCarouselRide = 'load'
  * ```
  */
 export type BootstrapCarouselRide = false | 'interaction' | 'load'
@@ -132,7 +132,7 @@ export type FloatingPlacement =
  *
  * @example
  * ```ts
- * const display: DropdownDisplay = 'static'
+ * const display: BootstrapDropdownDisplay = 'static'
  * ```
  */
 export type BootstrapDropdownDisplay = 'dynamic' | 'static'
@@ -145,7 +145,7 @@ export type BootstrapDropdownDisplay = 'dynamic' | 'static'
  *
  * @example
  * ```ts
- * const reference: DropdownReference = 'parent'
+ * const reference: BootstrapDropdownReference = 'parent'
  * ```
  */
 export type BootstrapDropdownReference = 'toggle' | 'parent'
@@ -267,7 +267,7 @@ export interface ComponentEvent<TDetail = null> extends CustomEvent<TDetail> {
  * @typeParam TMap - The entity's event map, keyed by one-word hook names.
  * @example
  * ```ts
- * const hooks: ComponentHooks<ModalEventMap> = { hide: (event) => event.preventDefault() }
+ * const hooks: ComponentHooks<BootstrapModalEventMap> = { hide: (event) => event.preventDefault() }
  * ```
  */
 export type ComponentHooks<TMap> = {
@@ -279,7 +279,7 @@ export type ComponentHooks<TMap> = {
  *
  * @example
  * ```ts
- * type Close = AlertEventMap['close']
+ * type Close = BootstrapAlertEventMap['close']
  * ```
  */
 export interface BootstrapAlertEventMap {
@@ -297,7 +297,7 @@ export interface BootstrapAlertEventMap {
  *
  * @example
  * ```ts
- * type Toggle = ButtonEventMap['toggle']
+ * type Toggle = BootstrapButtonEventMap['toggle']
  * ```
  */
 export interface BootstrapButtonEventMap {
@@ -310,7 +310,7 @@ export interface BootstrapButtonEventMap {
  *
  * @example
  * ```ts
- * type Slide = CarouselEventMap['slide']
+ * type Slide = BootstrapCarouselEventMap['slide']
  * ```
  */
 export interface BootstrapCarouselEventMap {
@@ -325,7 +325,7 @@ export interface BootstrapCarouselEventMap {
  *
  * @example
  * ```ts
- * type Show = CollapseEventMap['show']
+ * type Show = BootstrapCollapseEventMap['show']
  * ```
  */
 export interface BootstrapCollapseEventMap {
@@ -344,7 +344,7 @@ export interface BootstrapCollapseEventMap {
  *
  * @example
  * ```ts
- * type Hide = DropdownEventMap['hide']
+ * type Hide = BootstrapDropdownEventMap['hide']
  * ```
  */
 export interface BootstrapDropdownEventMap {
@@ -363,7 +363,7 @@ export interface BootstrapDropdownEventMap {
  *
  * @example
  * ```ts
- * type Prevent = ModalEventMap['prevent']
+ * type Prevent = BootstrapModalEventMap['prevent']
  * ```
  */
 export interface BootstrapModalEventMap {
@@ -384,7 +384,7 @@ export interface BootstrapModalEventMap {
  *
  * @example
  * ```ts
- * type Show = OffcanvasEventMap['show']
+ * type Show = BootstrapOffcanvasEventMap['show']
  * ```
  */
 export interface BootstrapOffcanvasEventMap {
@@ -405,7 +405,7 @@ export interface BootstrapOffcanvasEventMap {
  *
  * @example
  * ```ts
- * type Insert = PopoverEventMap['insert']
+ * type Insert = BootstrapPopoverEventMap['insert']
  * ```
  */
 export interface BootstrapPopoverEventMap {
@@ -426,7 +426,7 @@ export interface BootstrapPopoverEventMap {
  *
  * @example
  * ```ts
- * type Activate = ScrollspyEventMap['activate']
+ * type Activate = BootstrapScrollspyEventMap['activate']
  * ```
  */
 export interface BootstrapScrollspyEventMap {
@@ -439,7 +439,7 @@ export interface BootstrapScrollspyEventMap {
  *
  * @example
  * ```ts
- * type Show = TabEventMap['show']
+ * type Show = BootstrapTabEventMap['show']
  * ```
  */
 export interface BootstrapTabEventMap {
@@ -458,7 +458,7 @@ export interface BootstrapTabEventMap {
  *
  * @example
  * ```ts
- * type Close = ToastEventMap['close']
+ * type Close = BootstrapToastEventMap['close']
  * ```
  */
 export interface BootstrapToastEventMap {
@@ -477,7 +477,7 @@ export interface BootstrapToastEventMap {
  *
  * @example
  * ```ts
- * type Insert = TooltipEventMap['insert']
+ * type Insert = BootstrapTooltipEventMap['insert']
  * ```
  */
 export interface BootstrapTooltipEventMap {
@@ -542,7 +542,7 @@ export interface VeneerInterface {
  *
  * @example
  * ```ts
- * function dismiss(alert: AlertInterface): void {
+ * function dismiss(alert: BootstrapAlertInterface): void {
  * 	if (alert.visible) alert.close()
  * }
  * ```
@@ -561,7 +561,7 @@ export interface BootstrapAlertInterface extends ComponentInterface {
  *
  * @example
  * ```ts
- * function press(button: ButtonInterface): void {
+ * function press(button: BootstrapButtonInterface): void {
  * 	if (!button.active) button.toggle()
  * }
  * ```
@@ -578,7 +578,7 @@ export interface BootstrapButtonInterface extends ComponentInterface {
  *
  * @example
  * ```ts
- * function rewind(carousel: CarouselInterface): void {
+ * function rewind(carousel: BootstrapCarouselInterface): void {
  * 	if (carousel.index !== 0) carousel.select(0)
  * }
  * ```
@@ -613,7 +613,7 @@ export interface BootstrapCarouselInterface extends ComponentInterface {
  *
  * @example
  * ```ts
- * function expand(collapse: CollapseInterface): void {
+ * function expand(collapse: BootstrapCollapseInterface): void {
  * 	if (!collapse.visible) collapse.show()
  * }
  * ```
@@ -636,7 +636,7 @@ export interface BootstrapCollapseInterface extends ComponentInterface {
  *
  * @example
  * ```ts
- * function reveal(dropdown: DropdownInterface): void {
+ * function reveal(dropdown: BootstrapDropdownInterface): void {
  * 	if (!dropdown.visible) dropdown.show()
  * }
  * ```
@@ -668,7 +668,7 @@ export interface BootstrapDropdownInterface extends ComponentInterface {
  *
  * @example
  * ```ts
- * function open(modal: ModalInterface, opener: HTMLElement): void {
+ * function open(modal: BootstrapModalInterface, opener: HTMLElement): void {
  * 	if (modal.phase === 'hidden') modal.show(opener)
  * }
  * ```
@@ -703,7 +703,7 @@ export interface BootstrapModalInterface extends ComponentInterface {
  *
  * @example
  * ```ts
- * function open(offcanvas: OffcanvasInterface, opener: HTMLElement): void {
+ * function open(offcanvas: BootstrapOffcanvasInterface, opener: HTMLElement): void {
  * 	if (offcanvas.phase === 'hidden') offcanvas.show(opener)
  * }
  * ```
@@ -739,7 +739,7 @@ export interface BootstrapOffcanvasInterface extends ComponentInterface {
  *
  * @example
  * ```ts
- * function silence(tip: TipInterface): void {
+ * function silence(tip: BootstrapTipInterface): void {
  * 	if (tip.enabled) tip.disable()
  * }
  * ```
@@ -789,7 +789,7 @@ export interface BootstrapTipInterface<
  *
  * @example
  * ```ts
- * const content: TooltipContent = { title: 'Saved to drafts' }
+ * const content: BootstrapTooltipContent = { title: 'Saved to drafts' }
  * ```
  */
 export interface BootstrapTooltipContent {
@@ -802,7 +802,7 @@ export interface BootstrapTooltipContent {
  *
  * @example
  * ```ts
- * const content: PopoverContent = { title: 'Shipping', body: 'Orders leave the warehouse in two days.' }
+ * const content: BootstrapPopoverContent = { title: 'Shipping', body: 'Orders leave the warehouse in two days.' }
  * ```
  */
 export interface BootstrapPopoverContent extends BootstrapTooltipContent {
@@ -815,7 +815,7 @@ export interface BootstrapPopoverContent extends BootstrapTooltipContent {
  *
  * @example
  * ```ts
- * function relabel(tooltip: TooltipInterface): void {
+ * function relabel(tooltip: BootstrapTooltipInterface): void {
  * 	tooltip.write({ title: 'Copied' })
  * }
  * ```
@@ -839,7 +839,7 @@ export interface BootstrapTooltipInterface extends BootstrapTipInterface<'toolti
  *
  * @example
  * ```ts
- * function retitle(popover: PopoverInterface): void {
+ * function retitle(popover: BootstrapPopoverInterface): void {
  * 	popover.write({ title: 'Shipping', body: 'Orders leave the warehouse in two days.' })
  * }
  * ```
@@ -863,7 +863,7 @@ export interface BootstrapPopoverInterface extends BootstrapTipInterface<'popove
  *
  * @example
  * ```ts
- * function readHash(scrollspy: ScrollspyInterface): string | undefined {
+ * function readHash(scrollspy: BootstrapScrollspyInterface): string | undefined {
  * 	return scrollspy.current?.hash
  * }
  * ```
@@ -880,7 +880,7 @@ export interface BootstrapScrollspyInterface extends ComponentInterface {
  *
  * @example
  * ```ts
- * function select(tab: TabInterface): void {
+ * function select(tab: BootstrapTabInterface): void {
  * 	if (!tab.active) tab.show()
  * }
  * ```
@@ -899,7 +899,7 @@ export interface BootstrapTabInterface extends ComponentInterface {
  *
  * @example
  * ```ts
- * function announce(toast: ToastInterface): void {
+ * function announce(toast: BootstrapToastInterface): void {
  * 	if (!toast.visible) toast.show()
  * }
  * ```
@@ -946,7 +946,7 @@ export interface OverlayDismissOptions {
  *
  * @example
  * ```ts
- * const dismiss: DropdownDismissOptions = { inside: false, outside: true }
+ * const dismiss: BootstrapDropdownDismissOptions = { inside: false, outside: true }
  * ```
  */
 export interface BootstrapDropdownDismissOptions {
@@ -969,7 +969,7 @@ export interface BootstrapDropdownDismissOptions {
  *
  * @example
  * ```ts
- * const dismiss: ToastDismissOptions = { automatic: true, delay: 8000 }
+ * const dismiss: BootstrapToastDismissOptions = { automatic: true, delay: 8000 }
  * ```
  */
 export interface BootstrapToastDismissOptions {
@@ -994,7 +994,7 @@ export interface BootstrapToastDismissOptions {
  *
  * @example
  * ```ts
- * const position: DropdownPositionOptions = { reference: 'parent', offset: { skid: 0, distance: 4 } }
+ * const position: BootstrapDropdownPositionOptions = { reference: 'parent', offset: { skid: 0, distance: 4 } }
  * ```
  */
 export interface BootstrapDropdownPositionOptions {
@@ -1035,7 +1035,7 @@ export interface BootstrapDropdownPositionOptions {
  *
  * @example
  * ```ts
- * const position: TipPositionOptions = { side: 'bottom', fallback: ['top'] }
+ * const position: BootstrapTipPositionOptions = { side: 'bottom', fallback: ['top'] }
  * ```
  */
 export interface BootstrapTipPositionOptions {
@@ -1079,7 +1079,7 @@ export interface BootstrapTipPositionOptions {
  *
  * @example
  * ```ts
- * const trigger: TipTriggerOptions = { click: true, hover: false, focus: false }
+ * const trigger: BootstrapTipTriggerOptions = { click: true, hover: false, focus: false }
  * ```
  */
 export interface BootstrapTipTriggerOptions {
@@ -1108,7 +1108,7 @@ export interface BootstrapTipTriggerOptions {
  *
  * @example
  * ```ts
- * const delay: TipDelayOptions = { show: 300, hide: 100 }
+ * const delay: BootstrapTipDelayOptions = { show: 300, hide: 100 }
  * ```
  */
 export interface BootstrapTipDelayOptions {
@@ -1134,7 +1134,7 @@ export interface BootstrapTipDelayOptions {
  *
  * @example
  * ```ts
- * const content: TooltipContentOptions = { title: 'Saved to drafts', class: 'tooltip-wide' }
+ * const content: BootstrapTooltipContentOptions = { title: 'Saved to drafts', class: 'tooltip-wide' }
  * ```
  */
 export interface BootstrapTooltipContentOptions extends BootstrapTooltipContent {
@@ -1163,7 +1163,7 @@ export interface BootstrapTooltipContentOptions extends BootstrapTooltipContent 
  *
  * @example
  * ```ts
- * const content: PopoverContentOptions = { title: 'Shipping', body: 'Orders leave the warehouse in two days.' }
+ * const content: BootstrapPopoverContentOptions = { title: 'Shipping', body: 'Orders leave the warehouse in two days.' }
  * ```
  */
 export interface BootstrapPopoverContentOptions extends BootstrapTooltipContentOptions {
@@ -1183,7 +1183,7 @@ export interface BootstrapPopoverContentOptions extends BootstrapTooltipContentO
  *
  * @example
  * ```ts
- * const sanitize: TipSanitizeOptions = { allowlist: { a: ['href', 'title'], strong: [] } }
+ * const sanitize: BootstrapTipSanitizeOptions = { allowlist: { a: ['href', 'title'], strong: [] } }
  * ```
  */
 export interface BootstrapTipSanitizeOptions {
@@ -1212,7 +1212,7 @@ export interface BootstrapTipSanitizeOptions {
  *
  * @example
  * ```ts
- * const autoplay: CarouselAutoplayOptions = { interval: 4000, ride: 'load', hover: false }
+ * const autoplay: BootstrapCarouselAutoplayOptions = { interval: 4000, ride: 'load', hover: false }
  * ```
  */
 export interface BootstrapCarouselAutoplayOptions {
@@ -1241,7 +1241,7 @@ export interface BootstrapCarouselAutoplayOptions {
  *
  * @example
  * ```ts
- * const intersection: ScrollspyIntersectionOptions = { margin: '0px 0px -40%', threshold: [0.5] }
+ * const intersection: BootstrapScrollspyIntersectionOptions = { margin: '0px 0px -40%', threshold: [0.5] }
  * ```
  */
 export interface BootstrapScrollspyIntersectionOptions {
@@ -1270,7 +1270,7 @@ export interface BootstrapScrollspyIntersectionOptions {
  *
  * @example
  * ```ts
- * const scroll: ScrollspyScrollOptions = { smooth: true }
+ * const scroll: BootstrapScrollspyScrollOptions = { smooth: true }
  * ```
  */
 export interface BootstrapScrollspyScrollOptions {
@@ -1287,7 +1287,7 @@ export interface BootstrapScrollspyScrollOptions {
  *
  * @example
  * ```ts
- * const options: AlertOptions = { on: { remove: (event) => event.type } }
+ * const options: BootstrapAlertOptions = { on: { remove: (event) => event.type } }
  * ```
  */
 export interface BootstrapAlertOptions {
@@ -1300,7 +1300,7 @@ export interface BootstrapAlertOptions {
  *
  * @example
  * ```ts
- * const options: ButtonOptions = { on: { toggle: (event) => event.detail.active } }
+ * const options: BootstrapButtonOptions = { on: { toggle: (event) => event.detail.active } }
  * ```
  */
 export interface BootstrapButtonOptions {
@@ -1316,7 +1316,7 @@ export interface BootstrapButtonOptions {
  *
  * @example
  * ```ts
- * const options: CarouselOptions = { autoplay: { ride: 'load' }, wrap: false }
+ * const options: BootstrapCarouselOptions = { autoplay: { ride: 'load' }, wrap: false }
  * ```
  */
 export interface BootstrapCarouselOptions {
@@ -1352,7 +1352,7 @@ export interface BootstrapCarouselOptions {
  *
  * @example
  * ```ts
- * const options: CollapseOptions = { toggle: false }
+ * const options: BootstrapCollapseOptions = { toggle: false }
  * ```
  */
 export interface BootstrapCollapseOptions {
@@ -1380,7 +1380,7 @@ export interface BootstrapCollapseOptions {
  *
  * @example
  * ```ts
- * const options: DropdownOptions = { dismiss: { inside: false }, position: { display: 'static' } }
+ * const options: BootstrapDropdownOptions = { dismiss: { inside: false }, position: { display: 'static' } }
  * ```
  */
 export interface BootstrapDropdownOptions {
@@ -1421,7 +1421,7 @@ export interface FocusReturnInput {
  *
  * @example
  * ```ts
- * const options: ModalOptions = { dismiss: { backdrop: 'static', escape: false } }
+ * const options: BootstrapModalOptions = { dismiss: { backdrop: 'static', escape: false } }
  * ```
  */
 export interface BootstrapModalOptions {
@@ -1447,7 +1447,7 @@ export interface BootstrapModalOptions {
  *
  * @example
  * ```ts
- * const options: OffcanvasOptions = { scroll: true, dismiss: { backdrop: false } }
+ * const options: BootstrapOffcanvasOptions = { scroll: true, dismiss: { backdrop: false } }
  * ```
  */
 export interface BootstrapOffcanvasOptions {
@@ -1473,7 +1473,7 @@ export interface BootstrapOffcanvasOptions {
  *
  * @example
  * ```ts
- * const options: PopoverOptions = { content: { title: 'Shipping', body: 'Two days.' }, trigger: { focus: true, click: false } }
+ * const options: BootstrapPopoverOptions = { content: { title: 'Shipping', body: 'Two days.' }, trigger: { focus: true, click: false } }
  * ```
  */
 export interface BootstrapPopoverOptions {
@@ -1519,7 +1519,7 @@ export interface BootstrapPopoverOptions {
  *
  * @example
  * ```ts
- * const options: ScrollspyOptions = { scroll: { smooth: true }, intersection: { threshold: [0.5] } }
+ * const options: BootstrapScrollspyOptions = { scroll: { smooth: true }, intersection: { threshold: [0.5] } }
  * ```
  */
 export interface BootstrapScrollspyOptions {
@@ -1548,7 +1548,7 @@ export interface BootstrapScrollspyOptions {
  *
  * @example
  * ```ts
- * const options: TabOptions = { on: { show: (event) => event.preventDefault() } }
+ * const options: BootstrapTabOptions = { on: { show: (event) => event.preventDefault() } }
  * ```
  */
 export interface BootstrapTabOptions {
@@ -1564,7 +1564,7 @@ export interface BootstrapTabOptions {
  *
  * @example
  * ```ts
- * const options: ToastOptions = { dismiss: { delay: 8000 } }
+ * const options: BootstrapToastOptions = { dismiss: { delay: 8000 } }
  * ```
  */
 export interface BootstrapToastOptions {
@@ -1588,7 +1588,7 @@ export interface BootstrapToastOptions {
  *
  * @example
  * ```ts
- * const options: TooltipOptions = { position: { side: 'bottom' }, delay: { show: 300 } }
+ * const options: BootstrapTooltipOptions = { position: { side: 'bottom' }, delay: { show: 300 } }
  * ```
  */
 export interface BootstrapTooltipOptions {
@@ -1671,7 +1671,7 @@ export interface PopperModifierInput {
  *
  * @example
  * ```ts
- * const input: CarouselInput = { interval: 4000, ride: 'carousel', pause: false }
+ * const input: BootstrapCarouselInput = { interval: 4000, ride: 'carousel', pause: false }
  * ```
  */
 export interface BootstrapCarouselInput {
@@ -1721,7 +1721,7 @@ export interface BootstrapCarouselInput {
  *
  * @example
  * ```ts
- * const input: CollapseInput = { parent: '#faq', toggle: false }
+ * const input: BootstrapCollapseInput = { parent: '#faq', toggle: false }
  * ```
  */
 export interface BootstrapCollapseInput {
@@ -1747,7 +1747,7 @@ export interface BootstrapCollapseInput {
  *
  * @example
  * ```ts
- * const input: DropdownInput = { autoClose: 'outside', offset: '0,8' }
+ * const input: BootstrapDropdownInput = { autoClose: 'outside', offset: '0,8' }
  * ```
  */
 export interface BootstrapDropdownInput {
@@ -1799,7 +1799,7 @@ export interface BootstrapDropdownInput {
  *
  * @example
  * ```ts
- * const input: ModalInput = { backdrop: 'static', keyboard: false }
+ * const input: BootstrapModalInput = { backdrop: 'static', keyboard: false }
  * ```
  */
 export interface BootstrapModalInput {
@@ -1833,7 +1833,7 @@ export interface BootstrapModalInput {
  *
  * @example
  * ```ts
- * const input: OffcanvasInput = { scroll: true, backdrop: false }
+ * const input: BootstrapOffcanvasInput = { scroll: true, backdrop: false }
  * ```
  */
 export interface BootstrapOffcanvasInput {
@@ -1867,7 +1867,7 @@ export interface BootstrapOffcanvasInput {
  *
  * @example
  * ```ts
- * const input: ScrollspyInput = { target: '#chapters', smoothScroll: true }
+ * const input: BootstrapScrollspyInput = { target: '#chapters', smoothScroll: true }
  * ```
  */
 export interface BootstrapScrollspyInput {
@@ -1911,7 +1911,7 @@ export interface BootstrapScrollspyInput {
  *
  * @example
  * ```ts
- * const input: ToastInput = { autohide: false }
+ * const input: BootstrapToastInput = { autohide: false }
  * ```
  */
 export interface BootstrapToastInput {
@@ -1943,7 +1943,7 @@ export interface BootstrapToastInput {
  *
  * @example
  * ```ts
- * const input: TooltipInput = { placement: 'bottom', trigger: 'hover', delay: { show: 300, hide: 0 } }
+ * const input: BootstrapTooltipInput = { placement: 'bottom', trigger: 'hover', delay: { show: 300, hide: 0 } }
  * ```
  */
 export interface BootstrapTooltipInput {
@@ -2061,7 +2061,7 @@ export interface BootstrapTooltipInput {
  *
  * @example
  * ```ts
- * const input: PopoverInput = { title: 'Shipping', content: 'Orders leave the warehouse in two days.' }
+ * const input: BootstrapPopoverInput = { title: 'Shipping', content: 'Orders leave the warehouse in two days.' }
  * ```
  */
 export interface BootstrapPopoverInput extends BootstrapTooltipInput {
@@ -2103,7 +2103,7 @@ export interface ComponentContext<T extends ComponentInterface> {
 	 * Registers a live component on its host.
 	 * @param component - Component to register.
 	 * @throws Thrown when a different live component holds the entry: VeneerError with code REGISTRY_CONFLICT.
-	 * @throws Thrown when the plugin guard rejects the component: VeneerError with code REGISTRY_COMPONENT.
+	 * @throws Thrown when the plugin guard rejects the component or its host belongs to another document: VeneerError with code REGISTRY_COMPONENT.
 	 * @throws Thrown when the owning scope is destroyed: VeneerError with code VENEER_DESTROYED. Plain registry contexts remain usable.
 	 */
 	readonly own: (component: T) => void
@@ -2185,8 +2185,12 @@ export interface PluginInput<T extends ComponentInterface> {
 	 * The guard must be total and accept initialized identity when the constructor calls own, before listeners or DOM writes.
 	 */
 	readonly is: Guard<T>
-	/** Creates a component that registers with the supplied context; runs with no receiver. */
-	readonly create: (element: HTMLElement, context: ComponentContext<T>) => T
+	/** Creates a component through its kind context and originating registry; runs with no receiver. */
+	readonly create: (
+		element: HTMLElement,
+		context: ComponentContext<T>,
+		registry: VeneerRegistryInterface,
+	) => T
 	/** Lists routes in dispatch order. Default: none. */
 	readonly routes?: ReadonlyArray<PluginRouteInput<T>>
 	/** Describes initialization after document load. Default: absent. */
@@ -2476,7 +2480,7 @@ export interface BootstrapPlacementInterface {
  * the placement lifetime; update requests another measurement. The owner supplies the requested
  * physical placement after projecting Bootstrap's parent classes, responsive alignment, and RTL.
  * @example
- * const options: PlacementOptions = { reference: trigger, element: menu, placement: 'bottom-start' }
+ * const options: BootstrapPlacementOptions = { reference: trigger, element: menu, placement: 'bottom-start' }
  */
 export interface BootstrapPlacementOptions {
 	/** Names the connected reference whose border box anchors the floating element. */
@@ -2578,7 +2582,7 @@ export interface BootstrapPlacementSnapshot {
  * the end callback. Mouse pointer releases invoke only the end callback unless an earlier
  * gesture left a displacement, as Bootstrap 5.3.8 `util/swipe.js:82-121` specifies.
  * @example
- * const options: SwipeOptions = { left: () => carousel.next() }
+ * const options: BootstrapSwipeOptions = { left: () => carousel.next() }
  */
 export interface BootstrapSwipeOptions {
 	/** Receives a swipe toward the physical left. Default: absent. */
@@ -2596,7 +2600,7 @@ export interface BootstrapSwipeOptions {
  * Destruction removes owned listeners and the
  * pointer-event class when this lifetime added it.
  * @example
- * function releaseSwipe(swipe: SwipeInterface): void { swipe.destroy() }
+ * function releaseSwipe(swipe: BootstrapSwipeInterface): void { swipe.destroy() }
  */
 export interface BootstrapSwipeInterface extends ComponentInterface {
 	/** Removes the owned gesture listeners and the pointer-event class this lifetime added. */
@@ -2637,7 +2641,7 @@ export interface VeneerCopierOptions {
 /**
  * Pairs a button's resting theme variant class with the success class of the same fill.
  * @example
- * const paint: CopierPaint = { rest: 'btn-outline-secondary', success: 'btn-outline-success' }
+ * const paint: VeneerCopierPaint = { rest: 'btn-outline-secondary', success: 'btn-outline-success' }
  */
 export interface VeneerCopierPaint {
 	/** Names the resting variant class. */
@@ -2660,7 +2664,7 @@ export interface VeneerCopierPaint {
  * disarm. The `when` option decides per press whether a resting press arms the button; a press it
  * declines acts at once, and one that throws holds the press back and rethrows.
  * @example
- * function readConfirmation(confirm: ConfirmInterface): boolean { return confirm.armed }
+ * function readConfirmation(confirm: VeneerConfirmInterface): boolean { return confirm.armed }
  */
 export interface VeneerConfirmInterface extends ComponentInterface {
 	/** Returns the gated button. */
@@ -2681,7 +2685,7 @@ export interface VeneerConfirmEventMap {
 
 /** Configures the confirmation label, its window, the initial hooks, and which presses arm. */
 export interface VeneerConfirmOptions {
-	/** Words the armed label for the button. Default: `Confirm`. */
+	/** Words the armed label for the button. Default: `VeneerConfirm`. */
 	readonly describe?: (button: HTMLButtonElement) => string
 	/** Keeps the button armed for this duration in milliseconds. Default: 5000; zero or a value that is not finite keeps it armed until Escape, focus leaving, or the second press. */
 	readonly duration?: number
@@ -2884,8 +2888,8 @@ export interface VeneerToasterInput {
 
 /** Maps stack admission and completed dismissal to host events. */
 export interface VeneerToasterEventMap {
-	readonly admit: CustomEvent<{ readonly toast: HTMLElement }>
-	readonly release: CustomEvent<{ readonly toast: HTMLElement }>
+	readonly admit: ComponentEvent<{ readonly toast: HTMLElement }>
+	readonly release: ComponentEvent<{ readonly toast: HTMLElement }>
 }
 
 /** Configures stack capacity, timers, overlay holding, count wording, and hooks. */
@@ -3322,7 +3326,7 @@ export interface EngineProjection {
  *
  * @example
  * ```ts
- * function readField(anatomy: ListboxAnatomy): HTMLInputElement {
+ * function readField(anatomy: VeneerListboxAnatomy): HTMLInputElement {
  * 	return anatomy.input
  * }
  * ```
@@ -3345,7 +3349,7 @@ export interface VeneerListboxAnatomy {
  *
  * @example
  * ```ts
- * const option: ListboxOption = { value: 'gdansk', label: 'Gdańsk' }
+ * const option: VeneerListboxOption = { value: 'gdansk', label: 'Gdańsk' }
  * ```
  */
 export interface VeneerListboxOption {
@@ -3360,7 +3364,7 @@ export interface VeneerListboxOption {
  *
  * @example
  * ```ts
- * const range: ListboxRange = { start: 0, end: 3 }
+ * const range: VeneerListboxRange = { start: 0, end: 3 }
  * ```
  */
 export interface VeneerListboxRange {
@@ -3378,7 +3382,7 @@ export interface VeneerListboxRange {
  *
  * @example
  * ```ts
- * const folding: ListboxFolding = { text: 'gdansk', offsets: [0, 1, 2, 3, 4, 5, 6] }
+ * const folding: VeneerListboxFolding = { text: 'gdansk', offsets: [0, 1, 2, 3, 4, 5, 6] }
  * ```
  */
 export interface VeneerListboxFolding {
@@ -3393,7 +3397,7 @@ export interface VeneerListboxFolding {
  *
  * @example
  * ```ts
- * function readPick(selection: ListboxSelection): string {
+ * function readPick(selection: VeneerListboxSelection): string {
  * 	return selection.value
  * }
  * ```
@@ -3414,7 +3418,7 @@ export interface VeneerListboxSelection {
  *
  * @example
  * ```ts
- * const select: ListboxSelectHandler = (option) => option.click()
+ * const select: VeneerListboxSelectHandler = (option) => option.click()
  * ```
  */
 export type VeneerListboxSelectHandler = (
@@ -3427,7 +3431,7 @@ export type VeneerListboxSelectHandler = (
  *
  * @example
  * ```ts
- * const describe: ListboxDescribeHandler = (count) => `${count} contacts`
+ * const describe: VeneerListboxDescribeHandler = (count) => `${count} contacts`
  * ```
  */
 export type VeneerListboxDescribeHandler = (count: number, query: string) => string
@@ -3437,7 +3441,7 @@ export type VeneerListboxDescribeHandler = (count: number, query: string) => str
  *
  * @example
  * ```ts
- * const show: ListboxShowHandler = (count, query) => query.trim() !== ''
+ * const show: VeneerListboxShowHandler = (count, query) => query.trim() !== ''
  * ```
  */
 export type VeneerListboxShowHandler = (count: number, query: string) => boolean
@@ -3450,7 +3454,7 @@ export type VeneerListboxShowHandler = (count: number, query: string) => boolean
  *
  * @example
  * ```ts
- * const options: ListboxOptions = { select: (option) => option.click() }
+ * const options: VeneerListboxOptions = { select: (option) => option.click() }
  * ```
  */
 export interface VeneerListboxOptions {
@@ -3469,7 +3473,7 @@ export interface VeneerListboxOptions {
 /** Carries remote suggestion text and the signal that invalidates its response.
  * @example
  * ```ts
- * function canceled(query: ListboxQuery): boolean { return query.signal.aborted }
+ * function canceled(query: VeneerListboxQuery): boolean { return query.signal.aborted }
  * ```
  */
 export interface VeneerListboxQuery {
@@ -3487,7 +3491,7 @@ export interface VeneerListboxQuery {
  *
  * @example
  * ```ts
- * function open(listbox: ListboxInterface): boolean {
+ * function open(listbox: VeneerListboxInterface): boolean {
  * 	return listbox.expanded || listbox.expand()
  * }
  * ```
@@ -3552,7 +3556,7 @@ export interface VeneerListboxInterface extends ComponentInterface {
  *
  * @example
  * ```ts
- * function pick(autocomplete: AutocompleteInterface, option: HTMLElement): boolean {
+ * function pick(autocomplete: VeneerAutocompleteInterface, option: HTMLElement): boolean {
  * 	return autocomplete.select(option)
  * }
  * ```
@@ -3589,7 +3593,7 @@ export interface VeneerAutocompleteInterface extends ComponentInterface {
  *
  * @example
  * ```ts
- * type Select = AutocompleteEventMap['select']
+ * type Select = VeneerAutocompleteEventMap['select']
  * ```
  */
 export interface VeneerAutocompleteEventMap {
@@ -3606,7 +3610,7 @@ export interface VeneerAutocompleteEventMap {
  *
  * @example
  * ```ts
- * const options: AutocompleteOptions = { describe: (count) => `${count} contacts` }
+ * const options: VeneerAutocompleteOptions = { describe: (count) => `${count} contacts` }
  * ```
  */
 export interface VeneerAutocompleteOptions {
@@ -3624,7 +3628,7 @@ export interface VeneerAutocompleteOptions {
  *
  * @example
  * ```ts
- * function open(palette: PaletteInterface): void {
+ * function open(palette: VeneerPaletteInterface): void {
  * 	if (palette.modal.phase === 'hidden') palette.modal.show()
  * }
  * ```
@@ -3651,7 +3655,7 @@ export interface VeneerPaletteInterface extends ComponentInterface {
  *
  * @example
  * ```ts
- * type Select = PaletteEventMap['select']
+ * type Select = VeneerPaletteEventMap['select']
  * ```
  */
 export interface VeneerPaletteEventMap {
@@ -3664,7 +3668,7 @@ export interface VeneerPaletteEventMap {
  *
  * @example
  * ```ts
- * const options: PaletteOptions = { key: 'k' }
+ * const options: VeneerPaletteOptions = { key: 'k' }
  * ```
  */
 export interface VeneerPaletteOptions {
@@ -3684,7 +3688,7 @@ export interface VeneerPaletteOptions {
  *
  * @example
  * ```ts
- * function reset(combobox: ComboboxInterface): string {
+ * function reset(combobox: VeneerComboboxInterface): string {
  * 	combobox.clear()
  * 	return combobox.value
  * }
@@ -3735,7 +3739,7 @@ export interface VeneerComboboxInterface extends ComponentInterface {
  *
  * @example
  * ```ts
- * function readTarget(change: ComboboxChange): string {
+ * function readTarget(change: VeneerComboboxChange): string {
  * 	return change.to?.value ?? ''
  * }
  * ```
@@ -3754,7 +3758,7 @@ export interface VeneerComboboxChange {
  *
  * @example
  * ```ts
- * type Change = ComboboxEventMap['change']
+ * type Change = VeneerComboboxEventMap['change']
  * ```
  */
 export interface VeneerComboboxEventMap {
@@ -3771,7 +3775,7 @@ export interface VeneerComboboxEventMap {
  *
  * @example
  * ```ts
- * const options: ComboboxOptions = { message: 'Choose a port from the list.' }
+ * const options: VeneerComboboxOptions = { message: 'Choose a port from the list.' }
  * ```
  */
 export interface VeneerComboboxOptions {

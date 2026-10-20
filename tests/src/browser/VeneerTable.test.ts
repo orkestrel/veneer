@@ -1,5 +1,10 @@
+import type {
+	VeneerTableEventMap,
+	PluginInterface,
+	VeneerTableInterface,
+	VeneerRegistryInterface,
+} from '@src/browser'
 import { createAdapterTableDocument } from '../../setupBrowser.js'
-import type { VeneerTableEventMap, PluginInterface, VeneerTable } from '@src/browser'
 import { STRING_LIMIT } from '@orkestrel/table'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { render } from '@orkestrel/test/browser'
@@ -10,10 +15,124 @@ import {
 	createVeneerTablePlugin,
 	VeneerRegistry,
 	VENEER_TABLE_EVENTS,
+	buildPlugin,
+	createVeneer,
 } from '@src/browser'
 import { userEvent } from 'vitest/browser'
 import { expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'
+
+it('releases a scoped detail panel early and leaves its caller replacement alive', async () => {
+	const root = render(
+		'<table data-vn-table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>Port</td></tr></tbody></table>',
+	)
+	const host = requireValue(root.querySelector('table'))
+	const model = createAdapterTableDocument(host)
+	const panel = document.createElement('div')
+	panel.className = 'collapse'
+	panel.textContent = 'Port details'
+	const plugin = createVeneerTablePlugin(() => model, {
+		binding: { detail: (row) => requireValue(row.cells[0]).append(panel) },
+	})
+	const scope = createVeneer(root, { plugins: [plugin] })
+	const registry = new VeneerRegistry(document)
+	const collapses = createBootstrapCollapsePlugin()
+	try {
+		const key = requireValue(host.querySelector('[data-table-key]')?.getAttribute('data-table-key'))
+		model.expansion.expand(key)
+		await waitForCondition(
+			'the panel is registered',
+			() => registry.component(collapses, panel) !== undefined,
+		)
+		const collapse = requireValue(registry.component(collapses, panel))
+		model.expansion.clear(key)
+		await waitForCondition('the panel releases early', () => collapse.destroyed)
+		expect(registry.component(collapses, panel)).toBeUndefined()
+		const replacement = createBootstrapCollapse(panel, { toggle: false })
+		scope.destroy()
+		expect(replacement.destroyed).toBe(false)
+		expect(registry.component(collapses, panel)).toBe(replacement)
+		expect(model.destroyed).toBe(false)
+		replacement.destroy()
+	} finally {
+		scope.destroy()
+		registry.component(collapses, panel)?.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it.each([false, true])(
+	'tracks detail panels through the scope while preserving creator ownership: borrowed=%s',
+	async (borrowed) => {
+		const root = render(
+			'<table data-vn-table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>Port</td></tr></tbody></table>',
+		)
+		const host = requireValue(root.querySelector('table'))
+		const model = createAdapterTableDocument(host)
+		const registries = createRecorder<readonly [VeneerRegistryInterface]>()
+		const tablePlugin = createVeneerTablePlugin(() => model, {
+			binding: {
+				detail: (row) => {
+					const cell = requireValue(row.cells[0])
+					if (cell.firstElementChild) return
+					const panel = document.createElement('div')
+					panel.className = 'collapse'
+					panel.textContent = 'Port details'
+					cell.append(panel)
+					if (borrowed) createBootstrapCollapse(panel, { toggle: false })
+				},
+			},
+		})
+		const plugin = buildPlugin({
+			name: tablePlugin.name,
+			is: tablePlugin.is,
+			create: (element, _context, registry) => {
+				registries.handler(registry)
+				return tablePlugin.create(element, registry)
+			},
+			boot: { selector: 'table[data-vn-table]' },
+		})
+		const scope = createVeneer(root, { plugins: [plugin] })
+		const plain = new VeneerRegistry(document)
+		const adapter = requireValue(plain.component(plugin, host))
+		const collapses = createBootstrapCollapsePlugin()
+		try {
+			const key = requireValue(
+				host.querySelector('[data-table-key]')?.getAttribute('data-table-key'),
+			)
+			model.expansion.expand(key)
+			await waitForCondition(
+				'the scoped detail panel exists',
+				() => host.querySelector('.collapse') !== null,
+			)
+			const panel = requireValue(host.querySelector<HTMLElement>('.collapse'))
+			await waitForCondition(
+				'the scoped disclosure is registered',
+				() => plain.component(collapses, panel) !== undefined,
+			)
+			const collapse = requireValue(plain.component(collapses, panel))
+			requireValue(registries.calls[0]?.[0]).context(plugin).release(adapter)
+			scope.destroy()
+			expect(adapter.destroyed).toBe(false)
+			expect(collapse.destroyed).toBe(!borrowed)
+			adapter.destroy()
+			expect(adapter.binding.destroyed).toBe(true)
+			expect(collapse.destroyed).toBe(!borrowed)
+			expect(model.destroyed).toBe(false)
+			model.expansion.clear(key)
+			expect(model.expansion.keys.size).toBe(0)
+			collapse.destroy()
+		} finally {
+			scope.destroy()
+			adapter.destroy()
+			for (const panel of root.querySelectorAll<HTMLElement>('td > div'))
+				plain.component(collapses, panel)?.destroy()
+			model.destroy()
+			root.remove()
+		}
+	},
+)
 
 it('opens a newly expanded detail panel through Collapse, keeps a hidden open row open, and closes a collapsed row back to hidden', async () => {
 	const root = render(
@@ -390,7 +509,7 @@ it('accepts unambiguous spanned metadata and releases reentrant initial native r
 	const host = requireValue(root.querySelector('table'))
 	const model = createAdapterTableDocument(host)
 	const registry = new VeneerRegistry(document)
-	const plugin: PluginInterface<VeneerTable> = createVeneerTablePlugin(() => model, {
+	const plugin: PluginInterface<VeneerTableInterface> = createVeneerTablePlugin(() => model, {
 		binding: { on: { render: () => registry.component(plugin, host)?.destroy() } },
 	})
 	const adapter = plugin.create(host, registry)

@@ -14,6 +14,25 @@ import { build } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 
 describe('document component contexts', () => {
+	it('refuses cross-document registration before changing either document registry', () => {
+		const foreign = document.implementation.createHTMLDocument()
+		const host = foreign.createElement('button')
+		const plugin = createBootstrapButtonPlugin()
+		const registry = new VeneerRegistry(document)
+		const owner = new VeneerRegistry(foreign)
+		const button = new BootstrapButton(host, owner.context(plugin))
+		try {
+			expect(() => registry.context(plugin).own(button)).toThrow(
+				expect.objectContaining({ code: 'REGISTRY_COMPONENT' }),
+			)
+			expect(registry.component(plugin, host)).toBeUndefined()
+			expect(owner.component(plugin, host)).toBe(button)
+			expect(button.destroyed).toBe(false)
+		} finally {
+			registry.context(plugin).release(button)
+			button.destroy()
+		}
+	})
 	it('admits peers only from the registry document', () => {
 		const context = new VeneerRegistry(document).context(createBootstrapButtonPlugin())
 		expect(context.admits(document.createElement('div'))).toBe(true)

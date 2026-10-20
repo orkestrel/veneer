@@ -2741,7 +2741,7 @@ export function readDisabledSpecimen(specimen: (typeof DISABLED_SPECIMENS)[numbe
  * after closing an overlay waits for this to read false, not only for the panel to hide.
  * @example
  * ```ts
- * const lock = new Lock(document)
+ * const lock = new BootstrapLock(document)
  * lock.acquire()
  * isPageLocked() // true
  * ```
@@ -8636,9 +8636,10 @@ export function buildEnginePlugin(input: Partial<PluginInput<ComponentInterface>
 	const plugin = buildPlugin<ComponentInterface>({
 		name: input.name ?? 'notice',
 		is: (value): value is ComponentInterface => isObject(value) && lifetimes.has(value),
-		create(element, registry) {
+		create(element, registry, originating) {
 			creations.handler(element, registry)
-			const component = input.create?.(element, registry) ?? buildComponentLifetime(element)
+			const component =
+				input.create?.(element, registry, originating) ?? buildComponentLifetime(element)
 			lifetimes.add(component)
 			registry.own(component)
 			return component

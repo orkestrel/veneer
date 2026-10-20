@@ -571,7 +571,7 @@ Import the navigation engine from `@orkestrel/veneer/browser`:
 | ------------------------ | --------- | -------------------------------------------------------------------------------- |
 | `VeneerTree`             | class     | Owns flat tree disclosure, roving focus, typeahead, and abortable lazy children. |
 | `VeneerTreeInterface`    | interface | Describes a flat navigation tree and its owned focus and disclosure state.       |
-| `NavigationTreeOptions`  | interface | Configures navigation tree event hooks.                                          |
+| `VeneerTreeOptions`      | interface | Configures navigation tree event hooks.                                          |
 | `VeneerTreeRequest`      | interface | Carries a lazy parent and the lifetime of its child request.                     |
 | `VeneerTreeEventMap`     | interface | Maps lazy child requests and their settled outcomes to DOM notifications.        |
 | `VeneerTreeEntry`        | interface | Carries a validated flat row and its structural parent.                          |
@@ -1116,7 +1116,7 @@ The `BootstrapTip<P>` class implements `BootstrapTipInterface<P>`. Its profile s
 
 A shared host keeps tooltip and popover lifetimes independent. Each profile drives its own panel, events, hooks, and enabled state. Each tip adds its panel ID to the host's description token list and removes only that ID on hide completion or destroy, including when a delayed re-show retains the hidden panel. A refused or throwing renderer also removes the previous panel's ID. Author tokens and the other panel survive. Each placement adds and removes its own anchor name. The native title returns after the last live tip is destroyed. A factory replacement and a scope's teardown affect only the profile they own. Bootstrap refuses a second profile on the host, so this behavior follows Veneer's shared-host contract under the `registry-plugins:tips` departure.
 
-A delegator configures only children that no scope or factory has constructed. For container delegation, compose the document scope with `createBootstrapPlugins()`, then create the delegators through the tip factories. To initialize existing tip hosts at scope boot instead, pass `{ plugins: [...createBootstrapPlugins(), createTooltipPlugin({ boot: true }), createPopoverPlugin({ boot: true })] }`. Later same-named entries replace their earlier entries in place. Reserve a delegated subtree with its own scope before an ancestor with opted-in tip boot initializes children. A host inserted after boot, or a host whose component was destroyed, stays inert until a factory constructs its profile. See `reserves a delegated subtree before document boot` in the [tip proofs](../tests/src/browser/bootstrap/BootstrapTip.test.ts).
+A delegator configures only children that no scope or factory has constructed. For container delegation, compose the document scope with `createBootstrapPlugins()`, then create the delegators through the tip factories. To initialize existing tip hosts at scope boot instead, pass `{ plugins: [...createBootstrapPlugins(), createBootstrapTooltipPlugin({ boot: true }), createBootstrapPopoverPlugin({ boot: true })] }`. Later same-named entries replace their earlier entries in place. Reserve a delegated subtree with its own scope before an ancestor with opted-in tip boot initializes children. A host inserted after boot, or a host whose component was destroyed, stays inert until a factory constructs its profile. See `reserves a delegated subtree before document boot` in the [tip proofs](../tests/src/browser/bootstrap/BootstrapTip.test.ts).
 
 A tip shows only when its configured title (or original native title), or its configured body for a popover, has content. A `write` call replaces the map used by subsequent renders without changing that gate. The first render takes the map whole; later renders merge it into the last rendered map. An omitted slot keeps the template's own content on the first render (empty in the default template) and its last rendered content afterward. See `gates configured content before rendering: $name`, `merges previously rendered slots on a partial write`, and `keeps omitted first-render content from the template: custom=%s` in the [tip proofs](../tests/src/browser/bootstrap/BootstrapTip.test.ts).
 
@@ -1285,6 +1285,35 @@ veneer.destroy()
 ```
 
 The browser factory proofs execute this composition and verify that a click reaches the replacement once.
+
+The `PluginInput.create(element, context, registry)` callback receives the exact registry that
+started construction. Use `context` for the component's own kind and `registry.context(plugin)`
+for a collaborator's kind. A callback that needs only `element` and `context` can omit the
+registry parameter. The plugin helper proofs verify registry identity and cross-kind construction.
+
+Custom plugin factories return `PluginInterface` parameterized by the engine's public interface.
+For example, `createVeneerConfirmPlugin()` returns `PluginInterface<VeneerConfirmInterface>`,
+and the `VeneerConfirm` constructor receives `ComponentContext<VeneerConfirmInterface>`. Registry lookup,
+construction, and registration retain that interface type. Registration still checks the engine's
+class identity. See the [plugin type proofs](../tests/src/browser/plugins.test.ts).
+
+Palette, Table, and Toaster construct Modal, Collapse, and Toast collaborators through that
+registry. A scope tracks the collaborators its composites create. Parent destruction, a detail row leaving the expansion,
+and toast dismissal release owned children early; scope destruction skips children
+already destroyed and continues after a component throws. Palette and Table leave borrowed
+collaborators alive, and Toaster skips an existing Toast controller. Standalone factories keep
+caller ownership. An explicit factory call that replaces a scope-created component owns the
+replacement, while an empty call retains the incumbent's creator. See the
+[scope proofs](../tests/src/browser/Veneer.test.ts),
+[factory proofs](../tests/src/browser/factories.test.ts),
+[Palette proofs](../tests/src/browser/VeneerPalette.test.ts),
+[Table proofs](../tests/src/browser/VeneerTable.test.ts), and
+[Toaster proofs](../tests/src/browser/VeneerToaster.test.ts).
+
+A registry refuses a component whose host belongs to another document before registration.
+This document boundary leaves same-document overlay hosts outside a subtree root available.
+Releasing an instance removes scope ownership and only that instance's registry entry, so a
+replacement keeps its identity. See the [registry proofs](../tests/src/browser/VeneerRegistry.test.ts).
 
 ### Engine departures
 

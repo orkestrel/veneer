@@ -27,7 +27,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 	static #hosts = new WeakMap<EventTarget, VeneerIntake>()
 	#element: HTMLElement
 	#input: HTMLInputElement
-	#context: ComponentContext<VeneerIntake>
+	#context: ComponentContext<VeneerIntakeInterface>
 	#limit: { readonly size?: number; readonly count?: number }
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
@@ -46,7 +46,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 	constructor(
 		element: HTMLElement,
 		input: HTMLInputElement,
-		context: ComponentContext<VeneerIntake>,
+		context: ComponentContext<VeneerIntakeInterface>,
 		options: VeneerIntakeOptions = {},
 	) {
 		const realm = element.ownerDocument.defaultView ?? window

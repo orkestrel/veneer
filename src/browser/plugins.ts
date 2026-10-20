@@ -1,4 +1,22 @@
 import type {
+	VeneerDragInterface,
+	VeneerToasterInterface,
+	VeneerTableInterface,
+	VeneerPaletteInterface,
+	VeneerWakeInterface,
+	VeneerTreeInterface,
+	VeneerTimeInterface,
+	VeneerTaggerInterface,
+	VeneerSplitterInterface,
+	VeneerResizerInterface,
+	VeneerIntakeInterface,
+	VeneerFullscreenInterface,
+	VeneerFormInterface,
+	VeneerFollowInterface,
+	VeneerCopierInterface,
+	VeneerConfirmInterface,
+	VeneerComboboxInterface,
+	VeneerAutocompleteInterface,
 	PluginInterface,
 	VeneerInteraction,
 	BootstrapTipPluginOptions,
@@ -20,7 +38,7 @@ import type {
 	VeneerFollowOptions,
 	VeneerToasterOptions,
 	VeneerTaggerOptions,
-	NavigationTreeOptions,
+	VeneerTreeOptions,
 } from './types.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, TREE_ATTRIBUTES } from '../core/constants.js'
 import { VeneerError, isVeneerError } from '../core/errors.js'
@@ -79,28 +97,22 @@ import { VeneerAutocomplete } from './VeneerAutocomplete.js'
 import { VeneerPalette } from './VeneerPalette.js'
 import { VeneerCombobox } from './VeneerCombobox.js'
 import { VeneerTagger } from './VeneerTagger.js'
-import { VeneerRegistry } from './VeneerRegistry.js'
 import { VeneerToaster } from './VeneerToaster.js'
 
 /** Creates the toast stack plugin without registering components or listeners.
  * @param options - Capacity, timing, wording, and hooks.
  * @returns The frozen stack plugin.
  * @example
- * createToasterPlugin({ overlay: true })
+ * createVeneerToasterPlugin({ overlay: true })
  */
 export function createVeneerToasterPlugin(
 	options: VeneerToasterOptions = {},
-): PluginInterface<VeneerToaster> {
-	return buildPlugin<VeneerToaster>({
+): PluginInterface<VeneerToasterInterface> {
+	return buildPlugin<VeneerToasterInterface>({
 		name: 'toaster',
 		is: (value): value is VeneerToaster => isInstance(value, VeneerToaster),
-		create: (element, context) =>
-			new VeneerToaster(
-				element,
-				context,
-				new VeneerRegistry(element.ownerDocument).context(createBootstrapToastPlugin()),
-				options,
-			),
+		create: (element, context, registry) =>
+			new VeneerToaster(element, context, registry.context(createBootstrapToastPlugin()), options),
 		boot: { selector: '[data-vn-toaster]' },
 	})
 }
@@ -112,12 +124,12 @@ import { VeneerTree } from './VeneerTree.js'
  * @param options - Lazy child event hooks.
  * @returns The frozen tree plugin.
  * @example
- * createVeneer(document, { plugins: [createTreePlugin()] })
+ * createVeneer(document, { plugins: [createVeneerTreePlugin()] })
  */
 export function createVeneerTreePlugin(
-	options: NavigationTreeOptions = {},
-): PluginInterface<VeneerTree> {
-	return buildPlugin<VeneerTree>({
+	options: VeneerTreeOptions = {},
+): PluginInterface<VeneerTreeInterface> {
+	return buildPlugin<VeneerTreeInterface>({
 		name: 'tree',
 		is: (value): value is VeneerTree => isInstance(value, VeneerTree),
 		create: (element, context) => new VeneerTree(element, context, options),
@@ -129,7 +141,7 @@ export function createVeneerTreePlugin(
  * Creates the alert plugin without registering components or listeners.
  * @returns The frozen alert plugin.
  * @example
- * createAlertPlugin()
+ * createBootstrapAlertPlugin()
  */
 export function createBootstrapAlertPlugin(): PluginInterface<BootstrapAlert> {
 	return buildPlugin<BootstrapAlert>({
@@ -152,7 +164,7 @@ export function createBootstrapAlertPlugin(): PluginInterface<BootstrapAlert> {
  * Creates the button plugin without registering components or listeners.
  * @returns The frozen button plugin.
  * @example
- * createButtonPlugin()
+ * createBootstrapButtonPlugin()
  */
 export function createBootstrapButtonPlugin(): PluginInterface<BootstrapButton> {
 	return buildPlugin<BootstrapButton>({
@@ -174,7 +186,7 @@ export function createBootstrapButtonPlugin(): PluginInterface<BootstrapButton> 
  * Creates the carousel plugin without registering components or listeners.
  * @returns The frozen carousel plugin.
  * @example
- * createCarouselPlugin()
+ * createBootstrapCarouselPlugin()
  */
 export function createBootstrapCarouselPlugin(): PluginInterface<BootstrapCarousel> {
 	return buildPlugin<BootstrapCarousel>({
@@ -206,7 +218,7 @@ export function createBootstrapCarouselPlugin(): PluginInterface<BootstrapCarous
  * Creates the collapse plugin without registering components or listeners.
  * @returns The frozen collapse plugin.
  * @example
- * createCollapsePlugin()
+ * createBootstrapCollapsePlugin()
  */
 export function createBootstrapCollapsePlugin(): PluginInterface<BootstrapCollapse> {
 	return buildPlugin<BootstrapCollapse>({
@@ -231,7 +243,7 @@ export function createBootstrapCollapsePlugin(): PluginInterface<BootstrapCollap
  * Creates the dropdown plugin without registering components or listeners.
  * @returns The frozen dropdown plugin.
  * @example
- * createDropdownPlugin()
+ * createBootstrapDropdownPlugin()
  */
 export function createBootstrapDropdownPlugin(): PluginInterface<BootstrapDropdown> {
 	return buildPlugin<BootstrapDropdown>({
@@ -298,7 +310,7 @@ export function createBootstrapDropdownPlugin(): PluginInterface<BootstrapDropdo
  * Creates the modal plugin without registering components or listeners.
  * @returns The frozen modal plugin.
  * @example
- * createModalPlugin()
+ * createBootstrapModalPlugin()
  */
 export function createBootstrapModalPlugin(): PluginInterface<BootstrapModal> {
 	return buildPlugin<BootstrapModal>({
@@ -338,7 +350,7 @@ export function createBootstrapModalPlugin(): PluginInterface<BootstrapModal> {
  * Creates the offcanvas plugin without registering components or listeners.
  * @returns The frozen offcanvas plugin.
  * @example
- * createOffcanvasPlugin()
+ * createBootstrapOffcanvasPlugin()
  */
 export function createBootstrapOffcanvasPlugin(): PluginInterface<BootstrapOffcanvas> {
 	return buildPlugin<BootstrapOffcanvas>({
@@ -386,7 +398,7 @@ export function createBootstrapOffcanvasPlugin(): PluginInterface<BootstrapOffca
  * @param options - Optional boot initialization. Default: false.
  * @returns The frozen popover plugin.
  * @example
- * createPopoverPlugin()
+ * createBootstrapPopoverPlugin()
  */
 export function createBootstrapPopoverPlugin(
 	options: BootstrapTipPluginOptions = {},
@@ -404,7 +416,7 @@ export function createBootstrapPopoverPlugin(
  * Creates the scrollspy plugin without registering components or listeners.
  * @returns The frozen scrollspy plugin.
  * @example
- * createScrollspyPlugin()
+ * createBootstrapScrollspyPlugin()
  */
 export function createBootstrapScrollspyPlugin(): PluginInterface<BootstrapScrollspy> {
 	return buildPlugin<BootstrapScrollspy>({
@@ -420,7 +432,7 @@ export function createBootstrapScrollspyPlugin(): PluginInterface<BootstrapScrol
  * Creates the tab plugin without registering components or listeners.
  * @returns The frozen tab plugin.
  * @example
- * createTabPlugin()
+ * createBootstrapTabPlugin()
  */
 export function createBootstrapTabPlugin(): PluginInterface<BootstrapTab> {
 	return buildPlugin<BootstrapTab>({
@@ -446,7 +458,7 @@ export function createBootstrapTabPlugin(): PluginInterface<BootstrapTab> {
  * Creates the toast plugin without registering components or listeners.
  * @returns The frozen toast plugin.
  * @example
- * createToastPlugin()
+ * createBootstrapToastPlugin()
  */
 export function createBootstrapToastPlugin(): PluginInterface<BootstrapToast> {
 	return buildPlugin<BootstrapToast>({
@@ -470,7 +482,7 @@ export function createBootstrapToastPlugin(): PluginInterface<BootstrapToast> {
  * @param options - Optional boot initialization. Default: false.
  * @returns The frozen tooltip plugin.
  * @example
- * createTooltipPlugin()
+ * createBootstrapTooltipPlugin()
  */
 export function createBootstrapTooltipPlugin(
 	options: BootstrapTipPluginOptions = {},
@@ -516,12 +528,12 @@ export function createBootstrapPlugins(): readonly PluginInterface[] {
  * @returns The frozen copy plugin.
  * @param options - Result and success-label wording, success feedback duration, and initial event hooks.
  * @example
- * createCopierPlugin()
+ * createVeneerCopierPlugin()
  */
 export function createVeneerCopierPlugin(
 	options: VeneerCopierOptions = {},
-): PluginInterface<VeneerCopier> {
-	return buildPlugin<VeneerCopier>({
+): PluginInterface<VeneerCopierInterface> {
+	return buildPlugin<VeneerCopierInterface>({
 		name: 'copier',
 		is: (value): value is VeneerCopier => isInstance(value, VeneerCopier),
 		create: (element, context) => new VeneerCopier(element, context, options),
@@ -552,27 +564,27 @@ export function createVeneerCopierPlugin(
  * @param options - Armed label wording, window, initial hooks, and which presses arm, shared by adopted buttons.
  * @returns The frozen confirmation plugin.
  * @example
- * createConfirmPlugin({ describe: () => 'Remove now' })
+ * createVeneerConfirmPlugin({ describe: () => 'Remove now' })
  */
 export function createVeneerConfirmPlugin(
 	options: VeneerConfirmOptions = VENEER_CONFIRM_DEFAULTS,
-): PluginInterface<VeneerConfirm> {
+): PluginInterface<VeneerConfirmInterface> {
 	const selector = `button[${ATTRIBUTE_NAMES.confirm.host}]`
-	return buildPlugin<VeneerConfirm>({
+	return buildPlugin<VeneerConfirmInterface>({
 		name: 'confirm',
 		is: (value): value is VeneerConfirm => isInstance(value, VeneerConfirm),
 		create: (element, context) => new VeneerConfirm(element, context, options),
 		boot: { selector },
-		routes: ['pointerdown', 'focusin', 'keydown', 'click'].map<PluginRouteInput<VeneerConfirm>>(
-			(event) => ({
-				event,
-				selector,
-				restricted: true,
-				execute: (component, interaction) => {
-					if (interaction.event) component.receive(interaction.event)
-				},
-			}),
-		),
+		routes: ['pointerdown', 'focusin', 'keydown', 'click'].map<
+			PluginRouteInput<VeneerConfirmInterface>
+		>((event) => ({
+			event,
+			selector,
+			restricted: true,
+			execute: (component, interaction) => {
+				if (interaction.event) component.receive(interaction.event)
+			},
+		})),
 	})
 }
 
@@ -581,12 +593,12 @@ export function createVeneerConfirmPlugin(
  * @param options - Initial settled-transition hooks.
  * @returns The frozen following plugin.
  * @example
- * createFollowPlugin()
+ * createVeneerFollowPlugin()
  */
 export function createVeneerFollowPlugin(
 	options: VeneerFollowOptions = {},
-): PluginInterface<VeneerFollow> {
-	return buildPlugin<VeneerFollow>({
+): PluginInterface<VeneerFollowInterface> {
+	return buildPlugin<VeneerFollowInterface>({
 		name: 'follow',
 		is: (value): value is VeneerFollow => isInstance(value, VeneerFollow),
 		create: (element, context) => new VeneerFollow(element, context, options),
@@ -612,12 +624,12 @@ export function createVeneerFollowPlugin(
  * @param options - Shared ownership and hooks for lists booted by this plugin. Default: DOM ownership.
  * @returns The frozen sortable-list plugin.
  * @example
- * createDragPlugin()
+ * createVeneerDragPlugin()
  */
 export function createVeneerDragPlugin(
 	options: VeneerDragOptions = VENEER_DRAG_DEFAULTS,
-): PluginInterface<VeneerDrag> {
-	return buildPlugin<VeneerDrag>({
+): PluginInterface<VeneerDragInterface> {
+	return buildPlugin<VeneerDragInterface>({
 		name: 'drag',
 		is: (value): value is VeneerDrag => isInstance(value, VeneerDrag),
 		create: (element, context) => new VeneerDrag(element, context, options),
@@ -663,7 +675,7 @@ export function createVeneerDragPlugin(
 				'drop',
 				'dragend',
 				'keydown',
-			].map<PluginRouteInput<VeneerDrag>>((event) => ({
+			].map<PluginRouteInput<VeneerDragInterface>>((event) => ({
 				event,
 				selector: ['dragenter', 'dragover', 'dragleave', 'drop'].includes(event)
 					? '[data-vn-drag], [data-vn-drag] > *'
@@ -708,10 +720,10 @@ export function createVeneerDragPlugin(
  * and discovers every bound button in the host document after each change.
  * @returns The frozen fullscreen plugin.
  * @example
- * createFullscreenPlugin()
+ * createVeneerFullscreenPlugin()
  */
-export function createVeneerFullscreenPlugin(): PluginInterface<VeneerFullscreen> {
-	return buildPlugin<VeneerFullscreen>({
+export function createVeneerFullscreenPlugin(): PluginInterface<VeneerFullscreenInterface> {
+	return buildPlugin<VeneerFullscreenInterface>({
 		name: 'fullscreen',
 		is: (value): value is VeneerFullscreen => isInstance(value, VeneerFullscreen),
 		create: (element, context) => new VeneerFullscreen(element, context),
@@ -760,13 +772,13 @@ export function createVeneerFullscreenPlugin(): PluginInterface<VeneerFullscreen
  * @param options - Native binding, departure guard, and DOM hooks.
  * @returns The frozen form presentation plugin.
  * @example
- * createFormPlugin((element) => forms.get(element))
+ * createVeneerFormPlugin((element) => forms.get(element))
  */
 export function createVeneerFormPlugin(
 	resolve: VeneerFormDocumentHandler,
 	options?: VeneerFormOptions,
-): PluginInterface<VeneerForm> {
-	const plugin = buildPlugin<VeneerForm>({
+): PluginInterface<VeneerFormInterface> {
+	const plugin = buildPlugin<VeneerFormInterface>({
 		name: 'form',
 		is: (value): value is VeneerForm => isInstance(value, VeneerForm),
 		create: (element, context) => {
@@ -805,17 +817,17 @@ export function createVeneerFormPlugin(
  * @param options - Native binding and DOM hooks.
  * @returns The frozen table presentation plugin.
  * @example
- * createTablePlugin((element) => tables.get(element))
+ * createVeneerTablePlugin((element) => tables.get(element))
  */
 export function createVeneerTablePlugin(
 	resolve: VeneerTableDocumentHandler,
 	options?: VeneerTableOptions,
-): PluginInterface<VeneerTable> {
+): PluginInterface<VeneerTableInterface> {
 	const collapses = createBootstrapCollapsePlugin()
-	const plugin = buildPlugin<VeneerTable>({
+	const plugin = buildPlugin<VeneerTableInterface>({
 		name: 'table',
 		is: (value): value is VeneerTable => isInstance(value, VeneerTable),
-		create: (element, context) => {
+		create: (element, context, registry) => {
 			const realm = element.ownerDocument.defaultView ?? window
 			if (!(element instanceof realm.HTMLTableElement))
 				throw new VeneerError('REGISTRY_COMPONENT', 'The table host must be a native table')
@@ -823,7 +835,7 @@ export function createVeneerTablePlugin(
 				element,
 				resolve(element),
 				context,
-				new VeneerRegistry(element.ownerDocument).context(collapses),
+				registry.context(collapses),
 				options,
 			)
 		},
@@ -858,10 +870,10 @@ export function createVeneerTablePlugin(
  * Creates the relative-time plugin without registering components or listeners.
  * @returns The frozen relative-time plugin.
  * @example
- * createTimePlugin()
+ * createVeneerTimePlugin()
  */
-export function createVeneerTimePlugin(): PluginInterface<VeneerTime> {
-	return buildPlugin<VeneerTime>({
+export function createVeneerTimePlugin(): PluginInterface<VeneerTimeInterface> {
+	return buildPlugin<VeneerTimeInterface>({
 		name: 'time',
 		is: (value): value is VeneerTime => isInstance(value, VeneerTime),
 		create: (element, context) => new VeneerTime(element, context),
@@ -875,10 +887,10 @@ export function createVeneerTimePlugin(): PluginInterface<VeneerTime> {
  * Routes --wake clicks through commandForElement and preserves native command delivery.
  * @returns The frozen screen wake lock plugin.
  * @example
- * createWakePlugin()
+ * createVeneerWakePlugin()
  */
-export function createVeneerWakePlugin(): PluginInterface<VeneerWake> {
-	return buildPlugin<VeneerWake>({
+export function createVeneerWakePlugin(): PluginInterface<VeneerWakeInterface> {
+	return buildPlugin<VeneerWakeInterface>({
 		name: 'wake',
 		is: (value): value is VeneerWake => isInstance(value, VeneerWake),
 		create: (element, context) => new VeneerWake(element, context),
@@ -922,12 +934,12 @@ export function createVeneerWakePlugin(): PluginInterface<VeneerWake> {
  * @param options - Metadata limits and admission hooks.
  * @returns The frozen intake plugin without registering components or listeners.
  * @example
- * createIntakePlugin({ limit: { count: 5 } })
+ * createVeneerIntakePlugin({ limit: { count: 5 } })
  */
 export function createVeneerIntakePlugin(
 	options: VeneerIntakeOptions = {},
-): PluginInterface<VeneerIntake> {
-	return buildPlugin<VeneerIntake>({
+): PluginInterface<VeneerIntakeInterface> {
+	return buildPlugin<VeneerIntakeInterface>({
 		name: 'intake',
 		is: (value): value is VeneerIntake => isInstance(value, VeneerIntake),
 		create: (element, context) => {
@@ -948,12 +960,12 @@ export function createVeneerIntakePlugin(
  * @param options - Ratio, bounds, axis, collapse, and interaction hooks.
  * @returns The frozen splitter plugin.
  * @example
- * createSplitterPlugin({ collapsible: true })
+ * createVeneerSplitterPlugin({ collapsible: true })
  */
 export function createVeneerSplitterPlugin(
 	options: VeneerSplitterOptions = {},
-): PluginInterface<VeneerSplitter> {
-	return buildPlugin<VeneerSplitter>({
+): PluginInterface<VeneerSplitterInterface> {
+	return buildPlugin<VeneerSplitterInterface>({
 		name: 'splitter',
 		is: (value): value is VeneerSplitter => isInstance(value, VeneerSplitter),
 		create: (element, context) => new VeneerSplitter(element, context, options),
@@ -966,12 +978,12 @@ export function createVeneerSplitterPlugin(
  * @param options - Column minimum, keyboard step, and interaction hooks.
  * @returns The frozen resizer plugin.
  * @example
- * createResizerPlugin({ step: 5 })
+ * createVeneerResizerPlugin({ step: 5 })
  */
 export function createVeneerResizerPlugin(
 	options: VeneerResizerOptions = {},
-): PluginInterface<VeneerResizer> {
-	return buildPlugin<VeneerResizer>({
+): PluginInterface<VeneerResizerInterface> {
+	return buildPlugin<VeneerResizerInterface>({
 		name: 'resizer',
 		is: (value): value is VeneerResizer => isInstance(value, VeneerResizer),
 		create: (element, context) => {
@@ -989,12 +1001,12 @@ export function createVeneerResizerPlugin(
  * @param options - Status wording and selection hooks.
  * @returns The frozen autocomplete plugin.
  * @example
- * createAutocompletePlugin({ describe: (count) => `${count} contacts` })
+ * createVeneerAutocompletePlugin({ describe: (count) => `${count} contacts` })
  */
 export function createVeneerAutocompletePlugin(
 	options: VeneerAutocompleteOptions = {},
-): PluginInterface<VeneerAutocomplete> {
-	const plugin = buildPlugin<VeneerAutocomplete>({
+): PluginInterface<VeneerAutocompleteInterface> {
+	const plugin = buildPlugin<VeneerAutocompleteInterface>({
 		name: 'autocomplete',
 		is: (value): value is VeneerAutocomplete => isInstance(value, VeneerAutocomplete),
 		create: (element, context) => new VeneerAutocomplete(element, context, options),
@@ -1065,28 +1077,23 @@ export function createVeneerAutocompletePlugin(
 /**
  * Creates the command palette plugin without registering components or listeners.
  * @remarks
- * Each booted palette borrows the live modal on its host through the document registry, or
- * constructs one there that it destroys with itself. A `key` in the shared options claims the
+ * Each booted palette borrows the live modal on its host through the originating registry, or
+ * constructs one owned by both its creator scope and the palette's early cleanup. A `key` claims the
  * shortcut for the first booted palette only; a second host reports `PALETTE_KEY` and stays inert.
  * @param options - Shortcut key, status wording, and activation hooks.
  * @returns The frozen palette plugin.
  * @example
- * createPalettePlugin({ key: 'k' })
+ * createVeneerPalettePlugin({ key: 'k' })
  */
 export function createVeneerPalettePlugin(
 	options: VeneerPaletteOptions = VENEER_PALETTE_DEFAULTS,
-): PluginInterface<VeneerPalette> {
+): PluginInterface<VeneerPaletteInterface> {
 	const modals = createBootstrapModalPlugin()
-	return buildPlugin<VeneerPalette>({
+	return buildPlugin<VeneerPaletteInterface>({
 		name: 'palette',
 		is: (value): value is VeneerPalette => isInstance(value, VeneerPalette),
-		create: (element, context) =>
-			new VeneerPalette(
-				element,
-				context,
-				new VeneerRegistry(element.ownerDocument).context(modals),
-				options,
-			),
+		create: (element, context, registry) =>
+			new VeneerPalette(element, context, registry.context(modals), options),
 		boot: { selector: '.modal[data-vn-palette]' },
 	})
 }
@@ -1096,12 +1103,12 @@ export function createVeneerPalettePlugin(
  * @param options - Refusal message, status wording, and selection hooks.
  * @returns The frozen combobox plugin.
  * @example
- * createComboboxPlugin({ message: 'Choose a port from the list.' })
+ * createVeneerComboboxPlugin({ message: 'Choose a port from the list.' })
  */
 export function createVeneerComboboxPlugin(
 	options: VeneerComboboxOptions = {},
-): PluginInterface<VeneerCombobox> {
-	return buildPlugin<VeneerCombobox>({
+): PluginInterface<VeneerComboboxInterface> {
+	return buildPlugin<VeneerComboboxInterface>({
 		name: 'combobox',
 		is: (value): value is VeneerCombobox => isInstance(value, VeneerCombobox),
 		create: (element, context) => new VeneerCombobox(element, context, options),
@@ -1134,12 +1141,12 @@ export function createVeneerComboboxPlugin(
  * @param options - Token limit, wording, and hooks shared by booted hosts.
  * @returns The frozen token-field plugin.
  * @example
- * createTagsPlugin({ maximum: 5 })
+ * createVeneerTaggerPlugin({ maximum: 5 })
  */
 export function createVeneerTaggerPlugin(
 	options: VeneerTaggerOptions = {},
-): PluginInterface<VeneerTagger> {
-	return buildPlugin<VeneerTagger>({
+): PluginInterface<VeneerTaggerInterface> {
+	return buildPlugin<VeneerTaggerInterface>({
 		name: 'tags',
 		is: (value): value is VeneerTagger => isInstance(value, VeneerTagger),
 		create: (element, context) => new VeneerTagger(element, context, options),

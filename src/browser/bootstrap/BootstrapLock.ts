@@ -5,7 +5,7 @@ import { BOOTSTRAP_LOCK_SELECTORS } from '../constants.js'
 /**
  * Shares Bootstrap body and fixed-content scrollbar compensation across overlapping owners.
  * @example
- * const lock = new Lock(document)
+ * const lock = new BootstrapLock(document)
  * lock.acquire()
  * lock.release()
  */

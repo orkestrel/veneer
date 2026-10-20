@@ -23,7 +23,7 @@ import { BootstrapTrap } from './BootstrapTrap.js'
 /**
  * Composes modal dismissal, transitions, focus, and document compensation.
  * @example
- * const modal = createModal(element)
+ * const modal = createBootstrapModal(element)
  * modal.show()
  */
 export class BootstrapModal implements BootstrapModalInterface {

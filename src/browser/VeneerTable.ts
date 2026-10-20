@@ -22,7 +22,7 @@ import { BootstrapCollapse } from './bootstrap/BootstrapCollapse.js'
 export class VeneerTable implements VeneerTableInterface {
 	readonly #element: HTMLTableElement
 	readonly #document: TableInterface
-	readonly #context: ComponentContext<VeneerTable>
+	readonly #context: ComponentContext<VeneerTableInterface>
 	readonly #collapses: ComponentContext<BootstrapCollapse>
 	readonly #options: VeneerTableOptions
 	readonly #lifetime = new AbortController()
@@ -48,7 +48,7 @@ export class VeneerTable implements VeneerTableInterface {
 	constructor(
 		element: HTMLTableElement,
 		document: TableInterface,
-		context: ComponentContext<VeneerTable>,
+		context: ComponentContext<VeneerTableInterface>,
 		collapses: ComponentContext<BootstrapCollapse>,
 		options: VeneerTableOptions = VENEER_TABLE_DEFAULTS,
 	) {

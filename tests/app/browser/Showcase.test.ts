@@ -4333,7 +4333,7 @@ const CANCEL = '::-webkit-search-cancel-button'
 /** Lists what in one subtree only Veneer provides: classes, attributes, tokens, commands, exports, and element defaults. */
 function readVeneer(root: Element): readonly string[] {
 	const found = new Set<string>()
-	// A caption that names a browser export, such as `returnFocus` or `Trap`, shows Veneer's engine API.
+	// A caption that names a browser export, such as `returnFocus` or `BootstrapTrap`, shows Veneer's engine API.
 	for (const code of root.querySelectorAll(':scope > figcaption code')) {
 		const name = code.textContent.trim()
 		if (name in browser) found.add(`${name}()`)

@@ -142,7 +142,7 @@ import { VeneerTagger } from './VeneerTagger.js'
  * @param options - Explicit leaves and hooks applied on creation.
  * @returns The trigger's live popover.
  * @example
- * createPopover(trigger).show()
+ * createBootstrapPopover(trigger).show()
  */
 export function createBootstrapPopover(
 	element: HTMLElement,
@@ -162,7 +162,7 @@ export function createBootstrapPopover(
  * @param options - Explicit leaves and hooks applied on creation.
  * @returns The trigger's live tooltip.
  * @example
- * createTooltip(trigger).show()
+ * createBootstrapTooltip(trigger).show()
  */
 export function createBootstrapTooltip(
 	element: HTMLElement,
@@ -183,7 +183,7 @@ export function createBootstrapTooltip(
  * @param options - Explicit options overriding markup leaves on first creation.
  * @returns The live section observer registered for this container.
  * @example
- * const spy = createScrollspy(document.body)
+ * const spy = createBootstrapScrollspy(document.body)
  * spy.refresh()
  */
 export function createBootstrapScrollspy(
@@ -205,7 +205,7 @@ export function createBootstrapScrollspy(
  * @param options - Typed leaves overriding markup on first creation.
  * @returns The host's live carousel controller.
  * @example
- * createCarousel(document.body).next()
+ * createBootstrapCarousel(document.body).next()
  */
 export function createBootstrapCarousel(
 	element: HTMLElement,
@@ -225,7 +225,7 @@ export function createBootstrapCarousel(
  * @param options - Explicit leaves and hooks applied on creation.
  * @returns The toggle's live dropdown.
  * @example
- * createDropdown(toggle).show()
+ * createBootstrapDropdown(toggle).show()
  */
 export function createBootstrapDropdown(
 	element: HTMLElement,
@@ -262,7 +262,7 @@ export function createVeneer(
  * @param options - Initial hooks used on first creation.
  * @returns The live tab registered for this toggle.
  * @example
- * const tab = createTab(document.body)
+ * const tab = createBootstrapTab(document.body)
  * tab.show()
  */
 export function createBootstrapTab(
@@ -284,7 +284,7 @@ export function createBootstrapTab(
  * @param options - Explicit options overriding markup on first creation.
  * @returns The live disclosure registered for this panel.
  * @example
- * const collapse = createCollapse(document.body, { toggle: false })
+ * const collapse = createBootstrapCollapse(document.body, { toggle: false })
  * collapse.show()
  */
 export function createBootstrapCollapse(
@@ -306,7 +306,7 @@ export function createBootstrapCollapse(
  * @param options - Initial hooks, applied only when creating the lifetime.
  * @returns The host's live alert controller.
  * @example
- * const alert = createAlert(document.body)
+ * const alert = createBootstrapAlert(document.body)
  * alert.close()
  */
 export function createBootstrapAlert(
@@ -328,7 +328,7 @@ export function createBootstrapAlert(
  * @param options - Initial hooks, applied only when creating the lifetime.
  * @returns The host's live button controller.
  * @example
- * const button = createButton(document.createElement('button'))
+ * const button = createBootstrapButton(document.createElement('button'))
  * button.toggle()
  */
 export function createBootstrapButton(
@@ -350,7 +350,7 @@ export function createBootstrapButton(
  * @param options - Typed leaves and initial hooks, applied only when creating the lifetime.
  * @returns The host's live toast controller.
  * @example
- * const toast = createToast(document.createElement('div'), { dismiss: { automatic: false } })
+ * const toast = createBootstrapToast(document.createElement('div'), { dismiss: { automatic: false } })
  * toast.show()
  */
 export function createBootstrapToast(
@@ -372,7 +372,7 @@ export function createBootstrapToast(
  * @param options - Explicit options overriding markup leaves.
  * @returns The live modal registered in the document scope.
  * @example
- * createModal(element, { dismiss: { backdrop: 'static' } }).show()
+ * createBootstrapModal(element, { dismiss: { backdrop: 'static' } }).show()
  */
 export function createBootstrapModal(
 	element: HTMLElement,
@@ -393,7 +393,7 @@ export function createBootstrapModal(
  * @param options - Explicit options overriding markup leaves.
  * @returns The live panel registered in the document scope.
  * @example
- * createOffcanvas(element, { scroll: true }).show()
+ * createBootstrapOffcanvas(element, { scroll: true }).show()
  */
 export function createBootstrapOffcanvas(
 	element: HTMLElement,
@@ -414,7 +414,7 @@ export function createBootstrapOffcanvas(
  * @param options - Initial hooks, applied when configuring the lifetime.
  * @returns The host's live copy controller.
  * @example
- * const copier = createCopier(document.createElement('pre'))
+ * const copier = createVeneerCopier(document.createElement('pre'))
  * await copier.copy()
  */
 export function createVeneerCopier(
@@ -437,7 +437,7 @@ export function createVeneerCopier(
  * @returns The button's live confirmation.
  * @throws Thrown when the element is not a native button: VeneerError with code CONFIRM_BUTTON.
  * @example
- * createConfirm(document.createElement('button')).armed // false
+ * createVeneerConfirm(document.createElement('button')).armed // false
  */
 export function createVeneerConfirm(
 	element: HTMLButtonElement,
@@ -458,7 +458,7 @@ export function createVeneerConfirm(
  * @param options - Initial settled-transition hooks.
  * @returns The host's live following controller.
  * @example
- * createFollow(host).jump()
+ * createVeneerFollow(host).jump()
  */
 export function createVeneerFollow(
 	element: HTMLElement,
@@ -479,7 +479,7 @@ export function createVeneerFollow(
  * @param options - Initial hooks, applied when configuring the lifetime.
  * @returns The host's live sortable-list controller.
  * @example
- * const drag = createDrag(document.createElement('div'))
+ * const drag = createVeneerDrag(document.createElement('div'))
  * drag.end()
  */
 export function createVeneerDrag(
@@ -501,7 +501,7 @@ export function createVeneerDrag(
  * @param options - Initial hooks, applied when configuring the lifetime.
  * @returns The host's live fullscreen controller.
  * @example
- * const fullscreen = createFullscreen(document.createElement('section'))
+ * const fullscreen = createVeneerFullscreen(document.createElement('section'))
  * fullscreen.active // false
  */
 export function createVeneerFullscreen(
@@ -588,7 +588,7 @@ export function createVeneerTable(
  * @param options - Initial hooks, applied when configuring the lifetime.
  * @returns The host's live relative-time controller.
  * @example
- * const time = createTime(document.createElement('time'))
+ * const time = createVeneerTime(document.createElement('time'))
  * time.destroy()
  */
 export function createVeneerTime(
@@ -610,7 +610,7 @@ export function createVeneerTime(
  * @param options - Initial hooks, applied when configuring the lifetime.
  * @returns The host's live screen wake lock controller.
  * @example
- * const wake = createWake(document.createElement('section'))
+ * const wake = createVeneerWake(document.createElement('section'))
  * wake.active // false
  */
 export function createVeneerWake(
@@ -634,7 +634,7 @@ export function createVeneerWake(
  * @returns The host's live intake.
  * @throws Thrown when another input is already borrowed by this host.
  * @example
- * const intake = createIntake(host, input)
+ * const intake = createVeneerIntake(host, input)
  * intake.input === input // true
  */
 export function createVeneerIntake(
@@ -661,7 +661,7 @@ export function createVeneerIntake(
  * @param options - Initial ratio, bounds, axis, collapse, and hooks.
  * @returns The host's live splitter.
  * @example
- * createSplitter(host).resize(60)
+ * createVeneerSplitter(host).resize(60)
  */
 export function createVeneerSplitter(
 	element: HTMLElement,
@@ -683,7 +683,7 @@ export function createVeneerSplitter(
  * @returns The table's live resizer.
  * @throws Thrown for an invalid header anatomy, an unnamed separator, or invalid options.
  * @example
- * createResizer(table).resize(1, 30)
+ * createVeneerResizer(table).resize(1, 30)
  */
 export function createVeneerResizer(
 	element: HTMLTableElement,
@@ -704,7 +704,7 @@ export function createVeneerResizer(
  * @param options - Initial status wording and hooks, applied when configuring the lifetime.
  * @returns The host's live autocomplete.
  * @example
- * createAutocomplete(host).show()
+ * createVeneerAutocomplete(host).show()
  */
 export function createVeneerAutocomplete(
 	element: HTMLElement,
@@ -726,7 +726,7 @@ export function createVeneerAutocomplete(
  * @returns The host's live palette.
  * @throws Thrown for a host that is not a `.modal`: VeneerError with code PALETTE_MODAL.
  * @example
- * createPalette(host, { key: 'k' }).modal.show()
+ * createVeneerPalette(host, { key: 'k' }).modal.show()
  */
 export function createVeneerPalette(
 	element: HTMLElement,
@@ -749,7 +749,7 @@ export function createVeneerPalette(
  * @returns The host's live combobox.
  * @throws Thrown for a host without exactly one single native select, or a select another live combobox owns: VeneerError with code COMBOBOX_CONTROL.
  * @example
- * createCombobox(host).show()
+ * createVeneerCombobox(host).show()
  */
 export function createVeneerCombobox(
 	element: HTMLElement,
@@ -769,7 +769,7 @@ export function createVeneerCombobox(
  * @param options - Capacity, timing, wording, and hooks.
  * @returns The live stack.
  * @example
- * createToaster(host).push({ text: 'Saved.' })
+ * createVeneerToaster(host).push({ text: 'Saved.' })
  */
 export function createVeneerToaster(
 	element: HTMLElement,
@@ -791,7 +791,7 @@ export function createVeneerToaster(
  * @returns The host's live token field.
  * @throws Thrown with `LISTBOX_ANATOMY` for a host with no parent, before any work.
  * @example
- * createTags(host, { maximum: 5 }).add('desk@example.test')
+ * createVeneerTagger(host, { maximum: 5 }).add('desk@example.test')
  */
 export function createVeneerTagger(
 	element: HTMLElement,

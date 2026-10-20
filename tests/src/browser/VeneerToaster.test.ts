@@ -1,3 +1,4 @@
+import type { VeneerRegistryInterface } from '@src/browser'
 import {
 	createVeneerToaster,
 	createVeneerToasterPlugin,
@@ -7,8 +8,11 @@ import {
 	VeneerRegistry,
 	describeToasterCount,
 	describeDragMove,
+	buildPlugin,
+	createBootstrapToast,
 } from '@src/browser'
-import { requireValue, waitForDelay } from '@orkestrel/test'
+import { attempt } from '@orkestrel/contract'
+import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
 import { render, sendProtocol, readAccessibilityNode } from '@orkestrel/test/browser'
 import { afterEach, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
@@ -16,6 +20,113 @@ import 'bootstrap/dist/css/bootstrap.css'
 
 afterEach(async () => {
 	await userEvent.hover(document.documentElement)
+})
+
+it.each([false, true])(
+	'tracks admitted toasts through the scope and skips existing controllers: existing=%s',
+	(existing) => {
+		const root = render(
+			'<div data-vn-toaster><div class="toast" data-bs-animation="false" data-bs-autohide="false">Port saved</div></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const node = requireValue(host.querySelector<HTMLElement>('.toast'))
+		const incumbent = existing ? createBootstrapToast(node) : undefined
+		const registries = createRecorder<readonly [VeneerRegistryInterface]>()
+		const toasterPlugin = createVeneerToasterPlugin()
+		const plugin = buildPlugin({
+			name: toasterPlugin.name,
+			is: toasterPlugin.is,
+			create: (element, _context, registry) => {
+				registries.handler(registry)
+				return toasterPlugin.create(element, registry)
+			},
+			boot: { selector: '[data-vn-toaster]' },
+		})
+		const scope = createVeneer(root, { plugins: [plugin] })
+		const plain = new VeneerRegistry(document)
+		const stack = requireValue(plain.component(plugin, host))
+		const toast = requireValue(plain.component(createBootstrapToastPlugin(), node))
+		try {
+			expect(toast.visible).toBe(!existing)
+			expect(toast === incumbent).toBe(existing)
+			requireValue(registries.calls[0]?.[0]).context(plugin).release(stack)
+			scope.destroy()
+			expect(stack.destroyed).toBe(false)
+			expect(toast.destroyed).toBe(!existing)
+			stack.destroy()
+			expect(toast.destroyed).toBe(!existing)
+			expect(host.querySelector('output, [role="alert"]')).toBeNull()
+			expect(node.className).toBe('toast')
+		} finally {
+			scope.destroy()
+			stack.destroy()
+			incumbent?.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each([false, true])('unwinds failed stack setup and acquired children: late=%s', (late) => {
+	const root = render(
+		'<div data-vn-toaster data-vn-hidden-count="authored"><div class="toast" data-bs-animation="false" data-bs-autohide="false">Port saved</div></div>',
+	)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+	const node = requireValue(host.querySelector<HTMLElement>('.toast'))
+	const registry = new VeneerRegistry(document)
+	const failure = new Error('Stack setup failed')
+	const plugin = createVeneerToasterPlugin({
+		get overlay() {
+			if (!late) throw failure
+			return false
+		},
+		describe: () => {
+			throw failure
+		},
+	})
+	try {
+		expect(() => plugin.create(host, registry)).toThrow(failure)
+		expect(registry.component(plugin, host)).toBeUndefined()
+		expect(registry.component(createBootstrapToastPlugin(), node)).toBeUndefined()
+		expect(host.getAttribute('data-vn-hidden-count')).toBe('authored')
+		expect(host.querySelector('output, [role="alert"]')).toBeNull()
+		expect(node.className).toBe('toast')
+	} finally {
+		attempt(() => registry.component(plugin, host)?.destroy())
+		registry.component(createBootstrapToastPlugin(), node)?.destroy()
+		root.remove()
+	}
+})
+
+it('releases scoped toasts on dismissal and preserves a caller replacement through parent teardown', () => {
+	const root = render(
+		'<div data-vn-toaster><div class="toast" data-bs-animation="false" data-bs-autohide="false">Port saved</div></div>',
+	)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+	const node = requireValue(host.querySelector<HTMLElement>('.toast'))
+	const plugin = createVeneerToasterPlugin()
+	const scope = createVeneer(root, { plugins: [plugin] })
+	const registry = new VeneerRegistry(document)
+	const stack = requireValue(registry.component(plugin, host))
+	const toastPlugin = createBootstrapToastPlugin()
+	const toast = requireValue(registry.component(toastPlugin, node))
+	try {
+		toast.hide()
+		expect(toast.destroyed).toBe(true)
+		expect(registry.component(toastPlugin, node)).toBeUndefined()
+		const replacement = createBootstrapToast(node, { animation: false })
+		stack.destroy()
+		scope.destroy()
+		expect(replacement.destroyed).toBe(false)
+		expect(registry.component(toastPlugin, node)).toBe(replacement)
+		replacement.show()
+		expect(replacement.visible).toBe(true)
+		replacement.destroy()
+	} finally {
+		scope.destroy()
+		stack.destroy()
+		registry.component(toastPlugin, node)?.destroy()
+		root.remove()
+	}
 })
 
 it('describes counts and single and grouped positions through the exported English defaults', () => {

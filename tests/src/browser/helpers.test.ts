@@ -3,6 +3,9 @@ import type {
 	ComponentEvent,
 	BootstrapModalEventMap,
 	RelatedDetail,
+	VeneerRegistryInterface,
+	VeneerToasterEventMap,
+	VeneerTreeOptions,
 } from '@src/browser'
 import { readDepartures } from '../../setup.js'
 import {
@@ -90,6 +93,8 @@ import {
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
 	BootstrapButton,
+	BootstrapToast,
+	createBootstrapToastPlugin,
 	VeneerRegistry,
 	buildPlugin,
 	createBootstrapButtonPlugin,
@@ -122,7 +127,7 @@ import {
 	readListboxAnatomy,
 	describeListboxCount,
 } from '@src/browser'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
@@ -462,6 +467,37 @@ describe('plugin binding helpers', () => {
 		} finally {
 			oracle.destroy()
 			root.remove()
+		}
+	})
+	it('forwards the exact originating registry to typed cross-kind construction', () => {
+		const host = build('button')
+		const registry = new VeneerRegistry(document)
+		const calls = createRecorder<readonly [VeneerRegistryInterface]>()
+		const toastPlugin = createBootstrapToastPlugin()
+		const plugin = buildPlugin({
+			name: 'button',
+			is: createBootstrapButtonPlugin().is,
+			create: (element, context, originating) => {
+				calls.handler(originating)
+				expect(originating).toBe(registry)
+				const toast = new BootstrapToast(element, originating.context(toastPlugin))
+				expect(originating.component(toastPlugin, element)).toBe(toast)
+				return new BootstrapButton(element, context)
+			},
+		})
+		try {
+			const component = plugin.create(host, registry)
+			expectTypeOf(component).toEqualTypeOf<BootstrapButton>()
+			expectTypeOf<VeneerToasterEventMap['admit']>().toEqualTypeOf<
+				ComponentEvent<{ readonly toast: HTMLElement }>
+			>()
+			expectTypeOf<VeneerTreeOptions>().toHaveProperty('on')
+			expect(component).toBeInstanceOf(BootstrapButton)
+			expect(registry.component(toastPlugin, host)).toBeInstanceOf(BootstrapToast)
+			expect(calls.calls).toEqual([[registry]])
+		} finally {
+			registry.component(plugin, host)?.destroy()
+			registry.component(toastPlugin, host)?.destroy()
 		}
 	})
 	it('calls plugin construction and route, boot, and clear callbacks with no receiver', () => {

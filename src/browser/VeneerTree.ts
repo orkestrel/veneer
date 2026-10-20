@@ -3,7 +3,7 @@ import type {
 	EngineProjection,
 	VeneerTreeEntry,
 	VeneerTreeInterface,
-	NavigationTreeOptions,
+	VeneerTreeOptions,
 	VeneerTreeRequest,
 } from './types.js'
 import { attempt } from '@orkestrel/contract'
@@ -24,7 +24,7 @@ import { isBrowserElement, isRealmElement } from './validators.js'
 /** Owns flat tree disclosure, roving focus, typeahead, and abortable lazy children. */
 export class VeneerTree implements VeneerTreeInterface {
 	#element: HTMLElement
-	#context: ComponentContext<VeneerTree>
+	#context: ComponentContext<VeneerTreeInterface>
 	#lifetime = new AbortController()
 	#projections: readonly EngineProjection[] = []
 	#entries: readonly VeneerTreeEntry[] = []
@@ -45,8 +45,8 @@ export class VeneerTree implements VeneerTreeInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<VeneerTree>,
-		options: NavigationTreeOptions = {},
+		context: ComponentContext<VeneerTreeInterface>,
+		options: VeneerTreeOptions = {},
 	) {
 		this.#element = element
 		this.#context = context

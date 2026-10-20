@@ -119,8 +119,10 @@ export class Veneer implements VeneerInterface {
 		const owned = [...this.#owned]
 		this.#owned.clear()
 		for (const [component, plugin] of owned) {
-			const result = attempt(() => component.destroy())
-			if (!result.success) errors.push(result.error)
+			if (!component.destroyed) {
+				const result = attempt(() => component.destroy())
+				if (!result.success) errors.push(result.error)
+			}
 			this.#context.context(plugin).release(component)
 		}
 		if (Veneer.#scopes.get(this.#root) === this) Veneer.#scopes.delete(this.#root)

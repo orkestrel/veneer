@@ -20,7 +20,7 @@ import { isBrowserElement } from './validators.js'
 /**
  * Owns the input-driven listbox every listbox kind composes: filtering, the active option, the popup frame, and the status sentence.
  * @example
- * const listbox = new Listbox(readListboxAnatomy(host), { select: (option) => option.click() })
+ * const listbox = new VeneerListbox(readListboxAnatomy(host), { select: (option) => option.click() })
  * listbox.expand()
  * listbox.destroy()
  */

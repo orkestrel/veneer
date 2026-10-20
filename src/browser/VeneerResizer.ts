@@ -26,7 +26,7 @@ import {
 /** Owns a table's resizable columns: paired width trades, accessible separators, and captured-gesture rollback. */
 export class VeneerResizer implements VeneerResizerInterface {
 	#element: HTMLTableElement
-	#context: ComponentContext<VeneerResizer>
+	#context: ComponentContext<VeneerResizerInterface>
 	#anatomy: VeneerResizerAnatomy
 	#options: Required<Omit<VeneerResizerOptions, 'on'>>
 	#lifetime = new AbortController()
@@ -47,7 +47,7 @@ export class VeneerResizer implements VeneerResizerInterface {
 	 */
 	constructor(
 		element: HTMLTableElement,
-		context: ComponentContext<VeneerResizer>,
+		context: ComponentContext<VeneerResizerInterface>,
 		options: VeneerResizerOptions = {},
 	) {
 		this.#element = element

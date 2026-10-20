@@ -21,7 +21,7 @@ import { isBrowserElement } from '../validators.js'
 /**
  * Positions an ordinary-layer floating element through anchors and bounded overflow correction.
  * @example
- * const placement = new Placement({ reference: trigger, element: menu, placement: 'bottom-start' })
+ * const placement = new BootstrapPlacement({ reference: trigger, element: menu, placement: 'bottom-start' })
  * placement.update()
  * placement.destroy()
  */

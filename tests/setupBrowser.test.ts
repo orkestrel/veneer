@@ -36,6 +36,7 @@ import {
 	REQUIRED_MARKER,
 	SUMMARY_HOOKS,
 	buildConflict,
+	buildComponentLifetime,
 	buildEnginePlugin,
 	buildOverlayHolds,
 	buildScrollspy,
@@ -609,6 +610,23 @@ describe('consumer plugin recorder', () => {
 		expect(
 			new VeneerRegistry(document).component(createBootstrapButtonPlugin(), host),
 		).toBeUndefined()
+	})
+	it('forwards the originating registry through the consumer plugin fixture', () => {
+		const registry = new VeneerRegistry(document)
+		const host = build('button')
+		const fixture = buildEnginePlugin({
+			create: (element, context, originating) => {
+				expect(originating).toBe(registry)
+				expect(context.admits(element)).toBe(true)
+				return buildComponentLifetime(element)
+			},
+		})
+		try {
+			const component = fixture.plugin.create(host, registry)
+			expect(registry.component(fixture.plugin, host)).toBe(component)
+		} finally {
+			registry.component(fixture.plugin, host)?.destroy()
+		}
 	})
 	it('records creation, typed dispatch, and clearing around a real DOM lifetime', () => {
 		const fixture = buildEnginePlugin()

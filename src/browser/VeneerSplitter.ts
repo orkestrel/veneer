@@ -23,7 +23,7 @@ import {
 /** Owns physical paired-pane resize, accessible collapse, and captured-gesture rollback. */
 export class VeneerSplitter implements VeneerSplitterInterface {
 	#element: HTMLElement
-	#context: ComponentContext<VeneerSplitter>
+	#context: ComponentContext<VeneerSplitterInterface>
 	#anatomy: VeneerSplitterAnatomy
 	#options: Required<Omit<VeneerSplitterOptions, 'on'>>
 	#lifetime = new AbortController()
@@ -45,7 +45,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<VeneerSplitter>,
+		context: ComponentContext<VeneerSplitterInterface>,
 		options: VeneerSplitterOptions = {},
 	) {
 		this.#element = element

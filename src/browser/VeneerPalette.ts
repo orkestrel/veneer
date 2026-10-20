@@ -32,14 +32,14 @@ import { VeneerListbox } from './VeneerListbox.js'
 /**
  * Owns a command palette: a filtered list of actions in a Bootstrap modal, its shortcut, its recent group, and activation after the modal hides.
  * @example
- * const palette = createPalette(host, { key: 'k' })
+ * const palette = createVeneerPalette(host, { key: 'k' })
  * palette.modal.show()
  * palette.destroy()
  */
 export class VeneerPalette implements VeneerPaletteInterface {
 	static #claims = new WeakMap<Document, Map<string, VeneerPalette>>()
 	#element: HTMLElement
-	#context: ComponentContext<VeneerPalette>
+	#context: ComponentContext<VeneerPaletteInterface>
 	#anatomy: VeneerListboxAnatomy
 	#modal: BootstrapModalInterface
 	#owned: boolean
@@ -67,7 +67,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<VeneerPalette>,
+		context: ComponentContext<VeneerPaletteInterface>,
 		modals: ComponentContext<BootstrapModal>,
 		options: VeneerPaletteOptions = VENEER_PALETTE_DEFAULTS,
 	) {

@@ -9,7 +9,7 @@ import { VeneerHold } from './VeneerHold.js'
 export class VeneerFollow implements VeneerFollowInterface {
 	#element: HTMLElement
 	#end: HTMLElement
-	#context: ComponentContext<VeneerFollow>
+	#context: ComponentContext<VeneerFollowInterface>
 	#lifetime = new AbortController()
 	#hold = new VeneerHold()
 	#unbind: () => void
@@ -24,7 +24,7 @@ export class VeneerFollow implements VeneerFollowInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<VeneerFollow>,
+		context: ComponentContext<VeneerFollowInterface>,
 		options: VeneerFollowOptions = {},
 	) {
 		const realm = element.ownerDocument.defaultView ?? window

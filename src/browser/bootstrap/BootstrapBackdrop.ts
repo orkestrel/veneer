@@ -5,7 +5,7 @@ import { awaitTransition, reflow } from '../helpers.js'
 /**
  * Owns a Bootstrap backdrop node with abortable transition completion.
  * @example
- * const backdrop = new Backdrop({ animation: true })
+ * const backdrop = new BootstrapBackdrop({ animation: true })
  * await backdrop.show()
  * backdrop.destroy()
  */

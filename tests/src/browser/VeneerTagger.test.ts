@@ -178,7 +178,7 @@ describe('Tags', () => {
 	})
 	it('borrows the native multiple select and exposes named chips and a required combobox', async () => {
 		const fixture = renderTagsFixture()
-		expect(entry).toHaveProperty('createTags')
+		expect(entry).toHaveProperty('createVeneerTagger')
 		const tags = entry.createVeneerTagger(fixture.host)
 		try {
 			expect(tags.control).toBe(fixture.control)
