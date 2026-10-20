@@ -1,0 +1,53 @@
+{
+	"getters": [
+		["BootstrapModalInterface", "backdrop", "BootstrapBackdropInterface"],
+		["BootstrapModalInterface", "trap", "BootstrapTrapInterface"],
+		["BootstrapModalInterface", "lock", "BootstrapLockInterface"],
+		["BootstrapOffcanvasInterface", "backdrop", "BootstrapBackdropInterface"],
+		["BootstrapOffcanvasInterface", "trap", "BootstrapTrapInterface"],
+		["BootstrapOffcanvasInterface", "lock", "BootstrapLockInterface"],
+		["BootstrapDropdownInterface", "position", "BootstrapPlacementInterface | undefined"],
+		["BootstrapTipInterface", "position", "BootstrapPlacementInterface | undefined"],
+		["BootstrapCarouselInterface", "swipe", "BootstrapSwipeInterface | undefined"],
+		["BootstrapCarouselInterface", "hold", "VeneerHoldInterface"],
+		["BootstrapCollapseInterface", "hold", "VeneerHoldInterface"],
+		["BootstrapTabInterface", "hold", "VeneerHoldInterface"],
+		["BootstrapSwipeInterface", "hold", "VeneerHoldInterface"],
+		["BootstrapLockInterface", "hold", "VeneerHoldInterface"],
+		["VeneerAutocompleteInterface", "choices", "VeneerListboxInterface | undefined"],
+		["VeneerComboboxInterface", "choices", "VeneerListboxInterface | undefined"],
+		["VeneerPaletteInterface", "choices", "VeneerListboxInterface | undefined"],
+		["VeneerTaggerInterface", "choices", "VeneerListboxInterface | undefined"],
+		["VeneerFollowInterface", "hold", "VeneerHoldInterface"],
+		["VeneerConfirmInterface", "hold", "VeneerHoldInterface | undefined"],
+		["VeneerToasterInterface", "hold", "VeneerHoldInterface"],
+		["VeneerCopierInterface", "alerts", "ReadonlyMap<HTMLOutputElement, VeneerHoldInterface>"],
+		["VeneerCopierInterface", "buttons", "ReadonlyMap<HTMLButtonElement, VeneerHoldInterface>"],
+		["VeneerToasterInterface", "toasts", "ReadonlyMap<HTMLElement, BootstrapToastInterface>"],
+		["VeneerToasterInterface", "holds", "ReadonlyMap<HTMLElement, VeneerHoldInterface>"],
+		["VeneerTableInterface", "collapses", "ReadonlyMap<HTMLElement, BootstrapCollapseInterface>"]
+	],
+	"plugins": [
+		"Alert",
+		"Button",
+		"Carousel",
+		"Collapse",
+		"Dropdown",
+		"Modal",
+		"Offcanvas",
+		"Popover",
+		"Scrollspy",
+		"Tab",
+		"Toast",
+		"Tooltip"
+	],
+	"supports": [
+		"BootstrapBackdrop",
+		"BootstrapTrap",
+		"BootstrapLock",
+		"BootstrapPlacement",
+		"BootstrapSwipe",
+		"VeneerHold",
+		"VeneerListbox"
+	]
+}

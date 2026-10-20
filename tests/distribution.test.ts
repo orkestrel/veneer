@@ -15,6 +15,7 @@ import {
 	mkdtempSync,
 	readdirSync,
 	readFileSync,
+	realpathSync,
 	rmSync,
 	statSync,
 	writeFileSync,
@@ -30,6 +31,8 @@ import { roundTrip } from './setupServer.js'
 import { build } from 'vite'
 import { resolveBrowser, resolvePinnedBrowser } from '../configs/browsers.js'
 import { afterAll, describe, expect, it } from 'vitest'
+import browserConsumer from './fixtures/browser/consumer.json'
+import sassModules from './fixtures/styles/modules.json'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const NPM = process.platform === 'win32' ? 'npm.cmd' : 'npm'
@@ -884,6 +887,87 @@ describe('packed Bootstrap Sass', () => {
 })
 
 describe('packed styles Sass', () => {
+	it.for(sassModules)(
+		'reaches the packed Sass module $route',
+		({ route, target, emits }, context) => {
+			const stage = requireStage(context)
+			const compiled = compileString(`@use 'pkg:@orkestrel/veneer/${route}';`, {
+				importers: [new NodePackageImporter(stage.consumer)],
+			})
+			expect(compiled.loadedUrls.map((url) => realpathSync.native(fileURLToPath(url)))).toContain(
+				realpathSync.native(join(stage.installed, target)),
+			)
+			expect(compiled.css.length > 0).toBe(emits)
+			expect(() =>
+				compileString(`@use 'pkg:@orkestrel/veneer/${route}/absent';`, {
+					importers: [new NodePackageImporter(stage.consumer)],
+				}),
+			).toThrow("Can't find stylesheet")
+		},
+	)
+
+	it('builds the documented bare Sass module through Vite', async (context) => {
+		const stage = requireStage(context)
+		const entry = join(stage.consumer, 'meter.scss')
+		writeFileSync(
+			entry,
+			"@use '@orkestrel/veneer/styles/scss/mixins' as veneer;\n.custom-meter { background: veneer.meter-fill(success, true); }",
+		)
+		const result = await build({
+			configFile: false,
+			root: stage.consumer,
+			logLevel: 'silent',
+			build: { write: false, minify: false, cssMinify: false, rollupOptions: { input: entry } },
+		})
+		if (Array.isArray(result) || !('output' in result)) throw new Error('Expected one Vite build')
+		const asset = result.output.find(
+			(output) => output.type === 'asset' && output.fileName.endsWith('.css'),
+		)
+		if (asset === undefined || asset.type !== 'asset' || typeof asset.source !== 'string')
+			throw new Error('Expected CSS output')
+		expect(roundTrip(asset.source)).toBe(
+			roundTrip('.custom-meter { background: var(--bs-success); }'),
+		)
+	})
+
+	// Sass's Windows package importer folds path casing while relative imports retain it.
+	// The guide scopes this canonical-URL limitation to Windows; other hosts cannot prove it.
+	it.runIf(process.platform === 'win32')(
+		'retains the documented Windows packed mixins limitation',
+		(context) => {
+			const stage = requireStage(context)
+			const compiled = compileString(
+				"@use 'pkg:@orkestrel/veneer/bootstrap/scss/mixins' with ($layered: false);\n@use 'pkg:@orkestrel/veneer/bootstrap/scss/utilities';",
+				{
+					importers: [new NodePackageImporter(stage.consumer)],
+				},
+			)
+			expect(compiled.css.includes('@layer bootstrap')).toBe(true)
+			expect(
+				compiled.loadedUrls.filter((url) => url.pathname.endsWith('/bootstrap/_mixins.scss')),
+			).toHaveLength(2)
+		},
+	)
+
+	// The same Windows importer casing split loads drag through two canonical URLs.
+	it.runIf(process.platform === 'win32')(
+		'retains the documented Windows packed drag limitation',
+		(context) => {
+			const stage = requireStage(context)
+			const compiled = compileString(
+				"@use 'pkg:@orkestrel/veneer/styles/scss/composables/drag';\n@use 'pkg:@orkestrel/veneer/styles/scss';",
+				{
+					importers: [new NodePackageImporter(stage.consumer)],
+				},
+			)
+			const rules = Array.from(compiled.css.matchAll(/\[data-vn-drag\]\s*\{/gu))
+			expect(rules).toHaveLength(2)
+			expect(
+				compiled.loadedUrls.filter((url) => url.pathname.endsWith('/composables/_drag.scss')),
+			).toHaveLength(2)
+		},
+	)
+
 	it('compiles the styles Sass export through a package importer [requires the registry]', async (context) => {
 		const stage = requireStage(context)
 		const { default: maps } = await import('./fixtures/bootstrap/maps.json')
@@ -899,6 +983,7 @@ describe('packed styles Sass', () => {
 				value: match[2],
 			}),
 		)
+		expect(Array.from(compiled.matchAll(/\[data-vn-drag\]\s*\{/gu))).toHaveLength(1)
 		expect(rules).toEqual(
 			maps['theme-colors'].keys.map((key, index) => ({
 				selectors: [
@@ -1077,6 +1162,73 @@ describe('source browser consumer', () => {
 })
 
 describe('installed package consumer', () => {
+	it('reads every collaborator getter through the packed interfaces', (context) => {
+		const stage = requireStage(context)
+		const names = Array.from(
+			new Set(
+				browserConsumer.getters.flatMap(([owner, , type]) => [
+					owner,
+					...Array.from((type ?? '').matchAll(/\b\w+Interface\b/gu), (match) => match[0]),
+				]),
+			),
+		).join(', ')
+		const source = [
+			`import type { ${names} } from '@orkestrel/veneer/browser'`,
+			...browserConsumer.getters.map(
+				([owner, property, type], index) =>
+					`declare const owner${index}: ${owner}\nconst value${index}: ${type} = owner${index}.${property}`,
+			),
+		].join('\n')
+		writeFile(join(stage.consumer, 'getters.ts'), source)
+		const project = writeProject(stage, 'getters', BROWSER_DRIVER, ['./getters.ts'])
+		expect(checkProject(stage, project)).toEqual([])
+		writeFile(join(stage.consumer, 'getters.ts'), `${source}\nowner0.backdrop = value0\n`)
+		const refused = checkProject(stage, project)
+		expect(refused).toHaveLength(1)
+		expect(refused[0]).toContain(
+			"TS2540: Cannot assign to 'backdrop' because it is a read-only property",
+		)
+	})
+
+	it('constructs the documented support classes from the packed browser entry', async (context) => {
+		const stage = requireStage(context)
+		const guide = readFileSync(join(ROOT, 'guides/veneer.md'), 'utf8')
+		const source = /### Construct support classes\r?\n[\s\S]*?```ts\r?\n([\s\S]*?)\r?\n```/u.exec(
+			guide,
+		)?.[1]
+		if (source === undefined) throw new Error('Expected the direct support construction fence')
+		const entry = join(stage.consumer, 'supports.ts')
+		writeFile(entry, source)
+		const project = writeProject(stage, 'supports', BROWSER_DRIVER, ['./supports.ts'])
+		expect(checkProject(stage, project)).toEqual([])
+		writeFile(entry, `${source}\nnew BootstrapTrap(document)\n`)
+		const refused = checkProject(stage, project)
+		expect(refused).toHaveLength(1)
+		expect(refused[0]).toContain('TS2345:')
+		writeFile(
+			entry,
+			`${source}\nglobalThis.subject = Object.values(supports).map((support) => support.constructor.name)\n`,
+		)
+		const page = join(stage.consumer, 'support-page')
+		writeFile(join(page, 'index.html'), '<script type="module" src="../supports.ts"></script>')
+		await build({
+			configFile: false,
+			root: page,
+			logLevel: 'silent',
+			build: { outDir: 'bundle', minify: false },
+		})
+		const browser = await launchBrowser(
+			resolveBrowser(resolvePinnedBrowser(), process.platform, process.env),
+		)
+		try {
+			expect(await readBrowserExports(browser, join(page, 'bundle'))).toEqual(
+				browserConsumer.supports,
+			)
+		} finally {
+			await browser.close()
+		}
+	})
+
 	it('drops Bootstrap plugins from a packed createVeneer-only consumer', async (context) => {
 		const stage = requireStage(context)
 		const specifier = JSON.stringify(

@@ -1269,6 +1269,86 @@ Create one `VeneerHold` per owner. Acquire the whole known restoration footprint
 
 Placement keeps its own snapshots because it reads its original width during layout. List slots and the tip's live-title restoration remain outside Hold. See the [counted-slot proofs](../tests/src/browser/VeneerHold.test.ts) and `retains a shared pointer class until the last owner: author=%s` in the [gesture proofs](../tests/src/browser/bootstrap/BootstrapSwipe.test.ts).
 
+### Construct support classes
+
+Import support classes from the browser entry and call their public constructors directly.
+Backdrop takes its options; Trap and Swipe take an element and optional options; Lock takes
+a document, defaulting to the global document; Placement takes reference and floating elements
+in its options; Hold takes no arguments; Listbox takes its anatomy and selection options.
+There are no convenience factories: each would only forward to the constructor. Lock and Hold
+have no options types.
+
+The following browser example constructs each support object through its interface. The caller
+owns these objects and releases them after use. A collaborator read from a parent getter remains
+owned by that parent; reading it neither transfers ownership nor registers it with a scope.
+
+```ts
+import type {
+	BootstrapBackdropInterface,
+	BootstrapTrapInterface,
+	BootstrapLockInterface,
+	BootstrapPlacementInterface,
+	BootstrapSwipeInterface,
+	VeneerHoldInterface,
+	VeneerListboxInterface,
+} from '@orkestrel/veneer/browser'
+import {
+	BootstrapBackdrop,
+	BootstrapTrap,
+	BootstrapLock,
+	BootstrapPlacement,
+	BootstrapSwipe,
+	VeneerHold,
+	VeneerListbox,
+} from '@orkestrel/veneer/browser'
+
+const host = document.createElement('section')
+const input = document.createElement('input')
+input.autocomplete = 'off'
+const frame = document.createElement('div')
+const listbox = document.createElement('div')
+listbox.setAttribute('role', 'listbox')
+frame.append(listbox)
+host.append(input, frame)
+document.body.append(host)
+
+const backdrop: BootstrapBackdropInterface = new BootstrapBackdrop({ root: host })
+const trap: BootstrapTrapInterface = new BootstrapTrap(host)
+const lock: BootstrapLockInterface = new BootstrapLock(document)
+const position: BootstrapPlacementInterface = new BootstrapPlacement({
+	reference: input,
+	element: frame,
+})
+const swipe: BootstrapSwipeInterface = new BootstrapSwipe(host)
+const hold: VeneerHoldInterface = new VeneerHold()
+const choices: VeneerListboxInterface = new VeneerListbox(
+	{ host, input, frame, listbox, empty: undefined },
+	{
+		select: (option) => {
+			input.value = option.dataset.vnValue ?? option.textContent ?? ''
+		},
+	},
+)
+const supports = { backdrop, trap, lock, position, swipe, hold, choices }
+
+try {
+	supports.hold.attributes.acquire(host, 'data-selection')
+	host.setAttribute('data-selection', 'ready')
+} finally {
+	supports.choices.destroy()
+	supports.swipe.destroy()
+	supports.position.destroy()
+	supports.lock.destroy()
+	supports.trap.destroy()
+	supports.backdrop.destroy()
+	supports.hold.release()
+	host.remove()
+}
+```
+
+The packed-consumer proof compiles this fence and executes it in Chromium; see the
+[distribution proofs](../tests/distribution.test.ts).
+
 ### Boot a Bootstrap page
 
 Choose the Bootstrap collection explicitly. Its tooltip and popover hosts wait for a factory call.
@@ -1326,11 +1406,34 @@ started construction. Use `context` for the component's own kind and `registry.c
 for a collaborator's kind. A callback that needs only `element` and `context` can omit the
 registry parameter. The plugin helper proofs verify registry identity and cross-kind construction.
 
-Custom plugin factories return `PluginInterface` parameterized by the engine's public interface.
+Bootstrap and custom engine plugin factories return `PluginInterface` parameterized by the engine's public interface.
 For example, `createVeneerConfirmPlugin()` returns `PluginInterface<VeneerConfirmInterface>`,
 and the `VeneerConfirm` constructor receives `ComponentContext<VeneerConfirmInterface>`. Registry lookup,
-construction, and registration retain that interface type. Registration still checks the engine's
-class identity. See the [plugin type proofs](../tests/src/browser/plugins.test.ts).
+construction, and registration retain that interface type. Bootstrap constructors use the same
+interface-typed context. The stock plugins retain concrete class guards; a separately supplied
+plugin owns its own guard. See the [plugin type proofs](../tests/src/browser/plugins.test.ts).
+
+The Bootstrap factories return these contracts:
+
+| Factory                          | Result                                         |
+| -------------------------------- | ---------------------------------------------- |
+| `createBootstrapAlertPlugin`     | `PluginInterface<BootstrapAlertInterface>`     |
+| `createBootstrapButtonPlugin`    | `PluginInterface<BootstrapButtonInterface>`    |
+| `createBootstrapCarouselPlugin`  | `PluginInterface<BootstrapCarouselInterface>`  |
+| `createBootstrapCollapsePlugin`  | `PluginInterface<BootstrapCollapseInterface>`  |
+| `createBootstrapDropdownPlugin`  | `PluginInterface<BootstrapDropdownInterface>`  |
+| `createBootstrapModalPlugin`     | `PluginInterface<BootstrapModalInterface>`     |
+| `createBootstrapOffcanvasPlugin` | `PluginInterface<BootstrapOffcanvasInterface>` |
+| `createBootstrapPopoverPlugin`   | `PluginInterface<BootstrapPopoverInterface>`   |
+| `createBootstrapScrollspyPlugin` | `PluginInterface<BootstrapScrollspyInterface>` |
+| `createBootstrapTabPlugin`       | `PluginInterface<BootstrapTabInterface>`       |
+| `createBootstrapToastPlugin`     | `PluginInterface<BootstrapToastInterface>`     |
+| `createBootstrapTooltipPlugin`   | `PluginInterface<BootstrapTooltipInterface>`   |
+
+Tip delegation requires a real `BootstrapTip` peer. If a custom plugin registered as `tooltip`
+or `popover` admits another implementation through its guard, Tip ignores that peer's delegated
+trigger. The interface type alone does not grant delegated trigger handling. Creator ownership
+is unchanged: the creator still releases the exact children it constructed.
 
 Palette, Table, and Toaster construct Modal, Collapse, and Toast collaborators through that
 registry. A scope tracks the collaborators its composites create. Parent destruction, a detail row leaving the expansion,
@@ -3865,8 +3968,8 @@ CSS when loaded, even when the consumer only reads its variables.
 
 Emission routes write their own layer blocks and no order statement, so load
 `styles/scss` or `bootstrap/scss` before any emission route. On Windows with Sass
-1.105.2, loading an emission route beside its sheet entry emits that route's CSS
-twice; load the entry alone when you need the complete sheet.
+1.105.2, the packed drag route loaded beside its sheet entry emits its base rule twice;
+load the entry alone when you need the complete sheet.
 
 The `styles/scss/mixins` module exports the `channels`, `linear-channel`,
 `relative-luminance`, `contrast-ratio`, `blend`, `require-key`, `format-ratio`,
@@ -3880,8 +3983,8 @@ candidate meeting its contrast bar, or the most legible candidate when none meet
 The `bootstrap/scss/mixins` module exports the `reboot`, `layer`, `utility`, and
 `unlayer` mixins. Configure `$layered` through `bootstrap/scss`, as the Bootstrap
 sheet section describes. On Windows with Sass 1.105.2, configuring the mixins route
-doesn't configure the utilities route: package and relative imports can load the
-same module under different canonical URLs. The recreation maps retain their `!default`
+doesn't configure the utilities route, including in a packed installation: package and relative
+imports load that module under canonical URLs with different path casing. The recreation maps retain their `!default`
 configuration; computed Veneer maps keep their existing inputs.
 
 The `publishes the exact members and target of $route`, `emits no CSS from $route`, and
@@ -3889,6 +3992,8 @@ The `publishes the exact members and target of $route`, `emits no CSS from $rout
 and direct compilation; see the [conformance proofs](../tests/conformance.test.ts).
 The `preserves the complete meter output through the public mixins` case compares the
 meter sheet with its recorded CSS.
+The [distribution proofs](../tests/distribution.test.ts) compile each route in a separate
+packed-consumer compilation, exercise the bare Vite import, and pin the Windows combinations.
 
 ## Styles sheet
 

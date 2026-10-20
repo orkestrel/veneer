@@ -1,4 +1,5 @@
 import type { GuideModule } from '@orkestrel/guide'
+import type * as Browser from '@src/browser'
 import { GuideCommand } from '@orkestrel/guide/server'
 import { readInventory } from '@orkestrel/test/server'
 import { createVitest } from 'vitest/node'
@@ -27,7 +28,9 @@ await new GuideCommand({
 	const { findSlot } = await import('@src/browser')
 	const { default: maps } = await import('./fixtures/bootstrap/maps.json')
 	const { default: modules } = await import('./fixtures/styles/modules.json')
-	const { describe, expect, it } = await import('vitest')
+	const { default: consumer } = await import('./fixtures/browser/consumer.json')
+	const browser = await import('@src/browser')
+	const { describe, expect, expectTypeOf, it } = await import('vitest')
 	const { readCaseCitations, filterUnresolvedCases, describeUnresolvedCases } =
 		await import('./setup.js')
 	const { readCaseTitles, compilePublicSass, roundTrip } = await import('./setupServer.js')
@@ -117,6 +120,140 @@ await new GuideCommand({
 	})
 
 	describe('guide examples', () => {
+		it('documents every collaborator getter with its readonly interface contract', () => {
+			const guide = requireValue(files['guides/veneer.md'])
+			const section = requireValue(
+				/### Collaborator properties\r?\n([\s\S]*?)\r?\n## /u.exec(guide)?.[1],
+			)
+			const documented = Array.from(
+				section.matchAll(/^\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|/gmu),
+				(match) => [match[1], match[2], requireValue(match[3]).replaceAll('\\|', '|')],
+			)
+			expect(documented).toEqual(consumer.getters)
+			expectTypeOf<
+				Pick<Browser.BootstrapModalInterface, 'backdrop' | 'trap' | 'lock'>
+			>().toEqualTypeOf<{
+				readonly backdrop: Browser.BootstrapBackdropInterface
+				readonly trap: Browser.BootstrapTrapInterface
+				readonly lock: Browser.BootstrapLockInterface
+			}>()
+			expectTypeOf<
+				Pick<Browser.BootstrapOffcanvasInterface, 'backdrop' | 'trap' | 'lock'>
+			>().toEqualTypeOf<Pick<Browser.BootstrapModalInterface, 'backdrop' | 'trap' | 'lock'>>()
+			expectTypeOf<Pick<Browser.BootstrapDropdownInterface, 'position'>>().toEqualTypeOf<{
+				readonly position: Browser.BootstrapPlacementInterface | undefined
+			}>()
+			expectTypeOf<Pick<Browser.BootstrapTipInterface, 'position'>>().toEqualTypeOf<
+				Pick<Browser.BootstrapDropdownInterface, 'position'>
+			>()
+			expectTypeOf<Pick<Browser.BootstrapTooltipInterface, 'position'>>().toEqualTypeOf<
+				Pick<Browser.BootstrapTipInterface, 'position'>
+			>()
+			expectTypeOf<Pick<Browser.BootstrapPopoverInterface, 'position'>>().toEqualTypeOf<
+				Pick<Browser.BootstrapTipInterface, 'position'>
+			>()
+			expectTypeOf<Pick<Browser.BootstrapCarouselInterface, 'swipe' | 'hold'>>().toEqualTypeOf<{
+				readonly swipe: Browser.BootstrapSwipeInterface | undefined
+				readonly hold: Browser.VeneerHoldInterface
+			}>()
+			expectTypeOf<Pick<Browser.BootstrapCollapseInterface, 'hold'>>().toEqualTypeOf<{
+				readonly hold: Browser.VeneerHoldInterface
+			}>()
+			expectTypeOf<Pick<Browser.BootstrapTabInterface, 'hold'>>().toEqualTypeOf<
+				Pick<Browser.BootstrapCollapseInterface, 'hold'>
+			>()
+			expectTypeOf<Pick<Browser.BootstrapSwipeInterface, 'hold'>>().toEqualTypeOf<
+				Pick<Browser.BootstrapCollapseInterface, 'hold'>
+			>()
+			expectTypeOf<Pick<Browser.BootstrapLockInterface, 'hold'>>().toEqualTypeOf<
+				Pick<Browser.BootstrapCollapseInterface, 'hold'>
+			>()
+			expectTypeOf<Pick<Browser.VeneerAutocompleteInterface, 'choices'>>().toEqualTypeOf<{
+				readonly choices: Browser.VeneerListboxInterface | undefined
+			}>()
+			expectTypeOf<Pick<Browser.VeneerComboboxInterface, 'choices'>>().toEqualTypeOf<
+				Pick<Browser.VeneerAutocompleteInterface, 'choices'>
+			>()
+			expectTypeOf<Pick<Browser.VeneerPaletteInterface, 'choices'>>().toEqualTypeOf<
+				Pick<Browser.VeneerAutocompleteInterface, 'choices'>
+			>()
+			expectTypeOf<Pick<Browser.VeneerTaggerInterface, 'choices'>>().toEqualTypeOf<
+				Pick<Browser.VeneerAutocompleteInterface, 'choices'>
+			>()
+			expectTypeOf<Pick<Browser.VeneerFollowInterface, 'hold'>>().toEqualTypeOf<
+				Pick<Browser.BootstrapCollapseInterface, 'hold'>
+			>()
+			expectTypeOf<Pick<Browser.VeneerConfirmInterface, 'hold'>>().toEqualTypeOf<{
+				readonly hold: Browser.VeneerHoldInterface | undefined
+			}>()
+			expectTypeOf<
+				Pick<Browser.VeneerToasterInterface, 'hold' | 'toasts' | 'holds'>
+			>().toEqualTypeOf<{
+				readonly hold: Browser.VeneerHoldInterface
+				readonly toasts: ReadonlyMap<HTMLElement, Browser.BootstrapToastInterface>
+				readonly holds: ReadonlyMap<HTMLElement, Browser.VeneerHoldInterface>
+			}>()
+			expectTypeOf<Pick<Browser.VeneerCopierInterface, 'alerts' | 'buttons'>>().toEqualTypeOf<{
+				readonly alerts: ReadonlyMap<HTMLOutputElement, Browser.VeneerHoldInterface>
+				readonly buttons: ReadonlyMap<HTMLButtonElement, Browser.VeneerHoldInterface>
+			}>()
+			expectTypeOf<Pick<Browser.VeneerTableInterface, 'collapses'>>().toEqualTypeOf<{
+				readonly collapses: ReadonlyMap<HTMLElement, Browser.BootstrapCollapseInterface>
+			}>()
+		})
+
+		it('documents the interface-typed Bootstrap plugin factories', () => {
+			const guide = requireValue(files['guides/veneer.md'])
+			const section = requireValue(
+				/### Compose browser plugins\r?\n([\s\S]*?)\r?\n### /u.exec(guide)?.[1],
+			)
+			const documented = Array.from(
+				section.matchAll(/^\|\s*`(createBootstrap\w+Plugin)`\s*\|\s*`([^`]+)`\s*\|/gmu),
+				(match) => [match[1], match[2]],
+			)
+			const expected = consumer.plugins.map((name) => [
+				`createBootstrap${name}Plugin`,
+				`PluginInterface<Bootstrap${name}Interface>`,
+			])
+			expect(documented).toEqual(expected)
+			expectTypeOf(browser.createBootstrapAlertPlugin).returns.toEqualTypeOf<
+				Browser.PluginInterface<Browser.BootstrapAlertInterface>
+			>()
+			expectTypeOf(browser.createBootstrapButtonPlugin).returns.toEqualTypeOf<
+				Browser.PluginInterface<Browser.BootstrapButtonInterface>
+			>()
+			expectTypeOf(browser.createBootstrapCarouselPlugin).returns.toEqualTypeOf<
+				Browser.PluginInterface<Browser.BootstrapCarouselInterface>
+			>()
+			expectTypeOf(browser.createBootstrapCollapsePlugin).returns.toEqualTypeOf<
+				Browser.PluginInterface<Browser.BootstrapCollapseInterface>
+			>()
+			expectTypeOf(browser.createBootstrapDropdownPlugin).returns.toEqualTypeOf<
+				Browser.PluginInterface<Browser.BootstrapDropdownInterface>
+			>()
+			expectTypeOf(browser.createBootstrapModalPlugin).returns.toEqualTypeOf<
+				Browser.PluginInterface<Browser.BootstrapModalInterface>
+			>()
+			expectTypeOf(browser.createBootstrapOffcanvasPlugin).returns.toEqualTypeOf<
+				Browser.PluginInterface<Browser.BootstrapOffcanvasInterface>
+			>()
+			expectTypeOf(browser.createBootstrapPopoverPlugin).returns.toEqualTypeOf<
+				Browser.PluginInterface<Browser.BootstrapPopoverInterface>
+			>()
+			expectTypeOf(browser.createBootstrapScrollspyPlugin).returns.toEqualTypeOf<
+				Browser.PluginInterface<Browser.BootstrapScrollspyInterface>
+			>()
+			expectTypeOf(browser.createBootstrapTabPlugin).returns.toEqualTypeOf<
+				Browser.PluginInterface<Browser.BootstrapTabInterface>
+			>()
+			expectTypeOf(browser.createBootstrapToastPlugin).returns.toEqualTypeOf<
+				Browser.PluginInterface<Browser.BootstrapToastInterface>
+			>()
+			expectTypeOf(browser.createBootstrapTooltipPlugin).returns.toEqualTypeOf<
+				Browser.PluginInterface<Browser.BootstrapTooltipInterface>
+			>()
+		})
+
 		it('documents every Sass module side effect and executes its package import fence', () => {
 			const guide = requireValue(files['guides/veneer.md'])
 			const section = requireValue(/## Sass modules\r?\n([\s\S]*?)\r?\n## /u.exec(guide)?.[1])
