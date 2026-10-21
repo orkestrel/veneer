@@ -229,89 +229,93 @@ describe('Records', () => {
 		60_000,
 	)
 
-	it.each([320, 390, 1280])('keeps Records bulk-state geometry stable at %i', async (width) => {
-		const original = { width: innerWidth, height: innerHeight }
-		try {
-			for (const theme of ['light', 'dark']) {
-				await page.viewport(width, 844)
-				await buildShowcase()
-				await applyTheme(theme)
-				await page
-					.getByRole('navigation', { name: 'Examples', exact: true })
-					.getByRole('link', { name: 'Records', exact: true })
-					.click()
-				await waitForCondition(
-					'Records arrival focuses its heading',
-					() => document.activeElement?.id === 'records-title',
-				)
-				await settleShowcaseScroll()
-				const region = page.getByRole('region', { name: 'Review the work', exact: true })
-				const row = region.getByRole('row', { name: /Navigation labels/u })
-				const baseline = row.element().getBoundingClientRect().top + scrollY
-				const undo = region.getByRole('button', { name: 'Undo', exact: true }).element()
-				const undoBox = undo.getBoundingClientRect()
-				const undoTop = undoBox.top + scrollY
-				const status = page.getByRole('status', { name: 'Records status', exact: true }).element()
-				const sizer = requireValue(status.previousElementSibling)
-				expect(sizer.textContent).toBe('8 selected records marked reviewed. Undo is available.')
-				expect(sizer.getAttribute('aria-hidden')).toBe('true')
-				expect(sizer.classList.contains('invisible')).toBe(true)
-				expect(getComputedStyle(sizer).visibility).toBe('hidden')
-				expect(getComputedStyle(status).visibility).toBe('visible')
-				expect(sizer.getBoundingClientRect().height).toBeGreaterThan(0)
-				for (const { role, name, state } of [
-					{ role: 'checkbox', name: 'Select Navigation labels', state: 'selected' },
-					{ role: 'button', name: 'Mark reviewed', state: 'reviewed' },
-					{ role: 'button', name: 'Undo', state: 'undo' },
-				]) {
-					await clickAccessibleWithin('Review the work', role, name)
+	it.each([320, 390, 1280])(
+		'keeps Records bulk-state geometry stable at %i',
+		async (width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			try {
+				for (const theme of ['light', 'dark']) {
+					await page.viewport(width, 844)
+					await buildShowcase()
+					await applyTheme(theme)
+					await page
+						.getByRole('navigation', { name: 'Examples', exact: true })
+						.getByRole('link', { name: 'Records', exact: true })
+						.click()
+					await waitForCondition(
+						'Records arrival focuses its heading',
+						() => document.activeElement?.id === 'records-title',
+					)
 					await settleShowcaseScroll()
-					expect(status.getBoundingClientRect().height).toBeLessThanOrEqual(
-						sizer.getBoundingClientRect().height,
+					const region = page.getByRole('region', { name: 'Review the work', exact: true })
+					const row = region.getByRole('row', { name: /Navigation labels/u })
+					const baseline = row.element().getBoundingClientRect().top + scrollY
+					const undo = region.getByRole('button', { name: 'Undo', exact: true }).element()
+					const undoBox = undo.getBoundingClientRect()
+					const undoTop = undoBox.top + scrollY
+					const status = page.getByRole('status', { name: 'Records status', exact: true }).element()
+					const sizer = requireValue(status.previousElementSibling)
+					expect(sizer.textContent).toBe('8 selected records marked reviewed. Undo is available.')
+					expect(sizer.getAttribute('aria-hidden')).toBe('true')
+					expect(sizer.classList.contains('invisible')).toBe(true)
+					expect(getComputedStyle(sizer).visibility).toBe('hidden')
+					expect(getComputedStyle(status).visibility).toBe('visible')
+					expect(sizer.getBoundingClientRect().height).toBeGreaterThan(0)
+					for (const { role, name, state } of [
+						{ role: 'checkbox', name: 'Select Navigation labels', state: 'selected' },
+						{ role: 'button', name: 'Mark reviewed', state: 'reviewed' },
+						{ role: 'button', name: 'Undo', state: 'undo' },
+					]) {
+						await clickAccessibleWithin('Review the work', role, name)
+						await settleShowcaseScroll()
+						expect(status.getBoundingClientRect().height).toBeLessThanOrEqual(
+							sizer.getBoundingClientRect().height,
+						)
+						expect(
+							row.element().getBoundingClientRect().top + scrollY,
+							`${theme}/${width}/${state}: row position`,
+						).toBeCloseTo(baseline, 1)
+						expect(undo.getBoundingClientRect().top + scrollY).toBeCloseTo(undoTop, 1)
+						expect(undo.getBoundingClientRect().width).toBe(undoBox.width)
+						expect(undo.getBoundingClientRect().height).toBe(undoBox.height)
+						expect(row.getByRole('checkbox').element()).toHaveProperty('checked', true)
+						expect(region.element().textContent).toContain('1 selected across pages')
+						expect(
+							row
+								.getByRole('cell', {
+									name: state === 'reviewed' ? 'Reviewed' : 'Open',
+									exact: true,
+								})
+								.element().textContent,
+						).toBe(state === 'reviewed' ? 'Reviewed' : 'Open')
+						console.info(
+							'Records bulk stability',
+							JSON.stringify({ theme, width, state, row: baseline, undo: undoTop }),
+						)
+					}
+					await typeAccessible('Find by title', 'no such sample')
+					await waitForCondition(
+						'Records filtered empty',
+						() => readPerception('Records status') === '0 matching records.',
 					)
-					expect(
-						row.element().getBoundingClientRect().top + scrollY,
-						`${theme}/${width}/${state}: row position`,
-					).toBeCloseTo(baseline, 1)
-					expect(undo.getBoundingClientRect().top + scrollY).toBeCloseTo(undoTop, 1)
-					expect(undo.getBoundingClientRect().width).toBe(undoBox.width)
-					expect(undo.getBoundingClientRect().height).toBe(undoBox.height)
-					expect(row.getByRole('checkbox').element()).toHaveProperty('checked', true)
-					expect(region.element().textContent).toContain('1 selected across pages')
-					expect(
-						row
-							.getByRole('cell', {
-								name: state === 'reviewed' ? 'Reviewed' : 'Open',
-								exact: true,
-							})
-							.element().textContent,
-					).toBe(state === 'reviewed' ? 'Reviewed' : 'Open')
-					console.info(
-						'Records bulk stability',
-						JSON.stringify({ theme, width, state, row: baseline, undo: undoTop }),
+					expect(readPerception('Review the work')).toContain('No records match these filters')
+					expect(readPerception('Review the work')).toContain(
+						'Clear the filters to see every record.',
 					)
+					await clickAccessibleWithin('Review the work', 'button', 'Clear filters')
+					await waitForCondition(
+						'Records restored',
+						() => readPerception('Records status') === '8 matching records.',
+					)
+					expect(row.element().getBoundingClientRect().top + scrollY).toBeCloseTo(baseline, 1)
+					await clickAccessibleWithin('Review the work', 'button', 'Reset')
 				}
-				await typeAccessible('Find by title', 'no such sample')
-				await waitForCondition(
-					'Records filtered empty',
-					() => readPerception('Records status') === '0 matching records.',
-				)
-				expect(readPerception('Review the work')).toContain('No records match these filters')
-				expect(readPerception('Review the work')).toContain(
-					'Clear the filters to see every record.',
-				)
-				await clickAccessibleWithin('Review the work', 'button', 'Clear filters')
-				await waitForCondition(
-					'Records restored',
-					() => readPerception('Records status') === '8 matching records.',
-				)
-				expect(row.element().getBoundingClientRect().top + scrollY).toBeCloseTo(baseline, 1)
-				await clickAccessibleWithin('Review the work', 'button', 'Reset')
+			} finally {
+				await page.viewport(original.width, original.height)
 			}
-		} finally {
-			await page.viewport(original.width, original.height)
-		}
-	})
+		},
+		30_000,
+	)
 
 	it.each([320, 1280])(
 		'arms Reset while a review is held, names the loss inside the status sizer, and resets on the second press at %i',

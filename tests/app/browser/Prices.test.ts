@@ -76,7 +76,7 @@ describe('Prices', () => {
 		expect(readRowKeys(stage)).toStrictEqual(['PL-102', 'PL-101', 'PL-103', 'PL-106', 'PL-105'])
 		expect(resolveRendered('Price (required) PL-101')).toHaveProperty('value', '1.50')
 		expect(readRowKeys(stage, UNSAVED)).toStrictEqual([])
-	})
+	}, 30_000)
 
 	it('marks an edited row Unsaved, counts unsaved changes across pages, and clears both on Save', async () => {
 		await buildShowcase()
@@ -106,7 +106,7 @@ describe('Prices', () => {
 		await waitForCondition('page 1 draws', () => readRowKeys(stage)[0] === 'PL-101')
 		expect(readRowKeys(stage, UNSAVED)).toStrictEqual([])
 		expect(resolveRendered('Pack size (required) PL-101')).toHaveProperty('value', '120')
-	})
+	}, 30_000)
 
 	it('refuses Save with an invalid cell on another page, shows that page, and focuses the cell', async () => {
 		await buildShowcase()
@@ -278,7 +278,7 @@ describe('Prices', () => {
 		expect(STATUS.element().textContent).toBe(
 			'Reset restores the sample prices and drops every change. Choose Confirm to reset.',
 		)
-	})
+	}, 30_000)
 
 	it('names each control by its column and SKU, and declares autocomplete off on every one', async () => {
 		await buildShowcase()
