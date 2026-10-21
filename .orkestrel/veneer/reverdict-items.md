@@ -20,7 +20,7 @@ The round's repaired items for the re-verdict on the recaptured portfolio, disti
 ## Orchestrator corrections
 
 - I-14 stands, and run 2's correction to it is withdrawn.
-  - The final-shell lane found Mail's tracking Copy unassociated (`tmp/codex/F-shell-last.md:82`).
+  - The final-shell lane found Mail's tracking Copy unassociated.
   - The ledger carried that to the select lane (`.orkestrel/veneer/plan.md`, row `Final lanes`).
   - The select lane then repaired it in `5159737`, "Keep the subtle selection over current-state paint and name Mail's copy result", which is later than the final lanes in `git log`.
   - Run 2's `Still open` entry "Mail tracking Copy" is withdrawn with it.
