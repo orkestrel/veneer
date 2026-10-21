@@ -1,6 +1,7 @@
 import {
 	STATECHART_ATTRIBUTES,
 	requireValue,
+	retryUntil,
 	waitForCondition,
 	waitForEvent,
 	waitForText,
@@ -5876,7 +5877,13 @@ describe('showcase journeys', () => {
 					['Trail boots', 'Gift wrap'],
 					['Garden hose', 'Desk lamp', 'Book bundle'],
 				])
-				expect(readPerception('Sort status')).toBe('Moved to Loading dock, position 2 of 3')
+				expect(
+					await retryUntil(
+						'the dock announces the completed touch move',
+						() => readPerception('Sort status'),
+						(text) => text === 'Moved to Loading dock, position 2 of 3',
+					),
+				).toBe('Moved to Loading dock, position 2 of 3')
 			} finally {
 				await releaseTouchDrag()
 				await page.viewport(OWN.width, OWN.height)

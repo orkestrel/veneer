@@ -162,6 +162,7 @@ import {
 	DARK_SPECIMENS,
 	DEMONSTRATION_FILLS,
 	DIALOG_DROPDOWN_SCENARIOS,
+	DROPDOWN_SCENARIOS,
 	DepartureLedger,
 	FOCUS_CONTROLS,
 	JOURNEY_PLACEMENTS,
@@ -1523,6 +1524,22 @@ describe('component statechart setup', () => {
 			await parkPointer()
 		}
 	}, 30_000)
+	it('retains reachable statechart buttons when hidden menu items share their names', async () => {
+		try {
+			const variant = { name: 'dark-1280', width: 1280, height: 800 }
+			for (const name of ['Export', 'Assign']) {
+				const scenario = requireValue(
+					DROPDOWN_SCENARIOS.find(({ specimen }) => specimen.control === name),
+				)
+				const context = await buildComponent(scenario, variant)
+				const button = resolveAccessibleWithin('Dropdowns', 'button', name)
+				expect(context.buttons?.get(name)).toBe(button)
+				expect(button.getAttribute('aria-expanded')).toBe('false')
+			}
+		} finally {
+			await parkPointer()
+		}
+	})
 	it('scopes a dialog activation and refuses a duplicate or unreachable control', async () => {
 		try {
 			const root = render(

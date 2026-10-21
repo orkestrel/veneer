@@ -3932,6 +3932,8 @@ export async function buildComponent(
 				.getByRole('button', { includeHidden: true })
 				.elements()
 				.filter((element): element is HTMLElement => element instanceof HTMLElement)
+				// Retain hidden dismissal controls, but let a reachable namesake own the reading.
+				.toSorted((left, right) => Number(isReachable(left)) - Number(isReachable(right)))
 				.map((element) => [readName(element), element]),
 		),
 		tabs: new Map(
