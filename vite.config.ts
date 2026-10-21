@@ -1,10 +1,10 @@
 import type { JourneyVariant } from '@orkestrel/test'
 import type { PluginOption, UserConfig } from 'vite'
 import { mergeConfig } from 'vite'
+import { existsSync, renameSync } from 'node:fs'
 import { playwright } from '@vitest/browser-playwright'
 import vue from '@vitejs/plugin-vue'
 import { viteSingleFile } from 'vite-plugin-singlefile'
-import { renameSync } from 'node:fs'
 import { resolve as resolvePath } from 'node:path'
 import { defineConfig } from 'vitest/config'
 import manifest from './package.json' with { type: 'json' }
@@ -186,7 +186,13 @@ export function sheetProject(name: string, override?: UserConfig): UserConfig {
 			name: { label: name, color: 'magenta' },
 			root: resolveWorkspacePath('.'),
 			isolate: false,
-			setupFiles: ['./tests/setup.ts', './tests/setupBrowser.ts', './tests/setupStyles.ts'],
+			setupFiles: [
+				'./tests/setup.ts',
+				'./tests/setupBrowser.ts',
+				...(existsSync(resolveWorkspacePath('tests/setupStyles.ts'))
+					? ['./tests/setupStyles.ts']
+					: []),
+			],
 			browser: {
 				enabled: true,
 				provider: playwright(browserOptions),
