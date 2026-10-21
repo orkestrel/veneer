@@ -5,7 +5,7 @@ import type {
 	VisibilityPhase,
 } from '../types.js'
 import { parseInput } from '../parsers.js'
-import { CLASS_NAMES } from '../../core/constants.js'
+import { CLASS_NAMES } from '@src/core'
 import {
 	BOOTSTRAP_TOAST_DEFAULTS,
 	UNDECLARED_CLASS_NAMES,

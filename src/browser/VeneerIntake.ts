@@ -8,7 +8,7 @@ import type {
 	VeneerIntakeSnapshot,
 } from './types.js'
 import { isInteger } from '@orkestrel/contract'
-import { VeneerError } from '../core/errors.js'
+import { VeneerError } from '@src/core'
 import { VENEER_INTAKE_EVENTS } from './constants.js'
 import {
 	auditIntakeFiles,

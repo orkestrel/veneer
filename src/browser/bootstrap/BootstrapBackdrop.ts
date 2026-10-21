@@ -1,5 +1,5 @@
 import type { BootstrapBackdropInterface, BootstrapBackdropOptions } from '../types.js'
-import { CLASS_NAMES } from '../../core/constants.js'
+import { CLASS_NAMES } from '@src/core'
 import { awaitTransition, reflow } from '../helpers.js'
 
 /**

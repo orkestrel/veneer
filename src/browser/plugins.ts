@@ -52,8 +52,13 @@ import type {
 	VeneerTaggerOptions,
 	VeneerTreeOptions,
 } from './types.js'
-import { ATTRIBUTE_NAMES, CLASS_NAMES, TREE_ATTRIBUTES } from '../core/constants.js'
-import { VeneerError, isVeneerError } from '../core/errors.js'
+import {
+	ATTRIBUTE_NAMES,
+	CLASS_NAMES,
+	TREE_ATTRIBUTES,
+	VeneerError,
+	isVeneerError,
+} from '@src/core'
 import { BootstrapAlert } from './bootstrap/BootstrapAlert.js'
 import { BootstrapButton } from './bootstrap/BootstrapButton.js'
 import { BootstrapCarousel } from './bootstrap/BootstrapCarousel.js'

@@ -54,7 +54,7 @@ import type {
 	VeneerHoldInterface,
 } from './types.js'
 
-import { CLASS_NAMES } from '../core/constants.js'
+import { CLASS_NAMES, VeneerError } from '@src/core'
 import {
 	BOOTSTRAP_CAROUSEL_DEFAULTS,
 	BOOTSTRAP_COLLAPSE_DEFAULTS,
@@ -85,7 +85,6 @@ import {
 	isInputAllowlist,
 } from './validators.js'
 import { isArray, isBoolean, isNumber, isString, isFunction } from '@orkestrel/contract'
-import { VeneerError } from '../core/errors.js'
 
 /** Projects class membership while retaining the authored state of each owned class.
  * @param element - The presentation target.

@@ -7,7 +7,7 @@ import type {
 	VeneerFormOptions,
 } from './types.js'
 import { createFormBinding, isFormControl } from '@orkestrel/form/browser'
-import { VeneerError } from '../core/errors.js'
+import { VeneerError } from '@src/core'
 import { VENEER_FORM_DEFAULTS, VENEER_FORM_EVENTS } from './constants.js'
 import {
 	bindEventMap,

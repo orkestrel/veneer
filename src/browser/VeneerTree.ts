@@ -7,8 +7,7 @@ import type {
 	VeneerTreeRequest,
 } from './types.js'
 import { attempt } from '@orkestrel/contract'
-import { VeneerError } from '../core/errors.js'
-import { TREE_ATTRIBUTES } from '../core/constants.js'
+import { VeneerError, TREE_ATTRIBUTES } from '@src/core'
 import { VENEER_TREE_EVENTS, VENEER_TREE_SETTLE } from './constants.js'
 import {
 	bindEventMap,

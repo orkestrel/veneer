@@ -4,7 +4,7 @@ import type {
 	ComponentContext,
 	VisibilityPhase,
 } from '../types.js'
-import { CLASS_NAMES } from '../../core/constants.js'
+import { CLASS_NAMES } from '@src/core'
 import { BOOTSTRAP_ALERT_EVENTS } from '../constants.js'
 import { awaitTransition, bindEventMap, emitEvent } from '../helpers.js'
 

@@ -8,8 +8,7 @@ import type {
 	VeneerTableOptions,
 } from './types.js'
 import { createTableBinding } from '@orkestrel/table/browser'
-import { CLASS_NAMES } from '../core/constants.js'
-import { VeneerError } from '../core/errors.js'
+import { CLASS_NAMES, VeneerError } from '@src/core'
 import {
 	BOOTSTRAP_COLLAPSE_EVENTS,
 	VENEER_TABLE_DEFAULTS,

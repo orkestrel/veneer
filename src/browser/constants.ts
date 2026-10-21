@@ -44,7 +44,7 @@ import type {
 	VeneerComboboxOptions,
 	VeneerTaggerEventMap,
 } from './types.js'
-import { CLASS_NAMES } from '../core/constants.js'
+import { CLASS_NAMES } from '@src/core'
 
 /**
  * Names the classes the engine reads or writes that no rule of Bootstrap's bundled sheet declares, keyed by hyphen segments.

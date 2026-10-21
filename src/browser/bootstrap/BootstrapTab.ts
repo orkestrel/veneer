@@ -5,7 +5,7 @@ import type {
 	BootstrapTabOptions,
 } from '../types.js'
 import { attempt } from '@orkestrel/contract'
-import { CLASS_NAMES } from '../../core/constants.js'
+import { CLASS_NAMES } from '@src/core'
 import { BOOTSTRAP_TAB_EVENTS } from '../constants.js'
 import {
 	awaitTransition,

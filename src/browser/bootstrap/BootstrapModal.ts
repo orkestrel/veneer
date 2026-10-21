@@ -17,7 +17,7 @@ import {
 	findOpener,
 	returnFocus,
 } from '../helpers.js'
-import { CLASS_NAMES } from '../../core/constants.js'
+import { CLASS_NAMES } from '@src/core'
 import { BootstrapBackdrop } from './BootstrapBackdrop.js'
 import { UNDECLARED_CLASS_NAMES, BOOTSTRAP_MODAL_EVENTS } from '../constants.js'
 import { BootstrapLock } from './BootstrapLock.js'

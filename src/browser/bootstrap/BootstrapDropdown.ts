@@ -8,8 +8,7 @@ import type {
 	BootstrapPlacementOptions,
 } from '../types.js'
 import { parseInput } from '../parsers.js'
-import { CLASS_NAMES } from '../../core/constants.js'
-import { VeneerError } from '@src/core'
+import { CLASS_NAMES, VeneerError } from '@src/core'
 import { BOOTSTRAP_DROPDOWN_EVENTS } from '../constants.js'
 import {
 	bindEventMap,

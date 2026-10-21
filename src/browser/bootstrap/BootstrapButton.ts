@@ -3,7 +3,7 @@ import type {
 	BootstrapButtonOptions,
 	ComponentContext,
 } from '../types.js'
-import { CLASS_NAMES } from '../../core/constants.js'
+import { CLASS_NAMES } from '@src/core'
 import { BOOTSTRAP_BUTTON_EVENTS } from '../constants.js'
 import { bindEventMap, emitEvent } from '../helpers.js'
 

@@ -15,7 +15,7 @@ import {
 	VENEER_COPIER_EVENTS,
 } from './constants.js'
 import { VeneerHold } from './VeneerHold.js'
-import { ATTRIBUTE_NAMES } from '../core/constants.js'
+import { ATTRIBUTE_NAMES } from '@src/core'
 
 /** Owns a host's cancelable clipboard writes, result notifications, and in-button success feedback. */
 export class VeneerCopier implements VeneerCopierInterface {

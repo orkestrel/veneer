@@ -4,8 +4,7 @@ import type {
 	VeneerFollowInterface,
 	VeneerFollowOptions,
 } from './types.js'
-import { ATTRIBUTE_NAMES } from '../core/constants.js'
-import { VeneerError } from '../core/errors.js'
+import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { VENEER_FOLLOW_EVENTS } from './constants.js'
 import { bindEventMap, emitEngineEvent } from './helpers.js'
 import { VeneerHold } from './VeneerHold.js'

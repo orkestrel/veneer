@@ -3,7 +3,7 @@ import type {
 	BootstrapSwipeInterface,
 	BootstrapSwipeOptions,
 } from '../types.js'
-import { CLASS_NAMES } from '../../core/constants.js'
+import { CLASS_NAMES } from '@src/core'
 import { VeneerHold } from '../VeneerHold.js'
 
 /** Owns Bootstrap's horizontal touch and pen recognition and its release callbacks. */

@@ -8,8 +8,7 @@ import type {
 	VeneerPaletteInterface,
 	VeneerPaletteOptions,
 } from './types.js'
-import { CLASS_NAMES } from '../core/constants.js'
-import { VeneerError } from '../core/errors.js'
+import { CLASS_NAMES, VeneerError } from '@src/core'
 import {
 	BOOTSTRAP_MODAL_EVENTS,
 	VENEER_PALETTE_DEFAULTS,

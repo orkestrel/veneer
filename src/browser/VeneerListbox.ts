@@ -6,7 +6,7 @@ import type {
 	VeneerListboxRange,
 } from './types.js'
 import { attempt, parseNumber } from '@orkestrel/contract'
-import { CLASS_NAMES, HIGHLIGHT_NAMES, LISTBOX_NAMES } from '../core/constants.js'
+import { CLASS_NAMES, HIGHLIGHT_NAMES, LISTBOX_NAMES } from '@src/core'
 import { VENEER_LISTBOX_SETTLE } from './constants.js'
 import {
 	computeMatch,

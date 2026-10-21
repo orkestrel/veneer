@@ -16,7 +16,7 @@ import {
 	reflow,
 	isVisible,
 } from '../helpers.js'
-import { CLASS_NAMES } from '../../core/constants.js'
+import { CLASS_NAMES } from '@src/core'
 import {
 	BOOTSTRAP_CAROUSEL_DEFAULTS,
 	BOOTSTRAP_CAROUSEL_EVENTS,

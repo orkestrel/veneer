@@ -10,8 +10,7 @@ import type {
 	BootstrapTipProfile,
 } from '../types.js'
 import { isInstance } from '@orkestrel/contract'
-import { CLASS_NAMES } from '../../core/constants.js'
-import { VeneerError } from '@src/core'
+import { CLASS_NAMES, VeneerError } from '@src/core'
 import {
 	BOOTSTRAP_TIP_EVENTS,
 	BOOTSTRAP_MODAL_EVENTS,

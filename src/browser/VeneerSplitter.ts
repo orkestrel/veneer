@@ -8,7 +8,7 @@ import type {
 	VeneerSplitterOptions,
 } from './types.js'
 import { attempt, isFiniteNumber } from '@orkestrel/contract'
-import { VeneerError } from '../core/errors.js'
+import { VeneerError } from '@src/core'
 import { VENEER_SPLITTER_DEFAULTS, VENEER_SPLITTER_EVENTS } from './constants.js'
 import {
 	bindEventMap,

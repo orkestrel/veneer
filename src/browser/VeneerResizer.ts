@@ -9,7 +9,7 @@ import type {
 	VeneerResizerOptions,
 } from './types.js'
 import { attempt, isFiniteNumber } from '@orkestrel/contract'
-import { VeneerError } from '../core/errors.js'
+import { VeneerError } from '@src/core'
 import { VENEER_RESIZER_DEFAULTS, VENEER_RESIZER_EVENTS } from './constants.js'
 import {
 	bindEventMap,

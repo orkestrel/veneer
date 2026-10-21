@@ -10,8 +10,7 @@ import type {
 	VeneerListboxSelection,
 	VeneerClassState,
 } from './types.js'
-import { CLASS_NAMES, LISTBOX_NAMES } from '../core/constants.js'
-import { VeneerError } from '../core/errors.js'
+import { CLASS_NAMES, LISTBOX_NAMES, VeneerError } from '@src/core'
 import {
 	VENEER_COMBOBOX_DEFAULTS,
 	VENEER_COMBOBOX_EVENTS,

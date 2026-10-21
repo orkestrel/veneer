@@ -6,7 +6,7 @@ import type {
 	VeneerListboxAnatomy,
 	VeneerListboxSelection,
 } from './types.js'
-import { VeneerError } from '../core/errors.js'
+import { VeneerError } from '@src/core'
 import { VENEER_AUTOCOMPLETE_EVENTS } from './constants.js'
 import { bindEventMap, emitEngineEvent, readListboxAnatomy, readListboxOption } from './helpers.js'
 import { VeneerListbox } from './VeneerListbox.js'

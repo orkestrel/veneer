@@ -9,8 +9,7 @@ import type {
 	VeneerTaggerOptions,
 	VeneerClassState,
 } from './types.js'
-import { CLASS_NAMES, TAGS_ATTRIBUTES } from '../core/constants.js'
-import { VeneerError } from '../core/errors.js'
+import { CLASS_NAMES, TAGS_ATTRIBUTES, VeneerError } from '@src/core'
 import { VENEER_FORM_EVENTS, VENEER_LISTBOX_SETTLE, VENEER_TAGGER_EVENTS } from './constants.js'
 import {
 	bindEventMap,

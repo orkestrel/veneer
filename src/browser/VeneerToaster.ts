@@ -11,8 +11,7 @@ import { BootstrapToast } from './bootstrap/BootstrapToast.js'
 import { VeneerHold } from './VeneerHold.js'
 import { VENEER_TOASTER_EVENTS, BOOTSTRAP_TOAST_DEFAULTS } from './constants.js'
 import { bindEventMap, emitEngineEvent, describeToasterCount } from './helpers.js'
-import { VeneerError } from '../core/errors.js'
-import { TOASTER_ATTRIBUTES } from '../core/constants.js'
+import { VeneerError, TOASTER_ATTRIBUTES } from '@src/core'
 
 /** Owns a bounded toast stack, shared timer holds, and persistent live channels. */
 export class VeneerToaster implements VeneerToasterInterface {

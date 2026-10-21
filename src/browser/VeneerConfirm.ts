@@ -4,8 +4,7 @@ import type {
 	VeneerConfirmInterface,
 	VeneerConfirmOptions,
 } from './types.js'
-import { ATTRIBUTE_NAMES } from '../core/constants.js'
-import { VeneerError } from '../core/errors.js'
+import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import {
 	VENEER_CONFIRM_DEFAULTS,
 	VENEER_CONFIRM_DURATION,
