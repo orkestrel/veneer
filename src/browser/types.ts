@@ -3032,11 +3032,11 @@ export interface VeneerFormInterface extends ComponentInterface {
 
 /** Maps form dirtiness transitions and binding renders to their notifications. */
 export interface VeneerFormEventMap {
-	/** Announces that the form document differs from its baseline. */
+	/** Not cancelable. Announces that the form document differs from its baseline. */
 	readonly dirty: ComponentEvent
-	/** Announces that the form document matches its baseline. */
+	/** Not cancelable. Announces that the form document matches its baseline. */
 	readonly clean: ComponentEvent
-	/** Announces, without a veto, that the native binding wrote the document into the form's controls and the adapter projected its presentation. */
+	/** Not cancelable. Announces that the native binding wrote the document into the form's controls and the adapter projected its presentation, once after construction and after each binding render. */
 	readonly render: ComponentEvent
 }
 
@@ -3062,8 +3062,11 @@ export interface VeneerTableInterface extends ComponentInterface {
 
 /** Maps native sort requests, rendered selection, and failures to DOM notifications. */
 export interface VeneerTableEventMap {
+	/** Cancelable. Carries the requested sort orders; prevention keeps the document's order. */
 	readonly sort: ComponentEvent<readonly TableOrder[]>
+	/** Not cancelable. Announces that the native binding rendered and the adapter projected its presentation, once after construction and after each binding render. */
 	readonly render: ComponentEvent
+	/** Not cancelable. Carries a failure the native binding reported. */
 	readonly error: ComponentEvent<{ readonly error: unknown }>
 }
 
@@ -3085,12 +3088,6 @@ export type VeneerFormDocumentHandler = (element: HTMLFormElement) => FormInterf
  * @returns The caller-owned table document.
  */
 export type VeneerTableDocumentHandler = (element: HTMLTableElement) => TableInterface
-
-/** Records authored and projected class membership without owning unrelated presentation. */
-export interface VeneerClassState {
-	readonly original: Readonly<Record<string, boolean>>
-	readonly applied: Readonly<Record<string, boolean>>
-}
 
 /** Describes a host whose text follows its datetime attribute. */
 export interface VeneerTimeInterface extends ComponentInterface {
@@ -3380,11 +3377,15 @@ export interface VeneerResizerGesture {
 	readonly geometry: VeneerResizerGeometry
 }
 
-/** Records authored and latest projected values of an owned DOM property. */
+/**
+ * Records authored and latest projected values of an owned DOM property.
+ * @remarks
+ * The `class` category names one class token. Its `original` and `value` hold the empty string while the token is present and `null` while it is absent, so restoration restores the authored membership only while the live membership still equals the projected one.
+ */
 export interface EngineProjection {
 	readonly element: HTMLElement
 	readonly name: string
-	readonly category: 'attribute' | 'style'
+	readonly category: 'attribute' | 'style' | 'class'
 	readonly original: string | null
 	readonly priority: string
 	readonly value: string | null

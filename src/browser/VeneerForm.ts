@@ -2,7 +2,7 @@ import type { FormInterface } from '@orkestrel/form'
 import type { FormBindingInterface } from '@orkestrel/form/browser'
 import type {
 	ComponentContext,
-	VeneerClassState,
+	EngineProjection,
 	VeneerFormInterface,
 	VeneerFormOptions,
 } from './types.js'
@@ -12,9 +12,8 @@ import { VENEER_FORM_DEFAULTS, VENEER_FORM_EVENTS } from './constants.js'
 import {
 	bindEventMap,
 	emitEngineEvent,
-	emitEvent,
-	projectVeneerClasses,
-	restoreVeneerClasses,
+	projectEngineProperty,
+	restoreEngineProperties,
 } from './helpers.js'
 
 /** Presents a native form binding with Bootstrap feedback and unsaved departure protection. */
@@ -24,9 +23,9 @@ export class VeneerForm implements VeneerFormInterface {
 	readonly #context: ComponentContext<VeneerFormInterface>
 	readonly #options: VeneerFormOptions
 	readonly #lifetime = new AbortController()
-	readonly #classes = new Map<Element, VeneerClassState>()
 	readonly #unbind: () => void
 	readonly #render = this.#onRender.bind(this)
+	#projections: readonly EngineProjection[] = []
 	#binding: FormBindingInterface | undefined
 	#observed: boolean
 
@@ -40,23 +39,23 @@ export class VeneerForm implements VeneerFormInterface {
 		element: HTMLFormElement,
 		document: FormInterface,
 		context: ComponentContext<VeneerFormInterface>,
-		options: VeneerFormOptions = VENEER_FORM_DEFAULTS,
+		options: VeneerFormOptions = {},
 	) {
 		this.#element = element
 		this.#document = document
 		this.#context = context
-		this.#options = { ...options }
+		this.#options = Object.freeze({ ...VENEER_FORM_DEFAULTS, ...options })
 		this.#observed = document.dirty
-		this.#unbind = bindEventMap(element, VENEER_FORM_EVENTS, options.on)
+		context.own(this)
+		this.#unbind = bindEventMap(element, VENEER_FORM_EVENTS, this.#options.on)
 		try {
-			context.own(this)
-			this.#binding = createFormBinding(element, document, options.binding)
+			this.#binding = createFormBinding(element, document, this.#options.binding)
 			if (this.destroyed) {
 				this.#binding.destroy()
 				return
 			}
 			this.#binding.emitter.on('render', this.#render)
-			if (options.guard !== false)
+			if (this.#options.guard !== false)
 				element.ownerDocument.defaultView?.addEventListener(
 					'beforeunload',
 					(event) => {
@@ -93,8 +92,8 @@ export class VeneerForm implements VeneerFormInterface {
 		this.#lifetime.abort()
 		this.#binding?.emitter.off('render', this.#render)
 		this.#binding?.destroy()
-		for (const [element, state] of this.#classes) restoreVeneerClasses(element, state)
-		this.#classes.clear()
+		restoreEngineProperties(this.#projections)
+		this.#projections = []
 		this.#unbind()
 		this.#context.release(this)
 	}
@@ -107,90 +106,84 @@ export class VeneerForm implements VeneerFormInterface {
 
 	#project(): void {
 		if (this.destroyed) return
-		const present = new Set<Element>()
+		const present = new Set<HTMLElement>()
 		for (const control of this.#element.elements) {
 			if (!isFormControl(control) || this.#document.field(control.name) === undefined) continue
-			present.add(control)
-			this.#classes.set(
-				control,
-				projectVeneerClasses(
-					control,
-					{
-						'is-invalid':
-							this.#document.touched.has(control.name) &&
-							control.getAttribute('aria-invalid') === 'true',
-					},
-					this.#classes.get(control),
-				),
+			this.#paint(
+				[control],
+				{
+					'is-invalid':
+						this.#document.touched.has(control.name) &&
+						control.getAttribute('aria-invalid') === 'true',
+				},
+				present,
 			)
 		}
 		for (const feedback of this.#options.binding?.feedback?.values() ?? []) {
-			present.add(feedback)
 			const visible = Array.from(
 				feedback.querySelectorAll<HTMLElement>('[data-form-feedback]'),
 			).some((message) => !message.hidden)
-			this.#classes.set(
-				feedback,
-				projectVeneerClasses(
-					feedback,
-					{ 'invalid-feedback': true, 'd-block': visible },
-					this.#classes.get(feedback),
-				),
-			)
+			this.#paint([feedback], { 'invalid-feedback': true, 'd-block': visible }, present)
 		}
 		const summary = this.#options.binding?.summary
 		if (summary !== undefined) {
-			present.add(summary)
 			const visible = Array.from(summary.querySelectorAll<HTMLElement>('[data-form-summary]')).some(
 				(list) => !list.hidden,
 			)
-			this.#classes.set(
-				summary,
-				projectVeneerClasses(
-					summary,
-					{ alert: visible, 'alert-danger': visible },
-					this.#classes.get(summary),
-				),
-			)
+			this.#paint([summary], { alert: visible, 'alert-danger': visible }, present)
 			// The binding's summary links are ordinary anchors, whose link color reads under 4.5:1 on
 			// the danger alert, so each takes Bootstrap's alert-link treatment while the alert shows.
 			this.#paint(
-				summary.querySelectorAll('[data-form-summary] a'),
+				summary.querySelectorAll<HTMLElement>('[data-form-summary] a'),
 				{ 'alert-link': visible },
 				present,
 			)
 			// The binding's list keeps the reboot margin below it, which doubles the alert's bottom
 			// padding, so the list drops its margin while the alert shows.
-			this.#paint(summary.querySelectorAll('[data-form-summary]'), { 'mb-0': visible }, present)
+			this.#paint(
+				summary.querySelectorAll<HTMLElement>('[data-form-summary]'),
+				{ 'mb-0': visible },
+				present,
+			)
 			// A heading the markup authors as a child of the summary, hidden at rest, shows with the
 			// alert and hides again with it.
 			this.#paint(
-				summary.querySelectorAll(':scope > :is(h1, h2, h3, h4, h5, h6)'),
+				summary.querySelectorAll<HTMLElement>(':scope > :is(h1, h2, h3, h4, h5, h6)'),
 				{ 'd-none': !visible },
 				present,
 			)
 		}
-		for (const [element, state] of this.#classes)
-			if (!present.has(element)) {
-				restoreVeneerClasses(element, state)
-				this.#classes.delete(element)
-			}
+		const gone = this.#projections.filter((state) => !present.has(state.element))
+		restoreEngineProperties(gone)
+		this.#projections = this.#projections.filter((state) => present.has(state.element))
 		const dirty = this.#document.dirty
 		if (dirty !== this.#observed) {
 			this.#observed = dirty
-			emitEvent(this.#element, dirty ? VENEER_FORM_EVENTS.dirty : VENEER_FORM_EVENTS.clean)
+			emitEngineEvent(
+				this.#element,
+				dirty ? VENEER_FORM_EVENTS.dirty : VENEER_FORM_EVENTS.clean,
+				null,
+				false,
+			)
 		}
 	}
 
 	// Projects one class set onto each element and records it, so teardown restores authored classes.
 	#paint(
-		elements: Iterable<Element>,
+		elements: Iterable<HTMLElement>,
 		classes: Readonly<Record<string, boolean>>,
-		present: Set<Element>,
+		present: Set<HTMLElement>,
 	): void {
 		for (const element of elements) {
 			present.add(element)
-			this.#classes.set(element, projectVeneerClasses(element, classes, this.#classes.get(element)))
+			for (const [name, active] of Object.entries(classes))
+				this.#projections = projectEngineProperty(
+					this.#projections,
+					element,
+					name,
+					active ? '' : null,
+					'class',
+				)
 		}
 	}
 }

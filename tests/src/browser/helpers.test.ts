@@ -109,8 +109,6 @@ import {
 	VENEER_DRAG_SCROLL,
 	computeScroll,
 	findSlot,
-	projectVeneerClasses,
-	restoreVeneerClasses,
 	auditIntakeFiles,
 	emitEngineEvent,
 	hasIntakeFiles,
@@ -2673,31 +2671,60 @@ it('returns no step for an empty box or a coordinate that is not a number', () =
 	expect(unknown.y).toBe(-VENEER_DRAG_SCROLL.step)
 })
 
-it('projects owned classes idempotently and restores only the last owned membership', async () => {
+it('projects owned class tokens idempotently and restores a token only while the projection holds', async () => {
 	const element = document.createElement('input')
 	element.className = 'authored is-invalid'
 	const records = createRecorder<readonly [readonly MutationRecord[]]>()
 	const observer = new MutationObserver(records.handler)
 	observer.observe(element, { attributes: true })
 	try {
-		const first = projectVeneerClasses(element, { 'is-invalid': false, 'form-check-input': true })
+		const first = projectEngineProperty(
+			projectEngineProperty([], element, 'is-invalid', null, 'class'),
+			element,
+			'form-check-input',
+			'',
+			'class',
+		)
 		await waitForDelay()
 		records.clear()
-		const second = projectVeneerClasses(
+		const second = projectEngineProperty(
+			projectEngineProperty(first, element, 'is-invalid', null, 'class'),
 			element,
-			{ 'is-invalid': false, 'form-check-input': true },
-			first,
+			'form-check-input',
+			'',
+			'class',
 		)
 		await waitForDelay()
 		expect(records.count).toBe(0)
-		expect(Object.isFrozen(second.original)).toBe(true)
-		expect(Object.isFrozen(second.applied)).toBe(true)
-		element.classList.add('external')
+		expect(second).toHaveLength(2)
+		expect(
+			second.map((state) => [state.name, state.category, state.original, state.value]),
+		).toEqual([
+			['is-invalid', 'class', '', null],
+			['form-check-input', 'class', null, ''],
+		])
+		expect(second.every((state) => Object.isFrozen(state))).toBe(true)
+		// An author toggle after the projection survives: the token that no longer holds the projection stays as the author left it.
+		element.classList.add('external', 'is-invalid')
 		element.classList.remove('form-check-input')
-		restoreVeneerClasses(element, second)
+		restoreEngineProperties(second)
 		expect(element.classList.contains('is-invalid')).toBe(true)
 		expect(element.classList.contains('form-check-input')).toBe(false)
 		expect(element.classList.contains('authored')).toBe(true)
+		expect(element.classList.contains('external')).toBe(true)
+		// While the projection holds, restoration returns the authored membership.
+		const held = projectEngineProperty(
+			projectEngineProperty([], element, 'is-invalid', null, 'class'),
+			element,
+			'form-check-input',
+			'',
+			'class',
+		)
+		expect(element.classList.contains('is-invalid')).toBe(false)
+		expect(element.classList.contains('form-check-input')).toBe(true)
+		restoreEngineProperties(held)
+		expect(element.classList.contains('is-invalid')).toBe(true)
+		expect(element.classList.contains('form-check-input')).toBe(false)
 		expect(element.classList.contains('external')).toBe(true)
 	} finally {
 		observer.disconnect()

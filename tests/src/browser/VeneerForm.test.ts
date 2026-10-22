@@ -1,5 +1,5 @@
 import type { FormSubmission } from '@orkestrel/form'
-import type { PluginInterface, VeneerFormInterface } from '@src/browser'
+import type { PluginInterface, VeneerFormEventMap, VeneerFormInterface } from '@src/browser'
 import { attempt } from '@orkestrel/contract'
 import { createForm, STRING_LIMIT } from '@orkestrel/form'
 import { createAdapterFormDocument } from '../../setupBrowser.js'
@@ -438,6 +438,33 @@ it('tracks a real text edit and its reversal with one notification per transitio
 		)
 	} finally {
 		sentinel.destroy()
+		root.remove()
+	}
+})
+
+it('dispatches every form event with the cancelability its event map declares', () => {
+	const root = render('<form><input class="form-control" name="title" value="Dispatch"></form>')
+	const host = requireValue(root.querySelector('form'))
+	const model = createAdapterFormDocument()
+	const declared: ReadonlyArray<readonly [keyof VeneerFormEventMap, boolean]> = [
+		['dirty', false],
+		['clean', false],
+		['render', false],
+	]
+	const seen = new Map<string, boolean>()
+	for (const [name] of declared)
+		host.addEventListener(VENEER_FORM_EVENTS[name], (event) =>
+			seen.set(event.type, event.cancelable),
+		)
+	const adapter = createVeneerForm(host, model, { guard: false })
+	try {
+		model.fill('title', 'Other')
+		model.fill('title', 'Dispatch')
+		for (const [name, cancelable] of declared)
+			expect([name, seen.get(VENEER_FORM_EVENTS[name])]).toEqual([name, cancelable])
+	} finally {
+		adapter.destroy()
+		model.destroy()
 		root.remove()
 	}
 })

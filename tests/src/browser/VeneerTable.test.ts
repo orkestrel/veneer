@@ -677,6 +677,111 @@ it('projects selection classes and borrowed manager state without losing authore
 	}
 })
 
+it('emits one render after the construction projection, as the form does', async () => {
+	const root = render(
+		'<table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>B<input type="checkbox" data-table-select></td></tr></tbody></table>',
+	)
+	const host = requireValue(root.querySelector('table'))
+	const checkbox = requireValue(host.querySelector('input'))
+	const model = createAdapterTableDocument(host)
+	const native = createRecorder<readonly []>()
+	const renders = createRecorder<readonly [Event]>()
+	const projected: boolean[] = []
+	host.addEventListener(VENEER_TABLE_EVENTS.render, () =>
+		projected.push(checkbox.classList.contains('form-check-input')),
+	)
+	const adapter = createVeneerTable(host, model, {
+		binding: { on: { render: native.handler } },
+		on: { render: renders.handler },
+	})
+	try {
+		expect([native.count, renders.count]).toEqual([1, 1])
+		expect(projected).toEqual([true])
+		expect(renders.calls[0]?.[0]).toMatchObject({
+			type: VENEER_TABLE_EVENTS.render,
+			detail: null,
+			bubbles: true,
+			cancelable: false,
+		})
+		model.selection.toggle('row-0')
+		await waitForCondition('the binding renders the selection', () => native.count === 2)
+		expect(renders.count).toBe(2)
+		expect(projected).toEqual([true, true])
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('dispatches every table event with the cancelability its event map declares', async () => {
+	const root = render(
+		'<table><thead><tr><th><button>Name</button></th></tr></thead><tbody><tr><td>B</td></tr><tr><td>A</td></tr></tbody></table>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('table'))
+	const model = createAdapterTableDocument(host)
+	const declared: ReadonlyArray<readonly [keyof VeneerTableEventMap, boolean]> = [
+		['sort', true],
+		['render', false],
+		['error', false],
+	]
+	const seen = new Map<string, boolean>()
+	for (const [name] of declared)
+		host.addEventListener(VENEER_TABLE_EVENTS[name], (event) =>
+			seen.set(event.type, event.cancelable),
+		)
+	const adapter = createVeneerTable(host, model, {
+		binding: {
+			detail: () => {
+				throw new Error('detail')
+			},
+		},
+	})
+	try {
+		await userEvent.click(requireValue(host.querySelector('button')))
+		model.expansion.expand('row-0')
+		await waitForCondition('the native error reaches the host', () => seen.has('error.vn.table'))
+		for (const [name, cancelable] of declared)
+			expect([name, seen.get(VENEER_TABLE_EVENTS[name])]).toEqual([name, cancelable])
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('keeps the document order and freezes the detail when a hook prevents a sort', async () => {
+	const root = render(
+		'<table><thead><tr><th scope="col"><button>Reference</button></th></tr></thead><tbody><tr><td>B</td></tr><tr><td>A</td></tr></tbody></table>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('table'))
+	const header = requireValue(host.tHead?.rows[0]?.cells[0])
+	const body = requireValue(host.tBodies[0])
+	const original = Array.from(body.rows)
+	const events = createRecorder<readonly [VeneerTableEventMap['sort']]>()
+	const sorter = createVeneerTable(host, createAdapterTableDocument(host), {
+		on: { sort: events.handler },
+	})
+	host.addEventListener(VENEER_TABLE_EVENTS.sort, (event) => event.preventDefault())
+	try {
+		await userEvent.click(requireValue(header.querySelector('button')))
+		expect(events.count).toBe(1)
+		const request = requireValue(events.calls[0]?.[0])
+		expect(request.cancelable).toBe(true)
+		expect(request.defaultPrevented).toBe(true)
+		expect(Object.isFrozen(request.detail)).toBe(true)
+		expect(request.detail).toEqual([{ column: '0', direction: 'ascending' }])
+		expect(sorter.document.sort.orders()[0]).toBeUndefined()
+		expect(Array.from(body.rows)).toEqual(original)
+		expect(header.hasAttribute('aria-sort')).toBe(false)
+	} finally {
+		sorter.destroy()
+		root.remove()
+	}
+})
+
 it('refuses ambiguous authored metadata before mutating the borrowed document', () => {
 	for (const invalid of ['duplicate-key', 'duplicate-cell', 'unknown-cell']) {
 		const root = render(

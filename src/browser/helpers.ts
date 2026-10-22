@@ -30,7 +30,6 @@ import type {
 	BootstrapTipSanitizeOptions,
 	BootstrapToastOptions,
 	BootstrapTooltipOptions,
-	VeneerClassState,
 	VeneerDragScrollInput,
 	VeneerDragScrollResult,
 	VeneerDragSlotInput,
@@ -85,49 +84,6 @@ import {
 	isInputAllowlist,
 } from './validators.js'
 import { attempt, isArray, isBoolean, isNumber, isString, isFunction } from '@orkestrel/contract'
-
-/** Projects class membership while retaining the authored state of each owned class.
- * @param element - The presentation target.
- * @param classes - Membership to project, without changing unrelated classes.
- * @param previous - The previous projection for this element.
- * @returns The owned authored and applied membership snapshots.
- * @example
- * projectVeneerClasses(document.createElement('input'), { 'is-invalid': true })
- */
-export function projectVeneerClasses(
-	element: Element,
-	classes: Readonly<Record<string, boolean>>,
-	previous?: VeneerClassState,
-): VeneerClassState {
-	const original = { ...previous?.original }
-	const applied = { ...previous?.applied }
-	for (const [name, active] of Object.entries(classes)) {
-		if (!Object.hasOwn(original, name)) original[name] = element.classList.contains(name)
-		applied[name] = active
-		if (element.classList.contains(name) !== active) element.classList.toggle(name, active)
-	}
-	return { original: Object.freeze(original), applied: Object.freeze(applied) }
-}
-
-/** Restores only class membership still carrying the adapter's last projection.
- * @param element - The presentation target.
- * @param state - Authored and applied membership recorded by the adapter.
- * @example
- * const element = document.createElement('input')
- * const state = projectVeneerClasses(element, { 'is-invalid': true })
- * restoreVeneerClasses(element, state)
- */
-export function restoreVeneerClasses(element: Element, state: VeneerClassState): void {
-	for (const [name, active] of Object.entries(state.applied)) {
-		const original = state.original[name]
-		if (
-			original !== undefined &&
-			element.classList.contains(name) === active &&
-			active !== original
-		)
-			element.classList.toggle(name, original)
-	}
-}
 
 /**
  * Binds typed plugin routes and boot work into executable descriptors.
@@ -1834,14 +1790,16 @@ export function emitEngineEvent<T>(
  * Projects one DOM property while retaining its authored value and priority.
  * @param states - Previously owned properties.
  * @param element - Projection target.
- * @param name - Attribute or inline style property.
- * @param value - Projection; null removes the property.
- * @param category - Attribute or style projection.
- * @param priority - Inline style priority, `important` or empty; an attribute ignores it. Default: empty.
+ * @param name - Attribute name, inline style property, or class token.
+ * @param value - Projection; null removes the property. A class takes any string to add the token and null to remove it.
+ * @param category - Attribute, style, or class projection.
+ * @param priority - Inline style priority, `important` or empty; an attribute and a class ignore it. Default: empty.
  * @returns The updated owned-property snapshots.
  * @remarks
  * A style snapshot holds the value as the element serializes it, such as `12.2051%` for a written
- * `12.205128205%`, so restoration compares it with what the element reports.
+ * `12.205128205%`, so restoration compares it with what the element reports. A class snapshot
+ * holds the empty string for a present token and `null` for an absent one; restoration restores the
+ * authored membership only while the token's membership still equals the projected one.
  * @example
  * projectEngineProperty([], document.body, ATTRIBUTE_NAMES.veneer.drag.over, '', 'attribute')
  */
@@ -1858,12 +1816,21 @@ export function projectEngineProperty(
 	)
 	const original =
 		previous?.original ??
-		(category === 'attribute' ? element.getAttribute(name) : element.style.getPropertyValue(name))
+		(category === 'attribute'
+			? element.getAttribute(name)
+			: category === 'style'
+				? element.style.getPropertyValue(name)
+				: element.classList.contains(name)
+					? ''
+					: null)
 	const authored =
 		previous?.priority ?? (category === 'style' ? element.style.getPropertyPriority(name) : '')
 	if (category === 'attribute') {
 		if (value === null) element.removeAttribute(name)
 		else element.setAttribute(name, value)
+	} else if (category === 'class') {
+		if (element.classList.contains(name) !== (value !== null))
+			element.classList.toggle(name, value !== null)
 	} else if (value === null) element.style.removeProperty(name)
 	else element.style.setProperty(name, value, priority)
 	const state: EngineProjection = Object.freeze({
@@ -1872,7 +1839,14 @@ export function projectEngineProperty(
 		category,
 		original: previous ? previous.original : original,
 		priority: authored,
-		value: category === 'style' && value !== null ? element.style.getPropertyValue(name) : value,
+		value:
+			value === null
+				? null
+				: category === 'style'
+					? element.style.getPropertyValue(name)
+					: category === 'class'
+						? ''
+						: value,
 		projected: category === 'style' ? element.style.getPropertyPriority(name) : '',
 	})
 	return Object.freeze([...states.filter((entry) => entry !== previous), state])
@@ -1890,6 +1864,10 @@ export function restoreEngineProperties(states: readonly EngineProjection[]): vo
 			if (state.element.getAttribute(state.name) !== state.value) continue
 			if (state.original === null) state.element.removeAttribute(state.name)
 			else state.element.setAttribute(state.name, state.original)
+		} else if (state.category === 'class') {
+			if (state.element.classList.contains(state.name) !== (state.value !== null)) continue
+			if (state.element.classList.contains(state.name) !== (state.original !== null))
+				state.element.classList.toggle(state.name, state.original !== null)
 		} else {
 			if (
 				state.element.style.getPropertyValue(state.name) !== (state.value ?? '') ||

@@ -441,9 +441,6 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `VENEER_TABLE_DEFAULTS`          | const     | Supplies column sorting options with no initial hooks.                                                                                                                       |
 | `createVeneerTable`              | function  | Creates or returns the registered Bootstrap adapter for a borrowed table document.                                                                                           |
 | `createVeneerTablePlugin`        | function  | Creates the table presentation plugin without registering components or listeners.                                                                                           |
-| `VeneerClassState`               | interface | Records authored and projected class membership without owning unrelated presentation.                                                                                       |
-| `projectVeneerClasses`           | function  | Projects class membership while retaining the authored state of each owned class.                                                                                            |
-| `restoreVeneerClasses`           | function  | Restores only class membership still carrying the adapter's last projection.                                                                                                 |
 | `VeneerWake`                     | class     | Owns a host's screen wake lock, retained intent, and visibility lifetime.                                                                                                    |
 | `VeneerWakeInterface`            | interface | Describes a host's screen wake lock and retained intent.                                                                                                                     |
 | `VeneerWakeOptions`              | interface | Configures the initial screen wake lock hooks.                                                                                                                               |
@@ -2179,16 +2176,23 @@ Sorting changes neither the button width nor its typography. The
 `keeps a quiet both-ways sort cue at rest and a stable header width across sort states` case
 proves the resting cue and its width; see the [style integration proofs](../tests/src/styles/integration.test.ts).
 
-| Event             | Detail                                        | Effect                                                      |
-| ----------------- | --------------------------------------------- | ----------------------------------------------------------- |
-| `sort.vn.table`   | Readonly array of requested core sort orders. | Canceling prevents the native sort.                         |
-| `render.vn.table` | None.                                         | Announces an upstream render after presentation projection. |
-| `error.vn.table`  | `error: unknown`.                             | Forwards a native binding failure.                          |
+| Event             | Detail                                        | Effect                                                                                             |
+| ----------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `sort.vn.table`   | Readonly array of requested core sort orders. | Cancelable. Canceling prevents the native sort.                                                    |
+| `render.vn.table` | None.                                         | Not cancelable. Announces each render after presentation projection, the first after construction. |
+| `error.vn.table`  | `error: unknown`.                             | Not cancelable. Forwards a native binding failure.                                                 |
 
 Initial binding hooks are available through `binding.on`; subsequent native notifications also
-reach the DOM hooks. Existing upstream hooks are retained. Destroying the adapter releases its
-binding and restores only class membership still owned by its last projection. It never destroys
-the caller's document. A live registry entry refuses replacement with a different document.
+reach the DOM hooks. Existing upstream hooks are retained. The binding renders inside its
+constructor before the adapter listens, so the adapter projects once and emits one `render.vn.table`
+after construction, as the form does; the
+`emits one render after the construction projection, as the form does` case reads that count, and the
+`dispatches every table event with the cancelability its event map declares` case reads each
+event's cancelability against the map. The
+`keeps the document order and freezes the detail when a hook prevents a sort` case reads a vetoed
+sort. Destroying the adapter releases its binding and restores only class membership still owned by
+its last projection, through the `class` category of `EngineProjection`. It never destroys the
+caller's document. A live registry entry refuses replacement with a different document.
 
 The [adapter proofs](../tests/src/browser/VeneerTable.test.ts) cover click cycles, cancellation,
 consumer collation, live edits, error recovery, focus, borrowed managers, selection presentation,
@@ -2284,13 +2288,15 @@ case reads; a deeper heading and a heading outside the destination keep their au
 receive `is-invalid` only when the native binding exposes touched invalidity. Teardown restores
 owned presentation without removing unrelated authored or external classes.
 
-The adapter emits `dirty.vn.form` and `clean.vn.form` on transitions of
+The adapter emits the noncancelable `dirty.vn.form` and `clean.vn.form` on transitions of
 `document.dirty`. Its departure guard defaults to enabled; `guard: false` omits that listener.
 These events describe comparison with the acknowledged baseline, never persistence by themselves.
-After each binding render and its own projection, the adapter emits the noncancelable
-`render.vn.form` on the form, so a component that presents a control the binding writes without an
-event, such as the combobox field's select, rereads it in the same task, as the
-`emits render after each binding render, after its own projection, without a veto` case pins.
+After construction and after each binding render, once its own projection ran, the adapter emits the
+noncancelable `render.vn.form` on the form, so a component that presents a control the binding
+writes without an event, such as the combobox field's select, rereads it in the same task, as the
+`emits render after each binding render, after its own projection, without a veto` case pins. The
+`dispatches every form event with the cancelability its event map declares` case reads each event's
+cancelability against the map.
 
 Native submit prepares a receipt and prevents navigation. Subscribe through
 `binding.on.submit` or `adapter.binding.emitter`, persist the receipt's captured values, and

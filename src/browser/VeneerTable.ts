@@ -3,7 +3,7 @@ import type { TableBindingInterface, TableExpansion } from '@orkestrel/table/bro
 import type {
 	BootstrapCollapseInterface,
 	ComponentContext,
-	VeneerClassState,
+	EngineProjection,
 	VeneerTableInterface,
 	VeneerTableOptions,
 } from './types.js'
@@ -14,7 +14,12 @@ import {
 	VENEER_TABLE_DEFAULTS,
 	VENEER_TABLE_EVENTS,
 } from './constants.js'
-import { bindEventMap, emitEvent, projectVeneerClasses, restoreVeneerClasses } from './helpers.js'
+import {
+	bindEventMap,
+	emitEngineEvent,
+	projectEngineProperty,
+	restoreEngineProperties,
+} from './helpers.js'
 import { isBrowserElement } from './validators.js'
 import { BootstrapCollapse } from './bootstrap/BootstrapCollapse.js'
 
@@ -26,7 +31,6 @@ export class VeneerTable implements VeneerTableInterface {
 	readonly #collapses: ComponentContext<BootstrapCollapseInterface>
 	readonly #options: VeneerTableOptions
 	readonly #lifetime = new AbortController()
-	readonly #classes = new Map<Element, VeneerClassState>()
 	readonly #panels = new Map<HTMLElement, string>()
 	readonly #owned = new Set<BootstrapCollapseInterface>()
 	readonly #closing = new Set<HTMLElement>()
@@ -36,6 +40,7 @@ export class VeneerTable implements VeneerTableInterface {
 	readonly #render = this.#onRender.bind(this)
 	readonly #sort = this.#onSort.bind(this)
 	readonly #error = this.#onError.bind(this)
+	#projections: readonly EngineProjection[] = []
 	#binding: TableBindingInterface | undefined
 
 	/** Creates a presentation adapter over an explicit borrowed table document.
@@ -50,17 +55,17 @@ export class VeneerTable implements VeneerTableInterface {
 		document: TableInterface,
 		context: ComponentContext<VeneerTableInterface>,
 		collapses: ComponentContext<BootstrapCollapseInterface>,
-		options: VeneerTableOptions = VENEER_TABLE_DEFAULTS,
+		options: VeneerTableOptions = {},
 	) {
 		this.#element = element
 		this.#document = document
 		this.#context = context
 		this.#collapses = collapses
-		this.#options = { ...options }
-		this.#unbind = bindEventMap(element, VENEER_TABLE_EVENTS, options.on)
+		this.#options = Object.freeze({ ...VENEER_TABLE_DEFAULTS, ...options })
+		context.own(this)
+		this.#unbind = bindEventMap(element, VENEER_TABLE_EVENTS, this.#options.on)
 		try {
-			context.own(this)
-			this.#binding = createTableBinding(element, document, options.binding)
+			this.#binding = createTableBinding(element, document, this.#options.binding)
 			if (this.destroyed) {
 				this.#binding.destroy()
 				return
@@ -69,7 +74,8 @@ export class VeneerTable implements VeneerTableInterface {
 			this.#binding.emitter.on('expand', this.#expand)
 			this.#binding.emitter.on('render', this.#render)
 			this.#binding.emitter.on('error', this.#error)
-			this.#project()
+			// The binding's first render ran inside its constructor, before this adapter could listen.
+			this.#onRender()
 		} catch (error) {
 			this.destroy()
 			throw error
@@ -112,48 +118,46 @@ export class VeneerTable implements VeneerTableInterface {
 		this.#binding?.emitter.off('render', this.#render)
 		this.#binding?.emitter.off('error', this.#error)
 		this.#binding?.destroy()
-		for (const [element, state] of this.#classes) restoreVeneerClasses(element, state)
-		this.#classes.clear()
+		restoreEngineProperties(this.#projections)
+		this.#projections = []
 		this.#unbind()
 		this.#context.release(this)
 	}
 
 	#project(): void {
 		if (this.destroyed) return
-		const present = new Set<Element>()
+		const present = new Set<HTMLElement>()
 		for (const body of this.#element.tBodies)
 			for (const row of body.rows) {
 				const key = row.getAttribute('data-table-key')
 				if (key === null) continue
-				present.add(row)
-				this.#classes.set(
-					row,
-					projectVeneerClasses(
-						row,
-						{ 'table-active': this.#document.selection.keys.has(key) },
-						this.#classes.get(row),
-					),
-				)
+				this.#paint(row, 'table-active', this.#document.selection.keys.has(key), present)
 			}
 		const scope = this.#options.binding?.scope ?? this.#element
-		for (const input of scope.querySelectorAll(
+		for (const input of scope.querySelectorAll<HTMLInputElement>(
 			'input[type="checkbox"][data-table-select], input[type="checkbox"][data-table-page]',
 		)) {
 			const table = input.closest('table')
 			if (table !== this.#element && !(table === null && input.hasAttribute('data-table-page')))
 				continue
-			present.add(input)
-			this.#classes.set(
-				input,
-				projectVeneerClasses(input, { 'form-check-input': true }, this.#classes.get(input)),
-			)
+			this.#paint(input, 'form-check-input', true, present)
 		}
-		for (const [element, state] of this.#classes)
-			if (!present.has(element)) {
-				restoreVeneerClasses(element, state)
-				this.#classes.delete(element)
-			}
+		const gone = this.#projections.filter((state) => !present.has(state.element))
+		restoreEngineProperties(gone)
+		this.#projections = this.#projections.filter((state) => present.has(state.element))
 		this.#reveal()
+	}
+
+	// Projects one class token onto an element and records it, so teardown restores the authored class.
+	#paint(element: HTMLElement, name: string, active: boolean, present: Set<HTMLElement>): void {
+		present.add(element)
+		this.#projections = projectEngineProperty(
+			this.#projections,
+			element,
+			name,
+			active ? '' : null,
+			'class',
+		)
 	}
 
 	// The binding places each detail row after its keyed row. A panel that arrives with a newly opened
@@ -253,19 +257,20 @@ export class VeneerTable implements VeneerTableInterface {
 	#onRender(): void {
 		if (this.destroyed) return
 		this.#project()
-		if (!this.destroyed) emitEvent(this.#element, VENEER_TABLE_EVENTS.render)
+		if (!this.destroyed) emitEngineEvent(this.#element, VENEER_TABLE_EVENTS.render, null, false)
 	}
 
 	#onSort(request: CustomEvent<readonly TableOrder[]>): void {
 		if (this.destroyed || request.defaultPrevented) return
 		if (
-			emitEvent(this.#element, VENEER_TABLE_EVENTS.sort, request.detail).defaultPrevented ||
+			emitEngineEvent(this.#element, VENEER_TABLE_EVENTS.sort, [...request.detail], true)
+				.defaultPrevented ||
 			this.destroyed
 		)
 			request.preventDefault()
 	}
 
 	#onError(error: unknown): void {
-		if (!this.destroyed) emitEvent(this.#element, VENEER_TABLE_EVENTS.error, { error })
+		if (!this.destroyed) emitEngineEvent(this.#element, VENEER_TABLE_EVENTS.error, { error }, false)
 	}
 }

@@ -7,7 +7,6 @@ import type {
 	VeneerTaggerInterface,
 	VeneerTaggerNotice,
 	VeneerTaggerOptions,
-	VeneerClassState,
 } from './types.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { VENEER_FORM_EVENTS, VENEER_LISTBOX_SETTLE, VENEER_TAGGER_EVENTS } from './constants.js'
@@ -16,11 +15,9 @@ import {
 	describeTagsNotice,
 	emitEngineEvent,
 	projectEngineProperty,
-	projectVeneerClasses,
 	readListboxAnatomy,
 	readListboxOption,
 	restoreEngineProperties,
-	restoreVeneerClasses,
 } from './helpers.js'
 import { VeneerListbox } from './VeneerListbox.js'
 
@@ -39,8 +36,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	#observer: MutationObserver | undefined
 	#unbind: (() => void) | undefined
 	#projections: readonly EngineProjection[] = []
-	#classes: VeneerClassState | undefined
-	#classed = false
+	#classed: boolean | undefined
 	#chips = new Map<HTMLOptionElement, HTMLLIElement>()
 	#created = new Set<HTMLOptionElement>()
 	#timer: ReturnType<typeof setTimeout> | undefined
@@ -214,9 +210,13 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			this.#set(control, 'tabindex', '-1')
 			this.#set(control, 'aria-hidden', 'true')
 			this.#classed = control.hasAttribute('class')
-			this.#classes = projectVeneerClasses(control, {
-				[CLASS_NAMES.bootstrap.components.visually.hidden.base]: true,
-			})
+			this.#projections = projectEngineProperty(
+				this.#projections,
+				control,
+				CLASS_NAMES.bootstrap.components.visually.hidden.base,
+				'',
+				'class',
+			)
 			this.#set(input, 'hidden', null)
 			this.#set(input, 'name', null)
 			this.#set(input, 'required', null)
@@ -398,11 +398,8 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		this.#output?.remove()
 		this.#output = undefined
 		restoreEngineProperties(this.#projections)
-		if (this.#classes) {
-			restoreVeneerClasses(this.#control, this.#classes)
-			if (!this.#classed && this.#control.getAttribute('class') === '')
-				this.#control.removeAttribute('class')
-		}
+		if (this.#classed !== undefined && !this.#classed && this.#control.getAttribute('class') === '')
+			this.#control.removeAttribute('class')
 		this.#unbind?.()
 		this.#context.release(this)
 	}

@@ -8,7 +8,6 @@ import type {
 	VeneerListboxAnatomy,
 	VeneerListboxOption,
 	VeneerListboxSelection,
-	VeneerClassState,
 } from './types.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import {
@@ -21,11 +20,9 @@ import {
 	computeFolding,
 	emitEngineEvent,
 	projectEngineProperty,
-	projectVeneerClasses,
 	readListboxAnatomy,
 	readListboxOption,
 	restoreEngineProperties,
-	restoreVeneerClasses,
 } from './helpers.js'
 import { VeneerListbox } from './VeneerListbox.js'
 
@@ -49,7 +46,6 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	#listbox: VeneerListboxInterface | undefined
 	#observer: MutationObserver | undefined
 	#projections: readonly EngineProjection[] = []
-	#classes = new Map<HTMLElement, VeneerClassState>()
 	#sources = new WeakMap<HTMLElement, HTMLOptionElement>()
 	#nodes: readonly HTMLElement[] = []
 	#options: readonly HTMLElement[] = []
@@ -177,12 +173,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			this.#set(anatomy.frame, 'tabindex', '-1')
 			this.#set(control, 'tabindex', '-1')
 			this.#set(control, 'aria-hidden', 'true')
-			this.#classes.set(
-				control,
-				projectVeneerClasses(control, {
-					[CLASS_NAMES.bootstrap.components.visually.hidden.base]: true,
-				}),
-			)
+			this.#mark(control, CLASS_NAMES.bootstrap.components.visually.hidden.base, true)
 			this.#label()
 			this.#render()
 			this.#mirror()
@@ -312,8 +303,6 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		if (owner) this.#release()
 		restoreEngineProperties(this.#projections)
 		this.#projections = []
-		for (const [element, state] of this.#classes) restoreVeneerClasses(element, state)
-		this.#classes.clear()
 		if (owner) VeneerCombobox.#controls.delete(this.#control)
 		this.#unbind?.()
 		this.#context.release(this)
@@ -322,6 +311,17 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	#set(element: HTMLElement, name: string, value: string | null): void {
 		if (this.destroyed || element.getAttribute(name) === value) return
 		this.#projections = projectEngineProperty(this.#projections, element, name, value, 'attribute')
+	}
+
+	#mark(element: HTMLElement, name: string, active: boolean): void {
+		if (this.destroyed) return
+		this.#projections = projectEngineProperty(
+			this.#projections,
+			element,
+			name,
+			active ? '' : null,
+			'class',
+		)
 	}
 
 	#identify(prefix: string): string {
@@ -412,14 +412,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		this.#set(input, 'aria-required', control.required ? 'true' : null)
 		this.#set(input, 'disabled', control.disabled ? '' : null)
 		if (control.disabled) this.#listbox?.collapse()
-		this.#classes.set(
-			input,
-			projectVeneerClasses(
-				input,
-				{ [invalid]: control.classList.contains(invalid) },
-				this.#classes.get(input),
-			),
-		)
+		this.#mark(input, invalid, control.classList.contains(invalid))
 	}
 
 	#observe(records: readonly MutationRecord[]): void {
