@@ -6,8 +6,8 @@ The [browser workbench](veneer.md#showcase) combines six examples (a session Boa
 device-local Settings, session Records, session Prices, local Files, and page-session Workspace), six
 [pages](veneer.md#harborline-pages) for a sample freight company, the [Go to](veneer.md#go-to) palette, the
 [color mode and theme](veneer.md#color-mode-and-theme) choices, and the complete Bootstrap
-reference, all on stock Bootstrap and Veneer classes. The roadmap's
-[library gaps](../ROADMAP.md#library-gaps) list what the stock classes couldn't express.
+reference, all on stock Bootstrap and Veneer classes. The campaign folder's
+[library gaps](../.orkestrel/veneer/gaps.md) list what the stock classes couldn't express.
 
 ## By concept
 

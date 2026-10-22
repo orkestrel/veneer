@@ -15,7 +15,7 @@ npm install @orkestrel/veneer
 
 The package publishes the token and class name registries, the stylesheet cascade contract, the
 Bootstrap sheet, and the browser engine. Additional Veneer styles and the Vue
-composables follow the sequence the roadmap sets; see the [Roadmap](../ROADMAP.md). Each published surface has its own
+composables follow the sequence the plan of record sets; see the [plan](../.orkestrel/veneer/plan.md). Each published surface has its own
 section in this guide, and the Composition section states how the sheets combine.
 
 ## Surface
@@ -3498,7 +3498,7 @@ option's value in `data-vn-value`, and one `[role="group"]` per `optgroup`, labe
 `role="presentation"` element that wears `small fw-semibold text-uppercase text-body-secondary`
 with `px-3 pt-2 pb-1`. The engine writes no inset on a grouped option, so a group label starts at
 its options' inset; library gap 44 records the need. See the
-[roadmap's library gaps](../ROADMAP.md). An option with `hidden` is left out, and a disabled option
+[library gaps](../.orkestrel/veneer/gaps.md). An option with `hidden` is left out, and a disabled option
 or an option of a disabled group renders with `aria-disabled="true"`. The engine projects
 `visually-hidden`, `tabindex="-1"`, and `aria-hidden="true"` on the select, removes `hidden` from
 the input, labels the input with the select's `label` elements through `aria-labelledby`, and moves
@@ -4988,7 +4988,7 @@ sheets in that order with no app rule and no root inline style; see the
 `carries only registry, engine marker, and icon class tokens, no style attribute, and unique ids`
 case reads the mounted shell's classes; see the [factory proofs](../tests/app/browser/factories.test.ts).
 Where stock classes fall short, the page composes the nearest stock answer, and the
-Library gaps section of the [roadmap](../ROADMAP.md) records the need as a numbered gap.
+[library gaps](../.orkestrel/veneer/gaps.md) record the need as a numbered gap.
 
 Build the package before the page, because the page reads the built Bootstrap sheet:
 
@@ -6720,7 +6720,7 @@ attributes, `edges`, the event, and the class, and its Page contents figure is a
 the Article page's sticky contents. The
 `marks the voyage stage in view, holds the last stage at the region end, follows a stage link, and reports each mark`
 case reads both regions. Below `lg` the regions take their natural height and the page scrolls, so
-no scroll sits inside the page's scroll (Q14), the observer reads the viewport, and several
+no scroll sits inside the page's scroll (the Nested scroll decision in `.orkestrel/veneer/plan.md`), the observer reads the viewport, and several
 stages can sit in its band at once. The
 `bounds both Scrollspy regions from lg and gives them their natural height below it, where the page scroll moves the voyage mark`
 case reads each region's `overflow-y` and extent at 1280 and 390; see the

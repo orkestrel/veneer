@@ -154,7 +154,7 @@ Fit copy and layout to the task around each control:
 - Write a control's result into a polite `output` that immediately follows the control.
   Keep a region's status line for changes the whole region reports. Write a failure as its
   own sentence when it already names the unchanged state and the next step, and append no
-  recovery sentence that repeats it. Apply `ROADMAP.md` tenet H9 to status and Copy feedback.
+  recovery sentence that repeats it. Apply tenet H9 in `.orkestrel/veneer/tenets.md` to status and Copy feedback.
 - Give a glyph-only handle or icon link `text-decoration-none`, so it draws no underline.
 - When painting a component Bootstrap does not ship, compare Bootstrap-native admin templates
   such as ModernAdmin and NiceAdmin and draw ideas from Vuetify, then paint the result in
@@ -176,7 +176,7 @@ Fit copy and layout to the task around each control:
 - Seat a check control on `bg-body`, and keep a bulk strip's edge with `border rounded-3`.
   Measure a checked or indeterminate box on any tinted surface before using it, because
   Bootstrap's primary fill falls under 3:1 on `bg-body-tertiary` in the dark mode.
-- Apply `ROADMAP.md` tenet H10 to button-triggered destructive actions.
+- Apply tenet H10 in `.orkestrel/veneer/tenets.md` to button-triggered destructive actions.
 - Draw every active or selected item with Bootstrap's native solid active paint, as
   `nav-pills`, tabs, `list-group-item.active`, and `dropdown-item.active` draw it. Add no
   tinted fill and no edge mark to show a selection.
