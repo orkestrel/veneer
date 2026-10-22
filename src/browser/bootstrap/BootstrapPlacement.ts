@@ -15,6 +15,7 @@ import {
 	readPlacement,
 	resolvePlacementFallbacks,
 	resolvePlacementOptions,
+	collectAncestors,
 } from '../helpers.js'
 import { isBrowserElement } from '../validators.js'
 
@@ -91,19 +92,17 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 		}
 		// Capture clipping ancestry before fixed anchoring changes the offset parent.
 		const parent = options.element.offsetParent
-		for (
-			let ancestor = options.element.parentElement;
-			ancestor && ancestor !== options.element.ownerDocument.body;
-			ancestor = ancestor.parentElement
-		) {
+		this.#clippers = collectAncestors(
+			options.element.parentElement,
+			options.element.ownerDocument.body,
+		).filter((ancestor) => {
 			const style = getComputedStyle(ancestor)
-			if (
-				parent &&
+			return (
+				parent !== null &&
 				ancestor.contains(parent) &&
 				/auto|scroll|overlay|hidden/u.test(style.overflow + style.overflowX + style.overflowY)
 			)
-				this.#clippers.push(ancestor)
-		}
+		})
 		options.element.ownerDocument.addEventListener('scroll', () => this.update(), {
 			capture: true,
 			passive: true,
@@ -289,14 +288,21 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 
 	#rules(rules: readonly string[]): void {
 		const root = this.#options.element.ownerDocument
-		let context = BootstrapPlacement.#sheets.get(root)
-		if (!context && rules.length) {
-			const realm = root.defaultView ?? window
-			context = { sheet: new realm.CSSStyleSheet(), owners: new Map() }
+		const existing = BootstrapPlacement.#sheets.get(root)
+		const realm = root.defaultView ?? window
+		const context =
+			existing ??
+			(rules.length
+				? {
+						sheet: new realm.CSSStyleSheet(),
+						owners: new Map<BootstrapPlacement, readonly string[]>(),
+					}
+				: undefined)
+		if (!context) return
+		if (!existing) {
 			BootstrapPlacement.#sheets.set(root, context)
 			root.adoptedStyleSheets = [...root.adoptedStyleSheets, context.sheet]
 		}
-		if (!context) return
 		context.owners.set(this, rules)
 		context.sheet.replaceSync([...context.owners.values()].flat().join('\n'))
 	}
@@ -305,46 +311,53 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 		const root = this.#options.element.ownerDocument
 		const html = root.documentElement
 		const documentBoundary = options.root === 'document' || options.boundary === 'document'
-		let left = documentBoundary ? -this.#window.scrollX : 0
-		let top = documentBoundary ? -this.#window.scrollY : 0
-		let right =
+		const left = documentBoundary ? -this.#window.scrollX : 0
+		const top = documentBoundary ? -this.#window.scrollY : 0
+		const right =
 			left +
 			(documentBoundary
 				? Math.max(html.scrollWidth, root.body.scrollWidth, html.clientWidth)
 				: html.clientWidth)
-		let bottom =
+		const bottom =
 			top +
 			(documentBoundary
 				? Math.max(html.scrollHeight, root.body.scrollHeight, html.clientHeight)
 				: html.clientHeight)
-		const clippers = isBrowserElement(options.boundary)
-			? [options.boundary]
-			: options.boundary === 'clippingParents'
-				? [...this.#clippers]
-				: []
-		if (options.reference) {
-			for (
-				let ancestor = this.#options.reference.parentElement;
-				ancestor && ancestor !== root.body;
-				ancestor = ancestor.parentElement
-			) {
-				const style = getComputedStyle(ancestor)
-				if (/auto|scroll|overlay|hidden/u.test(style.overflow + style.overflowX + style.overflowY))
-					clippers.push(ancestor)
-			}
-		}
-		for (const clipper of clippers) {
-			const box = clipper.getBoundingClientRect()
-			left = Math.max(left, box.left + clipper.clientLeft)
-			top = Math.max(top, box.top + clipper.clientTop)
-			right = Math.min(right, box.left + clipper.clientLeft + clipper.clientWidth)
-			bottom = Math.min(bottom, box.top + clipper.clientTop + clipper.clientHeight)
-		}
-		left += options.padding.left
-		top += options.padding.top
-		right -= options.padding.right
-		bottom -= options.padding.bottom
-		return new DOMRect(left, top, right - left, bottom - top)
+		const clippers = [
+			...(isBrowserElement(options.boundary)
+				? [options.boundary]
+				: options.boundary === 'clippingParents'
+					? this.#clippers
+					: []),
+			...(options.reference
+				? collectAncestors(this.#options.reference.parentElement, root.body).filter((ancestor) => {
+						const style = getComputedStyle(ancestor)
+						return /auto|scroll|overlay|hidden/u.test(
+							style.overflow + style.overflowX + style.overflowY,
+						)
+					})
+				: []),
+		]
+		const bounds = clippers.reduce(
+			(area, clipper) => {
+				const box = clipper.getBoundingClientRect()
+				return {
+					left: Math.max(area.left, box.left + clipper.clientLeft),
+					top: Math.max(area.top, box.top + clipper.clientTop),
+					right: Math.min(area.right, box.left + clipper.clientLeft + clipper.clientWidth),
+					bottom: Math.min(area.bottom, box.top + clipper.clientTop + clipper.clientHeight),
+				}
+			},
+			{ left, top, right, bottom },
+		)
+		const x = bounds.left + options.padding.left
+		const y = bounds.top + options.padding.top
+		return new DOMRect(
+			x,
+			y,
+			bounds.right - options.padding.right - x,
+			bounds.bottom - options.padding.bottom - y,
+		)
 	}
 
 	#automatic(): readonly FloatingPlacement[] {
@@ -424,7 +437,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 		})
 		const fitting = checks.find((entry) => entry.values.every(Boolean))
 		if (fitting) return fitting.placement
-		for (let length = this.#settings.variations ? 3 : 1; length > 0; length--) {
+		for (const length of this.#settings.variations ? [3, 2, 1] : [1]) {
 			const partial = checks.find((entry) => entry.values.slice(0, length).every(Boolean))
 			if (partial) return partial.placement
 		}

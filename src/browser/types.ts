@@ -29,7 +29,7 @@ export interface VeneerTreeInterface extends ComponentInterface {
 
 /** Configures navigation tree event hooks. */
 export interface VeneerTreeOptions {
-	/** Supplies request, load, and error hooks; request is cancelable. */
+	/** Supplies request, load, and error hooks; {@link VeneerTreeEventMap} declares cancelability. */
 	readonly on?: ComponentHooks<VeneerTreeEventMap>
 }
 
@@ -43,11 +43,14 @@ export interface VeneerTreeRequest {
 
 /** Maps lazy child requests and their settled outcomes to DOM notifications. */
 export interface VeneerTreeEventMap {
+	/** Cancelable. Requests detached children; prevention refuses the request. */
 	readonly request: ComponentEvent<VeneerTreeRequest>
+	/** Not cancelable. Reports children after adoption. */
 	readonly load: ComponentEvent<{
 		readonly node: HTMLElement
 		readonly children: readonly HTMLElement[]
 	}>
+	/** Not cancelable. Reports a hierarchy or lazy child failure. */
 	readonly error: ComponentEvent<{ readonly node: HTMLElement; readonly error: unknown }>
 }
 
@@ -604,7 +607,7 @@ export interface BootstrapCarouselInterface extends ComponentInterface {
 	 * @param index - The zero-based item index; an index outside the items, or the active index, does nothing.
 	 */
 	select(index: number): void
-	/** Begins or restarts cycling at the active item's interval. */
+	/** Begins or restarts cycling at the incoming or active item's interval; a zero interval still starts a timer. */
 	start(): void
 	/** Suspends cycling and lets a slide in flight finish its transition. */
 	pause(): void
@@ -659,9 +662,9 @@ export interface BootstrapDropdownInterface extends ComponentInterface {
 	readonly visible: boolean
 	/** Names the `.dropdown-menu` retained at construction; absent when construction found none. */
 	readonly menu: HTMLElement | undefined
-	/** Reports the side the open menu resolved to, read from `data-popper-placement`; `undefined` while the menu is closed or takes the static path. */
+	/** Reports the dynamic placement controller's resolved side while the menu is open; `undefined` while closed, on the static path, or before the controller is created after the open event. */
 	readonly placement: FloatingPlacement | undefined
-	/** Opens the menu. Thrown when construction found no menu: `VeneerError` with code `DROPDOWN_MENU`. */
+	/** Opens a closed menu when the toggle is enabled and the lifetime is live. Thrown when those guards pass and construction found no menu: `VeneerError` with code `DROPDOWN_MENU`. */
 	show(): void
 	/** Closes the menu. */
 	hide(): void
@@ -756,6 +759,7 @@ export interface BootstrapOffcanvasInterface extends ComponentInterface {
  *
  * @remarks
  * The trigger is the component's `element`. The tip is generated from the template on each show and appended to the container; `panel` names it while it exists.
+ * Destroying the last tip on a host restores a nonempty live `data-bs-original-title` value to `title` and retains the saved attribute.
  *
  * @example
  * ```ts
@@ -775,7 +779,7 @@ export interface BootstrapTipInterface<
 	readonly visible: boolean
 	/** Reports the tip's transition phase. */
 	readonly phase: VisibilityPhase
-	/** If `true`, triggers and `show` open the tip; if `false`, they do nothing. */
+	/** If `true`, `show` and `toggle` are enabled; if `false`, their enabled gate refuses them. Before that gate, `show` still throws `TIP_HIDDEN` for inline `display: none`. The `hide` method and trigger leave handling remain active. */
 	readonly enabled: boolean
 	/** Names the generated tip element; `undefined` while no tip exists. */
 	readonly panel: HTMLElement | undefined
@@ -785,16 +789,16 @@ export interface BootstrapTipInterface<
 	show(): void
 	/** Hides the tip. */
 	hide(): void
-	/** Hides a shown tip and shows a hidden one. */
+	/** Toggles with configured trigger delays only when enabled; active triggers prevent hiding, and disabled tips do nothing. */
 	toggle(): void
-	/** Lets triggers and `show` open the tip. */
+	/** Enables `show` and `toggle` without showing the tip. */
 	enable(): void
-	/** Stops triggers and `show` from opening the tip. */
+	/** Disables `show` and `toggle` without hiding the tip; `hide` and trigger leave handling remain active. */
 	disable(): void
 	/** Recomputes the shown tip's placement. */
 	update(): void
 	/**
-	 * Stores the map used by subsequent renders and renders a shown tip again.
+	 * Stores the map used by subsequent renders and removes a shown panel before attempting to show it again.
 	 *
 	 * @remarks
 	 * The first render takes that map whole; later renders merge it into the last rendered map.
@@ -844,7 +848,7 @@ export interface BootstrapPopoverContent extends BootstrapTooltipContent {
  */
 export interface BootstrapTooltipInterface extends BootstrapTipInterface<'tooltip'> {
 	/**
-	 * Stores the map used by subsequent renders and renders a shown tooltip again.
+	 * Stores the map used by subsequent renders and removes a shown panel before attempting to show it again.
 	 *
 	 * @remarks
 	 * The first render takes that map whole; later renders merge it into the last rendered map.
@@ -868,7 +872,7 @@ export interface BootstrapTooltipInterface extends BootstrapTipInterface<'toolti
  */
 export interface BootstrapPopoverInterface extends BootstrapTipInterface<'popover'> {
 	/**
-	 * Stores the map used by subsequent renders and renders a shown popover again.
+	 * Stores the map used by subsequent renders and removes a shown panel before attempting to show it again.
 	 *
 	 * @remarks
 	 * The first render takes that map whole; later renders merge it into the last rendered map.
@@ -1700,7 +1704,7 @@ export interface PopperModifierInput {
  */
 export interface BootstrapCarouselInput {
 	/**
-	 * Mirrors Bootstrap's `interval` key (`node_modules/bootstrap/js/src/carousel.js:71`, type `(number|boolean)` at `:80`), read from `data-bs-interval`.
+	 * Mirrors Bootstrap's `interval` key (`node_modules/bootstrap/js/src/carousel.js:71`, type `(number|boolean)` at `:80`), read from `data-bs-interval`; `false` resolves to zero milliseconds and does not disable a started cycle.
 	 *
 	 * Default: `5000`.
 	 */
@@ -1756,7 +1760,7 @@ export interface BootstrapCollapseInput {
 	 */
 	readonly parent?: string | null
 	/**
-	 * Mirrors Bootstrap's `toggle` key (`node_modules/bootstrap/js/src/collapse.js:47`, type at `:52`), read from `data-bs-toggle` where that attribute holds a boolean.
+	 * Mirrors Bootstrap's `toggle` key (`node_modules/bootstrap/js/src/collapse.js:47`, type at `:52`), read from `data-bs-toggle`; the resolver coerces the supplied value with `Boolean`, as Bootstrap does before its type check.
 	 *
 	 * Default: `true`.
 	 */
@@ -2109,6 +2113,14 @@ export interface VeneerInteraction {
 	readonly signal?: AbortSignal
 }
 
+/** Records a resolved component and whether its composite created it. */
+export interface VeneerCollaborator<T extends ComponentInterface> {
+	/** Returns the borrowed or created component; check destroyed before use. */
+	readonly component: T
+	/** Reports whether the composite created the component and owns its cleanup. */
+	readonly owned: boolean
+}
+
 /** Carries a component's view of its own kind in the document registry. */
 export interface ComponentContext<T extends ComponentInterface> {
 	/**
@@ -2370,7 +2382,7 @@ export interface BootstrapBackdropInterface {
 
 /** Configures the initial focus of a Bootstrap focus trap. */
 export interface BootstrapTrapOptions {
-	/** If true, focuses the container on activation; if false, leaves initial focus alone. Default: true. */
+	/** If `true`, focuses the first visible enabled non-inert `[autofocus]` descendant, or the container when none qualifies; if `false`, leaves initial focus alone. Default: `true`. */
 	readonly autofocus?: boolean
 }
 
@@ -2396,7 +2408,7 @@ export interface BootstrapLockInterface {
 	readonly destroyed: boolean
 	/** Acquires the shared lock, measuring and compensating only on the first acquisition. */
 	acquire(): void
-	/** Releases this acquisition, restoring original writes after the last release. */
+	/** Releases this acquisition's holds, restoring each slot after its last hold owner releases it; removes the shared lock record after the last lock owner releases. */
 	release(): void
 	/** Releases this acquisition and ends the lifetime. */
 	destroy(): void
@@ -2520,8 +2532,10 @@ export interface BootstrapPlacementInterface {
 /**
  * Configures ordinary-layer anchor positioning for a visible floating element.
  * @remarks
- * The reference and floating element must be connected to the same document. Construction opens
- * the placement lifetime; update requests another measurement. The owner supplies the requested
+ * The caller must connect the reference and visible floating element to the same document;
+ * construction does not validate those obligations. A measurement returns without positioning
+ * while either element is disconnected. Construction opens the placement lifetime; update
+ * requests another measurement. The owner supplies the requested
  * physical placement after projecting Bootstrap's parent classes, responsive alignment, and RTL.
  * @example
  * const options: BootstrapPlacementOptions = { reference: trigger, element: menu, placement: 'bottom-start' }
@@ -2623,8 +2637,9 @@ export interface BootstrapPlacementSnapshot {
  * Configures callbacks for Bootstrap's horizontal touch and pen gesture recognizer.
  * @remarks
  * A displacement greater than 40 CSS pixels invokes its physical direction callback before
- * the end callback. Mouse pointer releases invoke only the end callback unless an earlier
- * gesture left a displacement, as Bootstrap 5.3.8 `util/swipe.js:82-121` specifies.
+ * the end callback on `pointerup`; `pointercancel` does not finish a gesture. Mouse pointer
+ * releases invoke only the end callback unless an earlier gesture left a displacement,
+ * as Bootstrap 5.3.8 `util/swipe.js:82-134` specifies.
  * @example
  * const options: BootstrapSwipeOptions = { left: () => carousel.next() }
  */
@@ -2640,7 +2655,8 @@ export interface BootstrapSwipeOptions {
 /**
  * Describes a touch-capable host's horizontal gesture lifetime.
  * @remarks
- * Construction binds pointer events only when the host document exposes touch support.
+ * Construction binds `pointerdown` and `pointerup` only when the host document exposes touch
+ * support; `pointercancel` invokes no finish callback.
  * Destruction removes owned listeners and the
  * pointer-event class when this lifetime added it.
  * @example
@@ -2729,15 +2745,15 @@ export interface VeneerConfirmInterface extends ComponentInterface {
 
 /** Maps confirmation transitions to their notifications. */
 export interface VeneerConfirmEventMap {
-	/** Reports that the button shows its confirmation label and waits for the second press. */
+	/** Not cancelable. Reports that the button shows its confirmation label and waits for the second press. */
 	readonly arm: ComponentEvent<Record<string, never>>
-	/** Reports that the button shows its resting label again, before a confirming press acts or without one. */
+	/** Not cancelable. Reports that the button shows its resting label again, before a confirming press acts or without one. */
 	readonly disarm: ComponentEvent<Record<string, never>>
 }
 
 /** Configures the confirmation label, its window, the initial hooks, and which presses arm. */
 export interface VeneerConfirmOptions {
-	/** Words the armed label for the button. Default: `VeneerConfirm`. */
+	/** Words the armed label for the button. Default: `Confirm`. */
 	readonly describe?: (button: HTMLButtonElement) => string
 	/** Keeps the button armed for this duration in milliseconds. Default: 5000; zero or a value that is not finite keeps it armed until Escape, focus leaving, or the second press. */
 	readonly duration?: number
@@ -2759,9 +2775,9 @@ export interface VeneerFollowInterface extends ComponentInterface {
 
 /** Maps settled scroll transitions to their notifications. */
 export interface VeneerFollowEventMap {
-	/** Reports arrival at the end. */
+	/** Not cancelable. Reports arrival at the end. */
 	readonly follow: ComponentEvent<Record<string, never>>
-	/** Reports departure from the end. */
+	/** Not cancelable. Reports departure from the end. */
 	readonly leave: ComponentEvent<Record<string, never>>
 }
 
@@ -2954,7 +2970,9 @@ export interface VeneerToasterInput {
 
 /** Maps stack admission and completed dismissal to host events. */
 export interface VeneerToasterEventMap {
+	/** Cancelable. Proposes toast admission before showing; prevention refuses admission. */
 	readonly admit: ComponentEvent<{ readonly toast: HTMLElement }>
+	/** Not cancelable. Reports a completed dismissal after the controller is released. */
 	readonly release: ComponentEvent<{ readonly toast: HTMLElement }>
 }
 
@@ -2983,6 +3001,7 @@ export interface VeneerToasterInterface extends ComponentInterface {
 	/** Clones and queues text.
 	 * @param input - Text and optional dismissal policy.
 	 * @returns The clone, or undefined after destruction or for invalid template anatomy.
+	 * @throws Thrown when a valid template receives a non-finite or negative delay: VeneerError with code TOASTER_OPTIONS.
 	 */
 	push(input: VeneerToasterInput): HTMLElement | undefined
 }
@@ -3198,11 +3217,11 @@ export interface VeneerIntakeOptions {
 
 /** Maps file admission proposals, deliveries, and atomic refusals. */
 export interface VeneerIntakeEventMap {
-	/** Proposes a valid batch before delivery; prevention vetoes it. */
+	/** Cancelable. Proposes a valid batch before delivery; prevention vetoes it. */
 	readonly intake: ComponentEvent<VeneerIntakeBatch>
-	/** Reports delivery without uploading or retaining files. */
+	/** Not cancelable. Reports delivery without uploading or retaining files. */
 	readonly accept: ComponentEvent<VeneerIntakeBatch>
-	/** Reports a refused batch and its ordered issues. */
+	/** Not cancelable. Reports a refused batch and its ordered issues. */
 	readonly refuse: ComponentEvent<
 		VeneerIntakeBatch & { readonly issues: readonly VeneerIntakeIssue[] }
 	>
@@ -3264,7 +3283,7 @@ export interface VeneerSplitterOptions {
 	readonly vertical?: boolean
 	/** Admits primary collapse when true. Default: false. */
 	readonly collapsible?: boolean
-	/** Supplies lifetime hooks. Start and resize are cancelable. */
+	/** Supplies lifetime hooks; {@link VeneerSplitterEventMap} declares cancelability. */
 	readonly on?: ComponentHooks<VeneerSplitterEventMap>
 }
 
@@ -3277,9 +3296,13 @@ export interface VeneerSplitterChange {
 
 /** Maps captured gesture and pane transition notifications. */
 export interface VeneerSplitterEventMap {
+	/** Cancelable. Proposes a captured pointer gesture before it begins; prevention refuses the gesture. */
 	readonly start: ComponentEvent<{ readonly size: number }>
+	/** Cancelable. Proposes a pane percentage transition before projection; prevention refuses the change. */
 	readonly resize: ComponentEvent<VeneerSplitterChange>
+	/** Not cancelable. Reports a committed pane percentage transition, including rollback. */
 	readonly change: ComponentEvent<VeneerSplitterChange>
+	/** Not cancelable. Reports a captured pointer gesture's completion after cleanup, including cancellation. */
 	readonly end: ComponentEvent<{
 		readonly from: number
 		readonly to: number
@@ -3357,13 +3380,13 @@ export interface VeneerResizerChange {
 
 /** Maps captured gesture and column-width transition notifications. */
 export interface VeneerResizerEventMap {
-	/** Announces a captured pointer gesture before it begins; preventing the event refuses the gesture. Keyboard, double click, and API changes emit no start. */
+	/** Cancelable. Announces a captured pointer gesture before it begins; preventing the event refuses the gesture. Keyboard, double click, and API changes emit no start. */
 	readonly start: ComponentEvent<{ readonly column: number }>
-	/** Proposes a transition before any width is written; every change trades width with the next column too. Preventing the event refuses the change. */
+	/** Cancelable. Proposes a transition before any width is written; every change trades width with the next column too. Preventing the event refuses the change. */
 	readonly resize: ComponentEvent<VeneerResizerChange>
-	/** Reports a committed transition after the widths are written; every change also moves the next column. */
+	/** Not cancelable. Reports a committed transition after the widths are written; every change also moves the next column. */
 	readonly change: ComponentEvent<VeneerResizerChange>
-	/** Closes a captured pointer gesture after its capture is released, and reports whether the widths were rolled back. Keyboard, double click, and API changes emit no end. */
+	/** Not cancelable. Closes a captured pointer gesture after its capture is released, and reports whether the widths were rolled back. Keyboard, double click, and API changes emit no end. */
 	readonly end: ComponentEvent<{ readonly column: number; readonly canceled: boolean }>
 }
 

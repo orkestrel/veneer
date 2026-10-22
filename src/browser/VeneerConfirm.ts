@@ -48,9 +48,9 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 			throw new VeneerError('CONFIRM_BUTTON', 'The confirmation host must be a native button')
 		this.#element = element
 		this.#context = context
-		this.#options = options
+		this.#options = Object.freeze({ ...VENEER_CONFIRM_DEFAULTS, ...options })
 		context.own(this)
-		this.#unbind = bindEventMap(element, VENEER_CONFIRM_EVENTS, options.on)
+		this.#unbind = bindEventMap(element, VENEER_CONFIRM_EVENTS, this.#options.on)
 		// The window's capture phase runs before the scope's document routes and every page listener.
 		const settings = { capture: true, signal: this.#lifetime.signal }
 		realm.addEventListener('click', (event) => this.receive(event), settings)

@@ -40,6 +40,70 @@ afterAll(() => {
 })
 
 describe('Palette', () => {
+	it('survives its owner destroying the borrowed modal without claiming the shortcut or writing to the dead modal', () => {
+		const fixture = renderPaletteFixture()
+		const modal = createBootstrapModal(fixture.host)
+		const palette = createVeneerPalette(fixture.host, { key: 'k' })
+		const mutations = createRecorder<readonly [readonly MutationRecord[]]>()
+		const observer = new MutationObserver(mutations.handler)
+		try {
+			expect(palette.modal).toBe(modal)
+			modal.destroy()
+			observer.observe(fixture.host, { attributes: true })
+			const shortcut = createKeyboardEvent('keydown', { key: 'k', ctrlKey: true })
+			fixture.opener.dispatchEvent(shortcut)
+			expect.soft(shortcut.defaultPrevented).toBe(false)
+			expect(palette.destroyed).toBe(false)
+			expect(palette.modal).toBe(modal)
+			expect(modal.visible).toBe(false)
+			expect(fixture.host.querySelector('.modal-backdrop')).toBeNull()
+			expect(() => palette.destroy()).not.toThrow()
+			expect(observer.takeRecords()).toEqual([])
+			expect(mutations.count).toBe(0)
+		} finally {
+			observer.disconnect()
+			palette.destroy()
+			modal.destroy()
+			fixture.root.remove()
+		}
+	})
+	it('ignores a replacement modal after its owner destroys the borrowed modal', () => {
+		const fixture = renderPaletteFixture()
+		const modal = createBootstrapModal(fixture.host)
+		const palette = createVeneerPalette(fixture.host)
+		modal.destroy()
+		const replacement = createBootstrapModal(fixture.host)
+		try {
+			fixture.input.value = 'retained query'
+			replacement.show()
+			expect(palette.modal).toBe(modal)
+			expect(palette.destroyed).toBe(false)
+			expect(fixture.input.value).toBe('retained query')
+			expect(palette.choices?.expanded).toBe(false)
+			palette.destroy()
+			expect(replacement.destroyed).toBe(false)
+		} finally {
+			palette.destroy()
+			replacement.destroy()
+			fixture.root.remove()
+		}
+	})
+	it('refuses selection when its owner destroys the borrowed modal in the select hook', () => {
+		const fixture = renderPaletteFixture()
+		const modal = createBootstrapModal(fixture.host)
+		const palette = createVeneerPalette(fixture.host, { on: { select: () => modal.destroy() } })
+		try {
+			modal.show()
+			expect(modal.phase).toBe('shown')
+			expect(palette.select(requireValue(fixture.options[0]))).toBe(false)
+			expect(modal.destroyed).toBe(true)
+			expect(palette.destroyed).toBe(false)
+		} finally {
+			palette.destroy()
+			modal.destroy()
+			fixture.root.remove()
+		}
+	})
 	it('exposes its live choices and clears them after parent cleanup', () => {
 		const fixture = renderPaletteFixture()
 		const palette = createVeneerPalette(fixture.host)

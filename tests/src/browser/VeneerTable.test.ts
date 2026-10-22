@@ -24,6 +24,124 @@ import { userEvent } from 'vitest/browser'
 import { expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'
 
+it.each([false, true])(
+	'survives its owner destroying a borrowed collapse and ignores its replacement on release or destroy: release=%s',
+	async (release) => {
+		const root = render(
+			'<table><thead><tr><th>Name</th><th>Open</th></tr></thead><tbody><tr><td>Port</td><td><button type="button" data-table-expand>Details</button></td></tr></tbody></table>',
+		)
+		const host = requireValue(root.querySelector('table'))
+		const model = createAdapterTableDocument(host)
+		const panel = document.createElement('div')
+		panel.className = 'collapse'
+		const borrowed = createBootstrapCollapse(panel, { toggle: false })
+		const registry = new VeneerRegistry(document)
+		const plugin = createBootstrapCollapsePlugin()
+		const adapter = createVeneerTable(host, model, {
+			binding: { detail: (row) => requireValue(row.cells[0]).append(panel) },
+		})
+		try {
+			const key = requireValue(
+				host.querySelector('[data-table-key]')?.getAttribute('data-table-key'),
+			)
+			model.expansion.expand(key)
+			await waitForCondition('the borrowed collapse opens', () => borrowed.phase === 'shown')
+			expect(adapter.collapses.get(panel)).toBe(borrowed)
+			borrowed.destroy()
+			expect(adapter.destroyed).toBe(false)
+			expect(adapter.collapses.has(panel)).toBe(false)
+			const replacement = createBootstrapCollapse(panel, { toggle: false })
+			replacement.show()
+			await waitForCondition('the replacement collapse opens', () => replacement.phase === 'shown')
+			const markup = panel.outerHTML
+			expect.soft(adapter.collapses.has(panel)).toBe(false)
+			if (release) {
+				requireValue(host.querySelector<HTMLButtonElement>('[data-table-expand]')).click()
+				await waitForCondition(
+					'the row releases the dead collaborator',
+					() => !model.expansion.keys.has(key),
+				)
+			}
+			expect(adapter.destroyed).toBe(false)
+			expect(() => adapter.destroy()).not.toThrow()
+			expect(replacement.destroyed).toBe(false)
+			expect(registry.component(plugin, panel)).toBe(replacement)
+			expect(panel.outerHTML).toBe(markup)
+			expect(model.destroyed).toBe(false)
+		} finally {
+			adapter.destroy()
+			registry.component(plugin, panel)?.destroy()
+			borrowed.destroy()
+			model.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each([false, true])(
+	'keeps a destroyed borrowed collapse tracked through an expanded-row render: replacement=%s',
+	async (replace) => {
+		const root = render(
+			'<table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>Port</td></tr></tbody></table>',
+		)
+		const host = requireValue(root.querySelector('table'))
+		const model = createAdapterTableDocument(host)
+		const panel = document.createElement('div')
+		panel.className = 'collapse'
+		const borrowed = createBootstrapCollapse(panel, { toggle: false })
+		const registry = new VeneerRegistry(document)
+		const plugin = createBootstrapCollapsePlugin()
+		const collapses = registry.context(plugin)
+		const lookups = createRecorder<readonly [HTMLElement]>()
+		const renders = createRecorder<readonly [Event]>()
+		const adapter = new VeneerTable(
+			host,
+			model,
+			registry.context(createVeneerTablePlugin(() => model)),
+			Object.freeze({
+				...collapses,
+				component: (element: HTMLElement) => {
+					lookups.handler(element)
+					return collapses.component(element)
+				},
+			}),
+			{
+				binding: { detail: (row) => requireValue(row.cells[0]).append(panel) },
+				on: { render: renders.handler },
+			},
+		)
+		try {
+			const key = requireValue(
+				host.querySelector('[data-table-key]')?.getAttribute('data-table-key'),
+			)
+			model.expansion.expand(key)
+			await waitForCondition('the borrowed collapse opens', () => borrowed.phase === 'shown')
+			expect(adapter.collapses.get(panel)).toBe(borrowed)
+			expect(lookups.count).toBe(1)
+			expect(lookups.calls[0]?.[0]).toBe(panel)
+			borrowed.destroy()
+			const replacement = replace ? createBootstrapCollapse(panel, { toggle: false }) : undefined
+			const markup = panel.outerHTML
+			const before = renders.count
+			model.selection.toggle(key)
+			await waitForCondition('the expanded row renders its selection', () => renders.count > before)
+			expect(model.selection.keys.has(key)).toBe(true)
+			expect(model.expansion.keys.has(key)).toBe(true)
+			expect(host.contains(panel)).toBe(true)
+			expect.soft(adapter.collapses.has(panel)).toBe(false)
+			expect.soft(lookups.count).toBe(1)
+			expect.soft(registry.component(plugin, panel)).toBe(replacement)
+			expect.soft(panel.outerHTML).toBe(markup)
+		} finally {
+			adapter.destroy()
+			registry.component(plugin, panel)?.destroy()
+			borrowed.destroy()
+			model.destroy()
+			root.remove()
+		}
+	},
+)
+
 it('reveals detail panels across table bodies and carries the preceding key across the boundary', () => {
 	const root = render(
 		'<table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>Port</td></tr><tr><td>Harbor</td></tr></tbody></table>',
@@ -585,6 +703,39 @@ it('leaves the key and holds nothing when a panel vetoes its hide', async () => 
 		panel.dispatchEvent(new CustomEvent('hidden.bs.collapse', { bubbles: true }))
 		expect(model.expansion.keys.size).toBe(1)
 		expect(body.rows.length).toBe(3)
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('ignores replacement completion after the owner destroys a borrowed collapse during close', async () => {
+	const { root, body, model, adapter } = renderDetailTable({ owned: true })
+	const button = requireValue(body.querySelector<HTMLButtonElement>('button[data-table-expand]'))
+	try {
+		await userEvent.click(button)
+		const panel = requireValue(body.querySelector<HTMLElement>('td > div'))
+		const borrowed = requireValue(adapter.collapses.get(panel))
+		await waitForCondition('the borrowed panel settles open', () => borrowed.phase === 'shown')
+		const key = requireValue(button.closest('tr')?.getAttribute('data-table-key'))
+		button.click()
+		expect(borrowed.phase).toBe('hiding')
+		borrowed.destroy()
+		const replacement = createBootstrapCollapse(panel, { toggle: false })
+		try {
+			replacement.show()
+			await waitForCondition('the replacement settles open', () => replacement.phase === 'shown')
+			replacement.hide()
+			await waitForCondition('the replacement settles closed', () => replacement.phase === 'hidden')
+			expect(model.expansion.keys.has(key)).toBe(true)
+			expect(adapter.destroyed).toBe(false)
+			expect(adapter.collapses.has(panel)).toBe(false)
+			button.click()
+			expect(model.expansion.keys.has(key)).toBe(false)
+		} finally {
+			replacement.destroy()
+		}
 	} finally {
 		adapter.destroy()
 		model.destroy()

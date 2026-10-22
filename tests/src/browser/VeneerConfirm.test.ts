@@ -44,6 +44,46 @@ it('exposes each armed confirmation hold and clears it on disarm and destroy', (
 })
 
 describe('Confirm', () => {
+	it('keeps the construction-time describe callback after caller options change', () => {
+		const root = render('<button type="button">Remove record</button>')
+		const button = requireValue(root.querySelector('button'))
+		const options = Object.seal({ duration: 0, describe: () => 'First' })
+		const confirm = createVeneerConfirm(button, options)
+		try {
+			Object.assign(options, { describe: () => 'Second' })
+			button.click()
+			expect(confirm.armed).toBe(true)
+			expect(button.textContent).toBe(' First')
+			expect(options.describe()).toBe('Second')
+		} finally {
+			confirm.destroy()
+			root.remove()
+		}
+	})
+
+	it('matches every event cancelability and the default armed label to the confirmation contract', () => {
+		const root = render('<button type="button">Remove record</button>')
+		const button = requireValue(root.querySelector('button'))
+		const events = createRecorder<readonly [Event]>()
+		const confirm = createVeneerConfirm(button, {
+			duration: 0,
+			on: { arm: events.handler, disarm: events.handler },
+		})
+		try {
+			button.click()
+			expect(button.textContent).toBe(' Confirm')
+			button.click()
+			expect(button.textContent).toBe('Remove record')
+			expect(events.calls.map(([event]) => [event.type, event.cancelable])).toEqual([
+				['arm.vn.confirm', false],
+				['disarm.vn.confirm', false],
+			])
+		} finally {
+			confirm.destroy()
+			root.remove()
+		}
+	})
+
 	it('arms on the first click, holds the press back, and acts on the second click', async () => {
 		const root = render(
 			'<form><button type="submit" class="btn btn-outline-danger"><svg aria-hidden="true" width="16" height="16"></svg>Remove</button></form>',

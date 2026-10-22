@@ -23,6 +23,7 @@ import {
 	projectEngineProperty,
 	readListboxAnatomy,
 	readListboxOption,
+	resolveCollaborator,
 	restoreEngineProperties,
 	supportsListboxPopover,
 } from './helpers.js'
@@ -102,9 +103,13 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			`[role="group"][${ATTRIBUTE_NAMES.veneer.palette.recent}]`,
 		)
 		this.#group = isBrowserElement(group) ? group : undefined
-		const borrowed = modals.component(element)
-		this.#modal = borrowed ?? new BootstrapModal(element, modals)
-		this.#owned = borrowed === undefined
+		const modal = resolveCollaborator(
+			element,
+			modals,
+			(supplied) => new BootstrapModal(element, supplied),
+		)
+		this.#modal = modal.component
+		this.#owned = modal.owned
 		try {
 			context.own(this)
 			if (key !== undefined) {
@@ -230,7 +235,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		this.#projections = []
 		const claims = VeneerPalette.#claims.get(this.#element.ownerDocument)
 		if (this.#key !== undefined && claims?.get(this.#key) === this) claims.delete(this.#key)
-		if (this.#owned) this.#modal.destroy()
+		if (this.#owned && !this.#modal.destroyed) this.#modal.destroy()
 		this.#unbind?.()
 		this.#context.release(this)
 	}
@@ -238,7 +243,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	#prepare(event: Event): void {
 		const element = this.#element
 		const listbox = this.#listbox
-		if (event.target !== element || !listbox) return
+		if (this.destroyed || this.#modal.destroyed || event.target !== element || !listbox) return
 		const related: unknown = Reflect.get(event, 'relatedTarget')
 		this.#opener = findOpener(element, isBrowserElement(related) ? related : undefined)
 		this.#pending = undefined
@@ -248,13 +253,13 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	}
 
 	#reveal(): void {
-		if (this.destroyed || this.#modal.phase !== 'shown') return
+		if (this.destroyed || this.#modal.destroyed || this.#modal.phase !== 'shown') return
 		this.#anatomy.input.focus()
 		this.#listbox?.expand()
 	}
 
 	#finish(): void {
-		if (this.destroyed) return
+		if (this.destroyed || this.#modal.destroyed) return
 		this.#listbox?.collapse()
 		const pending = this.#pending
 		const opener = this.#opener
@@ -310,6 +315,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			this.#busy ||
 			this.destroyed ||
 			!listbox ||
+			this.#modal.destroyed ||
 			this.#modal.phase !== 'shown' ||
 			option.getAttribute('role') !== 'option' ||
 			!this.#anatomy.listbox.contains(option) ||
@@ -326,12 +332,13 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			if (
 				emitEngineEvent(this.#element, VENEER_PALETTE_EVENTS.select, selection, true)
 					.defaultPrevented ||
-				this.destroyed
+				this.destroyed ||
+				this.#modal.destroyed
 			)
 				return false
 			this.#pending = source
 			this.#modal.hide()
-			if (this.destroyed || this.#modal.phase === 'shown') {
+			if (this.destroyed || this.#modal.destroyed || this.#modal.phase === 'shown') {
 				this.#pending = undefined
 				return false
 			}
@@ -355,6 +362,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		)
 			return
 		const modal = this.#modal
+		if (modal.destroyed) return
 		if (modal.visible) {
 			event.preventDefault()
 			modal.hide()
@@ -369,7 +377,13 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	}
 
 	#intercept(event: Event): void {
-		if (this.destroyed || this.#dispatching || this.#modal.phase !== 'shown') return
+		if (
+			this.destroyed ||
+			this.#dispatching ||
+			this.#modal.destroyed ||
+			this.#modal.phase !== 'shown'
+		)
+			return
 		const realm = this.#element.ownerDocument.defaultView ?? window
 		const target = event.target
 		if (!(target instanceof realm.Element)) return

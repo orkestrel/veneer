@@ -12,6 +12,7 @@ import {
 	resolveScrollspyOptions,
 	isDisabled,
 	isVisible,
+	findSibling,
 } from '../helpers.js'
 import { isBrowserElement } from '../validators.js'
 
@@ -49,13 +50,13 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 	) {
 		this.#element = element
 		this.#context = context
-		options = resolveScrollspyOptions(parseInput(element), options, element.ownerDocument)
-		this.#target = options.target ?? element.ownerDocument.body
+		const resolved = resolveScrollspyOptions(parseInput(element), options, element.ownerDocument)
+		this.#target = resolved.target ?? element.ownerDocument.body
 		this.#root = getComputedStyle(element).overflowY === 'visible' ? undefined : element
-		this.#options = options
+		this.#options = resolved
 		context.own(this)
-		this.#unbind = bindEventMap(element, BOOTSTRAP_SCROLLSPY_EVENTS, options.on)
-		const intersection = options.intersection
+		this.#unbind = bindEventMap(element, BOOTSTRAP_SCROLLSPY_EVENTS, resolved.on)
+		const intersection = resolved.intersection
 		const realm = element.ownerDocument.defaultView ?? window
 		this.#observer = new realm.IntersectionObserver((entries) => this.#observe(entries), {
 			root: this.#root ?? null,
@@ -65,7 +66,7 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 			threshold: [...(intersection?.threshold ?? BOOTSTRAP_SCROLLSPY_DEFAULTS.threshold)],
 		})
 		// Edges follow the scroll position, which the observer reports only when a section crosses the band.
-		if (options.edges)
+		if (resolved.edges)
 			(this.#root ?? realm).addEventListener('scroll', () => this.#settle(), {
 				passive: true,
 				signal: this.#controller.signal,
@@ -207,23 +208,20 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 		} else {
 			const lists = `.${classes.nav.base}, .${classes.list.group.base}`
 			const links = `.${classes.nav.link}, .${classes.nav.item} > .${classes.nav.link}, .${classes.list.group.item.base}`
-			for (
-				let list = link.parentElement?.closest(lists);
-				list;
-				list = list.parentElement?.closest(lists)
-			) {
-				for (
-					let previous = list.previousElementSibling;
-					previous;
-					previous = previous.previousElementSibling
-				) {
-					if (!previous.matches(links)) continue
-					previous.classList.add(active)
-					break
-				}
-			}
+			this.#activateAncestors(link.parentElement?.closest(lists), lists, links)
 		}
 		emitEvent(this.#element, BOOTSTRAP_SCROLLSPY_EVENTS.activate, { related: link })
+	}
+
+	#activateAncestors(list: Element | null | undefined, lists: string, links: string): void {
+		if (!list) return
+		const previous = findSibling(
+			list.previousElementSibling,
+			'previousElementSibling',
+			(candidate) => candidate.matches(links),
+		)
+		previous?.classList.add(CLASS_NAMES.bootstrap.composables.active)
+		this.#activateAncestors(list.parentElement?.closest(lists), lists, links)
 	}
 
 	#clear(parent: Element): void {

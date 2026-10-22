@@ -1,4 +1,6 @@
 import type {
+	ComponentContext,
+	VeneerCollaborator,
 	VeneerDragAnnouncement,
 	ComponentHooks,
 	VeneerInteraction,
@@ -84,6 +86,26 @@ import {
 	isInputAllowlist,
 } from './validators.js'
 import { attempt, isArray, isBoolean, isNumber, isString, isFunction } from '@orkestrel/contract'
+
+/**
+ * Resolves a live collaborator or constructs one through its context and records ownership.
+ * @param element - Collaborator host.
+ * @param context - Base-kind context from the originating registry.
+ * @param build - Constructs and registers a missing component through the supplied context.
+ * @returns A frozen record whose owned flag is true only when this call constructs the component.
+ * @example
+ * const modal = resolveCollaborator(host, modals, (context) => new BootstrapModal(host, context))
+ */
+export function resolveCollaborator<T extends ComponentInterface>(
+	element: HTMLElement,
+	context: ComponentContext<T>,
+	build: (context: ComponentContext<T>) => NoInfer<T>,
+): VeneerCollaborator<T> {
+	const component = context.component(element)
+	return component !== undefined && !component.destroyed
+		? Object.freeze({ component, owned: false })
+		: Object.freeze({ component: build(context), owned: true })
+}
 
 /**
  * Binds typed plugin routes and boot work into executable descriptors.
@@ -246,11 +268,51 @@ export function resolveDismiss(trigger: Element, selector: string): readonly HTM
  */
 export function resolveDropdownToggle(trigger: Element): readonly HTMLElement[] {
 	if (trigger.matches(BOOTSTRAP_DROPDOWN_TOGGLE)) return isBrowserElement(trigger) ? [trigger] : []
-	for (const direction of ['previousElementSibling', 'nextElementSibling'] as const)
-		for (let sibling = trigger[direction]; sibling; sibling = sibling[direction])
-			if (isBrowserElement(sibling) && sibling.matches(BOOTSTRAP_DROPDOWN_TOGGLE)) return [sibling]
+	for (const direction of ['previousElementSibling', 'nextElementSibling'] as const) {
+		const sibling = findSibling(
+			trigger[direction],
+			direction,
+			(candidate) => isBrowserElement(candidate) && candidate.matches(BOOTSTRAP_DROPDOWN_TOGGLE),
+		)
+		if (isBrowserElement(sibling)) return [sibling]
+	}
 	const toggle = trigger.parentElement?.querySelector(BOOTSTRAP_DROPDOWN_TOGGLE)
 	return isBrowserElement(toggle) ? [toggle] : []
+}
+
+/**
+ * Finds the first sibling accepted by a predicate, starting at the supplied element.
+ * @param element - First candidate, or null at the end of the sibling chain.
+ * @param direction - Sibling direction followed after each rejected candidate.
+ * @param accepts - Predicate selecting a candidate.
+ * @returns The first accepted element, or undefined at the end of the chain.
+ * @example
+ * findSibling(trigger.nextElementSibling, 'nextElementSibling', (element) => element.matches('.dropdown-menu'))
+ */
+export function findSibling(
+	element: Element | null,
+	direction: 'nextElementSibling' | 'previousElementSibling',
+	accepts: (element: Element) => boolean,
+): Element | undefined {
+	if (!element) return undefined
+	return accepts(element) ? element : findSibling(element[direction], direction, accepts)
+}
+
+/**
+ * Collects an element and its light-DOM ancestors before an optional boundary.
+ * @param element - First element, or null for an empty chain.
+ * @param boundary - Element excluded from the result along with its ancestors.
+ * @returns The elements in nearest-first order.
+ * @example
+ * collectAncestors(menu.parentElement, document.body)
+ */
+export function collectAncestors(
+	element: HTMLElement | null,
+	boundary?: HTMLElement,
+): readonly HTMLElement[] {
+	return element && element !== boundary
+		? [element, ...collectAncestors(element.parentElement, boundary)]
+		: []
 }
 
 /**
@@ -835,13 +897,13 @@ export function resolveTargets(element: Element): readonly HTMLElement[] {
  * const target = selector ? trigger.ownerDocument.querySelector(selector) : undefined
  */
 export function resolveSelector(element: Element): string | undefined {
-	let selector = element.getAttribute('data-bs-target')
-	if (!selector || selector === '#') {
-		let href = element.getAttribute('href')
-		if (!href || (!href.includes('#') && !href.startsWith('.'))) return undefined
-		if (href.includes('#') && !href.startsWith('#')) href = `#${href.split('#')[1]}`
-		selector = href && href !== '#' ? href.trim() : null
-	}
+	const target = element.getAttribute('data-bs-target')
+	const href = target && target !== '#' ? undefined : element.getAttribute('href')
+	if ((!target || target === '#') && (!href || (!href.includes('#') && !href.startsWith('.'))))
+		return undefined
+	const fragment = href?.includes('#') && !href.startsWith('#') ? `#${href.split('#')[1]}` : href
+	const selector =
+		target && target !== '#' ? target : fragment && fragment !== '#' ? fragment.trim() : undefined
 	return selector
 		? selector
 				.split(',')
@@ -867,10 +929,10 @@ export function findNext<T>(
 	forward: boolean,
 	cycle: boolean,
 ): T | undefined {
-	let index = list.indexOf(current)
-	if (index === -1) return !forward && cycle ? list.at(-1) : list[0]
-	index += forward ? 1 : -1
-	if (cycle) index = (index + list.length) % list.length
+	const currentIndex = list.indexOf(current)
+	if (currentIndex === -1) return !forward && cycle ? list.at(-1) : list[0]
+	const next = currentIndex + (forward ? 1 : -1)
+	const index = cycle ? (next + list.length) % list.length : next
 	return list[Math.max(0, Math.min(index, list.length - 1))]
 }
 
@@ -1136,21 +1198,18 @@ export function awaitTransition(
 			1000 +
 		5
 	const cleanup = new AbortController()
-	let timer: number | undefined
 	return new Promise<void>((resolve) => {
 		signal.addEventListener('abort', () => resolve(), { once: true, signal: cleanup.signal })
 		// With nothing running, the padded timer alone completes, so the input that started the change finishes its default actions first.
-		timer = window.setTimeout(resolve, Math.max(0, duration))
+		const timer = window.setTimeout(resolve, Math.max(0, duration))
+		cleanup.signal.addEventListener('abort', () => window.clearTimeout(timer), { once: true })
 		if (transitions.length > 0)
 			for (const animation of transitions)
 				void animation.finished.then(
 					() => resolve(),
 					() => resolve(),
 				)
-	}).finally(() => {
-		window.clearTimeout(timer)
-		cleanup.abort()
-	})
+	}).finally(() => cleanup.abort())
 }
 
 /**
@@ -1226,13 +1285,24 @@ export function readPlacement(element: HTMLElement): FloatingPlacement | undefin
 			return token
 		})
 	const rtl = style.direction === 'rtl'
-	let side: FloatingSide | undefined
-	if (tokens.includes('block-start') || tokens.includes('top')) side = 'top'
-	else if (tokens.includes('block-end') || tokens.includes('bottom')) side = 'bottom'
-	else if (tokens.includes('inline-start')) side = rtl ? 'right' : 'left'
-	else if (tokens.includes('inline-end')) side = rtl ? 'left' : 'right'
-	else if (tokens.includes('left')) side = 'left'
-	else if (tokens.includes('right')) side = 'right'
+	const side: FloatingSide | undefined =
+		tokens.includes('block-start') || tokens.includes('top')
+			? 'top'
+			: tokens.includes('block-end') || tokens.includes('bottom')
+				? 'bottom'
+				: tokens.includes('inline-start')
+					? rtl
+						? 'right'
+						: 'left'
+					: tokens.includes('inline-end')
+						? rtl
+							? 'left'
+							: 'right'
+						: tokens.includes('left')
+							? 'left'
+							: tokens.includes('right')
+								? 'right'
+								: undefined
 	if (!side) return undefined
 	const vertical = side === 'top' || side === 'bottom'
 	const axis = vertical ? 'inline' : 'block'
@@ -1462,22 +1532,29 @@ export function computePlacementBox(
 	offset: FloatingOffset,
 ): DOMRect {
 	const [side, variation] = placement.split('-')
-	let x = reference.x + (reference.width - width) / 2
-	let y = reference.y + (reference.height - height) / 2
-	if (side === 'top') y = reference.top - height - offset.distance
-	else if (side === 'bottom' || side === 'auto') y = reference.bottom + offset.distance
-	else if (side === 'left') x = reference.left - width - offset.distance
-	else x = reference.right + offset.distance
-	if (side === 'top' || side === 'bottom' || side === 'auto') {
-		if (variation === 'start') x = reference.left
-		else if (variation === 'end') x = reference.right - width
-		x += offset.skid
-	} else {
-		if (variation === 'start') y = reference.top
-		else if (variation === 'end') y = reference.bottom - height
-		y += offset.skid
-	}
-	return new DOMRect(x, y, width, height)
+	const centerX = reference.x + (reference.width - width) / 2
+	const centerY = reference.y + (reference.height - height) / 2
+	const vertical = side === 'top' || side === 'bottom' || side === 'auto'
+	const main =
+		side === 'top'
+			? reference.top - height - offset.distance
+			: side === 'bottom' || side === 'auto'
+				? reference.bottom + offset.distance
+				: side === 'left'
+					? reference.left - width - offset.distance
+					: reference.right + offset.distance
+	const cross = vertical
+		? (variation === 'start'
+				? reference.left
+				: variation === 'end'
+					? reference.right - width
+					: centerX) + offset.skid
+		: (variation === 'start'
+				? reference.top
+				: variation === 'end'
+					? reference.bottom - height
+					: centerY) + offset.skid
+	return new DOMRect(vertical ? cross : main, vertical ? main : cross, width, height)
 }
 
 /**
@@ -1579,25 +1656,39 @@ export function describeCopyResult(error: DOMException | undefined): string {
 export function buildButtonLabel(button: Element, word: string): readonly Node[] {
 	const document = button.ownerDocument
 	const icons = Array.from(button.children).filter((child) => child.textContent.trim() === '')
-	const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT)
-	let shown = false
-	for (let node = walker.nextNode(); node !== null && !shown; node = walker.nextNode()) {
-		const parent = node.parentElement
-		const hidden = parent?.closest(
-			`.${CLASS_NAMES.bootstrap.components.visually.hidden.base}, [hidden]`,
-		)
-		// A connected button judges its text by rendering, so text a breakpoint utility hides counts as hidden.
-		shown =
-			(node.textContent ?? '').trim() !== '' &&
-			!(hidden && button.contains(hidden)) &&
-			(!button.isConnected || parent?.checkVisibility() !== false)
-	}
-	if (shown)
+	if (hasButtonText(button))
 		return Object.freeze([...icons, document.createTextNode(icons.length ? ` ${word}` : word)])
 	const span = document.createElement('span')
 	span.className = CLASS_NAMES.bootstrap.components.visually.hidden.base
 	span.textContent = word
 	return Object.freeze([...icons, span])
+}
+
+/**
+ * Checks whether a button has visible nonblank text.
+ * @param button - Button whose hidden descendants and connected rendering determine visibility.
+ * @param walker - Text cursor advanced until a visible node or exhaustion; omitted to start at the button.
+ * @returns True if visible nonblank text remains; false otherwise.
+ * @example
+ * hasButtonText(document.createElement('button')) // false
+ */
+export function hasButtonText(
+	button: Element,
+	walker: TreeWalker = button.ownerDocument.createTreeWalker(button, NodeFilter.SHOW_TEXT),
+): boolean {
+	const node = walker.nextNode()
+	if (!node) return false
+	const parent = node.parentElement
+	const hidden = parent?.closest(
+		`.${CLASS_NAMES.bootstrap.components.visually.hidden.base}, [hidden]`,
+	)
+	// A connected button judges text by rendering, including breakpoint utilities.
+	return (
+		((node.textContent ?? '').trim() !== '' &&
+			!(hidden && button.contains(hidden)) &&
+			(!button.isConnected || parent?.checkVisibility() !== false)) ||
+		hasButtonText(button, walker)
+	)
 }
 
 /**
@@ -1930,30 +2021,24 @@ export function hasIntakeFiles(transfer: DataTransfer): boolean {
  * readIntakePayload(new DataTransfer()).issues // [{ reason: 'payload' }]
  */
 export function readIntakePayload(transfer: DataTransfer): VeneerIntakePayload {
-	const files: File[] = []
-	const issues: VeneerIntakeIssue[] = []
-	const positions: number[] = []
 	const entries = Array.from(transfer.items)
-	if (entries.length === 0) {
-		files.push(...Array.from(transfer.files))
-		positions.push(...files.keys())
-	} else {
-		let index = 0
-		for (const entry of entries) {
-			if (entry.kind !== 'file') continue
-			const file = entry.getAsFile()
-			if (file === null) issues.push(Object.freeze({ reason: 'payload', index }))
-			else {
-				files.push(file)
-				positions.push(index)
-			}
-			index++
-		}
-	}
-	if (files.length === 0 && issues.length === 0) issues.push(Object.freeze({ reason: 'payload' }))
+	const payload = (
+		entries.length === 0
+			? Array.from(transfer.files)
+			: entries.flatMap((entry) => (entry.kind === 'file' ? [entry.getAsFile()] : []))
+	).map((file, index) => ({ file, index }))
+	const files = payload.flatMap(({ file }) => (file === null ? [] : [file]))
+	const issues: readonly VeneerIntakeIssue[] = payload.flatMap(({ file, index }) =>
+		file === null ? [Object.freeze({ reason: 'payload' as const, index })] : [],
+	)
+	const positions = payload.flatMap(({ file, index }) => (file === null ? [] : [index]))
 	return Object.freeze({
 		files: Object.freeze(files),
-		issues: Object.freeze(issues),
+		issues: Object.freeze(
+			files.length === 0 && issues.length === 0
+				? [Object.freeze({ reason: 'payload' as const })]
+				: issues,
+		),
 		positions: Object.freeze(positions),
 	})
 }
@@ -2241,17 +2326,24 @@ export function computeResizerSizes(
  * computeFolding('Gdańsk').text // 'gdansk'
  */
 export function computeFolding(text: string): VeneerListboxFolding {
-	let folded = ''
-	const offsets: number[] = []
-	let index = 0
+	const folded: Array<{
+		readonly text: string
+		readonly offset: number
+		readonly length: number
+	}> = []
 	for (const point of text) {
+		const previous = folded.at(-1)
+		const offset = previous ? previous.offset + previous.length : 0
 		const unit = point.toLocaleLowerCase('en').normalize('NFD').replace(/\p{M}/gu, '')
-		folded += unit
-		offsets.push(...Array.from({ length: unit.length }, () => index))
-		index += point.length
+		folded.push(Object.freeze({ text: unit, offset, length: point.length }))
 	}
-	offsets.push(text.length)
-	return Object.freeze({ text: folded, offsets: Object.freeze(offsets) })
+	return Object.freeze({
+		text: folded.map((unit) => unit.text).join(''),
+		offsets: Object.freeze([
+			...folded.flatMap((unit) => Array.from({ length: unit.text.length }, () => unit.offset)),
+			text.length,
+		]),
+	})
 }
 
 /**

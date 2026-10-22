@@ -1,4 +1,4 @@
-import type { VeneerTreeRequest } from '@src/browser'
+import type { VeneerTreeInterface, VeneerTreeRequest } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	createVeneerTreePlugin,
@@ -13,6 +13,125 @@ import { DragReaction, renderTreeFixture } from '../../setupBrowser.js'
 import { readAccessibilityNode } from '@orkestrel/test/browser'
 
 describe('Tree', () => {
+	it('validates an invalid first level before ownership, hook binding, or projection', () => {
+		const { host, nodes } = renderTreeFixture()
+		requireValue(nodes[0]).setAttribute('aria-level', '2')
+		const markup = host.innerHTML
+		const context = new VeneerRegistry(document).context(createVeneerTreePlugin())
+		const owned = createRecorder<readonly [VeneerTreeInterface]>()
+		const released = createRecorder<readonly [VeneerTreeInterface]>()
+		const bindings = createRecorder<readonly []>()
+		try {
+			expect(
+				() =>
+					new VeneerTree(
+						host,
+						{
+							...context,
+							own: (component) => {
+								owned.handler(component)
+								context.own(component)
+							},
+							release: (component) => {
+								released.handler(component)
+								context.release(component)
+							},
+						},
+						{
+							get on() {
+								bindings.handler()
+								return {}
+							},
+						},
+					),
+			).toThrow(expect.objectContaining({ code: 'TREE_LEVEL' }))
+			expect(owned.count).toBe(0)
+			expect(released.count).toBe(0)
+			expect(bindings.count).toBe(0)
+			expect(host.innerHTML).toBe(markup)
+			expect(context.component(host)).toBeUndefined()
+		} finally {
+			context.component(host)?.destroy()
+			host.remove()
+		}
+	})
+
+	it('matches every event cancelability to the lazy request contract', async () => {
+		const { host, nodes } = renderTreeFixture()
+		const archive = requireValue(nodes[6])
+		const events = createRecorder<readonly [Event]>()
+		const requests = createRecorder<readonly [VeneerTreeRequest]>()
+		const failed = Promise.withResolvers<readonly HTMLElement[]>()
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			{
+				on: {
+					request: (event) => {
+						events.handler(event)
+						requests.handler(event.detail)
+						event.detail.respond(requests.count === 1 ? failed.promise : [])
+					},
+					load: events.handler,
+					error: events.handler,
+				},
+			},
+		)
+		try {
+			expect(tree.expand(archive)).toBe(true)
+			failed.reject(new Error('Archive unavailable'))
+			await waitForCondition('tree error event', () => events.count === 2)
+			expect(tree.expand(archive)).toBe(true)
+			await waitForCondition('tree load event', () => events.count === 4)
+			expect(events.calls.map(([event]) => [event.type, event.cancelable])).toEqual([
+				['request.vn.tree', true],
+				['error.vn.tree', false],
+				['request.vn.tree', true],
+				['load.vn.tree', false],
+			])
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+
+	it('accepts only the first response during dispatch and ignores later responses', async () => {
+		const { host, nodes } = renderTreeFixture()
+		const archive = requireValue(nodes[6])
+		const requests = createRecorder<readonly [VeneerTreeRequest]>()
+		const loads = createRecorder<readonly [Event]>()
+		const errors = createRecorder<readonly [Event]>()
+		const child = document.createElement('div')
+		child.setAttribute('role', 'treeitem')
+		child.textContent = 'October'
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			{
+				on: {
+					request: (event) => {
+						requests.handler(event.detail)
+						event.detail.respond([child])
+						event.detail.respond([archive])
+					},
+					load: loads.handler,
+					error: errors.handler,
+				},
+			},
+		)
+		try {
+			expect(tree.expand(archive)).toBe(true)
+			requireValue(requests.calls[0]?.[0]).respond([archive])
+			await waitForCondition('first lazy response loads', () => loads.count === 1)
+			expect(child.parentElement).toBe(host)
+			expect(errors.count).toBe(0)
+			expect(loads.count).toBe(1)
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+
 	it('skips CSS-hidden rows while preserving a tab stop when the whole host is hidden', async () => {
 		const { host, nodes } = renderTreeFixture()
 		const projects = requireValue(nodes[0])

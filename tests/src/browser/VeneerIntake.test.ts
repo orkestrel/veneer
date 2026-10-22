@@ -16,6 +16,27 @@ import {
 } from '../../setupBrowser.js'
 
 describe('Intake', () => {
+	it('matches every event cancelability to the admission contract', () => {
+		const { host, input } = renderIntakeFixture()
+		const events = createRecorder<readonly [Event]>()
+		const intake = createVeneerIntake(host, input, {
+			on: { intake: events.handler, accept: events.handler, refuse: events.handler },
+		})
+		try {
+			dispatchIntakeSelection(input, [new File(['receipt'], 'receipt.txt')])
+			input.accept = '.pdf'
+			dispatchIntakeSelection(input, [new File(['receipt'], 'receipt.txt')])
+			expect(events.calls.map(([event]) => [event.type, event.cancelable])).toEqual([
+				['intake.vn.intake', true],
+				['accept.vn.intake', false],
+				['refuse.vn.intake', false],
+			])
+		} finally {
+			intake.destroy()
+			host.remove()
+		}
+	})
+
 	it('delivers immutable picker and fixture-drop snapshots and resets same-file selection before hooks', () => {
 		const { host, input } = renderIntakeFixture()
 		const accept = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()

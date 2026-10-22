@@ -144,6 +144,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 	/** Clones the authored template and queues its text without moving focus.
 	 * @param input - Text, severity, silence, and an explicit automatic dismissal delay.
 	 * @returns The clone, or undefined when destroyed or the template anatomy is invalid.
+	 * @throws Thrown when a valid template receives a non-finite or negative delay: VeneerError with code TOASTER_OPTIONS.
 	 */
 	push(input: VeneerToasterInput): HTMLElement | undefined {
 		if (this.destroyed) return undefined
@@ -266,10 +267,15 @@ export class VeneerToaster implements VeneerToasterInterface {
 		this.#draining = true
 		try {
 			const blocked = this.#blocked()
-			let active = Array.from(this.#entries.values()).filter((entry) => entry.active).length
+			const active = Array.from(this.#entries.values()).filter((entry) => entry.active).length
+			const admissions: VeneerToasterEntry[] = []
 			for (const [node, entry] of this.#entries) {
 				if (this.destroyed) return
-				if (entry.active || blocked || active >= this.#limit) continue
+				const count = admissions.reduce(
+					(total, admission) => total + Number(admission.active),
+					active,
+				)
+				if (entry.active || blocked || count >= this.#limit) continue
 				const refused = emitEngineEvent(
 					this.#element,
 					VENEER_TOASTER_EVENTS.admit,
@@ -297,7 +303,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 					if (entry.cloned) node.remove()
 					continue
 				}
-				active++
+				admissions.push(Object.freeze({ ...entry, active: true }))
 			}
 			for (const [node, entry] of this.#entries) {
 				if (this.#hover || this.#focus || blocked) {

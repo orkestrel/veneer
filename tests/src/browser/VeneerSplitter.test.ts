@@ -13,6 +13,33 @@ import { describe, expect, it } from 'vitest'
 import { createEngineErrorListener, renderSplitterFixture } from '../../setupBrowser.js'
 
 describe('Splitter', () => {
+	it('matches every event cancelability to the gesture contract', async () => {
+		const { host, separator } = renderSplitterFixture()
+		const events = createRecorder<readonly [Event]>()
+		const splitter = createVeneerSplitter(host, {
+			on: {
+				start: events.handler,
+				resize: events.handler,
+				change: events.handler,
+				end: events.handler,
+			},
+		})
+		try {
+			expect(splitter.resize(60)).toBe(true)
+			await userEvent.click(separator)
+			expect(events.calls.map(([event]) => [event.type, event.cancelable])).toEqual([
+				['resize.vn.splitter', true],
+				['change.vn.splitter', false],
+				['start.vn.splitter', true],
+				['end.vn.splitter', false],
+			])
+		} finally {
+			splitter.destroy()
+			host.remove()
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+		}
+	})
+
 	it('projects accessible values and actual pane percentages with fixed handle and gaps excluded', () => {
 		const { host, primary, separator, secondary } = renderSplitterFixture()
 		const splitter = createVeneerSplitter(host, { size: 40 })

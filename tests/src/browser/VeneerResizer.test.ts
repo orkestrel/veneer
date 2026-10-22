@@ -33,6 +33,33 @@ function readSeparatorPoint(separator: HTMLElement, shift = 0): ProtocolPoint {
 }
 
 describe('Resizer', () => {
+	it('matches every event cancelability to the gesture contract', async () => {
+		const { host, table, separators } = renderResizerFixture()
+		const events = createRecorder<readonly [Event]>()
+		const resizer = createVeneerResizer(table, {
+			on: {
+				start: events.handler,
+				resize: events.handler,
+				change: events.handler,
+				end: events.handler,
+			},
+		})
+		try {
+			expect(resizer.resize(1, 40)).toBe(true)
+			await userEvent.click(requireValue(separators[1]))
+			expect(events.calls.map(([event]) => [event.type, event.cancelable])).toEqual([
+				['resize.vn.resizer', true],
+				['change.vn.resizer', false],
+				['start.vn.resizer', true],
+				['end.vn.resizer', false],
+			])
+		} finally {
+			resizer.destroy()
+			host.remove()
+			await releaseNativeDrag()
+		}
+	})
+
 	it('keeps the authored layout at rest and trades one column edge with the next column at a constant row width', () => {
 		const { host, table, cells, separators } = renderResizerFixture()
 		const resizer = createVeneerResizer(table)

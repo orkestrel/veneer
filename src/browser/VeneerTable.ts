@@ -4,6 +4,7 @@ import type {
 	BootstrapCollapseInterface,
 	ComponentContext,
 	EngineProjection,
+	VeneerCollaborator,
 	VeneerTableInterface,
 	VeneerTableOptions,
 } from './types.js'
@@ -19,6 +20,7 @@ import {
 	bindEventMap,
 	emitEngineEvent,
 	projectEngineProperty,
+	resolveCollaborator,
 	restoreEngineProperties,
 } from './helpers.js'
 import { isBrowserElement } from './validators.js'
@@ -32,8 +34,10 @@ export class VeneerTable implements VeneerTableInterface {
 	readonly #collapses: ComponentContext<BootstrapCollapseInterface>
 	readonly #options: VeneerTableOptions
 	readonly #lifetime = new AbortController()
-	readonly #panels = new Map<HTMLElement, string>()
-	readonly #owned = new Set<BootstrapCollapseInterface>()
+	readonly #panels = new Map<
+		HTMLElement,
+		VeneerCollaborator<BootstrapCollapseInterface> & { readonly key: string }
+	>()
 	readonly #closing = new Set<HTMLElement>()
 	readonly #unbind: (() => void) | undefined
 	readonly #expand = this.#onExpand.bind(this)
@@ -86,10 +90,9 @@ export class VeneerTable implements VeneerTableInterface {
 	/** Returns a fresh snapshot of live controllers for tracked detail panels without constructing any. Includes borrowed and created controllers; empty before tracking and after teardown. The parent destroys only controllers it created; borrowed controllers remain caller-owned. */
 	get collapses(): ReadonlyMap<HTMLElement, BootstrapCollapseInterface> {
 		return new Map(
-			[...this.#panels.keys()].flatMap((panel) => {
-				const collapse = this.#collapses.component(panel)
-				return collapse === undefined ? [] : [[panel, collapse] as const]
-			}),
+			[...this.#panels].flatMap(([panel, { component }]) =>
+				component.destroyed ? [] : [[panel, component] as const],
+			),
 		)
 	}
 
@@ -183,24 +186,24 @@ export class VeneerTable implements VeneerTableInterface {
 				return key
 			}, null)
 		for (const [panel, held] of [...this.#panels])
-			if (!present.has(panel) && !expansion.has(held)) this.#release(panel)
+			if (!present.has(panel) && !expansion.has(held.key)) this.#release(panel)
 		for (const [panel, held] of present) {
 			if (this.#panels.has(panel) || this.destroyed) continue
-			this.#panels.set(panel, held)
-			const existing = this.#collapses.component(panel)
-			const collapse = existing ?? new BootstrapCollapse(panel, this.#collapses, { toggle: false })
-			if (existing === undefined) this.#owned.add(collapse)
-			collapse.show()
+			const collaborator = resolveCollaborator(
+				panel,
+				this.#collapses,
+				(context) => new BootstrapCollapse(panel, context, { toggle: false }),
+			)
+			this.#panels.set(panel, { ...collaborator, key: held })
+			if (!collaborator.component.destroyed) collaborator.component.show()
 		}
 	}
 
 	#release(panel: HTMLElement): void {
+		const collaborator = this.#panels.get(panel)
 		this.#panels.delete(panel)
 		this.#closing.delete(panel)
-		const collapse = this.#collapses.component(panel)
-		if (collapse === undefined || !this.#owned.has(collapse)) return
-		this.#owned.delete(collapse)
-		collapse.destroy()
+		if (collaborator?.owned && !collaborator.component.destroyed) collaborator.component.destroy()
 	}
 
 	// A request that closes a row whose panel is shown stays with Collapse: the request is prevented,
@@ -213,20 +216,25 @@ export class VeneerTable implements VeneerTableInterface {
 		if (this.destroyed || request.defaultPrevented) return
 		const closing = request.detail.filter((change) => !change.expanded)
 		const targets = closing.map((change) => this.#collapsesOf(change.key))
-		if (!targets.some((list) => list.some((collapse) => collapse.phase !== 'hidden'))) return
+		if (
+			!targets.some((list) =>
+				list.some((collapse) => !collapse.destroyed && collapse.phase !== 'hidden'),
+			)
+		)
+			return
 		request.preventDefault()
 		for (const change of request.detail)
 			if (change.expanded) this.#document.expansion.expand(change.key)
 		for (const [index, change] of closing.entries()) {
 			const list = targets[index] ?? []
-			if (list.every((collapse) => collapse.phase === 'hidden')) {
+			if (list.every((collapse) => collapse.destroyed || collapse.phase === 'hidden')) {
 				this.#document.expansion.clear(change.key)
 				continue
 			}
 			for (const collapse of list) {
-				if (collapse.phase !== 'shown') continue
+				if (collapse.destroyed || collapse.phase !== 'shown') continue
 				collapse.hide()
-				if (collapse.visible) continue
+				if (collapse.destroyed || collapse.visible) continue
 				this.#closing.add(collapse.element)
 				collapse.element.addEventListener(BOOTSTRAP_COLLAPSE_EVENTS.close, this.#hidden, {
 					signal: this.#lifetime.signal,
@@ -237,9 +245,8 @@ export class VeneerTable implements VeneerTableInterface {
 
 	#collapsesOf(key: string): readonly BootstrapCollapseInterface[] {
 		const found: BootstrapCollapseInterface[] = []
-		for (const [panel, held] of this.#panels) {
-			const collapse = held === key ? this.#collapses.component(panel) : undefined
-			if (collapse !== undefined) found.push(collapse)
+		for (const { key: held, component } of this.#panels.values()) {
+			if (held === key && !component.destroyed) found.push(component)
 		}
 		return found
 	}
@@ -247,9 +254,10 @@ export class VeneerTable implements VeneerTableInterface {
 	#onHidden(event: Event): void {
 		const panel = event.target
 		if (!isBrowserElement(panel) || !this.#closing.delete(panel)) return
-		const key = this.#panels.get(panel)
-		if (key === undefined || this.destroyed) return
-		for (const other of this.#closing) if (this.#panels.get(other) === key) return
+		const collaborator = this.#panels.get(panel)
+		if (collaborator === undefined || collaborator.component.destroyed || this.destroyed) return
+		const { key } = collaborator
+		for (const other of this.#closing) if (this.#panels.get(other)?.key === key) return
 		this.#document.expansion.clear(key)
 	}
 

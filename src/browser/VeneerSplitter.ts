@@ -25,7 +25,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 	#element: HTMLElement
 	#context: ComponentContext<VeneerSplitterInterface>
 	#anatomy: VeneerSplitterAnatomy
-	#options: Required<Omit<VeneerSplitterOptions, 'on'>>
+	#options: typeof VENEER_SPLITTER_DEFAULTS & VeneerSplitterOptions
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
 	#projections: readonly EngineProjection[] = []
@@ -282,26 +282,27 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 			event.isComposing
 		)
 			return
-		let size: number | undefined
-		if (event.key === 'Home') size = this.#options.min
-		else if (event.key === 'End') size = this.#options.max
-		else if (event.key === 'Enter' && this.#options.collapsible)
-			size = this.collapsed ? this.#expanded : 0
-		else {
-			const positive = this.#options.vertical ? 'ArrowDown' : 'ArrowRight'
-			const negative = this.#options.vertical ? 'ArrowUp' : 'ArrowLeft'
-			if (event.key !== positive && event.key !== negative) return
-			const geometry = readSplitterGeometry(this.#element, this.#anatomy, this.#options.vertical)
-			size = Math.max(
-				this.#options.min,
-				Math.min(
-					this.#options.max,
-					this.#size + (event.key === positive ? 1 : -1) * geometry.sign * this.#options.step,
-				),
-			)
-		}
+		const size = this.#resolveKeyboardSize(event.key)
+		if (size === undefined) return
 		event.preventDefault()
 		this.#change(size, 'keyboard')
+	}
+
+	#resolveKeyboardSize(key: string): number | undefined {
+		if (key === 'Home') return this.#options.min
+		if (key === 'End') return this.#options.max
+		if (key === 'Enter' && this.#options.collapsible) return this.collapsed ? this.#expanded : 0
+		const positive = this.#options.vertical ? 'ArrowDown' : 'ArrowRight'
+		const negative = this.#options.vertical ? 'ArrowUp' : 'ArrowLeft'
+		if (key !== positive && key !== negative) return undefined
+		const geometry = readSplitterGeometry(this.#element, this.#anatomy, this.#options.vertical)
+		return Math.max(
+			this.#options.min,
+			Math.min(
+				this.#options.max,
+				this.#size + (key === positive ? 1 : -1) * geometry.sign * this.#options.step,
+			),
+		)
 	}
 
 	#start(event: PointerEvent): void {

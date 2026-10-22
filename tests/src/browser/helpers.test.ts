@@ -131,8 +131,80 @@ import {
 	describeListboxCount,
 } from '@src/browser'
 import { describe, expect, expectTypeOf, it } from 'vitest'
+import * as browser from '@src/browser'
 import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
+
+describe('resolveCollaborator', () => {
+	it('borrows a live base without invoking its builder or transferring ownership', () => {
+		const element = document.createElement('button')
+		const registry = new VeneerRegistry(document)
+		const context = registry.context(createBootstrapButtonPlugin())
+		const incumbent = new BootstrapButton(element, context)
+		const builds = createRecorder<readonly [ComponentContext<BootstrapButtonInterface>]>()
+		try {
+			const resolved = browser.resolveCollaborator(element, context, (supplied) => {
+				builds.handler(supplied)
+				return new BootstrapButton(element, supplied)
+			})
+			expect(resolved).toEqual({ component: incumbent, owned: false })
+			expect(Object.isFrozen(resolved)).toBe(true)
+			expect(builds.count).toBe(0)
+		} finally {
+			incumbent.destroy()
+		}
+	})
+	it('creates a missing base through the passed context and records ownership', () => {
+		const element = document.createElement('button')
+		const registry = new VeneerRegistry(document)
+		const plugin = createBootstrapButtonPlugin()
+		const context = registry.context(plugin)
+		const builds = createRecorder<readonly [ComponentContext<BootstrapButtonInterface>]>()
+		try {
+			const resolved = browser.resolveCollaborator(element, context, (supplied) => {
+				builds.handler(supplied)
+				return new BootstrapButton(element, supplied)
+			})
+			expect(resolved.owned).toBe(true)
+			expect(Object.isFrozen(resolved)).toBe(true)
+			expect(builds.count).toBe(1)
+			expect(builds.calls[0]?.[0]).toBe(context)
+			expect(registry.component(plugin, element)).toBe(resolved.component)
+		} finally {
+			context.component(element)?.destroy()
+		}
+	})
+	it('creates an owned replacement when the incumbent is destroyed', () => {
+		const element = document.createElement('button')
+		const registry = new VeneerRegistry(document)
+		const plugin = createBootstrapButtonPlugin()
+		const context = registry.context(plugin)
+		const incumbent = new BootstrapButton(element, context)
+		incumbent.destroy()
+		const stale = Object.freeze<ComponentContext<BootstrapButtonInterface>>({
+			...context,
+			component: () => incumbent,
+		})
+		const builds = createRecorder<readonly [ComponentContext<BootstrapButtonInterface>]>()
+		try {
+			expect(stale.component(element)).toBe(incumbent)
+			expect(incumbent.destroyed).toBe(true)
+			const resolved = browser.resolveCollaborator(element, stale, (supplied) => {
+				builds.handler(supplied)
+				return new BootstrapButton(element, supplied)
+			})
+			expect(resolved.owned).toBe(true)
+			expect(resolved.component).not.toBe(incumbent)
+			expect(resolved.component.destroyed).toBe(false)
+			expect(Object.isFrozen(resolved)).toBe(true)
+			expect(builds.count).toBe(1)
+			expect(builds.calls[0]?.[0]).toBe(stale)
+			expect(registry.component(plugin, element)).toBe(resolved.component)
+		} finally {
+			context.component(element)?.destroy()
+		}
+	})
+})
 
 describe('touch workaround ownership', () => {
 	it('resolves clear targets outside an input group and refuses unavailable fields', () => {
@@ -3264,5 +3336,120 @@ describe('listbox leaves', () => {
 		)
 		expect(describeTagsNotice({ reason: 'reset', label: '', count: 1 })).toBe('Tags reset.')
 		expect(describeTagsNotice({ reason: 'suggestions', label: 'desk', count: 2 })).toBe('2 results')
+	})
+})
+
+describe('immutable DOM walks', () => {
+	it('findSibling returns the first accepted sibling in either direction and stops at the edge', () => {
+		const root = render(
+			'<button id="first"></button><span></span><button id="last"></button><button id="farther"></button>',
+		)
+		const first = requireValue(root.querySelector('#first'))
+		const last = requireValue(root.querySelector('#last'))
+		const inspected = createRecorder<readonly [Element]>()
+		expect(
+			browser.findSibling(first.nextElementSibling, 'nextElementSibling', (element) => {
+				inspected.handler(element)
+				return element.matches('button')
+			}),
+		).toBe(last)
+		expect(inspected.calls).toEqual([[first.nextElementSibling], [last]])
+		expect(
+			browser.findSibling(last.previousElementSibling, 'previousElementSibling', (element) =>
+				element.matches('button'),
+			),
+		).toBe(first)
+		expect(browser.findSibling(null, 'nextElementSibling', () => true)).toBeUndefined()
+		expect(browser.findSibling(first, 'nextElementSibling', () => false)).toBeUndefined()
+	})
+	it('rejects transition listener setup failures through the returned Promise', async () => {
+		const signal = new AbortController().signal
+		const error = new TypeError('listener setup')
+		Object.defineProperty(signal, 'addEventListener', {
+			get() {
+				throw error
+			},
+		})
+		const result = attempt(() => awaitTransition(build('div'), true, signal))
+		expect(result.success).toBe(true)
+		if (!result.success) throw result.error
+		await expect(result.value).rejects.toBe(error)
+	})
+	it('evaluates placement distance before skid on both axes', () => {
+		const offset = {
+			get distance(): number {
+				throw new TypeError('distance')
+			},
+			get skid(): number {
+				throw new RangeError('skid')
+			},
+		}
+		for (const placement of ['top', 'bottom', 'auto', 'left', 'right'] as const)
+			expect(() =>
+				computePlacementBox(new DOMRect(100, 100, 40, 20), 80, 30, placement, offset),
+			).toThrow(TypeError)
+	})
+	it('activates the preceding Scrollspy link before reading the next ancestor', () => {
+		const root = render(
+			'<nav id="navigation"><a id="preceding" class="nav-link">Parent</a><div id="nested" class="nav"><a id="selected" href="#section">Section</a></div></nav><div id="scroller" style="height:100px;overflow:auto"><section id="section" style="height:200px">Section</section></div>',
+		)
+		const navigation = requireValue(root.querySelector<HTMLElement>('#navigation'))
+		const nested = requireValue(root.querySelector('#nested'))
+		const preceding = requireValue(root.querySelector('#preceding'))
+		const selected = requireValue(root.querySelector('#selected'))
+		const scroller = requireValue(root.querySelector<HTMLElement>('#scroller'))
+		const plugin = browser.createBootstrapScrollspyPlugin()
+		const registry = new VeneerRegistry(document)
+		const events = createRecorder<readonly [Event]>()
+		scroller.addEventListener('activate.bs.scrollspy', events.handler)
+		Object.defineProperty(nested, 'parentElement', {
+			get() {
+				throw new TypeError('ancestor')
+			},
+		})
+		try {
+			expect(
+				() =>
+					new browser.BootstrapScrollspy(scroller, registry.context(plugin), {
+						target: navigation,
+						edges: true,
+					}),
+			).toThrow(TypeError)
+			expect(preceding.classList.contains('active')).toBe(true)
+			expect(selected.classList.contains('active')).toBe(true)
+			expect(events.count).toBe(0)
+		} finally {
+			registry.component(plugin, scroller)?.destroy()
+			root.remove()
+		}
+	})
+	it('collectAncestors keeps nearest-first order and excludes its boundary', () => {
+		const root = render('<section><nav><button></button></nav></section>')
+		root.remove()
+		const button = requireValue(root.querySelector('button'))
+		const nav = requireValue(root.querySelector('nav'))
+		const section = requireValue(root.querySelector('section'))
+		expect(browser.collectAncestors(button.parentElement, root)).toEqual([nav, section])
+		expect(browser.collectAncestors(button, button)).toEqual([])
+		expect(browser.collectAncestors(null)).toEqual([])
+		expect(browser.collectAncestors(button)).toEqual([button, nav, section, root])
+	})
+	it('hasButtonText skips hidden and blank text and checks connected rendering', () => {
+		const root = render(
+			'<button id="hidden"><span hidden>Hidden</span><span class="visually-hidden">Name</span> </button><button id="visible"><span hidden>Hidden</span><strong>Visible</strong></button><button id="rendered"><span style="display:none">Hidden</span></button><button id="blank"></button>',
+		)
+		root.remove()
+		try {
+			expect(browser.hasButtonText(requireValue(root.querySelector('#hidden')))).toBe(false)
+			expect(browser.hasButtonText(requireValue(root.querySelector('#visible')))).toBe(true)
+			expect(browser.hasButtonText(requireValue(root.querySelector('#blank')))).toBe(false)
+			const rendered = requireValue(root.querySelector('#rendered'))
+			expect(browser.hasButtonText(rendered)).toBe(true)
+			document.body.append(root)
+			expect(browser.hasButtonText(rendered)).toBe(false)
+			expect(browser.hasButtonText(requireValue(root.querySelector('#visible')))).toBe(true)
+		} finally {
+			root.remove()
+		}
 	})
 })

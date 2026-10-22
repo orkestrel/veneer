@@ -28,7 +28,7 @@ export class VeneerResizer implements VeneerResizerInterface {
 	#element: HTMLTableElement
 	#context: ComponentContext<VeneerResizerInterface>
 	#anatomy: VeneerResizerAnatomy
-	#options: Required<Omit<VeneerResizerOptions, 'on'>>
+	#options: typeof VENEER_RESIZER_DEFAULTS & VeneerResizerOptions
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
 	#projections: readonly EngineProjection[] = []

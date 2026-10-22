@@ -47,11 +47,12 @@ export class VeneerTree implements VeneerTreeInterface {
 		context: ComponentContext<VeneerTreeInterface>,
 		options: VeneerTreeOptions = {},
 	) {
+		if (element.getAttribute('role') !== 'tree')
+			throw new VeneerError('TREE_ANATOMY', 'The tree host requires its tree role')
+		readTreeEntries(element)
 		this.#element = element
 		this.#context = context
 		try {
-			if (element.getAttribute('role') !== 'tree')
-				throw new VeneerError('TREE_ANATOMY', 'The tree host requires its tree role')
 			context.own(this)
 			this.#unbind = bindEventMap(element, VENEER_TREE_EVENTS, options.on)
 			this.refresh()
@@ -273,33 +274,49 @@ export class VeneerTree implements VeneerTreeInterface {
 		)
 			return
 		const visible = this.#visible()
+		if (
+			!['ArrowDown', 'ArrowUp', 'Home', 'End', 'ArrowRight', 'ArrowLeft', '*', 'Enter'].includes(
+				event.key,
+			)
+		) {
+			if (event.key.length !== 1 || event.key === ' ') return
+			this.#type(event.key, node)
+			event.preventDefault()
+			return
+		}
+		const next = this.#navigate(event.key, node, visible)
+		this.#prefix = ''
+		event.preventDefault()
+		if (next) this.activate(next)
+	}
+
+	#navigate(
+		key: string,
+		node: HTMLElement,
+		visible: readonly HTMLElement[],
+	): HTMLElement | undefined {
 		const index = visible.indexOf(node)
 		const entry = this.#entries.find((candidate) => candidate.node === node)
-		let next: HTMLElement | undefined
-		switch (event.key) {
+		switch (key) {
 			case 'ArrowDown':
-				next = visible[index + 1]
-				break
+				return visible[index + 1]
 			case 'ArrowUp':
-				next = visible[index - 1]
-				break
+				return visible[index - 1]
 			case 'Home':
-				next = visible[0]
-				break
+				return visible[0]
 			case 'End':
-				next = visible.at(-1)
-				break
+				return visible.at(-1)
 			case 'ArrowRight':
 				if (node.getAttribute('aria-expanded') === 'true')
-					next = this.#entries.find(
+					return this.#entries.find(
 						(candidate) => candidate.parent === node && visible.includes(candidate.node),
 					)?.node
-				else this.expand(node)
+				this.expand(node)
 				break
 			case 'ArrowLeft':
 				if (node.getAttribute('aria-expanded') === 'true' || this.#requests.has(node))
 					this.collapse(node)
-				else next = entry?.parent
+				else return entry?.parent
 				break
 			case '*':
 				for (const sibling of this.#entries)
@@ -308,15 +325,8 @@ export class VeneerTree implements VeneerTreeInterface {
 			case 'Enter':
 				if (node.getAttribute('aria-disabled') !== 'true') node.click()
 				break
-			default:
-				if (event.key.length !== 1 || event.key === ' ') return
-				this.#type(event.key, node)
-				event.preventDefault()
-				return
 		}
-		this.#prefix = ''
-		event.preventDefault()
-		if (next) this.activate(next)
+		return undefined
 	}
 
 	#type(key: string, node: HTMLElement): void {
@@ -357,19 +367,19 @@ export class VeneerTree implements VeneerTreeInterface {
 		const controller = new AbortController()
 		this.#requests.set(node, controller)
 		this.#set(node, 'aria-busy', 'true')
-		let accepting = true
-		let supplied = false
+		const response = new AbortController()
 		const request: VeneerTreeRequest = Object.freeze({
 			node,
 			signal: controller.signal,
 			respond: (children: readonly HTMLElement[] | Promise<readonly HTMLElement[]>) => {
-				if (!accepting || supplied) return
-				supplied = true
+				if (response.signal.aborted) return
+				response.abort()
 				void this.#load(node, controller, children)
 			},
 		})
 		const event = emitEngineEvent(this.#element, VENEER_TREE_EVENTS.request, request, true)
-		accepting = false
+		const supplied = response.signal.aborted
+		response.abort()
 		if (event.defaultPrevented || !supplied || this.destroyed || !this.#available(node)) {
 			this.#abort(node)
 			return false

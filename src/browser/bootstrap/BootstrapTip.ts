@@ -230,10 +230,7 @@ export class BootstrapTip<
 			CLASS_NAMES.bootstrap.composables.show,
 		)
 		panel.classList.add(BOOTSTRAP_TIP_CLASSES[this.#profile])
-		let id: string
-		do {
-			id = `${this.#profile}${++BootstrapTip.#sequence}`
-		} while (this.#element.ownerDocument.getElementById(id))
+		const id = this.#identify()
 		panel.setAttribute('id', id)
 		this.#description = id
 		if (this.#options.animation) panel.classList.add(CLASS_NAMES.bootstrap.composables.fade)
@@ -313,7 +310,7 @@ export class BootstrapTip<
 			this.show()
 		}
 	}
-	/** Restores the original title and releases timers, placement, listeners, hooks, and registration. */
+	/** Releases timers, placement, listeners, hooks, and registration; the last tip on a host restores a nonempty live data-bs-original-title value to title and retains the saved attribute. */
 	destroy(): void {
 		if (this.destroyed) return
 		this.#controller.abort()
@@ -331,6 +328,10 @@ export class BootstrapTip<
 		this.#context.release(this)
 	}
 
+	#identify(): string {
+		const id = `${this.#profile}${++BootstrapTip.#sequence}`
+		return this.#element.ownerDocument.getElementById(id) ? this.#identify() : id
+	}
 	#disposePanel(describe = true): void {
 		this.#panelListeners?.abort()
 		this.#panelListeners = undefined

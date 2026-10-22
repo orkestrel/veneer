@@ -132,9 +132,12 @@ Import the engine's contract and the names it writes that no sheet rule declares
 | `createBootstrapModal`                  | function  | Creates or returns the registered modal with resolved markup and typed options.                                                                                    |
 | `createBootstrapOffcanvas`              | function  | Creates or returns the registered panel with resolved markup and typed options.                                                                                    |
 | `buildPlugin`                           | function  | Binds typed plugin routes and boot work into executable descriptors.                                                                                               |
+| `resolveCollaborator`                   | function  | Resolves a live collaborator or constructs one through its context and records ownership.                                                                          |
 | `resolvePlugins`                        | function  | Resolves duplicate plugin names by replacing each earlier record in its original position.                                                                         |
 | `resolveDismiss`                        | function  | Resolves the first explicit dismiss target or the nearest matching ancestor.                                                                                       |
 | `resolveDropdownToggle`                 | function  | Resolves an enabled dropdown toggle from itself, siblings, or its parent.                                                                                          |
+| `findSibling`                           | function  | Finds the first sibling accepted by a predicate, starting at the supplied element.                                                                                 |
+| `collectAncestors`                      | function  | Collects an element and its light-DOM ancestors before an optional boundary.                                                                                       |
 | `focusDropdownItem`                     | function  | Focuses the next visible enabled dropdown entry under Bootstrap's wrapping rules.                                                                                  |
 | `renderTip`                             | function  | Renders a detached tip root with sanitized template and selector-addressed content.                                                                                |
 | `resolveScalar`                         | function  | Resolves a scalar against a default of the same primitive type.                                                                                                    |
@@ -282,6 +285,7 @@ Import the engine's contract and the names it writes that no sheet rule declares
 | `BootstrapPopoverInput`                 | interface | Transliterates Bootstrap's popover config, the tooltip record with the popover's `content` key and defaults.                                                       |
 | `VeneerInteraction`                     | interface | Carries an Element trigger, its native event, and the dispatching scope's registry to a plugin handler.                                                            |
 | `ComponentContext`                      | interface | Carries a component's view of its own kind in the document registry.                                                                                               |
+| `VeneerCollaborator`                    | interface | Records a resolved component and whether its composite created it.                                                                                                 |
 | `PluginInteraction`                     | interface | Carries an Element trigger, its native event, and the plugin's context to a typed handler.                                                                         |
 | `PluginClearInput`                      | interface | Describes document-wide closing through a plugin's component context.                                                                                              |
 | `PluginRouteInput`                      | interface | Describes a typed data API route from an Element trigger to HTMLElement hosts.                                                                                     |
@@ -369,6 +373,7 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `VeneerCopier`                   | class     | Owns a host's cancelable clipboard writes, result notifications, and in-button success feedback.                                                                             |
 | `describeCopyResult`             | function  | Describes a clipboard result with English wording derived from its platform error name.                                                                                      |
 | `buildButtonLabel`               | function  | Builds the nodes that label a button with one word while keeping its icons.                                                                                                  |
+| `hasButtonText`                  | function  | Checks whether a button has visible nonblank text.                                                                                                                           |
 | `inferCopierPaint`               | function  | Infers the success class that replaces a button's resting theme variant.                                                                                                     |
 | `holdWidth`                      | function  | Keeps an element at no less than its rendered width until the owner releases its inline style.                                                                               |
 | `VeneerCopierPaint`              | interface | Pairs a button's resting theme variant class with the success class of the same fill.                                                                                        |
@@ -616,6 +621,7 @@ Keep `placement` for the resolved placement value and `position` for its control
 | `VeneerAutocompleteInterface` | `choices`   | `VeneerListboxInterface \| undefined`                  | Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox remains a separate value.                                                                                 |
 | `VeneerComboboxInterface`     | `choices`   | `VeneerListboxInterface \| undefined`                  | Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox remains a separate value.                                                                                 |
 | `VeneerPaletteInterface`      | `choices`   | `VeneerListboxInterface \| undefined`                  | Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox remains a separate value.                                                                                 |
+| `VeneerPaletteInterface`      | `modal`     | `BootstrapModalInterface`                              | Returns the borrowed or owned modal that shows the palette.                                                                                                                                                                                                                      |
 | `VeneerTaggerInterface`       | `choices`   | `VeneerListboxInterface \| undefined`                  | Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox is reachable through the controller's listbox property.                                                   |
 | `VeneerFollowInterface`       | `hold`      | `VeneerHoldInterface`                                  | Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime.                                                                                                                                            |
 | `VeneerConfirmInterface`      | `hold`      | `VeneerHoldInterface \| undefined`                     | Returns the armed restoration owner, absent while unarmed and after disarm or destruction. The parent owns its lifetime; each arming creates a replacement without reading this property allocating one.                                                                         |
@@ -887,15 +893,15 @@ one table per interface, each row carrying the method's doc-block description.
 
 #### `BootstrapCarouselInterface`
 
-| Method     | Returns | Summary                                                                                                 |
-| ---------- | ------- | ------------------------------------------------------------------------------------------------------- |
-| `next`     | `void`  | Slides to the following item, wrapping to the first when `wrap` allows.                                 |
-| `previous` | `void`  | Slides to the preceding item, wrapping to the last when `wrap` allows.                                  |
-| `select`   | `void`  | Slides to the item at an index, after any slide in flight completes.                                    |
-| `start`    | `void`  | Begins or restarts cycling at the active item's interval.                                               |
-| `pause`    | `void`  | Suspends cycling and lets a slide in flight finish its transition.                                      |
-| `resume`   | `void`  | Continues cycling after a pause when the ride mode is not `false`, after any slide in flight completes. |
-| `destroy`  | `void`  | Tears the component down and releases every resource it owns.                                           |
+| Method     | Returns | Summary                                                                                                     |
+| ---------- | ------- | ----------------------------------------------------------------------------------------------------------- |
+| `next`     | `void`  | Slides to the following item, wrapping to the first when `wrap` allows.                                     |
+| `previous` | `void`  | Slides to the preceding item, wrapping to the last when `wrap` allows.                                      |
+| `select`   | `void`  | Slides to the item at an index, after any slide in flight completes.                                        |
+| `start`    | `void`  | Begins or restarts cycling at the incoming or active item's interval; a zero interval still starts a timer. |
+| `pause`    | `void`  | Suspends cycling and lets a slide in flight finish its transition.                                          |
+| `resume`   | `void`  | Continues cycling after a pause when the ride mode is not `false`, after any slide in flight completes.     |
+| `destroy`  | `void`  | Tears the component down and releases every resource it owns.                                               |
 
 #### `BootstrapCollapseInterface`
 
@@ -908,14 +914,14 @@ one table per interface, each row carrying the method's doc-block description.
 
 #### `BootstrapDropdownInterface`
 
-| Method    | Returns | Summary                                                                                          |
-| --------- | ------- | ------------------------------------------------------------------------------------------------ |
-| `show`    | `void`  | Opens the menu. Thrown when construction found no menu: `VeneerError` with code `DROPDOWN_MENU`. |
-| `hide`    | `void`  | Closes the menu.                                                                                 |
-| `toggle`  | `void`  | Closes an open menu and opens a closed one.                                                      |
-| `update`  | `void`  | Recomputes the open menu's placement.                                                            |
-| `destroy` | `void`  | Tears the component down and releases every resource it owns.                                    |
-| `dismiss` | `void`  | Closes an enabled open menu when the event satisfies its dismissal policy.                       |
+| Method    | Returns | Summary                                                                                                                                                                         |
+| --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `show`    | `void`  | Opens a closed menu when the toggle is enabled and the lifetime is live. Thrown when those guards pass and construction found no menu: `VeneerError` with code `DROPDOWN_MENU`. |
+| `hide`    | `void`  | Closes the menu.                                                                                                                                                                |
+| `toggle`  | `void`  | Closes an open menu and opens a closed one.                                                                                                                                     |
+| `update`  | `void`  | Recomputes the open menu's placement.                                                                                                                                           |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns.                                                                                                                   |
+| `dismiss` | `void`  | Closes an enabled open menu when the event satisfies its dismissal policy.                                                                                                      |
 
 #### `BootstrapModalInterface`
 
@@ -938,42 +944,42 @@ one table per interface, each row carrying the method's doc-block description.
 
 #### `BootstrapTipInterface`
 
-| Method    | Returns | Summary                                                                                                  |
-| --------- | ------- | -------------------------------------------------------------------------------------------------------- |
-| `write`   | `void`  | Stores the map used by subsequent renders and renders a shown tip again.                                 |
-| `show`    | `void`  | Shows the tip. Thrown when the trigger has inline `display: none`: `VeneerError` with code `TIP_HIDDEN`. |
-| `hide`    | `void`  | Hides the tip.                                                                                           |
-| `toggle`  | `void`  | Hides a shown tip and shows a hidden one.                                                                |
-| `enable`  | `void`  | Lets triggers and `show` open the tip.                                                                   |
-| `disable` | `void`  | Stops triggers and `show` from opening the tip.                                                          |
-| `update`  | `void`  | Recomputes the shown tip's placement.                                                                    |
-| `destroy` | `void`  | Tears the component down and releases every resource it owns.                                            |
+| Method    | Returns | Summary                                                                                                                 |
+| --------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `write`   | `void`  | Stores the map used by subsequent renders and removes a shown panel before attempting to show it again.                 |
+| `show`    | `void`  | Shows the tip. Thrown when the trigger has inline `display: none`: `VeneerError` with code `TIP_HIDDEN`.                |
+| `hide`    | `void`  | Hides the tip.                                                                                                          |
+| `toggle`  | `void`  | Toggles with configured trigger delays only when enabled; active triggers prevent hiding, and disabled tips do nothing. |
+| `enable`  | `void`  | Enables `show` and `toggle` without showing the tip.                                                                    |
+| `disable` | `void`  | Disables `show` and `toggle` without hiding the tip; `hide` and trigger leave handling remain active.                   |
+| `update`  | `void`  | Recomputes the shown tip's placement.                                                                                   |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns.                                                           |
 
 #### `BootstrapTooltipInterface`
 
-| Method    | Returns | Summary                                                                                                  |
-| --------- | ------- | -------------------------------------------------------------------------------------------------------- |
-| `write`   | `void`  | Stores the map used by subsequent renders and renders a shown tooltip again.                             |
-| `show`    | `void`  | Shows the tip. Thrown when the trigger has inline `display: none`: `VeneerError` with code `TIP_HIDDEN`. |
-| `hide`    | `void`  | Hides the tip.                                                                                           |
-| `toggle`  | `void`  | Hides a shown tip and shows a hidden one.                                                                |
-| `enable`  | `void`  | Lets triggers and `show` open the tip.                                                                   |
-| `disable` | `void`  | Stops triggers and `show` from opening the tip.                                                          |
-| `update`  | `void`  | Recomputes the shown tip's placement.                                                                    |
-| `destroy` | `void`  | Tears the component down and releases every resource it owns.                                            |
+| Method    | Returns | Summary                                                                                                                 |
+| --------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `write`   | `void`  | Stores the map used by subsequent renders and removes a shown panel before attempting to show it again.                 |
+| `show`    | `void`  | Shows the tip. Thrown when the trigger has inline `display: none`: `VeneerError` with code `TIP_HIDDEN`.                |
+| `hide`    | `void`  | Hides the tip.                                                                                                          |
+| `toggle`  | `void`  | Toggles with configured trigger delays only when enabled; active triggers prevent hiding, and disabled tips do nothing. |
+| `enable`  | `void`  | Enables `show` and `toggle` without showing the tip.                                                                    |
+| `disable` | `void`  | Disables `show` and `toggle` without hiding the tip; `hide` and trigger leave handling remain active.                   |
+| `update`  | `void`  | Recomputes the shown tip's placement.                                                                                   |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns.                                                           |
 
 #### `BootstrapPopoverInterface`
 
-| Method    | Returns | Summary                                                                                                  |
-| --------- | ------- | -------------------------------------------------------------------------------------------------------- |
-| `write`   | `void`  | Stores the map used by subsequent renders and renders a shown popover again.                             |
-| `show`    | `void`  | Shows the tip. Thrown when the trigger has inline `display: none`: `VeneerError` with code `TIP_HIDDEN`. |
-| `hide`    | `void`  | Hides the tip.                                                                                           |
-| `toggle`  | `void`  | Hides a shown tip and shows a hidden one.                                                                |
-| `enable`  | `void`  | Lets triggers and `show` open the tip.                                                                   |
-| `disable` | `void`  | Stops triggers and `show` from opening the tip.                                                          |
-| `update`  | `void`  | Recomputes the shown tip's placement.                                                                    |
-| `destroy` | `void`  | Tears the component down and releases every resource it owns.                                            |
+| Method    | Returns | Summary                                                                                                                 |
+| --------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `write`   | `void`  | Stores the map used by subsequent renders and removes a shown panel before attempting to show it again.                 |
+| `show`    | `void`  | Shows the tip. Thrown when the trigger has inline `display: none`: `VeneerError` with code `TIP_HIDDEN`.                |
+| `hide`    | `void`  | Hides the tip.                                                                                                          |
+| `toggle`  | `void`  | Toggles with configured trigger delays only when enabled; active triggers prevent hiding, and disabled tips do nothing. |
+| `enable`  | `void`  | Enables `show` and `toggle` without showing the tip.                                                                    |
+| `disable` | `void`  | Disables `show` and `toggle` without hiding the tip; `hide` and trigger leave handling remain active.                   |
+| `update`  | `void`  | Recomputes the shown tip's placement.                                                                                   |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns.                                                           |
 
 #### `BootstrapScrollspyInterface`
 
@@ -1033,11 +1039,11 @@ A trap owns focus wrapping while active.
 
 Overlapping lifetimes share a document's compensation.
 
-| Method    | Returns | Summary                                                                             |
-| --------- | ------- | ----------------------------------------------------------------------------------- |
-| `acquire` | `void`  | Acquires the shared lock, measuring and compensating only on the first acquisition. |
-| `release` | `void`  | Releases this acquisition, restoring original writes after the last release.        |
-| `destroy` | `void`  | Releases this acquisition and ends the lifetime.                                    |
+| Method    | Returns | Summary                                                                                                                                                          |
+| --------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `acquire` | `void`  | Acquires the shared lock, measuring and compensating only on the first acquisition.                                                                              |
+| `release` | `void`  | Releases this acquisition's holds, restoring each slot after its last hold owner releases it; removes the shared lock record after the last lock owner releases. |
+| `destroy` | `void`  | Releases this acquisition and ends the lifetime.                                                                                                                 |
 
 #### `VeneerRegistryInterface`
 
@@ -1168,7 +1174,15 @@ A tip shows only when its configured title (or original native title), or its co
 
 A tip hides with its closest modal only. For an interactive tip inside a modal or offcanvas focus trap, set `container` to an element inside that trap so the tip's controls can receive focus. Factory ownership does not protect a tip from its container becoming hidden: scope teardown hides an owned modal without a hide event, so a factory tip can retain its panel and description ID. Destroy the tips inside a container before destroying the scope that owns it; the `pins factory tip teardown before its container scope: %s` case in the [tip proofs](../tests/src/browser/bootstrap/BootstrapTip.test.ts) pins the teardown limit and that order.
 
-Every component carries the `ComponentInterface` members `element`, `destroyed`, and `destroy`. The alert, collapse, modal, offcanvas panel, toast, tooltip, and popover add `visible` and `phase`, a `VisibilityPhase` of `hidden`, `showing`, `shown`, or `hiding`; the dropdown adds `visible`, `menu`, `placement`, and `dismiss(event)`; `menu` is undefined when construction found no menu, and `show` then throws `VeneerError` with code `DROPDOWN_MENU`; the tooltip and popover add `enabled`, `panel`, and `placement`; the button adds `active`; the tab adds `active` and `panel`; the carousel adds `index`, `cycling`, and `sliding`; and the scrollspy adds `current`, its active link. `placement` reports the resolved `FloatingPlacement`. The methods share one vocabulary, which the Methods section lists per interface: `show`, `hide`, and `toggle`; `close` on the alert; `next`, `previous`, `select`, `start`, `pause`, and `resume` on the carousel; `update` to recompute placement or a modal's overflow compensation; `write` to store a tip's render map; `enable` and `disable` on a tip; and `refresh` on the scrollspy. `destroy` aborts pending work, releases what the component owns, and dispatches no event; afterward, the getters stay readable and the mutating methods do nothing.
+Every component carries the `ComponentInterface` members `element`, `destroyed`, and `destroy`.
+Construction validates anatomy and resolves options once, then registers ownership before listeners
+or writes and binds hooks with rollback on failure; reads derive from the DOM and expose
+interface-typed collaborators, except for the Splitter's `size`, which reads its committed engine state
+under a read contract that the `splitter` sitting (S10) settles; destruction aborts pending work,
+removes owned resources, restores owned writes, and releases registry ownership last; a Bootstrap family
+keeps Bootstrap's markup, events, and dispose, and a Veneer family keeps Veneer's anatomy, events, and
+restoration.
+The alert, collapse, modal, offcanvas panel, toast, tooltip, and popover add `visible` and `phase`, a `VisibilityPhase` of `hidden`, `showing`, `shown`, or `hiding`; the dropdown adds `visible`, `menu`, `placement`, and `dismiss(event)`; `menu` is undefined when construction found no menu, and `show` then throws `VeneerError` with code `DROPDOWN_MENU`; the tooltip and popover add `enabled`, `panel`, and `placement`; the button adds `active`; the tab adds `active` and `panel`; the carousel adds `index`, `cycling`, and `sliding`; and the scrollspy adds `current`, its active link. `placement` reports the resolved `FloatingPlacement`. The methods share one vocabulary, which the Methods section lists per interface: `show`, `hide`, and `toggle`; `close` on the alert; `next`, `previous`, `select`, `start`, `pause`, and `resume` on the carousel; `update` to recompute placement or a modal's overflow compensation; `write` to store a tip's render map; `enable` and `disable` on a tip; and `refresh` on the scrollspy. `destroy` aborts pending work, releases what the component owns, and dispatches no event; afterward, the getters stay readable and the mutating methods do nothing.
 
 Pass hooks in the `on` option. The factory binds each hook to its wire event through `bindEventMap` and unbinds it on `destroy`. The per-family event constants, including `BOOTSTRAP_MODAL_EVENTS` and profile-keyed `BOOTSTRAP_TIP_EVENTS`, map each one-word hook to Bootstrap's event name: `show`, `open` for `shown`, `hide`, `close` for `hidden`, `insert` for `inserted`, and `prevent` for `hidePrevented`; the alert's `close` and `remove` for `closed`; the carousel's `slide` and `change` for `slid`; and the scrollspy's `activate`. Each event is a `ComponentEvent`, a bubbling `CustomEvent` dispatched from the element Bootstrap dispatches it from, with a typed `detail` beside the legacy own properties Bootstrap copies onto its events (`relatedTarget`, `clickEvent`, `direction`, `from`, and `to`), so a listener written for Bootstrap reads the event unchanged. Every `.bs.` event is cancelable, as Bootstrap's are, and `preventDefault` stops work only where Bootstrap gates on it, so a `show` or `hide` hook vetoes the change as a Bootstrap listener does. The button dispatches `toggle.vn.button` after its synchronous pressed-state write, because Bootstrap's button emits no event; its `ToggleDetail` carries the written state, and cancelling the event leaves the write in place.
 
@@ -1452,7 +1466,18 @@ in the [Tip proofs](../tests/src/browser/bootstrap/BootstrapTip.test.ts).
 The interface type alone does not grant delegated trigger handling. Creator ownership
 is unchanged: the creator still releases the exact children it constructed.
 
-Palette, Table, and Toaster construct Modal, Collapse, and Toast collaborators through that
+To borrow a collaborator is to retain an existing component without transferring its ownership.
+Resolve a Bootstrap base through `registry.component(basePlugin, host)` and construct a missing
+base through `registry.context(basePlugin)`, so the originating creator owns it. Palette and Table
+use `resolveCollaborator(element, context, build)` with that pre-bound context: its `component`
+lookup delegates to the registry, and `build(context)` constructs only when no live base exists.
+The frozen `VeneerCollaborator<T>` record carries `component` and `owned`; destroy only a component
+whose record marks it owned. Check `destroyed` before each use. A borrowed base's owner can destroy
+or replace it without notification; the composite never rebinds to that replacement. Table retains
+the resolved controller for each tracked panel until release. Subscribe to public DOM events with
+the composite's own lifetime; never call `settle` with options only to attach hooks.
+
+Palette, Table, and Toaster construct Modal, Collapse, and Toast collaborators through the originating
 registry. A scope tracks the collaborators its composites create. Parent destruction, a detail row leaving the expansion,
 and toast dismissal release owned children early; scope destruction skips children
 already destroyed and continues after a component throws. Palette and Table leave borrowed
@@ -1803,11 +1828,15 @@ The following table records deliberate differences between Bootstrap’s JavaScr
 | offcanvas:load dialog:2:call              | $/section[1]/div[1]::writes[5].role.after                  | <unset>                                                                                                                                                                                                                                                                                                                                                                   | dialog                                                                                                               | The role authored before boot is restored on hide.                                                                                                                                                              | bootstrap/BootstrapOffcanvas.test.ts: matches Bootstrap for load dialog                                                       |
 | offcanvas:load dialog:2:call              | $/section[1]/div[1]::role                                  | <absent>                                                                                                                                                                                                                                                                                                                                                                  | dialog                                                                                                               | The role authored before boot is retained after hide.                                                                                                                                                           | bootstrap/BootstrapOffcanvas.test.ts: matches Bootstrap for load dialog                                                       |
 
-Each family proof selects its rows by scenario prefix and reads the table in both directions: a difference that no row declares fails the comparison, and a row that no difference uses fails it as unused. The family proofs add controls that delete a row, alter its value, or plant an extra write or row, and each control fails the comparison. The destruction rows compare immediate disposal, and separate unit cases prove that no completion event fires late.
+Each comparison matches the Scenario cell exactly to its recorded checkpoint label and reads the table in both directions: a difference that no row declares fails the comparison, and a row that no difference uses fails it as unused. The family proofs add controls that delete a row, alter its value, or plant an extra write or row, and each control fails the comparison. The destruction rows compare immediate disposal, and separate unit cases prove that no completion event fires late.
 
-The entry ships stage A of the engine: every plugin on Bootstrap's own markup, classes, and data attributes, proven equal to the oracle for the cases the family proofs drive, subject to this table. A scope routes and boots only the plugins its list names; tip boot is an opt-in. Stage B, the native surfaces, is designed next inside this chunk.
+The entry runs Bootstrap plugins on Bootstrap's own markup, classes, and data attributes, proven equal to the oracle for the cases the family proofs drive, subject to this table. A scope routes and boots only the plugins its list names; tip boot is an opt-in. Native surfaces records the Veneer-native engines.
 
 ## Native surfaces
+
+A Veneer-native engine has no Bootstrap departure; its contract is its subsection in Native surfaces
+under the `prose` consistency rule. A Veneer extension that changes stock behavior on Bootstrap markup
+records a row in Engine departures.
 
 ### File intake
 
@@ -2409,7 +2438,7 @@ Compose `createVeneerConfirmPlugin()` and mark a native button with `data-vn-con
 acting: the gate holds back that press's page listeners, plugin routes, and native activation, such
 as a form submission or a command, because it listens in the window's capture phase ahead of all of
 them. The armed button shows `buildConfirmIcon`'s warning glyph and the word `describe(button)`
-returns, `VeneerConfirm` by default, keeps its own classes and colors, takes `data-vn-armed`, and keeps no
+returns, `Confirm` by default, keeps its own classes and colors, takes `data-vn-armed`, and keeps no
 less than its resting width through `holdWidth`. The word becomes the accessible name of a host
 named by its content, `aria-label`, or `aria-labelledby`, and the resting name returns on disarm;
 `arm.vn.confirm` fires on the button. Arming moves focus to the button, so a pointer press that did not focus it, as in Safari,
@@ -6757,8 +6786,8 @@ The page refuses what the markup refuses: a `disabled` button, the controls of a
 
 ### Engine states
 
-The component sections carry Bootstrap's `data-bs-*` attributes, and the `app/browser/main.ts` entry
-boots `createVeneer` over the whole document, so the alerts dismiss, the toggle buttons press, the
+The component sections carry Bootstrap's `data-bs-*` attributes, and the `Showcase` entity owns the
+Veneer scope that `Reference` creates on the mounted page element, so the alerts dismiss, the toggle buttons press, the
 carousels slide, the collapses and accordions open, every dropdown opens and closes, the modal and
 offcanvas triggers open real dialogs and panels, the tooltips and popovers show, the tabs, pills,
 and list group tabs switch, and the toast buttons show their toasts. The

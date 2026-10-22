@@ -26,6 +26,34 @@ it('exposes the follow hold used by parent cleanup', () => {
 })
 
 describe('following log', () => {
+	it('matches every event cancelability to the settled scroll contract', async () => {
+		await stageMedia({ motion: false })
+		const root = render(
+			`<style>${styles}</style><div data-vn-follow style="height:80px;overflow:auto"><p style="height:300px">Earlier activity</p><div data-vn-follow-end></div></div>`,
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-follow]'))
+		const events = createRecorder<readonly [Event]>()
+		const follow = entry.createVeneerFollow(host, {
+			on: { follow: events.handler, leave: events.handler },
+		})
+		try {
+			await waitForCondition('initial follow state settles', () => follow.following)
+			events.clear()
+			host.scrollTo({ top: 0, behavior: 'instant' })
+			await waitForCondition('leave notification settles', () => events.count === 1)
+			follow.jump()
+			await waitForCondition('follow notification settles', () => events.count === 2)
+			expect(events.calls.map(([event]) => [event.type, event.cancelable])).toEqual([
+				['leave.vn.follow', false],
+				['follow.vn.follow', false],
+			])
+		} finally {
+			follow.destroy()
+			root.remove()
+			await releaseMedia()
+		}
+	})
+
 	it('jumps instantly with reduced motion and restores borrowed attributes on destroy', async () => {
 		await stageMedia({ motion: false })
 		const root = render(

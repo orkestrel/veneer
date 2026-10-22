@@ -17,6 +17,7 @@ import {
 	resolveDropdownOptions,
 	isDisabled,
 	returnFocus,
+	findSibling,
 } from '../helpers.js'
 import { isBrowserElement } from '../validators.js'
 import { BootstrapPlacement } from './BootstrapPlacement.js'
@@ -47,12 +48,15 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 		this.#navbar = element.closest(`.${CLASS_NAMES.bootstrap.components.navbar.base}`) !== null
 		const selector = `.${CLASS_NAMES.bootstrap.components.dropdown.menu.base}`
 		for (const direction of ['nextElementSibling', 'previousElementSibling'] as const) {
-			for (let sibling = element[direction]; sibling; sibling = sibling[direction]) {
-				if (!isBrowserElement(sibling) || !sibling.matches(selector)) continue
+			const sibling = findSibling(
+				element[direction],
+				direction,
+				(candidate) => isBrowserElement(candidate) && candidate.matches(selector),
+			)
+			if (isBrowserElement(sibling)) {
 				this.#menu = sibling
 				break
 			}
-			if (this.#menu) break
 		}
 		if (!this.#menu) {
 			const menu = element.parentElement?.querySelector(selector)
@@ -103,53 +107,38 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 			return
 		const parent = this.#element.parentElement
 		const classes = CLASS_NAMES.bootstrap.components
-		let placement: BootstrapPlacementOptions | undefined
-		if (this.#navbar || this.#options.position?.display === 'static')
+		if (this.#navbar || this.#options.position?.display === 'static') {
 			menu.setAttribute('data-bs-popper', 'static')
-		else {
-			const rtl = this.#element.ownerDocument.documentElement.dir === 'rtl'
-			const end = getComputedStyle(menu).getPropertyValue('--bs-position').trim() === 'end'
-			const requested: FloatingPlacement = parent?.classList.contains(classes.dropend)
+			this.#open(menu, parent, detail)
+			return
+		}
+		const rtl = this.#element.ownerDocument.documentElement.dir === 'rtl'
+		const end = getComputedStyle(menu).getPropertyValue('--bs-position').trim() === 'end'
+		const requested: FloatingPlacement = parent?.classList.contains(classes.dropend)
+			? rtl
+				? 'left-start'
+				: 'right-start'
+			: parent?.classList.contains(classes.dropstart)
 				? rtl
-					? 'left-start'
-					: 'right-start'
-				: parent?.classList.contains(classes.dropstart)
-					? rtl
-						? 'right-start'
-						: 'left-start'
-					: parent?.classList.contains(classes.dropup.center)
-						? 'top'
-						: parent?.classList.contains(classes.dropdown.center)
-							? 'bottom'
-							: `${parent?.classList.contains(classes.dropup.base) ? 'top' : 'bottom'}-${end !== rtl ? 'end' : 'start'}`
-			const reference = this.#options.position?.reference
-			const { reference: _reference, display: _display, ...position } = this.#options.position ?? {}
-			placement = {
-				reference: isBrowserElement(reference)
-					? reference
-					: reference === 'parent' && parent
-						? parent
-						: this.#element,
-				element: menu,
-				placement: requested,
-				...position,
-			}
-		}
-		if (
-			'ontouchstart' in this.#element.ownerDocument.documentElement &&
-			!parent?.closest(`.${classes.navbar.nav.base}`)
-		) {
-			this.#touch = new AbortController()
-			bindTouch(this.#element.ownerDocument, this.#touch.signal)
-		}
-		this.#element.focus()
-		if (this.destroyed) return
-		this.#element.setAttribute('aria-expanded', 'true')
-		menu.classList.add(CLASS_NAMES.bootstrap.composables.show)
-		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.show)
-		emitEvent(this.#element, BOOTSTRAP_DROPDOWN_EVENTS.open, detail)
-		if (placement && !this.destroyed && this.visible && !this.#position)
-			this.#position = new BootstrapPlacement(placement)
+					? 'right-start'
+					: 'left-start'
+				: parent?.classList.contains(classes.dropup.center)
+					? 'top'
+					: parent?.classList.contains(classes.dropdown.center)
+						? 'bottom'
+						: `${parent?.classList.contains(classes.dropup.base) ? 'top' : 'bottom'}-${end !== rtl ? 'end' : 'start'}`
+		const reference = this.#options.position?.reference
+		const { reference: _reference, display: _display, ...position } = this.#options.position ?? {}
+		this.#open(menu, parent, detail, {
+			reference: isBrowserElement(reference)
+				? reference
+				: reference === 'parent' && parent
+					? parent
+					: this.#element,
+			element: menu,
+			placement: requested,
+			...position,
+		})
 	}
 	/** Closes an enabled open menu after the hide veto. */
 	hide(): void {
@@ -202,6 +191,28 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 		this.#context.release(this)
 	}
 
+	#open(
+		menu: HTMLElement,
+		parent: HTMLElement | null,
+		detail: MenuDetail,
+		placement?: BootstrapPlacementOptions,
+	): void {
+		if (
+			'ontouchstart' in this.#element.ownerDocument.documentElement &&
+			!parent?.closest(`.${CLASS_NAMES.bootstrap.components.navbar.nav.base}`)
+		) {
+			this.#touch = new AbortController()
+			bindTouch(this.#element.ownerDocument, this.#touch.signal)
+		}
+		this.#element.focus()
+		if (this.destroyed) return
+		this.#element.setAttribute('aria-expanded', 'true')
+		menu.classList.add(CLASS_NAMES.bootstrap.composables.show)
+		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.show)
+		emitEvent(this.#element, BOOTSTRAP_DROPDOWN_EVENTS.open, detail)
+		if (placement && !this.destroyed && this.visible && !this.#position)
+			this.#position = new BootstrapPlacement(placement)
+	}
 	#close(event?: Event): void {
 		const menu = this.#menu
 		if (!menu) return

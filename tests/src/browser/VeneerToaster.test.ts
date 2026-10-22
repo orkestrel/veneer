@@ -18,6 +18,48 @@ import { afterEach, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import 'bootstrap/dist/css/bootstrap.css'
 
+it('matches every event cancelability to the stack contract', () => {
+	const root = render(
+		'<div data-vn-toaster><template data-vn-toast><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span></div></template></div>',
+	)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+	const events = createRecorder<readonly [Event]>()
+	const stack = createVeneerToaster(host, {
+		on: { admit: events.handler, release: events.handler },
+	})
+	try {
+		const node = requireValue(stack.push({ text: 'Saved', silent: true }))
+		requireValue(stack.toasts.get(node)).hide()
+		expect(events.calls.map(([event]) => [event.type, event.cancelable])).toEqual([
+			['admit.vn.toaster', true],
+			['release.vn.toaster', false],
+		])
+	} finally {
+		stack.destroy()
+		root.remove()
+	}
+})
+
+it('throws TOASTER_OPTIONS for a negative or nonfinite push delay before queuing', () => {
+	const root = render(
+		'<div data-vn-toaster><template data-vn-toast><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span></div></template></div>',
+	)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+	const stack = createVeneerToaster(host)
+	try {
+		for (const delay of [-1, NaN, Infinity, -Infinity])
+			expect(() => stack.push({ text: 'Invalid delay', delay })).toThrow(
+				expect.objectContaining({ code: 'TOASTER_OPTIONS' }),
+			)
+		expect(host.querySelector('.toast')).toBeNull()
+		expect(stack.toasts.size).toBe(0)
+		expect(stack.push({ text: 'Persistent receipt', silent: true })).toBeDefined()
+	} finally {
+		stack.destroy()
+		root.remove()
+	}
+})
+
 it('exposes detached toast and hold snapshots including queued entries', () => {
 	const root = render(
 		'<div data-vn-toaster data-vn-hidden-count="authored"><template data-vn-toast><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span></div></template></div>',
