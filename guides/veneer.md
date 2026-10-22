@@ -2683,7 +2683,12 @@ outside their original span, without wrapping. Noncontiguous members compact int
 while keeping their original order. A row axis
 uses Alt+ArrowLeft and Alt+ArrowRight. The host's computed flex direction, writing mode, and
 direction determine the axis and its orientation. Other modifiers and composing input leave
-the list alone. An out-of-range press emits no events. Each completed move keeps focus and
+the list alone. Each eligible keyboard or command attempt is its own gesture. An attempt with
+nowhere to go emits nothing. A prevented `start` emits nothing further. An admitted step emits
+one cancelable `move` and one `end`; destruction during the step suppresses `end`. A keyboard
+move carries `by: 'keyboard'`, as the
+`records one start, move, and end on the participating hosts for each keyboard and command step`
+case pins. Each completed move keeps focus and
 announces `Moved to position N of M` for a singleton or `Moved to K items, positions N–P of M`
 for a group. The positions are one-based, `K` counts the members, and `M` counts the resulting
 host children. Announcements follow verified acceptance.
@@ -2697,10 +2702,15 @@ group host nested inside the moved item is skipped, as the
 `skips a group host nested inside the moved item for crossing keys, --forward, and a native drop`
 case pins. Every host nested inside any member is skipped. The group takes its earliest original
 source index in the target host, clamped to that host's length,
-and focus stays on the handle. A press at either end of the group emits no events. A host outside
-every group leaves the crossing pair alone. A crossing key that finds no host to reach, at either
-end of the group or outside every group, keeps its default action, as the
-`refuses the crossing keys and the transfer commands between hosts with $name` case pins. The
+and focus stays on the handle. A press at either end of the group, or on a host outside every
+group, moves nothing and emits no events. Drag claims every Alt+Arrow press on an item whose session
+resolves, so the browser's default action for the chord, such as history navigation, never runs
+there. The `claims Alt+$key at the $name host of a group and emits nothing` case pins the group
+edges, the `claims Alt+%s when a listener vetoes the step start` case pins a prevented `start`, and
+the `refuses the crossing keys and the transfer commands between hosts with $name` case pins hosts
+outside one group. An item whose session does not resolve, such as one whose selection repeats a
+member, keeps the default, as the
+`leaves the default of Alt+%s on an item whose session does not resolve` case pins. The
 target host writes its own announcement as
 `Moved to LIST, position N of M`, where `LIST` is the target's `aria-labelledby` text or, without
 one, its `aria-label` value. A target with neither label announces `Moved to position N of M`. Group moves use
@@ -2725,9 +2735,10 @@ hosts. A transfer leaves each button's
 `commandfor` attribute naming the host the item left, so the route accepts a `commandfor` value
 that names any host of the group and serves the host that holds the button's item. A command that
 leaves the complete order unchanged or moves beyond either end emits
-nothing, as does an unknown command. Each admitted command emits `start`, then the cancelable
-`move` with `by: 'command'`, then `end`. A prevented `start` emits nothing further; a prevented
-`move` withholds controller movement and commit. It ends with `outcome: 'unchanged'` when the
+nothing, as does an unknown command. Each eligible command attempt is its own gesture: an admitted
+step emits its own `start`, then one cancelable `move` with `by: 'command'`, then one `end`;
+destruction during the step suppresses `end`. A prevented `start` emits
+nothing further; a prevented `move` withholds controller movement and commit. It ends with `outcome: 'unchanged'` when the
 participating orders still match their snapshots, or `outcome: 'interrupted'` after interference.
 Prevention does not roll back a listener's changes. A completed
 move keeps focus on the button and writes the same position announcement as the pointer and
@@ -2849,8 +2860,14 @@ your own rule. Without it, the browser pans the page, fires `pointercancel`, and
 with `outcome: 'unchanged'` when the original order survives. Real Android behavior is unestablished; see the Android row in Native
 departures.
 
-The host receives these events through the shared `emitEvent` dispatcher. An admitted session
-emits one start, at most one move and commit, and one end; destruction suppresses the end.
+The host receives these events through the shared `emitEngineEvent` dispatcher, which freezes
+each detail record and writes no payload property on the event itself, so read the payload from
+`detail`. The `start` and `move` events are cancelable and `end` is not, as the
+`dispatches $name with cancelable $cancelable, frozen detail, and no own payload properties` cases
+pin. An admitted session emits one start, at most one move and commit, and one end;
+destruction suppresses the end. Each eligible keyboard or command attempt is its own gesture.
+An attempt with nowhere to go emits nothing; a prevented start emits nothing further.
+An admitted step emits one move and one end unless destruction suppresses the end.
 
 | Event           | Detail                                            | Behavior                                                                                                                                                                                                                                                                                                                            |
 | --------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2897,7 +2914,14 @@ another ordering owner.
 Model-owned peers must share the same callback. They never transfer to a DOM-owned list or an
 uninitialized model peer. A scoped controller discovers peers only within its nearest live
 scope, including when a nested scope has no drag plugin. An explicit factory remains an
-unscoped controller whose consumer owns routing. Missing, repeated, or observer-changed keys
+unscoped controller whose consumer owns routing. When a crossing key, a transfer command, or a
+touch or pen hit reaches a DOM-owned group host that has no controller, Drag constructs one, and
+the constructing controller destroys each peer it constructed before releasing its own registry
+entry; a peer that its scope already destroyed is skipped. If a peer's construction destroys its
+creator, the creator destroys that peer immediately and refuses it. A destroyed creator constructs
+no further peer. The
+`destroys the peers a plain-context controller constructed on its own destroy` case pins the
+factory controller. Missing, repeated, or observer-changed keys
 refuse the proposal before the callback. DOM-owned lists do not require keys.
 
 The module exposes these data attributes, and the `./styles` sheet paints each one.
@@ -3082,8 +3106,8 @@ transfer commands, refusals between hosts outside one group, a real nested-child
 Escape during a native drag. The
 `refuses the crossing keys and the transfer commands between hosts with $name` and
 `refuses a native drag between hosts with $name` cases read the refusals between hosts with
-different values and with empty values: nothing moves, the other host fires no event, and the
-crossing key keeps its default. The `refuses a touch drop on a host of another group`,
+different values and with empty values: nothing moves, the other host fires no event, and Drag
+claims the crossing key. The `refuses a touch drop on a host of another group`,
 `refuses a touch drop on an element covering a group host`,
 `refuses a touch drop on a group host nested inside the moved item`, and
 `refuses a touch drop on a host of another group nested in a sibling item` cases read the touch and

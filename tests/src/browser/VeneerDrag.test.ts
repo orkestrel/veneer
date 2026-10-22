@@ -1,8 +1,14 @@
-import type { VeneerDragEventMap, VeneerDragOptions, VeneerDragProposal } from '@src/browser'
+import type {
+	VeneerDragEventMap,
+	VeneerDragInterface,
+	VeneerDragOptions,
+	VeneerDragProposal,
+} from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
 	createDragEvent,
 	createPointerEvent,
+	parkPointer,
 	readProtocolPoint,
 	render,
 	sendProtocol,
@@ -11,6 +17,8 @@ import {
 import {
 	VENEER_DRAG_EVENTS,
 	VENEER_DRAG_SLOP,
+	VeneerDrag,
+	VeneerRegistry,
 	createVeneerDrag,
 	createVeneerDragPlugin,
 	createVeneer,
@@ -2369,6 +2377,287 @@ it('uses row-axis keys and stops at either end without wrapping', async () => {
 		expect(document.activeElement).toBe(first)
 	} finally {
 		scope.destroy()
+		root.remove()
+	}
+})
+
+it('records one start, move, and end on the participating hosts for each keyboard and command step', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const lamp = requireValue(source.firstElementChild)
+	const events = createRecorder<readonly [Event]>()
+	for (const name of Object.values(VENEER_DRAG_EVENTS)) root.addEventListener(name, events.handler)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		await userEvent.click(requireValue(lamp.querySelector<HTMLElement>('[draggable]')))
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+		await userEvent.click(requireValue(lamp.querySelector('button[command="--previous"]')))
+		await userEvent.click(requireValue(lamp.querySelector('button[command="--backward"]')))
+		expect(events.calls.map(([event]) => [event.type, event.target])).toEqual([
+			[VENEER_DRAG_EVENTS.start, source],
+			[VENEER_DRAG_EVENTS.move, source],
+			[VENEER_DRAG_EVENTS.end, source],
+			[VENEER_DRAG_EVENTS.start, source],
+			[VENEER_DRAG_EVENTS.move, target],
+			[VENEER_DRAG_EVENTS.end, source],
+			[VENEER_DRAG_EVENTS.start, target],
+			[VENEER_DRAG_EVENTS.move, target],
+			[VENEER_DRAG_EVENTS.end, target],
+			[VENEER_DRAG_EVENTS.start, target],
+			[VENEER_DRAG_EVENTS.move, source],
+			[VENEER_DRAG_EVENTS.end, target],
+		])
+		expect(events.calls[1]?.[0]).toMatchObject({ detail: { by: 'keyboard' } })
+		expect(events.calls[4]?.[0]).toMatchObject({ detail: { by: 'keyboard' } })
+		expect(events.calls[7]?.[0]).toMatchObject({ detail: { by: 'command' } })
+		expect(events.calls[10]?.[0]).toMatchObject({ detail: { by: 'command' } })
+		expect(lamp.parentElement).toBe(source)
+	} finally {
+		await parkPointer()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it.each([
+	{ name: 'first', host: 'packing-queue', key: 'ArrowLeft' },
+	{ name: 'last', host: 'loading-dock', key: 'ArrowRight' },
+])('claims Alt+$key at the $name host of a group and emits nothing', async ({ host, key }) => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const list = requireValue(root.querySelector<HTMLElement>(`#${host}`))
+	const item = requireValue(list.firstElementChild)
+	const order = Array.from(root.querySelectorAll('li'))
+	const events = createRecorder<readonly [Event]>()
+	const keys = createRecorder<readonly [KeyboardEvent]>()
+	for (const name of Object.values(VENEER_DRAG_EVENTS)) root.addEventListener(name, events.handler)
+	root.addEventListener('keydown', keys.handler)
+	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+	try {
+		await userEvent.click(requireValue(item.querySelector<HTMLElement>('[draggable]')))
+		await userEvent.keyboard(`{Alt>}{${key}}{/Alt}`)
+		const press = requireValue(keys.calls.find(([event]) => event.key === key))[0]
+		expect(press.isTrusted).toBe(true)
+		expect(press.defaultPrevented).toBe(true)
+		expect(events.count).toBe(0)
+		expect(Array.from(root.querySelectorAll('li'))).toEqual(order)
+	} finally {
+		await parkPointer()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it.each(['ArrowDown', 'ArrowRight'])(
+	'claims Alt+%s when a listener vetoes the step start',
+	async (key) => {
+		const root = renderDragGroup()
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const item = requireValue(source.firstElementChild)
+		const order = Array.from(root.querySelectorAll('li'))
+		const events = createRecorder<readonly [Event]>()
+		const keys = createRecorder<readonly [KeyboardEvent]>()
+		root.addEventListener(VENEER_DRAG_EVENTS.start, (event) => event.preventDefault())
+		for (const name of Object.values(VENEER_DRAG_EVENTS))
+			root.addEventListener(name, events.handler)
+		root.addEventListener('keydown', keys.handler)
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		try {
+			await userEvent.click(requireValue(item.querySelector<HTMLElement>('[draggable]')))
+			await userEvent.keyboard(`{Alt>}{${key}}{/Alt}`)
+			const press = requireValue(keys.calls.find(([event]) => event.key === key))[0]
+			expect(press.isTrusted).toBe(true)
+			expect(press.defaultPrevented).toBe(true)
+			expect(events.calls.map(([event]) => [event.type, event.defaultPrevented])).toEqual([
+				[VENEER_DRAG_EVENTS.start, true],
+			])
+			expect(Array.from(root.querySelectorAll('li'))).toEqual(order)
+		} finally {
+			await parkPointer()
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each(['ArrowDown', 'ArrowRight'])(
+	'leaves the default of Alt+%s on an item whose session does not resolve',
+	async (key) => {
+		const root = renderDragGroup()
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const item = requireValue(source.querySelector<HTMLElement>(':scope > li'))
+		const order = Array.from(root.querySelectorAll('li'))
+		const events = createRecorder<readonly [Event]>()
+		const keys = createRecorder<readonly [KeyboardEvent]>()
+		for (const name of Object.values(VENEER_DRAG_EVENTS))
+			root.addEventListener(name, events.handler)
+		root.addEventListener('keydown', keys.handler)
+		// A repeated member refuses preparation, so no session resolves for the anchor.
+		const scope = createVeneer(root, {
+			plugins: [createVeneerDragPlugin({ selection: () => [item, item] })],
+		})
+		try {
+			await userEvent.click(requireValue(item.querySelector<HTMLElement>('[draggable]')))
+			await userEvent.keyboard(`{Alt>}{${key}}{/Alt}`)
+			const press = requireValue(keys.calls.find(([event]) => event.key === key))[0]
+			expect(press.isTrusted).toBe(true)
+			expect(press.defaultPrevented).toBe(false)
+			expect(events.count).toBe(0)
+			expect(Array.from(root.querySelectorAll('li'))).toEqual(order)
+		} finally {
+			await parkPointer()
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each([
+	{ name: 'start', cancelable: true },
+	{ name: 'move', cancelable: true },
+	{ name: 'end', cancelable: false },
+] as const)(
+	'dispatches $name with cancelable $cancelable, frozen detail, and no own payload properties',
+	async ({ name, cancelable }) => {
+		const root = render(
+			'<ul data-vn-drag><li draggable="true" tabindex="0">First</li><li>Second</li></ul>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('ul'))
+		const first = requireValue(host.querySelector<HTMLElement>('li'))
+		const events = createRecorder<readonly [Event]>()
+		host.addEventListener(VENEER_DRAG_EVENTS[name], events.handler)
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		try {
+			await userEvent.click(first)
+			await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+			expect(host.children[1]).toBe(first)
+			const event = requireValue(events.calls[0])[0]
+			expect(event.cancelable).toBe(cancelable)
+			expect(event instanceof CustomEvent && Object.isFrozen(event.detail)).toBe(true)
+			expect(Object.hasOwn(event, 'anchor')).toBe(false)
+		} finally {
+			await parkPointer()
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it('destroys the peers a plain-context controller constructed on its own destroy', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const item = requireValue(source.querySelector<HTMLElement>(':scope > li'))
+	const plugin = createVeneerDragPlugin()
+	const registry = new VeneerRegistry(document)
+	const drag = createVeneerDrag(source)
+	// The plain context routes nothing, so the consumer hands the command click to the controller.
+	source.addEventListener('click', (event) => drag.receive(event, item))
+	try {
+		expect(registry.component(plugin, target)).toBeUndefined()
+		await userEvent.click(requireValue(item.querySelector('button[command="--forward"]')))
+		expect(item.parentElement).toBe(target)
+		const peer = requireValue(registry.component(plugin, target))
+		expect(target.nextElementSibling?.tagName).toBe('OUTPUT')
+		drag.destroy()
+		expect(peer.destroyed).toBe(true)
+		expect(registry.component(plugin, target)).toBeUndefined()
+		expect(root.querySelectorAll('output')).toHaveLength(0)
+	} finally {
+		await parkPointer()
+		drag.destroy()
+		registry.component(plugin, target)?.destroy()
+		root.remove()
+	}
+})
+
+it('releases a plain-context creator after destroying every constructed peer', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const item = requireValue(source.querySelector<HTMLElement>(':scope > li'))
+	const registry = new VeneerRegistry(document)
+	const plugin = createVeneerDragPlugin()
+	const context = registry.context(plugin)
+	const owned = createRecorder<readonly [VeneerDragInterface]>()
+	const releases = createRecorder<readonly [readonly boolean[], number]>()
+	const drag = new VeneerDrag(source, {
+		...context,
+		own: (component) => {
+			context.own(component)
+			owned.handler(component)
+		},
+		release: (component) => {
+			if (component.element === source)
+				releases.handler(
+					owned.calls.filter(([entry]) => entry !== component).map(([entry]) => entry.destroyed),
+					root.querySelectorAll('output').length,
+				)
+			context.release(component)
+		},
+	})
+	source.addEventListener('click', (event) => drag.receive(event, item))
+	try {
+		await userEvent.click(requireValue(item.querySelector('button[command="--forward"]')))
+		const peer = requireValue(context.component(target))
+		expect(item.parentElement).toBe(target)
+		expect(peer.destroyed).toBe(false)
+		drag.destroy()
+		expect(releases.calls).toEqual([[[true], 0]])
+		expect(peer.destroyed).toBe(true)
+		expect(context.component(source)).toBeUndefined()
+		expect(context.component(target)).toBeUndefined()
+	} finally {
+		await parkPointer()
+		drag.destroy()
+		context.component(target)?.destroy()
+		root.remove()
+	}
+})
+
+it('refuses a peer whose description destroys its creator and constructs no later peer', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const later = document.createElement('ul')
+	later.setAttribute('data-vn-drag', requireValue(source.getAttribute('data-vn-drag')))
+	root.append(later)
+	const item = requireValue(source.querySelector<HTMLElement>(':scope > li'))
+	const plugin = createVeneerDragPlugin()
+	const registry = new VeneerRegistry(document)
+	const descriptions = createRecorder<readonly []>()
+	const drag = createVeneerDrag(source, {
+		describe: () => {
+			descriptions.handler()
+			registry.component(plugin, source)?.destroy()
+			return 'Sort status'
+		},
+	})
+	source.addEventListener('click', (event) => drag.receive(event, item))
+	try {
+		expect(descriptions.count).toBe(1)
+		await userEvent.click(requireValue(item.querySelector('button[command="--forward"]')))
+		expect(drag.destroyed).toBe(true)
+		expect(registry.component(plugin, source)).toBeUndefined()
+		expect(registry.component(plugin, target)).toBeUndefined()
+		expect(registry.component(plugin, later)).toBeUndefined()
+		expect(root.querySelectorAll('output')).toHaveLength(0)
+		expect(descriptions.count).toBe(2)
+		expect(item.parentElement).toBe(source)
+	} finally {
+		await parkPointer()
+		drag.destroy()
+		registry.component(plugin, target)?.destroy()
+		registry.component(plugin, later)?.destroy()
 		root.remove()
 	}
 })

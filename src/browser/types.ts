@@ -2818,19 +2818,25 @@ export interface VeneerDragInterface extends ComponentInterface {
 	receive(event: Event, item: HTMLElement): void
 	/**
 	 * Ends an outstanding drag without requesting another member move.
-	 * @param native - If `true`, leaves a touch or pen session active; if `false`, ends either session. Default: `false`.
+	 * @param native - If `true`, leaves a touch or pen session active, including the over state and insertion edge that another host's touch or pen session holds on this host; if `false`, ends either session and clears that state. Default: `false`.
 	 */
 	end(native?: boolean): void
 }
 
-/** Maps sortable-list notifications to their payloads. */
+/**
+ * Maps sortable-list notifications to their payloads.
+ * @remarks
+ * Each eligible keyboard or command attempt is its own gesture. An attempt with nowhere to go
+ * emits nothing. A prevented `start` emits nothing further. An admitted step emits one `move`
+ * and one `end`; destruction during the step suppresses `end`.
+ */
 export interface VeneerDragEventMap {
-	/** Carries the anchor and ordered members before a grab; prevention refuses the grab. */
+	/** Carries the anchor and ordered members before a grab or a keyboard or command step; cancelable, and prevention refuses that grab or step. */
 	readonly start: ComponentEvent<{
 		readonly anchor: HTMLElement
 		readonly members: readonly HTMLElement[]
 	}>
-	/** Carries the source host, original member indexes, and target slot before a move; prevention withholds controller movement and commit. */
+	/** Carries the source host, original member indexes, and target slot before a move; cancelable, and prevention withholds controller movement and commit. */
 	readonly move: ComponentEvent<{
 		readonly anchor: HTMLElement
 		readonly members: readonly HTMLElement[]
@@ -2839,7 +2845,7 @@ export interface VeneerDragEventMap {
 		readonly to: number
 		readonly by: 'pointer' | 'keyboard' | 'command'
 	}>
-	/** Carries frozen membership and the verified terminal result. */
+	/** Not cancelable. Carries frozen membership and the verified terminal result. */
 	readonly end: ComponentEvent<{
 		readonly anchor: HTMLElement
 		readonly members: readonly HTMLElement[]
@@ -2892,7 +2898,13 @@ export interface VeneerDragProposal {
 /** Commits a proposal synchronously and returns true after rendering the accepted keyed order. */
 export type VeneerDragCommitHandler = (proposal: VeneerDragProposal) => boolean
 
-/** Configures sortable-list ownership and initial hooks. */
+/**
+ * Configures sortable-list ownership and initial hooks.
+ * @remarks
+ * Each eligible keyboard or command attempt is its own gesture. An attempt with nowhere to go
+ * emits nothing. A prevented `start` emits nothing further. An admitted step emits one `move`
+ * and one `end`; destruction during the step suppresses `end`.
+ */
 export interface VeneerDragOptions {
 	/** Supplies the output name and move sentences. Default: English sort status. */
 	readonly describe?: VeneerDragDescribeHandler
