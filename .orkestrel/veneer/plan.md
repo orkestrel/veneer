@@ -10,7 +10,7 @@ The visual round closes when S16's whole-matrix capture and re-verdict finish an
 
 ## State
 
-- S2 opens the sequence. The folder's records carry S2's accepted ids, so S2 starts from the tree and not from the records.
+- The engine foundation round opens the sequence, by the user's instruction of 2026-10-22; S2 follows it. The folder's records carry S2's accepted ids, so S2 starts from the tree and not from the records.
 - This session owns Veneer, test, guide, form, table, html, and workspace. Scaffold's `PARALLEL.md` is the authority on the session split.
 - Versions live in `package.json`, gate results in the commit that ran them, and sibling states in their repositories.
 
@@ -95,6 +95,75 @@ The engine design recommends each of these, and no user ruling is recorded for a
 ## Sequence
 
 Each chunk names its exit and its evidence. Reach green on a chunk before the next opens. When a chunk closes, remove it from this section, because its evidence lives in the closing commit.
+
+### Engine foundation
+
+The user asked on 2026-10-22 to reassess the engine, the plugin and extension system, and the Bootstrap seam before S2, with Claude models only in that session. The absorb maps, the two blind design lanes, and the reconciliation live in the opening commit's `tmp/units/engine-reassess/` record; this chunk carries the rulings and the units.
+
+**Exit.** Every contract sentence that follows is carried by the file it names, the code conforms, each unit's proofs are green, the `orkestrel-falsify` round over the integrated result passes, and `verifier` runs the tree-wide gates once.
+
+**Host, scope, registry.**
+
+- A route admits by trigger ownership: the scope that owns the trigger creates each missing host the route resolves, wherever the host sits, and borrows an existing one; boot admits each host by its nearest live scope. Carrier: the `hosts` TSDoc in `src/browser/types.ts` and guide § Browser entry.
+- Explicit options arriving first replace a markup-built incumbent whatever its creator; the settling creator owns the replacement, and the incumbent leaves its creator through its own release. Carrier: the `settle` TSDoc and guide § Browser entry.
+- An element's nearest live scope is the first live scope root on its light-DOM ancestor chain, read from the composed path at dispatch for a route; a scope root inside a shadow tree serves nothing. Carrier: the `VeneerInterface` TSDoc. U1 probes the shadow case before the edit.
+- A plugin name is the document-wide family key; `VeneerOptions.plugins` lists the plugins the scope routes, boots, and clears. Carrier: their TSDoc.
+- Boot adopts the hosts present at boot; a route adopts any host it resolves; a later host stays inert until a route resolves it or a factory constructs it. Carrier: guide § Browser entry.
+- `restricted: true` mirrors Bootstrap's disabled-trigger gate on a Bootstrap route and marks every Veneer command-button route; the Modal and Offcanvas toggle self-exclusion stay as Bootstrap has them. Carrier: the `restricted` TSDoc.
+- A registry code names a registry fault; a family fault carries `<FAMILY>_<FAULT>` (`FORM_ANATOMY`, `FORM_BINDING`, `FORM_DOCUMENT`, `TABLE_ANATOMY`, `TABLE_BINDING`, `TABLE_DOCUMENT`); an engine with no construction refusal reports through its `error` event. `VENEER_ERROR_CODES` in `src/core/constants.ts` declares the codes and `VeneerErrorCode` derives from it; `VeneerError` carries the brand and `isVeneerError` answers as scaffold `.claude/rules/typescript.md` § Errors and outcomes requires, proven against two packed copies. Carrier: `src/core/types.ts` and guide § Browser entry.
+- One `ATTRIBUTE_NAMES` tree, keyed by family, names every `data-vn-*` and Veneer-read `data-bs-*` attribute, with one literal style and derived `AttributeMap` and `AttributeName` types; every engine and plugin reads a marker through it. S2 renames the `tags` leaves to `tagger`; S6 keeps the parity proof over the tree. Carrier: `src/core/constants.ts` and the `attribute` rule.
+- The scaffold bindings rule binds every `let` in `src/browser`; the units remove each one from the files they own, and U13 sweeps the rest.
+
+**Plugin factories.**
+
+- A plugin factory takes `options: VeneerXOptions = {}` and forwards it unchanged; the constructor resolves `{ ...VENEER_X_DEFAULTS, ...options }` once, frozen; a defaults constant exists exactly when a leaf other than `on` has a default. Form and Table keep a positional resolver before options, because a binding resolver is a required collaborator, not an option. Carrier: guide § Compose browser plugins.
+- A plugin name is the engine noun; a boot or route selector reads its marker through the tree. Carrier: guide § Compose browser plugins.
+- `clear` serves document-wide dismissal and gesture end; a component projects its own state onto bound controls and restores them on destroy. Fullscreen and Wake project `aria-pressed` through a `VeneerHold` with one role guard, and lose their `clear` blocks. Carrier: the `PluginClearInput` TSDoc.
+- Every DOM type test in `src/browser` reads the value's own realm through `src/browser/validators.ts`, and `emitEvent` builds its event in the element's realm. Carrier: guide § Browser entry.
+- `defer?: (error: unknown) => boolean` on `PluginInput` accepts a construction failure that means the host is not ready: `buildPlugin` leaves the host unadopted and unreported until its next routed interaction; Form and Table become plain `buildPlugin` values whose `defer` accepts their package's errors only. Carrier: the `PluginInput` TSDoc and guide § Compose browser plugins.
+- Every plugin factory doc opens "Creates the NOUN plugin without registering components or listeners."
+
+**Engine lifecycle.**
+
+- Construct: validate the anatomy the contract names and throw the family code before any write; resolve options once; call `context.own(this)` before the first listener and the first write; bind `options.on` through `bindEventMap`; on a later failure, destroy and rethrow; dispatch nothing, except an adapter re-emitting a composed binding's first render. Read: derive from the DOM; collaborator getters return interface-typed fields. Destroy: return when destroyed, abort pending work, remove what it owns, restore its writes, release the registry entry last, dispatch nothing. Carrier: the `ComponentInterface` TSDoc and guide § Browser entry.
+- A shared slot restores through `VeneerHold`; a slot one engine projects restores through `EngineProjection`, which gains a `class` category and replaces `VeneerClassState`; a Bootstrap family restores what Bootstrap's `dispose` restores plus the writes Veneer adds; reached state stays. Carrier: the `ComponentInterface` TSDoc and guide § Hold.
+- A Bootstrap family emits through `emitEvent`; a Veneer engine emits through `emitEngineEvent` with the cancelability its event map declares. Carrier: guide § Browser entry and each event map's TSDoc.
+- Drag claims the key whenever a session resolves, at the group edge included; each keyboard or command step is one gesture (`start`, `move`, `end`); the constructing Drag destroys the peers it constructed. Carrier: the Drag TSDoc and guide § Sortable list.
+- `readListboxAnatomy` is the one listbox anatomy contract; an engine adds only its presentation requirement; `expand` and `show()` open on request; `automatic` applies after a typed filter and a refresh keeps the active option; Combobox refuses on Enter and on blur. Carrier: the listbox TSDoc and guide § Listbox.
+- Table declares `sort` cancelable and emits one `render` after its construction projection, as Form does.
+- A stored `#pressed` or `#observed` field records a fact no DOM or platform state holds; its comment says so.
+
+**The Bootstrap seam.**
+
+- Both families follow the engine shape; a Bootstrap family keeps Bootstrap's markup, events, and dispose, and a Veneer family keeps Veneer's anatomy, events, and restoration. Carrier: guide § Browser entry.
+- A composite resolves a Bootstrap collaborator through `registry.component(basePlugin, host)`, constructs a missing one through `registry.context(basePlugin)`, records whether it created it, checks `destroyed` before each use, and destroys only what it created; `resolveCollaborator` in `src/browser/helpers.ts` carries the resolution and returns a `VeneerCollaborator<T>`. Palette and Table adopt it; gaps 76 and 77 build on it. Carrier: guide § Compose browser plugins, which defines "borrow" once.
+- A Veneer-native engine has no departure; its contract is its guide § Native surfaces subsection under the `prose` rule. A Veneer extension that changes stock behavior on Bootstrap markup records a departure row.
+- Every fidelity item the absorb maps raised equals Bootstrap 5.3.8's source: the Collapse `toggle` coercion, the Carousel `interval: false` cycle, the Offcanvas show completion after an early hide, the Swipe `pointerup` finish, the Tip `disable` gate on `show` and `toggle` only, the Tip title restoration, the Scrollspy `event.target` read, and the Dropdown, Toast, and Tab dispose residue. U12 repairs the TSDoc that overstates them; S8 receives their oracle rows.
+
+**Guide parity.** `guides/veneer.md` names the Showcase-owned scope on the page element, states that § Native surfaces records the native engines, defines "borrow" once, and carries the `admits` summary for both context kinds; the § Methods tables stay, because `own` and `release` are function properties.
+
+**Units.** Serial on `main`, each from the previous accepted commit (W6). `opus` on Opus 5.5 holds a shape-bearing unit, `builder` on Sonnet 5.5 a closed shape. Each unit runs only its touched tests (W12) and stops at its project; the Orchestrator accepts on the diff and the scoped evidence; one `orkestrel-falsify` round runs over the integrated result; `verifier` runs the tree-wide gates once.
+
+| Unit | Role | Scope | Key proof |
+| --- | --- | --- | --- |
+| U1 host-contract | `opus` | `Veneer.ts`, the host and plugin TSDoc, guide § Browser entry, `Veneer.test.ts` | The outer-trigger inner-host, scope-over-scope settle, shadow-root, and same-name cases; no `let` |
+| U2 error-model | `opus` | `src/core` codes, brand, and guard; the form and table throws; `distribution.test.ts` | The two-copy guard proof; `REGISTRY_*` thrown only by the registry and the scope |
+| U3 attribute-tree | `builder` | the attribute records and their consumers | No folded name and no registered marker literal remains |
+| U4 plugin-builder | `opus` | `PluginInput.defer`, `buildPlugin`, the form and table factories | A deferred failure stays silent and a later route adopts; an undeferred failure is reported |
+| U5 plugin-conventions | `builder` | the remaining factories, the validators, `emitEvent` | Options on Fullscreen, Time, and Wake; no global constructor test; child-frame routing |
+| U6 small-engines | `builder` | Copier, Time, Wake, Fullscreen | Release last; `aria-pressed` restored; declared cancelability |
+| U7 form-table | `builder` | Form, Table, the class projection fold | `own` before hooks; cancelable `sort`; one construction `render`; no `VeneerClassState` |
+| U8 drag | `opus` | `VeneerDrag.ts`, its docs, `Board.test.ts` | The key claim at the edge; constructed peers destroyed; no `let` |
+| U9 listbox-family | `builder` | the five listbox engines and one popover predicate | `popover="MANUAL"` accepted; refresh keeps the active option |
+| U10 gesture-engines | `builder` | Splitter, Resizer, Intake, Tree, Toaster, Confirm, Follow | `#options` typed without `Omit`; no `let` |
+| U11 composition | `opus` | `resolveCollaborator`, Palette, Table, the guide, the fixture | Survival of a destroyed borrowed base; the Palette `modal` row |
+| U12 bootstrap-docs | `builder` | the Bootstrap TSDoc of the fidelity items | Doc-only diff citing the Bootstrap line |
+| U13 bootstrap-bindings | `builder` | `helpers.ts` and the Bootstrap classes that hold `let` | Oracle files unchanged |
+| U14 guide-parity | `builder` | the guide sentences named under Guide parity | `test:guides` |
+
+**Plan items.** Gap 36 follows U9, gap 50 and gap 9 follow U8 and U3, gaps 76 and 77 follow U11, each at its recorded sitting; gap 45, gap 51, gap 37b, and gap 48 keep their sittings, and the `upstream` rule lets the user move gap 37b earlier. S8 receives the oracle rows named under The Bootstrap seam, with Time's text on destroy and the Splitter versus Resizer geometry contract. `.orkestrel/veneer/ideas.md` § Engine alternatives records ideas 202 to 208 from this round.
+
+**Evidence.** Each unit's scoped proofs and the probe readings in its closing commit, the falsify verdict, and the `verifier` gate output.
 
 ### S2: Apply the accepted reference organization and names
 

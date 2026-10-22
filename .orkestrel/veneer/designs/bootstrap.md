@@ -21,7 +21,7 @@ Gap 45, gap 51, gap 76, and gap 77 are open. Each builds at its S12 sitting, and
 - The scope supplies identity, routing, ownership, and teardown, and acquires no Bootstrap behavioral responsibility.
 - An extension adds no unrecorded difference from stock behavior (B1; B7 for the responsive `offcanvas-lg` panel in place of an aside engine). Record each departure as a row of `guides/veneer.md` § Engine departures under the `departure` rule. B2 and R3 bind every extension.
 - Stock behavior means the `.bs.` event names, event targets, cancellation gates, legacy event properties, `data-bs-*` parsing and precedence, default key handling, transitions, focus order, dismissal, and placement.
-- The scope registers and destroys only the instances it creates, including cross-kind construction through the originating registry. Lookup borrows identity and never transfers ownership. A factory-created instance stays caller-owned.
+- Scope teardown destroys only the instances the scope created, including cross-kind construction through the originating registry. Lookup borrows identity and never transfers ownership. A factory-created instance stays caller-owned. Explicit options arriving first replace a markup-built incumbent whatever its creator, and the settling creator owns the replacement (`guides/veneer.md` § Browser entry).
 - An extension borrows a Bootstrap instance, subscribes to its public events, and owns its extra resources. The Bootstrap class stays unaware of the extension (scaffold `.claude/rules/architecture.md` § Plugins). Fold no extension behavior into a stock engine by flag or subclass.
 - Add a derived public getter only where a real consumer needs a fact the engine already defines, and add no parallel stored mode and no second lifecycle (scaffold `AGENTS.md` § Design laws: Derive state, Minimal public API).
 - An extension never fabricates a completion event, writes a root's visibility state, patches private methods, replaces the Bootstrap class, or promotes a styling addition into an engine.
@@ -115,7 +115,7 @@ Same-kind seams, where a Bootstrap engine composes a peer or a support object:
 
 ## Units
 
-Gap 76 and gap 77 add a Veneer engine, so each owns the files the `engine` rule names, plus the sections its row names. Gap 45 and gap 51 change an existing Bootstrap engine, so each owns the sections its row names, and the `export`, `prose`, and `departure` rules name their type and guide records. W11 puts the foundation first, and the foundation is built (§ Status).
+Gap 76 and gap 77 add a Veneer engine, so each owns the files the `engine` rule names, plus the sections its row names, and the `guides/veneer.md` § Engine departures rows for each stock behavior the extension changes. Gap 45 and gap 51 change an existing Bootstrap engine, so each owns the sections its row names, and the `export`, `prose`, and `departure` rules name their type and guide records. W11 puts the foundation first: the engine foundation round in `.orkestrel/veneer/plan.md` § Sequence carries the remaining foundation units, and gaps 76 and 77 build after that round's composition unit.
 
 | Unit | Sitting | Owned sections |
 | --- | --- | --- |

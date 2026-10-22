@@ -167,6 +167,9 @@ Add one row per dispatch, in date order. Date is the date the dispatch ran or th
 | 2026-10-21 | Sweep checkers and skeptics over the uncited reports and the research corpora | checker; skeptic | Claude Sonnet 5.5 and Opus 5.5 Workflows | no change; no unrecorded idea found |
 | 2026-10-21 | Removal of dead scratch-file citations from the ledger, with verification | writer; verifier | Claude Opus 5.5; Sonnet 5.5 | `ccdfce7` |
 | 2026-10-21 | Handoff cold readers; the 2026-10-20 handoff text is in `0297636` | readers | Claude Sonnet 5.5; Cursor Grok 4.7 through the `delegate_task` tool | `ccdfce7` |
+| 2026-10-22 | Routing ruling for the engine foundation session: Claude models only; Codex and Cursor excluded; W3 and W4 stand for later sessions | Orchestrator | — | `plan.md` § Sequence, Engine foundation |
+| 2026-10-22 | Engine absorb (`wf_a80360f3-ba1` Workflow): 22 Haiku readers over bounded regions, 4 Sonnet maps, 8 Haiku skeptic lanes, 1 Sonnet critic; the helper distillate and the Bootstrap 5.3.8 source reading by one Haiku Agent each | distiller; synthesizers; skeptics; critic | Claude Haiku 5.5 and Sonnet 5.5 Workflow | `plan.md` § Sequence, Engine foundation |
+| 2026-10-22 | Engine foundation design: blind planner and analyst lanes on one brief, Opus holding the objective lane under the session routing; reconciled by the Orchestrator | planner; analyst | Claude Opus 5.5 (high) through the `delegate_task` tool | `plan.md` § Sequence, Engine foundation; `ideas.md` ideas 202 to 208 |
 
 ## Benches
 
@@ -188,5 +191,6 @@ Record every bench-dark reading and engine substitution here, with the fallback 
 | 2026-10-19 | Claude session | The 5-hour usage limit nears, as the user reported | Implementation, reviews, and gates go to Codex (Astra, Sol, Luna) and Claude orchestrates (W3); parallel lanes stay bounded (W5) |
 | 2026-10-19 | Cursor Grok | A catalog lane leaked orphaned `conhost.exe` processes through the Cursor CLI's `tasklist` poll: 838 processes, 8.8 GB | The lane stopped by its recorded process id and its work moved to Astra; Grok runs read-only absorption lanes only, with `conhost.exe` processes counted while a Cursor lane runs (W5) |
 | 2026-10-21 | Codex | Not dark; the user excluded it for the closing sweep alone and asked for Claude and Cursor models only | One-off; W3 and W4 stand for S2 onward |
+| 2026-10-22 | Codex and Cursor | Not dark; the user excluded both for the engine foundation session and asked for Claude models only | Opus holds the objective lane; `distiller` on Haiku holds absorption; W3 and W4 stand for later sessions |
 
 W3 and W4 in `.orkestrel/veneer/tenets.md` own the routing that stands.
