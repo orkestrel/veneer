@@ -259,6 +259,156 @@ it('does not request fullscreen when an entry observer destroys the controller',
 	expect(errors.count).toBe(0)
 })
 
+it('projects aria-pressed onto bound buttons on change when no scope lists the plugin', async () => {
+	const root = render(
+		'<section id="fullscreen-factory"><button type="button" commandfor="fullscreen-factory" command="--fullscreen" aria-pressed="false">Fullscreen</button></section>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('section'))
+	const button = requireValue(root.querySelector('button'))
+	const changes = createRecorder<readonly [VeneerFullscreenEventMap['change']]>()
+	const fullscreen = createVeneerFullscreen(host, { on: { change: changes.handler } })
+	button.addEventListener('click', () => {
+		void fullscreen.toggle()
+	})
+	try {
+		await userEvent.click(button)
+		await waitForCondition('fullscreen entry arrives', () => changes.count === 1)
+		expect(fullscreen.active).toBe(true)
+		expect(button.getAttribute('aria-pressed')).toBe('true')
+		await userEvent.click(button)
+		await waitForCondition('fullscreen exit arrives', () => changes.count === 2)
+		expect(button.getAttribute('aria-pressed')).toBe('false')
+	} finally {
+		fullscreen.destroy()
+		if (document.fullscreenElement !== null) await document.exitFullscreen()
+		root.remove()
+	}
+})
+
+it('returns an authored aria-pressed to each bound button when destroyed', async () => {
+	const root = render(
+		'<section id="fullscreen-authored"><button type="button" commandfor="fullscreen-authored" command="--fullscreen" aria-pressed="mixed">Authored</button><button type="button" commandfor="fullscreen-authored" command="--fullscreen">Bare</button></section>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('section'))
+	const authored = requireValue(root.querySelector('button[aria-pressed]'))
+	const bare = requireValue(root.querySelector('button:not([aria-pressed])'))
+	const changes = createRecorder<readonly [VeneerFullscreenEventMap['change']]>()
+	const fullscreen = createVeneerFullscreen(host, { on: { change: changes.handler } })
+	bare.addEventListener('click', () => {
+		void fullscreen.toggle()
+	})
+	try {
+		await userEvent.click(bare)
+		await waitForCondition('fullscreen entry arrives', () => changes.count === 1)
+		// The control: the value written while the host is fullscreen differs from the authored one.
+		expect(authored.getAttribute('aria-pressed')).toBe('true')
+		expect(bare.getAttribute('aria-pressed')).toBe('true')
+		fullscreen.destroy()
+		expect(authored.getAttribute('aria-pressed')).toBe('mixed')
+		expect(bare.hasAttribute('aria-pressed')).toBe(false)
+	} finally {
+		fullscreen.destroy()
+		if (document.fullscreenElement !== null) await document.exitFullscreen()
+		root.remove()
+	}
+})
+
+it('leaves a bound button whose role is not button without aria-pressed', async () => {
+	const root = render(
+		'<section id="fullscreen-option"><button type="button" commandfor="fullscreen-option" command="--fullscreen">Plain</button><div role="listbox" aria-label="Actions"><button type="button" role="option" commandfor="fullscreen-option" command="--fullscreen">Option</button></div></section>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('section'))
+	const plain = requireValue(root.querySelector('button:not([role])'))
+	const option = requireValue(root.querySelector('button[role="option"]'))
+	const changes = createRecorder<readonly [VeneerFullscreenEventMap['change']]>()
+	const fullscreen = createVeneerFullscreen(host, { on: { change: changes.handler } })
+	plain.addEventListener('click', () => {
+		void fullscreen.toggle()
+	})
+	try {
+		await userEvent.click(plain)
+		await waitForCondition('fullscreen entry arrives', () => changes.count === 1)
+		expect(plain.getAttribute('aria-pressed')).toBe('true')
+		expect(option.hasAttribute('aria-pressed')).toBe(false)
+		fullscreen.destroy()
+		expect(plain.hasAttribute('aria-pressed')).toBe(false)
+		expect(option.hasAttribute('aria-pressed')).toBe(false)
+	} finally {
+		fullscreen.destroy()
+		if (document.fullscreenElement !== null) await document.exitFullscreen()
+		root.remove()
+	}
+})
+
+it('dispatches enter and exit as cancelable and change and error as not cancelable', async () => {
+	const host = document.createElement('section')
+	const detached = document.createElement('section')
+	document.body.append(host)
+	const seen = createRecorder<readonly [Event]>()
+	for (const target of [host, detached])
+		for (const name of Object.values(VENEER_FULLSCREEN_EVENTS))
+			target.addEventListener(name, seen.handler)
+	const fullscreen = createVeneerFullscreen(host)
+	const orphan = createVeneerFullscreen(detached)
+	const element = Object.getOwnPropertyDescriptor(document, 'fullscreenElement')
+	const request = Object.getOwnPropertyDescriptor(host, 'requestFullscreen')
+	const exit = Object.getOwnPropertyDescriptor(document, 'exitFullscreen')
+	try {
+		Object.defineProperty(document, 'fullscreenElement', {
+			configurable: true,
+			get: () => null,
+		})
+		Object.defineProperty(host, 'requestFullscreen', {
+			configurable: true,
+			value: () => {
+				Object.defineProperty(document, 'fullscreenElement', {
+					configurable: true,
+					get: () => host,
+				})
+				return Promise.resolve()
+			},
+		})
+		Object.defineProperty(document, 'exitFullscreen', {
+			configurable: true,
+			value: () => {
+				Object.defineProperty(document, 'fullscreenElement', {
+					configurable: true,
+					get: () => null,
+				})
+				return Promise.resolve()
+			},
+		})
+		await fullscreen.enter()
+		await fullscreen.exit()
+		// A disconnected host refuses the request, which the error event reports.
+		await orphan.enter()
+		const declared = [
+			['enter', true],
+			['exit', true],
+			['change', false],
+			['error', false],
+		] as const
+		for (const [key, cancelable] of declared) {
+			const events = seen.calls.filter(([event]) => event.type === VENEER_FULLSCREEN_EVENTS[key])
+			expect(events.length).toBeGreaterThan(0)
+			expect(events.map(([event]) => event.cancelable)).toEqual(events.map(() => cancelable))
+		}
+	} finally {
+		fullscreen.destroy()
+		orphan.destroy()
+		if (element) Object.defineProperty(document, 'fullscreenElement', element)
+		else Reflect.deleteProperty(document, 'fullscreenElement')
+		if (request) Object.defineProperty(host, 'requestFullscreen', request)
+		else Reflect.deleteProperty(host, 'requestFullscreen')
+		if (exit) Object.defineProperty(document, 'exitFullscreen', exit)
+		else Reflect.deleteProperty(document, 'exitFullscreen')
+		host.remove()
+	}
+})
+
 it('reads the Bootstrap body tooltip behind fullscreen and the host-container remedy', async () => {
 	const oracle = await createOracle({
 		plugin: 'Tooltip',

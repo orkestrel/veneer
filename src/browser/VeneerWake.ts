@@ -1,7 +1,8 @@
 import type { ComponentContext } from './types.js'
 import type { VeneerWakeInterface, VeneerWakeOptions } from './types.js'
-import { bindEventMap, emitEvent } from './helpers.js'
+import { bindEventMap, emitEngineEvent } from './helpers.js'
 import { VENEER_WAKE_DEFAULTS, VENEER_WAKE_EVENTS } from './constants.js'
+import { VeneerHold } from './VeneerHold.js'
 
 /** Owns a host's screen wake lock, retained intent, and visibility lifetime. */
 export class VeneerWake implements VeneerWakeInterface {
@@ -9,25 +10,28 @@ export class VeneerWake implements VeneerWakeInterface {
 	#context: ComponentContext<VeneerWakeInterface>
 	#lifetime = new AbortController()
 	#unbind: () => void
+	#hold = new VeneerHold()
 	#sentinel: WakeLockSentinel | undefined
+	// Retains the requested lock across a platform release, a fact neither the DOM nor the platform holds; active reads the sentinel.
 	#pressed = false
 	#request: object | undefined
 
 	/**
 	 * Registers a host and listens for visible-document recovery.
-	 * @param element - Host associated with the screen lock.
+	 * @param element - Host associated with the screen lock. Any host element is admitted, because the wake route resolves its host from `commandfor`.
 	 * @param context - Registry ownership for this component kind.
 	 * @param options - Initial lifecycle hooks.
 	 */
 	constructor(
 		element: HTMLElement,
 		context: ComponentContext<VeneerWakeInterface>,
-		options: VeneerWakeOptions = VENEER_WAKE_DEFAULTS,
+		options: VeneerWakeOptions = {},
 	) {
+		const resolved = { ...VENEER_WAKE_DEFAULTS, ...options }
 		this.#element = element
 		this.#context = context
 		context.own(this)
-		this.#unbind = bindEventMap(element, VENEER_WAKE_EVENTS, options.on)
+		this.#unbind = bindEventMap(element, VENEER_WAKE_EVENTS, resolved.on)
 		element.ownerDocument.addEventListener(
 			'visibilitychange',
 			() => {
@@ -72,7 +76,7 @@ export class VeneerWake implements VeneerWakeInterface {
 		const request = {}
 		this.#request = request
 		if (
-			emitEvent(this.#element, VENEER_WAKE_EVENTS.acquire).defaultPrevented ||
+			emitEngineEvent(this.#element, VENEER_WAKE_EVENTS.acquire, null, true).defaultPrevented ||
 			this.destroyed ||
 			this.#request !== request
 		) {
@@ -104,16 +108,18 @@ export class VeneerWake implements VeneerWakeInterface {
 				() => {
 					if (this.destroyed || this.#sentinel !== sentinel) return
 					this.#sentinel = undefined
-					emitEvent(this.#element, VENEER_WAKE_EVENTS.change, { active: false })
+					this.#project()
+					emitEngineEvent(this.#element, VENEER_WAKE_EVENTS.change, { active: false }, false)
 				},
 				{ once: true, signal: this.#lifetime.signal },
 			)
-			emitEvent(this.#element, VENEER_WAKE_EVENTS.change, { active: this.active })
+			this.#project()
+			emitEngineEvent(this.#element, VENEER_WAKE_EVENTS.change, { active: this.active }, false)
 		} catch (error) {
 			if (this.destroyed || this.#request !== request) return
 			this.#request = undefined
 			this.#press(false)
-			emitEvent(this.#element, VENEER_WAKE_EVENTS.error, { error })
+			emitEngineEvent(this.#element, VENEER_WAKE_EVENTS.error, { error }, false)
 		}
 	}
 
@@ -126,7 +132,8 @@ export class VeneerWake implements VeneerWakeInterface {
 		const sentinel = this.#sentinel
 		if (
 			this.active &&
-			(emitEvent(this.#element, VENEER_WAKE_EVENTS.release).defaultPrevented || this.destroyed)
+			(emitEngineEvent(this.#element, VENEER_WAKE_EVENTS.release, null, true).defaultPrevented ||
+				this.destroyed)
 		)
 			return
 		this.#request = undefined
@@ -134,7 +141,8 @@ export class VeneerWake implements VeneerWakeInterface {
 		try {
 			await sentinel?.release()
 		} catch (error) {
-			if (!this.destroyed) emitEvent(this.#element, VENEER_WAKE_EVENTS.error, { error })
+			if (!this.destroyed)
+				emitEngineEvent(this.#element, VENEER_WAKE_EVENTS.error, { error }, false)
 		}
 	}
 
@@ -147,27 +155,42 @@ export class VeneerWake implements VeneerWakeInterface {
 		else await this.acquire()
 	}
 
-	/** Releases the sentinel, listeners, and registry ownership and suppresses pending notifications. */
+	/** Releases the sentinel, listeners, and the projected `aria-pressed` values, suppresses pending notifications, and releases registry ownership last. */
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
 		this.#request = undefined
-		this.#press(false)
+		this.#pressed = false
 		const sentinel = this.#sentinel
 		this.#sentinel = undefined
 		void sentinel?.release()
-		this.#context.release(this)
 		this.#unbind()
+		this.#hold.release()
+		this.#context.release(this)
 	}
 
 	#press(pressed: boolean): void {
 		this.#pressed = pressed
+		this.#project()
+	}
+
+	// Writes the retained intent onto each bound button that can wear `aria-pressed`, and holds its authored value for destroy.
+	#project(): void {
 		const realm = this.#element.ownerDocument.defaultView ?? window
 		for (const button of this.#element.ownerDocument.querySelectorAll(
 			'button[command="--wake"][commandfor]',
 		)) {
-			if (button instanceof realm.HTMLButtonElement && button.commandForElement === this.#element)
-				button.setAttribute('aria-pressed', String(pressed))
+			// ARIA admits `aria-pressed` on a button only, so a bound button that wears another
+			// role, such as a palette option, keeps its own state.
+			const role = button.getAttribute('role')
+			if (
+				button instanceof realm.HTMLButtonElement &&
+				button.commandForElement === this.#element &&
+				(role === null || role === 'button')
+			) {
+				this.#hold.attributes.acquire(button, 'aria-pressed')
+				button.setAttribute('aria-pressed', String(this.#pressed))
+			}
 		}
 	}
 }

@@ -437,6 +437,86 @@ it('releases a held sentinel and suppresses pending acquisition notifications on
 	}
 })
 
+it('returns an authored aria-pressed to each bound button when destroyed', async () => {
+	const root = render(
+		'<section id="wake-authored"><button type="button" commandfor="wake-authored" command="--wake" aria-pressed="mixed">Authored</button><button type="button" commandfor="wake-authored" command="--wake">Bare</button></section>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('section'))
+	const authored = requireValue(root.querySelector('button[aria-pressed]'))
+	const bare = requireValue(root.querySelector('button:not([aria-pressed])'))
+	const wake = createVeneerWake(host)
+	try {
+		await wake.acquire()
+		expect(wake.active).toBe(true)
+		// The control: the value written while the lock is held differs from the authored one.
+		expect(authored.getAttribute('aria-pressed')).toBe('true')
+		expect(bare.getAttribute('aria-pressed')).toBe('true')
+		wake.destroy()
+		expect(authored.getAttribute('aria-pressed')).toBe('mixed')
+		expect(bare.hasAttribute('aria-pressed')).toBe(false)
+	} finally {
+		wake.destroy()
+		root.remove()
+	}
+})
+
+it('leaves a bound button whose role is not button without aria-pressed', async () => {
+	const root = render(
+		'<section id="wake-roles"><button type="button" commandfor="wake-roles" command="--wake">Plain</button><div role="listbox" aria-label="Actions"><button type="button" role="option" commandfor="wake-roles" command="--wake">Option</button></div></section>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('section'))
+	const plain = requireValue(root.querySelector('button:not([role])'))
+	const option = requireValue(root.querySelector('button[role="option"]'))
+	const wake = createVeneerWake(host)
+	try {
+		await wake.acquire()
+		expect(wake.active).toBe(true)
+		expect(plain.getAttribute('aria-pressed')).toBe('true')
+		expect(option.hasAttribute('aria-pressed')).toBe(false)
+		await wake.release()
+		expect(plain.getAttribute('aria-pressed')).toBe('false')
+		expect(option.hasAttribute('aria-pressed')).toBe(false)
+		wake.destroy()
+		expect(plain.hasAttribute('aria-pressed')).toBe(false)
+		expect(option.hasAttribute('aria-pressed')).toBe(false)
+	} finally {
+		wake.destroy()
+		root.remove()
+	}
+})
+
+it('dispatches acquire and release as cancelable and change and error as not cancelable', async () => {
+	const host = document.createElement('section')
+	document.body.append(host)
+	const seen = createRecorder<readonly [Event]>()
+	for (const name of Object.values(VENEER_WAKE_EVENTS)) host.addEventListener(name, seen.handler)
+	const wake = createVeneerWake(host)
+	try {
+		await wake.acquire()
+		await wake.release()
+		// A shadowing own property stands in for a secure context that has no wake lock API.
+		Object.defineProperty(navigator, 'wakeLock', { value: undefined, configurable: true })
+		await wake.acquire()
+		const declared = [
+			['acquire', true],
+			['release', true],
+			['change', false],
+			['error', false],
+		] as const
+		for (const [key, cancelable] of declared) {
+			const events = seen.calls.filter(([event]) => event.type === VENEER_WAKE_EVENTS[key])
+			expect(events.length).toBeGreaterThan(0)
+			expect(events.map(([event]) => event.cancelable)).toEqual(events.map(() => cancelable))
+		}
+	} finally {
+		Reflect.deleteProperty(navigator, 'wakeLock')
+		wake.destroy()
+		host.remove()
+	}
+})
+
 it('cancels a pending acquisition through release and ignores a request veto that destroys its controller', async () => {
 	const host = document.createElement('section')
 	document.body.append(host)

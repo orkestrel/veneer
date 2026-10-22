@@ -1,7 +1,8 @@
 import type { ComponentContext } from './types.js'
 import type { VeneerFullscreenInterface, VeneerFullscreenOptions } from './types.js'
-import { bindEventMap, emitEvent } from './helpers.js'
+import { bindEventMap, emitEngineEvent } from './helpers.js'
 import { VENEER_FULLSCREEN_DEFAULTS, VENEER_FULLSCREEN_EVENTS } from './constants.js'
+import { VeneerHold } from './VeneerHold.js'
 
 /** Owns a host's cancelable fullscreen requests and platform notifications. */
 export class VeneerFullscreen implements VeneerFullscreenInterface {
@@ -9,26 +10,28 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 	#context: ComponentContext<VeneerFullscreenInterface>
 	#lifetime = new AbortController()
 	#unbind: () => void
-	// Retains notification history, while active always reads the platform.
+	#hold = new VeneerHold()
+	// Retains the last notified state, a fact neither the DOM nor the platform holds, so a change notifies once per transition; active always reads the platform.
 	#observed: boolean
 	#pending = 0
 
 	/**
 	 * Registers a host and listens for its platform transitions.
-	 * @param element - Fullscreen host.
+	 * @param element - Fullscreen host. Any host element is admitted, because the fullscreen route resolves its host from `commandfor`.
 	 * @param context - Registry ownership for this component kind.
 	 * @param options - Initial lifecycle hooks.
 	 */
 	constructor(
 		element: HTMLElement,
 		context: ComponentContext<VeneerFullscreenInterface>,
-		options: VeneerFullscreenOptions = VENEER_FULLSCREEN_DEFAULTS,
+		options: VeneerFullscreenOptions = {},
 	) {
+		const resolved = { ...VENEER_FULLSCREEN_DEFAULTS, ...options }
 		this.#element = element
 		this.#context = context
 		this.#observed = this.active
 		context.own(this)
-		this.#unbind = bindEventMap(element, VENEER_FULLSCREEN_EVENTS, options.on)
+		this.#unbind = bindEventMap(element, VENEER_FULLSCREEN_EVENTS, resolved.on)
 		const signal = this.#lifetime.signal
 		element.ownerDocument.addEventListener('fullscreenchange', () => this.#change(), { signal })
 		element.ownerDocument.addEventListener('fullscreenerror', (event) => this.#error(event), {
@@ -61,7 +64,10 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 	 */
 	async enter(): Promise<void> {
 		if (this.destroyed || this.active) return
-		if (emitEvent(this.#element, VENEER_FULLSCREEN_EVENTS.enter).defaultPrevented || this.destroyed)
+		if (
+			emitEngineEvent(this.#element, VENEER_FULLSCREEN_EVENTS.enter, null, true).defaultPrevented ||
+			this.destroyed
+		)
 			return
 		this.#pending += 1
 		try {
@@ -70,7 +76,8 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 			this.#change()
 		} catch (error) {
 			// A refused request queues fullscreenerror after rejecting its promise.
-			if (!this.destroyed) emitEvent(this.#element, VENEER_FULLSCREEN_EVENTS.error, { error })
+			if (!this.destroyed)
+				emitEngineEvent(this.#element, VENEER_FULLSCREEN_EVENTS.error, { error }, false)
 		}
 	}
 
@@ -81,13 +88,17 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 	 */
 	async exit(): Promise<void> {
 		if (this.destroyed || !this.active) return
-		if (emitEvent(this.#element, VENEER_FULLSCREEN_EVENTS.exit).defaultPrevented || this.destroyed)
+		if (
+			emitEngineEvent(this.#element, VENEER_FULLSCREEN_EVENTS.exit, null, true).defaultPrevented ||
+			this.destroyed
+		)
 			return
 		try {
 			await this.#element.ownerDocument.exitFullscreen()
 			this.#change()
 		} catch (error) {
-			if (!this.destroyed) emitEvent(this.#element, VENEER_FULLSCREEN_EVENTS.error, { error })
+			if (!this.destroyed)
+				emitEngineEvent(this.#element, VENEER_FULLSCREEN_EVENTS.error, { error }, false)
 		}
 	}
 
@@ -100,19 +111,41 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 		else await this.enter()
 	}
 
-	/** Releases listeners and registry ownership without ending a granted fullscreen session. */
+	/** Releases listeners, the projected `aria-pressed` values, and registry ownership last, without ending a granted fullscreen session. */
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
-		this.#context.release(this)
 		this.#unbind()
+		this.#hold.release()
+		this.#context.release(this)
 	}
 
 	#change(): void {
 		const active = this.active
 		if (this.destroyed || active === this.#observed) return
 		this.#observed = active
-		emitEvent(this.#element, VENEER_FULLSCREEN_EVENTS.change, { active })
+		this.#project(active)
+		emitEngineEvent(this.#element, VENEER_FULLSCREEN_EVENTS.change, { active }, false)
+	}
+
+	// Writes the active state onto each bound button that can wear `aria-pressed`, and holds its authored value for destroy.
+	#project(active: boolean): void {
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		for (const button of this.#element.ownerDocument.querySelectorAll(
+			'button[command="--fullscreen"][commandfor]',
+		)) {
+			// ARIA admits `aria-pressed` on a button only, so a bound button that wears another
+			// role, such as a palette option, keeps its own state.
+			const role = button.getAttribute('role')
+			if (
+				button instanceof realm.HTMLButtonElement &&
+				button.commandForElement === this.#element &&
+				(role === null || role === 'button')
+			) {
+				this.#hold.attributes.acquire(button, 'aria-pressed')
+				button.setAttribute('aria-pressed', String(active))
+			}
+		}
 	}
 
 	#error(event: Event): void {
@@ -127,6 +160,6 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 		)
 			return
 		if (this.#pending > 0) this.#pending -= 1
-		else emitEvent(this.#element, VENEER_FULLSCREEN_EVENTS.error, { error: undefined })
+		else emitEngineEvent(this.#element, VENEER_FULLSCREEN_EVENTS.error, { error: undefined }, false)
 	}
 }

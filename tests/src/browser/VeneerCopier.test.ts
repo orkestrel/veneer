@@ -876,6 +876,41 @@ describe('Copier', () => {
 		}
 	})
 
+	it('dispatches copy as cancelable and result as not cancelable', async () => {
+		const frame = document.createElement('iframe')
+		frame.srcdoc = '<pre>Cancelability</pre>'
+		const loaded = waitForEvent<readonly [Event]>((listener) => {
+			frame.addEventListener('load', listener)
+			return () => frame.removeEventListener('load', listener)
+		}, 'cancelability copy frame loads')
+		document.body.append(frame)
+		await loaded
+		const root = requireValue(frame.contentDocument)
+		const realm = requireValue(root.defaultView)
+		// The harness serves no insecure origin, so this frame alone reports an insecure context.
+		Object.defineProperty(realm, 'isSecureContext', { value: false, configurable: true })
+		const host = requireValue(root.querySelector('pre'))
+		const seen = createRecorder<readonly [Event]>()
+		for (const name of Object.values(VENEER_COPIER_EVENTS))
+			host.addEventListener(name, seen.handler)
+		const copier = createVeneerCopier(host)
+		try {
+			await copier.copy()
+			const declared = [
+				['copy', true],
+				['result', false],
+			] as const
+			for (const [key, cancelable] of declared) {
+				const events = seen.calls.filter(([event]) => event.type === VENEER_COPIER_EVENTS[key])
+				expect(events.length).toBeGreaterThan(0)
+				expect(events.map(([event]) => event.cancelable)).toEqual(events.map(() => cancelable))
+			}
+		} finally {
+			copier.destroy()
+			frame.remove()
+		}
+	})
+
 	it('releases ownership and hooks and stays inert after destroy', async () => {
 		const host = document.createElement('pre')
 		const copies = createRecorder<readonly [VeneerCopierEventMap['copy']]>()

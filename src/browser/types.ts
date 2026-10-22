@@ -2665,9 +2665,9 @@ export interface VeneerCopierInterface extends ComponentInterface {
 
 /** Maps copy notifications to their payloads. */
 export interface VeneerCopierEventMap {
-	/** Carries the text before the write; preventing the event cancels the operation. */
+	/** Carries the text before the write; cancelable, and preventing the event cancels the operation. */
 	readonly copy: ComponentEvent<{ readonly text: string }>
-	/** Carries the attempted text and, only on failure, the platform rejection or the controller's `NotAllowedError`, `NotSupportedError`, or `UnknownError` DOMException. */
+	/** Not cancelable. Carries the attempted text and, only on failure, the platform rejection or the controller's `NotAllowedError`, `NotSupportedError`, or `UnknownError` DOMException. */
 	readonly result: ComponentEvent<{ readonly text: string; readonly error?: DOMException }>
 }
 
@@ -2986,7 +2986,12 @@ export interface VeneerToasterEntry {
 	readonly timer: number | undefined
 }
 
-/** Describes a host's platform fullscreen session. */
+/**
+ * Describes a host's platform fullscreen session.
+ * @remarks
+ * Projects `aria-pressed` onto each `--fullscreen` button bound to the host whose role is absent or
+ * `button`, on every change notification, and returns each button's authored value on destroy.
+ */
 export interface VeneerFullscreenInterface extends ComponentInterface {
 	/** Reports whether this host is the document's fullscreen element. */
 	readonly active: boolean
@@ -3000,13 +3005,13 @@ export interface VeneerFullscreenInterface extends ComponentInterface {
 
 /** Maps fullscreen notifications to their payloads. */
 export interface VeneerFullscreenEventMap {
-	/** Announces an entry request; prevention cancels it. */
+	/** Announces an entry request; cancelable, and prevention cancels it. */
 	readonly enter: ComponentEvent
-	/** Announces an exit request; prevention cancels it. */
+	/** Announces an exit request; cancelable, and prevention cancels it. */
 	readonly exit: ComponentEvent
-	/** Carries the host's active state after a platform change. */
+	/** Not cancelable. Carries the host's active state after a platform change. */
 	readonly change: ComponentEvent<{ readonly active: boolean }>
-	/** Carries the unchanged rejection value, or undefined for an external native error event. */
+	/** Not cancelable. Carries the unchanged rejection value, or undefined for an external native error event. */
 	readonly error: ComponentEvent<{ readonly error: unknown }>
 }
 
@@ -3097,12 +3102,12 @@ export interface VeneerTimeInterface extends ComponentInterface {
 
 /** Maps relative-time notifications to their payloads. */
 export interface VeneerTimeEventMap {
-	/** Carries the signed value and unit written to the host. */
+	/** Not cancelable. Carries the signed value and unit written to the host. */
 	readonly change: ComponentEvent<{
 		readonly value: number
 		readonly unit: Intl.RelativeTimeFormatUnit
 	}>
-	/** Carries a refusal naming the datetime attribute. */
+	/** Not cancelable. Carries a refusal naming the datetime attribute. */
 	readonly error: ComponentEvent<{ readonly error: RangeError }>
 }
 
@@ -3112,7 +3117,13 @@ export interface VeneerTimeOptions {
 	readonly on?: ComponentHooks<VeneerTimeEventMap>
 }
 
-/** Describes a host's screen wake lock and retained intent. */
+/**
+ * Describes a host's screen wake lock and retained intent.
+ * @remarks
+ * Projects `aria-pressed` onto each `--wake` button bound to the host whose role is absent or
+ * `button`, whenever the intent or the sentinel changes, and returns each button's authored value on
+ * destroy.
+ */
 export interface VeneerWakeInterface extends ComponentInterface {
 	/** Reports whether a live sentinel is held. */
 	readonly active: boolean
@@ -3128,13 +3139,13 @@ export interface VeneerWakeInterface extends ComponentInterface {
 
 /** Maps screen wake lock notifications to their payloads. */
 export interface VeneerWakeEventMap {
-	/** Announces an acquisition request; prevention cancels it. */
+	/** Announces an acquisition request; cancelable, and prevention cancels it. */
 	readonly acquire: ComponentEvent
-	/** Announces a held sentinel's release request; prevention keeps it. */
+	/** Announces a held sentinel's release request; cancelable, and prevention keeps it. */
 	readonly release: ComponentEvent
-	/** Carries the sentinel's active state after a platform change. */
+	/** Not cancelable. Carries the sentinel's active state after a platform change. */
 	readonly change: ComponentEvent<{ readonly active: boolean }>
-	/** Carries the unchanged platform rejection value, a `NotAllowedError` DOMException in an insecure context, or a `NotSupportedError` DOMException when a secure context has no wake lock API. */
+	/** Not cancelable. Carries the unchanged platform rejection value, a `NotAllowedError` DOMException in an insecure context, or a `NotSupportedError` DOMException when a secure context has no wake lock API. */
 	readonly error: ComponentEvent<{ readonly error: unknown }>
 }
 

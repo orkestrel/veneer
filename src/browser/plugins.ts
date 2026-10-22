@@ -70,8 +70,6 @@ import {
 	BOOTSTRAP_DROPDOWN_TOGGLE,
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
-	VENEER_FULLSCREEN_EVENTS,
-	VENEER_WAKE_EVENTS,
 	VENEER_DRAG_DEFAULTS,
 	VENEER_PALETTE_DEFAULTS,
 	VENEER_CONFIRM_DEFAULTS,
@@ -737,8 +735,7 @@ export function createVeneerDragPlugin(
 /**
  * Creates the fullscreen plugin without registering components or listeners.
  * @remarks
- * Routes a --fullscreen button through commandForElement, preserves its native command event,
- * and discovers every bound button in the host document after each change.
+ * Routes a --fullscreen button through commandForElement and preserves its native command event.
  * @param options - Initial lifecycle hooks shared by hosts this plugin creates.
  * @returns The frozen fullscreen plugin.
  * @example
@@ -765,28 +762,6 @@ export function createVeneerFullscreenPlugin(
 				},
 			},
 		],
-		clear: {
-			events: [VENEER_FULLSCREEN_EVENTS.change],
-			execute: (event, context) => {
-				const host = event.target
-				if (!isBrowserElement(host)) return
-				const component = context.component(host)
-				if (component === undefined) return
-				for (const button of host.ownerDocument.querySelectorAll(
-					'button[command="--fullscreen"][commandfor]',
-				)) {
-					// ARIA admits `aria-pressed` on a button only, so a bound button that wears another
-					// role, such as a palette option, keeps its own state.
-					const role = button.getAttribute('role')
-					if (
-						isBrowserButton(button) &&
-						button.commandForElement === host &&
-						(role === null || role === 'button')
-					)
-						button.setAttribute('aria-pressed', String(component.active))
-				}
-			},
-		},
 	})
 }
 
@@ -905,21 +880,6 @@ export function createVeneerWakePlugin(
 				},
 			},
 		],
-		clear: {
-			events: [VENEER_WAKE_EVENTS.change, VENEER_WAKE_EVENTS.error],
-			execute: (event, context) => {
-				const host = event.target
-				if (!isBrowserElement(host)) return
-				const component = context.component(host)
-				if (component === undefined) return
-				for (const button of host.ownerDocument.querySelectorAll(
-					'button[command="--wake"][commandfor]',
-				)) {
-					if (isBrowserButton(button) && button.commandForElement === host)
-						button.setAttribute('aria-pressed', String(component.pressed))
-				}
-			},
-		},
 	})
 }
 

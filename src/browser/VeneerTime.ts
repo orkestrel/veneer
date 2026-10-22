@@ -1,6 +1,6 @@
 import type { ComponentContext } from './types.js'
 import type { VeneerTimeInterface, VeneerTimeOptions } from './types.js'
-import { bindEventMap, emitEvent } from './helpers.js'
+import { bindEventMap, emitEngineEvent } from './helpers.js'
 import { VENEER_TIME_DEFAULTS, VENEER_TIME_EVENTS } from './constants.js'
 
 /** Owns a host's relative text, boundary timeout, and visibility lifetime. */
@@ -11,23 +11,25 @@ export class VeneerTime implements VeneerTimeInterface {
 	#unbind: () => void
 	#timeout: number | undefined
 	#revision = 0
+	// Retains the last refused attribute value, so one refusal reports once until the value changes.
 	#invalid: string | undefined
 
 	/**
 	 * Registers a host, binds its hooks, and writes its initial relative text.
-	 * @param element - Time host carrying an ISO datetime attribute.
+	 * @param element - Time host carrying an ISO datetime attribute. The engine runs on any element and reports an unparseable value through `error`.
 	 * @param context - Registry ownership for this component kind.
 	 * @param options - Initial notification hooks.
 	 */
 	constructor(
 		element: HTMLElement,
 		context: ComponentContext<VeneerTimeInterface>,
-		options: VeneerTimeOptions = VENEER_TIME_DEFAULTS,
+		options: VeneerTimeOptions = {},
 	) {
+		const resolved = { ...VENEER_TIME_DEFAULTS, ...options }
 		this.#element = element
 		this.#context = context
 		context.own(this)
-		this.#unbind = bindEventMap(element, VENEER_TIME_EVENTS, options.on)
+		this.#unbind = bindEventMap(element, VENEER_TIME_EVENTS, resolved.on)
 		element.ownerDocument.addEventListener(
 			'visibilitychange',
 			() => {
@@ -64,16 +66,20 @@ export class VeneerTime implements VeneerTimeInterface {
 		if (Number.isNaN(instant.getTime())) {
 			if (this.#invalid !== attribute) {
 				this.#invalid = attribute
-				emitEvent(this.#element, VENEER_TIME_EVENTS.error, {
-					error: new RangeError('The datetime attribute must contain a parseable ISO date-time'),
-				})
+				emitEngineEvent(
+					this.#element,
+					VENEER_TIME_EVENTS.error,
+					{
+						error: new RangeError('The datetime attribute must contain a parseable ISO date-time'),
+					},
+					false,
+				)
 			}
 			return
 		}
 		this.#invalid = undefined
 		const clock = new Date()
 		const difference = instant.getTime() - clock.getTime()
-		const direction = difference < 0 ? -1 : 1
 		const earlier = difference < 0 ? instant : clock
 		const later = difference < 0 ? clock : instant
 		const months =
@@ -81,29 +87,7 @@ export class VeneerTime implements VeneerTimeInterface {
 			later.getMonth() -
 			earlier.getMonth() -
 			Number(later.getDate() < earlier.getDate())
-		let unit: Intl.RelativeTimeFormatUnit = 'second'
-		let value = 0
-		let span = 60000
-		if (months >= 12) {
-			unit = 'year'
-			value = direction * Math.floor(months / 12)
-		} else if (months >= 1) {
-			unit = 'month'
-			value = direction * months
-		} else {
-			for (const [candidate, duration] of [
-				['week', 604800000],
-				['day', 86400000],
-				['hour', 3600000],
-				['minute', 60000],
-			] as const) {
-				if (Math.abs(difference) < duration) continue
-				unit = candidate
-				value = Math.trunc(difference / duration)
-				span = duration
-				break
-			}
-		}
+		const { unit, value, span } = this.#measure(difference, months)
 		const language =
 			this.#element.closest('[lang]')?.getAttribute('lang') ||
 			this.#element.ownerDocument.defaultView?.navigator.language ||
@@ -114,7 +98,7 @@ export class VeneerTime implements VeneerTimeInterface {
 		)
 		if (revision === 1 || this.#element.textContent !== text) {
 			this.#element.textContent = text
-			emitEvent(this.#element, VENEER_TIME_EVENTS.change, { value, unit })
+			emitEngineEvent(this.#element, VENEER_TIME_EVENTS.change, { value, unit }, false)
 		}
 		if (
 			this.destroyed ||
@@ -122,16 +106,58 @@ export class VeneerTime implements VeneerTimeInterface {
 			this.#element.ownerDocument.visibilityState === 'hidden'
 		)
 			return
-		let deadline =
-			unit === 'second'
-				? instant.getTime() + 60000
-				: difference < 0
-					? instant.getTime() + (Math.abs(value) + 1) * span
-					: instant.getTime() - value * span + 1
+		this.#arm(this.#boundary(instant, clock, difference, unit, value, span))
+	}
+
+	/** Removes the timeout and listeners and releases registry ownership last. */
+	destroy(): void {
+		if (this.destroyed) return
+		this.#lifetime.abort()
+		this.#release()
+		this.#unbind()
+		this.#context.release(this)
+	}
+
+	// Picks the largest unit the difference spans, with the signed value and the unit's length in milliseconds.
+	#measure(
+		difference: number,
+		months: number,
+	): { readonly unit: Intl.RelativeTimeFormatUnit; readonly value: number; readonly span: number } {
+		const direction = difference < 0 ? -1 : 1
+		if (months >= 12)
+			return { unit: 'year', value: direction * Math.floor(months / 12), span: 60000 }
+		if (months >= 1) return { unit: 'month', value: direction * months, span: 60000 }
+		for (const [unit, span] of [
+			['week', 604800000],
+			['day', 86400000],
+			['hour', 3600000],
+			['minute', 60000],
+		] as const)
+			if (Math.abs(difference) >= span) return { unit, value: Math.trunc(difference / span), span }
+		return { unit: 'second', value: 0, span: 60000 }
+	}
+
+	// Returns the instant the written text next changes.
+	#boundary(
+		instant: Date,
+		clock: Date,
+		difference: number,
+		unit: Intl.RelativeTimeFormatUnit,
+		value: number,
+		span: number,
+	): number {
 		const midnight = new Date(clock)
 		midnight.setHours(24, 0, 0, 0)
-		if (unit === 'day') deadline = midnight.getTime()
-		if (unit === 'month' || unit === 'year') deadline = Infinity
+		const deadline =
+			unit === 'day'
+				? midnight.getTime()
+				: unit === 'month' || unit === 'year'
+					? Infinity
+					: unit === 'second'
+						? instant.getTime() + 60000
+						: difference < 0
+							? instant.getTime() + (Math.abs(value) + 1) * span
+							: instant.getTime() - value * span + 1
 		// Calendar units change at local day boundaries, including short months and leap days.
 		while (midnight.getTime() < deadline) {
 			const before = instant < midnight ? instant : midnight
@@ -142,22 +168,11 @@ export class VeneerTime implements VeneerTimeInterface {
 				before.getMonth() -
 				Number(after.getDate() < before.getDate())
 			const next = unit === 'year' ? Math.floor(count / 12) : count
-			if (unit === 'month' || unit === 'year' ? next !== Math.abs(value) : count >= 1) {
-				deadline = midnight.getTime()
-				break
-			}
+			if (unit === 'month' || unit === 'year' ? next !== Math.abs(value) : count >= 1)
+				return midnight.getTime()
 			midnight.setDate(midnight.getDate() + 1)
 		}
-		this.#arm(deadline)
-	}
-
-	/** Releases the timeout, listeners, and registry ownership. */
-	destroy(): void {
-		if (this.destroyed) return
-		this.#lifetime.abort()
-		this.#release()
-		this.#context.release(this)
-		this.#unbind()
+		return deadline
 	}
 
 	#release(): void {

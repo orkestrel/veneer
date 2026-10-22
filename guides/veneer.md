@@ -2026,24 +2026,29 @@ checklist; `HOST_ID` names that checklist's element ID.
 A page can call `createVeneerWake(host)` for its own controls. The controller requests
 `navigator.wakeLock.request('screen')` and retains the returned `WakeLockSentinel` object.
 Its `active` property reads the held sentinel; its `pressed` property retains intent after a
-platform release. Every bound button with `command="--wake"` reflects intent through
-`aria-pressed`, and a button bound to the same host by another command keeps its own
-`aria-pressed` value, as the
-`writes pressed intent only onto --wake buttons on a host that other commands target` case pins.
-The plugin finds buttons in the host document after a change, including buttons inserted after
-acquisition, as the
+platform release. The controller accepts any host element, because the route resolves the host
+from `commandfor`. Every bound button with `command="--wake"` whose role is absent or `button`
+reflects intent through `aria-pressed`. A button bound to the same host by another command keeps
+its own `aria-pressed` value, as the
+`writes pressed intent only onto --wake buttons on a host that other commands target` case pins,
+and a bound button that wears another role, such as `option`, keeps its own attribute, as the
+`leaves a bound button whose role is not button without aria-pressed` case pins. The controller
+finds buttons in the host document each time intent or the sentinel changes, including buttons
+inserted after acquisition, as the
 `projects retained intent onto a button inserted after acquisition when the platform releases the sentinel`
-case pins. The controller also writes intent when a request starts, fails, is canceled while
-pending, or is destroyed.
+case pins. It writes intent when a request starts, fails, is canceled while pending, or the
+platform releases the sentinel. `destroy()` returns each button's authored `aria-pressed` value,
+or removes the attribute when none was authored, as the
+`returns an authored aria-pressed to each bound button when destroyed` case pins.
 
 The controller publishes the following events.
 
-| Event             | Detail            | Behavior                                                                                                                                                                                       |
-| ----------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `acquire.vn.wake` | None              | Fires before a request. Prevention leaves the intent and lock unchanged.                                                                                                                       |
-| `release.vn.wake` | None              | Fires before releasing a held sentinel. Prevention keeps the lock and intent.                                                                                                                  |
-| `change.vn.wake`  | `active: boolean` | Reports acquisition or the sentinel's release event, including an external release.                                                                                                            |
-| `error.vn.wake`   | `error: unknown`  | Carries the platform rejection unchanged, the controller's `NotAllowedError` in an insecure context, or its `NotSupportedError` when a secure context has no wake lock API, and clears intent. |
+| Event             | Detail            | Behavior                                                                                                                                                                                                       |
+| ----------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `acquire.vn.wake` | None              | Fires before a request. Cancelable; prevention leaves the intent and lock unchanged.                                                                                                                           |
+| `release.vn.wake` | None              | Fires before releasing a held sentinel. Cancelable; prevention keeps the lock and intent.                                                                                                                      |
+| `change.vn.wake`  | `active: boolean` | Reports acquisition or the sentinel's release event, including an external release. Not cancelable.                                                                                                            |
+| `error.vn.wake`   | `error: unknown`  | Carries the platform rejection unchanged, the controller's `NotAllowedError` in an insecure context, or its `NotSupportedError` when a secure context has no wake lock API, and clears intent. Not cancelable. |
 
 Acquisition requires a secure context and the `screen-wake-lock` permissions-policy permission.
 The controller reads the `isSecureContext` property of the host's window first. In an insecure
@@ -2202,7 +2207,8 @@ places `column-sort-selected`.
 
 Compose `createVeneerTimePlugin()` to write relative text on `<time datetime="INSTANT" data-vn-time>`
 hosts at boot. `INSTANT` is an ISO date-time that the `Date` constructor parses. Other `time`
-elements retain their authored text. Call `createVeneerTime(host)` for a page-owned controller.
+elements retain their authored text. Call `createVeneerTime(host)` for a page-owned controller; it
+runs on any element and reports an unparseable value through `error`.
 
 The controller writes only text content. It leaves `datetime`, `title`, and other attributes
 unchanged. Absolute date formatting stays with the page or the table host at draw time.
@@ -2224,10 +2230,10 @@ Call `write()` after changing `datetime`; it re-reads the attribute and replaces
 
 The host emits these bubbling notifications.
 
-| Event            | Detail              | Behavior                                                                                                   |
-| ---------------- | ------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `change.vn.time` | `value`, `unit`     | Reports the boot write and each changed string. An unchanged later write emits nothing.                    |
-| `error.vn.time`  | `error: RangeError` | Names a missing or unparseable `datetime` attribute. The host keeps its authored text and arms no timeout. |
+| Event            | Detail              | Behavior                                                                                                                   |
+| ---------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `change.vn.time` | `value`, `unit`     | Reports the boot write and each changed string. An unchanged later write emits nothing. Not cancelable.                    |
+| `error.vn.time`  | `error: RangeError` | Names a missing or unparseable `datetime` attribute. The host keeps its authored text and arms no timeout. Not cancelable. |
 
 An invalid attribute emits a refusal for that value. The plugin retains ownership so `write()`
 can recover after the author repairs the attribute. Teardown suppresses later writes and re-arming
@@ -2467,16 +2473,18 @@ a read-only and a disabled input that Clear leaves unchanged. The
 
 ### Copy lifecycle
 
-| Event              | Detail                               | Behavior                                                                                                                                                                                                                                                                                                                                                                       |
-| ------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `copy.vn.copier`   | `text`                               | Fires on the host before the write. Preventing it leaves the clipboard unchanged and emits no result.                                                                                                                                                                                                                                                                          |
-| `result.vn.copier` | `text`, with `error` only on failure | Fires on the host after the write settles. A failure carries a `DOMException`: the platform's rejection; after selection copying fails, a `NotAllowedError` in an insecure context or a `NotSupportedError` when a secure context has no clipboard API; or an `UnknownError` that wraps any other rejection value. The copy promise resolves without throwing into the router. |
+| Event              | Detail                               | Behavior                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------ | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `copy.vn.copier`   | `text`                               | Fires on the host before the write. Cancelable; preventing it leaves the clipboard unchanged and emits no result.                                                                                                                                                                                                                                                                              |
+| `result.vn.copier` | `text`, with `error` only on failure | Fires on the host after the write settles. Not cancelable. A failure carries a `DOMException`: the platform's rejection; after selection copying fails, a `NotAllowedError` in an insecure context or a `NotSupportedError` when a secure context has no clipboard API; or an `UnknownError` that wraps any other rejection value. The copy promise resolves without throwing into the router. |
 
 The asynchronous write needs a secure context and user activation or the `clipboard-write` permission. When selection copying doesn't succeed, the result carries a `NotAllowedError` exception with the message “The clipboard needs a secure context” in an insecure context, and a `NotSupportedError` exception with the message “This browser does not support the clipboard API” when a secure context has no clipboard API. When the clipboard API exists in a secure context, the copier tries its asynchronous `writeText` method first. In an insecure context, when the API is absent, or when the write rejects, the copier tries the selection path through `execCommand('copy')` while transient activation remains, because that path doesn't require a secure context.
 The selection path inserts its temporary text area directly after the host, so it copies inside an active focus trap that contains the host. When the text area can't take focus, or a page `copy` listener cancels the event, the selection path fails, and the result carries the error that sent the copier to that path. After transient activation expires, a rejected write reports that rejection and leaves the document and its focus unchanged.
 The page owns read-back and its separate permission requirements.
-Destroying a controller releases its registry entry and hooks and suppresses pending result
-notifications; a write already handed to the platform cannot be recalled.
+The controller accepts any host element, because the route resolves the host from `commandfor`.
+Destroying a controller suppresses pending result notifications, removes its hooks, restores every
+button's resting label and paint and every output's role, and releases its registry entry last; a
+write already handed to the platform cannot be recalled.
 
 The [module proofs](../tests/src/browser/VeneerCopier.test.ts) read copied text by a real paste,
 cover value whitespace, trimmed text, empty text, prevention, teardown, and a real permission
@@ -2516,20 +2524,27 @@ The plugin routes the click through the platform's `commandForElement`. The nati
 event still reaches the host's listeners; another command acquires no controller.
 `createVeneerFullscreen(host)` exposes `enter()`, `exit()`, `toggle()`, and the platform-derived
 `active` property. Entry requests `navigationUI: 'hide'`. Exit only acts while that host is
-the document's fullscreen element. At each change, the plugin discovers every button with
-`command="--fullscreen"` that is bound to the host in its document and updates `aria-pressed`,
-including buttons added after entry. A button bound to the same host by another command keeps
-its own `aria-pressed` value, as the `writes active state only onto --fullscreen buttons` case
-pins.
+the document's fullscreen element. The controller accepts any host element, because the route
+resolves the host from `commandfor`. At each change, the controller discovers every button with
+`command="--fullscreen"` that is bound to the host in its document, whose role is absent or
+`button`, and updates `aria-pressed`, including buttons added after entry and with no plugin
+listed in a scope, as the
+`projects aria-pressed onto bound buttons on change when no scope lists the plugin` case pins. A
+button bound to the same host by another command keeps its own `aria-pressed` value, as the
+`writes active state only onto --fullscreen buttons` case pins, and a bound button that wears
+another role keeps its own attribute, as the
+`leaves a bound button whose role is not button without aria-pressed` case pins. `destroy()`
+returns each button's authored `aria-pressed` value, or removes the attribute when none was
+authored, as the `returns an authored aria-pressed to each bound button when destroyed` case pins.
 
 The host receives these notifications.
 
-| Event                  | Detail           | Behavior                                                                                           |
-| ---------------------- | ---------------- | -------------------------------------------------------------------------------------------------- |
-| `enter.vn.fullscreen`  | None             | Fires before the request. Prevention cancels entry.                                                |
-| `exit.vn.fullscreen`   | None             | Fires before exit. Prevention keeps the session.                                                   |
-| `change.vn.fullscreen` | `active`         | Reports entry or departure, including a platform exit.                                             |
-| `error.vn.fullscreen`  | `error: unknown` | Carries the unchanged promise rejection value. An external native error event carries `undefined`. |
+| Event                  | Detail           | Behavior                                                                                                           |
+| ---------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `enter.vn.fullscreen`  | None             | Fires before the request. Cancelable; prevention cancels entry.                                                    |
+| `exit.vn.fullscreen`   | None             | Fires before exit. Cancelable; prevention keeps the session.                                                       |
+| `change.vn.fullscreen` | `active`         | Reports entry or departure, including a platform exit. Not cancelable.                                             |
+| `error.vn.fullscreen`  | `error: unknown` | Carries the unchanged promise rejection value. An external native error event carries `undefined`. Not cancelable. |
 
 The `enter()` and `exit()` methods settle after the host's change notification, so a caller that
 awaits them reads the button's `aria-pressed` current, as the `emits its change before enter and exit settle when the platform resolves ahead of fullscreenchange` case proves.

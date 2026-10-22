@@ -5,7 +5,7 @@ import {
 	bindEventMap,
 	buildButtonLabel,
 	describeCopyResult,
-	emitEvent,
+	emitEngineEvent,
 	holdWidth,
 	inferCopierPaint,
 } from './helpers.js'
@@ -34,20 +34,20 @@ export class VeneerCopier implements VeneerCopierInterface {
 
 	/**
 	 * Registers a text host and binds its initial hooks.
-	 * @param element - Host whose value or trimmed text is copied.
+	 * @param element - Host whose value or trimmed text is copied. Any host element is admitted, because the copy route resolves its host from `commandfor`.
 	 * @param context - Registry ownership for this component kind.
-	 * @param options - Initial lifecycle hooks.
+	 * @param options - Success wording, feedback duration, and initial lifecycle hooks.
 	 */
 	constructor(
 		element: HTMLElement,
 		context: ComponentContext<VeneerCopierInterface>,
-		options: VeneerCopierOptions = VENEER_COPIER_DEFAULTS,
+		options: VeneerCopierOptions = {},
 	) {
 		this.#element = element
 		this.#context = context
-		this.#options = options
+		this.#options = Object.freeze({ ...VENEER_COPIER_DEFAULTS, ...options })
 		context.own(this)
-		this.#unbind = bindEventMap(element, VENEER_COPIER_EVENTS, options.on)
+		this.#unbind = bindEventMap(element, VENEER_COPIER_EVENTS, this.#options.on)
 	}
 
 	/** Returns a fresh snapshot of error feedback outputs and their restoration owners. Empty before error feedback and after cleanup; the parent owns the live values and releases them when feedback clears or the parent is destroyed. */
@@ -90,7 +90,10 @@ export class VeneerCopier implements VeneerCopierInterface {
 			element instanceof realm.HTMLInputElement || element instanceof realm.HTMLTextAreaElement
 				? element.value
 				: element.textContent.trim()
-		if (emitEvent(element, VENEER_COPIER_EVENTS.copy, { text }).defaultPrevented || this.destroyed)
+		if (
+			emitEngineEvent(element, VENEER_COPIER_EVENTS.copy, { text }, true).defaultPrevented ||
+			this.destroyed
+		)
 			return
 		const revision = ++this.#revision
 		const buttons = trigger
@@ -208,7 +211,12 @@ export class VeneerCopier implements VeneerCopierInterface {
 			}
 		} finally {
 			if (!this.destroyed)
-				emitEvent(this.#element, VENEER_COPIER_EVENTS.result, { text, ...(error ? { error } : {}) })
+				emitEngineEvent(
+					this.#element,
+					VENEER_COPIER_EVENTS.result,
+					{ text, ...(error ? { error } : {}) },
+					false,
+				)
 		}
 	}
 
@@ -230,7 +238,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 		textarea.tabIndex = -1
 		textarea.style.cssText = 'position:fixed;left:-10000px;top:0'
 		const listener = new realm.AbortController()
-		let canceled = false
+		const canceled: boolean[] = []
 		try {
 			this.#element.after(textarea)
 			textarea.select()
@@ -238,11 +246,11 @@ export class VeneerCopier implements VeneerCopierInterface {
 			realm.addEventListener(
 				'copy',
 				(event) => {
-					canceled = event.defaultPrevented
+					canceled.push(event.defaultPrevented)
 				},
 				{ once: true, signal: listener.signal },
 			)
-			return document.execCommand('copy') && !canceled
+			return document.execCommand('copy') && !canceled.includes(true)
 		} finally {
 			listener.abort()
 			textarea.remove()
@@ -254,15 +262,15 @@ export class VeneerCopier implements VeneerCopierInterface {
 		}
 	}
 
-	/** Restores every button's resting label and paint, releases hooks and registry ownership, and suppresses pending result notifications. */
+	/** Suppresses pending result notifications, removes hooks, restores every button's resting label and paint and every output's role, and releases registry ownership last. */
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
+		this.#unbind()
 		for (const button of [...this.#hooks.keys()]) this.#rest(button)
 		for (const hold of this.#alerts.values()) hold.release()
 		this.#alerts.clear()
 		this.#context.release(this)
-		this.#unbind()
 	}
 
 	// Returns a button to its resting label, paint, and attributes.

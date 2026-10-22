@@ -220,6 +220,32 @@ it('reads visibility support and proves release and re-arm through public lifecy
 	}
 })
 
+it('dispatches change and error as not cancelable', () => {
+	const valid = document.createElement('time')
+	valid.dateTime = new Date(Date.now() - 210000).toISOString()
+	const invalid = document.createElement('time')
+	invalid.dateTime = 'not a date'
+	const seen = createRecorder<readonly [Event]>()
+	for (const host of [valid, invalid])
+		for (const name of Object.values(VENEER_TIME_EVENTS)) host.addEventListener(name, seen.handler)
+	const first = createVeneerTime(valid)
+	const second = createVeneerTime(invalid)
+	try {
+		const declared = [
+			['change', false],
+			['error', false],
+		] as const
+		for (const [key, cancelable] of declared) {
+			const events = seen.calls.filter(([event]) => event.type === VENEER_TIME_EVENTS[key])
+			expect(events.length).toBeGreaterThan(0)
+			expect(events.map(([event]) => event.cancelable)).toEqual(events.map(() => cancelable))
+		}
+	} finally {
+		first.destroy()
+		second.destroy()
+	}
+})
+
 it('suppresses re-arming when a change listener destroys the controller', () => {
 	const host = document.createElement('time')
 	host.dateTime = new Date().toISOString()
