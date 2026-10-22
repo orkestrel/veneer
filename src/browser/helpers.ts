@@ -2369,6 +2369,19 @@ export function readListboxAnatomy(element: HTMLElement): VeneerListboxAnatomy {
 }
 
 /**
+ * Reports whether a validated listbox anatomy uses a popover frame.
+ * @param anatomy - Validated parts returned by `readListboxAnatomy`.
+ * @returns True if the frame declares a popover; false for an in-flow frame.
+ * @remarks
+ * The anatomy reader validates the manual popover value case-insensitively. Engines use this predicate only to require or refuse popover presentation.
+ * @example
+ * supportsListboxPopover(readListboxAnatomy(host))
+ */
+export function supportsListboxPopover(anatomy: VeneerListboxAnatomy): boolean {
+	return anatomy.frame.hasAttribute('popover')
+}
+
+/**
  * Describes a filter result as the default polite status sentence.
  * @param count - Number of visible enabled options.
  * @param query - Typed query.

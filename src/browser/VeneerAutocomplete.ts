@@ -8,7 +8,13 @@ import type {
 } from './types.js'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { VENEER_AUTOCOMPLETE_EVENTS } from './constants.js'
-import { bindEventMap, emitEngineEvent, readListboxAnatomy, readListboxOption } from './helpers.js'
+import {
+	bindEventMap,
+	emitEngineEvent,
+	readListboxAnatomy,
+	readListboxOption,
+	supportsListboxPopover,
+} from './helpers.js'
 import { VeneerListbox } from './VeneerListbox.js'
 
 /** Owns a free-text field's suggestion popup, its cancelable commit, and the value write a form binding reads. */
@@ -39,7 +45,7 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 				'The autocomplete host requires data-vn-autocomplete',
 			)
 		const anatomy = readListboxAnatomy(element)
-		if (anatomy.frame.getAttribute('popover')?.toLowerCase() !== 'manual')
+		if (!supportsListboxPopover(anatomy))
 			throw new VeneerError(
 				'LISTBOX_ANATOMY',
 				'The autocomplete listbox requires a popover="manual" frame',
@@ -100,6 +106,8 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 	/**
 	 * Opens the popup over the matches of the input's text.
 	 * @returns True if the popup opened; false when it already shows or nothing would show.
+	 * @remarks
+	 * Opens on request, including blank text; the nonblank show gate applies to typing and its remote response.
 	 */
 	show(): boolean {
 		if (this.destroyed || this.#busy || !this.#listbox) return false

@@ -127,6 +127,7 @@ import {
 	computeMatch,
 	readListboxOption,
 	readListboxAnatomy,
+	supportsListboxPopover,
 	describeListboxCount,
 } from '@src/browser'
 import { describe, expect, expectTypeOf, it } from 'vitest'
@@ -3202,6 +3203,19 @@ describe('listbox leaves', () => {
 			)
 		} finally {
 			fixture.root.remove()
+			inflow.root.remove()
+		}
+	})
+
+	it('distinguishes a validated manual popover from an in-flow listbox frame', () => {
+		const popup = renderListboxFixture()
+		const inflow = renderListboxFixture({ popup: false })
+		try {
+			popup.frame.setAttribute('popover', 'MANUAL')
+			expect(supportsListboxPopover(readListboxAnatomy(popup.host))).toBe(true)
+			expect(supportsListboxPopover(readListboxAnatomy(inflow.host))).toBe(false)
+		} finally {
+			popup.root.remove()
 			inflow.root.remove()
 		}
 	})

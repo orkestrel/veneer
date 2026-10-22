@@ -518,6 +518,7 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `computeMatch`                   | function  | Matches every whitespace-separated query token as a folded substring of the text, in any order.                                                                              |
 | `readListboxOption`              | function  | Reads one option's value and label from its markers or its text.                                                                                                             |
 | `readListboxAnatomy`             | function  | Reads and validates the host, input, frame, listbox, and empty row of one listbox field.                                                                                     |
+| `supportsListboxPopover`         | function  | Reports whether a validated listbox anatomy uses a popover frame.                                                                                                            |
 | `describeListboxCount`           | function  | Describes a filter result as the default polite status sentence.                                                                                                             |
 | `VeneerAutocomplete`             | class     | Owns a free-text field's suggestion popup, its cancelable commit, and the value write a form binding reads.                                                                  |
 | `VeneerAutocompleteInterface`    | interface | Describes a free-text field whose suggestions show in a popup listbox.                                                                                                       |
@@ -3186,8 +3187,10 @@ Construct it directly only to build another listbox kind; `createVeneerAutocompl
 you. It takes the `VeneerListboxAnatomy` that `readListboxAnatomy(host)` reads: the host, its one text,
 search, email, url, or tel input, its one `[role="listbox"]` element, the frame, and an optional
 `[data-vn-empty]` row that sits in the frame beside the listbox. The frame is the listbox's closest
-`popover="manual"` ancestor-or-self inside the host; without a popover, the frame is the listbox's
-parent and the list stays in flow. A missing or doubled input or listbox, an input without
+`popover="manual"` ancestor-or-self inside the host, with the value compared case-insensitively;
+without a popover, the frame is the listbox's parent and the list stays in flow.
+`readListboxAnatomy` owns this shared contract; each composing engine adds its presentation
+requirement through `supportsListboxPopover(anatomy)`. A missing or doubled input or listbox, an input without
 `autocomplete="off"`, a popover other than `popover="manual"`, a listbox inside an `.input-group`,
 a frame that holds the input, and an empty row inside the listbox each throw `LISTBOX_ANATOMY`, as
 the `reads listbox anatomy and refuses a missing or doubled input, listbox, frame, or empty row with LISTBOX_ANATOMY`
@@ -3256,9 +3259,16 @@ so a form binding's document listener reads the keystroke before the filter writ
 `@orkestrel/form` binding repaints its stored values when an attribute it observes changes, so a
 filter that ran first would erase the character the person typed last; the
 `writes the value through insertReplacementText input and change events the form binding reads`
-case pins the order. With `automatic`, the first visible enabled option stays active after every
-filter; otherwise typing clears the active option. The `show` handler decides whether typed text
-shows the list, and a list with no visible option and no empty row never shows. The engine writes
+case pins the order. With `automatic`, a typed filter or an explicit `filter` or `expand` request
+activates the first visible enabled option; otherwise typing clears the active option. A mutation
+refresh keeps the active option while it remains a candidate and clears it when it is removed or
+no longer matches, as the
+`keeps the active option through a mutation refresh while it remains a candidate` case pins.
+This revalidation also runs while collapsed and clears a disabled candidate without opening the
+list or choosing a replacement.
+The `show` handler gates typing and its remote response. `expand()` and a composing engine's
+`show()` open on request, independently of that gate. A list with no visible option, empty row,
+or loading row never shows. The engine writes
 one polite sentence into an owned visually hidden `output` appended to the host
 `VENEER_LISTBOX_SETTLE` milliseconds after the last filter; supply `describe` to word it, and the default
 `describeListboxCount` reads `No results`, `1 result`, or `N results` and nothing for a blank query.
@@ -3327,6 +3337,8 @@ session's correspondents:
 ```
 
 Typing opens the popup over the matches of nonblank text and closes it when nothing matches.
+An explicit `show()` request opens the matches even when the typed text is blank, as the
+`opens on show() with blank typed text while typing alone keeps the popup closed` case pins.
 ArrowDown opens every match of the current text with the first active, and Alt+ArrowDown opens with
 none active. No option is active until the person moves to one, so Enter with nothing active closes
 the popup and submits a surrounding form as before. A commit dispatches the cancelable
@@ -3588,6 +3600,7 @@ focus the field. The engine replaces nothing the person typed. `clear()` empties
 the empty-value option or none, and clears the refusal. The
 `commits an exact folded match on blur, clears on blank, and keeps a mismatch with its custom validity`,
 `refuses a native submit through the mismatch's validity and the form binding focuses the field`,
+`refuses non-matching text on Enter with no active option and keeps the committed value`,
 and `clears the committed value and validity through clear` cases pin the rule.
 
 The engine rereads the select after a mutation of its options, their labels, `disabled`, or
@@ -3627,7 +3640,9 @@ those proofs don't establish.
 
 Use `createVeneerTagger` on a `data-vn-tags` host or compose `createVeneerTaggerPlugin` to boot it. Supply one
 native `select multiple`, an empty `ul[data-vn-tokens]`, a text input with `autocomplete="off"`,
-and an authored listbox in a `popover="manual"` frame outside any input group. Put the list and
+and an authored listbox in a `popover="manual"` frame outside any input group. The shared anatomy
+reader accepts the popover value case-insensitively, as the
+`accepts popover="MANUAL" through the shared listbox anatomy contract` case pins. Put the list and
 input inside a `form-control tags` wrapper and give the input `tags-input`. The native select
 carries the name, labels, required constraint, and help references. The engine makes it visually
 hidden with `tabindex="-1"` and `aria-hidden="true"`, redirects focus to the input, and restores

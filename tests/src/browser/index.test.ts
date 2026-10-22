@@ -136,6 +136,7 @@ describe('src browser entry', () => {
 				'computeMatch',
 				'readListboxOption',
 				'readListboxAnatomy',
+				'supportsListboxPopover',
 				'describeListboxCount',
 				'VENEER_INTAKE_EVENTS',
 				'VENEER_INTAKE_MIME',

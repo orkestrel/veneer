@@ -14,6 +14,23 @@ afterAll(() => {
 })
 
 describe('Tags', () => {
+	it('accepts popover="MANUAL" through the shared listbox anatomy contract', () => {
+		const fixture = renderTagsFixture()
+		fixture.frame.setAttribute('popover', 'MANUAL')
+		try {
+			const tagger = entry.createVeneerTagger(fixture.host)
+			try {
+				expect(tagger.show()).toBe(true)
+				expect(fixture.frame.matches(':popover-open')).toBe(true)
+				expect(tagger.choices?.frame).toBe(fixture.frame)
+			} finally {
+				tagger.destroy()
+			}
+		} finally {
+			fixture.root.remove()
+		}
+	})
+
 	it('exposes its live choices and clears them after parent cleanup', () => {
 		const fixture = renderTagsFixture()
 		const tagger = entry.createVeneerTagger(fixture.host)

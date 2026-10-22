@@ -18,6 +18,7 @@ import {
 	readListboxAnatomy,
 	readListboxOption,
 	restoreEngineProperties,
+	supportsListboxPopover,
 } from './helpers.js'
 import { VeneerListbox } from './VeneerListbox.js'
 
@@ -86,7 +87,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				'Tags require a host that has a parent for the status output',
 			)
 		if (
-			anatomy.frame.getAttribute('popover') !== 'manual' ||
+			!supportsListboxPopover(anatomy) ||
 			anatomy.frame.closest('.input-group') !== null ||
 			anatomy.frame.contains(control) ||
 			anatomy.frame.contains(tokens)
@@ -224,10 +225,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			const labels = Array.from(control.labels)
 			for (const label of labels) {
 				if (label.id) continue
-				let id = ''
-				do id = `vn-tags-label-${++VeneerTagger.#serial}`
-				while (document.getElementById(id))
-				this.#set(label, 'id', id)
+				this.#set(label, 'id', this.#identify())
 			}
 			if (labels.length) this.#set(input, 'aria-labelledby', labels.map(({ id }) => id).join(' '))
 			this.refresh()
@@ -414,6 +412,13 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		)
 	}
 
+	#identify(): string {
+		for (;;) {
+			const id = `vn-tags-label-${++VeneerTagger.#serial}`
+			if (this.#element.ownerDocument.getElementById(id) === null) return id
+		}
+	}
+
 	#set(element: HTMLElement, name: string, value: string | null): void {
 		if (element.getAttribute(name) !== value)
 			this.#projections = projectEngineProperty(
@@ -434,9 +439,8 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			this.#chips.delete(option)
 		}
 		for (const [index, option] of selected.entries()) {
-			let chip = this.#chips.get(option)
-			if (!chip) {
-				chip = this.#element.ownerDocument.createElement('li')
+			const chip = this.#chips.get(option) ?? this.#element.ownerDocument.createElement('li')
+			if (!this.#chips.has(option)) {
 				chip.className = CLASS_NAMES.veneer.components.chip.base
 				const label = this.#element.ownerDocument.createElement('span')
 				const button = this.#element.ownerDocument.createElement('button')

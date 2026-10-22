@@ -3408,7 +3408,7 @@ export interface EngineProjection {
  * Carries the validated parts of one input-driven listbox.
  *
  * @remarks
- * `readListboxAnatomy` reads it from a marked host. The frame is the listbox's closest `[popover]` ancestor-or-self inside the host, which must be `popover="manual"`; without one the frame is the listbox's parent, an in-flow list.
+ * `readListboxAnatomy` is the shared anatomy contract. The frame is the listbox's closest `[popover]` ancestor-or-self inside the host, which must be `popover="manual"`, compared case-insensitively; without one the frame is the listbox's parent, an in-flow list. Each composing engine adds its presentation requirement through `supportsListboxPopover`.
  *
  * @example
  * ```ts
@@ -3525,6 +3525,9 @@ export type VeneerListboxDescribeHandler = (count: number, query: string) => str
 /**
  * Decides whether typed text shows the list, given the enabled match count and the query.
  *
+ * @remarks
+ * Explicit opening requests ignore this gate.
+ *
  * @example
  * ```ts
  * const show: VeneerListboxShowHandler = (count, query) => query.trim() !== ''
@@ -3536,7 +3539,7 @@ export type VeneerListboxShowHandler = (count: number, query: string) => boolean
  * Configures the shared listbox engine.
  *
  * @remarks
- * `automatic` keeps the first visible enabled option active after every filter. `describe` words the status sentence. `show` decides whether typed text shows the list; a list with no visible option and no empty row never shows. `select` receives every commit request; the engine writes nothing on its own commit.
+ * `automatic` activates the first visible enabled option after a typed filter or an explicit filter or expand request; a mutation refresh keeps the active option while it remains a candidate. `describe` words the status sentence. `show` gates typed text and its remote response, while `expand` and a composing engine's `show()` open on request; a list with no visible option, empty row, or loading row never shows. `select` receives every commit request; the engine writes nothing on its own commit.
  *
  * @example
  * ```ts
@@ -3546,11 +3549,11 @@ export type VeneerListboxShowHandler = (count: number, query: string) => boolean
 export interface VeneerListboxOptions {
 	/** Receives debounced remote queries when the host declares `data-vn-filter="none"`; complete a response by clearing the host's `aria-busy`. */
 	readonly query?: (query: VeneerListboxQuery) => void
-	/** If `true`, the first visible enabled option stays active after every filter; if `false`, no option is active until the person moves to one. Default: false. */
+	/** If `true`, a typed filter or explicit filter or expand request activates the first visible enabled option; if `false`, typing clears the active option. A mutation refresh preserves an active option that remains a candidate. Default: false. */
 	readonly automatic?: boolean
 	/** Supplies the status sentence. Default: `describeListboxCount`. */
 	readonly describe?: VeneerListboxDescribeHandler
-	/** Decides whether typed text shows the list. Default: typed text always shows it. */
+	/** Gates typed text and its remote response; explicit opening requests ignore this gate. Default: typed text always shows it. */
 	readonly show?: VeneerListboxShowHandler
 	/** Receives every commit request. */
 	readonly select: VeneerListboxSelectHandler
@@ -3604,6 +3607,8 @@ export interface VeneerListboxInterface extends ComponentInterface {
 	/**
 	 * Filters by the input's text and shows the list.
 	 * @returns True if the list became shown; false when it already shows, the input is unavailable, or nothing would show.
+	 * @remarks
+	 * Opens on request, independently of the typed-text show gate.
 	 */
 	expand(): boolean
 	/**
@@ -3661,6 +3666,8 @@ export interface VeneerAutocompleteInterface extends ComponentInterface {
 	/**
 	 * Opens the popup over the matches of the input's text.
 	 * @returns True if the popup opened; false when it already shows or nothing would show.
+	 * @remarks
+	 * Opens on request, including blank text; the nonblank show gate applies to typing and its remote response.
 	 */
 	show(): boolean
 	/**
@@ -3774,7 +3781,7 @@ export interface VeneerPaletteOptions {
  * Describes a searchable select: a text field over a borrowed native select whose options show in a popup listbox.
  *
  * @remarks
- * The select stays the form control: a commit writes an option's value into it and dispatches its `input` and `change` events. Text that matches no option is kept as typed and refused through custom validity when the field loses focus.
+ * The select stays the form control: a commit writes an option's value into it and dispatches its `input` and `change` events. Text that matches no option is kept as typed and refused through custom validity on Enter with no active option and when the field loses focus.
  *
  * @example
  * ```ts

@@ -24,6 +24,7 @@ import {
 	readListboxAnatomy,
 	readListboxOption,
 	restoreEngineProperties,
+	supportsListboxPopover,
 } from './helpers.js'
 import { isBrowserElement } from './validators.js'
 import { BootstrapModal } from './bootstrap/BootstrapModal.js'
@@ -76,7 +77,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		if (!element.hasAttribute(ATTRIBUTE_NAMES.veneer.palette.host))
 			throw new VeneerError('LISTBOX_ANATOMY', 'The palette host requires data-vn-palette')
 		const anatomy = readListboxAnatomy(element)
-		if (anatomy.frame.hasAttribute('popover'))
+		if (supportsListboxPopover(anatomy))
 			throw new VeneerError('LISTBOX_ANATOMY', 'The palette list stays in flow without a popover')
 		const key = options.key?.toLowerCase()
 		if (key !== undefined && !/^[\p{L}\p{N}]$/u.test(key))

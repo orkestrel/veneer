@@ -14,6 +14,7 @@ import {
 	isVisible,
 	projectEngineProperty,
 	restoreEngineProperties,
+	supportsListboxPopover,
 } from './helpers.js'
 import { isBrowserElement } from './validators.js'
 
@@ -154,6 +155,8 @@ export class VeneerListbox implements VeneerListboxInterface {
 	/**
 	 * Filters by the input's text and shows the list.
 	 * @returns True if the list became shown; false when it already shows, the input is unavailable, or nothing would show.
+	 * @remarks
+	 * Opens on request, independently of the typed-text show gate.
 	 */
 	expand(): boolean {
 		if (this.destroyed || this.#expanded || !this.#available()) return false
@@ -270,10 +273,6 @@ export class VeneerListbox implements VeneerListboxInterface {
 		)
 	}
 
-	#popup(): boolean {
-		return this.#anatomy.frame.hasAttribute('popover')
-	}
-
 	#collect(): readonly HTMLElement[] {
 		return Array.from(this.#anatomy.listbox.querySelectorAll('[role="option"]')).filter(
 			isBrowserElement,
@@ -288,10 +287,10 @@ export class VeneerListbox implements VeneerListboxInterface {
 	}
 
 	#identify(document: Document, prefix: string): string {
-		let id = ''
-		do id = `${prefix}-${++VeneerListbox.#serial}`
-		while (document.getElementById(id) !== null)
-		return id
+		for (;;) {
+			const id = `${prefix}-${++VeneerListbox.#serial}`
+			if (document.getElementById(id) === null) return id
+		}
 	}
 
 	#set(element: HTMLElement, name: string, value: string | null): void {
@@ -303,18 +302,15 @@ export class VeneerListbox implements VeneerListboxInterface {
 		const { listbox, empty } = this.#anatomy
 		this.#erase()
 		const realm = listbox.ownerDocument.defaultView ?? window
-		const ranges: Range[] = []
-		let visible = 0
-		for (const option of this.#collect()) {
+		const matches = this.#collect().map((option) => {
 			if (!option.id) this.#set(option, 'id', this.#identify(option.ownerDocument, listbox.id))
 			const matched = this.#pending()
 				? undefined
 				: computeMatch(option.textContent, this.#remote() ? '' : query)
 			this.#set(option, 'hidden', matched === undefined ? '' : null)
-			if (matched === undefined) continue
-			visible++
-			ranges.push(...this.#paint(realm, option, matched))
-		}
+			return matched === undefined ? undefined : this.#paint(realm, option, matched)
+		})
+		const ranges = matches.flatMap((matched) => matched ?? [])
 		for (const group of listbox.querySelectorAll('[role="group"]'))
 			if (isBrowserElement(group))
 				this.#set(
@@ -322,7 +318,12 @@ export class VeneerListbox implements VeneerListboxInterface {
 					'hidden',
 					group.querySelector('[role="option"]:not([hidden])') === null ? '' : null,
 				)
-		if (empty) this.#set(empty, 'hidden', visible > 0 || this.#pending() ? '' : null)
+		if (empty)
+			this.#set(
+				empty,
+				'hidden',
+				matches.some((matched) => matched !== undefined) || this.#pending() ? '' : null,
+			)
 		const loading = this.#anatomy.frame.querySelector(`[${ATTRIBUTE_NAMES.veneer.listbox.loading}]`)
 		if (isBrowserElement(loading)) this.#set(loading, 'hidden', this.#pending() ? null : '')
 		if (ranges.length > 0) {
@@ -345,25 +346,53 @@ export class VeneerListbox implements VeneerListboxInterface {
 	): readonly Range[] {
 		const ranges: Range[] = []
 		const walker = option.ownerDocument.createTreeWalker(option, realm.NodeFilter.SHOW_TEXT)
-		let node = walker.nextNode()
-		let offset = 0
-		for (const { start, end } of matched) {
-			const range = option.ownerDocument.createRange()
-			while (node && offset + (node.textContent?.length ?? 0) <= start) {
-				offset += node.textContent?.length ?? 0
-				node = walker.nextNode()
-			}
-			if (!node) break
-			range.setStart(node, start - offset)
-			while (node && offset + (node.textContent?.length ?? 0) < end) {
-				offset += node.textContent?.length ?? 0
-				node = walker.nextNode()
-			}
-			if (!node) break
-			range.setEnd(node, end - offset)
-			ranges.push(range)
-		}
+		matched.reduce<readonly [Node | null, number]>(
+			([node, offset], { start, end }) => {
+				if (!node) return [node, offset]
+				const range = option.ownerDocument.createRange()
+				const first = this.#seek(walker, node, offset, start, false)
+				if (!first[0]) return first
+				range.setStart(first[0], start - first[1])
+				const last = this.#seek(walker, first[0], first[1], end, true)
+				if (!last[0]) return last
+				range.setEnd(last[0], end - last[1])
+				ranges.push(range)
+				return last
+			},
+			[walker.nextNode(), 0],
+		)
 		return ranges
+	}
+
+	#seek(
+		walker: TreeWalker,
+		node: Node | null,
+		offset: number,
+		target: number,
+		inclusive: boolean,
+	): readonly [Node | null, number] {
+		if (!node) return [node, offset]
+		const nodes = this.#walk(walker, node)
+		return nodes.reduce<readonly [Node | null, number]>(
+			([, position], current) => {
+				const end = position + (current.textContent?.length ?? 0)
+				if (inclusive ? end >= target : end > target) {
+					nodes.return()
+					return [current, position]
+				}
+				return [null, position + (current.textContent?.length ?? 0)]
+			},
+			[node, offset],
+		)
+	}
+
+	*#walk(walker: TreeWalker, node: Node): Generator<Node, void, unknown> {
+		yield node
+		for (;;) {
+			const next = walker.nextNode()
+			if (!next) return
+			yield next
+		}
 	}
 
 	#erase(): void {
@@ -387,7 +416,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 			return false
 		if (this.#expanded) return true
 		if (
-			this.#popup() &&
+			supportsListboxPopover(this.#anatomy) &&
 			!frame.matches(':popover-open') &&
 			!attempt(() => frame.showPopover()).success
 		)
@@ -395,7 +424,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#expanded = true
 		this.#set(input, 'aria-expanded', 'true')
 		this.#set(host, ATTRIBUTE_NAMES.veneer.listbox.expanded, '')
-		if (this.#popup()) {
+		if (supportsListboxPopover(this.#anatomy)) {
 			const realm = host.ownerDocument.defaultView ?? window
 			this.#observer = new realm.ResizeObserver(() => {
 				if (!isVisible(input)) this.collapse()
@@ -470,7 +499,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 
 	#dismiss(): void {
 		this.#cancel()
-		if (this.#popup()) this.collapse()
+		if (supportsListboxPopover(this.#anatomy)) this.collapse()
 	}
 
 	#remote(): boolean {
@@ -514,8 +543,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 
 	#refresh(): void {
 		if (this.destroyed) return
-		if (this.#active && !this.#anatomy.listbox.contains(this.#active)) this.#activate(undefined)
-		if (!this.#expanded && !this.#request) return
+		if (!this.#expanded && !this.#request && !this.#active) return
 		const query = this.input.value
 		const count = this.#filter(query, false)
 		if (
@@ -532,7 +560,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 
 	#keyboard(event: KeyboardEvent): void {
 		if (this.destroyed || event.isComposing || event.ctrlKey || event.metaKey) return
-		const popup = this.#popup()
+		const popup = supportsListboxPopover(this.#anatomy)
 		const active = this.#active
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			if (event.shiftKey) return

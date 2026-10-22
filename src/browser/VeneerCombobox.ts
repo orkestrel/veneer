@@ -23,6 +23,7 @@ import {
 	readListboxAnatomy,
 	readListboxOption,
 	restoreEngineProperties,
+	supportsListboxPopover,
 } from './helpers.js'
 import { VeneerListbox } from './VeneerListbox.js'
 
@@ -80,7 +81,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				'The combobox host requires exactly one native select without multiple',
 			)
 		const anatomy = readListboxAnatomy(element)
-		if (anatomy.frame.getAttribute('popover')?.toLowerCase() !== 'manual')
+		if (!supportsListboxPopover(anatomy))
 			throw new VeneerError(
 				'LISTBOX_ANATOMY',
 				'The combobox listbox requires a popover="manual" frame',
@@ -326,10 +327,10 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 
 	#identify(prefix: string): string {
 		const document = this.#element.ownerDocument
-		let id = ''
-		do id = `${prefix}-${++VeneerCombobox.#serial}`
-		while (document.getElementById(id) !== null)
-		return id
+		for (;;) {
+			const id = `${prefix}-${++VeneerCombobox.#serial}`
+			if (document.getElementById(id) === null) return id
+		}
 	}
 
 	#label(): void {
@@ -418,18 +419,13 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	#observe(records: readonly MutationRecord[]): void {
 		if (this.destroyed) return
 		const mirrored = ['aria-invalid', 'aria-describedby', 'required', 'disabled', 'class']
-		let rendered = false
-		let changed = false
-		for (const record of records) {
-			if (
+		const changed = records.filter(
+			(record) =>
 				record.target === this.#control &&
 				record.type === 'attributes' &&
-				mirrored.includes(record.attributeName ?? '')
-			)
-				changed = true
-			else rendered = true
-		}
-		if (rendered) {
+				mirrored.includes(record.attributeName ?? ''),
+		)
+		if (changed.length !== records.length) {
 			this.#render()
 			if (
 				!(
@@ -439,7 +435,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			)
 				this.#reflect(false)
 		}
-		if (changed) this.#mirror()
+		if (changed.length > 0) this.#mirror()
 	}
 
 	#current(): VeneerListboxOption | undefined {

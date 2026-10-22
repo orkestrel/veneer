@@ -151,6 +151,150 @@ describe('Listbox', () => {
 		}
 	})
 
+	for (const query of ['', 'Port']) {
+		it(`filters "${query}" without reading an unused throwing text node`, async () => {
+			const fixture = renderListboxFixture()
+			const option = requireValue(fixture.options[0])
+			const first = document.createTextNode('Port')
+			const trailing = document.createTextNode(' terminal')
+			option.replaceChildren(first, trailing, document.createTextNode(' berth'))
+			fixture.listbox.replaceChildren(option)
+			Object.defineProperty(query === '' ? first : trailing, 'textContent', {
+				get() {
+					throw new TypeError('Unused text node')
+				},
+			})
+			const descriptions = createRecorder<readonly [number, string]>()
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				automatic: true,
+				describe: (count, text) => {
+					descriptions.handler(count, text)
+					return 'ready'
+				},
+				select: () => undefined,
+			})
+			try {
+				expect(option.textContent).toBe('Port terminal berth')
+				expect(listbox.filter(query)).toBe(1)
+				expect(listbox.count).toBe(1)
+				expect(listbox.active).toBe(option)
+				expect(option.getAttribute('aria-selected')).toBe('true')
+				expect(fixture.input.getAttribute('aria-activedescendant')).toBe(option.id)
+				expect(readHighlightText(HIGHLIGHT_NAMES.match)).toEqual(query === '' ? [] : ['Port'])
+				const output = requireValue(fixture.host.querySelector('output'))
+				await waitForCondition('the filter status settles', () => output.textContent === 'ready')
+				expect(descriptions.calls).toEqual([[1, query]])
+				expect(() => listbox.filter(query === '' ? 'Port' : 'terminal')).toThrow(TypeError)
+				expect(option.hasAttribute('hidden')).toBe(false)
+				expect(readHighlightText(HIGHLIGHT_NAMES.match)).toEqual([])
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		})
+	}
+
+	it('paints disjoint matches across nested and empty text nodes', () => {
+		const fixture = renderListboxFixture()
+		const option = requireValue(fixture.options[0])
+		const first = document.createTextNode('Po')
+		const label = document.createElement('strong')
+		label.textContent = 'rt'
+		option.replaceChildren(
+			first,
+			label,
+			document.createTextNode(' ter'),
+			document.createTextNode(''),
+		)
+		option.append(document.createTextNode('minal be'), document.createTextNode('rth'))
+		fixture.listbox.replaceChildren(option)
+		Object.defineProperty(first, 'textContent', { get: () => first.data })
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
+		try {
+			expect(listbox.filter('ort terminal berth')).toBe(1)
+			expect(readHighlightText(HIGHLIGHT_NAMES.match)).toEqual(['berth', 'ort', 'terminal'])
+			expect(listbox.filter('p o')).toBe(1)
+			expect(readHighlightText(HIGHLIGHT_NAMES.match)).toEqual(['Po'])
+			expect(listbox.filter('unmatched')).toBe(0)
+			expect(readHighlightText(HIGHLIGHT_NAMES.match)).toEqual([])
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('hides the empty row for a match whose own hidden getter excludes the candidate', () => {
+		const fixture = renderListboxFixture({ empty: true })
+		const option = requireValue(fixture.options[0])
+		const empty = requireValue(fixture.empty)
+		option.textContent = 'Port'
+		fixture.listbox.replaceChildren(option)
+		Object.defineProperty(option, 'hidden', { get: () => true })
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			automatic: true,
+			select: () => undefined,
+		})
+		try {
+			fixture.input.value = 'Port'
+			expect(listbox.filter('Port')).toBe(0)
+			expect(option.hasAttribute('hidden')).toBe(false)
+			expect(option.hidden).toBe(true)
+			expect(listbox.count).toBe(0)
+			expect(listbox.active).toBeUndefined()
+			expect(empty.hidden).toBe(true)
+			expect(listbox.expand()).toBe(false)
+			expect(fixture.frame.matches(':popover-open')).toBe(false)
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	for (const automatic of [true, false]) {
+		it(`clears an invalid active option on collapsed refresh with automatic ${automatic}`, async () => {
+			const fixture = renderListboxFixture()
+			const active = requireValue(fixture.options[1])
+			const selections = createRecorder<readonly [HTMLElement, VeneerListboxSelection['by']]>()
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				automatic,
+				select: selections.handler,
+			})
+			try {
+				fixture.input.value = 'gd'
+				expect(listbox.filter('gd')).toBe(2)
+				expect(listbox.activate(active)).toBe(true)
+				expect(listbox.expanded).toBe(false)
+				expect(active.getAttribute('aria-selected')).toBe('true')
+				expect(fixture.input.getAttribute('aria-activedescendant')).toBe(active.id)
+				active.setAttribute('aria-disabled', 'true')
+				active.textContent = 'Lisbon'
+				await waitForCondition(
+					'the collapsed refresh clears the invalid active option',
+					() => listbox.active === undefined,
+				)
+				expect(active.hidden).toBe(true)
+				expect(active.hasAttribute('aria-selected')).toBe(false)
+				expect(active.hasAttribute('data-vn-active')).toBe(false)
+				expect(fixture.input.hasAttribute('aria-activedescendant')).toBe(false)
+				expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk'])
+				expect(readListboxOptions(fixture.listbox, '[data-vn-active]')).toEqual([])
+				expect(fixture.options.some((option) => option.hasAttribute('aria-selected'))).toBe(false)
+				expect(listbox.count).toBe(1)
+				expect([listbox.expanded, ...readListboxState(fixture)]).toEqual([
+					false,
+					false,
+					'false',
+					false,
+				])
+				expect(fixture.input.value).toBe('gd')
+				expect(selections.count).toBe(0)
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		})
+	}
+
 	it('keeps the first visible option active under automatic selection and none otherwise', async () => {
 		for (const automatic of [true, false]) {
 			const fixture = renderListboxFixture()
@@ -173,6 +317,48 @@ describe('Listbox', () => {
 						.filter((option) => option.getAttribute('aria-selected') === 'true')
 						.map(({ textContent }) => textContent),
 				).toEqual(automatic ? ['Göteborg'] : [])
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		}
+	})
+
+	it('keeps the active option through a mutation refresh while it remains a candidate', async () => {
+		for (const automatic of [true, false]) {
+			const fixture = renderListboxFixture()
+			const selections = createRecorder<readonly [HTMLElement, VeneerListboxSelection['by']]>()
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				automatic,
+				select: selections.handler,
+			})
+			try {
+				fixture.input.focus()
+				await userEvent.keyboard('gd')
+				const active = requireValue(fixture.options[1])
+				expect(listbox.activate(active)).toBe(true)
+				const unmatched = document.createElement('div')
+				unmatched.setAttribute('role', 'option')
+				unmatched.textContent = 'Lisbon'
+				fixture.listbox.append(unmatched)
+				await waitForCondition(
+					'the mutation refresh filters the added option',
+					() => unmatched.hidden === true,
+				)
+				expect(listbox.active).toBe(active)
+				expect(active.getAttribute('aria-selected')).toBe('true')
+				expect(fixture.input.getAttribute('aria-activedescendant')).toBe(active.id)
+				expect(readListboxOptions(fixture.listbox, '[data-vn-active]')).toEqual(['Gdynia'])
+				expect(fixture.input.value).toBe('gd')
+				expect(listbox.expanded).toBe(true)
+				expect(selections.count).toBe(0)
+				active.remove()
+				await waitForCondition(
+					'the mutation refresh clears a removed active option',
+					() => listbox.active === undefined,
+				)
+				expect(fixture.input.hasAttribute('aria-activedescendant')).toBe(false)
+				expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk'])
 			} finally {
 				listbox.destroy()
 				fixture.root.remove()

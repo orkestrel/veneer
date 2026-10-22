@@ -199,6 +199,28 @@ describe('Autocomplete', () => {
 		}
 	})
 
+	it('opens on show() with blank typed text while typing alone keeps the popup closed', async () => {
+		const fixture = renderListboxFixture()
+		const autocomplete = createVeneerAutocomplete(fixture.host)
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('{Space}')
+			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.show()).toBe(true)
+			expect(fixture.frame.matches(':popover-open')).toBe(true)
+			expect(readListboxOptions(fixture.listbox)).toHaveLength(16)
+			expect(autocomplete.active).toBeUndefined()
+			expect(fixture.input.value).toBe(' ')
+			await userEvent.keyboard('{Backspace}')
+			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.show()).toBe(true)
+			expect(fixture.input.value).toBe('')
+		} finally {
+			autocomplete.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('opens every option on ArrowDown from a blank field and none active on Alt+ArrowDown', async () => {
 		const fixture = renderListboxFixture()
 		const autocomplete = createVeneerAutocomplete(fixture.host)

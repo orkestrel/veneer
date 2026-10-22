@@ -381,6 +381,39 @@ describe('Combobox', () => {
 		}
 	})
 
+	it('refuses non-matching text on Enter with no active option and keeps the committed value', async () => {
+		const fixture = renderComboboxFixture({ form: true, value: 'riga' })
+		const events = createRecorder<readonly [Event]>()
+		for (const name of ['input', 'change']) fixture.control.addEventListener(name, events.handler)
+		for (const name of [VENEER_COMBOBOX_EVENTS.select, VENEER_COMBOBOX_EVENTS.change])
+			fixture.host.addEventListener(name, events.handler)
+		fixture.root.addEventListener('submit', (event) => {
+			event.preventDefault()
+			events.handler(event)
+		})
+		const combobox = createVeneerCombobox(fixture.host)
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('{Control>}a{/Control}unlisted port')
+			expect(combobox.visible).toBe(true)
+			expect(combobox.active).toBeUndefined()
+			expect(fixture.input.validity.customError).toBe(false)
+			await userEvent.keyboard('{Enter}')
+			expect(document.activeElement).toBe(fixture.input)
+			expect([fixture.input.value, fixture.control.value]).toEqual(['unlisted port', 'riga'])
+			for (const control of [fixture.input, fixture.control])
+				expect([control.validity.customError, control.validationMessage]).toEqual([
+					true,
+					'Choose an option from the list.',
+				])
+			expect(combobox.visible).toBe(false)
+			expect(events.count).toBe(0)
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('clears the committed value and validity through clear', async () => {
 		const fixture = renderComboboxFixture({ value: 'tallinn' })
 		const changes = createRecorder<readonly [VeneerComboboxEventMap['change']]>()
