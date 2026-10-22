@@ -35,6 +35,7 @@ import {
 import { isVeneerError } from '@src/core'
 import {
 	DepartureLedger,
+	DRAG_POINTER_EVENTS,
 	buildComponentLifetime,
 	buildConflict,
 	buildAlert,
@@ -52,6 +53,7 @@ import {
 	createOracle,
 	recordTranscript,
 	recordWindowErrors,
+	readDragListeners,
 	ELEMENT_ROUTE_SCENARIOS,
 } from '../../setupBrowser.js'
 import { readDepartures } from '../../setup.js'
@@ -60,6 +62,182 @@ import { describe, expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('engine contexts and routing', () => {
+	it('keeps one dispatch with its destroyed inner owner', () => {
+		const root = render('<button data-notice>Destroy scope</button>')
+		const button = requireValue(root.querySelector<HTMLElement>('button'))
+		const calls = createRecorder<readonly [string]>()
+		const fixture = buildEnginePlugin({
+			routes: [
+				{
+					event: 'click',
+					selector: '[data-notice]',
+					execute: () => {
+						calls.handler('route')
+						inner.destroy()
+					},
+				},
+				{ event: 'click', selector: '[data-notice]', execute: () => calls.handler('later') },
+			],
+		})
+		const inner = new Veneer(root, [fixture.plugin])
+		const outer = new Veneer(document, [fixture.plugin])
+		try {
+			button.click()
+			expect(calls.calls).toEqual([['route']])
+			expect(inner.destroyed).toBe(true)
+		} finally {
+			inner.destroy()
+			outer.destroy()
+			root.remove()
+		}
+	})
+	it('keeps a scope created by a route out of that dispatch', () => {
+		const root = render('<button data-notice>Create scope</button>')
+		const button = requireValue(root.querySelector<HTMLElement>('button'))
+		const calls = createRecorder<readonly [string]>()
+		const scopes = createRecorder<readonly [Veneer]>()
+		const nested = buildEnginePlugin({
+			name: 'nested',
+			routes: [
+				{ event: 'click', selector: '[data-notice]', execute: () => calls.handler('inner') },
+			],
+		})
+		const first = buildEnginePlugin({
+			routes: [
+				{
+					event: 'click',
+					selector: '[data-notice]',
+					execute: () => {
+						calls.handler('first')
+						scopes.handler(new Veneer(root, [nested.plugin]))
+					},
+				},
+				{ event: 'click', selector: '[data-notice]', execute: () => calls.handler('same plugin') },
+			],
+		})
+		const next = buildEnginePlugin({
+			name: 'next',
+			routes: [{ event: 'click', selector: '[data-notice]', execute: () => calls.handler('next') }],
+		})
+		const outer = new Veneer(document, [first.plugin, next.plugin])
+		try {
+			button.click()
+			expect(calls.calls).toEqual([['first'], ['same plugin'], ['next']])
+			button.click()
+			expect(calls.calls).toEqual([['first'], ['same plugin'], ['next'], ['inner']])
+		} finally {
+			for (const [scope] of scopes.calls) scope.destroy()
+			outer.destroy()
+			root.remove()
+		}
+	})
+	it('selects an owner afresh when the same Event is redispatched', () => {
+		const root = render('<button data-notice>Redispatch</button>')
+		const button = requireValue(root.querySelector<HTMLElement>('button'))
+		const calls = createRecorder<readonly [string]>()
+		const first = buildEnginePlugin({
+			routes: [
+				{
+					event: 'click',
+					selector: '[data-notice]',
+					execute: () => {
+						calls.handler('inner')
+						inner.destroy()
+					},
+				},
+			],
+		})
+		const next = buildEnginePlugin({
+			routes: [
+				{ event: 'click', selector: '[data-notice]', execute: () => calls.handler('outer') },
+			],
+		})
+		const inner = new Veneer(root, [first.plugin])
+		const outer = new Veneer(document, [next.plugin])
+		const event = new Event('click', { bubbles: true })
+		try {
+			button.dispatchEvent(event)
+			button.dispatchEvent(event)
+			expect(calls.calls).toEqual([['inner'], ['outer']])
+		} finally {
+			inner.destroy()
+			outer.destroy()
+			root.remove()
+		}
+	})
+	it.each([false, true])(
+		'stops clearing when a callback or its error report moves the root into shadow: report=%s',
+		(report) => {
+			const root = render('<section></section><div></div>')
+			const host = requireValue(root.querySelector<HTMLElement>('section'))
+			const shadow = requireValue(root.querySelector('div')).attachShadow({ mode: 'open' })
+			const calls = createRecorder<readonly [string]>()
+			const errors = createRecorder<readonly [unknown]>()
+			const failure = new Error('Clear moved the root')
+			const stop = recordWindowErrors(window, (event) => {
+				errors.handler(event.error)
+				shadow.append(host)
+			})
+			const first = buildEnginePlugin({
+				clear: {
+					events: ['probe-clear'],
+					execute: () => {
+						calls.handler('first')
+						if (report) throw failure
+						shadow.append(host)
+					},
+				},
+			})
+			const next = buildEnginePlugin({
+				name: 'next',
+				clear: { events: ['probe-clear'], execute: () => calls.handler('next') },
+			})
+			const scope = new Veneer(host, [first.plugin, next.plugin])
+			try {
+				document.body.dispatchEvent(new Event('probe-clear', { bubbles: true }))
+				expect(host.getRootNode()).toBe(shadow)
+				expect(calls.calls).toEqual([['first']])
+				expect(errors.calls).toEqual(report ? [[failure]] : [])
+			} finally {
+				scope.destroy()
+				stop()
+				root.remove()
+			}
+		},
+	)
+	it('shares document route listeners and removes them after the last needing scope', async () => {
+		const root = render('<button data-notice>Listeners</button>')
+		const button = requireValue(root.querySelector<HTMLElement>('button'))
+		const before = await readDragListeners(button)
+		const fixture = buildEnginePlugin({
+			routes: DRAG_POINTER_EVENTS.map((event) => ({ event, selector: '[data-notice]' })),
+		})
+		const blank = new Veneer(document, [])
+		const first = new Veneer(root, [fixture.plugin])
+		try {
+			expect(await readDragListeners(button)).toEqual(before.map((count) => count + 1))
+			const next = new Veneer(button, [fixture.plugin])
+			try {
+				expect(await readDragListeners(button)).toEqual(before.map((count) => count + 1))
+				first.destroy()
+				expect(await readDragListeners(button)).toEqual(before.map((count) => count + 1))
+			} finally {
+				next.destroy()
+			}
+			expect(await readDragListeners(button)).toEqual(before)
+			const replacement = new Veneer(root, [fixture.plugin])
+			try {
+				expect(await readDragListeners(button)).toEqual(before.map((count) => count + 1))
+			} finally {
+				replacement.destroy()
+			}
+			expect(await readDragListeners(button)).toEqual(before)
+		} finally {
+			first.destroy()
+			blank.destroy()
+			root.remove()
+		}
+	})
 	it('removes released live components from scope ownership and preserves their replacements', () => {
 		const host = build('button', { attributes: { 'data-notice': '' } })
 		document.body.append(host)

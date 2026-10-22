@@ -9,7 +9,7 @@ import { attempt } from '@orkestrel/contract'
 import { VeneerError } from '@src/core'
 import { VeneerRegistry } from './VeneerRegistry.js'
 import { resolvePlugins } from './helpers.js'
-import { isBrowserElement, isRealmElement } from './validators.js'
+import { isBrowserElement, isRealmDocument, isRealmElement } from './validators.js'
 
 /**
  * Owns a boot scope, its components, and capture-phase plugin routing.
@@ -19,6 +19,7 @@ import { isBrowserElement, isRealmElement } from './validators.js'
  */
 export class Veneer implements VeneerInterface {
 	static #scopes = new WeakMap<Document | HTMLElement, Veneer>()
+	static #listeners = new WeakMap<Document, Map<string, ReadonlySet<Veneer>>>()
 	#root: Document | HTMLElement
 	#document: Document
 	#plugins: readonly PluginInterface[]
@@ -66,11 +67,16 @@ export class Veneer implements VeneerInterface {
 		const events = new Set(
 			this.#plugins.flatMap((plugin) => plugin.routes.map((route) => route.event)),
 		)
-		for (const name of events)
-			this.#document.addEventListener(name, (event) => this.#route(event), {
-				capture: true,
-				signal: this.#controller.signal,
-			})
+		if (events.size) {
+			const listeners =
+				Veneer.#listeners.get(this.#document) ?? new Map<string, ReadonlySet<Veneer>>()
+			for (const name of events) {
+				const scopes = listeners.get(name)
+				if (!scopes) this.#document.addEventListener(name, Veneer.#dispatch, true)
+				listeners.set(name, new Set([...(scopes ?? []), this]))
+			}
+			Veneer.#listeners.set(this.#document, listeners)
+		}
 		for (const name of new Set(this.#plugins.flatMap((plugin) => plugin.clear?.events ?? [])))
 			this.#document.addEventListener(name, (event) => this.#clear(event), {
 				signal: this.#controller.signal,
@@ -115,6 +121,17 @@ export class Veneer implements VeneerInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#controller.abort()
+		const listeners = Veneer.#listeners.get(this.#document)
+		for (const [name, scopes] of listeners ?? []) {
+			if (!scopes.has(this)) continue
+			const remaining = new Set([...scopes].filter((scope) => scope !== this))
+			if (remaining.size) listeners?.set(name, remaining)
+			else {
+				this.#document.removeEventListener(name, Veneer.#dispatch, true)
+				listeners?.delete(name)
+			}
+		}
+		if (!listeners?.size) Veneer.#listeners.delete(this.#document)
 		const errors: unknown[] = []
 		const owned = [...this.#owned]
 		this.#owned.clear()
@@ -161,9 +178,9 @@ export class Veneer implements VeneerInterface {
 	}
 
 	// The composed path is fixed at dispatch, so an earlier listener that removes the target cannot move ownership.
-	#owner(path: readonly EventTarget[], start: Element): Veneer | undefined {
+	static #owner(path: readonly EventTarget[], start: Element): Veneer | undefined {
 		const index = path.indexOf(start)
-		if (index === -1) return this.#nearest(start)
+		if (index === -1) return Veneer.#closest(start) ?? Veneer.#serving(start.ownerDocument)
 		return (
 			path
 				.slice(index)
@@ -189,25 +206,35 @@ export class Veneer implements VeneerInterface {
 			: undefined
 	}
 
-	#route(event: Event): void {
-		if (this.destroyed) return
-		const realm = this.#document.defaultView ?? window
+	static #dispatch(event: Event): void {
+		if (!isRealmDocument(event.currentTarget)) return
+		const realm = event.currentTarget.defaultView ?? window
 		const target =
 			event.target instanceof realm.Element
 				? event.target
 				: event.target instanceof realm.Node
 					? event.target.parentElement
 					: undefined
+		if (!target) return
 		const path = event.composedPath()
+		const owner = Veneer.#owner(path, target)
+		if (!owner) return
+		// Snapshot trigger admission before callbacks can create or destroy scopes on the path.
+		const triggers = path
+			.filter(isRealmElement)
+			.filter((trigger) => Veneer.#owner(path, trigger) === owner)
+		owner.#route(event, target, triggers)
+	}
+
+	#route(event: Event, target: Element, triggers: readonly Element[]): void {
+		const realm = this.#document.defaultView ?? window
 		for (const plugin of this.#plugins) {
-			if (this.destroyed) return
-			if (!target || this.#owner(path, target) !== this) continue
 			for (const route of plugin.routes) {
-				if (this.destroyed) return
+				if (Veneer.#serving(this.#root) !== this) return
 				if (route.event !== event.type) continue
 				const result = attempt(() => {
 					const trigger = target.closest(route.selector)
-					if (!isRealmElement(trigger) || this.#owner(path, trigger) !== this) return
+					if (!trigger || !triggers.includes(trigger)) return
 					route.execute({
 						trigger,
 						event,
@@ -221,9 +248,8 @@ export class Veneer implements VeneerInterface {
 	}
 
 	#clear(event: Event): void {
-		if (Veneer.#serving(this.#root) !== this) return
 		for (const plugin of this.#plugins) {
-			if (this.destroyed) return
+			if (Veneer.#serving(this.#root) !== this) return
 			const clear = plugin.clear
 			if (!clear?.events.includes(event.type)) continue
 			const result = attempt(() => clear.execute(event, this.#scoped))
