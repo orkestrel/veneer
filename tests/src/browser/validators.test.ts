@@ -1,6 +1,9 @@
 import {
 	isBrowserButton,
 	isBrowserElement,
+	isBrowserForm,
+	isBrowserInput,
+	isBrowserTable,
 	isRealmDocument,
 	isRealmElement,
 	isRealmKeyboardEvent,
@@ -186,6 +189,41 @@ describe('browser input guards', () => {
 						},
 						get target() {
 							throw new Error('target')
+						},
+					}),
+				).toBe(false)
+				const revoked = Proxy.revocable({}, {})
+				revoked.revoke()
+				expect(guard(revoked.proxy)).toBe(false)
+			}
+		} finally {
+			frame.remove()
+		}
+	})
+	it('accepts forms, tables, and inputs of their own realm and refuses look-alikes', () => {
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			const root = requireValue(frame.contentDocument)
+			const cases = [
+				{ guard: isBrowserForm, tag: 'form', other: 'div' },
+				{ guard: isBrowserTable, tag: 'table', other: 'div' },
+				{ guard: isBrowserInput, tag: 'input', other: 'textarea' },
+			] as const
+			for (const { guard, tag, other } of cases) {
+				expect(guard(document.createElement(tag))).toBe(true)
+				expect(guard(root.createElement(tag))).toBe(true)
+				expect(guard(root.createElement(other))).toBe(false)
+				expect(guard(document.createElement(other))).toBe(false)
+				expect(guard({ tagName: tag.toUpperCase(), ownerDocument: root })).toBe(false)
+				expect(guard({})).toBe(false)
+				expect(guard(null)).toBe(false)
+				expect(guard(undefined)).toBe(false)
+				expect(guard('x')).toBe(false)
+				expect(
+					guard({
+						get ownerDocument() {
+							throw new Error('owner')
 						},
 					}),
 				).toBe(false)

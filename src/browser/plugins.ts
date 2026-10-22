@@ -99,6 +99,9 @@ import { VeneerTime } from './VeneerTime.js'
 import {
 	isBrowserButton,
 	isBrowserElement,
+	isBrowserForm,
+	isBrowserInput,
+	isBrowserTable,
 	isRealmDocument,
 	isRealmElement,
 	isRealmKeyboardEvent,
@@ -806,8 +809,7 @@ export function createVeneerFormPlugin(
 		name: 'form',
 		is: (value): value is VeneerForm => isInstance(value, VeneerForm),
 		create: (element, context) => {
-			const realm = element.ownerDocument.defaultView ?? window
-			if (!(element instanceof realm.HTMLFormElement))
+			if (!isBrowserForm(element))
 				throw new VeneerError('FORM_HOST', 'The form host must be a native form')
 			return new VeneerForm(element, resolve(element), context, options)
 		},
@@ -839,8 +841,7 @@ export function createVeneerTablePlugin(
 		name: 'table',
 		is: (value): value is VeneerTable => isInstance(value, VeneerTable),
 		create: (element, context, registry) => {
-			const realm = element.ownerDocument.defaultView ?? window
-			if (!(element instanceof realm.HTMLTableElement))
+			if (!isBrowserTable(element))
 				throw new VeneerError('TABLE_HOST', 'The table host must be a native table')
 			return new VeneerTable(
 				element,
@@ -938,11 +939,10 @@ export function createVeneerIntakePlugin(
 		name: 'intake',
 		is: (value): value is VeneerIntake => isInstance(value, VeneerIntake),
 		create: (element, context) => {
-			const realm = element.ownerDocument.defaultView ?? window
 			const input = element.ownerDocument.getElementById(
 				element.getAttribute(ATTRIBUTE_NAMES.veneer.intake.host) ?? '',
 			)
-			if (!(input instanceof realm.HTMLInputElement))
+			if (!isBrowserInput(input))
 				throw new VeneerError('INTAKE_INPUT', 'The intake marker requires an exact native input id')
 			return new VeneerIntake(element, input, context, options)
 		},
@@ -982,8 +982,7 @@ export function createVeneerResizerPlugin(
 		name: 'resizer',
 		is: (value): value is VeneerResizer => isInstance(value, VeneerResizer),
 		create: (element, context) => {
-			const realm = element.ownerDocument.defaultView ?? window
-			if (!(element instanceof realm.HTMLTableElement))
+			if (!isBrowserTable(element))
 				throw new VeneerError('RESIZER_ANATOMY', 'The resizer host must be a native table')
 			return new VeneerResizer(element, context, options)
 		},
@@ -1040,7 +1039,7 @@ export function createVeneerAutocompletePlugin(
 					if (signal?.aborted || !isBrowserButton(trigger) || isDisabled(trigger, true)) return
 					const input = trigger.commandForElement
 					if (
-						!(input instanceof realm.HTMLInputElement) ||
+						!isBrowserInput(input) ||
 						(input.type !== 'text' && input.type !== 'search') ||
 						input.closest(
 							`[${ATTRIBUTE_NAMES.veneer.autocomplete.host}], [${ATTRIBUTE_NAMES.veneer.combobox.host}], [${ATTRIBUTE_NAMES.veneer.tags.host}]`,

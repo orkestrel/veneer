@@ -68,6 +68,72 @@ export function isBrowserButton(value: unknown): value is HTMLButtonElement {
 }
 
 /**
+ * Checks whether a value is a form element in its own browser realm.
+ * @param value - Untrusted DOM candidate.
+ * @returns True if the owning window recognizes a form element; false otherwise.
+ * @example
+ * isBrowserForm(document.createElement('form')) // true
+ */
+export function isBrowserForm(value: unknown): value is HTMLFormElement {
+	try {
+		if (isInstance(value, HTMLFormElement)) return true
+		if (!isObject(value)) return false
+		const owner: unknown = Reflect.get(value, 'ownerDocument')
+		if (!isObject(owner)) return false
+		const realm: unknown = Reflect.get(owner, 'defaultView')
+		if (!isObject(realm)) return false
+		const constructor: unknown = Reflect.get(realm, 'HTMLFormElement')
+		return isFunction(constructor) && value instanceof constructor
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is a table element in its own browser realm.
+ * @param value - Untrusted DOM candidate.
+ * @returns True if the owning window recognizes a table element; false otherwise.
+ * @example
+ * isBrowserTable(document.createElement('table')) // true
+ */
+export function isBrowserTable(value: unknown): value is HTMLTableElement {
+	try {
+		if (isInstance(value, HTMLTableElement)) return true
+		if (!isObject(value)) return false
+		const owner: unknown = Reflect.get(value, 'ownerDocument')
+		if (!isObject(owner)) return false
+		const realm: unknown = Reflect.get(owner, 'defaultView')
+		if (!isObject(realm)) return false
+		const constructor: unknown = Reflect.get(realm, 'HTMLTableElement')
+		return isFunction(constructor) && value instanceof constructor
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is an input element in its own browser realm.
+ * @param value - Untrusted DOM candidate.
+ * @returns True if the owning window recognizes an input element; false otherwise.
+ * @example
+ * isBrowserInput(document.createElement('input')) // true
+ */
+export function isBrowserInput(value: unknown): value is HTMLInputElement {
+	try {
+		if (isInstance(value, HTMLInputElement)) return true
+		if (!isObject(value)) return false
+		const owner: unknown = Reflect.get(value, 'ownerDocument')
+		if (!isObject(owner)) return false
+		const realm: unknown = Reflect.get(owner, 'defaultView')
+		if (!isObject(realm)) return false
+		const constructor: unknown = Reflect.get(realm, 'HTMLInputElement')
+		return isFunction(constructor) && value instanceof constructor
+	} catch {
+		return false
+	}
+}
+
+/**
  * Checks whether a value is a document in its own browser realm.
  * @param value - Untrusted DOM candidate.
  * @returns True if the document's own window recognizes a document; false otherwise, including a document with no browsing context from another realm.
