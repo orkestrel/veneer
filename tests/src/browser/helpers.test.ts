@@ -1601,6 +1601,25 @@ describe('targets and focusable selection', () => {
 })
 
 describe('component events', () => {
+	it('builds the event in the realm of its element', () => {
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			const root = requireValue(frame.contentDocument)
+			const realm = requireValue(root.defaultView)
+			const element = root.createElement('div')
+			const observed = createRecorder<readonly [Event]>()
+			element.addEventListener('open.vn.test', observed.handler)
+			const event = emitEvent(element, 'open.vn.test', { from: 0 })
+			expect(event.constructor).toBe(realm.CustomEvent)
+			expect(event.constructor).not.toBe(CustomEvent)
+			expect(event instanceof realm.CustomEvent).toBe(true)
+			expect(observed.calls).toEqual([[event]])
+			expect(event.detail).toEqual({ from: 0 })
+		} finally {
+			frame.remove()
+		}
+	})
 	it('hydrates legacy properties, bubbles, and carries cancellation', async () => {
 		const { element } = buildAlert()
 		const root = build('div')

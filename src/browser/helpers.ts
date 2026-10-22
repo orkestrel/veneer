@@ -1034,7 +1034,8 @@ export function emitEvent(
 	detail: unknown = null,
 	legacy: Readonly<Record<string, unknown>> = {},
 ): ComponentEvent<unknown> {
-	const event = new CustomEvent(name, { bubbles: true, cancelable: true, detail })
+	const realm = element.ownerDocument.defaultView ?? window
+	const event = new realm.CustomEvent(name, { bubbles: true, cancelable: true, detail })
 	const derived = typeof detail === 'object' && detail !== null ? Object.entries(detail) : []
 	for (const [key, value] of [...derived, ...Object.entries(legacy)]) {
 		const property = key === 'related' ? 'relatedTarget' : key === 'click' ? 'clickEvent' : key

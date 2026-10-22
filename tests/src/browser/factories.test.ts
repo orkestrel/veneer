@@ -45,6 +45,7 @@ import {
 	createVeneerTablePlugin,
 	VeneerTable,
 	VENEER_TABLE_EVENTS,
+	VENEER_TIME_EVENTS,
 	VeneerTime,
 	createVeneerTime,
 	createVeneerTimePlugin,
@@ -560,6 +561,53 @@ it('settles one configured lifetime and replaces it after destruction', () => {
 	const replacement = createVeneerWake(host)
 	expect(replacement).not.toBe(configured)
 	replacement.destroy()
+})
+
+it('fires a hook passed to createVeneerFullscreenPlugin', () => {
+	const host = document.createElement('pre')
+	const enters = createRecorder<readonly [Event]>()
+	const component = createVeneerFullscreenPlugin({ on: { enter: enters.handler } }).create(
+		host,
+		new VeneerRegistry(document),
+	)
+	try {
+		host.dispatchEvent(new Event(VENEER_FULLSCREEN_EVENTS.enter))
+		expect(enters.count).toBe(1)
+	} finally {
+		component.destroy()
+	}
+})
+
+it('fires a hook passed to createVeneerTimePlugin', () => {
+	const host = document.createElement('time')
+	host.dateTime = new Date().toISOString()
+	const changes = createRecorder<readonly [Event]>()
+	const component = createVeneerTimePlugin({ on: { change: changes.handler } }).create(
+		host,
+		new VeneerRegistry(document),
+	)
+	try {
+		const settled = changes.count
+		host.dispatchEvent(new Event(VENEER_TIME_EVENTS.change))
+		expect(changes.count).toBe(settled + 1)
+	} finally {
+		component.destroy()
+	}
+})
+
+it('fires a hook passed to createVeneerWakePlugin', () => {
+	const host = document.createElement('pre')
+	const acquires = createRecorder<readonly [Event]>()
+	const component = createVeneerWakePlugin({ on: { acquire: acquires.handler } }).create(
+		host,
+		new VeneerRegistry(document),
+	)
+	try {
+		host.dispatchEvent(new Event(VENEER_WAKE_EVENTS.acquire))
+		expect(acquires.count).toBe(1)
+	} finally {
+		component.destroy()
+	}
 })
 
 it('replaces a markup-built autocomplete with explicit hooks and keeps the configured lifetime', () => {

@@ -106,6 +106,8 @@ import {
 import {
 	BootstrapAlert,
 	BootstrapButton,
+	VeneerCopier,
+	VeneerFullscreen,
 	VeneerRegistry,
 	createBootstrapAlertPlugin,
 	createBootstrapPlugins,
@@ -671,6 +673,44 @@ it('ignores other commands and keeps a nested blank scope inert', async () => {
 		nested.destroy()
 		scope.destroy()
 		root.remove()
+	}
+})
+
+it('routes a --copy button of a child-frame document through a scope created on that document', () => {
+	const frame = build('iframe')
+	document.body.append(frame)
+	const root = requireValue(frame.contentDocument)
+	root.body.innerHTML =
+		'<pre id="frame-copy">note</pre><button type="button" command="--copy" commandfor="frame-copy">Copy</button>'
+	const host = requireValue(root.querySelector<HTMLElement>('pre'))
+	const button = requireValue(root.querySelector('button'))
+	const plugin = createVeneerCopierPlugin()
+	const scope = createVeneer(root, { plugins: [plugin] })
+	try {
+		button.click()
+		expect(new VeneerRegistry(root).component(plugin, host)).toBeInstanceOf(VeneerCopier)
+	} finally {
+		scope.destroy()
+		frame.remove()
+	}
+})
+
+it('routes a --fullscreen button of a child-frame document through a scope created on that document', () => {
+	const frame = build('iframe')
+	document.body.append(frame)
+	const root = requireValue(frame.contentDocument)
+	root.body.innerHTML =
+		'<pre id="frame-fullscreen">note</pre><button type="button" command="--fullscreen" commandfor="frame-fullscreen">Fullscreen</button>'
+	const host = requireValue(root.querySelector<HTMLElement>('pre'))
+	const button = requireValue(root.querySelector('button'))
+	const plugin = createVeneerFullscreenPlugin()
+	const scope = createVeneer(root, { plugins: [plugin] })
+	try {
+		button.click()
+		expect(new VeneerRegistry(root).component(plugin, host)).toBeInstanceOf(VeneerFullscreen)
+	} finally {
+		scope.destroy()
+		frame.remove()
 	}
 })
 

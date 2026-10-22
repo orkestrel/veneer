@@ -46,6 +46,75 @@ export function isBrowserElement(value: unknown): value is HTMLElement {
 }
 
 /**
+ * Checks whether a value is a button element in its own browser realm.
+ * @param value - Untrusted DOM candidate.
+ * @returns True if the owning window recognizes a button element; false otherwise.
+ * @example
+ * isBrowserButton(document.createElement('button')) // true
+ */
+export function isBrowserButton(value: unknown): value is HTMLButtonElement {
+	try {
+		if (isInstance(value, HTMLButtonElement)) return true
+		if (!isObject(value)) return false
+		const owner: unknown = Reflect.get(value, 'ownerDocument')
+		if (!isObject(owner)) return false
+		const realm: unknown = Reflect.get(owner, 'defaultView')
+		if (!isObject(realm)) return false
+		const constructor: unknown = Reflect.get(realm, 'HTMLButtonElement')
+		return isFunction(constructor) && value instanceof constructor
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is a document in its own browser realm.
+ * @param value - Untrusted DOM candidate.
+ * @returns True if the document's own window recognizes a document; false otherwise, including a document with no browsing context from another realm.
+ * @example
+ * isRealmDocument(document) // true
+ */
+export function isRealmDocument(value: unknown): value is Document {
+	try {
+		if (isInstance(value, Document)) return true
+		if (!isObject(value)) return false
+		const realm: unknown = Reflect.get(value, 'defaultView')
+		if (!isObject(realm)) return false
+		const constructor: unknown = Reflect.get(realm, 'Document')
+		return isFunction(constructor) && value instanceof constructor
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is a keyboard event in its own browser realm.
+ * @param value - Untrusted event candidate.
+ * @returns True if the event's view or its target's window recognizes a keyboard event; false otherwise.
+ * @example
+ * isRealmKeyboardEvent(new KeyboardEvent('keydown')) // true
+ */
+export function isRealmKeyboardEvent(value: unknown): value is KeyboardEvent {
+	try {
+		if (isInstance(value, KeyboardEvent)) return true
+		if (!isObject(value)) return false
+		const target: unknown = Reflect.get(value, 'target')
+		const owner: unknown = isObject(target) ? Reflect.get(target, 'ownerDocument') : undefined
+		const sources: readonly unknown[] = [
+			Reflect.get(value, 'view'),
+			isObject(owner) ? Reflect.get(owner, 'defaultView') : undefined,
+		]
+		return sources.some((realm) => {
+			if (!isObject(realm)) return false
+			const constructor: unknown = Reflect.get(realm, 'KeyboardEvent')
+			return isFunction(constructor) && value instanceof constructor
+		})
+	} catch {
+		return false
+	}
+}
+
+/**
  * Checks whether a value is a readable Bootstrap input record with own data properties.
  * @param value - Untrusted input.
  * @returns True if the value is a plain record without accessors; false otherwise.

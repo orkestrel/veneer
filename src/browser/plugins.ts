@@ -36,6 +36,9 @@ import type {
 	VeneerDragOptions,
 	VeneerFormDocumentHandler,
 	VeneerFormOptions,
+	VeneerFullscreenOptions,
+	VeneerTimeOptions,
+	VeneerWakeOptions,
 	VeneerTableDocumentHandler,
 	VeneerTableOptions,
 	VeneerIntakeOptions,
@@ -93,7 +96,13 @@ import { parseDatum } from './parsers.js'
 import { VeneerForm } from './VeneerForm.js'
 import { VeneerTable } from './VeneerTable.js'
 import { VeneerTime } from './VeneerTime.js'
-import { isBrowserElement } from './validators.js'
+import {
+	isBrowserButton,
+	isBrowserElement,
+	isRealmDocument,
+	isRealmElement,
+	isRealmKeyboardEvent,
+} from './validators.js'
 import { VeneerWake } from './VeneerWake.js'
 import { isInstance } from '@orkestrel/contract'
 import { isFormError } from '@orkestrel/form'
@@ -108,8 +117,10 @@ import { VeneerPalette } from './VeneerPalette.js'
 import { VeneerCombobox } from './VeneerCombobox.js'
 import { VeneerTagger } from './VeneerTagger.js'
 import { VeneerToaster } from './VeneerToaster.js'
+import { VeneerTree } from './VeneerTree.js'
 
-/** Creates the toast stack plugin without registering components or listeners.
+/**
+ * Creates the toast stack plugin without registering components or listeners.
  * @param options - Capacity, timing, wording, and hooks.
  * @returns The frozen stack plugin.
  * @example
@@ -127,10 +138,8 @@ export function createVeneerToasterPlugin(
 	})
 }
 
-import { VeneerTree } from './VeneerTree.js'
-
 /**
- * Creates the flat navigation tree plugin without binding a host.
+ * Creates the flat navigation tree plugin without registering components or listeners.
  * @param options - Lazy child event hooks.
  * @returns The frozen tree plugin.
  * @example
@@ -268,7 +277,7 @@ export function createBootstrapDropdownPlugin(): PluginInterface<BootstrapDropdo
 				execute: (component, interaction) => {
 					const event = interaction.event
 					const menu = component.menu
-					if (!isInstance(event, KeyboardEvent) || !menu || component.destroyed) return
+					if (!isRealmKeyboardEvent(event) || !menu || component.destroyed) return
 					const key = event.key
 					if (!['ArrowUp', 'ArrowDown', 'Escape'].includes(key)) return
 					if (
@@ -306,7 +315,7 @@ export function createBootstrapDropdownPlugin(): PluginInterface<BootstrapDropdo
 			events: ['click', 'keyup'],
 			execute: (event, context) => {
 				const root = event.currentTarget
-				if (!isInstance(root, Document)) return
+				if (!isRealmDocument(root)) return
 				for (const element of root.querySelectorAll<HTMLElement>(
 					`${BOOTSTRAP_DROPDOWN_TOGGLE}.show`,
 				))
@@ -535,8 +544,8 @@ export function createBootstrapPlugins(): readonly PluginInterface[] {
  * Routes the click of a `--copy` button to the element its `commandfor` attribute names, so a host
  * that receives any other command gains no copier; the browser still dispatches the native
  * `command` event on the host for the page's own listeners.
- * @returns The frozen copy plugin.
  * @param options - Result and success-label wording, success feedback duration, and initial event hooks.
+ * @returns The frozen copy plugin.
  * @example
  * createVeneerCopierPlugin()
  */
@@ -553,12 +562,11 @@ export function createVeneerCopierPlugin(
 				selector: 'button[command="--copy"][commandfor]',
 				restricted: true,
 				hosts: (trigger) => {
-					const host = trigger instanceof HTMLButtonElement ? trigger.commandForElement : null
-					return host instanceof HTMLElement ? [host] : []
+					const host = isBrowserButton(trigger) ? trigger.commandForElement : null
+					return isBrowserElement(host) ? [host] : []
 				},
 				execute: (component, { trigger }) => {
-					const realm = trigger.ownerDocument.defaultView ?? window
-					if (trigger instanceof realm.HTMLButtonElement) void component.copy(trigger)
+					if (isBrowserButton(trigger)) void component.copy(trigger)
 				},
 			},
 		],
@@ -599,7 +607,10 @@ export function createVeneerConfirmPlugin(
 }
 
 /**
- * Creates the following plugin with eager marked-host adoption and a Jump command route.
+ * Creates the following plugin without registering components or listeners.
+ * @remarks
+ * Adopts every marked host at boot and routes the click of a `--follow` button to the Jump of the
+ * host its `commandfor` attribute names.
  * @param options - Initial settled-transition hooks.
  * @returns The frozen following plugin.
  * @example
@@ -619,8 +630,7 @@ export function createVeneerFollowPlugin(
 				selector: 'button[command="--follow"][commandfor]',
 				restricted: true,
 				hosts: (trigger) => {
-					const realm = trigger.ownerDocument.defaultView ?? window
-					const host = trigger instanceof realm.HTMLButtonElement ? trigger.commandForElement : null
+					const host = isBrowserButton(trigger) ? trigger.commandForElement : null
 					return isBrowserElement(host) && host.hasAttribute(ATTRIBUTE_NAMES.veneer.follow.host)
 						? [host]
 						: []
@@ -653,28 +663,25 @@ export function createVeneerDragPlugin(
 				selector: 'button[command][commandfor]',
 				restricted: true,
 				hosts: (trigger) => {
-					const realm = trigger.ownerDocument.defaultView ?? window
-					if (!(trigger instanceof realm.HTMLButtonElement)) return []
+					if (!isBrowserButton(trigger)) return []
 					const host = Reflect.has(trigger, 'commandForElement')
 						? trigger.commandForElement
 						: trigger.ownerDocument.getElementById(trigger.getAttribute('commandfor') ?? '')
-					if (!(host instanceof realm.HTMLElement) || !host.matches(marker)) return []
+					if (!isBrowserElement(host) || !host.matches(marker)) return []
 					// A transfer leaves the button naming the host the item left, so any host of the
 					// named group that holds the button's item serves the command.
 					const group = host.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host)
-					let item = trigger.parentElement
-					while (item?.parentElement && !item.parentElement.matches(marker))
-						item = item.parentElement
-					const holder = item?.parentElement
+					const holder = trigger.parentElement?.closest(`${marker} > *`)?.parentElement
 					return group &&
-						holder instanceof realm.HTMLElement &&
+						isBrowserElement(holder) &&
 						holder.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host) === group
 						? [holder]
 						: [host]
 				},
 				execute: (component, interaction) => {
-					let item = interaction.trigger.parentElement
-					while (item && item.parentElement !== component.element) item = item.parentElement
+					const item = Array.from(component.element.children).find(
+						(child) => child !== interaction.trigger && child.contains(interaction.trigger),
+					)
 					if (interaction.event && isBrowserElement(item))
 						component.receive(interaction.event, item)
 				},
@@ -709,15 +716,13 @@ export function createVeneerDragPlugin(
 		clear: {
 			events: ['drop', 'dragend', 'keydown'],
 			execute: (event, context) => {
-				if (
-					event.type === 'keydown' &&
-					(!(event instanceof KeyboardEvent) || event.key !== 'Escape')
-				)
+				if (event.type === 'keydown' && (!isRealmKeyboardEvent(event) || event.key !== 'Escape'))
 					return
 				const target = event.target
-				const document =
-					target instanceof Node
-						? (target.ownerDocument ?? (target instanceof Document ? target : undefined))
+				const document = isRealmElement(target)
+					? target.ownerDocument
+					: isRealmDocument(target)
+						? target
 						: undefined
 				for (const host of document?.querySelectorAll<HTMLElement>(marker) ?? [])
 					context.component(host)?.end(event.type !== 'keydown')
@@ -731,23 +736,26 @@ export function createVeneerDragPlugin(
  * @remarks
  * Routes a --fullscreen button through commandForElement, preserves its native command event,
  * and discovers every bound button in the host document after each change.
+ * @param options - Initial lifecycle hooks shared by hosts this plugin creates.
  * @returns The frozen fullscreen plugin.
  * @example
  * createVeneerFullscreenPlugin()
  */
-export function createVeneerFullscreenPlugin(): PluginInterface<VeneerFullscreenInterface> {
+export function createVeneerFullscreenPlugin(
+	options: VeneerFullscreenOptions = {},
+): PluginInterface<VeneerFullscreenInterface> {
 	return buildPlugin<VeneerFullscreenInterface>({
 		name: 'fullscreen',
 		is: (value): value is VeneerFullscreen => isInstance(value, VeneerFullscreen),
-		create: (element, context) => new VeneerFullscreen(element, context),
+		create: (element, context) => new VeneerFullscreen(element, context, options),
 		routes: [
 			{
 				event: 'click',
 				selector: 'button[command="--fullscreen"][commandfor]',
 				restricted: true,
 				hosts: (trigger) => {
-					const host = trigger instanceof HTMLButtonElement ? trigger.commandForElement : null
-					return host instanceof HTMLElement ? [host] : []
+					const host = isBrowserButton(trigger) ? trigger.commandForElement : null
+					return isBrowserElement(host) ? [host] : []
 				},
 				execute: (component) => {
 					void component.toggle()
@@ -758,7 +766,7 @@ export function createVeneerFullscreenPlugin(): PluginInterface<VeneerFullscreen
 			events: [VENEER_FULLSCREEN_EVENTS.change],
 			execute: (event, context) => {
 				const host = event.target
-				if (!(host instanceof HTMLElement)) return
+				if (!isBrowserElement(host)) return
 				const component = context.component(host)
 				if (component === undefined) return
 				for (const button of host.ownerDocument.querySelectorAll(
@@ -768,7 +776,7 @@ export function createVeneerFullscreenPlugin(): PluginInterface<VeneerFullscreen
 					// role, such as a palette option, keeps its own state.
 					const role = button.getAttribute('role')
 					if (
-						button instanceof HTMLButtonElement &&
+						isBrowserButton(button) &&
 						button.commandForElement === host &&
 						(role === null || role === 'button')
 					)
@@ -780,7 +788,9 @@ export function createVeneerFullscreenPlugin(): PluginInterface<VeneerFullscreen
 }
 
 /**
- * Creates the form presentation plugin with an explicit document resolver.
+ * Creates the form presentation plugin without registering components or listeners.
+ * @remarks
+ * Takes the caller-owned document for each admitted native form from an explicit resolver.
  * @param resolve - Supplies the caller-owned document for each admitted native form.
  * @param options - Native binding, departure guard, and DOM hooks.
  * @returns The frozen form presentation plugin.
@@ -810,7 +820,9 @@ export function createVeneerFormPlugin(
 }
 
 /**
- * Creates the table presentation plugin with an explicit document resolver.
+ * Creates the table presentation plugin without registering components or listeners.
+ * @remarks
+ * Takes the caller-owned document for each admitted native table from an explicit resolver.
  * @param resolve - Supplies the caller-owned document for each admitted native table.
  * @param options - Native binding and DOM hooks.
  * @returns The frozen table presentation plugin.
@@ -846,15 +858,18 @@ export function createVeneerTablePlugin(
 
 /**
  * Creates the relative-time plugin without registering components or listeners.
+ * @param options - Initial notification hooks shared by hosts this plugin creates.
  * @returns The frozen relative-time plugin.
  * @example
  * createVeneerTimePlugin()
  */
-export function createVeneerTimePlugin(): PluginInterface<VeneerTimeInterface> {
+export function createVeneerTimePlugin(
+	options: VeneerTimeOptions = {},
+): PluginInterface<VeneerTimeInterface> {
 	return buildPlugin<VeneerTimeInterface>({
 		name: 'time',
 		is: (value): value is VeneerTime => isInstance(value, VeneerTime),
-		create: (element, context) => new VeneerTime(element, context),
+		create: (element, context) => new VeneerTime(element, context, options),
 		boot: { selector: `time[${ATTRIBUTE_NAMES.veneer.time.host}]` },
 	})
 }
@@ -863,24 +878,25 @@ export function createVeneerTimePlugin(): PluginInterface<VeneerTimeInterface> {
  * Creates the screen wake lock plugin without registering components or listeners.
  * @remarks
  * Routes --wake clicks through commandForElement and preserves native command delivery.
+ * @param options - Initial lifecycle hooks shared by hosts this plugin creates.
  * @returns The frozen screen wake lock plugin.
  * @example
  * createVeneerWakePlugin()
  */
-export function createVeneerWakePlugin(): PluginInterface<VeneerWakeInterface> {
+export function createVeneerWakePlugin(
+	options: VeneerWakeOptions = {},
+): PluginInterface<VeneerWakeInterface> {
 	return buildPlugin<VeneerWakeInterface>({
 		name: 'wake',
 		is: (value): value is VeneerWake => isInstance(value, VeneerWake),
-		create: (element, context) => new VeneerWake(element, context),
+		create: (element, context) => new VeneerWake(element, context, options),
 		routes: [
 			{
 				event: 'click',
 				selector: 'button[command="--wake"][commandfor]',
 				restricted: true,
 				hosts: (trigger) => {
-					if (!isBrowserElement(trigger)) return []
-					const realm = trigger.ownerDocument.defaultView ?? window
-					const host = trigger instanceof realm.HTMLButtonElement ? trigger.commandForElement : null
+					const host = isBrowserButton(trigger) ? trigger.commandForElement : null
 					return isBrowserElement(host) ? [host] : []
 				},
 				execute: (component) => {
@@ -895,11 +911,10 @@ export function createVeneerWakePlugin(): PluginInterface<VeneerWakeInterface> {
 				if (!isBrowserElement(host)) return
 				const component = context.component(host)
 				if (component === undefined) return
-				const realm = host.ownerDocument.defaultView ?? window
 				for (const button of host.ownerDocument.querySelectorAll(
 					'button[command="--wake"][commandfor]',
 				)) {
-					if (button instanceof realm.HTMLButtonElement && button.commandForElement === host)
+					if (isBrowserButton(button) && button.commandForElement === host)
 						button.setAttribute('aria-pressed', String(component.pressed))
 				}
 			},
@@ -908,9 +923,11 @@ export function createVeneerWakePlugin(): PluginInterface<VeneerWakeInterface> {
 }
 
 /**
- * Creates the intake plugin with exact native-input id resolution.
+ * Creates the intake plugin without registering components or listeners.
+ * @remarks
+ * Resolves the native input by the exact id its marker names.
  * @param options - Metadata limits and admission hooks.
- * @returns The frozen intake plugin without registering components or listeners.
+ * @returns The frozen intake plugin.
  * @example
  * createVeneerIntakePlugin({ limit: { count: 5 } })
  */
@@ -999,8 +1016,7 @@ export function createVeneerAutocompletePlugin(
 				execute: (component, { trigger }) => {
 					const input = component.input
 					const realm = input.ownerDocument.defaultView ?? window
-					if (!(trigger instanceof realm.HTMLButtonElement) || trigger.commandForElement !== input)
-						return
+					if (!isBrowserButton(trigger) || trigger.commandForElement !== input) return
 					input.value = ''
 					input.dispatchEvent(
 						new realm.InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }),
@@ -1021,12 +1037,7 @@ export function createVeneerAutocompletePlugin(
 				selector: 'button[command="--clear"][commandfor]',
 				execute: ({ trigger, registry, signal }: VeneerInteraction) => {
 					const realm = trigger.ownerDocument.defaultView ?? window
-					if (
-						signal?.aborted ||
-						!(trigger instanceof realm.HTMLButtonElement) ||
-						isDisabled(trigger, true)
-					)
-						return
+					if (signal?.aborted || !isBrowserButton(trigger) || isDisabled(trigger, true)) return
 					const input = trigger.commandForElement
 					if (
 						!(input instanceof realm.HTMLInputElement) ||
@@ -1102,9 +1113,8 @@ export function createVeneerComboboxPlugin(
 				hosts: resolveClearTargets,
 				execute: (component, { trigger }) => {
 					const input = component.input
-					const realm = input.ownerDocument.defaultView ?? window
 					if (
-						!(trigger instanceof realm.HTMLButtonElement) ||
+						!isBrowserButton(trigger) ||
 						trigger.commandForElement !== input ||
 						component.control.matches(':disabled')
 					)
@@ -1117,7 +1127,8 @@ export function createVeneerComboboxPlugin(
 	})
 }
 
-/** Creates the token-field plugin without registering components or listeners.
+/**
+ * Creates the token-field plugin without registering components or listeners.
  * @param options - Token limit, wording, and hooks shared by booted hosts.
  * @returns The frozen token-field plugin.
  * @example

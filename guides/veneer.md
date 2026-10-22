@@ -300,6 +300,9 @@ Import the engine's contract and the names it writes that no sheet rule declares
 | `BootstrapSwipeOptions`                 | interface | Configures callbacks for Bootstrap's horizontal touch and pen gesture recognizer.                                                                                  |
 | `BootstrapSwipeInterface`               | interface | Describes a touch-capable host's horizontal gesture lifetime.                                                                                                      |
 | `isBrowserElement`                      | function  | Checks whether a value is an HTML element in its own browser realm.                                                                                                |
+| `isBrowserButton`                       | function  | Checks whether a value is a button element in its own browser realm.                                                                                               |
+| `isRealmDocument`                       | function  | Checks whether a value is a document in its own browser realm.                                                                                                     |
+| `isRealmKeyboardEvent`                  | function  | Checks whether a value is a keyboard event in its own browser realm.                                                                                               |
 | `isRealmElement`                        | function  | Checks whether a value is an element of any namespace in its own browser realm.                                                                                    |
 | `isBrowserRecord`                       | function  | Checks whether a value is a readable Bootstrap input record with own data properties.                                                                              |
 | `isInputAllowlist`                      | function  | Checks whether a Bootstrap input allowlist maps tags to serializable attribute names.                                                                              |
@@ -371,7 +374,7 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `VeneerFollowEventMap`           | interface | Maps settled scroll transitions to their notifications.                                                                                                                      |
 | `VENEER_FOLLOW_EVENTS`           | const     | Maps settled following hooks to their wire events.                                                                                                                           |
 | `createVeneerFollow`             | function  | Creates or returns the registered following controller for a scroll host.                                                                                                    |
-| `createVeneerFollowPlugin`       | function  | Creates the following plugin with eager marked-host adoption and a Jump command route.                                                                                       |
+| `createVeneerFollowPlugin`       | function  | Creates the following plugin without registering components or listeners.                                                                                                    |
 | `VeneerCopierInterface`          | interface | Describes a host whose text can be copied to the clipboard.                                                                                                                  |
 | `VeneerCopierOptions`            | interface | Configures the initial copy and result hooks.                                                                                                                                |
 | `VeneerCopierEventMap`           | interface | Maps copy notifications to their payloads.                                                                                                                                   |
@@ -425,7 +428,7 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `VENEER_FORM_EVENTS`             | const     | Maps unsaved-changes and render hooks to their wire events.                                                                                                                  |
 | `VENEER_FORM_DEFAULTS`           | const     | Supplies unsaved-changes options with no initial hooks.                                                                                                                      |
 | `createVeneerForm`               | function  | Creates or returns the registered Bootstrap adapter for a borrowed form document.                                                                                            |
-| `createVeneerFormPlugin`         | function  | Creates the form presentation plugin with an explicit document resolver.                                                                                                     |
+| `createVeneerFormPlugin`         | function  | Creates the form presentation plugin without registering components or listeners.                                                                                            |
 | `VeneerTable`                    | class     | Presents a native table binding with Bootstrap selection, opening detail panels, and cancelable sort notifications.                                                          |
 | `VeneerTableInterface`           | interface | Presents a borrowed table document through its native binding and Bootstrap selection.                                                                                       |
 | `VeneerTableEventMap`            | interface | Maps native sort requests, rendered selection, and failures to DOM notifications.                                                                                            |
@@ -434,7 +437,7 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `VENEER_TABLE_EVENTS`            | const     | Maps native table hooks to their wire events.                                                                                                                                |
 | `VENEER_TABLE_DEFAULTS`          | const     | Supplies column sorting options with no initial hooks.                                                                                                                       |
 | `createVeneerTable`              | function  | Creates or returns the registered Bootstrap adapter for a borrowed table document.                                                                                           |
-| `createVeneerTablePlugin`        | function  | Creates the table presentation plugin with an explicit document resolver.                                                                                                    |
+| `createVeneerTablePlugin`        | function  | Creates the table presentation plugin without registering components or listeners.                                                                                           |
 | `VeneerClassState`               | interface | Records authored and projected class membership without owning unrelated presentation.                                                                                       |
 | `projectVeneerClasses`           | function  | Projects class membership while retaining the authored state of each owned class.                                                                                            |
 | `restoreVeneerClasses`           | function  | Restores only class membership still carrying the adapter's last projection.                                                                                                 |
@@ -457,7 +460,7 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `VENEER_INTAKE_EVENTS`           | const     | Maps file admission hooks to their wire events.                                                                                                                              |
 | `VENEER_INTAKE_MIME`             | const     | Matches normalized exact MIME spelling with HTTP token punctuation and no parameters.                                                                                        |
 | `createVeneerIntake`             | function  | Creates or returns the registered intake for an explicit borrowed native input.                                                                                              |
-| `createVeneerIntakePlugin`       | function  | Creates the intake plugin with exact native-input id resolution.                                                                                                             |
+| `createVeneerIntakePlugin`       | function  | Creates the intake plugin without registering components or listeners.                                                                                                       |
 | `parseIntakeAccept`              | function  | Parses native accept tokens while refusing malformed nonempty restrictions.                                                                                                  |
 | `readIntakeSnapshot`             | function  | Reads a file input's authoritative constraints for one atomic batch.                                                                                                         |
 | `hasIntakeFiles`                 | function  | Recognizes declared file transfers without claiming text or unidentified drags.                                                                                              |
@@ -560,18 +563,18 @@ The core entry names the flat navigation tree's host, lazy parent, and active ro
 
 Import the navigation engine from `@orkestrel/veneer/browser`:
 
-| Name                     | Kind      | Summary                                                                          |
-| ------------------------ | --------- | -------------------------------------------------------------------------------- |
-| `VeneerTree`             | class     | Owns flat tree disclosure, roving focus, typeahead, and abortable lazy children. |
-| `VeneerTreeInterface`    | interface | Describes a flat navigation tree and its owned focus and disclosure state.       |
-| `VeneerTreeOptions`      | interface | Configures navigation tree event hooks.                                          |
-| `VeneerTreeRequest`      | interface | Carries a lazy parent and the lifetime of its child request.                     |
-| `VeneerTreeEventMap`     | interface | Maps lazy child requests and their settled outcomes to DOM notifications.        |
-| `VeneerTreeEntry`        | interface | Carries a validated flat row and its structural parent.                          |
-| `VENEER_TREE_EVENTS`     | const     | Maps lazy tree hooks to their wire events.                                       |
-| `VENEER_TREE_SETTLE`     | const     | Sets the idle milliseconds that clear a tree's typeahead prefix.                 |
-| `createVeneerTreePlugin` | function  | Creates the flat navigation tree plugin without binding a host.                  |
-| `readTreeEntries`        | function  | Reads flat tree rows and validates their preorder levels before projection.      |
+| Name                     | Kind      | Summary                                                                              |
+| ------------------------ | --------- | ------------------------------------------------------------------------------------ |
+| `VeneerTree`             | class     | Owns flat tree disclosure, roving focus, typeahead, and abortable lazy children.     |
+| `VeneerTreeInterface`    | interface | Describes a flat navigation tree and its owned focus and disclosure state.           |
+| `VeneerTreeOptions`      | interface | Configures navigation tree event hooks.                                              |
+| `VeneerTreeRequest`      | interface | Carries a lazy parent and the lifetime of its child request.                         |
+| `VeneerTreeEventMap`     | interface | Maps lazy child requests and their settled outcomes to DOM notifications.            |
+| `VeneerTreeEntry`        | interface | Carries a validated flat row and its structural parent.                              |
+| `VENEER_TREE_EVENTS`     | const     | Maps lazy tree hooks to their wire events.                                           |
+| `VENEER_TREE_SETTLE`     | const     | Sets the idle milliseconds that clear a tree's typeahead prefix.                     |
+| `createVeneerTreePlugin` | function  | Creates the flat navigation tree plugin without registering components or listeners. |
+| `readTreeEntries`        | function  | Reads flat tree rows and validates their preorder levels before projection.          |
 
 ### Collaborator properties
 

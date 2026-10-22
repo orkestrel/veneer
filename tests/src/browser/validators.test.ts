@@ -1,6 +1,9 @@
 import {
+	isBrowserButton,
 	isBrowserElement,
+	isRealmDocument,
 	isRealmElement,
+	isRealmKeyboardEvent,
 	isBrowserRecord,
 	isFloatingPlacement,
 	isFloatingSide,
@@ -140,6 +143,59 @@ describe('browser input guards', () => {
 		expect(isBrowserElement(revoked.proxy)).toBe(false)
 		expect(isBrowserElement({})).toBe(false)
 		expect(isBrowserElement(document.body)).toBe(true)
+	})
+	it('accepts buttons, documents, and keyboard events of their own realm and refuses look-alikes', () => {
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			const root = requireValue(frame.contentDocument)
+			const realm = requireValue(root.defaultView)
+			const button = root.createElement('button')
+			const outside = document.createElement('button')
+			const keydown = new realm.KeyboardEvent('keydown', { key: 'Escape', view: realm })
+			const keyup = new realm.KeyboardEvent('keyup', { key: 'Tab' })
+			button.dispatchEvent(keyup)
+			expect(isBrowserButton(button)).toBe(true)
+			expect(isBrowserButton(outside)).toBe(true)
+			expect(isRealmDocument(root)).toBe(true)
+			expect(isRealmDocument(document)).toBe(true)
+			expect(isRealmKeyboardEvent(keydown)).toBe(true)
+			expect(isRealmKeyboardEvent(keyup)).toBe(true)
+			expect(isRealmKeyboardEvent(new KeyboardEvent('keydown'))).toBe(true)
+			expect(isBrowserButton({ tagName: 'BUTTON', ownerDocument: root })).toBe(false)
+			expect(isBrowserButton(root.createElement('div'))).toBe(false)
+			expect(isBrowserButton(root.createElement('a'))).toBe(false)
+			expect(isRealmDocument({ nodeType: 9, defaultView: realm })).toBe(false)
+			expect(isRealmDocument(root.body)).toBe(false)
+			expect(isRealmDocument(window)).toBe(false)
+			expect(isRealmKeyboardEvent({ key: 'Escape', view: realm, target: button })).toBe(false)
+			expect(isRealmKeyboardEvent(new realm.MouseEvent('click', { view: realm }))).toBe(false)
+			expect(isRealmKeyboardEvent(new realm.Event('keydown'))).toBe(false)
+			for (const guard of [isBrowserButton, isRealmDocument, isRealmKeyboardEvent]) {
+				expect(guard({})).toBe(false)
+				expect(guard(null)).toBe(false)
+				expect(guard(undefined)).toBe(false)
+				expect(guard('button')).toBe(false)
+				expect(
+					guard({
+						get ownerDocument() {
+							throw new Error('owner')
+						},
+						get defaultView() {
+							throw new Error('view')
+						},
+						get target() {
+							throw new Error('target')
+						},
+					}),
+				).toBe(false)
+				const revoked = Proxy.revocable({}, {})
+				revoked.revoke()
+				expect(guard(revoked.proxy)).toBe(false)
+			}
+		} finally {
+			frame.remove()
+		}
 	})
 	it('distinguishes sides from aligned placements and unrelated strings', () => {
 		expect(isFloatingSide('auto')).toBe(true)
