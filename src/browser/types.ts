@@ -2223,6 +2223,14 @@ export interface PluginInput<T extends ComponentInterface> {
 		context: ComponentContext<T>,
 		registry: VeneerRegistryInterface,
 	) => T
+	/**
+	 * Decides whether a failure `create` throws in boot or a route waits for the host's next routed interaction; runs with no receiver. Default: every failure reaches the scope's error report.
+	 * @remarks
+	 * A deferred host stays unadopted and unreported, and the next routed interaction on it, or boot of a later scope over it, creates it again. The decision covers construction only: a failure in a route or boot `execute` reaches the error report whatever `defer` answers. An error `defer` throws reaches the error report in place of the construction failure.
+	 * @param error - The value `create` threw.
+	 * @returns True if the failure waits for the next routed interaction; false otherwise.
+	 */
+	readonly defer?: (error: unknown) => boolean
 	/** Lists routes in dispatch order. Default: none. */
 	readonly routes?: ReadonlyArray<PluginRouteInput<T>>
 	/** Describes initialization after document load. Default: absent. */

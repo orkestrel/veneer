@@ -1400,6 +1400,8 @@ started construction. Use `context` for the component's own kind and `registry.c
 for a collaborator's kind. A callback that needs only `element` and `context` can omit the
 registry parameter. The plugin helper proofs verify registry identity and cross-kind construction.
 
+`PluginInput.defer(error)` decides which errors that `create` throws in boot or a route wait for the host's next routed interaction instead of reaching `reportError`; a deferred host stays unadopted, and an error that `defer` throws, or that an `execute` handler throws, is reported. The plugin helper proofs verify each branch.
+
 Bootstrap and custom engine plugin factories return `PluginInterface` parameterized by the engine's public interface.
 For example, `createVeneerConfirmPlugin()` returns `PluginInterface<VeneerConfirmInterface>`,
 and the `VeneerConfirm` constructor receives `ComponentContext<VeneerConfirmInterface>`. Registry lookup,
@@ -2093,7 +2095,10 @@ collection and excludes wake imports and tokens from the Bootstrap implementatio
 Call `createVeneerTable(table, document, options)` with an explicit `TableInterface` from
 `@orkestrel/table`. Compose `createVeneerTablePlugin(resolve, options)` to bind
 `table[data-vn-table]` at boot or its first later click. The resolver returns the caller-owned
-document for that native host. Blank nested scopes and unmarked tables remain unbound.
+document for that native host. Blank nested scopes and unmarked tables remain unbound. The plugin
+defers a `TableError` or a `TableBindingError` from construction, so a refused table stays unbound
+and unreported until its next click; a host that is not a native table throws `TABLE_HOST`, and that
+and every other failure reach `reportError`.
 
 Native mechanics belong to `@orkestrel/table/browser`. For authored rows, call `readTable(table)`
 and supply its schema and rows to `createTable`. Declare the identity column through the table's
@@ -2247,7 +2252,10 @@ behavior on a page that composes only those plugins.
 Call `createVeneerForm(form, document, options)` with an explicit `FormInterface` from
 `@orkestrel/form`. Compose `createVeneerFormPlugin(resolve, options)` for
 `form[data-vn-form]` hosts. Boot and later native form interactions use the resolver's document;
-the plugin never infers a schema from controls. Values, validation, touched state, disabled state,
+the plugin never infers a schema from controls. The plugin defers a `FormError` or a
+`FormBindingError` from construction, so a refused form stays unbound and unreported until its next
+interaction; a host that is not a native form throws `FORM_HOST`, and that and every other failure
+reach `reportError`. Values, validation, touched state, disabled state,
 and dirtiness belong to the core document. Control discovery, parsing, native validation,
 feedback associations, submit, and reset belong to `@orkestrel/form/browser`.
 

@@ -33,7 +33,6 @@ import type {
 	VeneerInteraction,
 	BootstrapTipPluginOptions,
 	PluginRouteInput,
-	PluginBootInterface,
 	VeneerDragOptions,
 	VeneerFormDocumentHandler,
 	VeneerFormOptions,
@@ -52,7 +51,7 @@ import type {
 	VeneerTaggerOptions,
 	VeneerTreeOptions,
 } from './types.js'
-import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError, isVeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { BootstrapAlert } from './bootstrap/BootstrapAlert.js'
 import { BootstrapButton } from './bootstrap/BootstrapButton.js'
 import { BootstrapCarousel } from './bootstrap/BootstrapCarousel.js'
@@ -792,7 +791,8 @@ export function createVeneerFormPlugin(
 	resolve: VeneerFormDocumentHandler,
 	options?: VeneerFormOptions,
 ): PluginInterface<VeneerFormInterface> {
-	const plugin = buildPlugin<VeneerFormInterface>({
+	const selector = `form[${ATTRIBUTE_NAMES.veneer.form.host}]`
+	return buildPlugin<VeneerFormInterface>({
 		name: 'form',
 		is: (value): value is VeneerForm => isInstance(value, VeneerForm),
 		create: (element, context) => {
@@ -801,27 +801,11 @@ export function createVeneerFormPlugin(
 				throw new VeneerError('FORM_HOST', 'The form host must be a native form')
 			return new VeneerForm(element, resolve(element), context, options)
 		},
-	})
-	const boot = Object.freeze<PluginBootInterface>({
-		selector: `form[${ATTRIBUTE_NAMES.veneer.form.host}]`,
-		execute: (interaction) => {
-			if (interaction.signal?.aborted || !isBrowserElement(interaction.trigger)) return
-			try {
-				if (interaction.registry.component(plugin, interaction.trigger) === undefined)
-					plugin.create(interaction.trigger, interaction.registry)
-			} catch (error) {
-				if (!isFormError(error) && !isFormBindingError(error)) throw error
-			}
-		},
-	})
-	return Object.freeze({
-		...plugin,
-		boot,
-		routes: Object.freeze(
-			['focusin', 'pointerdown', 'beforeinput', 'input', 'change', 'reset', 'submit'].map((event) =>
-				Object.freeze({ event, selector: boot.selector, execute: boot.execute }),
-			),
+		defer: (error) => isFormError(error) || isFormBindingError(error),
+		routes: ['focusin', 'pointerdown', 'beforeinput', 'input', 'change', 'reset', 'submit'].map(
+			(event) => ({ event, selector }),
 		),
+		boot: { selector },
 	})
 }
 
@@ -838,7 +822,8 @@ export function createVeneerTablePlugin(
 	options?: VeneerTableOptions,
 ): PluginInterface<VeneerTableInterface> {
 	const collapses = createBootstrapCollapsePlugin()
-	const plugin = buildPlugin<VeneerTableInterface>({
+	const selector = `table[${ATTRIBUTE_NAMES.veneer.table.host}]`
+	return buildPlugin<VeneerTableInterface>({
 		name: 'table',
 		is: (value): value is VeneerTable => isInstance(value, VeneerTable),
 		create: (element, context, registry) => {
@@ -853,35 +838,9 @@ export function createVeneerTablePlugin(
 				options,
 			)
 		},
-	})
-	const boot = Object.freeze<PluginBootInterface>({
-		selector: `table[${ATTRIBUTE_NAMES.veneer.table.host}]`,
-		execute: (interaction) => {
-			if (interaction.signal?.aborted || !isBrowserElement(interaction.trigger)) return
-			try {
-				if (interaction.registry.component(plugin, interaction.trigger) === undefined)
-					plugin.create(interaction.trigger, interaction.registry)
-			} catch (error) {
-				if (
-					!isTableError(error) &&
-					!isTableBindingError(error) &&
-					!(
-						isVeneerError(error) &&
-						(error.code === 'REGISTRY_COMPONENT' ||
-							error.code === 'TABLE_HOST' ||
-							error.code === 'TABLE_BINDING')
-					)
-				)
-					throw error
-			}
-		},
-	})
-	return Object.freeze({
-		...plugin,
-		boot,
-		routes: Object.freeze([
-			Object.freeze({ event: 'click', selector: boot.selector, execute: boot.execute }),
-		]),
+		defer: (error) => isTableError(error) || isTableBindingError(error),
+		routes: [{ event: 'click', selector }],
+		boot: { selector },
 	})
 }
 

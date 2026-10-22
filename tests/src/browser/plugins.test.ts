@@ -2062,6 +2062,8 @@ it('skips a refused schema at boot and on interaction while binding other hosts'
 		return createAdapterFormDocument()
 	})
 	const registry = new VeneerRegistry(document)
+	const errors = createRecorder<readonly [unknown]>()
+	const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
 	const scope = createVeneer(root, { plugins: [plugin] })
 	try {
 		expect(registry.component(plugin, refused)).toBeUndefined()
@@ -2070,35 +2072,85 @@ it('skips a refused schema at boot and on interaction while binding other hosts'
 		expect(registry.component(plugin, refused)).toBeUndefined()
 		await userEvent.type(requireValue(accepted.querySelector('input')), 'tracked')
 		expect(registry.component(plugin, accepted)?.document.dirty).toBe(true)
+		expect(errors.count).toBe(0)
 	} finally {
 		scope.destroy()
+		stop()
 		root.remove()
 	}
 })
 
-it('refuses a form or table plugin host that is not its native element with its family code', () => {
+it('refuses a form or table plugin host that is not its native element with its family code through creation, boot, and routes', () => {
 	const host = document.createElement('div')
 	const registry = new VeneerRegistry(document)
-	expect(() =>
-		createVeneerFormPlugin(() => {
-			throw new Error('The form resolver ran before the host check')
-		}).create(host, registry),
-	).toThrow(
-		expect.objectContaining({
-			code: 'FORM_HOST',
-			message: 'The form host must be a native form',
-		}),
+	const form = createVeneerFormPlugin(() => {
+		throw new Error('The form resolver ran before the host check')
+	})
+	const table = createVeneerTablePlugin(() => {
+		throw new Error('The table resolver ran before the host check')
+	})
+	const refusals: ReadonlyArray<{
+		readonly plugin: PluginInterface
+		readonly error: Readonly<Record<string, string>>
+	}> = [
+		{
+			plugin: form,
+			error: { code: 'FORM_HOST', message: 'The form host must be a native form' },
+		},
+		{
+			plugin: table,
+			error: { code: 'TABLE_HOST', message: 'The table host must be a native table' },
+		},
+	]
+	for (const { plugin, error } of refusals) {
+		expect(() => plugin.create(host, registry)).toThrow(expect.objectContaining(error))
+		expect(() => requireValue(plugin.boot).execute({ trigger: host, registry })).toThrow(
+			expect.objectContaining(error),
+		)
+		for (const route of plugin.routes)
+			expect(() =>
+				route.execute({ trigger: host, event: new Event(route.event), registry }),
+			).toThrow(expect.objectContaining(error))
+		expect(registry.component(plugin, host)).toBeUndefined()
+	}
+})
+
+it('keeps a table binding read from a boot render hook inside the binding error handler', () => {
+	const root = render(
+		'<table class="table" data-vn-table><thead><tr><th><button>Name</button></th></tr></thead><tbody><tr><td>B</td></tr><tr><td>A</td></tr></tbody></table>',
 	)
-	expect(() =>
-		createVeneerTablePlugin(() => {
-			throw new Error('The table resolver ran before the host check')
-		}).create(host, registry),
-	).toThrow(
-		expect.objectContaining({
-			code: 'TABLE_HOST',
-			message: 'The table host must be a native table',
-		}),
-	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('table'))
+	const model = createAdapterTableDocument(host)
+	const registry = new VeneerRegistry(document)
+	const surfaced = createRecorder<readonly [unknown, string]>()
+	const errors = createRecorder<readonly [unknown]>()
+	const plugin: PluginInterface<VeneerTableInterface> = createVeneerTablePlugin(() => model, {
+		binding: {
+			on: { render: () => registry.component(plugin, host)?.binding },
+			error: (error, event) => surfaced.handler(error, event),
+		},
+	})
+	const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
+	const scope = createVeneer(root, { plugins: [plugin] })
+	try {
+		expect(surfaced.calls).toEqual([
+			[
+				expect.objectContaining({
+					code: 'TABLE_BINDING',
+					message: 'The native table binding is initializing',
+				}),
+				'render',
+			],
+		])
+		expect(errors.count).toBe(0)
+		expect(registry.component(plugin, host)?.binding.destroyed).toBe(false)
+	} finally {
+		scope.destroy()
+		stop()
+		model.destroy()
+		root.remove()
+	}
 })
 
 it('boots marked tables and discovers inserted hosts on their first real click', async () => {

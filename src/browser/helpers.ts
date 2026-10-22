@@ -84,7 +84,7 @@ import {
 	isFloatingSide,
 	isInputAllowlist,
 } from './validators.js'
-import { isArray, isBoolean, isNumber, isString, isFunction } from '@orkestrel/contract'
+import { attempt, isArray, isBoolean, isNumber, isString, isFunction } from '@orkestrel/contract'
 
 /** Projects class membership while retaining the authored state of each owned class.
  * @param element - The presentation target.
@@ -139,7 +139,7 @@ export function restoreVeneerClasses(element: Element, state: VeneerClassState):
 export function buildPlugin<T extends ComponentInterface>(
 	input: PluginInput<T>,
 ): PluginInterface<T> {
-	const { create, boot, clear } = input
+	const { create, defer, boot, clear } = input
 	const bootSelector = boot?.selector
 	const bootExecute = boot?.execute
 	const clearEvents = clear?.events
@@ -173,9 +173,15 @@ export function buildPlugin<T extends ComponentInterface>(
 								if (signal?.aborted) return
 								const existing = registry.component(plugin, host)
 								if (signal?.aborted) return
-								const component = existing ?? plugin.create(host, registry)
+								const created =
+									existing === undefined ? attempt(() => plugin.create(host, registry)) : undefined
+								if (created?.success === false) {
+									if (defer?.(created.error) === true) continue
+									throw created.error
+								}
 								if (signal?.aborted) return
-								if (!component.destroyed)
+								const component = created?.value ?? existing
+								if (component?.destroyed === false)
 									execute?.(component, {
 										trigger,
 										...(event ? { event } : {}),
@@ -191,16 +197,23 @@ export function buildPlugin<T extends ComponentInterface>(
 					boot: Object.freeze({
 						selector: bootSelector,
 						execute: (interaction: VeneerInteraction) => {
-							if (interaction.signal?.aborted || !isBrowserElement(interaction.trigger)) return
-							const existing = interaction.registry.component(plugin, interaction.trigger)
-							if (interaction.signal?.aborted) return
-							const component = existing ?? plugin.create(interaction.trigger, interaction.registry)
-							if (interaction.signal?.aborted) return
-							if (!component.destroyed)
+							const { trigger, event, registry, signal } = interaction
+							if (signal?.aborted || !isBrowserElement(trigger)) return
+							const existing = registry.component(plugin, trigger)
+							if (signal?.aborted) return
+							const created =
+								existing === undefined ? attempt(() => plugin.create(trigger, registry)) : undefined
+							if (created?.success === false) {
+								if (defer?.(created.error) === true) return
+								throw created.error
+							}
+							if (signal?.aborted) return
+							const component = created?.value ?? existing
+							if (component?.destroyed === false)
 								bootExecute?.(component, {
-									trigger: interaction.trigger,
-									...(interaction.event ? { event: interaction.event } : {}),
-									context: interaction.registry.context(plugin),
+									trigger,
+									...(event ? { event } : {}),
+									context: registry.context(plugin),
 								})
 						},
 					}),

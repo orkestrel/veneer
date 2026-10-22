@@ -775,6 +775,194 @@ describe('plugin binding helpers', () => {
 			root.remove()
 		}
 	})
+	it('defers a boot construction failure without a window error and leaves the host unadopted', () => {
+		const root = render('<section><button data-deferred>Host</button></section>')
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-deferred]'))
+		const refusal = new Error('The application refused this host')
+		const decisions = createRecorder<readonly [unknown]>()
+		const errors = createRecorder<readonly [unknown]>()
+		const plugin = buildPlugin({
+			name: 'button',
+			is: createBootstrapButtonPlugin().is,
+			create: () => {
+				throw refusal
+			},
+			defer: (error) => {
+				decisions.handler(error)
+				return error === refusal
+			},
+			boot: { selector: '[data-deferred]' },
+		})
+		const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
+		const first = createVeneer(root, { plugins: [plugin] })
+		try {
+			expect(decisions.calls).toEqual([[refusal]])
+			expect(errors.count).toBe(0)
+			expect(new VeneerRegistry(document).component(plugin, host)).toBeUndefined()
+			first.destroy()
+			const later = createVeneer(root, { plugins: [plugin] })
+			later.destroy()
+			expect(decisions.calls).toEqual([[refusal], [refusal]])
+			expect(errors.count).toBe(0)
+		} finally {
+			first.destroy()
+			stop()
+			root.remove()
+		}
+	})
+	it('adopts a deferred host on its next routed interaction', () => {
+		const root = render('<section><button data-deferred>Host</button></section>')
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-deferred]'))
+		const refusal = new Error('The application refused this host')
+		const attempts = createRecorder<readonly [HTMLElement]>()
+		const errors = createRecorder<readonly [unknown]>()
+		const plugin = buildPlugin({
+			name: 'button',
+			is: createBootstrapButtonPlugin().is,
+			create: (element, context) => {
+				attempts.handler(element)
+				if (attempts.count === 1) throw refusal
+				return new BootstrapButton(element, context)
+			},
+			defer: (error) => error === refusal,
+			routes: [{ event: 'click', selector: '[data-deferred]' }],
+			boot: { selector: '[data-deferred]' },
+		})
+		const registry = new VeneerRegistry(document)
+		const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
+		const scope = createVeneer(root, { plugins: [plugin] })
+		try {
+			expect(registry.component(plugin, host)).toBeUndefined()
+			host.click()
+			expect(registry.component(plugin, host)).toBeInstanceOf(BootstrapButton)
+			expect(attempts.calls).toEqual([[host], [host]])
+			expect(errors.count).toBe(0)
+		} finally {
+			scope.destroy()
+			stop()
+			root.remove()
+		}
+	})
+	it('reports an undeferred construction failure once through the scope boundary', () => {
+		const root = render('<section><button data-deferred>Host</button></section>')
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-deferred]'))
+		const fault = new Error('The host markup is malformed')
+		const decisions = createRecorder<readonly [unknown]>()
+		const errors = createRecorder<readonly [unknown]>()
+		const plugin = buildPlugin({
+			name: 'button',
+			is: createBootstrapButtonPlugin().is,
+			create: () => {
+				throw fault
+			},
+			defer: (error) => {
+				decisions.handler(error)
+				return false
+			},
+			boot: { selector: '[data-deferred]' },
+		})
+		const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
+		const scope = createVeneer(root, { plugins: [plugin] })
+		try {
+			expect(decisions.calls).toEqual([[fault]])
+			expect(errors.calls).toEqual([[fault]])
+			expect(new VeneerRegistry(document).component(plugin, host)).toBeUndefined()
+		} finally {
+			scope.destroy()
+			stop()
+			root.remove()
+		}
+	})
+	it('reports an error that defer throws in place of the construction failure', () => {
+		const root = render('<section><button data-deferred>Host</button></section>')
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-deferred]'))
+		const refusal = new Error('The application refused this host')
+		const broken = new Error('The defer decision failed')
+		const errors = createRecorder<readonly [unknown]>()
+		const plugin = buildPlugin({
+			name: 'button',
+			is: createBootstrapButtonPlugin().is,
+			create: () => {
+				throw refusal
+			},
+			defer: () => {
+				throw broken
+			},
+			routes: [{ event: 'click', selector: '[data-deferred]' }],
+			boot: { selector: '[data-deferred]' },
+		})
+		const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
+		const scope = createVeneer(root, { plugins: [plugin] })
+		try {
+			host.click()
+			expect(errors.calls).toEqual([[broken], [broken]])
+			expect(new VeneerRegistry(document).component(plugin, host)).toBeUndefined()
+		} finally {
+			scope.destroy()
+			stop()
+			root.remove()
+		}
+	})
+	it('applies defer around construction only, never around route or boot execution', () => {
+		const root = render('<section><button data-deferred>Host</button></section>')
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-deferred]'))
+		const refusal = new Error('The application refused this host')
+		const attempts = createRecorder<readonly [HTMLElement]>()
+		const decisions = createRecorder<readonly [unknown]>()
+		const errors = createRecorder<readonly [unknown]>()
+		const plugin = buildPlugin({
+			name: 'button',
+			is: createBootstrapButtonPlugin().is,
+			create: (element, context) => {
+				attempts.handler(element)
+				if (attempts.count === 1) throw refusal
+				return new BootstrapButton(element, context)
+			},
+			defer: (error) => {
+				decisions.handler(error)
+				return error === refusal
+			},
+			routes: [
+				{
+					event: 'click',
+					selector: '[data-deferred]',
+					execute: () => {
+						throw refusal
+					},
+				},
+			],
+			boot: {
+				selector: '[data-deferred]',
+				execute: () => {
+					throw refusal
+				},
+			},
+		})
+		const registry = new VeneerRegistry(document)
+		const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
+		const first = createVeneer(root, { plugins: [plugin] })
+		try {
+			expect(errors.count).toBe(0)
+			host.click()
+			expect(registry.component(plugin, host)).toBeInstanceOf(BootstrapButton)
+			expect(errors.calls).toEqual([[refusal]])
+			first.destroy()
+			const later = createVeneer(root, { plugins: [plugin] })
+			later.destroy()
+			expect(attempts.count).toBe(3)
+			expect(errors.calls).toEqual([[refusal], [refusal]])
+			expect(decisions.calls).toEqual([[refusal]])
+		} finally {
+			first.destroy()
+			stop()
+			root.remove()
+		}
+	})
 	it('replaces duplicate names in their original position', () => {
 		const first = createBootstrapButtonPlugin()
 		const other = buildPlugin({
