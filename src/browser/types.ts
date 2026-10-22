@@ -3394,7 +3394,7 @@ export interface VeneerListboxAnatomy {
 	readonly frame: HTMLElement
 	/** Names the host's one `[role="listbox"]` element. */
 	readonly listbox: HTMLElement
-	/** Names the frame's `[data-vn-empty]` row beside the listbox; absent when the author supplies none. */
+	/** Names the frame's `data-vn-empty` row beside the listbox; absent when the author supplies none. */
 	readonly empty: HTMLElement | undefined
 }
 

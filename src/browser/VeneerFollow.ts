@@ -34,9 +34,9 @@ export class VeneerFollow implements VeneerFollowInterface {
 		const realm = element.ownerDocument.defaultView ?? window
 		const end = element.lastElementChild
 		if (
-			!element.hasAttribute(ATTRIBUTE_NAMES.follow.host) ||
+			!element.hasAttribute(ATTRIBUTE_NAMES.veneer.follow.host) ||
 			!(end instanceof realm.HTMLElement) ||
-			!end.hasAttribute(ATTRIBUTE_NAMES.follow.end)
+			!end.hasAttribute(ATTRIBUTE_NAMES.veneer.follow.end)
 		)
 			throw new VeneerError('FOLLOW_ANATOMY', 'The follow host requires a final end sentinel')
 		this.#element = element
@@ -44,7 +44,7 @@ export class VeneerFollow implements VeneerFollowInterface {
 		this.#context = context
 		context.own(this)
 		this.#unbind = bindEventMap(element, VENEER_FOLLOW_EVENTS, options.on)
-		this.#hold.attributes.acquire(element, ATTRIBUTE_NAMES.follow.following)
+		this.#hold.attributes.acquire(element, ATTRIBUTE_NAMES.veneer.follow.following)
 		if (!element.hasAttribute('tabindex')) {
 			this.#hold.attributes.acquire(element, 'tabindex')
 			element.tabIndex = -1
@@ -76,7 +76,7 @@ export class VeneerFollow implements VeneerFollowInterface {
 	}
 	/** Reports the following state read at the last settled scroll. */
 	get following(): boolean {
-		return this.#element.hasAttribute(ATTRIBUTE_NAMES.follow.following)
+		return this.#element.hasAttribute(ATTRIBUTE_NAMES.veneer.follow.following)
 	}
 
 	/** Scrolls to the sentinel using the surface's motion policy and focuses the log before hiding Jump. */
@@ -110,7 +110,7 @@ export class VeneerFollow implements VeneerFollowInterface {
 		const host = this.#element
 		const following = host.scrollHeight - host.clientHeight - host.scrollTop <= 1
 		const changed = following !== this.following
-		host.toggleAttribute(ATTRIBUTE_NAMES.follow.following, following)
+		host.toggleAttribute(ATTRIBUTE_NAMES.veneer.follow.following, following)
 		for (const button of host.ownerDocument.querySelectorAll<HTMLButtonElement>(
 			'button[command="--follow"][commandfor]',
 		)) {

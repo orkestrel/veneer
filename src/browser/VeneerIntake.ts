@@ -8,7 +8,7 @@ import type {
 	VeneerIntakeSnapshot,
 } from './types.js'
 import { isInteger } from '@orkestrel/contract'
-import { VeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { VENEER_INTAKE_EVENTS } from './constants.js'
 import {
 	auditIntakeFiles,
@@ -51,7 +51,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 	) {
 		const realm = element.ownerDocument.defaultView ?? window
 		if (
-			!element.hasAttribute('data-vn-intake') ||
+			!element.hasAttribute(ATTRIBUTE_NAMES.veneer.intake.host) ||
 			!(input instanceof realm.HTMLInputElement) ||
 			input.type !== 'file' ||
 			input.ownerDocument !== element.ownerDocument ||
@@ -219,7 +219,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 			this.#projections = projectEngineProperty(
 				this.#projections,
 				this.#element,
-				'data-vn-over',
+				ATTRIBUTE_NAMES.veneer.intake.over,
 				'',
 				'attribute',
 			)
@@ -278,7 +278,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		this.#projections = projectEngineProperty(
 			this.#projections,
 			this.#element,
-			'data-vn-over',
+			ATTRIBUTE_NAMES.veneer.intake.over,
 			null,
 			'attribute',
 		)

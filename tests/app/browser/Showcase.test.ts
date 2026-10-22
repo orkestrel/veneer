@@ -45,7 +45,7 @@ import {
 	BOOTSTRAP_OFFCANVAS_EVENTS,
 } from '@src/browser'
 import * as browser from '@src/browser'
-import { CLASS_NAMES, OVERLAY_ATTRIBUTES, TIP_ATTRIBUTES, TOKEN_NAMES } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import { afterEach, assert, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import {
@@ -4304,8 +4304,8 @@ const VENEER_NAMES: ReadonlySet<string> = new Set(
 const VENEER_TOKENS: readonly string[] = collectNames(TOKEN_NAMES.veneer)
 // Veneer's two opt-in attributes keep Bootstrap's prefix; every other one carries its own.
 const VENEER_ATTRIBUTES: ReadonlySet<string> = new Set([
-	TIP_ATTRIBUTES.persistent,
-	OVERLAY_ATTRIBUTES.return,
+	ATTRIBUTE_NAMES.bootstrap.tip.persistent,
+	ATTRIBUTE_NAMES.bootstrap.overlay.return,
 ])
 const FAMILIES = collectFamilies(
 	[...collectNames(CLASS_NAMES.bootstrap), ...collectNames(CLASS_NAMES.veneer.utilities)],

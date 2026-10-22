@@ -723,7 +723,7 @@ export function createVeneerAutocomplete(
 
 /**
  * Creates or returns the registered command palette for a modal host.
- * @param element - Marked `.modal[data-vn-palette]` host.
+ * @param element - Marked `data-vn-palette` modal host.
  * @param options - Initial shortcut key, status wording, and hooks, applied when configuring the lifetime.
  * @returns The host's live palette.
  * @throws Thrown for a host that is not a `.modal`: VeneerError with code PALETTE_MODAL.

@@ -11,7 +11,7 @@ import { BootstrapToast } from './bootstrap/BootstrapToast.js'
 import { VeneerHold } from './VeneerHold.js'
 import { VENEER_TOASTER_EVENTS, BOOTSTRAP_TOAST_DEFAULTS } from './constants.js'
 import { bindEventMap, emitEngineEvent, describeToasterCount } from './helpers.js'
-import { VeneerError, TOASTER_ATTRIBUTES } from '@src/core'
+import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 
 /** Owns a bounded toast stack, shared timer holds, and persistent live channels. */
 export class VeneerToaster implements VeneerToasterInterface {
@@ -49,7 +49,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 		toasts: ComponentContext<BootstrapToastInterface>,
 		options: VeneerToasterOptions = {},
 	) {
-		const limit = options.limit ?? Number(element.getAttribute('data-vn-limit') ?? 3)
+		const limit =
+			options.limit ?? Number(element.getAttribute(ATTRIBUTE_NAMES.veneer.toaster.limit) ?? 3)
 		if (
 			!Number.isInteger(limit) ||
 			limit < 1 ||
@@ -77,7 +78,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 		try {
 			context.own(this)
 			this.#unbind = bindEventMap(element, VENEER_TOASTER_EVENTS, options.on)
-			this.#hold.attributes.acquire(element, TOASTER_ATTRIBUTES.count)
+			this.#hold.attributes.acquire(element, ATTRIBUTE_NAMES.veneer.toaster.count)
 			element.append(this.#output, this.#alert)
 			const settings = { signal: this.#lifetime.signal }
 			for (const name of ['mouseover', 'mouseout', 'focusin', 'focusout'])
@@ -100,7 +101,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 				this.#reconcile()
 			})
 			this.#observer.observe(element, { childList: true })
-			if (options.overlay ?? element.hasAttribute('data-vn-overlay')) {
+			if (options.overlay ?? element.hasAttribute(ATTRIBUTE_NAMES.veneer.toaster.overlay)) {
 				this.#overlays = new realm.MutationObserver(() => this.#refresh())
 				this.#overlays.observe(document.documentElement, {
 					attributes: true,
@@ -147,7 +148,9 @@ export class VeneerToaster implements VeneerToasterInterface {
 	push(input: VeneerToasterInput): HTMLElement | undefined {
 		if (this.destroyed) return undefined
 		const realm = this.#element.ownerDocument.defaultView ?? window
-		const template = this.#element.querySelector(':scope > template[data-vn-toast]')
+		const template = this.#element.querySelector(
+			`:scope > template[${ATTRIBUTE_NAMES.veneer.toaster.template}]`,
+		)
 		if (!(template instanceof realm.HTMLTemplateElement)) return undefined
 		const fragment = template.content.cloneNode(true)
 		if (!(fragment instanceof realm.DocumentFragment) || fragment.childElementCount !== 1)
@@ -160,13 +163,13 @@ export class VeneerToaster implements VeneerToasterInterface {
 			toast.querySelector('[aria-live], [role="status"], [role="alert"]')
 		)
 			return undefined
-		const text = toast.querySelector('[data-vn-toast-text]')
+		const text = toast.querySelector(`[${ATTRIBUTE_NAMES.veneer.toaster.text}]`)
 		if (!text) return undefined
 		if (input.delay !== undefined && (!Number.isFinite(input.delay) || input.delay < 0))
 			throw new VeneerError('TOASTER_OPTIONS', 'Toast delay must be finite and nonnegative')
 		text.textContent = input.text
-		toast.setAttribute('data-vn-severity', input.severity ?? 'status')
-		toast.toggleAttribute('data-vn-silent', input.silent ?? false)
+		toast.setAttribute(ATTRIBUTE_NAMES.veneer.toaster.severity, input.severity ?? 'status')
+		toast.toggleAttribute(ATTRIBUTE_NAMES.veneer.toaster.silent, input.silent ?? false)
 		if (input.delay !== undefined) {
 			toast.setAttribute('data-bs-delay', String(input.delay))
 			toast.setAttribute('data-bs-autohide', 'true')
@@ -236,7 +239,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 			)
 			const persistent =
 				automatic === 'false' ||
-				(automatic !== 'true' && (interactive || node.getAttribute('data-vn-severity') === 'alert'))
+				(automatic !== 'true' &&
+					(interactive || node.getAttribute(ATTRIBUTE_NAMES.veneer.toaster.severity) === 'alert'))
 			this.#entries.set(node, {
 				toast,
 				hold,
@@ -327,9 +331,9 @@ export class VeneerToaster implements VeneerToasterInterface {
 			}
 			const count = Array.from(this.#entries.values()).filter((entry) => !entry.active).length
 			const value = String(count)
-			if (this.#element.getAttribute(TOASTER_ATTRIBUTES.count) !== value)
-				this.#element.setAttribute(TOASTER_ATTRIBUTES.count, value)
-			const more = this.#element.querySelector('[data-vn-toaster-more]')
+			if (this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.toaster.count) !== value)
+				this.#element.setAttribute(ATTRIBUTE_NAMES.veneer.toaster.count, value)
+			const more = this.#element.querySelector(`[${ATTRIBUTE_NAMES.veneer.toaster.more}]`)
 			const sentence = (this.#options.describe ?? describeToasterCount)(count)
 			if (more && more.textContent !== sentence) more.textContent = sentence
 		} finally {
@@ -341,8 +345,11 @@ export class VeneerToaster implements VeneerToasterInterface {
 		const realm = this.#element.ownerDocument.defaultView ?? window
 		const node = event.target
 		if (!(node instanceof realm.HTMLElement) || !this.#entries.get(node)?.active) return
-		if (!node.hasAttribute('data-vn-silent')) {
-			const region = node.getAttribute('data-vn-severity') === 'alert' ? this.#alert : this.#output
+		if (!node.hasAttribute(ATTRIBUTE_NAMES.veneer.toaster.silent)) {
+			const region =
+				node.getAttribute(ATTRIBUTE_NAMES.veneer.toaster.severity) === 'alert'
+					? this.#alert
+					: this.#output
 			const message = (node.querySelector('.toast-body') ?? node).textContent?.trim() ?? ''
 			this.#announcements.set(region, [...(this.#announcements.get(region) ?? []), message])
 			if (!this.#speaking.has(region)) this.#speak(region)

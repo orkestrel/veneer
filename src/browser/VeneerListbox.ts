@@ -6,7 +6,7 @@ import type {
 	VeneerListboxRange,
 } from './types.js'
 import { attempt, parseNumber } from '@orkestrel/contract'
-import { CLASS_NAMES, HIGHLIGHT_NAMES, LISTBOX_NAMES } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, HIGHLIGHT_NAMES } from '@src/core'
 import { VENEER_LISTBOX_SETTLE } from './constants.js'
 import {
 	computeMatch,
@@ -184,7 +184,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#observer = undefined
 		if (frame.matches(':popover-open')) attempt(() => frame.hidePopover())
 		this.#set(input, 'aria-expanded', 'false')
-		this.#set(host, 'data-vn-expanded', null)
+		this.#set(host, ATTRIBUTE_NAMES.veneer.listbox.expanded, null)
 		return true
 	}
 
@@ -323,7 +323,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 					group.querySelector('[role="option"]:not([hidden])') === null ? '' : null,
 				)
 		if (empty) this.#set(empty, 'hidden', visible > 0 || this.#pending() ? '' : null)
-		const loading = this.#anatomy.frame.querySelector(`[${LISTBOX_NAMES.loading}]`)
+		const loading = this.#anatomy.frame.querySelector(`[${ATTRIBUTE_NAMES.veneer.listbox.loading}]`)
 		if (isBrowserElement(loading)) this.#set(loading, 'hidden', this.#pending() ? null : '')
 		if (ranges.length > 0) {
 			const registry = realm.CSS.highlights
@@ -382,7 +382,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		if (
 			this.#collect().every((option) => option.hidden) &&
 			(empty === undefined || empty.hidden) &&
-			frame.querySelector(`[${LISTBOX_NAMES.loading}]:not([hidden])`) === null
+			frame.querySelector(`[${ATTRIBUTE_NAMES.veneer.listbox.loading}]:not([hidden])`) === null
 		)
 			return false
 		if (this.#expanded) return true
@@ -394,7 +394,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 			return false
 		this.#expanded = true
 		this.#set(input, 'aria-expanded', 'true')
-		this.#set(host, 'data-vn-expanded', '')
+		this.#set(host, ATTRIBUTE_NAMES.veneer.listbox.expanded, '')
 		if (this.#popup()) {
 			const realm = host.ownerDocument.defaultView ?? window
 			this.#observer = new realm.ResizeObserver(() => {
@@ -426,14 +426,14 @@ export class VeneerListbox implements VeneerListboxInterface {
 		if (previous === option) return false
 		if (previous) {
 			this.#set(previous, 'aria-selected', null)
-			this.#set(previous, 'data-vn-active', null)
+			this.#set(previous, ATTRIBUTE_NAMES.veneer.listbox.active, null)
 		}
 		this.#active = option
 		if (option) {
 			if (!option.id)
 				this.#set(option, 'id', this.#identify(option.ownerDocument, this.#anatomy.listbox.id))
 			this.#set(option, 'aria-selected', 'true')
-			this.#set(option, 'data-vn-active', '')
+			this.#set(option, ATTRIBUTE_NAMES.veneer.listbox.active, '')
 			this.#set(this.#anatomy.input, 'aria-activedescendant', option.id)
 			option.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 		} else this.#set(this.#anatomy.input, 'aria-activedescendant', null)
@@ -474,7 +474,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 	}
 
 	#remote(): boolean {
-		return this.#anatomy.host.getAttribute(LISTBOX_NAMES.filter) === 'none'
+		return this.#anatomy.host.getAttribute(ATTRIBUTE_NAMES.veneer.listbox.filter) === 'none'
 	}
 
 	#pending(): boolean {
@@ -500,7 +500,8 @@ export class VeneerListbox implements VeneerListboxInterface {
 		if (this.destroyed || this.#request !== request) return
 		this.#set(this.#anatomy.host, 'aria-busy', 'true')
 		this.#silence()
-		const delay = parseNumber(this.#anatomy.host.getAttribute(LISTBOX_NAMES.debounce)) ?? 0
+		const delay =
+			parseNumber(this.#anatomy.host.getAttribute(ATTRIBUTE_NAMES.veneer.listbox.debounce)) ?? 0
 		this.#debounce = setTimeout(
 			() => {
 				this.#debounce = undefined

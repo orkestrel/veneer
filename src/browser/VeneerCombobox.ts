@@ -10,7 +10,7 @@ import type {
 	VeneerListboxSelection,
 	VeneerClassState,
 } from './types.js'
-import { CLASS_NAMES, LISTBOX_NAMES, VeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import {
 	VENEER_COMBOBOX_DEFAULTS,
 	VENEER_COMBOBOX_EVENTS,
@@ -73,7 +73,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		context: ComponentContext<VeneerComboboxInterface>,
 		options: VeneerComboboxOptions = {},
 	) {
-		if (!element.hasAttribute('data-vn-combobox'))
+		if (!element.hasAttribute(ATTRIBUTE_NAMES.veneer.combobox.host))
 			throw new VeneerError('LISTBOX_ANATOMY', 'The combobox host requires data-vn-combobox')
 		const realm = element.ownerDocument.defaultView ?? window
 		const selects = element.querySelectorAll('select')
@@ -341,7 +341,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	}
 
 	#render(): void {
-		if (this.#element.getAttribute(LISTBOX_NAMES.filter) === 'none')
+		if (this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.listbox.filter) === 'none')
 			this.#listbox?.activate(undefined)
 		else this.#listbox?.collapse()
 		for (const node of this.#nodes) node.remove()
@@ -396,7 +396,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		const option = this.#element.ownerDocument.createElement('div')
 		option.setAttribute('role', 'option')
 		option.className = CLASS_NAMES.bootstrap.components.dropdown.item.base
-		option.setAttribute('data-vn-value', source.value)
+		option.setAttribute(ATTRIBUTE_NAMES.veneer.listbox.value, source.value)
 		option.textContent = source.label
 		if (disabled || source.disabled) option.setAttribute('aria-disabled', 'true')
 		this.#sources.set(option, source)
@@ -440,7 +440,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			this.#render()
 			if (
 				!(
-					this.#element.getAttribute(LISTBOX_NAMES.filter) === 'none' &&
+					this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.listbox.filter) === 'none' &&
 					this.input.ownerDocument.activeElement === this.input
 				)
 			)

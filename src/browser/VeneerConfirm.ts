@@ -134,8 +134,8 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		const word = this.#options.describe?.(element) ?? 'Confirm'
 		const hold = new VeneerHold()
 		holdWidth(element, hold)
-		hold.attributes.acquire(element, ATTRIBUTE_NAMES.confirm.armed)
-		element.setAttribute(ATTRIBUTE_NAMES.confirm.armed, '')
+		hold.attributes.acquire(element, ATTRIBUTE_NAMES.veneer.confirm.armed)
+		element.setAttribute(ATTRIBUTE_NAMES.veneer.confirm.armed, '')
 		this.#rest = Array.from(element.childNodes)
 		element.replaceChildren(buildConfirmIcon(element.ownerDocument), ` ${word}`)
 		if (element.hasAttribute('aria-labelledby')) {

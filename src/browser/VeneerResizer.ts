@@ -9,7 +9,7 @@ import type {
 	VeneerResizerOptions,
 } from './types.js'
 import { attempt, isFiniteNumber } from '@orkestrel/contract'
-import { VeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { VENEER_RESIZER_DEFAULTS, VENEER_RESIZER_EVENTS } from './constants.js'
 import {
 	bindEventMap,
@@ -394,8 +394,8 @@ export class VeneerResizer implements VeneerResizerInterface {
 				sizes: this.#sizes,
 				geometry,
 			})
-			this.#write(this.#element, 'data-vn-resizing', '')
-			this.#write(separator, 'data-vn-resizing', '')
+			this.#write(this.#element, ATTRIBUTE_NAMES.veneer.resizer.resizing, '')
+			this.#write(separator, ATTRIBUTE_NAMES.veneer.resizer.resizing, '')
 		} finally {
 			this.#busy = false
 		}
@@ -419,9 +419,9 @@ export class VeneerResizer implements VeneerResizerInterface {
 		if (!gesture || this.destroyed) return
 		this.#gesture = undefined
 		const separator = this.#separator(gesture.column)
-		this.#write(this.#element, 'data-vn-resizing', null)
+		this.#write(this.#element, ATTRIBUTE_NAMES.veneer.resizer.resizing, null)
 		if (separator !== undefined) {
-			this.#write(separator, 'data-vn-resizing', null)
+			this.#write(separator, ATTRIBUTE_NAMES.veneer.resizer.resizing, null)
 			attempt(() => separator.releasePointerCapture(gesture.pointer))
 		}
 		const previous = this.#busy

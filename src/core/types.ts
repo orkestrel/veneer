@@ -1,4 +1,4 @@
-import type { CLASS_NAMES, TOKEN_NAMES, VENEER_ERROR_CODES } from './constants.js'
+import type { ATTRIBUTE_NAMES, CLASS_NAMES, TOKEN_NAMES, VENEER_ERROR_CODES } from './constants.js'
 
 /**
  * Reduces a registry group to the union of names at its leaves.
@@ -50,6 +50,24 @@ export type ClassMap = typeof CLASS_NAMES
  * ```
  */
 export type ClassName = RegistryLeaf<ClassMap>
+
+/**
+ * Describes the frozen tree of attribute names keyed by face, engine noun, and role.
+ * @example
+ * ```ts
+ * type Engines = keyof AttributeMap['veneer']
+ * ```
+ */
+export type AttributeMap = typeof ATTRIBUTE_NAMES
+
+/**
+ * Names one `data-vn-*` or Veneer-read `data-bs-*` attribute the tree pins.
+ * @example
+ * ```ts
+ * const name: AttributeName = 'data-vn-follow'
+ * ```
+ */
+export type AttributeName = RegistryLeaf<AttributeMap>
 
 /**
  * Names one browser engine failure code that `VENEER_ERROR_CODES` declares.

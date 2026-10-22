@@ -9,7 +9,7 @@ import type {
 	VeneerTaggerOptions,
 	VeneerClassState,
 } from './types.js'
-import { CLASS_NAMES, TAGS_ATTRIBUTES, VeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { VENEER_FORM_EVENTS, VENEER_LISTBOX_SETTLE, VENEER_TAGGER_EVENTS } from './constants.js'
 import {
 	bindEventMap,
@@ -51,7 +51,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	#backward = false
 
 	/** Borrows the select and composes the token list and suggestion popup.
-	 * @param element - Host with `data-vn-tags`, a parent node, a multiple select, an empty `ul[data-vn-tokens]`, a text input, and a manual listbox popup.
+	 * @param element - Host with `data-vn-tags`, a parent node, a multiple select, an empty `ul` that carries `data-vn-tokens`, a text input, and a manual listbox popup.
 	 * @param context - Component registry ownership.
 	 * @param options - Token limit, wording, and hooks.
 	 * @throws Thrown for invalid anatomy, a host with no parent, or a limit that is not a nonnegative integer; partial work is restored.
@@ -64,9 +64,9 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		const realm = element.ownerDocument.defaultView ?? window
 		const controls = element.querySelectorAll('select')
 		const control = controls[0]
-		const tokens = element.querySelector(`[${TAGS_ATTRIBUTES.tokens}]`)
+		const tokens = element.querySelector(`[${ATTRIBUTE_NAMES.veneer.tags.tokens}]`)
 		if (
-			!element.hasAttribute(TAGS_ATTRIBUTES.host) ||
+			!element.hasAttribute(ATTRIBUTE_NAMES.veneer.tags.host) ||
 			controls.length !== 1 ||
 			!(control instanceof realm.HTMLSelectElement) ||
 			!control.multiple ||
@@ -76,7 +76,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		)
 			throw new VeneerError(
 				'TAGS_CONTROL',
-				'Tags require a multiple select and an empty ul[data-vn-tokens]',
+				`Tags require a multiple select and an empty ul[${ATTRIBUTE_NAMES.veneer.tags.tokens}]`,
 			)
 		if (
 			options.maximum !== undefined &&
@@ -205,7 +205,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			)
 			const output = document.createElement('output')
 			output.className = 'd-block small text-body-secondary mt-2'
-			output.setAttribute(TAGS_ATTRIBUTES.status, '')
+			output.setAttribute(ATTRIBUTE_NAMES.veneer.tags.status, '')
 			output.setAttribute('aria-live', 'polite')
 			output.setAttribute('aria-atomic', 'true')
 			element.after(output)

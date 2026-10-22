@@ -22,7 +22,8 @@ section in this guide, and the Composition section states how the sheets combine
 
 ### Core
 
-`TOASTER_ATTRIBUTES` names the toast stack's authored attributes and projected count in `src/core/constants.ts`.
+`ATTRIBUTE_NAMES` names every `data-vn-*` attribute the engines read or write and every Veneer-read
+`data-bs-*` attribute in `src/core/constants.ts`.
 
 Import the registries, error contract, and their types from `@orkestrel/veneer`:
 
@@ -36,16 +37,14 @@ Import the registries, error contract, and their types from `@orkestrel/veneer`:
 | `ClassMap`           | type     | Describes the frozen tree of class names keyed by face, category, and hyphen segments.                                |
 | `ClassName`          | type     | Names one class declared in a style-rule selector, including compound-only names.                                     |
 | `HIGHLIGHT_NAMES`    | const    | Names the CSS Custom Highlight API registrations the engine writes and the built styles sheet paints.                 |
-| `ATTRIBUTE_NAMES`    | const    | Names the follow surface, copy feedback, and confirmation attributes shared by markup and the engine.                 |
-| `LISTBOX_NAMES`      | const    | Names the author attributes configuring remote listbox suggestions.                                                   |
-| `TAGS_ATTRIBUTES`    | const    | Names the token field's host, generated-chip list, and status markers.                                                |
+| `ATTRIBUTE_NAMES`    | const    | Names every attribute the engines read or write, keyed by face, then engine noun, then one-word role.                 |
+| `AttributeMap`       | type     | Describes the frozen tree of attribute names keyed by face, engine noun, and role.                                    |
+| `AttributeName`      | type     | Names one `data-vn-*` or Veneer-read `data-bs-*` attribute the tree pins.                                             |
 | `VeneerError`        | class    | Reports a browser engine failure with its machine-readable code and optional context.                                 |
 | `VeneerErrorCode`    | type     | Names one browser engine failure code that `VENEER_ERROR_CODES` declares.                                             |
 | `VENEER_ERROR_CODES` | const    | Lists every code a `VeneerError` carries, grouped by the scope, the registry, and each component family.              |
 | `VENEER_ERROR_BRAND` | const    | Keys the own property that brands every `VeneerError` with the error itself.                                          |
 | `isVeneerError`      | function | Checks whether a caught value is a branded `VeneerError` from any copy of this package.                               |
-| `TIP_ATTRIBUTES`     | const    | Names the opt-in tooltip and popover markup attributes.                                                               |
-| `OVERLAY_ATTRIBUTES` | const    | Names the opt-in focus-return markup attribute.                                                                       |
 
 Both registries hold names, not CSS values. A `TOKEN_NAMES.bootstrap` member states that Bootstrap
 5.3.8's bundled CSS declares the custom property, and a `TOKEN_NAMES.veneer` member states that the
@@ -53,15 +52,11 @@ built `./styles` sheet declares it. A `CLASS_NAMES.bootstrap` member states that
 selector in Bootstrap's bundled CSS reacts to the class name, and a `CLASS_NAMES.veneer` member
 names a class the built `./styles` sheet reacts to, `.active` included. A `HIGHLIGHT_NAMES` member names a
 `CSS.highlights` registration the browser engine writes and the built `./styles` sheet paints through a
-`::highlight()` selector of the same name. The Vue entry point exports no symbol.
-
-### Toast attribute registry
-
-The core entry also exports the stack's attribute vocabulary.
-
-| Name                 | Kind  | Summary                                                          |
-| -------------------- | ----- | ---------------------------------------------------------------- |
-| `TOASTER_ATTRIBUTES` | const | Names the toast stack's authored attributes and projected count. |
+`::highlight()` selector of the same name. An `ATTRIBUTE_NAMES` leaf names an attribute the browser
+engine reads or writes, keyed by face (`veneer` for `data-vn-*`, `bootstrap` for the `data-bs-*`
+additions Veneer reads), then engine noun, then one-word role, such as
+`ATTRIBUTE_NAMES.veneer.toaster.limit`; Bootstrap's own `data-bs-*` configuration keys stay out. The
+Vue entry point exports no symbol.
 
 ### Browser
 
@@ -560,12 +555,8 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 
 ### Tree
 
-The core entry exports `TREE_ATTRIBUTES`, which names the flat navigation tree's host, lazy parent,
-and active row attributes. The sheet declares `TOKEN_NAMES.veneer.tree.indent` as `--vn-tree-indent`.
-
-| Name              | Kind  | Summary                                                                        |
-| ----------------- | ----- | ------------------------------------------------------------------------------ |
-| `TREE_ATTRIBUTES` | const | Names the flat navigation tree's host, lazy parent, and active row attributes. |
+The core entry names the flat navigation tree's host, lazy parent, and active row attributes under
+`ATTRIBUTE_NAMES.veneer.tree`. The sheet declares `TOKEN_NAMES.veneer.tree.indent` as `--vn-tree-indent`.
 
 Import the navigation engine from `@orkestrel/veneer/browser`:
 

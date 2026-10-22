@@ -6,7 +6,7 @@ import type {
 	VeneerListboxAnatomy,
 	VeneerListboxSelection,
 } from './types.js'
-import { VeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { VENEER_AUTOCOMPLETE_EVENTS } from './constants.js'
 import { bindEventMap, emitEngineEvent, readListboxAnatomy, readListboxOption } from './helpers.js'
 import { VeneerListbox } from './VeneerListbox.js'
@@ -33,7 +33,7 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 		context: ComponentContext<VeneerAutocompleteInterface>,
 		options: VeneerAutocompleteOptions = {},
 	) {
-		if (!element.hasAttribute('data-vn-autocomplete'))
+		if (!element.hasAttribute(ATTRIBUTE_NAMES.veneer.autocomplete.host))
 			throw new VeneerError(
 				'LISTBOX_ANATOMY',
 				'The autocomplete host requires data-vn-autocomplete',

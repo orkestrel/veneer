@@ -177,8 +177,8 @@ export class VeneerCopier implements VeneerCopierInterface {
 				) {
 					const hold = new VeneerHold()
 					holdWidth(button, hold)
-					hold.attributes.acquire(button, ATTRIBUTE_NAMES.copied)
-					button.setAttribute(ATTRIBUTE_NAMES.copied, '')
+					hold.attributes.acquire(button, ATTRIBUTE_NAMES.veneer.copier.copied)
+					button.setAttribute(ATTRIBUTE_NAMES.veneer.copier.copied, '')
 					const paint = inferCopierPaint(button)
 					if (paint) {
 						hold.classes.acquire(button, paint.rest)

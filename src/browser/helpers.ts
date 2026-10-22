@@ -54,7 +54,7 @@ import type {
 	VeneerHoldInterface,
 } from './types.js'
 
-import { CLASS_NAMES, VeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import {
 	BOOTSTRAP_CAROUSEL_DEFAULTS,
 	BOOTSTRAP_COLLAPSE_DEFAULTS,
@@ -1707,7 +1707,9 @@ export function resolveClearTargets(trigger: Element): readonly HTMLElement[] {
 		isDisabled(input, true)
 	)
 		return []
-	const host = input.closest('[data-vn-autocomplete], [data-vn-combobox]')
+	const host = input.closest(
+		`[${ATTRIBUTE_NAMES.veneer.autocomplete.host}], [${ATTRIBUTE_NAMES.veneer.combobox.host}]`,
+	)
 	return isBrowserElement(host) ? [host] : []
 }
 
@@ -1780,7 +1782,7 @@ export function readDragKeys(element: HTMLElement): readonly string[] | undefine
 	const keys: string[] = []
 	const seen = new Set<string>()
 	for (const child of element.children) {
-		const key = child.getAttribute('data-vn-key')
+		const key = child.getAttribute(ATTRIBUTE_NAMES.veneer.drag.key)
 		if (!key || !key.trim() || seen.has(key)) return undefined
 		keys.push(key)
 		seen.add(key)
@@ -1827,7 +1829,7 @@ export function emitEngineEvent<T>(
  * A style snapshot holds the value as the element serializes it, such as `12.2051%` for a written
  * `12.205128205%`, so restoration compares it with what the element reports.
  * @example
- * projectEngineProperty([], document.body, 'data-vn-over', '', 'attribute')
+ * projectEngineProperty([], document.body, ATTRIBUTE_NAMES.veneer.drag.over, '', 'attribute')
  */
 export function projectEngineProperty(
 	states: readonly EngineProjection[],
@@ -2000,18 +2002,24 @@ export function auditIntakeFiles(
  * @returns The required direct anatomy.
  * @throws Thrown when the anatomy, identity, or accessible name is invalid.
  * @example
- * readSplitterAnatomy(document.querySelector('[data-vn-splitter]'))
+ * readSplitterAnatomy(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.splitter.host}]`))
  */
 export function readSplitterAnatomy(element: HTMLElement): VeneerSplitterAnatomy {
 	const children = Array.from(element.children)
-	const primary = children.filter((child) => child.getAttribute('data-vn-pane') === 'primary')
-	const secondary = children.filter((child) => child.getAttribute('data-vn-pane') === 'secondary')
-	const separators = children.filter((child) => child.hasAttribute('data-vn-separator'))
+	const primary = children.filter(
+		(child) => child.getAttribute(ATTRIBUTE_NAMES.veneer.splitter.pane) === 'primary',
+	)
+	const secondary = children.filter(
+		(child) => child.getAttribute(ATTRIBUTE_NAMES.veneer.splitter.pane) === 'secondary',
+	)
+	const separators = children.filter((child) =>
+		child.hasAttribute(ATTRIBUTE_NAMES.veneer.splitter.separator),
+	)
 	const first = primary[0]
 	const second = secondary[0]
 	const separator = separators[0]
 	if (
-		!element.hasAttribute('data-vn-splitter') ||
+		!element.hasAttribute(ATTRIBUTE_NAMES.veneer.splitter.host) ||
 		primary.length !== 1 ||
 		secondary.length !== 1 ||
 		separators.length !== 1 ||
@@ -2103,17 +2111,17 @@ export function readSplitterGeometry(
  * A separator is a direct child of a header cell, and it resizes that cell's column against the
  * next cell's column, so the cell has a next sibling and neither cell spans columns.
  * @example
- * readResizerAnatomy(document.querySelector('table[data-vn-resizer]'))
+ * readResizerAnatomy(document.querySelector(`table[${ATTRIBUTE_NAMES.veneer.resizer.host}]`))
  */
 export function readResizerAnatomy(element: HTMLTableElement): VeneerResizerAnatomy {
 	const row = element.tHead?.rows[element.tHead.rows.length - 1]
-	if (!element.hasAttribute('data-vn-resizer') || row === undefined)
+	if (!element.hasAttribute(ATTRIBUTE_NAMES.veneer.resizer.host) || row === undefined)
 		throw new VeneerError('RESIZER_ANATOMY', 'The table requires its marker and a header row')
 	const cells = Array.from(row.cells)
 	const separators = new Map<HTMLElement, number>()
 	for (const [index, cell] of cells.entries())
 		for (const child of cell.children) {
-			if (!child.hasAttribute('data-vn-separator')) continue
+			if (!child.hasAttribute(ATTRIBUTE_NAMES.veneer.resizer.separator)) continue
 			const next = cells[index + 1]
 			if (
 				!isBrowserElement(child) ||
@@ -2295,8 +2303,12 @@ export function computeMatch(
  */
 export function readListboxOption(option: HTMLElement): VeneerListboxOption {
 	const label =
-		option.getAttribute('data-vn-label') ?? option.textContent.replace(/\s+/gu, ' ').trim()
-	return Object.freeze({ value: option.getAttribute('data-vn-value') ?? label, label })
+		option.getAttribute(ATTRIBUTE_NAMES.veneer.listbox.label) ??
+		option.textContent.replace(/\s+/gu, ' ').trim()
+	return Object.freeze({
+		value: option.getAttribute(ATTRIBUTE_NAMES.veneer.listbox.value) ?? label,
+		label,
+	})
 }
 
 /**
@@ -2305,7 +2317,7 @@ export function readListboxOption(option: HTMLElement): VeneerListboxOption {
  * @returns The frozen anatomy.
  * @throws Thrown when the host holds no or several text-like inputs, the input lacks `autocomplete="off"`, the host holds no or several listboxes, the listbox sits in an input group, the frame is a popover other than `popover="manual"`, the frame is the host or holds the input, or the empty row is doubled or sits inside the listbox: VeneerError with code LISTBOX_ANATOMY.
  * @example
- * readListboxAnatomy(document.querySelector('[data-vn-autocomplete]'))
+ * readListboxAnatomy(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.autocomplete.host}]`))
  */
 export function readListboxAnatomy(element: HTMLElement): VeneerListboxAnatomy {
 	const realm = element.ownerDocument.defaultView ?? window
@@ -2345,7 +2357,7 @@ export function readListboxAnatomy(element: HTMLElement): VeneerListboxAnatomy {
 			'LISTBOX_ANATOMY',
 			'The listbox requires a frame inside its host that does not hold the input',
 		)
-	const rows = Array.from(frame.querySelectorAll('[data-vn-empty]'))
+	const rows = Array.from(frame.querySelectorAll(`[${ATTRIBUTE_NAMES.veneer.listbox.empty}]`))
 	const empty = rows[0]
 	if (
 		rows.length > 1 ||

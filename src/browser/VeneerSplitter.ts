@@ -8,7 +8,7 @@ import type {
 	VeneerSplitterOptions,
 } from './types.js'
 import { attempt, isFiniteNumber } from '@orkestrel/contract'
-import { VeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { VENEER_SPLITTER_DEFAULTS, VENEER_SPLITTER_EVENTS } from './constants.js'
 import {
 	bindEventMap,
@@ -237,7 +237,11 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 	#project(): void {
 		const separator = this.#anatomy.separator
 		this.#write(this.#element, '--vn-splitter-size', String(this.#size), 'style')
-		this.#write(this.#element, 'data-vn-splitter-vertical', this.#options.vertical ? '' : null)
+		this.#write(
+			this.#element,
+			ATTRIBUTE_NAMES.veneer.splitter.vertical,
+			this.#options.vertical ? '' : null,
+		)
 		this.#write(separator, 'role', 'separator')
 		this.#write(separator, 'tabindex', '0')
 		this.#write(separator, 'aria-controls', this.#anatomy.primary.id)
@@ -328,7 +332,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 				expanded: this.#expanded,
 				geometry,
 			})
-			this.#write(this.#element, 'data-vn-resizing', '')
+			this.#write(this.#element, ATTRIBUTE_NAMES.veneer.splitter.resizing, '')
 			const realm = this.#element.ownerDocument.defaultView ?? window
 			this.#resizeObserver = new realm.ResizeObserver(() => this.#checkGeometry())
 			this.#resizeObserver.observe(this.#element)
@@ -383,7 +387,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 		this.#mutationObserver?.disconnect()
 		this.#resizeObserver = undefined
 		this.#mutationObserver = undefined
-		this.#write(this.#element, 'data-vn-resizing', null)
+		this.#write(this.#element, ATTRIBUTE_NAMES.veneer.splitter.resizing, null)
 		attempt(() => this.#anatomy.separator.releasePointerCapture(gesture.pointer))
 		const previous = this.#busy
 		this.#busy = true

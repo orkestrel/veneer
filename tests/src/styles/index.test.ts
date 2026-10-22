@@ -2,13 +2,7 @@ import { adoptSheet, readLayerNames } from '@orkestrel/test/browser'
 import sheet from '../../../dist/src/styles/index.css?raw'
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import { collectSelectorClasses, requireValue } from '@orkestrel/test'
-import {
-	ATTRIBUTE_NAMES,
-	CLASS_NAMES,
-	HIGHLIGHT_NAMES,
-	TOASTER_ATTRIBUTES,
-	TOKEN_NAMES,
-} from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, HIGHLIGHT_NAMES, TOKEN_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import { LAYER_ORDER, LAYER_STATEMENT, collectLeaves } from '../../setup.js'
 import {
@@ -199,10 +193,7 @@ describe('styles entry', () => {
 			const roots = collectSheetRootNames(stock.sheet)
 			const leaves = collectLeaves(TOKEN_NAMES.bootstrap).map(([, name]) => name)
 			const components = collectLeaves(CLASS_NAMES.veneer.components).map(([, name]) => name)
-			const attributes = [
-				...collectLeaves(ATTRIBUTE_NAMES),
-				...collectLeaves(TOASTER_ATTRIBUTES),
-			].map(([, name]) => name)
+			const attributes = collectLeaves(ATTRIBUTE_NAMES).map(([, name]) => name)
 			const misplaced = () =>
 				collectSheetNames(adopted.sheet)
 					.filter(({ name }) => !name.startsWith('--vn-'))

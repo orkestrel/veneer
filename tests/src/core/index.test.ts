@@ -1,7 +1,15 @@
-import type { ClassMap, ClassName, RegistryLeaf, TokenMap, TokenName } from '@src/core'
-import { isRecord } from '@orkestrel/contract'
+import type {
+	AttributeMap,
+	AttributeName,
+	ClassMap,
+	ClassName,
+	RegistryLeaf,
+	TokenMap,
+	TokenName,
+} from '@src/core'
+import { isRecord, isString } from '@orkestrel/contract'
 import { requireValue } from '@orkestrel/test'
-import { CLASS_NAMES, HIGHLIGHT_NAMES, TOKEN_NAMES } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, HIGHLIGHT_NAMES, TOKEN_NAMES } from '@src/core'
 import * as entry from '@src/core'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { collectInventoryClasses, collectInventoryNames, collectLeaves } from '../../setup.js'
@@ -50,13 +58,7 @@ describe('src core entry', () => {
 			'ATTRIBUTE_NAMES',
 			'CLASS_NAMES',
 			'HIGHLIGHT_NAMES',
-			'LISTBOX_NAMES',
-			'OVERLAY_ATTRIBUTES',
-			'TAGS_ATTRIBUTES',
-			'TIP_ATTRIBUTES',
-			'TOASTER_ATTRIBUTES',
 			'TOKEN_NAMES',
-			'TREE_ATTRIBUTES',
 			'VENEER_ERROR_BRAND',
 			'VENEER_ERROR_CODES',
 			'VeneerError',
@@ -315,13 +317,65 @@ describe('src core entry', () => {
 		expect(CLASS_NAMES.bootstrap.components.accordion.base).toBe('accordion')
 	})
 
+	it('names every attribute in one frozen tree keyed by face, engine, and role', () => {
+		expectTypeOf<AttributeMap>().toEqualTypeOf<typeof ATTRIBUTE_NAMES>()
+		expectTypeOf<AttributeName>().toEqualTypeOf<RegistryLeaf<AttributeMap>>()
+		expectTypeOf(ATTRIBUTE_NAMES.veneer.follow.host).toEqualTypeOf<'data-vn-follow'>()
+		expect(Object.keys(ATTRIBUTE_NAMES)).toStrictEqual(['veneer', 'bootstrap'])
+		expect(Object.keys(ATTRIBUTE_NAMES.bootstrap)).toStrictEqual(['tip', 'overlay'])
+		expect(ATTRIBUTE_NAMES.bootstrap.tip.persistent).toBe('data-bs-persistent')
+		expect(ATTRIBUTE_NAMES.bootstrap.overlay.return).toBe('data-bs-return-focus')
+		expect(Object.keys(ATTRIBUTE_NAMES.veneer)).toStrictEqual([
+			'follow',
+			'copier',
+			'confirm',
+			'listbox',
+			'toaster',
+			'tags',
+			'tree',
+			'drag',
+			'resizer',
+			'splitter',
+			'intake',
+			'time',
+			'form',
+			'table',
+			'autocomplete',
+			'combobox',
+			'palette',
+		])
+		expect(ATTRIBUTE_NAMES.veneer.drag).toStrictEqual({
+			host: 'data-vn-drag',
+			key: 'data-vn-key',
+			dragging: 'data-vn-dragging',
+			over: 'data-vn-over',
+			insert: 'data-vn-insert',
+		})
+		expect(ATTRIBUTE_NAMES.veneer.splitter.vertical).toBe('data-vn-splitter-vertical')
+		expect(ATTRIBUTE_NAMES.veneer.tags.host).toBe('data-vn-tags')
+		const leaves = collectLeaves(ATTRIBUTE_NAMES)
+		expect(leaves).toHaveLength(53)
+		for (const [path, name] of leaves) {
+			expect(path).toHaveLength(3)
+			expect(name.startsWith(path[0] === 'veneer' ? 'data-vn-' : 'data-bs-')).toBe(true)
+			expect(name).toMatch(/^data-(?:vn|bs)(?:-[a-z]+)+$/u)
+		}
+		const pending: unknown[] = [ATTRIBUTE_NAMES]
+		while (pending.length > 0) {
+			const node = requireValue(pending.pop())
+			if (isString(node)) continue
+			expect(Object.isFrozen(node)).toBe(true)
+			if (isRecord(node)) pending.push(...Object.values(node))
+		}
+	})
+
 	it('freezes every group and matches the declared inventory population', () => {
 		const record = readBootstrapInventory()
 		expect(collectLeaves(TOKEN_NAMES.bootstrap)).toHaveLength(collectInventoryNames(record).length)
 		expect(collectLeaves(CLASS_NAMES.bootstrap)).toHaveLength(
 			collectInventoryClasses(record, readBootstrapEngine()).length,
 		)
-		const pending: unknown[] = [TOKEN_NAMES, CLASS_NAMES, HIGHLIGHT_NAMES]
+		const pending: unknown[] = [TOKEN_NAMES, CLASS_NAMES, HIGHLIGHT_NAMES, ATTRIBUTE_NAMES]
 		while (pending.length > 0) {
 			const group = requireValue(pending.pop())
 			expect(Object.isFrozen(group)).toBe(true)

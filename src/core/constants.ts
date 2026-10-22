@@ -4607,69 +4607,114 @@ export const HIGHLIGHT_NAMES = /* @__PURE__ */ Object.freeze({
 	match: 'vn-match' as const,
 })
 
-/** Names the follow surface, copy feedback, and confirmation attributes shared by markup and the engine. */
-export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
-	follow: Object.freeze({
-		host: 'data-vn-follow',
-		end: 'data-vn-follow-end',
-		following: 'data-vn-following',
-	}),
-	copied: 'data-vn-copied',
-	confirm: Object.freeze({
-		host: 'data-vn-confirm',
-		armed: 'data-vn-armed',
-	}),
-})
-
-/** Names the author attributes configuring remote listbox suggestions.
+/**
+ * Names every attribute the engines read or write, keyed by face, then engine noun, then one-word role.
+ *
+ * @remarks
+ * The `veneer` group holds every `data-vn-*` attribute an engine reads or writes: a host marker, an anatomy marker, an author option, or a projected state. The `bootstrap` group holds the `data-bs-*` attributes Veneer adds beside Bootstrap's own configuration keys, which stay out. A leaf that two engines write under one meaning appears under each engine. Every group is frozen.
+ *
  * @example
  * ```ts
- * LISTBOX_NAMES.filter // 'data-vn-filter'
+ * ATTRIBUTE_NAMES.veneer.follow.host // 'data-vn-follow'
+ * ATTRIBUTE_NAMES.bootstrap.tip.persistent // 'data-bs-persistent'
  * ```
  */
-export const LISTBOX_NAMES = Object.freeze({
-	filter: 'data-vn-filter',
-	debounce: 'data-vn-debounce',
-	loading: 'data-vn-loading',
-})
-
-/** Names the toast stack's authored attributes and projected count. */
-export const TOASTER_ATTRIBUTES = /* @__PURE__ */ Object.freeze({
-	host: 'data-vn-toaster',
-	limit: 'data-vn-limit',
-	template: 'data-vn-toast',
-	text: 'data-vn-toast-text',
-	more: 'data-vn-toaster-more',
-	count: 'data-vn-hidden-count',
-	severity: 'data-vn-severity',
-	silent: 'data-vn-silent',
-	overlay: 'data-vn-overlay',
-})
-
-/** Names the opt-in tooltip and popover markup attributes.
- * @example
- * TIP_ATTRIBUTES.persistent // 'data-bs-persistent'
- */
-export const TIP_ATTRIBUTES = Object.freeze({ persistent: 'data-bs-persistent' as const })
-
-/** Names the opt-in focus-return markup attribute.
- * @example
- * OVERLAY_ATTRIBUTES.return // 'data-bs-return-focus'
- */
-export const OVERLAY_ATTRIBUTES = Object.freeze({ return: 'data-bs-return-focus' as const })
-
-/** Names the token field's host, generated-chip list, and status markers. */
-export const TAGS_ATTRIBUTES = /* @__PURE__ */ Object.freeze({
-	host: 'data-vn-tags' as const,
-	tokens: 'data-vn-tokens' as const,
-	status: 'data-vn-status' as const,
-})
-
-/** Names the flat navigation tree's host, lazy parent, and active row attributes. */
-export const TREE_ATTRIBUTES = /* @__PURE__ */ Object.freeze({
-	host: 'data-vn-tree' as const,
-	lazy: 'data-vn-lazy' as const,
-	active: 'data-vn-active' as const,
+export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
+	veneer: /* @__PURE__ */ Object.freeze({
+		follow: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-follow' as const,
+			end: 'data-vn-follow-end' as const,
+			following: 'data-vn-following' as const,
+		}),
+		copier: /* @__PURE__ */ Object.freeze({
+			copied: 'data-vn-copied' as const,
+		}),
+		confirm: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-confirm' as const,
+			armed: 'data-vn-armed' as const,
+		}),
+		listbox: /* @__PURE__ */ Object.freeze({
+			filter: 'data-vn-filter' as const,
+			debounce: 'data-vn-debounce' as const,
+			loading: 'data-vn-loading' as const,
+			expanded: 'data-vn-expanded' as const,
+			empty: 'data-vn-empty' as const,
+			active: 'data-vn-active' as const,
+			label: 'data-vn-label' as const,
+			value: 'data-vn-value' as const,
+		}),
+		toaster: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-toaster' as const,
+			limit: 'data-vn-limit' as const,
+			template: 'data-vn-toast' as const,
+			text: 'data-vn-toast-text' as const,
+			more: 'data-vn-toaster-more' as const,
+			count: 'data-vn-hidden-count' as const,
+			severity: 'data-vn-severity' as const,
+			silent: 'data-vn-silent' as const,
+			overlay: 'data-vn-overlay' as const,
+		}),
+		tags: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-tags' as const,
+			tokens: 'data-vn-tokens' as const,
+			status: 'data-vn-status' as const,
+		}),
+		tree: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-tree' as const,
+			lazy: 'data-vn-lazy' as const,
+			active: 'data-vn-active' as const,
+		}),
+		drag: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-drag' as const,
+			key: 'data-vn-key' as const,
+			dragging: 'data-vn-dragging' as const,
+			over: 'data-vn-over' as const,
+			insert: 'data-vn-insert' as const,
+		}),
+		resizer: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-resizer' as const,
+			separator: 'data-vn-separator' as const,
+			resizing: 'data-vn-resizing' as const,
+		}),
+		splitter: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-splitter' as const,
+			pane: 'data-vn-pane' as const,
+			separator: 'data-vn-separator' as const,
+			vertical: 'data-vn-splitter-vertical' as const,
+			resizing: 'data-vn-resizing' as const,
+		}),
+		intake: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-intake' as const,
+			over: 'data-vn-over' as const,
+		}),
+		time: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-time' as const,
+		}),
+		form: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-form' as const,
+		}),
+		table: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-table' as const,
+		}),
+		autocomplete: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-autocomplete' as const,
+		}),
+		combobox: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-combobox' as const,
+		}),
+		palette: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-palette' as const,
+			recent: 'data-vn-recent' as const,
+		}),
+	}),
+	bootstrap: /* @__PURE__ */ Object.freeze({
+		tip: /* @__PURE__ */ Object.freeze({
+			persistent: 'data-bs-persistent' as const,
+		}),
+		overlay: /* @__PURE__ */ Object.freeze({
+			return: 'data-bs-return-focus' as const,
+		}),
+	}),
 })
 
 /**

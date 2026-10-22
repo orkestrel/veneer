@@ -7,7 +7,7 @@ import type {
 	VeneerTreeRequest,
 } from './types.js'
 import { attempt } from '@orkestrel/contract'
-import { VeneerError, TREE_ATTRIBUTES } from '@src/core'
+import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { VENEER_TREE_EVENTS, VENEER_TREE_SETTLE } from './constants.js'
 import {
 	bindEventMap,
@@ -121,7 +121,7 @@ export class VeneerTree implements VeneerTreeInterface {
 				this.#set(node, 'aria-level', String(level))
 				this.#set(node, 'aria-setsize', String(siblings.length))
 				this.#set(node, 'aria-posinset', String(index + 1))
-				if (groups.has(node) || node.hasAttribute(TREE_ATTRIBUTES.lazy))
+				if (groups.has(node) || node.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.lazy))
 					this.#set(
 						node,
 						'aria-expanded',
@@ -170,7 +170,7 @@ export class VeneerTree implements VeneerTreeInterface {
 			this.#requests.has(node)
 		)
 			return false
-		if (node.hasAttribute(TREE_ATTRIBUTES.lazy)) return this.#request(node)
+		if (node.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.lazy)) return this.#request(node)
 		this.#set(node, 'aria-expanded', 'true')
 		this.refresh()
 		return true
@@ -246,7 +246,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		this.#active = node
 		for (const entry of this.#entries) {
 			this.#set(entry.node, 'tabindex', entry.node === node ? '0' : '-1')
-			this.#set(entry.node, TREE_ATTRIBUTES.active, entry.node === node ? '' : null)
+			this.#set(entry.node, ATTRIBUTE_NAMES.veneer.tree.active, entry.node === node ? '' : null)
 		}
 		this.#set(this.#element, 'tabindex', node ? null : '0')
 	}
@@ -418,7 +418,7 @@ export class VeneerTree implements VeneerTreeInterface {
 				this.refresh()
 				return
 			}
-			this.#set(node, TREE_ATTRIBUTES.lazy, null)
+			this.#set(node, ATTRIBUTE_NAMES.veneer.tree.lazy, null)
 			this.#set(node, 'aria-expanded', children.length ? 'true' : null)
 			this.#requests.delete(node)
 			this.#set(node, 'aria-busy', null)

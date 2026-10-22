@@ -12,6 +12,7 @@ import type {
 	VeneerDragDescribeHandler,
 } from './types.js'
 import { attempt, isInstance } from '@orkestrel/contract'
+import { ATTRIBUTE_NAMES } from '@src/core'
 import { bindEventMap, emitEvent, describeDragMove } from './helpers.js'
 import { VENEER_DRAG_DEFAULTS, VENEER_DRAG_EVENTS, VENEER_DRAG_SLOP } from './constants.js'
 import { computeScroll, findSlot, readDragKeys, isDisabled } from './helpers.js'
@@ -238,7 +239,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		this.#item = session.anchor
 		for (const member of session.members) {
 			if (this.#session !== session || this.destroyed) return false
-			member.setAttribute('data-vn-dragging', '')
+			member.setAttribute(ATTRIBUTE_NAMES.veneer.drag.dragging, '')
 		}
 		if (this.#session !== session || this.destroyed) return false
 		return true
@@ -246,13 +247,16 @@ export class VeneerDrag implements VeneerDragInterface {
 
 	// Document order is the group order that the crossing keys and the transfer commands walk.
 	#group(): readonly VeneerDrag[] {
-		const group = this.#element.getAttribute('data-vn-drag')
+		const group = this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host)
 		const realm = this.#element.ownerDocument.defaultView ?? window
 		const controllers: VeneerDrag[] = []
 		if (!group) return controllers
-		for (const host of this.#element.ownerDocument.querySelectorAll('[data-vn-drag]')) {
+		for (const host of this.#element.ownerDocument.querySelectorAll(
+			`[${ATTRIBUTE_NAMES.veneer.drag.host}]`,
+		)) {
 			const controller =
-				host instanceof realm.HTMLElement && host.getAttribute('data-vn-drag') === group
+				host instanceof realm.HTMLElement &&
+				host.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host) === group
 					? this.#peer(host)
 					: undefined
 			if (controller) controllers.push(controller)
@@ -280,15 +284,17 @@ export class VeneerDrag implements VeneerDragInterface {
 	// The grabbed attribute identifies a transferred item, so no payload or shared record carries it.
 	#owner(): VeneerDrag | undefined {
 		if (!this.#touch && this.#item?.parentElement === this.#element) return this
-		const group = this.#element.getAttribute('data-vn-drag')
+		const group = this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host)
 		const realm = this.#element.ownerDocument.defaultView ?? window
 		if (!group) return undefined
-		for (const item of this.#element.ownerDocument.querySelectorAll('[data-vn-dragging]')) {
+		for (const item of this.#element.ownerDocument.querySelectorAll(
+			`[${ATTRIBUTE_NAMES.veneer.drag.dragging}]`,
+		)) {
 			const host = item.parentElement
 			if (
 				!(host instanceof realm.HTMLElement) ||
 				host === this.#element ||
-				host.getAttribute('data-vn-drag') !== group
+				host.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host) !== group
 			)
 				continue
 			const owner = this.#peer(host)
@@ -390,8 +396,8 @@ export class VeneerDrag implements VeneerDragInterface {
 		}
 		if (target) {
 			if (target !== this) target.#visitor = this
-			if (!target.#element.hasAttribute('data-vn-over'))
-				target.#element.setAttribute('data-vn-over', '')
+			if (!target.#element.hasAttribute(ATTRIBUTE_NAMES.veneer.drag.over))
+				target.#element.setAttribute(ATTRIBUTE_NAMES.veneer.drag.over, '')
 			target.#indicate(event, item)
 		}
 	}
@@ -441,22 +447,24 @@ export class VeneerDrag implements VeneerDragInterface {
 	#under(event: PointerEvent, item: HTMLElement): VeneerDrag | undefined {
 		const document = this.#element.ownerDocument
 		const realm = document.defaultView ?? window
-		const host = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-vn-drag]')
+		const host = document
+			.elementFromPoint(event.clientX, event.clientY)
+			?.closest(`[${ATTRIBUTE_NAMES.veneer.drag.host}]`)
 		if (
 			!(host instanceof realm.HTMLElement) ||
 			(this.#session?.members ?? [item]).some((member) => member.contains(host))
 		)
 			return undefined
 		if (host === this.#element) return this
-		const group = this.#element.getAttribute('data-vn-drag')
-		if (!group || host.getAttribute('data-vn-drag') !== group) return undefined
+		const group = this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host)
+		if (!group || host.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host) !== group) return undefined
 		return this.#peer(host)
 	}
 
 	#leave(): void {
 		this.#visitor = undefined
 		this.#clearIndicator()
-		this.#element.removeAttribute('data-vn-over')
+		this.#element.removeAttribute(ATTRIBUTE_NAMES.veneer.drag.over)
 	}
 
 	// The finger's chain gets each axis before the source's chain, so a gap can scroll the page.
@@ -560,7 +568,7 @@ export class VeneerDrag implements VeneerDragInterface {
 				!this.#element.contains(event.relatedTarget)
 			) {
 				this.#clearIndicator()
-				this.#element.removeAttribute('data-vn-over')
+				this.#element.removeAttribute(ATTRIBUTE_NAMES.veneer.drag.over)
 			}
 		} else if (event.type === 'drop') {
 			event.preventDefault()
@@ -575,8 +583,8 @@ export class VeneerDrag implements VeneerDragInterface {
 		} else if (event.type === 'dragenter' || event.type === 'dragover') {
 			event.preventDefault()
 			if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
-			if (!this.#element.hasAttribute('data-vn-over'))
-				this.#element.setAttribute('data-vn-over', '')
+			if (!this.#element.hasAttribute(ATTRIBUTE_NAMES.veneer.drag.over))
+				this.#element.setAttribute(ATTRIBUTE_NAMES.veneer.drag.over, '')
 			this.#indicate(event, item)
 		}
 	}
@@ -618,11 +626,14 @@ export class VeneerDrag implements VeneerDragInterface {
 			this.#clearIndicator()
 			return
 		}
-		if (this.#indicator === adjacent && adjacent.getAttribute('data-vn-insert') === slot.edge)
+		if (
+			this.#indicator === adjacent &&
+			adjacent.getAttribute(ATTRIBUTE_NAMES.veneer.drag.insert) === slot.edge
+		)
 			return
 		this.#clearIndicator()
 		this.#indicator = adjacent
-		adjacent.setAttribute('data-vn-insert', slot.edge)
+		adjacent.setAttribute(ATTRIBUTE_NAMES.veneer.drag.insert, slot.edge)
 	}
 
 	#command(event: MouseEvent, item: HTMLElement): void {
@@ -777,7 +788,7 @@ export class VeneerDrag implements VeneerDragInterface {
 				: session.children.filter((child) => !session.members.some((member) => member === child))
 		const targetKeys = this.#commit ? readDragKeys(this.#element) : undefined
 		const sourceKeys = session.keys
-		const anchor = item.getAttribute('data-vn-key')
+		const anchor = item.getAttribute(ATTRIBUTE_NAMES.veneer.drag.key)
 		const keys = sourceKeys
 			? Object.freeze(
 					session.from.map((index) => sourceKeys[index]).filter((key) => key !== undefined),
@@ -962,7 +973,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		else {
 			const key = session.keys?.[session.children.indexOf(session.anchor)]
 			const replacement = Array.from(this.#element.children).find(
-				(child) => key && child.getAttribute('data-vn-key') === key,
+				(child) => key && child.getAttribute(ATTRIBUTE_NAMES.veneer.drag.key) === key,
 			)
 			if (replacement instanceof realm.HTMLElement)
 				(replacement.querySelector<HTMLElement>('[draggable="true"]') ?? replacement).focus({
@@ -974,7 +985,7 @@ export class VeneerDrag implements VeneerDragInterface {
 	#clearIndicator(): void {
 		const indicator = this.#indicator
 		this.#indicator = undefined
-		indicator?.removeAttribute('data-vn-insert')
+		indicator?.removeAttribute(ATTRIBUTE_NAMES.veneer.drag.insert)
 	}
 
 	#finish(moved: boolean, settling = false): void {
@@ -1090,13 +1101,14 @@ export class VeneerDrag implements VeneerDragInterface {
 		const target = this.#destination?.controller
 		if (target && target !== this && target !== hover) target.#leave()
 		const session = this.#session
-		for (const member of session?.members ?? []) member.removeAttribute('data-vn-dragging')
+		for (const member of session?.members ?? [])
+			member.removeAttribute(ATTRIBUTE_NAMES.veneer.drag.dragging)
 		if (session?.keys) {
 			const keys = session.from.map((index) => session.keys?.[index])
 			for (const host of new Set([this.#element, target ? target.#element : undefined])) {
 				for (const child of Array.from(host?.children ?? [])) {
-					const key = child.getAttribute('data-vn-key')
-					if (key && keys.includes(key)) child.removeAttribute('data-vn-dragging')
+					const key = child.getAttribute(ATTRIBUTE_NAMES.veneer.drag.key)
+					if (key && keys.includes(key)) child.removeAttribute(ATTRIBUTE_NAMES.veneer.drag.dragging)
 				}
 			}
 		}

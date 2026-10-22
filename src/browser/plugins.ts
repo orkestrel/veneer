@@ -52,13 +52,7 @@ import type {
 	VeneerTaggerOptions,
 	VeneerTreeOptions,
 } from './types.js'
-import {
-	ATTRIBUTE_NAMES,
-	CLASS_NAMES,
-	TREE_ATTRIBUTES,
-	VeneerError,
-	isVeneerError,
-} from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError, isVeneerError } from '@src/core'
 import { BootstrapAlert } from './bootstrap/BootstrapAlert.js'
 import { BootstrapButton } from './bootstrap/BootstrapButton.js'
 import { BootstrapCarousel } from './bootstrap/BootstrapCarousel.js'
@@ -130,7 +124,7 @@ export function createVeneerToasterPlugin(
 		is: (value): value is VeneerToaster => isInstance(value, VeneerToaster),
 		create: (element, context, registry) =>
 			new VeneerToaster(element, context, registry.context(createBootstrapToastPlugin()), options),
-		boot: { selector: '[data-vn-toaster]' },
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.toaster.host}]` },
 	})
 }
 
@@ -150,7 +144,7 @@ export function createVeneerTreePlugin(
 		name: 'tree',
 		is: (value): value is VeneerTree => isInstance(value, VeneerTree),
 		create: (element, context) => new VeneerTree(element, context, options),
-		boot: { selector: `[${TREE_ATTRIBUTES.host}]` },
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.tree.host}]` },
 	})
 }
 
@@ -575,7 +569,7 @@ export function createVeneerCopierPlugin(
 /**
  * Creates the two-press confirmation plugin without registering components or listeners.
  * @remarks
- * Adopts every `button[data-vn-confirm]` at boot. A marked button the page adds later is adopted
+ * Adopts every button that carries the confirmation marker at boot. A marked button the page adds later is adopted
  * on its first pointer press, focus, or key press, so its gate already listens when the click
  * arrives; a click that reaches a button with no earlier contact arms it through the click route.
  * @param options - Armed label wording, window, initial hooks, and which presses arm, shared by adopted buttons.
@@ -586,7 +580,7 @@ export function createVeneerCopierPlugin(
 export function createVeneerConfirmPlugin(
 	options: VeneerConfirmOptions = VENEER_CONFIRM_DEFAULTS,
 ): PluginInterface<VeneerConfirmInterface> {
-	const selector = `button[${ATTRIBUTE_NAMES.confirm.host}]`
+	const selector = `button[${ATTRIBUTE_NAMES.veneer.confirm.host}]`
 	return buildPlugin<VeneerConfirmInterface>({
 		name: 'confirm',
 		is: (value): value is VeneerConfirm => isInstance(value, VeneerConfirm),
@@ -619,7 +613,7 @@ export function createVeneerFollowPlugin(
 		name: 'follow',
 		is: (value): value is VeneerFollow => isInstance(value, VeneerFollow),
 		create: (element, context) => new VeneerFollow(element, context, options),
-		boot: { selector: '[data-vn-follow]' },
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.follow.host}]` },
 		routes: [
 			{
 				event: 'click',
@@ -628,7 +622,9 @@ export function createVeneerFollowPlugin(
 				hosts: (trigger) => {
 					const realm = trigger.ownerDocument.defaultView ?? window
 					const host = trigger instanceof realm.HTMLButtonElement ? trigger.commandForElement : null
-					return isBrowserElement(host) && host.hasAttribute('data-vn-follow') ? [host] : []
+					return isBrowserElement(host) && host.hasAttribute(ATTRIBUTE_NAMES.veneer.follow.host)
+						? [host]
+						: []
 				},
 				execute: (component) => component.jump(),
 			},
@@ -646,11 +642,12 @@ export function createVeneerFollowPlugin(
 export function createVeneerDragPlugin(
 	options: VeneerDragOptions = VENEER_DRAG_DEFAULTS,
 ): PluginInterface<VeneerDragInterface> {
+	const marker = `[${ATTRIBUTE_NAMES.veneer.drag.host}]`
 	return buildPlugin<VeneerDragInterface>({
 		name: 'drag',
 		is: (value): value is VeneerDrag => isInstance(value, VeneerDrag),
 		create: (element, context) => new VeneerDrag(element, context, options),
-		boot: { selector: '[data-vn-drag]' },
+		boot: { selector: marker },
 		routes: [
 			{
 				event: 'click',
@@ -662,17 +659,17 @@ export function createVeneerDragPlugin(
 					const host = Reflect.has(trigger, 'commandForElement')
 						? trigger.commandForElement
 						: trigger.ownerDocument.getElementById(trigger.getAttribute('commandfor') ?? '')
-					if (!(host instanceof realm.HTMLElement) || !host.matches('[data-vn-drag]')) return []
+					if (!(host instanceof realm.HTMLElement) || !host.matches(marker)) return []
 					// A transfer leaves the button naming the host the item left, so any host of the
 					// named group that holds the button's item serves the command.
-					const group = host.getAttribute('data-vn-drag')
+					const group = host.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host)
 					let item = trigger.parentElement
-					while (item?.parentElement && !item.parentElement.matches('[data-vn-drag]'))
+					while (item?.parentElement && !item.parentElement.matches(marker))
 						item = item.parentElement
 					const holder = item?.parentElement
 					return group &&
 						holder instanceof realm.HTMLElement &&
-						holder.getAttribute('data-vn-drag') === group
+						holder.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host) === group
 						? [holder]
 						: [host]
 				},
@@ -695,10 +692,10 @@ export function createVeneerDragPlugin(
 			].map<PluginRouteInput<VeneerDragInterface>>((event) => ({
 				event,
 				selector: ['dragenter', 'dragover', 'dragleave', 'drop'].includes(event)
-					? '[data-vn-drag], [data-vn-drag] > *'
-					: '[data-vn-drag] > *',
+					? `${marker}, ${marker} > *`
+					: `${marker} > *`,
 				hosts: (trigger) => {
-					const host = trigger.matches('[data-vn-drag]') ? trigger : trigger.parentElement
+					const host = trigger.matches(marker) ? trigger : trigger.parentElement
 					return isBrowserElement(host) ? [host] : []
 				},
 				execute: (component, interaction) => {
@@ -723,7 +720,7 @@ export function createVeneerDragPlugin(
 					target instanceof Node
 						? (target.ownerDocument ?? (target instanceof Document ? target : undefined))
 						: undefined
-				for (const host of document?.querySelectorAll<HTMLElement>('[data-vn-drag]') ?? [])
+				for (const host of document?.querySelectorAll<HTMLElement>(marker) ?? [])
 					context.component(host)?.end(event.type !== 'keydown')
 			},
 		},
@@ -806,7 +803,7 @@ export function createVeneerFormPlugin(
 		},
 	})
 	const boot = Object.freeze<PluginBootInterface>({
-		selector: 'form[data-vn-form]',
+		selector: `form[${ATTRIBUTE_NAMES.veneer.form.host}]`,
 		execute: (interaction) => {
 			if (interaction.signal?.aborted || !isBrowserElement(interaction.trigger)) return
 			try {
@@ -858,7 +855,7 @@ export function createVeneerTablePlugin(
 		},
 	})
 	const boot = Object.freeze<PluginBootInterface>({
-		selector: 'table[data-vn-table]',
+		selector: `table[${ATTRIBUTE_NAMES.veneer.table.host}]`,
 		execute: (interaction) => {
 			if (interaction.signal?.aborted || !isBrowserElement(interaction.trigger)) return
 			try {
@@ -899,7 +896,7 @@ export function createVeneerTimePlugin(): PluginInterface<VeneerTimeInterface> {
 		name: 'time',
 		is: (value): value is VeneerTime => isInstance(value, VeneerTime),
 		create: (element, context) => new VeneerTime(element, context),
-		boot: { selector: 'time[data-vn-time]' },
+		boot: { selector: `time[${ATTRIBUTE_NAMES.veneer.time.host}]` },
 	})
 }
 
@@ -967,13 +964,13 @@ export function createVeneerIntakePlugin(
 		create: (element, context) => {
 			const realm = element.ownerDocument.defaultView ?? window
 			const input = element.ownerDocument.getElementById(
-				element.getAttribute('data-vn-intake') ?? '',
+				element.getAttribute(ATTRIBUTE_NAMES.veneer.intake.host) ?? '',
 			)
 			if (!(input instanceof realm.HTMLInputElement))
 				throw new VeneerError('INTAKE_INPUT', 'The intake marker requires an exact native input id')
 			return new VeneerIntake(element, input, context, options)
 		},
-		boot: { selector: '[data-vn-intake]' },
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.intake.host}]` },
 	})
 }
 
@@ -991,7 +988,7 @@ export function createVeneerSplitterPlugin(
 		name: 'splitter',
 		is: (value): value is VeneerSplitter => isInstance(value, VeneerSplitter),
 		create: (element, context) => new VeneerSplitter(element, context, options),
-		boot: { selector: '[data-vn-splitter]' },
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.splitter.host}]` },
 	})
 }
 
@@ -1014,7 +1011,7 @@ export function createVeneerResizerPlugin(
 				throw new VeneerError('RESIZER_ANATOMY', 'The resizer host must be a native table')
 			return new VeneerResizer(element, context, options)
 		},
-		boot: { selector: 'table[data-vn-resizer]' },
+		boot: { selector: `table[${ATTRIBUTE_NAMES.veneer.resizer.host}]` },
 	})
 }
 
@@ -1032,13 +1029,13 @@ export function createVeneerAutocompletePlugin(
 		name: 'autocomplete',
 		is: (value): value is VeneerAutocomplete => isInstance(value, VeneerAutocomplete),
 		create: (element, context) => new VeneerAutocomplete(element, context, options),
-		boot: { selector: '[data-vn-autocomplete]' },
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.autocomplete.host}]` },
 		routes: [
 			{
 				event: 'click',
 				selector: 'button[command="--clear"][commandfor]',
 				restricted: true,
-				gate: '[data-vn-autocomplete]',
+				gate: `[${ATTRIBUTE_NAMES.veneer.autocomplete.host}]`,
 				hosts: resolveClearTargets,
 				execute: (component, { trigger }) => {
 					const input = component.input
@@ -1075,7 +1072,9 @@ export function createVeneerAutocompletePlugin(
 					if (
 						!(input instanceof realm.HTMLInputElement) ||
 						(input.type !== 'text' && input.type !== 'search') ||
-						input.closest('[data-vn-autocomplete], [data-vn-combobox], [data-vn-tags]') ||
+						input.closest(
+							`[${ATTRIBUTE_NAMES.veneer.autocomplete.host}], [${ATTRIBUTE_NAMES.veneer.combobox.host}], [${ATTRIBUTE_NAMES.veneer.tags.host}]`,
+						) ||
 						input.readOnly ||
 						input.matches(':disabled') ||
 						isDisabled(input, true) ||
@@ -1116,7 +1115,7 @@ export function createVeneerPalettePlugin(
 		is: (value): value is VeneerPalette => isInstance(value, VeneerPalette),
 		create: (element, context, registry) =>
 			new VeneerPalette(element, context, registry.context(modals), options),
-		boot: { selector: '.modal[data-vn-palette]' },
+		boot: { selector: `.modal[${ATTRIBUTE_NAMES.veneer.palette.host}]` },
 	})
 }
 
@@ -1134,13 +1133,13 @@ export function createVeneerComboboxPlugin(
 		name: 'combobox',
 		is: (value): value is VeneerCombobox => isInstance(value, VeneerCombobox),
 		create: (element, context) => new VeneerCombobox(element, context, options),
-		boot: { selector: '[data-vn-combobox]' },
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.combobox.host}]` },
 		routes: [
 			{
 				event: 'click',
 				selector: 'button[command="--clear"][commandfor]',
 				restricted: true,
-				gate: '[data-vn-combobox]',
+				gate: `[${ATTRIBUTE_NAMES.veneer.combobox.host}]`,
 				hosts: resolveClearTargets,
 				execute: (component, { trigger }) => {
 					const input = component.input
@@ -1172,6 +1171,6 @@ export function createVeneerTaggerPlugin(
 		name: 'tags',
 		is: (value): value is VeneerTagger => isInstance(value, VeneerTagger),
 		create: (element, context) => new VeneerTagger(element, context, options),
-		boot: { selector: '[data-vn-tags]' },
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.tags.host}]` },
 	})
 }
