@@ -64,7 +64,7 @@ describe('Tags', () => {
 		fixture.root.classList.add('input-group')
 		try {
 			expect(() => entry.createVeneerTagger(fixture.host).destroy()).toThrow(
-				expect.objectContaining({ code: 'LISTBOX_ANATOMY' }),
+				expect.objectContaining({ code: 'TAGS_PRESENTATION' }),
 			)
 			expect(fixture.control.hasAttribute('aria-hidden')).toBe(false)
 		} finally {
@@ -102,7 +102,7 @@ describe('Tags', () => {
 			expect(() => probe.after(lost)).not.toThrow()
 			expect(lost.parentNode).toBeNull()
 			expect(() => entry.createVeneerTagger(fixture.host)).toThrow(
-				expect.objectContaining({ code: 'LISTBOX_ANATOMY' }),
+				expect.objectContaining({ code: 'TAGS_PARENT' }),
 			)
 			expect(fixture.control.hasAttribute('aria-hidden')).toBe(false)
 			expect(fixture.input.hidden).toBe(false)

@@ -63,7 +63,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	 * @param modals - Modal registry ownership, which supplies the host's live modal or registers the one the palette constructs.
 	 * @param options - Shortcut key, status wording, and hooks.
 	 * @throws Thrown for a host that is not a `.modal`: VeneerError with code PALETTE_MODAL.
-	 * @throws Thrown for an unmarked host, invalid anatomy, or a popover frame: VeneerError with code LISTBOX_ANATOMY.
+	 * @throws Thrown for an unmarked host with code PALETTE_MARKER, a popover frame with code PALETTE_PRESENTATION, or invalid shared anatomy with code LISTBOX_ANATOMY.
 	 * @throws Thrown for a key that is not one letter or digit, or a key another live palette of the document claims: VeneerError with code PALETTE_KEY; partial work is rolled back.
 	 */
 	constructor(
@@ -75,10 +75,16 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		if (!element.classList.contains(CLASS_NAMES.bootstrap.components.modal.base))
 			throw new VeneerError('PALETTE_MODAL', 'The palette host must be a .modal element')
 		if (!element.hasAttribute(ATTRIBUTE_NAMES.veneer.palette.host))
-			throw new VeneerError('LISTBOX_ANATOMY', 'The palette host requires data-vn-palette')
+			throw new VeneerError(
+				'PALETTE_MARKER',
+				`The palette host requires ${ATTRIBUTE_NAMES.veneer.palette.host}`,
+			)
 		const anatomy = readListboxAnatomy(element)
 		if (supportsListboxPopover(anatomy))
-			throw new VeneerError('LISTBOX_ANATOMY', 'The palette list stays in flow without a popover')
+			throw new VeneerError(
+				'PALETTE_PRESENTATION',
+				'The palette list stays in flow without a popover',
+			)
 		const key = options.key?.toLowerCase()
 		if (key !== undefined && !/^[\p{L}\p{N}]$/u.test(key))
 			throw new VeneerError('PALETTE_KEY', 'The palette key must be one letter or digit', { key })

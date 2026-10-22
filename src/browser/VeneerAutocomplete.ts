@@ -32,7 +32,7 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 	 * @param element - Marked `data-vn-autocomplete` host that wraps the field and a `popover="manual"` frame.
 	 * @param context - Component registry ownership.
 	 * @param options - Status wording and hooks.
-	 * @throws Thrown for an unmarked host, invalid anatomy, or a frame that is not a manual popover: VeneerError with code LISTBOX_ANATOMY; partial work is rolled back.
+	 * @throws Thrown for an unmarked host with code AUTOCOMPLETE_MARKER, a frame that is not a manual popover with code AUTOCOMPLETE_PRESENTATION, or invalid shared anatomy with code LISTBOX_ANATOMY; partial work is rolled back.
 	 */
 	constructor(
 		element: HTMLElement,
@@ -41,13 +41,13 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 	) {
 		if (!element.hasAttribute(ATTRIBUTE_NAMES.veneer.autocomplete.host))
 			throw new VeneerError(
-				'LISTBOX_ANATOMY',
-				'The autocomplete host requires data-vn-autocomplete',
+				'AUTOCOMPLETE_MARKER',
+				`The autocomplete host requires ${ATTRIBUTE_NAMES.veneer.autocomplete.host}`,
 			)
 		const anatomy = readListboxAnatomy(element)
 		if (!supportsListboxPopover(anatomy))
 			throw new VeneerError(
-				'LISTBOX_ANATOMY',
+				'AUTOCOMPLETE_PRESENTATION',
 				'The autocomplete listbox requires a popover="manual" frame',
 			)
 		this.#element = element

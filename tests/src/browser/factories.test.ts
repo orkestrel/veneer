@@ -563,6 +563,97 @@ it('settles one configured lifetime and replaces it after destruction', () => {
 	replacement.destroy()
 })
 
+it('fires a hook passed to createVeneerConfirmPlugin', () => {
+	const host = build('button', { text: 'Remove' })
+	document.body.append(host)
+	const arms = createRecorder<readonly [Event]>()
+	const component = createVeneerConfirmPlugin({ on: { arm: arms.handler } }).create(
+		host,
+		new VeneerRegistry(document),
+	)
+	try {
+		host.click()
+		expect(arms.count).toBe(1)
+		expect(component.armed).toBe(true)
+	} finally {
+		component.destroy()
+		host.remove()
+	}
+})
+
+it('fires a hook passed to createVeneerDragPlugin', () => {
+	const host = build('ul')
+	const first = build('li', { text: 'First' })
+	const second = build('li', { text: 'Second' })
+	first.draggable = true
+	host.append(first, second)
+	document.body.append(host)
+	const moves = createRecorder<readonly [Event]>()
+	const component = createVeneerDragPlugin({ on: { move: moves.handler } }).create(
+		host,
+		new VeneerRegistry(document),
+	)
+	try {
+		first.addEventListener('keydown', (event) => component.receive(event, first))
+		first.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true }))
+		expect(moves.count).toBe(1)
+		expect(host.lastElementChild).toBe(first)
+	} finally {
+		component.destroy()
+		host.remove()
+	}
+})
+
+it('fires a hook passed to createVeneerPalettePlugin', () => {
+	const fixture = renderPaletteFixture()
+	const selections = createRecorder<readonly [Event]>()
+	const component = createVeneerPalettePlugin({ on: { select: selections.handler } }).create(
+		fixture.host,
+		new VeneerRegistry(document),
+	)
+	try {
+		fixture.host.dispatchEvent(new Event(VENEER_PALETTE_EVENTS.select))
+		expect(selections.count).toBe(1)
+	} finally {
+		component.destroy()
+		fixture.root.remove()
+	}
+})
+
+it('fires a hook passed to createVeneerFormPlugin', () => {
+	const host = build('form')
+	const model = createAdapterFormDocument()
+	const renders = createRecorder<readonly [Event]>()
+	const plugin = createVeneerFormPlugin(() => model, { on: { render: renders.handler } })
+	const component = plugin.create(host, new VeneerRegistry(document))
+	try {
+		expect(renders.count).toBe(1)
+		expect(component.document).toBe(model)
+	} finally {
+		component.destroy()
+		model.destroy()
+	}
+})
+
+it('fires a hook passed to createVeneerTablePlugin', () => {
+	const root = render(
+		'<table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>Port</td></tr></tbody></table>',
+	)
+	const host = requireValue(root.querySelector('table'))
+	const model = createAdapterTableDocument(host)
+	const renders = createRecorder<readonly [Event]>()
+	const plugin = createVeneerTablePlugin(() => model, { on: { render: renders.handler } })
+	const component = plugin.create(host, new VeneerRegistry(document))
+	try {
+		expect(renders.count).toBe(1)
+		expect(component.document).toBe(model)
+	} finally {
+		component.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
 it('fires a hook passed to createVeneerFullscreenPlugin', () => {
 	const host = document.createElement('pre')
 	const enters = createRecorder<readonly [Event]>()

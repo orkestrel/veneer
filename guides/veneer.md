@@ -46,6 +46,20 @@ Import the registries, error contract, and their types from `@orkestrel/veneer`:
 | `VENEER_ERROR_BRAND` | const    | Keys the own property that brands every `VeneerError` with the error itself.                                          |
 | `isVeneerError`      | function | Checks whether a caught value is a branded `VeneerError` from any copy of this package.                               |
 
+Component-imposed marker and presentation refusals carry their family's code:
+
+| Code                        | Refusal                                                                                    |
+| --------------------------- | ------------------------------------------------------------------------------------------ |
+| `AUTOCOMPLETE_MARKER`       | The host lacks the Autocomplete marker.                                                    |
+| `AUTOCOMPLETE_PRESENTATION` | The frame is not a manual popover.                                                         |
+| `COMBOBOX_MARKER`           | The host lacks the Combobox marker.                                                        |
+| `COMBOBOX_PRESENTATION`     | The frame is not a manual popover, lacks an empty row, or holds authored options.          |
+| `PALETTE_MARKER`            | The modal lacks the Palette marker.                                                        |
+| `PALETTE_PRESENTATION`      | The listbox frame is a popover.                                                            |
+| `TAGS_PARENT`               | The Tagger host has no parent for its status output.                                       |
+| `TAGS_PRESENTATION`         | The popup is not manual, sits inside an input group, or contains the select or token list. |
+| `LISTBOX_ANATOMY`           | The shared `readListboxAnatomy` contract refuses the anatomy.                              |
+
 Both registries hold names, not CSS values. A `TOKEN_NAMES.bootstrap` member states that Bootstrap
 5.3.8's bundled CSS declares the custom property, and a `TOKEN_NAMES.veneer` member states that the
 built `./styles` sheet declares it. A `CLASS_NAMES.bootstrap` member states that a style-rule
@@ -139,7 +153,7 @@ Import the engine's contract and the names it writes that no sheet rule declares
 | `resolveSelector`                       | function  | Resolves a Bootstrap target selector from trigger attributes, escaping each selector's IDs.                                                                        |
 | `findNext`                              | function  | Selects the next or previous member with Bootstrap's absent-member and wrapping rules.                                                                             |
 | `findFocusable`                         | function  | Finds Bootstrap focusable descendants that are visible and enabled.                                                                                                |
-| `emitEvent`                             | function  | Dispatches a cancelable bubbling component event with typed detail and legacy own properties.                                                                      |
+| `emitEvent`                             | function  | Dispatches a cancelable bubbling event in the realm of the element's window, or in the caller's realm when the element's document has no window.                   |
 | `activateOverlay`                       | function  | Toggles an overlay from its Element trigger, hides another open overlay, and restores focus to a visible HTML trigger after close.                                 |
 | `restoreFocus`                          | function  | Focuses a visible HTML trigger after a live component's next named completion; a stale listener is consumed by the next completion and does nothing.               |
 | `bindEventMap`                          | function  | Binds known hook keys to wire events with one idempotent teardown.                                                                                                 |
@@ -299,14 +313,14 @@ Import the engine's contract and the names it writes that no sheet rule declares
 | `BootstrapPlacementSnapshot`            | interface | Carries one inline declaration restored when an anchor lifetime ends.                                                                                              |
 | `BootstrapSwipeOptions`                 | interface | Configures callbacks for Bootstrap's horizontal touch and pen gesture recognizer.                                                                                  |
 | `BootstrapSwipeInterface`               | interface | Describes a touch-capable host's horizontal gesture lifetime.                                                                                                      |
-| `isBrowserElement`                      | function  | Checks whether a value is an HTML element in its own browser realm.                                                                                                |
-| `isBrowserButton`                       | function  | Checks whether a value is a button element in its own browser realm.                                                                                               |
-| `isBrowserForm`                         | function  | Checks whether a value is a form element in its own browser realm.                                                                                                 |
-| `isBrowserTable`                        | function  | Checks whether a value is a table element in its own browser realm.                                                                                                |
-| `isBrowserInput`                        | function  | Checks whether a value is an input element in its own browser realm.                                                                                               |
-| `isRealmDocument`                       | function  | Checks whether a value is a document in its own browser realm.                                                                                                     |
-| `isRealmKeyboardEvent`                  | function  | Checks whether a value is a keyboard event in its own browser realm.                                                                                               |
-| `isRealmElement`                        | function  | Checks whether a value is an element of any namespace in its own browser realm.                                                                                    |
+| `isBrowserElement`                      | function  | Checks whether a value is an HTML element through a native brand check across browser realms.                                                                      |
+| `isBrowserButton`                       | function  | Checks whether a value is a button element through a native brand check across browser realms.                                                                     |
+| `isBrowserForm`                         | function  | Checks whether a value is a form element through a native brand check across browser realms.                                                                       |
+| `isBrowserTable`                        | function  | Checks whether a value is a table element through a native brand check across browser realms.                                                                      |
+| `isBrowserInput`                        | function  | Checks whether a value is an input element through a native brand check across browser realms.                                                                     |
+| `isRealmDocument`                       | function  | Checks whether a value is a document through a native brand check across browser realms.                                                                           |
+| `isRealmKeyboardEvent`                  | function  | Checks whether a value is a keyboard event through a native brand check across browser realms.                                                                     |
+| `isRealmElement`                        | function  | Checks whether a value is an element of any namespace through a native brand check across browser realms.                                                          |
 | `isBrowserRecord`                       | function  | Checks whether a value is a readable Bootstrap input record with own data properties.                                                                              |
 | `isInputAllowlist`                      | function  | Checks whether a Bootstrap input allowlist maps tags to serializable attribute names.                                                                              |
 | `isFloatingSide`                        | function  | Checks whether a value names a Bootstrap floating side.                                                                                                            |
@@ -3419,7 +3433,8 @@ Use `createVeneerPalette(element, options)` on a `.modal[data-vn-palette]` host,
 factory. The host is a Bootstrap modal whose header holds a visually hidden title, the search
 field, and the close button, and whose body holds the listbox in a static `dropdown-menu` frame
 with an optional empty row beside it. The list stays in flow: a host that is not a `.modal` throws
-`PALETTE_MODAL`, and a popover frame throws `LISTBOX_ANATOMY`. Leave `fade` off the modal, so the
+`PALETTE_MODAL`, an unmarked modal throws `PALETTE_MARKER`, and a popover frame throws
+`PALETTE_PRESENTATION`. Leave `fade` off the modal, so the
 field takes focus in the same task as the press that opened it. The following markup offers the
 page's sections and actions:
 
@@ -3572,9 +3587,10 @@ offers ports grouped by sea:
 ```
 
 A host without exactly one select, a `multiple` select, a select inside the frame, and a select
-another live combobox owns each throw `COMBOBOX_CONTROL`. A frame that isn't `popover="manual"`, a
-frame without an empty row, a listbox that holds options, and anatomy that `readListboxAnatomy`
-refuses each throw `LISTBOX_ANATOMY`, as the
+another live combobox owns each throw `COMBOBOX_CONTROL`. An unmarked host throws
+`COMBOBOX_MARKER`. A frame that isn't `popover="manual"`, a frame without an empty row, and a
+listbox that holds authored options each throw `COMBOBOX_PRESENTATION`. Anatomy that
+`readListboxAnatomy` refuses throws `LISTBOX_ANATOMY`, as the
 `rejects invalid anatomy and rolls back registry construction failures` case pins.
 
 The engine renders one `div.dropdown-item[role="option"]` per option of the select, with the
@@ -3684,7 +3700,7 @@ announces batch operations in their input order, including duplicate and maximum
 engine writes it directly after the host, outside the host's box, so the popup frame anchored to
 the host opens at the field; teardown removes it. The host needs a parent node when the field is
 created, because the output is placed beside it. A host with no parent is refused with
-`LISTBOX_ANATOMY` before any work, and a host inside a fragment keeps its output when the fragment
+`TAGS_PARENT` before any work, and a host inside a fragment keeps its output when the fragment
 is inserted.
 Native input and change events precede `change.vn.tags` on the host.
 

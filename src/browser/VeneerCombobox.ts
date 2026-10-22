@@ -63,7 +63,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	 * @param context - Component registry ownership.
 	 * @param options - Refusal message, status wording, and hooks.
 	 * @throws Thrown for a host without exactly one single native select, a select inside the frame, or a select another live combobox owns: VeneerError with code COMBOBOX_CONTROL.
-	 * @throws Thrown for an unmarked host, invalid anatomy, a frame that is not a manual popover, a frame without an empty row, or a listbox that already holds options: VeneerError with code LISTBOX_ANATOMY; partial work is rolled back.
+	 * @throws Thrown for an unmarked host with code COMBOBOX_MARKER, a frame that is not a manual popover, a missing empty row, or authored options with code COMBOBOX_PRESENTATION, or invalid shared anatomy with code LISTBOX_ANATOMY; partial work is rolled back.
 	 */
 	constructor(
 		element: HTMLElement,
@@ -71,7 +71,10 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		options: VeneerComboboxOptions = {},
 	) {
 		if (!element.hasAttribute(ATTRIBUTE_NAMES.veneer.combobox.host))
-			throw new VeneerError('LISTBOX_ANATOMY', 'The combobox host requires data-vn-combobox')
+			throw new VeneerError(
+				'COMBOBOX_MARKER',
+				`The combobox host requires ${ATTRIBUTE_NAMES.veneer.combobox.host}`,
+			)
 		const realm = element.ownerDocument.defaultView ?? window
 		const selects = element.querySelectorAll('select')
 		const control = selects[0]
@@ -83,12 +86,12 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		const anatomy = readListboxAnatomy(element)
 		if (!supportsListboxPopover(anatomy))
 			throw new VeneerError(
-				'LISTBOX_ANATOMY',
+				'COMBOBOX_PRESENTATION',
 				'The combobox listbox requires a popover="manual" frame',
 			)
 		if (anatomy.empty === undefined)
 			throw new VeneerError(
-				'LISTBOX_ANATOMY',
+				'COMBOBOX_PRESENTATION',
 				'The combobox frame requires an empty row beside the listbox',
 			)
 		if (anatomy.frame.contains(control))
@@ -106,7 +109,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				throw new VeneerError('COMBOBOX_CONTROL', 'The native select already has a live combobox')
 			if (anatomy.listbox.querySelector('[role="option"]') !== null)
 				throw new VeneerError(
-					'LISTBOX_ANATOMY',
+					'COMBOBOX_PRESENTATION',
 					'The combobox listbox must hold no options; the engine renders the select options',
 				)
 			VeneerCombobox.#controls.set(control, this)

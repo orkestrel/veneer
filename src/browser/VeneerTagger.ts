@@ -51,7 +51,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	 * @param element - Host with `data-vn-tags`, a parent node, a multiple select, an empty `ul` that carries `data-vn-tokens`, a text input, and a manual listbox popup.
 	 * @param context - Component registry ownership.
 	 * @param options - Token limit, wording, and hooks.
-	 * @throws Thrown for invalid anatomy, a host with no parent, or a limit that is not a nonnegative integer; partial work is restored.
+	 * @throws Thrown for invalid controls with code TAGS_CONTROL, a host with no parent with code TAGS_PARENT, invalid popup presentation with code TAGS_PRESENTATION, invalid shared anatomy with code LISTBOX_ANATOMY, or a limit that is not a nonnegative integer with code TAGS_LIMIT; partial work is restored.
 	 */
 	constructor(
 		element: HTMLElement,
@@ -83,7 +83,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		const anatomy = readListboxAnatomy(element)
 		if (element.parentNode === null)
 			throw new VeneerError(
-				'LISTBOX_ANATOMY',
+				'TAGS_PARENT',
 				'Tags require a host that has a parent for the status output',
 			)
 		if (
@@ -93,7 +93,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			anatomy.frame.contains(tokens)
 		)
 			throw new VeneerError(
-				'LISTBOX_ANATOMY',
+				'TAGS_PRESENTATION',
 				'Tags require a manual popup outside input groups, the select, and tokens',
 			)
 		this.#element = element

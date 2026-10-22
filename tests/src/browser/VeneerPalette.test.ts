@@ -724,6 +724,27 @@ describe('Palette', () => {
 		}
 	})
 
+	it('reports PALETTE_MARKER for an unmarked modal', () => {
+		const fixture = renderPaletteFixture()
+		fixture.host.removeAttribute('data-vn-palette')
+		try {
+			expect(() => createVeneerPalette(fixture.host)).toThrow(
+				expect.objectContaining({ code: 'PALETTE_MARKER' }),
+			)
+		} finally {
+			fixture.root.remove()
+		}
+	})
+	it('reports PALETTE_PRESENTATION for a popover listbox', () => {
+		const fixture = renderPaletteFixture({ popup: true })
+		try {
+			expect(() => createVeneerPalette(fixture.host)).toThrow(
+				expect.objectContaining({ code: 'PALETTE_PRESENTATION' }),
+			)
+		} finally {
+			fixture.root.remove()
+		}
+	})
 	it('rejects invalid anatomy and rolls back registry construction failures', () => {
 		const fixture = renderPaletteFixture()
 		const popup = renderPaletteFixture({ popup: true })
@@ -737,10 +758,12 @@ describe('Palette', () => {
 			expect(() => createVeneerPalette(plain)).toThrow(
 				expect.objectContaining({ code: 'PALETTE_MODAL' }),
 			)
-			for (const host of [popup.host, unmarked.host])
-				expect(() => createVeneerPalette(host)).toThrow(
-					expect.objectContaining({ code: 'LISTBOX_ANATOMY' }),
-				)
+			expect(() => createVeneerPalette(popup.host)).toThrow(
+				expect.objectContaining({ code: 'PALETTE_PRESENTATION' }),
+			)
+			expect(() => createVeneerPalette(unmarked.host)).toThrow(
+				expect.objectContaining({ code: 'PALETTE_MARKER' }),
+			)
 			fixture.input.removeAttribute('autocomplete')
 			expect(() => createVeneerPalette(fixture.host)).toThrow(
 				expect.objectContaining({ code: 'LISTBOX_ANATOMY' }),

@@ -967,7 +967,9 @@ export function returnFocus(
 }
 
 /**
- * Dispatches a cancelable bubbling component event with typed detail and legacy own properties.
+ * Dispatches a cancelable bubbling event in the realm of the element's window, or in the caller's realm when the element's document has no window.
+ * @remarks
+ * Carries typed detail and legacy own properties.
  * @typeParam T - Detail payload type.
  * @param element - Event host.
  * @param name - Full wire name.

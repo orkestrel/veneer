@@ -70,9 +70,6 @@ import {
 	BOOTSTRAP_DROPDOWN_TOGGLE,
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
-	VENEER_DRAG_DEFAULTS,
-	VENEER_PALETTE_DEFAULTS,
-	VENEER_CONFIRM_DEFAULTS,
 } from './constants.js'
 import { VeneerConfirm } from './VeneerConfirm.js'
 import { VeneerCopier } from './VeneerCopier.js'
@@ -586,7 +583,7 @@ export function createVeneerCopierPlugin(
  * createVeneerConfirmPlugin({ describe: () => 'Remove now' })
  */
 export function createVeneerConfirmPlugin(
-	options: VeneerConfirmOptions = VENEER_CONFIRM_DEFAULTS,
+	options: VeneerConfirmOptions = {},
 ): PluginInterface<VeneerConfirmInterface> {
 	const selector = `button[${ATTRIBUTE_NAMES.veneer.confirm.host}]`
 	return buildPlugin<VeneerConfirmInterface>({
@@ -650,7 +647,7 @@ export function createVeneerFollowPlugin(
  * createVeneerDragPlugin()
  */
 export function createVeneerDragPlugin(
-	options: VeneerDragOptions = VENEER_DRAG_DEFAULTS,
+	options: VeneerDragOptions = {},
 ): PluginInterface<VeneerDragInterface> {
 	const marker = `[${ATTRIBUTE_NAMES.veneer.drag.host}]`
 	return buildPlugin<VeneerDragInterface>({
@@ -777,7 +774,7 @@ export function createVeneerFullscreenPlugin(
  */
 export function createVeneerFormPlugin(
 	resolve: VeneerFormDocumentHandler,
-	options?: VeneerFormOptions,
+	options: VeneerFormOptions = {},
 ): PluginInterface<VeneerFormInterface> {
 	const selector = `form[${ATTRIBUTE_NAMES.veneer.form.host}]`
 	return buildPlugin<VeneerFormInterface>({
@@ -808,7 +805,7 @@ export function createVeneerFormPlugin(
  */
 export function createVeneerTablePlugin(
 	resolve: VeneerTableDocumentHandler,
-	options?: VeneerTableOptions,
+	options: VeneerTableOptions = {},
 ): PluginInterface<VeneerTableInterface> {
 	const collapses = createBootstrapCollapsePlugin()
 	const selector = `table[${ATTRIBUTE_NAMES.veneer.table.host}]`
@@ -1036,7 +1033,7 @@ export function createVeneerAutocompletePlugin(
  * createVeneerPalettePlugin({ key: 'k' })
  */
 export function createVeneerPalettePlugin(
-	options: VeneerPaletteOptions = VENEER_PALETTE_DEFAULTS,
+	options: VeneerPaletteOptions = {},
 ): PluginInterface<VeneerPaletteInterface> {
 	const modals = createBootstrapModalPlugin()
 	return buildPlugin<VeneerPaletteInterface>({

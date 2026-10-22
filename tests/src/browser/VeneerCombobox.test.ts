@@ -749,6 +749,49 @@ describe('Combobox', () => {
 		}
 	})
 
+	it('reports COMBOBOX_MARKER for an unmarked host', () => {
+		const fixture = renderComboboxFixture({ marker: 'data-port' })
+		try {
+			expect(() => createVeneerCombobox(fixture.host)).toThrow(
+				expect.objectContaining({ code: 'COMBOBOX_MARKER' }),
+			)
+		} finally {
+			fixture.root.remove()
+		}
+	})
+	it('reports COMBOBOX_PRESENTATION for a missing empty row', () => {
+		const fixture = renderComboboxFixture()
+		fixture.empty.remove()
+		try {
+			expect(() => createVeneerCombobox(fixture.host)).toThrow(
+				expect.objectContaining({ code: 'COMBOBOX_PRESENTATION' }),
+			)
+		} finally {
+			fixture.root.remove()
+		}
+	})
+	it('reports COMBOBOX_PRESENTATION for an in-flow listbox', () => {
+		const fixture = renderComboboxFixture()
+		fixture.frame.removeAttribute('popover')
+		try {
+			expect(() => createVeneerCombobox(fixture.host)).toThrow(
+				expect.objectContaining({ code: 'COMBOBOX_PRESENTATION' }),
+			)
+		} finally {
+			fixture.root.remove()
+		}
+	})
+	it('reports COMBOBOX_PRESENTATION for authored options', () => {
+		const fixture = renderComboboxFixture()
+		fixture.listbox.insertAdjacentHTML('beforeend', '<div role="option">Authored</div>')
+		try {
+			expect(() => createVeneerCombobox(fixture.host)).toThrow(
+				expect.objectContaining({ code: 'COMBOBOX_PRESENTATION' }),
+			)
+		} finally {
+			fixture.root.remove()
+		}
+	})
 	it('rejects invalid anatomy and rolls back registry construction failures', async () => {
 		const fixture = renderComboboxFixture()
 		const unmarked = renderComboboxFixture({ marker: 'data-port' })
@@ -770,7 +813,7 @@ describe('Combobox', () => {
 			inner.destroy()
 			expect(nested.control.classList.contains('visually-hidden')).toBe(false)
 			expect(() => createVeneerCombobox(unmarked.host)).toThrow(
-				expect.objectContaining({ code: 'LISTBOX_ANATOMY' }),
+				expect.objectContaining({ code: 'COMBOBOX_MARKER' }),
 			)
 			fixture.control.multiple = true
 			expect(() => createVeneerCombobox(fixture.host)).toThrow(
@@ -785,17 +828,17 @@ describe('Combobox', () => {
 			extra.remove()
 			fixture.empty.remove()
 			expect(() => createVeneerCombobox(fixture.host)).toThrow(
-				expect.objectContaining({ code: 'LISTBOX_ANATOMY' }),
+				expect.objectContaining({ code: 'COMBOBOX_PRESENTATION' }),
 			)
 			fixture.frame.append(fixture.empty)
 			fixture.frame.removeAttribute('popover')
 			expect(() => createVeneerCombobox(fixture.host)).toThrow(
-				expect.objectContaining({ code: 'LISTBOX_ANATOMY' }),
+				expect.objectContaining({ code: 'COMBOBOX_PRESENTATION' }),
 			)
 			fixture.frame.setAttribute('popover', 'manual')
 			fixture.listbox.insertAdjacentHTML('beforeend', '<div role="option">Authored</div>')
 			expect(() => createVeneerCombobox(fixture.host)).toThrow(
-				expect.objectContaining({ code: 'LISTBOX_ANATOMY' }),
+				expect.objectContaining({ code: 'COMBOBOX_PRESENTATION' }),
 			)
 			fixture.listbox.replaceChildren()
 			expect(fixture.control.classList.contains('visually-hidden')).toBe(false)

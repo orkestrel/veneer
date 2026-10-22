@@ -531,15 +531,37 @@ describe('Autocomplete', () => {
 		}
 	})
 
+	it('reports AUTOCOMPLETE_MARKER for an unmarked host', () => {
+		const fixture = renderListboxFixture({ marker: 'data-port' })
+		try {
+			expect(() => createVeneerAutocomplete(fixture.host)).toThrow(
+				expect.objectContaining({ code: 'AUTOCOMPLETE_MARKER' }),
+			)
+		} finally {
+			fixture.root.remove()
+		}
+	})
+	it('reports AUTOCOMPLETE_PRESENTATION for an in-flow listbox', () => {
+		const fixture = renderListboxFixture({ popup: false })
+		try {
+			expect(() => createVeneerAutocomplete(fixture.host)).toThrow(
+				expect.objectContaining({ code: 'AUTOCOMPLETE_PRESENTATION' }),
+			)
+		} finally {
+			fixture.root.remove()
+		}
+	})
 	it('rejects invalid anatomy and rolls back registry construction failures', () => {
 		const fixture = renderListboxFixture()
 		const inflow = renderListboxFixture({ popup: false })
 		const unmarked = renderListboxFixture({ marker: 'data-port' })
 		try {
-			for (const host of [inflow.host, unmarked.host])
-				expect(() => createVeneerAutocomplete(host)).toThrow(
-					expect.objectContaining({ code: 'LISTBOX_ANATOMY' }),
-				)
+			expect(() => createVeneerAutocomplete(inflow.host)).toThrow(
+				expect.objectContaining({ code: 'AUTOCOMPLETE_PRESENTATION' }),
+			)
+			expect(() => createVeneerAutocomplete(unmarked.host)).toThrow(
+				expect.objectContaining({ code: 'AUTOCOMPLETE_MARKER' }),
+			)
 			fixture.input.removeAttribute('autocomplete')
 			expect(() => createVeneerAutocomplete(fixture.host)).toThrow(
 				expect.objectContaining({ code: 'LISTBOX_ANATOMY' }),

@@ -27,6 +27,62 @@ import { describe, expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('browser input guards', () => {
+	it('refuses a fabricated Element realm', () => {
+		expect(isRealmElement({ ownerDocument: { defaultView: { Element: Object } } })).toBe(false)
+	})
+	it('refuses a fabricated HTMLElement realm', () => {
+		const candidate = { ownerDocument: { defaultView: { HTMLElement: Object } } }
+		expect(isBrowserElement(candidate)).toBe(false)
+	})
+	it('refuses a fabricated HTMLButtonElement realm', () => {
+		const candidate = { ownerDocument: { defaultView: { HTMLButtonElement: Object } } }
+		expect(isBrowserButton(candidate)).toBe(false)
+	})
+	it('refuses a fabricated HTMLFormElement realm', () => {
+		const candidate = { ownerDocument: { defaultView: { HTMLFormElement: Object } } }
+		expect(isBrowserForm(candidate)).toBe(false)
+	})
+	it('refuses a fabricated HTMLTableElement realm', () => {
+		const candidate = { ownerDocument: { defaultView: { HTMLTableElement: Object } } }
+		expect(isBrowserTable(candidate)).toBe(false)
+	})
+	it('refuses a fabricated HTMLInputElement realm', () => {
+		const candidate = { ownerDocument: { defaultView: { HTMLInputElement: Object } } }
+		expect(isBrowserInput(candidate)).toBe(false)
+	})
+	it('refuses a fabricated Document realm', () => {
+		expect(isRealmDocument({ defaultView: { Document: Object } })).toBe(false)
+	})
+	it('refuses a fabricated KeyboardEvent realm', () => {
+		expect(isRealmKeyboardEvent({ view: { KeyboardEvent: Object } })).toBe(false)
+	})
+	it('accepts a view-less child-frame keyboard event before and after document dispatch', () => {
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			const root = requireValue(frame.contentDocument)
+			const realm = requireValue(root.defaultView)
+			const event = new realm.KeyboardEvent('keydown')
+			expect(event.view).toBeNull()
+			expect(isRealmKeyboardEvent(event)).toBe(true)
+			root.dispatchEvent(event)
+			expect(isRealmKeyboardEvent(event)).toBe(true)
+		} finally {
+			frame.remove()
+		}
+	})
+	it('accepts a detached child-frame document without a window', () => {
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			const source = requireValue(frame.contentDocument)
+			const root = source.implementation.createHTMLDocument('Detached')
+			expect(root.defaultView).toBeNull()
+			expect(isRealmDocument(root)).toBe(true)
+		} finally {
+			frame.remove()
+		}
+	})
 	it('accepts elements across namespaces and realms while keeping hosts HTML-only', async () => {
 		const oracle = await createOracle({ plugin: 'Toast', markup: '<div></div>' })
 		try {

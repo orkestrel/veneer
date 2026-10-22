@@ -1,180 +1,129 @@
 import type { FloatingPlacement, FloatingSide } from './types.js'
-import { isObject, isFunction, isString, isArray, isInstance } from '@orkestrel/contract'
+import { isString, isArray } from '@orkestrel/contract'
 
 /**
- * Checks whether a value is an element of any namespace in its own browser realm.
+ * Checks whether a value is an element of any namespace through a native brand check across browser realms.
  * @param value - Untrusted DOM candidate.
- * @returns True if the owning window recognizes an element; false otherwise.
+ * @returns True if the native Element getter accepts the value; false otherwise.
  * @example
  * isRealmElement(document.createElementNS('http://www.w3.org/2000/svg', 'rect')) // true
  */
 export function isRealmElement(value: unknown): value is Element {
 	try {
-		if (isInstance(value, Element)) return true
-		if (!isObject(value)) return false
-		const owner: unknown = Reflect.get(value, 'ownerDocument')
-		if (!isObject(owner)) return false
-		const realm: unknown = Reflect.get(owner, 'defaultView')
-		if (!isObject(realm)) return false
-		const constructor: unknown = Reflect.get(realm, 'Element')
-		return isFunction(constructor) && value instanceof constructor
+		Reflect.get(Element.prototype, 'tagName', value)
+		return true
 	} catch {
 		return false
 	}
 }
 
 /**
- * Checks whether a value is an HTML element in its own browser realm.
+ * Checks whether a value is an HTML element through a native brand check across browser realms.
  * @param value - Untrusted DOM candidate.
- * @returns True if the owning window recognizes an HTML element; false otherwise.
+ * @returns True if the native HTMLElement getter accepts the value; false otherwise.
  * @example
  * isBrowserElement(document.body) // true
  */
 export function isBrowserElement(value: unknown): value is HTMLElement {
 	try {
-		if (isInstance(value, HTMLElement)) return true
-		if (!isObject(value)) return false
-		const owner: unknown = Reflect.get(value, 'ownerDocument')
-		if (!isObject(owner)) return false
-		const realm: unknown = Reflect.get(owner, 'defaultView')
-		if (!isObject(realm)) return false
-		const constructor: unknown = Reflect.get(realm, 'HTMLElement')
-		return isFunction(constructor) && value instanceof constructor
+		Reflect.get(HTMLElement.prototype, 'title', value)
+		return true
 	} catch {
 		return false
 	}
 }
 
 /**
- * Checks whether a value is a button element in its own browser realm.
+ * Checks whether a value is a button element through a native brand check across browser realms.
  * @param value - Untrusted DOM candidate.
- * @returns True if the owning window recognizes a button element; false otherwise.
+ * @returns True if the native HTMLButtonElement getter accepts the value; false otherwise.
  * @example
  * isBrowserButton(document.createElement('button')) // true
  */
 export function isBrowserButton(value: unknown): value is HTMLButtonElement {
 	try {
-		if (isInstance(value, HTMLButtonElement)) return true
-		if (!isObject(value)) return false
-		const owner: unknown = Reflect.get(value, 'ownerDocument')
-		if (!isObject(owner)) return false
-		const realm: unknown = Reflect.get(owner, 'defaultView')
-		if (!isObject(realm)) return false
-		const constructor: unknown = Reflect.get(realm, 'HTMLButtonElement')
-		return isFunction(constructor) && value instanceof constructor
+		Reflect.get(HTMLButtonElement.prototype, 'form', value)
+		return true
 	} catch {
 		return false
 	}
 }
 
 /**
- * Checks whether a value is a form element in its own browser realm.
+ * Checks whether a value is a form element through a native brand check across browser realms.
  * @param value - Untrusted DOM candidate.
- * @returns True if the owning window recognizes a form element; false otherwise.
+ * @returns True if the native HTMLFormElement getter accepts the value; false otherwise.
  * @example
  * isBrowserForm(document.createElement('form')) // true
  */
 export function isBrowserForm(value: unknown): value is HTMLFormElement {
 	try {
-		if (isInstance(value, HTMLFormElement)) return true
-		if (!isObject(value)) return false
-		const owner: unknown = Reflect.get(value, 'ownerDocument')
-		if (!isObject(owner)) return false
-		const realm: unknown = Reflect.get(owner, 'defaultView')
-		if (!isObject(realm)) return false
-		const constructor: unknown = Reflect.get(realm, 'HTMLFormElement')
-		return isFunction(constructor) && value instanceof constructor
+		Reflect.get(HTMLFormElement.prototype, 'elements', value)
+		return true
 	} catch {
 		return false
 	}
 }
 
 /**
- * Checks whether a value is a table element in its own browser realm.
+ * Checks whether a value is a table element through a native brand check across browser realms.
  * @param value - Untrusted DOM candidate.
- * @returns True if the owning window recognizes a table element; false otherwise.
+ * @returns True if the native HTMLTableElement getter accepts the value; false otherwise.
  * @example
  * isBrowserTable(document.createElement('table')) // true
  */
 export function isBrowserTable(value: unknown): value is HTMLTableElement {
 	try {
-		if (isInstance(value, HTMLTableElement)) return true
-		if (!isObject(value)) return false
-		const owner: unknown = Reflect.get(value, 'ownerDocument')
-		if (!isObject(owner)) return false
-		const realm: unknown = Reflect.get(owner, 'defaultView')
-		if (!isObject(realm)) return false
-		const constructor: unknown = Reflect.get(realm, 'HTMLTableElement')
-		return isFunction(constructor) && value instanceof constructor
+		Reflect.get(HTMLTableElement.prototype, 'rows', value)
+		return true
 	} catch {
 		return false
 	}
 }
 
 /**
- * Checks whether a value is an input element in its own browser realm.
+ * Checks whether a value is an input element through a native brand check across browser realms.
  * @param value - Untrusted DOM candidate.
- * @returns True if the owning window recognizes an input element; false otherwise.
+ * @returns True if the native HTMLInputElement getter accepts the value; false otherwise.
  * @example
  * isBrowserInput(document.createElement('input')) // true
  */
 export function isBrowserInput(value: unknown): value is HTMLInputElement {
 	try {
-		if (isInstance(value, HTMLInputElement)) return true
-		if (!isObject(value)) return false
-		const owner: unknown = Reflect.get(value, 'ownerDocument')
-		if (!isObject(owner)) return false
-		const realm: unknown = Reflect.get(owner, 'defaultView')
-		if (!isObject(realm)) return false
-		const constructor: unknown = Reflect.get(realm, 'HTMLInputElement')
-		return isFunction(constructor) && value instanceof constructor
+		Reflect.get(HTMLInputElement.prototype, 'value', value)
+		return true
 	} catch {
 		return false
 	}
 }
 
 /**
- * Checks whether a value is a document in its own browser realm.
+ * Checks whether a value is a document through a native brand check across browser realms.
  * @param value - Untrusted DOM candidate.
- * @returns True if the document's own window recognizes a document; false otherwise, including a document with no browsing context from another realm.
+ * @returns True if the native Document getter accepts the value, including a document with no window; false otherwise.
  * @example
  * isRealmDocument(document) // true
  */
 export function isRealmDocument(value: unknown): value is Document {
 	try {
-		if (isInstance(value, Document)) return true
-		if (!isObject(value)) return false
-		const realm: unknown = Reflect.get(value, 'defaultView')
-		if (!isObject(realm)) return false
-		const constructor: unknown = Reflect.get(realm, 'Document')
-		return isFunction(constructor) && value instanceof constructor
+		Reflect.get(Document.prototype, 'URL', value)
+		return true
 	} catch {
 		return false
 	}
 }
 
 /**
- * Checks whether a value is a keyboard event in its own browser realm.
+ * Checks whether a value is a keyboard event through a native brand check across browser realms.
  * @param value - Untrusted event candidate.
- * @returns True if the event's view or its target's window recognizes a keyboard event; false otherwise.
+ * @returns True if the native KeyboardEvent getter accepts the value, including an event with no view or target; false otherwise.
  * @example
  * isRealmKeyboardEvent(new KeyboardEvent('keydown')) // true
  */
 export function isRealmKeyboardEvent(value: unknown): value is KeyboardEvent {
 	try {
-		if (isInstance(value, KeyboardEvent)) return true
-		if (!isObject(value)) return false
-		const target: unknown = Reflect.get(value, 'target')
-		const owner: unknown = isObject(target) ? Reflect.get(target, 'ownerDocument') : undefined
-		const sources: readonly unknown[] = [
-			Reflect.get(value, 'view'),
-			isObject(owner) ? Reflect.get(owner, 'defaultView') : undefined,
-		]
-		return sources.some((realm) => {
-			if (!isObject(realm)) return false
-			const constructor: unknown = Reflect.get(realm, 'KeyboardEvent')
-			return isFunction(constructor) && value instanceof constructor
-		})
+		Reflect.get(KeyboardEvent.prototype, 'key', value)
+		return true
 	} catch {
 		return false
 	}
