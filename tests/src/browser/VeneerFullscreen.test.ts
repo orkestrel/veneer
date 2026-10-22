@@ -1,4 +1,6 @@
-import type { VeneerFullscreenEventMap } from '@src/browser'
+import type { VeneerFullscreenEventMap, VeneerFullscreenInterface } from '@src/browser'
+import { attempt } from '@orkestrel/contract'
+import { VeneerFullscreen } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForEvent } from '@orkestrel/test'
 import { render, waitForFrame } from '@orkestrel/test/browser'
 import {
@@ -10,6 +12,80 @@ import {
 import { userEvent } from 'vitest/browser'
 import { expect, it } from 'vitest'
 import { createOracle } from '../../setupBrowser.js'
+
+it('stops projection and notification when an attribute reaction destroys the fullscreen controller', async () => {
+	const host = document.createElement('section')
+	host.id = crypto.randomUUID()
+	const fullscreen = createVeneerFullscreen(host)
+	const changes = createRecorder<readonly [Event]>()
+	host.addEventListener(VENEER_FULLSCREEN_EVENTS.change, changes.handler)
+	const name = `fullscreen-reaction-${crypto.randomUUID()}`
+	customElements.define(
+		name,
+		class extends HTMLButtonElement {
+			static get observedAttributes(): string[] {
+				return ['aria-pressed']
+			}
+			attributeChangedCallback(): void {
+				if (this.getAttribute('aria-pressed') === 'true') fullscreen.destroy()
+			}
+		},
+		{ extends: 'button' },
+	)
+	const first = document.createElement('button', { is: name })
+	const later = document.createElement('button')
+	for (const button of [first, later]) {
+		button.setAttribute('command', '--fullscreen')
+		button.setAttribute('commandfor', host.id)
+		button.textContent = 'Enter fullscreen'
+	}
+	first.addEventListener('click', () => void fullscreen.enter())
+	host.append(first, later)
+	document.body.append(host)
+	try {
+		await userEvent.click(first)
+		await waitForCondition('attribute reaction destroys fullscreen', () => fullscreen.destroyed)
+		expect(fullscreen.active).toBe(true)
+		expect.soft(first.hasAttribute('aria-pressed')).toBe(false)
+		expect.soft(later.hasAttribute('aria-pressed')).toBe(false)
+		expect.soft(changes.count).toBe(0)
+	} finally {
+		fullscreen.destroy()
+		if (document.fullscreenElement !== null) await document.exitFullscreen()
+		host.remove()
+	}
+})
+
+it('projects a button inserted by a fullscreen change listener before entry settles', async () => {
+	const host = document.createElement('section')
+	host.id = crypto.randomUUID()
+	const opener = document.createElement('button')
+	opener.textContent = 'Enter fullscreen'
+	const button = document.createElement('button')
+	button.setAttribute('command', '--fullscreen')
+	button.setAttribute('commandfor', host.id)
+	host.append(opener)
+	document.body.append(host)
+	const settled = createRecorder<readonly []>()
+	const fullscreen = createVeneerFullscreen(host, { on: { change: () => host.append(button) } })
+	opener.addEventListener('click', async () => {
+		await fullscreen.enter()
+		settled.handler()
+	})
+	try {
+		await userEvent.click(opener)
+		await waitForCondition('fullscreen entry settles', () => settled.count === 1)
+		expect(fullscreen.active).toBe(true)
+		expect(button.getAttribute('aria-pressed')).toBe('true')
+		button.setAttribute('role', 'option')
+		fullscreen.destroy()
+		expect(button.hasAttribute('aria-pressed')).toBe(false)
+	} finally {
+		fullscreen.destroy()
+		if (document.fullscreenElement !== null) await document.exitFullscreen()
+		host.remove()
+	}
+})
 
 it('emits its change before enter and exit settle when the platform resolves ahead of fullscreenchange', async () => {
 	const host = document.createElement('section')
@@ -497,3 +573,58 @@ it('reads the Bootstrap body tooltip behind fullscreen and the host-container re
 		oracle.destroy()
 	}
 })
+
+it.each([false, true])(
+	'rolls back fullscreen hook getters and preserves the error when cleanup throws: %s',
+	(throwing) => {
+		const host = document.createElement('section')
+		const registry = new VeneerRegistry(document)
+		const plugin = createVeneerFullscreenPlugin()
+		const context = registry.context(plugin)
+		const owned = createRecorder<readonly [VeneerFullscreenInterface]>()
+		const released = createRecorder<readonly [boolean]>()
+		const failure = new Error('Hook getter failed')
+		const cleanup = new Error('Release failed')
+		const markup = host.outerHTML
+		try {
+			const result = attempt(
+				() =>
+					new VeneerFullscreen(
+						host,
+						{
+							...context,
+							own: (component) => {
+								context.own(component)
+								owned.handler(component)
+							},
+							release: (component) => {
+								context.release(component)
+								released.handler(component.destroyed)
+								if (throwing) throw cleanup
+							},
+						},
+						{
+							on: {
+								get change(): never {
+									throw failure
+								},
+							},
+						},
+					),
+			)
+			expect(result.success).toBe(false)
+			if (result.success) throw new Error('Expected construction refusal')
+			expect.soft(result.error).toBe(failure)
+			expect.soft(requireValue(owned.calls[0]?.[0]).destroyed).toBe(true)
+			expect.soft(released.calls).toEqual([[true]])
+			expect.soft(registry.component(plugin, host)).toBeUndefined()
+			expect(host.outerHTML).toBe(markup)
+		} finally {
+			for (const [component] of owned.calls) {
+				attempt(() => component.destroy())
+				context.release(component)
+			}
+			host.remove()
+		}
+	},
+)

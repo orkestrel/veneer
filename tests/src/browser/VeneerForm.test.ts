@@ -6,6 +6,7 @@ import { createAdapterFormDocument } from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { readContrast, render } from '@orkestrel/test/browser'
 import {
+	VeneerForm,
 	createVeneerForm,
 	createVeneerFormPlugin,
 	VeneerRegistry,
@@ -640,3 +641,63 @@ it('reads no submit event from the native submit method and requires an explicit
 		root.remove()
 	}
 })
+
+it.each([false, true])(
+	'rolls back form hook getters and preserves the error when cleanup throws: %s',
+	(throwing) => {
+		const host = document.createElement('form')
+		host.innerHTML = '<input name="title">'
+		const model = createAdapterFormDocument()
+		const registry = new VeneerRegistry(document)
+		const plugin = createVeneerFormPlugin(() => model)
+		const context = registry.context(plugin)
+		const owned = createRecorder<readonly [VeneerFormInterface]>()
+		const released = createRecorder<readonly [boolean]>()
+		const failure = new Error('Hook getter failed')
+		const cleanup = new Error('Release failed')
+		const markup = host.outerHTML
+		try {
+			const result = attempt(
+				() =>
+					new VeneerForm(
+						host,
+						model,
+						{
+							...context,
+							own: (component) => {
+								context.own(component)
+								owned.handler(component)
+							},
+							release: (component) => {
+								context.release(component)
+								released.handler(component.destroyed)
+								if (throwing) throw cleanup
+							},
+						},
+						{
+							on: {
+								get render(): never {
+									throw failure
+								},
+							},
+						},
+					),
+			)
+			expect(result.success).toBe(false)
+			if (result.success) throw new Error('Expected construction refusal')
+			expect.soft(result.error).toBe(failure)
+			expect.soft(requireValue(owned.calls[0]?.[0]).destroyed).toBe(true)
+			expect.soft(released.calls).toEqual([[true]])
+			expect.soft(registry.component(plugin, host)).toBeUndefined()
+			expect(host.outerHTML).toBe(markup)
+			expect(model.status).toBe('editing')
+		} finally {
+			for (const [component] of owned.calls) {
+				attempt(() => component.destroy())
+				context.release(component)
+			}
+			model.destroy()
+			host.remove()
+		}
+	},
+)

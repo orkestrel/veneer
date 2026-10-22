@@ -1600,6 +1600,31 @@ describe('targets and focusable selection', () => {
 })
 
 describe('component events', () => {
+	it('removes attached hooks when a later wire-name getter throws', () => {
+		const host = document.createElement('div')
+		const calls = createRecorder<readonly [unknown]>()
+		const failure = new Error('Wire name failed')
+		const result = attempt(() =>
+			bindEventMap(
+				host,
+				{
+					first: 'first.vn.partial',
+					get second(): never {
+						host.dispatchEvent(new Event('first.vn.partial'))
+						throw failure
+					},
+				},
+				{ first: calls.handler, second: calls.handler },
+			),
+		)
+		expect(result.success).toBe(false)
+		if (result.success) throw new Error('Expected binding refusal')
+		expect(result.error).toBe(failure)
+		expect(calls.count).toBe(1)
+		host.dispatchEvent(new Event('first.vn.partial'))
+		expect(calls.count).toBe(1)
+	})
+
 	it('builds the event in the realm of its element', () => {
 		const frame = build('iframe')
 		document.body.append(frame)

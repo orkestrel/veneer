@@ -7,6 +7,7 @@ import type {
 	VeneerFormOptions,
 } from './types.js'
 import { createFormBinding, isFormControl } from '@orkestrel/form/browser'
+import { attempt } from '@orkestrel/contract'
 import { VeneerError } from '@src/core'
 import { VENEER_FORM_DEFAULTS, VENEER_FORM_EVENTS } from './constants.js'
 import {
@@ -23,7 +24,7 @@ export class VeneerForm implements VeneerFormInterface {
 	readonly #context: ComponentContext<VeneerFormInterface>
 	readonly #options: VeneerFormOptions
 	readonly #lifetime = new AbortController()
-	readonly #unbind: () => void
+	readonly #unbind: (() => void) | undefined
 	readonly #render = this.#onRender.bind(this)
 	#projections: readonly EngineProjection[] = []
 	#binding: FormBindingInterface | undefined
@@ -47,8 +48,8 @@ export class VeneerForm implements VeneerFormInterface {
 		this.#options = Object.freeze({ ...VENEER_FORM_DEFAULTS, ...options })
 		this.#observed = document.dirty
 		context.own(this)
-		this.#unbind = bindEventMap(element, VENEER_FORM_EVENTS, this.#options.on)
 		try {
+			this.#unbind = bindEventMap(element, VENEER_FORM_EVENTS, this.#options.on)
 			this.#binding = createFormBinding(element, document, this.#options.binding)
 			if (this.destroyed) {
 				this.#binding.destroy()
@@ -66,7 +67,7 @@ export class VeneerForm implements VeneerFormInterface {
 			// The binding's first render ran inside its constructor, before this adapter could listen.
 			this.#onRender()
 		} catch (error) {
-			this.destroy()
+			attempt(() => this.destroy())
 			throw error
 		}
 	}
@@ -94,7 +95,7 @@ export class VeneerForm implements VeneerFormInterface {
 		this.#binding?.destroy()
 		restoreEngineProperties(this.#projections)
 		this.#projections = []
-		this.#unbind()
+		this.#unbind?.()
 		this.#context.release(this)
 	}
 

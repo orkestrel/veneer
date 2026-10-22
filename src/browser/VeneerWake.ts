@@ -1,5 +1,6 @@
 import type { ComponentContext } from './types.js'
 import type { VeneerWakeInterface, VeneerWakeOptions } from './types.js'
+import { attempt } from '@orkestrel/contract'
 import { bindEventMap, emitEngineEvent } from './helpers.js'
 import { VENEER_WAKE_DEFAULTS, VENEER_WAKE_EVENTS } from './constants.js'
 import { VeneerHold } from './VeneerHold.js'
@@ -9,7 +10,7 @@ export class VeneerWake implements VeneerWakeInterface {
 	#element: HTMLElement
 	#context: ComponentContext<VeneerWakeInterface>
 	#lifetime = new AbortController()
-	#unbind: () => void
+	#unbind: (() => void) | undefined
 	#hold = new VeneerHold()
 	#sentinel: WakeLockSentinel | undefined
 	// Retains the requested lock across a platform release, a fact neither the DOM nor the platform holds; active reads the sentinel.
@@ -31,15 +32,20 @@ export class VeneerWake implements VeneerWakeInterface {
 		this.#element = element
 		this.#context = context
 		context.own(this)
-		this.#unbind = bindEventMap(element, VENEER_WAKE_EVENTS, resolved.on)
-		element.ownerDocument.addEventListener(
-			'visibilitychange',
-			() => {
-				if (this.#pressed && element.ownerDocument.visibilityState === 'visible')
-					void this.acquire()
-			},
-			{ signal: this.#lifetime.signal },
-		)
+		try {
+			this.#unbind = bindEventMap(element, VENEER_WAKE_EVENTS, resolved.on)
+			element.ownerDocument.addEventListener(
+				'visibilitychange',
+				() => {
+					if (this.#pressed && element.ownerDocument.visibilityState === 'visible')
+						void this.acquire()
+				},
+				{ signal: this.#lifetime.signal },
+			)
+		} catch (error) {
+			attempt(() => this.destroy())
+			throw error
+		}
 	}
 
 	/** Returns the associated host. */
@@ -84,6 +90,7 @@ export class VeneerWake implements VeneerWakeInterface {
 			return
 		}
 		this.#press(true)
+		if (this.destroyed || this.#request !== request) return
 		try {
 			const realm = this.#element.ownerDocument.defaultView ?? window
 			if (!realm.isSecureContext)
@@ -109,17 +116,23 @@ export class VeneerWake implements VeneerWakeInterface {
 					if (this.destroyed || this.#sentinel !== sentinel) return
 					this.#sentinel = undefined
 					this.#project()
+					if (this.destroyed) return
 					emitEngineEvent(this.#element, VENEER_WAKE_EVENTS.change, { active: false }, false)
+					this.#project()
 				},
 				{ once: true, signal: this.#lifetime.signal },
 			)
 			this.#project()
+			if (this.destroyed) return
 			emitEngineEvent(this.#element, VENEER_WAKE_EVENTS.change, { active: this.active }, false)
+			this.#project()
 		} catch (error) {
 			if (this.destroyed || this.#request !== request) return
 			this.#request = undefined
 			this.#press(false)
+			if (this.destroyed) return
 			emitEngineEvent(this.#element, VENEER_WAKE_EVENTS.error, { error }, false)
+			this.#project()
 		}
 	}
 
@@ -141,8 +154,10 @@ export class VeneerWake implements VeneerWakeInterface {
 		try {
 			await sentinel?.release()
 		} catch (error) {
-			if (!this.destroyed)
+			if (!this.destroyed) {
 				emitEngineEvent(this.#element, VENEER_WAKE_EVENTS.error, { error }, false)
+				this.#project()
+			}
 		}
 	}
 
@@ -164,7 +179,7 @@ export class VeneerWake implements VeneerWakeInterface {
 		const sentinel = this.#sentinel
 		this.#sentinel = undefined
 		void sentinel?.release()
-		this.#unbind()
+		this.#unbind?.()
 		this.#hold.release()
 		this.#context.release(this)
 	}
@@ -176,10 +191,12 @@ export class VeneerWake implements VeneerWakeInterface {
 
 	// Writes the retained intent onto each bound button that can wear `aria-pressed`, and holds its authored value for destroy.
 	#project(): void {
+		if (this.destroyed) return
 		const realm = this.#element.ownerDocument.defaultView ?? window
 		for (const button of this.#element.ownerDocument.querySelectorAll(
 			'button[command="--wake"][commandfor]',
 		)) {
+			if (this.destroyed) return
 			// ARIA admits `aria-pressed` on a button only, so a bound button that wears another
 			// role, such as a palette option, keeps its own state.
 			const role = button.getAttribute('role')

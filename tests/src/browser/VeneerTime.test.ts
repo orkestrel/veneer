@@ -1,4 +1,6 @@
-import type { VeneerTimeEventMap } from '@src/browser'
+import type { VeneerTimeEventMap, VeneerTimeInterface } from '@src/browser'
+import { attempt } from '@orkestrel/contract'
+import { VeneerTime, VeneerRegistry, createVeneerTimePlugin } from '@src/browser'
 import { createRecorder, waitForDelay, requireValue, waitForCondition } from '@orkestrel/test'
 import { VENEER_TIME_EVENTS, createVeneerTime } from '@src/browser'
 import { expect, it } from 'vitest'
@@ -255,4 +257,94 @@ it('suppresses re-arming when a change listener destroys the controller', () => 
 	time.write()
 	expect(time.destroyed).toBe(true)
 	expect(time.active).toBe(false)
+})
+
+it.each([false, true])(
+	'rolls back time hook getters and preserves the error when cleanup throws: %s',
+	(throwing) => {
+		const host = document.createElement('time')
+		host.dateTime = new Date().toISOString()
+		host.textContent = 'Authored time'
+		const registry = new VeneerRegistry(document)
+		const plugin = createVeneerTimePlugin()
+		const context = registry.context(plugin)
+		const owned = createRecorder<readonly [VeneerTimeInterface]>()
+		const released = createRecorder<readonly [boolean]>()
+		const failure = new Error('Hook getter failed')
+		const cleanup = new Error('Release failed')
+		const markup = host.outerHTML
+		try {
+			const result = attempt(
+				() =>
+					new VeneerTime(
+						host,
+						{
+							...context,
+							own: (component) => {
+								context.own(component)
+								owned.handler(component)
+							},
+							release: (component) => {
+								context.release(component)
+								released.handler(component.destroyed)
+								if (throwing) throw cleanup
+							},
+						},
+						{
+							on: {
+								get change(): never {
+									throw failure
+								},
+							},
+						},
+					),
+			)
+			expect(result.success).toBe(false)
+			if (result.success) throw new Error('Expected construction refusal')
+			expect.soft(result.error).toBe(failure)
+			expect.soft(requireValue(owned.calls[0]?.[0]).destroyed).toBe(true)
+			expect.soft(released.calls).toEqual([[true]])
+			expect.soft(registry.component(plugin, host)).toBeUndefined()
+			expect(host.outerHTML).toBe(markup)
+		} finally {
+			for (const [component] of owned.calls) {
+				attempt(() => component.destroy())
+				context.release(component)
+			}
+			host.remove()
+		}
+	},
+)
+
+it('rolls back an invalid language without retaining ownership or a visibility listener', () => {
+	const host = document.createElement('time')
+	host.dateTime = new Date().toISOString()
+	host.lang = 'not_a_locale'
+	host.textContent = 'Authored time'
+	document.body.append(host)
+	const changes = createRecorder<readonly [Event]>()
+	const registry = new VeneerRegistry(document)
+	const plugin = createVeneerTimePlugin()
+	try {
+		const result = attempt(() => createVeneerTime(host, { on: { change: changes.handler } }))
+		expect(result.success).toBe(false)
+		if (result.success) throw new Error('Expected formatter refusal')
+		expect(result.error).toBeInstanceOf(RangeError)
+		expect.soft(registry.component(plugin, host)).toBeUndefined()
+		host.lang = 'en'
+		document.dispatchEvent(new Event('visibilitychange'))
+		host.dispatchEvent(new Event(VENEER_TIME_EVENTS.change))
+		expect.soft(changes.count).toBe(0)
+		expect.soft(host.textContent).toBe('Authored time')
+		const replacement = createVeneerTime(host)
+		try {
+			expect(replacement.destroyed).toBe(false)
+			expect(host.textContent).not.toBe('Authored time')
+		} finally {
+			replacement.destroy()
+		}
+	} finally {
+		registry.component(plugin, host)?.destroy()
+		host.remove()
+	}
 })

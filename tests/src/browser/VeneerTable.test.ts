@@ -10,6 +10,7 @@ import { STRING_LIMIT } from '@orkestrel/table'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { render } from '@orkestrel/test/browser'
 import {
+	VeneerTable,
 	createBootstrapCollapse,
 	createBootstrapCollapsePlugin,
 	createVeneerTable,
@@ -22,6 +23,48 @@ import {
 import { userEvent } from 'vitest/browser'
 import { expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'
+
+it('reveals detail panels across table bodies and carries the preceding key across the boundary', () => {
+	const root = render(
+		'<table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>Port</td></tr><tr><td>Harbor</td></tr></tbody></table>',
+	)
+	const host = requireValue(root.querySelector('table'))
+	const model = createAdapterTableDocument(host)
+	model.expansion.expand('row-0')
+	model.expansion.expand('row-1')
+	const adapter = createVeneerTable(host, model, {
+		binding: {
+			detail: (row) => {
+				const panel = document.createElement('div')
+				panel.className = 'collapse'
+				panel.textContent = 'Details'
+				requireValue(row.cells[0]).append(panel)
+			},
+			on: {
+				render: () => {
+					// Native construction admits one body; its rendered rows supply the second section.
+					const body = requireValue(host.tBodies[0])
+					const rows = Array.from(body.rows)
+					const second = host.createTBody()
+					second.append(...rows.slice(1))
+				},
+			},
+		},
+	})
+	try {
+		expect(host.tBodies).toHaveLength(2)
+		expect(host.tBodies[0]?.rows[0]?.getAttribute('data-table-key')).toBe('row-0')
+		expect(host.tBodies[1]?.rows[0]?.hasAttribute('data-table-key')).toBe(false)
+		expect(host.tBodies[1]?.rows[1]?.getAttribute('data-table-key')).toBe('row-1')
+		const panels = Array.from(host.querySelectorAll<HTMLElement>('td > div'))
+		expect(panels).toHaveLength(2)
+		for (const panel of panels) expect(adapter.collapses.get(panel)?.visible).toBe(true)
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
 
 it('exposes detached collapse snapshots while preserving borrowed ownership', async () => {
 	const root = render(
@@ -1251,3 +1294,64 @@ it('reports a refused live value through the error hook and recovers on a valid 
 		root.remove()
 	}
 })
+
+it.each([false, true])(
+	'rolls back table hook getters and preserves the error when cleanup throws: %s',
+	(throwing) => {
+		const host = document.createElement('table')
+		host.innerHTML = '<thead><tr><th>Name</th></tr></thead><tbody><tr><td>Port</td></tr></tbody>'
+		const model = createAdapterTableDocument(host)
+		const registry = new VeneerRegistry(document)
+		const plugin = createVeneerTablePlugin(() => model)
+		const context = registry.context(plugin)
+		const owned = createRecorder<readonly [VeneerTableInterface]>()
+		const released = createRecorder<readonly [boolean]>()
+		const failure = new Error('Hook getter failed')
+		const cleanup = new Error('Release failed')
+		const markup = host.outerHTML
+		try {
+			const result = attempt(
+				() =>
+					new VeneerTable(
+						host,
+						model,
+						{
+							...context,
+							own: (component) => {
+								context.own(component)
+								owned.handler(component)
+							},
+							release: (component) => {
+								context.release(component)
+								released.handler(component.destroyed)
+								if (throwing) throw cleanup
+							},
+						},
+						registry.context(createBootstrapCollapsePlugin()),
+						{
+							on: {
+								get render(): never {
+									throw failure
+								},
+							},
+						},
+					),
+			)
+			expect(result.success).toBe(false)
+			if (result.success) throw new Error('Expected construction refusal')
+			expect.soft(result.error).toBe(failure)
+			expect.soft(requireValue(owned.calls[0]?.[0]).destroyed).toBe(true)
+			expect.soft(released.calls).toEqual([[true]])
+			expect.soft(registry.component(plugin, host)).toBeUndefined()
+			expect(host.outerHTML).toBe(markup)
+			expect(model.destroyed).toBe(false)
+		} finally {
+			for (const [component] of owned.calls) {
+				attempt(() => component.destroy())
+				context.release(component)
+			}
+			model.destroy()
+			host.remove()
+		}
+	},
+)

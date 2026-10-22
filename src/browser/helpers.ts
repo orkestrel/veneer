@@ -1069,18 +1069,23 @@ export function bindEventMap<TMap>(
 	hooks: ComponentHooks<TMap> | undefined,
 ): () => void {
 	const controller = new AbortController()
-	if (hooks) {
-		for (const [key, hook] of Object.entries(hooks)) {
-			const name = Object.hasOwn(map, key) ? Reflect.get(map, key) : undefined
-			if (isString(name) && isFunction(hook))
-				element.addEventListener(
-					name,
-					(event) => {
-						Reflect.apply(hook, undefined, [event])
-					},
-					{ signal: controller.signal },
-				)
+	try {
+		if (hooks) {
+			for (const [key, hook] of Object.entries(hooks)) {
+				const name = Object.hasOwn(map, key) ? Reflect.get(map, key) : undefined
+				if (isString(name) && isFunction(hook))
+					element.addEventListener(
+						name,
+						(event) => {
+							Reflect.apply(hook, undefined, [event])
+						},
+						{ signal: controller.signal },
+					)
+			}
 		}
+	} catch (error) {
+		controller.abort()
+		throw error
 	}
 	return () => controller.abort()
 }

@@ -2029,14 +2029,17 @@ from `commandfor`. Every bound button with `command="--wake"` whose role is abse
 reflects intent through `aria-pressed`. A button bound to the same host by another command keeps
 its own `aria-pressed` value, as the
 `writes pressed intent only onto --wake buttons on a host that other commands target` case pins,
-and a bound button that wears another role, such as `option`, keeps its own attribute, as the
+and projection leaves a bound button that wears another role, such as `option`, unchanged, as the
 `leaves a bound button whose role is not button without aria-pressed` case pins. The controller
 finds buttons in the host document each time intent or the sentinel changes, including buttons
 inserted after acquisition, as the
 `projects retained intent onto a button inserted after acquisition when the platform releases the sentinel`
 case pins. It writes intent when a request starts, fails, is canceled while pending, or the
-platform releases the sentinel. `destroy()` returns each button's authored `aria-pressed` value,
-or removes the attribute when none was authored, as the
+platform releases the sentinel. After a change or error listener returns, a live controller
+projects the effective intent again, including buttons that the listener inserted. Projection stops
+if an attribute reaction destroys the controller, and no notification follows that teardown.
+The role guard governs projection. `destroy()` returns every projected button's authored
+`aria-pressed` value whatever its role at teardown, or removes the attribute when none was authored, as the
 `returns an authored aria-pressed to each bound button when destroyed` case pins.
 
 The controller publishes the following events.
@@ -2086,6 +2089,8 @@ and leave the controller inactive and its button unpressed.
 Destroying a controller releases a held sentinel, removes its visibility and sentinel listeners,
 and releases its registry entry. A pending acquisition releases its returned sentinel after teardown
 and publishes no change or error notification. Destroying the controller clears its button intent.
+An initialization failure after registration destroys the partial controller and rethrows the
+original error, including when cleanup throws.
 
 The [controller proofs](../tests/src/browser/VeneerWake.test.ts) cover vetoes, independent hosts,
 external sentinel release, the insecure-context and absent-API refusals, recovery on a synthetic visibility change with
@@ -2194,6 +2199,8 @@ event's cancelability against the map. The
 sort. Destroying the adapter releases its binding and restores only class membership still owned by
 its last projection, through the `class` category of `EngineProjection`. It never destroys the
 caller's document. A live registry entry refuses replacement with a different document.
+An initialization failure after registration destroys the partial adapter and rethrows the original
+error, including when cleanup throws; the borrowed document remains available.
 
 The [adapter proofs](../tests/src/browser/VeneerTable.test.ts) cover click cycles, cancellation,
 consumer collation, live edits, error recovery, focus, borrowed managers, selection presentation,
@@ -2219,6 +2226,9 @@ The controller writes only text content. It leaves `datetime`, `title`, and othe
 unchanged. Absolute date formatting stays with the page or the table host at draw time.
 `Intl.RelativeTimeFormat` uses the closest ancestor-or-self `lang` attribute, falling back to
 `navigator.language`, with `numeric: 'auto'` and `style: 'long'`.
+An invalid language that makes the formatter throw during construction destroys the partial
+controller, removes its hooks and visibility listener, releases ownership, and rethrows the original
+error. A throwing initial hook getter rolls back the same way, including when cleanup throws.
 
 The signed difference from the clock uses the largest complete unit: year, month, week, day,
 hour, or minute. Differences under a minute use zero seconds. Days use 86,400,000 ms and weeks
@@ -2309,6 +2319,8 @@ restores the acknowledged baseline, and prior reset prevention is honored. Calli
 
 Both factory and plugin borrow the explicit document. Destroying a scope or adapter releases
 listeners, binding, and owned presentation while leaving that document available to its caller.
+An initialization failure after registration destroys the partial adapter and rethrows the original
+error, including when cleanup throws; the borrowed document remains available.
 There are no compatibility aliases, submit-time clean method, or retired marker support.
 
 The [adapter proofs](../tests/src/browser/VeneerForm.test.ts) cover editing, reversal, control kinds,
@@ -2492,6 +2504,8 @@ The controller accepts any host element, because the route resolves the host fro
 Destroying a controller suppresses pending result notifications, removes its hooks, restores every
 button's resting label and paint and every output's role, and releases its registry entry last; a
 write already handed to the platform cannot be recalled.
+An initialization failure after registration destroys the partial controller and rethrows the
+original error, including when cleanup throws.
 
 The [module proofs](../tests/src/browser/VeneerCopier.test.ts) read copied text by a real paste,
 cover value whitespace, trimmed text, empty text, prevention, teardown, and a real permission
@@ -2539,10 +2553,14 @@ listed in a scope, as the
 `projects aria-pressed onto bound buttons on change when no scope lists the plugin` case pins. A
 button bound to the same host by another command keeps its own `aria-pressed` value, as the
 `writes active state only onto --fullscreen buttons` case pins, and a bound button that wears
-another role keeps its own attribute, as the
-`leaves a bound button whose role is not button without aria-pressed` case pins. `destroy()`
-returns each button's authored `aria-pressed` value, or removes the attribute when none was
+another role remains unchanged during projection, as the
+`leaves a bound button whose role is not button without aria-pressed` case pins. The role guard
+governs projection. `destroy()` returns every projected button's authored `aria-pressed` value
+whatever its role at teardown, or removes the attribute when none was
 authored, as the `returns an authored aria-pressed to each bound button when destroyed` case pins.
+After a change listener returns, a live controller projects the effective platform state again,
+including buttons that the listener inserted. Projection stops if an attribute reaction destroys
+the controller, and no change notification follows that teardown.
 
 The host receives these notifications.
 
@@ -2578,6 +2596,8 @@ and permits overflow while fullscreen.
 The showcase uses `bg-body overflow-auto` on its host for these declarations. Destroying a
 controller releases its registry entry and listeners and suppresses pending notifications.
 A session already granted remains with the platform; teardown does not call `exitFullscreen()`.
+An initialization failure after registration destroys the partial controller and rethrows the
+original error, including when cleanup throws.
 
 The [controller proofs](../tests/src/browser/VeneerFullscreen.test.ts) read vetoes,
 policy and disconnected-host refusals, error deduplication, external native errors, platform exit,

@@ -1,5 +1,6 @@
 import type { ComponentContext } from './types.js'
 import type { VeneerTimeInterface, VeneerTimeOptions } from './types.js'
+import { attempt } from '@orkestrel/contract'
 import { bindEventMap, emitEngineEvent } from './helpers.js'
 import { VENEER_TIME_DEFAULTS, VENEER_TIME_EVENTS } from './constants.js'
 
@@ -8,7 +9,7 @@ export class VeneerTime implements VeneerTimeInterface {
 	#element: HTMLElement
 	#context: ComponentContext<VeneerTimeInterface>
 	#lifetime = new AbortController()
-	#unbind: () => void
+	#unbind: (() => void) | undefined
 	#timeout: number | undefined
 	#revision = 0
 	// Retains the last refused attribute value, so one refusal reports once until the value changes.
@@ -29,16 +30,21 @@ export class VeneerTime implements VeneerTimeInterface {
 		this.#element = element
 		this.#context = context
 		context.own(this)
-		this.#unbind = bindEventMap(element, VENEER_TIME_EVENTS, resolved.on)
-		element.ownerDocument.addEventListener(
-			'visibilitychange',
-			() => {
-				if (element.ownerDocument.visibilityState === 'hidden') this.#release()
-				else this.write()
-			},
-			{ signal: this.#lifetime.signal },
-		)
-		this.write()
+		try {
+			this.#unbind = bindEventMap(element, VENEER_TIME_EVENTS, resolved.on)
+			element.ownerDocument.addEventListener(
+				'visibilitychange',
+				() => {
+					if (element.ownerDocument.visibilityState === 'hidden') this.#release()
+					else this.write()
+				},
+				{ signal: this.#lifetime.signal },
+			)
+			this.write()
+		} catch (error) {
+			attempt(() => this.destroy())
+			throw error
+		}
 	}
 
 	/** Returns the time host. */
@@ -114,7 +120,7 @@ export class VeneerTime implements VeneerTimeInterface {
 		if (this.destroyed) return
 		this.#lifetime.abort()
 		this.#release()
-		this.#unbind()
+		this.#unbind?.()
 		this.#context.release(this)
 	}
 

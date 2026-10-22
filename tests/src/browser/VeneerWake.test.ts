@@ -1,4 +1,6 @@
-import type { VeneerWakeEventMap } from '@src/browser'
+import type { VeneerWakeEventMap, VeneerWakeInterface } from '@src/browser'
+import { attempt } from '@orkestrel/contract'
+import { VeneerWake } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForEvent } from '@orkestrel/test'
 import { render, waitForFrame, sendProtocol } from '@orkestrel/test/browser'
 import {
@@ -9,6 +11,103 @@ import {
 } from '@src/browser'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { readCDPField } from '../../setupBrowser.js'
+
+it('stops projection and notification when an attribute reaction destroys the wake controller', async () => {
+	const host = document.createElement('section')
+	host.id = crypto.randomUUID()
+	const wake = createVeneerWake(host)
+	const changes = createRecorder<readonly [Event]>()
+	host.addEventListener(VENEER_WAKE_EVENTS.change, changes.handler)
+	const name = `wake-reaction-${crypto.randomUUID()}`
+	customElements.define(
+		name,
+		class extends HTMLButtonElement {
+			static get observedAttributes(): string[] {
+				return ['aria-pressed']
+			}
+			attributeChangedCallback(): void {
+				if (this.getAttribute('aria-pressed') === 'true') wake.destroy()
+			}
+		},
+		{ extends: 'button' },
+	)
+	const first = document.createElement('button', { is: name })
+	const later = document.createElement('button')
+	for (const button of [first, later]) {
+		button.setAttribute('command', '--wake')
+		button.setAttribute('commandfor', host.id)
+	}
+	host.append(first, later)
+	document.body.append(host)
+	try {
+		await wake.acquire()
+		expect(wake.destroyed).toBe(true)
+		expect.soft(first.hasAttribute('aria-pressed')).toBe(false)
+		expect.soft(later.hasAttribute('aria-pressed')).toBe(false)
+		expect.soft(changes.count).toBe(0)
+		expect(wake.active).toBe(false)
+	} finally {
+		wake.destroy()
+		host.remove()
+	}
+})
+
+it('projects a button inserted by a wake change listener before acquisition settles', async () => {
+	const host = document.createElement('section')
+	host.id = crypto.randomUUID()
+	const button = document.createElement('button')
+	button.setAttribute('command', '--wake')
+	button.setAttribute('commandfor', host.id)
+	document.body.append(host)
+	const wake = createVeneerWake(host, { on: { change: () => host.append(button) } })
+	try {
+		await wake.acquire()
+		expect(wake.active).toBe(true)
+		expect(button.getAttribute('aria-pressed')).toBe('true')
+		button.setAttribute('role', 'option')
+		wake.destroy()
+		expect(button.hasAttribute('aria-pressed')).toBe(false)
+	} finally {
+		wake.destroy()
+		host.remove()
+	}
+})
+
+it('projects a button inserted by a wake error listener after intent clears', async () => {
+	const host = document.createElement('section')
+	host.id = crypto.randomUUID()
+	const button = document.createElement('button')
+	button.setAttribute('command', '--wake')
+	button.setAttribute('commandfor', host.id)
+	document.body.append(host)
+	const errors = createRecorder<readonly [Event]>()
+	const wake = createVeneerWake(host, {
+		on: {
+			error: (event) => {
+				errors.handler(event)
+				host.append(button)
+			},
+		},
+	})
+	try {
+		await sendProtocol('Browser.setPermission', {
+			permission: { name: 'screen-wake-lock' },
+			setting: 'denied',
+			origin: location.origin,
+			browserContextId: readCDPField(await sendProtocol('Target.getTargetInfo'), [
+				'targetInfo',
+				'browserContextId',
+			]),
+		})
+		await wake.acquire()
+		expect(errors.count).toBe(1)
+		expect(wake.pressed).toBe(false)
+		expect(button.getAttribute('aria-pressed')).toBe('false')
+	} finally {
+		wake.destroy()
+		host.remove()
+	}
+})
 
 beforeEach(async () => {
 	const grant = {
@@ -538,3 +637,58 @@ it('cancels a pending acquisition through release and ignores a request veto tha
 		host.remove()
 	}
 })
+
+it.each([false, true])(
+	'rolls back wake hook getters and preserves the error when cleanup throws: %s',
+	(throwing) => {
+		const host = document.createElement('section')
+		const registry = new VeneerRegistry(document)
+		const plugin = createVeneerWakePlugin()
+		const context = registry.context(plugin)
+		const owned = createRecorder<readonly [VeneerWakeInterface]>()
+		const released = createRecorder<readonly [boolean]>()
+		const failure = new Error('Hook getter failed')
+		const cleanup = new Error('Release failed')
+		const markup = host.outerHTML
+		try {
+			const result = attempt(
+				() =>
+					new VeneerWake(
+						host,
+						{
+							...context,
+							own: (component) => {
+								context.own(component)
+								owned.handler(component)
+							},
+							release: (component) => {
+								context.release(component)
+								released.handler(component.destroyed)
+								if (throwing) throw cleanup
+							},
+						},
+						{
+							on: {
+								get change(): never {
+									throw failure
+								},
+							},
+						},
+					),
+			)
+			expect(result.success).toBe(false)
+			if (result.success) throw new Error('Expected construction refusal')
+			expect.soft(result.error).toBe(failure)
+			expect.soft(requireValue(owned.calls[0]?.[0]).destroyed).toBe(true)
+			expect.soft(released.calls).toEqual([[true]])
+			expect.soft(registry.component(plugin, host)).toBeUndefined()
+			expect(host.outerHTML).toBe(markup)
+		} finally {
+			for (const [component] of owned.calls) {
+				attempt(() => component.destroy())
+				context.release(component)
+			}
+			host.remove()
+		}
+	},
+)

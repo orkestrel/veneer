@@ -1,5 +1,6 @@
 import type { ComponentContext } from './types.js'
 import type { VeneerFullscreenInterface, VeneerFullscreenOptions } from './types.js'
+import { attempt } from '@orkestrel/contract'
 import { bindEventMap, emitEngineEvent } from './helpers.js'
 import { VENEER_FULLSCREEN_DEFAULTS, VENEER_FULLSCREEN_EVENTS } from './constants.js'
 import { VeneerHold } from './VeneerHold.js'
@@ -9,7 +10,7 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 	#element: HTMLElement
 	#context: ComponentContext<VeneerFullscreenInterface>
 	#lifetime = new AbortController()
-	#unbind: () => void
+	#unbind: (() => void) | undefined
 	#hold = new VeneerHold()
 	// Retains the last notified state, a fact neither the DOM nor the platform holds, so a change notifies once per transition; active always reads the platform.
 	#observed: boolean
@@ -31,12 +32,17 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 		this.#context = context
 		this.#observed = this.active
 		context.own(this)
-		this.#unbind = bindEventMap(element, VENEER_FULLSCREEN_EVENTS, resolved.on)
-		const signal = this.#lifetime.signal
-		element.ownerDocument.addEventListener('fullscreenchange', () => this.#change(), { signal })
-		element.ownerDocument.addEventListener('fullscreenerror', (event) => this.#error(event), {
-			signal,
-		})
+		try {
+			this.#unbind = bindEventMap(element, VENEER_FULLSCREEN_EVENTS, resolved.on)
+			const signal = this.#lifetime.signal
+			element.ownerDocument.addEventListener('fullscreenchange', () => this.#change(), { signal })
+			element.ownerDocument.addEventListener('fullscreenerror', (event) => this.#error(event), {
+				signal,
+			})
+		} catch (error) {
+			attempt(() => this.destroy())
+			throw error
+		}
 	}
 
 	/** Returns the fullscreen host. */
@@ -115,7 +121,7 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
-		this.#unbind()
+		this.#unbind?.()
 		this.#hold.release()
 		this.#context.release(this)
 	}
@@ -125,15 +131,19 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 		if (this.destroyed || active === this.#observed) return
 		this.#observed = active
 		this.#project(active)
+		if (this.destroyed) return
 		emitEngineEvent(this.#element, VENEER_FULLSCREEN_EVENTS.change, { active }, false)
+		this.#project(this.active)
 	}
 
 	// Writes the active state onto each bound button that can wear `aria-pressed`, and holds its authored value for destroy.
 	#project(active: boolean): void {
+		if (this.destroyed) return
 		const realm = this.#element.ownerDocument.defaultView ?? window
 		for (const button of this.#element.ownerDocument.querySelectorAll(
 			'button[command="--fullscreen"][commandfor]',
 		)) {
+			if (this.destroyed) return
 			// ARIA admits `aria-pressed` on a button only, so a bound button that wears another
 			// role, such as a palette option, keeps its own state.
 			const role = button.getAttribute('role')

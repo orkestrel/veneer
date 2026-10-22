@@ -8,6 +8,7 @@ import type {
 	VeneerTableOptions,
 } from './types.js'
 import { createTableBinding } from '@orkestrel/table/browser'
+import { attempt } from '@orkestrel/contract'
 import { CLASS_NAMES, VeneerError } from '@src/core'
 import {
 	BOOTSTRAP_COLLAPSE_EVENTS,
@@ -34,7 +35,7 @@ export class VeneerTable implements VeneerTableInterface {
 	readonly #panels = new Map<HTMLElement, string>()
 	readonly #owned = new Set<BootstrapCollapseInterface>()
 	readonly #closing = new Set<HTMLElement>()
-	readonly #unbind: () => void
+	readonly #unbind: (() => void) | undefined
 	readonly #expand = this.#onExpand.bind(this)
 	readonly #hidden = this.#onHidden.bind(this)
 	readonly #render = this.#onRender.bind(this)
@@ -63,8 +64,8 @@ export class VeneerTable implements VeneerTableInterface {
 		this.#collapses = collapses
 		this.#options = Object.freeze({ ...VENEER_TABLE_DEFAULTS, ...options })
 		context.own(this)
-		this.#unbind = bindEventMap(element, VENEER_TABLE_EVENTS, this.#options.on)
 		try {
+			this.#unbind = bindEventMap(element, VENEER_TABLE_EVENTS, this.#options.on)
 			this.#binding = createTableBinding(element, document, this.#options.binding)
 			if (this.destroyed) {
 				this.#binding.destroy()
@@ -77,7 +78,7 @@ export class VeneerTable implements VeneerTableInterface {
 			// The binding's first render ran inside its constructor, before this adapter could listen.
 			this.#onRender()
 		} catch (error) {
-			this.destroy()
+			attempt(() => this.destroy())
 			throw error
 		}
 	}
@@ -120,7 +121,7 @@ export class VeneerTable implements VeneerTableInterface {
 		this.#binding?.destroy()
 		restoreEngineProperties(this.#projections)
 		this.#projections = []
-		this.#unbind()
+		this.#unbind?.()
 		this.#context.release(this)
 	}
 
@@ -167,14 +168,11 @@ export class VeneerTable implements VeneerTableInterface {
 	#reveal(): void {
 		const expansion = this.#document.expansion.keys
 		const present = new Map<HTMLElement, string>()
-		let key: string | null = null
-		for (const body of this.#element.tBodies)
-			for (const row of body.rows) {
-				if (row.hasAttribute('data-table-key')) {
-					key = row.getAttribute('data-table-key')
-					continue
-				}
-				if (key === null || !expansion.has(key)) continue
+		Array.from(this.#element.tBodies)
+			.flatMap((body) => Array.from(body.rows))
+			.reduce<string | null>((key, row) => {
+				if (row.hasAttribute('data-table-key')) return row.getAttribute('data-table-key')
+				if (key === null || !expansion.has(key)) return key
 				for (const cell of row.cells)
 					for (const panel of cell.children)
 						if (
@@ -182,7 +180,8 @@ export class VeneerTable implements VeneerTableInterface {
 							panel.classList.contains(CLASS_NAMES.bootstrap.components.collapse.base)
 						)
 							present.set(panel, key)
-			}
+				return key
+			}, null)
 		for (const [panel, held] of [...this.#panels])
 			if (!present.has(panel) && !expansion.has(held)) this.#release(panel)
 		for (const [panel, held] of present) {

@@ -25,7 +25,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 	#element: HTMLElement
 	#context: ComponentContext<VeneerCopierInterface>
 	#lifetime = new AbortController()
-	#unbind: () => void
+	#unbind: (() => void) | undefined
 	#options: VeneerCopierOptions
 	#revision = 0
 	#alerts = new Map<HTMLOutputElement, VeneerHoldInterface>()
@@ -47,7 +47,12 @@ export class VeneerCopier implements VeneerCopierInterface {
 		this.#context = context
 		this.#options = Object.freeze({ ...VENEER_COPIER_DEFAULTS, ...options })
 		context.own(this)
-		this.#unbind = bindEventMap(element, VENEER_COPIER_EVENTS, this.#options.on)
+		try {
+			this.#unbind = bindEventMap(element, VENEER_COPIER_EVENTS, this.#options.on)
+		} catch (error) {
+			attempt(() => this.destroy())
+			throw error
+		}
 	}
 
 	/** Returns a fresh snapshot of error feedback outputs and their restoration owners. Empty before error feedback and after cleanup; the parent owns the live values and releases them when feedback clears or the parent is destroyed. */
@@ -266,7 +271,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
-		this.#unbind()
+		this.#unbind?.()
 		for (const button of [...this.#hooks.keys()]) this.#rest(button)
 		for (const hold of this.#alerts.values()) hold.release()
 		this.#alerts.clear()

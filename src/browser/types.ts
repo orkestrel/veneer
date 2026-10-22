@@ -3002,7 +3002,8 @@ export interface VeneerToasterEntry {
  * Describes a host's platform fullscreen session.
  * @remarks
  * Projects `aria-pressed` onto each `--fullscreen` button bound to the host whose role is absent or
- * `button`, on every change notification, and returns each button's authored value on destroy.
+ * `button`, on every change notification. The role guard governs projection; destroy returns every
+ * projected button to its authored value whatever its role at teardown.
  */
 export interface VeneerFullscreenInterface extends ComponentInterface {
 	/** Reports whether this host is the document's fullscreen element. */
@@ -3130,8 +3131,8 @@ export interface VeneerTimeOptions {
  * Describes a host's screen wake lock and retained intent.
  * @remarks
  * Projects `aria-pressed` onto each `--wake` button bound to the host whose role is absent or
- * `button`, whenever the intent or the sentinel changes, and returns each button's authored value on
- * destroy.
+ * `button`, whenever the intent or the sentinel changes. The role guard governs projection; destroy
+ * returns every projected button to its authored value whatever its role at teardown.
  */
 export interface VeneerWakeInterface extends ComponentInterface {
 	/** Reports whether a live sentinel is held. */
