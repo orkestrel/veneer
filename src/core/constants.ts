@@ -4671,3 +4671,68 @@ export const TREE_ATTRIBUTES = /* @__PURE__ */ Object.freeze({
 	lazy: 'data-vn-lazy' as const,
 	active: 'data-vn-active' as const,
 })
+
+/**
+ * Lists every code a `VeneerError` carries, grouped by the scope, the registry, and each component family.
+ *
+ * @remarks
+ * A `VENEER_*` code names a scope fault and a `REGISTRY_*` code names a registry fault. Every other code is a family fault, spelled `<FAMILY>_<FAULT>` after the component family that raises it. The list is frozen, and `VeneerErrorCode` derives from it.
+ *
+ * @example
+ * ```ts
+ * VENEER_ERROR_CODES.includes('FORM_HOST') // true
+ * ```
+ */
+export const VENEER_ERROR_CODES = /* @__PURE__ */ Object.freeze([
+	'VENEER_DESTROY',
+	'VENEER_DESTROYED',
+	'VENEER_ROOT',
+	'REGISTRY_COMPONENT',
+	'REGISTRY_CONFLICT',
+	'TIP_HIDDEN',
+	'DROPDOWN_MENU',
+	'INTAKE_INPUT',
+	'INTAKE_LIMIT',
+	'INTAKE_OWNER',
+	'SPLITTER_ANATOMY',
+	'SPLITTER_ID',
+	'SPLITTER_NAME',
+	'SPLITTER_OPTIONS',
+	'SPLITTER_SIZE',
+	'RESIZER_ANATOMY',
+	'RESIZER_NAME',
+	'RESIZER_OPTIONS',
+	'RESIZER_COLUMN',
+	'RESIZER_SIZE',
+	'LISTBOX_ANATOMY',
+	'FOLLOW_ANATOMY',
+	'CONFIRM_BUTTON',
+	'TOASTER_OPTIONS',
+	'PALETTE_KEY',
+	'PALETTE_MODAL',
+	'COMBOBOX_CONTROL',
+	'TAGS_CONTROL',
+	'TAGS_LIMIT',
+	'TREE_ANATOMY',
+	'TREE_LEVEL',
+	'TREE_CHILDREN',
+	'FORM_HOST',
+	'FORM_BINDING',
+	'FORM_DOCUMENT',
+	'TABLE_HOST',
+	'TABLE_BINDING',
+	'TABLE_DOCUMENT',
+] as const)
+
+/**
+ * Keys the own property that brands every `VeneerError` with the error itself.
+ *
+ * @remarks
+ * The key comes from the global symbol registry, so every copy of the package stamps and reads the same key: another installed version, the other module format, or a bundle that carries its own copy.
+ *
+ * @example
+ * ```ts
+ * VENEER_ERROR_BRAND === Symbol.for('@orkestrel/veneer.VeneerError') // true
+ * ```
+ */
+export const VENEER_ERROR_BRAND = Symbol.for('@orkestrel/veneer.VeneerError')

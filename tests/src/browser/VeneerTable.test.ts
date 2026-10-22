@@ -5,6 +5,7 @@ import type {
 	VeneerRegistryInterface,
 } from '@src/browser'
 import { createAdapterTableDocument } from '../../setupBrowser.js'
+import { attempt } from '@orkestrel/contract'
 import { STRING_LIMIT } from '@orkestrel/table'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { render } from '@orkestrel/test/browser'
@@ -590,6 +591,41 @@ it('accepts unambiguous spanned metadata and releases reentrant initial native r
 		expect(registry.component(plugin, host)).toBeUndefined()
 		expect(model.destroyed).toBe(false)
 		expect(model.rows.rows()).toHaveLength(2)
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('refuses a binding read from the initial native render hook with its family code', () => {
+	const root = render(
+		'<table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>B</td></tr><tr><td>A</td></tr></tbody></table>',
+	)
+	const host = requireValue(root.querySelector('table'))
+	const model = createAdapterTableDocument(host)
+	const registry = new VeneerRegistry(document)
+	const reads = createRecorder<readonly [unknown]>()
+	const plugin: PluginInterface<VeneerTableInterface> = createVeneerTablePlugin(() => model, {
+		binding: {
+			on: { render: () => reads.handler(attempt(() => registry.component(plugin, host)?.binding)) },
+		},
+	})
+	const adapter = plugin.create(host, registry)
+	try {
+		expect(reads.calls).toEqual([
+			[
+				{
+					success: false,
+					error: expect.objectContaining({
+						code: 'TABLE_BINDING',
+						message: 'The native table binding is initializing',
+					}),
+				},
+			],
+		])
+		expect(adapter.destroyed).toBe(false)
+		expect(adapter.binding.destroyed).toBe(false)
 	} finally {
 		adapter.destroy()
 		model.destroy()

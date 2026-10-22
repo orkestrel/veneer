@@ -801,7 +801,7 @@ export function createVeneerFormPlugin(
 		create: (element, context) => {
 			const realm = element.ownerDocument.defaultView ?? window
 			if (!(element instanceof realm.HTMLFormElement))
-				throw new VeneerError('REGISTRY_COMPONENT', 'The form host must be a native form')
+				throw new VeneerError('FORM_HOST', 'The form host must be a native form')
 			return new VeneerForm(element, resolve(element), context, options)
 		},
 	})
@@ -847,7 +847,7 @@ export function createVeneerTablePlugin(
 		create: (element, context, registry) => {
 			const realm = element.ownerDocument.defaultView ?? window
 			if (!(element instanceof realm.HTMLTableElement))
-				throw new VeneerError('REGISTRY_COMPONENT', 'The table host must be a native table')
+				throw new VeneerError('TABLE_HOST', 'The table host must be a native table')
 			return new VeneerTable(
 				element,
 				resolve(element),
@@ -868,7 +868,12 @@ export function createVeneerTablePlugin(
 				if (
 					!isTableError(error) &&
 					!isTableBindingError(error) &&
-					!(isVeneerError(error) && error.code === 'REGISTRY_COMPONENT')
+					!(
+						isVeneerError(error) &&
+						(error.code === 'REGISTRY_COMPONENT' ||
+							error.code === 'TABLE_HOST' ||
+							error.code === 'TABLE_BINDING')
+					)
 				)
 					throw error
 			}

@@ -523,7 +523,8 @@ export function createVeneerFullscreen(
  * @param document - The caller-owned form document.
  * @param options - Native binding, departure guard, and DOM hooks.
  * @returns The form's live presentation adapter.
- * @throws Thrown when the native binding refuses the host or another document is registered.
+ * @throws Thrown when the native binding refuses the host.
+ * @throws Thrown when the host already borrows another document: VeneerError with code FORM_DOCUMENT.
  * @example
  * const adapter = createVeneerForm(formElement, formDocument)
  * adapter.document.dirty
@@ -537,7 +538,7 @@ export function createVeneerForm(
 	const plugin = createVeneerFormPlugin(() => document)
 	const existing = registry.component(plugin, element)
 	if (existing !== undefined && existing.document !== document)
-		throw new VeneerError('REGISTRY_CONFLICT', 'The form already borrows another document')
+		throw new VeneerError('FORM_DOCUMENT', 'The form already borrows another document')
 	return registry.settle(
 		plugin,
 		element,
@@ -552,7 +553,8 @@ export function createVeneerForm(
  * @param document - The caller-owned table document.
  * @param options - Native binding and DOM hooks.
  * @returns The table's live presentation adapter.
- * @throws Thrown when the native binding refuses the host or another document is registered.
+ * @throws Thrown when the native binding refuses the host.
+ * @throws Thrown when the host already borrows another document: VeneerError with code TABLE_DOCUMENT.
  * @example
  * const adapter = createVeneerTable(tableElement, tableDocument)
  * adapter.document.sort.set({ column: 'name', direction: 'ascending' })
@@ -566,7 +568,7 @@ export function createVeneerTable(
 	const plugin = createVeneerTablePlugin(() => document)
 	const existing = registry.component(plugin, element)
 	if (existing !== undefined && existing.document !== document)
-		throw new VeneerError('REGISTRY_CONFLICT', 'The table already borrows another document')
+		throw new VeneerError('TABLE_DOCUMENT', 'The table already borrows another document')
 	return registry.settle(
 		plugin,
 		element,

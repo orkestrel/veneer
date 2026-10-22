@@ -10,6 +10,7 @@ import type { SpawnSyncReturns } from 'node:child_process'
 import type { TestContext } from 'vitest'
 import { spawnSync } from 'node:child_process'
 import {
+	cpSync,
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
@@ -27,7 +28,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { compileString, NodePackageImporter } from 'sass'
-import { roundTrip } from './setupServer.js'
+import { GUARD_DRIVER_SOURCE, roundTrip } from './setupServer.js'
 import { build } from 'vite'
 import { resolveBrowser, resolvePinnedBrowser } from '../configs/browsers.js'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -1313,6 +1314,38 @@ describe('installed package consumer', () => {
 		expect.soft(tokens.includes('CLASS_NAMES'), 'TOKEN_NAMES retains class identifier').toBe(false)
 		expect.soft(classes).toMatch(/(["'`])btn-primary\1/)
 		expect.soft(classes.includes('--bs-primary'), 'CLASS_NAMES retains token payload').toBe(false)
+	})
+
+	// The guard law names two pairings: the `require` entry against the `import` entry, and the
+	// installed package against a copy of its files at a second path. Each copy loads as its own
+	// module instance, so the distinct-class count is the control that the matrix crosses copies.
+	it('recognizes every packed copy error from every copy guard [requires the registry]', (context) => {
+		const stage = requireStage(context)
+		const root = stage.entries.find((entry) => entry.subpath === '.')
+		if (root === undefined || !root.importable || !root.loadable)
+			throw new Error('Expected the root entry to ship an import and a loadable require target')
+		const target = resolveTarget(root.mapping, RUNTIME_CONDITIONS.module)
+		if (target === undefined) throw new Error('Expected an import target for the root entry')
+		const name = readManifestName(join(stage.installed, 'package.json'))
+		const copy = join(stage.consumer, 'second', 'node_modules', ...name.split('/'))
+		cpSync(stage.installed, copy, { recursive: true })
+		const driver = join(stage.consumer, 'guard.mjs')
+		writeFile(driver, GUARD_DRIVER_SOURCE)
+		const result = runNode([driver, root.specifier, join(copy, target)], stage.consumer)
+		if (result.status !== 0) throw new Error(`The guard driver failed: ${readOutput(result)}`)
+		const copies = ['import', 'require', 'copy']
+		expect(JSON.parse(result.stdout)).toStrictEqual({
+			classes: copies.length,
+			keyed: true,
+			verdicts: Object.fromEntries(
+				copies.flatMap((guard) =>
+					copies.map((origin) => [
+						`${guard} guard, ${origin} error`,
+						{ error: true, subclass: true, lookalike: false, proxy: false, plain: false },
+					]),
+				),
+			),
+		})
 	})
 
 	it('packs one archive and installs it in isolation [requires the registry]', (context) => {

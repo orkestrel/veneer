@@ -442,6 +442,47 @@ process.stdout.write(JSON.stringify(Object.keys(entry).sort()))
 `
 
 /**
+ * Names the driver a child Node process runs to cross every packed core copy's error guard with
+ * every copy's errors.
+ *
+ * @remarks
+ * The driver takes the installed package specifier and the path of a copied `import` target. It
+ * loads three copies, the installed `import` entry, the installed `require` entry, and the copy,
+ * and prints the count of distinct `VeneerError` classes they hold, whether each copy keys its
+ * brand `Symbol.for('@orkestrel/veneer.VeneerError')`, and one verdict record per guard and error
+ * copy pair: an error, a subclass instance, a same-code look-alike without the brand, a transparent
+ * `Proxy` over the error, and a plain object carrying only the brand.
+ */
+export const GUARD_DRIVER_SOURCE = `import { createRequire } from 'node:module'
+import { pathToFileURL } from 'node:url'
+const [specifier, copy] = process.argv.slice(2)
+const copies = Object.entries({
+	import: await import(specifier),
+	require: createRequire(import.meta.url)(specifier),
+	copy: await import(pathToFileURL(copy).href),
+})
+const readVerdict = (guard, origin) => {
+	const error = new origin.VeneerError('TIP_HIDDEN', 'Hidden')
+	const subclass = Reflect.construct(origin.VeneerError, ['TIP_HIDDEN', 'Hidden'], class extends origin.VeneerError {})
+	const lookalike = Object.assign(Object.create(origin.VeneerError.prototype), { code: 'TIP_HIDDEN', message: 'Hidden' })
+	const plain = { code: 'TIP_HIDDEN' }
+	Object.defineProperty(plain, origin.VENEER_ERROR_BRAND, { value: plain })
+	return {
+		error: guard.isVeneerError(error),
+		subclass: guard.isVeneerError(subclass),
+		lookalike: guard.isVeneerError(lookalike),
+		proxy: guard.isVeneerError(new Proxy(error, {})),
+		plain: guard.isVeneerError(plain),
+	}
+}
+process.stdout.write(JSON.stringify({
+	classes: new Set(copies.map(([, entry]) => entry.VeneerError)).size,
+	keyed: copies.every(([, entry]) => entry.VENEER_ERROR_BRAND === Symbol.for('@orkestrel/veneer.VeneerError')),
+	verdicts: Object.fromEntries(copies.flatMap(([guard, guarding]) => copies.map(([origin, originating]) => [guard + ' guard, ' + origin + ' error', readVerdict(guarding, originating)]))),
+}))
+`
+
+/**
  * Reads a stylesheet from disk on every call.
  *
  * @param path - The file path, resolved against the workspace root.

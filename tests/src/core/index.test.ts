@@ -57,6 +57,8 @@ describe('src core entry', () => {
 			'TOASTER_ATTRIBUTES',
 			'TOKEN_NAMES',
 			'TREE_ATTRIBUTES',
+			'VENEER_ERROR_BRAND',
+			'VENEER_ERROR_CODES',
 			'VeneerError',
 			'isVeneerError',
 		])

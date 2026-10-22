@@ -1,5 +1,5 @@
 import type { VeneerErrorCode } from '@src/core'
-import { isVeneerError, VeneerError } from '@src/core'
+import { isVeneerError, VENEER_ERROR_BRAND, VENEER_ERROR_CODES, VeneerError } from '@src/core'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 
 describe('VeneerError', () => {
@@ -25,6 +25,60 @@ describe('VeneerError', () => {
 		expect(new VeneerError('SPLITTER_OPTIONS', 'Invalid options').code).toBe('SPLITTER_OPTIONS')
 		expect(new VeneerError('SPLITTER_SIZE', 'Invalid size').code).toBe('SPLITTER_SIZE')
 	})
+	it('declares every code in one frozen list that the code type derives from', () => {
+		expect(VENEER_ERROR_CODES).toStrictEqual([
+			'VENEER_DESTROY',
+			'VENEER_DESTROYED',
+			'VENEER_ROOT',
+			'REGISTRY_COMPONENT',
+			'REGISTRY_CONFLICT',
+			'TIP_HIDDEN',
+			'DROPDOWN_MENU',
+			'INTAKE_INPUT',
+			'INTAKE_LIMIT',
+			'INTAKE_OWNER',
+			'SPLITTER_ANATOMY',
+			'SPLITTER_ID',
+			'SPLITTER_NAME',
+			'SPLITTER_OPTIONS',
+			'SPLITTER_SIZE',
+			'RESIZER_ANATOMY',
+			'RESIZER_NAME',
+			'RESIZER_OPTIONS',
+			'RESIZER_COLUMN',
+			'RESIZER_SIZE',
+			'LISTBOX_ANATOMY',
+			'FOLLOW_ANATOMY',
+			'CONFIRM_BUTTON',
+			'TOASTER_OPTIONS',
+			'PALETTE_KEY',
+			'PALETTE_MODAL',
+			'COMBOBOX_CONTROL',
+			'TAGS_CONTROL',
+			'TAGS_LIMIT',
+			'TREE_ANATOMY',
+			'TREE_LEVEL',
+			'TREE_CHILDREN',
+			'FORM_HOST',
+			'FORM_BINDING',
+			'FORM_DOCUMENT',
+			'TABLE_HOST',
+			'TABLE_BINDING',
+			'TABLE_DOCUMENT',
+		])
+		expect(Object.isFrozen(VENEER_ERROR_CODES)).toBe(true)
+		expectTypeOf<VeneerErrorCode>().toEqualTypeOf<(typeof VENEER_ERROR_CODES)[number]>()
+	})
+	it('stamps an own non-enumerable, non-writable brand that holds the error itself', () => {
+		const error = new VeneerError('TIP_HIDDEN', 'Hidden')
+		expect(VENEER_ERROR_BRAND).toBe(Symbol.for('@orkestrel/veneer.VeneerError'))
+		expect(Object.getOwnPropertyDescriptor(error, VENEER_ERROR_BRAND)).toStrictEqual({
+			value: error,
+			enumerable: false,
+			writable: false,
+			configurable: false,
+		})
+	})
 	it('narrows an error and refuses ordinary errors and matching records', () => {
 		const caught: unknown = new VeneerError('TIP_HIDDEN', 'Hidden')
 		expect(isVeneerError(caught)).toBe(true)
@@ -35,6 +89,41 @@ describe('VeneerError', () => {
 		expect(isVeneerError({ name: 'VeneerError', code: 'TIP_HIDDEN' })).toBe(false)
 		expect(isVeneerError(undefined)).toBe(false)
 		expect(isVeneerError(null)).toBe(false)
+	})
+	it('accepts a subclass instance, which holds its own identity under the brand', () => {
+		const subclass: unknown = Reflect.construct(
+			VeneerError,
+			['TIP_HIDDEN', 'Hidden'],
+			class Subclass extends VeneerError {},
+		)
+		expect(Object.getPrototypeOf(Object.getPrototypeOf(subclass))).toBe(VeneerError.prototype)
+		expect(isVeneerError(subclass)).toBe(true)
+	})
+	it('refuses a same-code look-alike, a transparent proxy, and a plain object carrying the brand', () => {
+		const lookalike: unknown = Object.assign(Object.create(VeneerError.prototype), {
+			code: 'TIP_HIDDEN',
+			message: 'Hidden',
+		})
+		expect(lookalike).toBeInstanceOf(VeneerError)
+		expect(isVeneerError(lookalike)).toBe(false)
+		const proxy = new Proxy(new VeneerError('TIP_HIDDEN', 'Hidden'), {})
+		expect(proxy).toBeInstanceOf(VeneerError)
+		expect(isVeneerError(proxy)).toBe(false)
+		const plain = { code: 'TIP_HIDDEN' }
+		Object.defineProperty(plain, VENEER_ERROR_BRAND, { value: plain })
+		expect(isVeneerError(plain)).toBe(false)
+	})
+	it('refuses a branded base error, an undeclared code, and a context that is no record', () => {
+		const base = Object.assign(new Error('Hidden'), { code: 'TIP_HIDDEN' })
+		Object.defineProperty(base, VENEER_ERROR_BRAND, { value: base })
+		expect(isVeneerError(base)).toBe(false)
+		const undeclared = new VeneerError('TIP_HIDDEN', 'Hidden')
+		Reflect.set(undeclared, 'code', 'TIP_UNDECLARED')
+		expect(isVeneerError(undeclared)).toBe(false)
+		const listed = new VeneerError('TIP_HIDDEN', 'Hidden', { trigger: 'button' })
+		expect(isVeneerError(listed)).toBe(true)
+		Reflect.set(listed, 'context', 'button')
+		expect(isVeneerError(listed)).toBe(false)
 	})
 	it('refuses a hostile or revoked proxy without throwing', () => {
 		expect(

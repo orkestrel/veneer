@@ -1,5 +1,6 @@
 import type { FormSubmission } from '@orkestrel/form'
 import type { PluginInterface, VeneerFormInterface } from '@src/browser'
+import { attempt } from '@orkestrel/contract'
 import { createForm, STRING_LIMIT } from '@orkestrel/form'
 import { createAdapterFormDocument } from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
@@ -28,6 +29,39 @@ it('releases a binding destroyed reentrantly from its initial native render hook
 		expect(adapter.binding.destroyed).toBe(true)
 		expect(registry.component(plugin, host)).toBeUndefined()
 		expect(model.status).toBe('editing')
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('refuses a binding read from the initial native render hook with its family code', () => {
+	const root = render('<form><input name="title"></form>')
+	const host = requireValue(root.querySelector('form'))
+	const model = createAdapterFormDocument()
+	const registry = new VeneerRegistry(document)
+	const reads = createRecorder<readonly [unknown]>()
+	const plugin: PluginInterface<VeneerFormInterface> = createVeneerFormPlugin(() => model, {
+		binding: {
+			on: { render: () => reads.handler(attempt(() => registry.component(plugin, host)?.binding)) },
+		},
+	})
+	const adapter = plugin.create(host, registry)
+	try {
+		expect(reads.calls).toEqual([
+			[
+				{
+					success: false,
+					error: expect.objectContaining({
+						code: 'FORM_BINDING',
+						message: 'The native form binding is initializing',
+					}),
+				},
+			],
+		])
+		expect(adapter.destroyed).toBe(false)
+		expect(adapter.binding.destroyed).toBe(false)
 	} finally {
 		adapter.destroy()
 		model.destroy()

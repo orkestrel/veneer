@@ -456,7 +456,7 @@ it('settles one configured form lifetime without transferring document ownership
 		const other = createAdapterFormDocument()
 		try {
 			expect(() => createVeneerForm(host, other)).toThrow(
-				expect.objectContaining({ code: 'REGISTRY_CONFLICT' }),
+				expect.objectContaining({ code: 'FORM_DOCUMENT' }),
 			)
 		} finally {
 			other.destroy()
@@ -468,12 +468,6 @@ it('settles one configured form lifetime without transferring document ownership
 	expect(replacement).not.toBe(configured)
 	replacement.destroy()
 	expect(model.status).toBe('editing')
-	expect(() =>
-		createVeneerFormPlugin(() => model).create(
-			document.createElement('div'),
-			new VeneerRegistry(document),
-		),
-	).toThrow('The form host must be a native form')
 	model.destroy()
 })
 
@@ -499,7 +493,7 @@ it('settles a configured table lifetime and rejects another borrowed document', 
 		const other = createAdapterTableDocument(host)
 		try {
 			expect(() => createVeneerTable(host, other)).toThrow(
-				expect.objectContaining({ code: 'REGISTRY_CONFLICT' }),
+				expect.objectContaining({ code: 'TABLE_DOCUMENT' }),
 			)
 		} finally {
 			other.destroy()
@@ -511,12 +505,6 @@ it('settles a configured table lifetime and rejects another borrowed document', 
 	expect(replacement).not.toBe(configured)
 	replacement.destroy()
 	expect(() => model.sort.set({ column: '0', direction: 'ascending' })).not.toThrow()
-	expect(() =>
-		createVeneerTablePlugin(() => model).create(
-			document.createElement('div'),
-			new VeneerRegistry(document),
-		),
-	).toThrow('The table host must be a native table')
 	model.destroy()
 })
 

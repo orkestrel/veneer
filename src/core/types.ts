@@ -1,4 +1,4 @@
-import type { CLASS_NAMES, TOKEN_NAMES } from './constants.js'
+import type { CLASS_NAMES, TOKEN_NAMES, VENEER_ERROR_CODES } from './constants.js'
 
 /**
  * Reduces a registry group to the union of names at its leaves.
@@ -51,37 +51,15 @@ export type ClassMap = typeof CLASS_NAMES
  */
 export type ClassName = RegistryLeaf<ClassMap>
 
-/** Names a browser engine failure that callers can distinguish by code. */
-export type VeneerErrorCode =
-	| 'VENEER_DESTROY'
-	| 'VENEER_DESTROYED'
-	| 'VENEER_ROOT'
-	| 'REGISTRY_COMPONENT'
-	| 'REGISTRY_CONFLICT'
-	| 'TIP_HIDDEN'
-	| 'DROPDOWN_MENU'
-	| 'INTAKE_INPUT'
-	| 'INTAKE_LIMIT'
-	| 'INTAKE_OWNER'
-	| 'SPLITTER_ANATOMY'
-	| 'SPLITTER_ID'
-	| 'SPLITTER_NAME'
-	| 'SPLITTER_OPTIONS'
-	| 'SPLITTER_SIZE'
-	| 'RESIZER_ANATOMY'
-	| 'RESIZER_NAME'
-	| 'RESIZER_OPTIONS'
-	| 'RESIZER_COLUMN'
-	| 'RESIZER_SIZE'
-	| 'LISTBOX_ANATOMY'
-	| 'FOLLOW_ANATOMY'
-	| 'CONFIRM_BUTTON'
-	| 'TOASTER_OPTIONS'
-	| 'PALETTE_KEY'
-	| 'PALETTE_MODAL'
-	| 'COMBOBOX_CONTROL'
-	| 'TAGS_CONTROL'
-	| 'TAGS_LIMIT'
-	| 'TREE_ANATOMY'
-	| 'TREE_LEVEL'
-	| 'TREE_CHILDREN'
+/**
+ * Names one browser engine failure code that `VENEER_ERROR_CODES` declares.
+ *
+ * @remarks
+ * A registry code names a registry fault; a fault of one component family carries a `<FAMILY>_<FAULT>` code.
+ *
+ * @example
+ * ```ts
+ * const code: VeneerErrorCode = 'FORM_HOST'
+ * ```
+ */
+export type VeneerErrorCode = (typeof VENEER_ERROR_CODES)[number]

@@ -2076,6 +2076,31 @@ it('skips a refused schema at boot and on interaction while binding other hosts'
 	}
 })
 
+it('refuses a form or table plugin host that is not its native element with its family code', () => {
+	const host = document.createElement('div')
+	const registry = new VeneerRegistry(document)
+	expect(() =>
+		createVeneerFormPlugin(() => {
+			throw new Error('The form resolver ran before the host check')
+		}).create(host, registry),
+	).toThrow(
+		expect.objectContaining({
+			code: 'FORM_HOST',
+			message: 'The form host must be a native form',
+		}),
+	)
+	expect(() =>
+		createVeneerTablePlugin(() => {
+			throw new Error('The table resolver ran before the host check')
+		}).create(host, registry),
+	).toThrow(
+		expect.objectContaining({
+			code: 'TABLE_HOST',
+			message: 'The table host must be a native table',
+		}),
+	)
+})
+
 it('boots marked tables and discovers inserted hosts on their first real click', async () => {
 	const root = render(
 		'<table class="table table-striped table-hover" data-vn-table><thead><tr><th><button>Name</button></th></tr></thead><tbody><tr><td>B</td></tr><tr><td>A</td></tr></tbody></table><table class="table"><thead><tr><th><button>Plain</button></th></tr></thead><tbody><tr><td>B</td></tr><tr><td>A</td></tr></tbody></table>',
