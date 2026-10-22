@@ -157,24 +157,36 @@ export class Veneer implements VeneerInterface {
 	}
 
 	#nearest(element: Element): Veneer | undefined {
-		for (let node: Element | null = element; node; node = node.parentElement) {
-			if (!isBrowserElement(node)) continue
-			const scope = Veneer.#scopes.get(node)
-			if (scope && !scope.destroyed) return scope
-		}
-		return Veneer.#scopes.get(element.ownerDocument)
+		return Veneer.#closest(element) ?? Veneer.#serving(element.ownerDocument)
 	}
 
 	// The composed path is fixed at dispatch, so an earlier listener that removes the target cannot move ownership.
 	#owner(path: readonly EventTarget[], start: Element): Veneer | undefined {
 		const index = path.indexOf(start)
 		if (index === -1) return this.#nearest(start)
-		for (const node of path.slice(index)) {
-			if (!isBrowserElement(node)) continue
-			const scope = Veneer.#scopes.get(node)
-			if (scope && !scope.destroyed) return scope
-		}
-		return Veneer.#scopes.get(start.ownerDocument)
+		return (
+			path
+				.slice(index)
+				.filter(isBrowserElement)
+				.map((node) => Veneer.#serving(node))
+				.find((scope) => scope !== undefined) ?? Veneer.#serving(start.ownerDocument)
+		)
+	}
+
+	static #closest(node: Element | null): Veneer | undefined {
+		if (!node) return undefined
+		return (
+			(isBrowserElement(node) ? Veneer.#serving(node) : undefined) ??
+			Veneer.#closest(node.parentElement)
+		)
+	}
+
+	// A root inside a shadow tree serves nothing; it is read at lookup because a root can move after construction.
+	static #serving(root: Document | HTMLElement): Veneer | undefined {
+		const scope = Veneer.#scopes.get(root)
+		return scope && !scope.destroyed && root.getRootNode() === root.getRootNode({ composed: true })
+			? scope
+			: undefined
 	}
 
 	#route(event: Event): void {
@@ -209,6 +221,7 @@ export class Veneer implements VeneerInterface {
 	}
 
 	#clear(event: Event): void {
+		if (Veneer.#serving(this.#root) !== this) return
 		for (const plugin of this.#plugins) {
 			if (this.destroyed) return
 			const clear = plugin.clear

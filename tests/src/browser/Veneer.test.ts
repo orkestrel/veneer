@@ -1181,6 +1181,159 @@ describe('engine oracle departures', () => {
 			root.remove()
 		}
 	})
+	it('creates an inner-subtree host from an outer trigger and leaves it with the outer scope', () => {
+		const root = render(
+			'<button data-notice>Open</button><section><div data-panel></div></section>',
+		)
+		const nested = requireValue(root.querySelector<HTMLElement>('section'))
+		const panel = requireValue(root.querySelector<HTMLElement>('[data-panel]'))
+		const trigger = requireValue(root.querySelector<HTMLElement>('[data-notice]'))
+		const fixture = buildEnginePlugin({
+			routes: [{ event: 'click', selector: '[data-notice]', hosts: () => [panel] }],
+		})
+		const outer = new Veneer(root, [fixture.plugin])
+		const inner = new Veneer(nested, [fixture.plugin])
+		try {
+			trigger.click()
+			trigger.click()
+			expect(fixture.creations.calls.map(([element]) => element === panel)).toEqual([true])
+			const component = requireValue(new VeneerRegistry(document).component(fixture.plugin, panel))
+			inner.destroy()
+			expect(component.destroyed).toBe(false)
+			outer.destroy()
+			expect(component.destroyed).toBe(true)
+		} finally {
+			inner.destroy()
+			outer.destroy()
+			root.remove()
+		}
+	})
+	it('replaces a markup-built incumbent of another scope through explicit settlement and owns the replacement', () => {
+		const root = render(
+			'<section data-capture></section><section data-markup><button data-bs-toggle="button">Toggle</button></section>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('button'))
+		const registries = createRecorder<readonly [VeneerRegistryInterface]>()
+		const capture = buildEnginePlugin({
+			name: 'capture',
+			create: (element, _context, registry) => {
+				registries.handler(registry)
+				return buildComponentLifetime(element)
+			},
+			boot: { selector: '[data-capture]' },
+		})
+		const settling = new Veneer(requireValue(root.querySelector<HTMLElement>('[data-capture]')), [
+			capture.plugin,
+		])
+		const building = new Veneer(requireValue(root.querySelector<HTMLElement>('[data-markup]')), [
+			createBootstrapButtonPlugin(),
+		])
+		try {
+			host.click()
+			const plugin = createBootstrapButtonPlugin()
+			const incumbent = requireValue(new VeneerRegistry(document).component(plugin, host))
+			const replacement = requireValue(registries.calls[0]?.[0]).settle(
+				plugin,
+				host,
+				{ on: {} },
+				(context) => new BootstrapButton(host, context),
+			)
+			expect(incumbent.destroyed).toBe(true)
+			expect(new VeneerRegistry(document).component(plugin, host)).toBe(replacement)
+			building.destroy()
+			expect(replacement.destroyed).toBe(false)
+			settling.destroy()
+			expect(replacement.destroyed).toBe(true)
+		} finally {
+			building.destroy()
+			settling.destroy()
+			root.remove()
+		}
+	})
+	it('serves nothing from a scope root inside a shadow tree and routes a slotted trigger to the light-DOM scope', () => {
+		const root = render('<section><div><button data-notice>Slotted</button></div></section>')
+		const light = requireValue(root.querySelector<HTMLElement>('section'))
+		const shadow = requireValue(light.querySelector<HTMLElement>('div')).attachShadow({
+			mode: 'open',
+		})
+		shadow.innerHTML = '<div><button data-boot>Shadowed</button><slot></slot></div>'
+		const button = requireValue(light.querySelector<HTMLElement>('[data-notice]'))
+		const fixture = buildEnginePlugin({
+			routes: [{ event: 'click', selector: '[data-notice]' }],
+			boot: { selector: '[data-boot]' },
+		})
+		const clears = createRecorder<readonly [string, VeneerRegistryInterface]>()
+		const outer = new Veneer(light, [
+			{
+				...fixture.plugin,
+				clear: {
+					events: ['mechanics-clear'],
+					execute: (_event, registry) => clears.handler('outer', registry),
+				},
+			},
+		])
+		const inner = new Veneer(requireValue(shadow.querySelector<HTMLElement>('div')), [
+			{
+				...fixture.plugin,
+				clear: {
+					events: ['mechanics-clear'],
+					execute: (_event, registry) => clears.handler('inner', registry),
+				},
+			},
+		])
+		try {
+			button.click()
+			document.body.dispatchEvent(new Event('mechanics-clear', { bubbles: true }))
+			const component = requireValue(new VeneerRegistry(document).component(fixture.plugin, button))
+			expect({
+				creations: fixture.creations.calls.map(([element, context]) => [
+					element === button ? 'slotted' : 'shadowed',
+					context.admits(element),
+				]),
+				clears: clears.calls.map(([scope, registry]) => [
+					scope,
+					registry.component(fixture.plugin, button) === component,
+					registry.context(fixture.plugin).admits(button),
+				]),
+			}).toEqual({ creations: [['slotted', true]], clears: [['outer', true, true]] })
+			inner.destroy()
+			expect(component.destroyed).toBe(false)
+			outer.destroy()
+			expect(component.destroyed).toBe(true)
+		} finally {
+			inner.destroy()
+			outer.destroy()
+			root.remove()
+		}
+	})
+	it('serves same-named plugins of two scopes on different hosts', () => {
+		const root = render(
+			'<section><button data-notice>First</button></section><section><button data-notice>Second</button></section>',
+		)
+		const sections = root.querySelectorAll<HTMLElement>('section')
+		const buttons = root.querySelectorAll<HTMLElement>('button')
+		const first = buildEnginePlugin({ routes: [{ event: 'click', selector: '[data-notice]' }] })
+		const second = buildEnginePlugin({ routes: [{ event: 'click', selector: '[data-notice]' }] })
+		const left = new Veneer(requireValue(sections[0]), [first.plugin])
+		const right = new Veneer(requireValue(sections[1]), [second.plugin])
+		try {
+			for (const button of buttons) button.click()
+			expect(first.plugin.name).toBe(second.plugin.name)
+			expect(first.creations.calls.map(([element]) => element === buttons[0])).toEqual([true])
+			expect(second.creations.calls.map(([element]) => element === buttons[1])).toEqual([true])
+			const registry = new VeneerRegistry(document)
+			const component = requireValue(registry.component(first.plugin, requireValue(buttons[0])))
+			const peer = requireValue(registry.component(second.plugin, requireValue(buttons[1])))
+			expect(registry.component(second.plugin, requireValue(buttons[0]))).toBeUndefined()
+			left.destroy()
+			expect(component.destroyed).toBe(true)
+			expect(peer.destroyed).toBe(false)
+		} finally {
+			left.destroy()
+			right.destroy()
+			root.remove()
+		}
+	})
 	it.each(['second', 'tab', 'modal', 'stop'] as const)(
 		'matches Bootstrap clearing after a %s action inside an open menu',
 		async (action) => {

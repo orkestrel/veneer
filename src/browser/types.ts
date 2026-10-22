@@ -519,7 +519,7 @@ export interface ComponentInterface {
  * Describes the boot scope that serves its listed plugins' data API over a document or a subtree and owns the components it creates.
  *
  * @remarks
- * `createVeneer` returns one. The scope routes delegated clicks and keys in capture phase and clears in bubble phase, in plugin-list order. Only listed plugins supply routes, clearing, and boot initialization. A nested scope's list is its subtree's whole data API: an absent family is inert there, including dropdown clearing and modal toggles. Listed boot entries initialize their matching hosts after document load. A second scope over the same root handles no event twice, and nested roots select one responsible scope per event. `destroy` destroys only the components this scope created, including a body-level modal opened by its subtree trigger.
+ * `createVeneer` returns one. The scope routes delegated clicks and keys in capture phase and clears in bubble phase, in plugin-list order. Only listed plugins supply routes, clearing, and boot initialization. A nested scope's list is its subtree's whole data API: an absent family is inert there, including dropdown clearing and modal toggles. Listed boot entries initialize their matching hosts after document load. A second scope over the same root handles no event twice, and nested roots select one responsible scope per event. An element's nearest live scope is the first live scope root on its light-DOM ancestor chain, read from the event's composed path at dispatch for a route, with the document's scope last; a scope whose root sits inside a shadow tree routes, boots, and clears nothing, so a slotted trigger routes to the scope around its shadow host. `destroy` destroys only the components this scope created, including a body-level modal opened by its subtree trigger.
  *
  * @example
  * ```ts
@@ -2112,9 +2112,9 @@ export interface VeneerInteraction {
 /** Carries a component's view of its own kind in the document registry. */
 export interface ComponentContext<T extends ComponentInterface> {
 	/**
-	 * Reports whether a peer host belongs to this context's live scope.
+	 * Reports whether a peer host belongs to this context: a plain registry context admits a host of its document, and a scope context admits a host whose nearest live scope is the context's scope.
 	 * @param element - Proposed peer host.
-	 * @returns True for the same document in an unscoped registry, or the nearest owning scope.
+	 * @returns True if a plain registry context shares the host's document or a scope context is the host's nearest live scope; false otherwise.
 	 */
 	admits(element: HTMLElement): boolean
 	/**
@@ -2164,7 +2164,11 @@ export interface PluginRouteInput<T extends ComponentInterface> {
 	readonly selector: string
 	/** Selects an accepted host; a route with no matching host leaves the event alone. */
 	readonly gate?: string
-	/** If true, skips disabled triggers after prevention; if false, serves them. Default: false. */
+	/**
+	 * If `true`, skips a disabled trigger after prevention; if `false`, serves it. Default: false.
+	 * @remarks
+	 * `restricted: true` mirrors Bootstrap's disabled-trigger gate on a Bootstrap route and marks every Veneer command-button route. It leaves the Modal and Offcanvas toggles' self-exclusion as Bootstrap has it: the Modal toggle hides an open modal even when that modal is its target, and the Offcanvas toggle hides only another open panel.
+	 */
 	readonly restricted?: boolean
 	/**
 	 * Decides whether to prevent a click after host resolution and the gate, before disabled filtering.
@@ -2177,7 +2181,11 @@ export interface PluginRouteInput<T extends ComponentInterface> {
 	 * @returns True if the default is prevented; false otherwise.
 	 */
 	readonly prevent?: (trigger: Element, event: Event) => boolean
-	/** Resolves component hosts from the trigger with no receiver. Default: the trigger itself. */
+	/**
+	 * Resolves component hosts from the trigger with no receiver. Default: the trigger itself.
+	 * @remarks
+	 * A route admits by trigger ownership: the scope that owns the trigger creates each missing host the resolver returns, wherever the host sits, and borrows an existing one. Boot admits each host by its nearest live scope instead.
+	 */
 	readonly hosts?: (trigger: Element) => readonly HTMLElement[]
 	/** Performs work on each resolved component with no receiver. Default: creation only. */
 	readonly execute?: (component: T, interaction: PluginInteraction<T>) => void
@@ -2201,7 +2209,7 @@ export interface PluginClearInterface {
 
 /** Describes a plugin's name, guard, construction, routing, boot, and clearing. */
 export interface PluginInput<T extends ComponentInterface> {
-	/** Names the registry key. */
+	/** Names the document-wide family key: the registry holds one live component per host under it, whichever plugin record or scope created that component. */
 	readonly name: string
 	/**
 	 * Checks component identity at registration and lookup.
@@ -2243,7 +2251,7 @@ export interface PluginBootInterface {
 
 /** Describes a built plugin that a scope routes and a registry keys. */
 export interface PluginInterface<T extends ComponentInterface = ComponentInterface> {
-	/** Names the registry key. */
+	/** Names the document-wide family key: the registry holds one live component per host under it, whichever plugin record or scope created that component. */
 	readonly name: string
 	/**
 	 * Checks component identity at registration and lookup.
@@ -2281,6 +2289,8 @@ export interface VeneerRegistryInterface {
 	context<T extends ComponentInterface>(plugin: PluginInterface<T>): ComponentContext<T>
 	/**
 	 * Retains a live component or replaces markup configuration when explicit options first arrive.
+	 * @remarks
+	 * Explicit options arriving first replace a markup-built incumbent whatever its creator: `settle` destroys the incumbent, the settling creator owns the replacement, and the incumbent leaves its creator through its own release.
 	 * @param plugin - Plugin key and implementation guard.
 	 * @param element - Component host.
 	 * @param options - Explicit options; an empty record retains the live component.
@@ -2297,7 +2307,7 @@ export interface VeneerRegistryInterface {
 
 /** Configures a boot scope at creation. */
 export interface VeneerOptions {
-	/** Lists exactly the routed plugins in dispatch order; a later same-named entry replaces the earlier in place. Default: none. A scope with no plugin adds no listener, boots nothing, and reserves its root. */
+	/** Lists exactly the plugins whose routes, boot entries, and clear entries the scope runs, in dispatch order; a later same-named entry replaces the earlier in place. Default: none. A scope with no plugin adds no listener, boots nothing, and reserves its root. */
 	readonly plugins?: readonly PluginInterface[]
 }
 
