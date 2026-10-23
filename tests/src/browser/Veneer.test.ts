@@ -62,6 +62,120 @@ import { describe, expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('engine contexts and routing', () => {
+	it('routes an outer trigger when the target has an empty inner scope', () => {
+		const root = render('<button data-notice><span>Notice</span></button>')
+		const target = requireValue(root.querySelector('span'))
+		const button = requireValue(root.querySelector('button'))
+		const calls = createRecorder<readonly [Element]>()
+		const fixture = buildEnginePlugin({
+			routes: [
+				{
+					event: 'click',
+					selector: '[data-notice]',
+					execute: (_component, { trigger }) => calls.handler(trigger),
+				},
+			],
+		})
+		const inner = new Veneer(target, [])
+		const outer = new Veneer(root, [fixture.plugin])
+		try {
+			target.click()
+			expect(calls.calls).toEqual([[button]])
+		} finally {
+			inner.destroy()
+			outer.destroy()
+			root.remove()
+		}
+	})
+	it('routes an element root with an own documentElement property', () => {
+		const root = render('<button data-notice>Notice</button>')
+		Object.defineProperty(root, 'documentElement', { value: document.documentElement })
+		const calls = createRecorder<readonly []>()
+		const fixture = buildEnginePlugin({
+			routes: [{ event: 'click', selector: '[data-notice]', execute: calls.handler }],
+		})
+		const scope = new Veneer(root, [fixture.plugin])
+		try {
+			requireValue(root.querySelector('button')).click()
+			expect(calls.count).toBe(1)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+	it('keeps the nearest matching trigger in its inner scope', () => {
+		const root = render('<div data-notice><button data-notice>Notice</button></div>')
+		const button = requireValue(root.querySelector('button'))
+		const calls = createRecorder<readonly [string]>()
+		const outer = new Veneer(root, [
+			buildEnginePlugin({
+				routes: [
+					{ event: 'click', selector: '[data-notice]', execute: () => calls.handler('outer') },
+				],
+			}).plugin,
+		])
+		const inner = new Veneer(button, [
+			buildEnginePlugin({
+				routes: [
+					{ event: 'click', selector: '[data-notice]', execute: () => calls.handler('inner') },
+				],
+			}).plugin,
+		])
+		try {
+			button.click()
+			expect(calls.calls).toEqual([['inner']])
+		} finally {
+			inner.destroy()
+			outer.destroy()
+			root.remove()
+		}
+	})
+	it('snapshots every serving scope before running inner then outer routes', () => {
+		const root = render('<button data-notice><span data-detail>Notice</span></button>')
+		const button = requireValue(root.querySelector('button'))
+		const target = requireValue(root.querySelector('span'))
+		const calls = createRecorder<readonly [string]>()
+		const scopes = createRecorder<readonly [Veneer]>()
+		const added = buildEnginePlugin({
+			name: 'added',
+			routes: [
+				{ event: 'click', selector: '[data-notice]', execute: () => calls.handler('added') },
+			],
+		})
+		const outer = new Veneer(root, [
+			buildEnginePlugin({
+				routes: [
+					{ event: 'click', selector: '[data-notice]', execute: () => calls.handler('outer') },
+				],
+			}).plugin,
+		])
+		const inner = new Veneer(target, [
+			buildEnginePlugin({
+				routes: [
+					{
+						event: 'click',
+						selector: '[data-detail]',
+						execute: () => {
+							calls.handler('inner')
+							scopes.handler(new Veneer(button, [added.plugin]))
+							inner.destroy()
+						},
+					},
+				],
+			}).plugin,
+		])
+		try {
+			target.click()
+			expect(calls.calls).toEqual([['inner'], ['outer']])
+			target.click()
+			expect(calls.calls).toEqual([['inner'], ['outer'], ['added']])
+		} finally {
+			for (const [scope] of scopes.calls) scope.destroy()
+			inner.destroy()
+			outer.destroy()
+			root.remove()
+		}
+	})
 	it('keeps one dispatch with its destroyed inner owner', () => {
 		const root = render('<button data-notice>Destroy scope</button>')
 		const button = requireValue(root.querySelector<HTMLElement>('button'))

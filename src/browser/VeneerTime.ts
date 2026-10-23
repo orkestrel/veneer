@@ -10,6 +10,7 @@ export class VeneerTime implements VeneerTimeInterface {
 	#context: ComponentContext<VeneerTimeInterface>
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
+	// Retains this engine's timer handle; the platform exposes no pending relative-text update query.
 	#timeout: number | undefined
 	#revision = 0
 	// Retains the last refused attribute value, so one refusal reports once until the value changes.
@@ -26,7 +27,7 @@ export class VeneerTime implements VeneerTimeInterface {
 		context: ComponentContext<VeneerTimeInterface>,
 		options: VeneerTimeOptions = {},
 	) {
-		const resolved = { ...VENEER_TIME_DEFAULTS, ...options }
+		const resolved = Object.freeze({ ...VENEER_TIME_DEFAULTS, ...options })
 		this.#element = element
 		this.#context = context
 		context.own(this)

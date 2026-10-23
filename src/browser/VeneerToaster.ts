@@ -8,8 +8,13 @@ import type {
 	VeneerToasterOptions,
 } from './types.js'
 import { BootstrapToast } from './bootstrap/BootstrapToast.js'
+import { attempt } from '@orkestrel/contract'
 import { VeneerHold } from './VeneerHold.js'
-import { VENEER_TOASTER_EVENTS, BOOTSTRAP_TOAST_DEFAULTS } from './constants.js'
+import {
+	VENEER_TOASTER_DEFAULTS,
+	VENEER_TOASTER_EVENTS,
+	BOOTSTRAP_TOAST_DEFAULTS,
+} from './constants.js'
 import { bindEventMap, emitEngineEvent, describeToasterCount } from './helpers.js'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import {
@@ -55,12 +60,15 @@ export class VeneerToaster implements VeneerToasterInterface {
 		toasts: ComponentContext<BootstrapToastInterface>,
 		options: VeneerToasterOptions = {},
 	) {
-		const limit =
-			options.limit ?? Number(element.getAttribute(ATTRIBUTE_NAMES.veneer.toaster.limit) ?? 3)
+		const markup = Number(
+			element.getAttribute(ATTRIBUTE_NAMES.veneer.toaster.limit) ?? VENEER_TOASTER_DEFAULTS.limit,
+		)
+		const resolved = Object.freeze({ ...VENEER_TOASTER_DEFAULTS, limit: markup, ...options })
+		const limit = resolved.limit ?? markup
 		if (
 			!Number.isInteger(limit) ||
 			limit < 1 ||
-			(options.delay !== undefined && (!Number.isFinite(options.delay) || options.delay < 0))
+			(resolved.delay !== undefined && (!Number.isFinite(resolved.delay) || resolved.delay < 0))
 		)
 			throw new VeneerError(
 				'TOASTER_OPTIONS',
@@ -69,21 +77,21 @@ export class VeneerToaster implements VeneerToasterInterface {
 		this.#element = element
 		this.#context = context
 		this.#toasts = toasts
-		this.#options = options
+		this.#options = resolved
 		this.#limit = limit
 		const document = element.ownerDocument
 		const realm = document.defaultView ?? window
 		this.#output = document.createElement('output')
 		this.#alert = document.createElement('div')
-		this.#alert.setAttribute('role', 'alert')
-		this.#alert.setAttribute('aria-live', 'assertive')
-		for (const region of [this.#output, this.#alert]) {
-			region.classList.add('visually-hidden')
-			region.setAttribute('aria-atomic', 'true')
-		}
 		try {
 			context.own(this)
-			this.#unbind = bindEventMap(element, VENEER_TOASTER_EVENTS, options.on)
+			this.#unbind = bindEventMap(element, VENEER_TOASTER_EVENTS, resolved.on)
+			this.#alert.setAttribute('role', 'alert')
+			this.#alert.setAttribute('aria-live', 'assertive')
+			for (const region of [this.#output, this.#alert]) {
+				region.classList.add('visually-hidden')
+				region.setAttribute('aria-atomic', 'true')
+			}
 			this.#hold.attributes.acquire(element, ATTRIBUTE_NAMES.veneer.toaster.count)
 			element.append(this.#output, this.#alert)
 			const settings = { signal: this.#lifetime.signal }
@@ -106,7 +114,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 				this.#reconcile()
 			})
 			this.#observer.observe(element, { childList: true })
-			if (options.overlay ?? element.hasAttribute(ATTRIBUTE_NAMES.veneer.toaster.overlay)) {
+			if (resolved.overlay ?? element.hasAttribute(ATTRIBUTE_NAMES.veneer.toaster.overlay)) {
 				this.#overlays = new realm.MutationObserver(() => this.#refresh())
 				this.#overlays.observe(document.documentElement, {
 					attributes: true,
@@ -117,7 +125,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 			}
 			this.#reconcile()
 		} catch (error) {
-			this.destroy()
+			attempt(() => this.destroy())
 			throw error
 		}
 	}
@@ -175,8 +183,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 		toast.setAttribute(ATTRIBUTE_NAMES.veneer.toaster.severity, input.severity ?? 'status')
 		toast.toggleAttribute(ATTRIBUTE_NAMES.veneer.toaster.silent, input.silent ?? false)
 		if (input.delay !== undefined) {
-			toast.setAttribute('data-bs-delay', String(input.delay))
-			toast.setAttribute('data-bs-autohide', 'true')
+			toast.setAttribute(ATTRIBUTE_NAMES.bootstrap.toast.delay, String(input.delay))
+			toast.setAttribute(ATTRIBUTE_NAMES.bootstrap.toast.autohide, 'true')
 		}
 		this.#clones.add(toast)
 		this.#element.append(toast)
@@ -234,10 +242,12 @@ export class VeneerToaster implements VeneerToasterInterface {
 				node.querySelectorAll(
 					'button, a[href], input, select, textarea, [contenteditable="true"], [tabindex]',
 				),
-			).some((control) => !control.matches('[data-bs-dismiss="toast"]'))
-			const automatic = node.getAttribute('data-bs-autohide')
+			).some((control) => !control.matches(`[${ATTRIBUTE_NAMES.bootstrap.toast.dismiss}="toast"]`))
+			const automatic = node.getAttribute(ATTRIBUTE_NAMES.bootstrap.toast.autohide)
 			const delay = Number(
-				node.getAttribute('data-bs-delay') ?? this.#options.delay ?? BOOTSTRAP_TOAST_DEFAULTS.delay,
+				node.getAttribute(ATTRIBUTE_NAMES.bootstrap.toast.delay) ??
+					this.#options.delay ??
+					BOOTSTRAP_TOAST_DEFAULTS.delay,
 			)
 			const persistent =
 				automatic === 'false' ||

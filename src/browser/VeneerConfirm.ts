@@ -5,11 +5,8 @@ import type {
 	VeneerConfirmOptions,
 } from './types.js'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
-import {
-	VENEER_CONFIRM_DEFAULTS,
-	VENEER_CONFIRM_DURATION,
-	VENEER_CONFIRM_EVENTS,
-} from './constants.js'
+import { attempt } from '@orkestrel/contract'
+import { VENEER_CONFIRM_DEFAULTS, VENEER_CONFIRM_EVENTS } from './constants.js'
 import {
 	bindEventMap,
 	buildConfirmIcon,
@@ -26,7 +23,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	#context: ComponentContext<VeneerConfirmInterface>
 	#options: VeneerConfirmOptions
 	#lifetime = new AbortController()
-	#unbind: () => void
+	#unbind: (() => void) | undefined
 	#read = new WeakSet<Event>()
 	#hold: VeneerHoldInterface | undefined
 	#rest: readonly Node[] = []
@@ -42,7 +39,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	constructor(
 		element: HTMLElement,
 		context: ComponentContext<VeneerConfirmInterface>,
-		options: VeneerConfirmOptions = VENEER_CONFIRM_DEFAULTS,
+		options: VeneerConfirmOptions = {},
 	) {
 		const realm = element.ownerDocument.defaultView ?? window
 		if (!isBrowserButton(element))
@@ -51,12 +48,17 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		this.#context = context
 		this.#options = Object.freeze({ ...VENEER_CONFIRM_DEFAULTS, ...options })
 		context.own(this)
-		this.#unbind = bindEventMap(element, VENEER_CONFIRM_EVENTS, this.#options.on)
-		// The window's capture phase runs before the scope's document routes and every page listener.
-		const settings = { capture: true, signal: this.#lifetime.signal }
-		realm.addEventListener('click', (event) => this.receive(event), settings)
-		realm.addEventListener('keydown', (event) => this.receive(event), settings)
-		element.addEventListener('focusout', () => this.#disarm(), { signal: this.#lifetime.signal })
+		try {
+			this.#unbind = bindEventMap(element, VENEER_CONFIRM_EVENTS, this.#options.on)
+			// The window's capture phase runs before the scope's document routes and every page listener.
+			const settings = { capture: true, signal: this.#lifetime.signal }
+			realm.addEventListener('click', (event) => this.receive(event), settings)
+			realm.addEventListener('keydown', (event) => this.receive(event), settings)
+			element.addEventListener('focusout', () => this.#disarm(), { signal: this.#lifetime.signal })
+		} catch (error) {
+			attempt(() => this.destroy())
+			throw error
+		}
 	}
 
 	/** Returns the armed restoration owner, absent while unarmed and after disarm or destruction. The parent owns its lifetime; each arming creates a replacement without reading this property allocating one. */
@@ -125,7 +127,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		if (this.destroyed) return
 		this.#lifetime.abort()
 		this.#restore()
-		this.#unbind()
+		this.#unbind?.()
 		this.#context.release(this)
 	}
 
@@ -147,7 +149,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 			element.setAttribute('aria-label', word)
 		}
 		this.#hold = hold
-		const duration = this.#options.duration ?? VENEER_CONFIRM_DURATION
+		const duration = this.#options.duration ?? VENEER_CONFIRM_DEFAULTS.duration
 		if (duration > 0 && Number.isFinite(duration))
 			this.#timer = setTimeout(() => this.#disarm(), duration)
 		emitEngineEvent(element, VENEER_CONFIRM_EVENTS.arm, {}, false)

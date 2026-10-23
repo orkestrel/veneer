@@ -74,18 +74,6 @@ import { BootstrapTab } from './bootstrap/BootstrapTab.js'
 import { BootstrapTip } from './bootstrap/BootstrapTip.js'
 import { BootstrapToast } from './bootstrap/BootstrapToast.js'
 import { VeneerToaster } from './VeneerToaster.js'
-import {
-	VENEER_COPIER_DEFAULTS,
-	VENEER_CONFIRM_DEFAULTS,
-	VENEER_DRAG_DEFAULTS,
-	VENEER_FULLSCREEN_DEFAULTS,
-	VENEER_FORM_DEFAULTS,
-	VENEER_TABLE_DEFAULTS,
-	VENEER_TIME_DEFAULTS,
-	VENEER_WAKE_DEFAULTS,
-	VENEER_AUTOCOMPLETE_DEFAULTS,
-	VENEER_PALETTE_DEFAULTS,
-} from './constants.js'
 import { VeneerConfirm } from './VeneerConfirm.js'
 import { VeneerCopier } from './VeneerCopier.js'
 import { VeneerFollow } from './VeneerFollow.js'
@@ -419,7 +407,7 @@ export function createBootstrapOffcanvas(
  */
 export function createVeneerCopier(
 	element: HTMLElement,
-	options: VeneerCopierOptions = VENEER_COPIER_DEFAULTS,
+	options: VeneerCopierOptions = {},
 ): VeneerCopierInterface {
 	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
@@ -441,7 +429,7 @@ export function createVeneerCopier(
  */
 export function createVeneerConfirm(
 	element: HTMLButtonElement,
-	options: VeneerConfirmOptions = VENEER_CONFIRM_DEFAULTS,
+	options: VeneerConfirmOptions = {},
 ): VeneerConfirmInterface {
 	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
@@ -484,7 +472,7 @@ export function createVeneerFollow(
  */
 export function createVeneerDrag(
 	element: HTMLElement,
-	options: VeneerDragOptions = VENEER_DRAG_DEFAULTS,
+	options: VeneerDragOptions = {},
 ): VeneerDragInterface {
 	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
@@ -506,7 +494,7 @@ export function createVeneerDrag(
  */
 export function createVeneerFullscreen(
 	element: HTMLElement,
-	options: VeneerFullscreenOptions = VENEER_FULLSCREEN_DEFAULTS,
+	options: VeneerFullscreenOptions = {},
 ): VeneerFullscreenInterface {
 	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
@@ -532,7 +520,7 @@ export function createVeneerFullscreen(
 export function createVeneerForm(
 	element: HTMLFormElement,
 	document: FormInterface,
-	options: VeneerFormOptions = VENEER_FORM_DEFAULTS,
+	options: VeneerFormOptions = {},
 ): VeneerFormInterface {
 	const registry = new VeneerRegistry(element.ownerDocument)
 	const plugin = createVeneerFormPlugin(() => document)
@@ -562,7 +550,7 @@ export function createVeneerForm(
 export function createVeneerTable(
 	element: HTMLTableElement,
 	document: TableInterface,
-	options: VeneerTableOptions = VENEER_TABLE_DEFAULTS,
+	options: VeneerTableOptions = {},
 ): VeneerTableInterface {
 	const registry = new VeneerRegistry(element.ownerDocument)
 	const plugin = createVeneerTablePlugin(() => document)
@@ -595,7 +583,7 @@ export function createVeneerTable(
  */
 export function createVeneerTime(
 	element: HTMLElement,
-	options: VeneerTimeOptions = VENEER_TIME_DEFAULTS,
+	options: VeneerTimeOptions = {},
 ): VeneerTimeInterface {
 	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
@@ -617,7 +605,7 @@ export function createVeneerTime(
  */
 export function createVeneerWake(
 	element: HTMLElement,
-	options: VeneerWakeOptions = VENEER_WAKE_DEFAULTS,
+	options: VeneerWakeOptions = {},
 ): VeneerWakeInterface {
 	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
@@ -710,7 +698,7 @@ export function createVeneerResizer(
  */
 export function createVeneerAutocomplete(
 	element: HTMLElement,
-	options: VeneerAutocompleteOptions = VENEER_AUTOCOMPLETE_DEFAULTS,
+	options: VeneerAutocompleteOptions = {},
 ): VeneerAutocompleteInterface {
 	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(
@@ -732,7 +720,7 @@ export function createVeneerAutocomplete(
  */
 export function createVeneerPalette(
 	element: HTMLElement,
-	options: VeneerPaletteOptions = VENEER_PALETTE_DEFAULTS,
+	options: VeneerPaletteOptions = {},
 ): VeneerPaletteInterface {
 	const registry = new VeneerRegistry(element.ownerDocument)
 	return registry.settle(

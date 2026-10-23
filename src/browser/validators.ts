@@ -1,3 +1,10 @@
+/**
+ * Provides browser guards across realms.
+ * @remarks
+ * `isBrowser*` brand-checks an HTML element kind; `isRealm*` brand-checks any other DOM or event
+ * interface. `isBrowserRecord` is a plain-record guard for Bootstrap input, not a DOM brand check.
+ * @module
+ */
 import type { FloatingPlacement, FloatingSide } from './types.js'
 import { isString, isArray } from '@orkestrel/contract'
 

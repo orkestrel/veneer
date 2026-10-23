@@ -7,13 +7,14 @@ import type {
 	VeneerListboxSelection,
 } from './types.js'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
-import { VENEER_AUTOCOMPLETE_EVENTS } from './constants.js'
+import { attempt } from '@orkestrel/contract'
+import { VENEER_AUTOCOMPLETE_DEFAULTS, VENEER_AUTOCOMPLETE_EVENTS } from './constants.js'
 import {
 	bindEventMap,
 	emitEngineEvent,
 	readListboxAnatomy,
 	readListboxOption,
-	supportsListboxPopover,
+	hasListboxPopover,
 } from './helpers.js'
 import { VeneerListbox } from './VeneerListbox.js'
 
@@ -45,22 +46,23 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 				`The autocomplete host requires ${ATTRIBUTE_NAMES.veneer.autocomplete.host}`,
 			)
 		const anatomy = readListboxAnatomy(element)
-		if (!supportsListboxPopover(anatomy))
+		if (!hasListboxPopover(anatomy))
 			throw new VeneerError(
 				'AUTOCOMPLETE_PRESENTATION',
 				'The autocomplete listbox requires a popover="manual" frame',
 			)
+		const resolved = Object.freeze({ ...VENEER_AUTOCOMPLETE_DEFAULTS, ...options })
 		this.#element = element
 		this.#context = context
 		this.#anatomy = anatomy
 		try {
 			context.own(this)
-			this.#unbind = bindEventMap(element, VENEER_AUTOCOMPLETE_EVENTS, options.on)
+			this.#unbind = bindEventMap(element, VENEER_AUTOCOMPLETE_EVENTS, resolved.on)
 			this.#listbox = new VeneerListbox(anatomy, {
 				query: (query) => {
 					emitEngineEvent(element, VENEER_AUTOCOMPLETE_EVENTS.query, query, false)
 				},
-				...(options.describe ? { describe: options.describe } : {}),
+				...(resolved.describe ? { describe: resolved.describe } : {}),
 				// Free text needs no empty popup, and the listbox already refuses to show no option.
 				show: (_count, query) => query.trim() !== '',
 				select: (option, by) => {
@@ -68,7 +70,7 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 				},
 			})
 		} catch (error) {
-			this.destroy()
+			attempt(() => this.destroy())
 			throw error
 		}
 	}

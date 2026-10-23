@@ -28,7 +28,7 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 		context: ComponentContext<VeneerFullscreenInterface>,
 		options: VeneerFullscreenOptions = {},
 	) {
-		const resolved = { ...VENEER_FULLSCREEN_DEFAULTS, ...options }
+		const resolved = Object.freeze({ ...VENEER_FULLSCREEN_DEFAULTS, ...options })
 		this.#element = element
 		this.#context = context
 		this.#observed = this.active

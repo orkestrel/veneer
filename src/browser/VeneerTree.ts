@@ -27,6 +27,7 @@ export class VeneerTree implements VeneerTreeInterface {
 	#lifetime = new AbortController()
 	#projections: readonly EngineProjection[] = []
 	#entries: readonly VeneerTreeEntry[] = []
+	// Retains the engine's chosen tab stop; DOM markers and platform focus do not record that choice after external writes.
 	#active: HTMLElement | undefined
 	#requests = new Map<HTMLElement, AbortController>()
 	#children: readonly HTMLElement[] = []
@@ -50,11 +51,12 @@ export class VeneerTree implements VeneerTreeInterface {
 		if (element.getAttribute('role') !== 'tree')
 			throw new VeneerError('TREE_ANATOMY', 'The tree host requires its tree role')
 		readTreeEntries(element)
+		const resolved = Object.freeze({ ...options })
 		this.#element = element
 		this.#context = context
 		try {
 			context.own(this)
-			this.#unbind = bindEventMap(element, VENEER_TREE_EVENTS, options.on)
+			this.#unbind = bindEventMap(element, VENEER_TREE_EVENTS, resolved.on)
 			this.refresh()
 			const settings = { signal: this.#lifetime.signal }
 			element.addEventListener('keydown', (event) => this.#keyboard(event), settings)
@@ -80,7 +82,7 @@ export class VeneerTree implements VeneerTreeInterface {
 			})
 			this.#observer.observe(element, { childList: true })
 		} catch (error) {
-			this.destroy()
+			attempt(() => this.destroy())
 			throw error
 		}
 	}

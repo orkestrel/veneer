@@ -1,3 +1,5 @@
+import * as engines from '@src/browser'
+import * as lifecycle from '../../setupBrowser.js'
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../dist/src/styles/index.css?raw'
 import type { FormSubmission } from '@orkestrel/form'
@@ -900,3 +902,36 @@ describe('Combobox', () => {
 		}
 	})
 })
+it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
+	'rolls back combobox hook getters and preserves the original error: cleanup=%s',
+	(throwing) => {
+		const fixture = lifecycle.renderComboboxFixture()
+		const host = fixture.host
+		try {
+			const result = lifecycle.exerciseConstructionRollback(
+				host,
+				engines.createVeneerComboboxPlugin(),
+				(context, failure) =>
+					new engines.VeneerCombobox(host, context, {
+						on: {
+							get query() {
+								if (failure) throw failure
+								return () => undefined
+							},
+						},
+					}),
+				throwing,
+			)
+			expect(result).toEqual({
+				original: true,
+				destroyed: [true],
+				released: [[true]],
+				retained: undefined,
+				restored: true,
+				recovered: true,
+			})
+		} finally {
+			fixture.root.remove()
+		}
+	},
+)

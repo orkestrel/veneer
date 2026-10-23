@@ -322,7 +322,7 @@ describe('src core entry', () => {
 		expectTypeOf<AttributeName>().toEqualTypeOf<RegistryLeaf<AttributeMap>>()
 		expectTypeOf(ATTRIBUTE_NAMES.veneer.follow.host).toEqualTypeOf<'data-vn-follow'>()
 		expect(Object.keys(ATTRIBUTE_NAMES)).toStrictEqual(['veneer', 'bootstrap'])
-		expect(Object.keys(ATTRIBUTE_NAMES.bootstrap)).toStrictEqual(['tip', 'overlay'])
+		expect(Object.keys(ATTRIBUTE_NAMES.bootstrap)).toStrictEqual(['toast', 'tip', 'overlay'])
 		expect(ATTRIBUTE_NAMES.bootstrap.tip.persistent).toBe('data-bs-persistent')
 		expect(ATTRIBUTE_NAMES.bootstrap.overlay.return).toBe('data-bs-return-focus')
 		expect(Object.keys(ATTRIBUTE_NAMES.veneer)).toStrictEqual([
@@ -354,7 +354,7 @@ describe('src core entry', () => {
 		expect(ATTRIBUTE_NAMES.veneer.splitter.vertical).toBe('data-vn-splitter-vertical')
 		expect(ATTRIBUTE_NAMES.veneer.tags.host).toBe('data-vn-tags')
 		const leaves = collectLeaves(ATTRIBUTE_NAMES)
-		expect(leaves).toHaveLength(53)
+		expect(leaves).toHaveLength(56)
 		for (const [path, name] of leaves) {
 			expect(path).toHaveLength(3)
 			expect(name.startsWith(path[0] === 'veneer' ? 'data-vn-' : 'data-bs-')).toBe(true)

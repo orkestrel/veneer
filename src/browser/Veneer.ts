@@ -39,7 +39,7 @@ export class Veneer implements VeneerInterface {
 		if (existing && !existing.destroyed)
 			throw new VeneerError('VENEER_ROOT', 'The root has a live scope', { root })
 		this.#root = root
-		this.#document = 'documentElement' in root ? root : root.ownerDocument
+		this.#document = isRealmDocument(root) ? root : root.ownerDocument
 		this.#plugins = resolvePlugins(plugins)
 		const registry = new VeneerRegistry(this.#document)
 		this.#context = Object.freeze<VeneerRegistryInterface>({
@@ -215,13 +215,23 @@ export class Veneer implements VeneerInterface {
 				: undefined
 		if (!target) return
 		const path = event.composedPath()
-		const owner = Veneer.#owner(path, target)
-		if (!owner) return
 		// Snapshot trigger admission before callbacks can create or destroy scopes on the path.
-		const triggers = path
+		const admissions = path
 			.filter(isRealmElement)
-			.filter((trigger) => Veneer.#owner(path, trigger) === owner)
-		owner.#route(event, target, triggers)
+			.map((trigger) => ({ trigger, scope: Veneer.#owner(path, trigger) }))
+		const scopes = [...new Set(admissions.map(({ scope }) => scope))].flatMap((scope) =>
+			scope
+				? [
+						{
+							scope,
+							triggers: admissions
+								.filter((admission) => admission.scope === scope)
+								.map(({ trigger }) => trigger),
+						},
+					]
+				: [],
+		)
+		for (const { scope, triggers } of scopes) scope.#route(event, target, triggers)
 	}
 
 	#route(event: Event, target: Element, triggers: readonly Element[]): void {

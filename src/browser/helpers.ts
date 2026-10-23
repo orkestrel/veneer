@@ -290,6 +290,9 @@ export function resolveDropdownToggle(trigger: Element): readonly HTMLElement[] 
  * @param direction - Sibling direction followed after each rejected candidate.
  * @param accepts - Predicate selecting a candidate.
  * @returns The first accepted element, or undefined at the end of the chain.
+ * @remarks
+ * Walks the native DOM tree. An element's own overrides of `nextElementSibling`,
+ * `previousElementSibling`, or `parentElement` are not read.
  * @example
  * findSibling(trigger.nextElementSibling, 'nextElementSibling', (element) => element.matches('.dropdown-menu'))
  */
@@ -299,7 +302,16 @@ export function findSibling(
 	accepts: (element: Element) => boolean,
 ): Element | undefined {
 	if (!element) return undefined
-	return accepts(element) ? element : findSibling(element[direction], direction, accepts)
+	if (accepts(element)) return element
+	const parent = element.parentNode
+	if (!parent) return undefined
+	const walker = element.ownerDocument.createTreeWalker(parent, NodeFilter.SHOW_ELEMENT)
+	walker.currentNode = element
+	while (direction === 'nextElementSibling' ? walker.nextSibling() : walker.previousSibling()) {
+		const candidate = walker.currentNode
+		if (isRealmElement(candidate) && accepts(candidate)) return candidate
+	}
+	return undefined
 }
 
 /**
@@ -307,16 +319,30 @@ export function findSibling(
  * @param element - First element, or null for an empty chain.
  * @param boundary - Element excluded from the result along with its ancestors.
  * @returns The elements in nearest-first order.
+ * @remarks
+ * Walks the native DOM tree. An element's own overrides of `nextElementSibling`,
+ * `previousElementSibling`, or `parentElement` are not read. The `Element` result type covers
+ * the HTML, SVG, and MathML ancestors the traversal returns.
  * @example
  * collectAncestors(menu.parentElement, document.body)
  */
 export function collectAncestors(
 	element: HTMLElement | null,
-	boundary?: HTMLElement,
-): readonly HTMLElement[] {
-	return element && element !== boundary
-		? [element, ...collectAncestors(element.parentElement, boundary)]
-		: []
+	boundary?: Element | null,
+): readonly Element[] {
+	if (!element || element === boundary) return []
+	const ancestors: Element[] = []
+	const walker = element.ownerDocument.createTreeWalker(
+		element.getRootNode(),
+		NodeFilter.SHOW_ELEMENT,
+	)
+	walker.currentNode = element
+	do {
+		const ancestor = walker.currentNode
+		if (ancestor === boundary) break
+		if (isRealmElement(ancestor)) ancestors.push(ancestor)
+	} while (walker.parentNode())
+	return ancestors
 }
 
 /**
@@ -1670,28 +1696,26 @@ export function buildButtonLabel(button: Element, word: string): readonly Node[]
 /**
  * Checks whether a button has visible nonblank text.
  * @param button - Button whose hidden descendants and connected rendering determine visibility.
- * @param walker - Text cursor advanced until a visible node or exhaustion; omitted to start at the button.
- * @returns True if visible nonblank text remains; false otherwise.
+ * @returns True if the button contains visible nonblank text; false otherwise.
  * @example
  * hasButtonText(document.createElement('button')) // false
  */
-export function hasButtonText(
-	button: Element,
-	walker: TreeWalker = button.ownerDocument.createTreeWalker(button, NodeFilter.SHOW_TEXT),
-): boolean {
-	const node = walker.nextNode()
-	if (!node) return false
-	const parent = node.parentElement
-	const hidden = parent?.closest(
-		`.${CLASS_NAMES.bootstrap.components.visually.hidden.base}, [hidden]`,
-	)
-	// A connected button judges text by rendering, including breakpoint utilities.
-	return (
-		((node.textContent ?? '').trim() !== '' &&
-			!(hidden && button.contains(hidden)) &&
-			(!button.isConnected || parent?.checkVisibility() !== false)) ||
-		hasButtonText(button, walker)
-	)
+export function hasButtonText(button: Element): boolean {
+	const walker = button.ownerDocument.createTreeWalker(button, NodeFilter.SHOW_TEXT, {
+		acceptNode(node) {
+			const parent = node.parentElement
+			const hidden = parent?.closest(
+				`.${CLASS_NAMES.bootstrap.components.visually.hidden.base}, [hidden]`,
+			)
+			// A connected button judges text by rendering, including breakpoint utilities.
+			return (node.textContent ?? '').trim() !== '' &&
+				!(hidden && button.contains(hidden)) &&
+				(!button.isConnected || parent?.checkVisibility() !== false)
+				? NodeFilter.FILTER_ACCEPT
+				: NodeFilter.FILTER_REJECT
+		},
+	})
+	return walker.nextNode() !== null
 }
 
 /**
@@ -2475,9 +2499,9 @@ export function readListboxAnatomy(element: HTMLElement): VeneerListboxAnatomy {
  * @remarks
  * The anatomy reader validates the manual popover value case-insensitively. Engines use this predicate only to require or refuse popover presentation.
  * @example
- * supportsListboxPopover(readListboxAnatomy(host))
+ * hasListboxPopover(readListboxAnatomy(host))
  */
-export function supportsListboxPopover(anatomy: VeneerListboxAnatomy): boolean {
+export function hasListboxPopover(anatomy: VeneerListboxAnatomy): boolean {
 	return anatomy.frame.hasAttribute('popover')
 }
 

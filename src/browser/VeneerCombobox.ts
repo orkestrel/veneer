@@ -10,6 +10,7 @@ import type {
 	VeneerListboxSelection,
 } from './types.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
+import { attempt } from '@orkestrel/contract'
 import {
 	VENEER_COMBOBOX_DEFAULTS,
 	VENEER_COMBOBOX_EVENTS,
@@ -23,7 +24,7 @@ import {
 	readListboxAnatomy,
 	readListboxOption,
 	restoreEngineProperties,
-	supportsListboxPopover,
+	hasListboxPopover,
 } from './helpers.js'
 import {
 	isBrowserSelect,
@@ -92,7 +93,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				'The combobox host requires exactly one native select without multiple',
 			)
 		const anatomy = readListboxAnatomy(element)
-		if (!supportsListboxPopover(anatomy))
+		if (!hasListboxPopover(anatomy))
 			throw new VeneerError(
 				'COMBOBOX_PRESENTATION',
 				'The combobox listbox requires a popover="manual" frame',
@@ -108,7 +109,8 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		this.#control = control
 		this.#context = context
 		this.#anatomy = anatomy
-		const message = options.message ?? ''
+		const resolved = Object.freeze({ ...VENEER_COMBOBOX_DEFAULTS, ...options })
+		const message = resolved.message ?? ''
 		this.#message = message.trim() === '' ? VENEER_COMBOBOX_DEFAULTS.message : message
 		try {
 			context.own(this)
@@ -121,7 +123,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 					'The combobox listbox must hold no options; the engine renders the select options',
 				)
 			VeneerCombobox.#controls.set(control, this)
-			this.#unbind = bindEventMap(element, VENEER_COMBOBOX_EVENTS, options.on)
+			this.#unbind = bindEventMap(element, VENEER_COMBOBOX_EVENTS, resolved.on)
 			const { input } = anatomy
 			const document = element.ownerDocument
 			const settings = { signal: this.#lifetime.signal }
@@ -162,7 +164,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 					emitEngineEvent(element, VENEER_COMBOBOX_EVENTS.query, query, false)
 				},
 				automatic: true,
-				...(options.describe ? { describe: options.describe } : {}),
+				...(resolved.describe ? { describe: resolved.describe } : {}),
 				select: (option, by) => {
 					this.#commit(option, by)
 				},
@@ -209,7 +211,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				],
 			})
 		} catch (error) {
-			this.destroy()
+			attempt(() => this.destroy())
 			throw error
 		}
 	}

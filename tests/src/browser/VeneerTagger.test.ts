@@ -1,3 +1,5 @@
+import * as engines from '@src/browser'
+import * as lifecycle from '../../setupBrowser.js'
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../dist/src/styles/index.css?raw'
 import * as entry from '@src/browser'
@@ -467,4 +469,55 @@ describe('Tags', () => {
 			fixture.root.remove()
 		}
 	})
+})
+it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
+	'rolls back tagger hook getters and preserves the original error: cleanup=%s',
+	(throwing) => {
+		const fixture = lifecycle.renderTagsFixture()
+		const host = fixture.host
+		try {
+			const result = lifecycle.exerciseConstructionRollback(
+				host,
+				engines.createVeneerTaggerPlugin(),
+				(context, failure) =>
+					new engines.VeneerTagger(host, context, {
+						on: {
+							get change() {
+								if (failure) throw failure
+								return () => undefined
+							},
+						},
+					}),
+				throwing,
+			)
+			expect(result).toEqual({
+				original: true,
+				destroyed: [true],
+				released: [[true]],
+				retained: undefined,
+				restored: true,
+				recovered: true,
+			})
+		} finally {
+			fixture.root.remove()
+		}
+	},
+)
+
+it('keeps its validated maximum after the caller changes the options object', () => {
+	const fixture = renderTagsFixture()
+	const options = { maximum: 2 }
+	const tags = entry.createVeneerTagger(fixture.host, options)
+	try {
+		Object.assign(options, { maximum: NaN })
+		expect(tags.add('crew@example.test')).toBe(true)
+		expect(tags.add('pilot@example.test')).toBe(false)
+		expect(tags.values.map(({ value }) => value)).toEqual([
+			'desk@example.test',
+			'crew@example.test',
+		])
+	} finally {
+		tags.destroy()
+		fixture.root.remove()
+	}
 })

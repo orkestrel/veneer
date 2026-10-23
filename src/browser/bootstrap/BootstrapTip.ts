@@ -46,6 +46,7 @@ export class BootstrapTip<
 	#offset: boolean
 	#controller = new AbortController()
 	#unbind: () => void
+	// Retains Bootstrap's enabled switch; neither the DOM nor the platform records this permission to show.
 	#enabled = true
 	#panel: HTMLElement | undefined
 	// A refused write releases the panel before its description token is replaced.

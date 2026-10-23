@@ -1,4 +1,6 @@
 import type { VeneerConfirmEventMap } from '@src/browser'
+import * as engines from '@src/browser'
+import * as lifecycle from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { parkPointer, render, sendProtocol, readProtocolPoint } from '@orkestrel/test/browser'
 import {
@@ -590,3 +592,35 @@ describe('Confirm', () => {
 		).toBeUndefined()
 	})
 })
+it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
+	'rolls back confirm hook getters and preserves the original error: cleanup=%s',
+	(throwing) => {
+		const host = document.createElement('button')
+		try {
+			const result = lifecycle.exerciseConstructionRollback(
+				host,
+				engines.createVeneerConfirmPlugin(),
+				(context, failure) =>
+					new engines.VeneerConfirm(host, context, {
+						on: {
+							get arm() {
+								if (failure) throw failure
+								return () => undefined
+							},
+						},
+					}),
+				throwing,
+			)
+			expect(result).toEqual({
+				original: true,
+				destroyed: [true],
+				released: [[true]],
+				retained: undefined,
+				restored: true,
+				recovered: true,
+			})
+		} finally {
+			host.remove()
+		}
+	},
+)

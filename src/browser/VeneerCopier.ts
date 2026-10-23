@@ -9,11 +9,7 @@ import {
 	holdWidth,
 	inferCopierPaint,
 } from './helpers.js'
-import {
-	VENEER_COPIER_DEFAULTS,
-	VENEER_COPIER_DURATION,
-	VENEER_COPIER_EVENTS,
-} from './constants.js'
+import { VENEER_COPIER_DEFAULTS, VENEER_COPIER_EVENTS } from './constants.js'
 import { VeneerHold } from './VeneerHold.js'
 import { ATTRIBUTE_NAMES } from '@src/core'
 import {
@@ -178,7 +174,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 			for (const output of outputs) output.value = describe(error)
 			for (const button of buttons) {
 				this.#rest(button)
-				const duration = this.#options.duration ?? VENEER_COPIER_DURATION
+				const duration = this.#options.duration ?? VENEER_COPIER_DEFAULTS.duration
 				// A button that wears another role, such as a palette option, names an action and keeps it.
 				const role = button.getAttribute('role')
 				if (

@@ -42,7 +42,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 	#name: string
 	#snapshots: BootstrapPlacementSnapshot[] = []
 	#attribute: string | undefined
-	#clippers: HTMLElement[] = []
+	#clippers: Element[] = []
 
 	/**
 	 * Opens an anchor lifetime and schedules its first correction.

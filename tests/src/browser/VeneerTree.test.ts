@@ -1,4 +1,6 @@
 import type { VeneerTreeInterface, VeneerTreeRequest } from '@src/browser'
+import * as engines from '@src/browser'
+import * as lifecycle from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	createVeneerTreePlugin,
@@ -659,3 +661,36 @@ describe('Tree', () => {
 		}
 	})
 })
+it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
+	'rolls back tree hook getters and preserves the original error: cleanup=%s',
+	(throwing) => {
+		const fixture = lifecycle.renderTreeFixture()
+		const host = fixture.host
+		try {
+			const result = lifecycle.exerciseConstructionRollback(
+				host,
+				engines.createVeneerTreePlugin(),
+				(context, failure) =>
+					new engines.VeneerTree(host, context, {
+						on: {
+							get request() {
+								if (failure) throw failure
+								return () => undefined
+							},
+						},
+					}),
+				throwing,
+			)
+			expect(result).toEqual({
+				original: true,
+				destroyed: [true],
+				released: [[true]],
+				retained: undefined,
+				restored: true,
+				recovered: true,
+			})
+		} finally {
+			fixture.host.remove()
+		}
+	},
+)

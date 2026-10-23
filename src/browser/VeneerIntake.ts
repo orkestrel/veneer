@@ -7,7 +7,7 @@ import type {
 	VeneerIntakeOptions,
 	VeneerIntakeSnapshot,
 } from './types.js'
-import { isInteger } from '@orkestrel/contract'
+import { attempt, isInteger } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { VENEER_INTAKE_EVENTS } from './constants.js'
 import {
@@ -33,6 +33,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
 	#projections: readonly EngineProjection[] = []
+	// Retains unmatched file-drag entries across nested targets; neither the DOM nor the platform exposes that count.
 	#depth = 0
 	#busy = false
 
@@ -62,7 +63,8 @@ export class VeneerIntake implements VeneerIntakeInterface {
 				'INTAKE_INPUT',
 				'The intake requires a contained native file input in the same document',
 			)
-		const limit = options.limit ?? {}
+		const resolved = Object.freeze({ ...options })
+		const limit = resolved.limit ?? {}
 		if (
 			limit.size !== undefined &&
 			(!isInteger(limit.size) || !Number.isSafeInteger(limit.size) || limit.size < 0)
@@ -90,7 +92,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 			context.own(this)
 			VeneerIntake.#inputs.set(input, this)
 			VeneerIntake.#hosts.set(element, this)
-			this.#unbind = bindEventMap(element, VENEER_INTAKE_EVENTS, options.on)
+			this.#unbind = bindEventMap(element, VENEER_INTAKE_EVENTS, resolved.on)
 			const settings = { signal: this.#lifetime.signal }
 			input.addEventListener('change', () => this.#change(), settings)
 			for (const name of ['dragenter', 'dragover', 'dragleave', 'drop'])
@@ -132,7 +134,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 			)
 			realm.addEventListener('blur', () => this.#clear(), settings)
 		} catch (error) {
-			this.destroy()
+			attempt(() => this.destroy())
 			throw error
 		}
 	}

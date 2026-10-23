@@ -4,6 +4,8 @@ import type {
 	VeneerDragOptions,
 	VeneerDragProposal,
 } from '@src/browser'
+import * as engines from '@src/browser'
+import * as lifecycle from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
 	createDragEvent,
@@ -3413,3 +3415,36 @@ it('leaves the mouse on the native drag path without pointer capture', async () 
 		root.remove()
 	}
 })
+it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
+	'rolls back drag hook getters and preserves the original error: cleanup=%s',
+	(throwing) => {
+		const root = render('<ol data-vn-drag><li>Parcel</li></ol>')
+		const host = requireValue(root.querySelector<HTMLElement>('ol'))
+		try {
+			const result = lifecycle.exerciseConstructionRollback(
+				host,
+				engines.createVeneerDragPlugin(),
+				(context, failure) =>
+					new engines.VeneerDrag(host, context, {
+						on: {
+							get start() {
+								if (failure) throw failure
+								return () => undefined
+							},
+						},
+					}),
+				throwing,
+			)
+			expect(result).toEqual({
+				original: true,
+				destroyed: [true],
+				released: [[true]],
+				retained: undefined,
+				restored: true,
+				recovered: true,
+			})
+		} finally {
+			root.remove()
+		}
+	},
+)

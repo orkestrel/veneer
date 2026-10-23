@@ -1,3 +1,5 @@
+import * as engines from '@src/browser'
+import * as lifecycle from '../../setupBrowser.js'
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../dist/src/styles/index.css?raw'
 import type {
@@ -885,3 +887,42 @@ describe('Palette', () => {
 		}
 	})
 })
+it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
+	'rolls back palette hook getters and preserves the original error: cleanup=%s',
+	(throwing) => {
+		const fixture = lifecycle.renderPaletteFixture()
+		const host = fixture.host
+		// Bootstrap dispose retains a hidden modal's reached state.
+		host.style.display = 'none'
+		host.setAttribute('aria-hidden', 'true')
+		const modals = new engines.VeneerRegistry(document).context(
+			engines.createBootstrapModalPlugin(),
+		)
+		try {
+			const result = lifecycle.exerciseConstructionRollback(
+				host,
+				engines.createVeneerPalettePlugin(),
+				(context, failure) =>
+					new engines.VeneerPalette(host, context, modals, {
+						on: {
+							get select() {
+								if (failure) throw failure
+								return () => undefined
+							},
+						},
+					}),
+				throwing,
+			)
+			expect(result).toEqual({
+				original: true,
+				destroyed: [true],
+				released: [[true]],
+				retained: undefined,
+				restored: true,
+				recovered: true,
+			})
+		} finally {
+			fixture.root.remove()
+		}
+	},
+)

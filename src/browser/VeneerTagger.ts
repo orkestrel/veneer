@@ -9,6 +9,7 @@ import type {
 	VeneerTaggerOptions,
 } from './types.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
+import { attempt } from '@orkestrel/contract'
 import { VENEER_FORM_EVENTS, VENEER_LISTBOX_SETTLE, VENEER_TAGGER_EVENTS } from './constants.js'
 import {
 	bindEventMap,
@@ -18,7 +19,7 @@ import {
 	readListboxAnatomy,
 	readListboxOption,
 	restoreEngineProperties,
-	supportsListboxPopover,
+	hasListboxPopover,
 } from './helpers.js'
 import { isBrowserSelect, isBrowserUList, isRealmElement } from './validators.js'
 import { VeneerListbox } from './VeneerListbox.js'
@@ -76,9 +77,10 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				'TAGS_CONTROL',
 				`Tags require a multiple select and an empty ul[${ATTRIBUTE_NAMES.veneer.tags.tokens}]`,
 			)
+		const resolved = Object.freeze({ ...options })
 		if (
-			options.maximum !== undefined &&
-			(!Number.isInteger(options.maximum) || options.maximum < 0)
+			resolved.maximum !== undefined &&
+			(!Number.isInteger(resolved.maximum) || resolved.maximum < 0)
 		)
 			throw new VeneerError('TAGS_LIMIT', 'The tag maximum must be a nonnegative integer')
 		const anatomy = readListboxAnatomy(element)
@@ -88,7 +90,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				'Tags require a host that has a parent for the status output',
 			)
 		if (
-			!supportsListboxPopover(anatomy) ||
+			!hasListboxPopover(anatomy) ||
 			anatomy.frame.closest('.input-group') !== null ||
 			anatomy.frame.contains(control) ||
 			anatomy.frame.contains(tokens)
@@ -102,10 +104,10 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		this.#anatomy = anatomy
 		this.#control = control
 		this.#tokens = tokens
-		this.#options = options
+		this.#options = resolved
 		try {
 			context.own(this)
-			this.#unbind = bindEventMap(element, VENEER_TAGGER_EVENTS, options.on)
+			this.#unbind = bindEventMap(element, VENEER_TAGGER_EVENTS, resolved.on)
 			const { input, frame } = anatomy
 			const document = element.ownerDocument
 			const settings = { signal: this.#lifetime.signal }
@@ -246,7 +248,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				],
 			})
 		} catch (error) {
-			this.destroy()
+			attempt(() => this.destroy())
 			throw error
 		}
 	}

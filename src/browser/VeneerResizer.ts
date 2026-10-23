@@ -34,8 +34,10 @@ export class VeneerResizer implements VeneerResizerInterface {
 	#unbind: (() => void) | undefined
 	#projections: readonly EngineProjection[] = []
 	#widths: readonly EngineProjection[] = []
+	// Retains committed percentage trades; neither rendered widths nor platform layout records those choices.
 	#sizes: readonly number[] | undefined
 	#geometry: VeneerResizerGeometry | undefined
+	// Retains the captured gesture's origin and rollback state, which the DOM and platform do not expose.
 	#gesture: VeneerResizerGesture | undefined
 	#busy = false
 
@@ -69,7 +71,7 @@ export class VeneerResizer implements VeneerResizerInterface {
 			)
 		try {
 			context.own(this)
-			this.#unbind = bindEventMap(element, VENEER_RESIZER_EVENTS, options.on)
+			this.#unbind = bindEventMap(element, VENEER_RESIZER_EVENTS, resolved.on)
 			// A focusable separator is a range control, which a browser reads into its cell's name from
 			// content, so a cell with no authored name keeps the name its text gives it.
 			for (const [separator] of this.#anatomy.separators) {
@@ -138,7 +140,7 @@ export class VeneerResizer implements VeneerResizerInterface {
 				settings,
 			)
 		} catch (error) {
-			this.destroy()
+			attempt(() => this.destroy())
 			throw error
 		}
 	}

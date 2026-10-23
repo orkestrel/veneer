@@ -143,6 +143,28 @@ import { userEvent } from 'vitest/browser'
 import stylesheet from '../../../dist/src/bootstrap/index.css?raw'
 
 describe('plugin factories', () => {
+	it('refuses an aria-disabled plain clear command before emitting input', () => {
+		const root = render(
+			'<input id="restricted-clear-input" value="Retained"><button type="button" command="--clear" commandfor="restricted-clear-input" aria-disabled="true">Clear</button>',
+		)
+		const input = requireValue(root.querySelector('input'))
+		const button = requireValue(root.querySelector('button'))
+		const inputs = createRecorder<readonly [Event]>()
+		input.addEventListener('input', inputs.handler)
+		const scope = createVeneer(root, { plugins: [createVeneerAutocompletePlugin()] })
+		try {
+			button.click()
+			expect(input.value).toBe('Retained')
+			expect(inputs.count).toBe(0)
+			button.removeAttribute('aria-disabled')
+			button.click()
+			expect(input.value).toBe('')
+			expect(inputs.count).toBe(1)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
 	it.each(['text', 'search'])(
 		'clears a plain %s command with native events and returns focus',
 		async (type) => {

@@ -5,6 +5,7 @@ import type {
 	VeneerFollowOptions,
 } from './types.js'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
+import { attempt } from '@orkestrel/contract'
 import { VENEER_FOLLOW_EVENTS } from './constants.js'
 import { bindEventMap, emitEngineEvent } from './helpers.js'
 import { VeneerHold } from './VeneerHold.js'
@@ -17,8 +18,8 @@ export class VeneerFollow implements VeneerFollowInterface {
 	#context: ComponentContext<VeneerFollowInterface>
 	#lifetime = new AbortController()
 	#hold: VeneerHoldInterface = new VeneerHold()
-	#unbind: () => void
-	#frame: number
+	#unbind: (() => void) | undefined
+	#frame: number | undefined
 
 	/**
 	 * Binds a marked log and its direct end sentinel without assigning live-region semantics.
@@ -40,26 +41,32 @@ export class VeneerFollow implements VeneerFollowInterface {
 			!end.hasAttribute(ATTRIBUTE_NAMES.veneer.follow.end)
 		)
 			throw new VeneerError('FOLLOW_ANATOMY', 'The follow host requires a final end sentinel')
+		const resolved = Object.freeze({ ...options })
 		this.#element = element
 		this.#end = end
 		this.#context = context
 		context.own(this)
-		this.#unbind = bindEventMap(element, VENEER_FOLLOW_EVENTS, options.on)
-		this.#hold.attributes.acquire(element, ATTRIBUTE_NAMES.veneer.follow.following)
-		if (!element.hasAttribute('tabindex')) {
-			this.#hold.attributes.acquire(element, 'tabindex')
-			element.tabIndex = -1
+		try {
+			this.#unbind = bindEventMap(element, VENEER_FOLLOW_EVENTS, resolved.on)
+			this.#hold.attributes.acquire(element, ATTRIBUTE_NAMES.veneer.follow.following)
+			if (!element.hasAttribute('tabindex')) {
+				this.#hold.attributes.acquire(element, 'tabindex')
+				element.tabIndex = -1
+			}
+			element.addEventListener(
+				'scrollend',
+				(event) => {
+					if (event.target === element) this.#settle(true)
+				},
+				{
+					signal: this.#lifetime.signal,
+				},
+			)
+			this.#frame = realm.requestAnimationFrame(() => this.#settle(false))
+		} catch (error) {
+			attempt(() => this.destroy())
+			throw error
 		}
-		element.addEventListener(
-			'scrollend',
-			(event) => {
-				if (event.target === element) this.#settle(true)
-			},
-			{
-				signal: this.#lifetime.signal,
-			},
-		)
-		this.#frame = realm.requestAnimationFrame(() => this.#settle(false))
 	}
 
 	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
@@ -100,8 +107,9 @@ export class VeneerFollow implements VeneerFollowInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
-		;(this.#element.ownerDocument.defaultView ?? window).cancelAnimationFrame(this.#frame)
-		this.#unbind()
+		if (this.#frame !== undefined)
+			(this.#element.ownerDocument.defaultView ?? window).cancelAnimationFrame(this.#frame)
+		this.#unbind?.()
 		this.#hold.release()
 		this.#context.release(this)
 	}

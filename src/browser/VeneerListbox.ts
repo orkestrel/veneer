@@ -14,7 +14,7 @@ import {
 	isVisible,
 	projectEngineProperty,
 	restoreEngineProperties,
-	supportsListboxPopover,
+	hasListboxPopover,
 } from './helpers.js'
 import { isBrowserElement, isRealmElement, isRealmInputEvent, isRealmNode } from './validators.js'
 
@@ -31,7 +31,9 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#options: VeneerListboxOptions
 	#lifetime = new AbortController()
 	#projections: readonly EngineProjection[] = []
+	// Retains the admitted expansion of an in-flow list; DOM projections and platform focus do not record that decision.
 	#expanded = false
+	// Retains the engine's chosen option; DOM projections and platform focus do not record that identity after external writes.
 	#active: HTMLElement | undefined
 	#ranges: readonly Range[] = []
 	#output: HTMLOutputElement | undefined
@@ -50,7 +52,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 	 */
 	constructor(anatomy: VeneerListboxAnatomy, options: VeneerListboxOptions) {
 		this.#anatomy = anatomy
-		this.#options = options
+		this.#options = Object.freeze({ ...options })
 		try {
 			const { host, input, frame, listbox } = anatomy
 			const document = host.ownerDocument
@@ -102,7 +104,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 			this.#mutations.observe(listbox, { childList: true, subtree: true, characterData: true })
 			this.#mutations.observe(host, { attributes: true, attributeFilter: ['aria-busy'] })
 		} catch (error) {
-			this.destroy()
+			attempt(() => this.destroy())
 			throw error
 		}
 	}
@@ -416,7 +418,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 			return false
 		if (this.#expanded) return true
 		if (
-			supportsListboxPopover(this.#anatomy) &&
+			hasListboxPopover(this.#anatomy) &&
 			!frame.matches(':popover-open') &&
 			!attempt(() => frame.showPopover()).success
 		)
@@ -424,7 +426,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#expanded = true
 		this.#set(input, 'aria-expanded', 'true')
 		this.#set(host, ATTRIBUTE_NAMES.veneer.listbox.expanded, '')
-		if (supportsListboxPopover(this.#anatomy)) {
+		if (hasListboxPopover(this.#anatomy)) {
 			const realm = host.ownerDocument.defaultView ?? window
 			this.#observer = new realm.ResizeObserver(() => {
 				if (!isVisible(input)) this.collapse()
@@ -499,7 +501,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 
 	#dismiss(): void {
 		this.#cancel()
-		if (supportsListboxPopover(this.#anatomy)) this.collapse()
+		if (hasListboxPopover(this.#anatomy)) this.collapse()
 	}
 
 	#remote(): boolean {
@@ -560,7 +562,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 
 	#keyboard(event: KeyboardEvent): void {
 		if (this.destroyed || event.isComposing || event.ctrlKey || event.metaKey) return
-		const popup = supportsListboxPopover(this.#anatomy)
+		const popup = hasListboxPopover(this.#anatomy)
 		const active = this.#active
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			if (event.shiftKey) return

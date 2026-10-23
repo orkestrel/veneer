@@ -17,6 +17,7 @@ import type {
 	BootstrapOffcanvasInterface,
 	ComponentInterface,
 	PluginInput,
+	PluginInterface,
 	PluginInteraction,
 	ComponentContext,
 	FloatingPlacement,
@@ -29,7 +30,7 @@ import type { Pack, Showcase, ShowcaseOptions, Template, Theme } from '@app/brow
 import type { EngineDeparture } from './setup.js'
 import type { VeneerDragSlotInput, VeneerDragSlotResult } from '../src/browser/types.js'
 import { collectLeaves, createDepartureFamilies, matchesDepartureProof } from './setup.js'
-import { isObject } from '@orkestrel/contract'
+import { attempt, isObject } from '@orkestrel/contract'
 import {
 	createRecorder,
 	requireValue,
@@ -136,6 +137,68 @@ import {
 	resolveTargets,
 } from '../src/browser/index.js'
 import { CLASS_NAMES } from '../src/core/constants.js'
+
+/** Lists ordinary release and a release that throws after unregistering. */
+export const CONSTRUCTION_CLEANUP_CASES = Object.freeze([false, true])
+
+/**
+ * Exercises a real engine's failed construction and a fresh construction on the same host.
+ * @param element - Valid host whose authored markup is compared after the failure.
+ * @param plugin - The engine's real registry guard.
+ * @param construct - Real constructor; an error argument asks its hook getter to throw.
+ * @param throwing - If true, throws from release after unregistering; if false, releases normally.
+ * @returns Observable failure, release, restoration, and recovery results.
+ */
+export function exerciseConstructionRollback<T extends ComponentInterface>(
+	element: HTMLElement,
+	plugin: PluginInterface<T>,
+	construct: (context: ComponentContext<T>, failure?: Error) => T,
+	throwing: boolean,
+) {
+	const registry = new VeneerRegistry(element.ownerDocument)
+	const context = registry.context(plugin)
+	const owned = createRecorder<readonly [T]>()
+	const released = createRecorder<readonly [boolean]>()
+	const failure = new Error('Hook getter failed')
+	const cleanup = new Error('Release failed')
+	const markup = element.outerHTML
+	try {
+		const result = attempt(() =>
+			construct(
+				{
+					...context,
+					own: (component) => {
+						context.own(component)
+						owned.handler(component)
+					},
+					release: (component) => {
+						context.release(component)
+						released.handler(component.destroyed)
+						if (throwing) throw cleanup
+					},
+				},
+				failure,
+			),
+		)
+		const retained = registry.component(plugin, element)
+		const restored = element.outerHTML === markup
+		const recovered = attempt(() => construct(context))
+		if (recovered.success) recovered.value.destroy()
+		return Object.freeze({
+			original: !result.success && result.error === failure,
+			destroyed: Object.freeze(owned.calls.map(([component]) => component.destroyed)),
+			released: released.calls,
+			retained,
+			restored,
+			recovered: recovered.success,
+		})
+	} finally {
+		for (const [component] of owned.calls) {
+			attempt(() => component.destroy())
+			context.release(component)
+		}
+	}
+}
 
 /** Supplies DOM destinations for each sortable command. */
 export const DRAG_COMMAND_CASES = Object.freeze([

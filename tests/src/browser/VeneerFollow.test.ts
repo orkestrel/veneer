@@ -1,3 +1,5 @@
+import * as engines from '@src/browser'
+import * as lifecycle from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import { render, readAccessibilityNode } from '@orkestrel/test/browser'
 import * as entry from '@src/browser'
@@ -146,3 +148,36 @@ describe('following log', () => {
 		}
 	})
 })
+it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
+	'rolls back follow hook getters and preserves the original error: cleanup=%s',
+	(throwing) => {
+		const root = render('<div data-vn-follow><div data-vn-follow-end></div></div>')
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-follow]'))
+		try {
+			const result = lifecycle.exerciseConstructionRollback(
+				host,
+				engines.createVeneerFollowPlugin(),
+				(context, failure) =>
+					new engines.VeneerFollow(host, context, {
+						on: {
+							get follow() {
+								if (failure) throw failure
+								return () => undefined
+							},
+						},
+					}),
+				throwing,
+			)
+			expect(result).toEqual({
+				original: true,
+				destroyed: [true],
+				released: [[true]],
+				retained: undefined,
+				restored: true,
+				recovered: true,
+			})
+		} finally {
+			root.remove()
+		}
+	},
+)

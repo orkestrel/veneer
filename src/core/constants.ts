@@ -4608,10 +4608,10 @@ export const HIGHLIGHT_NAMES = /* @__PURE__ */ Object.freeze({
 })
 
 /**
- * Names every attribute the engines read or write, keyed by face, then engine noun, then one-word role.
+ * Names every `data-vn-*` and every `data-bs-*` a Veneer engine reads or writes, keyed by face, then engine noun, then one-word role.
  *
  * @remarks
- * The `veneer` group holds every `data-vn-*` attribute an engine reads or writes: a host marker, an anatomy marker, an author option, or a projected state. The `bootstrap` group holds the `data-bs-*` attributes Veneer adds beside Bootstrap's own configuration keys, which stay out. A leaf that two engines write under one meaning appears under each engine. Every group is frozen.
+ * The `veneer` group holds every `data-vn-*` attribute a Veneer engine reads or writes: a host marker, an anatomy marker, an author option, or a projected state. The `bootstrap` group holds every `data-bs-*` attribute a Veneer engine reads or writes. Bootstrap-family code keeps Bootstrap's wire literals. A leaf that two engines write under one meaning appears under each engine. Every group is frozen.
  *
  * @example
  * ```ts
@@ -4708,6 +4708,11 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		}),
 	}),
 	bootstrap: /* @__PURE__ */ Object.freeze({
+		toast: /* @__PURE__ */ Object.freeze({
+			autohide: 'data-bs-autohide' as const,
+			delay: 'data-bs-delay' as const,
+			dismiss: 'data-bs-dismiss' as const,
+		}),
 		tip: /* @__PURE__ */ Object.freeze({
 			persistent: 'data-bs-persistent' as const,
 		}),

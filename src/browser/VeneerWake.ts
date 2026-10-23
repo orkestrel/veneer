@@ -29,7 +29,7 @@ export class VeneerWake implements VeneerWakeInterface {
 		context: ComponentContext<VeneerWakeInterface>,
 		options: VeneerWakeOptions = {},
 	) {
-		const resolved = { ...VENEER_WAKE_DEFAULTS, ...options }
+		const resolved = Object.freeze({ ...VENEER_WAKE_DEFAULTS, ...options })
 		this.#element = element
 		this.#context = context
 		context.own(this)

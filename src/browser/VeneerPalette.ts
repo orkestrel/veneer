@@ -9,6 +9,7 @@ import type {
 	VeneerPaletteOptions,
 } from './types.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
+import { attempt } from '@orkestrel/contract'
 import {
 	BOOTSTRAP_MODAL_EVENTS,
 	VENEER_PALETTE_DEFAULTS,
@@ -25,7 +26,7 @@ import {
 	readListboxOption,
 	resolveCollaborator,
 	restoreEngineProperties,
-	supportsListboxPopover,
+	hasListboxPopover,
 } from './helpers.js'
 import {
 	isBrowserElement,
@@ -76,7 +77,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		element: HTMLElement,
 		context: ComponentContext<VeneerPaletteInterface>,
 		modals: ComponentContext<BootstrapModalInterface>,
-		options: VeneerPaletteOptions = VENEER_PALETTE_DEFAULTS,
+		options: VeneerPaletteOptions = {},
 	) {
 		if (!element.classList.contains(CLASS_NAMES.bootstrap.components.modal.base))
 			throw new VeneerError('PALETTE_MODAL', 'The palette host must be a .modal element')
@@ -86,12 +87,13 @@ export class VeneerPalette implements VeneerPaletteInterface {
 				`The palette host requires ${ATTRIBUTE_NAMES.veneer.palette.host}`,
 			)
 		const anatomy = readListboxAnatomy(element)
-		if (supportsListboxPopover(anatomy))
+		if (hasListboxPopover(anatomy))
 			throw new VeneerError(
 				'PALETTE_PRESENTATION',
 				'The palette list stays in flow without a popover',
 			)
-		const key = options.key?.toLowerCase()
+		const resolved = Object.freeze({ ...VENEER_PALETTE_DEFAULTS, ...options })
+		const key = resolved.key?.toLowerCase()
 		if (key !== undefined && !/^[\p{L}\p{N}]$/u.test(key))
 			throw new VeneerError('PALETTE_KEY', 'The palette key must be one letter or digit', { key })
 		const document = element.ownerDocument
@@ -124,7 +126,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			const { input } = anatomy
 			const realm = document.defaultView ?? window
 			const settings = { signal: this.#lifetime.signal }
-			this.#unbind = bindEventMap(element, VENEER_PALETTE_EVENTS, options.on)
+			this.#unbind = bindEventMap(element, VENEER_PALETTE_EVENTS, resolved.on)
 			element.addEventListener(
 				BOOTSTRAP_MODAL_EVENTS.show,
 				(event) => this.#prepare(event),
@@ -166,7 +168,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 				document.addEventListener('keydown', (event) => this.#shortcut(event), settings)
 			this.#listbox = new VeneerListbox(anatomy, {
 				automatic: true,
-				...(options.describe ? { describe: options.describe } : {}),
+				...(resolved.describe ? { describe: resolved.describe } : {}),
 				select: (option, by) => {
 					this.#commit(option, by)
 				},
@@ -182,7 +184,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 				)
 			}
 		} catch (error) {
-			this.destroy()
+			attempt(() => this.destroy())
 			throw error
 		}
 	}

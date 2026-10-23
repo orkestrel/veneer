@@ -1,4 +1,6 @@
 import type { VeneerIntakeEventMap, VeneerIntakeInterface } from '@src/browser'
+import * as engines from '@src/browser'
+import * as lifecycle from '../../setupBrowser.js'
 import { createRecorder, requireValue } from '@orkestrel/test'
 import { createDragEvent } from '@orkestrel/test/browser'
 import {
@@ -380,3 +382,36 @@ describe('Intake', () => {
 		}
 	})
 })
+it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
+	'rolls back intake hook getters and preserves the original error: cleanup=%s',
+	(throwing) => {
+		const fixture = lifecycle.renderIntakeFixture()
+		const host = fixture.host
+		try {
+			const result = lifecycle.exerciseConstructionRollback(
+				host,
+				engines.createVeneerIntakePlugin(),
+				(context, failure) =>
+					new engines.VeneerIntake(host, fixture.input, context, {
+						on: {
+							get intake() {
+								if (failure) throw failure
+								return () => undefined
+							},
+						},
+					}),
+				throwing,
+			)
+			expect(result).toEqual({
+				original: true,
+				destroyed: [true],
+				released: [[true]],
+				retained: undefined,
+				restored: true,
+				recovered: true,
+			})
+		} finally {
+			fixture.host.remove()
+		}
+	},
+)

@@ -1,12 +1,22 @@
 import { requireValue } from '@orkestrel/test'
 import { CLASS_NAMES } from '@src/core'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import { collectLeaves, isEngineRecord, joinKeys } from '../../setup.js'
 import engine from '../../fixtures/bootstrap/engine.json?raw'
 import carousel from 'bootstrap/js/src/carousel.js?raw'
 import * as entry from '@src/browser'
 
 describe('src browser entry', () => {
+	it('exports collaborator ownership and construction deferral types', () => {
+		expectTypeOf<entry.VeneerCollaborator<entry.ComponentInterface>>().toEqualTypeOf<{
+			readonly component: entry.ComponentInterface
+			readonly owned: boolean
+		}>()
+		expectTypeOf<entry.PluginInput<entry.ComponentInterface>['defer']>().toEqualTypeOf<
+			((error: unknown) => boolean) | undefined
+		>()
+		expectTypeOf(entry.hasButtonText).parameters.toEqualTypeOf<[button: Element]>()
+	})
 	it('keeps additional engine behavior outside Bootstrap implementations and composition', () => {
 		const sources = import.meta.glob<string>('../../../src/browser/bootstrap/*.ts', {
 			query: '?raw',
@@ -89,7 +99,7 @@ describe('src browser entry', () => {
 			render: 'render.vn.table',
 			error: 'error.vn.table',
 		})
-		expect(entry.VENEER_FORM_DEFAULTS).toEqual({})
+		expect(entry.VENEER_FORM_DEFAULTS).toEqual({ guard: true })
 		expect(entry.VENEER_TABLE_DEFAULTS).toEqual({})
 		for (const value of [
 			entry.VENEER_FORM_EVENTS,
@@ -136,7 +146,7 @@ describe('src browser entry', () => {
 				'computeMatch',
 				'readListboxOption',
 				'readListboxAnatomy',
-				'supportsListboxPopover',
+				'hasListboxPopover',
 				'describeListboxCount',
 				'VENEER_INTAKE_EVENTS',
 				'VENEER_INTAKE_MIME',
@@ -274,6 +284,7 @@ describe('src browser entry', () => {
 				'BOOTSTRAP_TOAST_EVENTS',
 				'VENEER_TOASTER_EVENTS',
 				'VeneerToaster',
+				'VENEER_TOASTER_DEFAULTS',
 				'createVeneerToaster',
 				'createVeneerToasterPlugin',
 				'describeToasterCount',

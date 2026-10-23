@@ -10,6 +10,7 @@ import type {
 	BootstrapTabEventMap,
 	BootstrapToastEventMap,
 	VeneerToasterEventMap,
+	VeneerToasterOptions,
 	BootstrapTooltipEventMap,
 	BootstrapTipProfile,
 	FloatingPlacement,
@@ -199,6 +200,10 @@ export const BOOTSTRAP_TOAST_DEFAULTS = Object.freeze({
 	delay: 5000,
 })
 
+/** Supplies toast stack capacity and ordinary duration defaults. */
+export const VENEER_TOASTER_DEFAULTS: Required<Pick<VeneerToasterOptions, 'limit' | 'delay'>> =
+	Object.freeze({ limit: 3, delay: 5000 })
+
 /** Maps stack hooks to their wire events. */
 export const VENEER_TOASTER_EVENTS: Readonly<Record<keyof VeneerToasterEventMap, string>> =
 	Object.freeze({
@@ -380,10 +385,11 @@ export const VENEER_COPIER_EVENTS: Readonly<Record<keyof VeneerCopierEventMap, s
 	})
 
 /** Supplies copy options with no initial hooks. */
-export const VENEER_COPIER_DEFAULTS: VeneerCopierOptions = Object.freeze({})
+export const VENEER_COPIER_DEFAULTS: VeneerCopierOptions &
+	Required<Pick<VeneerCopierOptions, 'duration'>> = Object.freeze({ duration: 2000 })
 
 /** Sets how long a copy button shows its success label and paint, in milliseconds. */
-export const VENEER_COPIER_DURATION = 2000
+export const VENEER_COPIER_DURATION = VENEER_COPIER_DEFAULTS.duration
 
 /** Maps confirmation hooks to their wire events. */
 export const VENEER_CONFIRM_EVENTS: Readonly<Record<keyof VeneerConfirmEventMap, string>> =
@@ -393,10 +399,11 @@ export const VENEER_CONFIRM_EVENTS: Readonly<Record<keyof VeneerConfirmEventMap,
 	})
 
 /** Supplies confirmation options with no initial hooks. */
-export const VENEER_CONFIRM_DEFAULTS: VeneerConfirmOptions = Object.freeze({})
+export const VENEER_CONFIRM_DEFAULTS: VeneerConfirmOptions &
+	Required<Pick<VeneerConfirmOptions, 'duration'>> = Object.freeze({ duration: 5000 })
 
 /** Sets how long an armed button waits for its second press, in milliseconds. */
-export const VENEER_CONFIRM_DURATION = 5000
+export const VENEER_CONFIRM_DURATION = VENEER_CONFIRM_DEFAULTS.duration
 
 /**
  * Draws the armed button's warning glyph, Bootstrap Icons 1.13.2 `exclamation-triangle-fill`, on a 16 by 16 view box.
@@ -456,7 +463,7 @@ export const VENEER_FORM_EVENTS: Readonly<Record<keyof VeneerFormEventMap, strin
 )
 
 /** Supplies unsaved-changes options with no initial hooks. */
-export const VENEER_FORM_DEFAULTS: VeneerFormOptions = Object.freeze({})
+export const VENEER_FORM_DEFAULTS: VeneerFormOptions = Object.freeze({ guard: true })
 
 /** Maps native table hooks to their wire events. */
 export const VENEER_TABLE_EVENTS: Readonly<Record<keyof VeneerTableEventMap, string>> =

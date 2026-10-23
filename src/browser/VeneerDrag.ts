@@ -51,9 +51,9 @@ export class VeneerDrag implements VeneerDragInterface {
 	#finishing = false
 	#revision = 0
 	#lifetime = new AbortController()
-	#unbind: () => void
+	#unbind: (() => void) | undefined
 	#output: HTMLOutputElement
-	#observer: MutationObserver
+	#observer: MutationObserver | undefined
 	#announced: readonly Element[] | undefined
 	#item: HTMLElement | undefined
 	#indicator: Element | undefined
@@ -84,16 +84,21 @@ export class VeneerDrag implements VeneerDragInterface {
 		this.#selection = resolved.selection
 		this.#describe = resolved.describe ?? describeDragMove
 		const label = this.#describe()
-		context.own(this)
-		this.#unbind = bindEventMap(element, VENEER_DRAG_EVENTS, resolved.on)
 		this.#output = element.ownerDocument.createElement('output')
-		this.#output.setAttribute('aria-live', 'polite')
-		this.#output.setAttribute('aria-atomic', 'true')
-		this.#output.setAttribute('aria-label', label)
-		element.after(this.#output)
-		const realm = element.ownerDocument.defaultView ?? window
-		this.#observer = new realm.MutationObserver(() => this.#expire())
-		this.#observer.observe(element, { childList: true })
+		context.own(this)
+		try {
+			this.#unbind = bindEventMap(element, VENEER_DRAG_EVENTS, resolved.on)
+			this.#output.setAttribute('aria-live', 'polite')
+			this.#output.setAttribute('aria-atomic', 'true')
+			this.#output.setAttribute('aria-label', label)
+			element.after(this.#output)
+			const realm = element.ownerDocument.defaultView ?? window
+			this.#observer = new realm.MutationObserver(() => this.#expire())
+			this.#observer.observe(element, { childList: true })
+		} catch (error) {
+			attempt(() => this.destroy())
+			throw error
+		}
 	}
 
 	/** Returns the sortable-list host. */
@@ -159,11 +164,11 @@ export class VeneerDrag implements VeneerDragInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
-		this.#observer.disconnect()
+		this.#observer?.disconnect()
 		window.clearTimeout(this.#announcement)
 		this.end()
 		this.#output.remove()
-		this.#unbind()
+		this.#unbind?.()
 		// A plain context owns no peer, so the controller that constructed one ends it; a scope that
 		// owns the same peer may already have.
 		for (const peer of this.#peers) if (!peer.destroyed) peer.destroy()

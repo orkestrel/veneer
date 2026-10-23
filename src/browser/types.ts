@@ -500,7 +500,9 @@ export interface BootstrapTooltipEventMap {
  * Describes the members every component shares: its host element and its teardown.
  *
  * @remarks
- * `destroy` aborts pending work, removes the listeners, timers, and observers the component owns, releases its registry entry, and restores the writes it owns. It dispatches no event, and a repeated call does nothing. After `destroy`, getters stay readable and mutating methods do nothing.
+ * A Veneer engine's construction validates the declared anatomy before writes, resolves a frozen options record, and registers ownership before listeners or writes. A later failure tears down partial resources and rethrows the original error even when cleanup throws. Construction dispatches nothing except Form and Table's first render and Time's first relative-text notification.
+ * A Veneer getter derives from the DOM or platform when either holds the state. A stored field records only a fact neither holds, with a comment naming that fact; collaborator getters expose interface-typed fields. A Bootstrap family keeps Bootstrap 5.3.8's construction, fields, markup, events, and dispose behavior; its hook binding has no construction rollback.
+ * `destroy` returns when destroyed, aborts pending work, removes owned listeners, timers, and observers, restores owned writes, and releases registry ownership last. Reached state remains, including Time's rendered text. Teardown dispatches no event. After `destroy`, getters stay readable and mutating methods do nothing.
  *
  * @example
  * ```ts
@@ -2179,7 +2181,7 @@ export interface PluginRouteInput<T extends ComponentInterface> {
 	/**
 	 * If `true`, skips a disabled trigger after prevention; if `false`, serves it. Default: false.
 	 * @remarks
-	 * `restricted: true` mirrors Bootstrap's disabled-trigger gate on a Bootstrap route and marks every Veneer command-button route. It leaves the Modal and Offcanvas toggles' self-exclusion as Bootstrap has it: the Modal toggle hides an open modal even when that modal is its target, and the Offcanvas toggle hides only another open panel.
+	 * A route bound through `buildPlugin` with `restricted: true` refuses a disabled trigger. The Autocomplete plugin's appended clear route applies the same gate through `isDisabled(trigger, true)`. The Modal and Offcanvas toggles keep Bootstrap's self-exclusion: the Modal toggle hides an open modal even when that modal is its target, and the Offcanvas toggle hides only another open panel.
 	 */
 	readonly restricted?: boolean
 	/**
@@ -2696,7 +2698,7 @@ export interface VeneerCopierEventMap {
  * other than `button`, such as a palette option, keeps its label and paint.
  */
 export interface VeneerCopierOptions {
-	/** Describes success or a platform failure; the success wording also labels the button. Default: English wording derived from the error name. */
+	/** Describes success or a platform failure; the success wording also labels the button. Default: `describeCopyResult`. */
 	readonly describe?: (error: DOMException | undefined) => string
 	/** Keeps the success label, the success paint, and data-vn-copied on the button for this duration in milliseconds. Default: 2000; zero or a value that is not finite turns the feedback off. */
 	readonly duration?: number
@@ -2922,7 +2924,7 @@ export type VeneerDragCommitHandler = (proposal: VeneerDragProposal) => boolean
  * and one `end`; destruction during the step suppresses `end`.
  */
 export interface VeneerDragOptions {
-	/** Supplies the output name and move sentences. Default: English sort status. */
+	/** Supplies the output name and move sentences. Default: `describeDragMove`. */
 	readonly describe?: VeneerDragDescribeHandler
 	/** Resolves source selection at session preparation. Default: the anchor alone. */
 	readonly selection?: VeneerDragSelectionHandler
@@ -2984,7 +2986,7 @@ export interface VeneerToasterOptions {
 	readonly delay?: number
 	/** If true, holds admission and timers under aria-modal; if false, leaves the queue running. Default: data-vn-overlay presence. */
 	readonly overlay?: boolean
-	/** Describes the waiting count. Default: English count text, empty at zero. */
+	/** Describes the waiting count. Default: `describeToasterCount`. */
 	readonly describe?: (count: number) => string
 	/** Supplies admission and release hooks. */
 	readonly on?: ComponentHooks<VeneerToasterEventMap>
@@ -3432,7 +3434,7 @@ export interface EngineProjection {
  * Carries the validated parts of one input-driven listbox.
  *
  * @remarks
- * `readListboxAnatomy` is the shared anatomy contract. The frame is the listbox's closest `[popover]` ancestor-or-self inside the host, which must be `popover="manual"`, compared case-insensitively; without one the frame is the listbox's parent, an in-flow list. Each composing engine adds its presentation requirement through `supportsListboxPopover`.
+ * `readListboxAnatomy` is the shared anatomy contract. The frame is the listbox's closest `[popover]` ancestor-or-self inside the host, which must be `popover="manual"`, compared case-insensitively; without one the frame is the listbox's parent, an in-flow list. Each composing engine adds its presentation requirement through `hasListboxPopover`.
  *
  * @example
  * ```ts

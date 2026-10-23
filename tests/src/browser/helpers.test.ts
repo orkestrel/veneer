@@ -127,7 +127,7 @@ import {
 	computeMatch,
 	readListboxOption,
 	readListboxAnatomy,
-	supportsListboxPopover,
+	hasListboxPopover,
 	describeListboxCount,
 } from '@src/browser'
 import { describe, expect, expectTypeOf, it } from 'vitest'
@@ -843,6 +843,49 @@ describe('plugin binding helpers', () => {
 			])
 		} finally {
 			registry.component(plugin, host)?.destroy()
+			root.remove()
+		}
+	})
+	it('defers a real engine failure after ownership and reconstructs on the next route', () => {
+		const root = render('<button data-deferred type="button">Remove parcel</button>')
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('button'))
+		const failure = new Error('Confirmation hooks are not ready')
+		const attempts = createRecorder<readonly []>()
+		const errors = createRecorder<readonly [unknown]>()
+		const plugin = buildPlugin({
+			name: 'confirm',
+			is: browser.createVeneerConfirmPlugin().is,
+			create: (element, context) => {
+				attempts.handler()
+				return new browser.VeneerConfirm(element, context, {
+					on: {
+						get arm() {
+							if (attempts.count === 1) throw failure
+							return () => undefined
+						},
+					},
+				})
+			},
+			defer: (error) => error === failure,
+			boot: { selector: '[data-deferred]' },
+			routes: [{ event: 'click', selector: '[data-deferred]', execute: () => undefined }],
+		})
+		const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
+		const scope = createVeneer(root, { plugins: [plugin] })
+		const registry = new VeneerRegistry(document)
+		try {
+			expect(attempts.count).toBe(1)
+			expect(registry.component(plugin, host)).toBeUndefined()
+			expect(errors.count).toBe(0)
+			host.click()
+			expect(attempts.count).toBe(2)
+			expect(registry.component(plugin, host)?.destroyed).toBe(false)
+			expect(errors.count).toBe(0)
+		} finally {
+			attempt(() => scope.destroy())
+			registry.component(plugin, host)?.destroy()
+			stop()
 			root.remove()
 		}
 	})
@@ -3309,8 +3352,8 @@ describe('listbox leaves', () => {
 		const inflow = renderListboxFixture({ popup: false })
 		try {
 			popup.frame.setAttribute('popover', 'MANUAL')
-			expect(supportsListboxPopover(readListboxAnatomy(popup.host))).toBe(true)
-			expect(supportsListboxPopover(readListboxAnatomy(inflow.host))).toBe(false)
+			expect(hasListboxPopover(readListboxAnatomy(popup.host))).toBe(true)
+			expect(hasListboxPopover(readListboxAnatomy(inflow.host))).toBe(false)
 		} finally {
 			popup.root.remove()
 			inflow.root.remove()
@@ -3361,6 +3404,114 @@ describe('immutable DOM walks', () => {
 		).toBe(first)
 		expect(browser.findSibling(null, 'nextElementSibling', () => true)).toBeUndefined()
 		expect(browser.findSibling(first, 'nextElementSibling', () => false)).toBeUndefined()
+	})
+	it('findSibling completes a 20000-sibling search in either direction like a short chain', () => {
+		const root = build('div')
+		const siblings = Array.from({ length: 20000 }, () => build('span'))
+		root.append(...siblings)
+		const first = requireValue(siblings[0])
+		const last = requireValue(siblings.at(-1))
+		first.textContent = 'First'
+		last.textContent = 'Last'
+		const short = render('<span>First</span><span></span><span>Last</span>')
+		short.remove()
+		expect(browser.findSibling(first, 'nextElementSibling', (element) => element === last)).toBe(
+			last,
+		)
+		expect(
+			browser.findSibling(first, 'nextElementSibling', (element) => element.textContent === 'Last')
+				?.textContent,
+		).toBe(
+			browser.findSibling(
+				short.firstElementChild,
+				'nextElementSibling',
+				(element) => element.textContent === 'Last',
+			)?.textContent,
+		)
+		expect(
+			browser.findSibling(last, 'previousElementSibling', (element) => element === first),
+		).toBe(first)
+		expect(
+			browser.findSibling(
+				last,
+				'previousElementSibling',
+				(element) => element.textContent === 'First',
+			)?.textContent,
+		).toBe(
+			browser.findSibling(
+				short.lastElementChild,
+				'previousElementSibling',
+				(element) => element.textContent === 'First',
+			)?.textContent,
+		)
+	})
+	it('findSibling tests a parentless start exactly once', () => {
+		const element = build('button')
+		const inspected = createRecorder<readonly [Element]>()
+		expect(
+			browser.findSibling(element, 'nextElementSibling', (candidate) => {
+				inspected.handler(candidate)
+				return true
+			}),
+		).toBe(element)
+		expect(inspected.calls).toEqual([[element]])
+		inspected.clear()
+		expect(
+			browser.findSibling(element, 'previousElementSibling', (candidate) => {
+				inspected.handler(candidate)
+				return false
+			}),
+		).toBeUndefined()
+		expect(inspected.calls).toEqual([[element]])
+	})
+	it('findSibling keeps fragment candidates nearest-first and stops after a match', () => {
+		const root = document.createDocumentFragment()
+		const first = build('span')
+		const middle = build('span')
+		const last = build('span')
+		root.append(first, middle, last)
+		const inspected = createRecorder<readonly [Element]>()
+		expect(
+			browser.findSibling(first, 'nextElementSibling', (candidate) => {
+				inspected.handler(candidate)
+				return candidate === middle
+			}),
+		).toBe(middle)
+		expect(inspected.calls).toEqual([[first], [middle]])
+		inspected.clear()
+		expect(
+			browser.findSibling(last, 'previousElementSibling', (candidate) => {
+				inspected.handler(candidate)
+				return candidate === middle
+			}),
+		).toBe(middle)
+		expect(inspected.calls).toEqual([[last], [middle]])
+	})
+	it('findSibling stops when a rejected live candidate removes itself', () => {
+		const root = document.createDocumentFragment()
+		const first = build('span')
+		const middle = build('span')
+		const last = build('span')
+		root.append(first, middle, last)
+		const inspected = createRecorder<readonly [Element]>()
+		expect(
+			browser.findSibling(first, 'nextElementSibling', (candidate) => {
+				inspected.handler(candidate)
+				if (candidate === middle) candidate.remove()
+				return candidate === last
+			}),
+		).toBeUndefined()
+		expect(inspected.calls).toEqual([[first], [middle]])
+		root.insertBefore(middle, last)
+		inspected.clear()
+		expect(
+			browser.findSibling(last, 'previousElementSibling', (candidate) => {
+				inspected.handler(candidate)
+				if (candidate === middle) candidate.remove()
+				return candidate === first
+			}),
+		).toBeUndefined()
+		expect(inspected.calls).toEqual([[last], [middle]])
 	})
 	it('rejects transition listener setup failures through the returned Promise', async () => {
 		const signal = new AbortController().signal
@@ -3433,6 +3584,79 @@ describe('immutable DOM walks', () => {
 		expect(browser.collectAncestors(button, button)).toEqual([])
 		expect(browser.collectAncestors(null)).toEqual([])
 		expect(browser.collectAncestors(button)).toEqual([button, nav, section, root])
+	})
+	it('DOM walks ignore own overrides of sibling and parent element properties', () => {
+		const root = build('div')
+		const first = build('span')
+		const last = build('span')
+		root.append(first, last)
+		Object.defineProperties(first, {
+			nextElementSibling: {
+				get() {
+					throw new TypeError('own nextElementSibling')
+				},
+			},
+			parentElement: {
+				get() {
+					throw new TypeError('own parentElement')
+				},
+			},
+		})
+		Object.defineProperty(last, 'previousElementSibling', {
+			get() {
+				throw new TypeError('own previousElementSibling')
+			},
+		})
+		expect(browser.findSibling(first, 'nextElementSibling', (element) => element === last)).toBe(
+			last,
+		)
+		expect(
+			browser.findSibling(last, 'previousElementSibling', (element) => element === first),
+		).toBe(first)
+		expect(browser.collectAncestors(first)).toEqual([first, root])
+	})
+	it('collectAncestors includes native SVG ancestors between HTML elements', () => {
+		const root = build('div')
+		const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+		const frame = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject')
+		const element = build('div')
+		root.append(svg)
+		svg.append(frame)
+		frame.append(element)
+		expect(browser.collectAncestors(element)).toEqual([element, frame, svg, root])
+		expect(browser.collectAncestors(element, root)).toEqual([element, frame, svg])
+	})
+	it('collectAncestors completes a 20000-deep chain with the same order as a short chain', () => {
+		const ancestors = Array.from({ length: 20000 }, () => build('div'))
+		for (const [index, element] of ancestors.entries()) ancestors[index - 1]?.append(element)
+		const first = requireValue(ancestors[0])
+		const last = requireValue(ancestors.at(-1))
+		const short = render('<section><nav><button></button></nav></section>')
+		short.remove()
+		const button = requireValue(short.querySelector('button'))
+		const nav = requireValue(short.querySelector('nav'))
+		const section = requireValue(short.querySelector('section'))
+		expect(browser.collectAncestors(button, short)).toEqual([button, nav, section])
+		expect(browser.collectAncestors(last)).toEqual(ancestors.toReversed())
+		expect(browser.collectAncestors(last, first)).toEqual(ancestors.slice(1).toReversed())
+		expect(browser.collectAncestors(last, last)).toEqual([])
+	})
+	it('hasButtonText owns its cursor regardless of an outside walker', () => {
+		const root = render(
+			'<p>Outside text</p><button id="icon"><span></span></button><button id="label">Copy</button>',
+		)
+		try {
+			const icon = requireValue(root.querySelector('#icon'))
+			const label = requireValue(root.querySelector('#label'))
+			const outside = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+			const exhausted = document.createTreeWalker(label, NodeFilter.SHOW_TEXT)
+			expect(exhausted.nextNode()?.textContent).toBe('Copy')
+			expect(exhausted.nextNode()).toBeNull()
+			expect(Reflect.apply(browser.hasButtonText, undefined, [icon, outside])).toBe(false)
+			expect(Reflect.apply(browser.hasButtonText, undefined, [label, exhausted])).toBe(true)
+		} finally {
+			root.remove()
+		}
 	})
 	it('hasButtonText skips hidden and blank text and checks connected rendering', () => {
 		const root = render(

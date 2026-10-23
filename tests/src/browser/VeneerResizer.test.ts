@@ -1,5 +1,7 @@
 import type { ProtocolPoint } from '@orkestrel/test/browser'
 import type { VeneerResizerEventMap, VeneerResizerOptions } from '@src/browser'
+import * as engines from '@src/browser'
+import * as lifecycle from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	readAccessibilityNode,
@@ -704,3 +706,36 @@ describe('Resizer', () => {
 		).toBeUndefined()
 	})
 })
+it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
+	'rolls back resizer hook getters and preserves the original error: cleanup=%s',
+	(throwing) => {
+		const fixture = lifecycle.renderResizerFixture()
+		const host = fixture.table
+		try {
+			const result = lifecycle.exerciseConstructionRollback(
+				host,
+				engines.createVeneerResizerPlugin(),
+				(context, failure) =>
+					new engines.VeneerResizer(host, context, {
+						on: {
+							get start() {
+								if (failure) throw failure
+								return () => undefined
+							},
+						},
+					}),
+				throwing,
+			)
+			expect(result).toEqual({
+				original: true,
+				destroyed: [true],
+				released: [[true]],
+				retained: undefined,
+				restored: true,
+				recovered: true,
+			})
+		} finally {
+			fixture.host.remove()
+		}
+	},
+)

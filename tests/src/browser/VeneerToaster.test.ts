@@ -1,4 +1,6 @@
 import type { VeneerRegistryInterface } from '@src/browser'
+import * as engines from '@src/browser'
+import * as lifecycle from '../../setupBrowser.js'
 import {
 	createVeneerToaster,
 	createVeneerToasterPlugin,
@@ -527,3 +529,39 @@ it('inherits reduced motion while releasing a template clone after its real tran
 		await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
 	}
 })
+it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
+	'rolls back toaster hook getters and preserves the original error: cleanup=%s',
+	(throwing) => {
+		const root = render('<div data-vn-toaster></div>')
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const toasts = new engines.VeneerRegistry(document).context(
+			engines.createBootstrapToastPlugin(),
+		)
+		try {
+			const result = lifecycle.exerciseConstructionRollback(
+				host,
+				engines.createVeneerToasterPlugin(),
+				(context, failure) =>
+					new engines.VeneerToaster(host, context, toasts, {
+						on: {
+							get admit() {
+								if (failure) throw failure
+								return () => undefined
+							},
+						},
+					}),
+				throwing,
+			)
+			expect(result).toEqual({
+				original: true,
+				destroyed: [true],
+				released: [[true]],
+				retained: undefined,
+				restored: true,
+				recovered: true,
+			})
+		} finally {
+			root.remove()
+		}
+	},
+)

@@ -1,4 +1,5 @@
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
+import { attempt } from '@orkestrel/contract'
 import styles from '../../../dist/src/styles/index.css?raw'
 import type { VeneerListboxSelection } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
@@ -713,4 +714,36 @@ describe('Listbox', () => {
 			fixture.root.remove()
 		}
 	})
+})
+
+it('preserves a listbox construction error when partial cleanup also throws', () => {
+	const fixture = renderListboxFixture()
+	const anatomy = readListboxAnatomy(fixture.host)
+	const reads = createRecorder<readonly []>()
+	const failure = new Error('Anatomy read failed')
+	const cleanup = new Error('Anatomy cleanup failed')
+	try {
+		const result = attempt(
+			() =>
+				new VeneerListbox(
+					{
+						...anatomy,
+						get frame(): never {
+							reads.handler()
+							throw reads.count === 1 ? failure : cleanup
+						},
+					},
+					{ select: () => undefined },
+				),
+		)
+		expect(result.success).toBe(false)
+		if (result.success) throw new Error('Expected anatomy refusal')
+		expect(result.error).toBe(failure)
+		expect(reads.count).toBe(2)
+		expect(fixture.root.querySelector('output')).toBeNull()
+		const fresh = new VeneerListbox(anatomy, { select: () => undefined })
+		fresh.destroy()
+	} finally {
+		fixture.root.remove()
+	}
 })
