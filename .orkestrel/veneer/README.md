@@ -40,7 +40,7 @@ Before an edit, read in this order:
 
 ## Ids
 
-- A chunk is `S2` to `S20`. The engine foundation round of 2026-10-22 precedes S2; its units are `U1` to `U14`, and `plan.md` § Sequence owns those ids.
+- A chunk is `S2` to `S20`. The engine foundation round precedes S2; commit `4ce8c38` carries its closing evidence, and `ledger.md` § Dispatches owns its unit ids and records their routing.
 - A tenet is its letter and number: W (work), R (repository), B (Bootstrap), P (paint), E (engines), H (showcase), V (verification), D (documentation).
 - A consistency rule is its one-word name in backticks: the `upstream` rule.
 - A gap is `gap 12`; a split keeps the number with a letter: `gap 37b`.

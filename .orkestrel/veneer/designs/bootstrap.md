@@ -115,7 +115,7 @@ Same-kind seams, where a Bootstrap engine composes a peer or a support object:
 
 ## Units
 
-Gap 76 and gap 77 add a Veneer engine, so each owns the files the `engine` rule names, plus the sections its row names, and the `guides/veneer.md` § Engine departures rows for each stock behavior the extension changes. Gap 45 and gap 51 change an existing Bootstrap engine, so each owns the sections its row names, and the `export`, `prose`, and `departure` rules name their type and guide records. W11 puts the foundation first: the engine foundation round in `.orkestrel/veneer/plan.md` § Sequence carries the remaining foundation units, and gaps 76 and 77 build after that round's composition unit.
+Gap 76 and gap 77 add a Veneer engine, so each owns the files the `engine` rule names, plus the sections its row names, and the `guides/veneer.md` § Engine departures rows for each stock behavior the extension changes. Gap 45 and gap 51 change an existing Bootstrap engine, so each owns the sections its row names, and the `export`, `prose`, and `departure` rules name their type and guide records. W11 puts the foundation first: gaps 76 and 77 build on the engine foundation composition contract in commit `4ce8c38`.
 
 | Unit | Sitting | Owned sections |
 | --- | --- | --- |

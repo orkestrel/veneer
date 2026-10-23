@@ -62,6 +62,7 @@ The following table lists every collaborator getter, its owner class, and its ty
 | `VeneerAutocomplete` | `choices`   | `VeneerListboxInterface \| undefined`                  |
 | `VeneerCombobox`     | `choices`   | `VeneerListboxInterface \| undefined`                  |
 | `VeneerPalette`      | `choices`   | `VeneerListboxInterface \| undefined`                  |
+| `VeneerPalette`      | `modal`     | `BootstrapModalInterface`                              |
 | `VeneerTagger`       | `choices`   | `VeneerListboxInterface \| undefined`                  |
 | `VeneerFollow`       | `hold`      | `VeneerHoldInterface`                                  |
 | `VeneerConfirm`      | `hold`      | `VeneerHoldInterface \| undefined`                     |
@@ -79,7 +80,7 @@ These lifetime facts hold for the getters:
 - The `position` getter of `BootstrapDropdown` reads `undefined` before dynamic placement is constructed and when placement is skipped. The `position` getters of `BootstrapDropdown` and `BootstrapTip`, the `hold` getter of `VeneerConfirm`, and the `choices` getters of `VeneerAutocomplete`, `VeneerCombobox`, `VeneerPalette`, and `VeneerTagger` read `undefined` after cleanup. The tip profile interfaces inherit the `position` getter from `BootstrapTipInterface`.
 - Each `hold` getter other than the one on `VeneerConfirm` returns the Hold that its parent constructs eagerly and keeps through release and destruction. The `hold` getter of `BootstrapSwipe` returns it even when touch binding is unsupported.
 - The `hold` getter of `VeneerToaster` returns the stack-level Hold, separate from each entry's Hold. The `toasts` and `holds` getters cover queued and admitted entries and exclude unrelated registry incumbents. They return no `VeneerToasterEntry` record and no timing or admission state.
-- The `collapses` getter of `VeneerTable` resolves each tracked panel through its Collapse context and includes only present instances, borrowed and created alike. It never constructs while reading, and teardown destroys only the controllers the table created.
+- The `collapses` getter of `VeneerTable` returns the live controller retained for each panel's tracking lifetime, borrowed and created alike. It excludes destroyed controllers and never follows an owner's replacement during that lifetime. It never constructs while reading, and teardown destroys only the controllers the table created.
 - The `alerts` and `buttons` getters of `VeneerCopier` keep output and button keys with their Hold values, and the timer map stays private.
 - The `toasts`, `holds`, `collapses`, `alerts`, and `buttons` getters read an empty map when nothing is managed and after teardown.
 
