@@ -15,6 +15,7 @@ import {
 	bindEventMap,
 	describeTagsNotice,
 	emitEngineEvent,
+	executeCleanup,
 	projectEngineProperty,
 	readListboxAnatomy,
 	readListboxOption,
@@ -386,22 +387,36 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	/** Releases listeners, generated chips, status, and projections while retaining committed values. */
 	destroy(): void {
 		if (this.destroyed) return
-		this.#lifetime.abort()
-		this.#observer?.disconnect()
-		if (this.#deletion !== undefined) clearTimeout(this.#deletion)
-		this.#silence()
-		this.#listbox?.destroy()
-		this.#listbox = undefined
-		for (const chip of this.#chips.values()) chip.remove()
-		this.#chips.clear()
-		this.#created.clear()
-		this.#output?.remove()
-		this.#output = undefined
-		restoreEngineProperties(this.#projections)
-		if (this.#classed !== undefined && !this.#classed && this.#control.getAttribute('class') === '')
-			this.#control.removeAttribute('class')
-		this.#unbind?.()
-		this.#context.release(this)
+		executeCleanup([
+			() => this.#lifetime.abort(),
+			() => this.#observer?.disconnect(),
+			() => {
+				if (this.#deletion !== undefined) clearTimeout(this.#deletion)
+			},
+			() => this.#silence(),
+			() => this.#listbox?.destroy(),
+			() => {
+				this.#listbox = undefined
+			},
+			...Array.from(this.#chips.values(), (chip) => () => chip.remove()),
+			() => this.#chips.clear(),
+			() => this.#created.clear(),
+			() => this.#output?.remove(),
+			() => {
+				this.#output = undefined
+			},
+			() => restoreEngineProperties(this.#projections),
+			() => {
+				if (
+					this.#classed !== undefined &&
+					!this.#classed &&
+					this.#control.getAttribute('class') === ''
+				)
+					this.#control.removeAttribute('class')
+			},
+			() => this.#unbind?.(),
+			() => this.#context.release(this),
+		])
 	}
 
 	#available(): boolean {

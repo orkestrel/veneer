@@ -28,6 +28,32 @@ it('exposes the follow hold used by parent cleanup', () => {
 })
 
 describe('following log', () => {
+	it('retains committed following state after an external marker removal without another arrival', async () => {
+		const root = render(
+			'<div data-vn-follow style="height:100px;overflow:auto"><p>Short</p><div data-vn-follow-end></div></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-follow]'))
+		const notices = createRecorder<readonly [Event]>()
+		const follow = entry.createVeneerFollow(host, {
+			on: { follow: notices.handler, leave: notices.handler },
+		})
+		try {
+			await waitForCondition('the initial settled reading follows', () => follow.following)
+			host.removeAttribute('data-vn-following')
+			expect.soft(follow.following).toBe(true)
+			host.dispatchEvent(new Event('scrollend'))
+			expect(follow.following).toBe(true)
+			expect(host.hasAttribute('data-vn-following')).toBe(true)
+			expect(notices.calls).toEqual([])
+			follow.destroy()
+			expect(follow.following).toBe(true)
+			expect(host.hasAttribute('data-vn-following')).toBe(false)
+		} finally {
+			follow.destroy()
+			root.remove()
+		}
+	})
+
 	it('matches every event cancelability to the settled scroll contract', async () => {
 		await stageMedia({ motion: false })
 		const root = render(

@@ -6,6 +6,7 @@ import type {
 } from '@src/browser'
 import * as engines from '@src/browser'
 import * as lifecycle from '../../setupBrowser.js'
+import { attempt } from '@orkestrel/contract'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
 	createDragEvent,
@@ -2612,6 +2613,111 @@ it('destroys the peers a plain-context controller constructed on its own destroy
 		await parkPointer()
 		drag.destroy()
 		registry.component(plugin, target)?.destroy()
+		root.remove()
+	}
+})
+
+it('destroys a 20000-controller ownership chain built through public crossings without recursive teardown', () => {
+	const root = render('<div></div>')
+	document.body.append(root)
+	const hosts = Array.from({ length: 20000 }, () => document.createElement('ol'))
+	for (const host of hosts) host.setAttribute('data-vn-drag', 'teardown-chain')
+	const first = requireValue(hosts[0])
+	const item = document.createElement('li')
+	item.draggable = true
+	item.textContent = 'Receipt'
+	first.append(item)
+	root.append(first)
+	const registry = new VeneerRegistry(document)
+	const context = registry.context(createVeneerDragPlugin())
+	const owned = createRecorder<readonly [VeneerDragInterface]>()
+	const drag = new VeneerDrag(first, {
+		...context,
+		own: (component) => {
+			context.own(component)
+			owned.handler(component)
+		},
+	})
+	const started = performance.now()
+	try {
+		for (const [index, host] of hosts.entries()) {
+			const previous = hosts[index - 1]
+			if (previous === undefined) continue
+			root.append(host)
+			const parent = requireValue(context.component(previous))
+			previous.addEventListener('keydown', (event) => parent.receive(event, item), { once: true })
+			item.dispatchEvent(
+				new KeyboardEvent('keydown', {
+					bubbles: true,
+					cancelable: true,
+					key: 'ArrowRight',
+					altKey: true,
+				}),
+			)
+			expect(item.parentElement).toBe(host)
+			previous.nextElementSibling?.remove()
+			previous.remove()
+		}
+		const built = performance.now()
+		expect(owned.count).toBe(20000)
+		const result = attempt(() => drag.destroy())
+		const elapsed = performance.now() - built
+		expect(
+			result.success,
+			`depth=20000 build=${built - started}ms destroy=${elapsed}ms error=${String(result.success ? '' : result.error)}`,
+		).toBe(true)
+		expect(owned.calls.every(([component]) => component.destroyed)).toBe(true)
+		expect(hosts.every((host) => context.component(host) === undefined)).toBe(true)
+		expect(root.querySelectorAll('output')).toHaveLength(0)
+	} finally {
+		for (const [component] of owned.calls.toReversed()) {
+			attempt(() => component.destroy())
+			context.release(component)
+		}
+		root.remove()
+	}
+}, 10000)
+
+it('destroys every constructed drag peer after a peer release throws and releases the creator last', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const later = document.createElement('ul')
+	later.setAttribute('data-vn-drag', requireValue(source.getAttribute('data-vn-drag')))
+	root.append(later)
+	const item = requireValue(source.querySelector<HTMLElement>(':scope > li'))
+	const registry = new VeneerRegistry(document)
+	const context = registry.context(createVeneerDragPlugin())
+	const owned = createRecorder<readonly [VeneerDragInterface]>()
+	const releases = createRecorder<readonly [HTMLElement]>()
+	const failure = new Error('Peer release failed')
+	const drag = new VeneerDrag(source, {
+		...context,
+		own: (component) => {
+			context.own(component)
+			owned.handler(component)
+		},
+		release: (component) => {
+			releases.handler(component.element)
+			context.release(component)
+			if (component.element === target) throw failure
+		},
+	})
+	source.addEventListener('click', (event) => drag.receive(event, item))
+	try {
+		await userEvent.click(requireValue(item.querySelector('button[command="--forward"]')))
+		expect(owned.calls.map(([component]) => component.element)).toEqual([source, target, later])
+		expect(() => drag.destroy()).toThrow(failure)
+		expect(owned.calls.map(([component]) => component.destroyed)).toEqual([true, true, true])
+		expect(releases.calls).toEqual([[later], [target], [source]])
+		expect(root.querySelectorAll('output')).toHaveLength(0)
+		expect(context.component(source)).toBeUndefined()
+		expect(context.component(target)).toBeUndefined()
+		expect(context.component(later)).toBeUndefined()
+	} finally {
+		await parkPointer()
+		for (const [component] of owned.calls) attempt(() => component.destroy())
 		root.remove()
 	}
 })

@@ -12,6 +12,7 @@ import { VENEER_AUTOCOMPLETE_DEFAULTS, VENEER_AUTOCOMPLETE_EVENTS } from './cons
 import {
 	bindEventMap,
 	emitEngineEvent,
+	executeCleanup,
 	readListboxAnatomy,
 	readListboxOption,
 	hasListboxPopover,
@@ -137,11 +138,15 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 	/** Closes the popup without events and releases the listbox, hooks, and registry entry. */
 	destroy(): void {
 		if (this.destroyed) return
-		this.#lifetime.abort()
-		this.#listbox?.destroy()
-		this.#listbox = undefined
-		this.#unbind?.()
-		this.#context.release(this)
+		executeCleanup([
+			() => this.#lifetime.abort(),
+			() => this.#listbox?.destroy(),
+			() => {
+				this.#listbox = undefined
+			},
+			() => this.#unbind?.(),
+			() => this.#context.release(this),
+		])
 	}
 
 	#commit(option: HTMLElement, by: VeneerListboxSelection['by']): boolean {

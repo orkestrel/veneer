@@ -17,8 +17,10 @@
 				</dd>
 				<dt class="col-12 col-md-4 font-monospace text-break">Nested scope</dt>
 				<dd class="col-12 col-md-8 text-body-secondary">
-					A subtree with its own scope routes its interactions to that scope alone. Its plugin list
-					is the whole data API of the subtree, and a family it omits stays inert there.
+					A nested scope's plugin list is the data API for triggers it owns. Before callbacks run,
+					the shared document listener assigns path elements to their nearest live scopes and fixes
+					matches. Admitted routes run from the innermost scope outward, each in its trigger's
+					owner. Destroying a scope stops its remaining callbacks.
 				</dd>
 				<dt class="col-12 col-md-4 font-monospace text-break">destroy</dt>
 				<dd class="col-12 col-md-8 text-body-secondary mb-0">

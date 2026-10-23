@@ -19,6 +19,7 @@ import {
 import {
 	bindEventMap,
 	emitEngineEvent,
+	executeCleanup,
 	projectEngineProperty,
 	resolveCollaborator,
 	restoreEngineProperties,
@@ -114,18 +115,22 @@ export class VeneerTable implements VeneerTableInterface {
 	/** Releases presentation and binding resources while retaining the borrowed document. */
 	destroy(): void {
 		if (this.destroyed) return
-		this.#lifetime.abort()
-		for (const panel of [...this.#panels.keys()]) this.#release(panel)
-		this.#closing.clear()
-		this.#binding?.emitter.off('sort', this.#sort)
-		this.#binding?.emitter.off('expand', this.#expand)
-		this.#binding?.emitter.off('render', this.#render)
-		this.#binding?.emitter.off('error', this.#error)
-		this.#binding?.destroy()
-		restoreEngineProperties(this.#projections)
-		this.#projections = []
-		this.#unbind?.()
-		this.#context.release(this)
+		executeCleanup([
+			() => this.#lifetime.abort(),
+			...Array.from(this.#panels.keys(), (panel) => () => this.#release(panel)),
+			() => this.#closing.clear(),
+			() => this.#binding?.emitter.off('sort', this.#sort),
+			() => this.#binding?.emitter.off('expand', this.#expand),
+			() => this.#binding?.emitter.off('render', this.#render),
+			() => this.#binding?.emitter.off('error', this.#error),
+			() => this.#binding?.destroy(),
+			() => restoreEngineProperties(this.#projections),
+			() => {
+				this.#projections = []
+			},
+			() => this.#unbind?.(),
+			() => this.#context.release(this),
+		])
 	}
 
 	#project(): void {

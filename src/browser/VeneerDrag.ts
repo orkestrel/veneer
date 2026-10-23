@@ -13,7 +13,7 @@ import type {
 } from './types.js'
 import { attempt, isInstance } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES } from '@src/core'
-import { bindEventMap, emitEngineEvent, describeDragMove } from './helpers.js'
+import { bindEventMap, emitEngineEvent, describeDragMove, executeCleanup } from './helpers.js'
 import { VENEER_DRAG_DEFAULTS, VENEER_DRAG_EVENTS, VENEER_DRAG_SLOP } from './constants.js'
 import { computeScroll, findSlot, readDragKeys, isDisabled } from './helpers.js'
 import {
@@ -160,19 +160,33 @@ export class VeneerDrag implements VeneerDragInterface {
 		this.#finish(false)
 	}
 
-	/** Releases hooks, the live output, drag state, registry ownership, and the peers it constructed. */
+	/** Releases hooks, the live output, drag state, and transitive owned peers in leaf-first reverse discovery order, then releases its registry ownership last. */
 	destroy(): void {
 		if (this.destroyed) return
-		this.#lifetime.abort()
-		this.#observer?.disconnect()
-		window.clearTimeout(this.#announcement)
-		this.end()
-		this.#output.remove()
-		this.#unbind?.()
+		const peers: VeneerDrag[] = [this]
+		const discovered = new Set<VeneerDrag>()
+		for (const peer of peers) {
+			if (peer.destroyed || discovered.has(peer)) continue
+			discovered.add(peer)
+			for (const child of peer.#peers) peers.push(child)
+		}
 		// A plain context owns no peer, so the controller that constructed one ends it; a scope that
 		// owns the same peer may already have.
-		for (const peer of this.#peers) if (!peer.destroyed) peer.destroy()
-		this.#context.release(this)
+		executeCleanup([
+			() => this.#lifetime.abort(),
+			() => this.#observer?.disconnect(),
+			() => window.clearTimeout(this.#announcement),
+			() => this.end(),
+			() => this.#output.remove(),
+			() => this.#unbind?.(),
+			...[...discovered]
+				.toReversed()
+				.filter((peer) => peer !== this)
+				.map((peer) => () => {
+					if (!peer.destroyed) peer.destroy()
+				}),
+			() => this.#context.release(this),
+		])
 	}
 
 	#children(): readonly Element[] {

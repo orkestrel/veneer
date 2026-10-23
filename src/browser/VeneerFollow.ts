@@ -20,6 +20,8 @@ export class VeneerFollow implements VeneerFollowInterface {
 	#hold: VeneerHoldInterface = new VeneerHold()
 	#unbind: (() => void) | undefined
 	#frame: number | undefined
+	// Owns the committed following state projected onto the DOM; external projection writes do not change the committed state.
+	#following: boolean
 
 	/**
 	 * Binds a marked log and its direct end sentinel without assigning live-region semantics.
@@ -45,6 +47,7 @@ export class VeneerFollow implements VeneerFollowInterface {
 		this.#element = element
 		this.#end = end
 		this.#context = context
+		this.#following = element.hasAttribute(ATTRIBUTE_NAMES.veneer.follow.following)
 		context.own(this)
 		try {
 			this.#unbind = bindEventMap(element, VENEER_FOLLOW_EVENTS, resolved.on)
@@ -82,9 +85,9 @@ export class VeneerFollow implements VeneerFollowInterface {
 	get destroyed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
-	/** Reports the following state read at the last settled scroll. */
+	/** Reports the committed following state from the last settled scroll, independent of external marker writes. */
 	get following(): boolean {
-		return this.#element.hasAttribute(ATTRIBUTE_NAMES.veneer.follow.following)
+		return this.#following
 	}
 
 	/** Scrolls to the sentinel using the surface's motion policy and focuses the log before hiding Jump. */
@@ -118,7 +121,8 @@ export class VeneerFollow implements VeneerFollowInterface {
 		if (this.destroyed) return
 		const host = this.#element
 		const following = host.scrollHeight - host.clientHeight - host.scrollTop <= 1
-		const changed = following !== this.following
+		const changed = following !== this.#following
+		this.#following = following
 		host.toggleAttribute(ATTRIBUTE_NAMES.veneer.follow.following, following)
 		for (const button of host.ownerDocument.querySelectorAll<HTMLButtonElement>(
 			'button[command="--follow"][commandfor]',

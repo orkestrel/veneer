@@ -20,6 +20,7 @@ import {
 	bindEventMap,
 	computeFolding,
 	emitEngineEvent,
+	executeCleanup,
 	projectEngineProperty,
 	readListboxAnatomy,
 	readListboxOption,
@@ -303,23 +304,41 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		if (this.destroyed) return
 		// A construction refused before it claimed the select leaves the live owner's refusal alone.
 		const owner = VeneerCombobox.#controls.get(this.#control) === this
-		this.#lifetime.abort()
-		this.#observer?.disconnect()
-		this.#observer = undefined
-		if (this.#timer !== undefined) clearTimeout(this.#timer)
-		this.#timer = undefined
-		this.#reset = undefined
-		this.#listbox?.destroy()
-		this.#listbox = undefined
-		for (const node of this.#nodes) node.remove()
-		this.#nodes = []
-		this.#options = []
-		if (owner) this.#release()
-		restoreEngineProperties(this.#projections)
-		this.#projections = []
-		if (owner) VeneerCombobox.#controls.delete(this.#control)
-		this.#unbind?.()
-		this.#context.release(this)
+		executeCleanup([
+			() => this.#lifetime.abort(),
+			() => this.#observer?.disconnect(),
+			() => {
+				this.#observer = undefined
+			},
+			() => {
+				if (this.#timer !== undefined) clearTimeout(this.#timer)
+			},
+			() => {
+				this.#timer = undefined
+				this.#reset = undefined
+			},
+			() => this.#listbox?.destroy(),
+			() => {
+				this.#listbox = undefined
+			},
+			...this.#nodes.map((node) => () => node.remove()),
+			() => {
+				this.#nodes = []
+				this.#options = []
+			},
+			() => {
+				if (owner) this.#release()
+			},
+			() => restoreEngineProperties(this.#projections),
+			() => {
+				this.#projections = []
+			},
+			() => {
+				if (owner) VeneerCombobox.#controls.delete(this.#control)
+			},
+			() => this.#unbind?.(),
+			() => this.#context.release(this),
+		])
 	}
 
 	#set(element: HTMLElement, name: string, value: string | null): void {

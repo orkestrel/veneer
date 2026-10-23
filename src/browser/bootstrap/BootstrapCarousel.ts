@@ -61,9 +61,9 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 	) {
 		this.#element = element
 		this.#context = context
-		options = resolveCarouselOptions(parseInput(element), options)
-		this.#options = options
-		this.#interval = options.autoplay?.interval ?? BOOTSTRAP_CAROUSEL_DEFAULTS.interval
+		const resolved = resolveCarouselOptions(parseInput(element), options)
+		this.#options = resolved
+		this.#interval = resolved.autoplay?.interval ?? BOOTSTRAP_CAROUSEL_DEFAULTS.interval
 		context.own(this)
 		for (const slide of this.#items()) this.#acquireSlide(slide)
 		for (const indicator of element.querySelectorAll<HTMLElement>(
@@ -72,9 +72,9 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 			this.#hold.classes.acquire(indicator, CLASS_NAMES.bootstrap.composables.active)
 			this.#hold.attributes.acquire(indicator, 'aria-current')
 		}
-		this.#unbind = bindEventMap(element, BOOTSTRAP_CAROUSEL_EVENTS, options.on)
+		this.#unbind = bindEventMap(element, BOOTSTRAP_CAROUSEL_EVENTS, resolved.on)
 		const signal = this.#lifetime.signal
-		if (options.keyboard ?? true)
+		if (resolved.keyboard ?? true)
 			element.addEventListener(
 				'keydown',
 				(event) => {
@@ -87,13 +87,13 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 				},
 				{ signal },
 			)
-		if (options.autoplay?.hover ?? true) {
+		if (resolved.autoplay?.hover ?? true) {
 			element.addEventListener('mouseenter', () => this.pause(), { signal })
 			element.addEventListener('mouseleave', () => this.resume(), { signal })
 		}
 		const realm = element.ownerDocument.defaultView ?? window
 		if (
-			(options.touch ?? true) &&
+			(resolved.touch ?? true) &&
 			('ontouchstart' in element.ownerDocument.documentElement ||
 				realm.navigator.maxTouchPoints > 0)
 		) {
@@ -115,7 +115,7 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 				},
 			})
 		}
-		if (options.autoplay?.ride === 'load') this.start()
+		if (resolved.autoplay?.ride === 'load') this.start()
 	}
 
 	/** Returns the gesture controller, absent when touch is disabled or unsupported. The parent owns its lifetime and retains the destroyed controller after teardown. */

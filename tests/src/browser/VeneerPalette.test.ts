@@ -1,5 +1,6 @@
 import * as engines from '@src/browser'
 import * as lifecycle from '../../setupBrowser.js'
+import { attempt } from '@orkestrel/contract'
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../dist/src/styles/index.css?raw'
 import type {
@@ -42,6 +43,48 @@ afterAll(() => {
 })
 
 describe('Palette', () => {
+	it('releases palette ownership after its owned modal release throws', () => {
+		const fixture = renderPaletteFixture()
+		const registry = new VeneerRegistry(document)
+		const context = registry.context(createVeneerPalettePlugin())
+		const modals = registry.context(createBootstrapModalPlugin())
+		const releases = createRecorder<readonly [string]>()
+		const failure = new Error('Owned modal release failed')
+		const palette = new VeneerPalette(
+			fixture.host,
+			{
+				...context,
+				release: (component) => {
+					releases.handler('palette')
+					context.release(component)
+				},
+			},
+			{
+				...modals,
+				release: (component) => {
+					releases.handler('modal')
+					modals.release(component)
+					throw failure
+				},
+			},
+			{ key: 'k' },
+		)
+		const choices = requireValue(palette.choices)
+		try {
+			expect(() => palette.destroy()).toThrow(failure)
+			expect(choices.destroyed).toBe(true)
+			expect(palette.choices).toBeUndefined()
+			expect(palette.modal.destroyed).toBe(true)
+			expect(releases.calls).toEqual([['modal'], ['palette']])
+			const fresh = createVeneerPalette(fixture.host, { key: 'k' })
+			expect(fresh.destroyed).toBe(false)
+			fresh.destroy()
+		} finally {
+			attempt(() => palette.destroy())
+			fixture.root.remove()
+		}
+	})
+
 	it('survives its owner destroying the borrowed modal without claiming the shortcut or writing to the dead modal', () => {
 		const fixture = renderPaletteFixture()
 		const modal = createBootstrapModal(fixture.host)

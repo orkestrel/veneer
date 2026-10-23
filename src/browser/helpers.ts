@@ -92,6 +92,19 @@ import {
 import { attempt, isArray, isBoolean, isNumber, isString, isFunction } from '@orkestrel/contract'
 
 /**
+ * Executes every cleanup step in order and rethrows the first failure after all steps finish.
+ * @param steps - Synchronous cleanup callbacks in execution order.
+ * @returns Nothing after every callback succeeds.
+ * @throws Thrown when a callback fails, preserving the first thrown value.
+ * @example
+ * executeCleanup([() => child.destroy(), () => context.release(component)])
+ */
+export function executeCleanup(steps: ReadonlyArray<() => void>): void {
+	const failure = steps.map((step) => attempt(step)).find((result) => !result.success)
+	if (failure?.success === false) throw failure.error
+}
+
+/**
  * Resolves a live collaborator or constructs one through its context and records ownership.
  * @param element - Collaborator host.
  * @param context - Base-kind context from the originating registry.
@@ -158,9 +171,8 @@ export function buildPlugin<T extends ComponentInterface>(
 								const created =
 									existing === undefined ? attempt(() => plugin.create(host, registry)) : undefined
 								if (created?.success === false) {
+									const retained = registry.component(plugin, host)
 									if (defer?.(created.error) === true) {
-										const retained =
-											existing === undefined ? registry.component(plugin, host) : undefined
 										if (retained !== undefined) {
 											const cleanup = attempt(() => retained.destroy())
 											if (!cleanup.success && retained.destroyed !== true) throw cleanup.error
@@ -194,9 +206,8 @@ export function buildPlugin<T extends ComponentInterface>(
 							const created =
 								existing === undefined ? attempt(() => plugin.create(trigger, registry)) : undefined
 							if (created?.success === false) {
+								const retained = registry.component(plugin, trigger)
 								if (defer?.(created.error) === true) {
-									const retained =
-										existing === undefined ? registry.component(plugin, trigger) : undefined
 									if (retained !== undefined) {
 										const cleanup = attempt(() => retained.destroy())
 										if (!cleanup.success && retained.destroyed !== true) throw cleanup.error
@@ -310,6 +321,7 @@ export function resolveDropdownToggle(trigger: Element): readonly HTMLElement[] 
  * Walks the native DOM tree. An element's own overrides of `nextElementSibling`,
  * `previousElementSibling`, `parentElement`, `parentNode`, `ownerDocument`, or `getRootNode`
  * are not read. Each rejected candidate's live siblings determine the next step.
+ * A predicate that moves candidates can cause revisits and owns termination of the walk.
  * @example
  * findSibling(trigger.nextElementSibling, 'nextElementSibling', (element) => element.matches('.dropdown-menu'))
  */
@@ -319,15 +331,11 @@ export function findSibling(
 	accepts: (element: Element) => boolean,
 ): Element | undefined {
 	if (!element) return undefined
-	if (accepts(element)) return element
-	const walker = document.createTreeWalker(
-		Node.prototype.getRootNode.call(element),
-		NodeFilter.SHOW_ELEMENT,
-	)
-	walker.currentNode = element
-	while (direction === 'nextElementSibling' ? walker.nextSibling() : walker.previousSibling()) {
-		const candidate = walker.currentNode
-		if (isRealmElement(candidate) && accepts(candidate)) return candidate
+	const candidates = [element]
+	for (const candidate of candidates) {
+		if (accepts(candidate)) return candidate
+		const sibling: unknown = Reflect.get(Element.prototype, direction, candidate)
+		if (isRealmElement(sibling)) candidates.push(sibling)
 	}
 	return undefined
 }
@@ -335,7 +343,7 @@ export function findSibling(
 /**
  * Collects an element and its light-DOM ancestors before an optional boundary.
  * @param element - First element, or null for an empty chain.
- * @param boundary - Element excluded with its ancestors; null or omission walks to the root.
+ * @param boundary - Element excluded with its ancestors; omission walks to the root.
  * @returns The elements in nearest-first order.
  * @remarks
  * Walks the native DOM tree. An element's own overrides of `parentElement`, `parentNode`,
@@ -344,10 +352,7 @@ export function findSibling(
  * @example
  * collectAncestors(menu.parentElement, document.body)
  */
-export function collectAncestors(
-	element: Element | null,
-	boundary?: Element | null,
-): readonly Element[] {
+export function collectAncestors(element: Element | null, boundary?: Element): readonly Element[] {
 	if (!element || element === boundary) return []
 	const ancestors: Element[] = []
 	const walker = document.createTreeWalker(
@@ -2515,7 +2520,7 @@ export function readListboxAnatomy(element: HTMLElement): VeneerListboxAnatomy {
  * @param anatomy - Validated parts returned by `readListboxAnatomy`.
  * @returns True if the frame declares a popover; false for an in-flow frame.
  * @remarks
- * The anatomy reader validates the manual popover value case-insensitively. Composing engines use this predicate to require or refuse popover presentation. VeneerListbox uses it for expansion and showPopover, resize observation, dismissal, and Enter and Escape handling.
+ * The anatomy reader validates the manual popover value case-insensitively. Composing engines use this predicate to require or refuse popover presentation. `VeneerListbox` uses it for expansion and `showPopover`, resize observation, dismissal, and Enter and Escape handling.
  * @example
  * hasListboxPopover(readListboxAnatomy(host))
  */

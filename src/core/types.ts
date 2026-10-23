@@ -52,7 +52,7 @@ export type ClassMap = typeof CLASS_NAMES
 export type ClassName = RegistryLeaf<ClassMap>
 
 /**
- * Describes the frozen tree of attribute names keyed by face, engine noun, and role.
+ * Describes the frozen tree of attribute names keyed by face, family or shared-group noun, and one-word role.
  * @example
  * ```ts
  * type Engines = keyof AttributeMap['veneer']

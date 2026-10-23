@@ -1515,7 +1515,7 @@ describe('engine oracle departures', () => {
 			}
 		},
 	)
-	it('pins the nested plugin list as the whole subtree data API', () => {
+	it('pins the nested plugin list as the data API for the triggers it owns', () => {
 		const root = render(
 			'<section><div class="dropdown"><button id="limited-menu" data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu"></div></div><button data-bs-toggle="modal" data-bs-target="#limited-dialog">Modal</button><button data-bs-toggle="button">Button</button></section><div id="limited-dialog" class="modal"><div class="modal-dialog"></div></div>',
 		)

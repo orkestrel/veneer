@@ -57,13 +57,13 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 		this.#element = element
 		this.#role = element.getAttribute('role') ?? undefined
 		this.#context = context
-		options = resolveOffcanvasOptions(parseInput(element), options, element.ownerDocument)
-		this.#options = options
+		const resolved = resolveOffcanvasOptions(parseInput(element), options, element.ownerDocument)
+		this.#options = resolved
 		this.#backdrop = new BootstrapBackdrop({
 			root: element.parentElement ?? element.ownerDocument.body,
 			class: CLASS_NAMES.bootstrap.components.offcanvas.backdrop,
 			animation: true,
-			enabled: options.dismiss?.backdrop !== false,
+			enabled: resolved.dismiss?.backdrop !== false,
 			click: () => {
 				if (this.#options.dismiss?.backdrop === 'static')
 					emitEvent(element, BOOTSTRAP_OFFCANVAS_EVENTS.prevent)
@@ -73,7 +73,7 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 		this.#trap = new BootstrapTrap(element)
 		this.#lock = new BootstrapLock(element.ownerDocument)
 		context.own(this)
-		this.#unbind = bindEventMap(element, BOOTSTRAP_OFFCANVAS_EVENTS, options.on)
+		this.#unbind = bindEventMap(element, BOOTSTRAP_OFFCANVAS_EVENTS, resolved.on)
 		element.addEventListener(
 			'keydown',
 			(event) => {

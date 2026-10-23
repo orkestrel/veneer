@@ -13,6 +13,7 @@ import {
 	isDisabled,
 	isVisible,
 	findSibling,
+	collectAncestors,
 } from '../helpers.js'
 import { isBrowserElement, isBrowserAnchor, isBrowserArea, isRealmElement } from '../validators.js'
 
@@ -209,14 +210,10 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 	}
 
 	#activateAncestors(element: Element, lists: string, links: string): void {
-		const walker = document.createTreeWalker(
-			Node.prototype.getRootNode.call(element),
-			NodeFilter.SHOW_ELEMENT,
-		)
-		walker.currentNode = element
-		while (walker.parentNode()) {
-			const list = walker.currentNode
-			if (!isRealmElement(list) || !list.matches(lists)) continue
+		const ancestors = collectAncestors(element)
+			.slice(1)
+			.filter((ancestor) => ancestor.matches(lists))
+		for (const list of ancestors) {
 			const sibling: unknown = Reflect.get(Element.prototype, 'previousElementSibling', list)
 			const previous = findSibling(
 				isRealmElement(sibling) ? sibling : null,

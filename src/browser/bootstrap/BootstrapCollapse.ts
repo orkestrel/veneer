@@ -41,10 +41,10 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 	) {
 		this.#element = element
 		this.#context = context
-		options = resolveCollapseOptions(parseInput(element), options, element.ownerDocument)
-		this.#options = options
+		const resolved = resolveCollapseOptions(parseInput(element), options, element.ownerDocument)
+		this.#options = resolved
 		context.own(this)
-		this.#unbind = bindEventMap(element, BOOTSTRAP_COLLAPSE_EVENTS, options.on)
+		this.#unbind = bindEventMap(element, BOOTSTRAP_COLLAPSE_EVENTS, resolved.on)
 		for (const name of [
 			CLASS_NAMES.bootstrap.components.collapse.base,
 			CLASS_NAMES.bootstrap.composables.collapsing,
@@ -64,7 +64,7 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 				this.#hold.attributes.acquire(trigger, 'aria-expanded')
 			}
 		}
-		if (options.parent) {
+		if (resolved.parent) {
 			for (const trigger of this.#children('[data-bs-toggle="collapse"]')) {
 				const target = resolveTargets(trigger)[0]
 				if (target)
@@ -74,7 +74,7 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 					)
 			}
 		} else this.#writeTriggers(this.#triggers, this.visible)
-		if (options.toggle) this.toggle()
+		if (resolved.toggle) this.toggle()
 	}
 
 	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */

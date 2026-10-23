@@ -18,6 +18,7 @@ import {
 } from './constants.js'
 import {
 	bindEventMap,
+	executeCleanup,
 	emitEngineEvent,
 	findOpener,
 	returnFocus,
@@ -231,20 +232,38 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	/** Removes the recent copies, the shortcut and its claim, destroys a modal the palette constructed, and releases the listbox, hooks, and registry entry. */
 	destroy(): void {
 		if (this.destroyed) return
-		this.#lifetime.abort()
-		this.#pending = undefined
-		this.#opener = undefined
-		for (const [, copy] of this.#recent) copy.remove()
-		this.#recent = []
-		this.#listbox?.destroy()
-		this.#listbox = undefined
-		restoreEngineProperties(this.#projections)
-		this.#projections = []
-		const claims = VeneerPalette.#claims.get(this.#element.ownerDocument)
-		if (this.#key !== undefined && claims?.get(this.#key) === this) claims.delete(this.#key)
-		if (this.#owned && !this.#modal.destroyed) this.#modal.destroy()
-		this.#unbind?.()
-		this.#context.release(this)
+		executeCleanup([
+			() => this.#lifetime.abort(),
+			() => {
+				this.#pending = undefined
+				this.#opener = undefined
+			},
+			...this.#recent.map(
+				([, copy]) =>
+					() =>
+						copy.remove(),
+			),
+			() => {
+				this.#recent = []
+			},
+			() => this.#listbox?.destroy(),
+			() => {
+				this.#listbox = undefined
+			},
+			() => restoreEngineProperties(this.#projections),
+			() => {
+				this.#projections = []
+			},
+			() => {
+				const claims = VeneerPalette.#claims.get(this.#element.ownerDocument)
+				if (this.#key !== undefined && claims?.get(this.#key) === this) claims.delete(this.#key)
+			},
+			() => {
+				if (this.#owned && !this.#modal.destroyed) this.#modal.destroy()
+			},
+			() => this.#unbind?.(),
+			() => this.#context.release(this),
+		])
 	}
 
 	#prepare(event: Event): void {

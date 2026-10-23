@@ -136,6 +136,40 @@ import * as browser from '@src/browser'
 import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
+describe('executeCleanup', () => {
+	it('runs cleanup steps in order and accepts no work', () => {
+		const steps = createRecorder<readonly [string]>()
+		expect(() => browser.executeCleanup([])).not.toThrow()
+		browser.executeCleanup([
+			() => steps.handler('listeners'),
+			() => steps.handler('projection'),
+			() => steps.handler('registration'),
+		])
+		expect(steps.calls).toEqual([['listeners'], ['projection'], ['registration']])
+	})
+	it('attempts every cleanup step before rethrowing the first exact failure', () => {
+		const steps = createRecorder<readonly [string]>()
+		const first = new Error('First cleanup failure')
+		const later = new Error('Later cleanup failure')
+		const result = attempt(() =>
+			browser.executeCleanup([
+				() => {
+					steps.handler('first')
+					throw first
+				},
+				() => {
+					steps.handler('later')
+					throw later
+				},
+				() => steps.handler('registration'),
+			]),
+		)
+		expect(result).toEqual({ success: false, error: first })
+		expect(result.success ? undefined : result.error).toBe(first)
+		expect(steps.calls).toEqual([['first'], ['later'], ['registration']])
+	})
+})
+
 describe('resolveCollaborator', () => {
 	it('borrows a live base without invoking its builder or transferring ownership', () => {
 		const element = document.createElement('button')
@@ -966,6 +1000,84 @@ describe('plugin binding helpers', () => {
 		},
 	)
 	it.each(['boot', 'route'] as const)(
+		'preserves a real registration created by defer on the %s path',
+		(phase) => {
+			const host = build('button')
+			const registry = new VeneerRegistry(document)
+			const failure = new Error('Creation failed before registration')
+			const installed = createRecorder<readonly [browser.BootstrapButtonInterface]>()
+			const executions = createRecorder<readonly [browser.BootstrapButtonInterface]>()
+			const plugin = buildPlugin({
+				name: 'button',
+				is: createBootstrapButtonPlugin().is,
+				create: () => {
+					throw failure
+				},
+				defer: (error) => {
+					installed.handler(new BootstrapButton(host, registry.context(plugin)))
+					return error === failure
+				},
+				boot: { selector: 'button' },
+				routes: [
+					{
+						event: 'click',
+						selector: 'button',
+						execute: (component) => executions.handler(component),
+					},
+				],
+			})
+			try {
+				const descriptor =
+					phase === 'boot' ? requireValue(plugin.boot) : requireValue(plugin.routes[0])
+				descriptor.execute({ trigger: host, registry })
+				const component = requireValue(installed.calls[0]?.[0])
+				expect(component.destroyed).toBe(false)
+				expect(registry.component(plugin, host)).toBe(component)
+				requireValue(plugin.routes[0]).execute({ trigger: host, registry })
+				expect(executions.calls).toEqual([[component]])
+				expect(installed.count).toBe(1)
+			} finally {
+				for (const [component] of installed.calls) component.destroy()
+			}
+		},
+	)
+	it.each(['boot', 'route'] as const)(
+		'preserves a replacement installed by defer on the %s path',
+		(phase) => {
+			const host = build('button')
+			const registry = new VeneerRegistry(document)
+			const failure = new Error('Creation failed after registration')
+			const installed = createRecorder<readonly [browser.BootstrapButtonInterface]>()
+			const plugin = buildPlugin({
+				name: 'button',
+				is: createBootstrapButtonPlugin().is,
+				create: (element, context) => {
+					installed.handler(new BootstrapButton(element, context))
+					throw failure
+				},
+				defer: (error) => {
+					requireValue(installed.calls[0]?.[0]).destroy()
+					installed.handler(new BootstrapButton(host, registry.context(plugin)))
+					return error === failure
+				},
+				boot: { selector: 'button' },
+				routes: [{ event: 'click', selector: 'button' }],
+			})
+			try {
+				const descriptor =
+					phase === 'boot' ? requireValue(plugin.boot) : requireValue(plugin.routes[0])
+				descriptor.execute({ trigger: host, registry })
+				const original = requireValue(installed.calls[0]?.[0])
+				const replacement = requireValue(installed.calls[1]?.[0])
+				expect(original.destroyed).toBe(true)
+				expect(replacement.destroyed).toBe(false)
+				expect(registry.component(plugin, host)).toBe(replacement)
+			} finally {
+				for (const [component] of installed.calls) component.destroy()
+			}
+		},
+	)
+	it.each(['boot', 'route'] as const)(
 		'reports deferred cleanup that throws while its registration stays live: %s',
 		(phase) => {
 			const root = render('<button data-deferred>Receipt</button>')
@@ -975,6 +1087,7 @@ describe('plugin binding helpers', () => {
 			const cleanup = new Error('Live component cleanup failed')
 			const releases = createRecorder<readonly []>()
 			const errors = createRecorder<readonly [unknown]>()
+			const executions = createRecorder<readonly [ComponentInterface]>()
 			const component: ComponentInterface = {
 				element: host,
 				destroyed: false,
@@ -992,7 +1105,9 @@ describe('plugin binding helpers', () => {
 				},
 				defer: (error) => error === original,
 				boot: { selector: phase === 'boot' ? 'button' : '.boot-only' },
-				routes: [{ event: 'click', selector: 'button' }],
+				routes: [
+					{ event: 'click', selector: 'button', execute: (entry) => executions.handler(entry) },
+				],
 			})
 			const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
 			const scope = createVeneer(root, { plugins: [plugin] })
@@ -1001,6 +1116,9 @@ describe('plugin binding helpers', () => {
 				expect(errors.calls).toEqual([[cleanup]])
 				expect(releases.count).toBe(1)
 				expect(registry.component(plugin, host)).toBe(component)
+				host.click()
+				expect(executions.calls).toEqual([[component]])
+				expect(errors.calls).toEqual([[cleanup]])
 			} finally {
 				registry.context(plugin).release(component)
 				attempt(() => scope.destroy())
@@ -3592,6 +3710,58 @@ describe('listbox leaves', () => {
 })
 
 describe('immutable DOM walks', () => {
+	it('findSibling continues beyond a detached root moved into the sibling chain', () => {
+		const root = build('div')
+		const container = build('div')
+		const first = build('span')
+		const middle = build('span')
+		const tail = build('span')
+		root.append(first, middle)
+		container.append(tail)
+		const inspected = createRecorder<readonly [Element]>()
+		expect(
+			browser.findSibling(first, 'nextElementSibling', (candidate) => {
+				inspected.handler(candidate)
+				if (candidate === middle) container.append(middle, root, tail)
+				return candidate === tail
+			}),
+		).toBe(tail)
+		expect(inspected.calls).toEqual([[first], [middle], [root], [tail]])
+	})
+	it('findSibling follows previous siblings beyond a moved detached root', () => {
+		const root = build('div')
+		const container = build('div')
+		const first = build('span')
+		const middle = build('span')
+		const tail = build('span')
+		root.append(middle, first)
+		container.append(tail)
+		const inspected = createRecorder<readonly [Element]>()
+		expect(
+			browser.findSibling(first, 'previousElementSibling', (candidate) => {
+				inspected.handler(candidate)
+				if (candidate === middle) container.append(tail, root, middle)
+				return candidate === tail
+			}),
+		).toBe(tail)
+		expect(inspected.calls).toEqual([[first], [middle], [root], [tail]])
+	})
+	it('findSibling revisits a candidate when a predicate moves its rejected sibling before it', () => {
+		const root = build('div')
+		const first = build('span')
+		const middle = build('span')
+		const tail = build('span')
+		root.append(first, middle, tail)
+		const inspected = createRecorder<readonly [Element]>()
+		expect(
+			browser.findSibling(first, 'nextElementSibling', (candidate) => {
+				inspected.handler(candidate)
+				if (candidate === middle) root.insertBefore(middle, first)
+				return candidate === tail
+			}),
+		).toBe(tail)
+		expect(inspected.calls).toEqual([[first], [middle], [first], [tail]])
+	})
 	it('findSibling follows reparented candidates past the original parent without repeated predicates', () => {
 		const container = build('div')
 		const root = build('div')
@@ -3629,7 +3799,7 @@ describe('immutable DOM walks', () => {
 			ownerDocument: { value: null },
 			getRootNode: { value: null },
 		})
-		expect(browser.collectAncestors(first, null)).toEqual([first, root])
+		expect(browser.collectAncestors(first, undefined)).toEqual([first, root])
 		expect(browser.findSibling(first, 'nextElementSibling', (element) => element === last)).toBe(
 			last,
 		)
@@ -3791,7 +3961,7 @@ describe('immutable DOM walks', () => {
 				computePlacementBox(new DOMRect(100, 100, 40, 20), 80, 30, placement, offset),
 			).toThrow(TypeError)
 	})
-	it('activates the preceding Scrollspy link before reading the next ancestor', () => {
+	it('collects Scrollspy ancestor lists before activating their preceding links', () => {
 		const root = render(
 			'<nav id="navigation"><a id="outer" class="nav-link">Outer</a><div class="nav"><a id="preceding" class="nav-link">Parent</a><div id="nested" class="nav"><a id="selected" href="#section">Section</a></div></div></nav><div id="scroller" style="height:100px;overflow:auto"><section id="section" style="height:200px">Section</section></div>',
 		)
@@ -3806,10 +3976,8 @@ describe('immutable DOM walks', () => {
 		const events = createRecorder<readonly [Event]>()
 		scroller.addEventListener('activate.bs.scrollspy', events.handler)
 		const classes = preceding.classList
-		const reads = createRecorder<readonly [DOMTokenList]>()
 		Object.defineProperty(preceding, 'classList', {
 			get() {
-				reads.handler(classes)
 				root.append(nested)
 				return classes
 			},
@@ -3822,8 +3990,8 @@ describe('immutable DOM walks', () => {
 			expect(component.current).toBe(selected)
 			expect(classes.contains('active')).toBe(true)
 			expect(selected.classList.contains('active')).toBe(true)
-			expect(outer.classList.contains('active')).toBe(false)
-			expect(reads.calls).toEqual([[classes]])
+			expect(outer.classList.contains('active')).toBe(true)
+			expect(nested.parentElement).toBe(root)
 			expect(events.count).toBe(1)
 		} finally {
 			registry.component(plugin, scroller)?.destroy()
@@ -3837,6 +4005,7 @@ describe('immutable DOM walks', () => {
 		const nav = requireValue(root.querySelector('nav'))
 		const section = requireValue(root.querySelector('section'))
 		expect(browser.collectAncestors(button.parentElement, root)).toEqual([nav, section])
+		expect(browser.collectAncestors(button, nav)).toEqual([button])
 		expect(browser.collectAncestors(button, button)).toEqual([])
 		expect(browser.collectAncestors(null)).toEqual([])
 		expect(browser.collectAncestors(button)).toEqual([button, nav, section, root])
@@ -3881,7 +4050,7 @@ describe('immutable DOM walks', () => {
 		frame.append(element)
 		expect(browser.collectAncestors(element)).toEqual([element, frame, svg, root])
 		expect(browser.collectAncestors(element, root)).toEqual([element, frame, svg])
-		expect(browser.collectAncestors(frame, null)).toEqual([frame, svg, root])
+		expect(browser.collectAncestors(frame, undefined)).toEqual([frame, svg, root])
 	})
 	it('collectAncestors completes a 20000-deep chain with the same order as a short chain', () => {
 		const ancestors = Array.from({ length: 20000 }, () => build('div'))

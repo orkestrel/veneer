@@ -13,6 +13,7 @@ import { VENEER_FORM_DEFAULTS, VENEER_FORM_EVENTS } from './constants.js'
 import {
 	bindEventMap,
 	emitEngineEvent,
+	executeCleanup,
 	projectEngineProperty,
 	restoreEngineProperties,
 } from './helpers.js'
@@ -90,13 +91,17 @@ export class VeneerForm implements VeneerFormInterface {
 	/** Releases presentation and binding resources while retaining the borrowed document. */
 	destroy(): void {
 		if (this.destroyed) return
-		this.#lifetime.abort()
-		this.#binding?.emitter.off('render', this.#render)
-		this.#binding?.destroy()
-		restoreEngineProperties(this.#projections)
-		this.#projections = []
-		this.#unbind?.()
-		this.#context.release(this)
+		executeCleanup([
+			() => this.#lifetime.abort(),
+			() => this.#binding?.emitter.off('render', this.#render),
+			() => this.#binding?.destroy(),
+			() => restoreEngineProperties(this.#projections),
+			() => {
+				this.#projections = []
+			},
+			() => this.#unbind?.(),
+			() => this.#context.release(this),
+		])
 	}
 
 	#onRender(): void {

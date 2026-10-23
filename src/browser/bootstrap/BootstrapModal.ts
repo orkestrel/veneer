@@ -64,17 +64,17 @@ export class BootstrapModal implements BootstrapModalInterface {
 				`.${CLASS_NAMES.bootstrap.components.modal.dialog.base}`,
 			) ?? element
 		this.#context = context
-		options = resolveModalOptions(parseInput(element), options, element.ownerDocument)
-		this.#options = options
+		const resolved = resolveModalOptions(parseInput(element), options, element.ownerDocument)
+		this.#options = resolved
 		this.#backdrop = new BootstrapBackdrop({
 			root: element.ownerDocument.body,
 			animation: element.classList.contains(CLASS_NAMES.bootstrap.composables.fade),
-			enabled: options.dismiss?.backdrop !== false,
+			enabled: resolved.dismiss?.backdrop !== false,
 		})
 		this.#trap = new BootstrapTrap(element)
 		this.#lock = new BootstrapLock(element.ownerDocument)
 		context.own(this)
-		this.#unbind = bindEventMap(element, BOOTSTRAP_MODAL_EVENTS, options.on)
+		this.#unbind = bindEventMap(element, BOOTSTRAP_MODAL_EVENTS, resolved.on)
 		element.addEventListener(
 			'keydown',
 			(event) => {

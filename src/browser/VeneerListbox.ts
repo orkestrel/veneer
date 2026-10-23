@@ -137,7 +137,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 	get active(): HTMLElement | undefined {
 		return this.#active
 	}
-	/** Returns the number of visible enabled options. */
+	/** Returns the number of enabled visible options by reading the live options' visibility and disabled state. */
 	get count(): number {
 		return this.#candidates().length
 	}

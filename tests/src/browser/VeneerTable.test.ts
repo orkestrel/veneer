@@ -24,6 +24,78 @@ import { userEvent } from 'vitest/browser'
 import { expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'
 
+it('completes table teardown after owned collapse releases throw and releases the parent last', () => {
+	const root = render(
+		'<table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>Port</td></tr><tr><td>Harbor</td></tr></tbody></table>',
+	)
+	const host = requireValue(root.querySelector('table'))
+	const model = createAdapterTableDocument(host)
+	model.expansion.expand('row-0')
+	model.expansion.expand('row-1')
+	model.selection.toggle('row-0')
+	const registry = new VeneerRegistry(document)
+	const plugin = createVeneerTablePlugin(() => model)
+	const context = registry.context(plugin)
+	const collapses = registry.context(createBootstrapCollapsePlugin())
+	const releases = createRecorder<readonly [string]>()
+	const first = new Error('First collapse release')
+	const later = new Error('Later cleanup')
+	const adapter = new VeneerTable(
+		host,
+		model,
+		{
+			...context,
+			release: (component) => {
+				releases.handler('table')
+				context.release(component)
+				throw later
+			},
+		},
+		{
+			...collapses,
+			release: (component) => {
+				releases.handler('collapse')
+				collapses.release(component)
+				throw releases.count === 1 ? first : later
+			},
+		},
+		{
+			binding: {
+				detail: (row) => {
+					const panel = document.createElement('div')
+					panel.className = 'collapse'
+					requireValue(row.cells[0]).append(panel)
+				},
+			},
+		},
+	)
+	const children = [...adapter.collapses.values()]
+	const binding = adapter.binding
+	const selected = requireValue(host.querySelector('[data-table-key="row-0"]'))
+	try {
+		expect(children).toHaveLength(2)
+		expect(selected.classList.contains('table-active')).toBe(true)
+		const result = attempt(() => adapter.destroy())
+		expect(result.success).toBe(false)
+		expect(result.success ? undefined : result.error).toBe(first)
+		expect(children.map((component) => component.destroyed)).toEqual([true, true])
+		expect(binding.destroyed).toBe(true)
+		expect(selected.classList.contains('table-active')).toBe(false)
+		expect(adapter.collapses.size).toBe(0)
+		expect(releases.calls).toEqual([['collapse'], ['collapse'], ['table']])
+		expect(context.component(host)).toBeUndefined()
+		const fresh = createVeneerTable(host, model)
+		expect(fresh.destroyed).toBe(false)
+		fresh.destroy()
+		expect(model.destroyed).toBe(false)
+	} finally {
+		attempt(() => adapter.destroy())
+		for (const child of children) attempt(() => child.destroy())
+		model.destroy()
+		root.remove()
+	}
+})
+
 it.each([false, true])(
 	'survives its owner destroying a borrowed collapse and ignores its replacement on release or destroy: release=%s',
 	async (release) => {

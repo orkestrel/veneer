@@ -160,6 +160,7 @@ describe('src browser entry', () => {
 				'createVeneerSplitterPlugin',
 				'parseIntakeAccept',
 				'emitEngineEvent',
+				'executeCleanup',
 				'projectEngineProperty',
 				'restoreEngineProperties',
 				'readIntakeSnapshot',
