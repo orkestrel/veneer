@@ -158,7 +158,15 @@ export function buildPlugin<T extends ComponentInterface>(
 								const created =
 									existing === undefined ? attempt(() => plugin.create(host, registry)) : undefined
 								if (created?.success === false) {
-									if (defer?.(created.error) === true) continue
+									if (defer?.(created.error) === true) {
+										const retained =
+											existing === undefined ? registry.component(plugin, host) : undefined
+										if (retained !== undefined) {
+											const cleanup = attempt(() => retained.destroy())
+											if (!cleanup.success && retained.destroyed !== true) throw cleanup.error
+										}
+										continue
+									}
 									throw created.error
 								}
 								if (signal?.aborted) return
@@ -186,7 +194,15 @@ export function buildPlugin<T extends ComponentInterface>(
 							const created =
 								existing === undefined ? attempt(() => plugin.create(trigger, registry)) : undefined
 							if (created?.success === false) {
-								if (defer?.(created.error) === true) return
+								if (defer?.(created.error) === true) {
+									const retained =
+										existing === undefined ? registry.component(plugin, trigger) : undefined
+									if (retained !== undefined) {
+										const cleanup = attempt(() => retained.destroy())
+										if (!cleanup.success && retained.destroyed !== true) throw cleanup.error
+									}
+									return
+								}
 								throw created.error
 							}
 							if (signal?.aborted) return
@@ -292,7 +308,8 @@ export function resolveDropdownToggle(trigger: Element): readonly HTMLElement[] 
  * @returns The first accepted element, or undefined at the end of the chain.
  * @remarks
  * Walks the native DOM tree. An element's own overrides of `nextElementSibling`,
- * `previousElementSibling`, or `parentElement` are not read.
+ * `previousElementSibling`, `parentElement`, `parentNode`, `ownerDocument`, or `getRootNode`
+ * are not read. Each rejected candidate's live siblings determine the next step.
  * @example
  * findSibling(trigger.nextElementSibling, 'nextElementSibling', (element) => element.matches('.dropdown-menu'))
  */
@@ -303,9 +320,10 @@ export function findSibling(
 ): Element | undefined {
 	if (!element) return undefined
 	if (accepts(element)) return element
-	const parent = element.parentNode
-	if (!parent) return undefined
-	const walker = element.ownerDocument.createTreeWalker(parent, NodeFilter.SHOW_ELEMENT)
+	const walker = document.createTreeWalker(
+		Node.prototype.getRootNode.call(element),
+		NodeFilter.SHOW_ELEMENT,
+	)
 	walker.currentNode = element
 	while (direction === 'nextElementSibling' ? walker.nextSibling() : walker.previousSibling()) {
 		const candidate = walker.currentNode
@@ -317,23 +335,23 @@ export function findSibling(
 /**
  * Collects an element and its light-DOM ancestors before an optional boundary.
  * @param element - First element, or null for an empty chain.
- * @param boundary - Element excluded from the result along with its ancestors.
+ * @param boundary - Element excluded with its ancestors; null or omission walks to the root.
  * @returns The elements in nearest-first order.
  * @remarks
- * Walks the native DOM tree. An element's own overrides of `nextElementSibling`,
- * `previousElementSibling`, or `parentElement` are not read. The `Element` result type covers
+ * Walks the native DOM tree. An element's own overrides of `parentElement`, `parentNode`,
+ * `ownerDocument`, or `getRootNode` are not read. The `Element` result type covers
  * the HTML, SVG, and MathML ancestors the traversal returns.
  * @example
  * collectAncestors(menu.parentElement, document.body)
  */
 export function collectAncestors(
-	element: HTMLElement | null,
+	element: Element | null,
 	boundary?: Element | null,
 ): readonly Element[] {
 	if (!element || element === boundary) return []
 	const ancestors: Element[] = []
-	const walker = element.ownerDocument.createTreeWalker(
-		element.getRootNode(),
+	const walker = document.createTreeWalker(
+		Node.prototype.getRootNode.call(element),
 		NodeFilter.SHOW_ELEMENT,
 	)
 	walker.currentNode = element
@@ -2497,7 +2515,7 @@ export function readListboxAnatomy(element: HTMLElement): VeneerListboxAnatomy {
  * @param anatomy - Validated parts returned by `readListboxAnatomy`.
  * @returns True if the frame declares a popover; false for an in-flow frame.
  * @remarks
- * The anatomy reader validates the manual popover value case-insensitively. Engines use this predicate only to require or refuse popover presentation.
+ * The anatomy reader validates the manual popover value case-insensitively. Composing engines use this predicate to require or refuse popover presentation. VeneerListbox uses it for expansion and showPopover, resize observation, dismissal, and Enter and Escape handling.
  * @example
  * hasListboxPopover(readListboxAnatomy(host))
  */

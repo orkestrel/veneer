@@ -53,6 +53,42 @@ import {
 	startTouchDrag,
 } from '../../setupBrowser.js'
 
+it('completes a touch scroll walk through 20000 native ancestors', async () => {
+	const root = renderTouchList()
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.querySelector<HTMLElement>('li'))
+	const grip = requireValue(first.querySelector('button'))
+	const ancestors = Array.from({ length: 20000 }, () => document.createElement('div'))
+	for (const [index, ancestor] of ancestors.entries().toArray().toReversed())
+		ancestors[index - 1]?.append(ancestor)
+	const bottom = requireValue(ancestors.at(-1))
+	const errors = createRecorder<readonly [unknown]>()
+	const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
+	const starts = createRecorder<readonly [Event]>()
+	const drag = createVeneerDrag(host, {
+		on: {
+			start: (event) => {
+				starts.handler(event)
+				bottom.append(root)
+			},
+		},
+	})
+	host.addEventListener('pointerdown', (event) => drag.receive(event, first))
+	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	try {
+		await sendTouch('touchStart', grip)
+		await sendTouch('touchMove', grip, { x: 20, y: 20 + VENEER_DRAG_SLOP + 1 })
+		expect(starts.count).toBe(1)
+		expect(root.parentElement).toBe(bottom)
+		expect(errors.calls).toEqual([])
+	} finally {
+		await releaseTouchDrag()
+		drag.destroy()
+		stop()
+		root.remove()
+	}
+})
+
 it('clears before repeating a move sentence and describes the output and outcome', async () => {
 	const root = render(
 		'<ol data-vn-drag><li draggable="true" tabindex="0">First</li><li>Second</li></ol>',

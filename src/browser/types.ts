@@ -500,8 +500,8 @@ export interface BootstrapTooltipEventMap {
  * Describes the members every component shares: its host element and its teardown.
  *
  * @remarks
- * A Veneer engine's construction validates the declared anatomy before writes, resolves a frozen options record, and registers ownership before listeners or writes. A later failure tears down partial resources and rethrows the original error even when cleanup throws. Construction dispatches nothing except Form and Table's first render and Time's first relative-text notification.
- * A Veneer getter derives from the DOM or platform when either holds the state. A stored field records only a fact neither holds, with a comment naming that fact; collaborator getters expose interface-typed fields. A Bootstrap family keeps Bootstrap 5.3.8's construction, fields, markup, events, and dispose behavior; its hook binding has no construction rollback.
+ * A registered Veneer engine's construction validates the declared anatomy before writes, resolves a frozen options record, and registers ownership before listeners or writes. VeneerListbox is an unregistered collaborator. A later failure tears down partial resources and rethrows the original error even when cleanup throws. Construction dispatches no event except Form and Table's first render, Time's first `change` and its `error` for an unparseable value, and Toaster's `admit` and its child's `show` for toasts present in markup; the child's `shown` also fires synchronously without animation.
+ * A Veneer getter reads committed engine state when the engine projects that state onto the DOM, including Splitter's size and Listbox's expansion; an external projection write does not change that state. Other getters derive from the DOM or platform where either holds the state, or retain facts neither holds, with comments naming those facts. Collaborator getters expose interface-typed fields. A Bootstrap family keeps Bootstrap 5.3.8's construction, fields, markup, events, and dispose behavior; its hook binding has no construction rollback.
  * `destroy` returns when destroyed, aborts pending work, removes owned listeners, timers, and observers, restores owned writes, and releases registry ownership last. Reached state remains, including Time's rendered text. Teardown dispatches no event. After `destroy`, getters stay readable and mutating methods do nothing.
  *
  * @example
@@ -2240,7 +2240,7 @@ export interface PluginInput<T extends ComponentInterface> {
 	/**
 	 * Decides whether a failure `create` throws in boot or a route waits for the host's next routed interaction; runs with no receiver. Default: every failure reaches the scope's error report.
 	 * @remarks
-	 * A deferred host stays unadopted and unreported, and the next routed interaction on it, or boot of a later scope over it, creates it again. The decision covers construction only: a failure in a route or boot `execute` reaches the error report whatever `defer` answers. An error `defer` throws reaches the error report in place of the construction failure.
+	 * After an accepted failure, the builder destroys a component registered for that plugin and host during the failed call; it leaves a pre-existing component untouched. A destroyed component stays unadopted and unreported even if its cleanup throws. If cleanup throws while the component stays live, that cleanup error reaches the error report. The next routed interaction on an unadopted host, or boot of a later scope over it, creates it again. The decision covers construction only: a failure in a route or boot `execute` reaches the error report whatever `defer` answers. An error `defer` throws reaches the error report in place of the construction failure.
 	 * @param error - The value `create` threw.
 	 * @returns True if the failure waits for the next routed interaction; false otherwise.
 	 */
@@ -3247,7 +3247,7 @@ export interface VeneerIntakePayload {
 
 /** Describes an explicit paired-pane separator and its lifetime. */
 export interface VeneerSplitterInterface extends ComponentInterface {
-	/** Returns the primary pane's distributable-space percentage. */
+	/** Returns the committed primary percentage projected onto `aria-valuenow` and the host's splitter size property. External projection writes do not change this state. */
 	readonly size: number
 	/** Reports whether the primary is collapsed to zero. */
 	readonly collapsed: boolean
@@ -3618,7 +3618,7 @@ export interface VeneerListboxInterface extends ComponentInterface {
 	readonly frame: HTMLElement
 	/** Returns the `[role="listbox"]` element. */
 	readonly listbox: HTMLElement
-	/** If `true`, the list shows and the input's `aria-expanded` reads true; if `false`, the list is collapsed. */
+	/** Reports the engine's admitted expansion, projected onto the input's `aria-expanded` and the host's expanded marker. External projection writes do not change this state. */
 	readonly expanded: boolean
 	/** Returns the active option, absent when none is active. */
 	readonly active: HTMLElement | undefined

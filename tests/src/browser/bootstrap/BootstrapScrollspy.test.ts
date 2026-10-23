@@ -27,6 +27,56 @@ import 'bootstrap/dist/css/bootstrap.css'
 describe('Scrollspy lifetime', () => {
 	afterEach(() => createVeneer(document, { plugins: createBootstrapPlugins() }).destroy())
 
+	it('activates links through a 20000-deep native navigation chain', () => {
+		const root = render(
+			'<div style="height:100px;overflow:auto"><section id="deep-section" style="height:200px">Section</section></div>',
+		)
+		const scroller = requireValue(root.querySelector<HTMLElement>('div'))
+		const navigation = build('nav')
+		const lists = Array.from({ length: 20000 }, () => build('div', { classes: 'nav' }))
+		const links = lists.map(() => build('a', { classes: 'nav-link', text: 'Parent' }))
+		for (const [index, list] of lists.entries().toArray().toReversed()) {
+			const parent = lists[index - 1] ?? navigation
+			parent.append(requireValue(links[index]), list)
+		}
+		const selected = build('a', { attributes: { href: '#deep-section' }, text: 'Section' })
+		requireValue(lists.at(-1)).append(selected)
+		const plugin = createBootstrapScrollspyPlugin()
+		const registry = new VeneerRegistry(document)
+		try {
+			const component = createBootstrapScrollspy(scroller, { target: navigation, edges: true })
+			expect(component.current).toBe(selected)
+			expect(links.every((link) => link.classList.contains('active'))).toBe(true)
+		} finally {
+			registry.component(plugin, scroller)?.destroy()
+			root.remove()
+		}
+	})
+
+	it('ignores an own parentElement override during ancestor activation', () => {
+		const root = render(
+			'<nav><a class="nav-link">Parent</a><div class="nav"><a href="#native-section">Section</a></div></nav><div id="native-scroller" style="height:100px;overflow:auto"><section id="native-section" style="height:200px">Section</section></div>',
+		)
+		const navigation = requireValue(root.querySelector('nav'))
+		const nested = requireValue(navigation.querySelector('.nav'))
+		const preceding = requireValue(navigation.querySelector('.nav-link'))
+		const selected = requireValue(nested.querySelector('a'))
+		const scroller = requireValue(root.querySelector<HTMLElement>('#native-scroller'))
+		Object.defineProperty(nested, 'parentElement', {
+			get() {
+				throw new TypeError('own parentElement')
+			},
+		})
+		try {
+			const component = createBootstrapScrollspy(scroller, { target: navigation, edges: true })
+			expect(component.current).toBe(selected)
+			expect(preceding.classList.contains('active')).toBe(true)
+		} finally {
+			new VeneerRegistry(document).component(createBootstrapScrollspyPlugin(), scroller)?.destroy()
+			root.remove()
+		}
+	})
+
 	it('derives current from active links and preserves hook payload identity after writes', async () => {
 		const fixture = buildScrollspy()
 		document.body.append(fixture.element)

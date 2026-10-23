@@ -61,7 +61,7 @@ export type ClassName = RegistryLeaf<ClassMap>
 export type AttributeMap = typeof ATTRIBUTE_NAMES
 
 /**
- * Names one `data-vn-*` or Veneer-read `data-bs-*` attribute the tree pins.
+ * Names one attribute Veneer engines read or write or a configuration addition to a Bootstrap family.
  * @example
  * ```ts
  * const name: AttributeName = 'data-vn-follow'

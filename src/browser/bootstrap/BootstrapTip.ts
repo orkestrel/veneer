@@ -330,8 +330,10 @@ export class BootstrapTip<
 	}
 
 	#identify(): string {
-		const id = `${this.#profile}${++BootstrapTip.#sequence}`
-		return this.#element.ownerDocument.getElementById(id) ? this.#identify() : id
+		while (true) {
+			const id = `${this.#profile}${++BootstrapTip.#sequence}`
+			if (!this.#element.ownerDocument.getElementById(id)) return id
+		}
 	}
 	#disposePanel(describe = true): void {
 		this.#panelListeners?.abort()

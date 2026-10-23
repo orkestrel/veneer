@@ -14,7 +14,7 @@ import {
 	isVisible,
 	findSibling,
 } from '../helpers.js'
-import { isBrowserElement, isBrowserAnchor, isBrowserArea } from '../validators.js'
+import { isBrowserElement, isBrowserAnchor, isBrowserArea, isRealmElement } from '../validators.js'
 
 /** Owns section observation, navigation activation, and smooth scrolling within an engine scope. */
 export class BootstrapScrollspy implements BootstrapScrollspyInterface {
@@ -203,20 +203,28 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 		} else {
 			const lists = `.${classes.nav.base}, .${classes.list.group.base}`
 			const links = `.${classes.nav.link}, .${classes.nav.item} > .${classes.nav.link}, .${classes.list.group.item.base}`
-			this.#activateAncestors(link.parentElement?.closest(lists), lists, links)
+			this.#activateAncestors(link, lists, links)
 		}
 		emitEvent(this.#element, BOOTSTRAP_SCROLLSPY_EVENTS.activate, { related: link })
 	}
 
-	#activateAncestors(list: Element | null | undefined, lists: string, links: string): void {
-		if (!list) return
-		const previous = findSibling(
-			list.previousElementSibling,
-			'previousElementSibling',
-			(candidate) => candidate.matches(links),
+	#activateAncestors(element: Element, lists: string, links: string): void {
+		const walker = document.createTreeWalker(
+			Node.prototype.getRootNode.call(element),
+			NodeFilter.SHOW_ELEMENT,
 		)
-		previous?.classList.add(CLASS_NAMES.bootstrap.composables.active)
-		this.#activateAncestors(list.parentElement?.closest(lists), lists, links)
+		walker.currentNode = element
+		while (walker.parentNode()) {
+			const list = walker.currentNode
+			if (!isRealmElement(list) || !list.matches(lists)) continue
+			const sibling: unknown = Reflect.get(Element.prototype, 'previousElementSibling', list)
+			const previous = findSibling(
+				isRealmElement(sibling) ? sibling : null,
+				'previousElementSibling',
+				(candidate) => candidate.matches(links),
+			)
+			previous?.classList.add(CLASS_NAMES.bootstrap.composables.active)
+		}
 	}
 
 	#clear(parent: Element): void {

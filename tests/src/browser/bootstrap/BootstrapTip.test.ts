@@ -42,6 +42,32 @@ import { isVeneerError } from '@src/core'
 import { readDepartures } from '../../../setup.js'
 import 'bootstrap/dist/css/bootstrap.css'
 
+it('allocates a tooltip id past 20000 consecutive flat collisions', () => {
+	const root = render('<button title="Help">Help</button>')
+	const trigger = requireValue(root.querySelector('button'))
+	const tip = createBootstrapTooltip(trigger, {
+		animation: false,
+		trigger: { click: false, hover: false, focus: false },
+	})
+	try {
+		tip.show()
+		const serial = Number(requireValue(tip.panel).id.slice('tooltip'.length))
+		tip.hide()
+		const collisions = Array.from({ length: 20000 }, (_, index) => {
+			const element = document.createElement('span')
+			element.id = `tooltip${serial + index + 1}`
+			return element
+		})
+		root.append(...collisions)
+		tip.show()
+		expect(requireValue(tip.panel).id).toBe(`tooltip${serial + 20001}`)
+		expect(tip.visible).toBe(true)
+	} finally {
+		tip.destroy()
+		root.remove()
+	}
+})
+
 it.each(['tooltip', 'popover'] as const)(
 	'exposes the %s placement across rendering and teardown',
 	(profile) => {

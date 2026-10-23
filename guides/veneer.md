@@ -22,29 +22,29 @@ section in this guide, and the Composition section states how the sheets combine
 
 ### Core
 
-`ATTRIBUTE_NAMES` names every `data-vn-*` and every `data-bs-*` a Veneer engine reads or writes
-in `src/core/constants.ts`.
+`ATTRIBUTE_NAMES` in `src/core/constants.ts` names every `data-vn-*` and `data-bs-*` attribute
+a Veneer engine reads or writes, plus Veneer's configuration additions to Bootstrap families.
 
 Import the registries, error contract, and their types from `@orkestrel/veneer`:
 
-| Name                 | Kind     | Summary                                                                                                                             |
-| -------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `TOKEN_NAMES`        | const    | Names custom properties by joining each key path with hyphens after its group prefix, omitting a terminal `base` key.               |
-| `TokenMap`           | type     | Describes the grouped tree of custom-property names the registry pins.                                                              |
-| `TokenName`          | type     | Names one custom property the registry pins.                                                                                        |
-| `RegistryLeaf`       | type     | Reduces a registry group to the union of names at its leaves.                                                                       |
-| `CLASS_NAMES`        | const    | Names classes by face, category, and hyphen segments, omitting a terminal `base` key.                                               |
-| `ClassMap`           | type     | Describes the frozen tree of class names keyed by face, category, and hyphen segments.                                              |
-| `ClassName`          | type     | Names one class declared in a style-rule selector, including compound-only names.                                                   |
-| `HIGHLIGHT_NAMES`    | const    | Names the CSS Custom Highlight API registrations the engine writes and the built styles sheet paints.                               |
-| `ATTRIBUTE_NAMES`    | const    | Names every `data-vn-*` and every `data-bs-*` a Veneer engine reads or writes, keyed by face, then engine noun, then one-word role. |
-| `AttributeMap`       | type     | Describes the frozen tree of attribute names keyed by face, engine noun, and role.                                                  |
-| `AttributeName`      | type     | Names one `data-vn-*` or Veneer-read `data-bs-*` attribute the tree pins.                                                           |
-| `VeneerError`        | class    | Reports a browser engine failure with its machine-readable code and optional context.                                               |
-| `VeneerErrorCode`    | type     | Names one browser engine failure code that `VENEER_ERROR_CODES` declares.                                                           |
-| `VENEER_ERROR_CODES` | const    | Lists every code a `VeneerError` carries, grouped by the scope, the registry, and each component family.                            |
-| `VENEER_ERROR_BRAND` | const    | Keys the own property that brands every `VeneerError` with the error itself.                                                        |
-| `isVeneerError`      | function | Checks whether a caught value is a branded `VeneerError` from any copy of this package.                                             |
+| Name                 | Kind     | Summary                                                                                                                                         |
+| -------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TOKEN_NAMES`        | const    | Names custom properties by joining each key path with hyphens after its group prefix, omitting a terminal `base` key.                           |
+| `TokenMap`           | type     | Describes the grouped tree of custom-property names the registry pins.                                                                          |
+| `TokenName`          | type     | Names one custom property the registry pins.                                                                                                    |
+| `RegistryLeaf`       | type     | Reduces a registry group to the union of names at its leaves.                                                                                   |
+| `CLASS_NAMES`        | const    | Names classes by face, category, and hyphen segments, omitting a terminal `base` key.                                                           |
+| `ClassMap`           | type     | Describes the frozen tree of class names keyed by face, category, and hyphen segments.                                                          |
+| `ClassName`          | type     | Names one class declared in a style-rule selector, including compound-only names.                                                               |
+| `HIGHLIGHT_NAMES`    | const    | Names the CSS Custom Highlight API registrations the engine writes and the built styles sheet paints.                                           |
+| `ATTRIBUTE_NAMES`    | const    | Names attributes Veneer engines read or write and configuration additions to Bootstrap families, keyed by face, family noun, and one-word role. |
+| `AttributeMap`       | type     | Describes the frozen tree of attribute names keyed by face, engine noun, and role.                                                              |
+| `AttributeName`      | type     | Names one attribute Veneer engines read or write or a configuration addition to a Bootstrap family.                                             |
+| `VeneerError`        | class    | Reports a browser engine failure with its machine-readable code and optional context.                                                           |
+| `VeneerErrorCode`    | type     | Names one browser engine failure code that `VENEER_ERROR_CODES` declares.                                                                       |
+| `VENEER_ERROR_CODES` | const    | Lists every code a `VeneerError` carries, grouped by the scope, the registry, and each component family.                                        |
+| `VENEER_ERROR_BRAND` | const    | Keys the own property that brands every `VeneerError` with the error itself.                                                                    |
+| `isVeneerError`      | function | Checks whether a caught value is a branded `VeneerError` from any copy of this package.                                                         |
 
 Component-imposed marker and presentation refusals carry their family's code:
 
@@ -67,9 +67,11 @@ selector in Bootstrap's bundled CSS reacts to the class name, and a `CLASS_NAMES
 names a class the built `./styles` sheet reacts to, `.active` included. A `HIGHLIGHT_NAMES` member names a
 `CSS.highlights` registration the browser engine writes and the built `./styles` sheet paints through a
 `::highlight()` selector of the same name. The `ATTRIBUTE_NAMES` tree names every `data-vn-*` and
-every `data-bs-*` a Veneer engine reads or writes, keyed by face (`veneer` or `bootstrap`), then
-engine noun, then one-word role, such as `ATTRIBUTE_NAMES.veneer.toaster.limit` and
-`ATTRIBUTE_NAMES.bootstrap.toast.delay`. Bootstrap-family code keeps Bootstrap's wire literals. The
+every `data-bs-*` a Veneer engine reads or writes, plus Veneer's Bootstrap configuration additions
+`ATTRIBUTE_NAMES.bootstrap.tip.persistent` and `ATTRIBUTE_NAMES.bootstrap.overlay.return`.
+Keys name the face (`veneer` or `bootstrap`), family noun, and one-word role, such as
+`ATTRIBUTE_NAMES.veneer.toaster.limit` and `ATTRIBUTE_NAMES.bootstrap.toast.delay`.
+Bootstrap-family code keeps Bootstrap's wire literals. The
 Vue entry point exports no symbol.
 
 ### Browser
@@ -1180,7 +1182,7 @@ packed consumer and finds none of those three; see the
 
 The browser entry doesn’t provide Bootstrap’s class statics (`VERSION`, `NAME`, `DATA_KEY`, `EVENT_KEY`, `Default`, and `DefaultType`), mutable global defaults (`BootstrapToast.Default` and `Tooltip.Default.allowList`), selector-string constructors, `toggleEnabled` and `isShown` methods, or jQuery interface.
 
-Boot a page with `createVeneer(root?,options?)`, passing a `Document` or an `HTMLElement`; the root defaults to `document`. The call returns the root's `VeneerInterface` scope. `options.plugins` defaults to none: a bare scope adds no listener, boots nothing, and reserves its root. Opt into the Bootstrap data API with `createVeneer(document, { plugins: createBootstrapPlugins() })`; the collection returns the plugins in Bootstrap bundle order. A repeated call ignores its options; destroy the scope to change its plugins. A repeated call over a live root returns the same scope, and a call after `destroy` boots a replacement. Scopes share one capture listener per document and routed event name. The first scope needing an event installs its listener, and destroying the last such scope removes it. Before callbacks run, the listener assigns each element on the composed path to its nearest live scope and snapshots the triggers each scope admits. It runs the scopes from innermost to outermost. Each route selects the target's closest matching trigger and runs only in that trigger's snapshotted owner: an inner target can reach an outer-owned ancestor trigger, while a nearer inner-owned match shadows an outer match for the same selector. Creating or destroying a scope during a dispatch transfers no triggers; destroying a scope stops its remaining callbacks. Redispatching the same event selects trigger owners afresh. An element's nearest live scope is the first live scope root on its light-DOM ancestor chain, read from the event's composed path at dispatch, with the document's scope last. A scope whose root sits inside a shadow tree routes, boots, and clears nothing, so a slotted trigger routes to the scope around its shadow host. Each clear callback rechecks that its scope still serves its root; moving that root into a shadow tree or destroying the scope stops the remaining callbacks. Each scope whose list includes the dropdown plugin clears, in the bubble phase after capture routes, the open dropdowns for which it is the nearest live scope on a document click or key release, regardless of which creator owns their teardown. A page that uses factories alone has no document listeners; call `createVeneer` with the dropdown plugin on the document or a subtree for outside-click and key-release clearing. When the document has loaded, the scope runs its listed plugins' load-time initialization at boot; while the document is loading, a scope with a listed boot entry subscribes to the window's `load` event. With the Bootstrap collection, that initialization covers carousels with `data-bs-ride="carousel"`, elements with `data-bs-spy="scroll"`, `.offcanvas.show` panels, and active tab toggles. Tip hosts stay inert until a factory constructs them or their plugin opts into boot. Boot adopts the hosts present at boot, and a route adopts any host it resolves; a host inserted later stays inert until a route resolves it or a factory constructs it. `destroy` removes the scope's listeners and destroys only the components that scope created. See the [boot factory proofs](../tests/src/browser/factories.test.ts), the [boot and registry proofs](../tests/src/browser/Veneer.test.ts), and the [browser composition proofs](../tests/src/browser/integration.test.ts).
+Boot a page with `createVeneer(root?,options?)`, passing a `Document` or an `HTMLElement`; the root defaults to `document`. The call returns the root's `VeneerInterface` scope. `options.plugins` defaults to none: a bare scope adds no listener, boots nothing, and reserves its root. Opt into the Bootstrap data API with `createVeneer(document, { plugins: createBootstrapPlugins() })`; the collection returns the plugins in Bootstrap bundle order. A repeated call ignores its options; destroy the scope to change its plugins. A repeated call over a live root returns the same scope, and a call after `destroy` boots a replacement. Scopes share one capture listener per document and routed event name. The first scope needing an event installs its listener, and destroying the last such scope removes it. Before callbacks run, the listener assigns each element on the composed path to its nearest live scope and resolves each scope's routes against the target's closest matching triggers. The admitted routes run from innermost scope to outermost, rechecking that each scope still serves its root before each callback. Each route runs only in its trigger's snapshotted owner: an inner target can reach an outer-owned ancestor trigger, while a nearer inner-owned match shadows an outer match for the same selector. Adding or removing a selector marker during a callback changes no admission in that dispatch. Creating or destroying a scope during a dispatch transfers no triggers; destroying a scope stops its remaining callbacks. Redispatching the same event resolves matches and trigger owners afresh. An element's nearest live scope is the first live scope root on its light-DOM ancestor chain, read from the event's composed path at dispatch, with the document's scope last. A scope whose root sits inside a shadow tree routes, boots, and clears nothing, so a slotted trigger routes to the scope around its shadow host. Each clear callback rechecks that its scope still serves its root; moving that root into a shadow tree or destroying the scope stops the remaining callbacks. Each scope whose list includes the dropdown plugin clears, in the bubble phase after capture routes, the open dropdowns for which it is the nearest live scope on a document click or key release, regardless of which creator owns their teardown. A page that uses factories alone has no document listeners; call `createVeneer` with the dropdown plugin on the document or a subtree for outside-click and key-release clearing. When the document has loaded, the scope runs its listed plugins' load-time initialization at boot; while the document is loading, a scope with a listed boot entry subscribes to the window's `load` event. With the Bootstrap collection, that initialization covers carousels with `data-bs-ride="carousel"`, elements with `data-bs-spy="scroll"`, `.offcanvas.show` panels, and active tab toggles. Tip hosts stay inert until a factory constructs them or their plugin opts into boot. Boot adopts the hosts present at boot, and a route adopts any host it resolves; a host inserted later stays inert until a route resolves it or a factory constructs it. `destroy` removes the scope's listeners and destroys only the components that scope created. See the [boot factory proofs](../tests/src/browser/factories.test.ts), the [boot and registry proofs](../tests/src/browser/Veneer.test.ts), and the [browser composition proofs](../tests/src/browser/integration.test.ts).
 
 The `Veneer` class implements the scope. `Veneer.resolve(root, plugins)` returns a live scope or creates one, while a second constructor on a live root throws `VENEER_ROOT`. The `VeneerRegistry` constructor with a document shares document storage without boot or listeners. The registry exposes `component`, `context`, and `settle`. Each component receives a `ComponentContext` for its own kind and registers through its readonly `own` function. Admission first applies the plugin guard and throws `REGISTRY_COMPONENT` for a rejected component. A plugin name is the document-wide family key: same-named plugins in two scopes each serve their own hosts, and a same-named replacement whose component meets a live incumbent on its host gets `REGISTRY_CONFLICT`. A registry code names a registry fault alone; a fault of one component family carries a `<FAMILY>_<FAULT>` code. The form and table plugins refuse a host that is not a native form or table with `FORM_HOST` or `TABLE_HOST`, a `binding` read during adapter construction throws `FORM_BINDING` or `TABLE_BINDING`, and `createVeneerForm` or `createVeneerTable` refuses a host that already borrows another document with `FORM_DOCUMENT` or `TABLE_DOCUMENT`; see `refuses a form or table plugin host that is not its native element with its family code` in the [plugin proofs](../tests/src/browser/plugins.test.ts) and `refuses a binding read from the initial native render hook with its family code` in the [form proofs](../tests/src/browser/VeneerForm.test.ts) and the [table proofs](../tests/src/browser/VeneerTable.test.ts). A retained scope context refuses ownership after destruction with `VENEER_DESTROYED`; a plain registry context remains usable by factories. Settlement through a scope registry uses that guarded context, refuses after scope destruction, and records constructed components for scope teardown, including failed boot. The component carries no plugin record. Plugin factories in `plugins.ts` construct values through `buildPlugin`, which binds construction, routes, boot, and clearing to typed contexts. The scope routes, boots, and clears exactly its supplied list. A later same-named plugin replaces the earlier entry in its original position. Within each scope, capture routes run in list order, followed by bubble-phase clearing in list order. Selector matching and trigger ownership checks run inside each route's failure boundary. Each route and clear failure is reported through the document realm's `reportError`, and the remaining handlers continue. A nested scope's list is the data API for triggers it owns: an absent family is inert for those triggers, including modal toggles, and dropdown clearing remains limited to that list. Each host boot failure is reported through the document realm's `reportError`, and initialization continues with the remaining hosts and plugins. Boot selector matching runs inside each plugin's failure boundary: a selector failure is reported through the document realm's `reportError`, and initialization continues with the next plugin. The scope stays live and routes later interactions even when every host boot fails. Routes resolve hosts, apply their gate, evaluate click prevention, apply `restricted`, and construct or reach each host. An explicit prevention predicate replaces the anchor-or-area fallback; a route bound through `buildPlugin` with `restricted: true` skips disabled triggers after prevention. The Autocomplete plugin's appended clear route applies the same disabled-trigger gate through `isDisabled(trigger, true)`. Scope cancellation stops the remaining work after consumer callbacks. See `refuses foreign components and null before reading them` in the [registry proofs](../tests/src/browser/VeneerRegistry.test.ts); `contains a failed boot and preserves its conflict, deferred=%s`, `refuses a retained dead context before writes and leaves plain factories usable`, `pins the nested plugin list as the whole subtree data API`, `isolates selector failures from later routes: %s`, `isolates boot selector failures from later plugins: %s`, `owns settled components and refuses retained registries after destroy: %s`, `retains settled components and routes when every boot fails: deferred=%s`, `serves nothing from a scope root inside a shadow tree and routes a slotted trigger to the light-DOM scope`, and `serves same-named plugins of two scopes on different hosts` in the [boot and registry proofs](../tests/src/browser/Veneer.test.ts); and `pins an explicit false predicate over the anchor fallback and invokes it only for clicks` and `pins unrestricted disabled triggers, restricted=%s` in the [plugin helper proofs](../tests/src/browser/helpers.test.ts).
 
@@ -1197,12 +1199,18 @@ A tip shows only when its configured title (or original native title), or its co
 A tip hides with its closest modal only. For an interactive tip inside a modal or offcanvas focus trap, set `container` to an element inside that trap so the tip's controls can receive focus. Factory ownership does not protect a tip from its container becoming hidden: scope teardown hides an owned modal without a hide event, so a factory tip can retain its panel and description ID. Destroy the tips inside a container before destroying the scope that owns it; the `pins factory tip teardown before its container scope: %s` case in the [tip proofs](../tests/src/browser/bootstrap/BootstrapTip.test.ts) pins the teardown limit and that order.
 
 Every component carries the `ComponentInterface` members `element`, `destroyed`, and `destroy`.
-A Veneer engine's construction validates the declared anatomy before writes, resolves a frozen options record, and
-registers ownership before listeners or writes. A later failure tears down partial resources and
-rethrows the original error even when cleanup throws. Construction dispatches nothing except Form
-and Table's first render and Time's first relative-text notification. A Veneer getter derives from
-the DOM or platform when either holds the state; a stored field records only a fact neither holds,
-with a comment naming that fact. Collaborator getters expose interface-typed fields. A Bootstrap
+A registered Veneer engine's construction validates the declared anatomy before writes, resolves a frozen options record, and
+registers ownership before listeners or writes. `VeneerListbox` is an unregistered collaborator.
+A later failure tears down partial resources and rethrows the original error even when cleanup throws.
+Construction dispatches no event except Form and Table's first render, Time's first `change` and
+its `error` for an unparseable value, and Toaster's `admit` and its child's `show` for toasts
+present in markup; the child's `shown` also fires synchronously without animation.
+See `dispatches markup admission and child show before construction returns` in
+the [Toaster proofs](../tests/src/browser/VeneerToaster.test.ts).
+A Veneer getter reads committed engine state when the engine projects that state onto the DOM,
+including Splitter's size and Listbox's expansion; an external projection write does not change
+that state. Other getters derive from the DOM or platform where either holds the state, or retain
+facts neither holds, with comments naming those facts. Collaborator getters expose interface-typed fields. A Bootstrap
 family keeps Bootstrap 5.3.8's construction, fields, markup, events, and dispose behavior; its hook
 binding has no construction rollback. A Veneer family keeps its
 anatomy, events, and restoration. Destruction aborts pending work, removes owned resources, restores
@@ -1236,6 +1244,20 @@ The carousel proofs compare controls, methods, queued selection, keyboard direct
 The scrollspy keeps Bootstrap's intersection algorithm for scroll direction, its `active` writes on links and their parents, and its activation events. The observer uses the element as its root when the element's computed overflow is not `visible`, and the viewport otherwise. `refresh` rereads the eligible links and visible sections; `destroy` disconnects the observer and removes the smooth-scroll listeners; `current` reads the active link. The `edges` option, a Veneer addition with no Bootstrap key and no markup input, makes the spy mark the first link while the scroll position is at the start and the last link while it is at the end, each only while its section is in view. The observer's band can hold no section at either edge: the first section can start below it at rest, and the last section can be too short to reach it at the page end. A scroll listener on the root reads the edge, the link the band last chose stays recorded beneath it, and a position that leaves the edge hands the mark back to that link; without `edges` the spy matches Bootstrap. The `marks the first link at the start and the last link at the end where the band holds neither, and hands back to the band between them, beside a spy without edges` and `marks an edge link only while its section is in view, and stops reading edges after destroy` cases read it. The oracle cases compare element and viewport scrolling in both directions, encoded hashes, hidden and disabled sections, nested navigation, list groups, dropdowns, observer options, smooth clicks, refresh, load initialization, and disposal; see the [section observation proofs](../tests/src/browser/bootstrap/BootstrapScrollspy.test.ts).
 
 Delegated interactions carry an `Element` trigger; each component host stays an `HTMLElement`. Overlay methods accept an `Element` related target, carried by `RelatedDetail.related` and `ComponentEvent.relatedTarget`; the legacy member also admits `null` where Bootstrap supplies it. Focus restoration acts on visible HTML triggers.
+
+The `findSibling` and `collectAncestors` helpers walk native DOM relations without recursive
+calls or own relation overrides. The sibling predicate runs on the start and then on each live
+sibling until it accepts one; reparenting a rejected candidate changes the next step.
+The ancestor helper accepts any `Element` start and returns nearest-first elements, excluding
+the boundary. A `null` start returns an empty collection; a `null` or omitted boundary walks to
+the root. See the [native walk proofs](../tests/src/browser/helpers.test.ts).
+
+Tip allocates identifiers with a loop over its serial, including consecutive occupied identifiers
+in flat markup. Scrollspy activates each ancestor's preceding link before reading the next native
+ancestor. The `allocates a tooltip id past 20000 consecutive flat collisions` and
+`activates links through a 20000-deep native navigation chain` cases prove these input sizes;
+see the [Tip proofs](../tests/src/browser/bootstrap/BootstrapTip.test.ts) and
+[Scrollspy proofs](../tests/src/browser/bootstrap/BootstrapScrollspy.test.ts).
 
 ### Overlay focus and readable hints
 
@@ -1414,12 +1436,14 @@ veneer.destroy()
 ### Compose browser plugins
 
 Each Veneer plugin factory takes `options = {}` and forwards that record unchanged. The constructor
-resolves `Object.freeze({ ...VENEER_X_DEFAULTS, ...options })` once where the family declares defaults,
+resolves a frozen merge of its defaults and options, such as `Object.freeze({ ...VENEER_TOASTER_DEFAULTS, ...options })`, where the family declares defaults,
 or `Object.freeze({ ...options })` otherwise, and reads only the resolved record afterward. Defaults
 records hold scalar values; function-valued defaults use the option's documented describer. Form
 and Table keep their required positional binding resolver before options. A custom construction
-callback must roll back ownership and partial resources before rethrowing; `defer` accepts the
-failure only after that rollback leaves the host unadopted.
+callback must roll back partial resources before rethrowing. After `defer` accepts a failure,
+`buildPlugin` destroys a component registered for that plugin and host during the failed call,
+leaving a pre-existing component untouched. A destroyed component stays unadopted and unreported
+even if cleanup throws; if cleanup throws while the component stays live, that cleanup error is reported.
 
 Compose individual plugins or replace one entry in the Bootstrap collection. The replacement retains the button's toggle and emits a page-owned notification.
 
@@ -1465,7 +1489,7 @@ started construction. Use `context` for the component's own kind and `registry.c
 for a collaborator's kind. A callback that needs only `element` and `context` can omit the
 registry parameter. The plugin helper proofs verify registry identity and cross-kind construction.
 
-`PluginInput.defer(error)` decides which errors that `create` throws in boot or a route wait for the host's next routed interaction instead of reaching `reportError`; a deferred host stays unadopted, and an error that `defer` throws, or that an `execute` handler throws, is reported. The plugin helper proofs verify each branch.
+`PluginInput.defer(error)` decides which errors that `create` throws in boot or a route wait for the host's next routed interaction instead of reaching `reportError`. The builder destroys a registration acquired during the failed call and leaves an incumbent untouched. A deferred host stays unadopted; a cleanup error from a component that stays live, an error that `defer` throws, or an error that an `execute` handler throws is reported. The plugin helper proofs verify each branch.
 
 Bootstrap and custom engine plugin factories return `PluginInterface` parameterized by the engine's public interface.
 For example, `createVeneerConfirmPlugin()` returns `PluginInterface<VeneerConfirmInterface>`,
@@ -2689,7 +2713,7 @@ Compose `createVeneerToasterPlugin()` explicitly with the Bootstrap plugins. A `
 
 `limit` overrides `data-vn-limit` and defaults to 3. Capacity is a positive integer. Waiting toasts remain hidden; `[data-vn-toaster-more]` receives `describe(count)`, whose English default is `N more`, and the host receives `data-vn-hidden-count`. A cancelled `admit.vn.toaster` leaves an authored toast hidden and removes a refused clone. `release.vn.toaster` follows a completed hide and cannot be cancelled. The engine destroys the released controller and removes only a cloned toast. Renderer removal destroys the controller without removing authored content. Remove and reinsert an authored toast to queue it again.
 
-The stack mounts an empty polite `output` and an assertive region at boot, before any fill. `severity: 'alert'` or `data-vn-severity="alert"` selects the assertive channel; the default is `status`. The engine clears a channel before filling it in a later task and serializes messages in that channel. `silent: true` or `data-vn-silent` suppresses a toast's announcement. Neither admission nor dismissal moves focus. The `composables/_toaster.scss` partial paints a
+The stack mounts an empty polite `output` and an assertive region at boot, before any fill. Teardown attempts every child, hold, output, projection, and hook cleanup, releases the stack's registry ownership last, and rethrows the first cleanup error after all steps. Construction failure keeps its original error after that cleanup. The `completes every stack cleanup after child release throws: construction=%s` case in the [stack proofs](../tests/src/browser/VeneerToaster.test.ts) pins restoration and fresh adoption. `severity: 'alert'` or `data-vn-severity="alert"` selects the assertive channel; the default is `status`. The engine clears a channel before filling it in a later task and serializes messages in that channel. `silent: true` or `data-vn-silent` suppresses a toast's announcement. Neither admission nor dismissal moves focus. The `composables/_toaster.scss` partial paints a
 `[data-vn-toaster] > [data-vn-severity='alert']` with the danger subtle triad through the toast's own
 `--bs-toast-*` variables and leaves a status toast on Bootstrap's values. Keep alert copy urgent but
 transient; an error that needs action belongs in the page, not in a toast.
@@ -3232,7 +3256,10 @@ cases read the endings. The
 case reads the refusals and a prevented start. The `reads the page scroll during a vertical touch drag from $name` cases
 read a still page under `touch-action: none` and a pan without it. The
 `scrolls a scrollable host on each touch move in its edge zone and holds still while the touch rests`
-case reads the auto-scroll. The `DRAG_SCROLL_CASES` constant in the journey setup lists the
+case reads the auto-scroll. The walk uses a native parent cursor, visiting each container before
+its parent and stopping an axis after a container scrolls. The
+`completes a touch scroll walk through 20000 native ancestors` case exercises a chain reparented
+during the start event. The `DRAG_SCROLL_CASES` constant in the journey setup lists the
 layouts of the per-axis walk, each run as a test of the same title:
 `scrolls the page during a vertical touch drag when the host sits in a horizontally scrolling wrapper`,
 `scrolls a vertical scroller whose bottom edge lies past the viewport`,
@@ -3286,7 +3313,9 @@ search, email, url, or tel input, its one `[role="listbox"]` element, the frame,
 `popover="manual"` ancestor-or-self inside the host, with the value compared case-insensitively;
 without a popover, the frame is the listbox's parent and the list stays in flow.
 `readListboxAnatomy` owns this shared contract; each composing engine adds its presentation
-requirement through `hasListboxPopover(anatomy)`. A missing or doubled input or listbox, an input without
+requirement through `hasListboxPopover(anatomy)`. `VeneerListbox` also uses the predicate for
+expansion and `showPopover`, resize observation, dismissal, and Enter and Escape handling.
+A missing or doubled input or listbox, an input without
 `autocomplete="off"`, a popover other than `popover="manual"`, a listbox inside an `.input-group`,
 a frame that holds the input, and an empty row inside the listbox each throw `LISTBOX_ANATOMY`, as
 the `reads listbox anatomy and refuses a missing or doubled input, listbox, frame, or empty row with LISTBOX_ANATOMY`
@@ -3740,7 +3769,10 @@ Use `createVeneerTagger` on a `data-vn-tags` host or compose `createVeneerTagger
 native `select multiple`, an empty `ul[data-vn-tokens]`, a text input with `autocomplete="off"`,
 and an authored listbox in a `popover="manual"` frame outside any input group. The shared anatomy
 reader accepts the popover value case-insensitively, as the
-`accepts popover="MANUAL" through the shared listbox anatomy contract` case pins. Put the list and
+`accepts popover="MANUAL" through the shared listbox anatomy contract` case pins. The engine validates
+the listbox anatomy, parent, and presentation before reading options or checking `maximum`, as
+`validates %s before reading options or checking the maximum` in the [Tags proofs](../tests/src/browser/VeneerTagger.test.ts) pins.
+Put the list and
 input inside a `form-control tags` wrapper and give the input `tags-input`. The native select
 carries the name, labels, required constraint, and help references. The engine makes it visually
 hidden with `tabindex="-1"` and `aria-hidden="true"`, redirects focus to the input, and restores

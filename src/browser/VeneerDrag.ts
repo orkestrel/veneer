@@ -496,47 +496,56 @@ export class VeneerDrag implements VeneerDragInterface {
 	// Each container on the chain takes the step in turn, outward, until one changes its scroll
 	// position on the axis; the body counts only when its overflow does not propagate to the viewport.
 	#climb(
-		target: Element | null,
+		element: Element | null,
 		horizontal: boolean,
 		event: PointerEvent,
 		propagated: boolean,
 	): boolean {
-		if (!target) return false
+		if (!element) return false
 		const document = this.#element.ownerDocument
-		const realm = document.defaultView ?? window
-		const viewport = target === (document.scrollingElement ?? document.documentElement)
-		const style = realm.getComputedStyle(target)
-		const overflow = horizontal ? style.overflowX : style.overflowY
-		const extent = horizontal ? target.scrollWidth : target.scrollHeight
-		const size = horizontal ? target.clientWidth : target.clientHeight
-		if (
-			viewport ||
-			((target !== document.body || !propagated) &&
-				/^(?:auto|scroll|overlay)$/u.test(overflow) &&
-				extent > size)
-		) {
-			const box = target.getBoundingClientRect()
-			const origin = {
-				x: viewport ? 0 : box.left + target.clientLeft,
-				y: viewport ? 0 : box.top + target.clientTop,
+		const walker = document.createTreeWalker(
+			Node.prototype.getRootNode.call(element),
+			NodeFilter.SHOW_ELEMENT,
+		)
+		walker.currentNode = element
+		do {
+			const target = walker.currentNode
+			if (!isRealmElement(target)) continue
+			const realm = document.defaultView ?? window
+			const viewport = target === (document.scrollingElement ?? document.documentElement)
+			const style = realm.getComputedStyle(target)
+			const overflow = horizontal ? style.overflowX : style.overflowY
+			const extent = horizontal ? target.scrollWidth : target.scrollHeight
+			const size = horizontal ? target.clientWidth : target.clientHeight
+			if (
+				viewport ||
+				((target !== document.body || !propagated) &&
+					/^(?:auto|scroll|overlay)$/u.test(overflow) &&
+					extent > size)
+			) {
+				const box = target.getBoundingClientRect()
+				const origin = {
+					x: viewport ? 0 : box.left + target.clientLeft,
+					y: viewport ? 0 : box.top + target.clientTop,
+				}
+				const left = Math.max(0, origin.x)
+				const top = Math.max(0, origin.y)
+				const right = Math.max(left, Math.min(realm.innerWidth, origin.x + target.clientWidth))
+				const bottom = Math.max(top, Math.min(realm.innerHeight, origin.y + target.clientHeight))
+				const step = computeScroll({
+					box: { left, top, width: right - left, height: bottom - top },
+					point: { x: event.clientX, y: event.clientY },
+				})
+				const before = horizontal ? target.scrollLeft : target.scrollTop
+				target.scrollBy({
+					left: horizontal ? step.x : 0,
+					top: horizontal ? 0 : step.y,
+					behavior: 'instant',
+				})
+				if ((horizontal ? target.scrollLeft : target.scrollTop) !== before) return true
 			}
-			const left = Math.max(0, origin.x)
-			const top = Math.max(0, origin.y)
-			const right = Math.max(left, Math.min(realm.innerWidth, origin.x + target.clientWidth))
-			const bottom = Math.max(top, Math.min(realm.innerHeight, origin.y + target.clientHeight))
-			const step = computeScroll({
-				box: { left, top, width: right - left, height: bottom - top },
-				point: { x: event.clientX, y: event.clientY },
-			})
-			const before = horizontal ? target.scrollLeft : target.scrollTop
-			target.scrollBy({
-				left: horizontal ? step.x : 0,
-				top: horizontal ? 0 : step.y,
-				behavior: 'instant',
-			})
-			if ((horizontal ? target.scrollLeft : target.scrollTop) !== before) return true
-		}
-		return this.#climb(target.parentElement, horizontal, event, propagated)
+		} while (walker.parentNode())
+		return false
 	}
 
 	#start(event: DragEvent, item: HTMLElement): void {

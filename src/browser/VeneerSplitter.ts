@@ -30,7 +30,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
 	#projections: readonly EngineProjection[] = []
-	// Retains the committed resize percentage; neither the DOM's projection nor platform geometry records that decision.
+	// Owns the committed percentage projected onto the DOM; external projection writes do not change the committed size.
 	#size: number
 	#expanded: number
 	// Retains the captured gesture's origin and rollback state, which the DOM and platform do not expose.

@@ -192,27 +192,35 @@ export class VeneerToaster implements VeneerToasterInterface {
 		return toast
 	}
 
-	/** Releases timers, listeners, and controllers, retaining every authored node. */
+	/** Releases timers, listeners, and controllers, retaining every authored node.
+	 * @throws Rethrows the first cleanup error after all cleanup steps and the final registry release.
+	 */
 	destroy(): void {
 		if (this.destroyed) return
-		this.#lifetime.abort()
-		this.#observer?.disconnect()
-		this.#overlays?.disconnect()
-		for (const timer of this.#speaking.values()) window.clearTimeout(timer)
-		this.#speaking.clear()
-		this.#announcements.clear()
-		for (const [node, entry] of this.#entries) {
-			window.clearTimeout(entry.timer)
-			entry.toast.destroy()
-			entry.hold.release()
-			if (entry.cloned) node.remove()
-		}
-		this.#entries.clear()
-		this.#output.remove()
-		this.#alert.remove()
-		this.#hold.release()
-		this.#unbind?.()
-		this.#context.release(this)
+		const results = [
+			attempt(() => this.#lifetime.abort()),
+			attempt(() => this.#observer?.disconnect()),
+			attempt(() => this.#overlays?.disconnect()),
+			...Array.from(this.#speaking.values(), (timer) => attempt(() => window.clearTimeout(timer))),
+			attempt(() => this.#speaking.clear()),
+			attempt(() => this.#announcements.clear()),
+			...Array.from(this.#entries).flatMap(([node, entry]) => [
+				attempt(() => window.clearTimeout(entry.timer)),
+				attempt(() => entry.toast.destroy()),
+				attempt(() => entry.hold.release()),
+				attempt(() => {
+					if (entry.cloned) node.remove()
+				}),
+			]),
+			attempt(() => this.#entries.clear()),
+			attempt(() => this.#output.remove()),
+			attempt(() => this.#alert.remove()),
+			attempt(() => this.#hold.release()),
+			attempt(() => this.#unbind?.()),
+			attempt(() => this.#context.release(this)),
+		]
+		const failure = results.find((result) => !result.success)
+		if (failure?.success === false) throw failure.error
 	}
 
 	#reconcile(): void {

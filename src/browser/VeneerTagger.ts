@@ -77,12 +77,6 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				'TAGS_CONTROL',
 				`Tags require a multiple select and an empty ul[${ATTRIBUTE_NAMES.veneer.tags.tokens}]`,
 			)
-		const resolved = Object.freeze({ ...options })
-		if (
-			resolved.maximum !== undefined &&
-			(!Number.isInteger(resolved.maximum) || resolved.maximum < 0)
-		)
-			throw new VeneerError('TAGS_LIMIT', 'The tag maximum must be a nonnegative integer')
 		const anatomy = readListboxAnatomy(element)
 		if (element.parentNode === null)
 			throw new VeneerError(
@@ -99,6 +93,12 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				'TAGS_PRESENTATION',
 				'Tags require a manual popup outside input groups, the select, and tokens',
 			)
+		const resolved = Object.freeze({ ...options })
+		if (
+			resolved.maximum !== undefined &&
+			(!Number.isInteger(resolved.maximum) || resolved.maximum < 0)
+		)
+			throw new VeneerError('TAGS_LIMIT', 'The tag maximum must be a nonnegative integer')
 		this.#element = element
 		this.#context = context
 		this.#anatomy = anatomy

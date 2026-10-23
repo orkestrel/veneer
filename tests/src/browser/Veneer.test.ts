@@ -130,6 +130,109 @@ describe('engine contexts and routing', () => {
 			root.remove()
 		}
 	})
+	it('keeps a shared route admitted once when its callback removes the nearest marker', () => {
+		const root = render(
+			'<section><div data-notice><button data-notice>Notice</button></div></section>',
+		)
+		const section = requireValue(root.querySelector('section'))
+		const notice = requireValue(section.querySelector('div'))
+		const button = requireValue(section.querySelector('button'))
+		const calls = createRecorder<readonly [Element]>()
+		const fixture = buildEnginePlugin({
+			routes: [
+				{
+					event: 'click',
+					selector: '[data-notice]',
+					execute: (_component, { trigger }) => {
+						calls.handler(trigger)
+						if (trigger === button) button.removeAttribute('data-notice')
+					},
+				},
+			],
+		})
+		const outer = new Veneer(section, [fixture.plugin])
+		const inner = new Veneer(button, [fixture.plugin])
+		const event = new Event('click', { bubbles: true })
+		try {
+			button.dispatchEvent(event)
+			expect(calls.calls).toEqual([[button]])
+			button.dispatchEvent(event)
+			expect(calls.calls).toEqual([[button], [notice]])
+		} finally {
+			inner.destroy()
+			outer.destroy()
+			root.remove()
+		}
+	})
+	it('keeps matched and unmatched admissions fixed when an inner callback adds markers', () => {
+		const root = render('<div data-notice><button data-detail>Notice</button></div>')
+		const notice = requireValue(root.querySelector('div'))
+		const button = requireValue(root.querySelector('button'))
+		const calls = createRecorder<readonly [Element, string]>()
+		const outer = new Veneer(root, [
+			buildEnginePlugin({
+				routes: [
+					{
+						event: 'click',
+						selector: '[data-notice]',
+						execute: (_component, { trigger }) => calls.handler(trigger, 'notice'),
+					},
+					{
+						event: 'click',
+						selector: '[data-later]',
+						execute: (_component, { trigger }) => calls.handler(trigger, 'later'),
+					},
+				],
+			}).plugin,
+		])
+		const inner = new Veneer(button, [
+			buildEnginePlugin({
+				routes: [
+					{
+						event: 'click',
+						selector: '[data-detail]',
+						execute: () => {
+							button.setAttribute('data-notice', '')
+							notice.setAttribute('data-later', '')
+						},
+					},
+				],
+			}).plugin,
+		])
+		try {
+			button.click()
+			expect(calls.calls).toEqual([[notice, 'notice']])
+			button.click()
+			expect(calls.calls).toEqual([
+				[notice, 'notice'],
+				[notice, 'later'],
+			])
+		} finally {
+			inner.destroy()
+			outer.destroy()
+			root.remove()
+		}
+	})
+	it('admits the leaf of a 20000-deep chain through its scope context', () => {
+		const root = render('<button data-notice>Context</button>')
+		const fixture = buildEnginePlugin()
+		const scope = new Veneer(root, [fixture.plugin])
+		try {
+			requireValue(root.querySelector('button')).dispatchEvent(
+				new Event('mechanics-route', { bubbles: true }),
+			)
+			const context = requireValue(fixture.creations.calls[0]?.[1])
+			root.remove()
+			const ancestors = Array.from({ length: 20000 }, () => build('div'))
+			for (const [index, element] of ancestors.entries()) ancestors[index - 1]?.append(element)
+			root.append(requireValue(ancestors[0]))
+			expect(context.admits(requireValue(ancestors.at(-1)))).toBe(true)
+			expect(context.admits(build('div'))).toBe(false)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
 	it('snapshots every serving scope before running inner then outer routes', () => {
 		const root = render('<button data-notice><span data-detail>Notice</span></button>')
 		const button = requireValue(root.querySelector('button'))

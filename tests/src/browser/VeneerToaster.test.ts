@@ -207,6 +207,115 @@ it.each([false, true])('unwinds failed stack setup and acquired children: late=%
 	}
 })
 
+it.each([false, true])(
+	'completes every stack cleanup after child release throws: construction=%s',
+	(construction) => {
+		const root = render(
+			'<div data-vn-toaster data-vn-hidden-count="authored"><div class="toast" data-bs-animation="false" data-bs-autohide="false">First receipt</div><div class="toast" data-bs-animation="false" data-bs-autohide="false">Second receipt</div></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const registry = new VeneerRegistry(document)
+		const plugin = createVeneerToasterPlugin()
+		const toastPlugin = createBootstrapToastPlugin()
+		const context = registry.context(plugin)
+		const toasts = registry.context(toastPlugin)
+		const parents = createRecorder<readonly [engines.VeneerToasterInterface]>()
+		const children = createRecorder<readonly [engines.BootstrapToastInterface]>()
+		const releases = createRecorder<readonly [string]>()
+		const original = new Error('Count description failed')
+		const cleanup = new Error('Child release failed')
+		const later = new Error('Later child release failed')
+		try {
+			const result = attempt(
+				() =>
+					new engines.VeneerToaster(
+						host,
+						{
+							...context,
+							own: (component) => {
+								context.own(component)
+								parents.handler(component)
+							},
+							release: (component) => {
+								context.release(component)
+								releases.handler('parent')
+							},
+						},
+						{
+							...toasts,
+							own: (component) => {
+								toasts.own(component)
+								children.handler(component)
+							},
+							release: (component) => {
+								toasts.release(component)
+								releases.handler('child')
+								throw component.element.textContent === 'First receipt' ? cleanup : later
+							},
+						},
+						{
+							describe: (count) => {
+								if (construction) throw original
+								return describeToasterCount(count)
+							},
+						},
+					),
+			)
+			expect(result.success).toBe(!construction)
+			const released = construction
+				? result
+				: attempt(() => requireValue(parents.calls[0]?.[0]).destroy())
+			expect(released.success).toBe(false)
+			expect(released.success ? undefined : released.error).toBe(construction ? original : cleanup)
+			expect(children.count).toBe(2)
+			expect(children.calls.map(([component]) => component.destroyed)).toEqual([true, true])
+			expect(releases.calls).toEqual([['child'], ['child'], ['parent']])
+			expect(registry.component(plugin, host)).toBeUndefined()
+			for (const [child] of children.calls)
+				expect(registry.component(toastPlugin, child.element)).toBeUndefined()
+			expect(host.getAttribute('data-vn-hidden-count')).toBe('authored')
+			expect(host.querySelector('output, [role="alert"]')).toBeNull()
+			expect(Array.from(host.children, (node) => node.className)).toEqual(['toast', 'toast'])
+			const fresh = new engines.VeneerToaster(host, context, toasts)
+			try {
+				expect(fresh.toasts.size).toBe(2)
+			} finally {
+				fresh.destroy()
+			}
+		} finally {
+			for (const [parent] of parents.calls) {
+				attempt(() => parent.destroy())
+				context.release(parent)
+			}
+			for (const [child] of children.calls) {
+				attempt(() => child.destroy())
+				toasts.release(child)
+			}
+			root.remove()
+		}
+	},
+)
+
+it('dispatches markup admission and child show before construction returns', () => {
+	const root = render(
+		'<div data-vn-toaster><div class="toast" data-bs-animation="false" data-bs-autohide="false">Saved receipt</div></div>',
+	)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+	const events = createRecorder<readonly [string]>()
+	const lifetime = new AbortController()
+	const settings = { signal: lifetime.signal }
+	host.addEventListener('show.bs.toast', () => events.handler('show'), settings)
+	host.addEventListener('shown.bs.toast', () => events.handler('shown'), settings)
+	const stack = createVeneerToaster(host, { on: { admit: () => events.handler('admit') } })
+	try {
+		expect(events.calls).toEqual([['admit'], ['show'], ['shown']])
+	} finally {
+		stack.destroy()
+		lifetime.abort()
+		root.remove()
+	}
+})
+
 it('releases scoped toasts on dismissal and preserves a caller replacement through parent teardown', () => {
 	const root = render(
 		'<div data-vn-toaster><div class="toast" data-bs-animation="false" data-bs-autohide="false">Port saved</div></div>',

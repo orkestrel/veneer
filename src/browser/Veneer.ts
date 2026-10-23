@@ -8,7 +8,7 @@ import type {
 import { attempt } from '@orkestrel/contract'
 import { VeneerError } from '@src/core'
 import { VeneerRegistry } from './VeneerRegistry.js'
-import { resolvePlugins } from './helpers.js'
+import { collectAncestors, resolvePlugins } from './helpers.js'
 import { isBrowserElement, isRealmDocument, isRealmElement, isRealmNode } from './validators.js'
 
 /**
@@ -177,25 +177,12 @@ export class Veneer implements VeneerInterface {
 		return Veneer.#closest(element) ?? Veneer.#serving(element.ownerDocument)
 	}
 
-	// The composed path is fixed at dispatch, so an earlier listener that removes the target cannot move ownership.
-	static #owner(path: readonly EventTarget[], start: Element): Veneer | undefined {
-		const index = path.indexOf(start)
-		if (index === -1) return Veneer.#closest(start) ?? Veneer.#serving(start.ownerDocument)
-		return (
-			path
-				.slice(index)
-				.filter(isBrowserElement)
-				.map((node) => Veneer.#serving(node))
-				.find((scope) => scope !== undefined) ?? Veneer.#serving(start.ownerDocument)
-		)
-	}
-
 	static #closest(node: Element | null): Veneer | undefined {
-		if (!node) return undefined
-		return (
-			(isBrowserElement(node) ? Veneer.#serving(node) : undefined) ??
-			Veneer.#closest(node.parentElement)
-		)
+		for (const ancestor of collectAncestors(node)) {
+			const scope = isBrowserElement(ancestor) ? Veneer.#serving(ancestor) : undefined
+			if (scope) return scope
+		}
+		return undefined
 	}
 
 	// A root inside a shadow tree serves nothing; it is read at lookup because a root can move after construction.
@@ -214,44 +201,51 @@ export class Veneer implements VeneerInterface {
 				? event.target.parentElement
 				: undefined
 		if (!target) return
-		const path = event.composedPath()
-		// Snapshot trigger admission before callbacks can create or destroy scopes on the path.
-		const admissions = path
-			.filter(isRealmElement)
-			.map((trigger) => ({ trigger, scope: Veneer.#owner(path, trigger) }))
-		const scopes = [...new Set(admissions.map(({ scope }) => scope))].flatMap((scope) =>
-			scope
-				? [
-						{
-							scope,
-							triggers: admissions
-								.filter((admission) => admission.scope === scope)
-								.map(({ trigger }) => trigger),
-						},
-					]
-				: [],
+		const path = event.composedPath().filter(isRealmElement)
+		const owners = new Map<Element, Veneer | undefined>()
+		path.reduceRight<Veneer | undefined>((outer, element) => {
+			const scope = (isBrowserElement(element) ? Veneer.#serving(element) : undefined) ?? outer
+			owners.set(element, scope)
+			return scope
+		}, Veneer.#serving(event.currentTarget))
+		const scopes = [...new Set(path.map((element) => owners.get(element)))].filter(
+			(scope) => scope !== undefined,
 		)
-		for (const { scope, triggers } of scopes) scope.#route(event, target, triggers)
-	}
-
-	#route(event: Event, target: Element, triggers: readonly Element[]): void {
-		const realm = this.#document.defaultView ?? window
-		for (const plugin of this.#plugins) {
-			for (const route of plugin.routes) {
-				if (Veneer.#serving(this.#root) !== this) return
-				if (route.event !== event.type) continue
-				const result = attempt(() => {
-					const trigger = target.closest(route.selector)
-					if (!trigger || !triggers.includes(trigger)) return
-					route.execute({
-						trigger,
-						event,
-						registry: this.#context,
-						signal: this.#controller.signal,
-					})
-				})
-				if (!result.success) realm.reportError(result.error)
+		// Fix every match before route callbacks or error reports can change markers or scopes.
+		const admissions = scopes
+			.flatMap((scope) =>
+				scope.#plugins.flatMap((plugin) =>
+					plugin.routes
+						.filter((route) => route.event === event.type)
+						.map((route) => ({
+							scope,
+							route,
+							match: attempt(() => target.closest(route.selector)),
+						})),
+				),
+			)
+			.filter(
+				({ scope, match }) =>
+					!match.success || (match.value !== null && owners.get(match.value) === scope),
+			)
+		for (const { scope, route, match } of admissions) {
+			if (Veneer.#serving(scope.#root) !== scope) continue
+			const realm = scope.#document.defaultView ?? window
+			if (!match.success) {
+				realm.reportError(match.error)
+				continue
 			}
+			const trigger = match.value
+			if (!trigger) continue
+			const result = attempt(() =>
+				route.execute({
+					trigger,
+					event,
+					registry: scope.#context,
+					signal: scope.#controller.signal,
+				}),
+			)
+			if (!result.success) realm.reportError(result.error)
 		}
 	}
 

@@ -31,7 +31,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#options: VeneerListboxOptions
 	#lifetime = new AbortController()
 	#projections: readonly EngineProjection[] = []
-	// Retains the admitted expansion of an in-flow list; DOM projections and platform focus do not record that decision.
+	// Owns the admitted expansion projected onto the DOM; external projection writes do not change the admitted state.
 	#expanded = false
 	// Retains the engine's chosen option; DOM projections and platform focus do not record that identity after external writes.
 	#active: HTMLElement | undefined

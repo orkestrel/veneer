@@ -16,6 +16,44 @@ afterAll(() => {
 })
 
 describe('Tags', () => {
+	it.each(['anatomy', 'parent', 'presentation'] as const)(
+		'validates %s before reading options or checking the maximum',
+		(fault) => {
+			const fixture = renderTagsFixture()
+			const reads = createRecorder<readonly []>()
+			const failure = new Error('Options must follow anatomy')
+			if (fault === 'anatomy') fixture.input.remove()
+			if (fault === 'parent') fixture.host.remove()
+			if (fault === 'presentation') fixture.root.classList.add('input-group')
+			const code =
+				fault === 'anatomy'
+					? 'LISTBOX_ANATOMY'
+					: fault === 'parent'
+						? 'TAGS_PARENT'
+						: 'TAGS_PRESENTATION'
+			try {
+				expect(() => entry.createVeneerTagger(fixture.host, { maximum: -1 })).toThrow(
+					expect.objectContaining({ code }),
+				)
+				expect(() =>
+					entry.createVeneerTagger(fixture.host, {
+						get on(): never {
+							reads.handler()
+							throw failure
+						},
+						get maximum(): never {
+							reads.handler()
+							throw failure
+						},
+					}),
+				).toThrow(expect.objectContaining({ code }))
+				expect(reads.count).toBe(0)
+				expect(fixture.control.hasAttribute('aria-hidden')).toBe(false)
+			} finally {
+				fixture.root.remove()
+			}
+		},
+	)
 	it('accepts popover="MANUAL" through the shared listbox anatomy contract', () => {
 		const fixture = renderTagsFixture()
 		fixture.frame.setAttribute('popover', 'MANUAL')
