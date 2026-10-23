@@ -11,7 +11,7 @@ The visual round closes when S16's whole-matrix capture and re-verdict finish an
 ## State
 
 - The engine foundation round closed on 2026-10-23 at commit `4ce8c38`, after four `orkestrel-falsify` rounds and fix rounds R2 to R5; the user waived its tree-wide sweep. S2 opens on that tree. The folder's records carry S2's accepted ids, so S2 starts from the tree and not from the records.
-- This session owns Veneer, test, guide, form, table, html, and workspace. Scaffold's `PARALLEL.md` is the authority on the session split.
+- This session owns Veneer, test, guide, form, table, html, and workspace, and carries scaffold changes under W8.
 - Versions live in `package.json`, gate results in the commit that ran them, and sibling states in their repositories.
 
 ## Open decisions
@@ -328,7 +328,7 @@ The owned files are in `.orkestrel/veneer/designs/captures.md` § S7: scaffold, 
 
 **Exit.**
 
-- Through scaffold's `PARALLEL.md` (W8), land the `journey` and `capture` runners and the `stale` script in the `orkestrel-journey` skill with their proofs. Keep the mechanics generic and consume Veneer's registry without hard-coded Veneer groups.
+- In scaffold, under W8, land the `journey` and `capture` runners and the `stale` script in the `orkestrel-journey` skill with their proofs. Keep the mechanics generic and consume Veneer's registry without hard-coded Veneer groups.
 - The dedicated capture command runs the same journeys with `CAPTURE` unchanged at `'1'`.
 - The `captures.md` amendment admits an assembled portfolio only when every judged frame is current (V4). Until it lands, judge one whole-matrix run, and use scoped frames for iteration and preflight only.
 - The root `appJourney` takes an `override`, and the journey wrapper adopts it (gap 39c).

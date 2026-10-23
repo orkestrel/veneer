@@ -478,7 +478,7 @@ Evidence: the acceptance list with each control red, the manifest, and this desi
 
 ### S7: scaffold
 
-S7 coordinates through scaffold `PARALLEL.md` (W8) and never commits on another session's branch. It keeps no open-decision gate. Land S7 before any sitting or checkpoint rules on scoped frames; until then V4 permits scoped frames for iteration and preflight only.
+S7 works in scaffold under W8 and never commits on another session's branch. It keeps no open-decision gate. Land S7 before any sitting or checkpoint rules on scoped frames; until then V4 permits scoped frames for iteration and preflight only.
 
 **Exit.**
 

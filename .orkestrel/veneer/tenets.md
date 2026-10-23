@@ -25,17 +25,17 @@ Standing directives for the Veneer campaign. `.orkestrel/veneer/README.md` holds
 - **W5.** Run independent units in parallel, give each unit the cheapest role its judgment load admits, and trade no quality for speed or usage. Limit concurrency to three lanes running together and one lane running Vitest, Playwright, or capture. While a Cursor lane runs, count `conhost.exe` processes and their orphans; kill a process only by its recorded process id, and clear orphaned console hosts only when none of your lanes is live.
 - **W6.** Work on `main` in this checkout, so `npm run dev` there shows the work. Leave each step uncommitted for the user's review, then commit and push on acceptance, and commit the accepted state before a writing dispatch (scaffold `.agents/orchestration.md` § Parallelism). Hold every write to `main` while an evidence run (a journey, capture, or gate run whose result you cite) reads it. Use no worktree or Veneer copy for a sequential step; for parallel writers, follow scaffold's worktree placement and ownership rules, and after the work lands on `main`, remove the worktree and delete its branch.
 - **W7.** Commit and publish only work this session verified and owns. Leave another session's files, branches, and checkpoints as they are.
-- **W8.** In the scaffold checkout, which belongs to the Agent-campaign session:
-  - write only its untracked `PARALLEL.md`, in the imperative, and format it with scaffold's `oxfmt` formatter;
-  - coordinate through that file, and keep the checkout on `main` unless it says otherwise;
-  - never commit on another session's branch;
-  - reconcile intervening `main` commits when you commit.
+- **W8.** In the scaffold checkout:
+  - commit only the change the user authorized, on `main`, by explicit paths, and never on another session's branch;
+  - before a write, read its branch and `git status`, and stop and ask the user when another session's uncommitted work is present;
+  - reconcile intervening `main` commits when you commit;
+  - keep no `PARALLEL.md` there; the user retired it on 2026-10-23.
 - **W9.** Keep Veneer material out of the scaffold repository.
 - **W10.** When the work needs a change in scaffold or another `@orkestrel` package, carry it as a unit in that repository, release it, and re-pin here. Never stall the Veneer work for it, and never work around it in Veneer. Release through scaffold's `orkestrel-publish` skill, which owns the login and approval steps. Never reuse a spent one-time code, and run every post-publish install with `npm_config_prefer_online=true`.
 - **W11.** Put foundation work first, within each sitting and across chunks: engine contracts, lifecycle and ownership, types, accessibility, Bootstrap fidelity, test and harness reliability, and documentation parity. Complete the foundation list before a feature addition. Record every idea set aside in `.orkestrel/veneer/ideas.md` with its reason and its reopen trigger, retaining existing deferred items and their triggers; never leave an idea only in chat or `tmp/`.
 - **W12.** Run only the tests your change touches, and leave the tree-wide gates to the Orchestrator, who runs them one time through `verifier`.
 - **W13.** On Windows PowerShell 5.1, edit text with the Write and Edit tools and never with `Get-Content`, `-replace`, or `Set-Content`; commit a long message with `git commit -F`; and never pipe a command whose exit code gates the next step, a `node` probe included, into `Select-Object -First`.
-- **W14.** Delete a `tmp/` file only when no tracked file, memory, or scaffold `PARALLEL.md` line cites it by path, and only after its unit's findings live in a tracked home. Before you delete a cited file, rewrite every citation of it to name the commit that carries the evidence. An output directory returns when the tool that writes it runs: the journey cases write `tmp/journey` and `tmp/captures/states`. Run scaffold's `.agents/skills/orkestrel-dispatch/scripts/sweep.ts` here with `--report`, never run its `--tmp` or `--unit … --delete` mode over a file that a tracked file, memory, or `PARALLEL.md` line cites, and delete by hand under this rule.
+- **W14.** Delete a `tmp/` file only when no tracked file or memory cites it by path, and only after its unit's findings live in a tracked home. Before you delete a cited file, rewrite every citation of it to name the commit that carries the evidence. An output directory returns when the tool that writes it runs: the journey cases write `tmp/journey` and `tmp/captures/states`. Run scaffold's `.agents/skills/orkestrel-dispatch/scripts/sweep.ts` here with `--report`, never run its `--tmp` or `--unit … --delete` mode over a file that a tracked file or memory cites, and delete by hand under this rule.
 
 ## Repository (R)
 
