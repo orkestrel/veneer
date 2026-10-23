@@ -9,7 +9,7 @@ import { attempt } from '@orkestrel/contract'
 import { VeneerError } from '@src/core'
 import { VeneerRegistry } from './VeneerRegistry.js'
 import { resolvePlugins } from './helpers.js'
-import { isBrowserElement, isRealmDocument, isRealmElement } from './validators.js'
+import { isBrowserElement, isRealmDocument, isRealmElement, isRealmNode } from './validators.js'
 
 /**
  * Owns a boot scope, its components, and capture-phase plugin routing.
@@ -208,13 +208,11 @@ export class Veneer implements VeneerInterface {
 
 	static #dispatch(event: Event): void {
 		if (!isRealmDocument(event.currentTarget)) return
-		const realm = event.currentTarget.defaultView ?? window
-		const target =
-			event.target instanceof realm.Element
-				? event.target
-				: event.target instanceof realm.Node
-					? event.target.parentElement
-					: undefined
+		const target = isRealmElement(event.target)
+			? event.target
+			: isRealmNode(event.target)
+				? event.target.parentElement
+				: undefined
 		if (!target) return
 		const path = event.composedPath()
 		const owner = Veneer.#owner(path, target)

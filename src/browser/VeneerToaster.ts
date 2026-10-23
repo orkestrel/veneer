@@ -12,6 +12,12 @@ import { VeneerHold } from './VeneerHold.js'
 import { VENEER_TOASTER_EVENTS, BOOTSTRAP_TOAST_DEFAULTS } from './constants.js'
 import { bindEventMap, emitEngineEvent, describeToasterCount } from './helpers.js'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
+import {
+	isBrowserElement,
+	isBrowserTemplate,
+	isRealmDocumentFragment,
+	isRealmNode,
+} from './validators.js'
 
 /** Owns a bounded toast stack, shared timer holds, and persistent live channels. */
 export class VeneerToaster implements VeneerToasterInterface {
@@ -87,7 +93,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 			element.addEventListener(
 				'hidden.bs.toast',
 				(event) => {
-					if (event.target instanceof realm.HTMLElement) this.#release(event.target)
+					if (isBrowserElement(event.target)) this.#release(event.target)
 				},
 				settings,
 			)
@@ -96,8 +102,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 			this.#observer = new realm.MutationObserver((records) => {
 				for (const record of records)
 					for (const node of record.removedNodes)
-						if (node instanceof realm.HTMLElement && !this.#entries.has(node))
-							this.#seen.delete(node)
+						if (isBrowserElement(node) && !this.#entries.has(node)) this.#seen.delete(node)
 				this.#reconcile()
 			})
 			this.#observer.observe(element, { childList: true })
@@ -148,17 +153,15 @@ export class VeneerToaster implements VeneerToasterInterface {
 	 */
 	push(input: VeneerToasterInput): HTMLElement | undefined {
 		if (this.destroyed) return undefined
-		const realm = this.#element.ownerDocument.defaultView ?? window
 		const template = this.#element.querySelector(
 			`:scope > template[${ATTRIBUTE_NAMES.veneer.toaster.template}]`,
 		)
-		if (!(template instanceof realm.HTMLTemplateElement)) return undefined
+		if (!isBrowserTemplate(template)) return undefined
 		const fragment = template.content.cloneNode(true)
-		if (!(fragment instanceof realm.DocumentFragment) || fragment.childElementCount !== 1)
-			return undefined
+		if (!isRealmDocumentFragment(fragment) || fragment.childElementCount !== 1) return undefined
 		const toast = fragment.firstElementChild
 		if (
-			!(toast instanceof realm.HTMLElement) ||
+			!isBrowserElement(toast) ||
 			!toast.matches('.toast') ||
 			toast.matches('[aria-live], [role="status"], [role="alert"]') ||
 			toast.querySelector('[aria-live], [role="status"], [role="alert"]')
@@ -214,10 +217,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 			this.#entries.delete(node)
 			this.#seen.delete(node)
 		}
-		const realm = this.#element.ownerDocument.defaultView ?? window
 		for (const node of Array.from(this.#element.children)) {
-			if (!(node instanceof realm.HTMLElement) || !node.matches('.toast') || this.#seen.has(node))
-				continue
+			if (!isBrowserElement(node) || !node.matches('.toast') || this.#seen.has(node)) continue
 			this.#seen.add(node)
 			if (
 				node.matches('[aria-live], [role="status"], [role="alert"]') ||
@@ -348,9 +349,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 	}
 
 	#shown(event: Event): void {
-		const realm = this.#element.ownerDocument.defaultView ?? window
 		const node = event.target
-		if (!(node instanceof realm.HTMLElement) || !this.#entries.get(node)?.active) return
+		if (!isBrowserElement(node) || !this.#entries.get(node)?.active) return
 		if (!node.hasAttribute(ATTRIBUTE_NAMES.veneer.toaster.silent)) {
 			const region =
 				node.getAttribute(ATTRIBUTE_NAMES.veneer.toaster.severity) === 'alert'
@@ -400,10 +400,9 @@ export class VeneerToaster implements VeneerToasterInterface {
 	}
 
 	#interact(event: Event): void {
-		const realm = this.#element.ownerDocument.defaultView ?? window
 		const entering = event.type === 'mouseover' || event.type === 'focusin'
 		const related = 'relatedTarget' in event ? event.relatedTarget : undefined
-		if (!entering && related instanceof realm.Node && this.#element.contains(related)) return
+		if (!entering && isRealmNode(related) && this.#element.contains(related)) return
 		if (event.type === 'mouseover' || event.type === 'mouseout') this.#hover = entering
 		else this.#focus = entering
 		this.#refresh()

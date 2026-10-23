@@ -16,6 +16,16 @@ import { ATTRIBUTE_NAMES } from '@src/core'
 import { bindEventMap, emitEngineEvent, describeDragMove } from './helpers.js'
 import { VENEER_DRAG_DEFAULTS, VENEER_DRAG_EVENTS, VENEER_DRAG_SLOP } from './constants.js'
 import { computeScroll, findSlot, readDragKeys, isDisabled } from './helpers.js'
+import {
+	isBrowserElement,
+	isRealmDOMException,
+	isRealmDragEvent,
+	isRealmElement,
+	isRealmKeyboardEvent,
+	isRealmMouseEvent,
+	isRealmNode,
+	isRealmPointerEvent,
+} from './validators.js'
 
 /** Owns a list's native drag session, cancelable moves, and position announcement. */
 export class VeneerDrag implements VeneerDragInterface {
@@ -111,21 +121,20 @@ export class VeneerDrag implements VeneerDragInterface {
 			return
 		this.#receiving = true
 		try {
-			const realm = this.#element.ownerDocument.defaultView ?? window
 			if (
 				item === this.#element &&
-				(!(event instanceof realm.DragEvent) ||
+				(!isRealmDragEvent(event) ||
 					!['dragenter', 'dragover', 'dragleave', 'drop'].includes(event.type))
 			)
 				return
-			if (event instanceof realm.PointerEvent && event.type === 'pointerdown') {
-				this.#pressed = event.target instanceof realm.Element ? event.target : undefined
+			if (isRealmPointerEvent(event) && event.type === 'pointerdown') {
+				this.#pressed = isRealmElement(event.target) ? event.target : undefined
 				if (event.pointerType === 'touch' || event.pointerType === 'pen') this.#arm(event, item)
-			} else if (event instanceof realm.MouseEvent && event.type === 'click') {
+			} else if (isRealmMouseEvent(event) && event.type === 'click') {
 				this.#command(event, item)
-			} else if (event instanceof realm.KeyboardEvent) {
+			} else if (isRealmKeyboardEvent(event)) {
 				this.#keyboard(event, item)
-			} else if (event instanceof realm.DragEvent) {
+			} else if (isRealmDragEvent(event)) {
 				if (event.type === 'dragstart') this.#start(event, item)
 				else if (event.type === 'dragend') this.end(true)
 				else this.#target(event)
@@ -178,7 +187,6 @@ export class VeneerDrag implements VeneerDragInterface {
 
 	#resolve(anchor: HTMLElement): VeneerDragSession | undefined {
 		const children = Object.freeze(this.#children())
-		const realm = this.#element.ownerDocument.defaultView ?? window
 		const resolved = attempt(() => this.#selection?.(this.#element) ?? [])
 		if (!resolved.success) return undefined
 		const selected = resolved.value
@@ -188,7 +196,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			new Set(selected).size !== selected.length ||
 			selected.some(
 				(member) =>
-					!(member instanceof realm.HTMLElement) ||
+					!isBrowserElement(member) ||
 					member.parentElement !== this.#element ||
 					member.getAttribute('aria-disabled') === 'true' ||
 					isDisabled(member),
@@ -197,7 +205,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			return undefined
 		const members = children.filter(
 			(child): child is HTMLElement =>
-				child instanceof realm.HTMLElement &&
+				isBrowserElement(child) &&
 				(selected.includes(anchor) ? selected.includes(child) : child === anchor),
 		)
 		const keys = this.#commit ? readDragKeys(this.#element) : undefined
@@ -252,15 +260,13 @@ export class VeneerDrag implements VeneerDragInterface {
 	// Document order is the group order that the crossing keys and the transfer commands walk.
 	#group(): readonly VeneerDrag[] {
 		const group = this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host)
-		const realm = this.#element.ownerDocument.defaultView ?? window
 		if (!group) return []
 		const hosts = this.#element.ownerDocument.querySelectorAll(
 			`[${ATTRIBUTE_NAMES.veneer.drag.host}]`,
 		)
 		return Array.from(hosts).flatMap((host) => {
 			const controller =
-				host instanceof realm.HTMLElement &&
-				host.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host) === group
+				isBrowserElement(host) && host.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host) === group
 					? this.#peer(host)
 					: undefined
 			return controller ? [controller] : []
@@ -295,14 +301,13 @@ export class VeneerDrag implements VeneerDragInterface {
 	#owner(): VeneerDrag | undefined {
 		if (!this.#touch && this.#item?.parentElement === this.#element) return this
 		const group = this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host)
-		const realm = this.#element.ownerDocument.defaultView ?? window
 		if (!group) return undefined
 		for (const item of this.#element.ownerDocument.querySelectorAll(
 			`[${ATTRIBUTE_NAMES.veneer.drag.dragging}]`,
 		)) {
 			const host = item.parentElement
 			if (
-				!(host instanceof realm.HTMLElement) ||
+				!isBrowserElement(host) ||
 				host === this.#element ||
 				host.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host) !== group
 			)
@@ -362,13 +367,12 @@ export class VeneerDrag implements VeneerDragInterface {
 	// The session listens on the document because pen input has no implicit capture before the slop,
 	// and its listeners exist only while it lasts.
 	#arm(event: PointerEvent, item: HTMLElement): void {
-		const realm = this.#element.ownerDocument.defaultView ?? window
 		if (
 			this.#touch ||
 			this.#item ||
 			!event.isPrimary ||
 			event.button !== 0 ||
-			!this.#admits(event.target instanceof realm.Element ? event.target : undefined, item)
+			!this.#admits(isRealmElement(event.target) ? event.target : undefined, item)
 		)
 			return
 		const session = new AbortController()
@@ -377,7 +381,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			this.#element.ownerDocument.addEventListener(
 				name,
 				(input) => {
-					if (input instanceof realm.PointerEvent) this.#track(input)
+					if (isRealmPointerEvent(input)) this.#track(input)
 				},
 				{ capture: true, signal: session.signal },
 			)
@@ -419,15 +423,13 @@ export class VeneerDrag implements VeneerDragInterface {
 			Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) <= VENEER_DRAG_SLOP
 		)
 			return undefined
-		const realm = this.#element.ownerDocument.defaultView ?? window
-		const pressed = press.target instanceof realm.Element ? press.target : undefined
+		const pressed = isRealmElement(press.target) ? press.target : undefined
 		const item = pressed && this.#children().find((child) => child.contains(pressed))
 		const capture = item
 			? attempt(() => this.#element.setPointerCapture(press.pointerId))
 			: undefined
-		if (capture && !capture.success && !(capture.error instanceof realm.DOMException))
-			throw capture.error
-		const session = item instanceof realm.HTMLElement ? this.#resolve(item) : undefined
+		if (capture && !capture.success && !isRealmDOMException(capture.error)) throw capture.error
+		const session = isBrowserElement(item) ? this.#resolve(item) : undefined
 		if (
 			!capture?.success ||
 			!session ||
@@ -453,12 +455,11 @@ export class VeneerDrag implements VeneerDragInterface {
 	// Hit testing ignores capture, so an element covering the host refuses the slot as it refuses a native drop.
 	#under(event: PointerEvent, item: HTMLElement): VeneerDrag | undefined {
 		const document = this.#element.ownerDocument
-		const realm = document.defaultView ?? window
 		const host = document
 			.elementFromPoint(event.clientX, event.clientY)
 			?.closest(`[${ATTRIBUTE_NAMES.veneer.drag.host}]`)
 		if (
-			!(host instanceof realm.HTMLElement) ||
+			!isBrowserElement(host) ||
 			(this.#session?.members ?? [item]).some((member) => member.contains(host))
 		)
 			return undefined
@@ -540,11 +541,10 @@ export class VeneerDrag implements VeneerDragInterface {
 			return
 		}
 		this.#finish(false)
-		const realm = this.#element.ownerDocument.defaultView ?? window
 		const target =
 			this.#pressed && item.contains(this.#pressed)
 				? this.#pressed
-				: event.target instanceof realm.Element
+				: isRealmElement(event.target)
 					? event.target
 					: undefined
 		this.#pressed = undefined
@@ -570,12 +570,8 @@ export class VeneerDrag implements VeneerDragInterface {
 		const item = owner && owner.#item
 		if (!owner || !item || owner.#session?.members.some((member) => member.contains(this.#element)))
 			return
-		const realm = this.#element.ownerDocument.defaultView ?? window
 		if (event.type === 'dragleave') {
-			if (
-				!(event.relatedTarget instanceof realm.Node) ||
-				!this.#element.contains(event.relatedTarget)
-			) {
+			if (!isRealmNode(event.relatedTarget) || !this.#element.contains(event.relatedTarget)) {
 				this.#clearIndicator()
 				this.#element.removeAttribute(ATTRIBUTE_NAMES.veneer.drag.over)
 			}
@@ -643,11 +639,9 @@ export class VeneerDrag implements VeneerDragInterface {
 
 	#command(event: MouseEvent, item: HTMLElement): void {
 		if (item.getAttribute('aria-disabled') === 'true' || this.#item || this.#touch) return
-		const realm = this.#element.ownerDocument.defaultView ?? window
-		const button =
-			event.target instanceof realm.Element
-				? event.target.closest('button[command][commandfor]')
-				: null
+		const button = isRealmElement(event.target)
+			? event.target.closest('button[command][commandfor]')
+			: null
 		if (!button || !item.contains(button)) return
 		const command = button.getAttribute('command')
 		if (
@@ -683,9 +677,8 @@ export class VeneerDrag implements VeneerDragInterface {
 		)
 			return
 		const target = event.target
-		const realm = this.#element.ownerDocument.defaultView ?? window
 		if (
-			!(target instanceof realm.HTMLElement) ||
+			!isBrowserElement(target) ||
 			(target !== item && target.getAttribute('draggable') !== 'true')
 		)
 			return
@@ -943,8 +936,7 @@ export class VeneerDrag implements VeneerDragInterface {
 				if (typeof this.#element.moveBefore === 'function') {
 					const moved = attempt(() => this.#element.moveBefore(member, reference))
 					if (!moved.success) {
-						const realm = this.#element.ownerDocument.defaultView ?? window
-						if (!(moved.error instanceof realm.DOMException)) throw moved.error
+						if (!isRealmDOMException(moved.error)) throw moved.error
 						if (!this.#eligible(owner, session)) return { ...projection, accepted: false }
 						this.#element.insertBefore(member, reference)
 					}
@@ -994,10 +986,9 @@ export class VeneerDrag implements VeneerDragInterface {
 	}
 
 	#restore(session: VeneerDragSession): void {
-		const realm = this.#element.ownerDocument.defaultView ?? window
 		const focus = session.focus
 		if (
-			!(focus instanceof realm.HTMLElement) ||
+			!isBrowserElement(focus) ||
 			!session.members.some((member) => member.contains(focus)) ||
 			focus.matches(':focus')
 		)
@@ -1008,7 +999,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			const replacement = Array.from(this.#element.children).find(
 				(child) => key && child.getAttribute(ATTRIBUTE_NAMES.veneer.drag.key) === key,
 			)
-			if (replacement instanceof realm.HTMLElement)
+			if (isBrowserElement(replacement))
 				(replacement.querySelector<HTMLElement>('[draggable="true"]') ?? replacement).focus({
 					preventScroll: true,
 				})

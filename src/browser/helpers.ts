@@ -79,7 +79,11 @@ import {
 import { parseIntakeAccept, parsePopper } from './parsers.js'
 import {
 	isBrowserElement,
+	isBrowserButton,
+	isBrowserInput,
 	isRealmElement,
+	isRealmCSSTransition,
+	isRealmKeyframeEffect,
 	isBrowserRecord,
 	isFloatingPlacement,
 	isFloatingSide,
@@ -1180,13 +1184,12 @@ export function awaitTransition(
 	signal: AbortSignal,
 ): Promise<void> {
 	if (!animated || signal.aborted) return Promise.resolve()
-	const realm = element.ownerDocument.defaultView ?? window
 	const transitions = element
 		.getAnimations()
 		.filter(
 			(animation) =>
-				animation instanceof realm.CSSTransition &&
-				animation.effect instanceof realm.KeyframeEffect &&
+				isRealmCSSTransition(animation) &&
+				isRealmKeyframeEffect(animation.effect) &&
 				animation.effect.target === element &&
 				!animation.effect.pseudoElement,
 		)
@@ -1766,10 +1769,9 @@ export function inferCopierPaint(button: Element): VeneerCopierPaint | undefined
  * resolveClearTargets(button)
  */
 export function resolveClearTargets(trigger: Element): readonly HTMLElement[] {
-	const realm = trigger.ownerDocument.defaultView ?? window
-	const input = trigger instanceof realm.HTMLButtonElement ? trigger.commandForElement : null
+	const input = isBrowserButton(trigger) ? trigger.commandForElement : null
 	if (
-		!(input instanceof realm.HTMLInputElement) ||
+		!isBrowserInput(input) ||
 		input.readOnly ||
 		input.matches(':disabled') ||
 		isDisabled(input, true)
@@ -2411,12 +2413,11 @@ export function readListboxOption(option: HTMLElement): VeneerListboxOption {
  * readListboxAnatomy(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.autocomplete.host}]`))
  */
 export function readListboxAnatomy(element: HTMLElement): VeneerListboxAnatomy {
-	const realm = element.ownerDocument.defaultView ?? window
 	const inputs = Array.from(element.querySelectorAll('input')).filter((input) =>
 		['text', 'search', 'email', 'url', 'tel'].includes(input.type),
 	)
 	const input = inputs[0]
-	if (inputs.length !== 1 || !(input instanceof realm.HTMLInputElement))
+	if (inputs.length !== 1 || !isBrowserInput(input))
 		throw new VeneerError(
 			'LISTBOX_ANATOMY',
 			'The listbox host requires exactly one text, search, email, url, or tel input',

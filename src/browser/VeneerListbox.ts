@@ -16,7 +16,7 @@ import {
 	restoreEngineProperties,
 	supportsListboxPopover,
 } from './helpers.js'
-import { isBrowserElement } from './validators.js'
+import { isBrowserElement, isRealmElement, isRealmInputEvent, isRealmNode } from './validators.js'
 
 /**
  * Owns the input-driven listbox every listbox kind composes: filtering, the active option, the popup frame, and the status sentence.
@@ -75,7 +75,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 					if (
 						event.target === input &&
 						!this.#writing &&
-						!(event instanceof realm.InputEvent && event.isComposing)
+						!(isRealmInputEvent(event) && event.isComposing)
 					)
 						this.#type()
 				},
@@ -88,7 +88,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 				'focusout',
 				(event) => {
 					const next = event.relatedTarget
-					if (!(next instanceof realm.Node && host.contains(next))) this.#dismiss()
+					if (!(isRealmNode(next) && host.contains(next))) this.#dismiss()
 				},
 				settings,
 			)
@@ -596,9 +596,8 @@ export class VeneerListbox implements VeneerListboxInterface {
 	}
 
 	#click(event: Event): void {
-		const realm = this.#anatomy.host.ownerDocument.defaultView ?? window
 		const target = event.target
-		if (this.destroyed || !(target instanceof realm.Element)) return
+		if (this.destroyed || !isRealmElement(target)) return
 		const option = target.closest('[role="option"]')
 		if (
 			!isBrowserElement(option) ||

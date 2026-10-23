@@ -22,6 +22,7 @@ import {
 	readResizerGeometry,
 	restoreEngineProperties,
 } from './helpers.js'
+import { isRealmPointerEvent } from './validators.js'
 
 /** Owns a table's resizable columns: paired width trades, accessible separators, and captured-gesture rollback. */
 export class VeneerResizer implements VeneerResizerInterface {
@@ -122,7 +123,7 @@ export class VeneerResizer implements VeneerResizerInterface {
 				element.ownerDocument.addEventListener(
 					name,
 					(event) => {
-						if (event instanceof realm.PointerEvent && event.pointerId === this.#gesture?.pointer)
+						if (isRealmPointerEvent(event) && event.pointerId === this.#gesture?.pointer)
 							this.#finish(canceled)
 					},
 					{ ...settings, capture: true },

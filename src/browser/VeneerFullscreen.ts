@@ -4,6 +4,7 @@ import { attempt } from '@orkestrel/contract'
 import { bindEventMap, emitEngineEvent } from './helpers.js'
 import { VENEER_FULLSCREEN_DEFAULTS, VENEER_FULLSCREEN_EVENTS } from './constants.js'
 import { VeneerHold } from './VeneerHold.js'
+import { isBrowserButton } from './validators.js'
 
 /** Owns a host's cancelable fullscreen requests and platform notifications. */
 export class VeneerFullscreen implements VeneerFullscreenInterface {
@@ -139,7 +140,6 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 	// Writes the active state onto each bound button that can wear `aria-pressed`, and holds its authored value for destroy.
 	#project(active: boolean): void {
 		if (this.destroyed) return
-		const realm = this.#element.ownerDocument.defaultView ?? window
 		for (const button of this.#element.ownerDocument.querySelectorAll(
 			'button[command="--fullscreen"][commandfor]',
 		)) {
@@ -148,7 +148,7 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 			// role, such as a palette option, keeps its own state.
 			const role = button.getAttribute('role')
 			if (
-				button instanceof realm.HTMLButtonElement &&
+				isBrowserButton(button) &&
 				button.commandForElement === this.#element &&
 				(role === null || role === 'button')
 			) {

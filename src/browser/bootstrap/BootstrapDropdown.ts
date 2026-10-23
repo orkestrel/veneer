@@ -19,7 +19,7 @@ import {
 	returnFocus,
 	findSibling,
 } from '../helpers.js'
-import { isBrowserElement } from '../validators.js'
+import { isBrowserElement, isRealmMouseEvent, isRealmKeyboardEvent } from '../validators.js'
 import { BootstrapPlacement } from './BootstrapPlacement.js'
 
 /** Owns a dropdown's menu, cancellable visibility, placement, and routed interactions. */
@@ -153,8 +153,8 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 		const menu = this.#menu
 		if (this.destroyed || !menu) return
 		if (!this.visible) return
-		if (event instanceof MouseEvent && event.button === 2) return
-		if (event.type === 'keyup' && (!(event instanceof KeyboardEvent) || event.key !== 'Tab')) return
+		if (isRealmMouseEvent(event) && event.button === 2) return
+		if (event.type === 'keyup' && (!isRealmKeyboardEvent(event) || event.key !== 'Tab')) return
 		const dismiss = this.#options.dismiss
 		if (!dismiss?.inside && !dismiss?.outside) return
 		const path = event.composedPath()
@@ -228,7 +228,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 				)
 		const detail: MenuDetail = {
 			related: this.#element,
-			...(event instanceof MouseEvent ? { click: event } : {}),
+			...(isRealmMouseEvent(event) ? { click: event } : {}),
 		}
 		const legacy = event?.type === 'click' ? { clickEvent: event } : {}
 		if (

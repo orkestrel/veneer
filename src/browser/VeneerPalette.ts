@@ -27,7 +27,12 @@ import {
 	restoreEngineProperties,
 	supportsListboxPopover,
 } from './helpers.js'
-import { isBrowserElement } from './validators.js'
+import {
+	isBrowserElement,
+	isRealmElement,
+	isRealmInputEvent,
+	isRealmMouseEvent,
+} from './validators.js'
 import { BootstrapModal } from './bootstrap/BootstrapModal.js'
 import { VeneerListbox } from './VeneerListbox.js'
 
@@ -145,7 +150,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			realm.addEventListener(
 				'input',
 				(event) => {
-					if (event.target === input && !(event instanceof realm.InputEvent && event.isComposing))
+					if (event.target === input && !(isRealmInputEvent(event) && event.isComposing))
 						this.#arrange(input.value)
 				},
 				settings,
@@ -384,16 +389,12 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			this.#modal.phase !== 'shown'
 		)
 			return
-		const realm = this.#element.ownerDocument.defaultView ?? window
 		const target = event.target
-		if (!(target instanceof realm.Element)) return
+		if (!isRealmElement(target)) return
 		const option = target.closest('[role="option"]')
 		if (!isBrowserElement(option) || !this.#anatomy.listbox.contains(option)) return
 		event.preventDefault()
 		event.stopPropagation()
-		this.#commit(
-			option,
-			event instanceof realm.MouseEvent && event.detail === 0 ? 'keyboard' : 'pointer',
-		)
+		this.#commit(option, isRealmMouseEvent(event) && event.detail === 0 ? 'keyboard' : 'pointer')
 	}
 }

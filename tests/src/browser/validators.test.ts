@@ -1,3 +1,5 @@
+import * as browser from '@src/browser'
+import { isFunction } from '@orkestrel/contract'
 import {
 	isBrowserButton,
 	isBrowserElement,
@@ -27,6 +29,638 @@ import { describe, expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('browser input guards', () => {
+	it('isRealmNode accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isRealmNode')
+		expect(guard).toBeTypeOf('function')
+		if (!isFunction(guard)) throw new Error('Missing isRealmNode')
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			for (const root of [document, requireValue(frame.contentDocument)]) {
+				const realm = requireValue(root.defaultView)
+				const candidate = root.createTextNode('Text')
+				expect(guard(candidate)).toBe(true)
+				expect(guard(root)).toBe(true)
+				expect(guard(root.createElement('div'))).toBe(true)
+				expect(guard(root.createDocumentFragment())).toBe(true)
+				expect(guard(new realm.Event('event'))).toBe(false)
+				expect(guard(Object.create(realm.Node.prototype))).toBe(false)
+			}
+			expect(guard({ ownerDocument: { defaultView: { Node: Object } } })).toBe(false)
+			expect(guard({})).toBe(false)
+			expect(guard(null)).toBe(false)
+			expect(guard(undefined)).toBe(false)
+			expect(
+				guard({
+					get nodeType() {
+						throw new Error('getter')
+					},
+				}),
+			).toBe(false)
+			const revoked = Proxy.revocable({}, {})
+			revoked.revoke()
+			expect(guard(revoked.proxy)).toBe(false)
+		} finally {
+			frame.remove()
+		}
+	})
+	it('isBrowserTextArea accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isBrowserTextArea')
+		expect(guard).toBeTypeOf('function')
+		if (!isFunction(guard)) throw new Error('Missing isBrowserTextArea')
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			for (const root of [document, requireValue(frame.contentDocument)]) {
+				const realm = requireValue(root.defaultView)
+				const candidate = root.createElement('textarea')
+				expect(guard(candidate)).toBe(true)
+				expect(guard(root.createElement('input'))).toBe(false)
+				expect(guard(Object.create(realm.HTMLTextAreaElement.prototype))).toBe(false)
+			}
+			expect(guard({ ownerDocument: { defaultView: { HTMLTextAreaElement: Object } } })).toBe(false)
+			expect(guard({})).toBe(false)
+			expect(guard(null)).toBe(false)
+			expect(guard(undefined)).toBe(false)
+			expect(
+				guard({
+					get value() {
+						throw new Error('getter')
+					},
+				}),
+			).toBe(false)
+			const revoked = Proxy.revocable({}, {})
+			revoked.revoke()
+			expect(guard(revoked.proxy)).toBe(false)
+		} finally {
+			frame.remove()
+		}
+	})
+	it('isBrowserSelect accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isBrowserSelect')
+		expect(guard).toBeTypeOf('function')
+		if (!isFunction(guard)) throw new Error('Missing isBrowserSelect')
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			for (const root of [document, requireValue(frame.contentDocument)]) {
+				const realm = requireValue(root.defaultView)
+				const candidate = root.createElement('select')
+				expect(guard(candidate)).toBe(true)
+				expect(guard(root.createElement('input'))).toBe(false)
+				expect(guard(Object.create(realm.HTMLSelectElement.prototype))).toBe(false)
+			}
+			expect(guard({ ownerDocument: { defaultView: { HTMLSelectElement: Object } } })).toBe(false)
+			expect(guard({})).toBe(false)
+			expect(guard(null)).toBe(false)
+			expect(guard(undefined)).toBe(false)
+			expect(
+				guard({
+					get options() {
+						throw new Error('getter')
+					},
+				}),
+			).toBe(false)
+			const revoked = Proxy.revocable({}, {})
+			revoked.revoke()
+			expect(guard(revoked.proxy)).toBe(false)
+		} finally {
+			frame.remove()
+		}
+	})
+	it('isBrowserOption accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isBrowserOption')
+		expect(guard).toBeTypeOf('function')
+		if (!isFunction(guard)) throw new Error('Missing isBrowserOption')
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			for (const root of [document, requireValue(frame.contentDocument)]) {
+				const realm = requireValue(root.defaultView)
+				const candidate = root.createElement('option')
+				expect(guard(candidate)).toBe(true)
+				expect(guard(root.createElement('optgroup'))).toBe(false)
+				expect(guard(Object.create(realm.HTMLOptionElement.prototype))).toBe(false)
+			}
+			expect(guard({ ownerDocument: { defaultView: { HTMLOptionElement: Object } } })).toBe(false)
+			expect(guard({})).toBe(false)
+			expect(guard(null)).toBe(false)
+			expect(guard(undefined)).toBe(false)
+			expect(
+				guard({
+					get selected() {
+						throw new Error('getter')
+					},
+				}),
+			).toBe(false)
+			const revoked = Proxy.revocable({}, {})
+			revoked.revoke()
+			expect(guard(revoked.proxy)).toBe(false)
+		} finally {
+			frame.remove()
+		}
+	})
+	it('isBrowserOptGroup accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isBrowserOptGroup')
+		expect(guard).toBeTypeOf('function')
+		if (!isFunction(guard)) throw new Error('Missing isBrowserOptGroup')
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			for (const root of [document, requireValue(frame.contentDocument)]) {
+				const realm = requireValue(root.defaultView)
+				const candidate = root.createElement('optgroup')
+				expect(guard(candidate)).toBe(true)
+				expect(guard(root.createElement('option'))).toBe(false)
+				expect(guard(Object.create(realm.HTMLOptGroupElement.prototype))).toBe(false)
+			}
+			expect(guard({ ownerDocument: { defaultView: { HTMLOptGroupElement: Object } } })).toBe(false)
+			expect(guard({})).toBe(false)
+			expect(guard(null)).toBe(false)
+			expect(guard(undefined)).toBe(false)
+			expect(
+				guard({
+					get label() {
+						throw new Error('getter')
+					},
+				}),
+			).toBe(false)
+			const revoked = Proxy.revocable({}, {})
+			revoked.revoke()
+			expect(guard(revoked.proxy)).toBe(false)
+		} finally {
+			frame.remove()
+		}
+	})
+	it('isBrowserUList accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isBrowserUList')
+		expect(guard).toBeTypeOf('function')
+		if (!isFunction(guard)) throw new Error('Missing isBrowserUList')
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			for (const root of [document, requireValue(frame.contentDocument)]) {
+				const realm = requireValue(root.defaultView)
+				const candidate = root.createElement('ul')
+				expect(guard(candidate)).toBe(true)
+				expect(guard(root.createElement('ol'))).toBe(false)
+				expect(guard(Object.create(realm.HTMLUListElement.prototype))).toBe(false)
+			}
+			expect(guard({ ownerDocument: { defaultView: { HTMLUListElement: Object } } })).toBe(false)
+			expect(guard({})).toBe(false)
+			expect(guard(null)).toBe(false)
+			expect(guard(undefined)).toBe(false)
+			expect(
+				guard({
+					get compact() {
+						throw new Error('getter')
+					},
+				}),
+			).toBe(false)
+			const revoked = Proxy.revocable({}, {})
+			revoked.revoke()
+			expect(guard(revoked.proxy)).toBe(false)
+		} finally {
+			frame.remove()
+		}
+	})
+	it('isBrowserTemplate accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isBrowserTemplate')
+		expect(guard).toBeTypeOf('function')
+		if (!isFunction(guard)) throw new Error('Missing isBrowserTemplate')
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			for (const root of [document, requireValue(frame.contentDocument)]) {
+				const realm = requireValue(root.defaultView)
+				const candidate = root.createElement('template')
+				expect(guard(candidate)).toBe(true)
+				expect(guard(root.createElement('div'))).toBe(false)
+				expect(guard(Object.create(realm.HTMLTemplateElement.prototype))).toBe(false)
+			}
+			expect(guard({ ownerDocument: { defaultView: { HTMLTemplateElement: Object } } })).toBe(false)
+			expect(guard({})).toBe(false)
+			expect(guard(null)).toBe(false)
+			expect(guard(undefined)).toBe(false)
+			expect(
+				guard({
+					get content() {
+						throw new Error('getter')
+					},
+				}),
+			).toBe(false)
+			const revoked = Proxy.revocable({}, {})
+			revoked.revoke()
+			expect(guard(revoked.proxy)).toBe(false)
+		} finally {
+			frame.remove()
+		}
+	})
+	it('isBrowserAnchor accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isBrowserAnchor')
+		expect(guard).toBeTypeOf('function')
+		if (!isFunction(guard)) throw new Error('Missing isBrowserAnchor')
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			for (const root of [document, requireValue(frame.contentDocument)]) {
+				const realm = requireValue(root.defaultView)
+				const candidate = root.createElement('a')
+				expect(guard(candidate)).toBe(true)
+				expect(guard(root.createElement('area'))).toBe(false)
+				expect(guard(Object.create(realm.HTMLAnchorElement.prototype))).toBe(false)
+			}
+			expect(guard({ ownerDocument: { defaultView: { HTMLAnchorElement: Object } } })).toBe(false)
+			expect(guard({})).toBe(false)
+			expect(guard(null)).toBe(false)
+			expect(guard(undefined)).toBe(false)
+			expect(
+				guard({
+					get download() {
+						throw new Error('getter')
+					},
+				}),
+			).toBe(false)
+			const revoked = Proxy.revocable({}, {})
+			revoked.revoke()
+			expect(guard(revoked.proxy)).toBe(false)
+		} finally {
+			frame.remove()
+		}
+	})
+	it('isBrowserArea accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isBrowserArea')
+		expect(guard).toBeTypeOf('function')
+		if (!isFunction(guard)) throw new Error('Missing isBrowserArea')
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			for (const root of [document, requireValue(frame.contentDocument)]) {
+				const realm = requireValue(root.defaultView)
+				const candidate = root.createElement('area')
+				expect(guard(candidate)).toBe(true)
+				expect(guard(root.createElement('a'))).toBe(false)
+				expect(guard(Object.create(realm.HTMLAreaElement.prototype))).toBe(false)
+			}
+			expect(guard({ ownerDocument: { defaultView: { HTMLAreaElement: Object } } })).toBe(false)
+			expect(guard({})).toBe(false)
+			expect(guard(null)).toBe(false)
+			expect(guard(undefined)).toBe(false)
+			expect(
+				guard({
+					get alt() {
+						throw new Error('getter')
+					},
+				}),
+			).toBe(false)
+			const revoked = Proxy.revocable({}, {})
+			revoked.revoke()
+			expect(guard(revoked.proxy)).toBe(false)
+		} finally {
+			frame.remove()
+		}
+	})
+	it('isRealmDocumentFragment accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isRealmDocumentFragment')
+		expect(guard).toBeTypeOf('function')
+		if (!isFunction(guard)) throw new Error('Missing isRealmDocumentFragment')
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			for (const root of [document, requireValue(frame.contentDocument)]) {
+				const realm = requireValue(root.defaultView)
+				const candidate = root.createDocumentFragment()
+				expect(guard(candidate)).toBe(true)
+				expect(guard(root.createElement('div').attachShadow({ mode: 'open' }))).toBe(true)
+				expect(guard(root)).toBe(false)
+				expect(guard(root.createElement('div'))).toBe(false)
+				expect(guard(Object.create(realm.DocumentFragment.prototype))).toBe(false)
+			}
+			expect(guard({ ownerDocument: { defaultView: { DocumentFragment: Object } } })).toBe(false)
+			expect(guard({})).toBe(false)
+			expect(guard(null)).toBe(false)
+			expect(guard(undefined)).toBe(false)
+			expect(
+				guard({
+					get childElementCount() {
+						throw new Error('getter')
+					},
+				}),
+			).toBe(false)
+			const revoked = Proxy.revocable({}, {})
+			revoked.revoke()
+			expect(guard(revoked.proxy)).toBe(false)
+		} finally {
+			frame.remove()
+		}
+	})
+	it('isRealmPointerEvent accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isRealmPointerEvent')
+		expect(guard).toBeTypeOf('function')
+		if (!isFunction(guard)) throw new Error('Missing isRealmPointerEvent')
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			for (const root of [document, requireValue(frame.contentDocument)]) {
+				const realm = requireValue(root.defaultView)
+				const candidate = new realm.PointerEvent('pointerdown')
+				expect(guard(candidate)).toBe(true)
+				expect(guard(new realm.MouseEvent('mousedown'))).toBe(false)
+				expect(guard(Object.create(realm.PointerEvent.prototype))).toBe(false)
+			}
+			expect(
+				guard({
+					view: { PointerEvent: Object },
+					defaultView: { PointerEvent: Object },
+				}),
+			).toBe(false)
+			expect(guard({})).toBe(false)
+			expect(guard(null)).toBe(false)
+			expect(guard(undefined)).toBe(false)
+			expect(
+				guard({
+					get pointerId() {
+						throw new Error('getter')
+					},
+				}),
+			).toBe(false)
+			const revoked = Proxy.revocable({}, {})
+			revoked.revoke()
+			expect(guard(revoked.proxy)).toBe(false)
+		} finally {
+			frame.remove()
+		}
+	})
+	it('isRealmMouseEvent accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isRealmMouseEvent')
+		expect(guard).toBeTypeOf('function')
+		if (!isFunction(guard)) throw new Error('Missing isRealmMouseEvent')
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			for (const root of [document, requireValue(frame.contentDocument)]) {
+				const realm = requireValue(root.defaultView)
+				const candidate = new realm.MouseEvent('mousedown')
+				expect(guard(candidate)).toBe(true)
+				expect(guard(new realm.PointerEvent('pointerdown'))).toBe(true)
+				expect(guard(new realm.DragEvent('dragstart'))).toBe(true)
+				expect(guard(new realm.KeyboardEvent('keydown'))).toBe(false)
+				expect(guard(Object.create(realm.MouseEvent.prototype))).toBe(false)
+			}
+			expect(
+				guard({
+					view: { MouseEvent: Object },
+					defaultView: { MouseEvent: Object },
+				}),
+			).toBe(false)
+			expect(guard({})).toBe(false)
+			expect(guard(null)).toBe(false)
+			expect(guard(undefined)).toBe(false)
+			expect(
+				guard({
+					get button() {
+						throw new Error('getter')
+					},
+				}),
+			).toBe(false)
+			const revoked = Proxy.revocable({}, {})
+			revoked.revoke()
+			expect(guard(revoked.proxy)).toBe(false)
+		} finally {
+			frame.remove()
+		}
+	})
+	it('isRealmInputEvent accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isRealmInputEvent')
+		expect(guard).toBeTypeOf('function')
+		if (!isFunction(guard)) throw new Error('Missing isRealmInputEvent')
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			for (const root of [document, requireValue(frame.contentDocument)]) {
+				const realm = requireValue(root.defaultView)
+				const candidate = new realm.InputEvent('input')
+				expect(guard(candidate)).toBe(true)
+				expect(guard(new realm.Event('input'))).toBe(false)
+				expect(guard(Object.create(realm.InputEvent.prototype))).toBe(false)
+			}
+			expect(
+				guard({
+					view: { InputEvent: Object },
+					defaultView: { InputEvent: Object },
+				}),
+			).toBe(false)
+			expect(guard({})).toBe(false)
+			expect(guard(null)).toBe(false)
+			expect(guard(undefined)).toBe(false)
+			expect(
+				guard({
+					get inputType() {
+						throw new Error('getter')
+					},
+				}),
+			).toBe(false)
+			const revoked = Proxy.revocable({}, {})
+			revoked.revoke()
+			expect(guard(revoked.proxy)).toBe(false)
+		} finally {
+			frame.remove()
+		}
+	})
+	it('isRealmFocusEvent accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isRealmFocusEvent')
+		expect(guard).toBeTypeOf('function')
+		if (!isFunction(guard)) throw new Error('Missing isRealmFocusEvent')
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			for (const root of [document, requireValue(frame.contentDocument)]) {
+				const realm = requireValue(root.defaultView)
+				const candidate = new realm.FocusEvent('focus')
+				expect(guard(candidate)).toBe(true)
+				expect(guard(new realm.Event('focus'))).toBe(false)
+				expect(guard(Object.create(realm.FocusEvent.prototype))).toBe(false)
+			}
+			expect(
+				guard({
+					view: { FocusEvent: Object },
+					defaultView: { FocusEvent: Object },
+				}),
+			).toBe(false)
+			expect(guard({})).toBe(false)
+			expect(guard(null)).toBe(false)
+			expect(guard(undefined)).toBe(false)
+			expect(
+				guard({
+					get relatedTarget() {
+						throw new Error('getter')
+					},
+				}),
+			).toBe(false)
+			const revoked = Proxy.revocable({}, {})
+			revoked.revoke()
+			expect(guard(revoked.proxy)).toBe(false)
+		} finally {
+			frame.remove()
+		}
+	})
+	it('isRealmDragEvent accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isRealmDragEvent')
+		expect(guard).toBeTypeOf('function')
+		if (!isFunction(guard)) throw new Error('Missing isRealmDragEvent')
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			for (const root of [document, requireValue(frame.contentDocument)]) {
+				const realm = requireValue(root.defaultView)
+				const candidate = new realm.DragEvent('dragstart')
+				expect(guard(candidate)).toBe(true)
+				expect(guard(new realm.MouseEvent('mousedown'))).toBe(false)
+				expect(guard(Object.create(realm.DragEvent.prototype))).toBe(false)
+			}
+			expect(guard({ view: { DragEvent: Object }, defaultView: { DragEvent: Object } })).toBe(false)
+			expect(guard({})).toBe(false)
+			expect(guard(null)).toBe(false)
+			expect(guard(undefined)).toBe(false)
+			expect(
+				guard({
+					get dataTransfer() {
+						throw new Error('getter')
+					},
+				}),
+			).toBe(false)
+			const revoked = Proxy.revocable({}, {})
+			revoked.revoke()
+			expect(guard(revoked.proxy)).toBe(false)
+		} finally {
+			frame.remove()
+		}
+	})
+	it('isRealmDOMException accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isRealmDOMException')
+		expect(guard).toBeTypeOf('function')
+		if (!isFunction(guard)) throw new Error('Missing isRealmDOMException')
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			for (const root of [document, requireValue(frame.contentDocument)]) {
+				const realm = requireValue(root.defaultView)
+				const candidate = new realm.DOMException('Denied', 'NotAllowedError')
+				expect(guard(candidate)).toBe(true)
+				expect(guard(new realm.Error('Denied'))).toBe(false)
+				expect(guard(Object.create(realm.DOMException.prototype))).toBe(false)
+			}
+			expect(
+				guard({
+					view: { DOMException: Object },
+					defaultView: { DOMException: Object },
+				}),
+			).toBe(false)
+			expect(guard({})).toBe(false)
+			expect(guard(null)).toBe(false)
+			expect(guard(undefined)).toBe(false)
+			expect(
+				guard({
+					get name() {
+						throw new Error('getter')
+					},
+				}),
+			).toBe(false)
+			const revoked = Proxy.revocable({}, {})
+			revoked.revoke()
+			expect(guard(revoked.proxy)).toBe(false)
+		} finally {
+			frame.remove()
+		}
+	})
+	it('isRealmKeyframeEffect accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isRealmKeyframeEffect')
+		expect(guard).toBeTypeOf('function')
+		if (!isFunction(guard)) throw new Error('Missing isRealmKeyframeEffect')
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			for (const root of [document, requireValue(frame.contentDocument)]) {
+				const realm = requireValue(root.defaultView)
+				const candidate = new realm.KeyframeEffect(root.body, [], { duration: 1 })
+				expect(guard(candidate)).toBe(true)
+				expect(guard(new realm.Animation())).toBe(false)
+				expect(guard(Object.create(realm.KeyframeEffect.prototype))).toBe(false)
+			}
+			expect(
+				guard({
+					view: { KeyframeEffect: Object },
+					defaultView: { KeyframeEffect: Object },
+				}),
+			).toBe(false)
+			expect(guard({})).toBe(false)
+			expect(guard(null)).toBe(false)
+			expect(guard(undefined)).toBe(false)
+			expect(
+				guard({
+					get target() {
+						throw new Error('getter')
+					},
+				}),
+			).toBe(false)
+			const revoked = Proxy.revocable({}, {})
+			revoked.revoke()
+			expect(guard(revoked.proxy)).toBe(false)
+		} finally {
+			frame.remove()
+		}
+	})
+	it('isRealmCSSTransition accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isRealmCSSTransition')
+		expect(guard).toBeTypeOf('function')
+		if (!isFunction(guard)) throw new Error('Missing isRealmCSSTransition')
+		const frame = build('iframe')
+		document.body.append(frame)
+		try {
+			for (const root of [document, requireValue(frame.contentDocument)]) {
+				const realm = requireValue(root.defaultView)
+				const host = root.createElement('div')
+				host.style.transition = 'opacity 100s linear'
+				host.style.opacity = '1'
+				root.body.append(host)
+				try {
+					expect(realm.getComputedStyle(host).opacity).toBe('1')
+					host.style.opacity = '0'
+					const candidate = requireValue(
+						host.getAnimations().find((animation) => animation instanceof realm.CSSTransition),
+					)
+					candidate.pause()
+					expect(guard(candidate)).toBe(true)
+				} finally {
+					for (const animation of host.getAnimations()) animation.cancel()
+					host.remove()
+				}
+				expect(guard(new realm.Animation())).toBe(false)
+				expect(guard(Object.create(realm.CSSTransition.prototype))).toBe(false)
+			}
+			expect(
+				guard({
+					view: { CSSTransition: Object },
+					defaultView: { CSSTransition: Object },
+				}),
+			).toBe(false)
+			expect(guard({})).toBe(false)
+			expect(guard(null)).toBe(false)
+			expect(guard(undefined)).toBe(false)
+			expect(
+				guard({
+					get transitionProperty() {
+						throw new Error('getter')
+					},
+				}),
+			).toBe(false)
+			const revoked = Proxy.revocable({}, {})
+			revoked.revoke()
+			expect(guard(revoked.proxy)).toBe(false)
+		} finally {
+			frame.remove()
+		}
+	})
 	it('refuses a fabricated Element realm', () => {
 		expect(isRealmElement({ ownerDocument: { defaultView: { Element: Object } } })).toBe(false)
 	})

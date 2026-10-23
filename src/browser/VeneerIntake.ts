@@ -20,6 +20,7 @@ import {
 	readIntakeSnapshot,
 	restoreEngineProperties,
 } from './helpers.js'
+import { isBrowserInput, isRealmDragEvent } from './validators.js'
 
 /** Owns atomic file admission from a contained native input and external file drops. */
 export class VeneerIntake implements VeneerIntakeInterface {
@@ -52,7 +53,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		const realm = element.ownerDocument.defaultView ?? window
 		if (
 			!element.hasAttribute(ATTRIBUTE_NAMES.veneer.intake.host) ||
-			!(input instanceof realm.HTMLInputElement) ||
+			!isBrowserInput(input) ||
 			input.type !== 'file' ||
 			input.ownerDocument !== element.ownerDocument ||
 			!element.contains(input)
@@ -189,8 +190,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 
 	#drag(event: Event): void {
 		if (this.destroyed) return
-		const realm = this.#element.ownerDocument.defaultView ?? window
-		if (!(event instanceof realm.DragEvent) || event.dataTransfer === null) return
+		if (!isRealmDragEvent(event) || event.dataTransfer === null) return
 		const owner = event
 			.composedPath()
 			.map((target) => VeneerIntake.#hosts.get(target))

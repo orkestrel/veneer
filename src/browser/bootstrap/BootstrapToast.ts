@@ -18,6 +18,7 @@ import {
 	reflow,
 	resolveToastOptions,
 } from '../helpers.js'
+import { isRealmNode } from '../validators.js'
 
 /** Owns a toast's transitions, automatic dismissal, and interaction pauses. */
 export class BootstrapToast implements BootstrapToastInterface {
@@ -175,9 +176,8 @@ export class BootstrapToast implements BootstrapToastInterface {
 			this.#clear()
 			return
 		}
-		const realm = this.#element.ownerDocument.defaultView ?? window
 		const related = 'relatedTarget' in event ? event.relatedTarget : undefined
-		if (related instanceof realm.Node && this.#element.contains(related)) return
+		if (isRealmNode(related) && this.#element.contains(related)) return
 		this.#schedule()
 	}
 }

@@ -25,6 +25,14 @@ import {
 	restoreEngineProperties,
 	supportsListboxPopover,
 } from './helpers.js'
+import {
+	isBrowserSelect,
+	isBrowserOption,
+	isBrowserOptGroup,
+	isRealmInputEvent,
+	isRealmFocusEvent,
+	isRealmNode,
+} from './validators.js'
 import { VeneerListbox } from './VeneerListbox.js'
 
 /**
@@ -78,7 +86,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		const realm = element.ownerDocument.defaultView ?? window
 		const selects = element.querySelectorAll('select')
 		const control = selects[0]
-		if (selects.length !== 1 || !(control instanceof realm.HTMLSelectElement) || control.multiple)
+		if (selects.length !== 1 || !isBrowserSelect(control) || control.multiple)
 			throw new VeneerError(
 				'COMBOBOX_CONTROL',
 				'The combobox host requires exactly one native select without multiple',
@@ -165,7 +173,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			realm.addEventListener(
 				'input',
 				(event) => {
-					if (event.target === input && !(event instanceof realm.InputEvent && event.isComposing))
+					if (event.target === input && !(isRealmInputEvent(event) && event.isComposing))
 						this.#blank()
 				},
 				settings,
@@ -350,19 +358,17 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		else this.#listbox?.collapse()
 		for (const node of this.#nodes) node.remove()
 		const document = this.#element.ownerDocument
-		const realm = document.defaultView ?? window
 		const nodes: HTMLElement[] = []
 		const options: HTMLElement[] = []
 		for (const child of this.#control.children) {
-			if (child instanceof realm.HTMLOptionElement) {
+			if (isBrowserOption(child)) {
 				if (child.hidden) continue
 				const option = this.#build(child, false)
 				options.push(option)
 				nodes.push(option)
-			} else if (child instanceof realm.HTMLOptGroupElement) {
+			} else if (isBrowserOptGroup(child)) {
 				const members = Array.from(child.children).filter(
-					(member): member is HTMLOptionElement =>
-						member instanceof realm.HTMLOptionElement && !member.hidden,
+					(member): member is HTMLOptionElement => isBrowserOption(member) && !member.hidden,
 				)
 				if (members.length === 0) continue
 				const group = document.createElement('div')
@@ -560,10 +566,9 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 
 	#leave(event: Event): void {
 		const realm = this.#element.ownerDocument.defaultView ?? window
-		if (this.destroyed || !(event instanceof realm.FocusEvent) || event.target !== this.input)
-			return
+		if (this.destroyed || !isRealmFocusEvent(event) || event.target !== this.input) return
 		const next = event.relatedTarget
-		if (next instanceof realm.Node && this.#element.contains(next)) return
+		if (isRealmNode(next) && this.#element.contains(next)) return
 		this.#settle('blur')
 		if (this.destroyed) return
 		// A form binding touches a field when focus leaves its control, and the person left this

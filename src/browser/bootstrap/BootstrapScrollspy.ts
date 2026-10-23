@@ -14,7 +14,7 @@ import {
 	isVisible,
 	findSibling,
 } from '../helpers.js'
-import { isBrowserElement } from '../validators.js'
+import { isBrowserElement, isBrowserAnchor, isBrowserArea } from '../validators.js'
 
 /** Owns section observation, navigation activation, and smooth scrolling within an engine scope. */
 export class BootstrapScrollspy implements BootstrapScrollspyInterface {
@@ -94,13 +94,8 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 		if (this.destroyed) return
 		this.#links.clear()
 		this.#sections.clear()
-		const realm = this.#element.ownerDocument.defaultView ?? window
 		for (const anchor of this.#target.querySelectorAll('[href]')) {
-			if (
-				!(anchor instanceof realm.HTMLAnchorElement || anchor instanceof realm.HTMLAreaElement) ||
-				!anchor.hash ||
-				isDisabled(anchor)
-			)
+			if (!(isBrowserAnchor(anchor) || isBrowserArea(anchor)) || !anchor.hash || isDisabled(anchor))
 				continue
 			const section = this.#element.querySelector(decodeURI(anchor.hash))
 			if (!isBrowserElement(section) || !isVisible(section)) continue
@@ -232,13 +227,7 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 
 	#scroll(event: MouseEvent): void {
 		const realm = this.#element.ownerDocument.defaultView ?? window
-		if (
-			!(
-				event.target instanceof realm.HTMLAnchorElement ||
-				event.target instanceof realm.HTMLAreaElement
-			)
-		)
-			return
+		if (!(isBrowserAnchor(event.target) || isBrowserArea(event.target))) return
 		const section = this.#sections.get(event.target.hash)
 		if (!section) return
 		event.preventDefault()

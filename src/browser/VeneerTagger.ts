@@ -20,6 +20,7 @@ import {
 	restoreEngineProperties,
 	supportsListboxPopover,
 } from './helpers.js'
+import { isBrowserSelect, isBrowserUList, isRealmElement } from './validators.js'
 import { VeneerListbox } from './VeneerListbox.js'
 
 /** Owns token entry, chip removal, and suggestions over a borrowed native multiple select. */
@@ -65,9 +66,9 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		if (
 			!element.hasAttribute(ATTRIBUTE_NAMES.veneer.tags.host) ||
 			controls.length !== 1 ||
-			!(control instanceof realm.HTMLSelectElement) ||
+			!isBrowserSelect(control) ||
 			!control.multiple ||
-			!(tokens instanceof realm.HTMLUListElement) ||
+			!isBrowserUList(tokens) ||
 			tokens.children.length !== 0 ||
 			tokens.textContent.trim() !== ''
 		)
@@ -154,8 +155,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			tokens.addEventListener(
 				'click',
 				(event) => {
-					const button =
-						event.target instanceof realm.Element ? event.target.closest('button') : undefined
+					const button = isRealmElement(event.target) ? event.target.closest('button') : undefined
 					for (const [option, chip] of this.#chips)
 						if (button && chip.contains(button)) {
 							this.remove(option.value)

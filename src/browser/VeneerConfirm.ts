@@ -18,6 +18,7 @@ import {
 	isDisabled,
 } from './helpers.js'
 import { VeneerHold } from './VeneerHold.js'
+import { isBrowserButton, isRealmKeyboardEvent, isRealmMouseEvent } from './validators.js'
 
 /** Owns a button's two-press confirmation, its armed label, and the window that ends it. */
 export class VeneerConfirm implements VeneerConfirmInterface {
@@ -44,7 +45,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		options: VeneerConfirmOptions = VENEER_CONFIRM_DEFAULTS,
 	) {
 		const realm = element.ownerDocument.defaultView ?? window
-		if (!(element instanceof realm.HTMLButtonElement))
+		if (!isBrowserButton(element))
 			throw new VeneerError('CONFIRM_BUTTON', 'The confirmation host must be a native button')
 		this.#element = element
 		this.#context = context
@@ -93,16 +94,15 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		const element = this.#element
 		if (this.destroyed || this.#read.has(event) || !event.composedPath().includes(element)) return
 		this.#read.add(event)
-		const realm = element.ownerDocument.defaultView ?? window
 		if (event.type === 'keydown') {
-			if (!(event instanceof realm.KeyboardEvent) || event.key !== 'Escape' || !this.armed) return
+			if (!isRealmKeyboardEvent(event) || event.key !== 'Escape' || !this.armed) return
 			event.preventDefault()
 			event.stopImmediatePropagation()
 			this.#disarm()
 			return
 		}
 		if (event.type !== 'click' || isDisabled(element, true)) return
-		if (this.armed && !(event instanceof realm.MouseEvent && event.detail > 1)) {
+		if (this.armed && !(isRealmMouseEvent(event) && event.detail > 1)) {
 			this.#disarm()
 			return
 		}

@@ -130,6 +130,294 @@ export function isRealmKeyboardEvent(value: unknown): value is KeyboardEvent {
 }
 
 /**
+ * Checks whether a value is a node through a native brand check across browser realms.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the native Node getter accepts the value; false otherwise.
+ * @example
+ * isRealmNode(document.createTextNode('Text')) // true
+ */
+export function isRealmNode(value: unknown): value is Node {
+	try {
+		Reflect.get(Node.prototype, 'nodeType', value)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is a textarea element through a native brand check across browser realms.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the native HTMLTextAreaElement getter accepts the value; false otherwise.
+ * @example
+ * isBrowserTextArea(document.createElement('textarea')) // true
+ */
+export function isBrowserTextArea(value: unknown): value is HTMLTextAreaElement {
+	try {
+		Reflect.get(HTMLTextAreaElement.prototype, 'value', value)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is a select element through a native brand check across browser realms.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the native HTMLSelectElement getter accepts the value; false otherwise.
+ * @example
+ * isBrowserSelect(document.createElement('select')) // true
+ */
+export function isBrowserSelect(value: unknown): value is HTMLSelectElement {
+	try {
+		Reflect.get(HTMLSelectElement.prototype, 'options', value)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is an option element through a native brand check across browser realms.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the native HTMLOptionElement getter accepts the value; false otherwise.
+ * @example
+ * isBrowserOption(document.createElement('option')) // true
+ */
+export function isBrowserOption(value: unknown): value is HTMLOptionElement {
+	try {
+		Reflect.get(HTMLOptionElement.prototype, 'selected', value)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is an optgroup element through a native brand check across browser realms.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the native HTMLOptGroupElement getter accepts the value; false otherwise.
+ * @example
+ * isBrowserOptGroup(document.createElement('optgroup')) // true
+ */
+export function isBrowserOptGroup(value: unknown): value is HTMLOptGroupElement {
+	try {
+		Reflect.get(HTMLOptGroupElement.prototype, 'label', value)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is an unordered list element through a native brand check across browser realms.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the native HTMLUListElement getter accepts the value; false otherwise.
+ * @example
+ * isBrowserUList(document.createElement('ul')) // true
+ */
+export function isBrowserUList(value: unknown): value is HTMLUListElement {
+	try {
+		Reflect.get(HTMLUListElement.prototype, 'compact', value)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is a template element through a native brand check across browser realms.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the native HTMLTemplateElement getter accepts the value; false otherwise.
+ * @example
+ * isBrowserTemplate(document.createElement('template')) // true
+ */
+export function isBrowserTemplate(value: unknown): value is HTMLTemplateElement {
+	try {
+		Reflect.get(HTMLTemplateElement.prototype, 'content', value)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is an anchor element through a native brand check across browser realms.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the native HTMLAnchorElement getter accepts the value; false otherwise.
+ * @example
+ * isBrowserAnchor(document.createElement('a')) // true
+ */
+export function isBrowserAnchor(value: unknown): value is HTMLAnchorElement {
+	try {
+		Reflect.get(HTMLAnchorElement.prototype, 'download', value)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is an area element through a native brand check across browser realms.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the native HTMLAreaElement getter accepts the value; false otherwise.
+ * @example
+ * isBrowserArea(document.createElement('area')) // true
+ */
+export function isBrowserArea(value: unknown): value is HTMLAreaElement {
+	try {
+		Reflect.get(HTMLAreaElement.prototype, 'alt', value)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is a document fragment through a native brand check across browser realms.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the native DocumentFragment getter accepts the value; false otherwise.
+ * @example
+ * isRealmDocumentFragment(document.createDocumentFragment()) // true
+ */
+export function isRealmDocumentFragment(value: unknown): value is DocumentFragment {
+	try {
+		Reflect.get(DocumentFragment.prototype, 'childElementCount', value)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is a pointer event through a native brand check across browser realms.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the native PointerEvent getter accepts the value; false otherwise.
+ * @example
+ * isRealmPointerEvent(new PointerEvent('pointerdown')) // true
+ */
+export function isRealmPointerEvent(value: unknown): value is PointerEvent {
+	try {
+		Reflect.get(PointerEvent.prototype, 'pointerId', value)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is a mouse event through a native brand check across browser realms.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the native MouseEvent getter accepts the value; false otherwise.
+ * @example
+ * isRealmMouseEvent(new MouseEvent('mousedown')) // true
+ */
+export function isRealmMouseEvent(value: unknown): value is MouseEvent {
+	try {
+		Reflect.get(MouseEvent.prototype, 'button', value)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is an input event through a native brand check across browser realms.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the native InputEvent getter accepts the value; false otherwise.
+ * @example
+ * isRealmInputEvent(new InputEvent('input')) // true
+ */
+export function isRealmInputEvent(value: unknown): value is InputEvent {
+	try {
+		Reflect.get(InputEvent.prototype, 'inputType', value)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is a focus event through a native brand check across browser realms.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the native FocusEvent getter accepts the value; false otherwise.
+ * @example
+ * isRealmFocusEvent(new FocusEvent('focus')) // true
+ */
+export function isRealmFocusEvent(value: unknown): value is FocusEvent {
+	try {
+		Reflect.get(FocusEvent.prototype, 'relatedTarget', value)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is a drag event through a native brand check across browser realms.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the native DragEvent getter accepts the value; false otherwise.
+ * @example
+ * isRealmDragEvent(new DragEvent('dragstart')) // true
+ */
+export function isRealmDragEvent(value: unknown): value is DragEvent {
+	try {
+		Reflect.get(DragEvent.prototype, 'dataTransfer', value)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is a DOM exception through a native brand check across browser realms.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the native DOMException getter accepts the value; false otherwise.
+ * @example
+ * isRealmDOMException(new DOMException('Denied', 'NotAllowedError')) // true
+ */
+export function isRealmDOMException(value: unknown): value is DOMException {
+	try {
+		Reflect.get(DOMException.prototype, 'name', value)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is a keyframe effect through a native brand check across browser realms.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the native KeyframeEffect getter accepts the value; false otherwise.
+ * @example
+ * isRealmKeyframeEffect(new KeyframeEffect(document.body, [], { duration: 1 })) // true
+ */
+export function isRealmKeyframeEffect(value: unknown): value is KeyframeEffect {
+	try {
+		Reflect.get(KeyframeEffect.prototype, 'target', value)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value is a CSS transition through a native brand check across browser realms.
+ * @param value - Untrusted browser candidate.
+ * @returns True if the native CSSTransition getter accepts the value; false otherwise.
+ * @example
+ * isRealmCSSTransition(document.getAnimations()[0])
+ */
+export function isRealmCSSTransition(value: unknown): value is CSSTransition {
+	try {
+		Reflect.get(CSSTransition.prototype, 'transitionProperty', value)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
  * Checks whether a value is a readable Bootstrap input record with own data properties.
  * @param value - Untrusted input.
  * @returns True if the value is a plain record without accessors; false otherwise.

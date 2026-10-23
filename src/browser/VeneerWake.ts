@@ -4,6 +4,7 @@ import { attempt } from '@orkestrel/contract'
 import { bindEventMap, emitEngineEvent } from './helpers.js'
 import { VENEER_WAKE_DEFAULTS, VENEER_WAKE_EVENTS } from './constants.js'
 import { VeneerHold } from './VeneerHold.js'
+import { isBrowserButton } from './validators.js'
 
 /** Owns a host's screen wake lock, retained intent, and visibility lifetime. */
 export class VeneerWake implements VeneerWakeInterface {
@@ -192,7 +193,6 @@ export class VeneerWake implements VeneerWakeInterface {
 	// Writes the retained intent onto each bound button that can wear `aria-pressed`, and holds its authored value for destroy.
 	#project(): void {
 		if (this.destroyed) return
-		const realm = this.#element.ownerDocument.defaultView ?? window
 		for (const button of this.#element.ownerDocument.querySelectorAll(
 			'button[command="--wake"][commandfor]',
 		)) {
@@ -201,7 +201,7 @@ export class VeneerWake implements VeneerWakeInterface {
 			// role, such as a palette option, keeps its own state.
 			const role = button.getAttribute('role')
 			if (
-				button instanceof realm.HTMLButtonElement &&
+				isBrowserButton(button) &&
 				button.commandForElement === this.#element &&
 				(role === null || role === 'button')
 			) {

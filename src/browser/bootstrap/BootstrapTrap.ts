@@ -1,5 +1,6 @@
 import type { BootstrapTrapInterface, BootstrapTrapOptions } from '../types.js'
 import { findFocusable, isDisabled, isVisible } from '../helpers.js'
+import { isRealmNode } from '../validators.js'
 
 /**
  * Wraps document focus through the visible enabled descendants of a container.
@@ -82,11 +83,10 @@ export class BootstrapTrap implements BootstrapTrapInterface {
 	}
 
 	#focus(event: FocusEvent): void {
-		const realm = this.#element.ownerDocument.defaultView ?? window
 		if (
 			event.target === this.#element.ownerDocument ||
 			event.target === this.#element ||
-			(event.target instanceof realm.Node && this.#element.contains(event.target))
+			(isRealmNode(event.target) && this.#element.contains(event.target))
 		)
 			return
 		const candidates = findFocusable(this.#element)

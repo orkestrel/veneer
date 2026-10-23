@@ -16,6 +16,12 @@ import {
 } from './constants.js'
 import { VeneerHold } from './VeneerHold.js'
 import { ATTRIBUTE_NAMES } from '@src/core'
+import {
+	isBrowserElement,
+	isBrowserInput,
+	isBrowserTextArea,
+	isRealmDOMException,
+} from './validators.js'
 
 /** Owns a host's cancelable clipboard writes, result notifications, and in-button success feedback. */
 export class VeneerCopier implements VeneerCopierInterface {
@@ -92,7 +98,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 		const element = this.#element
 		const realm = element.ownerDocument.defaultView ?? window
 		const text =
-			element instanceof realm.HTMLInputElement || element instanceof realm.HTMLTextAreaElement
+			isBrowserInput(element) || isBrowserTextArea(element)
 				? element.value
 				: element.textContent.trim()
 		if (
@@ -130,9 +136,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 				text,
 				buttons,
 				revision,
-				error instanceof realm.DOMException
-					? error
-					: new realm.DOMException(String(error), 'UnknownError'),
+				isRealmDOMException(error) ? error : new realm.DOMException(String(error), 'UnknownError'),
 			)
 			return
 		}
@@ -259,7 +263,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 		} finally {
 			listener.abort()
 			textarea.remove()
-			if (active instanceof realm.HTMLElement) active.focus({ preventScroll: true })
+			if (isBrowserElement(active)) active.focus({ preventScroll: true })
 			selection?.removeAllRanges()
 			for (const range of ranges) if (range) selection?.addRange(range)
 			if (ranges.length === 1 && anchor && focus)

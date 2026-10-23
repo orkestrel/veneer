@@ -19,6 +19,7 @@ import {
 	readSplitterGeometry,
 	restoreEngineProperties,
 } from './helpers.js'
+import { isRealmPointerEvent } from './validators.js'
 
 /** Owns physical paired-pane resize, accessible collapse, and captured-gesture rollback. */
 export class VeneerSplitter implements VeneerSplitterInterface {
@@ -94,7 +95,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 				separator.addEventListener(
 					name,
 					(event) => {
-						if (event instanceof realm.PointerEvent && event.pointerId === this.#gesture?.pointer)
+						if (isRealmPointerEvent(event) && event.pointerId === this.#gesture?.pointer)
 							this.#finish(true)
 					},
 					settings,

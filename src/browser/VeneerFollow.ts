@@ -8,6 +8,7 @@ import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { VENEER_FOLLOW_EVENTS } from './constants.js'
 import { bindEventMap, emitEngineEvent } from './helpers.js'
 import { VeneerHold } from './VeneerHold.js'
+import { isBrowserElement } from './validators.js'
 
 /** Owns settled following state and the focus handoff from a Jump control. */
 export class VeneerFollow implements VeneerFollowInterface {
@@ -35,7 +36,7 @@ export class VeneerFollow implements VeneerFollowInterface {
 		const end = element.lastElementChild
 		if (
 			!element.hasAttribute(ATTRIBUTE_NAMES.veneer.follow.host) ||
-			!(end instanceof realm.HTMLElement) ||
+			!isBrowserElement(end) ||
 			!end.hasAttribute(ATTRIBUTE_NAMES.veneer.follow.end)
 		)
 			throw new VeneerError('FOLLOW_ANATOMY', 'The follow host requires a final end sentinel')
