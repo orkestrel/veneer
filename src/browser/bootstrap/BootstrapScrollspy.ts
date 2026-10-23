@@ -41,7 +41,7 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 
 	/** Initializes the observer and binds the activation hooks.
 	 * @param element - Container whose descendant sections are observed.
-	 * @param options - Resolved navigation, intersection, scrolling, and hook options.
+	 * @param options - Typed navigation, intersection, scrolling, and hook leaves overriding markup.
 	 * @param context - Context for lookup and ownership of this kind.
 	 */
 	constructor(

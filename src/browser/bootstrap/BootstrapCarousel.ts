@@ -52,7 +52,7 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 	 * Binds resolved options and owns the host's motion lifetime.
 	 * @param element - Bootstrap carousel host.
 	 * @param context - Registry scope owning this carousel.
-	 * @param options - Resolved markup and typed options.
+	 * @param options - Typed leaves overriding markup.
 	 */
 	constructor(
 		element: HTMLElement,

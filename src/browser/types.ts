@@ -500,8 +500,8 @@ export interface BootstrapTooltipEventMap {
  * Describes the members every component shares: its host element and its teardown.
  *
  * @remarks
- * A Veneer engine validates the anatomy it declares itself before reading options. An engine that delegates anatomy to a dependency binding whose checks depend on options validates through that binding, after the frozen options snapshot and inside the rollback boundary: Table's `binding.row` selects model rendering, and Form delegates to `@orkestrel/form`. A registered engine owns its registry entry before listeners or writes; `VeneerListbox` is an unregistered collaborator. A later failure tears down partial resources and rethrows the original error even when cleanup throws. Construction dispatches no event except Form and Table's first render, Time's first `change` and its `error` for an unparseable value, and Toaster's `admit` and its child's `show` for toasts present in markup; the child's `shown` also fires synchronously without animation.
- * A Veneer getter reads a field for committed state the engine computes and projects: Splitter's size, Listbox's expansion, and Follow's following state. An external projection write does not change that state. Live population and source facts come from the DOM or platform: Listbox's count reads live options, hidden state, and authored aria-disabled; Combobox's value and Tagger's values read native select value and selectedOptions; Fullscreen's active state reads the platform's fullscreen element. Other retained facts have comments naming what neither the DOM nor platform holds. Collaborator getters expose interface-typed fields. A Bootstrap family keeps Bootstrap 5.3.8's construction, fields, markup, events, and dispose behavior; its hook binding has no construction rollback.
+ * A Veneer engine validates the anatomy it declares itself before reading options. Combobox rechecks live select ownership after `context.own` inside the rollback boundary. An engine that delegates anatomy to a dependency binding whose checks depend on options validates through that binding, after the frozen options snapshot and inside the rollback boundary: Table's `binding.row` selects model rendering, and Form delegates to `@orkestrel/form`. A registered engine owns its registry entry before listeners or writes; `VeneerListbox` is an unregistered collaborator. A later failure tears down partial resources and rethrows the original error even when cleanup throws. Construction dispatches no event except Form and Table's first render, Time's first `change` and its `error` for an unparseable value, and Toaster's `admit` and its child's `show` for toasts present in markup; the child's `shown` also fires synchronously without animation.
+ * A Veneer getter reads a field for committed state the engine computes and projects: Splitter's `size`, Listbox's expansion, and Follow's `following` state. An external projection write does not change that state. Live population and source facts come from the DOM or platform: Listbox's `count` reads live options, `hidden` state, authored `aria-disabled`, and the host's `aria-busy`; Combobox's `value` and Tagger's `values` read native `select` value and `selectedOptions`; Fullscreen's `active` state reads the platform's fullscreen element. Other retained facts have comments naming what neither the DOM nor platform holds. Collaborator getters expose interface-typed fields. A Bootstrap family keeps Bootstrap 5.3.8's construction, fields, markup, events, and dispose behavior; its hook binding has no construction rollback.
  * `destroy` returns when destroyed, aborts pending work, removes owned listeners, timers, and observers, restores owned writes, and releases registry ownership last. A Veneer engine attempts every cleanup step and rethrows its first cleanup error; `Veneer.destroy` aggregates component errors into `VENEER_DESTROY`. Reached state remains, including Time's rendered text. Teardown dispatches no event. After `destroy`, getters stay readable and mutating methods do nothing.
  *
  * @example
@@ -2769,7 +2769,7 @@ export interface VeneerConfirmOptions {
 export interface VeneerFollowInterface extends ComponentInterface {
 	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
 	readonly hold: VeneerHoldInterface
-	/** Reports whether the scroller rests at its end. */
+	/** Reports the committed following state, settled on the first animation frame, on `scrollend`, and by `jump()` on a settled scroller. Before the first frame it reads the authored `data-vn-following` presence; external marker writes do not change the committed state. */
 	readonly following: boolean
 	/** Scrolls to the end sentinel and focuses the log before hiding its Jump controls. */
 	jump(): void
@@ -3622,7 +3622,7 @@ export interface VeneerListboxInterface extends ComponentInterface {
 	readonly expanded: boolean
 	/** Returns the active option, absent when none is active. */
 	readonly active: HTMLElement | undefined
-	/** Returns the number of enabled visible options by reading the live options' visibility and disabled state. */
+	/** Returns the number of enabled visible options from the live options' `hidden` and `aria-disabled`, or zero while the host reads `aria-busy="true"`. */
 	readonly count: number
 	/**
 	 * Filters options by folded tokens, paints the matches, schedules the status sentence, and returns the enabled match count.

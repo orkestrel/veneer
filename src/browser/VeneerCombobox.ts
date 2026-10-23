@@ -106,6 +106,14 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			)
 		if (anatomy.frame.contains(control))
 			throw new VeneerError('COMBOBOX_CONTROL', 'The combobox select must sit outside its frame')
+		const incumbent = VeneerCombobox.#controls.get(control)
+		if (incumbent && !incumbent.destroyed)
+			throw new VeneerError('COMBOBOX_CONTROL', 'The native select already has a live combobox')
+		if (anatomy.listbox.querySelector('[role="option"]') !== null)
+			throw new VeneerError(
+				'COMBOBOX_PRESENTATION',
+				'The combobox listbox must hold no options; the engine renders the select options',
+			)
 		this.#element = element
 		this.#control = control
 		this.#context = context
@@ -118,11 +126,6 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			const owner = VeneerCombobox.#controls.get(control)
 			if (owner && !owner.destroyed)
 				throw new VeneerError('COMBOBOX_CONTROL', 'The native select already has a live combobox')
-			if (anatomy.listbox.querySelector('[role="option"]') !== null)
-				throw new VeneerError(
-					'COMBOBOX_PRESENTATION',
-					'The combobox listbox must hold no options; the engine renders the select options',
-				)
 			VeneerCombobox.#controls.set(control, this)
 			this.#unbind = bindEventMap(element, VENEER_COMBOBOX_EVENTS, resolved.on)
 			const { input } = anatomy

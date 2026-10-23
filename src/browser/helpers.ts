@@ -341,9 +341,9 @@ export function findSibling(
 }
 
 /**
- * Collects an element and its light-DOM ancestors before an optional boundary.
+ * Collects an element and its light-DOM ancestors, stopping before an optional boundary on that chain.
  * @param element - First element, or null for an empty chain.
- * @param boundary - Element excluded with its ancestors; omission walks to the root.
+ * @param boundary - Element excluded with its ancestors when it lies on the start's ancestor chain; otherwise the walk reaches the root, as with omission.
  * @returns The elements in nearest-first order.
  * @remarks
  * Walks the native DOM tree. An element's own overrides of `parentElement`, `parentNode`,

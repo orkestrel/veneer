@@ -143,7 +143,7 @@ Import the engine's contract and the names it writes that no sheet rule declares
 | `resolveDismiss`                        | function  | Resolves the first explicit dismiss target or the nearest matching ancestor.                                                                                       |
 | `resolveDropdownToggle`                 | function  | Resolves an enabled dropdown toggle from itself, siblings, or its parent.                                                                                          |
 | `findSibling`                           | function  | Finds the first sibling accepted by a predicate, starting at the supplied element.                                                                                 |
-| `collectAncestors`                      | function  | Collects an element and its light-DOM ancestors before an optional boundary.                                                                                       |
+| `collectAncestors`                      | function  | Collects an element and its light-DOM ancestors, stopping before an optional boundary on that chain.                                                               |
 | `focusDropdownItem`                     | function  | Focuses the next visible enabled dropdown entry under Bootstrap's wrapping rules.                                                                                  |
 | `renderTip`                             | function  | Renders a detached tip root with sanitized template and selector-addressed content.                                                                                |
 | `resolveScalar`                         | function  | Resolves a scalar against a default of the same primitive type.                                                                                                    |
@@ -1200,7 +1200,8 @@ A tip shows only when its configured title (or original native title), or its co
 A tip hides with its closest modal only. For an interactive tip inside a modal or offcanvas focus trap, set `container` to an element inside that trap so the tip's controls can receive focus. Factory ownership does not protect a tip from its container becoming hidden: scope teardown hides an owned modal without a hide event, so a factory tip can retain its panel and description ID. Destroy the tips inside a container before destroying the scope that owns it; the `pins factory tip teardown before its container scope: %s` case in the [tip proofs](../tests/src/browser/bootstrap/BootstrapTip.test.ts) pins the teardown limit and that order.
 
 Every component carries the `ComponentInterface` members `element`, `destroyed`, and `destroy`.
-A Veneer engine validates the anatomy it declares itself before reading options. An engine that
+A Veneer engine validates the anatomy it declares itself before reading options. Combobox rechecks
+live select ownership after `context.own` inside the rollback boundary. An engine that
 delegates anatomy to a dependency binding whose checks depend on options validates through that
 binding, after the frozen options snapshot and inside the rollback boundary: Table's `binding.row`
 selects model rendering, and Form delegates to `@orkestrel/form`. A registered engine owns its
@@ -1214,7 +1215,8 @@ the [Toaster proofs](../tests/src/browser/VeneerToaster.test.ts).
 A Veneer getter reads a field for committed state the engine computes and projects: Splitter's
 size, Listbox's expansion, and Follow's `following`. An external projection write does not change
 that state. Live population and source facts come from the DOM or platform: Listbox's `count`
-reads live options, `hidden`, and authored `aria-disabled`; Combobox's `value` and Tagger's `values`
+reads live options, `hidden`, authored `aria-disabled`, and the host's `aria-busy`; it reads 0 while
+the host has `aria-busy="true"`. Combobox's `value` and Tagger's `values`
 read native select value and `selectedOptions`; Fullscreen's `active` reads the platform's
 fullscreen element. Other retained facts have comments naming what neither the DOM nor platform
 holds. Collaborator getters expose interface-typed fields. A Bootstrap
@@ -1260,8 +1262,9 @@ calls or own relation overrides. The sibling predicate runs on the start and the
 sibling until it accepts one; reparenting a rejected candidate changes the next step.
 Moving candidates can cause revisits; the predicate owns termination of the walk.
 The ancestor helper accepts any `Element` start and returns nearest-first elements, excluding
-the boundary and its ancestors. A `null` start returns an empty collection; an omitted boundary
-walks to the root. See the [native walk proofs](../tests/src/browser/helpers.test.ts).
+the boundary and its ancestors only when the boundary lies on the start's ancestor chain.
+Otherwise the walk reaches the root, as with an omitted boundary. A `null` start returns an empty
+collection. See the [native walk proofs](../tests/src/browser/helpers.test.ts).
 
 Tip allocates identifiers with a loop over its serial, including consecutive occupied identifiers
 in flat markup. Scrollspy collects every matching native ancestor list first, then searches and
@@ -1270,6 +1273,8 @@ The `allocates a tooltip id past 20000 consecutive flat collisions` and
 `activates links through a 20000-deep native navigation chain` cases prove these input sizes;
 see the [Tip proofs](../tests/src/browser/bootstrap/BootstrapTip.test.ts) and
 [Scrollspy proofs](../tests/src/browser/bootstrap/BootstrapScrollspy.test.ts).
+Tab's target recursion and Carousel's queued synchronous `select` calls retain Bootstrap 5.3.8's
+behavior as exceptions to stack safety.
 
 ### Overlay focus and readable hints
 
@@ -2562,9 +2567,11 @@ Keep chronological DOM order.
 
 Place a named `button[command="--follow"][commandfor="LOG_ID"]` outside the host. Jump scrolls to
 the sentinel and focuses the host before the engine hides that button. The surface's smooth scroll
-becomes instant under reduced motion. `following` retains the last settled `scrollend` reading;
-the present-only `data-vn-following` attribute projects it. External marker writes do not change
-the committed reading or cause a repeated arrival at the next settlement. Arrival emits
+becomes instant under reduced motion. `following` retains the engine's last settled reading, taken
+on the first animation frame, on `scrollend`, and by `jump()` on a settled scroller; before the first
+frame it reads the authored `data-vn-following` presence. The present-only attribute projects it.
+External marker writes do not change the committed reading or cause a repeated arrival at the next
+settlement. Arrival emits
 `follow.vn.follow`, and departure emits
 `leave.vn.follow`. `VeneerHold` restores the outside buttons' authored `hidden` values on teardown.
 The page chooses `role="log"`, `aria-live`, and `aria-busy`; the engine writes none of them.

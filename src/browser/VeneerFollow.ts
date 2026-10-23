@@ -85,7 +85,7 @@ export class VeneerFollow implements VeneerFollowInterface {
 	get destroyed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
-	/** Reports the committed following state from the last settled scroll, independent of external marker writes. */
+	/** Reports the committed following state, settled on the first animation frame, on `scrollend`, and by `jump()` on a settled scroller. Before the first frame it reads the authored `data-vn-following` presence; external marker writes do not change the committed state. */
 	get following(): boolean {
 		return this.#following
 	}

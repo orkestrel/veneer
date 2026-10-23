@@ -50,7 +50,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 	 * Binds a modal to its owning scope without showing it.
 	 * @param element - Bootstrap modal host containing a dialog.
 	 * @param context - Registry scope owning this lifetime.
-	 * @param options - Resolved dismissal, focus, and hook options.
+	 * @param options - Typed dismissal, focus, and hook leaves overriding markup.
 	 */
 	constructor(
 		element: HTMLElement,

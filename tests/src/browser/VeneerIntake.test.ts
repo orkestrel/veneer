@@ -1,4 +1,4 @@
-import type { VeneerIntakeEventMap, VeneerIntakeInterface } from '@src/browser'
+import type { ComponentHooks, VeneerIntakeEventMap, VeneerIntakeInterface } from '@src/browser'
 import * as engines from '@src/browser'
 import * as lifecycle from '../../setupBrowser.js'
 import { createRecorder, requireValue } from '@orkestrel/test'
@@ -18,6 +18,52 @@ import {
 } from '../../setupBrowser.js'
 
 describe('Intake', () => {
+	it('refuses a live input owner before reading constructor options', () => {
+		const { host, input } = renderIntakeFixture()
+		const context = new VeneerRegistry(document).context(createVeneerIntakePlugin())
+		const first = new VeneerIntake(host, input, context)
+		const reads = createRecorder<readonly []>()
+		const failure = new Error('Intake options read')
+		try {
+			expect(
+				() =>
+					new VeneerIntake(host, input, context, {
+						get on(): never {
+							reads.handler()
+							throw failure
+						},
+					}),
+			).toThrow(expect.objectContaining({ code: 'INTAKE_OWNER' }))
+			expect(reads.count).toBe(0)
+			expect(context.component(host)).toBe(first)
+			expect(first.destroyed).toBe(false)
+		} finally {
+			first.destroy()
+			host.remove()
+		}
+	})
+
+	it('rechecks input ownership after an owner constructs inside options', () => {
+		const { host, input } = renderIntakeFixture()
+		const context = new VeneerRegistry(document).context(createVeneerIntakePlugin())
+		try {
+			expect(
+				() =>
+					new VeneerIntake(host, input, context, {
+						get on(): ComponentHooks<VeneerIntakeEventMap> {
+							const inner = new VeneerIntake(host, input, context)
+							expect(context.component(host)).toBe(inner)
+							return {}
+						},
+					}),
+			).toThrow(expect.objectContaining({ code: 'INTAKE_OWNER' }))
+			expect(requireValue(context.component(host)).destroyed).toBe(false)
+		} finally {
+			context.component(host)?.destroy()
+			host.remove()
+		}
+	})
+
 	it('matches every event cancelability to the admission contract', () => {
 		const { host, input } = renderIntakeFixture()
 		const events = createRecorder<readonly [Event]>()

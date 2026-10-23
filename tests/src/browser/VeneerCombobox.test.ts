@@ -794,6 +794,84 @@ describe('Combobox', () => {
 			fixture.root.remove()
 		}
 	})
+	it('refuses authored options before reading constructor options', () => {
+		const fixture = renderComboboxFixture()
+		fixture.listbox.insertAdjacentHTML('beforeend', '<div role="option">Authored</div>')
+		const context = new VeneerRegistry(document).context(createVeneerComboboxPlugin())
+		const reads = createRecorder<readonly []>()
+		const failure = new Error('Combobox options read')
+		try {
+			expect(
+				() =>
+					new VeneerCombobox(fixture.host, context, {
+						get on(): never {
+							reads.handler()
+							throw failure
+						},
+					}),
+			).toThrow(expect.objectContaining({ code: 'COMBOBOX_PRESENTATION' }))
+			expect(reads.count).toBe(0)
+			expect(context.component(fixture.host)).toBeUndefined()
+		} finally {
+			context.component(fixture.host)?.destroy()
+			fixture.root.remove()
+		}
+	})
+	it('refuses a live select owner before reading constructor options', () => {
+		const fixture = renderComboboxFixture()
+		const context = new VeneerRegistry(document).context(createVeneerComboboxPlugin())
+		const first = new VeneerCombobox(fixture.host, context)
+		const reads = createRecorder<readonly []>()
+		const failure = new Error('Combobox options read')
+		try {
+			expect(
+				() =>
+					new VeneerCombobox(fixture.host, context, {
+						get on(): never {
+							reads.handler()
+							throw failure
+						},
+					}),
+			).toThrow(expect.objectContaining({ code: 'COMBOBOX_CONTROL' }))
+			expect(reads.count).toBe(0)
+			expect(context.component(fixture.host)).toBe(first)
+			expect(first.destroyed).toBe(false)
+		} finally {
+			first.destroy()
+			fixture.root.remove()
+		}
+	})
+	it('rechecks select ownership after an owner constructs inside own', () => {
+		const fixture = renderComboboxFixture()
+		const outer = document.createElement('div')
+		outer.setAttribute('data-vn-combobox', '')
+		fixture.host.before(outer)
+		outer.append(fixture.host)
+		const context = new VeneerRegistry(document).context(createVeneerComboboxPlugin())
+		try {
+			expect(
+				() =>
+					new VeneerCombobox(outer, {
+						...context,
+						own: (component) => {
+							context.own(component)
+							const inner = new VeneerCombobox(fixture.host, context)
+							expect(context.component(fixture.host)).toBe(inner)
+						},
+					}),
+			).toThrow(expect.objectContaining({ code: 'COMBOBOX_CONTROL' }))
+			expect(context.component(outer)).toBeUndefined()
+			const inner = requireValue(context.component(fixture.host))
+			expect(inner.destroyed).toBe(false)
+			expect(fixture.host.querySelectorAll('output')).toHaveLength(1)
+			expect(fixture.control.classList.contains('visually-hidden')).toBe(true)
+		} finally {
+			context.component(outer)?.destroy()
+			context.component(fixture.host)?.destroy()
+			outer.remove()
+			fixture.root.remove()
+		}
+	})
 	it('rejects invalid anatomy and rolls back registry construction failures', async () => {
 		const fixture = renderComboboxFixture()
 		const unmarked = renderComboboxFixture({ marker: 'data-port' })
@@ -850,7 +928,7 @@ describe('Combobox', () => {
 			await userEvent.keyboard('nowhere{Escape}{Tab}')
 			expect(fixture.input.validity.customError).toBe(true)
 			expect(() => new VeneerCombobox(fixture.host, context)).toThrow(
-				expect.objectContaining({ code: 'REGISTRY_CONFLICT' }),
+				expect.objectContaining({ code: 'COMBOBOX_CONTROL' }),
 			)
 			expect(context.component(fixture.host)).toBe(first)
 			expect([fixture.input.validity.customError, fixture.control.validity.customError]).toEqual([

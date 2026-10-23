@@ -47,7 +47,7 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 	 * Binds a panel to its scope without opening it.
 	 * @param element - Bootstrap offcanvas host with its append parent.
 	 * @param context - Registry scope owning this lifetime.
-	 * @param options - Resolved dismissal, scrolling, and hook options.
+	 * @param options - Typed dismissal, scrolling, and hook leaves overriding markup.
 	 */
 	constructor(
 		element: HTMLElement,

@@ -63,6 +63,9 @@ export class VeneerIntake implements VeneerIntakeInterface {
 				'INTAKE_INPUT',
 				'The intake requires a contained native file input in the same document',
 			)
+		const incumbent = VeneerIntake.#inputs.get(input)
+		if (incumbent && !incumbent.destroyed)
+			throw new VeneerError('INTAKE_OWNER', 'The native input already has a live intake owner')
 		const resolved = Object.freeze({ ...options })
 		const limit = resolved.limit ?? {}
 		if (

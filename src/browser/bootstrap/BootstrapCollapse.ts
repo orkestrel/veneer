@@ -31,7 +31,7 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 
 	/** Initializes trigger attributes and optionally toggles the panel.
 	 * @param element - Panel driven by this lifetime.
-	 * @param options - Resolved markup and typed options.
+	 * @param options - Typed leaves overriding markup.
 	 * @param context - Context for lookup and ownership of this kind.
 	 */
 	constructor(
