@@ -566,7 +566,7 @@ After U7, run one `orkestrel-falsify` round with a GPT-6 Astra `reviewer` in a c
 
 **Failing-first proofs.**
 
-- `--tags-filter owner:reference:forms:select -t "J3 browses Select through the contents"` matches no section-owned case before the split and exactly one after.
+- `--tags-filter owner:reference:forms:select -t "J3 browses 'Select' through the contents"` matches no section-owned case before the split and exactly one after; the `$title` row formats with single quotes (§ Exact case).
 - `--tags-filter "owner:examples:board && examples:board"` selects only Board-owned capture cases after the split; the old mixed One Half sweep is refused before it can write another owner's frames. Measure the per-destination One Half case against the old sweep's 300 s budget.
 - Census mutation: remove one section's case. The closing proof reddens in a complete reference run, and a group run never claims the global census.
 - For each source row of the mixed-case table, omit one load-bearing act from a named successor, record the failed assertion, restore the act, and record green. Reconcile the assertion-to-successor map with no lost assertion and no duplicate placement. Prove that section behavior includes its capture-free refusal, statechart, keyboard, and cleanup cases (scaffold `orkestrel-journey` skill § Mutate each assertion class).
@@ -721,7 +721,7 @@ S4, S5, and S7 take the readings their own Must report lists name.
 - `UNSPLIT_CASES` can become a blanket permission. Exact state and owner equality and the unused-row refusal bound it, and S4 empties it.
 - An `eligible` predicate that drifts from its `skipIf` erases required work. Read both from one predicate.
 - Every reference selector refuses until S4 splits J3, so S3 proves selection through `pages:mail` and `--case` alone.
-- The runner and its proof live in gitignored `tmp/` from S3 to S7. The closing commit's digests and W14 bound the loss.
+- The runner and its proof live in gitignored `tmp/` from S3 to S7, so no commit can restore them. Before relying on them, compare each file's sha256 with the list in the `fce40fa` message. A missing or changed file is rebuilt from § Selection and § Fail first and re-proven by its probe. The rebuild's commit then records the new digests.
 - The longest-prefix match can misplace a future state that is named for one destination but frames another. Review each added state against the exceptions table.
 - The shared digest is coarse: `src/**`, `app/browser/constants.ts`, and `app/browser/factories.ts` mark every product change under those paths as whole-matrix stale until § Change to state refines it.
 - A case that spans owners prevents exact selection until S4 splits it. The parking refusal stops the selector before the first behavioral body writes a frame; never call a mixed population reference-only, and never let a section capture write another owner's frames.

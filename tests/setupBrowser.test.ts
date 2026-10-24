@@ -573,7 +573,7 @@ describe('capture recording', () => {
 				states: ['files-reading'],
 				variants: [{ name: 'light-320', width: 320, height: 800 }],
 				variant: 'light-320',
-				directory: 'tmp/units/s3/u2-runs/disabled',
+				directory: 'tmp/captures/no-capture-light-320',
 				enabled: false,
 			}),
 			log,

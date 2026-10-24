@@ -13,6 +13,14 @@ The visual round closes when S16's whole-matrix capture and re-verdict finish an
 - The engine foundation round closed on 2026-10-23 at commit `4ce8c38`, after four `orkestrel-falsify` rounds and fix rounds R2 to R5; the user waived its tree-wide sweep.
 - S2 closed on 2026-10-23 at commit `39fda8e`: the accepted reference organization, the sixteen section renames, the Tagger runtime names, and the `colors` split. `GROUPS` in `app/browser/constants.ts` now owns the tree and the section ids. The commit message carries the audit and the gate the user chose.
 - S3 closed on 2026-10-24 at commit `fce40fa`: the interim `journey` and `capture` commands under `tmp/units/`, registry-derived owner tags, state declarations, the per-runner selection request, the parking refusal, and the scoped closing proof. The commit message carries the audit, the gates, the measurements, and each runner file's sha256. `UNSPLIT_CASES` holds 14 mixed cases, and J3 stays one case per section (`.orkestrel/veneer/designs/captures.md` § Rulings). S4 opens on that tree.
+- S4 is next. `.orkestrel/veneer/designs/captures.md` § S4: split cases holds its exit, owned files, proofs, acceptance, and readings, and no unit table. Before any S4 code, read that section against the tree at `55a41a1`, take the split list from `UNSPLIT_CASES` in `tests/setupBrowser.ts`, and write its units and implementation order in the form the S3 section uses. The unit table settles these open points:
+  - Split the four mixed cases that § Taxonomy's table omits and `UNSPLIT_CASES` holds: the Autocomplete and filtered palette case, the reference style isolation case, J2, and the Files Contents case.
+  - Name the shell selection in that section's Acceptance, step 2.
+  - Schedule the Reference wall clock across all four variants, with its command and its capture mode.
+  - Label the per-section durations with their run conditions against both the 342.35 s sweep and S3's 153.34 s J3 reading (§ Measurements).
+  - Add `tmp/units/runner.ts` and `tmp/probes/journey.test.ts` to that section's Owned files if a unit changes the runner.
+  - Rewrite the `state` rule's "page arrivals in shell geometry" when the shell geometry case splits into destination-owned arrivals.
+  - Keep J3's `innerHeight / 3` arrival bound in every section case; the S10 `sticky-offset` sitting settles the guide's "upper quarter".
 - This session owns Veneer, test, guide, form, table, html, and workspace, and carries scaffold changes under W8.
 - Versions live in `package.json`, gate results in the commit that ran them, and sibling states in their repositories.
 
@@ -404,7 +412,7 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 **Exit.**
 
 - One whole-matrix capture of every scope from the S5 manifest, after S15, in the runner's narrow-first stages in one runner invocation (V2), preflighted, with contact sheets. Take the manifest-size reading after this capture.
-- One re-verdict over `.orkestrel/veneer/designs/reverdict.md`, with S2's accepted ids: the Design lane on a `reviewer` (Claude Opus 5.5), the State truth lane on an `analyst` (GPT-6 Astra), and the Inventory lane on a separate `analyst` session after the State truth lane. Run each lane on an engine that did not write the unit under review, and route Prices' design verdict the same way. Prices' states take their own design verdict, line density included.
+- One re-verdict over `.orkestrel/veneer/designs/reverdict.md`, with S2's accepted ids: the Design lane on a `reviewer` (GPT-6 Astra or GPT-6.1 Sol; Claude Opus 5.5 only where Codex cannot judge the frames, with the reason in the ledger, per W4), the State truth lane on an `analyst` (GPT-6 Astra), and the Inventory lane on a separate `analyst` session after the State truth lane. Run each lane on an agent that did not write the unit under review, in a clean context, and route Prices' design verdict the same way. Prices' states take their own design verdict, line density included.
 - Reconcile the verdicts, carry each rejection as follow-up work, and run no fix round inside the re-verdict. Take a rejection that conflicts with a prior ruling to the user before any follow-up fix reverses that ruling.
 - One `verifier` run of the tree-wide gates after S15's edits.
 - This closes the visual round.

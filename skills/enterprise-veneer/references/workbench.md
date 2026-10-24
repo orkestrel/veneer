@@ -464,8 +464,10 @@ Take these answers from the Harborline pages:
 - In each pack case, read Bootstrap's look first, press One Half, read the pack under the
   variant's color mode, and remove the pack key after the case.
 - Place each capture as the `orkestrel-journey` capture reference fixes. The showcase
-  writes `STATE--VARIANT.png` files under `tmp/captures/states`, places a `one-half-*`
-  state on each One Half matrix destination, and never captures a revealed password.
+  writes `STATE--VARIANT.png` files under `tmp/captures/states`, places the area states
+  `one-half-arrival`, `one-half-board`, `one-half-dispatch`, and `one-half-settings` and the reference
+  states `themes-one-half`, `splitter-one-half`, `keycaps-one-half`, `flush-controls-one-half`, and
+  `details-one-half` on their One Half matrix destinations, and never captures a revealed password.
 - From 992 px, take a reference-area capture as a section capture, because the
   viewport-high rail lets no whole-page frame settle there. Take every state whose page holds
   a viewport-height frame and whose whole-page frame never settles as a section capture of

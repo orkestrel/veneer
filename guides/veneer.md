@@ -7315,8 +7315,9 @@ The JavaScript section carries no scroll-spy region and no sticky navigation, so
 component table drives it.
 
 When you rename or add a variant, update every `JOURNEY_PLACEMENTS` entry and every
-`COMPONENT_TABLES` row that names it, because a placement under an undeclared name runs in no
-variant and no case refuses it.
+`COMPONENT_TABLES` row that names it, because the suite refuses an undeclared table variant before
+case registration, and the `places every registered state and writes the variant artifact` case
+refuses a missing table row.
 
 ### Reduced motion
 
@@ -7588,8 +7589,9 @@ table runs no case for it. The following command selects the `modal` table:
 npm run test:journey -- --project journey:light-1280 -t 'drives the modal table through its controls with motion=false'
 ```
 
-When a `-t` pattern selects the portfolio case, also select every case that places a capture state
-or proves a family, as the preceding Journey families and Capture portfolio subsections require.
+When a narrowed `-t` run selects the portfolio case, the closing proof checks placements against the
+union of the states declared by the cases that ran and checks proven families against the registered
+families, without requiring you to add every capture or family case to the selection.
 
 ### Serve the page for browse
 

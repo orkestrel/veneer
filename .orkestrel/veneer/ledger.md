@@ -214,6 +214,10 @@ Add one row per dispatch, in date order. Date is the date the dispatch ran or th
 | 2026-10-24 | S3 fix A1 independent pass: seven mutations; FAIL 4 (the wrong-pid proof), repaired in A1 round 3 | reviewer | GPT-6.1 Sol (high), through the `delegate_task` tool | `fce40fa` |
 | 2026-10-24 | S3 pre-commit gate: `git diff --check`, format, lint, `test:policy`, `test:guides`, and the campaign sweep; GREEN | verifier | GPT-6 Luna (medium), through the `delegate_task` tool | `fce40fa` |
 | 2026-10-24 | The user accepted S3 and ruled V8: J3 stays one case per section on the 1,403.0 ms boot cost | Orchestrator | — | `fce40fa`; `.orkestrel/veneer/designs/captures.md` § Rulings |
+| 2026-10-24 | Handoff cold read: two blind readers opened S4 from the record alone, answered the state, first actions, routing, constraints, untracked dependencies, and rulings correctly, and found 20 record defects | analyst; analyst | GPT-6 Astra (high) and GPT-6.1 Sol (high), blind, through the `delegate_task` tool | `.orkestrel/veneer/plan.md` § State, the S4 open points |
+| 2026-10-24 | Handoff prose fix: two guide sentences S3 left stale, the workbench's One Half state names, and a test's unit-run directory | builder | GPT-6.1 Sol (high), through the `delegate_task` tool | `guides/veneer.md`, `skills/enterprise-veneer/references/workbench.md`, `tests/setupBrowser.test.ts` |
+| 2026-10-24 | Cleanup W14 audit of the `tmp/` deletion manifest: FAIL 1 (two memory-resolved citations and the runner's stage outputs) and 3 (the loose files unread) | reviewer | GPT-6.1 Sol (high), through the `delegate_task` tool | no change; the stage outputs stay and the memory sentence is now generic |
+| 2026-10-24 | Cleanup reconciliation of 34 loose `tmp/` files: PROMOTE 5, DELETE-OK 29 | analyst | GPT-6 Astra (high), through the `delegate_task` tool | `.orkestrel/veneer/ideas.md` ideas 221 to 232; the `ruling-provenance` memory |
 
 ## Benches
 
