@@ -6,7 +6,7 @@ S16 judges these items in one pass on the whole-matrix capture.
 
 - The items are the visual round's repaired findings. Each lane judges only its own items, plus any regression of an item already listed.
 - Prices' states take their own design verdict, line density included: `prices-screen`, `prices-editing`, `prices-unsaved`, `prices-invalid`, `prices-duplicate`, `prices-discard`, `prices-saved`, and `prices-empty`.
-- Capture states carry S2's accepted ids: the renamed section ids and the `remote-suggestions-loading`, `remote-suggestions-aborted`, `remote-suggestions-results`, and `remote-suggestions-empty` states. Until S2 closes, chunk S2 in `.orkestrel/veneer/plan.md` § Sequence lists the renames; after it, `GROUPS` in `app/browser/constants.ts` holds the ids.
+- Capture states carry S2's accepted ids: the renamed section ids and the `remote-suggestions-loading`, `remote-suggestions-aborted`, `remote-suggestions-results`, and `remote-suggestions-empty` states. `GROUPS` in `app/browser/constants.ts` holds the ids; commit `39fda8e` applied the renames.
 - A state cell that adds `at 390` narrows the judgment to the 390 variant.
 - A state cell that reads `none` names the artifact the item reads in place of a PNG.
 - A commit in an item cell is the repair the item judges. The capture decides the verdict.

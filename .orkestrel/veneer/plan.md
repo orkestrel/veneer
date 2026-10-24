@@ -1,6 +1,6 @@
 # Veneer campaign
 
-This file holds the live plan for `@orkestrel/veneer`: the goal, the state, the open decisions, the deferred triggers, and the chunks S2 to S20. `.orkestrel/veneer/README.md` holds the folder map, the read order, and the id law.
+This file holds the live plan for `@orkestrel/veneer`: the goal, the state, the open decisions, the deferred triggers, and the chunks S3 to S20. `.orkestrel/veneer/README.md` holds the folder map, the read order, and the id law.
 
 ## Goal
 
@@ -10,7 +10,8 @@ The visual round closes when S16's whole-matrix capture and re-verdict finish an
 
 ## State
 
-- The engine foundation round closed on 2026-10-23 at commit `4ce8c38`, after four `orkestrel-falsify` rounds and fix rounds R2 to R5; the user waived its tree-wide sweep. S2 opens on that tree. The folder's records carry S2's accepted ids, so S2 starts from the tree and not from the records.
+- The engine foundation round closed on 2026-10-23 at commit `4ce8c38`, after four `orkestrel-falsify` rounds and fix rounds R2 to R5; the user waived its tree-wide sweep.
+- S2 closed on 2026-10-23 at commit `39fda8e`: the accepted reference organization, the sixteen section renames, the Tagger runtime names, and the `colors` split. `GROUPS` in `app/browser/constants.ts` now owns the tree and the section ids. The commit message carries the audit and the gate the user chose. S3 opens on that tree.
 - This session owns Veneer, test, guide, form, table, html, and workspace, and carries scaffold changes under W8.
 - Versions live in `package.json`, gate results in the commit that ran them, and sibling states in their repositories.
 
@@ -95,166 +96,6 @@ The engine design recommends each of these, and no user ruling is recorded for a
 ## Sequence
 
 Each chunk names its exit and its evidence. Reach green on a chunk before the next opens. When a chunk closes, remove it from this section, because its evidence lives in the closing commit.
-
-### S2: Apply the accepted reference organization and names
-
-**Exit.**
-
-- Apply the accepted Bootstrap-sidebar tree to `GROUPS` in `app/browser/constants.ts`, with each addition beside its subject and Search and selection as its own group.
-- Apply the section renames, the Tagger runtime names, and the capture-state prefixes that follow, in the migration order that follows.
-- Split `colors` from `text`.
-- Move `log-tail` and `relative-time` from `platform` to `content`, between `data-tables` and `figures`, and order `customize` as `tokens`, `color-modes`, `themes`, `contrast`.
-- Preserve One Half's `PACKED` population and every non-reference `PACK_SCREENS` entry, and compare the successor population with the baseline instead of choosing the first addition of a group.
-- Prove that each retained destination appears in exactly one place, under its accepted owner and in navigation order.
-- Rewrite the assertions that name a renamed id or title: the section assertions of `tests/app/browser/constants.test.ts` (the rail case, the platform case, and the Tagger link case), the literal navigation-order hrefs of the Contents case in `tests/app/browser/factories.test.ts`, and the reference index cards. J1's Contents group string and the group ids of the rail case read the accepted tree and need no edit.
-- Write H11's placement, tie-break, and ordering rules in guide § Reference destinations, and update the section index, the anchors, and § Capture portfolio together.
-- Update the `enterprise-veneer` recipes that name a changed id or title in the same change (the `recipes` rule).
-- Run the named shell exception whenever a destination is added or moved: the `shell:contents`, `shell:go-to`, and `shell:reference` cases, J1's Contents assertion, and the unit proofs of `constants.test.ts` and `factories.test.ts`. Park every other example, page, and shell case by selection, with no `.skip`, no deletion, and no removal from `STATES`.
-
-**Target tree.** The registry owns this table after S2 closes.
-
-| Group | Title | Sections in navigation order |
-| --- | --- | --- |
-| `getting-started` | Getting started | `stylesheets`, `environments`, `javascript`, `options`, `events`, `commands`, `state-classes`, `focus-management` |
-| `customize` | Customize | `tokens`, `color-modes`, `themes`, `contrast` |
-| `layout` | Layout | `breakpoints`, `containers`, `grid`, `columns`, `gutters`, `splitter` |
-| `content` | Content | `reboot`, `typography`, `keycaps`, `images`, `tables`, `data-tables`, `log-tail`, `relative-time`, `figures` |
-| `forms` | Forms | `form-controls`, `flush-controls`, `file-drop`, `select`, `checks-radios`, `range`, `input-group`, `floating-labels`, `form-layout`, `validation`, `form-state` |
-| `search-selection` | Search and selection | `suggestion-lists`, `autocomplete`, `remote-suggestions`, `combobox`, `tags-input`, `clear-button`, `command-palette` |
-| `components` | Components | `accordion`, `details`, `alerts`, `avatars` (built at S12, gap 70), `badge`, `status-dots`, `breadcrumb`, `buttons`, `button-states`, `button-group`, `card`, `carousel`, `close-button`, `collapse`, `dropdowns`, `list-group`, `steps-timeline`, `sortable-list`, `tree`, `modal`, `navbar`, `navs-tabs`, `offcanvas`, `pagination`, `placeholders`, `popovers`, `progress`, `meters`, `scrollspy`, `spinners`, `toasts`, `toast-queue`, `tooltips` |
-| `helpers` | Helpers | `clearfix`, `color-background`, `colored-links`, `focus-ring`, `icon-link`, `position-helpers`, `sticky-offset` (built at S10, gap 1), `ratio`, `stacks`, `stretched-link`, `text-truncation`, `vertical-rule`, `visually-hidden` |
-| `utilities` | Utilities | `background`, `borders`, `colors` (split from `text` in S2), `display`, `flex`, `float`, `interactions`, `link-utilities`, `object-fit`, `opacity`, `overflow`, `position-utilities`, `resize` (built at S10, gap 10), `shadows`, `sizing`, `spacing`, `text`, `vertical-align`, `visibility`, `z-index` |
-| `platform` | Platform | `clipboard-copy`, `fullscreen`, `wake-lock` |
-
-**Build rules.**
-
-- Build `avatars`, `sticky-offset`, and `resize` at their sittings, never as empty destinations in S2, and create no separate additions group.
-- Keep Steps and timeline together in `steps-timeline`, with no `timeline` section.
-- Build `avatars` as styles and registered names only, with no engine (gap 70).
-
-**Colors section.** `colors` is an added section and no rename.
-
-- Add it to the `utilities` group between `borders` and `display`: id `colors`, title Colors, kind `bootstrap-class`, no HTML fragment.
-- Move the `OWNERSHIP` entries titled Fixed text colors and Adaptive text colors to `colors`, ahead of the `text` catch-all in `app/browser/constants.ts`, because `OWNERSHIP` matches first. Decide whether the entry titled Text opacity moves too.
-- Keep alignment, transform, decoration, wrapping, font style, line height, size, weight, and family in `text`, and keep gap 6 with `text`.
-- Update the Text lead and add a Colors lead. In `tests/app/browser/constants.test.ts`, update `titles('text')` and `named('text', ...)`, and add `titles('colors')`. In `tests/app/browser/factories.test.ts`, move the contrast proof `#text-fixed-text-colors` to `#colors-fixed-text-colors`.
-- The `colors` capture state arrives through `SECTIONS`.
-
-**Section renames.** Rename each section's fragment file under `app/browser/sections/` with its id. Each title in the table is the accepted title.
-
-| Old id | Accepted id | Title | Change |
-| --- | --- | --- | --- |
-| `live-components` | `javascript` | JavaScript | Id renamed |
-| `engine-states` | `state-classes` | State classes | Id renamed |
-| `overlay-focus` | `focus-management` | Focus management | Id renamed |
-| `keyboard-hints` | `keycaps` | Keycaps | Id and title renamed; old title Keyboard hints |
-| `column-sort` | `data-tables` | Data tables | Id renamed |
-| `follow-log` | `log-tail` | Log tail | Id renamed; moves to `content` |
-| `unsaved-changes` | `form-state` | Form state | Id renamed |
-| `input-tags` | `tags-input` | Tags input | Id and title renamed; old title Input tags; old guide anchor `veneer.md#input-tags` |
-| `clear-command` | `clear-button` | Clear button | Id renamed |
-| `native-disclosures` | `details` | Details | Id renamed |
-| `pending-paint` | `button-states` | Button states | Id renamed |
-| `sequence-marks` | `steps-timeline` | Steps and timeline | Id and title renamed; old title Sequences |
-| `native-meters` | `meters` | Meters | Id renamed |
-| `toaster` | `toast-queue` | Toast queue | Id renamed |
-| `fullscreen-toggle` | `fullscreen` | Fullscreen | Id renamed |
-| `keep-screen-on` | `wake-lock` | Wake lock | Id renamed |
-
-**Runtime names.**
-
-| Old name | Accepted name | Timing | Change |
-| --- | --- | --- | --- |
-| `data-vn-tags` | `data-vn-tagger` | S2 | Attribute renamed |
-| `ATTRIBUTE_NAMES.veneer.tags` leaves | `ATTRIBUTE_NAMES.veneer.tagger` leaves | S2 | Leaves renamed with the attribute |
-| `change.vn.tags` | `change.vn.tagger` | S2 | Event renamed |
-| `data-vn-splitter-vertical` | `data-vn-vertical` | S10, with gap 53 | Attribute renamed |
-
-- Keep `VeneerTagger`, `createVeneerTagger`, and `createVeneerTaggerPlugin`.
-- Settle in the S2 brief whether the plugin name `'tags'` in `src/browser/plugins.ts` and the id prefix `vn-tags-label` in `VeneerTagger` follow the engine noun, as the sibling plugins for the Toaster, Copier, and Wake engines do. Settle the same question for `describeTagsNotice` in `src/browser/helpers.ts`, the `Tags require` messages of `VeneerTagger`, and the error codes `TAGS_CONTROL`, `TAGS_PARENT`, `TAGS_PRESENTATION`, and `TAGS_LIMIT`. The S2 brief states all eight answers, and the closing commit records them.
-
-**Keep list.** These names are not section ids; keep each.
-
-- The `data-vn-toaster` attributes and `*.vn.toaster` events, `VeneerToaster`, and `src/styles/composables/_toaster.scss`.
-- The plugin option `name: 'toaster'` in `src/browser/plugins.ts` and the `@use 'toaster'` line in `src/styles/composables/_index.scss`.
-- The lane name `toaster-paint` in `.orkestrel/veneer/ledger.md`.
-- The unsaved-changes adjective in `src/browser/constants.ts` and `guides/veneer.md`.
-- The keep-screen-on toggle wording in `guides/veneer.md`.
-- The `?keep-screen-on` import label in `tests/app/browser/integration.test.ts`.
-- The fullscreen-toggle log label in `tests/src/browser/plugins.test.ts`.
-- The `id="follow-log"` engine fixture in `tests/src/browser/VeneerFollow.test.ts`.
-
-**Capture states.**
-
-- Every reference capture state is the section id, or the id followed by a hyphen and a state name, except the exceptions that `.orkestrel/veneer/designs/captures.md` § Taxonomy lists.
-- Rename each changed section's capture prefix, and apply the prefix renames in the following table.
-- `modal-entry-closed`, `overlay-screen`, and `reference-anchor` match no section id. Settle in the S2 brief whether they stay declared exceptions, as § Taxonomy lists them, or take prefixed names, and record the choice in the closing commit and in § Taxonomy.
-
-| Old state | Accepted state | Change |
-| --- | --- | --- |
-| `remote-loading` | `remote-suggestions-loading` | Prefix renamed |
-| `remote-aborted` | `remote-suggestions-aborted` | Prefix renamed |
-| `remote-results` | `remote-suggestions-results` | Prefix renamed |
-| `remote-empty` | `remote-suggestions-empty` | Prefix renamed |
-
-**Migration order.**
-
-- Change `GROUPS`, the fragment files under `app/browser/sections/`, the fragment hooks, `links`, `OWNERSHIP`, the capture states, Contents, Go to, Previous and Next, provenance, the guide anchors, and the tests atomically, with the Tagger family and every consumer. Keep no compatibility alias.
-- Ownership tags arrive with S3.
-- The splitter attribute waits for its S10 sitting: change its option and its written-state attribute together to `data-vn-vertical` with gap 53, across the engine, sheet, registry, specimens, guide, and proofs.
-
-**Process.**
-
-- S2 is large under scaffold `AGENTS.md` § Work loop and runs by `.agents/orchestration.md` § Campaign and § Size gate. The reorganization round (commit `16973f4`) is S2's design round, and it fixes the merged Bootstrap sidebar. Run no second design round.
-- Implement as one atomic unit on Astra (`astra`). Settle the shapes the ruling leaves open in the implementation brief or with one `analyst` question: the `colors` split, the Tagger plugin name, id prefix, notice helper, and messages, and the capture-state exceptions.
-- Audit with one `orkestrel-falsify` round on the integrated result, with a Claude Opus `reviewer`, an engine that did not write the work (W4).
-- Run the tree-wide gates one time through `verifier` on Luna, after the audit.
-- The user reviews S2 uncommitted (W6). On acceptance, commit, push, remove S2 from this section, and open S3.
-- Before S3, park by selection: run only the named S2 proofs, touch no other example, page, or shell case, and add no `.skip`. The `shell:*` selectors arrive with S3, so run the cases that place those states through their Vitest projects, one process at a time, with `CAPTURE` unset.
-
-**Baselines.** Record these before the first edit.
-
-- One Half's `PACKED` population as the tree derives it: `themes`, then the first `veneer-class` or `native` section of each group that holds a `bootstrap-class` section, each with its `-one-half` state. The successor population must read `themes`, `splitter`, `keycaps`, `flush-controls`, and `details`; the section renames table maps the content and components entries of the baseline to `keycaps` and `details`.
-- Every non-reference `PACK_SCREENS` entry: `overview`, `board`, `dispatch`, and `settings`.
-- The old-id search hits over the ids of the section renames table and the old states of the capture states table.
-- The `git grep -F` hits for the first column of the S2 rows of the runtime names table; after S2 they remain only in that table.
-
-**Where the structures live.**
-
-- `GROUPS`, `SECTIONS`, and `OWNERSHIP` in `app/browser/constants.ts`.
-- `PACKED` and `STATES` in `tests/app/browser/integration.test.ts`.
-- `PACK_SCREENS` in `tests/setupBrowser.ts`.
-- The group list assertion in the case `orders the reference rail by the approved information architecture` of `tests/app/browser/constants.test.ts`. Its section assertions change; its group list does not.
-
-**Proofs.** Run one Vitest process at a time and build `showcase/browser.html` first with `npm run build:showcase`, because it carries the old ids until rebuilt.
-
-- Unit proofs: `tests/app/browser/constants.test.ts` and `tests/app/browser/factories.test.ts` under `app:browser`, narrowing the factories file with `-t "createContents|createGoTo|createShell"` while you iterate. `tests/app/browser/factories.test.ts` proves Contents, Go to, the shell, and the reference index against `GROUPS` and `SECTIONS`; `tests/src/browser/factories.test.ts` proves the engine boot factories and is not this proof.
-- Touched files, narrowed to the cases the edits touch: `tests/app/browser/Reference.test.ts`, `tests/app/browser/main.test.ts`, `tests/app/browser/sections/integration.test.ts`, and `tests/app/browser/Showcase.test.ts` under `app:browser`, and `tests/setupBrowser.test.ts` under `setup:browser`.
-- Tagger tests: `tests/src/browser/VeneerTagger.test.ts`, `tests/src/core/index.test.ts`, and `tests/src/styles/index.test.ts`. The app imports the `dist/src` sheets, and the Tagger rename touches `src/styles/surfaces/_listbox.scss` and `src/styles/composables/_listbox.scss`, so run `npm run build:src:bootstrap` and `npm run build:src:styles` before a journey run after an edit of `src/styles` or `src/bootstrap`.
-- Journeys at `light-390` alone first, with `--bail=1` and the named cases. The cases `J1 arrives on the showcase`, `marks the current reference section in Contents`, `keeps navigation search reversible`, and `discovers Files adjustable panes through the visible Contents hint` are the `shell:contents` cases. `chooses Sortable list through Go to by keyboard` is the `shell:go-to` case. `J3 browses every section through the contents` is the `shell:reference` case, the only case that places `reference-composition`; its cap is 240 s.
-- Then `dark-390`, `light-1280`, and `dark-1280` in one process. Add `J2 reaches the skip link` to the pattern when S2 changes the Reference header link or the Contents tree, because J2 walks both at 1280.
-- `npm run test:guides`, then the old-id search.
-- Never select `places every registered state and writes the variant artifact`; it fails on any partial run.
-
-The commands, with the journey pattern unchanged between the `light-390` run and the run of the other variants:
-
-```text
-npx vitest run --config vite.config.ts --no-cache --reporter=dot --project app:browser tests/app/browser/constants.test.ts tests/app/browser/factories.test.ts
-npx vitest run --config configs/app/vite.journey.config.ts --no-cache --reporter=verbose --bail=1 --project journey:light-390 -t "J1 arrives on the showcase|marks the current reference section in Contents|keeps navigation search reversible|discovers Files adjustable panes through the visible Contents hint|chooses Sortable list through Go to by keyboard|J3 browses every section through the contents"
-npx vitest run --config configs/app/vite.journey.config.ts --no-cache --reporter=verbose --bail=1 --project journey:dark-390 --project journey:light-1280 --project journey:dark-1280 -t "J1 arrives on the showcase|marks the current reference section in Contents|keeps navigation search reversible|discovers Files adjustable panes through the visible Contents hint|chooses Sortable list through Go to by keyboard|J3 browses every section through the contents"
-```
-
-**Old-id search.** The folder's own files carry the accepted ids, so the search covers the tree outside the section renames table and the keep list. Join the first column of the section renames table with `|` as `<old ids>`, and search with this command:
-
-```text
-git grep -n -P "(?<![\w.-])(<old ids>)(?!\w)"
-```
-
-- A hit is a section-id use when the old id stands as a whole kebab token in an id position: a quoted id, `#id`, `href="#id"`, `sections/<id>.html`, or the head of a capture state or of a fragment DOM id. Inspect, then keep, the hits in the keep list and the fixture markup that never named the section.
-- Also search the old titles and the old guide anchor that the Change column of the section renames table records, which the id search cannot see; `guides/README.md` cites that anchor.
-- After the edit, repeat the `git grep -F` search for the first column of the S2 rows of the runtime names table; that table is the only expected hit.
-
-**Evidence.** The old-id search, the Tagger runtime-name search, the registry and navigation proofs, the explicit `PACKED` population comparison, the capture registration and placement proofs, the named shell exception, and `npm run test:guides`.
 
 ### S3: Scoped captures, journey and capture commands
 

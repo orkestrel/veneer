@@ -6,7 +6,7 @@ The plan of record for `@orkestrel/veneer` lives in this folder, by the user's r
 
 | File                               | Holds                                                                                                                  |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `plan.md`                          | the goal, the state, the open decisions, the deferred triggers, and the sequence S2 to S20 with its review cadence      |
+| `plan.md`                          | the goal, the state, the open decisions, the deferred triggers, and the sequence S3 to S20 with its review cadence      |
 | `tenets.md`                        | the standing directives: the tenets W, R, B, P, E, H, V, and D; the consistency rules; the naming rules                 |
 | `ledger.md`                        | the routing ledger: one row per dispatch, and the bench readings                                                        |
 | `ideas.md`                         | every idea set aside, numbered for life, with its reason and its reopen trigger                                        |
@@ -40,13 +40,13 @@ Before an edit, read in this order:
 
 ## Ids
 
-- A chunk is `S2` to `S20`. The engine foundation round precedes S2; commit `4ce8c38` carries its closing evidence, and `ledger.md` § Dispatches owns its unit ids and records their routing.
+- A chunk is `S2` to `S20`. The engine foundation round precedes S2; commit `4ce8c38` carries its closing evidence, and `ledger.md` § Dispatches owns its unit ids and records their routing. A closed chunk leaves `plan.md` § Sequence, and its closing commit carries its evidence: S2's is `39fda8e`.
 - A tenet is its letter and number: W (work), R (repository), B (Bootstrap), P (paint), E (engines), H (showcase), V (verification), D (documentation).
 - A consistency rule is its one-word name in backticks: the `upstream` rule.
 - A gap is `gap 12`; a split keeps the number with a letter: `gap 37b`.
 - An idea is `idea 12`.
 - A uiCookies candidate is `candidate C5`; a research item is `research E3`; a re-verdict item is `re-verdict item D-10`; a stage B item is `stage B decision D-1` or `stage B identity I-1`. Write no bare C, E, S, I, N, D, or U code outside the file that owns it.
-- A reference section id is the accepted id in `GROUPS` in `app/browser/constants.ts`. Until S2 closes, `plan.md` § S2 lists the accepted tree and the renames.
+- A reference section id is the accepted id in `GROUPS` in `app/browser/constants.ts`; commit `39fda8e` applied the accepted tree and the renames.
 
 ## Keep the folder clean
 
