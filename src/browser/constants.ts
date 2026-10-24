@@ -580,7 +580,7 @@ export const VENEER_AUTOCOMPLETE_DEFAULTS: VeneerAutocompleteOptions = Object.fr
 /** Maps token change hooks to their wire events. */
 export const VENEER_TAGGER_EVENTS: Readonly<Record<keyof VeneerTaggerEventMap, string>> =
 	Object.freeze({
-		change: 'change.vn.tags',
+		change: 'change.vn.tagger',
 	})
 
 /** Sets the milliseconds a listbox waits after its last filter before writing the status sentence. */

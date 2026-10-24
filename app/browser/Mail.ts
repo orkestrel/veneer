@@ -17,7 +17,7 @@ import {
 	BOOTSTRAP_OFFCANVAS_EVENTS,
 	createVeneerConfirm,
 	createVeneerTagger,
-	describeTagsNotice,
+	describeTaggerNotice,
 	createBootstrapModal,
 	createBootstrapOffcanvas,
 	createVeneerTime,
@@ -504,7 +504,7 @@ export class Mail implements PageInterface {
 
 	// Counts the contacts the typed text matches; a blank field says nothing.
 	#describe(notice: VeneerTaggerNotice): string {
-		if (notice.reason !== 'suggestions') return describeTagsNotice(notice)
+		if (notice.reason !== 'suggestions') return describeTaggerNotice(notice)
 		if (notice.label.trim() === '') return ''
 		if (notice.count === 0) return 'No matching contacts'
 		return notice.count === 1 ? '1 contact' : `${notice.count} contacts`

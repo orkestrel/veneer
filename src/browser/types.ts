@@ -3932,7 +3932,7 @@ export interface VeneerTaggerEventMap {
 export interface VeneerTaggerOptions {
 	/** Limits committed tokens to a nonnegative integer. Default: no limit. */
 	readonly maximum?: number
-	/** Supplies every engine-written sentence and remove label. Default: `describeTagsNotice`. */
+	/** Supplies every engine-written sentence and remove label. Default: `describeTaggerNotice`. */
 	readonly describe?: VeneerTaggerDescribeHandler
 	readonly on?: ComponentHooks<VeneerTaggerEventMap>
 }

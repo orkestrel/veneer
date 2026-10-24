@@ -147,12 +147,12 @@ describe('reference design', () => {
 		expect
 			.soft(
 				document.querySelector(
-					'#live-components .ratio, #live-components .overflow-y-auto, #live-components [data-bs-spy]',
+					'#javascript .ratio, #javascript .overflow-y-auto, #javascript [data-bs-spy]',
 				),
 			)
 			.toBeNull()
 		expect.soft(document.querySelector('#example-navigation')).toBeNull()
-		for (const button of document.querySelectorAll('#column-sort [data-table-sort]')) {
+		for (const button of document.querySelectorAll('#data-tables [data-table-sort]')) {
 			expect
 				.soft(
 					button.classList.contains(
@@ -161,7 +161,7 @@ describe('reference design', () => {
 				)
 				.toBe(true)
 		}
-		expect(document.querySelectorAll('#column-sort [data-table-sort]')).toHaveLength(4)
+		expect(document.querySelectorAll('#data-tables [data-table-sort]')).toHaveLength(4)
 		expect(document.querySelectorAll('#range input')).toHaveLength(3)
 		for (const input of document.querySelectorAll('#range input'))
 			expect.soft(input.nextElementSibling?.tagName).toBe('OUTPUT')
@@ -410,7 +410,7 @@ describe('Reference', () => {
 		const reference = new Reference(root)
 		const scope = createVeneer(root)
 		try {
-			for (const id of ['keep-screen-on', 'fullscreen-toggle']) {
+			for (const id of ['wake-lock', 'fullscreen']) {
 				const section = requireValue(root.querySelector<HTMLElement>(`#${id}`))
 				requireValue(section.closest<HTMLElement>('[data-workbench-screen]')).hidden = false
 			}
@@ -1442,7 +1442,7 @@ describe('reference actions with nothing to do', () => {
 	it('holds Save and Reset disabled while the Form changes specimen is clean, and returns focus to the edited field when a press ends the edit', async () => {
 		await buildShowcase()
 		await clickContents('Form state')
-		const section = requireValue(document.getElementById('unsaved-changes'))
+		const section = requireValue(document.getElementById('form-state'))
 		const read = (name: string): HTMLButtonElement =>
 			requireValue(
 				[...section.querySelectorAll('button')].find(
@@ -1482,7 +1482,7 @@ describe('reference actions with nothing to do', () => {
 		expect(field).toHaveProperty('value', 'Southbound parcels')
 		expect(document.activeElement).toBe(field)
 		// Control: the same markup with no controller keeps both actions live under a clean status.
-		const bare = render(requireValue(FRAGMENTS['unsaved-changes']))
+		const bare = render(requireValue(FRAGMENTS['form-state']))
 		try {
 			expect([...bare.querySelectorAll('button')].map((button) => button.disabled)).toStrictEqual([
 				false,
@@ -1495,7 +1495,7 @@ describe('reference actions with nothing to do', () => {
 
 	it('arms Reset recipients while the recipients differ from the authored ones and restores them on the second press', async () => {
 		await buildShowcase()
-		await clickContents('Input tags')
+		await clickContents('Tags input')
 		const reset = page.getByRole('button', { name: 'Reset recipients', exact: true }).element()
 		// Unchanged recipients have nothing to lose, so the first press resets without arming.
 		await clickAccessible('button', 'Reset recipients')
@@ -1696,7 +1696,7 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 		}
 	})
 
-	it('draws each status key in a glyph of its own beside its word, names each mark that stands alone, and leaves Sequences its steps and timeline', async () => {
+	it('draws each status key in a glyph of its own beside its word, names each mark that stands alone, and leaves Steps and timeline its steps and timeline', async () => {
 		await buildShowcase()
 		await clickContents('Status dots')
 		const section = requireValue(document.getElementById('status-dots'))
@@ -1718,8 +1718,8 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 		expect(new Set(worded.map((mark) => readStyle(mark, 'mask-image'))).size).toBe(keys.length)
 		const named = [...section.querySelectorAll<HTMLElement>('.status-dot[role="img"]')]
 		expect(named.map(readName)).toStrictEqual(['Delivered', 'Delayed', 'Held at customs'])
-		// Control: Sequences keeps its steps and timeline and no status mark.
-		const sequences = render(requireValue(FRAGMENTS['sequence-marks']))
+		// Control: Steps and timeline keeps its steps and timeline and no status mark.
+		const sequences = render(requireValue(FRAGMENTS['steps-timeline']))
 		try {
 			expect(sequences.querySelectorAll('.status-dot')).toHaveLength(0)
 			expect(sequences.querySelector('.steps')).not.toBeNull()
@@ -1809,7 +1809,7 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Data tables')
 		const table = requireValue(
-			document.querySelector<HTMLTableElement>('#column-sort table[data-vn-resizer]'),
+			document.querySelector<HTMLTableElement>('#data-tables table[data-vn-resizer]'),
 		)
 		const head = requireValue(table.tHead?.rows[0])
 		const widths = (): readonly number[] =>
@@ -1845,7 +1845,7 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 		expect(widths().map(Math.round)).toEqual(authored.map(Math.round))
 		// Control: the selection table beside it carries no marker and no separator.
 		const plain = requireValue(
-			document.querySelector('#column-sort table[data-vn-table]:not([data-vn-resizer])'),
+			document.querySelector('#data-tables table[data-vn-table]:not([data-vn-resizer])'),
 		)
 		expect(plain.querySelector('[data-vn-separator]')).toBeNull()
 	})

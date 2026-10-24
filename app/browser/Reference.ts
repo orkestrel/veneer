@@ -9,7 +9,7 @@ import {
 	createVeneerComboboxPlugin,
 	createVeneerTagger,
 	createVeneerTaggerPlugin,
-	describeTagsNotice,
+	describeTaggerNotice,
 	createVeneerWake,
 	createVeneerWakePlugin,
 	createBootstrapPlugins,
@@ -215,19 +215,19 @@ export class Reference {
 				}),
 			],
 		})
-		for (const host of root.querySelectorAll<HTMLElement>('#input-tags [data-tags-maximum]')) {
+		for (const host of root.querySelectorAll<HTMLElement>('#tags-input [data-tags-maximum]')) {
 			const maximum = Number.parseInt(host.dataset.tagsMaximum ?? '', 10)
 			const tags = createVeneerTagger(host, {
 				maximum,
 				describe: (notice) =>
 					notice.reason === 'maximum'
 						? `Only ${maximum} reviewers fit here.`
-						: describeTagsNotice(notice),
+						: describeTaggerNotice(notice),
 			})
 			lifetime.signal.addEventListener('abort', () => tags.destroy(), { once: true })
 		}
 		for (const reset of root.querySelectorAll<HTMLButtonElement>(
-			'#input-tags button[data-tags-reset]',
+			'#tags-input button[data-tags-reset]',
 		)) {
 			const select = reset.form?.querySelector('select')
 			const output = reset.form?.querySelector<HTMLOutputElement>('output[data-tags-warning]')
@@ -271,7 +271,7 @@ export class Reference {
 				{ signal: lifetime.signal },
 			)
 		}
-		const stack = root.querySelector<HTMLElement>('#toaster-stack')
+		const stack = root.querySelector<HTMLElement>('#toast-queue-stack')
 		if (stack !== null) {
 			const toaster = createVeneerToaster(stack)
 			for (const button of root.querySelectorAll<HTMLButtonElement>('button[data-toaster-push]'))
@@ -490,9 +490,7 @@ export class Reference {
 				signal: lifetime.signal,
 			})
 		}
-		for (const host of root.querySelectorAll<HTMLFormElement>(
-			'#unsaved-changes form[data-vn-form]',
-		)) {
+		for (const host of root.querySelectorAll<HTMLFormElement>('#form-state form[data-vn-form]')) {
 			const model = createForm(DISPATCH_SCHEMA)
 			// Save and Reset have nothing to do while the form is clean, and a press that leaves them so
 			// hands focus to the field the person was editing.
@@ -556,7 +554,7 @@ export class Reference {
 			)
 		}
 		for (const host of root.querySelectorAll<HTMLFormElement>(
-			'#unsaved-changes form[data-form-validation]',
+			'#form-state form[data-form-validation]',
 		)) {
 			const output = host.querySelector('output')
 			const feedback = new Map<string, HTMLElement>()
@@ -586,7 +584,7 @@ export class Reference {
 			)
 		}
 		for (const host of root.querySelectorAll<HTMLTableElement>(
-			'#column-sort table[data-vn-table]',
+			'#data-tables table[data-vn-table]',
 		)) {
 			const scope = host.closest<HTMLElement>('[data-table-scope]') ?? undefined
 			const projection = readTable(host)

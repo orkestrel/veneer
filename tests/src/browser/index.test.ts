@@ -94,6 +94,7 @@ describe('src browser entry', () => {
 			clean: 'clean.vn.form',
 			render: 'render.vn.form',
 		})
+		expect(entry.VENEER_TAGGER_EVENTS).toEqual({ change: 'change.vn.tagger' })
 		expect(entry.VENEER_TABLE_EVENTS).toEqual({
 			sort: 'sort.vn.table',
 			render: 'render.vn.table',
@@ -121,7 +122,7 @@ describe('src browser entry', () => {
 				'VENEER_TAGGER_EVENTS',
 				'createVeneerTagger',
 				'createVeneerTaggerPlugin',
-				'describeTagsNotice',
+				'describeTaggerNotice',
 				'createVeneerCombobox',
 				'createVeneerComboboxPlugin',
 				'VeneerTree',

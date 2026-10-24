@@ -320,8 +320,8 @@ describe('createSpecimen', () => {
 			const before = document.documentElement.getAttribute('data-bs-theme')
 			const adopted = adoptSheet(sheet)
 			document.documentElement.setAttribute('data-bs-theme', theme)
-			const text = requireValue(SECTIONS.find((section) => section.id === 'text'))
-			const host = mount(createSection(document, text, FAMILIES))
+			const colors = requireValue(SECTIONS.find((section) => section.id === 'colors'))
+			const host = mount(createSection(document, colors, FAMILIES))
 			try {
 				const names = [
 					'text-white',
@@ -332,7 +332,7 @@ describe('createSpecimen', () => {
 					'text-dark',
 				]
 				const ratios = names.map((name) =>
-					readContrast(requireValue(host.querySelector(`#text-fixed-text-colors div.${name}`))),
+					readContrast(requireValue(host.querySelector(`#colors-fixed-text-colors div.${name}`))),
 				)
 				expect(names.filter((_name, index) => (ratios[index] ?? 0) < 3)).toStrictEqual([])
 			} finally {
@@ -1832,12 +1832,12 @@ describe('createShell', () => {
 			).toStrictEqual([
 				'#stylesheets',
 				'#environments',
-				'#live-components',
+				'#javascript',
 				'#options',
 				'#events',
 				'#commands',
-				'#engine-states',
-				'#overlay-focus',
+				'#state-classes',
+				'#focus-management',
 			])
 			expect(
 				[...host.querySelectorAll('#go-to [role="presentation"]')]

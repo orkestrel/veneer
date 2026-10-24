@@ -59,13 +59,11 @@ describe('application browser entry', () => {
 					createVeneerFormPlugin(() => {
 						throw new Error('Lookup only')
 					}),
-					requireValue(
-						document.querySelector<HTMLFormElement>('#unsaved-changes form[data-vn-form]'),
-					),
+					requireValue(document.querySelector<HTMLFormElement>('#form-state form[data-vn-form]')),
 				),
 			)
 			const table = requireValue(
-				document.querySelector<HTMLTableElement>('#column-sort table[data-vn-table]'),
+				document.querySelector<HTMLTableElement>('#data-tables table[data-vn-table]'),
 			)
 			const plugin = createVeneerTablePlugin(() => {
 				throw new Error('Lookup only')
@@ -107,7 +105,7 @@ describe('application browser entry', () => {
 	it('boots the showcase and the engine, drives every plugin in the live components, and tears both down on page departure', async () => {
 		history.replaceState(null, '', location.pathname + location.search)
 		await import('../../../app/browser/main.js')
-		const root = requireValue(document.getElementById('live-components'))
+		const root = requireValue(document.getElementById('javascript'))
 		const main = requireValue(root.closest('main'))
 		const guarded = createRecorder<readonly [boolean]>()
 		const listening = new AbortController()

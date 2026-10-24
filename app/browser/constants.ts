@@ -142,10 +142,10 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 			'offcanvas',
 			'list-group',
 			'tooltips',
-			'column-sort',
+			'data-tables',
 			'relative-time',
 			'clipboard-copy',
-			'toaster',
+			'toast-queue',
 		]),
 		group: 'pages',
 		scope: 'session',
@@ -218,9 +218,9 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 			'list-group',
 			'dropdowns',
 			'modal',
-			'toaster',
+			'toast-queue',
 			'validation',
-			'input-tags',
+			'tags-input',
 			'relative-time',
 			'clipboard-copy',
 		]),
@@ -297,7 +297,7 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 			}),
 		]),
 		links: Object.freeze([
-			'column-sort',
+			'data-tables',
 			'tables',
 			'navs-tabs',
 			'offcanvas',
@@ -452,7 +452,7 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 			'popovers',
 			'relative-time',
 			'clipboard-copy',
-			'fullscreen-toggle',
+			'fullscreen',
 			'typography',
 		]),
 		group: 'pages',
@@ -1698,7 +1698,7 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 				role: 'Values, validation, unsaved changes, and acknowledged saves.',
 			}),
 		]),
-		links: Object.freeze(['unsaved-changes', 'form-controls', 'validation']),
+		links: Object.freeze(['form-state', 'form-controls', 'validation']),
 	}),
 	Object.freeze({
 		id: 'records',
@@ -1729,7 +1729,7 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 				role: 'Search, filter, sort, selection across pages, details, and paging.',
 			}),
 		]),
-		links: Object.freeze(['column-sort', 'tables']),
+		links: Object.freeze(['data-tables', 'tables']),
 	}),
 	Object.freeze({
 		id: 'prices',
@@ -1778,7 +1778,7 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 				role: 'Asks for a second press before Discard or Reset drops changes.',
 			}),
 		]),
-		links: Object.freeze(['flush-controls', 'tables', 'validation', 'column-sort']),
+		links: Object.freeze(['flush-controls', 'tables', 'validation', 'data-tables']),
 	}),
 	Object.freeze({
 		id: 'files',
@@ -1834,7 +1834,7 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 				role: 'New, rename, and remove dialogs.',
 			}),
 		]),
-		links: Object.freeze(['modal', 'unsaved-changes']),
+		links: Object.freeze(['modal', 'form-state']),
 	}),
 ])
 
@@ -2376,7 +2376,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'veneer-class',
 			}),
 			Object.freeze({
-				id: 'live-components',
+				id: 'javascript',
 				title: 'JavaScript',
 				group: 'getting-started',
 				lead: "One Veneer scope that runs Bootstrap's components and Veneer's plugins on the page's own markup.",
@@ -2404,14 +2404,14 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'native',
 			}),
 			Object.freeze({
-				id: 'engine-states',
+				id: 'state-classes',
 				title: 'State classes',
 				group: 'getting-started',
 				lead: 'Classes the engine writes while a component moves, held still beside the control that writes them.',
 				kind: 'veneer-engine',
 			}),
 			Object.freeze({
-				id: 'overlay-focus',
+				id: 'focus-management',
 				title: 'Focus management',
 				group: 'getting-started',
 				lead: 'Focus return, focus trapping, and persistent hints for overlays, shown on the controls that use them.',
@@ -2422,14 +2422,14 @@ export const GROUPS: readonly Group[] = Object.freeze([
 	Object.freeze({
 		id: 'customize',
 		title: 'Customize',
-		lead: 'Themes, color modes, tokens, and contrast scopes that change how Veneer paints Bootstrap.',
+		lead: 'Tokens, color modes, themes, and contrast scopes that change how Veneer paints Bootstrap.',
 		icon: 'palette',
 		sections: Object.freeze([
 			Object.freeze({
-				id: 'themes',
-				title: 'Themes',
+				id: 'tokens',
+				title: 'Tokens',
 				group: 'customize',
-				lead: 'Theme packs that repaint every Bootstrap component, from the Default pack to One Half.',
+				lead: 'The custom properties Veneer paints with, grouped by the component they style.',
 				kind: 'veneer-class',
 			}),
 			Object.freeze({
@@ -2440,10 +2440,10 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'veneer-class',
 			}),
 			Object.freeze({
-				id: 'tokens',
-				title: 'Tokens',
+				id: 'themes',
+				title: 'Themes',
 				group: 'customize',
-				lead: 'The custom properties Veneer paints with, grouped by the component they style.',
+				lead: 'Theme packs that repaint every Bootstrap component, from the Default pack to One Half.',
 				kind: 'veneer-class',
 			}),
 			Object.freeze({
@@ -2508,7 +2508,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 	Object.freeze({
 		id: 'content',
 		title: 'Content',
-		lead: "Reboot, typography, images, tables, and figures, with Veneer's keycaps and data tables.",
+		lead: "Reboot, typography, images, tables, and figures, with Veneer's keycaps, data tables, log tail, and relative time.",
 		icon: 'file-earmark-text',
 		sections: Object.freeze([
 			Object.freeze({
@@ -2526,8 +2526,8 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
-				id: 'keyboard-hints',
-				title: 'Keyboard hints',
+				id: 'keycaps',
+				title: 'Keycaps',
 				group: 'content',
 				lead: 'Adaptive keycaps for shortcuts and key combinations.',
 				kind: 'veneer-class',
@@ -2547,10 +2547,24 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
-				id: 'column-sort',
+				id: 'data-tables',
 				title: 'Data tables',
 				group: 'content',
 				lead: 'Tables that sort, filter, select, and page their rows while a status line reports the state.',
+				kind: 'native',
+			}),
+			Object.freeze({
+				id: 'log-tail',
+				title: 'Log tail',
+				group: 'content',
+				lead: 'A scrolling log that follows new entries until the reader scrolls away.',
+				kind: 'native',
+			}),
+			Object.freeze({
+				id: 'relative-time',
+				title: 'Relative time',
+				group: 'content',
+				lead: 'Timestamps that read as relative to now, in the language of the page.',
 				kind: 'native',
 			}),
 			Object.freeze({
@@ -2639,7 +2653,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
-				id: 'unsaved-changes',
+				id: 'form-state',
 				title: 'Form state',
 				group: 'forms',
 				lead: 'Forms that track unsaved edits, project validation feedback, and guard departure.',
@@ -2682,14 +2696,14 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'native',
 			}),
 			Object.freeze({
-				id: 'input-tags',
-				title: 'Input tags',
+				id: 'tags-input',
+				title: 'Tags input',
 				group: 'search-selection',
 				lead: 'A field that collects several values as removable chips, from suggestions or free text.',
 				kind: 'native',
 			}),
 			Object.freeze({
-				id: 'clear-command',
+				id: 'clear-button',
 				title: 'Clear button',
 				group: 'search-selection',
 				lead: 'A button that empties a search or suggestion field and keeps focus in it.',
@@ -2718,7 +2732,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'veneer-engine',
 			}),
 			Object.freeze({
-				id: 'native-disclosures',
+				id: 'details',
 				title: 'Details',
 				group: 'components',
 				lead: "Native details disclosures that open one at a time, with the browser's own keyboard behavior.",
@@ -2760,7 +2774,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'veneer-engine',
 			}),
 			Object.freeze({
-				id: 'pending-paint',
+				id: 'button-states',
 				title: 'Button states',
 				group: 'components',
 				lead: 'Buttons that stay focusable while unavailable or busy and explain why.',
@@ -2816,8 +2830,8 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
-				id: 'sequence-marks',
-				title: 'Sequences',
+				id: 'steps-timeline',
+				title: 'Steps and timeline',
 				group: 'components',
 				lead: 'Numbered steps and timelines built on list groups.',
 				kind: 'veneer-class',
@@ -2893,7 +2907,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
-				id: 'native-meters',
+				id: 'meters',
 				title: 'Meters',
 				group: 'components',
 				lead: 'Native meter elements that show a measurement within a known range.',
@@ -2921,7 +2935,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'veneer-engine',
 			}),
 			Object.freeze({
-				id: 'toaster',
+				id: 'toast-queue',
 				title: 'Toast queue',
 				group: 'components',
 				lead: 'A shared queue that limits, pauses, and counts toasts and holds them while a dialog is open.',
@@ -3049,6 +3063,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
+				id: 'colors',
+				title: 'Colors',
+				group: 'utilities',
+				lead: 'Fixed and adaptive text colors, with text opacity utilities.',
+				kind: 'bootstrap-class',
+			}),
+			Object.freeze({
 				id: 'display',
 				title: 'Display',
 				group: 'utilities',
@@ -3146,7 +3167,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'text',
 				title: 'Text',
 				group: 'utilities',
-				lead: 'Text alignment, transform, decoration, wrapping, style, opacity, line height, size, weight, color, and family.',
+				lead: 'Text alignment, transform, decoration, wrapping, font style, line height, size, weight, family, and reset color.',
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
@@ -3175,7 +3196,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 	Object.freeze({
 		id: 'platform',
 		title: 'Platform',
-		lead: 'Browser abilities Bootstrap leaves out: copy, fullscreen, wake lock, relative time, and log tailing.',
+		lead: 'Browser abilities Bootstrap leaves out: clipboard copy, fullscreen, and wake lock.',
 		icon: 'cpu',
 		sections: Object.freeze([
 			Object.freeze({
@@ -3186,28 +3207,14 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'native',
 			}),
 			Object.freeze({
-				id: 'fullscreen-toggle',
+				id: 'fullscreen',
 				title: 'Fullscreen',
 				group: 'platform',
 				lead: 'A button that expands any element to fill the screen and returns on the same control.',
 				kind: 'native',
 			}),
 			Object.freeze({
-				id: 'follow-log',
-				title: 'Log tail',
-				group: 'platform',
-				lead: 'A scrolling log that follows new entries until the reader scrolls away.',
-				kind: 'native',
-			}),
-			Object.freeze({
-				id: 'relative-time',
-				title: 'Relative time',
-				group: 'platform',
-				lead: 'Timestamps that read as relative to now, in the language of the page.',
-				kind: 'native',
-			}),
-			Object.freeze({
-				id: 'keep-screen-on',
+				id: 'wake-lock',
 				title: 'Wake lock',
 				group: 'platform',
 				lead: 'A switch that keeps the screen awake and explains every refusal.',
@@ -3240,12 +3247,12 @@ export const SECTIONS: readonly Section[] = Object.freeze(
  */
 export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'form-control-flush', section: 'flush-controls' }),
-	Object.freeze({ prefix: 'steps', section: 'sequence-marks' }),
-	Object.freeze({ prefix: 'timeline', section: 'sequence-marks' }),
+	Object.freeze({ prefix: 'steps', section: 'steps-timeline' }),
+	Object.freeze({ prefix: 'timeline', section: 'steps-timeline' }),
 	Object.freeze({ prefix: 'status-dot', section: 'status-dots' }),
-	Object.freeze({ prefix: 'keycap', section: 'keyboard-hints' }),
-	Object.freeze({ prefix: 'chip', section: 'input-tags' }),
-	Object.freeze({ prefix: 'tags', section: 'input-tags' }),
+	Object.freeze({ prefix: 'keycap', section: 'keycaps' }),
+	Object.freeze({ prefix: 'chip', section: 'tags-input' }),
+	Object.freeze({ prefix: 'tags', section: 'tags-input' }),
 	Object.freeze({ prefix: 'container', section: 'containers' }),
 	Object.freeze({
 		prefix: 'row-gap',
@@ -3818,7 +3825,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	}),
 	Object.freeze({
 		prefix: 'text-opacity',
-		section: 'text',
+		section: 'colors',
 		template: 'tone',
 		title: 'Text opacity',
 	}),
@@ -3842,6 +3849,13 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	}),
 	Object.freeze({
 		prefix: 'text',
+		values: Object.freeze(['reset']),
+		section: 'text',
+		template: 'text',
+		title: 'Reset color',
+	}),
+	Object.freeze({
+		prefix: 'text',
 		values: Object.freeze([
 			'primary',
 			'secondary',
@@ -3856,13 +3870,13 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 			'white',
 			'white-50',
 		]),
-		section: 'text',
+		section: 'colors',
 		template: 'text',
 		title: 'Fixed text colors',
 	}),
 	Object.freeze({
 		prefix: 'text',
-		section: 'text',
+		section: 'colors',
 		template: 'text',
 		title: 'Adaptive text colors',
 	}),
@@ -3881,14 +3895,14 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'visible', section: 'visibility' }),
 	Object.freeze({ prefix: 'invisible', section: 'visibility' }),
 	Object.freeze({ prefix: 'z', section: 'z-index' }),
-	Object.freeze({ prefix: 'active', section: 'engine-states' }),
-	Object.freeze({ prefix: 'collapsed', section: 'engine-states' }),
-	Object.freeze({ prefix: 'collapsing', section: 'engine-states' }),
-	Object.freeze({ prefix: 'fade', section: 'engine-states' }),
-	Object.freeze({ prefix: 'hiding', section: 'engine-states' }),
-	Object.freeze({ prefix: 'pointer-event', section: 'engine-states' }),
-	Object.freeze({ prefix: 'show', section: 'engine-states' }),
-	Object.freeze({ prefix: 'showing', section: 'engine-states' }),
+	Object.freeze({ prefix: 'active', section: 'state-classes' }),
+	Object.freeze({ prefix: 'collapsed', section: 'state-classes' }),
+	Object.freeze({ prefix: 'collapsing', section: 'state-classes' }),
+	Object.freeze({ prefix: 'fade', section: 'state-classes' }),
+	Object.freeze({ prefix: 'hiding', section: 'state-classes' }),
+	Object.freeze({ prefix: 'pointer-event', section: 'state-classes' }),
+	Object.freeze({ prefix: 'show', section: 'state-classes' }),
+	Object.freeze({ prefix: 'showing', section: 'state-classes' }),
 ])
 
 /**
@@ -3940,7 +3954,7 @@ export const FLUID_TEMPLATES: ReadonlySet<Template> = new Set<Template>(['row', 
  * SECTIONS.some((section) => section.id === ENGINE_SECTION) // true
  * ```
  */
-export const ENGINE_SECTION = 'engine-states'
+export const ENGINE_SECTION = 'state-classes'
 
 /**
  * Lists each Bootstrap JavaScript module with the registry classes it writes, the sections that
@@ -4190,7 +4204,7 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 		cancelable: Object.freeze(['enter', 'exit']),
 	}),
 	Object.freeze({
-		component: 'Input tags',
+		component: 'Tags input',
 		events: VENEER_TAGGER_EVENTS,
 		payload: Object.freeze({ change: 'The chosen options' }),
 		cancelable: Object.freeze([]),
@@ -4391,7 +4405,7 @@ export const SPECIMEN_THUMBNAIL =
 	"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20' viewBox='0 0 40 20' preserveAspectRatio='none'%3E%3Crect width='40' height='20' fill='%236c757d'/%3E%3Ccircle cx='20' cy='10' r='7' fill='%23dee2e6'/%3E%3C/svg%3E"
 
 /**
- * Holds the dialog status sentence of the Live components section for each state of its dialog.
+ * Holds the dialog status sentence of the JavaScript section for each state of its dialog.
  *
  * @example
  * ```ts

@@ -33,7 +33,7 @@ import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@o
 import { build, render, sendProtocol } from '@orkestrel/test/browser'
 import {
 	readDragKeys,
-	describeTagsNotice,
+	describeTaggerNotice,
 	parseInput,
 	parseAttributes,
 	createVeneer,
@@ -3695,17 +3695,23 @@ describe('listbox leaves', () => {
 		expect(describeListboxCount(3, 'g')).toBe('3 results')
 	})
 	it('describes tag labels, accepted changes, and refusals without markup', () => {
-		expect(describeTagsNotice({ reason: 'label', label: '<Desk>', count: 1 })).toBe('Remove <Desk>')
-		expect(describeTagsNotice({ reason: 'add', label: 'Desk', count: 1 })).toBe('Added Desk.')
-		expect(describeTagsNotice({ reason: 'remove', label: 'Desk', count: 0 })).toBe('Removed Desk.')
-		expect(describeTagsNotice({ reason: 'duplicate', label: 'Desk', count: 1 })).toBe(
+		expect(describeTaggerNotice({ reason: 'label', label: '<Desk>', count: 1 })).toBe(
+			'Remove <Desk>',
+		)
+		expect(describeTaggerNotice({ reason: 'add', label: 'Desk', count: 1 })).toBe('Added Desk.')
+		expect(describeTaggerNotice({ reason: 'remove', label: 'Desk', count: 0 })).toBe(
+			'Removed Desk.',
+		)
+		expect(describeTaggerNotice({ reason: 'duplicate', label: 'Desk', count: 1 })).toBe(
 			'Desk is already added.',
 		)
-		expect(describeTagsNotice({ reason: 'maximum', label: 'Desk', count: 0, maximum: 0 })).toBe(
+		expect(describeTaggerNotice({ reason: 'maximum', label: 'Desk', count: 0, maximum: 0 })).toBe(
 			'A maximum of 0 tags is allowed.',
 		)
-		expect(describeTagsNotice({ reason: 'reset', label: '', count: 1 })).toBe('Tags reset.')
-		expect(describeTagsNotice({ reason: 'suggestions', label: 'desk', count: 2 })).toBe('2 results')
+		expect(describeTaggerNotice({ reason: 'reset', label: '', count: 1 })).toBe('Tags reset.')
+		expect(describeTaggerNotice({ reason: 'suggestions', label: 'desk', count: 2 })).toBe(
+			'2 results',
+		)
 	})
 })
 

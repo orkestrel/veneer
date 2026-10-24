@@ -859,7 +859,7 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
  * @example
  * ```ts
  * const families = collectFamilies(collectNames(CLASS_NAMES.bootstrap), OWNERSHIP)
- * createSection(document, SECTIONS[0], families).id // 'live-components'
+ * createSection(document, SECTIONS[0], families).id // 'javascript'
  * ```
  */
 export function createSection(
@@ -1032,7 +1032,7 @@ export function createSection(
  *
  * @remarks
  * A top-level figure is one `collectFigures` returns, so a figure inside a specimen, a card body,
- * or a scrolling region, such as the Live components demo, is never listed. The navigation holds no
+ * or a scrolling region, such as the JavaScript demo, is never listed. The navigation holds no
  * `p`, so the section lead stays its first `p` child.
  *
  * @example
@@ -1101,7 +1101,7 @@ export function createStrip(
  *
  * @example
  * ```ts
- * createContents(document, GROUPS, SECTIONS).querySelector('a')?.getAttribute('href') // '#live-components'
+ * createContents(document, GROUPS, SECTIONS).querySelector('a')?.getAttribute('href') // '#javascript'
  * ```
  */
 export function createContents(
@@ -1207,7 +1207,7 @@ export function createContents(
  *
  * @example
  * ```ts
- * createGoTo(document, GROUPS, SECTIONS).querySelector('[role="option"]')?.getAttribute('href') // '#live-components'
+ * createGoTo(document, GROUPS, SECTIONS).querySelector('[role="option"]')?.getAttribute('href') // '#javascript'
  * ```
  */
 export function createGoTo(
@@ -1506,7 +1506,7 @@ export function createOverview(document: Document): HTMLElement {
 			fact: BEHAVIORS.length.toLocaleString('en'),
 			after: ' Bootstrap behaviors, run without Bootstrap JavaScript.',
 			link: 'Run components',
-			target: 'live-components',
+			target: 'javascript',
 			tone: 'link-body-emphasis fw-semibold',
 		},
 		{

@@ -331,7 +331,7 @@ describe('src core entry', () => {
 			'confirm',
 			'listbox',
 			'toaster',
-			'tags',
+			'tagger',
 			'tree',
 			'drag',
 			'resizer',
@@ -352,7 +352,7 @@ describe('src core entry', () => {
 			insert: 'data-vn-insert',
 		})
 		expect(ATTRIBUTE_NAMES.veneer.splitter.vertical).toBe('data-vn-splitter-vertical')
-		expect(ATTRIBUTE_NAMES.veneer.tags.host).toBe('data-vn-tags')
+		expect(ATTRIBUTE_NAMES.veneer.tagger.host).toBe('data-vn-tagger')
 		const leaves = collectLeaves(ATTRIBUTE_NAMES)
 		expect(leaves).toHaveLength(56)
 		for (const [path, name] of leaves) {

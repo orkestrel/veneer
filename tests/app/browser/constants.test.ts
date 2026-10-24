@@ -95,8 +95,132 @@ describe('run labels', () => {
 			'platform',
 		])
 		expect(SECTIONS[0]?.id).toBe('stylesheets')
-		expect(SECTIONS.at(-1)?.id).toBe('keep-screen-on')
-		expect(SECTIONS.find((section) => section.id === 'engine-states')?.title).toBe('State classes')
+		expect(SECTIONS.at(-1)?.id).toBe('wake-lock')
+		expect(SECTIONS.find((section) => section.id === 'state-classes')?.title).toBe('State classes')
+		expect(
+			Object.fromEntries(
+				GROUPS.filter((group) => !group.area).map((group) => [
+					group.id,
+					group.sections.map((section) => section.id),
+				]),
+			),
+		).toEqual({
+			'getting-started': [
+				'stylesheets',
+				'environments',
+				'javascript',
+				'options',
+				'events',
+				'commands',
+				'state-classes',
+				'focus-management',
+			],
+			customize: ['tokens', 'color-modes', 'themes', 'contrast'],
+			layout: ['breakpoints', 'containers', 'grid', 'columns', 'gutters', 'splitter'],
+			content: [
+				'reboot',
+				'typography',
+				'keycaps',
+				'images',
+				'tables',
+				'data-tables',
+				'log-tail',
+				'relative-time',
+				'figures',
+			],
+			forms: [
+				'form-controls',
+				'flush-controls',
+				'file-drop',
+				'select',
+				'checks-radios',
+				'range',
+				'input-group',
+				'floating-labels',
+				'form-layout',
+				'validation',
+				'form-state',
+			],
+			'search-selection': [
+				'suggestion-lists',
+				'autocomplete',
+				'remote-suggestions',
+				'combobox',
+				'tags-input',
+				'clear-button',
+				'command-palette',
+			],
+			components: [
+				'accordion',
+				'details',
+				'alerts',
+				'badge',
+				'status-dots',
+				'breadcrumb',
+				'buttons',
+				'button-states',
+				'button-group',
+				'card',
+				'carousel',
+				'close-button',
+				'collapse',
+				'dropdowns',
+				'list-group',
+				'steps-timeline',
+				'sortable-list',
+				'tree',
+				'modal',
+				'navbar',
+				'navs-tabs',
+				'offcanvas',
+				'pagination',
+				'placeholders',
+				'popovers',
+				'progress',
+				'meters',
+				'scrollspy',
+				'spinners',
+				'toasts',
+				'toast-queue',
+				'tooltips',
+			],
+			helpers: [
+				'clearfix',
+				'color-background',
+				'colored-links',
+				'focus-ring',
+				'icon-link',
+				'position-helpers',
+				'ratio',
+				'stacks',
+				'stretched-link',
+				'text-truncation',
+				'vertical-rule',
+				'visually-hidden',
+			],
+			utilities: [
+				'background',
+				'borders',
+				'colors',
+				'display',
+				'flex',
+				'float',
+				'interactions',
+				'link-utilities',
+				'object-fit',
+				'opacity',
+				'overflow',
+				'position-utilities',
+				'shadows',
+				'sizing',
+				'spacing',
+				'text',
+				'vertical-align',
+				'visibility',
+				'z-index',
+			],
+			platform: ['clipboard-copy', 'fullscreen', 'wake-lock'],
+		})
 	})
 
 	it('names the tags and toaster implementations already used by the page controllers', () => {
@@ -106,7 +230,7 @@ describe('run labels', () => {
 		}
 		const mail = requireValue(PAGE_SECTIONS.find((section) => section.id === 'mail'))
 		expect(mail.runs.some((run) => run.name === 'createVeneerTagger')).toBe(true)
-		expect(mail.links).toContain('input-tags')
+		expect(mail.links).toContain('tags-input')
 		expect(Object.hasOwn(FRAGMENTS, 'workspace')).toBe(false)
 	})
 
@@ -356,13 +480,16 @@ describe('OWNERSHIP', () => {
 			'Text decoration',
 			'Wrapping and breaking',
 			'Font styles',
-			'Text opacity',
 			'Line heights',
 			'Font sizes',
 			'Font weights',
+			'Reset color',
+			'Font family',
+		])
+		expect(titles('colors')).toStrictEqual([
+			'Text opacity',
 			'Fixed text colors',
 			'Adaptive text colors',
-			'Font family',
 		])
 		expect(titles('flex')).toStrictEqual([
 			'Flex direction',
@@ -410,9 +537,15 @@ describe('OWNERSHIP', () => {
 			'text-nowrap',
 			'text-wrap',
 		])
-		expect(named('text', 'Adaptive text colors')).toContain('text-body-secondary')
-		expect(named('text', 'Adaptive text colors')).not.toContain('text-white')
-		expect(named('text', 'Fixed text colors')).toContain('text-white-50')
+		expect(named('colors', 'Adaptive text colors')).toContain('text-body-secondary')
+		expect(named('colors', 'Adaptive text colors')).not.toContain('text-white')
+		expect(named('colors', 'Fixed text colors')).toContain('text-white-50')
+		expect(named('colors', 'Text opacity')).toEqual([
+			'text-opacity-25',
+			'text-opacity-50',
+			'text-opacity-75',
+			'text-opacity-100',
+		])
 	})
 
 	it('names only declared sections, and never mixes matrix and fragment rows in one section', () => {
@@ -436,10 +569,8 @@ describe('SECTIONS', () => {
 		const platform = requireValue(GROUPS.find((group) => group.id === 'platform')).sections
 		expect(platform.map((section) => section.id)).toEqual([
 			'clipboard-copy',
-			'fullscreen-toggle',
-			'follow-log',
-			'relative-time',
-			'keep-screen-on',
+			'fullscreen',
+			'wake-lock',
 		])
 		expect(SECTIONS.slice(-platform.length)).toEqual(platform)
 		expect(platform.filter((section) => !Object.hasOwn(FRAGMENTS, section.id))).toEqual([])
@@ -482,9 +613,9 @@ describe('SECTIONS', () => {
 
 	it('routes no registry class to a section of the interactions group', () => {
 		const live = SECTIONS.filter((section) =>
-			['live-components', 'overlay-focus'].includes(section.id),
+			['javascript', 'focus-management'].includes(section.id),
 		).map((section) => section.id)
-		expect(live).toStrictEqual(['live-components', 'overlay-focus'])
+		expect(live).toStrictEqual(['javascript', 'focus-management'])
 		expect(live.every((id) => Object.hasOwn(FRAGMENTS, id))).toBe(true)
 		expect(OWNERSHIP.filter((owner) => live.includes(owner.section))).toStrictEqual([])
 	})
@@ -604,7 +735,7 @@ describe('choices', () => {
 					role: 'New, rename, and remove dialogs.',
 				},
 			],
-			links: ['modal', 'unsaved-changes'],
+			links: ['modal', 'form-state'],
 		})
 	})
 	it('declares the Files destination and its independent file and pane policy', () => {
@@ -643,7 +774,7 @@ describe('choices', () => {
 			heading: 'Update the price list',
 			icon: 'tags',
 			scope: 'session',
-			links: ['flush-controls', 'tables', 'validation', 'column-sort'],
+			links: ['flush-controls', 'tables', 'validation', 'data-tables'],
 		})
 		expect(PRICE_ROWS.map((row) => row.sku)).toStrictEqual([
 			'PL-101',

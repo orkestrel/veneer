@@ -327,7 +327,7 @@ Take these answers from the Harborline pages:
   heading with `d-none d-lg-block` where the title must show inline (library gap 46). A
   search that leaves out the chosen message empties the reader, and Archive marks the
   neighbour it selects read only where the reader is not a drawer. The
-  compose dialog's To field is an Input tags field over a required native multiple select,
+  compose dialog's To field is a Tags input field over a required native multiple select,
   bound as the Form's open list, so each address is a chip and each invalid address takes its
   own named message; Sent shows every recipient. Its first Escape closes the suggestions.
   After suggestions close, Escape closes a clean Compose; with a changed draft, it arms Cancel

@@ -56,8 +56,8 @@ Component-imposed marker and presentation refusals carry their family's code:
 | `COMBOBOX_PRESENTATION`     | The frame is not a manual popover, lacks an empty row, or holds authored options.          |
 | `PALETTE_MARKER`            | The modal lacks the Palette marker.                                                        |
 | `PALETTE_PRESENTATION`      | The listbox frame is a popover.                                                            |
-| `TAGS_PARENT`               | The Tagger host has no parent for its status output.                                       |
-| `TAGS_PRESENTATION`         | The popup is not manual, sits inside an input group, or contains the select or token list. |
+| `TAGGER_PARENT`             | The Tagger host has no parent for its status output.                                       |
+| `TAGGER_PRESENTATION`       | The popup is not manual, sits inside an input group, or contains the select or token list. |
 | `LISTBOX_ANATOMY`           | The shared `readListboxAnatomy` contract refuses the anatomy.                              |
 
 Both registries hold names, not CSS values. A `TOKEN_NAMES.bootstrap` member states that Bootstrap
@@ -599,7 +599,7 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `VENEER_TAGGER_EVENTS`           | const     | Maps token change hooks to their wire events.                                                                                                                                |
 | `createVeneerTagger`             | function  | Creates or returns the registered token field over a native multiple select.                                                                                                 |
 | `createVeneerTaggerPlugin`       | function  | Creates the token-field plugin without registering components or listeners.                                                                                                  |
-| `describeTagsNotice`             | function  | Describes a token operation, remove button, or suggestion count in English.                                                                                                  |
+| `describeTaggerNotice`           | function  | Describes a token operation, remove button, or suggestion count in English.                                                                                                  |
 
 ### Tree
 
@@ -1304,10 +1304,10 @@ is over it; leaving both trigger and panel starts the configured hide delay, wit
 until their own exit or Escape. Delegated tips inherit this option. The default remains
 Bootstrap's behavior. The `records persistent tip departures for %s` cases compare both profiles.
 
-The Overlay focus reference section demonstrates a menu opener that disappears, an
+The Focus management reference section demonstrates a menu opener that disappears, an
 `alertdialog` confirmation preview whose Keep draft button has `autofocus`, and a hoverable hint.
 Its `returns confirmation focus to a fallback and holds an escapable hint` journey places
-`overlay-focus-confirmation` and `overlay-focus-hint`.
+`focus-management-confirmation` and `focus-management-hint`.
 
 ### Grouped dropdown sections
 
@@ -2332,7 +2332,7 @@ figure beside the sortable columns. The first figure's table sits in a `data-tab
 `data-table-range` output that `describeConsignments` words. `Reference` gives it `limit: 3` and a
 filter on the Reference column, which matches case-sensitively. The
 `selects consignments across a filter and pages, and disables the pager at its bounds` journey
-places `column-sort-selected`.
+places `data-tables-selected`.
 
 ### Relative time
 
@@ -2453,7 +2453,7 @@ binds through `createVeneerForm` over `CONTACT_SCHEMA`, with a `feedback` map fr
 `[data-form-feedback]` destinations and a `render` hook that counts renders. A touched malformed
 address takes `is-invalid` and shows its message, and a valid address clears both, as the
 `shows validation feedback on a touched field and clears it when the address is valid` journey
-reads and places as `unsaved-changes-invalid`.
+reads and places as `form-state-invalid`.
 
 ### Copy button
 
@@ -2580,7 +2580,7 @@ An unmarked host or missing final sentinel throws `FOLLOW_ANATOMY`.
 The `follows appended and streaming content and leaves a reader above the end alone` and
 `jumps instantly with reduced motion and restores borrowed attributes on destroy` cases exercise
 the [follow controller](../tests/src/browser/VeneerFollow.test.ts). The reference fragment is
-`app/browser/sections/follow-log.html`. `app/browser/Reference.ts` composes the plugin and appends
+`app/browser/sections/log-tail.html`. `app/browser/Reference.ts` composes the plugin and appends
 a finite word-stream sample through Stream dispatch update. The specimen leaves no padding after
 the end sentinel so Jump reaches the scroll boundary. The journey `clears the destination search
 and reaches the chronological follow specimen` proves following, reading earlier entries while
@@ -2611,7 +2611,7 @@ The Clear button reference shows each route in its own figure: the Autocomplete 
 field whose button names the visible text input in `commandfor`, plain text and search inputs, and
 a read-only and a disabled input that Clear leaves unchanged. The
 `clears a combobox and a plain input and leaves a read-only input alone` journey places
-`clear-command-combobox` and `clear-command-guard`.
+`clear-button-combobox` and `clear-button-guard`.
 
 ### Copy lifecycle
 
@@ -2743,7 +2743,7 @@ transient; an error that needs action belongs in the page, not in a toast.
 
 The stack disables each Toast's automatic timer and owns the remaining delay. Hover or focus anywhere in the stack pauses every timer; both must leave before timers resume. The default delay is 5000 ms. An alert or a toast containing an interactive control other than its dismiss button persists. An explicit `push` delay or `data-bs-autohide="true"` opts such a toast into automatic dismissal; `data-bs-autohide="false"` keeps any authored toast. `overlay: true`, or the host's `data-vn-overlay`, holds admission and timers while a surface carries the engine's `aria-modal="true"` state. This queue hold preserves existing visible receipts. A standalone Toast instead takes `dismiss: { overlay: true }` to hide on bubbling `show.bs.modal` and `show.bs.offcanvas`; its default follows Bootstrap.
 
-The [stack proof](../tests/src/browser/VeneerToaster.test.ts) cases `adopts a bounded stack, counts waiting toasts, and keeps authored nodes on release`, `mounts live channels before filling, clears identical repeats, and keeps silent and alert policy`, and `holds every timer until both pointer and keyboard leave the stack` prove capacity, live channels, and shared holding. `holds admission under an open modal and resumes after it releases aria-modal` proves the overlay option. The reference section is `toaster`.
+The [stack proof](../tests/src/browser/VeneerToaster.test.ts) cases `adopts a bounded stack, counts waiting toasts, and keeps authored nodes on release`, `mounts live channels before filling, clears identical repeats, and keeps silent and alert policy`, and `holds every timer until both pointer and keyboard leave the stack` prove capacity, live channels, and shared holding. `holds admission under an open modal and resumes after it releases aria-modal` proves the overlay option. The reference section is `toast-queue`.
 
 The reference's push controls call `push()` with the authored text, severity, and silent flag.
 The journey `opens the toast stack reference and its receipt dialog` proves the visible limit,
@@ -3790,9 +3790,9 @@ those proofs don't establish.
 | Combobox picker on touch devices                    | Real device touch                     | A `form-select` opens the platform's own picker.                  | The popup listbox replaces the platform's picker.                                                    | The field filters by typed text, which the platform's picker can't. Keep a short select native. Emulated touch through the browser protocol under desktop Chromium 153 is the proof that exists.                                                                        | `commits on Enter, click, tap, and Tab and writes the select for the binding`; see the [combobox proofs](../tests/src/browser/VeneerCombobox.test.ts).                                        |
 | Combobox validation bubble, Chromium 153            | Native submit with refused text       | No counterpart                                                    | Unestablished where the bubble shows.                                                                | Native validation focuses the first invalid control in tree order, the select in the documented markup, and the engine moves focus to the input. The proofs read `validity` and focus; a headless run draws no bubble.                                                  | `refuses a native submit through the mismatch's validity and the form binding focuses the field`; see the [combobox proofs](../tests/src/browser/VeneerCombobox.test.ts).                     |
 
-### Input tags
+### Tags input
 
-Use `createVeneerTagger` on a `data-vn-tags` host or compose `createVeneerTaggerPlugin` to boot it. Supply one
+Use `createVeneerTagger` on a `data-vn-tagger` host or compose `createVeneerTaggerPlugin` to boot it. Supply one
 native `select multiple`, an empty `ul[data-vn-tokens]`, a text input with `autocomplete="off"`,
 and an authored listbox in a `popover="manual"` frame outside any input group. The shared anatomy
 reader accepts the popover value case-insensitively, as the
@@ -3821,16 +3821,16 @@ announces batch operations in their input order, including duplicate and maximum
 engine writes it directly after the host, outside the host's box, so the popup frame anchored to
 the host opens at the field; teardown removes it. The host needs a parent node when the field is
 created, because the output is placed beside it. A host with no parent is refused with
-`TAGS_PARENT` before any work, and a host inside a fragment keeps its output when the fragment
+`TAGGER_PARENT` before any work, and a host inside a fragment keeps its output when the fragment
 is inserted.
-Native input and change events precede `change.vn.tags` on the host.
+Native input and change events precede `change.vn.tagger` on the host.
 
 Each created token uses `new Option(label, value, true, true)`. FormData reads the selected native
 options. After an uncanceled form reset, a task queued after the reset removes options the engine created and
 reflects the authored native defaults; a canceled reset keeps the edits. Destroy retains selected
 values. Programmatic selected-property edits require `refresh` or a native change event.
 
-The `input-tags` reference section demonstrates recipients. The cases
+The `tags-input` reference section demonstrates recipients. The cases
 `adds with Enter, keeps suggestions open after a pick, and navigates and removes chips with keys`,
 `submits token values through FormData and restores authored defaults on an uncanceled native reset`,
 and `splits paste and announces ordered additions, duplicate refusals, and maximum refusals`
@@ -3838,8 +3838,8 @@ prove the interaction and form contract. See the [Tags proofs](../tests/src/brow
 
 The reference adds a Limit and wording figure and an Options and events figure. The first holds a
 reviewers field that `Reference` configures through `createVeneerTagger` with `maximum: 2` and a `describe`
-handler that words the maximum refusal itself. The `refuses a third reviewer in Input tags and words the refusal`
-journey enters two addresses, enters a third, reads the sentence, and places `input-tags-maximum`.
+handler that words the maximum refusal itself. The `refuses a third reviewer in Tags input and words the refusal`
+journey enters two addresses, enters a third, reads the sentence, and places `tags-input-maximum`.
 
 ### Navigation tree
 
@@ -4846,7 +4846,7 @@ neither runs under reduced motion. The
 case reads the shared box, stroke, and timing; see the
 [style integration proofs](../tests/src/styles/integration.test.ts). A shared `name` gives native
 exclusive disclosures.
-These document disclosures do not replace Bootstrap Collapse or its events. The Native disclosures
+These document disclosures do not replace Bootstrap Collapse or its events. The Details
 reference demonstrates the exclusive group by keyboard.
 
 The `elements/_meter.scss` partial gives `:where(meter)` the `--bs-progress-*` component tokens.
@@ -4857,7 +4857,7 @@ surface and the text-emphasis color where it does not: success and danger use `-
 `--bs-danger` in light and their text-emphasis in dark, and warning uses its text-emphasis in light
 and `--bs-warning` in dark (default pack readings 3.82, 3.82, and 7.06; the kept emphasis fills
 read 6.74, 4.92, and 4.55). One Half keeps the same choice. Write the state in
-the visible label too. Forced colors restores native appearance. Native meters shows each state;
+the visible label too. Forced colors restores native appearance. The Meters section shows each state;
 Chromium state paint is checked through the parsed sheet because its native pseudo-elements do
 not expose independent computed paint. Firefox branches are authored but not browser-verified.
 
@@ -4882,7 +4882,7 @@ Add `timeline` to a list group for a chronological list. The `components/_timeli
 reads list-group padding and border tokens. It draws the connecting line in `--bs-border-color` and
 each marker as a 1px `--bs-secondary-color` ring, and an active row or a row that takes
 `aria-current` fills its marker in `currentColor`. Flush, active, and disabled states retain their
-list-group paint. Use an ordered list when the sequence matters. The Sequences reference shows steps
+list-group paint. Use an ordered list when the sequence matters. The Steps and timeline reference shows steps
 and a timeline.
 
 ### Status marks and keycaps
@@ -4899,7 +4899,7 @@ warning `exclamation-triangle-fill`, danger `exclamation-octagon-fill`, light `c
 glyph in CanvasText. No pulse runs. Give the mark adjacent visible words and `aria-hidden="true"`,
 or use `role="img"` and an `aria-label` when it stands alone. The Status dots reference shows every
 key beside its word and three marks that stand alone with a name, as the
-`draws each status key in a glyph of its own beside its word, names each mark that stands alone, and leaves Sequences its steps and timeline`
+`draws each status key in a glyph of its own beside its word, names each mark that stands alone, and leaves Steps and timeline its steps and timeline`
 case reads; see the [reference proofs](../tests/app/browser/Reference.test.ts).
 
 Add `keycap` to `kbd` for adaptive body ink, a tertiary surface, weight 500, and one
@@ -4908,7 +4908,7 @@ Nested `kbd` elements describe key combinations; write modifier names as words o
 Board help uses nested `kbd.keycap` elements for its Alt and arrow combination; the
 `describes the movement shortcut with nested keycaps` case pins the authored structure.
 Plain `kbd` retains Bootstrap's treatment. The `components/_keycap.scss` partial owns this
-modifier, and Keyboard hints shows Ctrl + K and the Board's arrow shortcuts.
+modifier, and Keycaps shows Ctrl + K and the Board's arrow shortcuts.
 
 ### Pending paint and motion preference
 
@@ -4932,7 +4932,7 @@ with the Bootstrap and theme sheets. The cases named with the S15, S6, S7, N4, S
 S8, and I9 research identifiers cover geometry, state paint, native keyboard operation,
 accessible names, contrast, and reduced motion. The showcase journey
 `styles2 reaches flush fields, exclusive disclosures, meters, sequences, keycaps, and pending paint`
-places the reference sections plus `flush-controls-focused` and `native-disclosures-open`.
+places the reference sections plus `flush-controls-focused` and `details-open`.
 
 ## Theme packs
 
@@ -6084,7 +6084,7 @@ text search input group. Reply leads the outlined reader actions. Empty states c
 heading, and quiet sentence. The `D7 centres the empty reader block`,
 `D7 matches Compose to the search field height with one grouped Clear`, and
 `D3 keeps Mail panes out of nested scrollers at %s` cases prove these layouts.
-The To field uses Input tags over `MAIL_CONTACTS`, one suggestion per distinct correspondent
+The To field uses Tags input over `MAIL_CONTACTS`, one suggestion per distinct correspondent
 in message order with the account's own address left out, and its empty field shows the example
 `e.g. marta@balticbroker.test`. It folds case and accents, matches every
 word in any order and counts the matches in a polite sentence. Enter, paste, or a suggestion adds
@@ -6412,6 +6412,31 @@ repeats the clear path as that button. The state uses no card and no illustratio
 
 ### Reference destinations
 
+Place each destination by the first matching rule:
+
+1. Keep each recreated Bootstrap page in its Bootstrap group, under its Bootstrap title.
+2. Group additions that share a task no Bootstrap page owns and one Veneer mechanism. Place that
+   family after the Bootstrap group it most resembles, as Search and selection follows Forms.
+3. Keep an added utility class in the stock utility section it extends. Place a separate class,
+   state, treatment, or engine section directly after its Bootstrap parent.
+4. Give a missing one-property utility family its own Utilities section. Give a browser capability
+   that extends no Bootstrap page a Platform section.
+5. Put compositions with persistence, navigation, or domain policy in Examples or Pages. A visual
+   effect with no baseline task has no destination.
+
+When parents compete, follow the page whose class the markup requires. Prefer a Veneer family
+when the specimens compose with its members, and treat a family of one as an extension. Resolve
+remaining doubt by the Bootstrap reader's task and record the reason in this section. Keep
+Bootstrap's relative sidebar order and place extensions directly after their parent in build-on
+order. Place an independent section after the Bootstrap pages in a task-ordered group, or in its
+alphabetical slot in an alphabetical group. Order a Veneer group by dependencies, then
+alphabetically among peers.
+
+Colors owns fixed text colors, adaptive text colors, and text opacity. Text keeps alignment,
+transform, decoration, wrapping, font style, line height, size, weight, family, and reset color.
+Log tail and Relative time present records, as Tables does, so rule 3 places them after Tables
+and its Data tables extension, before Figures.
+
 The `GROUPS` constant in `app/browser/constants.ts` owns ordered section arrays. Showcase,
 Examples, and Pages are area groups outside Contents. The rail follows Getting started,
 Customize, Layout, Content, Forms, Search and selection, Components, Helpers, Utilities, and Platform.
@@ -6497,7 +6522,7 @@ body whose specimens sit side by side keeps the `d-flex` and `flex-wrap` classes
 
 ### Customize
 
-The Customize group holds Themes, Color modes, Tokens, and Contrast, each a fragment with no
+The Customize group holds Tokens, Color modes, Themes, and Contrast, each a fragment with no
 ownership row. Each reading these sections show is a `code` element whose `data-workbench-read`
 attribute names a property and whose `data-workbench-probe` attribute names a selector; the reference controller
 writes the property the first matching element resolves, searched in the reading's section, then the
@@ -6693,8 +6718,8 @@ the State classes section.
 
 The `createSection` function renders the heading and lead, the engine table where applicable,
 and the generated matrix grid before appending the section's retained HTML fragment. The
-`FRAGMENTS` glob includes `app/browser/sections/*.html` except `settings.html`, which belongs to
-the Settings task. Borders, Gutters, and Shadows therefore retain their fragment composition.
+`FRAGMENTS` glob includes `app/browser/sections/*.html` except `settings.html`, imported by
+`app/browser/Settings.ts`, and `workspace.html`, imported by `app/browser/Documents.ts`. Borders, Gutters, and Shadows therefore retain their fragment composition.
 Fragment caption class lists pass through `createClassList`, and caption code receives
 `text-body-secondary text-nowrap`. A `Section` entry has no caption field, and an `Owner` row
 has no note field; explanatory content belongs to the retained fragments. See the
@@ -6781,8 +6806,8 @@ and
 cases drive the live specimens; see the [reference proofs](../tests/app/browser/Reference.test.ts).
 
 Reference cards end at their content, and tall specimens and the final unpaired frame fill a row.
-The index uses cards with list-group links. Copy readouts follow their icon buttons, the Column sort
-table explains its blank count, and JavaScript scrolls with the document, with no scroll-spy region,
+The index uses cards with list-group links. Copy readouts follow their icon buttons, the Data tables
+specimen explains its blank count, and JavaScript scrolls with the document, with no scroll-spy region,
 no fixed ratio, and no nested scroller.
 The `D11 composes native controls with adjacent readouts and document scrolling`,
 `D10 detects stretched cards and an isolated half-width final frame`, and
@@ -6965,7 +6990,7 @@ restores keeps both, as the `keeps the restored page interactive until a later d
 pins in the [browser journeys](../tests/app/browser/integration.test.ts) and the
 `keeps the mount through a persisted pagehide and destroys it on a later departure` case pins in
 the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
-The section's fragment, `app/browser/sections/live-components.html`, carries Bootstrap's markup and
+The section's fragment, `app/browser/sections/javascript.html`, carries Bootstrap's markup and
 `data-bs-*` attributes for a dismissible alert, a toggle button, a toast, tabs, a collapse, a modal
 holding a dropdown and a tooltip, an offcanvas, a popover, and a carousel. The `Showcase` entity
 shows the toast from the Show notification button and writes the dialog status sentence when the
@@ -7405,7 +7430,7 @@ journey that places each:
 | `overlay-screen`                                                                                                                                                                                                                                                      | The Tooltips section with a live tooltip                                                                                                                                                                                        | Style isolation             |
 | `autocomplete-open` and `autocomplete-folded`                                                                                                                                                                                                                         | The Autocomplete specimen's suggestions open, and narrowed by a folded spelling                                                                                                                                                 | Autocomplete journey        |
 | `combobox-open`                                                                                                                                                                                                                                                       | The Combobox specimen's list open under its field for a typed prefix                                                                                                                                                            | Autocomplete journey        |
-| `remote-loading`, `remote-aborted`, `remote-results`, and `remote-empty`                                                                                                                                                                                              | The delayed directory's loading row, canceled query, replacement suggestions, and empty response                                                                                                                                | Remote suggestions journey  |
+| `remote-suggestions-loading`, `remote-suggestions-aborted`, `remote-suggestions-results`, and `remote-suggestions-empty`                                                                                                                                              | The delayed directory's loading row, canceled query, replacement suggestions, and empty response                                                                                                                                | Remote suggestions journey  |
 | `command-palette-open`                                                                                                                                                                                                                                                | The open Actions dialog in the Command palette specimen                                                                                                                                                                         | Autocomplete journey        |
 | `board`, `board-screen`, and `board-runs-open`                                                                                                                                                                                                                        | Board detail after two moves, the complete task screen as it arrives, and its open What runs here disclosure                                                                                                                    | Workflow and Board journeys |
 | `board-selection` and `board-group-moved`                                                                                                                                                                                                                             | Board with a selection in one stage and after the group moves                                                                                                                                                                   | Board journeys              |
@@ -7430,31 +7455,31 @@ journey that places each:
 | `launch-screen`, `launch-annual`, and `launch-contact-sent`                                                                                                                                                                                                           | Launch on arrival, annual prices, and the Contact sales thanks                                                                                                                                                                  | Launch journey              |
 | `sign-in-screen`, `sign-in-invalid`, `sign-in-refused`, `sign-in-accepted`, and `sign-in-created`                                                                                                                                                                     | Sign in on arrival, refused fields, a refused check, the welcome, and a created account, never with a revealed password                                                                                                         | Sign in journey             |
 | `article-screen`, `article-handover`, `article-copied`, and `article-end`                                                                                                                                                                                             | The Article on arrival with Intake marked from `lg`, after following Handover with its entry marked from `lg`, after a copy, with Copied shown and Timeline marked from `lg`, and at the page end with Lessons marked from `lg` | Article journey             |
-| `overlay-focus-menus`, `overlay-focus-popover`, and `overlay-focus-trap`                                                                                                                                                                                              | The Focus management returning menu with focus back on its toggle, its popover held open by keyboard focus, and the viewport with the trapping dialog open and focus kept inside it after five Tab presses                      | RF1 journey                 |
+| `focus-management-menus`, `focus-management-popover`, and `focus-management-trap`                                                                                                                                                                                     | The Focus management returning menu with focus back on its toggle, its popover held open by keyboard focus, and the viewport with the trapping dialog open and focus kept inside it after five Tab presses                      | RF1 journey                 |
 | `dropdowns-options`, `offcanvas-options`, `carousel-options`, and `modal-options`                                                                                                                                                                                     | The Dropdowns figure with the pinned menu open, the viewport with the static Offcanvas panel open, the Carousel figure stopped on its last stage, and the viewport with the Modal open and focus left on its opener             | RF1 journey                 |
 | `tooltips-options` and `popovers-options`                                                                                                                                                                                                                             | The Tooltips and Popovers sections each with the HTML content overlay open                                                                                                                                                      | RF1 journey                 |
 | `navs-tabs-current`, `pagination-current`, `navbar-current`, and `list-group-current`                                                                                                                                                                                 | The Navs and tabs, Pagination, Navbar, and List group figures, each with its current item in Bootstrap's solid active paint                                                                                                     | RF1 journey                 |
 | `focus-ring-focused`                                                                                                                                                                                                                                                  | The Focus ring section with the first link focused by Tab                                                                                                                                                                       | J3                          |
 | `clipboard-copy-copied` and `clipboard-copy-unavailable`                                                                                                                                                                                                              | The Clipboard copy section after a copy reports Copied in its output and on its button in the success paint, and after the missing clipboard API is named beside a button at rest                                               | Clipboard journeys          |
-| `column-sort-ascending`, `column-sort-descending`, and `column-sort-restored`                                                                                                                                                                                         | The Data tables section after the first, second, and third tap on one header                                                                                                                                                    | Column sort journey         |
+| `data-tables-ascending`, `data-tables-descending`, and `data-tables-restored`                                                                                                                                                                                         | The Data tables section after the first, second, and third tap on one header                                                                                                                                                    | Column sort journey         |
 | `sortable-list-dragging`                                                                                                                                                                                                                                              | The Sortable list section with a native drag held over a row, the insertion edge painted                                                                                                                                        | Sortable list journey       |
 | `visually-hidden-skip-focused`                                                                                                                                                                                                                                        | The viewport at the page top with the skip link focused by forward Tab                                                                                                                                                          | J2                          |
 | `visually-hidden-specimen-focused`                                                                                                                                                                                                                                    | The Visually hidden reference with Skip to the shipment list focused by Tab; its tree and focus are recorded beside the image                                                                                                   | Reference skip link journey |
-| `unsaved-changes-dirty`                                                                                                                                                                                                                                               | The Form state section after an edit, with Unsaved changes read and Save and Reset enabled                                                                                                                                      | Form changes journey        |
-| `unsaved-changes-invalid`                                                                                                                                                                                                                                             | The Form state section with a touched malformed address marked invalid and its message shown                                                                                                                                    | Form state journey          |
+| `form-state-dirty`                                                                                                                                                                                                                                                    | The Form state section after an edit, with Unsaved changes read and Save and Reset enabled                                                                                                                                      | Form changes journey        |
+| `form-state-invalid`                                                                                                                                                                                                                                                  | The Form state section with a touched malformed address marked invalid and its message shown                                                                                                                                    | Form state journey          |
 | `tree-lazy-loaded` and `tree-lazy-failed`                                                                                                                                                                                                                             | The Tree section after the Sailing archive opens with two folders, and after the Offline archive fails and stays closed                                                                                                         | Tree journey                |
-| `input-tags-open`, `input-tags-committed`, and `input-tags-duplicate`                                                                                                                                                                                                 | The Input tags section with the Contacts suggestions open for a typed prefix, with a chosen contact committed as a chip and the list still open, and after a repeated address is refused with the field's own sentence          | Input tags journey          |
+| `tags-input-open`, `tags-input-committed`, and `tags-input-duplicate`                                                                                                                                                                                                 | The Tags input section with the Contacts suggestions open for a typed prefix, with a chosen contact committed as a chip and the list still open, and after a repeated address is refused with the field's own sentence          | Tags input journey          |
 | `tree-expanded`                                                                                                                                                                                                                                                       | The Tree section after the Projects folders open and typeahead moves focus to October sailings                                                                                                                                  | Tree journey                |
-| `input-tags-maximum`                                                                                                                                                                                                                                                  | The Input tags section after a third reviewer is refused with the field's own sentence                                                                                                                                          | Input tags journey          |
+| `tags-input-maximum`                                                                                                                                                                                                                                                  | The Tags input section after a third reviewer is refused with the field's own sentence                                                                                                                                          | Tags input journey          |
 | `command-palette-recent`                                                                                                                                                                                                                                              | The viewport with the routes palette open and its Recent group listing the last two choices                                                                                                                                     | Command palette journey     |
-| `clear-command-filled` and `clear-command-empty`                                                                                                                                                                                                                      | The Clear button section with the destination search filled and its suggestions open, and after Clear destination empties it, closes the list, and leaves focus in the field                                                    | Clear button journey        |
-| `follow-log-reading` and `follow-log-streamed`                                                                                                                                                                                                                        | The Log tail section with a second update streamed while the reader sits above the newest entry and Jump to newest offered, and after Jump returns to the newest entry with the button withdrawn                                | Follow journey              |
-| `toaster-ready`, `toaster-queued`, and `toaster-alert`                                                                                                                                                                                                                | The Toast queue section at rest, with receipts waiting beyond the limit counted as more, and with an alert receipt kept after the ordinary receipt expires                                                                      | Toast stack journey         |
-| `toaster-dialog`                                                                                                                                                                                                                                                      | The viewport with the Hold receipts dialog open and its queued receipt held out of the stack                                                                                                                                    | Toast stack journey         |
-| `clear-command-combobox` and `clear-command-guard`                                                                                                                                                                                                                    | The Clear button section after the combobox and the plain inputs are cleared, and after Clear leaves the read-only and disabled inputs unchanged                                                                                | Clear button journey        |
-| `column-sort-selected`                                                                                                                                                                                                                                                | The Data tables section with one consignment selected across a filter and the pager at its bounds                                                                                                                               | Data tables journey         |
+| `clear-button-filled` and `clear-button-empty`                                                                                                                                                                                                                        | The Clear button section with the destination search filled and its suggestions open, and after Clear destination empties it, closes the list, and leaves focus in the field                                                    | Clear button journey        |
+| `log-tail-reading` and `log-tail-streamed`                                                                                                                                                                                                                            | The Log tail section with a second update streamed while the reader sits above the newest entry and Jump to newest offered, and after Jump returns to the newest entry with the button withdrawn                                | Follow journey              |
+| `toast-queue-ready`, `toast-queue-queued`, and `toast-queue-alert`                                                                                                                                                                                                    | The Toast queue section at rest, with receipts waiting beyond the limit counted as more, and with an alert receipt kept after the ordinary receipt expires                                                                      | Toast stack journey         |
+| `toast-queue-dialog`                                                                                                                                                                                                                                                  | The viewport with the Hold receipts dialog open and its queued receipt held out of the stack                                                                                                                                    | Toast stack journey         |
+| `clear-button-combobox` and `clear-button-guard`                                                                                                                                                                                                                      | The Clear button section after the combobox and the plain inputs are cleared, and after Clear leaves the read-only and disabled inputs unchanged                                                                                | Clear button journey        |
+| `data-tables-selected`                                                                                                                                                                                                                                                | The Data tables section with one consignment selected across a filter and the pager at its bounds                                                                                                                               | Data tables journey         |
 | `sortable-list-roles`                                                                                                                                                                                                                                                 | The Sortable list section after a parcel moves inside the Danger lane                                                                                                                                                           | Sortable list journey       |
-| `live-components-disclosure`, `live-components-overlays`, and `live-components-motion`                                                                                                                                                                                | The JavaScript cards with the details expanded, a popover open, and the second slide shown                                                                                                                                      | JavaScript journey          |
+| `javascript-disclosure`, `javascript-overlays`, and `javascript-motion`                                                                                                                                                                                               | The JavaScript cards with the details expanded, a popover open, and the second slide shown                                                                                                                                      | JavaScript journey          |
 | `suggestion-lists-rest`, `suggestion-lists-matched`, `suggestion-lists-tall`, and `suggestion-lists-source`                                                                                                                                                           | The Local filter figure at rest, the ports narrowed by hav with each match painted, every port open at the height token, and the Port directory after its source completes                                                      | Suggestion lists journey    |
 | `suggestion-lists-flipped`                                                                                                                                                                                                                                            | The viewport with the Vessel list flipped above its field at the foot of the window                                                                                                                                             | Suggestion lists journey    |
 | `status-dots-rest`                                                                                                                                                                                                                                                    | The Shapes and colors figure with every key beside its word                                                                                                                                                                     | Status dots journey         |
@@ -7469,7 +7494,7 @@ journey that places each:
 | `events-rest` and `events-logged`                                                                                                                                                                                                                                     | The Events section at rest, and with its log after a dialog, a menu, a tab, and a canceled show                                                                                                                                 | Getting started journeys    |
 | `commands-rest` and `commands-copied`                                                                                                                                                                                                                                 | The Commands section at rest, and after a copy with the refused button pressed                                                                                                                                                  | Getting started journeys    |
 | `one-half-arrival`, `one-half-board`, `one-half-dispatch`, and `one-half-settings`                                                                                                                                                                                    | Overview, Board, Dispatch, and Settings under One Half                                                                                                                                                                          | One Half matrix             |
-| `themes-one-half` and `SECTION-one-half`                                                                                                                                                                                                                              | Themes, and the first Veneer addition of each rail group that holds Bootstrap pages, under One Half                                                                                                                             | One Half matrix             |
+| `themes-one-half`, `splitter-one-half`, `keycaps-one-half`, `flush-controls-one-half`, and `details-one-half`                                                                                                                                                         | Themes, Splitter, Keycaps, Flush controls, and Details under One Half                                                                                                                                                           | One Half matrix             |
 
 The foundations journeys are
 `reads the active breakpoint from the stock display strip as the viewport crosses each minimum width`,

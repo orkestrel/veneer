@@ -940,7 +940,7 @@ const UNCHECKED_BOX = '.form-check-input:not(:checked, [type="checkbox"]:indeter
 
 // Match the active option the listbox partial paints with the solid fill of its dropdown or list.
 const ACTIVE_OPTION =
-	':is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tags]) [role="option"][aria-selected="true"]'
+	':is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tagger]) [role="option"][aria-selected="true"]'
 
 // Match a pressed selector inside an active list row, whose row carries the selection's fill.
 const ROW_SELECTOR = '.list-group-item.active .btn[aria-pressed="true"]'
@@ -3667,7 +3667,7 @@ export async function collectMissingShowcaseClasses(): Promise<readonly string[]
 export function collectFrozenShowcase(): readonly HTMLElement[] {
 	return [
 		...document.querySelectorAll<HTMLElement>(
-			'#engine-states figure, figure .btn.active, figure .accordion, figure .carousel, figure .modal.show, figure .offcanvas.show, figure .offcanvas.showing, figure .offcanvas.hiding, figure .collapsing, figure .carousel-item-next, figure .carousel-item-prev, figure .tooltip.show, figure .popover.show, figure .dropdown-menu.show, figure .nav-link.active, figure .list-group-item.active, figure .alert-dismissible',
+			'#state-classes figure, figure .btn.active, figure .accordion, figure .carousel, figure .modal.show, figure .offcanvas.show, figure .offcanvas.showing, figure .offcanvas.hiding, figure .collapsing, figure .carousel-item-next, figure .carousel-item-prev, figure .tooltip.show, figure .popover.show, figure .dropdown-menu.show, figure .nav-link.active, figure .list-group-item.active, figure .alert-dismissible',
 		),
 	].filter(
 		(element) =>
@@ -9345,11 +9345,11 @@ export function renderListboxFixture(options: ListboxFixtureOptions = {}): Listb
 export function renderTagsFixture() {
 	const root = document.createElement('form')
 	const id = `recipients-${crypto.randomUUID()}`
-	root.innerHTML = `<label for="${id}">Recipients</label><div data-vn-tags><select id="${id}" name="recipients" multiple required autocomplete="off"><option value="desk@example.test" selected>Harbor desk</option></select><div class="form-control tags"><ul class="d-flex flex-wrap gap-1 list-unstyled m-0" data-vn-tokens aria-label="Recipients"></ul><input class="tags-input" autocomplete="off" type="text"></div><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Contacts"><div role="option" class="dropdown-item" data-vn-value="ops@example.test">Operations</div><div role="option" class="dropdown-item" data-vn-value="crew@example.test">Crew</div></div><p data-vn-empty class="dropdown-item-text mb-0">No matching contacts</p></div></div><button type="submit">Send</button><button type="reset">Reset</button>`
+	root.innerHTML = `<label for="${id}">Recipients</label><div data-vn-tagger><select id="${id}" name="recipients" multiple required autocomplete="off"><option value="desk@example.test" selected>Harbor desk</option></select><div class="form-control tags"><ul class="d-flex flex-wrap gap-1 list-unstyled m-0" data-vn-tokens aria-label="Recipients"></ul><input class="tags-input" autocomplete="off" type="text"></div><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Contacts"><div role="option" class="dropdown-item" data-vn-value="ops@example.test">Operations</div><div role="option" class="dropdown-item" data-vn-value="crew@example.test">Crew</div></div><p data-vn-empty class="dropdown-item-text mb-0">No matching contacts</p></div></div><button type="submit">Send</button><button type="reset">Reset</button>`
 	document.body.append(root)
 	return Object.freeze({
 		root,
-		host: requireValue(root.querySelector<HTMLElement>('[data-vn-tags]')),
+		host: requireValue(root.querySelector<HTMLElement>('[data-vn-tagger]')),
 		control: requireValue(root.querySelector('select')),
 		input: requireValue(root.querySelector('input')),
 		frame: requireValue(root.querySelector<HTMLElement>('[popover]')),

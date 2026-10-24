@@ -15,7 +15,7 @@ afterAll(() => {
 	for (const sheet of sheets) sheet.release()
 })
 
-describe('Tags', () => {
+describe('Tagger', () => {
 	it.each(['anatomy', 'parent', 'presentation'] as const)(
 		'validates %s before reading options or checking the maximum',
 		(fault) => {
@@ -29,8 +29,8 @@ describe('Tags', () => {
 				fault === 'anatomy'
 					? 'LISTBOX_ANATOMY'
 					: fault === 'parent'
-						? 'TAGS_PARENT'
-						: 'TAGS_PRESENTATION'
+						? 'TAGGER_PARENT'
+						: 'TAGGER_PRESENTATION'
 			try {
 				expect(() => entry.createVeneerTagger(fixture.host, { maximum: -1 })).toThrow(
 					expect.objectContaining({ code }),
@@ -104,7 +104,7 @@ describe('Tags', () => {
 		fixture.root.classList.add('input-group')
 		try {
 			expect(() => entry.createVeneerTagger(fixture.host).destroy()).toThrow(
-				expect.objectContaining({ code: 'TAGS_PRESENTATION' }),
+				expect.objectContaining({ code: 'TAGGER_PRESENTATION' }),
 			)
 			expect(fixture.control.hasAttribute('aria-hidden')).toBe(false)
 		} finally {
@@ -142,7 +142,7 @@ describe('Tags', () => {
 			expect(() => probe.after(lost)).not.toThrow()
 			expect(lost.parentNode).toBeNull()
 			expect(() => entry.createVeneerTagger(fixture.host)).toThrow(
-				expect.objectContaining({ code: 'TAGS_PARENT' }),
+				expect.objectContaining({ code: 'TAGGER_PARENT' }),
 			)
 			expect(fixture.control.hasAttribute('aria-hidden')).toBe(false)
 			expect(fixture.input.hidden).toBe(false)
@@ -485,11 +485,11 @@ describe('Tags', () => {
 		try {
 			for (const maximum of [-1, NaN, Infinity, 1.5])
 				expect(() => entry.createVeneerTagger(fixture.host, { maximum })).toThrow(
-					expect.objectContaining({ code: 'TAGS_LIMIT' }),
+					expect.objectContaining({ code: 'TAGGER_LIMIT' }),
 				)
 			fixture.control.multiple = false
 			expect(() => entry.createVeneerTagger(fixture.host)).toThrow(
-				expect.objectContaining({ code: 'TAGS_CONTROL' }),
+				expect.objectContaining({ code: 'TAGGER_CONTROL' }),
 			)
 			fixture.control.multiple = true
 			const scope = entry.createVeneer(fixture.root, {

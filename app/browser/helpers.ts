@@ -704,7 +704,7 @@ export function renderPattern(prefix: string, matrix: Matrix): string {
  *
  * @remarks
  * A figure inside a specimen's card body, inside another figure, or inside a scrolling region such
- * as the Live components demo is part of that exhibit, so it is left out.
+ * as the JavaScript demo is part of that exhibit, so it is left out.
  *
  * @example
  * ```ts

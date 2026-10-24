@@ -2546,9 +2546,9 @@ export function describeListboxCount(count: number, query: string): string {
  * @param notice - Operation and its label, count, and optional maximum.
  * @returns The accessible label or status sentence.
  * @example
- * describeTagsNotice({ reason: 'label', label: 'Harbor desk', count: 1 }) // 'Remove Harbor desk'
+ * describeTaggerNotice({ reason: 'label', label: 'Harbor desk', count: 1 }) // 'Remove Harbor desk'
  */
-export function describeTagsNotice(notice: VeneerTaggerNotice): string {
+export function describeTaggerNotice(notice: VeneerTaggerNotice): string {
 	switch (notice.reason) {
 		case 'label':
 			return `Remove ${notice.label}`

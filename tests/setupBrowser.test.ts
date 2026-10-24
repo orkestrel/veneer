@@ -707,7 +707,7 @@ describe('showcase mount', () => {
 		await enterShowcaseRegion('Board')
 		expect(page.getByRole('region', { name: 'Plan a release', exact: true }).element()).toBe(board)
 		await enterShowcaseRegion('JavaScript')
-		expect(location.hash).toBe('#live-components')
+		expect(location.hash).toBe('#javascript')
 		const region = page.getByRole('region', { name: 'JavaScript', exact: true }).element()
 		await enterShowcaseRegion('JavaScript')
 		expect(page.getByRole('region', { name: 'JavaScript', exact: true }).element()).toBe(region)
@@ -815,7 +815,7 @@ describe('showcase mount', () => {
 			expect(Object.isFrozen(all)).toBe(true)
 			expect(Object.isFrozen(all.contents)).toBe(true)
 			expect(Object.isFrozen(all.palette)).toBe(true)
-			expect(all.contents).toEqual(expect.arrayContaining(['#live-components', '#accordion']))
+			expect(all.contents).toEqual(expect.arrayContaining(['#javascript', '#accordion']))
 			expect(all.contents).not.toContain('#files')
 			expect(all.palette).toEqual(expect.arrayContaining([...all.contents, '#overview', '#files']))
 			await openGoTo(false)
@@ -3345,7 +3345,7 @@ describe('population readings', () => {
 				...SECTIONS.map(({ id }) => id),
 				'missing',
 			])
-			expect(blocks.map(({ id }) => id)).toContain('engine-states')
+			expect(blocks.map(({ id }) => id)).toContain('state-classes')
 			expect(blocks.at(-1)?.id).toBe('missing')
 			await clickContents('Containers')
 			await openContents()
@@ -3727,7 +3727,7 @@ describe('statechart tables', () => {
 		try {
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
 			await clickContents('State classes')
-			const button = requireValue(document.querySelector<HTMLElement>('#engine-states .btn.active'))
+			const button = requireValue(document.querySelector<HTMLElement>('#state-classes .btn.active'))
 			const classes = button.className
 			const focused = document.activeElement
 			const colors = await readOutlineColors(button)
@@ -5519,7 +5519,7 @@ describe('shell instruments', () => {
 			}
 			await enterShowcaseRegion('State classes')
 			const previews = [
-				...requireValue(document.getElementById('engine-states')).querySelectorAll(
+				...requireValue(document.getElementById('state-classes')).querySelectorAll(
 					'button[aria-expanded]',
 				),
 			]

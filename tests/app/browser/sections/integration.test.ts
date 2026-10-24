@@ -84,8 +84,8 @@ const ROUTES =
 const PROGRESSIVE_INPUT = '[data-vn-combobox] > input[type="text"]'
 const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT})`
 // The sections that hold one Combobox: its own and the Clear button's combobox figure.
-const COMBOBOX_SECTIONS: ReadonlySet<string> = new Set(['combobox', 'clear-command'])
-const LISTBOX_HOSTS = '[data-vn-autocomplete], [data-vn-combobox], [data-vn-tags]'
+const COMBOBOX_SECTIONS: ReadonlySet<string> = new Set(['combobox', 'clear-button'])
+const LISTBOX_HOSTS = '[data-vn-autocomplete], [data-vn-combobox], [data-vn-tagger]'
 // The tolerance of the host-box reading, in pixels.
 const HOST_TOLERANCE = 0.5
 // The field of every listbox host the app authors, each of which opens a popup frame.
@@ -109,7 +109,7 @@ const POPUP_FIELDS: readonly string[] = [
  *
  * The field's box is the input group that holds the input inside the host (the Clear destination);
  * otherwise the closest `form-control` or `form-select` box around the input inside the host (the
- * input for a plain Autocomplete, the `form-control tags` box for Input tags); otherwise the input.
+ * input for a plain Autocomplete, the `form-control tags` box for Tags input); otherwise the input.
  *
  * @param host - A rendered listbox host.
  * @returns The pixels the host's bottom and physical right edges lie beyond the field's.
@@ -130,7 +130,7 @@ describe('section census', () => {
 			'command-palette-open',
 			'offcanvas-options',
 			'modal-options',
-			'overlay-focus-trap',
+			'focus-management-trap',
 			'go-to-open',
 			'go-to-empty',
 			'go-to-filtered',
@@ -283,7 +283,7 @@ describe('section census', () => {
 			'navs-tabs',
 			'list-group',
 		])
-		expect(FRAGMENTS['sequence-marks']?.includes('status-dot')).toBe(false)
+		expect(FRAGMENTS['steps-timeline']?.includes('status-dot')).toBe(false)
 	})
 
 	it('frames the flipped suggestion list through the viewport, where a section frame would restage the room it flips for', () => {
@@ -1311,7 +1311,7 @@ describe('focus management figures', () => {
 	it('returns focus from a menu only where the attribute asks for it', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Focus management')
-		const plain = requireValue(document.getElementById('overlay-focus-plain'))
+		const plain = requireValue(document.getElementById('focus-management-plain'))
 		await openMenu('Default menu', plain)
 		await clickAccessible('button', 'Choose Rotterdam')
 		await waitForCondition(
@@ -1320,7 +1320,7 @@ describe('focus management figures', () => {
 			COMPONENT_WAIT,
 		)
 		expect(document.activeElement).not.toBe(plain)
-		const returning = requireValue(document.getElementById('overlay-focus-returning'))
+		const returning = requireValue(document.getElementById('focus-management-returning'))
 		await openMenu('Returning menu', returning)
 		await clickAccessible('button', 'Choose Hamburg')
 		await waitForCondition(
@@ -1333,15 +1333,15 @@ describe('focus management figures', () => {
 	it('returns focus to the opener of a dialog and a panel that name it', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Focus management')
-		const dialog = requireValue(document.getElementById('overlay-focus-dialog'))
-		const dialogOpener = requireValue(document.getElementById('overlay-focus-dialog-opener'))
+		const dialog = requireValue(document.getElementById('focus-management-dialog'))
+		const dialogOpener = requireValue(document.getElementById('focus-management-dialog-opener'))
 		await clickAccessible('button', 'Open a returning dialog')
 		await waitForOpen(dialog, true)
 		await pressKeys('{Escape}')
 		await waitForClosed(dialog)
 		expect(document.activeElement).toBe(dialogOpener)
-		const panel = requireValue(document.getElementById('overlay-focus-panel'))
-		const panelOpener = requireValue(document.getElementById('overlay-focus-panel-opener'))
+		const panel = requireValue(document.getElementById('focus-management-panel'))
+		const panelOpener = requireValue(document.getElementById('focus-management-panel-opener'))
 		await clickAccessible('button', 'Open a returning panel')
 		await waitForOpen(panel, true)
 		await pressKeys('{Escape}')
@@ -1352,7 +1352,7 @@ describe('focus management figures', () => {
 	it('keeps Tab inside an open dialog in both directions', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Focus management')
-		const dialog = requireValue(document.getElementById('overlay-focus-trap-dialog'))
+		const dialog = requireValue(document.getElementById('focus-management-trap-dialog'))
 		await clickAccessible('button', 'Open a trapping dialog')
 		await waitForOpen(dialog, true)
 		const seen = new Set<Element>()
@@ -1372,7 +1372,7 @@ describe('focus management figures', () => {
 	it('holds a popover open while the pointer is over it and dismisses it with Escape', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Focus management')
-		const trigger = requireValue(document.getElementById('overlay-focus-popover-trigger'))
+		const trigger = requireValue(document.getElementById('focus-management-popover-trigger'))
 		await hoverAccessible('button', 'Draft storage details')
 		const panel = await waitForPanel(trigger)
 		await page.elementLocator(panel).hover()
@@ -1397,7 +1397,7 @@ describe('state class figures', () => {
 		)
 		expect(modules).toStrictEqual(ENGINE_ROWS.map((row) => row.module))
 		expect(modules.slice(-3)).toStrictEqual(['Lock', 'Placement', 'Hold'])
-		const region = requireValue(document.getElementById('engine-states'))
+		const region = requireValue(document.getElementById('state-classes'))
 		const body = requireValue(region.querySelector('.modal-open'))
 		expect(getComputedStyle(body).display).toBe('block')
 		const toast = requireValue(region.querySelector('.toast.hide'))

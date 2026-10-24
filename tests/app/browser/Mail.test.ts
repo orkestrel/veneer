@@ -1148,7 +1148,7 @@ describe('Mail compose recipient', () => {
 		)
 		expect(listbox.textContent).not.toContain('dana@harborline.test')
 		expect(listbox.querySelector('[data-vn-empty]')).toBeNull()
-		const host = requireValue(listbox.closest<HTMLElement>('[data-vn-tags]'))
+		const host = requireValue(listbox.closest<HTMLElement>('[data-vn-tagger]'))
 		const input = requireValue(host.querySelector<HTMLInputElement>('input'))
 		expect(
 			['autocomplete', 'autocapitalize', 'spellcheck', 'enterkeyhint', 'inputmode'].map((name) =>

@@ -13,7 +13,7 @@ import { attempt } from '@orkestrel/contract'
 import { VENEER_FORM_EVENTS, VENEER_LISTBOX_SETTLE, VENEER_TAGGER_EVENTS } from './constants.js'
 import {
 	bindEventMap,
-	describeTagsNotice,
+	describeTaggerNotice,
 	emitEngineEvent,
 	executeCleanup,
 	projectEngineProperty,
@@ -51,10 +51,10 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	#backward = false
 
 	/** Borrows the select and composes the token list and suggestion popup.
-	 * @param element - Host with `data-vn-tags`, a parent node, a multiple select, an empty `ul` that carries `data-vn-tokens`, a text input, and a manual listbox popup.
+	 * @param element - Host with `data-vn-tagger`, a parent node, a multiple select, an empty `ul` that carries `data-vn-tokens`, a text input, and a manual listbox popup.
 	 * @param context - Component registry ownership.
 	 * @param options - Token limit, wording, and hooks.
-	 * @throws Thrown for invalid controls with code TAGS_CONTROL, a host with no parent with code TAGS_PARENT, invalid popup presentation with code TAGS_PRESENTATION, invalid shared anatomy with code LISTBOX_ANATOMY, or a limit that is not a nonnegative integer with code TAGS_LIMIT; partial work is restored.
+	 * @throws Thrown for invalid controls with code TAGGER_CONTROL, a host with no parent with code TAGGER_PARENT, invalid popup presentation with code TAGGER_PRESENTATION, invalid shared anatomy with code LISTBOX_ANATOMY, or a limit that is not a nonnegative integer with code TAGGER_LIMIT; partial work is restored.
 	 */
 	constructor(
 		element: HTMLElement,
@@ -64,9 +64,9 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		const realm = element.ownerDocument.defaultView ?? window
 		const controls = element.querySelectorAll('select')
 		const control = controls[0]
-		const tokens = element.querySelector(`[${ATTRIBUTE_NAMES.veneer.tags.tokens}]`)
+		const tokens = element.querySelector(`[${ATTRIBUTE_NAMES.veneer.tagger.tokens}]`)
 		if (
-			!element.hasAttribute(ATTRIBUTE_NAMES.veneer.tags.host) ||
+			!element.hasAttribute(ATTRIBUTE_NAMES.veneer.tagger.host) ||
 			controls.length !== 1 ||
 			!isBrowserSelect(control) ||
 			!control.multiple ||
@@ -75,14 +75,14 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			tokens.textContent.trim() !== ''
 		)
 			throw new VeneerError(
-				'TAGS_CONTROL',
-				`Tags require a multiple select and an empty ul[${ATTRIBUTE_NAMES.veneer.tags.tokens}]`,
+				'TAGGER_CONTROL',
+				`Tagger requires a multiple select and an empty ul[${ATTRIBUTE_NAMES.veneer.tagger.tokens}]`,
 			)
 		const anatomy = readListboxAnatomy(element)
 		if (element.parentNode === null)
 			throw new VeneerError(
-				'TAGS_PARENT',
-				'Tags require a host that has a parent for the status output',
+				'TAGGER_PARENT',
+				'Tagger requires a host that has a parent for the status output',
 			)
 		if (
 			!hasListboxPopover(anatomy) ||
@@ -91,15 +91,15 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			anatomy.frame.contains(tokens)
 		)
 			throw new VeneerError(
-				'TAGS_PRESENTATION',
-				'Tags require a manual popup outside input groups, the select, and tokens',
+				'TAGGER_PRESENTATION',
+				'Tagger requires a manual popup outside input groups, the select, and tokens',
 			)
 		const resolved = Object.freeze({ ...options })
 		if (
 			resolved.maximum !== undefined &&
 			(!Number.isInteger(resolved.maximum) || resolved.maximum < 0)
 		)
-			throw new VeneerError('TAGS_LIMIT', 'The tag maximum must be a nonnegative integer')
+			throw new VeneerError('TAGGER_LIMIT', 'The tag maximum must be a nonnegative integer')
 		this.#element = element
 		this.#context = context
 		this.#anatomy = anatomy
@@ -205,7 +205,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			)
 			const output = document.createElement('output')
 			output.className = 'd-block small text-body-secondary mt-2'
-			output.setAttribute(ATTRIBUTE_NAMES.veneer.tags.status, '')
+			output.setAttribute(ATTRIBUTE_NAMES.veneer.tagger.status, '')
 			output.setAttribute('aria-live', 'polite')
 			output.setAttribute('aria-atomic', 'true')
 			element.after(output)
@@ -431,7 +431,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 
 	#identify(): string {
 		for (;;) {
-			const id = `vn-tags-label-${++VeneerTagger.#serial}`
+			const id = `vn-tagger-label-${++VeneerTagger.#serial}`
 			if (this.#element.ownerDocument.getElementById(id) === null) return id
 		}
 	}
@@ -476,7 +476,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			if (button) {
 				button.setAttribute(
 					'aria-label',
-					(this.#options.describe ?? describeTagsNotice)({
+					(this.#options.describe ?? describeTaggerNotice)({
 						reason: 'label',
 						label: option.label,
 						count: selected.length,
@@ -623,7 +623,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			this.#timer = undefined
 			if (this.#output)
 				this.#output.textContent = this.#messages
-					.map(this.#options.describe ?? describeTagsNotice)
+					.map(this.#options.describe ?? describeTaggerNotice)
 					.filter(Boolean)
 					.join(' ')
 			this.#messages = []

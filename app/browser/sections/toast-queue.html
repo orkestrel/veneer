@@ -1,6 +1,6 @@
 <div class="row row-cols-1 g-3">
 	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="toaster-receipts-title">
+		<figure class="card flex-fill mb-0" aria-labelledby="toast-queue-receipts-title">
 			<div class="card-body">
 				<div class="d-flex flex-wrap gap-2 mb-3">
 					<button type="button" class="btn btn-primary" data-toaster-push="Receipt saved.">
@@ -26,7 +26,7 @@
 						type="button"
 						class="btn btn-outline-secondary"
 						data-bs-toggle="modal"
-						data-bs-target="#toaster-dialog"
+						data-bs-target="#toast-queue-dialog"
 					>
 						Open dialog
 					</button>
@@ -36,7 +36,7 @@
 					stay until you close them.
 				</p>
 				<div
-					id="toaster-stack"
+					id="toast-queue-stack"
 					class="toast-container position-relative z-0 mw-100"
 					data-vn-toaster
 					data-vn-limit="2"
@@ -83,7 +83,7 @@
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="toaster-receipts-title" class="d-block fw-semibold"
+				<span id="toast-queue-receipts-title" class="d-block fw-semibold"
 					>Receipts with a shared pause</span
 				>
 				<span class="d-block text-body-secondary"
@@ -94,7 +94,7 @@
 		</figure>
 	</div>
 	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="toaster-options-title">
+		<figure class="card flex-fill mb-0" aria-labelledby="toast-queue-options-title">
 			<div class="card-body">
 				<dl class="row small mb-0">
 					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-limit</dt>
@@ -127,7 +127,7 @@
 				</dl>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="toaster-options-title" class="d-block fw-semibold">Options and events</span>
+				<span id="toast-queue-options-title" class="d-block fw-semibold">Options and events</span>
 				<span class="d-block text-body-secondary"
 					>Hover or focus anywhere in the stack pauses every timer.</span
 				>
@@ -136,16 +136,16 @@
 	</div>
 </div>
 <div
-	id="toaster-dialog"
+	id="toast-queue-dialog"
 	class="modal fade"
 	tabindex="-1"
-	aria-labelledby="toaster-dialog-title"
+	aria-labelledby="toast-queue-dialog-title"
 	aria-hidden="true"
 >
 	<div class="modal-dialog modal-dialog-centered">
 		<div class="modal-content">
 			<div class="modal-header">
-				<h3 id="toaster-dialog-title" class="modal-title fs-5">Hold receipts</h3>
+				<h3 id="toast-queue-dialog-title" class="modal-title fs-5">Hold receipts</h3>
 				<button
 					type="button"
 					class="btn-close"

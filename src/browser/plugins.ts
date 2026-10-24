@@ -999,7 +999,7 @@ export function createVeneerAutocompletePlugin(
 						!isBrowserInput(input) ||
 						(input.type !== 'text' && input.type !== 'search') ||
 						input.closest(
-							`[${ATTRIBUTE_NAMES.veneer.autocomplete.host}], [${ATTRIBUTE_NAMES.veneer.combobox.host}], [${ATTRIBUTE_NAMES.veneer.tags.host}]`,
+							`[${ATTRIBUTE_NAMES.veneer.autocomplete.host}], [${ATTRIBUTE_NAMES.veneer.combobox.host}], [${ATTRIBUTE_NAMES.veneer.tagger.host}]`,
 						) ||
 						input.readOnly ||
 						input.matches(':disabled') ||
@@ -1094,9 +1094,9 @@ export function createVeneerTaggerPlugin(
 	options: VeneerTaggerOptions = {},
 ): PluginInterface<VeneerTaggerInterface> {
 	return buildPlugin<VeneerTaggerInterface>({
-		name: 'tags',
+		name: 'tagger',
 		is: (value): value is VeneerTagger => isInstance(value, VeneerTagger),
 		create: (element, context) => new VeneerTagger(element, context, options),
-		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.tags.host}]` },
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.tagger.host}]` },
 	})
 }

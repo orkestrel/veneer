@@ -79,7 +79,6 @@ import type { PackScreen } from '../../setupBrowser.js'
 import {
 	BEHAVIORS,
 	ENGINE_SECTION,
-	GROUPS,
 	VERSIONS,
 	PACK_STORAGE,
 	PAGE_SECTIONS,
@@ -181,21 +180,14 @@ const VARIANTS = inject('variants')
 const CAPTURE = inject('capture')
 const OWN = requireValue(VARIANTS.find(({ name }) => name === VARIANT))
 const THEME = requireValue(parseTheme(VARIANT))
-// Themes frames every specimen in both packs, so One Half is read there and on the first Veneer
-// addition of each rail group that holds Bootstrap pages; the area destinations keep their readings.
+// Explicit reference picks preserve the One Half population when destinations move between groups.
 const PACKED: readonly PackScreen[] = Object.freeze([
 	...PACK_SCREENS.filter(({ area }) => area !== 'Reference'),
-	...[
-		requireValue(SECTIONS.find(({ id }) => id === 'themes')),
-		...GROUPS.filter(
-			(group) => !group.area && group.sections.some(({ kind }) => kind === 'bootstrap-class'),
-		).flatMap(
-			(group) =>
-				group.sections.find(({ kind }) => kind === 'veneer-class' || kind === 'native') ?? [],
+	...['themes', 'splitter', 'keycaps', 'flush-controls', 'details']
+		.map((id) => requireValue(SECTIONS.find((section) => section.id === id)))
+		.map(({ id, title }) =>
+			Object.freeze({ id, title, area: 'Reference' as const, state: `${id}-one-half` }),
 		),
-	].map(({ id, title }) =>
-		Object.freeze({ id, title, area: 'Reference' as const, state: `${id}-one-half` }),
-	),
 ])
 const PRICES_STATES: readonly string[] = Object.freeze([
 	'prices-screen',
@@ -213,11 +205,11 @@ const STATES: readonly string[] = Object.freeze([
 	'arrival',
 	'overview-entry',
 	'modal-entry-closed',
-	'overlay-focus-confirmation',
-	'overlay-focus-hint',
-	'overlay-focus-menus',
-	'overlay-focus-popover',
-	'overlay-focus-trap',
+	'focus-management-confirmation',
+	'focus-management-hint',
+	'focus-management-menus',
+	'focus-management-popover',
+	'focus-management-trap',
 	'dropdowns-options',
 	'offcanvas-options',
 	'carousel-options',
@@ -242,7 +234,7 @@ const STATES: readonly string[] = Object.freeze([
 	'settings-recovery',
 	'settings-recovered',
 	...SECTIONS.map(({ id }) => id),
-	'native-disclosures-open',
+	'details-open',
 	'flush-controls-focused',
 	'reference-composition',
 	'board-screen',
@@ -317,47 +309,47 @@ const STATES: readonly string[] = Object.freeze([
 	'reference-anchor',
 	'autocomplete-open',
 	'autocomplete-folded',
-	'follow-log-reading',
-	'follow-log-streamed',
-	'clear-command-filled',
-	'clear-command-empty',
-	'remote-loading',
-	'remote-aborted',
-	'remote-results',
-	'remote-empty',
+	'log-tail-reading',
+	'log-tail-streamed',
+	'clear-button-filled',
+	'clear-button-empty',
+	'remote-suggestions-loading',
+	'remote-suggestions-aborted',
+	'remote-suggestions-results',
+	'remote-suggestions-empty',
 	'combobox-open',
-	'input-tags-open',
-	'input-tags-committed',
-	'input-tags-duplicate',
+	'tags-input-open',
+	'tags-input-committed',
+	'tags-input-duplicate',
 	'tree-expanded',
 	'tree-lazy-loaded',
 	'tree-lazy-failed',
-	'input-tags-maximum',
+	'tags-input-maximum',
 	'command-palette-recent',
-	'clear-command-combobox',
-	'clear-command-guard',
-	'unsaved-changes-invalid',
-	'column-sort-selected',
+	'clear-button-combobox',
+	'clear-button-guard',
+	'form-state-invalid',
+	'data-tables-selected',
 	'sortable-list-roles',
 	'command-palette-open',
-	'toaster-ready',
-	'toaster-dialog',
-	'toaster-queued',
-	'toaster-alert',
+	'toast-queue-ready',
+	'toast-queue-dialog',
+	'toast-queue-queued',
+	'toast-queue-alert',
 	'board-runs-open',
 	'focus-ring-focused',
 	'clipboard-copy-copied',
 	'clipboard-copy-unavailable',
-	'column-sort-ascending',
-	'column-sort-descending',
-	'column-sort-restored',
+	'data-tables-ascending',
+	'data-tables-descending',
+	'data-tables-restored',
 	'sortable-list-dragging',
 	'visually-hidden-skip-focused',
 	'visually-hidden-specimen-focused',
-	'unsaved-changes-dirty',
-	'live-components-disclosure',
-	'live-components-overlays',
-	'live-components-motion',
+	'form-state-dirty',
+	'javascript-disclosure',
+	'javascript-overlays',
+	'javascript-motion',
 	'suggestion-lists-rest',
 	'suggestion-lists-matched',
 	'suggestion-lists-tall',
@@ -567,8 +559,8 @@ describe('showcase journeys', () => {
 		const region = page.getByRole('region', { name: 'Clear button', exact: true }).element()
 		await page.getByRole('combobox', { name: 'Find a destination', exact: true }).fill('Rot')
 		await expect.element(page.getByRole('option', { name: 'Rotterdam', exact: true })).toBeVisible()
-		await placeShowcaseCapture(PORTFOLIO, 'clear-command-filled', CAPTURE, region)
-		placed.add('clear-command-filled')
+		await placeShowcaseCapture(PORTFOLIO, 'clear-button-filled', CAPTURE, region)
+		placed.add('clear-button-filled')
 		await clickAccessible('button', 'Clear destination')
 		expect(readValue('combobox', 'Find a destination')).toBe('')
 		expect(document.activeElement).toBe(
@@ -577,8 +569,8 @@ describe('showcase journeys', () => {
 		expect(
 			page.getByRole('listbox', { name: 'Destination suggestions', exact: true }).elements(),
 		).toHaveLength(0)
-		await placeShowcaseCapture(PORTFOLIO, 'clear-command-empty', CAPTURE, region)
-		placed.add('clear-command-empty')
+		await placeShowcaseCapture(PORTFOLIO, 'clear-button-empty', CAPTURE, region)
+		placed.add('clear-button-empty')
 		await clickContents('Log tail')
 		const log = page.getByRole('log', { name: 'Dispatch activity', exact: true })
 		await expect.element(log).toBeVisible()
@@ -623,11 +615,11 @@ describe('showcase journeys', () => {
 		expect(log.element().scrollTop).toBe(earlier)
 		await placeShowcaseCapture(
 			PORTFOLIO,
-			'follow-log-reading',
+			'log-tail-reading',
 			CAPTURE,
 			page.getByRole('region', { name: 'Log tail', exact: true }).element(),
 		)
-		placed.add('follow-log-reading')
+		placed.add('log-tail-reading')
 		await traverseAccessible('Jump to newest')
 		await pressKeys('{Enter}')
 		await waitForCondition(
@@ -640,11 +632,11 @@ describe('showcase journeys', () => {
 		)
 		await placeShowcaseCapture(
 			PORTFOLIO,
-			'follow-log-streamed',
+			'log-tail-streamed',
 			CAPTURE,
 			page.getByRole('region', { name: 'Log tail', exact: true }).element(),
 		)
-		placed.add('follow-log-streamed')
+		placed.add('log-tail-streamed')
 	}, 120_000)
 
 	it('styles2 reaches flush fields, exclusive disclosures, meters, sequences, keycaps, and pending paint', async () => {
@@ -653,8 +645,8 @@ describe('showcase journeys', () => {
 			'Flush controls',
 			'Details',
 			'Meters',
-			'Sequences',
-			'Keyboard hints',
+			'Steps and timeline',
+			'Keycaps',
 			'Button states',
 		]) {
 			await clickContents(title)
@@ -687,8 +679,8 @@ describe('showcase journeys', () => {
 				)
 				assert.include(readPage(), 'Check the seal')
 				assert.notInclude(readPage(), 'Use gate 4.')
-				await placeShowcaseCapture(PORTFOLIO, 'native-disclosures-open', CAPTURE, region)
-				placed.add('native-disclosures-open')
+				await placeShowcaseCapture(PORTFOLIO, 'details-open', CAPTURE, region)
+				placed.add('details-open')
 			}
 		}
 	}, 120_000)
@@ -974,8 +966,8 @@ describe('showcase journeys', () => {
 			{ exact: true },
 		)
 		await expect.element(page.getByText('Loading ports…', { exact: true })).toBeVisible()
-		await placeShowcaseCapture(PORTFOLIO, 'remote-loading', CAPTURE, region)
-		placed.add('remote-loading')
+		await placeShowcaseCapture(PORTFOLIO, 'remote-suggestions-loading', CAPTURE, region)
+		placed.add('remote-suggestions-loading')
 		await pressKeys('d')
 		await waitForText(
 			'outgoing query aborted',
@@ -983,8 +975,8 @@ describe('showcase journeys', () => {
 			'Canceled search for “g”.',
 			{ exact: true },
 		)
-		await placeShowcaseCapture(PORTFOLIO, 'remote-aborted', CAPTURE, region)
-		placed.add('remote-aborted')
+		await placeShowcaseCapture(PORTFOLIO, 'remote-suggestions-aborted', CAPTURE, region)
+		placed.add('remote-suggestions-aborted')
 		await waitForText(
 			'directory results arrive',
 			() => readPerception('Directory status'),
@@ -992,8 +984,8 @@ describe('showcase journeys', () => {
 			{ exact: true, budget: 5000 },
 		)
 		expect(page.getByRole('option').elements().map(readName)).toEqual(['Gdańsk', 'Gdynia'])
-		await placeShowcaseCapture(PORTFOLIO, 'remote-results', CAPTURE, region)
-		placed.add('remote-results')
+		await placeShowcaseCapture(PORTFOLIO, 'remote-suggestions-results', CAPTURE, region)
+		placed.add('remote-suggestions-results')
 		await pressKeys('{ArrowDown}{Enter}')
 		expect(readValue('combobox', 'Search the port directory')).toBe('Gdańsk')
 		await fillAccessible('Search the port directory', 'zz')
@@ -1011,8 +1003,8 @@ describe('showcase journeys', () => {
 			)
 			.toBeVisible()
 		expect(page.getByRole('option').elements()).toHaveLength(0)
-		await placeShowcaseCapture(PORTFOLIO, 'remote-empty', CAPTURE, region)
-		placed.add('remote-empty')
+		await placeShowcaseCapture(PORTFOLIO, 'remote-suggestions-empty', CAPTURE, region)
+		placed.add('remote-suggestions-empty')
 		await pressKeys('{Escape}')
 	})
 
@@ -1210,8 +1202,8 @@ describe('showcase journeys', () => {
 		await expect
 			.element(page.getByRole('button', { name: 'Close alert receipt', exact: true }))
 			.toBeVisible()
-		await placeShowcaseCapture(PORTFOLIO, 'toaster-ready', CAPTURE, region)
-		placed.add('toaster-ready')
+		await placeShowcaseCapture(PORTFOLIO, 'toast-queue-ready', CAPTURE, region)
+		placed.add('toast-queue-ready')
 		const stack = page.getByRole('group', { name: 'Receipts', exact: true })
 		await traverseAccessible('Push receipt')
 		await pressKeys('{Enter}')
@@ -1222,8 +1214,8 @@ describe('showcase journeys', () => {
 			'2 more',
 		)
 		expect(stack.getByRole('button').elements()).toHaveLength(2)
-		await placeShowcaseCapture(PORTFOLIO, 'toaster-queued', CAPTURE, region)
-		placed.add('toaster-queued')
+		await placeShowcaseCapture(PORTFOLIO, 'toast-queue-queued', CAPTURE, region)
+		placed.add('toast-queue-queued')
 		await clickAccessible('button', 'Close silent receipt')
 		await waitForText(
 			'ordinary receipt admitted',
@@ -1278,8 +1270,8 @@ describe('showcase journeys', () => {
 		expect(requireValue(resolveAccessible('button', 'Close receipt').parentElement).innerText).toBe(
 			'Dock 4 closes in ten minutes.',
 		)
-		await placeShowcaseCapture(PORTFOLIO, 'toaster-alert', CAPTURE, region)
-		placed.add('toaster-alert')
+		await placeShowcaseCapture(PORTFOLIO, 'toast-queue-alert', CAPTURE, region)
+		placed.add('toast-queue-alert')
 		await clickAccessible('button', 'Close receipt')
 		await clickAccessible('button', 'Open dialog')
 		await expect
@@ -1297,8 +1289,8 @@ describe('showcase journeys', () => {
 		expect(stack.getByRole('status').element().textContent).not.toBe(
 			'Receipt queued from the dialog.',
 		)
-		await placeViewportCapture(PORTFOLIO, 'toaster-dialog', CAPTURE)
-		placed.add('toaster-dialog')
+		await placeViewportCapture(PORTFOLIO, 'toast-queue-dialog', CAPTURE)
+		placed.add('toast-queue-dialog')
 		await clickAccessible('button', 'Close dialog')
 		await waitForCondition(
 			'the receipt dialog closes',
@@ -1313,29 +1305,29 @@ describe('showcase journeys', () => {
 		// The expiry wait, the dialog, and the queued admission outlast the 15,000 ms browser default.
 	}, 30_000)
 
-	it('adds and removes recipients in Input tags and restores them with Reset', async () => {
+	it('adds and removes recipients in Tags input and restores them with Reset', async () => {
 		await buildJourney(OWN, CAPTURE)
-		await clickContents('Input tags')
-		const region = page.getByRole('region', { name: 'Input tags', exact: true }).element()
+		await clickContents('Tags input')
+		const region = page.getByRole('region', { name: 'Tags input', exact: true }).element()
 		const field = page.getByRole('combobox', { name: 'Recipients (required)', exact: true })
 		await field.fill('Oper')
 		await expect.element(page.getByRole('listbox', { name: 'Contacts', exact: true })).toBeVisible()
-		await placeShowcaseCapture(PORTFOLIO, 'input-tags-open', CAPTURE, region)
-		placed.add('input-tags-open')
+		await placeShowcaseCapture(PORTFOLIO, 'tags-input-open', CAPTURE, region)
+		placed.add('tags-input-open')
 		await pressKeys('{ArrowDown}{Enter}')
 		await expect
 			.element(page.getByRole('button', { name: 'Remove Operations', exact: true }))
 			.toBeVisible()
 		await expect.element(page.getByRole('listbox', { name: 'Contacts', exact: true })).toBeVisible()
-		await placeShowcaseCapture(PORTFOLIO, 'input-tags-committed', CAPTURE, region)
-		placed.add('input-tags-committed')
+		await placeShowcaseCapture(PORTFOLIO, 'tags-input-committed', CAPTURE, region)
+		placed.add('tags-input-committed')
 		await field.fill('operations@harborexpress.test')
 		await pressKeys('{Enter}')
 		await expect
 			.element(page.getByText('operations@harborexpress.test is already added.', { exact: true }))
 			.toBeVisible()
-		await placeShowcaseCapture(PORTFOLIO, 'input-tags-duplicate', CAPTURE, region)
-		placed.add('input-tags-duplicate')
+		await placeShowcaseCapture(PORTFOLIO, 'tags-input-duplicate', CAPTURE, region)
+		placed.add('tags-input-duplicate')
 		await field.fill('')
 		await pressKeys('{Escape}{ArrowLeft}{Delete}')
 		expect(
@@ -1417,10 +1409,10 @@ describe('showcase journeys', () => {
 		placed.add('tree-lazy-failed')
 	})
 
-	it('refuses a third reviewer in Input tags and words the refusal', async () => {
+	it('refuses a third reviewer in Tags input and words the refusal', async () => {
 		await buildJourney(OWN, CAPTURE)
-		await clickContents('Input tags')
-		const region = page.getByRole('region', { name: 'Input tags', exact: true }).element()
+		await clickContents('Tags input')
+		const region = page.getByRole('region', { name: 'Tags input', exact: true }).element()
 		const field = page.getByRole('combobox', { name: 'Reviewers (up to 2)', exact: true })
 		for (const address of ['lead@harborexpress.test', 'audit@harborexpress.test']) {
 			await field.fill(address)
@@ -1439,8 +1431,8 @@ describe('showcase journeys', () => {
 			page.getByRole('button', { name: /^Remove (lead|audit|third)@/u }).elements(),
 		).toHaveLength(2)
 		await parkPointer()
-		await placeShowcaseCapture(PORTFOLIO, 'input-tags-maximum', CAPTURE, region)
-		placed.add('input-tags-maximum')
+		await placeShowcaseCapture(PORTFOLIO, 'tags-input-maximum', CAPTURE, region)
+		placed.add('tags-input-maximum')
 		await field.fill('')
 		await pressKeys('{Escape}')
 	})
@@ -1506,8 +1498,8 @@ describe('showcase journeys', () => {
 		)
 		await clickAccessible('button', 'Clear lookup')
 		expect(readValue('searchbox', 'Consignment lookup')).toBe('')
-		await placeShowcaseCapture(PORTFOLIO, 'clear-command-combobox', CAPTURE, region)
-		placed.add('clear-command-combobox')
+		await placeShowcaseCapture(PORTFOLIO, 'clear-button-combobox', CAPTURE, region)
+		placed.add('clear-button-combobox')
 		await clickAccessible('button', 'Clear locked reference')
 		expect(readValue('textbox', 'Locked reference')).toBe('LF-2041')
 		await clickAccessible('button', 'Clear closed reference')
@@ -1515,8 +1507,8 @@ describe('showcase journeys', () => {
 			'LF-2042',
 		)
 		await parkPointer()
-		await placeShowcaseCapture(PORTFOLIO, 'clear-command-guard', CAPTURE, region)
-		placed.add('clear-command-guard')
+		await placeShowcaseCapture(PORTFOLIO, 'clear-button-guard', CAPTURE, region)
+		placed.add('clear-button-guard')
 	})
 
 	it('accepts an accented port through Autocomplete and runs a filtered palette action', async () => {
@@ -4354,7 +4346,7 @@ describe('showcase journeys', () => {
 			history.replaceState(null, '', `#${id}`)
 			await buildShowcase()
 			const owner =
-				id === 'overview-title' ? 'overview' : id === 'example-modal' ? 'live-components' : 'board'
+				id === 'overview-title' ? 'overview' : id === 'example-modal' ? 'javascript' : 'board'
 			const name =
 				id === 'overview-title'
 					? 'Bootstrap. Put to work.'
@@ -4405,10 +4397,10 @@ describe('showcase journeys', () => {
 			)
 			// Each descendant arrival frames what its entry names, so no capture repeats another state's
 			// frame: the Overview region where `arrival` takes the whole page, and the Overlays figure
-			// that holds the closed modal's opener where `live-components` takes the whole section.
+			// that holds the closed modal's opener where `javascript` takes the whole section.
 			const frame =
-				owner === 'live-components'
-					? requireValue(document.getElementById('live-components-overlays'))
+				owner === 'javascript'
+					? requireValue(document.getElementById('javascript-overlays'))
 					: owner === 'overview'
 						? page.getByRole('region', { name, exact: true }).element()
 						: undefined
@@ -4423,7 +4415,7 @@ describe('showcase journeys', () => {
 							(frame?.getBoundingClientRect().height ?? Number.POSITIVE_INFINITY) <
 								document.documentElement.scrollHeight,
 						]
-					: owner === 'live-components'
+					: owner === 'javascript'
 						? [
 								frame?.contains(
 									requireValue(document.querySelector('[data-bs-target="#example-modal"]')),
@@ -4673,8 +4665,8 @@ describe('showcase journeys', () => {
 			.getByRole('alertdialog', { name: 'Remove the sample draft?', exact: true })
 			.element()
 		expect(readRole(confirmation)).toBe('alertdialog')
-		await placeViewportCapture(PORTFOLIO, 'overlay-focus-confirmation', CAPTURE)
-		placed.add('overlay-focus-confirmation')
+		await placeViewportCapture(PORTFOLIO, 'focus-management-confirmation', CAPTURE)
+		placed.add('focus-management-confirmation')
 		await pressKeys('{Escape}')
 		await waitForCondition(
 			'fallback receives focus',
@@ -4704,11 +4696,11 @@ describe('showcase journeys', () => {
 		await traverseAccessible('Draft storage help')
 		await placeShowcaseCapture(
 			PORTFOLIO,
-			'overlay-focus-hint',
+			'focus-management-hint',
 			CAPTURE,
 			page.getByRole('region', { name: 'Focus management', exact: true }).element(),
 		)
-		placed.add('overlay-focus-hint')
+		placed.add('focus-management-hint')
 		await pressKeys('{Escape}')
 		await waitForCondition(
 			'Escape dismisses the persistent hint',
@@ -4838,11 +4830,11 @@ describe('showcase journeys', () => {
 		await waitForAnimations(document.body, COMPONENT_WAIT)
 		await placeShowcaseCapture(
 			PORTFOLIO,
-			'overlay-focus-menus',
+			'focus-management-menus',
 			CAPTURE,
-			requireValue(document.getElementById('overlay-focus-menus')),
+			requireValue(document.getElementById('focus-management-menus')),
 		)
-		placed.add('overlay-focus-menus')
+		placed.add('focus-management-menus')
 		await hoverAccessible('button', 'Draft storage details')
 		await waitForState('button', 'Draft storage details', 'described')
 		await page.getByRole('tooltip', { name: /Removing a draft deletes its saved copy/u }).hover()
@@ -4856,11 +4848,11 @@ describe('showcase journeys', () => {
 		).toHaveLength(1)
 		await placeShowcaseCapture(
 			PORTFOLIO,
-			'overlay-focus-popover',
+			'focus-management-popover',
 			CAPTURE,
 			page.getByRole('region', { name: 'Focus management', exact: true }).element(),
 		)
-		placed.add('overlay-focus-popover')
+		placed.add('focus-management-popover')
 		await pressKeys('{Escape}')
 		await waitForCondition(
 			'Escape dismisses the persistent popover',
@@ -4871,21 +4863,22 @@ describe('showcase journeys', () => {
 		await waitForCondition(
 			'the trapping dialog takes focus',
 			() =>
-				document.getElementById('overlay-focus-trap-dialog')?.contains(document.activeElement) ===
-				true,
+				document
+					.getElementById('focus-management-trap-dialog')
+					?.contains(document.activeElement) === true,
 			COMPONENT_WAIT,
 		)
 		await pressKeys('{Tab}{Tab}{Tab}{Tab}{Tab}')
 		expect(
-			document.getElementById('overlay-focus-trap-dialog')?.contains(document.activeElement),
+			document.getElementById('focus-management-trap-dialog')?.contains(document.activeElement),
 		).toBe(true)
 		await waitForAnimations(document.body, COMPONENT_WAIT)
-		await placeViewportCapture(PORTFOLIO, 'overlay-focus-trap', CAPTURE)
-		placed.add('overlay-focus-trap')
+		await placeViewportCapture(PORTFOLIO, 'focus-management-trap', CAPTURE)
+		placed.add('focus-management-trap')
 		await pressKeys('{Escape}')
 		await waitForCondition(
 			'Escape closes the trapping dialog',
-			() => document.querySelector('#overlay-focus-trap-dialog.show') === null,
+			() => document.querySelector('#focus-management-trap-dialog.show') === null,
 			COMPONENT_WAIT,
 		)
 
@@ -5168,7 +5161,7 @@ describe('showcase journeys', () => {
 	it('reorders the dispatch table on the first tap of each sortable header, marks the sorted header, and restores its order', async () => {
 		await page.viewport(OWN.width, OWN.height)
 		await requireValue(
-			import.meta.glob('../../../app/browser/main.ts', { query: '?column-sort' })[
+			import.meta.glob('../../../app/browser/main.ts', { query: '?data-tables' })[
 				'../../../app/browser/main.ts'
 			],
 		)()
@@ -5218,8 +5211,8 @@ describe('showcase journeys', () => {
 				expect(mark.vertex).toBe('up')
 				expect(mark.widths.filter((width) => width !== '0px')).toHaveLength(2)
 				if (order === 0) {
-					await placeShowcaseCapture(PORTFOLIO, 'column-sort-ascending', CAPTURE, section)
-					placed.add('column-sort-ascending')
+					await placeShowcaseCapture(PORTFOLIO, 'data-tables-ascending', CAPTURE, section)
+					placed.add('data-tables-ascending')
 				}
 				await clickAccessibleWithin('Data tables', 'button', name)
 				await waitForText(
@@ -5237,8 +5230,8 @@ describe('showcase journeys', () => {
 				expect(sorted.getAttribute('aria-sort')).toBe('descending')
 				expect(readSortMark(button).vertex).toBe('down')
 				if (order === 0) {
-					await placeShowcaseCapture(PORTFOLIO, 'column-sort-descending', CAPTURE, section)
-					placed.add('column-sort-descending')
+					await placeShowcaseCapture(PORTFOLIO, 'data-tables-descending', CAPTURE, section)
+					placed.add('data-tables-descending')
 				}
 				await clickAccessibleWithin('Data tables', 'button', name)
 				await waitForText(
@@ -5255,8 +5248,8 @@ describe('showcase journeys', () => {
 				expect(readSortMark(button).content).toBe('""')
 				expect(readSortMark(button).vertex).toBeUndefined()
 				if (order === 0) {
-					await placeShowcaseCapture(PORTFOLIO, 'column-sort-restored', CAPTURE, section)
-					placed.add('column-sort-restored')
+					await placeShowcaseCapture(PORTFOLIO, 'data-tables-restored', CAPTURE, section)
+					placed.add('data-tables-restored')
 				}
 			}
 		} finally {
@@ -5372,11 +5365,11 @@ describe('showcase journeys', () => {
 			)
 			await placeShowcaseCapture(
 				PORTFOLIO,
-				'unsaved-changes-dirty',
+				'form-state-dirty',
 				CAPTURE,
 				page.getByRole('region', { name: 'Form state', exact: true }).element(),
 			)
-			placed.add('unsaved-changes-dirty')
+			placed.add('form-state-dirty')
 			// Reset drops the edit, so its first press arms it and the save status names the loss.
 			await clickAccessible('button', 'Reset dispatch preferences')
 			expect(readPerception('Save status')).toBe(
@@ -5423,8 +5416,8 @@ describe('showcase journeys', () => {
 		expect(field.classList.contains('is-invalid')).toBe(true)
 		expect(readPerception('Form renders')).toMatch(/^Rendered \d+ times?$/u)
 		await parkPointer()
-		await placeShowcaseCapture(PORTFOLIO, 'unsaved-changes-invalid', CAPTURE, region)
-		placed.add('unsaved-changes-invalid')
+		await placeShowcaseCapture(PORTFOLIO, 'form-state-invalid', CAPTURE, region)
+		placed.add('form-state-invalid')
 		await fillAccessible('Contact email (required)', 'desk@harborexpress.test')
 		await pressKeys('{Tab}')
 		await waitForCondition(
@@ -5486,8 +5479,8 @@ describe('showcase journeys', () => {
 		)
 		expect(readPerception('Consignment selection')).toBe('1 consignment selected')
 		await parkPointer()
-		await placeShowcaseCapture(PORTFOLIO, 'column-sort-selected', CAPTURE, region)
-		placed.add('column-sort-selected')
+		await placeShowcaseCapture(PORTFOLIO, 'data-tables-selected', CAPTURE, region)
+		placed.add('data-tables-selected')
 		await fillAccessible('Find a consignment', '')
 	})
 
@@ -6073,7 +6066,7 @@ describe('showcase journeys', () => {
 		}
 	})
 
-	it('opens each Live components card in turn: the details, the popover, and the next slide', async () => {
+	it('opens each JavaScript card in turn: the details, the popover, and the next slide', async () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('JavaScript')
 		const examples = page.getByRole('region', { name: 'JavaScript', exact: true })
@@ -6085,11 +6078,11 @@ describe('showcase journeys', () => {
 		)
 		await placeShowcaseCapture(
 			PORTFOLIO,
-			'live-components-disclosure',
+			'javascript-disclosure',
 			CAPTURE,
 			page.getByRole('figure', { name: 'Disclosure', exact: true }).element(),
 		)
-		placed.add('live-components-disclosure')
+		placed.add('javascript-disclosure')
 		await clickAccessibleWithin('JavaScript', 'button', 'Expand details')
 		await waitForState('button', 'Expand details', 'collapsed')
 		await clickAccessibleWithin('JavaScript', 'button', 'More context')
@@ -6101,11 +6094,11 @@ describe('showcase journeys', () => {
 		).toBe(true)
 		await placeShowcaseCapture(
 			PORTFOLIO,
-			'live-components-overlays',
+			'javascript-overlays',
 			CAPTURE,
 			page.getByRole('region', { name: 'JavaScript', exact: true }).element(),
 		)
-		placed.add('live-components-overlays')
+		placed.add('javascript-overlays')
 		await clickAccessibleWithin('JavaScript', 'button', 'More context')
 		await waitForState('button', 'More context', 'described', { absent: true })
 		await clickAccessibleWithin('JavaScript', 'button', 'Next slide')
@@ -6120,11 +6113,11 @@ describe('showcase journeys', () => {
 		await waitForAnimations(examples.element())
 		await placeShowcaseCapture(
 			PORTFOLIO,
-			'live-components-motion',
+			'javascript-motion',
 			CAPTURE,
 			page.getByRole('figure', { name: 'Motion', exact: true }).element(),
 		)
-		placed.add('live-components-motion')
+		placed.add('javascript-motion')
 		await clickAccessibleWithin('JavaScript', 'button', 'Previous slide')
 		proven.add('Journey')
 	}, 60_000)
@@ -8369,7 +8362,7 @@ describe('showcase refusals', () => {
 						)
 						for (const control of controls) {
 							await page.elementLocator(control).click()
-							if (control.closest('#engine-states') !== null)
+							if (control.closest('#state-classes') !== null)
 								pressed.add(control.textContent.trim())
 							await waitForPaint()
 							expect(readFrozenShowcase(frozen)).toEqual(before)
