@@ -99,18 +99,19 @@ Each chunk names its exit and its evidence. Reach green on a chunk before the ne
 
 ### S3: Scoped captures, journey and capture commands
 
-`.orkestrel/veneer/designs/captures.md` § Selection holds the selector grammar, the tags, and the refusals, and § Integrity holds the manifest; this chunk restates none. Re-read the design against the tree and amend it where the commands, owner tags, narrow-first order, stop at the first non-zero exit, or the `placement` refusal differ from this exit. V8 governs over any timing threshold the design names.
+`.orkestrel/veneer/designs/captures.md` § Selection holds the selector grammar, the tags, the selection request, the parking refusal, and the refusals; § Suite structure holds the declarations and the closing proof; § Units holds this chunk's owned files, acceptance, and implementation order; and § Integrity holds the manifest. This chunk restates none. V8 governs over any timing threshold the design names.
 
 **Exit.**
 
 - `node tmp/units/journey.ts <selector>` runs behavior with capture off. `node tmp/units/capture.ts <selector>` runs the same population filtered to cases with `meta.states` and places frames with `CAPTURE=1`. Both commands read the grammar, the owner tags, the `--variant` flag, and the refusals of § Selection, and accept `all` only where a chunk names it: S14, S16, and the gates (V1).
 - Selectors resolve from S2's accepted registry, for example `reference:content:data-tables`, `reference:search-selection:remote-suggestions`, `reference:components:steps-timeline`, `reference:helpers:stacks`, and `reference:utilities:colors`. A selector for `avatars`, `sticky-offset`, or `resize` resolves when its section lands, and an obsolete owner path refuses.
 - Every refusal of § Selection fails with a failing control, red, then green. `capture --state <name>` refuses with its missing capability named until S5 supplies state resolution, and staleness reporting arrives with S5.
-- Every case in every scope carries its registry-derived owner tags, and each case and state has one canonical owner. Keep the shell Go to palette separate from `reference:search-selection:command-palette`. `journey` filters on the ownership tags, and an always-on derivation proof catches drift.
-- One Vitest process runs at a time (W5): `light-390` alone with `--bail=1` first, then `dark-390`, `light-1280`, and `dark-1280` in one process after green (V1, V2).
-- `pages:mail` is the parking control. While a case that also places another page's state remains, `pages:mail` refuses and names the cases that place another page's state; a Mail-only case selected by its exact title runs alone. S4 owns the exact population.
-- Measure one full variant's per-case boot cost, and bring it to the user before any split by group (V8).
-- The `journey` and `capture` commands arrive here as `node tmp/units/journey.ts` and `node tmp/units/capture.ts`, and the `journey` and `capture` package scripts arrive with S7. Until this chunk lands, run one journey case through its Vitest project with `-t` (V1).
+- Every owner-bearing case carries its registry-derived owner tags, harness cases carry no owner, and each case and state has one canonical owner; `UNSPLIT_CASES` names each mixed case's canonical owner and exact foreign states until S4. Keep the shell Go to palette separate from `reference:search-selection:command-palette`. `journey` filters on the ownership tags, and an always-on derivation proof compares the wrapper's `OWNERS` with the destinations of `GROUPS` and `SHELL_PARTS` both ways.
+- One Vitest process runs at a time (W5): `light-390` alone with `--bail=1` first, then `dark-390`, `light-1280`, and `dark-1280` in one process after a passed or inapplicable narrow stage (V1, V2). An invocation with no applicable work in any requested project refuses.
+- `pages:mail` is the parking control. While `UNSPLIT_CASES` holds a case that places a Mail state, `journey pages:mail` and `capture pages:mail` refuse before the first behavioral body and name each such case; every reference selector refuses while J3 holds its row. `--case <full name>` with a Mail-only case runs it alone. S4 owns the exact population.
+- Measure one full variant's per-case boot cost through the temporary boot case, and bring it to the user before any split by group (V8).
+- The `journey` and `capture` commands arrive here as `node tmp/units/journey.ts` and `node tmp/units/capture.ts` over `tmp/units/runner.ts`, proven by `tmp/probes/journey.test.ts`; the closing commit records each runner file's sha256, and the package scripts arrive with S7. V1 names the one-case form.
+- Move `guides/veneer.md` § Capture portfolio and § Journey families and `skills/enterprise-veneer/references/workbench.md` § Run the variants and the portfolio with the behavior, with no S5 or S7 language.
 - Close the UNENFORCED `meta.states` declaration of the `state` rule and the UNENFORCED `placement` rule.
 
 **Evidence.** The acceptance steps of `.orkestrel/veneer/designs/captures.md` § S3: journey and capture commands; each refusal control red, then green; the `pages:mail` selection; tag derivation; the selection and order proofs; and the measurements in the closing commit.
@@ -121,7 +122,7 @@ Each chunk names its exit and its evidence. Reach green on a chunk before the ne
 
 - J3 runs one case per canonical section, and the One Half sweep splits without weakening the full census or the family proof.
 - Preserve S2's explicit `PACKED` population.
-- Split the cases that `.orkestrel/veneer/designs/captures.md` § Suite structure lists, which are the descendant arrival, RF1, mobile actions, shell geometry, `styles2`, and clear-button and log-tail cases, with a named successor for every original assertion.
+- Split the cases that `.orkestrel/veneer/designs/captures.md` § Suite structure lists, which are the descendant arrival, RF1, mobile actions, shell geometry, `styles2`, and clear-button and log-tail cases, and every further `UNSPLIT_CASES` row, J1 and the Board, Settings, and Records workflow included, with a named successor for every original assertion; then empty and remove `UNSPLIT_CASES`.
 - Keep the Files example's `files-*` states separate from the File drop reference's `file-drop-*` states.
 - A single section and a single page run alone, so `pages:mail` runs exactly its population with the other scopes untouched.
 - A full run proves the original population, and each case's state declarations agree with its placements.
@@ -136,7 +137,8 @@ Each chunk names its exit and its evidence. Reach green on a chunk before the ne
 - Scope directories, per-variant records, the post-run manifest with canonical owner, state, and variant tuples, accepted registry inputs, source digests, and the stale classification land.
 - A partial run validates exactly its selected union and claims no full acceptance. The missing, duplicate, orphaned, unstamped, own-source-stale, and shared-source-stale controls fail.
 - Classify an obsolete owner path as stale or orphaned, never as equivalent evidence. A renamed file is not a fresh capture, and a shared product change stales every frame (V3).
-- `capture --state <name>` resolves through the manifest, and the staleness report covers the selection.
+- `capture --state <name>` resolves through the manifest, carried in S3's selection request, and the staleness report covers the selection.
+- The Vue journey writes beneath `tmp/captures/vue/` under its own integrity check in `tmp/units/stale.ts` and the preflight's state census, and a flat `vue-home` frame under `tmp/captures/states` reads `orphan`.
 - `tmp/units/preflight.ts` and `tmp/units/contact-sheets.ts` read the scope directories, and the preflight derives its declared-state and family lists from the registry with a scope selector, so a reference-only run can pass.
 - The manifest-size reading after one full capture moves to S16; S5 runs no all-scope capture.
 - Close the UNENFORCED parts of these rules: the capture-row proof of the `state` rule, with its guide row in § Capture portfolio; the scope and capture identity of the `destinations` rule; and the `integrity` rule.
@@ -173,7 +175,7 @@ The owned files are in `.orkestrel/veneer/designs/captures.md` § S7: scaffold, 
 - The dedicated capture command runs the same journeys with `CAPTURE` unchanged at `'1'`.
 - The `captures.md` amendment admits an assembled portfolio only when every judged frame is current (V4). Until it lands, judge one whole-matrix run, and use scoped frames for iteration and preflight only.
 - The root `appJourney` takes an `override`, and the journey wrapper adopts it (gap 39c).
-- Scaffold releases and Veneer re-pins (W10). Veneer's `journey` and `capture` package scripts run the installed built twins, and the local runners retire.
+- Scaffold releases and Veneer re-pins (W10). Veneer's `journey` and `capture` package scripts run the installed built twins, and the local runners retire with their `tmp/probes/journey.test.ts` proof.
 - Keep no open-decision gate on this chunk.
 
 **Evidence.** The scaffold release, the adopted pin, and Veneer's journey and capture runs on the twins.

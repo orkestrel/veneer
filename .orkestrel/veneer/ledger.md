@@ -198,6 +198,11 @@ Add one row per dispatch, in date order. Date is the date the dispatch ran or th
 | 2026-10-23 | S2 `orkestrel-falsify` round: ten claims; FAIL 7, 8, 10 with outside findings O1 (`text-reset`) and O2 (the Tagger event pin) | reviewer; checker | Claude Opus 5.5 (high) through the `delegate_task` tool; six Claude Haiku 5.5 checkers with Claude Sonnet 5.5 skeptics in the Orchestrator's Workflow `wf_350e4e06-475` | `39fda8e` |
 | 2026-10-23 | S2 fix unit F1 (six findings, three closed by mutation probes) and the reviewer's re-audit of the repaired claims: PASS | astra; reviewer | GPT-6 Astra (high) in the writer's lane; Claude Opus 5.5 (high) in the reviewer's lane | `39fda8e` |
 | 2026-10-23 | S2 gate, scoped by the user's choice: `format:check`, `lint:check`, `check`, `build`, every non-journey project, and the whole journey file at `light-1280` (121 cases); GREEN, tree unchanged | verifier | GPT-6 Luna (medium), through the `delegate_task` tool | `39fda8e` |
+| 2026-10-23 | S3 absorb: the captures design read against the tree; 47 drift rows, skeptics on each, and a completeness critic | readers; reconciler; skeptics; critic | Claude Haiku 5.5 and Sonnet 5.5 nodes in the Orchestrator's Workflow `wf_06bd6a90-9f1` (before the user's Codex-first ruling) | `.orkestrel/veneer/designs/captures.md` |
+| 2026-10-23 | S3 tag probe: eight Vitest facts executed in browser mode | astra | GPT-6 Astra (high), through the `delegate_task` tool | `.orkestrel/veneer/designs/captures.md` |
+| 2026-10-23 | S3 design round on the fourteen open shapes | planner; analyst | Claude Opus 5.5 (high) `planner` and GPT-6 Astra (high) `analyst`, blind, through the `delegate_task` tool | `.orkestrel/veneer/designs/captures.md` |
+| 2026-10-23 | S3 design amendment and its fix round from an adversarial verifier (21 findings held) | opus; checkers; skeptics | Claude Opus 5.5 (high) writer through the `delegate_task` tool; Claude Sonnet 5.5 checkers and Haiku 5.5 skeptics in Workflow `wf_1bd953ae-0a5` (before the user's Codex-first ruling) | `.orkestrel/veneer/designs/captures.md` |
+| 2026-10-23 | S3 U1 probe: the file-level `beforeAll`, singleton `it.each`, and the guide lexer | builder | GPT-6.1 Sol (high), through the `delegate_task` tool | `.orkestrel/veneer/designs/captures.md` |
 
 ## Benches
 
@@ -221,5 +226,6 @@ Record every bench-dark reading and engine substitution here, with the fallback 
 | 2026-10-21 | Codex | Not dark; the user excluded it for the closing sweep alone and asked for Claude and Cursor models only | One-off; W3 and W4 stand for S2 onward |
 | 2026-10-22 | Codex and Cursor | Not dark; the user excluded both for the engine foundation session and asked for Claude models only | Opus holds the objective lane; `distiller` on Haiku holds absorption; W3 and W4 stand for later sessions |
 | 2026-10-22 | Codex | Live; the user reported the usage reset mid-session | W3 and W4 resume: Sol builds, Astra holds the `astra` and `analyst` lanes, Luna verifies, and Opus reviews Astra-written work, every lane through the `delegate_task` tool |
+| 2026-10-23 | Codex and Claude | Both live; the user asked for Codex models as much as possible and Claude models only when needed | Every lane runs on Codex, reviews of Astra-written work by a different Astra or Sol agent in a clean context; a Claude lane needs a recorded reason (W4) |
 
 W3 and W4 in `.orkestrel/veneer/tenets.md` own the routing that stands.
