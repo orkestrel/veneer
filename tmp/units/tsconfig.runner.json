@@ -1,0 +1,11 @@
+{
+	"extends": "../../tsconfig.json",
+	"include": [
+		"journey.ts",
+		"capture.ts",
+		"runner.ts",
+		"../probes/journey.test.ts",
+		"../probes/journey/**/*.ts"
+	],
+	"exclude": []
+}
