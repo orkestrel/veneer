@@ -170,13 +170,14 @@ Selectors resolve from S2's accepted registry, for example `reference:content:da
 
 **Variants.** The `--variant <name>` flag repeats. The runner translates each name to `--project journey:<variant>` and passes the projects of one stage to one Vitest process. The wrapper declares the `light-390`, `dark-390`, `light-1280`, and `dark-1280` variants.
 
-**Selection request.** Before each stage, the runner writes one request file under `tmp/units/` holding its `pid`, the command, the selector, the `case`, the stage's variants, and the exact child arguments.
+**Selection request.** Before each stage, the runner writes its request file `tmp/units/journey-selection-<pid>.json`, named by its own `pid`, holding that `pid`, the command, the selector, the `case`, the stage's variants, and the exact child arguments. It writes the whole JSON to a sibling temporary file and renames it into place, so no reader sees a partial request.
 
-- A request whose `pid` is not `process.ppid` provides nothing: the wrapper ignores a file a stopped runner left, so a plain `test:journey` run, `test:config`, or a bare Vitest run is unaffected.
-- A request whose `pid` equals `process.ppid` but whose recorded arguments differ from the process's own makes the wrapper throw, so the stage refuses.
+- The wrapper reads only the file named by `process.ppid`. Any other file, whole or truncated, provides nothing, and so does a missing one: a file a stopped runner left never reaches a plain `test:journey` run, `test:config`, or a bare Vitest run.
+- A file under the parent's name that does not parse, or whose `pid` differs from its name, makes the wrapper throw and name the file.
+- A request whose recorded arguments differ from the process's own makes the wrapper throw, so the stage refuses.
 - Otherwise the wrapper provides the request as `selection`.
 - The wrapper reads no environment variable for selection.
-- The runner removes its request in a `finally` block.
+- Before it writes, the runner deletes every request file whose `pid` names no running process. It removes its own request in a `finally` block and never removes another runner's.
 - S5 adds the requested state to the same request.
 
 **Parking refusal.** The journey file's top-level `beforeAll(({}, file) => …)` hook traverses every collected declaration through `collectCaptureCases`, filtered tasks included, with `meta` intact, and a throw there stops every selected body (U1, Vitest 4.1.12). Before the first behavioral body, it refuses when a contributor of a state inside the selector has an owner outside it, and names the case, its owner, and its foreign states.
@@ -421,7 +422,7 @@ Rules for both commands:
 
 - `tmp/units/tsconfig.runner.json` type-checks the three runner files and their proof.
 - `tmp/probes/journey.test.ts`, collected by the `probe` project, drives both entries as child processes against a scratch fixture wrapper passed through `--config`. It proves every refusal the runner makes before a spawn (bare, unknown and obsolete names, an unknown variant, `--state` before S5) and the environment fold.
-- Beside those cases, the same probe loads the real `configs/app/vite.journey.config.ts` through `loadConfigFromFile` with a written request and proves the parent-`pid` gate, the argument match, the throw on a mismatch, and the `--mode vue` refusal, each with a red-then-green control.
+- Beside those cases, the same probe loads the real `configs/app/vite.journey.config.ts` through `loadConfigFromFile` with a written request and proves the parent-`pid` gate, the argument match, the throw on a mismatch, the `--mode vue` refusal, a truncated or whole file under another `pid` providing nothing, and a truncated file under the parent's name throwing, each with a red-then-green control. The runner cases prove that a request file under another live `pid` survives a stage and that one under a dead `pid` is pruned.
 - The controls that need a browser (empty workload, a `--case` naming a case that runs only in a rest variant exiting 0 with the narrow stage printed inapplicable, `--variant` naming one project that holds none of the selection exiting 1, parking refusal, stage order, stop at the first non-zero exit, and an inherited `CAPTURE=1` writing nothing) are recorded acceptance commands (§ Units, S3).
 - The S3 closing commit records each runner file's sha256 and the probe's result line, and W14 keeps the files until S7.
 - Spawn `process.execPath` with `node_modules/vitest/vitest.mjs` through asynchronous `spawn`, with an argument array and no shell.
@@ -585,7 +586,7 @@ Evidence: the acceptance list, the original-to-successor claim map, and this des
 - The per-destination One Half durations.
 - Per-case boot cost multiplied by the registered section-case population.
 
-Keep J3 per section. Bring the measured boot cost to the user before any split by group, and set no automatic fallback at 3 s (V8).
+Keep J3 per section, by the user's ruling of 2026-10-24 on the measured boot cost (§ Rulings), and set no automatic fallback at 3 s (V8).
 
 ### S5: integrity
 
@@ -656,7 +657,7 @@ Follow scaffold `.claude/rules/documentation.md` § Workflow skills: read flags 
 
 **Then in Veneer.** Add the `journey` and `capture` scripts to `package.json`, and retire the superseded interim journey, capture, and stale implementations, their shared runner, `tmp/units/tsconfig.runner.json`, and `tmp/probes/journey.test.ts`. Keep `test:journey` as the whole-suite gate.
 
-**Failing-first proofs.** The policy sweep refuses a script with no mirrored proof (scaffold `.claude/rules/tests.md` § Test contract), and each script proof drives the script as a child process against a scratch fixture. Cover both commands, selection and refusals, environment isolation, stage order, no widening, state projection, and stamping on a successful stage only.
+**Failing-first proofs.** The policy sweep refuses a script with no mirrored proof (scaffold `.claude/rules/tests.md` § Test contract), and each script proof drives the script as a child process against a scratch fixture. Cover both commands, selection and refusals, environment isolation, stage order, no widening, state projection, and stamping on a successful stage only. Prove the end of the child's tree on a console interrupt delivered from outside the runner on win32 and on a process-group signal on POSIX.
 
 **Acceptance.**
 
@@ -692,6 +693,12 @@ Replacement text for the § Hygiene bullet:
 | One variant without capture | about 1300 s | the comment in `tmp/units/recapture.ts` |
 | The old J3 sweep | 342.35 s for 81 sections at 390 px; the case cap is 420 s with capture and 240 s without | the comment that precedes the `J3 browses every section through the contents` case, and its timeout |
 | Census and reachability cases | caps of 300 s (census) and 120 s (each reachability case); no measured duration | the case timeouts in `tests/app/browser/integration.test.ts` |
+| One variant without capture, S3 | 2,472.11 s wall for 250 cases, uncontended; 247 owner-bearing cases take 2,464.59 s: Reference 162 cases in 1,401.95 s, Examples 32 in 385.71 s, Pages 30 in 259.22 s, Shell 23 in 417.72 s; the 176 capture-free cases take 1,637.56 s and the 6 statechart cases 79.91 s | the full `journey:light-390` capture-off run of 2026-10-24 (S3 U5) |
+| Boot cost per case (V8) | 1,403.0 ms for mount plus hooks with teardown, about 14% of the 9,978 ms mean owner-bearing case | the same run |
+| Closing case | 2,567.7 ms, infrastructure that no part carries | the same run |
+| The 14 `UNSPLIT_CASES` rows | 286.03 s together; J3 alone 153.34 s | the same run |
+| Capture overhead per state | the Mail case takes 25,203.7 ms off and 32,074.2 ms on: 1,374.1 ms per placed state over five states | the one-case `pages:mail --case` stages of 2026-10-24 (S3 U5) |
+| Stage wall clocks, one Mail case | `journey`: narrow 30.61 s, rest 39.53 s, 73.58 s overall; `capture`: narrow 37.46 s, rest 44.58 s, 85.45 s overall | the same stages |
 
 The four-variant reading does not measure the narrow-then-rest order.
 
@@ -708,6 +715,8 @@ S4, S5, and S7 take the readings their own Must report lists name.
 
 - The probe under `tmp/probes/s3-tags/` proved, on Vitest 4.1.12, project-local tags under `strictTags`, `&&` intersections, metadata across the browser boundary, one options object per `it.each`, and loop registration. U1 proved the file-level `beforeAll` traversal and throw that the parking refusal uses (§ Selection), the singleton `it.each` form, and the guide lexer's reading of it. When the production wrapper's project-local definitions fail, move them to the wrapper's root `test`.
 - The selection request relies on the Vitest main process being the runner's direct child (`process.ppid`). A runner that spawns Vitest through a shim loses its request and runs no parking check; the runner proof asserts the direct spawn.
+- A runner killed before its `finally` block leaves its request file. When a live process reuses that `pid` and starts a journey Vitest run as its direct child before the next runner prunes the file, the wrapper throws on the argument mismatch and names the file to delete; it never applies a foreign selection.
+- S3's probe ends the child's tree through the runner's own interrupt handler, emitted in process. A console interrupt delivered from outside on win32 and the process-group kill on POSIX stay unmeasured until S7's script proofs cover them (S3 audit, claim 5).
 - `OWNERS` is a hand-kept mirror. A registry change without its `OWNERS` line fails collection under `strictTags`, and the derivation proof names the path; a section chunk adds both together.
 - `UNSPLIT_CASES` can become a blanket permission. Exact state and owner equality and the unused-row refusal bound it, and S4 empties it.
 - An `eligible` predicate that drifts from its `skipIf` erases required work. Read both from one predicate.
@@ -730,3 +739,4 @@ S4, S5, and S7 take the readings their own Must report lists name.
 - **2026-10-19.** Use separate `journey` and `capture` commands over one runner, explicit selectors, owner tags on every case, and no widening. S7 keeps no open-decision gate.
 - **2026-10-19.** Add `avatars`, and keep Steps and timeline together in one section. Every section receives its own review, as a sitting or a checkpoint, and neither review weight skips V4. S2's accepted registry names that section `steps-timeline`, and the 2026-10-20 reorganization supersedes the 14-group registry the ruling retained.
 - **2026-10-23.** The 2026-10-19 "owner tags on every case" covers every owner-bearing case. The harness cases (the closing case, the disabled-output control, and the boot case while it exists) are infrastructure, exempt from ownership, work counts, and completion, and the always-on proof keeps the ownerless set equal to exactly those cases.
+- **2026-10-24.** The boot cost is 1,403.0 ms per case, about 14% of the mean owner-bearing case (§ Measurements). J3 stays one case per section, and no section run falls back to its group (V8).

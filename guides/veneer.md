@@ -7080,7 +7080,9 @@ look. Each variant therefore reads both looks in its own color mode.
 
 The browser journeys group their cases into families, and each passing case adds its family to
 a proven set. The `places every registered state and writes the variant artifact` case, the
-portfolio case, requires that set to equal the declared families, as the following table states;
+portfolio case, requires that set to equal the declared families when every eligible owner-bearing
+case collected in the project has passed. In a scoped run, the proven set must be a subset of the
+declared families. Harness cases are exempt from completeness. The following table names the families;
 see the [browser journeys](../tests/app/browser/integration.test.ts):
 
 | Family     | Cases                                                                                                                                                         | What the family proves                                                                                                 | Declared when                                  |
@@ -7090,7 +7092,7 @@ see the [browser journeys](../tests/app/browser/integration.test.ts):
 | Refusal    | `refuses disabled and aria-disabled controls and the fieldset-disabled form` and `leaves every frozen-state specimen where it was drawn when the engine runs` | Disabled controls, frozen specimens, and each page's refused input                                                     | Always                                         |
 | Matrix     | The matrix case, the One Half case, and one case per page                                                                                                     | The variant resolves its color mode, values, census, and contrast under Bootstrap's look and under One Half            | The journey config declares 2 or more variants |
 | Statechart | `drives the $family header table through the header buttons` and `drives the $family table through its controls with motion=$motion`                          | Every row of a transition table passes through the interface                                                           | Always                                         |
-| Capture    | `places every registered state and writes the variant artifact`                                                                                               | Every capture state writes its file                                                                                    | The `CAPTURE` environment variable is `1`      |
+| Capture    | `places every registered state and writes the variant artifact`                                                                                               | Every capture state declared by the cases that ran writes its file                                                     | The `CAPTURE` environment variable is `1`      |
 
 In a statechart case title, Vitest replaces the `$family` placeholder with each table's family name, so the
 `modal` table's case is `drives the modal table through its controls with motion=false`. Because each project reads
@@ -7163,7 +7165,10 @@ the declared color-mode and viewport variants. The
 case activates the chooser with forward Tab and Enter, removes and reselects the same file,
 enforces the held-list veto, resets, and proves final teardown. The
 `Files keeps long names and native controls readable at 320` cases record light/dark narrow
-geometry, focus order, and files-reading captures. Source handler fixtures separately establish
+geometry, focus order, and `files-reading` captures in the auxiliary `files-focused` portfolio,
+apart from the primary registry and the File drop reference's `file-drop-*` states. The output
+variant is `<theme>-320`: `light-390` writes `light-320`, and `dark-1280` writes `dark-320`;
+the other projects do not collect this case. Source handler fixtures separately establish
 drop/picker parity and atomic mixed-batch refusal. The journey's protocol drag enters through the
 browser's drag input, the path a desktop drag takes into the page; neither it nor the fixtures are
 the operating-system gesture itself.
@@ -7187,10 +7192,14 @@ look restored. Destination traversal establishes reachability separately from th
 population's census. Refusal and Statechart families retain their disabled, frozen, accepted, and
 refused outcomes.
 
-When the portfolio case runs and its placement checks pass, it writes the
-`tmp/journey/VARIANT.txt` file, with or without the `CAPTURE=1` setting. The file holds the accessible tree of the whole screen, the focus
-order of the banner, the matrix case's resolved values, the journal of journey steps and the
-page's console output and uncaught errors, and the names of the captures the run wrote.
+When the portfolio case runs and its placement checks pass, a complete run writes
+`tmp/journey/<variant>.txt`, with or without the `CAPTURE=1` setting. A scoped run writes
+`tmp/journey/<variant>-scoped.txt` and preserves the complete artifact. The scoped artifact names
+the selection, cases, owners, parts, and sections that ran; an exact-case request is labeled
+`case-scoped`, and a run without a selection request names its selection `unrecorded`.
+Each artifact holds the accessible tree of the closing screen, the banner's focus order, the
+resolved values and journey journal produced by the cases that ran, their console output and
+uncaught errors, and the names of the primary and drawer captures the run wrote.
 
 ### Statecharts
 
@@ -7339,7 +7348,8 @@ keeps the preference in force.
 
 With the `CAPTURE` environment variable set to `1`, the journeys write one PNG capture per state
 and variant into the `tmp/captures/states` directory, named `STATE--VARIANT.png`, where `STATE` is
-the state name. Without that setting, the journeys write no PNG capture. Each state is placed
+the state name. The auxiliary Files portfolio writes `files-reading--<theme>-320.png` under
+`tmp/captures/files-focused`. Without that setting, the journeys write no PNG capture. Each state is placed
 immediately after the assertion that proves its condition, and each family frames one way at
 every declared width:
 
@@ -7370,7 +7380,8 @@ and
 `shows each scroll region at its origin for a whole-page frame except the one holding focus, restores every offset, and logs the regions, beside element, viewport, and uncaptured placements`
 cases read these; see the [setup proofs](../tests/setupBrowser.test.ts). Each page journey also
 records its accessible tree and focus order through `describePage`, so the
-per-variant artifact holds a tree for Dispatch, Mail, Accounts, Launch, Sign in, and Article.
+per-variant artifact holds page trees for the page journeys that ran. A complete run includes
+Dispatch, Mail, Accounts, Launch, Sign in, and Article.
 
 Contents states frame the viewport, including the rail at desktop and the drawer on a phone.
 The `AF frames every open modal, drawer, and palette placement through the viewport` case guards
@@ -7519,15 +7530,44 @@ transport case places `workspace-failed`: it hands the showcase a seeded store t
 case reads the failure sentence and then saves on retry. Both states render at every declared
 variant, and no component case writes a capture.
 
-The portfolio case requires one file name per state and variant and every state placed in the run.
-With the `CAPTURE=1` setting, the portfolio case reads the written capture names equal to the
-variant's names; without that setting, the case reads no capture written. After building the
-package as the Variants subsection states, run every variant with captures through the following
-command:
+The portfolio case always checks that state declarations cover the registry and are disjoint.
+With capture on, placements and written names match the variant's full expansion for a complete
+run and the cases' declared-state union for a scoped run. A scoped run's disk listing contains every
+written name and no name outside the full expansion. The drawer and auxiliary Files portfolios are checked
+separately. Without the `CAPTURE=1` setting, placement observations still run and no capture is written.
 
-```sh
-CAPTURE=1 npm run test:journey
+After building the package as the Variants subsection states, use `journey <selector>` for
+owner-selected behavior with capture off, including refusal, statechart, keyboard, and cleanup
+cases. Use `capture <selector>` for the same owner population intersected with capture tags,
+with capture on. Name a selector explicitly: `reference`, `reference:<group>`,
+`reference:<group>:<section>`, `examples`, `examples:<id>`, `pages`, `pages:<id>`, `shell`, or
+`shell:<part>`. Reserve `all` for a chunk or gate that requires every scope. Unknown or obsolete
+owner paths, unknown variants, and empty selected workloads refuse.
+
+Until S4 splits the mixed cases in `UNSPLIT_CASES` in `tests/setupBrowser.ts`, a selector refuses
+before any behavioral body when a state contributor has an owner outside that selector. The
+refusal names each case, its owner, and its foreign states. Every reference selector refuses
+while J3 holds its row. Both `journey pages:mail` and `capture pages:mail` name
+`keeps the mobile page actions reachable through navigation and editor expansion` and
+`shell intro geometry raises each window at 1280`, whose rows declare Mail states under shell owners.
+
+Use `--case <full name>` with the collected, space-separated name, including describe titles
+and quotes that Vitest adds to `$title` string rows, as in
+`showcase transport retains 'Mail' through navigation and resets its session while remembering both theme choices`.
+An exact-case request checks that case alone, keeps the closing proof selected,
+and still applies the owner and capture filters. For the Mail-only journey, use these forms:
+
+```text
+journey pages:mail --case "showcase journeys reads, archives, undoes, filters, and composes Mail through its visible controls"
+capture pages:mail --case "showcase journeys reads, archives, undoes, filters, and composes Mail through its visible controls" --variant light-390
 ```
+
+Repeat `--variant <name>` to restrict the declared variants. Run one Vitest process at a time.
+The runner runs selected `light-390` alone with `--bail=1`, then the remaining selected variants
+together after a passed or inapplicable narrow stage, and stops on a failed stage without widening
+the selection. For captures, request `light-390` first and inspect it before requesting
+`dark-390`, `light-1280`, and `dark-1280` together. Until S7, scoped frames serve iteration and
+preflight only; a verdict judges one whole-matrix run (V4).
 
 ### Run one variant
 

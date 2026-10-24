@@ -1,8 +1,9 @@
 import type { JourneyVariant } from '@orkestrel/test'
-import { mkdirSync, readdirSync, rmSync } from 'node:fs'
+import type { ProvidedContext } from 'vitest'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
-import { WORKSPACE_ROOT } from '../helpers.ts'
+import { isStringList, WORKSPACE_ROOT } from '../helpers.ts'
 import { appJourney } from '../../vite.config.ts'
 
 // Each variant names the color mode the journeys select through the showcase's Color mode buttons
@@ -14,38 +15,274 @@ const VARIANTS: readonly JourneyVariant[] = Object.freeze([
 	{ name: 'dark-390', width: 390, height: 844 },
 ])
 
-export default defineConfig(({ mode }) => ({
-	test: {
-		projects: VARIANTS.map((variant, index) => () => {
-			const project = appJourney(variant, VARIANTS, mode)
-			// The root configuration reads CAPTURE and provides it to every journey project.
-			const capture = project.test?.provide?.capture === true
-			const directory = capture
-				? resolve(WORKSPACE_ROOT, 'tmp/captures/states')
-				: resolve(WORKSPACE_ROOT, `tmp/captures/no-capture-${variant.name}`)
-			if (!capture) {
-				rmSync(directory, { recursive: true, force: true })
-				mkdirSync(directory, { recursive: true })
-			}
-			return {
-				...project,
-				test: {
-					...project.test,
-					provide: { ...project.test?.provide, directory },
-					browser: {
-						...project.test?.browser,
-						commands: {
-							...project.test?.browser?.commands,
-							showcaseFiles: () =>
-								readdirSync(directory)
-									.filter((name) => name.endsWith('.png'))
-									.sort(),
-						},
-					},
-					// Browser projects need their own execution groups to bound simultaneous renderers.
-					sequence: { groupOrder: Math.floor(index / 4) + 1 },
+// The wrapper cannot load the application's import.meta.glob registry; the journey proves this mirror.
+const OWNERS: readonly string[] = Object.freeze([
+	'shell:overview',
+	'shell:reference',
+	'shell:contents',
+	'shell:go-to',
+	'shell:footer',
+	'shell:header',
+	'examples:board',
+	'examples:settings',
+	'examples:records',
+	'examples:prices',
+	'examples:files',
+	'examples:workspace',
+	'pages:dispatch',
+	'pages:mail',
+	'pages:accounts',
+	'pages:launch',
+	'pages:sign-in',
+	'pages:article',
+	'reference:getting-started:stylesheets',
+	'reference:getting-started:environments',
+	'reference:getting-started:javascript',
+	'reference:getting-started:options',
+	'reference:getting-started:events',
+	'reference:getting-started:commands',
+	'reference:getting-started:state-classes',
+	'reference:getting-started:focus-management',
+	'reference:customize:tokens',
+	'reference:customize:color-modes',
+	'reference:customize:themes',
+	'reference:customize:contrast',
+	'reference:layout:breakpoints',
+	'reference:layout:containers',
+	'reference:layout:grid',
+	'reference:layout:columns',
+	'reference:layout:gutters',
+	'reference:layout:splitter',
+	'reference:content:reboot',
+	'reference:content:typography',
+	'reference:content:keycaps',
+	'reference:content:images',
+	'reference:content:tables',
+	'reference:content:data-tables',
+	'reference:content:log-tail',
+	'reference:content:relative-time',
+	'reference:content:figures',
+	'reference:forms:form-controls',
+	'reference:forms:flush-controls',
+	'reference:forms:file-drop',
+	'reference:forms:select',
+	'reference:forms:checks-radios',
+	'reference:forms:range',
+	'reference:forms:input-group',
+	'reference:forms:floating-labels',
+	'reference:forms:form-layout',
+	'reference:forms:validation',
+	'reference:forms:form-state',
+	'reference:search-selection:suggestion-lists',
+	'reference:search-selection:autocomplete',
+	'reference:search-selection:remote-suggestions',
+	'reference:search-selection:combobox',
+	'reference:search-selection:tags-input',
+	'reference:search-selection:clear-button',
+	'reference:search-selection:command-palette',
+	'reference:components:accordion',
+	'reference:components:details',
+	'reference:components:alerts',
+	'reference:components:badge',
+	'reference:components:status-dots',
+	'reference:components:breadcrumb',
+	'reference:components:buttons',
+	'reference:components:button-states',
+	'reference:components:button-group',
+	'reference:components:card',
+	'reference:components:carousel',
+	'reference:components:close-button',
+	'reference:components:collapse',
+	'reference:components:dropdowns',
+	'reference:components:list-group',
+	'reference:components:steps-timeline',
+	'reference:components:sortable-list',
+	'reference:components:tree',
+	'reference:components:modal',
+	'reference:components:navbar',
+	'reference:components:navs-tabs',
+	'reference:components:offcanvas',
+	'reference:components:pagination',
+	'reference:components:placeholders',
+	'reference:components:popovers',
+	'reference:components:progress',
+	'reference:components:meters',
+	'reference:components:scrollspy',
+	'reference:components:spinners',
+	'reference:components:toasts',
+	'reference:components:toast-queue',
+	'reference:components:tooltips',
+	'reference:helpers:clearfix',
+	'reference:helpers:color-background',
+	'reference:helpers:colored-links',
+	'reference:helpers:focus-ring',
+	'reference:helpers:icon-link',
+	'reference:helpers:position-helpers',
+	'reference:helpers:ratio',
+	'reference:helpers:stacks',
+	'reference:helpers:stretched-link',
+	'reference:helpers:text-truncation',
+	'reference:helpers:vertical-rule',
+	'reference:helpers:visually-hidden',
+	'reference:utilities:background',
+	'reference:utilities:borders',
+	'reference:utilities:colors',
+	'reference:utilities:display',
+	'reference:utilities:flex',
+	'reference:utilities:float',
+	'reference:utilities:interactions',
+	'reference:utilities:link-utilities',
+	'reference:utilities:object-fit',
+	'reference:utilities:opacity',
+	'reference:utilities:overflow',
+	'reference:utilities:position-utilities',
+	'reference:utilities:shadows',
+	'reference:utilities:sizing',
+	'reference:utilities:spacing',
+	'reference:utilities:text',
+	'reference:utilities:vertical-align',
+	'reference:utilities:visibility',
+	'reference:utilities:z-index',
+	'reference:platform:clipboard-copy',
+	'reference:platform:fullscreen',
+	'reference:platform:wake-lock',
+])
+
+export default defineConfig(({ mode }) => {
+	const path = resolve(WORKSPACE_ROOT, `tmp/units/journey-selection-${process.ppid}.json`)
+	const [selection] = (existsSync(path) ? [path] : []).map((file) => {
+		try {
+			const request: unknown = JSON.parse(readFileSync(file, 'utf8'))
+			if (
+				typeof request !== 'object' ||
+				request === null ||
+				!('pid' in request) ||
+				typeof request.pid !== 'number' ||
+				request.pid !== process.ppid
+			)
+				throw new Error('Journey selection request does not belong to the parent process')
+			return { ...request, pid: request.pid }
+		} catch (cause) {
+			throw new Error(`Invalid journey selection request: ${file}`, { cause })
+		}
+	})
+	if (selection !== undefined && mode === 'vue')
+		throw new Error('Journey selection requests are unavailable in Vue mode')
+	const args =
+		selection !== undefined && 'args' in selection && isStringList(selection.args)
+			? selection.args
+			: undefined
+	if (
+		selection !== undefined &&
+		(args === undefined ||
+			args.length !== process.argv.slice(1).length ||
+			!args.every((argument, index) => argument === process.argv[index + 1]))
+	)
+		throw new Error(
+			`Journey selection request arguments differ from the process arguments: ${path}`,
+		)
+	const command =
+		selection !== undefined &&
+		'command' in selection &&
+		(selection.command === 'journey' || selection.command === 'capture')
+			? selection.command
+			: undefined
+	const selector =
+		selection !== undefined && 'selector' in selection && typeof selection.selector === 'string'
+			? selection.selector
+			: undefined
+	const variants =
+		selection !== undefined && 'variants' in selection && isStringList(selection.variants)
+			? selection.variants
+			: undefined
+	if (
+		selection !== undefined &&
+		(command === undefined ||
+			selector === undefined ||
+			variants === undefined ||
+			('case' in selection && selection.case !== undefined && typeof selection.case !== 'string'))
+	)
+		throw new Error('Journey selection request has invalid command, selector, variants, or case')
+	const provided: Pick<Partial<ProvidedContext>, 'selection'> = selection === undefined ||
+	args === undefined ||
+	command === undefined ||
+	selector === undefined ||
+	variants === undefined
+		? {}
+		: {
+				selection: {
+					pid: selection.pid,
+					command,
+					selector,
+					...('case' in selection && typeof selection.case === 'string'
+						? { case: selection.case }
+						: {}),
+					variants,
+					args,
 				},
 			}
-		}),
-	},
-}))
+	const tags = [
+		...new Set(
+			OWNERS.flatMap((owner) => {
+				const parts = owner.split(':')
+				return [
+					...parts.map((_part, index) => `owner:${parts.slice(0, index + 1).join(':')}`),
+					...parts.slice(0, 2).map((_part, index) => parts.slice(0, index + 1).join(':')),
+				]
+			}),
+		),
+	]
+	return {
+		test: {
+			projects: VARIANTS.map((variant, index) => () => {
+				const project = appJourney(variant, VARIANTS, mode)
+				// The root configuration reads CAPTURE and provides it to every journey project.
+				const capture = project.test?.provide?.capture === true
+				const directory = capture
+					? resolve(WORKSPACE_ROOT, 'tmp/captures/states')
+					: resolve(WORKSPACE_ROOT, `tmp/captures/no-capture-${variant.name}`)
+				if (!capture) {
+					rmSync(directory, { recursive: true, force: true })
+					mkdirSync(directory, { recursive: true })
+				}
+				return {
+					...project,
+					test: {
+						...project.test,
+						...(mode === 'vue' ? {} : { tags: tags.map((name) => ({ name })) }),
+						provide: {
+							...project.test?.provide,
+							directory,
+							...(mode === 'vue' ? {} : { tags }),
+							...provided,
+						},
+						browser: {
+							...project.test?.browser,
+							commands: {
+								...project.test?.browser?.commands,
+								showcaseFiles: () => {
+									try {
+										return readdirSync(directory)
+											.filter((name) => name.endsWith('.png'))
+											.sort()
+									} catch (error) {
+										if (
+											typeof error === 'object' &&
+											error !== null &&
+											'code' in error &&
+											error.code === 'ENOENT'
+										)
+											return []
+										throw error
+									}
+								},
+							},
+						},
+						// Browser projects need their own execution groups to bound simultaneous renderers.
+						sequence: { groupOrder: Math.floor(index / 4) + 1 },
+					},
+				}
+			}),
+		},
+	}
+})

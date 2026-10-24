@@ -4,6 +4,7 @@ import { createForm } from '@orkestrel/form'
 import { createTable } from '@orkestrel/table'
 import { readTable } from '@orkestrel/table/browser'
 import type { PreferenceBlock } from './types.js'
+import type { RunnerTask, RunnerTaskResult, TaskMeta, TestOptions } from 'vitest'
 
 import type {
 	BootstrapButtonInterface,
@@ -137,6 +138,776 @@ import {
 	resolveTargets,
 } from '../src/browser/index.js'
 import { CLASS_NAMES } from '../src/core/constants.js'
+
+/** Carries the registry fields used to derive capture ownership. */
+export interface CaptureGroup {
+	readonly id: string
+	readonly title: string
+	readonly area?: boolean
+	readonly sections: ReadonlyArray<{
+		readonly id: string
+		readonly title: string
+		readonly group: string
+	}>
+}
+
+/** Carries one collected declaration, including tasks excluded by runner filters. */
+export interface CaptureCase {
+	readonly name: string
+	readonly mode: string
+	readonly tags: readonly string[]
+	readonly meta: TaskMeta
+	readonly result?: RunnerTaskResult
+}
+
+/** Names a case's canonical destination and exact permitted foreign states by registry id. */
+export interface UnsplitCase {
+	readonly owner: string
+	readonly states: ReadonlyArray<{
+		readonly state: string
+		readonly owner: string
+		/** Restricts the state to these project names; absent means every variant. */
+		readonly variants?: readonly string[]
+	}>
+}
+
+/** Supplies registration metadata and the full name used to check an unsplit case. */
+export interface CaptureCaseInput {
+	readonly name?: string
+	readonly owner?: string
+	readonly states?: readonly string[]
+	readonly variant: string
+	readonly eligible?: boolean
+	readonly timeout?: number
+	/** Supplies explicit harness tags; owner-bearing cases derive their tags. */
+	readonly tags?: readonly string[]
+}
+
+/** Carries the selection fields the parking check reads. */
+export interface CaptureSelection {
+	readonly selector: string
+	readonly case?: string
+}
+
+/** Carries a runner request through Vitest's ProvidedContext protocol. */
+export interface CaptureRequest extends CaptureSelection {
+	readonly pid: number
+	readonly command: 'journey' | 'capture'
+	readonly variants: readonly string[]
+	readonly args: readonly string[]
+}
+
+/** Records a successful placement with its portfolio identity and output variant. */
+export interface CapturePlacement {
+	readonly state: string
+	readonly portfolio: PortfolioInterface
+	readonly variant: string
+}
+
+/** Lists shell chrome destinations absent from the section registry. */
+export const SHELL_PARTS: readonly string[] = Object.freeze([
+	'contents',
+	'go-to',
+	'footer',
+	'header',
+])
+
+/** Assigns frames whose names differ from their destination identities. */
+export const CAPTURE_EXCEPTIONS: Readonly<Record<string, string>> = Object.freeze({
+	arrival: 'overview',
+	'page-footer': 'footer',
+	'modal-entry-closed': 'javascript',
+	'editor-entry-closed': 'board',
+	'card-editor-screen': 'board',
+	'overlay-screen': 'tooltips',
+	'reference-anchor': 'buttons',
+})
+
+/** Supplies isolated destination identities for capture helper proofs. */
+export const CAPTURE_GROUPS: readonly CaptureGroup[] = Object.freeze(
+	[
+		{ id: 'showcase', title: 'Showcase', area: true, sections: ['overview', 'reference'] },
+		{ id: 'examples', title: 'Examples', area: true, sections: ['board', 'settings', 'files'] },
+		{ id: 'pages', title: 'Pages', area: true, sections: ['mail', 'dispatch'] },
+		{ id: 'getting-started', title: 'Getting started', sections: ['javascript'] },
+		{
+			id: 'components',
+			title: 'Components',
+			sections: ['modal', 'tooltips', 'buttons', 'details'],
+		},
+		{
+			id: 'search-selection',
+			title: 'Search and selection',
+			sections: ['remote', 'remote-suggestions'],
+		},
+		{ id: 'customize', title: 'Customize', sections: ['themes'] },
+		{ id: 'layout', title: 'Layout', sections: ['splitter'] },
+		{ id: 'content', title: 'Content', sections: ['keycaps'] },
+		{ id: 'forms', title: 'Forms', sections: ['flush-controls', 'file-drop'] },
+	].map((group) =>
+		Object.freeze({
+			...group,
+			sections: Object.freeze(
+				group.sections.map((id) => Object.freeze({ id, title: id, group: group.id })),
+			),
+		}),
+	),
+)
+
+/** Supplies a mixed declaration whose Mail state belongs outside its Overview owner. */
+export const CAPTURE_MIXED_CASES = Object.freeze([
+	Object.freeze({
+		name: 'Fixture mixed',
+		mode: 'skip',
+		tags: ['owner:shell:overview', 'pages:mail'],
+		meta: {
+			owner: 'shell:overview',
+			states: ['arrival', 'mail-screen'],
+			variant: 'light-390',
+		},
+	}),
+	Object.freeze({
+		name: 'Fixture mail',
+		mode: 'run',
+		tags: ['owner:pages:mail', 'pages:mail'],
+		meta: {
+			owner: 'pages:mail',
+			states: ['mail-reader'],
+			variant: 'light-390',
+		},
+	}),
+])
+
+/** Declares the fixture's exact permitted ownership dependency. */
+export const CAPTURE_MIXED_ROWS = Object.freeze({
+	'Fixture mixed': Object.freeze({
+		owner: 'overview',
+		states: [{ state: 'mail-screen', owner: 'mail' }],
+	}),
+})
+
+/** Supplies the declared project names for variant-aware unsplit proofs. */
+export const CAPTURE_UNSPLIT_VARIANTS: readonly string[] = Object.freeze([
+	'light-390',
+	'dark-390',
+	'light-1280',
+	'dark-1280',
+])
+
+/** Declares a drawer dependency that applies only to the two narrow projects. */
+export const CAPTURE_CONDITIONAL_ROWS = Object.freeze({
+	'Fixture variant': {
+		owner: 'files',
+		states: [
+			{ state: 'contents-filtered', owner: 'contents' },
+			{ state: 'contents-first-focused', owner: 'contents', variants: ['light-390', 'dark-390'] },
+		],
+	},
+})
+
+/** Exercises exact foreign-state equality on both sides of the variant condition. */
+export const CAPTURE_CONDITIONAL_CASES = Object.freeze([
+	{
+		title: 'accepts both states in a listed variant',
+		variant: 'light-390',
+		states: ['contents-filtered', 'contents-first-focused'],
+		valid: true,
+	},
+	{
+		title: 'accepts one state in an unlisted variant',
+		variant: 'light-1280',
+		states: ['contents-filtered'],
+		valid: true,
+	},
+	{
+		title: 'refuses an omitted state in a listed variant',
+		variant: 'dark-390',
+		states: ['contents-filtered'],
+		valid: false,
+	},
+	{
+		title: 'refuses the conditional state in an unlisted variant',
+		variant: 'dark-1280',
+		states: ['contents-filtered', 'contents-first-focused'],
+		valid: false,
+	},
+])
+
+/** Lists J3's accepted section captures; registry additions must update its explicit dependency. */
+export const UNSPLIT_REFERENCE_STATES: readonly string[] = Object.freeze([
+	'stylesheets',
+	'environments',
+	'javascript',
+	'options',
+	'events',
+	'commands',
+	'state-classes',
+	'focus-management',
+	'tokens',
+	'color-modes',
+	'themes',
+	'contrast',
+	'breakpoints',
+	'containers',
+	'grid',
+	'columns',
+	'gutters',
+	'splitter',
+	'reboot',
+	'typography',
+	'keycaps',
+	'images',
+	'tables',
+	'data-tables',
+	'log-tail',
+	'relative-time',
+	'figures',
+	'form-controls',
+	'flush-controls',
+	'file-drop',
+	'select',
+	'checks-radios',
+	'range',
+	'input-group',
+	'floating-labels',
+	'form-layout',
+	'validation',
+	'form-state',
+	'suggestion-lists',
+	'autocomplete',
+	'remote-suggestions',
+	'combobox',
+	'tags-input',
+	'clear-button',
+	'command-palette',
+	'accordion',
+	'details',
+	'alerts',
+	'badge',
+	'status-dots',
+	'breadcrumb',
+	'buttons',
+	'button-states',
+	'button-group',
+	'card',
+	'carousel',
+	'close-button',
+	'collapse',
+	'dropdowns',
+	'list-group',
+	'steps-timeline',
+	'sortable-list',
+	'tree',
+	'modal',
+	'navbar',
+	'navs-tabs',
+	'offcanvas',
+	'pagination',
+	'placeholders',
+	'popovers',
+	'progress',
+	'meters',
+	'scrollspy',
+	'spinners',
+	'toasts',
+	'toast-queue',
+	'tooltips',
+	'clearfix',
+	'color-background',
+	'colored-links',
+	'focus-ring',
+	'icon-link',
+	'position-helpers',
+	'ratio',
+	'stacks',
+	'stretched-link',
+	'text-truncation',
+	'vertical-rule',
+	'visually-hidden',
+	'background',
+	'borders',
+	'colors',
+	'display',
+	'flex',
+	'float',
+	'interactions',
+	'link-utilities',
+	'object-fit',
+	'opacity',
+	'overflow',
+	'position-utilities',
+	'shadows',
+	'sizing',
+	'spacing',
+	'text',
+	'vertical-align',
+	'visibility',
+	'z-index',
+	'clipboard-copy',
+	'fullscreen',
+	'wake-lock',
+])
+
+/** Holds the exact cross-destination captures of the cases awaiting the S4 split. */
+export const UNSPLIT_CASES: Readonly<Record<string, UnsplitCase>> = Object.freeze({
+	'showcase journeys accepts an accented port through Autocomplete and runs a filtered palette action':
+		{
+			owner: 'autocomplete',
+			states: [
+				{ state: 'combobox-open', owner: 'combobox' },
+				{ state: 'command-palette-open', owner: 'command-palette' },
+			],
+		},
+	'showcase journeys keeps mounted reference controls, cells, and a live overlay isolated from app styling':
+		{
+			owner: 'reference',
+			states: [{ state: 'overlay-screen', owner: 'tooltips' }],
+		},
+	'showcase journeys J2 reaches the skip link, themes, navigation, and a specimen field by keyboard':
+		{
+			owner: 'overview',
+			states: [{ state: 'visually-hidden-skip-focused', owner: 'visually-hidden' }],
+		},
+	'showcase journeys J1 arrives on the showcase and reads its header, state, and contents': {
+		owner: 'overview',
+		states: [
+			{ state: 'page-footer', owner: 'footer' },
+			{ state: 'contents-panel', owner: 'contents' },
+		],
+	},
+	'showcase journeys J3 browses every section through the contents': {
+		owner: 'reference',
+		states: [
+			...UNSPLIT_REFERENCE_STATES.map((state) => ({ state, owner: state })),
+			{ state: 'focus-ring-focused', owner: 'focus-ring' },
+			{ state: 'form-controls-screen', owner: 'form-controls' },
+			{ state: 'reference-anchor', owner: 'buttons' },
+		],
+	},
+	'showcase journeys RF1 frames the Options figures, the focus figures, and the current marks through the interface':
+		{
+			owner: 'reference',
+			states: [
+				{ state: 'dropdowns-options', owner: 'dropdowns' },
+				{ state: 'offcanvas-options', owner: 'offcanvas' },
+				{ state: 'carousel-options', owner: 'carousel' },
+				{ state: 'modal-options', owner: 'modal' },
+				{ state: 'tooltips-options', owner: 'tooltips' },
+				{ state: 'popovers-options', owner: 'popovers' },
+				{ state: 'focus-management-menus', owner: 'focus-management' },
+				{ state: 'focus-management-popover', owner: 'focus-management' },
+				{ state: 'focus-management-trap', owner: 'focus-management' },
+				{ state: 'navs-tabs-current', owner: 'navs-tabs' },
+				{ state: 'pagination-current', owner: 'pagination' },
+				{ state: 'navbar-current', owner: 'navbar' },
+				{ state: 'list-group-current', owner: 'list-group' },
+			],
+		},
+	'showcase journeys arrives through native descendant entry with native body focus and closed component ownership':
+		{
+			owner: 'overview',
+			states: [
+				{ state: 'modal-entry-closed', owner: 'javascript' },
+				{ state: 'editor-entry-closed', owner: 'board' },
+			],
+		},
+	'showcase journeys shell intro geometry raises each window at 1280': {
+		owner: 'overview',
+		states: [
+			{ state: 'mail-screen', owner: 'mail' },
+			{ state: 'dispatch-screen', owner: 'dispatch' },
+			{ state: 'accounts-screen', owner: 'accounts' },
+			{ state: 'sign-in-screen', owner: 'sign-in' },
+			{ state: 'files-empty', owner: 'files' },
+			{ state: 'workspace-clean', owner: 'workspace' },
+			{ state: 'launch-screen', owner: 'launch' },
+			{ state: 'article-screen', owner: 'article' },
+		],
+	},
+	'showcase journeys keeps the mobile page actions reachable through navigation and editor expansion':
+		{
+			owner: 'contents',
+			states: [
+				{ state: 'article-comparison', owner: 'article' },
+				{ state: 'mail-compose-focus', owner: 'mail' },
+			],
+		},
+	'showcase matrix reads the One Half pack on the remaining destinations under its declared variant and returns to Bootstrap':
+		{
+			owner: 'themes',
+			states: [
+				{ state: 'one-half-arrival', owner: 'overview' },
+				{ state: 'one-half-board', owner: 'board' },
+				{ state: 'one-half-settings', owner: 'settings' },
+				{ state: 'splitter-one-half', owner: 'splitter' },
+				{ state: 'keycaps-one-half', owner: 'keycaps' },
+				{ state: 'flush-controls-one-half', owner: 'flush-controls' },
+				{ state: 'details-one-half', owner: 'details' },
+			],
+		},
+	'showcase journeys styles2 reaches flush fields, exclusive disclosures, meters, sequences, keycaps, and pending paint':
+		{
+			owner: 'reference',
+			states: [
+				{ state: 'flush-controls-focused', owner: 'flush-controls' },
+				{ state: 'details-open', owner: 'details' },
+			],
+		},
+	'showcase journeys clears the destination search and reaches the chronological follow specimen': {
+		owner: 'clear-button',
+		states: [
+			{ state: 'log-tail-reading', owner: 'log-tail' },
+			{ state: 'log-tail-streamed', owner: 'log-tail' },
+		],
+	},
+	'showcase journeys works through the session Board, device Settings, and session Records': {
+		owner: 'board',
+		states: [
+			{ state: 'settings-invalid', owner: 'settings' },
+			{ state: 'settings-screen', owner: 'settings' },
+			{ state: 'records-selected', owner: 'records' },
+			{ state: 'records-reviewed', owner: 'records' },
+			{ state: 'records-undo', owner: 'records' },
+			{ state: 'records-empty', owner: 'records' },
+			{ state: 'records-screen', owner: 'records' },
+		],
+	},
+	'showcase journeys discovers Files adjustable panes through the visible Contents hint': {
+		owner: 'files',
+		states: [
+			{ state: 'contents-filtered', owner: 'contents' },
+			{
+				state: 'contents-first-focused',
+				owner: 'contents',
+				variants: ['light-390', 'dark-390'],
+			},
+		],
+	},
+})
+
+/**
+ * Projects destination ids into their canonical owner paths.
+ * @param groups - The caller's registry, including area groups.
+ * @returns Every registered destination and shell chrome part.
+ */
+export function collectCaptureDestinations(
+	groups: readonly CaptureGroup[],
+): ReadonlyArray<{ readonly id: string; readonly owner: string }> {
+	return [
+		...groups.flatMap((group) =>
+			group.sections.map((section) => ({
+				id: section.id,
+				owner:
+					group.id === 'showcase'
+						? `shell:${section.id}`
+						: group.area
+							? `${group.id}:${section.id}`
+							: `reference:${section.group}:${section.id}`,
+			})),
+		),
+		...SHELL_PARTS.map((id) => ({ id, owner: `shell:${id}` })),
+	]
+}
+
+/**
+ * Derives the leaf owner paths mirrored by the journey wrapper.
+ * @param groups - The caller's registry.
+ * @returns Unique canonical owner paths.
+ */
+export function deriveCaptureOwners(groups: readonly CaptureGroup[]): readonly string[] {
+	return [...new Set(collectCaptureDestinations(groups).map(({ owner }) => owner))]
+}
+
+/**
+ * Expands an owner into its path ancestors.
+ * @param owner - A canonical owner path.
+ * @returns Prefixes from scope through leaf.
+ */
+export function deriveCaptureAncestors(owner: string): readonly string[] {
+	return owner.split(':').map((_part, index, parts) => parts.slice(0, index + 1).join(':'))
+}
+
+/**
+ * Derives both namespaces exactly as the wrapper expands its owner mirror.
+ * @param groups - The caller's registry.
+ * @returns Unique owner tags and capture scope/part tags.
+ */
+export function deriveCaptureTags(groups: readonly CaptureGroup[]): readonly string[] {
+	return [
+		...new Set(
+			deriveCaptureOwners(groups).flatMap((owner) => [
+				...deriveCaptureAncestors(owner).map((path) => `owner:${path}`),
+				...deriveCaptureAncestors(owner).slice(0, 2),
+			]),
+		),
+	]
+}
+
+/**
+ * Resolves an exact destination id used by the unsplit table.
+ * @param groups - The caller's registry.
+ * @param id - A section or shell part id, without group paths.
+ * @returns The destination's current canonical owner.
+ * @throws Thrown when the id is absent.
+ */
+export function resolveCaptureOwner(groups: readonly CaptureGroup[], id: string): string {
+	const destination = collectCaptureDestinations(groups).find((entry) => entry.id === id)
+	if (!destination) throw new Error(`Unknown capture owner id: ${id}`)
+	return destination.owner
+}
+
+/**
+ * Tests ownership at a path boundary.
+ * @param owner - The concrete canonical owner.
+ * @param selector - A scope, group, destination, or all.
+ * @returns Whether the selector includes this owner.
+ */
+export function matchesCaptureOwner(owner: string, selector: string): boolean {
+	return selector === 'all' || owner === selector || owner.startsWith(`${selector}:`)
+}
+
+/**
+ * Builds the Vitest registration options from explicit capture declarations.
+ * @param groups - The caller's registry.
+ * @param input - Canonical owner, declared states, project, and optional harness tags.
+ * @returns Vitest's options with derived tags and declaration metadata.
+ * @throws Thrown for unknown owners, undeclared tags, or unpermitted foreign states.
+ */
+export function buildCaseOptions(
+	groups: readonly CaptureGroup[],
+	input: CaptureCaseInput,
+): TestOptions {
+	const defined = deriveCaptureTags(groups)
+	if (input.owner !== undefined && !defined.includes(`owner:${input.owner}`))
+		throw new Error(`Unknown capture owner: ${input.owner}`)
+	if (input.tags?.some((tag) => !tag.startsWith('owner:')) && input.states === undefined)
+		throw new Error('Capture tags require meta.states')
+	if (input.tags?.some((tag) => !defined.includes(tag)))
+		throw new Error(`Unknown capture tags: ${input.tags.join(', ')}`)
+	if (input.owner !== undefined && input.tags !== undefined)
+		throw new Error('Owner-bearing cases derive their tags from owner and states')
+	const row =
+		input.name !== undefined && Object.hasOwn(UNSPLIT_CASES, input.name)
+			? UNSPLIT_CASES[input.name]
+			: undefined
+	const owners = (input.states ?? []).map((state) => {
+		const owner = resolveCapturePart(groups, state)
+		if (
+			input.owner !== undefined &&
+			!matchesCaptureOwner(owner, input.owner) &&
+			!(
+				row &&
+				resolveCaptureOwner(groups, row.owner) === input.owner &&
+				row.states.some(
+					(entry) => entry.state === state && resolveCaptureOwner(groups, entry.owner) === owner,
+				)
+			)
+		)
+			throw new Error(
+				`${input.name ?? 'Capture case'}: ${state} belongs to ${owner}, outside owner ${input.owner}`,
+			)
+		return owner
+	})
+	return {
+		tags: [
+			...new Set([
+				...(input.owner === undefined
+					? (input.tags ?? [])
+					: deriveCaptureAncestors(input.owner).map((owner) => `owner:${owner}`)),
+				...owners.flatMap((owner) => deriveCaptureAncestors(owner).slice(0, 2)),
+			]),
+		],
+		meta: {
+			...(input.owner === undefined ? {} : { owner: input.owner }),
+			...(input.states === undefined ? {} : { states: [...input.states] }),
+			variant: input.variant,
+			...(input.eligible === undefined ? {} : { eligible: input.eligible }),
+		},
+		...(input.timeout === undefined ? {} : { timeout: input.timeout }),
+	}
+}
+
+/**
+ * Projects all collected leaf tasks, retaining filtered declarations and results.
+ * @param task - A Vitest file, suite, or case.
+ * @param ancestors - Describe titles accumulated by the traversal, excluding the filename.
+ * @returns Capture declarations with Vitest's space-separated full names.
+ */
+export function collectCaptureCases(
+	task: RunnerTask,
+	ancestors: readonly string[] = [],
+): readonly CaptureCase[] {
+	const names = 'filepath' in task ? ancestors : [...ancestors, task.name]
+	if (task.type === 'suite') return task.tasks.flatMap((child) => collectCaptureCases(child, names))
+	return [
+		{
+			name: names.join(' '),
+			mode: task.mode,
+			tags: task.tags ?? [],
+			meta: task.meta,
+			...(task.result === undefined ? {} : { result: task.result }),
+		},
+	]
+}
+
+/**
+ * Requires exact equality between mixed declarations and their temporary exception rows.
+ * @param groups - The caller's registry.
+ * @param cases - All collected declarations, including filtered cases.
+ * @param rows - Allowed dependencies; defaults to the journey's temporary table.
+ * @param variants - Declared project names; required when any row conditions a state on variants.
+ * @throws Thrown by full case name for missing, changed, or unused dependencies.
+ */
+export function validateUnsplitCases(
+	groups: readonly CaptureGroup[],
+	cases: readonly CaptureCase[],
+	rows: Readonly<Record<string, UnsplitCase>> = UNSPLIT_CASES,
+	variants: readonly string[] = [],
+): void {
+	for (const [name, row] of Object.entries(rows)) {
+		for (const state of row.states) {
+			for (const variant of state.variants ?? []) {
+				if (!variants.includes(variant))
+					throw new Error(`${name}: unknown unsplit variant ${variant} for ${state.state}`)
+			}
+		}
+	}
+	for (const entry of cases) {
+		const owner = entry.meta.owner
+		const foreign =
+			owner === undefined
+				? []
+				: (entry.meta.states ?? [])
+						.map((state) => ({ state, owner: resolveCapturePart(groups, state) }))
+						.filter((state) => !matchesCaptureOwner(state.owner, owner))
+		const row = Object.hasOwn(rows, entry.name) ? rows[entry.name] : undefined
+		if (!row && foreign.length)
+			throw new Error(
+				`${entry.name}: missing unsplit row for ${foreign.map(({ state }) => state).join(', ')}`,
+			)
+		if (!row) continue
+		if (resolveCaptureOwner(groups, row.owner) !== owner)
+			throw new Error(`${entry.name}: canonical owner differs from ${row.owner}`)
+		if (!foreign.length) throw new Error(`${entry.name}: unused unsplit row`)
+		const expected = row.states
+			.filter(
+				(state) =>
+					state.variants === undefined ||
+					(entry.meta.variant !== undefined && state.variants.includes(entry.meta.variant)),
+			)
+			.map((state) => ({
+				state: state.state,
+				owner: resolveCaptureOwner(groups, state.owner),
+			}))
+		const differences = [
+			...foreign.filter(
+				(state) =>
+					!expected.some(
+						(candidate) => candidate.state === state.state && candidate.owner === state.owner,
+					),
+			),
+			...expected.filter(
+				(state) =>
+					!foreign.some(
+						(candidate) => candidate.state === state.state && candidate.owner === state.owner,
+					),
+			),
+		]
+		if (differences.length)
+			throw new Error(
+				`${entry.name}: foreign states differ: ${differences.map(({ state, owner: path }) => `${state} (${path})`).join(', ')}`,
+			)
+	}
+	for (const name of Object.keys(rows)) {
+		if (!cases.some((entry) => entry.name === name))
+			throw new Error(`${name}: unused unsplit row; case absent`)
+	}
+}
+
+/**
+ * Refuses a selector whose captures depend on behavior owned outside it.
+ * @param cases - All collected declarations, without filtering by runner mode.
+ * @param selection - Optional runner request, with an optional exact case name.
+ * @param groups - The caller's registry.
+ * @throws Thrown with each contributor's full name, owner, and foreign states.
+ */
+export function checkCaptureParking(
+	cases: readonly CaptureCase[],
+	selection: CaptureSelection | undefined,
+	groups: readonly CaptureGroup[],
+): void {
+	if (!selection || selection.selector === 'all') return
+	if (!deriveCaptureTags(groups).includes(`owner:${selection.selector}`))
+		throw new Error(`Unknown capture selector: ${selection.selector}`)
+	const parked = cases
+		.filter((entry) => selection.case === undefined || entry.name === selection.case)
+		.flatMap((entry) => {
+			if (
+				entry.meta.owner === undefined ||
+				matchesCaptureOwner(entry.meta.owner, selection.selector)
+			)
+				return []
+			const states = (entry.meta.states ?? []).filter((state) =>
+				matchesCaptureOwner(resolveCapturePart(groups, state), selection.selector),
+			)
+			return states.length
+				? [`${entry.name}: owner ${entry.meta.owner}; foreign states ${states.join(', ')}`]
+				: []
+		})
+	if (parked.length) throw new Error(`Capture selection is parked:\n${parked.join('\n')}`)
+}
+
+/**
+ * Records successful placements while forwarding the installed portfolio's live readings.
+ * @param portfolio - The real portfolio, whose placement refusals remain authoritative.
+ * @param log - The owning journey's append-only observation log.
+ * @returns A portfolio whose successful observations identify the returned wrapper.
+ */
+export function createRecordedPortfolio(
+	portfolio: PortfolioInterface,
+	log: CapturePlacement[],
+): PortfolioInterface {
+	return {
+		get variant() {
+			return portfolio.variant
+		},
+		get placements() {
+			return portfolio.placements
+		},
+		get paths() {
+			return portfolio.paths
+		},
+		get files() {
+			return portfolio.files
+		},
+		async place(state, element) {
+			const path = await portfolio.place(state, element)
+			log.push({ state, portfolio: this, variant: portfolio.variant })
+			return path
+		},
+	}
+}
+
+/**
+ * Resolves a capture state's canonical registry path.
+ * @param groups - The caller's destination registry.
+ * @param state - The declared capture state.
+ * @returns The canonical owner path.
+ * @throws Thrown when no destination owns the state.
+ */
+export function resolveCapturePart(groups: readonly CaptureGroup[], state: string): string {
+	const destinations = collectCaptureDestinations(groups)
+	const assigned = Object.hasOwn(CAPTURE_EXCEPTIONS, state)
+		? CAPTURE_EXCEPTIONS[state]
+		: PACK_SCREENS.find((screen) => screen.state === state)?.id
+	const destination = destinations
+		.filter(({ id }) =>
+			assigned === undefined ? state === id || state.startsWith(`${id}-`) : id === assigned,
+		)
+		.sort((left, right) => right.id.length - left.id.length)[0]
+	if (!destination) throw new Error(`Unknown capture state: ${state}`)
+	return destination.owner
+}
 
 /** Lists ordinary release and a release that throws after unregistering. */
 export const CONSTRUCTION_CLEANUP_CASES = Object.freeze([false, true])
@@ -791,7 +1562,15 @@ export class PlacementRecorder extends BootstrapPlacement {
 }
 
 declare module 'vitest' {
+	interface TaskMeta {
+		readonly owner?: string
+		readonly states?: readonly string[]
+		readonly variant?: string
+		readonly eligible?: boolean
+	}
 	interface ProvidedContext {
+		readonly tags: readonly string[]
+		readonly selection?: CaptureRequest
 		readonly variant: string
 		readonly variants: readonly JourneyVariant[]
 		readonly capture: boolean
@@ -1996,6 +2775,38 @@ export const PACK_SCREENS: readonly PackScreen[] = Object.freeze([
 	}),
 ])
 
+/** Names the explicit reference picks independently of their registry groups. */
+export const PACK_REFERENCE_IDS: readonly string[] = Object.freeze([
+	'themes',
+	'splitter',
+	'keycaps',
+	'flush-controls',
+	'details',
+])
+
+/**
+ * Resolves the unchanged One Half population against the current destination registry.
+ * @param groups - The caller's registry, which supplies current destination titles.
+ * @returns The four area destinations followed by the five explicit reference picks.
+ * @throws Thrown when a picked destination is missing.
+ */
+export function buildPackedScreens(groups: readonly CaptureGroup[]): readonly PackScreen[] {
+	const sections = groups.flatMap((group) => group.sections)
+	return [
+		...PACK_SCREENS,
+		...PACK_REFERENCE_IDS.map((id): PackScreen => ({
+			id,
+			title: id,
+			area: 'Reference',
+			state: `${id}-one-half`,
+		})),
+	].map((screen) => {
+		const section = sections.find(({ id }) => id === screen.id)
+		if (!section) throw new Error(`Unknown packed destination: ${screen.id}`)
+		return { ...screen, title: section.title }
+	})
+}
+
 /**
  * Reaches one One Half journey destination through the navigation a person sees at the width.
  * @param screen - The destination to reach.
@@ -2725,6 +3536,7 @@ export interface ComponentScenario<S extends string = string> extends StateScena
 /** Describes a component table and the variant that owns its interface readings. */
 export interface ComponentTable {
 	readonly family: string
+	readonly section: string
 	readonly variant: string
 	/** If true, runs both motion preferences; if false, runs default motion alone. */
 	readonly motion: boolean
@@ -6280,6 +7092,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	// The j0c-phase3 run balances with toast at dark-390, projecting every span under 218s while wide overlays retain exposed backdrops.
 	{
 		family: 'button',
+		section: 'buttons',
 		motion: false,
 		variant: 'dark-1280',
 		scenarios: sequenceComponentScenarios(BUTTON_SCENARIOS),
@@ -6287,6 +7100,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	},
 	{
 		family: 'alert',
+		section: 'alerts',
 		motion: true,
 		variant: 'light-1280',
 		scenarios: sequenceComponentScenarios(ALERT_SCENARIOS),
@@ -6294,6 +7108,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	},
 	{
 		family: 'tooltip',
+		section: 'tooltips',
 		motion: true,
 		variant: 'dark-390',
 		scenarios: [...TOOLTIP_SCENARIOS, ...DIALOG_TOOLTIP_SCENARIOS],
@@ -6301,6 +7116,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	},
 	{
 		family: 'popover',
+		section: 'popovers',
 		motion: true,
 		variant: 'light-1280',
 		scenarios: sequenceComponentScenarios(POPOVER_SCENARIOS),
@@ -6308,6 +7124,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	},
 	{
 		family: 'tab',
+		section: 'navs-tabs',
 		motion: true,
 		variant: 'dark-1280',
 		scenarios: sequenceComponentScenarios(TAB_SCENARIOS),
@@ -6315,6 +7132,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	},
 	{
 		family: 'dropdown',
+		section: 'dropdowns',
 		motion: false,
 		variant: 'dark-1280',
 		scenarios: sequenceComponentScenarios([...DROPDOWN_SCENARIOS, ...DIALOG_DROPDOWN_SCENARIOS]),
@@ -6322,6 +7140,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	},
 	{
 		family: 'collapse',
+		section: 'collapse',
 		motion: true,
 		variant: 'dark-390',
 		scenarios: sequenceComponentScenarios(COLLAPSE_SCENARIOS),
@@ -6329,6 +7148,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	},
 	{
 		family: 'accordion',
+		section: 'accordion',
 		motion: true,
 		variant: 'light-390',
 		scenarios: sequenceComponentScenarios(ACCORDION_SCENARIOS),
@@ -6336,6 +7156,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	},
 	{
 		family: 'toast',
+		section: 'toasts',
 		motion: true,
 		variant: 'dark-390',
 		scenarios: TOAST_SCENARIOS,
@@ -6343,6 +7164,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	},
 	{
 		family: 'carousel',
+		section: 'carousel',
 		motion: true,
 		variant: 'light-1280',
 		scenarios: sequenceComponentScenarios(CAROUSEL_SCENARIOS),
@@ -6350,6 +7172,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	},
 	{
 		family: 'offcanvas',
+		section: 'offcanvas',
 		motion: true,
 		variant: 'dark-1280',
 		scenarios: sequenceComponentScenarios(OFFCANVAS_SCENARIOS),
@@ -6357,6 +7180,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	},
 	{
 		family: 'modal',
+		section: 'modal',
 		motion: true,
 		variant: 'light-1280',
 		scenarios: sequenceComponentScenarios(MODAL_SCENARIOS),
@@ -6365,6 +7189,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	...['light-390', 'light-1280'].flatMap((variant) => [
 		{
 			family: `scrollspy-${variant.split('-')[1]}`,
+			section: 'scrollspy',
 			motion: true,
 			variant,
 			scenarios: sequenceComponentScenarios(
@@ -6376,6 +7201,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 		},
 		{
 			family: `navbar-${variant.split('-')[1]}`,
+			section: 'navbar',
 			motion: true,
 			variant: variant.replace('light', 'dark'),
 			scenarios: sequenceComponentScenarios(
@@ -6392,6 +7218,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 		},
 		{
 			family: `responsive-offcanvas-${variant.split('-')[1]}`,
+			section: 'offcanvas',
 			motion: true,
 			variant: variant.replace('light', 'dark'),
 			scenarios: sequenceComponentScenarios(

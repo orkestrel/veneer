@@ -421,6 +421,43 @@ Take these answers from the Harborline pages:
 
 ## Run the variants and the portfolio
 
+- Select behavior through `journey <selector>` with capture off, including refusal, statechart,
+  keyboard, and cleanup cases. Select the same owners' cases that declare captures through
+  `capture <selector>` with capture on. Name `reference`, `reference:<group>`,
+  `reference:<group>:<section>`, `examples`, `examples:<id>`, `pages`, `pages:<id>`, `shell`,
+  or `shell:<part>` explicitly. Use `all` only for a chunk or gate that requires every scope.
+  Refuse unknown or obsolete owner paths, unknown variants, and empty selected workloads.
+- Until S4 splits `UNSPLIT_CASES` in `tests/setupBrowser.ts`, expect a selector to refuse before
+  any behavioral body when a state contributor has an owner outside the selector. Read the
+  named cases, owners, and foreign states. Expect every reference selector to refuse while
+  J3 holds its row, and `pages:mail` to name
+  `keeps the mobile page actions reachable through navigation and editor expansion` and
+  `shell intro geometry raises each window at 1280`, whose rows declare Mail states under shell owners.
+- To run a case alone, pass `--case <full name>` with its collected, space-separated name,
+  describe titles included. Keep the quotes Vitest adds to `$title` string rows, as in
+  `showcase transport retains 'Mail' through navigation and resets its session while remembering both theme choices`.
+  Use
+  `journey pages:mail --case "showcase journeys reads, archives, undoes, filters, and composes Mail through its visible controls"`
+  or the matching `capture pages:mail --case <full name>` form. Keep the closing proof selected
+  and the owner and capture filters applied; treat the result as `case-scoped`.
+- Restrict variants with repeated `--variant <name>` flags. Run one Vitest process at a time.
+  Run selected `light-390` alone with `--bail=1`, then the remaining selected variants together
+  after a passed or inapplicable narrow stage. Stop on a failed stage without widening the
+  selector. For captures, request `light-390` first and inspect it before requesting
+  `dark-390`, `light-1280`, and `dark-1280` together. Until S7, use scoped frames for iteration
+  and preflight only; judge a verdict on one whole-matrix run (V4).
+- Require complete coverage only when every eligible owner-bearing case collected in the
+  project has passed; exempt the harness cases. Require full placement and family equality
+  for that run. For a scoped run, check the declared-state union of the cases that ran and
+  require the proven families to be a subset of the declared families. Read
+  `tmp/journey/<variant>.txt` for complete coverage and
+  `tmp/journey/<variant>-scoped.txt` for scoped coverage, with its selection, cases, owners,
+  parts, and sections. Read only the page trees and resolved values produced by the cases
+  that ran; keep the complete artifact unchanged after a scoped run.
+- Check the Files `files-reading` state in its auxiliary `files-focused` portfolio under
+  `tmp/captures/files-focused`, apart from the primary registry and the File drop reference's
+  `file-drop-*` states. Read its output variant as `<theme>-320`: `light-390` writes
+  `light-320`, and `dark-1280` writes `dark-320`; collect no Files 320 case in the other projects.
 - The showcase declares `light-1280` and `dark-1280` at 1280 × 800 px and `light-390` and
   `dark-390` at 390 × 844 px, and declares no pack as a variant. Declare your own variants
   from the widths and modes your surface supports.
@@ -433,7 +470,7 @@ Take these answers from the Harborline pages:
   viewport-high rail lets no whole-page frame settle there. Take every state whose page holds
   a viewport-height frame and whose whole-page frame never settles as a section capture of
   its screen.
-- Take every capture from an acceptance journey, at every declared variant. Where a state follows
+- Take every capture from an acceptance journey, at each variant that declares the state. Where a state follows
   a drag from outside the page, carry the files in through the browser protocol's external drag,
   as `sendFileDrag` from `@orkestrel/test/browser` does for the Files drop tint. Where a state follows a store failure, build the
   store in the transport family and hand it to the application through its store option, as the
