@@ -241,6 +241,22 @@ Selectors resolve from S2's accepted registry, for example `reference:content:da
 | Widen a slow section run to its group at a 3 s boot threshold | the boot-cost measurement and a user decision come first (V8; § Rulings, 2026-10-18) |
 | Capture the complement of the selection, or combine `journey` and `capture` in one command | separate commands and no automatic widening (§ Rulings, 2026-10-19); a stale complement stays stale |
 
+## Interim runner
+
+Keep the accepted S3 runner at its existing paths until S7's installed commands replace it. Track the source and probe files explicitly; keep generated requests, reports, logs, captures, and the rest of `tmp/` ignored.
+
+| Source set | Paths |
+| --- | --- |
+| Commands and shared runner | `tmp/units/journey.ts`, `tmp/units/capture.ts`, `tmp/units/runner.ts`, `tmp/units/tsconfig.runner.json` |
+| Probe | `tmp/probes/journey.test.ts` |
+| Probe fixtures | `tmp/probes/journey/fixture.config.ts`, `tmp/probes/journey/Interrupt.ts`, `tmp/probes/journey/Loader.ts`, `tmp/probes/journey/Recorder.ts`, `tmp/probes/journey/setup.ts`, `tmp/probes/journey/Sleeper.ts`, `tmp/probes/journey/types.ts` |
+
+- Recover the S3 source from commit `409b77d` and compare it with the sha256 list in commit `fce40fa`. Later accepted runner changes carry their own source and evidence; recover those from their accepted checkpoint. The S3 digests authenticate only the S3 baseline.
+- Change this implementation in place through S4 and S5. Include every added runner or probe dependency in the accepted checkpoint, including S5's stale command and its fixtures. Keep no second maintained runner in scaffold before promotion.
+- Keep the probe's scoped command in each runner-changing unit. Tracking its files changes no default test gate; S7 promotes its assertions into scaffold's mirrored script proofs.
+- Protect the tracked interim files and their cited outputs under W14. The dispatch sweep does not check Git tracking before deletion; run only its report mode over this set.
+- Retire the interim source only after S7 releases, Veneer adopts the installed twins, their consumer proofs pass, and every live citation names its replacement or the accepted source commit.
+
 ## Suite structure
 
 **The case declares its states and owner.**
@@ -457,7 +473,7 @@ The selected parts run narrowest first with no complement widening: each part's 
 
 ## Units
 
-The chunks run in sequence: S2, S3, S4, S5, then S7, which starts after the scoped capture is proven. Keep each green checkpoint, and build narrowest first: one case, then its file, then its project.
+The implementation chunks run in sequence: S2, S3, S4, S5, then S7, which starts after the scoped capture is proven. S6 follows S7 in the campaign plan. Prepare S7's promotion boundary with the S4 unit plan. Keep each green checkpoint, and build narrowest first: one case, then its file, then its project.
 
 ### S3: journey and capture commands
 
@@ -636,7 +652,15 @@ Evidence: the acceptance list with each control red, the manifest, and this desi
 
 ### S7: scaffold
 
-S7 works in scaffold under W8 and never commits on another session's branch. It keeps no open-decision gate. Land S7 before any sitting or checkpoint rules on scoped frames; until then V4 permits scoped frames for iteration and preflight only.
+S7 works in scaffold under W8 and never commits on another session's branch. It keeps no open-decision gate. Land S7 after S5 and before S6, and before any sitting or checkpoint rules on scoped frames; until then V4 permits scoped frames for iteration and preflight only.
+
+**Promotion preparation.** Include these decisions and their owned files in the S4 unit plan before code. Carry their agreed contract into S5; implement and release the scaffold promotion after S5 acceptance.
+
+- Identify the boundary between the host's Vite configuration and the portable runner. The interim `tmp/units/runner.ts` imports `vite` and `vitest/config`; scaffold skill scripts admit only `node:` imports and the shared dispatch helpers. Name the config-discovery mechanism and its proof before extending that loading path.
+- Derive the closing-case identity, variant order, owner and capture tags, and source ownership from the host contract. The interim runner contains a showcase closing title and the `light-390` stage choice; the reusable runner must consume those decisions as host data.
+- Assign the selection request, run record, manifest, freshness checks, and state lookup to their final owners. Preserve direct-child process identity and the refusal of mismatched arguments; an adapter must preserve that request boundary.
+- Name the S7 units for the root `appJourney` override, package-script generation and repair, built script twins, mirrored proofs, and release adoption. Keep the external Windows interrupt and POSIX process-group proofs in S7 acceptance. Confirm the host or CI route for each before scheduling the release.
+- Keep S4's assertion mapping and full census, S5's integrity controls, and S7's installed-consumer proof. Schedule no intermediate scaffold release solely to preserve S3 source.
 
 **Exit.**
 
@@ -650,6 +674,8 @@ S7 works in scaffold under W8 and never commits on another session's branch. It 
 
 - `../scaffold/.agents/skills/orkestrel-journey/scripts/journey.ts`, `capture.ts`, and `stale.ts`, with the proofs `../scaffold/tests/agents/skills/orkestrel-journey/scripts/journey.test.ts`, `capture.test.ts`, and `stale.test.ts`; S7 creates these files, and none exists until then.
 - The runner's shared declarations in `../scaffold/.agents/skills/orkestrel-dispatch/scripts/helpers.ts`, with its proof `../scaffold/tests/agents/skills/orkestrel-dispatch/scripts/helpers.test.ts`.
+- The `CONFIG_TEMPLATES` declaration in `../scaffold/src/core/templates.ts`, with `../scaffold/tests/src/core/templates.test.ts`: generate the root `appJourney` override and prove the generated configuration. Repair the materialized configuration through scaffold's ownership procedure.
+- The `blueprintToScripts` and `replaceManifestScripts` declarations in `../scaffold/src/core/compilers.ts`, with `../scaffold/tests/src/core/compilers.test.ts`: generate and preserve the installed `journey` and `capture` commands through repair, under the application selection that the promotion contract defines.
 - `.agents/skills/orkestrel-journey/SKILL.md` and `references/captures.md`.
 - `.agents/skills/orkestrel-polish/references/capture-harness.md`.
 
@@ -661,7 +687,7 @@ Follow scaffold `.claude/rules/documentation.md` § Workflow skills: read flags 
 
 **Acceptance.**
 
-1. Scaffold: the `journey`, `capture`, and `stale` script proofs and the shared helpers proof, then `test:policy` and `test:guides`.
+1. Scaffold: the `journey`, `capture`, and `stale` script proofs and the shared helpers proof, the generated configuration and script proofs, then `test:policy` and `test:guides`.
 2. Veneer, after the release and the install: `npm run journey -- pages:mail` and `npm run capture -- pages:mail`.
 3. `scaffold repair` keeps both package scripts.
 4. Queue scaffold's Vitest work behind any live Vitest process on this host (W5).
@@ -721,7 +747,7 @@ S4, S5, and S7 take the readings their own Must report lists name.
 - `UNSPLIT_CASES` can become a blanket permission. Exact state and owner equality and the unused-row refusal bound it, and S4 empties it.
 - An `eligible` predicate that drifts from its `skipIf` erases required work. Read both from one predicate.
 - Every reference selector refuses until S4 splits J3, so S3 proves selection through `pages:mail` and `--case` alone.
-- The runner and its proof live in gitignored `tmp/` from S3 to S7, so no commit can restore them. Before relying on them, compare each file's sha256 with the list in the `fce40fa` message. A missing or changed file is rebuilt from § Selection and § Fail first and re-proven by its probe. The rebuild's commit then records the new digests.
+- The interim runner occupies paths beneath ignored `tmp/`; § Interim runner names the explicitly tracked source and its recovery rule. Git tracking does not protect a working file from the dispatch sweep, and a source checkpoint proves no installed-scaffold behavior. W14 and S7's adoption proofs still bind.
 - The longest-prefix match can misplace a future state that is named for one destination but frames another. Review each added state against the exceptions table.
 - The shared digest is coarse: `src/**`, `app/browser/constants.ts`, and `app/browser/factories.ts` mark every product change under those paths as whole-matrix stale until § Change to state refines it.
 - A case that spans owners prevents exact selection until S4 splits it. The parking refusal stops the selector before the first behavioral body writes a frame; never call a mixed population reference-only, and never let a section capture write another owner's frames.

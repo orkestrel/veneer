@@ -13,7 +13,9 @@ The visual round closes when S16's whole-matrix capture and re-verdict finish an
 - The engine foundation round closed on 2026-10-23 at commit `4ce8c38`, after four `orkestrel-falsify` rounds and fix rounds R2 to R5; the user waived its tree-wide sweep.
 - S2 closed on 2026-10-23 at commit `39fda8e`: the accepted reference organization, the sixteen section renames, the Tagger runtime names, and the `colors` split. `GROUPS` in `app/browser/constants.ts` now owns the tree and the section ids. The commit message carries the audit and the gate the user chose.
 - S3 closed on 2026-10-24 at commit `fce40fa`: the interim `journey` and `capture` commands under `tmp/units/`, registry-derived owner tags, state declarations, the per-runner selection request, the parking refusal, and the scoped closing proof. The commit message carries the audit, the gates, the measurements, and each runner file's sha256. `UNSPLIT_CASES` holds 14 mixed cases, and J3 stays one case per section (`.orkestrel/veneer/designs/captures.md` § Rulings). S4 opens on that tree.
-- S4 is next. `.orkestrel/veneer/designs/captures.md` § S4: split cases holds its exit, owned files, proofs, acceptance, and readings, and no unit table. Before any S4 code, read that section against the tree at `55a41a1`, take the split list from `UNSPLIT_CASES` in `tests/setupBrowser.ts`, and write its units and implementation order in the form the S3 section uses. The unit table settles these open points:
+- The accepted S3 runner and its fixture closure are tracked at their existing paths; `.orkestrel/veneer/designs/captures.md` § Interim runner owns retention and recovery through S7.
+- The next implementation sequence is S4, S5, S7, S6, then S8 onward. Keep every chunk's exit and evidence. S4 supplies independent selections; S5 supplies capture integrity; S7 releases and adopts the complete machinery before the broader S6 enforcement work.
+- S4 is next. `.orkestrel/veneer/designs/captures.md` § S4: split cases holds its exit, owned files, proofs, acceptance, and readings, and no unit table. Before any S4 code, read that section against the tree at `55a41a1`, take the split list from `UNSPLIT_CASES` in `tests/setupBrowser.ts`, and write its units and implementation order in the form the S3 section uses. Include the S7 promotion preparation that the design names, so S5 extends a contract with an identified scaffold home. The unit table settles these open points:
   - Split the four mixed cases that § Taxonomy's table omits and `UNSPLIT_CASES` holds: the Autocomplete and filtered palette case, the reference style isolation case, J2, and the Files Contents case.
   - Name the shell selection in that section's Acceptance, step 2.
   - Schedule the Reference wall clock across all four variants, with its command and its capture mode.
@@ -104,7 +106,7 @@ The engine design recommends each of these, and no user ruling is recorded for a
 
 ## Sequence
 
-Each chunk names its exit and its evidence. Reach green on a chunk before the next opens. When a chunk closes, remove it from this section, because its evidence lives in the closing commit.
+Each chunk names its exit and its evidence. Follow the order of the headings, retaining the chunk ids. Reach green on an implementation chunk before the next opens. Prepare S7's promotion boundary with the S4 unit plan; its implementation and release follow S5. When a chunk closes, remove it from this section, because its evidence lives in the closing commit.
 
 ### S4: Scoped captures, split cases
 
@@ -136,7 +138,24 @@ Each chunk names its exit and its evidence. Reach green on a chunk before the ne
 
 **Evidence.** The unit's acceptance list with each control red, the manifest, the preflight and contact-sheet proofs over the scope directories, and the amended design.
 
+### S7: Scoped captures in scaffold
+
+The owned files are in `.orkestrel/veneer/designs/captures.md` § S7: scaffold, and the text amendments are in its § Scaffold changes. Complete this chunk after S5 and before S6.
+
+**Exit.**
+
+- In scaffold, under W8, land the `journey` and `capture` runners and the `stale` script in the `orkestrel-journey` skill with their proofs. Keep the mechanics generic and consume Veneer's registry without hard-coded Veneer groups.
+- The dedicated capture command runs the same journeys with `CAPTURE` unchanged at `'1'`.
+- The `captures.md` amendment admits an assembled portfolio only when every judged frame is current (V4). Until it lands, judge one whole-matrix run, and use scoped frames for iteration and preflight only.
+- The root `appJourney` takes an `override`, and the journey wrapper adopts it (gap 39c).
+- Scaffold releases and Veneer re-pins (W10). Veneer's `journey` and `capture` package scripts run the installed built twins, and the local runners retire with their `tmp/probes/journey.test.ts` proof.
+- Keep no open-decision gate on this chunk.
+
+**Evidence.** The scaffold release, the adopted pin, and Veneer's journey and capture runs on the twins.
+
 ### S6: Enforcement and guide drift
+
+Complete this chunk after S7 and before S8. A defect that prevents S4, S5, or S7 from proving its own exit is repaired in that owning chunk; retain the remaining enforcement work here.
 
 **Exit.**
 
@@ -154,21 +173,6 @@ Each chunk names its exit and its evidence. Reach green on a chunk before the ne
 - Close the UNENFORCED parts of these rules: the responsive tables of the `class` rule, the inventory row of the `partial` rule, attribute registration and constant use of the `attribute` rule, the `typecheck` rule, and the `provenance` rule.
 
 **Evidence.** Each proof's red count under its planted omission, then green; `npm run test:guides`; and the touched projects.
-
-### S7: Scoped captures in scaffold
-
-The owned files are in `.orkestrel/veneer/designs/captures.md` § S7: scaffold, and the text amendments are in its § Scaffold changes.
-
-**Exit.**
-
-- In scaffold, under W8, land the `journey` and `capture` runners and the `stale` script in the `orkestrel-journey` skill with their proofs. Keep the mechanics generic and consume Veneer's registry without hard-coded Veneer groups.
-- The dedicated capture command runs the same journeys with `CAPTURE` unchanged at `'1'`.
-- The `captures.md` amendment admits an assembled portfolio only when every judged frame is current (V4). Until it lands, judge one whole-matrix run, and use scoped frames for iteration and preflight only.
-- The root `appJourney` takes an `override`, and the journey wrapper adopts it (gap 39c).
-- Scaffold releases and Veneer re-pins (W10). Veneer's `journey` and `capture` package scripts run the installed built twins, and the local runners retire with their `tmp/probes/journey.test.ts` proof.
-- Keep no open-decision gate on this chunk.
-
-**Evidence.** The scaffold release, the adopted pin, and Veneer's journey and capture runs on the twins.
 
 ### S8: Reconcile the stage-B decisions and identity ids
 
