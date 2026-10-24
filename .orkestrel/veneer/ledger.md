@@ -203,6 +203,17 @@ Add one row per dispatch, in date order. Date is the date the dispatch ran or th
 | 2026-10-23 | S3 design round on the fourteen open shapes | planner; analyst | Claude Opus 5.5 (high) `planner` and GPT-6 Astra (high) `analyst`, blind, through the `delegate_task` tool | `.orkestrel/veneer/designs/captures.md` |
 | 2026-10-23 | S3 design amendment and its fix round from an adversarial verifier (21 findings held) | opus; checkers; skeptics | Claude Opus 5.5 (high) writer through the `delegate_task` tool; Claude Sonnet 5.5 checkers and Haiku 5.5 skeptics in Workflow `wf_1bd953ae-0a5` (before the user's Codex-first ruling) | `.orkestrel/veneer/designs/captures.md` |
 | 2026-10-23 | S3 U1 probe: the file-level `beforeAll`, singleton `it.each`, and the guide lexer | builder | GPT-6.1 Sol (high), through the `delegate_task` tool | `.orkestrel/veneer/designs/captures.md` |
+| 2026-10-23 | S3 U2 helpers in `tests/setupBrowser.ts` and its proof, with fix F1 (variant-conditioned unsplit states) | astra | GPT-6 Astra (high), through the `delegate_task` tool | `fce40fa` |
+| 2026-10-23 | S3 U3 wrapper `configs/app/vite.journey.config.ts`, with fixes F1 (typed selection) and F2 (ENOENT-only capture listing) | builder | GPT-6.1 Sol (high), through the `delegate_task` tool | `fce40fa` |
+| 2026-10-23 | S3 U4 runner under `tmp/units/` and its probe, with fix F1 (labeled project names); the files stay untracked until S7 | astra | GPT-6 Astra (high), through the `delegate_task` tool | `fce40fa` records each file's sha256 |
+| 2026-10-24 | S3 U5 journey annotations, recorded portfolios, the parking refusal, and the scoped closing proof, with the Orchestrator's scope extension over the `UNSPLIT_CASES` rows; the full `light-390` run passed 250 cases | astra | GPT-6 Astra (high), through the `delegate_task` tool | `fce40fa` |
+| 2026-10-24 | S3 U6 prose and the boot case's removal | builder | GPT-6.1 Sol (high), through the `delegate_task` tool | `fce40fa` |
+| 2026-10-24 | S3 U7 acceptance: six runner controls and the gates; GREEN | verifier | GPT-6 Luna (medium), through the `delegate_task` tool | `fce40fa` |
+| 2026-10-24 | S3 `orkestrel-falsify` round: eleven claims; reviewer FAIL 3, 5, 11; checker FAIL 8, ruled by design (the boot case's ordered removal) | reviewer; checker | GPT-6 Astra (high) reviewer lane; GPT-6 Luna (high) checker lane; blind, through the `delegate_task` tool | `fce40fa` |
+| 2026-10-24 | S3 fix A1, the per-runner selection request: round 1 stopped on a brief that contradicted the design, round 2 built it, round 3 repaired the wrong-pid proof and closed by a mutation probe | astra | GPT-6 Astra (high), through the `delegate_task` tool | `fce40fa` |
+| 2026-10-24 | S3 fix A1 independent pass: seven mutations; FAIL 4 (the wrong-pid proof), repaired in A1 round 3 | reviewer | GPT-6.1 Sol (high), through the `delegate_task` tool | `fce40fa` |
+| 2026-10-24 | S3 pre-commit gate: `git diff --check`, format, lint, `test:policy`, `test:guides`, and the campaign sweep; GREEN | verifier | GPT-6 Luna (medium), through the `delegate_task` tool | `fce40fa` |
+| 2026-10-24 | The user accepted S3 and ruled V8: J3 stays one case per section on the 1,403.0 ms boot cost | Orchestrator | — | `fce40fa`; `.orkestrel/veneer/designs/captures.md` § Rulings |
 
 ## Benches
 

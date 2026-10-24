@@ -1,6 +1,6 @@
 # Veneer campaign
 
-This file holds the live plan for `@orkestrel/veneer`: the goal, the state, the open decisions, the deferred triggers, and the chunks S3 to S20. `.orkestrel/veneer/README.md` holds the folder map, the read order, and the id law.
+This file holds the live plan for `@orkestrel/veneer`: the goal, the state, the open decisions, the deferred triggers, and the chunks S4 to S20. `.orkestrel/veneer/README.md` holds the folder map, the read order, and the id law.
 
 ## Goal
 
@@ -11,7 +11,8 @@ The visual round closes when S16's whole-matrix capture and re-verdict finish an
 ## State
 
 - The engine foundation round closed on 2026-10-23 at commit `4ce8c38`, after four `orkestrel-falsify` rounds and fix rounds R2 to R5; the user waived its tree-wide sweep.
-- S2 closed on 2026-10-23 at commit `39fda8e`: the accepted reference organization, the sixteen section renames, the Tagger runtime names, and the `colors` split. `GROUPS` in `app/browser/constants.ts` now owns the tree and the section ids. The commit message carries the audit and the gate the user chose. S3 opens on that tree.
+- S2 closed on 2026-10-23 at commit `39fda8e`: the accepted reference organization, the sixteen section renames, the Tagger runtime names, and the `colors` split. `GROUPS` in `app/browser/constants.ts` now owns the tree and the section ids. The commit message carries the audit and the gate the user chose.
+- S3 closed on 2026-10-24 at commit `fce40fa`: the interim `journey` and `capture` commands under `tmp/units/`, registry-derived owner tags, state declarations, the per-runner selection request, the parking refusal, and the scoped closing proof. The commit message carries the audit, the gates, the measurements, and each runner file's sha256. `UNSPLIT_CASES` holds 14 mixed cases, and J3 stays one case per section (`.orkestrel/veneer/designs/captures.md` § Rulings). S4 opens on that tree.
 - This session owns Veneer, test, guide, form, table, html, and workspace, and carries scaffold changes under W8.
 - Versions live in `package.json`, gate results in the commit that ran them, and sibling states in their repositories.
 
@@ -96,25 +97,6 @@ The engine design recommends each of these, and no user ruling is recorded for a
 ## Sequence
 
 Each chunk names its exit and its evidence. Reach green on a chunk before the next opens. When a chunk closes, remove it from this section, because its evidence lives in the closing commit.
-
-### S3: Scoped captures, journey and capture commands
-
-`.orkestrel/veneer/designs/captures.md` § Selection holds the selector grammar, the tags, the selection request, the parking refusal, and the refusals; § Suite structure holds the declarations and the closing proof; § Units holds this chunk's owned files, acceptance, and implementation order; and § Integrity holds the manifest. This chunk restates none. V8 governs over any timing threshold the design names.
-
-**Exit.**
-
-- `node tmp/units/journey.ts <selector>` runs behavior with capture off. `node tmp/units/capture.ts <selector>` runs the same population filtered to cases with `meta.states` and places frames with `CAPTURE=1`. Both commands read the grammar, the owner tags, the `--variant` flag, and the refusals of § Selection, and accept `all` only where a chunk names it: S14, S16, and the gates (V1).
-- Selectors resolve from S2's accepted registry, for example `reference:content:data-tables`, `reference:search-selection:remote-suggestions`, `reference:components:steps-timeline`, `reference:helpers:stacks`, and `reference:utilities:colors`. A selector for `avatars`, `sticky-offset`, or `resize` resolves when its section lands, and an obsolete owner path refuses.
-- Every refusal of § Selection fails with a failing control, red, then green. `capture --state <name>` refuses with its missing capability named until S5 supplies state resolution, and staleness reporting arrives with S5.
-- Every owner-bearing case carries its registry-derived owner tags, harness cases carry no owner, and each case and state has one canonical owner; `UNSPLIT_CASES` names each mixed case's canonical owner and exact foreign states until S4. Keep the shell Go to palette separate from `reference:search-selection:command-palette`. `journey` filters on the ownership tags, and an always-on derivation proof compares the wrapper's `OWNERS` with the destinations of `GROUPS` and `SHELL_PARTS` both ways.
-- One Vitest process runs at a time (W5): `light-390` alone with `--bail=1` first, then `dark-390`, `light-1280`, and `dark-1280` in one process after a passed or inapplicable narrow stage (V1, V2). An invocation with no applicable work in any requested project refuses.
-- `pages:mail` is the parking control. While `UNSPLIT_CASES` holds a case that places a Mail state, `journey pages:mail` and `capture pages:mail` refuse before the first behavioral body and name each such case; every reference selector refuses while J3 holds its row. `--case <full name>` with a Mail-only case runs it alone. S4 owns the exact population.
-- Measure one full variant's per-case boot cost through the temporary boot case, and bring it to the user before any split by group (V8).
-- The `journey` and `capture` commands arrive here as `node tmp/units/journey.ts` and `node tmp/units/capture.ts` over `tmp/units/runner.ts`, proven by `tmp/probes/journey.test.ts`; the closing commit records each runner file's sha256, and the package scripts arrive with S7. V1 names the one-case form.
-- Move `guides/veneer.md` § Capture portfolio and § Journey families and `skills/enterprise-veneer/references/workbench.md` § Run the variants and the portfolio with the behavior, with no S5 or S7 language.
-- Close the UNENFORCED `meta.states` declaration of the `state` rule and the UNENFORCED `placement` rule.
-
-**Evidence.** The acceptance steps of `.orkestrel/veneer/designs/captures.md` § S3: journey and capture commands; each refusal control red, then green; the `pages:mail` selection; tag derivation; the selection and order proofs; and the measurements in the closing commit.
 
 ### S4: Scoped captures, split cases
 

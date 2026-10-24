@@ -6,7 +6,7 @@ The plan of record for `@orkestrel/veneer` lives in this folder, by the user's r
 
 | File                               | Holds                                                                                                                  |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `plan.md`                          | the goal, the state, the open decisions, the deferred triggers, and the sequence S3 to S20 with its review cadence      |
+| `plan.md`                          | the goal, the state, the open decisions, the deferred triggers, and the sequence S4 to S20 with its review cadence      |
 | `tenets.md`                        | the standing directives: the tenets W, R, B, P, E, H, V, and D; the consistency rules; the naming rules                 |
 | `ledger.md`                        | the routing ledger: one row per dispatch, and the bench readings                                                        |
 | `ideas.md`                         | every idea set aside, numbered for life, with its reason and its reopen trigger                                        |
@@ -40,7 +40,7 @@ Before an edit, read in this order:
 
 ## Ids
 
-- A chunk is `S2` to `S20`. The engine foundation round precedes S2; commit `4ce8c38` carries its closing evidence, and `ledger.md` § Dispatches owns its unit ids and records their routing. A closed chunk leaves `plan.md` § Sequence, and its closing commit carries its evidence: S2's is `39fda8e`.
+- A chunk is `S2` to `S20`. The engine foundation round precedes S2; commit `4ce8c38` carries its closing evidence, and `ledger.md` § Dispatches owns its unit ids and records their routing. A closed chunk leaves `plan.md` § Sequence, and its closing commit carries its evidence: S2's is `39fda8e`, and S3's is `fce40fa`.
 - A tenet is its letter and number: W (work), R (repository), B (Bootstrap), P (paint), E (engines), H (showcase), V (verification), D (documentation).
 - A consistency rule is its one-word name in backticks: the `upstream` rule.
 - A gap is `gap 12`; a split keeps the number with a letter: `gap 37b`.
