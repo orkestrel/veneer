@@ -113,6 +113,8 @@ Each chunk names its exit and its evidence. Follow the order of the headings, re
 
 **Status.** Active. `tmp/units/s5-integrity-contract-report.md` fixes the implementation contracts and maps every exit to a unit. Implement contracts/composition, request/run records, integrity/runner, then readers/guide parity; verify the integrated result independently. Required request identity fields land with their producers and consumers. After registry-affecting edits settle, refresh the complete capture-free phone receipts explicitly; never widen a scoped capture to repair evidence. S7 portability prerequisites are checked separately before release scheduling.
 
+S5.1 is checkpointed at `c53e00f`. S5.2's ordinary verification and declaration control pass, and every temporary source mutation is restored. Checkpoint those verified implementation bytes, then implement the prepared integrity-engine unit while the host blocks further test execution. Retain the Vue isolation red/green control as a required S5 acceptance obligation; run it when the test host is clear, alongside the narrow engine proofs and before integrated acceptance. The user directs root to leave the sibling Studies run running; see `tmp/units/s5-records-controls-index.md`. In parallel, the reviewed instruction amendment is applied to scaffold/main with the user's W8 authorization, preserving its unrelated dirty files; see `tmp/units/parallel-application.json`. Complete live instruction proof, canonical gates, release, and adoption. Neither track closes S5's remaining exits.
+
 **Exit.**
 
 - Scope directories, per-variant records, the post-run manifest with canonical owner, state, and variant tuples, accepted registry inputs, source digests, and the stale classification land.

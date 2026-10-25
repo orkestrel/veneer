@@ -1,4 +1,11 @@
-import type { CapturePlacement, CapturePortfolioOptions, CaptureSourceOptions } from './types.js'
+import type {
+	CaptureCase,
+	CapturePlacement,
+	CapturePortfolioOptions,
+	CaptureRecordOptions,
+	CaptureRequest,
+	CaptureSourceOptions,
+} from './types.js'
 import derived from './fixtures/styles/one-half.json'
 import bootstrap from '../dist/src/bootstrap/index.css?raw'
 import styles from '../dist/src/styles/index.css?raw'
@@ -746,6 +753,332 @@ describe('capture source attribution', () => {
 				examples: { ...sources.examples, files: [] },
 			}),
 		).toThrow('missing files')
+	})
+})
+
+describe('capture run records', () => {
+	it('retains filtered and ineligible declarations while recording a capture-free journey', async () => {
+		const observed: CapturePlacement[] = []
+		const portfolio = capture.createRecordedPortfolio(
+			capture.createScopedPortfolio({
+				groups: CAPTURE_GROUPS,
+				states: ['mail-screen', 'mail-reader', 'buttons-rest'],
+				variants: [{ name: 'light-390', width: 390, height: 844 }],
+				variant: 'light-390',
+				directory: '../tmp/captures/s5-record-journey',
+				enabled: false,
+			}),
+			observed,
+		)
+		await portfolio.place('mail-screen')
+		await portfolio.place('mail-reader')
+		const registry = capture.buildCaptureDestinations(
+			capture.CAPTURE_RECORD_CASES,
+			CAPTURE_GROUPS,
+			{
+				fragments: ['buttons'],
+				pages: ['mail'],
+				examples: { board: ['Board.ts'], settings: ['Settings.ts'], files: ['Files.ts'] },
+				shared: capture.CAPTURE_SHARED,
+				tests: capture.CAPTURE_TESTS,
+			},
+			'journey:light-390',
+			[
+				{
+					portfolio: 'states',
+					states: ['mail-screen', 'mail-reader', 'buttons-rest'],
+					variant: 'light-390',
+					directory: 'tmp/captures/states',
+					scoped: true,
+				},
+			],
+		)
+		const options: CaptureRecordOptions = {
+			cases: capture.CAPTURE_RECORD_CASES,
+			registry,
+			observed,
+			variant: 'light-390',
+			time: '2026-10-25T00:00:00.000Z',
+			enabled: false,
+			complete: false,
+			reference: false,
+		}
+		const record = capture.buildCaptureRun(options)
+		expect(record).not.toHaveProperty('identity')
+		expect(record).not.toHaveProperty('request')
+		expect(record.declarations).toEqual([
+			{
+				case: 'Fixture Mail',
+				owner: 'pages:mail',
+				states: ['mail-screen', 'mail-reader'],
+				variant: 'light-390',
+				eligible: true,
+			},
+			{
+				case: 'Fixture Buttons',
+				owner: 'reference:components:buttons',
+				states: ['buttons-rest'],
+				variant: 'light-390',
+				eligible: true,
+			},
+			{
+				case: 'Fixture Files',
+				owner: 'examples:files',
+				states: ['files-empty'],
+				variant: 'light-390',
+				eligible: false,
+			},
+		])
+		expect(record.registry.map(({ state }) => state)).toEqual([
+			'mail-screen',
+			'mail-reader',
+			'buttons-rest',
+		])
+		expect(record.passed).toEqual(['Fixture Mail'])
+		expect(record.observed).toEqual(['mail-screen', 'mail-reader'])
+		expect(record.entries).toEqual([])
+		const request: CaptureRequest = {
+			version: 1,
+			id: 'journey-record-fixture',
+			stage: 'narrow',
+			config: 'configs/app/vite.journey.config.ts',
+			pid: 123,
+			command: 'journey',
+			selector: 'pages:mail',
+			variants: ['light-390'],
+			args: [],
+		}
+		expect(capture.buildCaptureRun({ ...options, request }).entries).toEqual([])
+		expect(() => capture.buildCaptureRun({ ...options, request, enabled: true })).toThrow(
+			'Journey records cannot emit',
+		)
+		expect(() =>
+			capture.buildCaptureRun({ ...options, request: { ...request, variants: ['dark-390'] } }),
+		).toThrow('excludes the producing variant')
+		const empty = capture.buildCaptureRun({
+			...options,
+			observed: [],
+			cases: capture.CAPTURE_RECORD_CASES.map(({ result: _result, ...entry }) => entry),
+		})
+		expect(empty.registry).toEqual(registry)
+		expect(empty.declarations).toEqual(record.declarations)
+		expect(empty.passed).toEqual([])
+		expect(empty.observed).toEqual([])
+		expect(empty.entries).toEqual([])
+		expect(() => capture.buildCaptureRun({ ...options, observed: observed.slice(1) })).toThrow(
+			'observations differ',
+		)
+		expect(() =>
+			capture.buildCaptureRun({ ...options, observed: [...observed, ...observed] }),
+		).toThrow('observations differ')
+		expect(() =>
+			capture.buildCaptureRun({ ...options, registry: [...registry, ...registry] }),
+		).toThrow('duplicate identities')
+		expect(() => capture.buildCaptureRun({ ...options, registry: registry.slice(1) })).toThrow(
+			'registry differs',
+		)
+		expect(() => capture.buildCaptureRun({ ...options, complete: true })).toThrow(
+			'completeness differs',
+		)
+		expect(() =>
+			capture.buildCaptureRun({
+				...options,
+				observed: observed.map((entry) => ({ ...entry, variant: 'dark-390' })),
+			}),
+		).toThrow('output variant differs')
+		expect(
+			capture.readCaptureName('C:\\portfolio\\pages\\mail-screen--light-390.png', 'C:\\portfolio'),
+		).toBe('pages/mail-screen--light-390.png')
+		expect(() => capture.readCaptureName('C:/other/mail-screen.png', 'C:/portfolio')).toThrow(
+			'outside its portfolio',
+		)
+	})
+	it('binds identity to singleton entries while retaining the declaring flow observations', async () => {
+		const observed: CapturePlacement[] = []
+		const root = render('<main>Run record fixture</main>')
+		teardown.add(() => root.remove())
+		const portfolio = capture.createRecordedPortfolio(
+			capture.createScopedPortfolio({
+				groups: CAPTURE_GROUPS,
+				states: ['mail-screen', 'mail-reader', 'buttons-rest'],
+				variants: [{ name: 'light-390', width: 390, height: 844 }],
+				variant: 'light-390',
+				directory: '../tmp/captures/s5-record-projection',
+				enabled: true,
+				state: 'mail-reader',
+			}),
+			observed,
+		)
+		teardown.add(async () => {
+			for (const path of portfolio.paths) await commands.removeFile(path)
+		})
+		await portfolio.place('mail-screen', root)
+		await portfolio.place('mail-reader', root)
+		const registry = capture.buildCaptureDestinations(
+			capture.CAPTURE_RECORD_CASES,
+			CAPTURE_GROUPS,
+			{
+				fragments: ['buttons'],
+				pages: ['mail'],
+				examples: { board: ['Board.ts'], settings: ['Settings.ts'], files: ['Files.ts'] },
+				shared: capture.CAPTURE_SHARED,
+				tests: capture.CAPTURE_TESTS,
+			},
+			'journey:light-390',
+			[
+				{
+					portfolio: 'states',
+					states: ['mail-screen', 'mail-reader', 'buttons-rest'],
+					variant: 'light-390',
+					directory: 'tmp/captures/s5-record-projection',
+					scoped: true,
+				},
+			],
+		)
+		const request: CaptureRequest = {
+			version: 1,
+			id: 'record-fixture',
+			stage: 'narrow',
+			config: 'configs/app/vite.journey.config.ts',
+			pid: 123,
+			command: 'capture',
+			selector: 'pages:mail',
+			state: 'mail-reader',
+			variants: ['light-390'],
+			args: [],
+		}
+		const record = capture.buildCaptureRun({
+			cases: capture.CAPTURE_RECORD_CASES,
+			registry,
+			observed,
+			variant: 'light-390',
+			time: '2026-10-25T00:00:00.000Z',
+			enabled: true,
+			complete: false,
+			reference: false,
+			request,
+		})
+		expect(record.identity).toEqual({
+			id: 'record-fixture',
+			stage: 'narrow',
+			config: 'configs/app/vite.journey.config.ts',
+			pid: 123,
+		})
+		expect(record.request).toEqual(request)
+		expect(record.observed).toEqual(['mail-screen', 'mail-reader'])
+		expect(record.entries).toEqual([
+			{ ...requireValue(registry.find(({ state }) => state === 'mail-reader')), duration: 12 },
+		])
+		expect(record.registry.map(({ state }) => state)).toContain('buttons-rest')
+	})
+	it('maps Files output to its supplied producing project and refuses overlapping portfolio mappings', () => {
+		const cases = [
+			{
+				name: 'Files auxiliary',
+				mode: 'run',
+				tags: [],
+				meta: { owner: 'examples:files', states: ['files-reading'], variant: 'dark-1280' },
+			},
+		]
+		const sources: CaptureSourceOptions = {
+			fragments: [],
+			pages: [],
+			examples: { board: ['Board.ts'], settings: ['Settings.ts'], files: ['Files.ts'] },
+			shared: [],
+			tests: ['tests/types.ts'],
+		}
+		const portfolios = [
+			{
+				portfolio: 'files-focused',
+				states: ['files-reading'],
+				variant: 'dark-320',
+				directory: 'tmp/captures/files-focused',
+				scoped: false,
+			},
+		]
+		expect(
+			capture.buildCaptureDestinations(
+				cases,
+				CAPTURE_GROUPS,
+				sources,
+				'journey:dark-1280',
+				portfolios,
+			),
+		).toEqual([
+			{
+				portfolio: 'files-focused',
+				state: 'files-reading',
+				scope: 'examples',
+				part: 'files',
+				variant: 'dark-320',
+				project: 'journey:dark-1280',
+				file: 'tmp/captures/files-focused/files-reading--dark-320.png',
+				case: 'Files auxiliary',
+				sources: { own: ['Files.ts'], shared: [], tests: ['tests/types.ts'] },
+			},
+		])
+		expect(() =>
+			capture.buildCaptureDestinations(cases, CAPTURE_GROUPS, sources, 'journey:dark-1280', []),
+		).toThrow('mapping is ambiguous or missing')
+		expect(() =>
+			capture.buildCaptureDestinations(cases, CAPTURE_GROUPS, sources, 'journey:dark-1280', [
+				...portfolios,
+				...portfolios,
+			]),
+		).toThrow('mapping is ambiguous or missing')
+	})
+	it('records only the Vue registry and observations for a direct Vue run', async () => {
+		const { createPortfolio } = await import('@orkestrel/test/browser')
+		const observed: CapturePlacement[] = []
+		const portfolio = capture.createRecordedPortfolio(
+			createPortfolio({
+				states: ['vue-home'],
+				variants: [{ name: 'dark-390', width: 390, height: 844 }],
+				variant: 'dark-390',
+				directory: '../tmp/captures/vue',
+				enabled: false,
+			}),
+			observed,
+		)
+		await portfolio.place('vue-home')
+		const cases: readonly CaptureCase[] = [
+			{
+				name: 'Vue arrival',
+				mode: 'run',
+				tags: [],
+				meta: { owner: 'vue:home', states: ['vue-home'], variant: 'dark-390' },
+				result: { state: 'pass', duration: 1 },
+			},
+		]
+		const record = capture.buildCaptureRun({
+			cases,
+			observed,
+			variant: 'dark-390',
+			time: '2026-10-25T00:00:00.000Z',
+			enabled: false,
+			complete: true,
+			reference: false,
+			registry: [
+				{
+					portfolio: 'vue',
+					state: 'vue-home',
+					scope: 'vue',
+					part: 'home',
+					variant: 'dark-390',
+					project: 'journey:dark-390',
+					file: 'tmp/captures/vue/vue-home--dark-390.png',
+					case: 'Vue arrival',
+					sources: { own: ['app/vue/**'], shared: ['src/**'], tests: ['tests/types.ts'] },
+				},
+			],
+		})
+		expect(record.registry.map(({ file }) => file)).toEqual([
+			'tmp/captures/vue/vue-home--dark-390.png',
+		])
+		expect(record.observed).toEqual(['vue-home'])
+		expect(record.entries).toEqual([])
+		expect(record).not.toHaveProperty('identity')
+		expect(record).not.toHaveProperty('request')
 	})
 })
 

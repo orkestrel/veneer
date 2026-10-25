@@ -32,6 +32,10 @@ class Loader {
 		const provide = project.test?.provide
 		return {
 			name: project.test?.name,
+			variant: provide !== undefined && 'variant' in provide ? provide.variant : undefined,
+			record: provide !== undefined && 'record' in provide ? provide.record : undefined,
+			directory: provide !== undefined && 'directory' in provide ? provide.directory : undefined,
+			inputs: provide !== undefined && 'inputs' in provide ? provide.inputs : undefined,
 			selection: provide !== undefined && 'selection' in provide ? provide.selection : undefined,
 			capture: provide !== undefined && 'capture' in provide ? provide.capture : undefined,
 		}

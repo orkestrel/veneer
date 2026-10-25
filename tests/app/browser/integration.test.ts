@@ -80,10 +80,12 @@ import { afterAll, afterEach, assert, beforeEach, describe, expect, inject, it }
 import {
 	BEHAVIORS,
 	ENGINE_SECTION,
+	FRAGMENTS,
 	GROUPS,
 	VERSIONS,
 	PACK_STORAGE,
 	PAGE_SECTIONS,
+	PAGE_FRAGMENTS,
 	PREFERENCES_DATABASE,
 	SECTIONS,
 	THEMES,
@@ -93,6 +95,14 @@ import { collectNames } from '../../../app/browser/helpers.js'
 import { ICONS } from '../../../app/browser/templates.js'
 import { Preferences } from '../../../app/browser/Preferences.js'
 import {
+	CAPTURE_SHARED,
+	CAPTURE_TESTS,
+	EXAMPLE_SOURCES,
+	buildCaptureDestinations,
+	buildCaptureRun,
+	createScopedPortfolio,
+	expandScopedCaptures,
+	readCaptureName,
 	BOARD_INPUTS,
 	BODY_BACKGROUNDS,
 	COMPONENT_TABLES,
@@ -391,25 +401,35 @@ const STATES: readonly string[] = Object.freeze([
 	...PACKED.map(({ state }) => state),
 ])
 const observed: CapturePlacement[] = []
+const DIRECTORY = inject('directory')
+const RECORD = inject('record')
 const PORTFOLIO = createRecordedPortfolio(
-	createPortfolio({
+	createScopedPortfolio({
+		groups: GROUPS,
 		states: STATES,
 		variants: VARIANTS,
 		variant: VARIANT,
-		directory: inject('directory'),
-		enabled: CAPTURE,
+		directory: DIRECTORY,
+		enabled: CAPTURE && (SELECTION?.state === undefined || STATES.includes(SELECTION.state)),
+		...(SELECTION?.state !== undefined && STATES.includes(SELECTION.state)
+			? { state: SELECTION.state }
+			: {}),
 	}),
 	observed,
 )
 const DRAWER_PORTFOLIO =
 	OWN.width === 390
 		? createRecordedPortfolio(
-				createPortfolio({
+				createScopedPortfolio({
+					groups: GROUPS,
 					states: ['contents-first-focused'],
 					variants: VARIANTS.filter(({ width }) => width === 390),
 					variant: VARIANT,
-					directory: inject('directory'),
-					enabled: CAPTURE,
+					directory: DIRECTORY,
+					enabled:
+						CAPTURE &&
+						(SELECTION?.state === undefined || SELECTION.state === 'contents-first-focused'),
+					...(SELECTION?.state === 'contents-first-focused' ? { state: SELECTION.state } : {}),
 				}),
 				observed,
 			)
@@ -529,7 +549,12 @@ afterEach(async ({ task }) => {
 					assert.notStrictEqual(observation.portfolio, DRAWER_PORTFOLIO)
 					assert.equal(observation.variant, `${THEME}-320`)
 					assert.deepEqual(observation.portfolio.files, [`files-reading--${THEME}-320.png`])
-					assert.lengthOf(observation.portfolio.paths, CAPTURE ? 1 : 0)
+					assert.lengthOf(
+						observation.portfolio.paths,
+						CAPTURE && (SELECTION?.state === undefined || SELECTION.state === 'files-reading')
+							? 1
+							: 0,
+					)
 					for (const path of observation.portfolio.paths)
 						assert.include(
 							path.replaceAll('\\', '/'),
@@ -547,13 +572,16 @@ afterEach(async ({ task }) => {
 			const written = [
 				...PORTFOLIO.paths.slice(caseStart.primaryPaths),
 				...(DRAWER_PORTFOLIO?.paths.slice(caseStart.drawerPaths) ?? []),
-			].map((path) => path.replaceAll('\\', '/').split('/').at(-1))
+			].map((path) => readCaptureName(path, DIRECTORY))
 			assert.deepEqual(
 				written.sort(),
 				CAPTURE
 					? [
-							...expandCaptures(
-								primary.map(({ state }) => state),
+							...expandScopedCaptures(
+								GROUPS,
+								primary
+									.map(({ state }) => state)
+									.filter((state) => SELECTION?.state === undefined || state === SELECTION.state),
 								[OWN],
 							),
 						].sort()
@@ -656,7 +684,7 @@ describe('showcase transport', () => {
 			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Release workspace')
 			expect(placed).toContain('settings-invalid')
 			for (const filename of expandCaptures(['settings-invalid'], [OWN]))
-				expect(PORTFOLIO.files).toContain(filename)
+				expect(PORTFOLIO.files).toContain(`examples/${filename}`)
 
 			const steps = JOURNAL.steps.slice(start)
 			expect(steps).not.toHaveLength(0)
@@ -7206,7 +7234,8 @@ describe('showcase journeys', () => {
 			expect(readPerception('File list')).toContain('10 files')
 			await placeShowcaseCapture(PORTFOLIO, 'files-full', CAPTURE)
 			placed.add('files-full')
-			const files = expandCaptures(
+			const files = expandScopedCaptures(
+				GROUPS,
 				[
 					'files-empty',
 					'files-over',
@@ -7220,16 +7249,28 @@ describe('showcase journeys', () => {
 			)
 			expect(
 				PORTFOLIO.files.filter(
-					(name) => name.startsWith('files-') && name.endsWith(`--${VARIANT}.png`),
+					(name) => name.startsWith('examples/files-') && name.endsWith(`--${VARIANT}.png`),
 				),
 			).toEqual(files)
-			if (CAPTURE)
-				assert.deepEqual(
-					(await commands.showcaseFiles()).filter(
-						(name) => name.startsWith('files-') && name.endsWith(`--${VARIANT}.png`),
-					),
-					[...files].sort(),
+			if (CAPTURE) {
+				const disk = (await commands.showcaseFiles()).filter(
+					(name) => name.startsWith('examples/files-') && name.endsWith(`--${VARIANT}.png`),
 				)
+				if (SELECTION?.state === undefined) assert.deepEqual(disk, [...files].sort())
+				else {
+					assert.deepEqual(
+						disk.filter((name) => !files.includes(name)),
+						[],
+					)
+					assert.deepEqual(
+						files.filter(
+							(name) =>
+								name === `examples/${SELECTION.state}--${VARIANT}.png` && !disk.includes(name),
+						),
+						[],
+					)
+				}
+			}
 			await commands.writeFile(
 				`tmp/journey/${VARIANT}-files.txt`,
 				[
@@ -7293,7 +7334,8 @@ describe('showcase journeys', () => {
 						variants: [{ name: `${THEME}-320`, width: 320, height: 844 }],
 						variant: `${THEME}-320`,
 						directory: '../../../tmp/captures/files-focused',
-						enabled: CAPTURE,
+						enabled:
+							CAPTURE && (SELECTION?.state === undefined || SELECTION.state === 'files-reading'),
 					}),
 					observed,
 				)
@@ -7302,7 +7344,11 @@ describe('showcase journeys', () => {
 				focused.add('files-reading')
 				expect(focused).toEqual(new Set(['files-reading']))
 				expect(portfolio.files).toEqual([`files-reading--${THEME}-320.png`])
-				expect(portfolio.paths).toHaveLength(CAPTURE ? 1 : 0)
+				expect(portfolio.paths).toHaveLength(
+					CAPTURE && (SELECTION?.state === undefined || SELECTION.state === 'files-reading')
+						? 1
+						: 0,
+				)
 				await commands.writeFile(
 					`tmp/journey/${VARIANT}-files-320.txt`,
 					[
@@ -10173,7 +10219,7 @@ describe('showcase journeys', () => {
 			placed.add('records-screen')
 			expect(placed).toContain('records-empty')
 			for (const filename of expandCaptures(['records-empty'], [OWN]))
-				expect(PORTFOLIO.files).toContain(filename)
+				expect(PORTFOLIO.files).toContain(`examples/${filename}`)
 
 			const steps = JOURNAL.steps.slice(start)
 			expect(steps).not.toHaveLength(0)
@@ -10409,7 +10455,7 @@ describe('showcase journeys', () => {
 			for (const step of JOURNAL.steps.slice(start)) expect(step.result.trim()).not.toBe('')
 			for (const state of PRICES_STATES) expect(placed).toContain(state)
 			for (const filename of expandCaptures(PRICES_STATES, [OWN]))
-				expect(PORTFOLIO.files).toContain(filename)
+				expect(PORTFOLIO.files).toContain(`examples/${filename}`)
 			await commands.writeFile(
 				`tmp/journey/${VARIANT}-prices.txt`,
 				JOURNAL.steps
@@ -11185,7 +11231,8 @@ describe('showcase journeys', () => {
 	)
 	it.skipIf(CAPTURE)('writes no capture when the isolated output is disabled', async () => {
 		// A disabled portfolio of its own, so no earlier case's placement decides the outcome.
-		const portfolio = createPortfolio({
+		const portfolio = createScopedPortfolio({
+			groups: GROUPS,
 			states: ['arrival'],
 			variants: VARIANTS,
 			variant: VARIANT,
@@ -11606,16 +11653,27 @@ describe('showcase journeys', () => {
 					? ownStates
 					: ranStates.filter((state) => state !== 'files-reading')
 				const expectedPrimary = expectedStates.filter((state) => state !== 'contents-first-focused')
+				const emittedStates = expectedStates.filter(
+					(state) => SELECTION?.state === undefined || state === SELECTION.state,
+				)
 				expect(
 					observed.filter(({ state }) => state === 'files-reading').map(({ state }) => state),
 				).toEqual(ranStates.filter((state) => state === 'files-reading'))
 				await buildJourney(OWN, false)
-				const files = expandCaptures(STATES, VARIANTS)
-				expect(PORTFOLIO.files).toEqual(files)
+				const files = expandScopedCaptures(GROUPS, STATES, VARIANTS)
+				expect([...PORTFOLIO.files].sort()).toEqual([...files].sort())
 				expect(new Set(files).size).toBe(files.length)
 				expect(files.length).toBe(STATES.length * VARIANTS.length)
 				expect(placed).toEqual(new Set(expectedStates))
-				expect(new Set(PORTFOLIO.placements)).toEqual(new Set(CAPTURE ? expectedPrimary : []))
+				expect(new Set(PORTFOLIO.placements)).toEqual(
+					new Set(
+						CAPTURE
+							? expectedPrimary.filter(
+									(state) => SELECTION?.state === undefined || state === SELECTION.state,
+								)
+							: [],
+					),
+				)
 				const missingInvalid = new Set(ownStates)
 				missingInvalid.delete('settings-invalid')
 				expect(missingInvalid).not.toEqual(new Set(ownStates))
@@ -11623,19 +11681,19 @@ describe('showcase journeys', () => {
 				missingEmpty.delete('records-empty')
 				expect(missingEmpty).not.toEqual(new Set(ownStates))
 				const written = [...PORTFOLIO.paths, ...(DRAWER_PORTFOLIO?.paths ?? [])].map((path) =>
-					path.replaceAll('\\', '/').split('/').at(-1),
+					readCaptureName(path, DIRECTORY),
 				)
 				expect(new Set(written).size).toBe(written.length)
 				expect([...written].sort()).toEqual(
-					CAPTURE ? [...expandCaptures(expectedStates, [OWN])].sort() : [],
+					CAPTURE ? [...expandScopedCaptures(GROUPS, emittedStates, [OWN])].sort() : [],
 				)
 				if (!CAPTURE) assert.deepEqual(await commands.showcaseFiles(), [])
 				else {
 					const disk = (await commands.showcaseFiles()).filter((name) =>
 						name.endsWith(`--${VARIANT}.png`),
 					)
-					const full = expandCaptures(ownStates, [OWN])
-					if (complete) assert.deepEqual(disk, [...full].sort())
+					const full = expandScopedCaptures(GROUPS, ownStates, [OWN])
+					if (complete && SELECTION?.state === undefined) assert.deepEqual(disk, [...full].sort())
 					else {
 						assert.deepEqual(
 							written.filter((name) => name === undefined || !disk.includes(name)),
@@ -11657,6 +11715,7 @@ describe('showcase journeys', () => {
 						`coverage=${complete ? 'complete' : SELECTION?.case === undefined ? 'scoped' : 'case-scoped'}`,
 						`selection=${SELECTION?.selector ?? 'unrecorded'}`,
 						`case=${SELECTION?.case ?? ''}`,
+						`record=${RECORD}`,
 						`owners=${ranOwners.join(', ')}`,
 						`parts=${ranParts.join(', ')}`,
 						`sections=${ranParts.filter((owner) => owner.startsWith('reference:')).join(', ')}`,
@@ -11671,7 +11730,7 @@ describe('showcase journeys', () => {
 						`working-passed=${workingPassed.map(({ id }) => id).join(', ')}`,
 						`reference-visited=${[...referenceVisited].sort().join(', ')}`,
 						`reference-contributors=${[...referenceCensus.keys()].sort().join(', ')}`,
-						'requested-state=none',
+						`requested-state=${SELECTION?.state ?? 'none'}`,
 						...ran.map(({ name }) => `case-ran=${name}`),
 						'',
 						'## Accessible tree of the whole screen',
@@ -11700,6 +11759,54 @@ describe('showcase journeys', () => {
 						[...proven].filter((family) => !FAMILIES.has(family)),
 						[],
 					)
+				const registry = buildCaptureDestinations(
+					cases,
+					GROUPS,
+					{
+						fragments: Object.keys(FRAGMENTS),
+						pages: Object.keys(PAGE_FRAGMENTS),
+						examples: EXAMPLE_SOURCES,
+						shared: CAPTURE_SHARED,
+						tests: CAPTURE_TESTS,
+					},
+					`journey:${VARIANT}`,
+					[
+						{
+							portfolio: 'states',
+							states: STATES,
+							variant: VARIANT,
+							directory: 'tmp/captures/states',
+							scoped: true,
+						},
+						{
+							portfolio: 'states',
+							states: OWN.width === 390 ? ['contents-first-focused'] : [],
+							variant: VARIANT,
+							directory: 'tmp/captures/states',
+							scoped: true,
+						},
+						{
+							portfolio: 'files-focused',
+							states: auxiliaryStates,
+							variant: `${THEME}-320`,
+							directory: 'tmp/captures/files-focused',
+							scoped: false,
+						},
+					],
+				)
+				const record = buildCaptureRun({
+					cases,
+					registry,
+					observed,
+					variant: VARIANT,
+					time: new Date().toISOString(),
+					enabled: CAPTURE,
+					complete,
+					reference: referenceComplete,
+					...(SELECTION === undefined ? {} : { request: SELECTION }),
+				})
+				await commands.writeFile(RECORD, `${JSON.stringify(record)}\n`)
+				console.info(`Capture run record: ${RECORD}`)
 			} finally {
 				await parkPointer()
 			}

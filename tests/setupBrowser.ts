@@ -5,8 +5,12 @@ import type {
 	CaptureCaseInput,
 	CaptureGroup,
 	CapturePlacement,
+	CaptureDestination,
+	CapturePortfolioMapping,
 	CapturePortfolioOptions,
+	CaptureRecordOptions,
 	CaptureRequest,
+	CaptureRun,
 	CaptureSelection,
 	CaptureSourceOptions,
 	CaptureSources,
@@ -235,6 +239,34 @@ export const CAPTURE_TESTS: readonly string[] = Object.freeze([
 	'tests/setup.ts',
 	'tests/setupBrowser.ts',
 	'tests/types.ts',
+])
+
+/** Supplies passed, filtered, and ineligible declarations for record protocol proofs. */
+export const CAPTURE_RECORD_CASES: readonly CaptureCase[] = Object.freeze([
+	{
+		name: 'Fixture Mail',
+		mode: 'run',
+		tags: [],
+		meta: { owner: 'pages:mail', states: ['mail-screen', 'mail-reader'], variant: 'light-390' },
+		result: { state: 'pass', duration: 12 },
+	},
+	{
+		name: 'Fixture Buttons',
+		mode: 'skip',
+		tags: [],
+		meta: { owner: 'reference:components:buttons', states: ['buttons-rest'], variant: 'light-390' },
+	},
+	{
+		name: 'Fixture Files',
+		mode: 'skip',
+		tags: [],
+		meta: {
+			owner: 'examples:files',
+			states: ['files-empty'],
+			variant: 'light-390',
+			eligible: false,
+		},
+	},
 ])
 
 /** Supplies isolated destination identities for capture helper proofs. */
@@ -663,6 +695,191 @@ export function createScopedPortfolio(options: CapturePortfolioOptions): Portfol
 			if (path !== undefined) emitted.handler(state, path)
 			return path
 		},
+	}
+}
+
+/**
+ * Expands declaration states into scope-qualified filenames without projecting their membership.
+ * @param groups - The destination registry.
+ * @param states - The declared state population.
+ * @param variants - The declared output variants.
+ * @returns The complete scope-relative filename expansion.
+ */
+export function expandScopedCaptures(
+	groups: readonly CaptureGroup[],
+	states: readonly string[],
+	variants: readonly JourneyVariant[],
+): readonly string[] {
+	return states.flatMap((state) =>
+		expandCaptures([state], variants).map(
+			(file) => `${requireValue(resolveCapturePart(groups, state).split(':')[0])}/${file}`,
+		),
+	)
+}
+
+/**
+ * Reads a written capture path relative to the supplied physical portfolio root.
+ * @param path - The actual written path.
+ * @param directory - The physical root supplied to the portfolio.
+ * @returns The scope-relative filename, retaining its directory membership.
+ * @throws Thrown when a written path does not belong to the supplied root.
+ */
+export function readCaptureName(path: string, directory: string): string {
+	const root = `${directory.replaceAll('\\', '/').replace(/\/$/u, '')}/`
+	const normalized = path.replaceAll('\\', '/')
+	if (!normalized.startsWith(root))
+		throw new Error(`Capture path is outside its portfolio: ${path}`)
+	return normalized.slice(root.length)
+}
+
+/**
+ * Resolves eligible declaration states into their actual producing portfolio and output mapping.
+ * @param cases - Every collected case, including filtered and ineligible declarations.
+ * @param groups - The live destination registry.
+ * @param sources - The supplied product and test attribution inputs.
+ * @param project - The actual producing journey project name.
+ * @param portfolios - Disjoint local registries with their output variants and physical roots.
+ * @returns The required output pairs for this project's eligible declarations.
+ * @throws Thrown when ownership or a state-to-portfolio mapping is missing or ambiguous.
+ */
+export function buildCaptureDestinations(
+	cases: readonly CaptureCase[],
+	groups: readonly CaptureGroup[],
+	sources: CaptureSourceOptions,
+	project: string,
+	portfolios: readonly CapturePortfolioMapping[],
+): readonly CaptureDestination[] {
+	return cases
+		.filter(({ meta }) => meta.owner !== undefined && meta.eligible !== false)
+		.flatMap((entry) =>
+			(entry.meta.states ?? []).map((state) => {
+				const mappings = portfolios.filter((portfolio) => portfolio.states.includes(state))
+				if (mappings.length !== 1)
+					throw new Error(`Capture portfolio mapping is ambiguous or missing: ${state}`)
+				const mapping = requireValue(mappings[0])
+				const owner = resolveCapturePart(groups, state)
+				if (!matchesCaptureOwner(owner, requireValue(entry.meta.owner)))
+					throw new Error(`Capture declaration owner differs for ${state}`)
+				const [scope, part, section] = owner.split(':')
+				const file = `${state}--${mapping.variant}.png`
+				return {
+					portfolio: mapping.portfolio,
+					state,
+					scope: requireValue(scope),
+					part: requireValue(part),
+					...(section === undefined ? {} : { section }),
+					variant: mapping.variant,
+					project,
+					file: `${mapping.directory}/${mapping.scoped ? `${scope}/` : ''}${file}`,
+					case: entry.name,
+					sources: resolveCaptureSources(groups, owner, sources),
+				}
+			}),
+		)
+}
+
+/**
+ * Builds a run record while checking full observations separately from the emitted projection.
+ * @param options - Collected cases, output registry, successful observations, and execution context.
+ * @returns A protocol record with authorization identity only for a requested runner execution.
+ * @throws Thrown for duplicate or missing observations, mappings, declarations, or emitted frames.
+ */
+export function buildCaptureRun(options: CaptureRecordOptions): CaptureRun {
+	const cases = options.cases.filter(({ meta }) => meta.owner !== undefined)
+	if (cases.some(({ meta }) => meta.variant !== options.variant))
+		throw new Error('Capture declaration has the wrong producing variant')
+	if (new Set(cases.map(({ name }) => name)).size !== cases.length)
+		throw new Error('Capture declarations have duplicate case names')
+	const declarations = cases.map(({ name, meta }) => ({
+		case: name,
+		owner: requireValue(meta.owner),
+		variant: requireValue(meta.variant),
+		eligible: meta.eligible !== false,
+		states: [...(meta.states ?? [])],
+	}))
+	const declared = declarations.flatMap(({ states }) => states)
+	if (new Set(declared).size !== declared.length)
+		throw new Error('Capture declarations have duplicate states')
+	const eligible = cases.filter(({ meta }) => meta.eligible !== false)
+	if (eligible.some(({ result }) => result?.state === 'fail'))
+		throw new Error('Capture record contains failed behavior')
+	const passed = eligible.filter(({ result }) => result?.state === 'pass')
+	const expected = passed.flatMap(({ meta }) => meta.states ?? [])
+	const observed = options.observed.map(({ state }) => state)
+	if (
+		new Set(observed).size !== observed.length ||
+		[...observed].sort().join('\n') !== [...expected].sort().join('\n')
+	)
+		throw new Error('Capture observations differ from full passed declarations')
+	const identities = options.registry.map(
+		({ scope, state, variant }) => `${scope}/${state}--${variant}.png`,
+	)
+	if (new Set(identities).size !== identities.length)
+		throw new Error('Capture registry has duplicate identities')
+	const required = eligible.flatMap(({ meta }) => meta.states ?? [])
+	if (
+		options.registry.length !== required.length ||
+		required.some((state) => options.registry.filter((entry) => entry.state === state).length !== 1)
+	)
+		throw new Error('Capture registry differs from eligible declarations')
+	if (options.complete !== (eligible.length > 0 && passed.length === eligible.length))
+		throw new Error('Capture completeness differs from passed behavior')
+	if (options.request !== undefined && !options.request.variants.includes(options.variant))
+		throw new Error('Capture request excludes the producing variant')
+	if (options.request?.command === 'journey' && options.enabled)
+		throw new Error('Journey records cannot emit capture entries')
+	const entries = options.observed.flatMap((observation) => {
+		const destination = requireValue(
+			options.registry.find(({ state }) => state === observation.state),
+		)
+		if (observation.variant !== destination.variant)
+			throw new Error(`Capture output variant differs for ${observation.state}`)
+		const placements = observation.portfolio.placements
+		const paths = observation.portfolio.paths
+		if (placements.length !== paths.length)
+			throw new Error('Capture placements differ from written paths')
+		const index = placements.indexOf(observation.state)
+		if (index < 0) return []
+		const path = requireValue(paths[index]).replaceAll('\\', '/')
+		if (path !== destination.file && !path.endsWith(`/${destination.file}`))
+			throw new Error(`Capture output path differs for ${observation.state}`)
+		const producer = requireValue(passed.find(({ name }) => name === destination.case))
+		return [{ ...destination, duration: requireValue(producer.result?.duration) }]
+	})
+	const emitted = options.enabled
+		? expected.filter(
+				(state) => options.request?.state === undefined || state === options.request.state,
+			)
+		: []
+	if (
+		entries
+			.map(({ state }) => state)
+			.sort()
+			.join('\n') !== [...emitted].sort().join('\n')
+	)
+		throw new Error('Capture entries differ from requested output projection')
+	return {
+		version: 1,
+		...(options.request === undefined
+			? {}
+			: {
+					identity: {
+						id: options.request.id,
+						stage: options.request.stage,
+						pid: options.request.pid,
+						config: options.request.config,
+					},
+					request: options.request,
+				}),
+		variant: options.variant,
+		time: options.time,
+		complete: options.complete,
+		reference: options.reference,
+		declarations,
+		registry: [...options.registry],
+		passed: passed.map(({ name }) => name),
+		observed,
+		entries,
 	}
 }
 
@@ -1332,6 +1549,8 @@ declare module 'vitest' {
 		readonly variants: readonly JourneyVariant[]
 		readonly capture: boolean
 		readonly directory: string
+		readonly record: string
+		readonly inputs: readonly string[]
 	}
 }
 

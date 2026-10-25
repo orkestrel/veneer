@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
 import { resolve } from 'node:path'
-import { attempt } from '@orkestrel/contract'
+import { attempt, isRecord } from '@orkestrel/contract'
 import { waitForEvent } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
 
@@ -85,6 +85,21 @@ export const WRAPPER_CASES = Object.freeze([
 	},
 ])
 
+/** Supplies malformed wire fields for real-wrapper protocol refusals. */
+export const WRAPPER_REFUSALS = Object.freeze([
+	{ patch: { version: 2 }, message: 'invalid version' },
+	{ patch: { id: '../request' }, message: 'invalid identity' },
+	{ patch: { id: 'CON' }, message: 'invalid identity' },
+	{ patch: { stage: '' }, message: 'invalid identity' },
+	{ patch: { config: 'configs/app/other.config.ts' }, message: 'invalid config' },
+	{ patch: { state: '' }, message: 'invalid state' },
+	{ patch: { command: 'journey', state: 'mail-screen' }, message: 'invalid state' },
+	{ patch: { variants: ['missing'] }, message: 'invalid command, selector, variants, or case' },
+	{ patch: { variants: [] }, message: 'invalid command, selector, variants, or case' },
+	{ patch: { case: 42 }, message: 'invalid command, selector, variants, or case' },
+	{ patch: { selector: 'pages:missing' }, message: 'invalid command, selector, variants, or case' },
+])
+
 /** Loads the real wrapper in a child with a written request and no browser startup.
  * @param mode - The Vite config mode.
  * @param parent - If true, records the child parent PID; if false, records an unrelated PID.
@@ -98,6 +113,10 @@ export async function executeWrapper(mode: string, parent: boolean, matched: boo
 		'case with \'single\' and "double" quotes',
 	]
 	const request = {
+		version: 1,
+		id: 'wrapper-fixture',
+		stage: 'narrow',
+		config: 'configs/app/vite.journey.config.ts',
 		pid: parent ? process.pid : process.pid + 1000000,
 		command: 'journey',
 		selector: 'pages:mail',
@@ -240,6 +259,10 @@ export async function executeRunner(
 		const recorded: unknown = receipt === undefined ? undefined : JSON.parse(receipt)
 		const tree = scratch.read('tree.json')
 		const descendants: unknown = tree === undefined ? undefined : JSON.parse(tree)
+		const invocation =
+			isRecord(recorded) && isRecord(recorded.request) && typeof recorded.request.id === 'string'
+				? recorded.request.id
+				: undefined
 		return {
 			...result,
 			receipt: recorded,
@@ -253,7 +276,10 @@ export async function executeRunner(
 			stale: scratch.has(stale),
 			abandoned: scratch.has(`${stale}.tmp`),
 			dead: dead.pid,
-			log: scratch.read(`tmp/units/${command}-narrow.log`),
+			log:
+				invocation === undefined
+					? undefined
+					: scratch.read(`tmp/units/runs/${invocation}/${command}-narrow.log`),
 		}
 	} finally {
 		scratch.destroy()

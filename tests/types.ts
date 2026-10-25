@@ -49,8 +49,8 @@ export interface CaptureSelection {
 }
 
 /** Carries a runner request through Vitest's ProvidedContext protocol. */
-export interface CaptureRequest extends CaptureSelection {
-	readonly pid: number
+export interface CaptureRequest extends CaptureSelection, CaptureIdentity {
+	readonly version: 1
 	readonly command: 'journey' | 'capture'
 	readonly variants: readonly string[]
 	readonly args: readonly string[]
@@ -142,6 +142,28 @@ export interface CaptureRun {
 	readonly passed: readonly string[]
 	readonly observed: readonly string[]
 	readonly entries: readonly CaptureEntry[]
+}
+
+/** Describes the output mapping supplied by one local portfolio in a producing project. */
+export interface CapturePortfolioMapping {
+	readonly portfolio: string
+	readonly states: readonly string[]
+	readonly variant: string
+	readonly directory: string
+	readonly scoped: boolean
+}
+
+/** Supplies full declarations and real successful placements for one execution record. */
+export interface CaptureRecordOptions {
+	readonly cases: readonly CaptureCase[]
+	readonly registry: readonly CaptureDestination[]
+	readonly observed: readonly CapturePlacement[]
+	readonly variant: string
+	readonly time: string
+	readonly enabled: boolean
+	readonly complete: boolean
+	readonly reference: boolean
+	readonly request?: CaptureRequest
 }
 
 /** Binds a complete registry reading to its report and input hashes. */

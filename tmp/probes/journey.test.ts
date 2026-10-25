@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, rmdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, rmdirSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { loadConfigFromFile } from 'vite'
 import { describe, expect, it } from 'vitest'
@@ -8,6 +8,7 @@ import {
 	REFUSALS,
 	ROOT,
 	WRAPPER_CASES,
+	WRAPPER_REFUSALS,
 	executeRunner,
 	executeRequests,
 	executeWrapper,
@@ -90,6 +91,13 @@ describe('journey runner process contract', () => {
 					throw new Error('Missing process receipt')
 				}
 				expect(result.receipt.request.pid).toBe(result.receipt.parent)
+				expect(result.receipt.request.version).toBe(1)
+				expect(result.receipt.request.stage).toBe('narrow')
+				expect(result.receipt.request.id).toEqual(expect.any(String))
+				expect(result.receipt.request.config).toBe('fixture with spaces.config.ts')
+				expect(result.receipt.report).toEqual(
+					expect.stringContaining(String(result.receipt.request.id)),
+				)
 				expect(result.receipt.request.args).toEqual(result.receipt.args)
 				expect(result.temporary).toBe(false)
 				expect(result.stdout).toContain('fixture stdout')
@@ -180,6 +188,26 @@ describe('journey runner process contract', () => {
 })
 
 describe('real wrapper request contract', () => {
+	it('refuses a numeric state in an identity-complete parent request', async () => {
+		const request = {
+			version: 1,
+			id: 's5-records-numeric-state',
+			stage: 'narrow',
+			config: 'configs/app/vite.journey.config.ts',
+			pid: process.pid,
+			command: 'capture',
+			selector: 'pages:mail',
+			state: 42,
+			variants: ['light-390'],
+			args: [resolve(ROOT, 'tmp/probes/journey/Loader.ts'), 'test'],
+		}
+		const result = await executeRequests([
+			{ name: `journey-selection-${process.pid}.json`, text: JSON.stringify(request) },
+		])
+		expect(result.code).toBe(1)
+		expect(result.stderr).toContain('Journey selection request has invalid state')
+	})
+
 	it.each(WRAPPER_CASES.filter((row) => row.exit === 0))('proves $title', async (row) => {
 		const input = import.meta.env.MODE === 'u4-control' ? row.control : row
 		const result = await executeWrapper(input.mode, input.parent, input.matched)
@@ -228,6 +256,10 @@ describe('real wrapper request contract', () => {
 
 	it('refuses a wrong PID in an otherwise valid parent request beside an applying control', async () => {
 		const request = {
+			version: 1,
+			id: 'wrapper-pid-fixture',
+			stage: 'narrow',
+			config: 'configs/app/vite.journey.config.ts',
 			pid: process.pid,
 			command: 'journey',
 			selector: 'pages:mail',
@@ -246,6 +278,75 @@ describe('real wrapper request contract', () => {
 		expect(result.code).toBe(1)
 	})
 
+	it.each(WRAPPER_REFUSALS)(
+		'refuses protocol fields $patch with $message',
+		async ({ patch, message }) => {
+			const request = {
+				version: 1,
+				id: 'wrapper-fields-fixture',
+				stage: 'narrow',
+				config: 'configs/app/vite.journey.config.ts',
+				pid: process.pid,
+				command: 'capture',
+				selector: 'pages:mail',
+				variants: ['light-390'],
+				args: [resolve(ROOT, 'tmp/probes/journey/Loader.ts'), 'test'],
+				...patch,
+			}
+			const result = await executeRequests([
+				{ name: `journey-selection-${process.pid}.json`, text: JSON.stringify(request) },
+			])
+			expect(result.code).toBe(1)
+			expect(result.stderr).toContain(message)
+		},
+	)
+
+	it('transports capture identity and state into stage-specific records without starting a browser', async () => {
+		const request = {
+			version: 1,
+			id: 'wrapper-state-fixture',
+			stage: 'narrow',
+			config: 'configs/app/vite.journey.config.ts',
+			pid: process.pid,
+			command: 'capture',
+			selector: 'pages:mail',
+			state: 'mail-screen',
+			variants: ['light-390'],
+			args: [resolve(ROOT, 'tmp/probes/journey/Loader.ts'), 'test'],
+		}
+		const result = await executeRequests([
+			{ name: `journey-selection-${process.pid}.json`, text: JSON.stringify(request) },
+		])
+		expect(result.code).toBe(0)
+		const line = result.stdout.split(/\r\n|\n/u).find((entry) => entry.startsWith('WRAPPER '))
+		const projects: unknown = JSON.parse(line?.slice('WRAPPER '.length) ?? '')
+		if (!isArray(projects) || projects.length === 0) throw new Error('No wrapper projects')
+		for (const project of projects) {
+			if (!isRecord(project) || !isRecord(project.selection)) throw new Error('Missing selection')
+			expect(project.selection).toEqual(request)
+			expect(project.record).toBe(
+				`tmp/captures/states/runs/wrapper-state-fixture/narrow/${String(project.variant)}.json`,
+			)
+			expect(project.inputs).toEqual(expect.arrayContaining(['src/**', 'app/**', 'tests/types.ts']))
+		}
+	})
+
+	it('keeps raw Vue records and frames in the separate Vue root without runner identity', async () => {
+		const result = await executeWrapper('vue', false, true)
+		expect(result.code).toBe(0)
+		const line = result.stdout.split(/\r\n|\n/u).find((entry) => entry.startsWith('WRAPPER '))
+		const projects: unknown = JSON.parse(line?.slice('WRAPPER '.length) ?? '')
+		if (!isArray(projects) || projects.length === 0) throw new Error('No Vue wrapper projects')
+		for (const project of projects) {
+			if (!isRecord(project)) throw new Error('Missing Vue project')
+			expect(project.selection).toBeUndefined()
+			expect(project.directory).toBe(resolve(ROOT, 'tmp/captures/vue'))
+			expect(project.record).toMatch(
+				/^tmp\/captures\/vue\/runs\/direct-[a-z0-9-]+\/[a-z0-9-]+\.json$/u,
+			)
+		}
+	})
+
 	it.each(['{"pid":', 'null', '[]', '42'])(
 		'refuses parent request bytes %s and names the file',
 		async (text) => {
@@ -258,6 +359,77 @@ describe('real wrapper request contract', () => {
 })
 
 describe('real wrapper capture listing', () => {
+	it.each(['test', 'vue'])(
+		'preserves scope membership and rejects unknown directories in %s mode',
+		async (mode) => {
+			const inherited = process.env.CAPTURE
+			process.env.CAPTURE = '0'
+			try {
+				const loaded = await loadConfigFromFile(
+					{ command: 'serve', mode },
+					resolve(ROOT, 'configs/app/vite.journey.config.ts'),
+					ROOT,
+					'silent',
+				)
+				const factory = loaded?.config.test?.projects?.find(
+					(project) => typeof project === 'function',
+				)
+				if (typeof factory !== 'function') throw new Error('Missing wrapper project')
+				const project = await factory({ command: 'serve', mode })
+				const provide: unknown = project.test?.provide
+				const command = project.test?.browser?.commands?.showcaseFiles
+				if (
+					!isRecord(provide) ||
+					typeof provide.directory !== 'string' ||
+					typeof command !== 'function'
+				)
+					throw new Error('Missing listing boundary')
+				const directory = provide.directory
+				const leaf = resolve(
+					directory,
+					mode === 'vue' ? 'vue-home--light-390.png' : 'legacy--light-390.png',
+				)
+				const pages = resolve(directory, 'pages')
+				const nested = resolve(pages, 'mail-screen--light-390.png')
+				const foreign = resolve(directory, 'foreign')
+				const runs = resolve(directory, 'runs')
+				const orphan = resolve(runs, 'orphan.png')
+				try {
+					writeFileSync(leaf, 'Listing fixture', { flag: 'wx' })
+					if (mode === 'test') {
+						mkdirSync(pages)
+						writeFileSync(nested, 'Scoped listing fixture', { flag: 'wx' })
+					}
+					expect(Reflect.apply(command, undefined, [])).toEqual(
+						mode === 'vue'
+							? ['vue-home--light-390.png']
+							: ['legacy--light-390.png', 'pages/mail-screen--light-390.png'],
+					)
+					mkdirSync(foreign)
+					expect(() => Reflect.apply(command, undefined, [])).toThrow(
+						'Unknown capture directory: foreign',
+					)
+					rmdirSync(foreign)
+					mkdirSync(runs)
+					writeFileSync(orphan, 'Orphan listing fixture', { flag: 'wx' })
+					expect(() => Reflect.apply(command, undefined, [])).toThrow(
+						'Unexpected capture frame under run records',
+					)
+				} finally {
+					rmSync(leaf, { force: true })
+					rmSync(nested, { force: true })
+					if (existsSync(pages)) rmdirSync(pages)
+					if (existsSync(foreign)) rmdirSync(foreign)
+					rmSync(orphan, { force: true })
+					if (existsSync(runs)) rmdirSync(runs)
+				}
+			} finally {
+				if (inherited === undefined) delete process.env.CAPTURE
+				else process.env.CAPTURE = inherited
+			}
+		},
+	)
+
 	it.each(['absent', 'non-directory'] as const)('lists the %s capture target', async (target) => {
 		const capture = process.env.CAPTURE
 		process.env.CAPTURE = '0'

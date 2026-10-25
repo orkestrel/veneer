@@ -11,6 +11,18 @@ class Recorder {
 			readFileSync(resolve(`tmp/units/journey-selection-${process.ppid}.json`), 'utf8'),
 		)
 		if (!isRecord(request) || !isArray(request.variants)) throw new Error('Missing stage request')
+		const output = process.argv.find((argument) => argument.startsWith('--outputFile.json='))
+		if (output === undefined) throw new Error('Missing JSON output argument')
+		if (
+			request.version !== 1 ||
+			typeof request.id !== 'string' ||
+			typeof request.stage !== 'string' ||
+			typeof request.config !== 'string'
+		)
+			throw new Error('Missing request identity at the process boundary')
+		const report = output.slice('--outputFile.json='.length)
+		if (!report.replaceAll('\\', '/').includes(`/tmp/units/runs/${request.id}/`))
+			throw new Error('Report path does not belong to the invocation')
 		// A leftover temporary file distinguishes removal from a rename that merely consumed it.
 		writeFileSync(
 			resolve(`tmp/units/journey-selection-${process.ppid}.json.tmp`),
@@ -20,6 +32,7 @@ class Recorder {
 			resolve('receipt.json'),
 			JSON.stringify({
 				request,
+				report,
 				files: readdirSync(resolve('tmp/units')).filter((name) =>
 					name.startsWith('journey-selection'),
 				),
@@ -46,10 +59,8 @@ class Recorder {
 			await new Promise<void>((done) => child.once('close', () => done()))
 			return
 		}
-		const output = process.argv.find((argument) => argument.startsWith('--outputFile.json='))
-		if (output === undefined) throw new Error('Missing JSON output argument')
 		writeFileSync(
-			output.slice('--outputFile.json='.length),
+			report,
 			process.env.JOURNEY_FIXTURE_JSON === 'invalid'
 				? '{'
 				: JSON.stringify({

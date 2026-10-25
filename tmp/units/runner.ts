@@ -1,6 +1,7 @@
 import type { ChildProcess } from 'node:child_process'
 import type { TestProjectConfiguration } from 'vitest/config'
 import { spawn } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import {
 	appendFileSync,
 	mkdirSync,
@@ -10,7 +11,7 @@ import {
 	rmSync,
 	writeFileSync,
 } from 'node:fs'
-import { resolve } from 'node:path'
+import { relative, resolve } from 'node:path'
 import { loadConfigFromFile } from 'vite'
 
 /** Drives owner-selected journeys through narrow and remaining variant stages.
@@ -21,6 +22,7 @@ export class Runner {
 	readonly #command: 'journey' | 'capture'
 	readonly #children = new Set<ChildProcess>()
 	readonly #request = resolve('tmp/units', `journey-selection-${process.pid}.json`)
+	readonly #id = randomUUID()
 	#interrupted = false
 	#refusal: Error | undefined
 	#termination: Promise<void> | undefined
@@ -78,6 +80,8 @@ export class Runner {
 				{ name: 'rest', variants: variants.filter((variant) => variant !== 'light-390') },
 			].filter((stage) => stage.variants.length > 0)
 			const outcomes: Array<{ readonly variant: string; readonly count: number }> = []
+			const directory = resolve('tmp/units/runs', this.#id)
+			mkdirSync(directory, { recursive: true })
 			mkdirSync(resolve('tmp/units'), { recursive: true })
 			for (const name of readdirSync(resolve('tmp/units'))) {
 				const match = /^journey-selection-(\d+)\.json(?:\.tmp)?$/u.exec(name)
@@ -93,7 +97,7 @@ export class Runner {
 			}
 			for (const stage of stages) {
 				if (this.#interrupted) return 1
-				const report = resolve('tmp/units', `${this.#command}-${stage.name}.json`)
+				const report = resolve(directory, `${this.#command}-${stage.name}.json`)
 				const args = [
 					resolve('node_modules/vitest/vitest.mjs'),
 					'run',
@@ -121,6 +125,10 @@ export class Runner {
 					writeFileSync(
 						`${this.#request}.tmp`,
 						`${JSON.stringify({
+							version: 1,
+							id: this.#id,
+							stage: stage.name,
+							config: relative(process.cwd(), options.config).replaceAll('\\', '/'),
 							pid: process.pid,
 							command: this.#command,
 							selector: options.selector,
@@ -131,11 +139,11 @@ export class Runner {
 					)
 					renameSync(`${this.#request}.tmp`, this.#request)
 					process.stdout.write(
-						`${this.#command} ${stage.name}: ${stage.variants.join(', ')}; ${options.selector}${options.case === undefined ? '' : ' (case-scoped)'}\n`,
+						`${this.#command} ${stage.name}: ${stage.variants.join(', ')}; ${options.selector}${options.case === undefined ? '' : ' (case-scoped)'}; report=${report}; records=tmp/captures/states/runs/${this.#id}/${stage.name}/<variant>.json\n`,
 					)
 					const exit = await this.#spawn(
 						args,
-						resolve('tmp/units', `${this.#command}-${stage.name}.log`),
+						resolve(directory, `${this.#command}-${stage.name}.log`),
 					)
 					if (exit !== 0 || this.#interrupted) return 1
 					const counts = this.#count(report, stage.variants, options.selector, options.case)
