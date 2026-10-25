@@ -1,3 +1,4 @@
+import type { CensusReading, JournalStep } from '@orkestrel/test/browser'
 import {
 	STATECHART_ATTRIBUTES,
 	requireValue,
@@ -75,7 +76,7 @@ import { UNDECLARED_CLASS_NAMES, createVeneer } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { commands, page, userEvent } from 'vitest/browser'
 import { afterAll, afterEach, assert, beforeEach, describe, expect, inject, it } from 'vitest'
-import type { CapturePlacement } from '../../setupBrowser.js'
+import type { CapturePlacement, GeometryReading } from '../../setupBrowser.js'
 import {
 	BEHAVIORS,
 	ENGINE_SECTION,
@@ -100,6 +101,7 @@ import {
 	DISPATCH_ORDERS,
 	DOCUMENT_WIDTHS,
 	FROZEN_CONTROLS,
+	GEOMETRY_ARRIVALS,
 	JOURNEY_PLACEMENTS,
 	LEAKED_VALUES,
 	PACK_BACKGROUNDS,
@@ -110,7 +112,7 @@ import {
 	REFUSED_CONTROLS,
 	THEME_LABELS,
 	THEME_SCENARIOS,
-	UNSPLIT_CASES,
+	WORKING_EXAMPLES,
 	buildCaseOptions,
 	buildPackedScreens,
 	checkCaptureParking,
@@ -122,7 +124,6 @@ import {
 	matchesCaptureOwner,
 	resolveCaptureOwner,
 	resolveCapturePart,
-	validateUnsplitCases,
 	applyPack,
 	applyTheme,
 	buildComponent,
@@ -430,6 +431,14 @@ const JOURNAL = createJournal()
 const proven = new Set<string>()
 const placed = new Set<string>()
 const rows: string[] = []
+const geometryReadings = new Map<string, GeometryReading>()
+const packedContributors = new Set<string>()
+const workingContributions = new Map<string, readonly JournalStep[]>()
+const referenceVisited = new Set<string>()
+const referenceCensus = new Map<
+	string,
+	readonly [contents: CensusReading, section: CensusReading]
+>()
 
 /**
  * Opens a destination through Contents and captures one of its figures at rest.
@@ -565,6 +574,100 @@ afterEach(async ({ task }) => {
 })
 
 describe('showcase transport', () => {
+	it(
+		'Settings rejects invalid preferences and restores its saved device values',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'settings'),
+			states: ['settings-invalid', 'settings-screen'],
+			variant: VARIANT,
+			timeout: 60_000,
+		}),
+		async () => {
+			const start = JOURNAL.steps.length
+			await buildJourney(OWN, false)
+			await clickContents('Settings')
+			await waitForCondition(
+				'preferences are loaded',
+				() => !document.querySelector('#settings fieldset')?.hasAttribute('disabled'),
+			)
+			await page
+				.getByRole('textbox', { name: 'Contact email (required)', exact: true })
+				.fill('invalid')
+			await clickAccessibleWithin('Workspace preferences', 'button', 'Save')
+			expect(
+				page
+					.getByRole('textbox', { name: 'Contact email (required)', exact: true })
+					.element()
+					.getAttribute('aria-invalid'),
+			).toBe('true')
+			JOURNAL.record(
+				'refuse',
+				'Save invalid workspace preferences',
+				readPerception('Check your preferences'),
+			)
+			const invalid = page
+				.getByRole('region', { name: 'Workspace preferences', exact: true })
+				.element()
+			await waitForCondition(
+				'invalid preferences focus the contact email',
+				() => document.activeElement === resolveAccessible('textbox', 'Contact email (required)'),
+				COMPONENT_WAIT,
+			)
+			JOURNAL.record('observe', 'Settings invalid accessibility', describeTree(invalid))
+			JOURNAL.record('observe', 'Settings invalid focus order', describeFocus(invalid))
+			await placeShowcaseCapture(PORTFOLIO, 'settings-invalid', CAPTURE)
+			placed.add('settings-invalid')
+			await page
+				.getByRole('textbox', { name: 'Workspace display name (required)', exact: true })
+				.fill('Release workspace')
+			await page
+				.getByRole('textbox', { name: 'Contact email (required)', exact: true })
+				.fill('release@example.test')
+			await clickAccessibleWithin('Workspace preferences', 'button', 'Save')
+			await waitForCondition(
+				'transaction completion is visible',
+				() =>
+					document.querySelector('[data-settings-status]')?.textContent === 'Saved on this device',
+			)
+			JOURNAL.record(
+				'save',
+				'Workspace preferences',
+				requireValue(document.querySelector('[data-settings-status]')?.textContent),
+			)
+			const settings = page
+				.getByRole('region', { name: 'Workspace preferences', exact: true })
+				.element()
+			JOURNAL.record('observe', 'Settings accessibility', describeTree(settings))
+			JOURNAL.record('observe', 'Settings focus order', describeFocus(settings))
+			await placeShowcaseCapture(PORTFOLIO, 'settings-screen', CAPTURE)
+			placed.add('settings-screen')
+			await buildJourney(OWN, false)
+			await clickContents('Settings')
+			await waitForCondition(
+				'saved preferences survive a new app lifetime',
+				() => readValue('textbox', 'Workspace display name (required)') === 'Release workspace',
+			)
+			JOURNAL.record(
+				'restore',
+				'Workspace preferences after remount',
+				readValue('textbox', 'Workspace display name (required)'),
+			)
+			proven.add('Transport')
+			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Release workspace')
+			expect(placed).toContain('settings-invalid')
+			for (const filename of expandCaptures(['settings-invalid'], [OWN]))
+				expect(PORTFOLIO.files).toContain(filename)
+
+			const steps = JOURNAL.steps.slice(start)
+			expect(steps).not.toHaveLength(0)
+			expect(steps.map(({ action, trigger }) => [action, trigger])).toEqual(
+				requireValue(WORKING_EXAMPLES.find((entry) => entry.id === 'settings')).steps,
+			)
+			for (const step of steps) expect(step.result.trim()).not.toBe('')
+			workingContributions.set('settings', steps)
+		},
+	)
+
 	// Singleton rows keep the literal guide title while assigning each row its own owner.
 	for (const row of PAGE_SECTIONS) {
 		it.each([row])(
@@ -675,7 +778,6 @@ describe('showcase transport', () => {
 	it(
 		'transports Settings through pending and cancellation without discarding the current draft',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase transport transports Settings through pending and cancellation without discarding the current draft',
 			states: ['settings-pending', 'settings-canceled'],
 			owner: resolveCaptureOwner(GROUPS, 'settings'),
 			variant: VARIANT,
@@ -776,7 +878,6 @@ describe('showcase transport', () => {
 	it(
 		'transports Settings through a real competing revision and explicit reload',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase transport transports Settings through a real competing revision and explicit reload',
 			states: ['settings-conflict', 'settings-reloaded'],
 			owner: resolveCaptureOwner(GROUPS, 'settings'),
 			variant: VARIANT,
@@ -943,7 +1044,6 @@ describe('showcase transport', () => {
 	it(
 		'transports Settings through actual transaction failure and visible Retry',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase transport transports Settings through actual transaction failure and visible Retry',
 			states: ['settings-error', 'settings-retried'],
 			owner: resolveCaptureOwner(GROUPS, 'settings'),
 			variant: VARIANT,
@@ -1039,7 +1139,6 @@ describe('showcase transport', () => {
 	it(
 		'transports Settings through malformed storage and explicit recovery',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase transport transports Settings through malformed storage and explicit recovery',
 			states: ['settings-recovery', 'settings-recovered'],
 			owner: resolveCaptureOwner(GROUPS, 'settings'),
 			variant: VARIANT,
@@ -1125,7 +1224,6 @@ describe('showcase transport', () => {
 	it(
 		'keeps a Workspace draft when another writer replaces the saved text during Save, and saves it on retry',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase transport keeps a Workspace draft when another writer replaces the saved text during Save, and saves it on retry',
 			states: ['workspace-failed'],
 			owner: resolveCaptureOwner(GROUPS, 'workspace'),
 			variant: VARIANT,
@@ -1988,41 +2086,21 @@ describe('showcase matrix', () => {
 		},
 	)
 
-	it(
-		'reads the One Half pack on the remaining destinations under its declared variant and returns to Bootstrap',
-		buildCaseOptions(GROUPS, {
-			name: 'showcase matrix reads the One Half pack on the remaining destinations under its declared variant and returns to Bootstrap',
-			states: PACKED.filter(({ id }) => id !== 'dispatch').map(({ state }) => state),
-			owner: resolveCaptureOwner(GROUPS, 'themes'),
-			variant: VARIANT,
-			timeout: 300_000,
-		}),
-		async () => {
-			try {
-				await buildJourney(OWN, CAPTURE)
-				const theme = THEME
-				const other = theme === 'light' ? 'dark' : 'light'
-				const root = requireValue(document.querySelector<HTMLElement>('[data-workbench]'))
-				// Bootstrap's own look is the reading the pack is measured against.
-				expect(readPack()).toBeUndefined()
-				expect(document.documentElement.hasAttribute('data-vn-theme')).toBe(false)
-				expect(matchesColor(readRootToken('--bs-body-bg'), BODY_BACKGROUNDS[theme])).toBe(true)
-
-				await applyPack(true)
-				expect(readPack()).toBe('one-half')
-				expect(readTheme()).toBe(theme)
-				expect(document.documentElement.getAttribute('data-vn-theme')).toBe('one-half')
-				expect(matchesColor(readRootToken('--bs-body-bg'), PACK_BACKGROUNDS[theme])).toBe(true)
-				expect(matchesColor(readRootToken('--bs-body-bg'), PACK_BACKGROUNDS[other])).toBe(false)
-				expect(matchesColor(readRootToken('--bs-body-bg'), BODY_BACKGROUNDS[theme])).toBe(false)
-				expect(
-					matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS[theme]),
-				).toBe(true)
-				expect(
-					matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS[other]),
-				).toBe(false)
-
-				for (const screen of PACKED.filter((entry) => entry.id !== 'dispatch')) {
+	for (const destination of PACKED.filter(({ id }) => id !== 'dispatch')) {
+		it.each([destination])(
+			'One Half $id keeps its destination and contrast',
+			buildCaseOptions(GROUPS, {
+				owner: resolveCaptureOwner(GROUPS, destination.id),
+				states: [destination.state],
+				variant: VARIANT,
+				timeout: 120_000,
+			}),
+			async (screen) => {
+				try {
+					await buildJourney(OWN, CAPTURE)
+					const theme = THEME
+					const root = requireValue(document.querySelector<HTMLElement>('[data-workbench]'))
+					await applyPack(true)
 					await visitPackScreen(screen)
 					// The destination is the one screen showing, its heading renders, and the pack still applies.
 					const heading = requireValue(document.getElementById(`${screen.id}-title`))
@@ -2071,7 +2149,46 @@ describe('showcase matrix', () => {
 							? page.getByRole('region', { name: screen.title, exact: true }).element()
 							: undefined,
 					)
+					packedContributors.add(screen.id)
+					proven.add('Matrix')
+				} finally {
+					await parkPointer()
 				}
+			},
+		)
+	}
+
+	it(
+		'Themes restores Bootstrap and detects insufficient contrast',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'themes'),
+			states: [],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			try {
+				await buildJourney(OWN, CAPTURE)
+				const theme = THEME
+				const other = theme === 'light' ? 'dark' : 'light'
+				// Bootstrap's own look is the reading the pack is measured against.
+				expect(readPack()).toBeUndefined()
+				expect(document.documentElement.hasAttribute('data-vn-theme')).toBe(false)
+				expect(matchesColor(readRootToken('--bs-body-bg'), BODY_BACKGROUNDS[theme])).toBe(true)
+
+				await applyPack(true)
+				expect(readPack()).toBe('one-half')
+				expect(readTheme()).toBe(theme)
+				expect(document.documentElement.getAttribute('data-vn-theme')).toBe('one-half')
+				expect(matchesColor(readRootToken('--bs-body-bg'), PACK_BACKGROUNDS[theme])).toBe(true)
+				expect(matchesColor(readRootToken('--bs-body-bg'), PACK_BACKGROUNDS[other])).toBe(false)
+				expect(matchesColor(readRootToken('--bs-body-bg'), BODY_BACKGROUNDS[theme])).toBe(false)
+				expect(
+					matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS[theme]),
+				).toBe(true)
+				expect(
+					matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS[other]),
+				).toBe(false)
 
 				// The control for the sweep reads the same way and refuses a pair under the bar.
 				const contrast = buildContrast(4.5)
@@ -2079,6 +2196,7 @@ describe('showcase matrix', () => {
 				try {
 					expect(readContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
 					expect(readContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
+					proven.add('Matrix')
 				} finally {
 					contrast.root.remove()
 				}
@@ -2319,7 +2437,6 @@ describe('getting started journeys', () => {
 	it(
 		'reads the sheets, the layer order, and a later layer winning in Stylesheets',
 		buildCaseOptions(GROUPS, {
-			name: 'getting started journeys reads the sheets, the layer order, and a later layer winning in Stylesheets',
 			states: ['stylesheets-rest'],
 			owner: resolveCaptureOwner(GROUPS, 'stylesheets'),
 			variant: VARIANT,
@@ -2361,7 +2478,6 @@ describe('getting started journeys', () => {
 	it(
 		'adapts the Environments wall to reduced motion, forced colors, a touch pointer, and a short viewport',
 		buildCaseOptions(GROUPS, {
-			name: 'getting started journeys adapts the Environments wall to reduced motion, forced colors, a touch pointer, and a short viewport',
 			states: [
 				'environments-rest',
 				'environments-reduced-motion',
@@ -2543,7 +2659,6 @@ describe('getting started journeys', () => {
 	it(
 		'walks the option merge order through the four Options menus',
 		buildCaseOptions(GROUPS, {
-			name: 'getting started journeys walks the option merge order through the four Options menus',
 			states: ['options-rest'],
 			owner: resolveCaptureOwner(GROUPS, 'options'),
 			variant: VARIANT,
@@ -2598,7 +2713,6 @@ describe('getting started journeys', () => {
 	it(
 		'logs the dialog, menu, and tab events in dispatch order and marks a canceled show',
 		buildCaseOptions(GROUPS, {
-			name: 'getting started journeys logs the dialog, menu, and tab events in dispatch order and marks a canceled show',
 			states: ['events-rest', 'events-logged'],
 			owner: resolveCaptureOwner(GROUPS, 'events'),
 			variant: VARIANT,
@@ -2682,7 +2796,6 @@ describe('getting started journeys', () => {
 	it(
 		'copies through a command with its target and runs nothing for one whose target is missing',
 		buildCaseOptions(GROUPS, {
-			name: 'getting started journeys copies through a command with its target and runs nothing for one whose target is missing',
 			states: ['commands-rest', 'commands-copied'],
 			owner: resolveCaptureOwner(GROUPS, 'commands'),
 			variant: VARIANT,
@@ -2718,37 +2831,154 @@ describe('getting started journeys', () => {
 
 describe('showcase journeys', () => {
 	it(
-		'keeps the mobile page actions reachable through navigation and editor expansion',
+		'Mobile actions settings stays reachable',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys keeps the mobile page actions reachable through navigation and editor expansion',
-			states: ['article-comparison', 'mail-compose-focus'],
-			owner: resolveCaptureOwner(GROUPS, 'contents'),
+			owner: resolveCaptureOwner(GROUPS, 'settings'),
+			states: [],
 			variant: VARIANT,
 			timeout: 120_000,
 		}),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
-			// Each page's arrival is placed once by the case that owns it: the shell geometry case frames
-			// every page it raises and the Settings case frames the saved page, so this one only reaches.
-			for (const [name, id] of [
-				['Settings', 'settings'],
-				['Dispatch', 'dispatch'],
-				['Mail', 'mail'],
-				['Files', 'files'],
-				['Workspace', 'workspace'],
-				['Accounts', 'accounts'],
-				['Article', 'article'],
-			]) {
-				await clickContents(requireValue(name))
-				await waitForAnimations(document.body)
-				expect(location.hash).toBe(`#${id}`)
-				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
-				JOURNAL.record('observe', `${name} mobile actions`, describePage())
-			}
+			await clickContents('Settings')
+			await waitForAnimations(document.body)
+			expect(location.hash).toBe('#settings')
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+			JOURNAL.record('observe', 'Settings mobile actions', describePage())
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'Mobile actions dispatch stays reachable',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'dispatch'),
+			states: [],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Dispatch')
+			await waitForAnimations(document.body)
+			expect(location.hash).toBe('#dispatch')
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+			JOURNAL.record('observe', 'Dispatch mobile actions', describePage())
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'Mobile actions mail stays reachable',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'mail'),
+			states: [],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Mail')
+			await waitForAnimations(document.body)
+			expect(location.hash).toBe('#mail')
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+			JOURNAL.record('observe', 'Mail mobile actions', describePage())
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'Mobile actions files stays reachable',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'files'),
+			states: [],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Files')
+			await waitForAnimations(document.body)
+			expect(location.hash).toBe('#files')
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+			JOURNAL.record('observe', 'Files mobile actions', describePage())
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'Mobile actions workspace stays reachable',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'workspace'),
+			states: [],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Workspace')
+			await waitForAnimations(document.body)
+			expect(location.hash).toBe('#workspace')
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+			JOURNAL.record('observe', 'Workspace mobile actions', describePage())
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'Mobile actions accounts stays reachable',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'accounts'),
+			states: [],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Accounts')
+			await waitForAnimations(document.body)
+			expect(location.hash).toBe('#accounts')
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+			JOURNAL.record('observe', 'Accounts mobile actions', describePage())
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'Mobile actions article stays reachable',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'article'),
+			states: [],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Article')
+			await waitForAnimations(document.body)
+			expect(location.hash).toBe('#article')
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+			JOURNAL.record('observe', 'Article mobile actions', describePage())
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'Article reaches its comparison',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'article'),
+			states: ['article-comparison'],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Article')
 			await page
 				.getByRole('navigation', { name: 'In this article', exact: true })
 				.getByRole('link', { name: 'Timeline', exact: true })
 				.click()
+			expect(location.hash).toBe('#article-timeline')
 			await placeShowcaseCapture(
 				PORTFOLIO,
 				'article-comparison',
@@ -2756,6 +2986,20 @@ describe('showcase journeys', () => {
 				requireValue(document.getElementById('article-figure')),
 			)
 			placed.add('article-comparison')
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'Workspace expands and reduces its editor',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'workspace'),
+			states: [],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
 			await clickContents('Workspace')
 			await clickAccessible('button', 'Expand')
 			await waitForState('button', 'Reduce', 'expanded')
@@ -2763,6 +3007,21 @@ describe('showcase journeys', () => {
 			expect(editor.getAttribute('rows')).toBe(OWN.width >= 992 ? '28' : '16')
 			await clickAccessible('button', 'Reduce')
 			await waitForState('button', 'Expand', 'collapsed')
+			expect(readStates(resolveRendered('button', 'Expand'))).toContain('collapsed')
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'Dispatch reaches Shipments',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'dispatch'),
+			states: [],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
 			await clickContents('Dispatch')
 			if (OWN.width < 992) await clickAccessible('button', 'Views')
 			await expect.element(page.getByRole('tab', { name: 'Shipments', exact: true })).toBeVisible()
@@ -2772,6 +3031,20 @@ describe('showcase journeys', () => {
 			await expect
 				.element(page.getByRole('rowheader', { name: 'HL-24071', exact: true }))
 				.toBeVisible()
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'Mail composes with one focus ring and cancels',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'mail'),
+			states: ['mail-compose-focus'],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
 			await clickContents('Mail')
 			await clickAccessible('button', 'Compose')
 			await waitForAnimations(document.body)
@@ -2798,22 +3071,18 @@ describe('showcase journeys', () => {
 			placed.add('mail-compose-focus')
 			await clickAccessible('button', 'Cancel')
 			await waitForAnimations(document.body)
-			expect(readRefusal('button', 'Send')).toBeDefined()
+			expect(readRefusal('button', 'Send')).toBe(
+				'Interactive target "Send" is not visible and focus-reachable',
+			)
 			proven.add('Journey')
 		},
 	)
 
 	it(
-		'clears the destination search and reaches the chronological follow specimen',
+		'Clear button empties destination suggestions',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys clears the destination search and reaches the chronological follow specimen',
-			states: [
-				'clear-button-filled',
-				'clear-button-empty',
-				'log-tail-reading',
-				'log-tail-streamed',
-			],
 			owner: resolveCaptureOwner(GROUPS, 'clear-button'),
+			states: ['clear-button-filled', 'clear-button-empty'],
 			variant: VARIANT,
 			timeout: 120_000,
 		}),
@@ -2837,6 +3106,20 @@ describe('showcase journeys', () => {
 			).toHaveLength(0)
 			await placeShowcaseCapture(PORTFOLIO, 'clear-button-empty', CAPTURE, region)
 			placed.add('clear-button-empty')
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'Log tail follows, holds earlier content, and jumps to newest',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'log-tail'),
+			states: ['log-tail-reading', 'log-tail-streamed'],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
 			await clickContents('Log tail')
 			const log = page.getByRole('log', { name: 'Dispatch activity', exact: true })
 			await expect.element(log).toBeVisible()
@@ -2909,69 +3192,152 @@ describe('showcase journeys', () => {
 				page.getByRole('region', { name: 'Log tail', exact: true }).element(),
 			)
 			placed.add('log-tail-streamed')
+			proven.add('Journey')
+			proven.add('Refusal')
 		},
 	)
 
 	it(
-		'styles2 reaches flush fields, exclusive disclosures, meters, sequences, keycaps, and pending paint',
+		'styles2 flush-controls reaches its specimen',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys styles2 reaches flush fields, exclusive disclosures, meters, sequences, keycaps, and pending paint',
-			states: ['flush-controls-focused', 'details-open'],
-			owner: resolveCaptureOwner(GROUPS, 'reference'),
+			owner: resolveCaptureOwner(GROUPS, 'flush-controls'),
+			states: ['flush-controls-focused'],
 			variant: VARIANT,
 			timeout: 120_000,
 		}),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
-			for (const title of [
-				'Flush controls',
-				'Details',
-				'Meters',
-				'Steps and timeline',
-				'Keycaps',
-				'Button states',
-			]) {
-				await clickContents(title)
-				requireValue(SECTIONS.find((entry) => entry.title === title))
-				const region = page.getByRole('region', { name: title, exact: true }).element()
-				expect(isRendered(region)).toBe(true)
-				await parkPointer()
-				if (title === 'Flush controls') {
-					await traverseAccessible('Route name')
-					assert.equal(
-						document.activeElement,
-						page.getByRole('textbox', { name: 'Route name', exact: true }).element(),
-					)
-					await placeShowcaseCapture(PORTFOLIO, 'flush-controls-focused', CAPTURE, region)
-					placed.add('flush-controls-focused')
-				}
-				if (title === 'Details') {
-					await clickDisclosure('Collection instructions')
-					await waitForCondition(
-						'collection instructions render',
-						() => readPage().includes('Use gate 4.'),
-						{ budget: 5000 },
-					)
-					assert.include(readPage(), 'Use gate 4.')
-					await pressKeys('{Tab}{Enter}')
-					await waitForCondition(
-						'delivery instructions replace collection instructions',
-						() => readPage().includes('Check the seal') && !readPage().includes('Use gate 4.'),
-						{ budget: 5000 },
-					)
-					assert.include(readPage(), 'Check the seal')
-					assert.notInclude(readPage(), 'Use gate 4.')
-					await placeShowcaseCapture(PORTFOLIO, 'details-open', CAPTURE, region)
-					placed.add('details-open')
-				}
-			}
+			await clickContents('Flush controls')
+			requireValue(SECTIONS.find((entry) => entry.title === 'Flush controls'))
+			const region = page.getByRole('region', { name: 'Flush controls', exact: true }).element()
+			expect(isRendered(region)).toBe(true)
+			await parkPointer()
+			await traverseAccessible('Route name')
+			assert.equal(
+				document.activeElement,
+				page.getByRole('textbox', { name: 'Route name', exact: true }).element(),
+			)
+			await placeShowcaseCapture(PORTFOLIO, 'flush-controls-focused', CAPTURE, region)
+			placed.add('flush-controls-focused')
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'styles2 details reaches its specimen',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'details'),
+			states: ['details-open'],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Details')
+			requireValue(SECTIONS.find((entry) => entry.title === 'Details'))
+			const region = page.getByRole('region', { name: 'Details', exact: true }).element()
+			expect(isRendered(region)).toBe(true)
+			await parkPointer()
+			await clickDisclosure('Collection instructions')
+			await waitForCondition(
+				'collection instructions render',
+				() => readPage().includes('Use gate 4.'),
+				{ budget: 5000 },
+			)
+			assert.include(readPage(), 'Use gate 4.')
+			await pressKeys('{Tab}{Enter}')
+			await waitForCondition(
+				'delivery instructions replace collection instructions',
+				() => readPage().includes('Check the seal') && !readPage().includes('Use gate 4.'),
+				{ budget: 5000 },
+			)
+			assert.include(readPage(), 'Check the seal')
+			assert.notInclude(readPage(), 'Use gate 4.')
+			await placeShowcaseCapture(PORTFOLIO, 'details-open', CAPTURE, region)
+			placed.add('details-open')
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'styles2 meters reaches its specimen',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'meters'),
+			states: [],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Meters')
+			requireValue(SECTIONS.find((entry) => entry.title === 'Meters'))
+			const region = page.getByRole('region', { name: 'Meters', exact: true }).element()
+			expect(isRendered(region)).toBe(true)
+			await parkPointer()
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'styles2 steps-timeline reaches its specimen',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'steps-timeline'),
+			states: [],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Steps and timeline')
+			requireValue(SECTIONS.find((entry) => entry.title === 'Steps and timeline'))
+			const region = page.getByRole('region', { name: 'Steps and timeline', exact: true }).element()
+			expect(isRendered(region)).toBe(true)
+			await parkPointer()
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'styles2 keycaps reaches its specimen',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'keycaps'),
+			states: [],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Keycaps')
+			requireValue(SECTIONS.find((entry) => entry.title === 'Keycaps'))
+			const region = page.getByRole('region', { name: 'Keycaps', exact: true }).element()
+			expect(isRendered(region)).toBe(true)
+			await parkPointer()
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'styles2 button-states reaches its specimen',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'button-states'),
+			states: [],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Button states')
+			requireValue(SECTIONS.find((entry) => entry.title === 'Button states'))
+			const region = page.getByRole('region', { name: 'Button states', exact: true }).element()
+			expect(isRendered(region)).toBe(true)
+			await parkPointer()
+			proven.add('Journey')
 		},
 	)
 
 	it(
 		'reads the active breakpoint from the stock display strip as the viewport crosses each minimum width',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys reads the active breakpoint from the stock display strip as the viewport crosses each minimum width',
 			states: ['breakpoints-rest'],
 			owner: resolveCaptureOwner(GROUPS, 'breakpoints'),
 			variant: VARIANT,
@@ -3015,7 +3381,6 @@ describe('showcase journeys', () => {
 	it(
 		'resizes Splitter panes by pointer and keyboard, collapses the list, stacks the route panes, and refuses the disabled separator',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys resizes Splitter panes by pointer and keyboard, collapses the list, stacks the route panes, and refuses the disabled separator',
 			states: [
 				'splitter-rest',
 				'splitter-resizing',
@@ -3161,7 +3526,6 @@ describe('showcase journeys', () => {
 	it(
 		'shows Reboot element defaults and every bare control neutral at rest, invalid after a check, and focused by keyboard',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys shows Reboot element defaults and every bare control neutral at rest, invalid after a check, and focused by keyboard',
 			states: ['reboot-rest', 'reboot-invalid'],
 			owner: resolveCaptureOwner(GROUPS, 'reboot'),
 			variant: VARIANT,
@@ -3198,7 +3562,6 @@ describe('showcase journeys', () => {
 	it(
 		'admits files into the File drop by keyboard, paints it under a dragged file, and lists each refusal with its reason',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys admits files into the File drop by keyboard, paints it under a dragged file, and lists each refusal with its reason',
 			states: ['file-drop-rest', 'file-drop-over', 'file-drop-accepted', 'file-drop-refused'],
 			owner: resolveCaptureOwner(GROUPS, 'file-drop'),
 			variant: VARIANT,
@@ -3285,7 +3648,6 @@ describe('showcase journeys', () => {
 	it(
 		'replaces a pending directory search and chooses a remote suggestion',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys replaces a pending directory search and chooses a remote suggestion',
 			states: [
 				'remote-suggestions-loading',
 				'remote-suggestions-aborted',
@@ -3354,7 +3716,6 @@ describe('showcase journeys', () => {
 	it(
 		'filters, highlights, bounds, flips, and completes the shared suggestion list',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys filters, highlights, bounds, flips, and completes the shared suggestion list',
 			states: [
 				'suggestion-lists-rest',
 				'suggestion-lists-matched',
@@ -3458,7 +3819,6 @@ describe('showcase journeys', () => {
 	it(
 		'reads every status dot by its word and each mark that stands alone by its name',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys reads every status dot by its word and each mark that stands alone by its name',
 			states: ['status-dots-rest'],
 			owner: resolveCaptureOwner(GROUPS, 'status-dots'),
 			variant: VARIANT,
@@ -3494,7 +3854,6 @@ describe('showcase journeys', () => {
 	it(
 		'follows the voyage log by keyboard, holds the last stage at its end, and follows a stage link',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys follows the voyage log by keyboard, holds the last stage at its end, and follows a stage link',
 			states: ['scrollspy-rest', 'scrollspy-end'],
 			owner: resolveCaptureOwner(GROUPS, 'scrollspy'),
 			variant: VARIANT,
@@ -3571,7 +3930,6 @@ describe('showcase journeys', () => {
 	it(
 		'opens the toast stack reference and its receipt dialog',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys opens the toast stack reference and its receipt dialog',
 			states: [
 				'toast-queue-ready',
 				'toast-queue-queued',
@@ -3717,7 +4075,6 @@ describe('showcase journeys', () => {
 	it(
 		'adds and removes recipients in Tags input and restores them with Reset',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys adds and removes recipients in Tags input and restores them with Reset',
 			states: ['tags-input-open', 'tags-input-committed', 'tags-input-duplicate'],
 			owner: resolveCaptureOwner(GROUPS, 'tags-input'),
 			variant: VARIANT,
@@ -3764,7 +4121,6 @@ describe('showcase journeys', () => {
 	it(
 		'navigates the Tree folder outline with disclosure keys and typeahead',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys navigates the Tree folder outline with disclosure keys and typeahead',
 			states: ['tree-expanded'],
 			owner: resolveCaptureOwner(GROUPS, 'tree'),
 			variant: VARIANT,
@@ -3805,7 +4161,6 @@ describe('showcase journeys', () => {
 	it(
 		'opens a lazy folder, reports an offline archive, and reads the outline right to left',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys opens a lazy folder, reports an offline archive, and reads the outline right to left',
 			states: ['tree-lazy-loaded', 'tree-lazy-failed'],
 			owner: resolveCaptureOwner(GROUPS, 'tree'),
 			variant: VARIANT,
@@ -3852,7 +4207,6 @@ describe('showcase journeys', () => {
 	it(
 		'refuses a third reviewer in Tags input and words the refusal',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys refuses a third reviewer in Tags input and words the refusal',
 			states: ['tags-input-maximum'],
 			owner: resolveCaptureOwner(GROUPS, 'tags-input'),
 			variant: VARIANT,
@@ -3889,7 +4243,6 @@ describe('showcase journeys', () => {
 	it(
 		'lists a chosen route as Recent when the palette opens again',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys lists a chosen route as Recent when the palette opens again',
 			states: ['command-palette-recent'],
 			owner: resolveCaptureOwner(GROUPS, 'command-palette'),
 			variant: VARIANT,
@@ -3936,7 +4289,6 @@ describe('showcase journeys', () => {
 	it(
 		'clears a combobox and a plain input and leaves a read-only input alone',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys clears a combobox and a plain input and leaves a read-only input alone',
 			states: ['clear-button-combobox', 'clear-button-guard'],
 			owner: resolveCaptureOwner(GROUPS, 'clear-button'),
 			variant: VARIANT,
@@ -3981,11 +4333,10 @@ describe('showcase journeys', () => {
 	)
 
 	it(
-		'accepts an accented port through Autocomplete and runs a filtered palette action',
+		'Autocomplete accepts an accented port and preserves unmatched input',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys accepts an accented port through Autocomplete and runs a filtered palette action',
-			states: ['autocomplete-open', 'autocomplete-folded', 'combobox-open', 'command-palette-open'],
 			owner: resolveCaptureOwner(GROUPS, 'autocomplete'),
+			states: ['autocomplete-open', 'autocomplete-folded'],
 			variant: VARIANT,
 			timeout: 120_000,
 		}),
@@ -4011,7 +4362,21 @@ describe('showcase journeys', () => {
 			expect(page.getByRole('option').elements()).toHaveLength(0)
 			await pressKeys('{Escape}')
 			expect(readValue('combobox', 'Destination port')).toBe('unmatched port')
-			// The Combobox opens its own list under its field over the borrowed select's options.
+			proven.add('Journey')
+			proven.add('Refusal')
+		},
+	)
+
+	it(
+		'Combobox opens borrowed options and dismisses them',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'combobox'),
+			states: ['combobox-open'],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
 			await clickContents('Combobox')
 			await page
 				.getByRole('combobox', { name: 'Destination port (required)', exact: true })
@@ -4027,6 +4392,21 @@ describe('showcase journeys', () => {
 			placed.add('combobox-open')
 			await pressKeys('{Escape}')
 			expect(page.getByRole('listbox', { name: 'Ports', exact: true }).elements()).toHaveLength(0)
+			proven.add('Journey')
+			proven.add('Refusal')
+		},
+	)
+
+	it(
+		'Command palette filters and completes a local action',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'command-palette'),
+			states: ['command-palette-open'],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
 			await clickContents('Command palette')
 			await clickAccessible('button', 'Actions')
 			const dialog = page.getByRole('dialog', { name: 'Actions', exact: true })
@@ -4052,72 +4432,51 @@ describe('showcase journeys', () => {
 			expect(countDialogs('Actions')).toBe(0)
 			expect(readFocus()).toBe('Actions')
 			proven.add('Journey')
-			proven.add('Refusal')
 		},
 	)
 
-	it(
-		'shell intro geometry raises each window at 1280',
-		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys shell intro geometry raises each window at 1280',
-			states: [
-				'mail-screen',
-				'dispatch-screen',
-				'accounts-screen',
-				'sign-in-screen',
-				'files-empty',
-				'workspace-clean',
-				'launch-screen',
-				'article-screen',
-			],
-			owner: resolveCaptureOwner(GROUPS, 'overview'),
-			variant: VARIANT,
-			timeout: 60_000,
-		}),
-		async () => {
-			await buildJourney(OWN, CAPTURE)
-			const measurements: string[] = []
-			for (const [name, id, state] of [
-				['Mail', 'mail', 'mail-screen'],
-				['Dispatch', 'dispatch', 'dispatch-screen'],
-				['Accounts', 'accounts', 'accounts-screen'],
-				['Sign in', 'sign-in', 'sign-in-screen'],
-				['Files', 'files', 'files-empty'],
-				['Workspace', 'workspace', 'workspace-clean'],
-				['Launch', 'launch', 'launch-screen'],
-				['Article', 'article', 'article-screen'],
-			]) {
-				await clickContents(requireValue(name))
+	for (const arrival of GEOMETRY_ARRIVALS) {
+		it(
+			`${arrival.name} arrival keeps its intro and window geometry`,
+			buildCaseOptions(GROUPS, {
+				owner: resolveCaptureOwner(GROUPS, arrival.id),
+				states: [arrival.state],
+				variant: VARIANT,
+				timeout: 60_000,
+			}),
+			async () => {
+				await buildJourney(OWN, CAPTURE)
+				await clickContents(arrival.name)
 				await waitForAnimations(document.body)
-				const stage = requireValue(document.getElementById(requireValue(id)))
+				const stage = requireValue(document.getElementById(arrival.id))
+				expect(location.hash).toBe(`#${arrival.id}`)
+				expect(document.title).toBe(`${arrival.name} · ${TITLE}`)
+				expect(isRendered(stage)).toBe(true)
 				const intro = requireValue(stage.firstElementChild)
 				const window = requireValue(intro.nextElementSibling)
-				measurements.push(
-					JSON.stringify({
-						name,
-						variant: VARIANT,
-						top: window.getBoundingClientRect().top,
-						height: intro.getBoundingClientRect().height,
-					}),
-				)
-				if (OWN.width === 1280) {
-					assert.isBelow(window.getBoundingClientRect().top, 250, `${name} window top`)
-					assert.isBelow(intro.getBoundingClientRect().height, 120, `${name} intro height`)
+				expect(isRendered(intro)).toBe(true)
+				expect(isRendered(window)).toBe(true)
+				const reading = {
+					name: arrival.name,
+					variant: VARIANT,
+					top: window.getBoundingClientRect().top,
+					height: intro.getBoundingClientRect().height,
 				}
-				await placeShowcaseCapture(PORTFOLIO, requireValue(state), CAPTURE)
-				placed.add(requireValue(state))
-			}
-			await commands.writeFile(
-				`tmp/journey/shell-geometry-${VARIANT}.json`,
-				`[${measurements.join(',')}]`,
-			)
-		},
-	)
+				if (OWN.width === 1280) {
+					assert.isBelow(reading.top, 250, `${arrival.name} window top`)
+					assert.isBelow(reading.height, 120, `${arrival.name} intro height`)
+				}
+				await placeShowcaseCapture(PORTFOLIO, arrival.state, CAPTURE)
+				placed.add(arrival.state)
+				geometryReadings.set(arrival.id, reading)
+				proven.add('Journey')
+			},
+		)
+	}
 
 	it(
 		'opens the Board disclosure through its summary while preserving the board',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys opens the Board disclosure through its summary while preserving the board',
 			states: ['board-runs-open'],
 			owner: resolveCaptureOwner(GROUPS, 'board'),
 			variant: VARIANT,
@@ -4149,7 +4508,6 @@ describe('showcase journeys', () => {
 	it(
 		'chooses Sortable list through Go to by keyboard in both looks and refuses the open drawer',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys chooses Sortable list through Go to by keyboard in both looks and refuses the open drawer',
 			states: ['go-to-open', 'go-to-empty', 'go-to-filtered', 'go-to-recent'],
 			owner: resolveCaptureOwner(GROUPS, 'go-to'),
 			variant: VARIANT,
@@ -4256,7 +4614,6 @@ describe('showcase journeys', () => {
 	it(
 		'reads Launch pricing, refuses an empty request, and sends through Contact sales',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys reads Launch pricing, refuses an empty request, and sends through Contact sales',
 			states: ['launch-annual', 'launch-contact-sent'],
 			owner: resolveCaptureOwner(GROUPS, 'launch'),
 			variant: VARIANT,
@@ -4402,7 +4759,6 @@ describe('showcase journeys', () => {
 	it(
 		'reads Article sections, dismisses footnotes, and copies only the requested snippet',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys reads Article sections, dismisses footnotes, and copies only the requested snippet',
 			states: ['article-handover', 'article-copied', 'article-end'],
 			owner: resolveCaptureOwner(GROUPS, 'article'),
 			variant: VARIANT,
@@ -4633,7 +4989,6 @@ describe('showcase journeys', () => {
 	it(
 		'refuses incomplete and unknown Sign in, accepts Fill, and creates a session account',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys refuses incomplete and unknown Sign in, accepts Fill, and creates a session account',
 			states: ['sign-in-invalid', 'sign-in-refused', 'sign-in-accepted', 'sign-in-created'],
 			owner: resolveCaptureOwner(GROUPS, 'sign-in'),
 			variant: VARIANT,
@@ -4856,7 +5211,6 @@ describe('showcase journeys', () => {
 	it(
 		'filters Accounts, edits through refusal and recovery, and moves only the selected proposal',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys filters Accounts, edits through refusal and recovery, and moves only the selected proposal',
 			states: ['accounts-detail', 'accounts-editor-invalid', 'accounts-saved'],
 			owner: resolveCaptureOwner(GROUPS, 'accounts'),
 			variant: VARIANT,
@@ -5044,9 +5398,8 @@ describe('showcase journeys', () => {
 	)
 
 	it(
-		'changes Dispatch periods and saved views, delivers a selection, and undoes it',
+		"One Half 'dispatch' keeps its destination and contrast",
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys changes Dispatch periods and saved views, delivers a selection, and undoes it',
 			states: ['one-half-dispatch', 'dispatch-menu', 'dispatch-shipments', 'dispatch-undo'],
 			owner: resolveCaptureOwner(GROUPS, 'dispatch'),
 			variant: VARIANT,
@@ -5088,6 +5441,35 @@ describe('showcase journeys', () => {
 					).toEqual([])
 					expect(OWN.width < 992 || frame.getBoundingClientRect().height === arrival).toBe(true)
 					if (packed) {
+						const screen = requireValue(PACKED.find(({ id }) => id === 'dispatch'))
+						const heading = requireValue(document.getElementById('dispatch-title'))
+						assert.isTrue(isRendered(heading))
+						assert.lengthOf(document.querySelectorAll('[data-workbench-screen]:not([hidden])'), 1)
+						assert.equal(readPack(), 'one-half')
+						assert.isTrue(
+							matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS[THEME]),
+						)
+						assert.include(subjects, heading)
+						const readings = subjects.map((element) => ({
+							element,
+							ratio: readContrast(element, CANVAS_COLOR),
+						}))
+						const lowest = requireValue(
+							[...readings].sort((first, second) => first.ratio - second.ratio)[0],
+						)
+						rows.push(
+							`${OWN.name} one-half contrast ${screen.title}: ${subjects.length} subjects, lowest ${describeSubject(lowest.element, lowest.ratio)}`,
+						)
+						console.info(
+							'One Half sweep',
+							JSON.stringify({
+								variant: VARIANT,
+								screen: screen.title,
+								subjects: subjects.length,
+								lowest: Number(lowest.ratio.toFixed(2)),
+								element: describeSubject(lowest.element, lowest.ratio),
+							}),
+						)
 						await placeShowcaseCapture(PORTFOLIO, 'one-half-dispatch', CAPTURE)
 						placed.add('one-half-dispatch')
 					}
@@ -5252,13 +5634,13 @@ describe('showcase journeys', () => {
 			} finally {
 				contrast.root.remove()
 			}
+			packedContributors.add('dispatch')
 		},
 	)
 
 	it(
 		'reads, archives, undoes, filters, and composes Mail through its visible controls',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys reads, archives, undoes, filters, and composes Mail through its visible controls',
 			states: [
 				'mail-reader',
 				'mail-archived',
@@ -5588,7 +5970,6 @@ describe('showcase journeys', () => {
 	it(
 		'moves a noncontiguous Board selection in stable order through commands and Alt keys',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys moves a noncontiguous Board selection in stable order through commands and Alt keys',
 			states: ['board-selection', 'board-group-moved'],
 			owner: resolveCaptureOwner(GROUPS, 'board'),
 			variant: VARIANT,
@@ -5810,7 +6191,6 @@ describe('showcase journeys', () => {
 	it(
 		'edits Workspace saved text repeatedly and recovers dirty drafts through Save and Discard',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys edits Workspace saved text repeatedly and recovers dirty drafts through Save and Discard',
 			states: ['workspace-expanded', 'workspace-dirty', 'workspace-saved'],
 			owner: resolveCaptureOwner(GROUPS, 'workspace'),
 			variant: VARIANT,
@@ -5948,7 +6328,6 @@ describe('showcase journeys', () => {
 	it(
 		'finds literal saved Workspace text once per document while retaining a filtered editor',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys finds literal saved Workspace text once per document while retaining a filtered editor',
 			states: ['workspace-search-match', 'workspace-search-empty'],
 			owner: resolveCaptureOwner(GROUPS, 'workspace'),
 			variant: VARIANT,
@@ -6032,7 +6411,6 @@ describe('showcase journeys', () => {
 	it(
 		'creates and renames Workspace documents without clobbering a collision',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys creates and renames Workspace documents without clobbering a collision',
 			states: ['workspace-rename-collision'],
 			owner: resolveCaptureOwner(GROUPS, 'workspace'),
 			variant: VARIANT,
@@ -6167,7 +6545,6 @@ describe('showcase journeys', () => {
 	it(
 		'confirms Workspace saved-text removal with a second press and recovers an empty session through New document',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys confirms Workspace saved-text removal with a second press and recovers an empty session through New document',
 			states: ['workspace-remove-confirmation', 'workspace-empty', 'workspace-recovered'],
 			owner: resolveCaptureOwner(GROUPS, 'workspace'),
 			variant: VARIANT,
@@ -6341,7 +6718,6 @@ describe('showcase journeys', () => {
 	it(
 		'keeps Workspace long names, text, actions, and Board selection usable at wide and narrow widths',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys keeps Workspace long names, text, actions, and Board selection usable at wide and narrow widths',
 			states: ['workspace-long-name'],
 			owner: resolveCaptureOwner(GROUPS, 'workspace'),
 			variant: VARIANT,
@@ -6509,16 +6885,68 @@ describe('showcase journeys', () => {
 	)
 
 	it(
-		'discovers Files adjustable panes through the visible Contents hint',
+		'Contents filters Form controls and focuses its first result',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys discovers Files adjustable panes through the visible Contents hint',
+			owner: resolveCaptureOwner(GROUPS, 'contents'),
 			states: ['contents-filtered', ...(OWN.width === 390 ? ['contents-first-focused'] : [])],
-			owner: resolveCaptureOwner(GROUPS, 'files'),
 			variant: VARIANT,
 			timeout: 120_000,
 		}),
 		async () => {
 			await buildJourney(OWN, CAPTURE)
+			await openContents()
+			await typeAccessible('Find a section', 'Form controls')
+			expect(
+				page
+					.getByRole('region', { name: 'Contents', exact: true })
+					.getByRole('link')
+					.elements()
+					.filter(isRendered)
+					.map(readName),
+			).toEqual(['Form controls'])
+			assert.equal(
+				requireValue(document.getElementById('contents-results')).textContent,
+				'1 matching section',
+			)
+			await placeViewportCapture(PORTFOLIO, 'contents-filtered', CAPTURE)
+			placed.add('contents-filtered')
+			if (OWN.width === 390) {
+				await pressKeys('{Enter}')
+				assert.equal(
+					document.activeElement,
+					page
+						.getByRole('region', { name: 'Contents', exact: true })
+						.getByRole('link', { name: 'Form controls', exact: true })
+						.element(),
+				)
+				assert.notEqual(location.hash, '#form-controls')
+				await placeViewportCapture(
+					requireValue(DRAWER_PORTFOLIO),
+					'contents-first-focused',
+					CAPTURE,
+				)
+				placed.add('contents-first-focused')
+			}
+			JOURNAL.record(
+				'observe',
+				'Files Contents pane result tree and focus',
+				`${describeTree(page.getByRole('region', { name: 'Contents', exact: true }).element())}\n${describeFocus(page.getByRole('region', { name: 'Contents', exact: true }).element())}`,
+			)
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'Files discovers and operates its adjustable panes through Contents',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'files'),
+			states: [],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			// Each hint repeats the existing Form controls search; synonym matching is not asserted.
 			for (const term of PANE_TERMS) {
 				await openContents()
 				await typeAccessible('Find a section', 'Form controls')
@@ -6530,39 +6958,9 @@ describe('showcase journeys', () => {
 						.filter(isRendered)
 						.map(readName),
 				).toEqual(['Form controls'])
-				if (term === 'panes') {
-					assert.equal(
-						requireValue(document.getElementById('contents-results')).textContent,
-						'1 matching section',
-					)
-					await placeViewportCapture(PORTFOLIO, 'contents-filtered', CAPTURE)
-					placed.add('contents-filtered')
-					if (OWN.width === 390) {
-						await pressKeys('{Enter}')
-						assert.equal(
-							document.activeElement,
-							page
-								.getByRole('region', { name: 'Contents', exact: true })
-								.getByRole('link', { name: 'Form controls', exact: true })
-								.element(),
-						)
-						assert.notEqual(location.hash, '#form-controls')
-						await placeViewportCapture(
-							requireValue(DRAWER_PORTFOLIO),
-							'contents-first-focused',
-							CAPTURE,
-						)
-						placed.add('contents-first-focused')
-					}
-					JOURNAL.record(
-						'observe',
-						'Files Contents pane result tree and focus',
-						`${describeTree(page.getByRole('region', { name: 'Contents', exact: true }).element())}\n${describeFocus(page.getByRole('region', { name: 'Contents', exact: true }).element())}`,
-					)
-				}
 				await clickContents('Form controls')
 				await clickContents('Files')
-				expect(document.title).toBe(`Files · ${TITLE}`)
+				expect(document.title, `Files discovery for ${term}`).toBe(`Files · ${TITLE}`)
 				expect(location.hash).toBe('#files')
 				expect(
 					page
@@ -6584,13 +6982,13 @@ describe('showcase journeys', () => {
 				await clickAccessibleWithin('Contents', 'button', 'Clear')
 			}
 			JOURNAL.record('discover', 'Files visible pane hint', readPerception('Contents'))
+			proven.add('Journey')
 		},
 	)
 
 	it(
 		'Files marks its window under a dragged file, chooses local attachments through the native pointer picker, and resizes the workspace',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys Files marks its window under a dragged file, chooses local attachments through the native pointer picker, and resizes the workspace',
 			states: [
 				'files-over',
 				'files-selected',
@@ -6854,7 +7252,6 @@ describe('showcase journeys', () => {
 	it.each(JOURNEY_PLACEMENTS.shared.filter((variant) => variant === VARIANT))(
 		'Files keeps long names and native controls readable at 320',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys Files keeps long names and native controls readable at 320',
 			states: ['files-reading'],
 			owner: resolveCaptureOwner(GROUPS, 'files'),
 			variant: VARIANT,
@@ -7068,17 +7465,25 @@ describe('showcase journeys', () => {
 			proven.add('Refusal')
 		},
 	)
-	it(
-		'arrives through native descendant entry with native body focus and closed component ownership',
-		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys arrives through native descendant entry with native body focus and closed component ownership',
-			states: ['overview-entry', 'modal-entry-closed', 'editor-entry-closed'],
-			owner: resolveCaptureOwner(GROUPS, 'overview'),
-			variant: VARIANT,
-		}),
-		async () => {
-			await buildJourney(OWN, CAPTURE)
-			for (const id of ['overview-title', 'example-modal', 'board-editor']) {
+	for (const id of ['overview-title', 'example-modal', 'board-editor']) {
+		it(
+			`Descendant arrival ${id} keeps native body focus and closed ownership`,
+			buildCaseOptions(GROUPS, {
+				owner: resolveCaptureOwner(
+					GROUPS,
+					id === 'overview-title' ? 'overview' : id === 'example-modal' ? 'javascript' : 'board',
+				),
+				states: [
+					id === 'overview-title'
+						? 'overview-entry'
+						: id === 'example-modal'
+							? 'modal-entry-closed'
+							: 'editor-entry-closed',
+				],
+				variant: VARIANT,
+			}),
+			async () => {
+				await buildJourney(OWN, CAPTURE)
 				destroyShowcase()
 				// The initial fragment is the entry fixture, before the real application mounts.
 				history.replaceState(null, '', `#${id}`)
@@ -7167,15 +7572,14 @@ describe('showcase journeys', () => {
 				placed.add(state)
 				if (owner === 'board') await placeViewportCapture(PORTFOLIO, state, CAPTURE)
 				else await placeShowcaseCapture(PORTFOLIO, state, CAPTURE, frame)
-			}
-			proven.add('Journey')
-		},
-	)
+				proven.add('Journey')
+			},
+		)
+	}
 
 	it(
 		'retains a keyed Board card through editing and repeated destinations',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys retains a keyed Board card through editing and repeated destinations',
 			states: ['card-editor-screen'],
 			owner: resolveCaptureOwner(GROUPS, 'board'),
 			variant: VARIANT,
@@ -7264,7 +7668,6 @@ describe('showcase journeys', () => {
 	it(
 		'keeps navigation search reversible without changing the Settings draft',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys keeps navigation search reversible without changing the Settings draft',
 			states: ['contents-empty'],
 			owner: resolveCaptureOwner(GROUPS, 'contents'),
 			variant: VARIANT,
@@ -7304,7 +7707,6 @@ describe('showcase journeys', () => {
 	it(
 		'retains Records details, filter, sort, page size, and selection across destinations',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys retains Records details, filter, sort, page size, and selection across destinations',
 			states: ['records-details'],
 			owner: resolveCaptureOwner(GROUPS, 'records'),
 			variant: VARIANT,
@@ -7445,7 +7847,6 @@ describe('showcase journeys', () => {
 	it(
 		'returns confirmation focus to a fallback and holds an escapable hint',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys returns confirmation focus to a fallback and holds an escapable hint',
 			states: ['focus-management-confirmation', 'focus-management-hint'],
 			owner: resolveCaptureOwner(GROUPS, 'focus-management'),
 			variant: VARIANT,
@@ -7512,25 +7913,10 @@ describe('showcase journeys', () => {
 	)
 
 	it(
-		'RF1 frames the Options figures, the focus figures, and the current marks through the interface',
+		'RF1 dropdowns reaches its option figures',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys RF1 frames the Options figures, the focus figures, and the current marks through the interface',
-			states: [
-				'dropdowns-options',
-				'offcanvas-options',
-				'carousel-options',
-				'modal-options',
-				'tooltips-options',
-				'popovers-options',
-				'focus-management-menus',
-				'focus-management-popover',
-				'focus-management-trap',
-				'navs-tabs-current',
-				'pagination-current',
-				'navbar-current',
-				'list-group-current',
-			],
-			owner: resolveCaptureOwner(GROUPS, 'reference'),
+			owner: resolveCaptureOwner(GROUPS, 'dropdowns'),
+			states: ['dropdowns-options'],
 			variant: VARIANT,
 			timeout: 180_000,
 		}),
@@ -7555,7 +7941,20 @@ describe('showcase journeys', () => {
 				() => !readStates(resolveAccessible('button', 'Close outside')).includes('expanded'),
 				COMPONENT_WAIT,
 			)
+			proven.add('Journey')
+		},
+	)
 
+	it(
+		'RF1 offcanvas reaches its option figures',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'offcanvas'),
+			states: ['offcanvas-options'],
+			variant: VARIANT,
+			timeout: 180_000,
+		}),
+		async () => {
+			await buildJourney(OWN, false)
 			await clickContents('Offcanvas')
 			await clickAccessible('button', 'Static backdrop')
 			await waitForCondition(
@@ -7565,6 +7964,9 @@ describe('showcase journeys', () => {
 					true,
 				COMPONENT_WAIT,
 			)
+			expect(
+				document.getElementById('offcanvas-options-static')?.contains(document.activeElement),
+			).toBe(true)
 			await waitForAnimations(document.body, COMPONENT_WAIT)
 			await placeViewportCapture(PORTFOLIO, 'offcanvas-options', CAPTURE)
 			placed.add('offcanvas-options')
@@ -7574,7 +7976,20 @@ describe('showcase journeys', () => {
 				() => document.querySelector('#offcanvas-options-static.show') === null,
 				COMPONENT_WAIT,
 			)
+			proven.add('Journey')
+		},
+	)
 
+	it(
+		'RF1 carousel reaches its option figures',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'carousel'),
+			states: ['carousel-options'],
+			variant: VARIANT,
+			timeout: 180_000,
+		}),
+		async () => {
+			await buildJourney(OWN, false)
 			await clickContents('Carousel')
 			await clickAccessible('button', 'Next stage')
 			await waitForCondition(
@@ -7585,6 +8000,9 @@ describe('showcase journeys', () => {
 						?.textContent.trim() === 'Stage 3 of 3',
 				{ budget: 8000 },
 			)
+			expect(
+				document.querySelector('#carousel-options-ride .carousel-item.active')?.textContent.trim(),
+			).toBe('Stage 3 of 3')
 			await waitForAnimations(document.body, COMPONENT_WAIT)
 			await parkPointer()
 			await placeShowcaseCapture(
@@ -7594,7 +8012,20 @@ describe('showcase journeys', () => {
 				requireValue(document.getElementById('carousel-options')),
 			)
 			placed.add('carousel-options')
+			proven.add('Journey')
+		},
+	)
 
+	it(
+		'RF1 modal reaches its option figures',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'modal'),
+			states: ['modal-options'],
+			variant: VARIANT,
+			timeout: 180_000,
+		}),
+		async () => {
+			await buildJourney(OWN, false)
 			await clickContents('Modal')
 			await clickAccessible('button', 'Open without moving focus')
 			await waitForCondition(
@@ -7612,7 +8043,20 @@ describe('showcase journeys', () => {
 				() => document.querySelector('#modal-options-focus.show') === null,
 				COMPONENT_WAIT,
 			)
+			proven.add('Journey')
+		},
+	)
 
+	it(
+		'RF1 tooltips reaches its option figures',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'tooltips'),
+			states: ['tooltips-options'],
+			variant: VARIANT,
+			timeout: 180_000,
+		}),
+		async () => {
+			await buildJourney(OWN, false)
 			await clickContents('Tooltips')
 			await hoverAccessible('button', 'HTML content')
 			await waitForState('button', 'HTML content', 'described')
@@ -7628,10 +8072,26 @@ describe('showcase journeys', () => {
 			)
 			placed.add('tooltips-options')
 			await parkPointer()
+			proven.add('Journey')
+		},
+	)
 
+	it(
+		'RF1 popovers reaches its option figures',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'popovers'),
+			states: ['popovers-options'],
+			variant: VARIANT,
+			timeout: 180_000,
+		}),
+		async () => {
+			await buildJourney(OWN, false)
 			await clickContents('Popovers')
 			await clickAccessible('button', 'HTML content')
 			await waitForState('button', 'HTML content', 'described')
+			expect(
+				readStates(page.getByRole('button', { name: 'HTML content', exact: true }).element()),
+			).toContain('described')
 			await waitForAnimations(document.body, COMPONENT_WAIT)
 			await placeShowcaseCapture(
 				PORTFOLIO,
@@ -7641,7 +8101,31 @@ describe('showcase journeys', () => {
 			)
 			placed.add('popovers-options')
 			await clickAccessible('button', 'HTML content')
+			await waitForCondition(
+				'the popover closes after its trigger is toggled',
+				() =>
+					!readStates(
+						page.getByRole('button', { name: 'HTML content', exact: true }).element(),
+					).includes('described'),
+				COMPONENT_WAIT,
+			)
+			expect(
+				readStates(page.getByRole('button', { name: 'HTML content', exact: true }).element()),
+			).not.toContain('described')
+			proven.add('Journey')
+		},
+	)
 
+	it(
+		'RF1 focus-management restores, holds, and traps focus',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'focus-management'),
+			states: ['focus-management-menus', 'focus-management-popover', 'focus-management-trap'],
+			variant: VARIANT,
+			timeout: 180_000,
+		}),
+		async () => {
+			await buildJourney(OWN, false)
 			await clickContents('Focus management')
 			await clickAccessible('button', 'Returning menu')
 			await clickAccessible('button', 'Choose Hamburg')
@@ -7704,21 +8188,111 @@ describe('showcase journeys', () => {
 				() => document.querySelector('#focus-management-trap-dialog.show') === null,
 				COMPONENT_WAIT,
 			)
+			proven.add('Journey')
+		},
+	)
 
+	it(
+		'RF1 navs-tabs reads its current mark',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'navs-tabs'),
+			states: ['navs-tabs-current'],
+			variant: VARIANT,
+			timeout: 180_000,
+		}),
+		async () => {
+			await buildJourney(OWN, false)
+			await clickContents('Navs and tabs')
+			const figure = requireValue(document.getElementById('navs-tabs-current'))
+			expect(isRendered(figure)).toBe(true)
+			const marks = [...figure.querySelectorAll('[aria-current]')]
+			expect(marks.map(readName)).toEqual(['Overview', 'Overview', 'Overview'])
+			for (const mark of marks) {
+				expect(isRendered(mark)).toBe(true)
+				expect(mark.getAttribute('aria-current')).toBe('page')
+			}
 			await frameFigure('Navs and tabs', 'navs-tabs-current', 'navs-tabs-current')
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'RF1 pagination reads its current mark',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'pagination'),
+			states: ['pagination-current'],
+			variant: VARIANT,
+			timeout: 180_000,
+		}),
+		async () => {
+			await buildJourney(OWN, false)
+			await clickContents('Pagination')
+			const figure = requireValue(document.getElementById('pagination-current'))
+			expect(isRendered(figure)).toBe(true)
+			const marks = [...figure.querySelectorAll('[aria-current]')]
+			expect(marks.map(readName)).toEqual(['Page 2'])
+			for (const mark of marks) {
+				expect(isRendered(mark)).toBe(true)
+				expect(mark.getAttribute('aria-current')).toBe('page')
+			}
 			await frameFigure('Pagination', 'pagination-current', 'pagination-current')
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'RF1 navbar reads its current mark',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'navbar'),
+			states: ['navbar-current'],
+			variant: VARIANT,
+			timeout: 180_000,
+		}),
+		async () => {
+			await buildJourney(OWN, false)
+			await clickContents('Navbar')
+			const figure = requireValue(document.getElementById('navbar-current'))
+			expect(isRendered(figure)).toBe(true)
+			const marks = [...figure.querySelectorAll('[aria-current]')]
+			expect(marks.map(readName)).toEqual(['Orders'])
+			for (const mark of marks) {
+				expect(isRendered(mark)).toBe(true)
+				expect(mark.getAttribute('aria-current')).toBe('page')
+			}
 			await frameFigure('Navbar', 'navbar-current', 'navbar-current')
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'RF1 list-group reads its current mark',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'list-group'),
+			states: ['list-group-current'],
+			variant: VARIANT,
+			timeout: 180_000,
+		}),
+		async () => {
+			await buildJourney(OWN, false)
+			await clickContents('List group')
+			const figure = requireValue(document.getElementById('list-group-current'))
+			expect(isRendered(figure)).toBe(true)
+			const marks = [...figure.querySelectorAll('[aria-current]')]
+			expect(marks.map(readText)).toEqual(['Booked', 'Shipments'])
+			for (const mark of marks) {
+				expect(isRendered(mark)).toBe(true)
+				expect(mark.getAttribute('aria-current')).toBe('true')
+			}
 			await frameFigure('List group', 'list-group-current', 'list-group-current')
 			proven.add('Journey')
 		},
 	)
 
 	it(
-		'keeps mounted reference controls, cells, and a live overlay isolated from app styling',
+		'Reference form-controls isolates its field from app styling',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys keeps mounted reference controls, cells, and a live overlay isolated from app styling',
-			states: ['overlay-screen'],
-			owner: resolveCaptureOwner(GROUPS, 'reference'),
+			owner: resolveCaptureOwner(GROUPS, 'form-controls'),
+			states: [],
 			variant: VARIANT,
 			timeout: 60_000,
 		}),
@@ -7733,12 +8307,54 @@ describe('showcase journeys', () => {
 						`${VARIANT} reference Email address ${property}: ${readStyle(field, property)}`,
 				),
 			)
+			await clickContents('Form controls')
+			const leak = document.createElement('style')
+			leak.textContent = '[data-workbench] #form-controls input { letter-spacing: 7px !important; }'
+			document.head.append(leak)
+			try {
+				expect(
+					await readReferenceIsolation(resolveAccessible('textbox', 'Email address')),
+				).toContain('letter-spacing: 7px != normal')
+			} finally {
+				leak.remove()
+			}
+			expect(await readReferenceIsolation(resolveAccessible('textbox', 'Email address'))).toEqual(
+				[],
+			)
+			proven.add('Matrix')
+		},
+	)
+
+	it(
+		'Reference buttons isolates its outline button from app styling',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'buttons'),
+			states: [],
+			variant: VARIANT,
+			timeout: 60_000,
+		}),
+		async () => {
+			await buildJourney(OWN, false)
 			await clickContents('Buttons')
 			const outline = page
 				.getByRole('figure', { name: 'Outline variants', exact: true })
 				.getByRole('button', { name: 'Secondary', exact: true })
 				.element()
 			expect(await readReferenceIsolation(outline)).toEqual([])
+			proven.add('Matrix')
+		},
+	)
+
+	it(
+		'Reference tables isolates its cell from app styling',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'tables'),
+			states: [],
+			variant: VARIANT,
+			timeout: 60_000,
+		}),
+		async () => {
+			await buildJourney(OWN, false)
 			await clickContents('Tables')
 			const cell = requireValue(page.getByRole('cell').elements().find(isRendered))
 			expect(await readReferenceIsolation(cell)).toEqual([])
@@ -7747,6 +8363,20 @@ describe('showcase journeys', () => {
 					(property) => `${VARIANT} reference table cell ${property}: ${readStyle(cell, property)}`,
 				),
 			)
+			proven.add('Matrix')
+		},
+	)
+
+	it(
+		'Reference tooltips isolates and preserves its live overlay',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'tooltips'),
+			states: ['overlay-screen'],
+			variant: VARIANT,
+			timeout: 60_000,
+		}),
+		async () => {
+			await buildJourney(OWN, false)
 			await clickContents('Tooltips')
 			await hoverAccessible('button', 'Hint above')
 			await waitForState('button', 'Hint above', 'described')
@@ -7778,20 +8408,6 @@ describe('showcase journeys', () => {
 			expect(readStates(resolveAccessible('button', 'Hint above'))).toContain('described')
 			placed.add('overlay-screen')
 			JOURNAL.record('observe', 'Live overlay accessibility', describeTree(document.body))
-			await clickContents('Form controls')
-			const leak = document.createElement('style')
-			leak.textContent = '[data-workbench] #form-controls input { letter-spacing: 7px !important; }'
-			document.head.append(leak)
-			try {
-				expect(
-					await readReferenceIsolation(resolveAccessible('textbox', 'Email address')),
-				).toContain('letter-spacing: 7px != normal')
-			} finally {
-				leak.remove()
-			}
-			expect(await readReferenceIsolation(resolveAccessible('textbox', 'Email address'))).toEqual(
-				[],
-			)
 			proven.add('Matrix')
 		},
 	)
@@ -8015,7 +8631,6 @@ describe('showcase journeys', () => {
 	it(
 		'reorders the dispatch table on the first tap of each sortable header, marks the sorted header, and restores its order',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys reorders the dispatch table on the first tap of each sortable header, marks the sorted header, and restores its order',
 			states: ['data-tables-ascending', 'data-tables-descending', 'data-tables-restored'],
 			owner: resolveCaptureOwner(GROUPS, 'data-tables'),
 			variant: VARIANT,
@@ -8191,7 +8806,6 @@ describe('showcase journeys', () => {
 	it(
 		'marks the watched form dirty on an edit and clean after a reset and a submit',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys marks the watched form dirty on an edit and clean after a reset and a submit',
 			states: ['form-state-dirty'],
 			owner: resolveCaptureOwner(GROUPS, 'form-state'),
 			variant: VARIANT,
@@ -8285,7 +8899,6 @@ describe('showcase journeys', () => {
 	it(
 		'shows validation feedback on a touched field and clears it when the address is valid',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys shows validation feedback on a touched field and clears it when the address is valid',
 			states: ['form-state-invalid'],
 			owner: resolveCaptureOwner(GROUPS, 'form-state'),
 			variant: VARIANT,
@@ -8326,7 +8939,6 @@ describe('showcase journeys', () => {
 	it(
 		'selects consignments across a filter and pages, and disables the pager at its bounds',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys selects consignments across a filter and pages, and disables the pager at its bounds',
 			states: ['data-tables-selected'],
 			owner: resolveCaptureOwner(GROUPS, 'data-tables'),
 			variant: VARIANT,
@@ -8387,7 +8999,6 @@ describe('showcase journeys', () => {
 	it(
 		'moves a parcel inside a colored lane with Alt and an arrow key',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys moves a parcel inside a colored lane with Alt and an arrow key',
 			states: ['sortable-list-roles'],
 			owner: resolveCaptureOwner(GROUPS, 'sortable-list'),
 			variant: VARIANT,
@@ -8591,7 +9202,6 @@ describe('showcase journeys', () => {
 	it(
 		'reorders the native sortable list by pointer and keyboard',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys reorders the native sortable list by pointer and keyboard',
 			states: ['sortable-list-dragging'],
 			owner: resolveCaptureOwner(GROUPS, 'sortable-list'),
 			variant: VARIANT,
@@ -8908,7 +9518,6 @@ describe('showcase journeys', () => {
 	it(
 		'copies a text block, an edited field value, and a note through the copy buttons',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys copies a text block, an edited field value, and a note through the copy buttons',
 			states: ['clipboard-copy-copied'],
 			owner: resolveCaptureOwner(GROUPS, 'clipboard-copy'),
 			variant: VARIANT,
@@ -8989,7 +9598,6 @@ describe('showcase journeys', () => {
 	it(
 		'names a missing clipboard API in the copy status when the page also cancels the selection copy',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys names a missing clipboard API in the copy status when the page also cancels the selection copy',
 			states: ['clipboard-copy-unavailable'],
 			owner: resolveCaptureOwner(GROUPS, 'clipboard-copy'),
 			variant: VARIANT,
@@ -9042,7 +9650,6 @@ describe('showcase journeys', () => {
 	it(
 		'opens each JavaScript card in turn: the details, the popover, and the next slide',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys opens each JavaScript card in turn: the details, the popover, and the next slide',
 			states: ['javascript-disclosure', 'javascript-overlays', 'javascript-motion'],
 			owner: resolveCaptureOwner(GROUPS, 'javascript'),
 			variant: VARIANT,
@@ -9107,12 +9714,12 @@ describe('showcase journeys', () => {
 	)
 
 	it(
-		'J1 arrives on the showcase and reads its header, state, and contents',
+		'J1 Overview reads its arrival and construction facts',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys J1 arrives on the showcase and reads its header, state, and contents',
-			states: ['overview-stack', 'page-footer', 'arrival', 'contents-panel'],
 			owner: resolveCaptureOwner(GROUPS, 'overview'),
+			states: ['overview-stack', 'arrival'],
 			variant: VARIANT,
+			timeout: 120_000,
 		}),
 		async () => {
 			try {
@@ -9136,49 +9743,36 @@ describe('showcase journeys', () => {
 				for (const plate of plates.children) expect(readStyle(plate, 'animation-name')).toBe('none')
 				await placeShowcaseCapture(PORTFOLIO, 'overview-stack', CAPTURE, plates)
 				placed.add('overview-stack')
-				const footer = page.getByRole('contentinfo').element()
-				expect(readText(footer)).toContain(`Bootstrap ${VERSIONS.bootstrap}`)
-				await placeShowcaseCapture(PORTFOLIO, 'page-footer', CAPTURE, footer)
-				placed.add('page-footer')
 				expect(isRendered(heading)).toBe(true)
 				expect(document.title).toContain('Overview')
+				placed.add('arrival')
+				await placeShowcaseCapture(PORTFOLIO, 'arrival', CAPTURE)
+				proven.add('Journey')
+			} finally {
+				await parkPointer()
+			}
+		},
+	)
+
+	it(
+		'J1 Header reads its choices and narrow geometry',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'header'),
+			states: [],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			try {
+				await buildJourney(OWN, CAPTURE)
 				expect(readPerception('Showcase state')).toBe(`${THEME_LABELS[THEME]} color mode`)
 				expect(readStates(resolveRendered('button', THEME_LABELS[THEME]))).toContain('pressed=true')
 				expect(
 					readStates(resolveRendered('button', THEME_LABELS[THEME === 'light' ? 'dark' : 'light'])),
 				).toContain('pressed=false')
 				expect(readStates(resolveRendered('button', PACK_LABEL))).toContain('pressed=false')
-				const summary = requireValue(
-					document.querySelector('button[aria-controls="contents-panel"]'),
-				)
-				expect(isRendered(summary)).toBe(OWN.width === 390)
-				if (OWN.width === 390) {
-					assert.equal(readRole(summary), 'button')
-					assert.equal(
-						summary,
-						page.getByRole('button', { name: 'Contents', exact: true }).element(),
-					)
-					assert.include(readStates(summary), 'collapsed')
-					assert.throws(
-						() => resolveRendered('link', 'Containers'),
-						'Interactive target "Containers" is not visible and focus-reachable',
-					)
-				}
-				placed.add('arrival')
-				await placeShowcaseCapture(PORTFOLIO, 'arrival', CAPTURE)
 				await openContents()
-				JOURNAL.record('open', 'Contents', OWN.width < 992 ? 'expanded' : 'Reference rail visible')
-				// The fixed drawer paints outside its zero-height region wrapper at narrow widths.
 				const panel = requireValue(document.getElementById('contents-panel'))
-				expect(isRendered(panel)).toBe(true)
-				const contents = panel.innerText.replaceAll(/\s+/g, ' ').trim()
-				// The Overview holds no reference section, so every Contents group arrives collapsed and
-				// the panel reads the group names alone.
-				expect(readOpenGroups()).toEqual([])
-				expect(contents).toContain(
-					'GETTING STARTED CUSTOMIZE LAYOUT CONTENT FORMS SEARCH AND SELECTION COMPONENTS HELPERS UTILITIES PLATFORM',
-				)
-				expect(contents).not.toContain('Containers')
 				if (OWN.width === 390) {
 					await clickAccessible('button', 'Close contents')
 					await waitForCondition(
@@ -9254,6 +9848,75 @@ describe('showcase journeys', () => {
 					)
 				}
 				JOURNAL.record('arrive', TITLE, readPerception('Showcase state'))
+				proven.add('Journey')
+			} finally {
+				await parkPointer()
+			}
+		},
+	)
+
+	it(
+		'J1 Footer names the Bootstrap version',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'footer'),
+			states: ['page-footer'],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			try {
+				await buildJourney(OWN, CAPTURE)
+				const footer = page.getByRole('contentinfo').element()
+				expect(readText(footer)).toContain(`Bootstrap ${VERSIONS.bootstrap}`)
+				await placeShowcaseCapture(PORTFOLIO, 'page-footer', CAPTURE, footer)
+				placed.add('page-footer')
+				proven.add('Journey')
+			} finally {
+				await parkPointer()
+			}
+		},
+	)
+
+	it(
+		'J1 Contents opens its collapsed group index',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'contents'),
+			states: ['contents-panel'],
+			variant: VARIANT,
+			timeout: 120_000,
+		}),
+		async () => {
+			try {
+				await buildJourney(OWN, CAPTURE)
+				const summary = requireValue(
+					document.querySelector('button[aria-controls="contents-panel"]'),
+				)
+				expect(isRendered(summary)).toBe(OWN.width === 390)
+				if (OWN.width === 390) {
+					assert.equal(readRole(summary), 'button')
+					assert.equal(
+						summary,
+						page.getByRole('button', { name: 'Contents', exact: true }).element(),
+					)
+					assert.include(readStates(summary), 'collapsed')
+					assert.throws(
+						() => resolveRendered('link', 'Containers'),
+						'Interactive target "Containers" is not visible and focus-reachable',
+					)
+				}
+				await openContents()
+				JOURNAL.record('open', 'Contents', OWN.width < 992 ? 'expanded' : 'Reference rail visible')
+				// The fixed drawer paints outside its zero-height region wrapper at narrow widths.
+				const panel = requireValue(document.getElementById('contents-panel'))
+				expect(isRendered(panel)).toBe(true)
+				const contents = panel.innerText.replaceAll(/\s+/g, ' ').trim()
+				// The Overview holds no reference section, so every Contents group arrives collapsed and
+				// the panel reads the group names alone.
+				expect(readOpenGroups()).toEqual([])
+				expect(contents).toContain(
+					'GETTING STARTED CUSTOMIZE LAYOUT CONTENT FORMS SEARCH AND SELECTION COMPONENTS HELPERS UTILITIES PLATFORM',
+				)
+				expect(contents).not.toContain('Containers')
 				await openContents()
 				placed.add('contents-panel')
 				await placeViewportCapture(PORTFOLIO, 'contents-panel', CAPTURE)
@@ -9272,21 +9935,10 @@ describe('showcase journeys', () => {
 	)
 
 	it(
-		'works through the session Board, device Settings, and session Records',
+		'Board moves its session card through both stages',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys works through the session Board, device Settings, and session Records',
-			states: [
-				'board-screen',
-				'board',
-				'settings-invalid',
-				'settings-screen',
-				'records-selected',
-				'records-reviewed',
-				'records-undo',
-				'records-empty',
-				'records-screen',
-			],
 			owner: resolveCaptureOwner(GROUPS, 'board'),
+			states: ['board-screen', 'board'],
 			variant: VARIANT,
 			timeout: 60_000,
 		}),
@@ -9311,74 +9963,35 @@ describe('showcase journeys', () => {
 			JOURNAL.record('observe', 'Board focus order', describeFocus(board))
 			await placeShowcaseCapture(PORTFOLIO, 'board', CAPTURE)
 			placed.add('board')
-			await clickContents('Settings')
-			await waitForCondition(
-				'preferences are loaded',
-				() => !document.querySelector('#settings fieldset')?.hasAttribute('disabled'),
+
+			const steps = JOURNAL.steps.slice(start)
+			expect(steps).not.toHaveLength(0)
+			expect(steps.map(({ action, trigger }) => [action, trigger])).toEqual(
+				requireValue(WORKING_EXAMPLES.find((entry) => entry.id === 'board')).steps,
 			)
-			await page
-				.getByRole('textbox', { name: 'Contact email (required)', exact: true })
-				.fill('invalid')
-			await clickAccessibleWithin('Workspace preferences', 'button', 'Save')
-			expect(
-				page
-					.getByRole('textbox', { name: 'Contact email (required)', exact: true })
-					.element()
-					.getAttribute('aria-invalid'),
-			).toBe('true')
-			JOURNAL.record(
-				'refuse',
-				'Save invalid workspace preferences',
-				readPerception('Check your preferences'),
-			)
-			const invalid = page
-				.getByRole('region', { name: 'Workspace preferences', exact: true })
-				.element()
-			await waitForCondition(
-				'invalid preferences focus the contact email',
-				() => document.activeElement === resolveAccessible('textbox', 'Contact email (required)'),
-				COMPONENT_WAIT,
-			)
-			JOURNAL.record('observe', 'Settings invalid accessibility', describeTree(invalid))
-			JOURNAL.record('observe', 'Settings invalid focus order', describeFocus(invalid))
-			await placeShowcaseCapture(PORTFOLIO, 'settings-invalid', CAPTURE)
-			placed.add('settings-invalid')
-			await page
-				.getByRole('textbox', { name: 'Workspace display name (required)', exact: true })
-				.fill('Release workspace')
-			await page
-				.getByRole('textbox', { name: 'Contact email (required)', exact: true })
-				.fill('release@example.test')
-			await clickAccessibleWithin('Workspace preferences', 'button', 'Save')
-			await waitForCondition(
-				'transaction completion is visible',
-				() =>
-					document.querySelector('[data-settings-status]')?.textContent === 'Saved on this device',
-			)
-			JOURNAL.record(
-				'save',
-				'Workspace preferences',
-				requireValue(document.querySelector('[data-settings-status]')?.textContent),
-			)
-			const settings = page
-				.getByRole('region', { name: 'Workspace preferences', exact: true })
-				.element()
-			JOURNAL.record('observe', 'Settings accessibility', describeTree(settings))
-			JOURNAL.record('observe', 'Settings focus order', describeFocus(settings))
-			await placeShowcaseCapture(PORTFOLIO, 'settings-screen', CAPTURE)
-			placed.add('settings-screen')
+			for (const step of steps) expect(step.result.trim()).not.toBe('')
+			workingContributions.set('board', steps)
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'Records preserves selection, reviews, undoes, and clears an empty filter',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'records'),
+			states: [
+				'records-selected',
+				'records-reviewed',
+				'records-undo',
+				'records-empty',
+				'records-screen',
+			],
+			variant: VARIANT,
+			timeout: 60_000,
+		}),
+		async () => {
+			const start = JOURNAL.steps.length
 			await buildJourney(OWN, false)
-			await clickContents('Settings')
-			await waitForCondition(
-				'saved preferences survive a new app lifetime',
-				() => readValue('textbox', 'Workspace display name (required)') === 'Release workspace',
-			)
-			JOURNAL.record(
-				'restore',
-				'Workspace preferences after remount',
-				readValue('textbox', 'Workspace display name (required)'),
-			)
-			proven.add('Transport')
 			await clickContents('Records')
 			const selection = requireValue(document.querySelector('[data-record-selected]'))
 			const pagination = requireValue(document.querySelector('output[data-table-range]'))
@@ -9558,46 +10171,17 @@ describe('showcase journeys', () => {
 			JOURNAL.record('observe', 'Records focus order', describeFocus(records))
 			await placeShowcaseCapture(PORTFOLIO, 'records-screen', CAPTURE)
 			placed.add('records-screen')
-			expect(JOURNAL.steps.slice(start).map(({ action, trigger }) => [action, trigger])).toEqual([
-				['move', 'Next stage Review navigation labels'],
-				['move', 'Next stage Review navigation labels'],
-				['observe', 'Board accessibility'],
-				['observe', 'Board focus order'],
-				['refuse', 'Save invalid workspace preferences'],
-				['observe', 'Settings invalid accessibility'],
-				['observe', 'Settings invalid focus order'],
-				['save', 'Workspace preferences'],
-				['observe', 'Settings accessibility'],
-				['observe', 'Settings focus order'],
-				['restore', 'Workspace preferences after remount'],
-				['select', 'Select Navigation labels'],
-				['page', 'Records Next'],
-				['select', 'Select Theme contrast'],
-				['review', 'Mark reviewed'],
-				['observe', 'Reviewed Records page 2'],
-				['observe', 'Reviewed Records page 1'],
-				['undo', 'Undo'],
-				['observe', 'Restored Records page 1'],
-				['observe', 'Restored Records page 2'],
-				['observe', 'Records empty accessibility'],
-				['observe', 'Records empty focus order'],
-				['filter', 'Find by title: no such sample'],
-				['clear', 'Clear'],
-				['observe', 'Records accessibility'],
-				['observe', 'Records focus order'],
-			])
-			for (const step of JOURNAL.steps.slice(start)) expect(step.result.trim()).not.toBe('')
-			expect(placed).toContain('settings-invalid')
 			expect(placed).toContain('records-empty')
-			for (const filename of expandCaptures(['settings-invalid', 'records-empty'], [OWN]))
+			for (const filename of expandCaptures(['records-empty'], [OWN]))
 				expect(PORTFOLIO.files).toContain(filename)
-			await commands.writeFile(
-				`tmp/journey/${VARIANT}-working-examples.txt`,
-				JOURNAL.steps
-					.slice(start)
-					.map(({ action, trigger, result }) => `${action} ${trigger}: ${result}`)
-					.join('\n'),
+
+			const steps = JOURNAL.steps.slice(start)
+			expect(steps).not.toHaveLength(0)
+			expect(steps.map(({ action, trigger }) => [action, trigger])).toEqual(
+				requireValue(WORKING_EXAMPLES.find((entry) => entry.id === 'records')).steps,
 			)
+			for (const step of steps) expect(step.result.trim()).not.toBe('')
+			workingContributions.set('records', steps)
 			proven.add('Journey')
 		},
 	)
@@ -9605,7 +10189,6 @@ describe('showcase journeys', () => {
 	it(
 		'edits Prices by keyboard and pointer and keeps its edits across sort, pages, and search until Save',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys edits Prices by keyboard and pointer and keeps its edits across sort, pages, and search until Save',
 			states: [
 				'prices-screen',
 				'prices-editing',
@@ -9840,7 +10423,6 @@ describe('showcase journeys', () => {
 	it(
 		'reveals the reference skip link by keyboard and records its focused state',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys reveals the reference skip link by keyboard and records its focused state',
 			states: ['visually-hidden-specimen-focused'],
 			owner: resolveCaptureOwner(GROUPS, 'visually-hidden'),
 			variant: VARIANT,
@@ -9871,7 +10453,6 @@ describe('showcase journeys', () => {
 	it(
 		'marks the current reference section in Contents and follows its link',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys marks the current reference section in Contents and follows its link',
 			states: ['contents-current'],
 			owner: resolveCaptureOwner(GROUPS, 'contents'),
 			variant: VARIANT,
@@ -9898,11 +10479,10 @@ describe('showcase journeys', () => {
 	// shadows on each stop it measured 134 s on the shared host on 2026-10-15, so the cap is four
 	// minutes.
 	it(
-		'J2 reaches the skip link, themes, navigation, and a specimen field by keyboard',
+		'J2 visually-hidden exposes the focused shell skip link',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys J2 reaches the skip link, themes, navigation, and a specimen field by keyboard',
+			owner: resolveCaptureOwner(GROUPS, 'visually-hidden'),
 			states: ['visually-hidden-skip-focused'],
-			owner: resolveCaptureOwner(GROUPS, 'overview'),
 			variant: VARIANT,
 			timeout: 240_000,
 		}),
@@ -9914,8 +10494,26 @@ describe('showcase journeys', () => {
 			await pressKeys('{Home}')
 			await settleShowcaseScroll()
 			expect(scrollY).toBe(0)
+			expect(document.activeElement).toBe(
+				page.getByRole('link', { name: 'Skip to content', exact: true }).element(),
+			)
 			await placeViewportCapture(PORTFOLIO, 'visually-hidden-skip-focused', CAPTURE)
 			placed.add('visually-hidden-skip-focused')
+			proven.add('Journey')
+		},
+	)
+
+	it(
+		'J2 crosses the shell to Form controls by keyboard',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'overview'),
+			states: [],
+			variant: VARIANT,
+			timeout: 240_000,
+		}),
+		async () => {
+			await buildJourney(OWN, false)
+			await traverseAccessible('Skip to content')
 			await pressKeys('{Enter}')
 			await waitForCondition(
 				'skip focuses main',
@@ -9980,158 +10578,183 @@ describe('showcase journeys', () => {
 		},
 	)
 
-	// The 81-section capture sweep measured 342.35s at 390px on the shared host. Seven
-	// minutes gives that contended run room; ordinary traversal keeps its existing cap.
+	for (const group of GROUPS.filter(({ area }) => !area)) {
+		describe(
+			`${group.id}`,
+			buildCaseOptions(GROUPS, {
+				owner: requireValue(
+					deriveCaptureAncestors(
+						resolveCaptureOwner(GROUPS, requireValue(group.sections[0]).id),
+					).at(1),
+				),
+				variant: VARIANT,
+			}),
+			() => {
+				for (const specimen of group.sections) {
+					it.each([specimen])(
+						'J3 browses $title through the contents',
+						buildCaseOptions(GROUPS, {
+							owner: resolveCaptureOwner(GROUPS, specimen.id),
+							states: [
+								specimen.id,
+								...(specimen.id === 'focus-ring' ? ['focus-ring-focused'] : []),
+								...(specimen.id === 'form-controls' ? ['form-controls-screen'] : []),
+								...(specimen.id === 'buttons' ? ['reference-anchor'] : []),
+							],
+							variant: VARIANT,
+							timeout: 60_000,
+						}),
+						async (section) => {
+							try {
+								// The last registry section retains the default-motion landing.
+								await buildJourney(OWN, CAPTURE)
+								createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
+								expect(document.getElementById('navs-tabs-disabled-tab')?.tabIndex).toBe(-1)
+								await openContents()
+								const contents = page.getByRole('region', { name: 'Contents', exact: true })
+								const contentsCensus = readCensus(contents.element())
+								expect(readOpenGroups()).toEqual([])
+								const label = section.title
+								const destination = requireValue(
+									contents
+										.element()
+										.querySelector<HTMLAnchorElement>(`a[href="#${CSS.escape(section.id)}"]`),
+								)
+								// Tree items own keyboard focus; their native links remain visible pointer targets.
+								expect(destination.getAttribute('tabindex')).toBe('-1')
+								// A fresh section case starts with its destination group collapsed.
+								expect(isRendered(destination)).toBe(false)
+								const heading = requireValue(document.getElementById(`${section.id}-title`))
+								if (!CAPTURE && section === SECTIONS.at(-1)) {
+									if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
+								}
+								expect(
+									CAPTURE ||
+										section !== SECTIONS.at(-1) ||
+										getComputedStyle(document.documentElement).scrollBehavior === 'smooth',
+								).toBe(true)
+								await clickContents(label)
+								referenceVisited.add(section.id)
+								expect(readOpenGroups()).toEqual([section.group])
+								expect(document.title).toContain(section.title)
+								expect(readPage()).not.toMatch(LEAKED_VALUES)
+								expect(document.activeElement).toBe(heading)
+								expect(
+									document.querySelectorAll('[data-workbench-screen]:not([hidden])'),
+								).toHaveLength(1)
+								if (OWN.width === 390) {
+									assert.include(
+										readStates(
+											requireValue(
+												document.querySelector('button[aria-controls="contents-panel"]'),
+											),
+										),
+										'collapsed',
+									)
+									assert.equal(
+										readStyle(
+											requireValue(document.getElementById('contents-panel')),
+											'visibility',
+										),
+										'hidden',
+									)
+								}
+								await waitForCondition(
+									`the ${section.title} heading lands clear of the header`,
+									() => {
+										const top = heading.getBoundingClientRect().top
+										return (
+											isRendered(heading) &&
+											top >=
+												page.getByRole('banner').element().getBoundingClientRect().bottom - 1 &&
+											top < innerHeight / 3
+										)
+									},
+									{ budget: 5000 },
+								)
+								JOURNAL.record('click', section.title, location.hash)
+								await settleShowcaseScroll()
+								const region = page
+									.getByRole('region', { name: section.title, exact: true })
+									.element()
+								JOURNAL.record('observe', `${section.title} accessibility`, describeTree(region))
+								JOURNAL.record('observe', `${section.title} focus order`, describeFocus(region))
+								referenceCensus.set(section.id, [contentsCensus, readCensus(region)])
+								const scrollers = collectScrollRegions(region, 'inline')
+								if (section.id === 'overflow' && OWN.width === 390)
+									assert.include(
+										scrollers,
+										page.getByRole('region', { name: 'Both axes', exact: true }).element(),
+									)
+								const unhinted = scrollers
+									.filter((scroller) => {
+										const hint = scroller.previousElementSibling
+										return hint === null || hint.localName !== 'p' || !isRendered(hint)
+									})
+									.map((scroller) => scroller.getAttribute('aria-labelledby'))
+								expect(unhinted).toEqual([])
+								placed.add(section.id)
+								// The pointer parks first, so no hovered specimen paints its hover state into the capture.
+								await parkPointer()
+								await placeShowcaseCapture(PORTFOLIO, section.id, CAPTURE, region)
+								if (section.id === 'focus-ring') {
+									// A Tab to the link paints the ring the section teaches, so the frame shows it.
+									await traverseAccessible('Open shipment LF-2041')
+									await placeShowcaseCapture(PORTFOLIO, 'focus-ring-focused', CAPTURE, region)
+									placed.add('focus-ring-focused')
+								}
+								if (section.id === 'form-controls') {
+									await typeAccessible('Email address', 'reference@example.test')
+									assert.equal(readValue('textbox', 'Email address'), 'reference@example.test')
+									await placeShowcaseCapture(PORTFOLIO, 'form-controls-screen', CAPTURE, region)
+									placed.add('form-controls-screen')
+								}
+								const strip = page
+									.elementLocator(region)
+									.getByRole('navigation', { name: 'On this page', exact: true })
+								if (strip.elements().length > 0) {
+									// Buttons follows its Outline variants link by name and lands that figure at the rest
+									// clearance; the capture frames the landed figure, so it reads as the landing itself.
+									const link =
+										section.id === 'buttons'
+											? strip.getByRole('link', { name: 'Outline variants', exact: true })
+											: strip.getByRole('link').nth(0)
+									const href = requireValue(link.element().getAttribute('href'))
+									await link.click()
+									await settleShowcaseScroll()
+									assert.equal(location.hash, href)
+									if (section.id === 'buttons') {
+										const target = requireValue(document.getElementById(href.slice(1)))
+										assert.closeTo(target.getBoundingClientRect().top, 72, 1)
+										// The click left the pointer over a specimen button, so it parks before the shot.
+										await parkPointer()
+										await waitForAnimations(target)
+										await placeShowcaseCapture(PORTFOLIO, 'reference-anchor', CAPTURE, target)
+										placed.add('reference-anchor')
+									}
+								}
+								proven.add('Journey')
+							} finally {
+								await parkPointer()
+							}
+						},
+					)
+				}
+			},
+		)
+	}
+
 	it(
-		'J3 browses every section through the contents',
+		'Reference reaches its composition',
 		buildCaseOptions(GROUPS, {
-			name: 'showcase journeys J3 browses every section through the contents',
-			states: [
-				...SECTIONS.map(({ id }) => id),
-				'focus-ring-focused',
-				'form-controls-screen',
-				'reference-anchor',
-				'reference-composition',
-			],
 			owner: resolveCaptureOwner(GROUPS, 'reference'),
+			states: ['reference-composition'],
 			variant: VARIANT,
-			timeout: CAPTURE ? 420_000 : 240_000,
+			timeout: 60_000,
 		}),
 		async () => {
 			try {
-				// The fragment landing reads the same rest position at reduced motion; the last section keeps the default-motion landing in every variant.
 				await buildJourney(OWN, CAPTURE)
-				createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
-				expect(document.getElementById('navs-tabs-disabled-tab')?.tabIndex).toBe(-1)
-				const visited = new Set<string>()
-				const census = new Set<string>()
-				await openContents()
-				const contents = page.getByRole('region', { name: 'Contents', exact: true })
-				// The Contents rail counts toward the census beside every section it reaches.
-				for (const token of readCensus(contents.element()).tokens) census.add(token)
-				// Every group starts collapsed, and each arrival opens the group that holds the destination.
-				expect(readOpenGroups()).toEqual([])
-				const opened = new Set<string>()
-				for (const section of SECTIONS) {
-					await openContents()
-					const label = section.title
-					const destination = requireValue(
-						contents
-							.element()
-							.querySelector<HTMLAnchorElement>(`a[href="#${CSS.escape(section.id)}"]`),
-					)
-					// Tree items own keyboard focus; their native links remain visible pointer targets.
-					expect(destination.getAttribute('tabindex')).toBe('-1')
-					// A row shows exactly when an earlier arrival opened its group.
-					expect(isRendered(destination)).toBe(opened.has(section.group))
-					const heading = requireValue(document.getElementById(`${section.id}-title`))
-					if (!CAPTURE && section === SECTIONS.at(-1)) {
-						if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
-					}
-					expect(
-						CAPTURE ||
-							section !== SECTIONS.at(-1) ||
-							getComputedStyle(document.documentElement).scrollBehavior === 'smooth',
-					).toBe(true)
-					await clickContents(label)
-					visited.add(section.id)
-					opened.add(section.group)
-					expect([...readOpenGroups()].sort()).toEqual([...opened].sort())
-					expect(document.title).toContain(section.title)
-					expect(readPage()).not.toMatch(LEAKED_VALUES)
-					expect(document.activeElement).toBe(heading)
-					expect(document.querySelectorAll('[data-workbench-screen]:not([hidden])')).toHaveLength(1)
-					if (OWN.width === 390) {
-						assert.include(
-							readStates(
-								requireValue(document.querySelector('button[aria-controls="contents-panel"]')),
-							),
-							'collapsed',
-						)
-						assert.equal(
-							readStyle(requireValue(document.getElementById('contents-panel')), 'visibility'),
-							'hidden',
-						)
-					}
-					await waitForCondition(
-						`the ${section.title} heading lands clear of the header`,
-						() => {
-							const top = heading.getBoundingClientRect().top
-							return (
-								isRendered(heading) &&
-								top >= page.getByRole('banner').element().getBoundingClientRect().bottom - 1 &&
-								top < innerHeight / 3
-							)
-						},
-						{ budget: 5000 },
-					)
-					JOURNAL.record('click', section.title, location.hash)
-					await settleShowcaseScroll()
-					const region = page.getByRole('region', { name: section.title, exact: true }).element()
-					JOURNAL.record('observe', `${section.title} accessibility`, describeTree(region))
-					JOURNAL.record('observe', `${section.title} focus order`, describeFocus(region))
-					for (const token of readCensus(region).tokens) census.add(token)
-					const scrollers = collectScrollRegions(region, 'inline')
-					if (section.id === 'overflow' && OWN.width === 390)
-						assert.include(
-							scrollers,
-							page.getByRole('region', { name: 'Both axes', exact: true }).element(),
-						)
-					const unhinted = scrollers
-						.filter((scroller) => {
-							const hint = scroller.previousElementSibling
-							return hint === null || hint.localName !== 'p' || !isRendered(hint)
-						})
-						.map((scroller) => scroller.getAttribute('aria-labelledby'))
-					expect(unhinted).toEqual([])
-					placed.add(section.id)
-					// The pointer parks first, so no hovered specimen paints its hover state into the capture.
-					await parkPointer()
-					await placeShowcaseCapture(PORTFOLIO, section.id, CAPTURE, region)
-					if (section.id === 'focus-ring') {
-						// A Tab to the link paints the ring the section teaches, so the frame shows it.
-						await traverseAccessible('Open shipment LF-2041')
-						await placeShowcaseCapture(PORTFOLIO, 'focus-ring-focused', CAPTURE, region)
-						placed.add('focus-ring-focused')
-					}
-					if (section.id === 'form-controls') {
-						await typeAccessible('Email address', 'reference@example.test')
-						assert.equal(readValue('textbox', 'Email address'), 'reference@example.test')
-						await placeShowcaseCapture(PORTFOLIO, 'form-controls-screen', CAPTURE, region)
-						placed.add('form-controls-screen')
-					}
-					const strip = page
-						.elementLocator(region)
-						.getByRole('navigation', { name: 'On this page', exact: true })
-					if (strip.elements().length > 0) {
-						// Buttons follows its Outline variants link by name and lands that figure at the rest
-						// clearance; the capture frames the landed figure, so it reads as the landing itself.
-						const link =
-							section.id === 'buttons'
-								? strip.getByRole('link', { name: 'Outline variants', exact: true })
-								: strip.getByRole('link').nth(0)
-						const href = requireValue(link.element().getAttribute('href'))
-						await link.click()
-						await settleShowcaseScroll()
-						assert.equal(location.hash, href)
-						if (section.id === 'buttons') {
-							const target = requireValue(document.getElementById(href.slice(1)))
-							assert.closeTo(target.getBoundingClientRect().top, 72, 1)
-							// The click left the pointer over a specimen button, so it parks before the shot.
-							await parkPointer()
-							await waitForAnimations(target)
-							await placeShowcaseCapture(PORTFOLIO, 'reference-anchor', CAPTURE, target)
-							placed.add('reference-anchor')
-						}
-					}
-				}
-				expect(visited).toEqual(new Set(SECTIONS.map(({ id }) => id)))
-				expect(
-					REGISTRY.filter(
-						(token) =>
-							!collectNames(CLASS_NAMES.veneer.modifiers).includes(token) && !census.has(token),
-					),
-				).toEqual([])
 				await clickContents('Reference')
 				expect(isRendered(requireValue(document.getElementById('reference-title')))).toBe(true)
 				placed.add('reference-composition')
@@ -10146,6 +10769,52 @@ describe('showcase journeys', () => {
 					'Reference accessibility',
 					describeTree(page.getByRole('main').element()),
 				)
+				proven.add('Journey')
+			} finally {
+				await parkPointer()
+			}
+		},
+	)
+
+	it(
+		'Contents keeps two visited groups open',
+		buildCaseOptions(GROUPS, {
+			owner: resolveCaptureOwner(GROUPS, 'contents'),
+			variant: VARIANT,
+			timeout: 60_000,
+		}),
+		async () => {
+			try {
+				await buildJourney(OWN, false)
+				const first = requireValue(GROUPS.find((group) => !group.area && group.sections.length > 1))
+				const second = requireValue(
+					GROUPS.find((group) => !group.area && group.id !== first.id && group.sections.length > 0),
+				)
+				const destinations = [
+					requireValue(first.sections[0]),
+					requireValue(first.sections[1]),
+					requireValue(second.sections[0]),
+					requireValue(first.sections[0]),
+				]
+				for (const [index, section] of destinations.entries()) {
+					await openContents()
+					const opened = new Set(destinations.slice(0, index).map(({ group }) => group))
+					expect([...readOpenGroups()].sort()).toEqual([...opened].sort())
+					const destination = requireValue(
+						page
+							.getByRole('region', { name: 'Contents', exact: true })
+							.element()
+							.querySelector<HTMLAnchorElement>(`a[href="#${CSS.escape(section.id)}"]`),
+					)
+					expect(destination.getAttribute('tabindex')).toBe('-1')
+					expect(isRendered(destination)).toBe(opened.has(section.group))
+					await clickContents(section.title)
+					expect(location.hash).toBe(`#${section.id}`)
+					expect([...readOpenGroups()].sort()).toEqual(
+						[...new Set(destinations.slice(0, index + 1).map(({ group }) => group))].sort(),
+					)
+					JOURNAL.record('click', section.title, location.hash)
+				}
 				proven.add('Journey')
 			} finally {
 				await parkPointer()
@@ -10542,6 +11211,131 @@ describe('showcase journeys', () => {
 					names.filter((name, index) => names.indexOf(name) !== index),
 					'Duplicate full case names',
 				).toEqual([])
+				const packed = PACKED.map((screen) => ({
+					id: screen.id,
+					name: `${screen.id === 'dispatch' ? 'showcase journeys' : 'showcase matrix'} One Half '${screen.id}' keeps its destination and contrast`,
+				}))
+				const packedCases = cases.filter(
+					({ name }) =>
+						name.includes(' One Half ') && name.endsWith(' keeps its destination and contrast'),
+				)
+				expect(
+					packedCases.map(({ name }) => name).sort(),
+					'Collected PACKED registrations',
+				).toEqual(packed.map(({ name }) => name).sort())
+				const packedPassed = packed.filter(
+					(entry) => cases.find(({ name }) => name === entry.name)?.result?.state === 'pass',
+				)
+				expect([...packedContributors].sort(), 'PACKED contributors').toEqual(
+					packedPassed.map(({ id }) => id).sort(),
+				)
+				const packedComplete = packedPassed.length === packed.length
+				const workingCases = cases.filter(({ name }) =>
+					WORKING_EXAMPLES.some((entry) => entry.name === name),
+				)
+				expect(
+					workingCases.map(({ name }) => name).sort(),
+					'Collected working-example registrations',
+				).toEqual(WORKING_EXAMPLES.map(({ name }) => name).sort())
+				const workingPassed = WORKING_EXAMPLES.filter(
+					(entry) => cases.find(({ name }) => name === entry.name)?.result?.state === 'pass',
+				)
+				expect([...workingContributions.keys()].sort(), 'Working-example contributors').toEqual(
+					workingPassed.map(({ id }) => id).sort(),
+				)
+				const workingSteps = workingPassed.flatMap(({ id }) =>
+					requireValue(workingContributions.get(id)),
+				)
+				const workingComplete = workingPassed.length === WORKING_EXAMPLES.length
+				if (workingComplete) {
+					assert.deepEqual(
+						workingSteps.map(({ action, trigger }) => [action, trigger]),
+						WORKING_EXAMPLES.flatMap(({ steps }) => steps),
+						'Complete working-example journal',
+					)
+				}
+				await commands.writeFile(
+					`tmp/journey/${VARIANT}-working-examples.txt`,
+					workingSteps
+						.map(({ action, trigger, result }) => `${action} ${trigger}: ${result}`)
+						.join('\n'),
+				)
+
+				const geometry = GEOMETRY_ARRIVALS.map((arrival) => ({
+					...arrival,
+					name: `showcase journeys ${arrival.name} arrival keeps its intro and window geometry`,
+				}))
+				expect(
+					cases
+						.filter(({ name }) => name.endsWith(' arrival keeps its intro and window geometry'))
+						.map(({ name }) => name)
+						.sort(),
+					'Collected geometry arrivals',
+				).toEqual(geometry.map(({ name }) => name).sort())
+				const geometryPassed = geometry.filter(
+					(arrival) => cases.find(({ name }) => name === arrival.name)?.result?.state === 'pass',
+				)
+				expect([...geometryReadings.keys()].sort(), 'Geometry measurement contributors').toEqual(
+					geometryPassed.map(({ id }) => id).sort(),
+				)
+				await commands.writeFile(
+					`tmp/journey/shell-geometry-${VARIANT}.json`,
+					JSON.stringify(geometryPassed.map(({ id }) => requireValue(geometryReadings.get(id)))),
+				)
+				const reference = SECTIONS.map((section) => {
+					const group = requireValue(
+						GROUPS.find(
+							(entry) =>
+								!entry.area &&
+								entry.id === section.group &&
+								entry.sections.some(({ id }) => id === section.id),
+						),
+					)
+					return {
+						id: section.id,
+						name: `showcase journeys ${group.id} J3 browses '${section.title}' through the contents`,
+					}
+				})
+				expect(reference, 'Expected J3 registry population').not.toHaveLength(0)
+				const referenceCases = cases.filter(({ name }) => name.includes(' J3 browses '))
+				expect(referenceCases.map(({ name }) => name).sort(), 'Collected J3 registrations').toEqual(
+					reference.map(({ name }) => name).sort(),
+				)
+				for (const entry of reference) {
+					expect(
+						requireValue(referenceCases.find(({ name }) => name === entry.name)).meta.owner,
+						`${entry.name}: section owner`,
+					).toBe(resolveCaptureOwner(GROUPS, entry.id))
+				}
+				const referencePassed = reference.filter(
+					(entry) =>
+						referenceCases.find(({ name }) => name === entry.name)?.result?.state === 'pass',
+				)
+				const referenceComplete = referencePassed.length === reference.length
+				if (referenceComplete) {
+					const expected = new Set(SECTIONS.map(({ id }) => id))
+					assert.deepEqual(referenceVisited, expected, 'J3 visited sections')
+					assert.deepEqual(new Set(referenceCensus.keys()), expected, 'J3 census contributors')
+					for (const [id, readings] of referenceCensus) {
+						for (const reading of readings) {
+							assert.isAbove(reading.elements, 0, `${id}: census population`)
+							assert.isNotEmpty(reading.tokens, `${id}: census tokens`)
+						}
+					}
+					const census = new Set(
+						[...referenceCensus.values()].flatMap((readings) =>
+							readings.flatMap(({ tokens }) => tokens),
+						),
+					)
+					assert.deepEqual(
+						REGISTRY.filter(
+							(token) =>
+								!collectNames(CLASS_NAMES.veneer.modifiers).includes(token) && !census.has(token),
+						),
+						[],
+						'Complete reference nonmodifier census',
+					)
+				}
 				const definedTags = deriveCaptureTags(GROUPS)
 				expect(
 					TAGS.filter((tag) => !definedTags.includes(tag)),
@@ -10586,7 +11380,6 @@ describe('showcase journeys', () => {
 					expect([...entry.tags].sort(), `${entry.name}`).toEqual(
 						[
 							...(buildCaseOptions(GROUPS, {
-								name: entry.name,
 								owner,
 								...(entry.meta.states === undefined ? {} : { states: entry.meta.states }),
 								variant: VARIANT,
@@ -10621,12 +11414,6 @@ describe('showcase journeys', () => {
 					declarations.filter(({ state }) => state === 'files-reading').map(({ state }) => state),
 					'Auxiliary Files declarations',
 				).toEqual(auxiliaryStates)
-				validateUnsplitCases(
-					GROUPS,
-					cases,
-					UNSPLIT_CASES,
-					VARIANTS.map(({ name }) => name),
-				)
 				for (const table of COMPONENT_TABLES)
 					expect(resolveCaptureOwner(GROUPS, table.section)).toMatch(/^reference:/)
 				for (const expectedTable of [
@@ -10873,6 +11660,17 @@ describe('showcase journeys', () => {
 						`owners=${ranOwners.join(', ')}`,
 						`parts=${ranParts.join(', ')}`,
 						`sections=${ranParts.filter((owner) => owner.startsWith('reference:')).join(', ')}`,
+						`reference-coverage=${referenceComplete ? 'complete' : referenceVisited.size > 0 ? 'partial' : 'none'}`,
+						`reference-expected=${reference.map(({ id }) => id).join(', ')}`,
+						`reference-passed=${referencePassed.map(({ id }) => id).join(', ')}`,
+						`packed-coverage=${packedComplete ? 'complete' : packedPassed.length > 0 ? 'partial' : 'none'}`,
+						`packed-expected=${packed.map(({ id }) => id).join(', ')}`,
+						`packed-passed=${packedPassed.map(({ id }) => id).join(', ')}`,
+						`packed-contributors=${[...packedContributors].sort().join(', ')}`,
+						`working-coverage=${workingComplete ? 'complete' : workingPassed.length > 0 ? 'partial' : 'none'}`,
+						`working-passed=${workingPassed.map(({ id }) => id).join(', ')}`,
+						`reference-visited=${[...referenceVisited].sort().join(', ')}`,
+						`reference-contributors=${[...referenceCensus.keys()].sort().join(', ')}`,
 						'requested-state=none',
 						...ran.map(({ name }) => `case-ran=${name}`),
 						'',

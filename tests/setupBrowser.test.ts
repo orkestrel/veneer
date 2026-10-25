@@ -4,6 +4,7 @@ import styles from '../dist/src/styles/index.css?raw'
 import {
 	DOCUMENT_SEEDS,
 	EXAMPLE_SECTIONS,
+	GROUPS,
 	PAGE_SECTIONS,
 	SECTIONS,
 	TITLE,
@@ -250,38 +251,59 @@ describe('capture case options', () => {
 			}),
 		).toThrow('states')
 	})
-	it('refuses a foreign state unless the exact case row permits it', () => {
+	it('rejects every foreign state without a case-name exception', () => {
 		expect(capture).toHaveProperty('buildCaseOptions')
-		expect(() =>
-			capture.buildCaseOptions(CAPTURE_GROUPS, {
-				owner: 'pages:mail',
-				states: ['buttons-rest'],
-				variant: 'light-390',
-			}),
-		).toThrow('buttons-rest')
+		for (const variant of capture.CAPTURE_CASE_VARIANTS) {
+			for (const state of capture.CAPTURE_FOREIGN_STATES) {
+				expect(() =>
+					capture.buildCaseOptions(CAPTURE_GROUPS, {
+						owner: 'shell:overview',
+						states: ['arrival', state],
+						variant,
+					}),
+				).toThrow(
+					`${state} belongs to ${capture.resolveCapturePart(CAPTURE_GROUPS, state)}, outside owner shell:overview`,
+				)
+			}
+		}
 		expect(
 			capture.buildCaseOptions(CAPTURE_GROUPS, {
-				name: 'showcase journeys J1 arrives on the showcase and reads its header, state, and contents',
 				owner: 'shell:overview',
-				states: ['arrival', 'page-footer', 'contents-panel'],
+				states: ['arrival'],
 				variant: 'light-390',
-			}).tags,
-		).toEqual([
-			'owner:shell',
-			'owner:shell:overview',
-			'shell',
-			'shell:overview',
-			'shell:footer',
-			'shell:contents',
-		])
+			}).meta,
+		).toEqual({ owner: 'shell:overview', states: ['arrival'], variant: 'light-390' })
+	})
+	it('refuses cross-section ownership and accepts section-owned extras', () => {
 		expect(() =>
 			capture.buildCaseOptions(CAPTURE_GROUPS, {
-				name: 'showcase journeys J1 arrives on the showcase and reads its header, state, and contents',
-				owner: 'shell:overview',
-				states: ['arrival', 'mail-screen'],
+				owner: 'shell:reference',
+				states: ['reference-anchor'],
 				variant: 'light-390',
 			}),
-		).toThrow('mail-screen')
+		).toThrow(
+			'reference-anchor belongs to reference:components:buttons, outside owner shell:reference',
+		)
+		expect(
+			capture.buildCaseOptions(CAPTURE_GROUPS, {
+				owner: 'reference:components:buttons',
+				states: ['buttons', 'reference-anchor'],
+				variant: 'light-390',
+			}),
+		).toEqual({
+			tags: [
+				'owner:reference',
+				'owner:reference:components',
+				'owner:reference:components:buttons',
+				'reference',
+				'reference:components',
+			],
+			meta: {
+				owner: 'reference:components:buttons',
+				states: ['buttons', 'reference-anchor'],
+				variant: 'light-390',
+			},
+		})
 	})
 	it('leaves harness cases ownerless', () => {
 		expect(capture).toHaveProperty('buildCaseOptions')
@@ -292,222 +314,30 @@ describe('capture case options', () => {
 	})
 })
 
-describe('capture unsplit declarations', () => {
-	it('requires exact foreign states and canonical owners', () => {
-		expect(capture).toHaveProperty('validateUnsplitCases')
-		expect(() =>
-			capture.validateUnsplitCases(
-				CAPTURE_GROUPS,
-				capture.CAPTURE_MIXED_CASES,
-				capture.CAPTURE_MIXED_ROWS,
-			),
-		).not.toThrow()
-		const added = capture.CAPTURE_MIXED_CASES.map((entry) => ({
-			...entry,
-			meta: {
-				...entry.meta,
-				states:
-					entry.name === 'Fixture mixed'
-						? [...entry.meta.states, 'buttons-rest']
-						: entry.meta.states,
-			},
-		}))
-		expect(() =>
-			capture.validateUnsplitCases(CAPTURE_GROUPS, added, capture.CAPTURE_MIXED_ROWS),
-		).toThrow(/Fixture mixed.*buttons-rest/u)
-		expect(() =>
-			capture.validateUnsplitCases(CAPTURE_GROUPS, capture.CAPTURE_MIXED_CASES, {
-				'Fixture mixed': { ...capture.CAPTURE_MIXED_ROWS['Fixture mixed'], owner: 'reference' },
-			}),
-		).toThrow(/Fixture mixed.*owner/u)
-	})
-	it('names a removed case and refuses a missing exception row', () => {
-		expect(capture).toHaveProperty('validateUnsplitCases')
-		expect(() =>
-			capture.validateUnsplitCases(CAPTURE_GROUPS, [], capture.CAPTURE_MIXED_ROWS),
-		).toThrow(/Fixture mixed.*unused/u)
-		expect(() =>
-			capture.validateUnsplitCases(CAPTURE_GROUPS, capture.CAPTURE_MIXED_CASES, {}),
-		).toThrow(/Fixture mixed/u)
-	})
-})
-
-describe('capture unsplit variants', () => {
-	it.each(capture.CAPTURE_CONDITIONAL_CASES.filter(({ valid }) => valid))(
-		'$title',
-		({ variant, states }) => {
-			const cases = [
-				{
-					name: 'Fixture variant',
-					mode: 'skip',
-					tags: [],
-					meta: { owner: 'examples:files', variant, states },
-				},
-			]
-			expect(() =>
-				capture.validateUnsplitCases(
-					CAPTURE_GROUPS,
-					cases,
-					capture.CAPTURE_CONDITIONAL_ROWS,
-					capture.CAPTURE_UNSPLIT_VARIANTS,
-				),
-			).not.toThrow()
-		},
-	)
-	it.each(capture.CAPTURE_CONDITIONAL_CASES.filter(({ valid }) => !valid))(
-		'$title',
-		({ variant, states }) => {
-			const cases = [
-				{
-					name: 'Fixture variant',
-					mode: 'skip',
-					tags: [],
-					meta: { owner: 'examples:files', variant, states },
-				},
-			]
-			expect(() =>
-				capture.validateUnsplitCases(
-					CAPTURE_GROUPS,
-					cases,
-					capture.CAPTURE_CONDITIONAL_ROWS,
-					capture.CAPTURE_UNSPLIT_VARIANTS,
-				),
-			).toThrow(/Fixture variant.*contents-first-focused/u)
-		},
-	)
-	it('refuses an unknown row variant even when that state is inapplicable', () => {
-		const row = capture.CAPTURE_CONDITIONAL_ROWS['Fixture variant']
-		const rows = {
-			'Fixture variant': {
-				...row,
-				states: row.states.map((state) =>
-					state.variants === undefined
-						? state
-						: { ...state, variants: ['light-390', 'missing-390'] },
-				),
-			},
-		}
-		expect(() =>
-			capture.validateUnsplitCases(
-				CAPTURE_GROUPS,
-				[
-					{
-						name: 'Fixture variant',
-						mode: 'skip',
-						tags: [],
-						meta: { owner: 'examples:files', variant: 'light-1280', states: ['contents-filtered'] },
-					},
-				],
-				rows,
-				capture.CAPTURE_UNSPLIT_VARIANTS,
-			),
-		).toThrow(/Fixture variant.*missing-390/u)
-	})
-	it('requires declared variant names for conditional rows', () => {
-		expect(() =>
-			capture.validateUnsplitCases(
-				CAPTURE_GROUPS,
-				[
-					{
-						name: 'Fixture variant',
-						mode: 'run',
-						tags: [],
-						meta: {
-							owner: 'examples:files',
-							variant: 'light-390',
-							states: ['contents-filtered', 'contents-first-focused'],
-						},
-					},
-				],
-				capture.CAPTURE_CONDITIONAL_ROWS,
-			),
-		).toThrow(/Fixture variant.*light-390/u)
-	})
-	it('keeps unconditional rows exact across project variants', () => {
-		for (const variant of capture.CAPTURE_UNSPLIT_VARIANTS) {
-			const cases = capture.CAPTURE_MIXED_CASES.map((entry) => ({
-				...entry,
-				meta: { ...entry.meta, variant },
-			}))
-			expect(() =>
-				capture.validateUnsplitCases(
-					CAPTURE_GROUPS,
-					cases,
-					capture.CAPTURE_MIXED_ROWS,
-					capture.CAPTURE_UNSPLIT_VARIANTS,
-				),
-			).not.toThrow()
-			expect(() =>
-				capture.validateUnsplitCases(
-					CAPTURE_GROUPS,
-					cases.map((entry) => ({ ...entry, meta: { ...entry.meta, states: [] } })),
-					capture.CAPTURE_MIXED_ROWS,
-					capture.CAPTURE_UNSPLIT_VARIANTS,
-				),
-			).toThrow(/Fixture mixed.*unused/u)
-		}
-	})
-	it('retains unused-row and canonical-owner refusals for conditional rows', () => {
-		expect(() =>
-			capture.validateUnsplitCases(
-				CAPTURE_GROUPS,
-				[],
-				capture.CAPTURE_CONDITIONAL_ROWS,
-				capture.CAPTURE_UNSPLIT_VARIANTS,
-			),
-		).toThrow(/Fixture variant.*unused/u)
-		expect(() =>
-			capture.validateUnsplitCases(
-				CAPTURE_GROUPS,
-				[
-					{
-						name: 'Fixture variant',
-						mode: 'skip',
-						tags: [],
-						meta: {
-							owner: 'shell:overview',
-							variant: 'light-390',
-							states: ['contents-filtered', 'contents-first-focused'],
-						},
-					},
-				],
-				capture.CAPTURE_CONDITIONAL_ROWS,
-				capture.CAPTURE_UNSPLIT_VARIANTS,
-			),
-		).toThrow(/Fixture variant.*owner/u)
-	})
-	it('registers the Files drawer dependency at each declared width', () => {
-		const name =
-			'showcase journeys discovers Files adjustable panes through the visible Contents hint'
-		const row = capture.UNSPLIT_CASES[name]
-		expect(row).toEqual({
-			owner: 'files',
-			states: [
-				{ state: 'contents-filtered', owner: 'contents' },
-				{ state: 'contents-first-focused', owner: 'contents', variants: ['light-390', 'dark-390'] },
-			],
-		})
-		if (!row) throw new Error('Missing Files row')
-		for (const variant of capture.CAPTURE_UNSPLIT_VARIANTS) {
-			const states = variant.endsWith('-390')
-				? ['contents-filtered', 'contents-first-focused']
-				: ['contents-filtered']
-			const options = capture.buildCaseOptions(CAPTURE_GROUPS, {
-				name,
-				owner: 'examples:files',
-				variant,
-				states,
-			})
-			expect(options.meta?.states).toEqual(states)
-			expect(() =>
-				capture.validateUnsplitCases(
-					CAPTURE_GROUPS,
-					[{ name, mode: 'skip', tags: [], meta: { owner: 'examples:files', variant, states } }],
-					{ [name]: row },
-					capture.CAPTURE_UNSPLIT_VARIANTS,
-				),
-			).not.toThrow()
-		}
+describe('capture geometry arrivals', () => {
+	it('declares destination-owned geometry arrivals independently of observed readings', () => {
+		expect(capture.GEOMETRY_ARRIVALS.map(({ id, name, state }) => [id, name, state])).toEqual([
+			['mail', 'Mail', 'mail-screen'],
+			['dispatch', 'Dispatch', 'dispatch-screen'],
+			['accounts', 'Accounts', 'accounts-screen'],
+			['sign-in', 'Sign in', 'sign-in-screen'],
+			['files', 'Files', 'files-empty'],
+			['workspace', 'Workspace', 'workspace-clean'],
+			['launch', 'Launch', 'launch-screen'],
+			['article', 'Article', 'article-screen'],
+		])
+		expect(
+			capture.GEOMETRY_ARRIVALS.map(({ id }) => capture.resolveCaptureOwner(GROUPS, id)),
+		).toEqual([
+			'pages:mail',
+			'pages:dispatch',
+			'pages:accounts',
+			'pages:sign-in',
+			'examples:files',
+			'examples:workspace',
+			'pages:launch',
+			'pages:article',
+		])
 	})
 })
 
@@ -516,34 +346,38 @@ describe('capture parking', () => {
 		expect(capture).toHaveProperty('checkCaptureParking')
 		expect(() =>
 			capture.checkCaptureParking(
-				capture.CAPTURE_MIXED_CASES,
+				capture.CAPTURE_PARKING_CASES,
 				{ selector: 'pages:mail' },
 				CAPTURE_GROUPS,
 			),
-		).toThrow(/Fixture mixed.*shell:overview.*mail-screen/u)
+		).toThrow(/Fixture parked.*shell:overview.*mail-screen/u)
 		expect(() =>
-			capture.checkCaptureParking(capture.CAPTURE_MIXED_CASES, undefined, CAPTURE_GROUPS),
+			capture.checkCaptureParking(capture.CAPTURE_PARKING_CASES, undefined, CAPTURE_GROUPS),
 		).not.toThrow()
 		expect(() =>
-			capture.checkCaptureParking(capture.CAPTURE_MIXED_CASES, { selector: 'all' }, CAPTURE_GROUPS),
+			capture.checkCaptureParking(
+				capture.CAPTURE_PARKING_CASES,
+				{ selector: 'all' },
+				CAPTURE_GROUPS,
+			),
 		).not.toThrow()
 	})
 	it('checks the exact requested full name alone', () => {
 		expect(capture).toHaveProperty('checkCaptureParking')
 		expect(() =>
 			capture.checkCaptureParking(
-				capture.CAPTURE_MIXED_CASES,
+				capture.CAPTURE_PARKING_CASES,
 				{ selector: 'pages:mail', case: 'Fixture mail' },
 				CAPTURE_GROUPS,
 			),
 		).not.toThrow()
 		expect(() =>
 			capture.checkCaptureParking(
-				capture.CAPTURE_MIXED_CASES,
-				{ selector: 'pages:mail', case: 'Fixture mixed' },
+				capture.CAPTURE_PARKING_CASES,
+				{ selector: 'pages:mail', case: 'Fixture parked' },
 				CAPTURE_GROUPS,
 			),
-		).toThrow('Fixture mixed')
+		).toThrow('Fixture parked')
 	})
 	it('collects nested filtered declarations without losing their metadata', ({ task }) => {
 		expect(capture).toHaveProperty('collectCaptureCases')
@@ -590,9 +424,51 @@ describe('capture recording', () => {
 })
 
 describe('capture packed screens', () => {
-	it('keeps the declared picks and resolves their titles from the registry', async () => {
+	it('keeps workflow names and the complete journal expectation independently declared', () => {
+		expect(capture.WORKING_EXAMPLES.map(({ id, name }) => [id, name])).toEqual([
+			['board', 'showcase journeys Board moves its session card through both stages'],
+			[
+				'settings',
+				'showcase transport Settings rejects invalid preferences and restores its saved device values',
+			],
+			[
+				'records',
+				'showcase journeys Records preserves selection, reviews, undoes, and clears an empty filter',
+			],
+		])
+		expect(capture.WORKING_EXAMPLES.flatMap(({ steps }) => steps)).toEqual([
+			['move', 'Next stage Review navigation labels'],
+			['move', 'Next stage Review navigation labels'],
+			['observe', 'Board accessibility'],
+			['observe', 'Board focus order'],
+			['refuse', 'Save invalid workspace preferences'],
+			['observe', 'Settings invalid accessibility'],
+			['observe', 'Settings invalid focus order'],
+			['save', 'Workspace preferences'],
+			['observe', 'Settings accessibility'],
+			['observe', 'Settings focus order'],
+			['restore', 'Workspace preferences after remount'],
+			['select', 'Select Navigation labels'],
+			['page', 'Records Next'],
+			['select', 'Select Theme contrast'],
+			['review', 'Mark reviewed'],
+			['observe', 'Reviewed Records page 2'],
+			['observe', 'Reviewed Records page 1'],
+			['undo', 'Undo'],
+			['observe', 'Restored Records page 1'],
+			['observe', 'Restored Records page 2'],
+			['observe', 'Records empty accessibility'],
+			['observe', 'Records empty focus order'],
+			['filter', 'Find by title: no such sample'],
+			['clear', 'Clear'],
+			['observe', 'Records accessibility'],
+			['observe', 'Records focus order'],
+		])
+		for (const entry of capture.WORKING_EXAMPLES) expect(entry.steps).not.toHaveLength(0)
+	})
+
+	it('keeps the declared picks and resolves their titles from the registry', () => {
 		expect(capture).toHaveProperty('buildPackedScreens')
-		const { GROUPS } = await import('../app/browser/constants.js')
 		expect(capture.buildPackedScreens(GROUPS).map(({ id }) => id)).toEqual([
 			'overview',
 			'board',
@@ -638,8 +514,7 @@ describe('capture packed screens', () => {
 })
 
 describe('capture component owners', () => {
-	it('resolves every component table section and preserves width-family ownership', async () => {
-		const { GROUPS } = await import('../app/browser/constants.js')
+	it('resolves every component table section and preserves width-family ownership', () => {
 		for (const row of COMPONENT_TABLES) {
 			expect(row).toHaveProperty('section')
 			expect(resolveCapturePart(GROUPS, row.section)).toBe(`reference:components:${row.section}`)

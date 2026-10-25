@@ -427,12 +427,25 @@ Take these answers from the Harborline pages:
   `reference:<group>:<section>`, `examples`, `examples:<id>`, `pages`, `pages:<id>`, `shell`,
   or `shell:<part>` explicitly. Use `all` only for a chunk or gate that requires every scope.
   Refuse unknown or obsolete owner paths, unknown variants, and empty selected workloads.
-- Until S4 splits `UNSPLIT_CASES` in `tests/setupBrowser.ts`, expect a selector to refuse before
-  any behavioral body when a state contributor has an owner outside the selector. Read the
-  named cases, owners, and foreign states. Expect every reference selector to refuse while
-  J3 holds its row, and `pages:mail` to name
-  `keeps the mobile page actions reachable through navigation and editor expansion` and
-  `shell intro geometry raises each window at 1280`, whose rows declare Mail states under shell owners.
+- Require owner-bearing registrations to reject every foreign state. Keep the defensive parking
+  check for malformed collected declarations, with its named case, owner, and foreign states.
+  Select `reference:forms:select`, `reference:forms`, `pages:mail`, and `shell:contents`
+  independently. Keep J3 section states with their section owners and page arrivals with their
+  destination owners; add no dependency owner to a case. Run capture-free actions through
+  `journey` and intersect owner selection with declared states for `capture`.
+  Leave capture-manifest and state-resolution acceptance to S5 and runner promotion to S7.
+- Keep `J1 Overview reads its arrival and construction facts`, `J1 Header reads its choices and narrow geometry`,
+  `J1 Footer names the Bootstrap version`, and `J1 Contents opens its collapsed group index`
+  under their shell owners. Use `Contents filters Form controls and focuses its first result`
+  for Contents frames and `Files discovers and operates its adjustable panes through Contents`
+  for the Files workflow. Repeat its actual Form controls query for each hint; claim no synonym matching.
+- Keep `One Half $id keeps its destination and contrast` destination-owned, and retain the complete
+  `One Half 'dispatch' keeps its destination and contrast` workflow with its sole packed frame.
+  Compare declared PACKED registrations and passed contributors independently; label partial coverage.
+- Assert the local journals in `Board moves its session card through both stages`,
+  `Settings rejects invalid preferences and restores its saved device values` under showcase transport,
+  and `Records preserves selection, reviews, undoes, and clears an empty filter`. Assemble passed
+  subsequences in canonical Board, Settings, Records order; keep partial output partial.
 - To run a case alone, pass `--case <full name>` with its collected, space-separated name,
   describe titles included. Keep the quotes Vitest adds to `$title` string rows, as in
   `showcase transport retains 'Mail' through navigation and resets its session while remembering both theme choices`.
