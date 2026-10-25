@@ -1,4 +1,5 @@
 import type { CensusReading, JournalStep } from '@orkestrel/test/browser'
+import type { CapturePlacement, GeometryReading } from '../../types.js'
 import {
 	STATECHART_ATTRIBUTES,
 	requireValue,
@@ -76,7 +77,6 @@ import { UNDECLARED_CLASS_NAMES, createVeneer } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { commands, page, userEvent } from 'vitest/browser'
 import { afterAll, afterEach, assert, beforeEach, describe, expect, inject, it } from 'vitest'
-import type { CapturePlacement, GeometryReading } from '../../setupBrowser.js'
 import {
 	BEHAVIORS,
 	ENGINE_SECTION,

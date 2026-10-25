@@ -15,7 +15,7 @@ The visual round closes when S16's whole-matrix capture and re-verdict finish an
 - S3 closed on 2026-10-24 at commit `fce40fa`: the interim `journey` and `capture` commands under `tmp/units/`, registry-derived owner tags, state declarations, the per-runner selection request, the parking refusal, and the scoped closing proof. The commit message carries the audit, the gates, the measurements, and each runner file's sha256. `UNSPLIT_CASES` holds 14 mixed cases, and J3 stays one case per section (`.orkestrel/veneer/designs/captures.md` § Rulings). S4 opens on that tree.
 - The accepted S3 runner and its fixture closure are tracked at their existing paths; `.orkestrel/veneer/designs/captures.md` § Interim runner owns retention and recovery through S7.
 - The next implementation sequence is S4, S5, S7, S6, then S8 onward. Keep every chunk's exit and evidence. S4 supplies independent selections; S5 supplies capture integrity; S7 releases and adopts the complete machinery before the broader S6 enforcement work.
-- S4 is complete on 2026-10-25, uncommitted for user review. `.orkestrel/veneer/s4-closeout-audit-verdict.md` accepts the integrated split and all named evidence after two independent passing audits. The assertion map and acceptance contract remain in `.orkestrel/veneer/designs/captures.md` § S4; its S7 section retains the portable host and discovery/interrupt obligations. The S3 runner remains unchanged. S5 is the next implementation chunk.
+- S4 closed on 2026-10-25 at commit `ddf9a77`, pushed after the user instructed S5, S7, then S6. `.orkestrel/veneer/s4-closeout-audit-verdict.md` accepts the integrated split and named evidence after independent passing audits. Its assertion map remains in `.orkestrel/veneer/designs/captures.md` § S4. The S3 runner remained unchanged through S4. S5 is active.
 - S4.1 and S4.2 are green. Mechanical checks, focused ownership and journey checks, section integration, guides, policy, and full browser setup pass; see `tmp/units/s4-j3-verify-7/report.md`. Navigation, registration, contribution, visited-set, accumulated-group, and default-motion controls produce their intended failures. Restored complete J3 passes 111 section journeys plus closing in 420.731 s; its artifact reports 111 expected, passed, visited, and contributing sections. Restored Contents plus closing passes in 10.310 s. Source is restored to its recorded SHA-256; PNGs and source remain stable during verification. See `tmp/units/s4-j3-mutations/report.md`.
 - S4.3 is green. The reference split replaces six mixed sources with 28 single-owner successors. Typecheck, formatting, lint, successor execution and closing pass. Six act omissions and four current-mark attribute mutations fail as intended; each current figure also rejects omitted navigation. The restored selection passes 28 successors plus closing in 117.946 s, with unchanged source/PNG inventories and no recorded process left. See `tmp/units/s4-reference-verify-2/report.md` and `tmp/units/s4-reference-mutations/reference-mutation-index.md`.
 - S4.4 is green. Shell and arrival successors pass mechanics and declaration proofs. Omission, layout, framing, closed-modal, desktop-bound, geometry-contributor and registration controls fail as intended after correcting ineffective fixtures. Restored light-390 passes 28 successors plus closing in 62.640 s; restored desktop controls pass in 11.199 s. Sources and PNGs stay unchanged during verification; recorded processes exit. Evidence: `tmp/units/s4-shell-verify-2/report.md` and `tmp/units/s4-shell-mutations/index.md`.
@@ -23,7 +23,7 @@ The visual round closes when S16's whole-matrix capture and re-verdict finish an
 - S4.6 is green. The exception table, validator, exclusive fixtures and name input are retired; ownership rejection is unconditional. Geometry, PACKED, workflow, parking and placement proofs remain. Guide and skill references describe the independent successors. Mechanics, 211 setup cases, 156 section cases, 24 guide cases and 124 policy cases pass; the existing policy skip remains. Omitting the owner guard fails its direct proof, and restored source passes. Evidence: `tmp/units/s4-ownership-verify/report.md`, `tmp/units/s4-ownership-verify-2/report.md`, `tmp/units/s4-ownership-control/negative-report.md`, and `tmp/units/s4-accept-select/report.md`. Select's complete journey and capture pass at light-390; only its declared frame is re-emitted, with unchanged bytes.
 - The `state` rule now names destination-owned arrival cases. Keep J3's `innerHeight / 3` arrival bound; S10 settles the guide's "upper quarter" claim.
 - S4.7 is green. Select, Forms, Mail and Contents pass their named journey/capture selections; Reference passes across all four variants. Full capture-free phone processes pass 416/416 at light-390 and 288/288 at dark-390, with complete Reference, PACKED, geometry and working-example populations and unchanged 494-input maps. J3-only light-390 capture passes 111 sections plus closing and changes exactly its 114 declared frames. Independent reconciliation reports no issues; all twelve S3 closure hashes match. Measurements and provenance limits are recorded in `tmp/units/s4-acceptance/measurements.md` and `tmp/units/s4-closeout-evidence/verification.md`.
-- S4.8 is green. Clean Astra and Sol reviews each confirm all eight integrated claims, with no substantiated outside finding. The objective lane's timing-cost advisory requires no S4 change. The ruling and handoff are in `.orkestrel/veneer/s4-closeout-audit-verdict.md`; immutable reports and routing exceptions remain under `tmp/units/s4-closeout-review/`. No S5 implementation has begun.
+- S4.8 is green. Clean Astra and Sol reviews each confirm all eight integrated claims, with no substantiated outside finding. The objective lane's timing-cost advisory requires no S4 change. The ruling and handoff are in `.orkestrel/veneer/s4-closeout-audit-verdict.md`; immutable reports and routing exceptions remain under `tmp/units/s4-closeout-review/`.
 - This session owns Veneer, test, guide, form, table, html, and workspace, and carries scaffold changes under W8.
 - Versions live in `package.json`, gate results in the commit that ran them, and sibling states in their repositories.
 
@@ -109,23 +109,9 @@ The engine design recommends each of these, and no user ruling is recorded for a
 
 Each chunk names its exit and its evidence. Follow the order of the headings, retaining the chunk ids. Reach green on an implementation chunk before the next opens. Prepare S7's promotion boundary with the S4 unit plan; its implementation and release follow S5. When a chunk closes, remove it from this section, because its evidence lives in the closing commit.
 
-### S4: Scoped captures, split cases
-
-**Status.** Complete; `.orkestrel/veneer/s4-closeout-audit-verdict.md` owns acceptance and the S5 handoff.
-
-**Exit.**
-
-- J3 runs one case per canonical section, and the One Half sweep splits without weakening the full census or the family proof.
-- Preserve S2's explicit `PACKED` population.
-- Split the cases that `.orkestrel/veneer/designs/captures.md` § Suite structure lists, which are the descendant arrival, RF1, mobile actions, shell geometry, `styles2`, and clear-button and log-tail cases, and every further `UNSPLIT_CASES` row, J1 and the Board, Settings, and Records workflow included, with a named successor for every original assertion; then empty and remove `UNSPLIT_CASES`.
-- Keep the Files example's `files-*` states separate from the File drop reference's `file-drop-*` states.
-- A single section and a single page run alone, so `pages:mail` runs exactly its population with the other scopes untouched.
-- A full run proves the original population, and each case's state declarations agree with its placements.
-- Verify this chunk against S3's amended design.
-
-**Evidence.** The unit's acceptance list in the design, the original-to-successor claim map, and the amended design.
-
 ### S5: Scoped captures, integrity
+
+**Status.** Active. `tmp/units/s5-integrity-contract-report.md` fixes the implementation contracts and maps every exit to a unit. Implement contracts/composition, request/run records, integrity/runner, then readers/guide parity; verify the integrated result independently. Required request identity fields land with their producers and consumers. After registry-affecting edits settle, refresh the complete capture-free phone receipts explicitly; never widen a scoped capture to repair evidence. S7 portability prerequisites are checked separately before release scheduling.
 
 **Exit.**
 

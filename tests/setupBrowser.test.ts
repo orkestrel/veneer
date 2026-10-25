@@ -1,10 +1,13 @@
+import type { CapturePlacement, CapturePortfolioOptions, CaptureSourceOptions } from './types.js'
 import derived from './fixtures/styles/one-half.json'
 import bootstrap from '../dist/src/bootstrap/index.css?raw'
 import styles from '../dist/src/styles/index.css?raw'
 import {
 	DOCUMENT_SEEDS,
 	EXAMPLE_SECTIONS,
+	FRAGMENTS,
 	GROUPS,
+	PAGE_FRAGMENTS,
 	PAGE_SECTIONS,
 	SECTIONS,
 	TITLE,
@@ -148,7 +151,7 @@ import {
 	waitForFrame,
 	walkFocus,
 } from '@orkestrel/test/browser'
-import { page, userEvent } from 'vitest/browser'
+import { commands, page, userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { CAPTURE_GROUPS, resolveCapturePart } from './setupBrowser.js'
 import * as capture from './setupBrowser.js'
@@ -401,7 +404,7 @@ describe('capture recording', () => {
 	it('records successful disabled placements and preserves both installed refusals', async () => {
 		expect(capture).toHaveProperty('createRecordedPortfolio')
 		const { createPortfolio } = await import('@orkestrel/test/browser')
-		const log: capture.CapturePlacement[] = []
+		const log: CapturePlacement[] = []
 		const portfolio = capture.createRecordedPortfolio(
 			createPortfolio({
 				states: ['files-reading'],
@@ -420,6 +423,329 @@ describe('capture recording', () => {
 		await expect(portfolio.place('files-reading')).rejects.toThrow('already')
 		await expect(portfolio.place('nothing-here')).rejects.toThrow('registered')
 		expect(log).toEqual([{ state: 'files-reading', portfolio, variant: 'light-320' }])
+	})
+})
+
+describe('capture scope composition', () => {
+	it('qualifies the full file membership by scope while recording every disabled placement', async () => {
+		const options: CapturePortfolioOptions = {
+			groups: CAPTURE_GROUPS,
+			states: ['arrival', 'buttons-rest', 'files-empty', 'mail-screen'],
+			variants: [
+				{ name: 'light-390', width: 390, height: 844 },
+				{ name: 'dark-1280', width: 1280, height: 800 },
+			],
+			variant: 'light-390',
+			directory: 'tmp/captures/no-capture-scope-composition',
+			enabled: false,
+		}
+		const log: CapturePlacement[] = []
+		const portfolio = capture.createRecordedPortfolio(capture.createScopedPortfolio(options), log)
+		for (const state of options.states) {
+			expect(await portfolio.place(state)).toBeUndefined()
+		}
+		expect(log).toEqual([
+			{ state: 'arrival', portfolio, variant: 'light-390' },
+			{ state: 'buttons-rest', portfolio, variant: 'light-390' },
+			{ state: 'files-empty', portfolio, variant: 'light-390' },
+			{ state: 'mail-screen', portfolio, variant: 'light-390' },
+		])
+		expect(portfolio.paths).toEqual([])
+		expect(portfolio.placements).toEqual([])
+		expect([...portfolio.files].sort()).toEqual([
+			'examples/files-empty--dark-1280.png',
+			'examples/files-empty--light-390.png',
+			'pages/mail-screen--dark-1280.png',
+			'pages/mail-screen--light-390.png',
+			'reference/buttons-rest--dark-1280.png',
+			'reference/buttons-rest--light-390.png',
+			'shell/arrival--dark-1280.png',
+			'shell/arrival--light-390.png',
+		])
+	})
+	it('writes each scope into its own directory and retains interleaved emission order', async () => {
+		const root = render('<main>Scoped capture fixture</main>')
+		teardown.add(() => root.remove())
+		const portfolio = capture.createScopedPortfolio({
+			groups: CAPTURE_GROUPS,
+			states: ['arrival', 'buttons-rest', 'files-empty', 'mail-screen'],
+			variants: [{ name: 'light-390', width: 390, height: 844 }],
+			variant: 'light-390',
+			directory: '../tmp/captures/s5-composition-routing',
+			enabled: true,
+		})
+		teardown.add(async () => {
+			for (const path of portfolio.paths) await commands.removeFile(path)
+		})
+		for (const state of ['mail-screen', 'arrival', 'files-empty', 'buttons-rest']) {
+			requireValue(await portfolio.place(state, root))
+		}
+		expect(portfolio.placements).toEqual(['mail-screen', 'arrival', 'files-empty', 'buttons-rest'])
+		expect(portfolio.paths.map((path) => path.replaceAll('\\', '/'))).toEqual([
+			expect.stringContaining('/s5-composition-routing/pages/mail-screen--light-390.png'),
+			expect.stringContaining('/s5-composition-routing/shell/arrival--light-390.png'),
+			expect.stringContaining('/s5-composition-routing/examples/files-empty--light-390.png'),
+			expect.stringContaining('/s5-composition-routing/reference/buttons-rest--light-390.png'),
+		])
+	})
+	it('emits only the requested state while observing suppressed states and preserving installed guards', async () => {
+		const root = render('<main>Projected capture fixture</main>')
+		teardown.add(() => root.remove())
+		const log: CapturePlacement[] = []
+		const portfolio = capture.createRecordedPortfolio(
+			capture.createScopedPortfolio({
+				groups: CAPTURE_GROUPS,
+				states: ['mail-screen', 'mail-reader', 'buttons-rest'],
+				variants: [
+					{ name: 'light-390', width: 390, height: 844 },
+					{ name: 'dark-1280', width: 1280, height: 800 },
+				],
+				variant: 'light-390',
+				directory: '../tmp/captures/s5-composition-projection',
+				enabled: true,
+				state: 'mail-reader',
+			}),
+			log,
+		)
+		teardown.add(async () => {
+			for (const path of portfolio.paths) await commands.removeFile(path)
+		})
+		expect(await portfolio.place('mail-screen', root)).toBeUndefined()
+		const path = requireValue(await portfolio.place('mail-reader', root))
+		expect(await portfolio.place('buttons-rest', root)).toBeUndefined()
+		expect(log).toEqual([
+			{ state: 'mail-screen', portfolio, variant: 'light-390' },
+			{ state: 'mail-reader', portfolio, variant: 'light-390' },
+			{ state: 'buttons-rest', portfolio, variant: 'light-390' },
+		])
+		expect(portfolio.placements).toEqual(['mail-reader'])
+		expect(portfolio.paths).toEqual([path])
+		expect(path.replaceAll('\\', '/')).toContain(
+			'/s5-composition-projection/pages/mail-reader--light-390.png',
+		)
+		expect([...portfolio.files].sort()).toEqual([
+			'pages/mail-reader--dark-1280.png',
+			'pages/mail-reader--light-390.png',
+			'pages/mail-screen--dark-1280.png',
+			'pages/mail-screen--light-390.png',
+			'reference/buttons-rest--dark-1280.png',
+			'reference/buttons-rest--light-390.png',
+		])
+		await expect(portfolio.place('mail-screen', root)).rejects.toThrow('already placed')
+		await expect(portfolio.place('mail-reader', root)).rejects.toThrow('already placed')
+		await expect(portfolio.place('mail-missing', root)).rejects.toThrow('not registered')
+		expect(log.map(({ state }) => state)).toEqual(['mail-screen', 'mail-reader', 'buttons-rest'])
+	})
+	it('keeps a requested state disabled and refuses unknown requests and empty-registry placements', async () => {
+		const options: CapturePortfolioOptions = {
+			groups: CAPTURE_GROUPS,
+			states: ['mail-screen', 'buttons-rest'],
+			variants: [{ name: 'light-390', width: 390, height: 844 }],
+			variant: 'light-390',
+			directory: '../tmp/captures/s5-composition-disabled',
+			enabled: false,
+			state: 'mail-screen',
+		}
+		const portfolio = capture.createScopedPortfolio(options)
+		expect(await portfolio.place('mail-screen')).toBeUndefined()
+		expect(await portfolio.place('buttons-rest')).toBeUndefined()
+		expect(portfolio.placements).toEqual([])
+		expect(portfolio.paths).toEqual([])
+		expect(portfolio.files).toEqual([
+			'pages/mail-screen--light-390.png',
+			'reference/buttons-rest--light-390.png',
+		])
+		expect(() => capture.createScopedPortfolio({ ...options, state: 'missing-screen' })).toThrow(
+			'Capture state "missing-screen" is not registered',
+		)
+		expect(() =>
+			capture.createScopedPortfolio({ ...options, states: ['missing-screen'], state: undefined }),
+		).toThrow('Unknown capture state: missing-screen')
+		const empty = capture.createScopedPortfolio({ ...options, states: [], state: undefined })
+		expect(empty.files).toEqual([])
+		await expect(empty.place('mail-screen')).rejects.toThrow('not registered')
+	})
+	it('routes the drawer to shell and accepts supplied Files auxiliary output variants', async () => {
+		const drawer = capture.createScopedPortfolio({
+			groups: CAPTURE_GROUPS,
+			states: ['contents-first-focused'],
+			variants: [{ name: 'light-390', width: 390, height: 844 }],
+			variant: 'light-390',
+			directory: '../tmp/captures/s5-composition-drawer',
+			enabled: false,
+		})
+		expect(drawer.files).toEqual(['shell/contents-first-focused--light-390.png'])
+		expect(await drawer.place('contents-first-focused')).toBeUndefined()
+		for (const variant of ['light-320', 'dark-320']) {
+			const auxiliary = capture.createScopedPortfolio({
+				groups: CAPTURE_GROUPS,
+				states: ['files-reading'],
+				variants: [{ name: variant, width: 320, height: 844 }],
+				variant,
+				directory: '../tmp/captures/s5-composition-auxiliary',
+				enabled: false,
+				state: 'files-reading',
+			})
+			expect(auxiliary.files).toEqual([`examples/files-reading--${variant}.png`])
+			expect(await auxiliary.place('files-reading')).toBeUndefined()
+		}
+	})
+})
+
+describe('capture source attribution', () => {
+	it('attributes controllers and every registered Reference section with or without a fragment', () => {
+		const sources: CaptureSourceOptions = {
+			fragments: Object.keys(FRAGMENTS),
+			pages: Object.keys(PAGE_FRAGMENTS),
+			examples: capture.EXAMPLE_SOURCES,
+			shared: capture.CAPTURE_SHARED,
+			tests: capture.CAPTURE_TESTS,
+		}
+		expect(Object.keys(capture.EXAMPLE_SOURCES).sort()).toEqual(
+			EXAMPLE_SECTIONS.map(({ id }) => id).sort(),
+		)
+		expect(Object.keys(capture.PAGE_SOURCES).sort()).toEqual(
+			PAGE_SECTIONS.map(({ id }) => id).sort(),
+		)
+		expect(Object.keys(PAGE_FRAGMENTS).sort()).toEqual(PAGE_SECTIONS.map(({ id }) => id).sort())
+		expect(
+			EXAMPLE_SECTIONS.map(
+				({ id }) => capture.resolveCaptureSources(GROUPS, `examples:${id}`, sources).own,
+			),
+		).toEqual([
+			['app/browser/Board.ts'],
+			[
+				'app/browser/Settings.ts',
+				'app/browser/Preferences.ts',
+				'app/browser/sections/settings.html',
+			],
+			['app/browser/Records.ts'],
+			['app/browser/Prices.ts'],
+			['app/browser/Files.ts'],
+			['app/browser/Documents.ts', 'app/browser/sections/workspace.html'],
+		])
+		expect(
+			PAGE_SECTIONS.map(
+				({ id }) => capture.resolveCaptureSources(GROUPS, `pages:${id}`, sources).own,
+			),
+		).toEqual([
+			['app/browser/pages/dispatch.html', 'app/browser/Dispatch.ts'],
+			['app/browser/pages/mail.html', 'app/browser/Mail.ts'],
+			['app/browser/pages/accounts.html', 'app/browser/Accounts.ts'],
+			['app/browser/pages/launch.html', 'app/browser/Launch.ts'],
+			['app/browser/pages/sign-in.html', 'app/browser/Access.ts'],
+			['app/browser/pages/article.html', 'app/browser/Article.ts'],
+		])
+		for (const section of SECTIONS) {
+			expect(
+				capture.resolveCaptureSources(GROUPS, `reference:${section.group}:${section.id}`, sources)
+					.own,
+			).toEqual(
+				Object.hasOwn(FRAGMENTS, section.id) ? [`app/browser/sections/${section.id}.html`] : [],
+			)
+		}
+		expect(SECTIONS.find(({ id }) => id === 'grid')).toMatchObject({ id: 'grid', group: 'layout' })
+		expect(sources.fragments).not.toContain('grid')
+		expect(capture.resolveCaptureSources(GROUPS, 'reference:layout:grid', sources)).toEqual({
+			own: [],
+			shared: capture.CAPTURE_SHARED,
+			tests: capture.CAPTURE_TESTS,
+		})
+		expect(capture.resolveCaptureSources(GROUPS, 'shell:overview', sources).own).toEqual([])
+		expect(capture.resolveCaptureSources(GROUPS, 'shell:contents', sources).own).toEqual([])
+		expect(sources.fragments).not.toContain('settings')
+		expect(sources.fragments).not.toContain('workspace')
+	})
+	it('keeps shared product patterns separate from conservative registry and lookup test inputs', () => {
+		expect(capture.CAPTURE_SHARED).toEqual([
+			'src/**',
+			'app/core/**',
+			'app/browser/constants.ts',
+			'app/browser/errors.ts',
+			'app/browser/factories.ts',
+			'app/browser/helpers.ts',
+			'app/browser/templates.ts',
+			'app/browser/types.ts',
+			'app/browser/validators.ts',
+			'app/browser/Showcase.ts',
+			'app/browser/Reference.ts',
+			'app/browser/main.ts',
+			'app/browser/index.ts',
+			'app/browser/index.html',
+			'app/browser/sections/*.ts',
+			'vite.config.ts',
+			'configs/app/vite.journey.config.ts',
+			'package-lock.json',
+		])
+		expect(capture.CAPTURE_TESTS).toEqual([
+			'tests/app/browser/integration.test.ts',
+			'tests/setup.ts',
+			'tests/setupBrowser.ts',
+			'tests/types.ts',
+		])
+		const shared = ['app/browser/Reference.ts', 'app/browser/sections/*.ts']
+		const tests = ['tests/types.ts']
+		const sources = capture.resolveCaptureSources(CAPTURE_GROUPS, 'reference:components:buttons', {
+			fragments: ['buttons'],
+			pages: ['mail'],
+			examples: { board: ['Board.ts'], settings: ['Settings.ts'], files: ['Files.ts'] },
+			shared,
+			tests,
+		})
+		expect(sources).toEqual({
+			own: ['app/browser/sections/buttons.html'],
+			shared: ['app/browser/Reference.ts', 'app/browser/sections/*.ts'],
+			tests: ['tests/types.ts'],
+		})
+		expect(sources.shared).not.toBe(shared)
+		expect(sources.tests).not.toBe(tests)
+	})
+	it('refuses unknown owners, missing page fragments and controllers, and example coverage mismatches', () => {
+		const sources: CaptureSourceOptions = {
+			fragments: ['buttons'],
+			pages: ['mail'],
+			examples: { board: ['Board.ts'], settings: ['Settings.ts'], files: ['Files.ts'] },
+			shared: [],
+			tests: [],
+		}
+		expect(() => capture.resolveCaptureSources(CAPTURE_GROUPS, 'pages:missing', sources)).toThrow(
+			'Unknown capture source owner: pages:missing',
+		)
+		expect(() =>
+			capture.resolveCaptureSources(CAPTURE_GROUPS, 'reference:components:missing', sources),
+		).toThrow('Unknown capture source owner: reference:components:missing')
+		expect(() => capture.resolveCaptureSources(CAPTURE_GROUPS, 'pages:dispatch', sources)).toThrow(
+			'Missing capture sources for pages:dispatch',
+		)
+		const added = CAPTURE_GROUPS.map((group) =>
+			group.id === 'pages'
+				? {
+						...group,
+						sections: [...group.sections, { id: 'inbox', title: 'Inbox', group: 'pages' }],
+					}
+				: group,
+		)
+		expect(() =>
+			capture.resolveCaptureSources(added, 'pages:inbox', { ...sources, pages: ['inbox'] }),
+		).toThrow('Missing capture sources for pages:inbox')
+		expect(() =>
+			capture.resolveCaptureSources(CAPTURE_GROUPS, 'examples:board', {
+				...sources,
+				examples: { board: ['Board.ts'], settings: ['Settings.ts'] },
+			}),
+		).toThrow('missing files')
+		expect(() =>
+			capture.resolveCaptureSources(CAPTURE_GROUPS, 'examples:board', {
+				...sources,
+				examples: { ...sources.examples, orphan: ['Orphan.ts'] },
+			}),
+		).toThrow('stray orphan')
+		expect(() =>
+			capture.resolveCaptureSources(CAPTURE_GROUPS, 'examples:files', {
+				...sources,
+				examples: { ...sources.examples, files: [] },
+			}),
+		).toThrow('missing files')
 	})
 })
 

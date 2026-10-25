@@ -1,10 +1,18 @@
 import type { FormInterface } from '@orkestrel/form'
 import type { TableInterface } from '@orkestrel/table'
-import { createForm } from '@orkestrel/form'
-import { createTable } from '@orkestrel/table'
-import { readTable } from '@orkestrel/table/browser'
-import type { PreferenceBlock } from './types.js'
-import type { RunnerTask, RunnerTaskResult, TaskMeta, TestOptions } from 'vitest'
+import type {
+	CaptureCase,
+	CaptureCaseInput,
+	CaptureGroup,
+	CapturePlacement,
+	CapturePortfolioOptions,
+	CaptureRequest,
+	CaptureSelection,
+	CaptureSourceOptions,
+	CaptureSources,
+	PreferenceBlock,
+} from './types.js'
+import type { RunnerTask, TestOptions } from 'vitest'
 
 import type {
 	BootstrapButtonInterface,
@@ -30,6 +38,9 @@ import type { WorkspaceInterface } from '@orkestrel/workspace'
 import type { Pack, Showcase, ShowcaseOptions, Template, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
 import type { VeneerDragSlotInput, VeneerDragSlotResult } from '../src/browser/types.js'
+import { createForm } from '@orkestrel/form'
+import { createTable } from '@orkestrel/table'
+import { readTable } from '@orkestrel/table/browser'
 import { collectLeaves, createDepartureFamilies, matchesDepartureProof } from './setup.js'
 import { attempt, isObject } from '@orkestrel/contract'
 import {
@@ -53,11 +64,13 @@ import {
 	collectScrollRegions,
 	createKeyboardEvent,
 	createPointerEvent,
+	createPortfolio,
 	describeFocus,
 	describeScrollRegions,
 	describeTree,
 	driveHold,
 	driveTraversal,
+	expandCaptures,
 	hoverAccessible,
 	isOutsideViewport,
 	isReachable,
@@ -139,35 +152,6 @@ import {
 } from '../src/browser/index.js'
 import { CLASS_NAMES } from '../src/core/constants.js'
 
-/** Carries the registry fields used to derive capture ownership. */
-export interface CaptureGroup {
-	readonly id: string
-	readonly title: string
-	readonly area?: boolean
-	readonly sections: ReadonlyArray<{
-		readonly id: string
-		readonly title: string
-		readonly group: string
-	}>
-}
-
-/** Carries one collected declaration, including tasks excluded by runner filters. */
-export interface CaptureCase {
-	readonly name: string
-	readonly mode: string
-	readonly tags: readonly string[]
-	readonly meta: TaskMeta
-	readonly result?: RunnerTaskResult
-}
-
-/** Carries a settled destination's intro and window reading. */
-export interface GeometryReading {
-	readonly name: string
-	readonly variant: string
-	readonly top: number
-	readonly height: number
-}
-
 /** Declares the destination-owned arrivals contributing shell geometry readings. */
 export const GEOMETRY_ARRIVALS = Object.freeze([
 	Object.freeze({ name: 'Mail', id: 'mail', state: 'mail-screen' }),
@@ -179,38 +163,6 @@ export const GEOMETRY_ARRIVALS = Object.freeze([
 	Object.freeze({ name: 'Launch', id: 'launch', state: 'launch-screen' }),
 	Object.freeze({ name: 'Article', id: 'article', state: 'article-screen' }),
 ])
-
-/** Supplies explicit owner, state, variant, and harness registration metadata. */
-export interface CaptureCaseInput {
-	readonly owner?: string
-	readonly states?: readonly string[]
-	readonly variant: string
-	readonly eligible?: boolean
-	readonly timeout?: number
-	/** Supplies explicit harness tags; owner-bearing cases derive their tags. */
-	readonly tags?: readonly string[]
-}
-
-/** Carries the selection fields the parking check reads. */
-export interface CaptureSelection {
-	readonly selector: string
-	readonly case?: string
-}
-
-/** Carries a runner request through Vitest's ProvidedContext protocol. */
-export interface CaptureRequest extends CaptureSelection {
-	readonly pid: number
-	readonly command: 'journey' | 'capture'
-	readonly variants: readonly string[]
-	readonly args: readonly string[]
-}
-
-/** Records a successful placement with its portfolio identity and output variant. */
-export interface CapturePlacement {
-	readonly state: string
-	readonly portfolio: PortfolioInterface
-	readonly variant: string
-}
 
 /** Lists shell chrome destinations absent from the section registry. */
 export const SHELL_PARTS: readonly string[] = Object.freeze([
@@ -230,6 +182,60 @@ export const CAPTURE_EXCEPTIONS: Readonly<Record<string, string>> = Object.freez
 	'overlay-screen': 'tooltips',
 	'reference-anchor': 'buttons',
 })
+
+/** Attributes each example to the controllers constructed by the showcase and its own markup. */
+export const EXAMPLE_SOURCES: Readonly<Record<string, readonly string[]>> = Object.freeze({
+	board: Object.freeze(['app/browser/Board.ts']),
+	settings: Object.freeze([
+		'app/browser/Settings.ts',
+		'app/browser/Preferences.ts',
+		'app/browser/sections/settings.html',
+	]),
+	records: Object.freeze(['app/browser/Records.ts']),
+	prices: Object.freeze(['app/browser/Prices.ts']),
+	files: Object.freeze(['app/browser/Files.ts']),
+	workspace: Object.freeze(['app/browser/Documents.ts', 'app/browser/sections/workspace.html']),
+})
+
+/** Attributes pages to the controllers constructed by the page factory. */
+export const PAGE_SOURCES: Readonly<Record<string, string>> = Object.freeze({
+	dispatch: 'app/browser/Dispatch.ts',
+	mail: 'app/browser/Mail.ts',
+	accounts: 'app/browser/Accounts.ts',
+	launch: 'app/browser/Launch.ts',
+	'sign-in': 'app/browser/Access.ts',
+	article: 'app/browser/Article.ts',
+})
+
+/** Declares shared product patterns whose membership and bytes invalidate every browser frame. */
+export const CAPTURE_SHARED: readonly string[] = Object.freeze([
+	'src/**',
+	'app/core/**',
+	'app/browser/constants.ts',
+	'app/browser/errors.ts',
+	'app/browser/factories.ts',
+	'app/browser/helpers.ts',
+	'app/browser/templates.ts',
+	'app/browser/types.ts',
+	'app/browser/validators.ts',
+	'app/browser/Showcase.ts',
+	'app/browser/Reference.ts',
+	'app/browser/main.ts',
+	'app/browser/index.ts',
+	'app/browser/index.html',
+	'app/browser/sections/*.ts',
+	'vite.config.ts',
+	'configs/app/vite.journey.config.ts',
+	'package-lock.json',
+])
+
+/** Declares conservative behavioral inputs used by registry, lookup, and test warnings. */
+export const CAPTURE_TESTS: readonly string[] = Object.freeze([
+	'tests/app/browser/integration.test.ts',
+	'tests/setup.ts',
+	'tests/setupBrowser.ts',
+	'tests/types.ts',
+])
 
 /** Supplies isolated destination identities for capture helper proofs. */
 export const CAPTURE_GROUPS: readonly CaptureGroup[] = Object.freeze(
@@ -534,6 +540,130 @@ export function resolveCapturePart(groups: readonly CaptureGroup[], state: strin
 		.sort((left, right) => right.id.length - left.id.length)[0]
 	if (!destination) throw new Error(`Unknown capture state: ${state}`)
 	return destination.owner
+}
+
+/**
+ * Resolves destination-owned product paths separately from shared product and behavioral inputs.
+ * @param groups - The caller's destination registry.
+ * @param part - The exact canonical destination owner.
+ * @param sources - Fragment keys and source tables supplied by the caller.
+ * @returns Owned snapshots of the destination's attribution paths and patterns.
+ * @throws Thrown for an unknown destination, missing mapping, or incomplete example table.
+ * @remarks Registered Reference sections without a fragment use shared rendering sources.
+ */
+export function resolveCaptureSources(
+	groups: readonly CaptureGroup[],
+	part: string,
+	sources: CaptureSourceOptions,
+): CaptureSources {
+	if (!deriveCaptureOwners(groups).includes(part))
+		throw new Error(`Unknown capture source owner: ${part}`)
+	const examples = groups
+		.filter((group) => group.id === 'examples')
+		.flatMap((group) => group.sections.map(({ id }) => id))
+	const missing = examples.filter(
+		(id) => !Object.hasOwn(sources.examples, id) || !sources.examples[id]?.length,
+	)
+	const stray = Object.keys(sources.examples).filter((id) => !examples.includes(id))
+	if (missing.length || stray.length)
+		throw new Error(
+			`Capture example sources disagree with registry: missing ${missing.join(', ')}; stray ${stray.join(', ')}`,
+		)
+	const [scope] = part.split(':')
+	const id = part.split(':').at(-1)
+	const own =
+		scope === 'shell'
+			? []
+			: scope === 'examples' && id !== undefined
+				? sources.examples[id]
+				: scope === 'pages' && id !== undefined && sources.pages.includes(id)
+					? Object.hasOwn(PAGE_SOURCES, id)
+						? [`app/browser/pages/${id}.html`, requireValue(PAGE_SOURCES[id])]
+						: undefined
+					: scope === 'reference' && id !== undefined
+						? sources.fragments.includes(id)
+							? [`app/browser/sections/${id}.html`]
+							: []
+						: undefined
+	if (own === undefined) throw new Error(`Missing capture sources for ${part}`)
+	return { own: [...own], shared: [...sources.shared], tests: [...sources.tests] }
+}
+
+/**
+ * Composes installed portfolios by scope and projects emitted frames without suppressing calls.
+ * @param options - The registry, variants, destination root, output flag, and optional requested state.
+ * @returns A portfolio with full scope-qualified files and emitted-only placements and paths.
+ * @throws Thrown for an unknown requested state, destination, or installed variant refusal.
+ * @remarks Keep the behavioral recorder outside this facade to observe every successful placement.
+ */
+export function createScopedPortfolio(options: CapturePortfolioOptions): PortfolioInterface {
+	if (options.state !== undefined && !options.states.includes(options.state))
+		throw new Error(`Capture state "${options.state}" is not registered`)
+	const registry = options.states.map((state) => ({
+		state,
+		scope: requireValue(resolveCapturePart(options.groups, state).split(':')[0]),
+	}))
+	const scopes = [...new Set(registry.map(({ scope }) => scope))].map((scope) => ({
+		scope,
+		states: registry.filter((entry) => entry.scope === scope).map(({ state }) => state),
+	}))
+	const children = scopes.flatMap(({ scope, states }) => {
+		const selected = states.filter(
+			(state) => options.state === undefined || state === options.state,
+		)
+		const suppressed = states.filter(
+			(state) => options.state !== undefined && state !== options.state,
+		)
+		return [
+			{
+				states: selected,
+				portfolio: createPortfolio({
+					...options,
+					states: selected,
+					directory: `${options.directory}/${scope}`,
+				}),
+			},
+			...(suppressed.length
+				? [
+						{
+							states: suppressed,
+							portfolio: createPortfolio({
+								...options,
+								states: suppressed,
+								directory: `${options.directory}/${scope}`,
+								enabled: false,
+							}),
+						},
+					]
+				: []),
+		]
+	})
+	const routes = new Map(
+		children.flatMap(({ states, portfolio }) => states.map((state) => [state, portfolio] as const)),
+	)
+	const refusals = createPortfolio({ ...options, states: [], enabled: false })
+	// Child snapshots cannot recover placement order across interleaved scopes.
+	const emitted = createRecorder<readonly [state: string, path: string]>()
+	const files = scopes.flatMap(({ scope, states }) =>
+		expandCaptures(states, options.variants).map((file) => `${scope}/${file}`),
+	)
+	return {
+		variant: options.variant,
+		get files() {
+			return [...files]
+		},
+		get placements() {
+			return emitted.calls.map(([state]) => state)
+		},
+		get paths() {
+			return emitted.calls.map(([, path]) => path)
+		},
+		async place(state, element) {
+			const path = await (routes.get(state) ?? refusals).place(state, element)
+			if (path !== undefined) emitted.handler(state, path)
+			return path
+		},
+	}
 }
 
 /** Lists ordinary release and a release that throws after unregistering. */
