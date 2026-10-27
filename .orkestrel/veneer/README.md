@@ -40,7 +40,7 @@ Before an edit, read in this order:
 
 ## Ids
 
-- A chunk is `S2` to `S20`. The engine foundation round precedes S2; commit `4ce8c38` carries its closing evidence, and `ledger.md` § Dispatches owns its unit ids and records their routing. A closed chunk leaves `plan.md` § Sequence, and its closing commit carries its evidence: S2 `39fda8e`, S3 `fce40fa`, S4 `ddf9a77`.
+- A chunk is `S2` to `S20`. The engine foundation round precedes S2; commit `4ce8c38` carries its closing evidence, and `ledger.md` § Dispatches owns its unit ids and records their routing. A closed chunk leaves `plan.md` § Sequence, and its closing commit carries its evidence: S2 `39fda8e`, S3 `fce40fa`, S4 `ddf9a77`, S5 `0f159cf`.
 - A tenet is its letter and number: W (work), R (repository), B (Bootstrap), P (paint), E (engines), H (showcase), V (verification), D (documentation).
 - A consistency rule is its one-word name in backticks: the `upstream` rule.
 - A gap is `gap 12`; a split keeps the number with a letter: `gap 37b`.

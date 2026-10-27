@@ -6,7 +6,7 @@ Scoped captures let a journey run, a capture run, and a staleness check each cov
 | --- | --- | --- |
 | S3 | the `journey` and `capture` commands, owner tags, state declarations, the selection request and parking refusal, and the scoped closing proof | closed at `fce40fa` |
 | S4 | one case per canonical owner; `UNSPLIT_CASES` retired | closed at `ddf9a77` |
-| S5 | scope directories, run records, the manifest, the integrity engine, and the staleness script | closed 2026-10-27 |
+| S5 | scope directories, run records, the manifest, the integrity engine, and the staleness script | closed at `0f159cf` |
 | S7 | the scaffold scripts, the scaffold text amendments, and the retirement of the interim runners | open |
 
 V1, V2, V3, V4, and V8 in `.orkestrel/veneer/tenets.md` govern run order, capture order, staleness, judging, and the boot-cost measurement; the `integrity` rule names the inputs and outputs this design keeps in step. Until S7 lands, scoped frames serve iteration and preflight only, and a verdict round judges one whole-matrix run (V4).
@@ -454,7 +454,7 @@ Closed 2026-10-25 at `ddf9a77`. Read its unit plan and assertion-to-successor ma
 
 ### S5: integrity
 
-Closed 2026-10-27. Its checkpoint `fc12748` holds the engine and proofs, and its closing commit holds the runtime acceptance.
+Closed 2026-10-27 at `0f159cf`, which holds the runtime acceptance; checkpoint `fc12748` holds the engine and proofs.
 
 ### S7: scaffold
 

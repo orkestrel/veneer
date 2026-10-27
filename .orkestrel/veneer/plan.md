@@ -14,7 +14,7 @@ The visual round closes when S16's whole-matrix capture and re-verdict finish an
 - S2 closed 2026-10-23 at `39fda8e`: the accepted reference organization. `GROUPS` in `app/browser/constants.ts` owns the tree and the section ids.
 - S3 closed 2026-10-24 at `fce40fa`: the interim `journey` and `capture` commands, owner tags, state declarations, the per-runner selection request, the parking refusal, and the scoped closing proof.
 - S4 closed 2026-10-25 at `ddf9a77`: one journey case per canonical owner, and `UNSPLIT_CASES` retired. J3 runs one case per section and keeps its `innerHeight / 3` arrival bound; S10 settles the guide's "upper quarter".
-- S5 closed 2026-10-27: scope directories, per-variant run records with per-invocation journey artifacts, the manifest, the integrity engine, the seven staleness classes, the preflight, and refreshed browser and Vue registries.
+- S5 closed 2026-10-27 at `0f159cf`: scope directories, per-variant run records with per-invocation journey artifacts, the manifest, the integrity engine, the seven staleness classes, the preflight, and refreshed browser and Vue registries.
 - The interim runner, integrity engine, and their probes are tracked under `tmp/units/` and `tmp/probes/` until S7 moves them into scaffold. `.orkestrel/veneer/designs/captures.md` § Interim runner owns retention and recovery.
 - Order: S7, S6, then S8 onward.
 - Codex is dark until 2026-11-02 06:25. Claude lanes run in its place, each with its reason in the ledger (W4).

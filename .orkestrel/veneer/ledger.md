@@ -255,6 +255,10 @@ Add one row per dispatch, in date order. Date is the date the dispatch ran or th
 | 2026-10-27 | Registry refresh attempt 1 stopped at the producer writer pin; the rebind lane rebound the pins and per-invocation artifact derivation, then hit the Claude rate limit before reporting | verifier; builder | Claude Sonnet 5.5; Claude Opus 5.5 | `tmp/units/s5-refresh-accept/report.md` |
 | 2026-10-27 | S5 checkpoint gates (`check`, format, lint, config, policy, setup, guides, runner typecheck, stale 116 + 1 skipped, journey 70/70), commit, and push | Orchestrator | — | `fc12748` |
 | 2026-10-27 | The remaining 30 prepared scaffold 0.0.107 consumer adoptions, each checked to be adoption-only, committed and pushed; no consumer gate ran | Orchestrator | — | `413a14c` names the repositories |
+| 2026-10-27 | Registry refresh edge-2: light 416/416, dark 288/288, Vue 8/8; both imports refused the changed output boundary | Orchestrator | — | superseded by edge-3; `tmp/units/s5-registry/*-edge-2/` |
+| 2026-10-27 | Registry refresh edge-3 in the importer's order: light 416/416, dark 288/288, browser import, Vue 8/8, Vue import | Orchestrator | — | `0f159cf` |
+| 2026-10-27 | S5 runtime acceptance: Mail and Board recaptures, stale 28/28, preflights, live guide parity, `test:setup:browser` 251/251, PNG census | Orchestrator | — | `0f159cf` |
+| 2026-10-27 | S5 closed; campaign folder realigned as agent instructions | Orchestrator | — | `0f159cf` |
 
 ## Benches
 
