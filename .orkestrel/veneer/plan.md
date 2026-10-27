@@ -1,6 +1,6 @@
 # Veneer campaign
 
-This file holds the live plan for `@orkestrel/veneer`: the goal, the state, the open decisions, the deferred triggers, and the chunks S4 to S20. `.orkestrel/veneer/README.md` holds the folder map, the read order, and the id law.
+This file holds the live plan for `@orkestrel/veneer`: the goal, the state, the open decisions, the deferred triggers, and the open chunks of the sequence. `.orkestrel/veneer/README.md` holds the folder map, the read order, and the id law.
 
 ## Goal
 
@@ -10,20 +10,14 @@ The visual round closes when S16's whole-matrix capture and re-verdict finish an
 
 ## State
 
-- The engine foundation round closed on 2026-10-23 at commit `4ce8c38`, after four `orkestrel-falsify` rounds and fix rounds R2 to R5; the user waived its tree-wide sweep.
-- S2 closed on 2026-10-23 at commit `39fda8e`: the accepted reference organization, the sixteen section renames, the Tagger runtime names, and the `colors` split. `GROUPS` in `app/browser/constants.ts` now owns the tree and the section ids. The commit message carries the audit and the gate the user chose.
-- S3 closed on 2026-10-24 at commit `fce40fa`: the interim `journey` and `capture` commands under `tmp/units/`, registry-derived owner tags, state declarations, the per-runner selection request, the parking refusal, and the scoped closing proof. The commit message carries the audit, the gates, the measurements, and each runner file's sha256. `UNSPLIT_CASES` holds 14 mixed cases, and J3 stays one case per section (`.orkestrel/veneer/designs/captures.md` § Rulings). S4 opens on that tree.
-- The accepted S3 runner and its fixture closure are tracked at their existing paths; `.orkestrel/veneer/designs/captures.md` § Interim runner owns retention and recovery through S7.
-- The next implementation sequence is S4, S5, S7, S6, then S8 onward. Keep every chunk's exit and evidence. S4 supplies independent selections; S5 supplies capture integrity; S7 releases and adopts the complete machinery before the broader S6 enforcement work.
-- S4 closed on 2026-10-25 at commit `ddf9a77`, pushed after the user instructed S5, S7, then S6. `.orkestrel/veneer/s4-closeout-audit-verdict.md` accepts the integrated split and named evidence after independent passing audits. Its assertion map remains in `.orkestrel/veneer/designs/captures.md` § S4. The S3 runner remained unchanged through S4. S5 is active.
-- S4.1 and S4.2 are green. Mechanical checks, focused ownership and journey checks, section integration, guides, policy, and full browser setup pass; see `tmp/units/s4-j3-verify-7/report.md`. Navigation, registration, contribution, visited-set, accumulated-group, and default-motion controls produce their intended failures. Restored complete J3 passes 111 section journeys plus closing in 420.731 s; its artifact reports 111 expected, passed, visited, and contributing sections. Restored Contents plus closing passes in 10.310 s. Source is restored to its recorded SHA-256; PNGs and source remain stable during verification. See `tmp/units/s4-j3-mutations/report.md`.
-- S4.3 is green. The reference split replaces six mixed sources with 28 single-owner successors. Typecheck, formatting, lint, successor execution and closing pass. Six act omissions and four current-mark attribute mutations fail as intended; each current figure also rejects omitted navigation. The restored selection passes 28 successors plus closing in 117.946 s, with unchanged source/PNG inventories and no recorded process left. See `tmp/units/s4-reference-verify-2/report.md` and `tmp/units/s4-reference-mutations/reference-mutation-index.md`.
-- S4.4 is green. Shell and arrival successors pass mechanics and declaration proofs. Omission, layout, framing, closed-modal, desktop-bound, geometry-contributor and registration controls fail as intended after correcting ineffective fixtures. Restored light-390 passes 28 successors plus closing in 62.640 s; restored desktop controls pass in 11.199 s. Sources and PNGs stay unchanged during verification; recorded processes exit. Evidence: `tmp/units/s4-shell-verify-2/report.md` and `tmp/units/s4-shell-mutations/index.md`.
-- S4.5 is green. The One Half destinations and independent Board, Settings and Records workflows preserve their assertions and exact local journals. Mechanics, declaration proofs and all 13 successors plus closing pass. Action, heading-population, contrast, journal, contributor, registration and picked-population controls fail as intended. Restored declarations pass in 3.707 s; restored successors pass in 50.917 s, with complete nine-destination PACKED coverage and the original 26-step working-example sequence. See `tmp/units/s4-examples-verify-2/report.md` and corrected `tmp/units/s4-examples-mutations/index.md`.
-- S4.6 is green. The exception table, validator, exclusive fixtures and name input are retired; ownership rejection is unconditional. Geometry, PACKED, workflow, parking and placement proofs remain. Guide and skill references describe the independent successors. Mechanics, 211 setup cases, 156 section cases, 24 guide cases and 124 policy cases pass; the existing policy skip remains. Omitting the owner guard fails its direct proof, and restored source passes. Evidence: `tmp/units/s4-ownership-verify/report.md`, `tmp/units/s4-ownership-verify-2/report.md`, `tmp/units/s4-ownership-control/negative-report.md`, and `tmp/units/s4-accept-select/report.md`. Select's complete journey and capture pass at light-390; only its declared frame is re-emitted, with unchanged bytes.
-- The `state` rule now names destination-owned arrival cases. Keep J3's `innerHeight / 3` arrival bound; S10 settles the guide's "upper quarter" claim.
-- S4.7 is green. Select, Forms, Mail and Contents pass their named journey/capture selections; Reference passes across all four variants. Full capture-free phone processes pass 416/416 at light-390 and 288/288 at dark-390, with complete Reference, PACKED, geometry and working-example populations and unchanged 494-input maps. J3-only light-390 capture passes 111 sections plus closing and changes exactly its 114 declared frames. Independent reconciliation reports no issues; all twelve S3 closure hashes match. Measurements and provenance limits are recorded in `tmp/units/s4-acceptance/measurements.md` and `tmp/units/s4-closeout-evidence/verification.md`.
-- S4.8 is green. Clean Astra and Sol reviews each confirm all eight integrated claims, with no substantiated outside finding. The objective lane's timing-cost advisory requires no S4 change. The ruling and handoff are in `.orkestrel/veneer/s4-closeout-audit-verdict.md`; immutable reports and routing exceptions remain under `tmp/units/s4-closeout-review/`.
+- The engine foundation round closed 2026-10-23 at `4ce8c38`.
+- S2 closed 2026-10-23 at `39fda8e`: the accepted reference organization. `GROUPS` in `app/browser/constants.ts` owns the tree and the section ids.
+- S3 closed 2026-10-24 at `fce40fa`: the interim `journey` and `capture` commands, owner tags, state declarations, the per-runner selection request, the parking refusal, and the scoped closing proof.
+- S4 closed 2026-10-25 at `ddf9a77`: one journey case per canonical owner, and `UNSPLIT_CASES` retired. J3 runs one case per section and keeps its `innerHeight / 3` arrival bound; S10 settles the guide's "upper quarter".
+- S5 closed 2026-10-27: scope directories, per-variant run records with per-invocation journey artifacts, the manifest, the integrity engine, the seven staleness classes, the preflight, and refreshed browser and Vue registries.
+- The interim runner, integrity engine, and their probes are tracked under `tmp/units/` and `tmp/probes/` until S7 moves them into scaffold. `.orkestrel/veneer/designs/captures.md` § Interim runner owns retention and recovery.
+- Order: S7, S6, then S8 onward.
+- Codex is dark until 2026-11-02 06:25. Claude lanes run in its place, each with its reason in the ledger (W4).
 - This session owns Veneer, test, guide, form, table, html, and workspace, and carries scaffold changes under W8.
 - Versions live in `package.json`, gate results in the commit that ran them, and sibling states in their repositories.
 
@@ -107,56 +101,13 @@ The engine design recommends each of these, and no user ruling is recorded for a
 
 ## Sequence
 
-Each chunk names its exit and its evidence. Follow the order of the headings, retaining the chunk ids. Reach green on an implementation chunk before the next opens. Prepare S7's promotion boundary with the S4 unit plan; its implementation and release follow S5. When a chunk closes, remove it from this section, because its evidence lives in the closing commit.
-
-### S5: Scoped captures, integrity
-
-**Current check, 2026-10-27.**
-- **Digest cache.** It hashes each input once per pass, and Mail stamping fell from 58 s to 3.36 s.
-- **Acceptance runs.** Mail capture and stale (28 frames current), the `--state mail-screen` singleton, and the inherited-flag journey isolation pass.
-- **Falsify round.** Two blind Opus lanes, run while Codex is dark, found the `examples:files` stale narrowing, the scoped-artifact preflight, `stale all` with Vue, three unproven refusals, and tracked tests importing `tmp/`. Fix units A and B close them.
-- **Checkpoint, 2026-10-27.** The S5 checkpoint commit carries fixes A and B, the tracked interim engine, and these gates:
-  - `check`, format, lint, `test:config`, `test:policy`, `test:setup`, `test:guides`, and the runner typecheck all pass;
-  - the stale probe passes 116 cases with 1 skipped, and the journey probe passes too.
-
-  The re-audit (`tmp/units/s5-reaudit-verdict.md`) confirms every repaired claim by reading.
-- **Remaining, the next session's first unit.** Do these in order, then close S5:
-  1. Rebind the registry producer. `REGISTRY_WRITERS` in `tmp/units/s5-registry-proof-prepared/constants.ts` pins `tests/app/browser/integration.test.ts` at its pre-fix digest. Before moving the pin, check that the destinations it derives include the per-invocation artifact `tmp/journey/runs/direct-<uuid>/<variant>.txt`. Brief: `tmp/units/s5-producer-rebind-brief.md`.
-  2. Run `tmp/units/s5-refresh-accept-brief.md`: the light and dark producers (about 76 min), Vue, both imports, the Mail and Board recaptures with preflight, the live guide parity case, and `test:setup:browser`. Its first attempt stopped harmlessly at the pin, in `tmp/units/s5-refresh-accept/report.md`.
-  3. Close the re-audit's two runtime items (4e and 7e).
-- **Guide prose.** § Capture portfolio's prose on the manifest, `--state`, and `stale` moves to S6 by the user's ruling of 2026-10-27 ("All i care about are types, tests, and implementation").
-
-Integrated S5 repairs/review and affected proofs are accepted. Complete Edge phones passed light416/416 and dark288/288; the real importer published611 browser registry entries. Raw Vue passed8/8 and its separate registry contains all four complete variants. Mail's first capture passed its selected cases but closing rejected305 obsolete flat light-390 frames. No stage was stamped. Its after receipt also rejected two undeclared journey-summary writes. Root matched the full orphan diagnostic to the saved flat population and is preparing historical archival with exact original-path recovery; orphan rejection stays unchanged. The next bounded unit archives the pinned flat images, then runs Mail capture and freshness with corrected output declarations. State-only/journey isolation, live guide/adoption gates and scoped commits follow. Raw Vue isolation is accepted and will not repeat. One verifier owns execution per unit; Agent/Study stay excluded. S7 then S6 follow S5.
-
-**Status.** Active. `tmp/units/s5-integrity-contract-report.md` fixes the implementation contracts and maps every exit to a unit. Implement contracts/composition, request/run records, integrity/runner, then readers/guide parity; verify the integrated result independently. Required request identity fields land with their producers and consumers. After registry-affecting edits settle, refresh the complete capture-free phone receipts explicitly; never widen a scoped capture to repair evidence. S7 portability prerequisites are checked separately before release scheduling.
-
-S5.1 is checkpointed at `c53e00f`; S5.2 is checkpointed and pushed at `5b58b78`. S5.2's ordinary verification, declaration control, and Vue isolation control pass with exact restoration. S5.3's BigInt correction retains real hard-link rejection, failed-stamp manifest preservation and recovery. An existing-capture pair demonstrates numeric identity collapse without reconstructing the original failed pair. Preserve the earlier duplicate-output failures and wrapper evidence. S5.4's separate contract boundary passes; its implementation, framing and case-data patches are integrated. The scoped reader checkpoint now passes mechanics, every focused reader case, the complete 100-case stale probe and the affected 70-case journey probe. Complete saved before/after populations match except label/time. See `tmp/units/s5-reader-implementation-verify-5/root-return.md` for exact identities, outcomes, process limits and accepted scope. Fixture-backed guide parity, registry preparation/refresh, integrated acceptance and adoption obligations remain.
-
-The user stops propagation except Veneer and restores S5, then S7, then S6 as the active sequence. Scaffold 0.0.107 is published and accepted at `3dd63df95`; preserve its release and completed consumer evidence in `tmp/units/parallel-adoption/protocol.md`. Leave other consumers' prepared changes untouched and withdraw their queued validation proposal. They are not a prerequisite for S5. Veneer's Scaffold 0.0.107 and audit-required Vite 8.3.5 adoption preserves the S5 source; its affected validation and scoped commit remain required here.
-
-The native and former reader-prefix verifiers remain held. Reuse the registry-only T3 Luna session from `s5-registry-verifier-readiness-2-20261026-r1` for bounded execution. Preserve failed receipts, original patches and consultations. Mixed geometry is nonfatal; image/freshness failures remain fatal and geometry proves no framing intent. Importer proofs, fixture-backed parity and the report-location successor passed. Both authentic phone producers now passed on frozen source. No live guide pass is claimed until browser and Vue registries exist. Closed slots stay closed; Veneer holds the standing host lane following R2's explicit return, subject to process-backed handback on request. Keep every Agent/Study hold and S5 exit.
-
-Registry proof/driver source is under `tmp/units/s5-registry-proof-prepared/`. RegistryTerminal separates observed wall endpoints from monotonic duration. Earlier32/1 and24/9 positive-stage failures remain preserved and unexplained by later passes. Saved observer records expose a later report mtime0.5183ms before its start in an intentional refusal, not reconstructed original causality. Fixture sequencing and reporter upper-fence coverage were corrected without clamping timestamps or changing case budgets. Independent review repairs for reporter-variant and earliest-file-start binding passed real counterexamples, restored controls and affected files. Both actual phone producers, raw Vue and separate live registry imports now pass. Historical private-branch limits remain separate. Defer guide/comment refinement; live parity can now consume both authenticated registries.
-
-**Exit.**
-
-- Scope directories, per-variant records, the post-run manifest with canonical owner, state, and variant tuples, accepted registry inputs, source digests, and the stale classification land.
-- A partial run validates exactly its selected union and claims no full acceptance. The missing, duplicate, orphaned, unstamped, own-source-stale, and shared-source-stale controls fail.
-- Classify an obsolete owner path as stale or orphaned, never as equivalent evidence. A renamed file is not a fresh capture, and a shared product change stales every frame (V3).
-- `capture --state <name>` resolves through the manifest, carried in S3's selection request, and the staleness report covers the selection.
-- The Vue journey writes beneath `tmp/captures/vue/` under its own integrity check in `tmp/units/stale.ts` and the preflight's state census, and a flat `vue-home` frame under `tmp/captures/states` reads `orphan`.
-- `tmp/units/preflight.ts` and `tmp/units/contact-sheets.ts` read the scope directories, and the preflight derives its declared-state and family lists from the registry with a scope selector, so a reference-only run can pass.
-- The manifest-size reading after one full capture moves to S16; S5 runs no all-scope capture.
-- Close the UNENFORCED parts of these rules: the capture-row proof of the `state` rule, with its guide row in § Capture portfolio; the scope and capture identity of the `destinations` rule; and the `integrity` rule.
-- Verify this chunk against S3's amended design.
-
-**Evidence.** The unit's acceptance list with each control red, the manifest, the preflight and contact-sheet proofs over the scope directories, and the amended design.
+Each chunk names its exit and its evidence. Run the chunks in heading order, and reach green on each before the next opens. When a chunk closes, remove it from this section; its evidence lives in the closing commit.
 
 ### S7: Scoped captures in scaffold
 
-The owned files are in `.orkestrel/veneer/designs/captures.md` § S7: scaffold, and the text amendments are in its § Scaffold changes. Complete this chunk after S5 and before S6.
+The owned files are in `.orkestrel/veneer/designs/captures.md` § S7: scaffold, and the text amendments are in its § Scaffold changes. Complete this chunk before S6.
 
-Unapplied factory preparation is recorded in `tmp/units/s7-factory-prepared/preparation.md` with the generator hunk and the unlaunched `tmp/units/s7-factory-preparation-brief.md`. The current generator lacks the override; the same source/test files carry foreign appServer changes. No Scaffold write, proof execution, or builder launch occurred. Preserve those changes, complete the required brief check under a later grant, and retain the S5-before-S7 implementation boundary.
+**Prepared, not applied.** The generator `override` hunk is in `tmp/units/s7-factory-prepared/preparation.md`, and its brief is `tmp/units/s7-factory-preparation-brief.md`, not yet checked. Scaffold's generator files also carry another session's `appServer` changes; preserve them.
 
 **Exit.**
 

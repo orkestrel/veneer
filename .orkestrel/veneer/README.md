@@ -6,12 +6,12 @@ The plan of record for `@orkestrel/veneer` lives in this folder, by the user's r
 
 | File                               | Holds                                                                                                                  |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `plan.md`                          | the goal, the state, the open decisions, the deferred triggers, and the sequence S4 to S20 with its review cadence      |
+| `plan.md`                          | the goal, the state, the open decisions, the deferred triggers, and the open chunks of the sequence with their review cadence |
 | `tenets.md`                        | the standing directives: the tenets W, R, B, P, E, H, V, and D; the consistency rules; the naming rules                 |
-| `ledger.md`                        | the routing ledger: one row per dispatch, and the bench readings                                                        |
+| `ledger.md`                        | the routing ledger, tables only: one row per dispatch, and one per bench reading                                        |
 | `ideas.md`                         | every idea set aside, numbered for life, with its reason and its reopen trigger                                        |
 | `gaps.md`                          | the library gaps, open and closed, numbered for life                                                                   |
-| `designs/captures.md`              | the scoped captures design that S3, S4, S5, and S7 execute                                                              |
+| `designs/captures.md`              | the scoped captures design: the interim runner and integrity engine, and the S7 promotion into scaffold                 |
 | `designs/engines.md`               | the designs of the adopted uiCookies candidates C1 to C12 and the candidate C1 builder brief                           |
 | `designs/bootstrap.md`             | the Bootstrap scope design: boundaries, Menu, Overflow, the gap 45 getter, and the S12 units                            |
 | `designs/exports.md`               | the export rules: getters, support classes, Sass routes, private state, and proof obligations                          |
@@ -35,12 +35,12 @@ Before an edit, read in this order:
 ## Start a session
 
 1. Read the memory index at `C:\Users\mikes\.claude\projects\C--Users-mikes-WebstormProjects-veneer\memory\MEMORY.md` and the files it lists. Claude Code loads it; another harness reads the files.
-2. Confirm the state: run `git status` and `git log origin/main..` in Veneer and in each sibling repository this session owns (test, guide, form, table, html, workspace), and run `node ../scaffold/.agents/skills/orkestrel-dispatch/scripts/sweep.ts --report` in Veneer.
-3. Open the first chunk in `plan.md` § Sequence.
+2. Confirm the state: run `git status` and `git log origin/main..` in Veneer and in each sibling repository this session owns (test, guide, form, table, html, workspace), and run `node node_modules/@orkestrel/scaffold/dist/agents/skills/orkestrel-dispatch/scripts/sweep.js --report` in Veneer.
+3. Read `plan.md` § State, then open the first chunk in `plan.md` § Sequence.
 
 ## Ids
 
-- A chunk is `S2` to `S20`. The engine foundation round precedes S2; commit `4ce8c38` carries its closing evidence, and `ledger.md` § Dispatches owns its unit ids and records their routing. A closed chunk leaves `plan.md` § Sequence, and its closing commit carries its evidence: S2's is `39fda8e`, and S3's is `fce40fa`.
+- A chunk is `S2` to `S20`. The engine foundation round precedes S2; commit `4ce8c38` carries its closing evidence, and `ledger.md` § Dispatches owns its unit ids and records their routing. A closed chunk leaves `plan.md` § Sequence, and its closing commit carries its evidence: S2 `39fda8e`, S3 `fce40fa`, S4 `ddf9a77`.
 - A tenet is its letter and number: W (work), R (repository), B (Bootstrap), P (paint), E (engines), H (showcase), V (verification), D (documentation).
 - A consistency rule is its one-word name in backticks: the `upstream` rule.
 - A gap is `gap 12`; a split keeps the number with a letter: `gap 37b`.
@@ -51,6 +51,8 @@ Before an edit, read in this order:
 ## Keep the folder clean
 
 - When a chunk closes, remove it from `plan.md` § Sequence; its evidence lives in the closing commit.
+- Keep only the files in § Files. A unit's brief, report, and audit verdict live in `tmp/units/` and in its carrying commit, never in this folder.
+- Write the ledger as table rows only; narrate nothing there.
 - Write each kind of truth in one home (tenet D2) and point at it from elsewhere.
 - Write every line as a directive, a fact, or a table cell, under scaffold `AGENTS.md` § Writing and `.claude/rules/writing.md` § Instruction files. Record no history of how a fact was found; a decision and a measurement go to the commit message.
 - Cite a tree location by symbol and file, never by line number.
