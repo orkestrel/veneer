@@ -534,3 +534,8 @@ S5 on Claude while Codex is dark, 2026-10-27. Each unit's brief and report is un
 - **Re-audit** (Opus): every repaired claim confirmed by reading. Items 4e and 7e wait on the registry refresh.
 - **Refresh:** its first attempt stopped at the producer's writer pin, and the rebind lane hit the Claude rate limit before editing. The checkpoint commit carries the gates the Orchestrator ran; the refresh is the next session's first unit (`plan.md` § S5).
 - **Lane:** the shared execution lane went to the R2 session and back twice, each time with a process-backed record.
+- **Checkpoint:** Veneer S5 at `fc12748`, pushed.
+- **Consumer adoptions:** by the user's instruction of 2026-10-27, the Orchestrator committed and pushed the prepared `@orkestrel/scaffold` 0.0.107 adoption in 30 consumer repositories: browser, console, database, form, guide, indexeddb, lsp, mcp, middleware, ollama, probe, process, reason, relation, router, sea, server, sqlite, sse, table, template, terminal, test, timeout, tool, toolbox, websocket, worker, workflow, and workspace.
+  - Each one had been checked: `package.json` changes only the scaffold range, the lockfile only its entries, every other path is a managed `.agents/` or `.claude/` file, and `scripts/browsers.sh` and `scripts/npm.sh` are byte-identical to the installed templates.
+  - No consumer gate ran.
+  - Agent and study stay with the R2 session's release.
