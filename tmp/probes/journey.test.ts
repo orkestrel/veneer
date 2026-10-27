@@ -7,30 +7,43 @@ import {
 	COMMANDS,
 	REFUSALS,
 	ROOT,
+	STATE_REFUSALS,
 	WRAPPER_CASES,
 	WRAPPER_REFUSALS,
+	WRAPPER_VARIANTS,
 	executeRunner,
 	executeRequests,
 	executeWrapper,
 } from './journey/setup.ts'
 
 describe('journey runner process contract', () => {
-	it('resolves all four real wrapper project names through loadConfigFromFile', async () => {
-		for (const variant of ['light-390', 'dark-390', 'light-1280', 'dark-1280']) {
+	it.each(WRAPPER_VARIANTS)(
+		'resolves real wrapper project %s through loadConfigFromFile',
+		async (variant) => {
 			const result = await executeRunner(
 				'journey',
 				['pages:mail', '--variant', variant],
 				{},
 				resolve(ROOT, 'configs/app/vite.journey.config.ts'),
 			)
-			expect(result.code).toBe(0)
+			expect({
+				code: result.code,
+				failure:
+					result.code === 0
+						? undefined
+						: [
+								`Real wrapper journey:${variant}`,
+								`stdout:\n${result.stdout}`,
+								`stderr:\n${result.stderr}`,
+							].join('\n'),
+			}).toEqual({ code: 0, failure: undefined })
 			expect(result.receipt).toMatchObject({
 				args: expect.arrayContaining(['--project', `journey:${variant}`]),
 				request: { variants: [variant] },
 			})
 			expect(result.request).toBe(false)
-		}
-	})
+		},
+	)
 
 	it('resolves labeled-object fixture project names', async () => {
 		const result = await executeRunner('journey', ['pages:mail', '--variant', 'light-390'], {
@@ -184,6 +197,88 @@ describe('journey runner process contract', () => {
 		expect(result.abandoned).toBe(false)
 		expect(result.request).toBe(false)
 		expect(result.temporary).toBe(false)
+	})
+
+	it('refuses journey state projection before spawning and preserves capture-free semantics', async () => {
+		const control = await executeRunner('journey', ['pages:mail', '--variant', 'light-390'])
+		expect(control.code).toBe(0)
+		const result = await executeRunner('journey', [
+			'pages:mail',
+			'--variant',
+			'light-390',
+			'--state',
+			'mail-screen',
+		])
+		expect(result.code).toBe(64)
+		expect(result.stderr).toContain('State selection is available only to capture and stale')
+		expect(result.receipt).toBeUndefined()
+		expect(result.request).toBe(false)
+	})
+
+	it.each(STATE_REFUSALS)(
+		'refuses capture $title without an automatic process',
+		async ({ args, environment }) => {
+			const control = await executeRunner(
+				'capture',
+				['pages:mail', '--variant', 'light-390', '--state', 'mail-screen'],
+				{ JOURNEY_FIXTURE_LOOKUP: '1' },
+			)
+			expect(control.code).toBe(0)
+			expect(control.receipt).toMatchObject({
+				request: {
+					state: 'mail-screen',
+					case: 'showcase journeys fixture body',
+					variants: ['light-390'],
+				},
+			})
+			const result = await executeRunner(
+				'capture',
+				['pages:mail', '--variant', 'light-390', ...args],
+				environment,
+			)
+			expect(result.code).toBe(64)
+			expect(result.stderr).toContain(
+				'Refresh explicitly with: node tmp/units/journey.ts pages:mail --variant light-390',
+			)
+			expect(result.receipt).toBeUndefined()
+			expect(result.request).toBe(false)
+			expect(result.manifest).toBe(result.before)
+		},
+	)
+
+	it('returns stale exit 0 for current frames, 1 for noncurrent frames and 64 for invalid usage without a child', async () => {
+		const current = await executeRunner('stale', ['pages:mail', '--variant', 'light-390'], {
+			JOURNEY_FIXTURE_STAMP: '1',
+		})
+		expect(current.code).toBe(0)
+		expect(current.stdout).toContain('"status":"current"')
+		expect(current.receipt).toBeUndefined()
+		expect(current.manifest).toBe(current.before)
+		const missing = await executeRunner('stale', ['pages:mail', '--variant', 'light-390'])
+		expect(missing.code).toBe(1)
+		expect(missing.stdout).toContain('"status":"missing"')
+		expect(missing.receipt).toBeUndefined()
+		const invalid = await executeRunner('stale', ['pages:unknown', '--variant', 'light-390'])
+		expect(invalid.code).toBe(64)
+		expect(invalid.receipt).toBeUndefined()
+	})
+
+	it('preserves exact stamped manifest bytes on runner child failure and interruption', async () => {
+		const cases: ReadonlyArray<Readonly<Record<string, string>>> = [
+			{ JOURNEY_FIXTURE_FAIL: '1' },
+			{ JOURNEY_FIXTURE_INTERRUPT: '1' },
+		]
+		for (const environment of cases) {
+			const result = await executeRunner('capture', ['pages:mail', '--variant', 'light-390'], {
+				...environment,
+				JOURNEY_FIXTURE_STAMP: '1',
+			})
+			expect(result.before).toBeDefined()
+			expect(result.code).toBe(1)
+			expect(result.manifest).toBe(result.before)
+			expect(result.request).toBe(false)
+			expect(result.temporary).toBe(false)
+		}
 	})
 })
 

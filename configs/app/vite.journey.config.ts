@@ -335,9 +335,10 @@ export default defineConfig(({ mode }) => {
 													return entry.name.endsWith('.png') ? [entry.name] : []
 												if (entry.name === 'runs') {
 													if (
-														readdirSync(resolve(directory, entry.name), { recursive: true }).some(
-															(name) => name.endsWith('.png'),
-														)
+														readdirSync(resolve(directory, entry.name), {
+															recursive: true,
+															encoding: 'utf8',
+														}).some((name) => name.endsWith('.png'))
 													)
 														throw new Error('Unexpected capture frame under run records')
 													return []

@@ -11708,51 +11708,58 @@ describe('showcase journeys', () => {
 					}
 				}
 				if (CAPTURE) proven.add('Capture')
-				await commands.writeFile(
-					`tmp/journey/${VARIANT}${complete ? '' : '-scoped'}.txt`,
-					[
-						`# ${VARIANT}`,
-						`coverage=${complete ? 'complete' : SELECTION?.case === undefined ? 'scoped' : 'case-scoped'}`,
-						`selection=${SELECTION?.selector ?? 'unrecorded'}`,
-						`case=${SELECTION?.case ?? ''}`,
-						`record=${RECORD}`,
-						`owners=${ranOwners.join(', ')}`,
-						`parts=${ranParts.join(', ')}`,
-						`sections=${ranParts.filter((owner) => owner.startsWith('reference:')).join(', ')}`,
-						`reference-coverage=${referenceComplete ? 'complete' : referenceVisited.size > 0 ? 'partial' : 'none'}`,
-						`reference-expected=${reference.map(({ id }) => id).join(', ')}`,
-						`reference-passed=${referencePassed.map(({ id }) => id).join(', ')}`,
-						`packed-coverage=${packedComplete ? 'complete' : packedPassed.length > 0 ? 'partial' : 'none'}`,
-						`packed-expected=${packed.map(({ id }) => id).join(', ')}`,
-						`packed-passed=${packedPassed.map(({ id }) => id).join(', ')}`,
-						`packed-contributors=${[...packedContributors].sort().join(', ')}`,
-						`working-coverage=${workingComplete ? 'complete' : workingPassed.length > 0 ? 'partial' : 'none'}`,
-						`working-passed=${workingPassed.map(({ id }) => id).join(', ')}`,
-						`reference-visited=${[...referenceVisited].sort().join(', ')}`,
-						`reference-contributors=${[...referenceCensus.keys()].sort().join(', ')}`,
-						`requested-state=${SELECTION?.state ?? 'none'}`,
-						...ran.map(({ name }) => `case-ran=${name}`),
-						'',
-						'## Accessible tree of the whole screen',
-						describeTree(document.body),
-						'',
-						'## Focus order of the banner',
-						describeFocus(page.getByRole('banner').element()),
-						'',
-						'## Resolved values',
-						...rows,
-						'',
-						'## Journal',
-						...JOURNAL.steps.map(
-							({ action, trigger, result }) => `${action} ${trigger}: ${result}`,
-						),
-						...JOURNAL.output,
-						'',
-						'## Captures',
-						...written.map((name) => name ?? ''),
-						'',
-					].join('\n'),
-				)
+				const copy = `tmp/journey/${VARIANT}${complete ? '' : '-scoped'}.txt`
+				// Each invocation keeps its own artifact, so a later run never replaces one a record names.
+				const invocation =
+					SELECTION === undefined
+						? requireValue(RECORD.split('/').at(-2))
+						: `${SELECTION.id}/${SELECTION.stage}`
+				const artifact = `tmp/journey/runs/${invocation}/${VARIANT}.txt`
+				const journal = [
+					`# ${VARIANT}`,
+					`coverage=${complete ? 'complete' : SELECTION?.case === undefined ? 'scoped' : 'case-scoped'}`,
+					`selection=${SELECTION?.selector ?? 'unrecorded'}`,
+					`case=${SELECTION?.case ?? ''}`,
+					`record=${RECORD}`,
+					`owners=${ranOwners.join(', ')}`,
+					`parts=${ranParts.join(', ')}`,
+					`sections=${ranParts.filter((owner) => owner.startsWith('reference:')).join(', ')}`,
+					`reference-coverage=${referenceComplete ? 'complete' : referenceVisited.size > 0 ? 'partial' : 'none'}`,
+					`reference-expected=${reference.map(({ id }) => id).join(', ')}`,
+					`reference-passed=${referencePassed.map(({ id }) => id).join(', ')}`,
+					`packed-coverage=${packedComplete ? 'complete' : packedPassed.length > 0 ? 'partial' : 'none'}`,
+					`packed-expected=${packed.map(({ id }) => id).join(', ')}`,
+					`packed-passed=${packedPassed.map(({ id }) => id).join(', ')}`,
+					`packed-contributors=${[...packedContributors].sort().join(', ')}`,
+					`working-coverage=${workingComplete ? 'complete' : workingPassed.length > 0 ? 'partial' : 'none'}`,
+					`working-passed=${workingPassed.map(({ id }) => id).join(', ')}`,
+					`reference-visited=${[...referenceVisited].sort().join(', ')}`,
+					`reference-contributors=${[...referenceCensus.keys()].sort().join(', ')}`,
+					`requested-state=${SELECTION?.state ?? 'none'}`,
+					...ran.map(({ name }) => `case-ran=${name}`),
+					'',
+					'## Accessible tree of the whole screen',
+					describeTree(document.body),
+					'',
+					'## Focus order of the banner',
+					describeFocus(page.getByRole('banner').element()),
+					'',
+					'## Resolved values',
+					...rows,
+					'',
+					'## Journal',
+					...JOURNAL.steps.map(({ action, trigger, result }) => `${action} ${trigger}: ${result}`),
+					...JOURNAL.output,
+					'',
+					'## Captures',
+					...written.map((name) => name ?? ''),
+					'',
+				].join('\n')
+				await commands.writeFile(artifact, journal)
+				await commands.writeFile(copy, journal)
+				// The record binds this run's own artifact, so readers never judge a later run's file.
+				const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(journal))
+				const hex = Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0'))
 				if (complete) assert.deepEqual(proven, FAMILIES)
 				else
 					assert.deepEqual(
@@ -11794,17 +11801,20 @@ describe('showcase journeys', () => {
 						},
 					],
 				)
-				const record = buildCaptureRun({
-					cases,
-					registry,
-					observed,
-					variant: VARIANT,
-					time: new Date().toISOString(),
-					enabled: CAPTURE,
-					complete,
-					reference: referenceComplete,
-					...(SELECTION === undefined ? {} : { request: SELECTION }),
-				})
+				const record = {
+					...buildCaptureRun({
+						cases,
+						registry,
+						observed,
+						variant: VARIANT,
+						time: new Date().toISOString(),
+						enabled: CAPTURE,
+						complete,
+						reference: referenceComplete,
+						...(SELECTION === undefined ? {} : { request: SELECTION }),
+					}),
+					artifact: { file: artifact, digest: hex.join('') },
+				}
 				await commands.writeFile(RECORD, `${JSON.stringify(record)}\n`)
 				console.info(`Capture run record: ${RECORD}`)
 			} finally {

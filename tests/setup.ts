@@ -1,3 +1,4 @@
+import type { CaptureDestination, CaptureGuideCell } from './types.js'
 import type { Guard } from '@orkestrel/contract'
 import {
 	arrayOf,
@@ -882,40 +883,11 @@ export function readDepartures(
 	section: string,
 	label = 'Bootstrap departure table',
 ): readonly Departure[] | readonly EngineDeparture[] {
-	const lines = markdown.split(/\r?\n/u)
-	const heading = lines.findIndex(
-		(line) => /^#{1,6}\s/u.test(line.trim()) && line.trim().replace(/^#{1,6}\s+/u, '') === section,
-	)
-	if (heading < 0) throw new Error(`Missing ${section} heading`)
-	const remaining = lines.slice(heading + 1)
-	const end = remaining.findIndex((line) => /^#{1,6}\s/u.test(line.trim()))
-	const table = (end < 0 ? remaining : remaining.slice(0, end)).filter((line) =>
-		line.trim().startsWith('|'),
-	)
-	if (table.some((line) => !line.trim().endsWith('|')))
-		throw new Error(`Unterminated row in the ${label}`)
-	const cells = table.map((line) =>
-		line
-			.trim()
-			.slice(1, -1)
-			.split('|')
-			.map((cell) => cell.trim().replace(/^`(.*)`$/u, '$1')),
-	)
 	const columns =
 		section === 'Engine departures'
 			? ['Scenario', 'Path', 'Bootstrap', 'Engine', 'Reason', 'Proof']
 			: ['Selector', 'Property', 'Condition', 'Reason']
-	if (JSON.stringify(cells[0]) !== JSON.stringify(columns))
-		throw new Error(`Missing ${section} table columns`)
-	const separator = cells[1]
-	if (separator?.length !== columns.length || !separator.every((cell) => /^:?-{3,}:?$/u.test(cell)))
-		throw new Error(`Missing ${section} table separator`)
-	const rows = cells.slice(2)
-	for (const row of rows) {
-		if (JSON.stringify(row) === JSON.stringify(cells[0])) throw new Error(`Second ${section} table`)
-		if (row.length !== columns.length || row.some((cell) => cell.length === 0))
-			throw new Error(`Incomplete row in the ${label}`)
-	}
+	const rows = readGuideRows(markdown, section, columns, label)
 	if (section === 'Engine departures')
 		return rows.map((row) => ({
 			scenario: requireValue(row[0]),
@@ -1857,3 +1829,268 @@ export function collectFallbackGroups(
 		}),
 	)
 }
+
+/** Reads the existing pipe-table grammar under one exact guide heading.
+ * @param markdown - The guide or a real table fixture.
+ * @param section - The exact heading text.
+ * @param columns - The required ordered column names.
+ * @param label - The diagnostic table label.
+ * @param literal - If true, retains cell code delimiters; if false, unwraps whole-cell code spans.
+ * @returns Complete rows in table order, retaining duplicate cells.
+ * @throws Thrown for missing, repeated or malformed tables.
+ */
+export function readGuideRows(
+	markdown: string,
+	section: string,
+	columns: readonly string[],
+	label: string,
+	literal = false,
+): ReadonlyArray<readonly string[]> {
+	const lines = markdown.split(/\r?\n/u)
+	const heading = lines.findIndex(
+		(line) => /^#{1,6}\s/u.test(line.trim()) && line.trim().replace(/^#{1,6}\s+/u, '') === section,
+	)
+	if (heading < 0) throw new Error(`Missing ${section} heading`)
+	const remaining = lines.slice(heading + 1)
+	const end = remaining.findIndex((line) => /^#{1,6}\s/u.test(line.trim()))
+	const table = (end < 0 ? remaining : remaining.slice(0, end)).filter((line) =>
+		line.trim().startsWith('|'),
+	)
+	if (table.some((line) => !line.trim().endsWith('|')))
+		throw new Error(`Unterminated row in the ${label}`)
+	const cells = table.map((line) =>
+		line
+			.trim()
+			.slice(1, -1)
+			.split('|')
+			.map((cell) => (literal ? cell.trim() : cell.trim().replace(/^`(.*)`$/u, '$1'))),
+	)
+	if (JSON.stringify(cells[0]) !== JSON.stringify(columns))
+		throw new Error(`Missing ${section} table columns`)
+	const separator = cells[1]
+	if (separator?.length !== columns.length || !separator.every((cell) => /^:?-{3,}:?$/u.test(cell)))
+		throw new Error(`Missing ${section} table separator`)
+	const rows = cells.slice(2)
+	for (const row of rows) {
+		if (JSON.stringify(row) === JSON.stringify(cells[0])) throw new Error(`Second ${section} table`)
+		if (row.length !== columns.length || row.some((cell) => cell.length === 0))
+			throw new Error(`Incomplete row in the ${label}`)
+	}
+	return rows
+}
+
+/** Supplies guide parity mutations against the unchanged real producer population. */
+export const CAPTURE_GUIDE_MUTATIONS = Object.freeze([
+	'omission',
+	'owner',
+	'directory',
+	'stray',
+	'duplicate',
+	'vue',
+] as const)
+
+/** Reads explicit capture tuples without interpreting human framing or case prose.
+ * @param guide - The Markdown guide.
+ * @returns Exact portfolio, owner, physical directory and state cells.
+ * @throws Thrown for malformed, absent or duplicate capture cells.
+ */
+export function readCaptureCells(guide: string): readonly CaptureGuideCell[] {
+	const rows = readGuideRows(
+		guide,
+		'Capture portfolio',
+		['State', 'Element captured', 'Placed by', 'Registry'],
+		'capture portfolio',
+		true,
+	)
+	const cells = rows.flatMap((row) => {
+		const text = requireValue(row[3])
+		if (!/^`[^`]+`(?: `[^`]+`)*$/u.test(text)) throw new Error('Malformed capture registry cell')
+		return text.split(' ').map((token) => {
+			const fields = token.slice(1, -1).split('::')
+			const [portfolio, owner, directory, state] = fields
+			if (
+				fields.length !== 4 ||
+				portfolio === undefined ||
+				owner === undefined ||
+				directory === undefined ||
+				state === undefined ||
+				fields.some((field) => field.trim() === '')
+			)
+				throw new Error('Malformed capture registry tuple')
+			return { portfolio, owner, directory, state }
+		})
+	})
+	if (cells.length === 0) throw new Error('Missing capture registry cells')
+	for (const [index, cell] of cells.entries()) {
+		if (
+			cells
+				.slice(0, index)
+				.some((previous) => previous.portfolio === cell.portfolio && previous.state === cell.state)
+		)
+			throw new Error(`Duplicate capture guide cell: ${cell.portfolio}/${cell.owner}/${cell.state}`)
+	}
+	return cells
+}
+
+/** Requires duplicate-sensitive guide parity with authenticated declaration destinations.
+ * @param guide - The guide text with explicit machine cells.
+ * @param entries - The shared engine's current declaration population, including separate Vue evidence.
+ * @returns Nothing when both directions agree.
+ * @throws Thrown for missing preparation, duplicate cells or any owner/path/state difference.
+ */
+export function requireCaptureParity(guide: string, entries: readonly CaptureDestination[]): void {
+	if (entries.length === 0)
+		throw new Error('Prepare the current complete capture registry before guide parity')
+	const cells = readCaptureCells(guide)
+	const actual = cells.map((cell) =>
+		JSON.stringify([cell.portfolio, cell.owner, cell.directory, cell.state]),
+	)
+	const expected = [
+		...new Set(
+			entries.map((entry) =>
+				JSON.stringify([
+					entry.portfolio,
+					[entry.scope, entry.part, ...(entry.section === undefined ? [] : [entry.section])].join(
+						':',
+					),
+					entry.file.slice(0, entry.file.lastIndexOf('/')),
+					entry.state,
+				]),
+			),
+		),
+	]
+	const missing = expected.filter((entry) => !actual.includes(entry))
+	const stray = actual.filter((entry) => !expected.includes(entry))
+	if (missing.length > 0 || stray.length > 0)
+		throw new Error(
+			`Capture guide differs: missing ${JSON.stringify(missing)}; stray ${JSON.stringify(stray)}`,
+		)
+}
+
+/** Supplies authored browser capture cells, including a section owner and an auxiliary directory. */
+export const CAPTURE_PARITY_GUIDE = [
+	'### Capture portfolio',
+	'',
+	'| State | Element captured | Placed by | Registry |',
+	'| --- | --- | --- | --- |',
+	'| Mail | Screen | Mail case | ' +
+		'`states::pages:mail::tmp/captures/states/pages::mail-screen` ' +
+		'`states::pages:mail::tmp/captures/states/pages::mail-reader` ' +
+		'`states::pages:mail::tmp/captures/states/pages::mail-quotes` |',
+	'| Board | Screen | Board case | `states::examples:board::tmp/captures/states/examples::board-screen` |',
+	'| Files | Screen | Files case | `files-focused::examples:files::tmp/captures/files-focused::files-reading` |',
+	'| Select | Open menu | Select case | `states::reference:forms:select::tmp/captures/states/reference::select-open` |',
+].join('\n')
+
+/** Documents the separately produced Vue population, with no browser-directory alias. */
+export const VUE_CAPTURE_PARITY_GUIDE = [
+	'### Capture portfolio',
+	'',
+	'| State | Element captured | Placed by | Registry |',
+	'| --- | --- | --- | --- |',
+	'| Vue | Home | Vue case | `vue::vue:home::tmp/captures/vue::vue-home` |',
+].join('\n')
+
+/** Supplies the inert attribution every literal parity destination carries. */
+export const CAPTURE_PARITY_SOURCES = Object.freeze({
+	own: Object.freeze(['src/mail/**']),
+	shared: Object.freeze(['src/shared/**']),
+	tests: Object.freeze(['tests/setup.ts']),
+})
+
+/** Supplies a literal browser destination population, repeating one cell across producing variants. */
+export const CAPTURE_PARITY_DESTINATIONS: readonly CaptureDestination[] = Object.freeze([
+	{
+		portfolio: 'states',
+		state: 'mail-screen',
+		scope: 'pages',
+		part: 'mail',
+		variant: 'light-390',
+		project: 'journey:light-390',
+		file: 'tmp/captures/states/pages/mail-screen--light-390.png',
+		case: 'mail case',
+		sources: CAPTURE_PARITY_SOURCES,
+	},
+	{
+		portfolio: 'states',
+		state: 'mail-screen',
+		scope: 'pages',
+		part: 'mail',
+		variant: 'dark-1280',
+		project: 'journey:dark-1280',
+		file: 'tmp/captures/states/pages/mail-screen--dark-1280.png',
+		case: 'mail case',
+		sources: CAPTURE_PARITY_SOURCES,
+	},
+	{
+		portfolio: 'states',
+		state: 'mail-reader',
+		scope: 'pages',
+		part: 'mail',
+		variant: 'light-390',
+		project: 'journey:light-390',
+		file: 'tmp/captures/states/pages/mail-reader--light-390.png',
+		case: 'mail case',
+		sources: CAPTURE_PARITY_SOURCES,
+	},
+	{
+		portfolio: 'states',
+		state: 'mail-quotes',
+		scope: 'pages',
+		part: 'mail',
+		variant: 'light-390',
+		project: 'journey:light-390',
+		file: 'tmp/captures/states/pages/mail-quotes--light-390.png',
+		case: 'mail quotes case',
+		sources: CAPTURE_PARITY_SOURCES,
+	},
+	{
+		portfolio: 'states',
+		state: 'board-screen',
+		scope: 'examples',
+		part: 'board',
+		variant: 'light-390',
+		project: 'journey:light-390',
+		file: 'tmp/captures/states/examples/board-screen--light-390.png',
+		case: 'board case',
+		sources: CAPTURE_PARITY_SOURCES,
+	},
+	{
+		portfolio: 'files-focused',
+		state: 'files-reading',
+		scope: 'examples',
+		part: 'files',
+		variant: 'light-320',
+		project: 'journey:light-390',
+		file: 'tmp/captures/files-focused/files-reading--light-320.png',
+		case: 'files case',
+		sources: CAPTURE_PARITY_SOURCES,
+	},
+	{
+		portfolio: 'states',
+		state: 'select-open',
+		scope: 'reference',
+		part: 'forms',
+		section: 'select',
+		variant: 'light-390',
+		project: 'journey:light-390',
+		file: 'tmp/captures/states/reference/select-open--light-390.png',
+		case: 'select case',
+		sources: CAPTURE_PARITY_SOURCES,
+	},
+])
+
+/** Supplies the literal separate Vue destination population. */
+export const VUE_CAPTURE_PARITY_DESTINATIONS: readonly CaptureDestination[] = Object.freeze([
+	{
+		portfolio: 'vue',
+		state: 'vue-home',
+		scope: 'vue',
+		part: 'home',
+		variant: 'light-390',
+		project: 'vue:light-390',
+		file: 'tmp/captures/vue/vue-home--light-390.png',
+		case: 'vue case',
+		sources: CAPTURE_PARITY_SOURCES,
+	},
+])

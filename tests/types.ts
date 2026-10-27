@@ -128,6 +128,12 @@ export interface CaptureEntry extends CaptureDestination {
 	readonly duration: number
 }
 
+/** Names the journey artifact a closing case wrote and the SHA-256 of its bytes. */
+export interface CaptureArtifact {
+	readonly file: string
+	readonly digest: string
+}
+
 /** Records collected declarations, successful observations, and emitted output separately. */
 export interface CaptureRun {
 	readonly version: number
@@ -137,6 +143,7 @@ export interface CaptureRun {
 	readonly time: string
 	readonly complete: boolean
 	readonly reference: boolean
+	readonly artifact?: CaptureArtifact
 	readonly declarations: readonly CaptureDeclaration[]
 	readonly registry: readonly CaptureDestination[]
 	readonly passed: readonly string[]
@@ -261,4 +268,12 @@ export interface SelectorCopy {
 	readonly compound: string | undefined
 	readonly copy: string
 	readonly context: string
+}
+
+/** Describes one explicit guide capture cell independently of its human framing and case text. */
+export interface CaptureGuideCell {
+	readonly portfolio: string
+	readonly owner: string
+	readonly directory: string
+	readonly state: string
 }

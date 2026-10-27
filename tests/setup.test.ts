@@ -6,7 +6,14 @@ import {
 	describeUnresolvedCases,
 	filterUnresolvedCases,
 	CASE_ESCAPES,
+	CAPTURE_GUIDE_MUTATIONS,
+	CAPTURE_PARITY_DESTINATIONS,
+	CAPTURE_PARITY_GUIDE,
+	VUE_CAPTURE_PARITY_DESTINATIONS,
+	VUE_CAPTURE_PARITY_GUIDE,
 	readCaseCitations,
+	readCaptureCells,
+	requireCaptureParity,
 	readCaseToken,
 	scanCaseGroup,
 	readCaseRegistrations,
@@ -1207,5 +1214,114 @@ describe('pure CSS text helpers', () => {
 		expect(collectLeaves('--bs-primary')).toEqual([[[], '--bs-primary']])
 		expect(() => collectLeaves({ primary: 1 })).toThrow('not a token or group')
 		expect(() => collectLeaves(['--bs-primary'])).toThrow('not a token or group')
+	})
+})
+
+describe('capture guide registry parity', () => {
+	it('accepts authored cells against literal complete browser and separate Vue destinations', () => {
+		expect(readCaptureCells(CAPTURE_PARITY_GUIDE)).toEqual([
+			{
+				portfolio: 'states',
+				owner: 'pages:mail',
+				directory: 'tmp/captures/states/pages',
+				state: 'mail-screen',
+			},
+			{
+				portfolio: 'states',
+				owner: 'pages:mail',
+				directory: 'tmp/captures/states/pages',
+				state: 'mail-reader',
+			},
+			{
+				portfolio: 'states',
+				owner: 'pages:mail',
+				directory: 'tmp/captures/states/pages',
+				state: 'mail-quotes',
+			},
+			{
+				portfolio: 'states',
+				owner: 'examples:board',
+				directory: 'tmp/captures/states/examples',
+				state: 'board-screen',
+			},
+			{
+				portfolio: 'files-focused',
+				owner: 'examples:files',
+				directory: 'tmp/captures/files-focused',
+				state: 'files-reading',
+			},
+			{
+				portfolio: 'states',
+				owner: 'reference:forms:select',
+				directory: 'tmp/captures/states/reference',
+				state: 'select-open',
+			},
+		])
+		expect(requireCaptureParity(CAPTURE_PARITY_GUIDE, CAPTURE_PARITY_DESTINATIONS)).toBeUndefined()
+		expect(
+			requireCaptureParity(VUE_CAPTURE_PARITY_GUIDE, VUE_CAPTURE_PARITY_DESTINATIONS),
+		).toBeUndefined()
+		const together = CAPTURE_PARITY_GUIDE + '\n' + VUE_CAPTURE_PARITY_GUIDE.split('\n').at(-1)
+		expect(
+			requireCaptureParity(together, [
+				...CAPTURE_PARITY_DESTINATIONS,
+				...VUE_CAPTURE_PARITY_DESTINATIONS,
+			]),
+		).toBeUndefined()
+		expect(() => requireCaptureParity(together, CAPTURE_PARITY_DESTINATIONS)).toThrow(
+			'Capture guide differs',
+		)
+	})
+
+	it.each(CAPTURE_GUIDE_MUTATIONS)(
+		'refuses a %s guide mutation against the literal destination population beside the unchanged guide',
+		(mutation) => {
+			expect(
+				requireCaptureParity(CAPTURE_PARITY_GUIDE, CAPTURE_PARITY_DESTINATIONS),
+			).toBeUndefined()
+			const row =
+				'| Extra | Screen | Fixture case | ' +
+				'`states::pages:mail::tmp/captures/states/pages::mail-screen` |'
+			const changed =
+				mutation === 'omission'
+					? CAPTURE_PARITY_GUIDE.split('\n')
+							.filter((line) => !line.startsWith('| Board |'))
+							.join('\n')
+					: mutation === 'owner'
+						? CAPTURE_PARITY_GUIDE.replace('states::pages:mail', 'states::examples:board')
+						: mutation === 'directory'
+							? CAPTURE_PARITY_GUIDE.replace('captures/states/pages', 'captures/states/examples')
+							: mutation === 'stray'
+								? CAPTURE_PARITY_GUIDE + '\n' + row.replace('mail-screen', 'mail-stray')
+								: mutation === 'duplicate'
+									? CAPTURE_PARITY_GUIDE + '\n' + row
+									: CAPTURE_PARITY_GUIDE + '\n' + VUE_CAPTURE_PARITY_GUIDE.split('\n').at(-1)
+			expect(() => requireCaptureParity(changed, CAPTURE_PARITY_DESTINATIONS)).toThrow(
+				mutation === 'duplicate' ? 'Duplicate capture guide cell' : 'Capture guide differs',
+			)
+		},
+	)
+
+	it('refuses an empty population, an undocumented destination, and malformed machine tuples', () => {
+		expect(() => requireCaptureParity(CAPTURE_PARITY_GUIDE, [])).toThrow(
+			'Prepare the current complete capture registry',
+		)
+		const extra = {
+			...requireValue(CAPTURE_PARITY_DESTINATIONS[0]),
+			state: 'mail-extra',
+			file: 'tmp/captures/states/pages/mail-extra--light-390.png',
+		}
+		expect(() =>
+			requireCaptureParity(CAPTURE_PARITY_GUIDE, [...CAPTURE_PARITY_DESTINATIONS, extra]),
+		).toThrow(/^Capture guide differs: missing \[.*mail-extra.*\]; stray \[\]$/u)
+		expect(() => readCaptureCells(CAPTURE_PARITY_GUIDE.replace('::mail-screen', ''))).toThrow(
+			'Malformed capture registry tuple',
+		)
+		expect(() =>
+			readCaptureCells(CAPTURE_PARITY_GUIDE.replace('| Registry |', '| Evidence |')),
+		).toThrow('Missing Capture portfolio table columns')
+		expect(() =>
+			readCaptureCells(CAPTURE_PARITY_GUIDE.replace('states::pages:mail', 'states::::pages:mail')),
+		).toThrow('Malformed capture registry tuple')
 	})
 })

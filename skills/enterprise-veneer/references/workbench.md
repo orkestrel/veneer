@@ -466,7 +466,9 @@ Take these answers from the Harborline pages:
   `tmp/journey/<variant>.txt` for complete coverage and
   `tmp/journey/<variant>-scoped.txt` for scoped coverage, with its selection, cases, owners,
   parts, and sections. Read only the page trees and resolved values produced by the cases
-  that ran; keep the complete artifact unchanged after a scoped run.
+  that ran; keep the complete artifact unchanged after a scoped run. Judge a stamped frame by
+  the per-invocation artifact its run record names, under `tmp/journey/runs/`, never by the
+  per-variant copy a later run replaces.
 - Check the Files `files-reading` state in its auxiliary `files-focused` portfolio under
   `tmp/captures/files-focused`, apart from the primary registry and the File drop reference's
   `file-drop-*` states. Read its output variant as `<theme>-320`: `light-390` writes

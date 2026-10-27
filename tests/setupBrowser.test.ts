@@ -544,15 +544,15 @@ describe('capture scope composition', () => {
 		expect(log.map(({ state }) => state)).toEqual(['mail-screen', 'mail-reader', 'buttons-rest'])
 	})
 	it('keeps a requested state disabled and refuses unknown requests and empty-registry placements', async () => {
-		const options: CapturePortfolioOptions = {
+		const unrequested: CapturePortfolioOptions = {
 			groups: CAPTURE_GROUPS,
 			states: ['mail-screen', 'buttons-rest'],
 			variants: [{ name: 'light-390', width: 390, height: 844 }],
 			variant: 'light-390',
 			directory: '../tmp/captures/s5-composition-disabled',
 			enabled: false,
-			state: 'mail-screen',
 		}
+		const options: CapturePortfolioOptions = { ...unrequested, state: 'mail-screen' }
 		const portfolio = capture.createScopedPortfolio(options)
 		expect(await portfolio.place('mail-screen')).toBeUndefined()
 		expect(await portfolio.place('buttons-rest')).toBeUndefined()
@@ -566,9 +566,9 @@ describe('capture scope composition', () => {
 			'Capture state "missing-screen" is not registered',
 		)
 		expect(() =>
-			capture.createScopedPortfolio({ ...options, states: ['missing-screen'], state: undefined }),
+			capture.createScopedPortfolio({ ...unrequested, states: ['missing-screen'] }),
 		).toThrow('Unknown capture state: missing-screen')
-		const empty = capture.createScopedPortfolio({ ...options, states: [], state: undefined })
+		const empty = capture.createScopedPortfolio({ ...unrequested, states: [] })
 		expect(empty.files).toEqual([])
 		await expect(empty.place('mail-screen')).rejects.toThrow('not registered')
 	})

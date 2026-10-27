@@ -1,4 +1,4 @@
-import type { RequestFile } from './types.ts'
+import type { RequestFile, RunnerStateRefusal } from './types.ts'
 import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
@@ -6,9 +6,37 @@ import { resolve } from 'node:path'
 import { attempt, isRecord } from '@orkestrel/contract'
 import { waitForEvent } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
+import { IntegrityFixture } from '../stale/Fixture.ts'
 
 export const ROOT = resolve(import.meta.dirname, '../../..')
 export const COMMANDS = Object.freeze(['journey', 'capture'] as const)
+
+/** Supplies the four independent real-wrapper project variants. */
+export const WRAPPER_VARIANTS = Object.freeze([
+	'light-390',
+	'dark-390',
+	'light-1280',
+	'dark-1280',
+] as const)
+
+export const STATE_REFUSALS: readonly RunnerStateRefusal[] = [
+	{ title: 'missing lookup', args: ['--state', 'mail-screen'], environment: {} },
+	{
+		title: 'stale lookup',
+		args: ['--state', 'mail-screen'],
+		environment: { JOURNEY_FIXTURE_LOOKUP: '1', JOURNEY_FIXTURE_DRIFT: '1' },
+	},
+	{
+		title: 'outside selector',
+		args: ['--state', 'board-screen'],
+		environment: { JOURNEY_FIXTURE_LOOKUP: '1' },
+	},
+	{
+		title: 'case disagreement',
+		args: ['--state', 'mail-screen', '--case', 'showcase journeys fixture board'],
+		environment: { JOURNEY_FIXTURE_LOOKUP: '1' },
+	},
+]
 export const REFUSALS = Object.freeze([
 	{ title: 'bare invocation', args: [], message: 'Selectors:' },
 	{ title: 'unknown scope', args: ['missing'], message: 'Unknown scope: missing' },
@@ -24,11 +52,6 @@ export const REFUSALS = Object.freeze([
 		title: 'unknown variant',
 		args: ['pages:mail', '--variant', 'missing'],
 		message: 'Unknown variant: missing',
-	},
-	{
-		title: 'state before S5',
-		args: ['pages:mail', '--state', 'mail-screen'],
-		message: 'State resolution requires the S5 run record and manifest',
 	},
 	{
 		title: 'unsupported mode',
@@ -184,7 +207,7 @@ export async function executeChild(
 	child.stdout.setEncoding('utf8').on('data', (chunk: string) => stdout.push(chunk))
 	child.stderr.setEncoding('utf8').on('data', (chunk: string) => stderr.push(chunk))
 	child.once('error', (error) => stderr.push(error.message))
-	const [code] = await waitForEvent<readonly [number | null, NodeJS.Signals | null]>(
+	const [code, signal] = await waitForEvent<readonly [number | null, NodeJS.Signals | null]>(
 		(receive) => {
 			child.once('close', receive)
 			return () => child.off('close', receive)
@@ -192,7 +215,7 @@ export async function executeChild(
 		'Node fixture closes',
 		{ budget: 20000 },
 	)
-	return { code, pid: child.pid, stdout: stdout.join(''), stderr: stderr.join('') }
+	return { code, signal, pid: child.pid, stdout: stdout.join(''), stderr: stderr.join('') }
 }
 
 /** Executes an entry against an isolated wrapper and external CLI recorder.
@@ -203,7 +226,7 @@ export async function executeChild(
  * @returns The exit, terminal output, receipt, request cleanup, and stage log.
  */
 export async function executeRunner(
-	command: 'journey' | 'capture',
+	command: 'journey' | 'capture' | 'stale',
 	args: readonly string[],
 	environment: Readonly<Record<string, string>> = {},
 	config?: string,
@@ -214,6 +237,19 @@ export async function executeRunner(
 		prefix: 'runner-',
 	})
 	try {
+		const integrity = new IntegrityFixture(scratch.path)
+		integrity.seed()
+		if (environment.JOURNEY_FIXTURE_LOOKUP === '1')
+			await integrity.capture({
+				command: 'journey',
+				selector: 'pages:mail',
+				variants: ['light-390'],
+			})
+		if (environment.JOURNEY_FIXTURE_STAMP === '1')
+			await integrity.capture({ selector: 'pages:mail', variants: ['light-390'] })
+		if (environment.JOURNEY_FIXTURE_DRIFT === '1')
+			integrity.write('behavior/journeys.ts', '// changed after lookup\n')
+		const before = scratch.read('tmp/captures/states/manifest.json')
 		const dead = await executeChild(['-e', ''], ROOT, {})
 		if (dead.code !== 0 || dead.pid === undefined) throw new Error('Dead PID fixture did not exit')
 		const liveness = attempt(() => process.kill(dead.pid ?? 0, 0))
@@ -250,10 +286,16 @@ export async function executeRunner(
 					: resolve(ROOT, `tmp/units/${command}.ts`),
 				...args,
 				'--config',
-				config ?? resolve(scratch.path, 'fixture with spaces.config.ts'),
+				resolve(scratch.path, 'fixture with spaces.config.ts'),
 			],
 			scratch.path,
-			{ ...environment, JOURNEY_FIXTURE_DESCENDANT: resolve(import.meta.dirname, 'Sleeper.ts') },
+			{
+				...environment,
+				...(config === undefined ? {} : { JOURNEY_FIXTURE_CONFIG: config }),
+				JOURNEY_FIXTURE_COMMAND: command,
+				JOURNEY_FIXTURE_WRITER: resolve(import.meta.dirname, '../stale/Writer.ts'),
+				JOURNEY_FIXTURE_DESCENDANT: resolve(import.meta.dirname, 'Sleeper.ts'),
+			},
 		)
 		const receipt = scratch.read('receipt.json')
 		const recorded: unknown = receipt === undefined ? undefined : JSON.parse(receipt)
@@ -265,6 +307,8 @@ export async function executeRunner(
 				: undefined
 		return {
 			...result,
+			before,
+			manifest: scratch.read('tmp/captures/states/manifest.json'),
 			receipt: recorded,
 			descendants,
 			request:

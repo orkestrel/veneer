@@ -1,25 +1,29 @@
 import type { ChildProcess } from 'node:child_process'
 import type { TestProjectConfiguration } from 'vitest/config'
+import type { CaptureRequest } from '../../tests/types.js'
+import type { CaptureExecutionResult, RunnerOptions, RunnerProject } from './types.js'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import {
-	appendFileSync,
-	mkdirSync,
-	readFileSync,
-	readdirSync,
-	renameSync,
-	rmSync,
-	writeFileSync,
-} from 'node:fs'
+import { appendFileSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import { loadConfigFromFile } from 'vite'
+import { arrayOf, isRecord, isString } from '@orkestrel/contract'
+import {
+	normalizeSlashes,
+	readOption,
+	readOptions,
+} from '../../node_modules/@orkestrel/scaffold/dist/agents/skills/orkestrel-dispatch/scripts/helpers.js'
+import { CaptureIntegrity } from './Integrity.ts'
+import { matchesCaptureMembers } from './helpers.ts'
+import { isCapturePath, isCapturePattern, isCaptureSegment } from './validators.ts'
 
 /** Drives owner-selected journeys through narrow and remaining variant stages.
  * @remarks The wrapper and installed Vitest supply the registry and execution protocol.
  * Interrupts terminate Windows process trees or POSIX process groups.
  */
 export class Runner {
-	readonly #command: 'journey' | 'capture'
+	readonly #command: 'journey' | 'capture' | 'stale'
+	readonly #controller = new AbortController()
 	readonly #children = new Set<ChildProcess>()
 	readonly #request = resolve('tmp/units', `journey-selection-${process.pid}.json`)
 	readonly #id = randomUUID()
@@ -30,7 +34,7 @@ export class Runner {
 	/** Binds the command's capture policy.
 	 * @param command - The journey or capture entry.
 	 */
-	constructor(command: 'journey' | 'capture') {
+	constructor(command: 'journey' | 'capture' | 'stale') {
 		this.#command = command
 	}
 
@@ -44,6 +48,7 @@ export class Runner {
 		try {
 			const options = this.#parse(process.argv.slice(2))
 			const projects = await this.#load(options.config)
+			if (this.#command === 'stale') return await this.#check(options, projects)
 			const tags = [...new Set(projects.flatMap((project) => project.tags))]
 			const selectors = tags.filter((tag) => tag.startsWith('owner:')).map((tag) => tag.slice(6))
 			if (options.selector === undefined) {
@@ -65,6 +70,22 @@ export class Runner {
 					throw new Error(`The wrapper declares no journey project for ${variant}`)
 				}
 			}
+			const integrity = this.#integrity(projects)
+			const selectedCase =
+				options.state === undefined
+					? options.case
+					: await integrity
+							.lookup({
+								selector: options.selector,
+								variants,
+								state: options.state,
+								...(options.case === undefined ? {} : { case: options.case }),
+							})
+							.then(
+								(result) => result.case,
+								(error: unknown) =>
+									this.#refuse(error instanceof Error ? error.message : String(error)),
+							)
 			const scopes = selectors.filter((selector) => !selector.includes(':'))
 			const owner =
 				options.selector === 'all'
@@ -113,40 +134,74 @@ export class Runner {
 					...stage.variants.flatMap((variant) => ['--project', `journey:${variant}`]),
 					'--tags-filter',
 					filter,
-					...(options.case === undefined
+					...(selectedCase === undefined
 						? []
 						: [
 								'-t',
-								`^(?:${[options.case, 'showcase journeys places every registered state and writes the variant artifact'].map((name) => name.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')).join('|')})$`,
+								`^(?:${[selectedCase, 'showcase journeys places every registered state and writes the variant artifact'].map((name) => name.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')).join('|')})$`,
 							]),
 				]
+				const request: CaptureRequest = {
+					version: 1,
+					id: this.#id,
+					stage: stage.name,
+					config: normalizeSlashes(relative(process.cwd(), options.config)),
+					pid: process.pid,
+					command: this.#command,
+					selector: options.selector,
+					...(selectedCase === undefined ? {} : { case: selectedCase }),
+					...(options.state === undefined ? {} : { state: options.state }),
+					variants: stage.variants,
+					args,
+				}
 				rmSync(report, { force: true })
 				try {
-					writeFileSync(
-						`${this.#request}.tmp`,
-						`${JSON.stringify({
-							version: 1,
-							id: this.#id,
-							stage: stage.name,
-							config: relative(process.cwd(), options.config).replaceAll('\\', '/'),
-							pid: process.pid,
-							command: this.#command,
-							selector: options.selector,
-							case: options.case,
-							variants: stage.variants,
-							args,
-						})}\n`,
-					)
+					writeFileSync(`${this.#request}.tmp`, `${JSON.stringify(request)}\n`)
 					renameSync(`${this.#request}.tmp`, this.#request)
 					process.stdout.write(
 						`${this.#command} ${stage.name}: ${stage.variants.join(', ')}; ${options.selector}${options.case === undefined ? '' : ' (case-scoped)'}; report=${report}; records=tmp/captures/states/runs/${this.#id}/${stage.name}/<variant>.json\n`,
 					)
-					const exit = await this.#spawn(
-						args,
-						resolve(directory, `${this.#command}-${stage.name}.log`),
+					const execution = { started: false }
+					const result = await integrity
+						.stamp({
+							request,
+							report: normalizeSlashes(relative(process.cwd(), report)),
+							signal: this.#controller.signal,
+							projects: stage.variants.map((variant) => {
+								const project = projects.find((entry) => entry.name === `journey:${variant}`)
+								if (project === undefined) throw new Error('Selected project disappeared')
+								const root: string = normalizeSlashes(relative(process.cwd(), project.directory))
+								return {
+									name: project.name,
+									variant,
+									inputs: project.inputs,
+									record: `${root}/runs/${request.id}/${request.stage}/${variant}.json`,
+								}
+							}),
+							execute: () => {
+								execution.started = true
+								return this.#spawn(args, resolve(directory, `${this.#command}-${stage.name}.log`))
+							},
+						})
+						.catch((error: unknown) => {
+							if (!execution.started)
+								this.#refuse(error instanceof Error ? error.message : String(error))
+							throw error
+						})
+					process.stdout.write(
+						`INTEGRITY ${JSON.stringify({
+							command: this.#command,
+							stage: stage.name,
+							variants: stage.variants,
+							stamps: result.entries.length,
+							lookups: result.lookups.length,
+							duration: result.duration,
+						})}\n`,
 					)
-					if (exit !== 0 || this.#interrupted) return 1
-					const counts = this.#count(report, stage.variants, options.selector, options.case)
+					const counts = result.projects.map((project) => ({
+						variant: project.variant,
+						count: project.passed.length,
+					}))
 					outcomes.push(...counts)
 					if (stage.name === 'narrow' && counts.every((count) => count.count === 0)) {
 						process.stdout.write(
@@ -176,7 +231,7 @@ export class Runner {
 		}
 	}
 
-	#parse(args: readonly string[]) {
+	#parse(args: readonly string[]): RunnerOptions {
 		const values: Array<{ readonly flag: string; readonly value: string }> = []
 		const positional: string[] = []
 		const cursor = args.values()
@@ -185,9 +240,11 @@ export class Runner {
 				positional.push(argument)
 				continue
 			}
-			if (argument === '--state')
-				this.#refuse('State resolution requires the S5 run record and manifest')
-			if (!['--config', '--variant', '--case'].includes(argument))
+			if (argument === '--state' && this.#command === 'journey')
+				this.#refuse('State selection is available only to capture and stale')
+			if (argument === '--portfolio' && this.#command !== 'stale')
+				this.#refuse('Portfolio selection is available only to stale')
+			if (!['--config', '--variant', '--case', '--state', '--portfolio'].includes(argument))
 				this.#refuse(`Unknown option: ${argument}`)
 			const value = cursor.next().value
 			if (value === undefined || value === '' || value.startsWith('--'))
@@ -197,18 +254,28 @@ export class Runner {
 			values.push({ flag: argument, value })
 		}
 		if (positional.length > 1) this.#refuse('Expected exactly one selector')
+		const variants: readonly string[] = readOptions(args, '--variant')
+		if (new Set(variants).size !== variants.length) this.#refuse('Repeated variant')
+		if (variants.some((variant) => !isCaptureSegment(variant)))
+			this.#refuse('Invalid variant identity')
+		const state: string | undefined = readOption(args, '--state')
+		if (state !== undefined && !isCaptureSegment(state)) this.#refuse('Invalid state identity')
+		const name: string | undefined = readOption(args, '--case')
+		const portfolio: string | undefined = readOption(args, '--portfolio')
+		if (name !== undefined && name.trim() === '') this.#refuse('Empty case name')
 		return {
-			selector: positional[0],
-			config: resolve(
-				values.find((entry) => entry.flag === '--config')?.value ??
-					'configs/app/vite.journey.config.ts',
-			),
-			variants: values.filter((entry) => entry.flag === '--variant').map((entry) => entry.value),
-			case: values.find((entry) => entry.flag === '--case')?.value,
+			...(positional[0] === undefined ? {} : { selector: positional[0] }),
+			config: resolve(readOption(args, '--config') ?? 'configs/app/vite.journey.config.ts'),
+			variants,
+			...(name === undefined ? {} : { case: name }),
+			...(state === undefined ? {} : { state }),
+			...(portfolio === undefined ? {} : { portfolio }),
 		}
 	}
 
-	async #load(config: string) {
+	async #load(config: string): Promise<readonly RunnerProject[]> {
+		if (!isCapturePath(normalizeSlashes(relative(process.cwd(), config))))
+			this.#refuse('Config must be a contained repository path')
 		const inherited = Object.entries(process.env).filter(
 			([name]) => name.toLowerCase() === 'capture',
 		)
@@ -234,7 +301,7 @@ export class Runner {
 		}
 	}
 
-	async #project(input: TestProjectConfiguration) {
+	async #project(input: TestProjectConfiguration): Promise<RunnerProject> {
 		const project =
 			typeof input === 'function' ? await input({ command: 'serve', mode: 'test' }) : await input
 		if (typeof project === 'string')
@@ -261,9 +328,19 @@ export class Runner {
 			provided !== undefined && 'variants' in provided ? provided.variants : undefined
 		if (!Array.isArray(variants)) throw new Error('A journey project provides no variants')
 		const entries: readonly unknown[] = variants
+		if (
+			!isRecord(provided) ||
+			!isString(provided.directory) ||
+			!isString(provided.record) ||
+			!arrayOf(isCapturePattern)(provided.inputs)
+		)
+			throw new Error('The wrapper provides no bounded integrity host declaration')
 		return {
 			name: label,
 			tags,
+			directory: provided.directory,
+			record: provided.record,
+			inputs: provided.inputs,
 			variants: entries.map((variant) => {
 				if (
 					typeof variant !== 'object' ||
@@ -301,7 +378,7 @@ export class Runner {
 		throw this.#refusal
 	}
 
-	#spawn(args: readonly string[], log: string): Promise<number> {
+	#spawn(args: readonly string[], log: string): Promise<CaptureExecutionResult> {
 		writeFileSync(log, '')
 		const environment = Object.fromEntries(
 			Object.entries(process.env).filter(([name]) => name.toLowerCase() !== 'capture'),
@@ -325,70 +402,75 @@ export class Runner {
 			child.once('error', (error) => {
 				process.stderr.write(`${error.message}\n`)
 			})
-			child.once('close', (code) => {
+			child.once('close', (code, signal) => {
 				this.#children.delete(child)
-				done(code ?? 1)
+				done({ code, signal })
 			})
 		})
 	}
 
-	#count(path: string, variants: readonly string[], selector: string, name: string | undefined) {
-		const report: unknown = JSON.parse(readFileSync(path, 'utf8'))
+	#integrity(projects: readonly RunnerProject[], vue = false): CaptureIntegrity {
+		const [first] = projects
+		if (first === undefined) throw new Error('No host project declares integrity inputs')
 		if (
-			typeof report !== 'object' ||
-			report === null ||
-			!('testResults' in report) ||
-			!Array.isArray(report.testResults)
-		)
-			throw new Error('Invalid Vitest JSON report')
-		const files: readonly unknown[] = report.testResults
-		const cases = files.flatMap((file) => {
-			if (
-				typeof file !== 'object' ||
-				file === null ||
-				!('assertionResults' in file) ||
-				!Array.isArray(file.assertionResults)
+			projects.some(
+				(project) =>
+					project.directory !== first.directory ||
+					!matchesCaptureMembers(project.inputs, first.inputs),
 			)
-				throw new Error('Invalid Vitest assertion report')
-			const assertions: readonly unknown[] = file.assertionResults
-			return assertions.flatMap((assertion) => {
-				if (typeof assertion !== 'object' || assertion === null || !('meta' in assertion)) return []
-				const meta = assertion.meta
-				if (typeof meta !== 'object' || meta === null || !('owner' in meta)) return []
-				if (
-					typeof meta.owner !== 'string' ||
-					!('variant' in meta) ||
-					typeof meta.variant !== 'string' ||
-					!variants.includes(meta.variant)
+		)
+			throw new Error('Host project integrity declarations disagree')
+		const directory: string = vue
+			? 'tmp/captures/vue'
+			: normalizeSlashes(relative(process.cwd(), first.directory))
+		return new CaptureIntegrity({
+			root: process.cwd(),
+			directory,
+			inputs: first.inputs,
+			registry: `${directory}/registry.json`,
+			manifest: `${directory}/manifest.json`,
+			lookups: `${directory}/lookups.json`,
+			portfolios: vue
+				? [{ portfolio: 'vue', directory, scoped: false }]
+				: [
+						{ portfolio: 'states', directory, scoped: true },
+						{ portfolio: 'files-focused', directory: 'tmp/captures/files-focused', scoped: false },
+					],
+		})
+	}
+
+	async #check(options: RunnerOptions, projects: readonly RunnerProject[]): Promise<number> {
+		try {
+			if (options.selector === undefined)
+				this.#refuse(
+					'Usage: node tmp/units/stale.ts <selector> [--variant <output>] [--state <state>] [--case <full name>] [--portfolio <name>]',
 				)
-					throw new Error('Owner-bearing result has an invalid owner or variant')
-				if (selector !== 'all' && meta.owner !== selector && !meta.owner.startsWith(`${selector}:`))
-					return []
-				if (name !== undefined && (!('fullName' in assertion) || assertion.fullName !== name))
-					return []
-				if ('eligible' in meta && meta.eligible === false) return []
-				if (
-					this.#command === 'capture' &&
-					(!('states' in meta) || !Array.isArray(meta.states) || meta.states.length === 0)
-				)
-					return []
-				return [
-					{ variant: meta.variant, passed: 'status' in assertion && assertion.status === 'passed' },
-				]
+			// `all` names the browser scopes; Vue has no stamping route and reads only when selected.
+			const vue =
+				options.portfolio === 'vue' ||
+				options.selector === 'vue' ||
+				options.selector.startsWith('vue:')
+			// An omitted variant list reads every output variant of the selected registry destinations,
+			// and refuses a declared producing variant the registry never attested.
+			const result = await this.#integrity(projects, vue).check({
+				selector: options.selector,
+				declared: [...new Set(projects.flatMap((project) => project.variants))],
+				...(options.variants.length === 0 ? {} : { variants: options.variants }),
+				...(options.case === undefined ? {} : { case: options.case }),
+				...(options.state === undefined ? {} : { state: options.state }),
+				...(options.portfolio === undefined ? {} : { portfolio: options.portfolio }),
 			})
-		})
-		return variants.map((variant) => {
-			const applicable = cases.filter((entry) => entry.variant === variant)
-			const count = applicable.filter((entry) => entry.passed).length
-			if (applicable.length > 0 && count === 0)
-				throw new Error(`journey:${variant}: applicable selected work ran no passed case`)
-			return { variant, count }
-		})
+			process.stdout.write(`INTEGRITY ${JSON.stringify({ command: 'stale', ...result })}\n`)
+			return result.entries.every((entry) => entry.status === 'current') ? 0 : 1
+		} catch (error) {
+			this.#refuse(error instanceof Error ? error.message : String(error))
+		}
 	}
 
 	#abort(): void {
 		if (this.#interrupted) return
 		this.#interrupted = true
+		this.#controller.abort(new Error('Runner interrupted'))
 		this.#removeRequest()
 		this.#termination = Promise.all(
 			[...this.#children].map((child) => this.#terminate(child)),

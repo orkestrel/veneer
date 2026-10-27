@@ -10,7 +10,9 @@ const WATCHER = watch(process.cwd(), (_event, name) => {
 })
 
 try {
-	process.exitCode = await new Runner('journey').execute()
+	process.exitCode = await new Runner(
+		process.env.JOURNEY_FIXTURE_COMMAND === 'capture' ? 'capture' : 'journey',
+	).execute()
 } finally {
 	WATCHER.close()
 }

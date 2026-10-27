@@ -375,11 +375,16 @@ The group-list assertion already lists the groups in the order `GROUPS` holds; S
 - The scoped portfolio calls the installed `PortfolioInterface.place` method only for the requested state, on a portfolio that its `enabled` option from `PortfolioOptions` turns on. Its `placements`, `paths`, written-name check, and run-record entries equal that singleton projection, and no other frame is stamped. Without `--state`, these sets equal the full selected union.
 - Carry the validated state in the S3 selection request (§ Selection), never through a second capture environment variable. A plain whole-suite invocation has no request. A stale request provides nothing and a mismatched one makes the wrapper throw (§ Selection, Selection request); the runner also refuses to stamp when the run record's state differs from the requested one. Serialize runner use on this host. Change no root environment loading and add no `it.runIf` selection (scaffold `.claude/rules/workspace.md` § Configuration authority).
 
-**Run record.** The closing proof writes `tmp/captures/states/runs/<variant>.json` through the installed `commands.writeFile`. One file per variant means no concurrent writers. Record the command, the owner selector, and the optional state beside the entries, and distinguish whole-suite completeness from complete reference coverage. `case` and `duration` come from the task tree, and only reference entries carry `section`. The record has this shape:
-
-```json
-{ "variant": "light-390", "time": "...", "complete": false, "entries": [{ "file": "...", "state": "...", "scope": "...", "part": "...", "section": "...", "case": "...", "duration": 0, "own": ["..."], "shared": ["..."] }] }
-```
+**Run record.** The closing proof writes one record per variant through the installed `commands.writeFile`: `tmp/captures/states/runs/<id>/<stage>/<variant>.json` for a runner stage, keyed by the selection request's id and stage, and `runs/direct-<uuid>/<variant>.json` for a direct run.
+- The record holds:
+  - the request (command, owner selector, optional case and state);
+  - `complete`, for whole-suite completeness, and `reference`, for complete reference coverage, each recomputed by the engine from the reporter;
+  - the observed and passed cases;
+  - `artifact`, the file and sha256 of this invocation's journey artifact;
+  - the entries.
+- Each entry is a registry destination with `case`, `duration`, and `sources` (`own`, `shared`, and `tests` patterns). Only reference entries carry `section`.
+- The journey artifact for an invocation is `tmp/journey/runs/<id>/<stage>/<variant>.txt`, with a byte-identical copy at `tmp/journey/<variant>.txt` or `<variant>-scoped.txt`. The engine refuses a stamp whose artifact digest differs from its record. The preflight reads the artifact each judged stamp's record names.
+- The type of record is `CaptureRun` in `tests/types.ts`.
 
 **Manifest.** The capture runner is the single writer, after a successful Vitest process exits. Never stamp a failed or bailed stage, and never let a journey run stamp frames. Validate the run record against the invocation's selector and variant before merging it. Each entry lands in `tmp/captures/states/manifest.json`, keyed `<scope>/<state>--<variant>.png`, so the key carries the canonical owner, state, and variant tuple:
 

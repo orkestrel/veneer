@@ -1,11 +1,25 @@
 {
 	"extends": "../../tsconfig.json",
+	"compilerOptions": { "allowJs": true },
+	"files": [
+		"../../node_modules/@orkestrel/scaffold/dist/agents/skills/orkestrel-dispatch/scripts/helpers.js"
+	],
 	"include": [
+		"types.ts",
 		"journey.ts",
 		"capture.ts",
+		"stale.ts",
+		"Integrity.ts",
+		"helpers.ts",
+		"validators.ts",
 		"runner.ts",
+		"preflight.ts",
+		"contact-sheets.ts",
+		"../../tests/setup.ts",
 		"../probes/journey.test.ts",
-		"../probes/journey/**/*.ts"
+		"../probes/journey/**/*.ts",
+		"../probes/stale.test.ts",
+		"../probes/stale/**/*.ts"
 	],
 	"exclude": []
 }
