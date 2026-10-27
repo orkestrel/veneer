@@ -231,8 +231,9 @@ Keep the interim runner and integrity engine at their paths until S7's installed
 - Recover the source from commit `fc12748`, which tracks every file in this table. The sha256 list in commit `fce40fa` authenticates only the S3 runner baseline.
 - Change this implementation in place until S7, and track every added runner or probe dependency in the commit that adds it. Keep no second maintained runner in scaffold before promotion.
 - `tmp/units/tsconfig.runner.json` type-checks the whole set.
+- Treat the `registry.json` file of the states capture directory and of the Vue capture directory as machine-local until S7: no tracked tool refreshes either, and S7's runner supplies the refresh. On a machine without them, a capture runs, and `stale` and the preflight refuse until S7.
 - Keep the probe's scoped command in each runner-changing unit. Tracking its files changes no default test gate; S7 promotes its assertions into scaffold's mirrored script proofs.
-- Protect the tracked interim files and their cited outputs under W14. The dispatch sweep does not check Git tracking before deletion; run only its report mode over this set.
+- Protect the tracked interim files and their cited outputs under W14: run only the dispatch sweep's report mode over this set until S7 retires it.
 - Retire the interim source only after S7 releases, Veneer adopts the installed twins, their consumer proofs pass, and every live citation names its replacement or the accepted source commit.
 
 ## Suite structure
@@ -396,7 +397,7 @@ Applicability, judged over the requested selector and project set:
 Rules for both commands:
 
 - The `--variant <name>` flag restricts the default set. When the `light-390` variant is selected, it runs alone first and the remaining selected variants share the next process; when it is not selected, the selected variants run in one process. Never add a variant the caller did not select.
-- Stop at the first non-zero exit. Run one Vitest process at a time on this host (W5). Refuse a bare or empty selection before treating a proof-only run as success.
+- Stop at the first non-zero exit. Run one Vitest process at a time on the host (W5). Refuse a bare or empty selection before treating a proof-only run as success.
 - Before each stage, the runner writes the selection request (§ Selection) and removes it in a `finally` block.
 - Each stage writes `tmp/units/<command>-<stage>.log` and its JSON report `tmp/units/<command>-<stage>.json`. After the last stage, the runner sums the owner-bearing passed cases across every stage's report, attributed by `meta.owner` and `meta.variant`, and prints each project's work count. Only a successful capture stage stamps the manifest. One runner invocation runs its stages as separate Vitest processes in sequence; it is no single-process portfolio.
 - A failure or a rerun confers no currency on earlier frames. After S7, the manifest, its digests, and preflight decide what a round can judge; before S7, scoped frames stay iteration evidence (V4).
@@ -420,7 +421,7 @@ From S7, the permanent entry points are the scaffold skill scripts `.agents/skil
 
 ## Concurrency
 
-- In the rest stage, the requested `journey:<variant>` projects run in one Vitest process. The narrow stage has already exited, so no two Vitest processes overlap on this host.
+- In the rest stage, the requested `journey:<variant>` projects run in one Vitest process. The narrow stage has already exited, so no two Vitest processes overlap on the host.
 - Projects in one execution group run concurrently, and the wrapper sets `groupOrder` to `Math.floor(index / 4) + 1`. Keep the bound at four Chromium instances; a fifth variant would wait in the second group. Each project has one worker (`fileParallelism: false` in `vite.config.ts`).
 - Frames, `tmp/journey/*` files, and run records are named by variant. The runner alone writes the manifest, after the process exits. No port is fixed.
 - The `--bail=1` flag cancels the sibling projects of one execution group at the first red; a later execution group continues after a failure, so the rest stage stays in one group.
@@ -450,7 +451,7 @@ Closed 2026-10-24 at `fce40fa`. Read its unit plan with `git show fce40fa:.orkes
 
 ### S4: split cases
 
-Closed 2026-10-25 at `ddf9a77`. Read its unit plan and assertion-to-successor map with `git show ddf9a77:.orkestrel/veneer/designs/captures.md`; `tmp/units/s4-split-map-report.md` holds the source citations.
+Closed 2026-10-25 at `ddf9a77`. Read its unit plan and assertion-to-successor map with `git show ddf9a77:.orkestrel/veneer/designs/captures.md`.
 
 ### S5: integrity
 
@@ -458,22 +459,22 @@ Closed 2026-10-27 at `0f159cf`, which holds the runtime acceptance; checkpoint `
 
 ### S7: scaffold
 
-**Promotion contract.** The Orchestrator adopts the ownership boundary from `tmp/units/s7-contract-report.md`, with the following implementation order and evidence limits.
+**Promotion contract.** These bullets fix the ownership boundary, the implementation order, and the evidence limits.
 
 - S5 extended the one interim implementation for integrity. S7 replaces its config-loading path and promotes the completed engine; keep no maintained scaffold copy before promotion. The generated override and script work stay with S7. Probe discovery and external-interruption feasibility before scheduling that work's release.
 - Portable scripts and the shared dispatch helper import only Node modules and the shared helper. They resolve the consumer's installed Vitest JavaScript entry through Node and spawn it directly. They neither import Vite/Vitest nor import the wrapper dynamically.
 - Configuration discovery uses an atomic request with phase discover and a direct Vitest child running `list --filesOnly --config <wrapper> --configLoader runner`, with IPC. The wrapper validates its actual parent and the request, sends a host description, and returns an empty Node configuration before browser setup, output initialization or test collection. Accept the description only after the exchange and child exit succeed. Prove this real loader path; a recorder fixture cannot establish its absence of browser and filesystem effects.
-- Reconcile the existing “before a spawn” wording explicitly: S3 still refuses registry-dependent usage before an execution child. The portable version may start only the bounded discovery child to read config. Syntax errors refuse before any child; unknown selectors, variants and missing configuration refuse before any test executes. Discovery must collect no tests, start no browser and change no capture directory. This changes the config-reading instrument, not the selected workload or its refusal.
+- Keep S3's refusal order: registry-dependent usage refuses before an execution child, and the portable runner starts only the bounded discovery child to read the configuration. Syntax errors refuse before any child; unknown selectors, unknown variants, and missing configuration refuse before any test executes. Discovery collects no test, starts no browser, and changes no capture directory. This changes the config-reading instrument, not the selected workload or its refusal.
 - Host data carries version, ordered variants with exact project names and dimensions, first-stage variant, full closing-case name, selectors with owner and capture tags, defined tags, portfolio namespaces and primary portfolio. Derive this data from the wrapper's OWNERS and variant declarations. Validate uniqueness, tag syntax, references and containment. The runner contains no showcase title, reference-specific depth, light-390 name or product source path. An explicit all selection is the union of declared roots; requested variants never widen.
 - Retain parent PID and exact argument checks. Add invocation identity, phase, stage and normalized config identity, with a bounded IPC challenge tied to the recorded child. Execution binds the discovered description's digest. Refuse malformed, disconnected, replayed or mismatched exchanges. Prune only requests whose PID is proven absent, and remove only the caller's identity. Use invocation-specific logs/reports and a workspace lease that refuses a competing live runner; W5 continues to serialize host tests.
 - The wrapper owns variants, tags, selection and portfolio paths. The suite owns canonical state/case/owner declarations, source attribution, full behavioral placement assertions, observed output and completeness. The portable engine owns schema/path validation, Node hashing, provenance, complete-stage validation, atomic manifest merging, state lookup and freshness. Retain shared patterns beside expanded paths so additions and removals change their digest. Preserve every S5 classification and Vue's separate registry.
-- Every execution record echoes invocation/stage/request identity. Validate every project in a stage before stamping any entry; failures, interruptions, missing/malformed records and state mismatches stamp nothing from that stage. Journey may write evidence records but stamps no frame. State selection projects emitted frames only. Test-source changes warn about pixels but invalidate affected case lookup; partial coverage claims no complete acceptance.
+- Every execution record echoes the invocation, stage, and request identity. Validate every project in a stage before stamping any entry; a failure, an interruption, a missing or malformed record, or a state mismatch stamps nothing from that stage. A journey run can write evidence records and stamps no frame. A state selection projects the emitted frames only. A test-source change warns about pixels and invalidates the affected case lookup; partial coverage claims no complete acceptance.
 - S4's required complete capture-free JSON reports supply the registry bootstrap evidence: their assertion metadata already carries owner, state and variant declarations. After successful full-process exit, the verifier preserves each report with input-file SHA-256 readings and an explicit completeness/variant receipt. S5 validates those receipts against current registry inputs before treating them as a last-complete registry. An invalidated receipt needs a separately named capture-free refresh; never widen a scoped capture to obtain it. S16 retains the full-capture manifest-size reading.
 - Generate `appJourney(variant, variants, mode?, override?)` from CONFIG_TEMPLATES and apply mergeOverride after constructing the ordinary journey project, preserving its include/exclude replacement, viewport, commands and plugin rules. Config-side protocol handling belongs in scaffold's canonical configs/helpers.ts and tests/config.test.ts; the portable runner never imports it. Existing wrappers remain birth-owned and adopt the contract explicitly.
 - Generate journey/capture commands only for a browser application with the journey axis. Include them in blueprintToWritableScripts as well as blueprintToScripts, preserve customized commands through replaceManifestScripts, and keep test:journey as the complete gate. Prove actual repair and installed twins; source completion alone cannot close S7.
 - Windows evidence delivers Ctrl+C from outside the runner through a console-capable terminal; process.emit or process.kill is insufficient. POSIX evidence delivers an external process-group SIGINT. Use readiness signals, descendants that survive the incoming signal, and mutations for no termination, immediate-child-only termination, missing Windows /T and single-PID POSIX targeting. Prove all recorded descendants gone, no later stage, request/lease cleanup and no failed-stage stamps. Confirm the Windows PTY mechanism and an available POSIX host before release; both remain unproved.
 
-S7's units are: prove the discovery/interrupt instruments; implement config helpers and generated override with their proofs; move the single completed runner into the shared dispatch helper and the journey/capture/stale entries with mirrored proofs; add generation/repair and installed-distribution proofs; amend skills/guides and build twins; independently review and gate; release/re-pin; prove installed consumption and repair; retarget citations and retire the interim closure. Integrate shared files serially under W8.
+S7's units, in order: prove the discovery and interrupt instruments; implement the config helpers and the generated override with their proofs; move the one completed runner into the shared dispatch helper and the `journey`, `capture`, and `stale` entries with mirrored proofs; add the generation, repair, and installed-distribution proofs; amend the skills and guides and build the twins; review independently and gate; release and re-pin; prove installed consumption and repair; retarget citations and retire the interim source. Integrate shared files serially under W8.
 
 Include a non-Veneer consumer with arbitrary variant names/order and regex punctuation in case names. Control missing/replayed discovery, repeated PID identity, config drift between discovery and execution, stale records, failed sibling projects, source additions/removals and competing runners. The real discovery and external-host readings remain required evidence, not assumptions that S4 acceptance closes.
 
@@ -495,18 +496,18 @@ S7 works in scaffold under W8 and never commits on another session's branch. It 
 - The root `appJourney` takes an `override`, and the journey wrapper adopts it (gap 39c).
 - Scaffold releases and Veneer re-pins (W10); Veneer's `journey` and `capture` package scripts run the installed built twins, and the local runners retire.
 
-**Owned in scaffold.**
+**Owned in scaffold.** Every path in this list is inside the scaffold repository.
 
-- `../scaffold/.agents/skills/orkestrel-journey/scripts/journey.ts`, `capture.ts`, and `stale.ts`, with the proofs `../scaffold/tests/agents/skills/orkestrel-journey/scripts/journey.test.ts`, `capture.test.ts`, and `stale.test.ts`; S7 creates these files, and none exists until then.
-- The runner's shared declarations in `../scaffold/.agents/skills/orkestrel-dispatch/scripts/helpers.ts`, with its proof `../scaffold/tests/agents/skills/orkestrel-dispatch/scripts/helpers.test.ts`.
-- The `CONFIG_TEMPLATES` declaration in `../scaffold/src/core/templates.ts`, with `../scaffold/tests/src/core/templates.test.ts`: generate the root `appJourney` override and prove the generated configuration. Repair the materialized configuration through scaffold's ownership procedure.
-- The `blueprintToScripts`, `blueprintToWritableScripts`, and `replaceManifestScripts` declarations in `../scaffold/src/core/compilers.ts`, with `../scaffold/tests/src/core/compilers.test.ts`: generate and preserve the installed `journey` and `capture` commands through repair, under the application selection that the promotion contract defines.
-- The canonical `../scaffold/configs/helpers.ts` config-side protocol and `../scaffold/tests/config.test.ts`; shared fixture support in `../scaffold/tests/setupServer.ts` and its proof; installed-consumer proof in `../scaffold/tests/distribution.test.ts`.
-- The factory signature in `../scaffold/.claude/rules/workspace.md`, the matching scaffold guide, and its guide proof. Change build configuration only if the built-twin proof finds a gap.
+- `.agents/skills/orkestrel-journey/scripts/journey.ts`, `capture.ts`, and `stale.ts`, with the proofs `tests/agents/skills/orkestrel-journey/scripts/journey.test.ts`, `capture.test.ts`, and `stale.test.ts`; S7 creates these files, and none exists until then.
+- The runner's shared declarations in `.agents/skills/orkestrel-dispatch/scripts/helpers.ts`, with its proof, scaffold `tests/agents/skills/orkestrel-dispatch/scripts/helpers.test.ts`.
+- The `CONFIG_TEMPLATES` declaration in scaffold `src/core/templates.ts`, with scaffold `tests/src/core/templates.test.ts`: generate the root `appJourney` override and prove the generated configuration. Repair the materialized configuration through scaffold's ownership procedure.
+- The `blueprintToScripts`, `blueprintToWritableScripts`, and `replaceManifestScripts` declarations in scaffold `src/core/compilers.ts`, with scaffold `tests/src/core/compilers.test.ts`: generate and preserve the installed `journey` and `capture` commands through repair, under the application selection that the promotion contract defines.
+- The canonical `configs/helpers.ts` config-side protocol and `tests/config.test.ts`; shared fixture support in `tests/setupServer.ts` and its proof; installed-consumer proof in `tests/distribution.test.ts`.
+- The factory signature in `.claude/rules/workspace.md`, the matching scaffold guide, and its guide proof. Change build configuration only if the built-twin proof finds a gap.
 - `.agents/skills/orkestrel-journey/SKILL.md` and `references/captures.md`.
 - `.agents/skills/orkestrel-polish/references/capture-harness.md`.
 
-Follow scaffold `.claude/rules/documentation.md` § Workflow skills: read flags as `--flag value` pairs, read the repeating `--variant` flag through `readOptions`, and exit 64 on a usage refusal.
+Follow scaffold `.claude/rules/documentation.md` § Workflow skills for flag parsing, the repeating `--variant` flag, and usage refusals.
 
 **Then in Veneer.** Add the `journey` and `capture` scripts to `package.json`, and retire the superseded interim journey, capture, and stale implementations, their shared runner, `tmp/units/tsconfig.runner.json`, and `tmp/probes/journey.test.ts`. Keep `test:journey` as the whole-suite gate.
 
@@ -517,7 +518,7 @@ Follow scaffold `.claude/rules/documentation.md` § Workflow skills: read flags 
 1. Scaffold: the `journey`, `capture`, and `stale` script proofs and the shared helpers proof, the generated configuration and script proofs, then `test:policy` and `test:guides`.
 2. Veneer, after the release and the install: `npm run journey -- pages:mail` and `npm run capture -- pages:mail`.
 3. `scaffold repair` keeps both package scripts.
-4. Queue scaffold's Vitest work behind any live Vitest process on this host (W5).
+4. Queue scaffold's Vitest work behind any live Vitest process on the host (W5).
 
 Evidence: the scaffold release, the adopted pin, and Veneer's journey and capture runs on the twins.
 
@@ -543,7 +544,7 @@ Replacement text for the § Hygiene bullet:
 | Reading | Value | Run |
 | --- | --- | --- |
 | Four variants in one process | 1828.93 to 1995.47 s wall clock (about 30.5 to 33.3 min) against a test-time sum of 5074.06 to 5813.03 s (about 85 to 97 min in sequence) | four-variant journey runs on this host; no run log is kept |
-| One variant without capture | about 1300 s | the comment in `tmp/units/recapture.ts` |
+| One variant without capture | about 1300 s | a recapture run before S3; no run log is kept |
 | The old J3 sweep | 342.35 s for 81 sections at 390 px; the case cap is 420 s with capture and 240 s without | the comment that precedes the `J3 browses every section through the contents` case, and its timeout |
 | Census and reachability cases | caps of 300 s (census) and 120 s (each reachability case); no measured duration | the case timeouts in `tests/app/browser/integration.test.ts` |
 | One variant without capture, S3 | 2,472.11 s wall for 250 cases, uncontended; 247 owner-bearing cases take 2,464.59 s: Reference 162 cases in 1,401.95 s, Examples 32 in 385.71 s, Pages 30 in 259.22 s, Shell 23 in 417.72 s; the 176 capture-free cases take 1,637.56 s and the 6 statechart cases 79.91 s | the full `journey:light-390` capture-off run of 2026-10-24 (S3 U5) |
@@ -557,7 +558,7 @@ The four-variant reading does not measure the narrow-then-rest order. S4's readi
 
 ## Risks
 
-- The probe under `tmp/probes/s3-tags/` proved, on Vitest 4.1.12, project-local tags under `strictTags`, `&&` intersections, metadata across the browser boundary, one options object per `it.each`, and loop registration. U1 proved the file-level `beforeAll` traversal and throw that the parking refusal uses (§ Selection), the singleton `it.each` form, and the guide lexer's reading of it. When the production wrapper's project-local definitions fail, move them to the wrapper's root `test`.
+- An S3 probe proved, on Vitest 4.1.12, project-local tags under `strictTags`, `&&` intersections, metadata across the browser boundary, one options object per `it.each`, and loop registration. U1 proved the file-level `beforeAll` traversal and throw that the parking refusal uses (§ Selection), the singleton `it.each` form, and the guide lexer's reading of it. When the production wrapper's project-local definitions fail, move them to the wrapper's root `test`.
 - The selection request relies on the Vitest main process being the runner's direct child (`process.ppid`). A runner that spawns Vitest through a shim loses its request and runs no parking check; the runner proof asserts the direct spawn.
 - A runner killed before its `finally` block leaves its request file. When a live process reuses that `pid` and starts a journey Vitest run as its direct child before the next runner prunes the file, the wrapper throws on the argument mismatch and names the file to delete; it never applies a foreign selection.
 - S3's probe ends the child's tree through the runner's own interrupt handler, emitted in process. A console interrupt delivered from outside on win32 and the process-group kill on POSIX stay unmeasured until S7's script proofs cover them (S3 audit, claim 5).

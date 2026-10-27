@@ -1,6 +1,6 @@
 # Recommendation: what to build next
 
-This file ranks the engines, styles, and improvements that the 2026-10-14 research recommended for Veneer, and keeps the evidence behind each rank. It reconciles the candidate list in `tmp/research/candidates.md` with the verdicts of fidelity (Bootstrap fidelity and the native platform), value (consumer value), and accessibility (accessibility and engineering feasibility). The ranking advises; `.orkestrel/veneer/plan.md` and the user's rulings decide what is built.
+This file ranks the engines, styles, and improvements that the 2026-10-14 research recommended for Veneer, and keeps the evidence behind each rank. It reconciles the 2026-10-14 candidate list with the verdicts of fidelity (Bootstrap fidelity and the native platform), value (consumer value), and accessibility (accessibility and engineering feasibility). The ranking advises; `.orkestrel/veneer/plan.md` and the user's rulings decide what is built.
 
 Method:
 
@@ -17,7 +17,7 @@ Each ranked table runs in rank order, highest first. The Status column states wh
 - A bare path (`src/...`, `app/...`, `guides/...`) is relative to the Veneer repository root.
 - `gap N` is the entry numbered N in `.orkestrel/veneer/gaps.md`, open or closed.
 - `BS:` is `node_modules/bootstrap/`, pinned at 5.3.8. A `BS:` citation names the file and the symbol or selector that locates the place.
-- `PV:<slug>` is `https://primevue.dev/<slug>`, kept at `tmp/primevue/html/<slug>.html`.
+- `PV:<slug>` is `https://primevue.dev/<slug>`.
 - `V3:<slug>` is `https://vuetifyjs.com/en/components/<slug>/`, read on 2026-10-14, not kept.
 - `V0:<path>` is `https://0.vuetifyjs.com/<path>`, read on 2026-10-14, not kept.
 - `lloyds:`, `terrain:`, `taverna:`, and `supervisor:` are Bootstrap 5 and Vue apps that skin Bootstrap with Halfmoon. `elements:`, `mailbox:`, and `scsr:` are non-Bootstrap frameworks. Each key names a sibling checkout `../<name>/` read on 2026-10-14. No such checkout is on this host, so a citation under these keys names the file and the behavior and carries no line number.
@@ -326,7 +326,7 @@ Status: built at 6953db7 as `src/browser/VeneerFollow.ts` with `src/styles/surfa
 | `aria-busy` while streaming, set by the page | `taverna:app/vue/components/content/ChatContent.vue` |
 | Start at the bottom | `V3:infinite-scroller` side `start` |
 
-Never use `flex-direction: column-reverse`, which reverses the reading order (`tmp/research/candidates.md`, entry research E2). The guide states chronological DOM order.
+Never use `flex-direction: column-reverse`, which reverses the reading order (the candidate list, entry research E2). The guide states chronological DOM order.
 
 **WAI-ARIA.** The `log` role (see [WAI-ARIA 1.2 log](https://www.w3.org/TR/wai-aria-1.2/#log)). There is no APG pattern, and the keyboard surface is the focusable scroller plus the Jump button.
 
@@ -397,7 +397,7 @@ Each entry records the shape sketched on 2026-10-14. Entries are sketches; the r
 ### research E5: Input tags
 
 - **Status.** Built at 53857f9 as `src/browser/VeneerTagger.ts`; guide § Input tags owns the behavior, and the `tags-input` reference section demonstrates recipients. The remove target is 24 px, a token commits with `new Option(label, value, true, true)`, and the borrowed select never takes `hidden` (gap 38, open).
-- **Shape.** The candidate's shape (`tmp/research/candidates.md`, entry research E5), with these fixes. The candidate's base is a `.form-control` wrapper that holds removable `.badge` chips, each with a `.btn-close`, a text input, and a borrowed `select multiple` whose selected options are the committed tokens.
+- **Shape.** The candidate's shape (the candidate list, entry research E5), with these fixes. The candidate's base is a `.form-control` wrapper that holds removable `.badge` chips, each with a `.btn-close`, a text input, and a borrowed `select multiple` whose selected options are the committed tokens.
   - Paint the `.form-control` wrapper on `:focus-within` from `--vn-form-focus-border`, which the `.form-control:focus` rule in `src/styles/components/_paint.scss` sets.
   - Size remove buttons to 24 px. A `.btn-close` inside a `.badge` is about 18 px (`$badge-font-size` and the `$btn-close-*` variables in `BS:scss/_variables.scss`).
   - Borrow the `select multiple` the way the `VeneerCombobox` class borrows its select: visually hidden, `tabindex="-1"`, `aria-hidden`, with focus redirected (guide § Combobox field). Never use `hidden`, because of gap 38.
@@ -900,7 +900,7 @@ The Adopt rows are acceptance criteria for engines, not work items, unless a row
 | research C4: one table states, for every control, how `disabled`, `aria-disabled`, `readonly`, and busy affect focus, activation, submission, and paint. | `V0:components/actions/button`; `V0:systems/emerald/text-field`; `V3:forms` | The neighbor apps disagree on disabled handling. Bootstrap's semantics are `isDisabled` plus `pointer-events: none` (`isDisabled` in `BS:js/src/util/index.js`; the `.btn:disabled` rule in `BS:scss/_buttons.scss`). The table produces research I9. The unified table is unbuilt: guide § Pending paint and motion preference covers the `.btn` busy and disabled paint only. |
 | research C5: one owned announcer per instance: an `<output>`, mounted before its first message, cleared before a repeat, and summarizing rather than speaking per item. | `V0` snackbar announcer; `PV:inputtags` count region; `V0:systems/emerald/text-field` | `<output>` has the implicit role `status` at the floor (measured). The `VeneerListbox` and `VeneerDrag` classes clear before a repeat. |
 | research C6: `Escape` closes only the innermost overlay. | `V0:systems/bulma/dropdown` | Bootstrap's mechanism already does this (`dataApiKeydownHandler` in `BS:js/src/dropdown.js`), so this needs a parity proof, not a mechanism. |
-| research C7: each native module added after the convention's adoption documents its parts and the attributes the engine can add, and proofs assert that nothing else is added. | `V0:systems/bulma/index`; `V3` anatomy tables; `data-pc-section` in PrimeVue's rendered markup (`tmp/primevue/html/`) | `LISTBOX_ANATOMY` is the precedent. The scope adds no retroactive documentation overhead, and the retroactive audit is declined. |
+| research C7: each native module added after the convention's adoption documents its parts and the attributes the engine can add, and proofs assert that nothing else is added. | `V0:systems/bulma/index`; `V3` anatomy tables; `data-pc-section` in PrimeVue's rendered markup | `LISTBOX_ANATOMY` is the precedent. The scope adds no retroactive documentation overhead, and the retroactive audit is declined. |
 | research C2: every picker posts through a real native control. | `PV:rating` radios; `V0` hidden native mirrors | The `VeneerCombobox` class already does (guide § Combobox field). Make it an acceptance criterion rather than a work item, and hide the borrowed control as the `VeneerCombobox` class does, never with `hidden`. |
 | research C8: reduced motion and forced colors on every addition. | Absent from PrimeVue CSS, the `V0` Emerald spinner, and the `V3` docs | Veneer's mixins and forced-colors branches already do this (`src/styles/composables/_drag.scss`, `_listbox.scss`, `_intake.scss`, and `_splitter.scss`). Make it an acceptance criterion. |
 | Queue vocabulary: a visible limit and a hold strategy. | `V3:snackbar-queue` | The shape research E1 needs. Built in `src/browser/VeneerToaster.ts`. |
@@ -923,13 +923,13 @@ The Adopt rows are acceptance criteria for engines, not work items, unless a row
 | Menu roles on Bootstrap dropdowns | `PV:menubar`, `PV:tieredmenu` | Bootstrap dropdowns are not APG menus. Menu roles fork link navigation. |
 | A loading button that stays activatable | `V0:components/actions/button` | Bootstrap's loading button is a disabled button holding a spinner (see [Bootstrap spinners in buttons](https://getbootstrap.com/docs/5.3/components/spinners/#buttons)). Veneer pairs `aria-busy` with `aria-disabled` (research I9). |
 | Up decrements a slider | `PV:slider` | It contradicts `PV:knob`, the APG slider, and `V0`. |
-| An `aria-modal` popup while focus stays in a combobox input | `PV:datepicker` | An unusual mix that PrimeVue itself shows (`tmp/research/candidates.md`, entry research E12). |
+| An `aria-modal` popup while focus stays in a combobox input | `PV:datepicker` | An unusual mix that PrimeVue itself shows (the candidate list, entry research E12). |
 | `role="tab"` outside a tablist | `V0:systems/emerald/step` | Invalid ARIA, which the `V0` page itself flags. |
 | Zero treated as indeterminate progress | `V0:components/semantic/progress` | A quirk. |
 | A clear control that remains on readonly fields | `V3:text-fields` | Veneer's clear ignores readonly and disabled (research I3). |
 | Formatted number display and input masks | `PV:inputnumber`, `PV:mask`, `V3:mask-inputs` | They split the shown value from the submitted value and defeat native validation and posting. |
 | Swipe-to-dismiss toasts | `elements:src/styles/composables/_toast.scss` | No Bootstrap counterpart. |
-| `column-reverse` chat and `row-reverse` rating tricks | Common practice; `tmp/research/candidates.md`, entry research E2 for `column-reverse`; the shape of research E11 for `row-reverse` | They put visual order against reading and focus order (WCAG 1.3.2, 2.4.3). |
+| `column-reverse` chat and `row-reverse` rating tricks | Common practice; the candidate list, entry research E2 for `column-reverse`; the shape of research E11 for `row-reverse` | They put visual order against reading and focus order (WCAG 1.3.2, 2.4.3). |
 
 ## Disagreements
 
@@ -995,11 +995,10 @@ These items hold the findings that the verdicts added:
 
 ## Sources
 
-Bootstrap files are pinned at 5.3.8. A path under a neighbor app or framework was read on 2026-10-14 and is not kept. `tmp/research/` and `tmp/primevue/html/` are kept. Each Vuetify page was read on 2026-10-14 and is not kept.
+Bootstrap files are pinned at 5.3.8. A path under a neighbor app or framework was read on 2026-10-14 and is not kept. The candidate list and the PrimeVue page snapshots were working files and are not kept. Each Vuetify page was read on 2026-10-14 and is not kept.
 
 **Veneer repository files**
 
-- `tmp/research/candidates.md`
 - `guides/veneer.md` § Browser entry, § Engine departures, § File intake, § Relative time, § Table presentation, § Form presentation, § Follow log, § Clear command, § Toast stack, § Listbox, § Autocomplete field, § Command palette, § Combobox field, § Native departures, § Input tags, § Navigation tree, § Styles sheet, § Viewport heights, § Contrast classes, § Component paint, § Pending paint and motion preference, § Overlay focus and readable hints, § Grouped dropdown sections, § Native disclosures and meters, § Native progress, § Flush controls, § Current state and sequences
 - `guides/table.md` § Native binding
 - `src/browser/bootstrap/BootstrapToast.ts`
@@ -1102,23 +1101,23 @@ Bootstrap files are pinned at 5.3.8. A path under a neighbor app or framework wa
 - `mailbox:src/styles/_disclosure.scss`
 - `scsr:app/browser/styles/components.css`
 
-**PrimeVue** (kept at `tmp/primevue/html/<slug>.html`)
+**PrimeVue**
 
-- [Paginator](https://primevue.dev/paginator) (`tmp/primevue/html/paginator.html`)
-- [InputTags](https://primevue.dev/inputtags) (`tmp/primevue/html/inputtags.html`)
-- [AutoComplete](https://primevue.dev/autocomplete) (`tmp/primevue/html/autocomplete.html`)
-- [Rating](https://primevue.dev/rating) (`tmp/primevue/html/rating.html`)
-- [Slider](https://primevue.dev/slider) (`tmp/primevue/html/slider.html`)
-- [Knob](https://primevue.dev/knob) (`tmp/primevue/html/knob.html`)
-- [DatePicker](https://primevue.dev/datepicker) (`tmp/primevue/html/datepicker.html`)
-- [InputNumber](https://primevue.dev/inputnumber) (`tmp/primevue/html/inputnumber.html`)
-- [Mask](https://primevue.dev/mask) (`tmp/primevue/html/mask.html`)
-- [Menubar](https://primevue.dev/menubar) (`tmp/primevue/html/menubar.html`)
-- [TieredMenu](https://primevue.dev/tieredmenu) (`tmp/primevue/html/tieredmenu.html`)
-- [VirtualScroller](https://primevue.dev/virtualscroller) (`tmp/primevue/html/virtualscroller.html`)
-- [Pass Through](https://primevue.dev/passthrough) (`tmp/primevue/html/passthrough.html`)
-- [Unstyled mode](https://primevue.dev/theming/unstyled) (`tmp/primevue/html/theming-unstyled.html`)
-- [Command menu](https://primevue.dev/commandmenu) (`tmp/primevue/html/commandmenu.html`)
+- [Paginator](https://primevue.dev/paginator)
+- [InputTags](https://primevue.dev/inputtags)
+- [AutoComplete](https://primevue.dev/autocomplete)
+- [Rating](https://primevue.dev/rating)
+- [Slider](https://primevue.dev/slider)
+- [Knob](https://primevue.dev/knob)
+- [DatePicker](https://primevue.dev/datepicker)
+- [InputNumber](https://primevue.dev/inputnumber)
+- [Mask](https://primevue.dev/mask)
+- [Menubar](https://primevue.dev/menubar)
+- [TieredMenu](https://primevue.dev/tieredmenu)
+- [VirtualScroller](https://primevue.dev/virtualscroller)
+- [Pass Through](https://primevue.dev/passthrough)
+- [Unstyled mode](https://primevue.dev/theming/unstyled)
+- [Command menu](https://primevue.dev/commandmenu)
 
 **Vuetify 3** (read on 2026-10-14, not kept)
 

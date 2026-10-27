@@ -1,6 +1,6 @@
 # Veneer campaign folder
 
-The plan of record for `@orkestrel/veneer` lives in this folder, by the user's ruling of 2026-10-21. The root `ROADMAP.md` points here and holds nothing else. Scaffold's `.agents/orchestration.md` § .orkestrel layout deletes a package folder in its acceptance commit; before that prune, move `tenets.md`, `ideas.md`, `gaps.md`, and `plan.md` § Deferred triggers to a root plan of record, because they outlive the campaign. `plan.md` § Before the acceptance commit holds the steps.
+The plan of record for `@orkestrel/veneer` lives in this folder, by the user's ruling of 2026-10-21. The root `ROADMAP.md` points here and holds nothing else. Scaffold `.claude/rules/campaign.md` § Hand off and close deletes this folder at acceptance; `plan.md` § Before the acceptance commit names the files that outlive the campaign and the steps that move them.
 
 ## Files
 
@@ -8,7 +8,7 @@ The plan of record for `@orkestrel/veneer` lives in this folder, by the user's r
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `plan.md`                          | the goal, the state, the open decisions, the deferred triggers, and the open chunks of the sequence with their review cadence |
 | `tenets.md`                        | the standing directives: the tenets W, R, B, P, E, H, V, and D; the consistency rules; the naming rules                 |
-| `ledger.md`                        | the routing ledger, tables only: one row per dispatch, and one per bench reading                                        |
+| `ledger.md`                        | the ledger: one row per dispatched unit and per user ruling on routing or scope                                         |
 | `ideas.md`                         | every idea set aside, numbered for life, with its reason and its reopen trigger                                        |
 | `gaps.md`                          | the library gaps, open and closed, numbered for life                                                                   |
 | `designs/captures.md`              | the scoped captures design: the interim runner and integrity engine, and the S7 promotion into scaffold                 |
@@ -26,7 +26,7 @@ The plan of record for `@orkestrel/veneer` lives in this folder, by the user's r
 
 Before an edit, read in this order:
 
-1. Veneer `AGENTS.md` and every scaffold file it names, resolved against `../scaffold/`.
+1. Veneer `AGENTS.md` and every scaffold file it names, resolved as it directs.
 2. `tenets.md`.
 3. The `guides/veneer.md` section for the surface you change.
 4. `skills/enterprise-veneer/SKILL.md` before composing an interface, and its `references/workbench.md` for the shell, the windows, and the pages.
@@ -34,13 +34,11 @@ Before an edit, read in this order:
 
 ## Start a session
 
-1. Read the memory index at `C:\Users\mikes\.claude\projects\C--Users-mikes-WebstormProjects-veneer\memory\MEMORY.md` and the files it lists. Claude Code loads it; another harness reads the files.
-2. Confirm the state: run `git status` and `git log origin/main..` in Veneer and in each sibling repository this session owns (test, guide, form, table, html, workspace), and run `node node_modules/@orkestrel/scaffold/dist/agents/skills/orkestrel-dispatch/scripts/sweep.js --report` in Veneer.
-3. Read `plan.md` § State, then open the first chunk in `plan.md` § Sequence.
+Follow scaffold `.claude/rules/campaign.md` § Start a session, with one addition: run its two git commands in each checkout the machine holds of a repository `plan.md` § Goal names. Run its sweep through the installed twin, as Veneer's `AGENTS.md` directs.
 
 ## Ids
 
-- A chunk is `S2` to `S20`. The engine foundation round precedes S2; commit `4ce8c38` carries its closing evidence, and `ledger.md` § Dispatches owns its unit ids and records their routing. A closed chunk leaves `plan.md` § Sequence, and its closing commit carries its evidence: S2 `39fda8e`, S3 `fce40fa`, S4 `ddf9a77`, S5 `0f159cf`.
+- A chunk is `S2` to `S20`. The engine foundation round precedes S2; commit `4ce8c38` carries its closing evidence, and `ledger.md` owns its unit ids. A closed chunk leaves `plan.md` § Sequence, and its closing commit carries its evidence: S2 `39fda8e`, S3 `fce40fa`, S4 `ddf9a77`, S5 `0f159cf`.
 - A tenet is its letter and number: W (work), R (repository), B (Bootstrap), P (paint), E (engines), H (showcase), V (verification), D (documentation).
 - A consistency rule is its one-word name in backticks: the `upstream` rule.
 - A gap is `gap 12`; a split keeps the number with a letter: `gap 37b`.
@@ -50,11 +48,8 @@ Before an edit, read in this order:
 
 ## Keep the folder clean
 
-- When a chunk closes, remove it from `plan.md` § Sequence; its evidence lives in the closing commit.
-- Keep only the files in § Files. A unit's brief, report, and audit verdict live in `tmp/units/` and in its carrying commit, never in this folder.
-- Write the ledger as table rows only; narrate nothing there.
-- Write each kind of truth in one home (tenet D2) and point at it from elsewhere.
-- Write every line as a directive, a fact, or a table cell, under scaffold `AGENTS.md` § Writing and `.claude/rules/writing.md` § Instruction files. Record no history of how a fact was found; a decision and a measurement go to the commit message.
-- Cite a tree location by symbol and file, never by line number.
-- After editing the folder, run `node tmp/units/orkestrel-clean/sweep.ts .orkestrel/veneer`; it reports banned terms, stale ids, old section ids, dead citations, unresolved section references, and malformed tables, and exits 1 on a blocking hit.
+Scaffold `.claude/rules/campaign.md` § Content and § Hand off and close govern this folder. Veneer adds:
+
+- Keep only the files in § Files.
+- Write each kind of truth in one home (tenet D2), and point at it from elsewhere.
 - Delete a `tmp/` file only as tenet W14 allows.

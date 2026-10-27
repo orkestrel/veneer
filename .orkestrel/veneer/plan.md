@@ -6,6 +6,19 @@ This file holds the live plan for `@orkestrel/veneer`: the goal, the state, the 
 
 The user asked on 2026-10-12 for a showcase on Bootstrap and Veneer classes alone, built as working examples, the Harborline pages, and the complete Bootstrap reference. Every need that stock classes cannot meet lands as a proven, registered, documented Veneer addition.
 
+The campaign changes these repositories:
+
+| Repository | URL |
+| --- | --- |
+| `@orkestrel/veneer` | https://github.com/orkestrel/veneer |
+| `@orkestrel/scaffold` | https://github.com/orkestrel/scaffold |
+| `@orkestrel/test` | https://github.com/orkestrel/test |
+| `@orkestrel/guide` | https://github.com/orkestrel/guide |
+| `@orkestrel/form` | https://github.com/orkestrel/form |
+| `@orkestrel/table` | https://github.com/orkestrel/table |
+| `@orkestrel/html` | https://github.com/orkestrel/html |
+| `@orkestrel/workspace` | https://github.com/orkestrel/workspace |
+
 The visual round closes when S16's whole-matrix capture and re-verdict finish and a `verifier` run of the tree-wide gates passes on the tree they judged. S20's publication closes the campaign.
 
 ## State
@@ -16,10 +29,8 @@ The visual round closes when S16's whole-matrix capture and re-verdict finish an
 - S4 closed 2026-10-25 at `ddf9a77`: one journey case per canonical owner, and `UNSPLIT_CASES` retired. J3 runs one case per section and keeps its `innerHeight / 3` arrival bound; S10 settles the guide's "upper quarter".
 - S5 closed 2026-10-27 at `0f159cf`: scope directories, per-variant run records with per-invocation journey artifacts, the manifest, the integrity engine, the seven staleness classes, the preflight, and refreshed browser and Vue registries.
 - The interim runner, integrity engine, and their probes are tracked under `tmp/units/` and `tmp/probes/` until S7 moves them into scaffold. `.orkestrel/veneer/designs/captures.md` § Interim runner owns retention and recovery.
-- Order: S7, S6, then S8 onward.
-- Codex is dark until 2026-11-02 06:25. Claude lanes run in its place, each with its reason in the ledger (W4).
-- This session owns Veneer, test, guide, form, table, html, and workspace, and carries scaffold changes under W8.
 - Versions live in `package.json`, gate results in the commit that ran them, and sibling states in their repositories.
+- Next: open S7 in § Sequence; S6 follows, then S8 onward.
 
 ## Open decisions
 
@@ -87,6 +98,7 @@ The engine design recommends each of these, and no user ruling is recorded for a
 - When you upgrade `vite-plugin-singlefile`, revalidate its `micromatch` override; the root `README.md` holds the fact.
 - When scaffold's showcase policy ships a replacement for the `micromatch` override and Veneer adopts it, remove the override.
 - When scaffold releases, re-pin, run `scaffold repair`, and adopt.
+- When `scaffold repair` raises a development tool range, restore Veneer's range and the `sass` hold in the same change; take the raised tool ranges as their own change, with the tree-wide format, lint, and conformance gates.
 - When an `@orkestrel` release supplies the mechanism a gap names, re-pin, adopt it, and close the gap (the `upstream` rule).
 - When a Sass release serializes `[aria-current='']` and keeps quoted attribute values, lift the `sass` hold at `~1.105.2` after the recreation's bytes and the conformance fixtures prove unchanged under that release. Read `npm view sass version` at each visit; `src/styles/components/_current.scss` and `src/styles/components/_timeline.scss` select the empty value (commit `ba4aeb5`).
 - When a consumer needs tighter display-heading tracking, settle gap 15's API on rendered evidence.
@@ -107,7 +119,7 @@ Each chunk names its exit and its evidence. Run the chunks in heading order, and
 
 The owned files are in `.orkestrel/veneer/designs/captures.md` § S7: scaffold, and the text amendments are in its § Scaffold changes. Complete this chunk before S6.
 
-**Prepared, not applied.** The generator `override` hunk is in `tmp/units/s7-factory-prepared/preparation.md`, and its brief is `tmp/units/s7-factory-preparation-brief.md`, not yet checked. Scaffold's generator files also carry another session's `appServer` changes; preserve them.
+**Prepared, not applied.** In scaffold `src/core/templates.ts`, the generated `appJourney` takes a fourth parameter, `override?: UserConfig`, and passes it to its final `mergeOverride(project, override)` call; nothing else in the generated journey project changes. The existing journey typecheck and the generated command-identity proof are its proof sites.
 
 **Exit.**
 
@@ -126,7 +138,7 @@ Complete this chunk after S7 and before S8. A defect that prevents S4, S5, or S7
 
 **Exit.**
 
-- Write guide § Capture portfolio's prose on the stamp transaction, run records, `capture --state`, and `stale` with all seven classes. Replace its S4-era "S5 owns capture-manifest" sentence with the V4 limit, and correct its class list. This prose moved from S5 by the user's ruling of 2026-10-27. `tmp/units/s5-fix-c-brief.md` holds the prepared unit.
+- Write guide § Capture portfolio's prose on the stamp transaction, run records, `capture --state`, and `stale` with all seven classes. Replace its S4-era "S5 owns capture-manifest" sentence with the V4 limit, and correct its class list. This prose moved from S5 by the user's ruling of 2026-10-27.
 - Add the responsive `svh-BREAKPOINT-KEY` table and the `overflow-BREAKPOINT-VALUE` table to the guide under the `prose` rule, because the guide states both in prose. Then `tests/guides.test.ts` proves both tables (the `class` rule) and the guide § Styles sheet partial inventory both ways (the `partial` rule), each red under a planted omission.
 - Add the parity proof of the `attribute` rule. Its scope is every `data-vn-*` name that an engine writes and a sheet selects: `data-vn-resizing` (written by `VeneerResizer` and `VeneerSplitter`, selected in `src/styles/surfaces/_resizer.scss`), and the Drag names `data-vn-dragging`, `data-vn-over`, and `data-vn-insert`. Register each in `ATTRIBUTE_NAMES` in `src/core/constants.ts`, and read it through the constant in the engine. Hold the splitter orientation attribute on a named allowlist until S10 changes it to `data-vn-vertical` (gap 53). Author markers that engines only read are outside the proof.
 - Keep the parity proof over the `ATTRIBUTE_NAMES` tree.
@@ -154,10 +166,10 @@ Complete this chunk after S7 and before S8. A defect that prevents S4, S5, or S7
   - the Splitter versus Resizer geometry contract.
 - Reconstruct no decision from its id.
 
-The rows copy the stage B verdict in scaffold history: the decision and identity tables under the verdict heading "Open decisions for chunk 3", in the verdict section titled "W4: the Veneer styles inventory" (a scaffold heading, not a tenet). Scaffold carries the verdict in history only; read it with this command:
+The rows copy the stage B verdict in scaffold history: the decision and identity tables under the verdict heading "Open decisions for chunk 3", in the verdict section titled "W4: the Veneer styles inventory" (a scaffold heading, not a tenet). Scaffold carries the verdict in history only; read it in a scaffold checkout with this command:
 
 ```text
-git -C ../scaffold show d534b8544^:.orkestrel/veneer/browser-stage-b-verdict.md
+git show d534b8544^:.orkestrel/veneer/browser-stage-b-verdict.md
 ```
 
 The Claim cells copy the verdict's recommended option. The Owner and Proof requirement cells propose; S8 confirms or reassigns each. Status reads recommended until S8 records a ruling in the tree or from the user. Guide § Browser entry rules stage B decision D-10, and the verdict has no row for stage B decision D-8, so neither is in the table.
@@ -384,7 +396,7 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 **Exit.**
 
 - One whole-matrix capture of every scope from the S5 manifest, after S15, in the runner's narrow-first stages in one runner invocation (V2), preflighted, with contact sheets. Take the manifest-size reading after this capture.
-- One re-verdict over `.orkestrel/veneer/designs/reverdict.md`, with S2's accepted ids: the Design lane on a `reviewer` (GPT-6 Astra or GPT-6.1 Sol; Claude Opus 5.5 only where Codex cannot judge the frames, with the reason in the ledger, per W4), the State truth lane on an `analyst` (GPT-6 Astra), and the Inventory lane on a separate `analyst` session after the State truth lane. Run each lane on an agent that did not write the unit under review, in a clean context, and route Prices' design verdict the same way. Prices' states take their own design verdict, line density included.
+- One re-verdict over `.orkestrel/veneer/designs/reverdict.md`, with S2's accepted ids: the Design lane on a `reviewer`, the State truth lane on an `analyst`, and the Inventory lane on a separate `analyst` session after the State truth lane. Run each lane on an agent that did not write the unit under review, in a clean context, and route Prices' design verdict the same way. Prices' states take their own design verdict, line density included.
 - Reconcile the verdicts, carry each rejection as follow-up work, and run no fix round inside the re-verdict. Take a rejection that conflicts with a prior ruling to the user before any follow-up fix reverses that ruling.
 - One `verifier` run of the tree-wide gates after S15's edits.
 - This closes the visual round.
@@ -445,7 +457,7 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 
 ## Before the acceptance commit
 
-- Scaffold's `.agents/orchestration.md` § .orkestrel layout deletes this folder in the acceptance commit.
+- Scaffold `.claude/rules/campaign.md` § Hand off and close deletes this folder at acceptance.
 - Before that commit, move `tenets.md`, `ideas.md`, `gaps.md`, and § Deferred triggers of this file to a root plan of record, because they outlive the campaign.
 - Retarget the guide and skill citations of those files in the same change, including the `guides/veneer.md` citation of the Nested scroll ruling.
 - Delete this folder.

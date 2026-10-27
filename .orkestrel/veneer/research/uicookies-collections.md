@@ -9,7 +9,6 @@ This file records the interactive logic of every uiCookies collection as evidenc
 - Ruling: On 2026-10-20 the user adopted candidate C1 through candidate C12 and declined candidate C13 through candidate C18. The adopted candidates are carried as gaps, and the declined candidates stay evidence in `.orkestrel/veneer/research/uicookies-engines.md`.
 - Targets: Every engine under `src/browser/` (Veneer) and `src/browser/bootstrap/` (the recreation of Bootstrap 5.3.8's JavaScript), and the planned and reference sections of chunk S2 in `.orkestrel/veneer/plan.md`.
 - Section ids: Every section id in a row is S2's accepted id, applied to the tree when chunk S2 lands.
-- Page digests: One digest per collection page sits in `tmp/research/uicookies/`, named for its group and collection, with `index.json`.
 
 Each adopted candidate has one owning gap; `.orkestrel/veneer/designs/engines.md` § Ruling holds the map and the candidate titles.
 

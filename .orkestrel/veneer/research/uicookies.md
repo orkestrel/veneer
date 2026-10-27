@@ -81,7 +81,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Form Wizard: COMPOSE
 
 - Source: [Form Wizard](https://uicookies.com/bootstrap-wizard/)
-- Digest: the `tmp/research/uicookies/forms-form-wizard.md` file
 - Guidance: Keep one labelled native form; validate before advancing, retain answers, review at end, mark current step, and focus announced step headings. Without scripts, steps stack.
 - Bootstrap: `.form-control`, `.form-select`, `.form-check`, `.input-group`, `.card`, `.list-group`, `.progress`, `.btn`; custom stepper, no Bootstrap JS. Focus and reduced-motion support stated.
 - Declined idea: a parallel wizard store (`.orkestrel/veneer/ideas.md` § uiCookies candidate parts).
@@ -100,7 +99,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Search Box: REFINE
 
 - Source: [Search Box](https://uicookies.com/html-search-box/)
-- Digest: the `tmp/research/uicookies/forms-search-box.md` file
 - Guidance: Use labelled `type="search"` in a search landmark, named submit controls, visible focus, and contrasting borders and text. Suggestions need keyboards; shortcuts ignore unrelated typing.
 - Bootstrap: `.form-control`, `.input-group`, `.btn-check`, `.navbar`. Only the header shortcut, the custom autocomplete, and the command palette need JS; motion reduces.
 
@@ -118,7 +116,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### File Upload: REFINE
 
 - Source: [File Upload](https://uicookies.com/bootstrap-file-upload/)
-- Digest: the `tmp/research/uicookies/forms-file-upload.md` file
 - Guidance: Retain labelled native file inputs; state acceptance limits, name rejection reasons and files, support removal, show per-file progress, and announce changes.
 - Bootstrap: `.form-control`, size variants, `.progress`, `.alert`, `.badge`, `.btn`, `.btn-close`; focus and motion support stated. No files are sent; progress is simulated.
 - Declined idea: upload transport, retry, and cancellation in the intake engine (`.orkestrel/veneer/ideas.md` § uiCookies candidate parts).
@@ -137,7 +134,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Multiselect Dropdown: REFINE
 
 - Source: [Multiselect Dropdown](https://uicookies.com/bootstrap-multiselect/)
-- Digest: the `tmp/research/uicookies/forms-multiselect-dropdown.md` file
 - Guidance: Keep real submitted and resettable values, explicit selection summaries, labels, expanded and selected states, and full combobox and listbox keyboard behavior. Native selects suit plain text.
 - Bootstrap: `.form-select`, `.dropdown-menu`, `.dropdown-item`, `.form-check-input`, `.badge`, `.btn-check`; vanilla scripts where needed, native fallback when scripts are absent.
 - Gap 72 (candidate C5) adds an opt-in multiple mode to Combobox; it draws on the Checkbox Multiselect Dropdowns set.
@@ -156,7 +152,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Range Sliders: STOCK
 
 - Source: [Range Sliders](https://uicookies.com/range-slider-css/)
-- Digest: the `tmp/research/uicookies/forms-range-sliders.md` file
 - Guidance: Retain labelled native ranges, visible formatted values and `aria-valuetext`, keyboard operation, 3:1 tracks, and visible focus. Fill and ticks align with thumb centers.
 - Bootstrap: `.form-range` plus custom slider CSS. Small scripts paint fill and readouts; native movement and submission remain without scripts.
 - Price Range Sliders is the dual-thumb set; the declined dual-thumb interval control holds its reopen trigger in `.orkestrel/veneer/ideas.md` § uiCookies candidate parts.
@@ -175,7 +170,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Toggles: STOCK
 
 - Source: [Toggles](https://uicookies.com/css-toggles/)
-- Digest: the `tmp/research/uicookies/forms-toggles.md` file
 - Guidance: Switches represent immediate settings; preserve native checkbox and radio inputs, labels, focus, and form state. Hide visually through positioning or opacity rather than removing inputs.
 - Omitted as decorative: Soft / Neumorphic; Playful Toggles.
 
@@ -191,7 +185,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Checkboxes and Radios: STOCK
 
 - Source: [Checkboxes and Radios](https://uicookies.com/css-checkbox/)
-- Digest: the `tmp/research/uicookies/forms-checkboxes-and-radios.md` file
 - Guidance: Keep native inputs focusable with positioning or opacity rather than `display: none`. Native radio keyboard behavior remains; only initializing indeterminate state needs JS.
 - Bootstrap: standalone classes; keep them distinct from `.form-check`.
 - Custom Marks uses a reversed star order, which differs from the Star Ratings guidance.
@@ -210,7 +203,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Forms and Inputs: REFINE
 
 - Source: [Forms and Inputs](https://uicookies.com/html-form-design-examples/)
-- Digest: the `tmp/research/uicookies/forms-forms-and-inputs.md` file
 - Guidance: Every field retains a real label; placeholders are not labels. All sets are CSS-only, including presentation validation; backend validation remains separate.
 - Bootstrap: no components named. Native controls remain; select popups remain platform-rendered.
 
@@ -228,7 +220,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Pagination: STOCK
 
 - Source: [Pagination](https://uicookies.com/pagination-css/)
-- Digest: the `tmp/research/uicookies/navigation-pagination.md` file
 - Guidance: Use labelled navigation, real anchors, current-page state, unavailable-arrow state, and named icon arrows. Preserve scale and location and a reachable footer; long ranges use ellipses.
 
 | Set | Kind | Behavior |
@@ -245,7 +236,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Breadcrumbs: STOCK
 
 - Source: [Breadcrumbs](https://uicookies.com/html-breadcrumbs/)
-- Digest: the `tmp/research/uicookies/navigation-breadcrumbs.md` file
 - Guidance: Use a labelled navigation landmark and an ordered list; the current page is a non-self-linking `aria-current` item. Decorative separators stay silent; deep paths collapse; preserve focus and targets and reduce motion.
 
 | Set | Kind | Behavior |
@@ -262,7 +252,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Tabs: REFINE
 
 - Source: [Tabs](https://uicookies.com/css-tabs/)
-- Digest: the `tmp/research/uicookies/navigation-tabs.md` file
 - Guidance: Scripted tabs use full ARIA tabs and roving-focus behavior; CSS radio variants retain radio semantics. Hidden panels must not remain focusable; locked steps use actual disabled inputs.
 - Bootstrap: standalone classes; optional transfer onto `.nav-tabs` markup.
 - Scripted: Sliding Underline Tabs, Pill Segmented Control, Vertical Settings Tabs, Boxed Browser Tabs, Icon Tabs with Badges, Dark App Tabs, Responsive Tabs-to-Accordion, and Tabs with a More Menu; the other sets are CSS or native HTML. Read the set-level script reads in the `.orkestrel/veneer/research/uicookies-collections.md` file.
@@ -297,7 +286,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Dropdown Menu: STOCK
 
 - Source: [Dropdown Menu](https://uicookies.com/bootstrap-dropdown-menu/)
-- Digest: the `tmp/research/uicookies/navigation-dropdown-menu.md` file
 - Guidance: Commands use menu keyboard behavior; navigation links use disclosures. Preserve named triggers, disabled reasons, readable shortcuts, Escape and focus restoration, outside dismissal, and viewport fit.
 - Bootstrap: Dropdown plugin, `.dropdown-menu`, `.btn-group`, `.navbar`; custom scripts extend nested, radio, and context behavior. Modern CSS Dropdown Menus is native and CSS-only; motion reduces.
 - Gap 76 (candidate C9) draws on Nested Dropdown Submenus and Overflow and Context Menus.
@@ -316,7 +304,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Sidebar: REFINE
 
 - Source: [Sidebar](https://uicookies.com/bootstrap-sidebar/)
-- Digest: the `tmp/research/uicookies/navigation-sidebar.md` file
 - Guidance: Mark the current page, retain collapsed labels, show focus, separate secondary links, and replace narrow sidebars with Escape-close drawers.
 - Bootstrap: nav, badge, button, Offcanvas, Dropdown, ScrollSpy. Most sets use CSS and native disclosure; the specified scripts follow; motion reduces.
 
@@ -334,7 +321,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Footer: COMPOSE
 
 - Source: [Footer](https://uicookies.com/bootstrap-footer/)
-- Digest: the `tmp/research/uicookies/navigation-footer.md` file
 - Guidance: Preserve fallback navigation without JS; organize useful links, contact and legal information, one next action, and relevant trust details. Label navigation, name social links, use semantic contact elements, and maintain 4.5:1 text.
 - Omitted as decorative: Gradient Studio Footer; Footer with a Wave Divider; Neobrutalist Footer; Footer with a Scrolling Band.
 
@@ -362,7 +348,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Header: COMPOSE
 
 - Source: [Header](https://uicookies.com/website-header-design-templates/)
-- Digest: the `tmp/research/uicookies/navigation-header.md` file
 - Guidance: Prioritize the home logo, primary navigation, and one prominent action; adapt at phone width. Use header and nav landmarks, current-page state, named icons, visible focus, skip links, and anchor offsets.
 - Bootstrap: standalone classes; avoid `.navbar` collisions. Most layouts are CSS; the drawer, scroll-threshold effects, and the reading-progress fallback use small scripts.
 - Omitted as decorative: Floating Glass Pill; Neobrutalist Header.
@@ -393,7 +378,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Menus: REFINE
 
 - Source: [Menus](https://uicookies.com/css-menu/)
-- Digest: the `tmp/research/uicookies/navigation-menus.md` file
 - Guidance: Use labelled navigation and current state, accessible toggles, focus-equivalent hover, and mobile alternatives. Scripted menus close with Escape and restore focus; site navigation does not take command-menu roles.
 - Bootstrap: standalone classes, no required components.
 - Scripted: Account Dropdown Menu, Right-Click Context Menu, Command Palette, and Sticky Table of Contents, plus one scripted set the source does not name; the rows for Admin Sidebar Menu, Mobile Bottom Navigation, and Floating Dock Menu leave their script allocation unspecified.
@@ -428,7 +412,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Comment Sections: COMPOSE
 
 - Source: [Comment Sections](https://uicookies.com/html-comment-section/)
-- Digest: the `tmp/research/uicookies/content-comment-sections.md` file
 - Guidance: Preserve nested lists, authors and times, labelled forms, linked errors, reply counts, and pressed and expanded states. Replies and load-more move focus; changes announce politely; motion reduces.
 - Bootstrap: `.card`, `.btn`, `.badge`, `.form-control`, `.form-select`, `.form-check`, `.spinner-border`, `.alert`. Vanilla frontend scripts; no backend or Bootstrap bundle.
 
@@ -446,7 +429,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Tree Views: REFINE
 
 - Source: [Tree Views](https://uicookies.com/css-tree-view/)
-- Digest: the `tmp/research/uicookies/content-tree-views.md` file
 - Guidance: Use nested links and disclosures for navigation; app explorers need the complete ARIA tree keyboard model. Preserve expanded, current, and mixed states, visible focus, reduced motion, and charts with a phone layout.
 - Bootstrap: `.card`, `.nav`, `.nav-link`, `.badge`, `.breadcrumb`, `.btn`, `.form-control`, `.form-check-input`; no Bootstrap JS.
 
@@ -464,7 +446,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Blockquotes: REFINE
 
 - Source: [Blockquotes](https://uicookies.com/css-blockquote/)
-- Digest: the `tmp/research/uicookies/content-blockquotes.md` file
 - Guidance: Retain `blockquote` and `cite`; attribution belongs outside the quotation, conveniently beside it in a figure. All sets are CSS-only; quote marks use generated content.
 - Bootstrap: none named.
 - Omitted as decorative: Decorative Marks.
@@ -482,7 +463,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Clocks: COMPOSE
 
 - Source: [Clocks](https://uicookies.com/html-clock/)
-- Digest: the `tmp/research/uicookies/content-clocks.md` file
 - Guidance: Read real system time through small vanilla scripts; no clock library. CSS draws faces and effects.
 - Bootstrap: none named. General accessibility details are unspecified; Flip Clock explicitly handles reduced motion.
 - Declined idea: countdown, stopwatch, clock, and live-counter engines (`.orkestrel/veneer/ideas.md` § uiCookies candidate parts).
@@ -500,7 +480,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Calendars: COMPOSE
 
 - Source: [Calendars](https://uicookies.com/html-calendar/)
-- Digest: the `tmp/research/uicookies/content-calendars.md` file
 - Guidance: Distinguish date displays from selection controls; use real buttons and radios, labelled groups, textual event counts, and focusable horizontal scrollers.
 - Bootstrap: compatibility with cards and columns is stated, not a per-design component foundation. Individual script allocation is sometimes unspecified or inconsistent.
 - Scriptless by the source: Date Picker Input, Month Grid with a Detail Panel, and Week Schedule (pure CSS grid). Calendar + Events Sidebar is called scriptless in the source FAQ, while its set text describes shared-data generation. The source does not name every other scriptless design. It says the scripted designs use small vanilla scripts for date arithmetic, rendered dates, month navigation, the real-time line, and countdowns, and it does not allocate every design.
@@ -533,7 +512,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Horizontal Timeline: REFINE
 
 - Source: [Horizontal Timeline](https://uicookies.com/horizontal-timeline/)
-- Digest: the `tmp/research/uicookies/content-horizontal-timeline.md` file
 - Guidance: Horizontal layouts suit bounded stages; on phones rotate, apply `scroll-snap`, or restack instead of shrinking text. Trim connectors at the first and last nodes.
 - The Timeline page lists these sets again; this section holds each set in one row.
 
@@ -553,7 +531,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Timeline: REFINE
 
 - Source: [Timeline](https://uicookies.com/css-timeline/)
-- Digest: the `tmp/research/uicookies/content-timeline.md` file
 - Guidance: Vertical suits growing histories; horizontal suits bounded progress. Trim the spine, mask it behind nodes, and use content padding to avoid spacing collapse.
 - The horizontal sets of this page are the Horizontal Timeline sets.
 - Omitted as decorative: Gradient Glow Timeline.
@@ -575,7 +552,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Accordions: REFINE
 
 - Source: [Accordions](https://uicookies.com/css-accordion/)
-- Digest: the `tmp/research/uicookies/content-accordions.md` file
 - Guidance: Every set uses native `details` and `summary`, preserving keyboard operation, announced disclosure state, and find-in-page opening. No JavaScript; animated panels disable motion when requested.
 - Bootstrap: no specific classes named for these sets; the source distinguishes native disclosures from legacy library accordions.
 - Omitted as decorative: Animated Panels.
@@ -593,7 +569,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Datatables: REFINE
 
 - Source: [Datatables](https://uicookies.com/bootstrap-datatable/)
-- Digest: the `tmp/research/uicookies/content-datatables.md` file
 - Guidance: Use semantic tables, scoped headers, captions, sort buttons and ARIA, labelled focusable scrollers, and status announcements. Restack independent records; preserve scrolling columns for comparisons.
 - Bootstrap: optional `.table` and `--bs-table-*`; no required grid library. Vanilla JS Datatable carries its own script for search, sort, and paging. The source names Striped Table, Responsive Stack Table, and Sticky Header Table as scriptless, does not name every other scriptless set, and does not allocate scripts to every other set.
 
@@ -625,7 +600,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Cards: STOCK
 
 - Source: [Cards](https://uicookies.com/bootstrap-cards/)
-- Digest: the `tmp/research/uicookies/content-cards.md` file
 - Guidance: One card represents one thing; compose identity or media, heading, detail, and an action footer. Prefer stretched heading links, focus-within feedback, stable grids, and transform and opacity motion.
 - Bootstrap: optional `.card`/`.card-body`, `.row`, `.row-cols-*`, `.g-4`, `.col`, `.h-100`; standalone classes otherwise. The source FAQ says all but one set is CSS-only and does not identify the exception.
 - Omitted as decorative: Glass Card.
@@ -657,7 +631,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Arrows: STOCK
 
 - Source: [Arrows](https://uicookies.com/css-arrow/)
-- Digest: the `tmp/research/uicookies/elements-arrows.md` file
 - Guidance: Hide decorative arrows; name their controls, mirror hover on focus, and derive chevron rotation from actual expanded and open state. Motion stops; trend direction also appears in words.
 - Bootstrap: `.accordion`, `.dropdown`, `.form-select`, `.icon-link-hover`, `.card`, `.btn`, `.badge`, `.list-group`; only Rotating Chevron Arrows uses JS and the Bootstrap bundle.
 - Omitted as decorative: CSS Arrow Shapes; Hand-Drawn SVG Arrows; Modern CSS Arrows.
@@ -673,7 +646,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Speech Bubbles: OUT
 
 - Source: [Speech Bubbles](https://uicookies.com/css-speech-bubble/)
-- Digest: the `tmp/research/uicookies/elements-speech-bubbles.md` file
 - Guidance: Keep tails attached to speakers and targets, readable text at 4.5:1, explicit speaker identity, and decorative shapes hidden. Adapt photo notes for phones; motion ends or becomes still.
 - Bootstrap: `.card`, `.figure`, `.blockquote`, `.btn`, `.btn-check`, `.rounded-circle`, grid and flex. CSS-only except the replay in Animated Speech Bubbles.
 - No sets kept.
@@ -681,7 +653,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Star Ratings: OUT
 
 - Source: [Star Ratings](https://uicookies.com/star-rating-css/)
-- Digest: the `tmp/research/uicookies/elements-star-ratings.md` file
 - Guidance: Read-only scores are text with hidden stars; inputs are labelled native radio groups in natural order. Preserve keyboard focus, non-color selection, clearing, contrast, and reduced motion.
 - Bootstrap: `.btn-check`, `.btn`, `.card`, `.list-group`, `.badge`, `.progress`, `.form-control`, grid; only Star Rating Review Forms uses JS, for review validation.
 - No sets kept.
@@ -689,7 +660,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Social Media Icons: COMPOSE
 
 - Source: [Social Media Icons](https://uicookies.com/html-social-media-icons/)
-- Digest: the `tmp/research/uicookies/elements-social-media-icons.md` file
 - Guidance: Use named destination and share links with hidden SVG logos; check icon 3:1 contrast, text 4.5:1 contrast, and target size. Focus matches hover; reduced motion removes movement.
 - Bootstrap: `.btn`, `--bs-btn-*`, `.btn-group`, `.badge`, `.card`, `.list-group`, `.input-group`, `.fixed-bottom`, `.nav-fill`; JS only copies links in Modern CSS Social Share Icons.
 - Omitted as decorative: Social Icon Hover Effects.
@@ -707,7 +677,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Badges and Avatars: ADOPT
 
 - Source: [Badges and Avatars](https://uicookies.com/css-badges-avatars/)
-- Digest: the `tmp/research/uicookies/elements-badges-and-avatars.md` file
 - Guidance: Write statuses and count context, vary presence shape as well as color, and name avatars without relying on tooltips. Chips expose selection and removal and preserve focus; motion reduces.
 - Bootstrap: `.badge`, `.btn`, `.btn-check`, `.btn-close`, `.nav-pills`, `.list-group`, `.card`, `.dropdown-menu`, `.progress`; JS only in Tags and Filter Chips.
 
@@ -725,7 +694,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Tooltips: REFINE
 
 - Source: [Tooltips](https://uicookies.com/tooltips-css/)
-- Digest: the `tmp/research/uicookies/elements-tooltips.md` file
 - Guidance: Open on focus and hover, remain hoverable, and close with Escape without moving focus. Associate descriptions and names; keep essential help visible; interactive content belongs in click popovers.
 - Bootstrap: Tooltip and Popover plugins and `--bs-tooltip-*`/`--bs-popover-*`; Modern CSS Tooltips uses native popovers. Scripts handle Escape, touch, and placement; focus and motion safeguards stated.
 - Declined ideas: replace Bootstrap overlays with native popovers, and a baseline tour sequencer (`.orkestrel/veneer/ideas.md` § uiCookies candidate parts).
@@ -744,7 +712,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### To-Do Lists: COMPOSE
 
 - Source: [To-Do Lists](https://uicookies.com/html-todo-list/)
-- Digest: the `tmp/research/uicookies/applications-to-do-lists.md` file
 - Guidance: Use labelled checkboxes, task-specific action names, polite announcements, focus placement after deletion, textual priority, undo, and mixed parent states.
 - Bootstrap: `.card`, `.list-group`, `.form-check-input`, `.form-control`, `.btn`, `.btn-check`, `.form-switch`, `.progress`, `.badge`, `.toast`; no Bootstrap bundle. Visible focus and reduced-motion support stated.
 
@@ -762,7 +729,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Drag and Drop: REFINE
 
 - Source: [Drag and Drop](https://uicookies.com/bootstrap-drag-and-drop/)
-- Digest: the `tmp/research/uicookies/applications-drag-and-drop.md` file
 - Guidance: Provide named button handles, keyboard pickup, move, drop, and cancel, live announcements, and visible destinations and refusals. Pointer events support touch; native drag requires a touch fallback.
 - Bootstrap: `.card`, `.list-group`, `.btn`, `.badge`, `.progress`, grid; vanilla JS throughout, no Bootstrap bundle. Focus and reduced-motion support are stated.
 - Veneer's accepted keyboard contract is Alt+Arrow movement with commit and cancel; the Guidance line describes the source's Space pickup model, which Veneer declines (idea: replace Alt+Arrow movement with Space pickup and Escape rollback, in `.orkestrel/veneer/ideas.md` § uiCookies candidate parts).
@@ -781,7 +747,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Chat UI: COMPOSE
 
 - Source: [Chat UI](https://uicookies.com/html-chat-ui/)
-- Digest: the `tmp/research/uicookies/applications-chat-ui.md` file
 - Guidance: Messages need sender and time and polite live logs; delivery states need words. Enter sends, Shift+Enter inserts a line; empty Send stays disabled; Escape returns focus and motion reduces.
 - Bootstrap: `.card`, `.list-group`, `.badge`, `.btn`, `.btn-close`, `.form-control`; no Bootstrap bundle. Scripts are local demos with no API calls.
 
@@ -799,7 +764,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Video Players: COMPOSE
 
 - Source: [Video Players](https://uicookies.com/html-video-player/)
-- Digest: the `tmp/research/uicookies/applications-video-players.md` file
 - Guidance: Retain native controls if scripts fail; captions default on and remain unobscured. Use named buttons and ranges, focused-player shortcuts, visible focused controls, no audible autoplay, and pausable backgrounds.
 - Bootstrap: `.btn`, `.form-range`, `.ratio`, `.card`, `.list-group`, grid. Vanilla JS drives native video, captions, and playlists; focus and reduced-motion safeguards apply.
 - Declined idea: media players and playlist engines (`.orkestrel/veneer/ideas.md` § uiCookies candidate parts).
@@ -818,7 +782,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Music Players: COMPOSE
 
 - Source: [Music Players](https://uicookies.com/html-music-player/)
-- Digest: the `tmp/research/uicookies/applications-music-players.md` file
 - Guidance: Keep native audio decoding and real buttons and ranges; announce formatted seek time and toggle state. Only one track plays; decorative motion follows playback and the reduced-motion preference.
 - Bootstrap: `.btn`, `.card`, `.form-range`, `.list-group`, `.btn-group`, `.progress`. Every set uses vanilla JS to connect controls to audio; named controls and visible focus are stated.
 - Declined idea: media players and playlist engines (`.orkestrel/veneer/ideas.md` § uiCookies candidate parts).
@@ -837,7 +800,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Carousel: REFINE
 
 - Source: [Carousel](https://uicookies.com/bootstrap-4-carousel/)
-- Digest: the `tmp/research/uicookies/applications-carousel.md` file
 - Guidance: Preserve scrolling without scripts; label carousel regions, slides, and controls. Autoplay needs pause, hover and focus suspension, and reduced-motion handling.
 - Bootstrap: native `.carousel`, indicators and controls; cards, badges, and buttons for multi-card tracks. Scripts wire navigation; the set rows state the exceptions.
 - Declined idea: replace Carousel with a `scroll-snap` and story-progress engine (`.orkestrel/veneer/ideas.md` § uiCookies candidate parts).
@@ -856,7 +818,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Loading Animations: REFINE
 
 - Source: [Loading Animations](https://uicookies.com/css-loading-animations/)
-- Digest: the `tmp/research/uicookies/feedback-loading-animations.md` file
 - Guidance: Use skeletons for known layouts and determinate progress for known amounts. Under reduced motion, loaders slow to 2.4 seconds and large movement becomes fading.
 
 | Set | Kind | Behavior |
@@ -873,7 +834,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Progress Bar: REFINE
 
 - Source: [Progress Bar](https://uicookies.com/bootstrap-progress-bar/)
-- Digest: the `tmp/research/uicookies/feedback-progress-bar.md` file
 - Guidance: Label progress and expose bounds, value, and context; omit the value for indeterminate work. Use native meters for quotas, 3:1 fills, textual failure and warnings, and reduced-motion stops.
 
 | Set | Kind | Behavior |
@@ -890,7 +850,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Modal: REFINE
 
 - Source: [Modal](https://uicookies.com/bootstrap-modal/)
-- Digest: the `tmp/research/uicookies/feedback-modal.md` file
 - Guidance: Label dialogs with headings; move, trap, and restore focus, support Escape and a named close, lock background scrolling, and keep long-body actions reachable on phones.
 - Bootstrap: Modal plugin, sizes and scrollability, buttons, forms, badges, and list groups; native `dialog` in the plain and Tailwind variants and in Modern CSS Modals. Motion reduces; destructive confirmations describe loss.
 - Declined idea: replace Bootstrap overlays with native `dialog`, popover, or top-layer menus (`.orkestrel/veneer/ideas.md` § uiCookies candidate parts).
@@ -909,7 +868,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Notifications: COMPOSE
 
 - Source: [Notifications](https://uicookies.com/bootstrap-notifications/)
-- Digest: the `tmp/research/uicookies/feedback-notifications.md` file
 - Guidance: Polite updates, persistent actionable errors, pausable visible timers, named unread counts, Escape and focus restoration, and row-plus-column switch names.
 - Bootstrap: `.toast`, `.toast-container`, `.dropdown`, `.popover`, `.list-group`, `.nav-underline`, `.form-switch`, `.btn-check`, `.table`, `.progress`, `.badge`; the Bootstrap bundle runs only Notification Toast Stack, Notification Bell Dropdown, and Dark Notification Panels.
 
@@ -927,7 +885,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Alerts: REFINE
 
 - Source: [Alerts](https://uicookies.com/bootstrap-alerts/)
-- Digest: the `tmp/research/uicookies/feedback-alerts.md` file
 - Guidance: State outcome and action in words; reserve assertive alerts for urgency and use polite toast regions. Name dismissals, link error summaries, preserve focus, pause timers under interaction, and reduce motion.
 - Bootstrap: `.alert`, `.toast`, `.card`, `.badge`, `.btn-close`, `.spinner-border`, Alert and Toast plugins where needed.
 
@@ -945,7 +902,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Scroll Animations: OUT
 
 - Source: [Scroll Animations](https://uicookies.com/css-scroll-animations/)
-- Digest: the `tmp/research/uicookies/decoration-scroll-animations.md` file
 - Guidance: Content starts complete and visible; add motion only under support and preference gates. Keep readable text still, focused headers available, and scrollers labelled and keyboard-reachable.
 - Bootstrap: grid, `.card`, `.btn`, `.badge`, `.nav`, `.list-group`; custom data-driven effects, no Bootstrap bundle. Decorative layers and indicators are hidden from assistive technology.
 - No sets kept.
@@ -953,7 +909,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Hover Effects: OUT
 
 - Source: [Hover Effects](https://uicookies.com/css-hover-effects/)
-- Digest: the `tmp/research/uicookies/decoration-hover-effects.md` file
 - Guidance: Revealed information remains reachable by focus and visible on touch; keep card dimensions stable. Reduced motion removes sliding, zoom, and tilt while retaining color feedback.
 - Bootstrap: cards, `.card-img-overlay`, `.figure`, `.ratio`. All CSS-only except the pointer-driven Direction-Aware & Cursor Hovers; links are named and focus-visible.
 - No sets kept.
@@ -961,14 +916,12 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Background Patterns: OUT
 
 - Source: [Background Patterns](https://uicookies.com/css-background-pattern/)
-- Digest: the `tmp/research/uicookies/decoration-background-patterns.md` file
 - Guidance: Separate pattern opacity from content; check text against the brightest background point, using masks and scrims. Motion pauses and stops under reduced motion; decorative patterns need no alternative text.
 - No sets kept.
 
 ### Dividers and HR Styles: STOCK
 
 - Source: [Dividers and HR Styles](https://uicookies.com/html-hr-css/)
-- Digest: the `tmp/research/uicookies/decoration-dividers-and-hr-styles.md` file
 - Guidance: Reset the inherited rule border before applying custom backgrounds and dimensions. All sets are CSS and inline SVG; the animated set stops under reduced motion.
 - Bootstrap: the source names only a possible conflict with default `hr` styling. Other accessibility notes are unspecified.
 - Omitted as decorative: Icon Dividers; Decorative Dividers; Gradient Dividers; Section Shape Dividers; Animated Dividers.
@@ -982,21 +935,18 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Ribbons: OUT
 
 - Source: [Ribbons](https://uicookies.com/css-ribbons/)
-- Digest: the `tmp/research/uicookies/decoration-ribbons.md` file
 - Guidance: Keep labels as editable text; shapes use one element with borders, `clip-path` values, and pseudo-elements. Clip corner bands within their cards.
 - No sets kept.
 
 ### Text and Glow Effects: OUT
 
 - Source: [Text and Glow Effects](https://uicookies.com/css-glow-effects/)
-- Digest: the `tmp/research/uicookies/decoration-text-and-glow-effects.md` file
 - Guidance: When motion reduces, revealing effects must show their completed text, not freeze invisible. Gradient-clipped transparent text depends on its background rendering; flicker remains shallow.
 - No sets kept.
 
 ### Links and Hover Effects: STOCK
 
 - Source: [Links and Hover Effects](https://uicookies.com/link-style-css/)
-- Digest: the `tmp/research/uicookies/decoration-links-and-hover-effects.md` file
 - Guidance: Use real underline thickness, offset, and skip-ink, correct state ordering, visible keyboard focus, and usable non-hover baselines. Anchors navigate; buttons act.
 - Omitted as decorative: Animated Underlines; Card Hover Effects.
 
@@ -1012,7 +962,6 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 ### Button Sets: REFINE
 
 - Source: [Button Sets](https://uicookies.com/css-buttons/)
-- Digest: the `tmp/research/uicookies/decoration-button-sets.md` file
 - Guidance: Distinguish navigation anchors from action buttons; preserve names, focus, target size, contrast, pressed and busy state, and layout width. Motion respects preference; loading spinners slow.
 - Bootstrap: optional custom class alongside `.btn`, with `--bs-btn-*`; standalone by default. The source FAQ identifies only the loading demos as scripted (Loading-State Buttons); other sets use CSS and native inputs.
 - Omitted as decorative: Gradient Buttons; Pressable 3D Buttons; Ghost Buttons; Neon Buttons; Neobrutalist Buttons; Shine and Sweep Buttons; Buttons with Moving Icons; Animated Border Buttons; Glass Buttons.
