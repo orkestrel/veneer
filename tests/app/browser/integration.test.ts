@@ -509,7 +509,9 @@ function expectPageHeader(heading: string): void {
 }
 
 for (const declaredVariant of [
-	...Object.values(JOURNEY_PLACEMENTS).flat(),
+	...Object.values(JOURNEY_PLACEMENTS)
+		.flat()
+		.flatMap((placement) => (typeof placement === 'string' ? [placement] : placement.variants)),
 	...COMPONENT_TABLES.map(({ variant }) => variant),
 ]) {
 	if (!VARIANTS.some(({ name }) => name === declaredVariant))
@@ -1561,20 +1563,15 @@ describe('showcase refusals', () => {
 		},
 	)
 
-	for (const row of JOURNEY_PLACEMENTS.shared
-		.filter((variant) => variant === VARIANT)
-		.flatMap(() => [
-			'Overview',
-			'Board',
-			'Settings',
-			'Records',
-			'Prices',
-			'Files',
-			'Workspace',
-			...PAGE_SECTIONS.map(({ title }) => title),
-			'Reference',
-			...SECTIONS.map(({ title }) => title),
-		])) {
+	for (const row of JOURNEY_PLACEMENTS.reachability
+		.filter(({ variants }) => variants.includes(VARIANT))
+		.flatMap(({ sections }) => sections)
+		.map(
+			(id) =>
+				requireValue(
+					GROUPS.flatMap(({ sections }) => sections).find((section) => section.id === id),
+				).title,
+		)) {
 		it.each([row])(
 			'reaches every rendered enabled control through its native Tab and pointer routes in %s',
 			buildCaseOptions(GROUPS, {
@@ -11348,6 +11345,18 @@ describe('showcase journeys', () => {
 			).toEqual(auxiliaryStates)
 			for (const table of COMPONENT_TABLES)
 				expect(resolveCaptureOwner(GROUPS, table.section)).toMatch(/^reference:/)
+			expect(
+				JOURNEY_PLACEMENTS.reachability.flatMap(({ sections }) => sections).sort(),
+				'Reachability places every destination exactly once across the variant pairs',
+			).toEqual(
+				GROUPS.flatMap(({ sections }) => sections)
+					.map(({ id }) => id)
+					.sort(),
+			)
+			expect(JOURNEY_PLACEMENTS.reachability.map(({ variants }) => variants)).toEqual([
+				['light-390', 'dark-1280'],
+				['dark-390', 'light-1280'],
+			])
 			for (const expectedTable of [
 				{
 					prefix:
@@ -11423,14 +11432,16 @@ describe('showcase journeys', () => {
 					prefix:
 						'showcase refusals reaches every rendered enabled control through its native Tab and pointer routes in ',
 					contains: '',
-					names: JOURNEY_PLACEMENTS.shared
-						.filter((variant) => variant === VARIANT)
-						.flatMap(() =>
-							GROUPS.flatMap(({ sections }) => sections).map(({ title }) =>
-								'showcase refusals reaches every rendered enabled control through its native Tab and pointer routes in %s'.replace(
-									'%s',
-									title,
-								),
+					names: GROUPS.flatMap(({ sections }) => sections)
+						.filter(({ id }) =>
+							JOURNEY_PLACEMENTS.reachability.some(
+								({ variants, sections }) => variants.includes(VARIANT) && sections.includes(id),
+							),
+						)
+						.map(({ title }) =>
+							'showcase refusals reaches every rendered enabled control through its native Tab and pointer routes in %s'.replace(
+								'%s',
+								title,
 							),
 						),
 				},
@@ -11469,11 +11480,11 @@ describe('showcase journeys', () => {
 				{
 					prefix: 'showcase statecharts drives the ',
 					contains: ' header table ',
-					names: Object.entries(JOURNEY_PLACEMENTS)
-						.filter(
-							([family, variants]) =>
-								(family === 'theme' || family === 'pack') && variants.includes(VARIANT),
-						)
+					names: Object.entries({
+						theme: JOURNEY_PLACEMENTS.theme,
+						pack: JOURNEY_PLACEMENTS.pack,
+					})
+						.filter(([, variants]) => variants.includes(VARIANT))
 						.map(([family]) =>
 							'showcase statecharts drives the $family header table through the header buttons'.replace(
 								'$family',

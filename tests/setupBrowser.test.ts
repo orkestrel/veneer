@@ -459,16 +459,54 @@ describe('capture geometry arrivals', () => {
 	})
 })
 
+describe('journey placements', () => {
+	it('partitions every destination between opposite-theme phone and desktop pairs', () => {
+		const { reachability, ...other } = JOURNEY_PLACEMENTS
+		expect(other).toEqual({
+			theme: ['light-390'],
+			pack: ['light-390'],
+			shared: ['dark-1280', 'light-390'],
+			touch: ['light-390'],
+		})
+		expect(reachability.map(({ variants }) => variants)).toEqual([
+			['light-390', 'dark-1280'],
+			['dark-390', 'light-1280'],
+		])
+		expect(reachability.flatMap(({ sections }) => sections).sort()).toEqual(
+			GROUPS.flatMap(({ sections }) => sections)
+				.map(({ id }) => id)
+				.sort(),
+		)
+		for (const { sections, variants } of reachability) {
+			expect(sections.length).toBeGreaterThan(0)
+			for (const id of sections) {
+				const owner = capture.resolveCaptureOwner(GROUPS, id)
+				for (const variant of variants) {
+					expect(capture.buildCaseOptions(GROUPS, { owner, variant })).toEqual({
+						tags: capture.deriveCaptureAncestors(owner).map((path) => `owner:${path}`),
+						meta: { owner, variant },
+					})
+				}
+			}
+		}
+	})
+})
+
 describe('capture parking', () => {
 	it('refuses a filtered contributor by full name, owner, and foreign state', () => {
 		expect(capture).toHaveProperty('checkCaptureParking')
-		expect(() =>
-			capture.checkCaptureParking(
-				capture.CAPTURE_PARKING_CASES,
-				{ selector: 'pages:mail' },
-				CAPTURE_GROUPS,
-			),
-		).toThrow(/Fixture parked.*shell:overview.*mail-screen/u)
+		for (const variant of capture.CAPTURE_CASE_VARIANTS) {
+			expect(() =>
+				capture.checkCaptureParking(
+					capture.CAPTURE_PARKING_CASES.map((entry) => ({
+						...entry,
+						meta: { ...entry.meta, variant },
+					})),
+					{ selector: 'pages:mail' },
+					CAPTURE_GROUPS,
+				),
+			).toThrow(/Fixture parked.*shell:overview.*mail-screen/u)
+		}
 		expect(() =>
 			capture.checkCaptureParking(capture.CAPTURE_PARKING_CASES, undefined, CAPTURE_GROUPS),
 		).not.toThrow()
