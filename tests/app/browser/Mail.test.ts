@@ -21,6 +21,7 @@ import {
 	COMPONENT_WAIT,
 	buildShowcase,
 	clickContents,
+	collectAncestors,
 	destroyShowcase,
 	enterPage,
 	readBackgroundAlpha,
@@ -330,13 +331,11 @@ describe('Mail', () => {
 					pane.scrollHeight <= pane.clientHeight
 				)
 					continue
-				let ancestor = pane.parentElement
-				while (ancestor !== null && ancestor !== document.body) {
+				for (const ancestor of collectAncestors(pane, document.body)) {
 					expect(
 						/auto|scroll/u.test(getComputedStyle(ancestor).overflowY) &&
 							ancestor.scrollHeight > ancestor.clientHeight,
 					).toBe(false)
-					ancestor = ancestor.parentElement
 				}
 			}
 			const before = window.getBoundingClientRect().height
@@ -506,9 +505,9 @@ describe('Mail', () => {
 				}
 				// A folder opens the list at its first message, and the active folder opens it there again.
 				const offsets: number[] = []
-				let previous = 'Inbox'
-				for (const folder of ['Flagged', 'Sent', 'Inbox', 'Inbox']) {
-					if (previous === 'Inbox' && overflows) {
+				const visits = ['Flagged', 'Sent', 'Inbox', 'Inbox']
+				for (const [visit, folder] of visits.entries()) {
+					if ((visits[visit - 1] ?? 'Inbox') === 'Inbox' && overflows) {
 						scroller.scrollTop = scroller.scrollHeight
 						offsets.push(scroller.scrollTop)
 					}
@@ -520,7 +519,6 @@ describe('Mail', () => {
 					if (drawn) await waitForAnimations(folders)
 					expect(readPerception('Search results')).toContain(`in ${folder}`)
 					expect(scroller.scrollTop).toBe(0)
-					previous = folder
 				}
 				if (overflows) {
 					scroller.scrollTop = scroller.scrollHeight

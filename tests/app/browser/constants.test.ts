@@ -41,7 +41,7 @@ import {
 } from '../../../app/browser/constants.js'
 import { ICONS } from '../../../app/browser/templates.js'
 import { collectFamilies, matchOwner } from '../../../app/browser/helpers.js'
-import { collectLeaves, isEngineRecord } from '../../setup.js'
+import { collectLeaves, collectOwnerTitles, isEngineRecord, readFamily } from '../../setup.js'
 
 const REGISTRY: readonly string[] = collectLeaves(CLASS_NAMES.bootstrap).map(([, name]) => name)
 const REGISTERED: ReadonlySet<string> = new Set(REGISTRY)
@@ -459,9 +459,7 @@ describe('OWNERSHIP', () => {
 	})
 
 	it('splits borders, corners, text, and flex into one concept per matrix', () => {
-		const titles = (section: string): readonly string[] =>
-			OWNERSHIP.filter((owner) => owner.section === section).flatMap((owner) => owner.title ?? [])
-		expect(titles('borders')).toStrictEqual([
+		expect(collectOwnerTitles(OWNERSHIP, 'borders')).toStrictEqual([
 			'Dashed borders',
 			'Border opacity',
 			'Border widths',
@@ -474,7 +472,7 @@ describe('OWNERSHIP', () => {
 			'Bottom corners',
 			'Start corners',
 		])
-		expect(titles('text')).toStrictEqual([
+		expect(collectOwnerTitles(OWNERSHIP, 'text')).toStrictEqual([
 			'Text alignment',
 			'Text transform',
 			'Text decoration',
@@ -486,12 +484,12 @@ describe('OWNERSHIP', () => {
 			'Reset color',
 			'Font family',
 		])
-		expect(titles('colors')).toStrictEqual([
+		expect(collectOwnerTitles(OWNERSHIP, 'colors')).toStrictEqual([
 			'Text opacity',
 			'Fixed text colors',
 			'Adaptive text colors',
 		])
-		expect(titles('flex')).toStrictEqual([
+		expect(collectOwnerTitles(OWNERSHIP, 'flex')).toStrictEqual([
 			'Flex direction',
 			'Flex wrap',
 			'Grow, shrink, and fill',
@@ -502,16 +500,14 @@ describe('OWNERSHIP', () => {
 			'Order',
 		])
 		const families = collectFamilies(REGISTRY, OWNERSHIP)
-		const named = (section: string, title: string): readonly string[] =>
-			[...families].find(([owner]) => owner.section === section && owner.title === title)?.[1] ?? []
-		expect(named('borders', 'Border widths')).toStrictEqual([
+		expect(readFamily(families, 'borders', 'Border widths')).toStrictEqual([
 			'border-1',
 			'border-2',
 			'border-3',
 			'border-4',
 			'border-5',
 		])
-		expect([...named('borders', 'Border sides')].sort()).toStrictEqual(
+		expect([...readFamily(families, 'borders', 'Border sides')].sort()).toStrictEqual(
 			[
 				'border',
 				'border-0',
@@ -525,22 +521,26 @@ describe('OWNERSHIP', () => {
 				'border-start-0',
 			].sort(),
 		)
-		expect(named('borders', 'Subtle border colors').every((name) => name.endsWith('-subtle'))).toBe(
-			true,
-		)
 		expect(
-			named('text', 'Text alignment').every((name) => /-(?:start|center|end)$/u.test(name)),
+			readFamily(families, 'borders', 'Subtle border colors').every((name) =>
+				name.endsWith('-subtle'),
+			),
 		).toBe(true)
-		expect(named('text', 'Text alignment')).toHaveLength(18)
-		expect([...named('text', 'Wrapping and breaking')].sort()).toStrictEqual([
+		expect(
+			readFamily(families, 'text', 'Text alignment').every((name) =>
+				/-(?:start|center|end)$/u.test(name),
+			),
+		).toBe(true)
+		expect(readFamily(families, 'text', 'Text alignment')).toHaveLength(18)
+		expect([...readFamily(families, 'text', 'Wrapping and breaking')].sort()).toStrictEqual([
 			'text-break',
 			'text-nowrap',
 			'text-wrap',
 		])
-		expect(named('colors', 'Adaptive text colors')).toContain('text-body-secondary')
-		expect(named('colors', 'Adaptive text colors')).not.toContain('text-white')
-		expect(named('colors', 'Fixed text colors')).toContain('text-white-50')
-		expect(named('colors', 'Text opacity')).toEqual([
+		expect(readFamily(families, 'colors', 'Adaptive text colors')).toContain('text-body-secondary')
+		expect(readFamily(families, 'colors', 'Adaptive text colors')).not.toContain('text-white')
+		expect(readFamily(families, 'colors', 'Fixed text colors')).toContain('text-white-50')
+		expect(readFamily(families, 'colors', 'Text opacity')).toEqual([
 			'text-opacity-25',
 			'text-opacity-50',
 			'text-opacity-75',

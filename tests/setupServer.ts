@@ -611,3 +611,49 @@ export function roundTrip(css: string): string {
 export function compileSass(entry: string): string {
 	return compile(resolve(WORKSPACE_ROOT, entry), { style: 'expanded' }).css
 }
+
+/**
+ * Compiles a probe rule that requires one contrast bar of the styles mixins.
+ * @param color - Sass color expression the probe holds against the bar.
+ * @returns Expanded CSS of the probe rule.
+ * @example
+ * compileContrastProbe('#0177a9') // contains '--probe: #0177a9;'
+ */
+export function compileContrastProbe(color: string): string {
+	return compileEntry(
+		`@use 'src/styles/mixins' as *; .probe { --probe: #{require-contrast('--bs-primary-text-emphasis', ${color}, #fafafa, 4.5)}; }`,
+	)
+}
+
+/**
+ * Compiles a probe rule that steps a hue toward black until every bar clears.
+ * @param token - Token name the step reports on refusal.
+ * @param start - Sass color expression the step begins from.
+ * @param bars - Sass list of surface and bar pairs.
+ * @param alpha - Optional Sass number that composites a translucent ink over each surface.
+ * @returns Expanded CSS of the probe rule.
+ * @example
+ * compileStepProbe('--bs-primary', '#0184bc', '((#fff 4),)') // contains '--probe: #0184bc;'
+ */
+export function compileStepProbe(
+	token: string,
+	start: string,
+	bars: string,
+	alpha?: string,
+): string {
+	return compileEntry(
+		`@use 'src/styles/mixins' as *; .probe { --probe: #{step('${token}', ${start}, #000, ${bars}${alpha === undefined ? '' : `, ${alpha}`})}; }`,
+	)
+}
+
+/**
+ * Compiles Sass text as though it were the file at a path.
+ * @param text - Sass source text.
+ * @param path - Absolute path the text is resolved as.
+ * @returns Compiled CSS.
+ * @example
+ * compileSassAs('.a { b: c }', resolve(WORKSPACE_ROOT, 'src/styles/_a.scss')) // contains 'b: c'
+ */
+export function compileSassAs(text: string, path: string): string {
+	return compileString(text, { loadPaths: [WORKSPACE_ROOT], url: pathToFileURL(path) }).css
+}

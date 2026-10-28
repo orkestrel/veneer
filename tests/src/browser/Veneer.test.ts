@@ -6,6 +6,7 @@ import type {
 } from '@src/browser'
 import { attempt, isObject } from '@orkestrel/contract'
 import {
+	captureError,
 	createRecorder,
 	requireValue,
 	waitForEvent,
@@ -49,6 +50,7 @@ import {
 	buildToast,
 	buildTooltip,
 	buildPopover,
+	buildCaptureRoutes,
 	buildEnginePlugin,
 	createOracle,
 	recordTranscript,
@@ -712,16 +714,7 @@ describe('engine contexts and routing', () => {
 			const scope = new Veneer(root, [
 				{
 					...plugin,
-					routes:
-						source === 'route'
-							? [
-									{
-										event: 'click',
-										selector: 'button',
-										execute: ({ registry }) => captured.handler(registry),
-									},
-								]
-							: [],
+					routes: source === 'route' ? buildCaptureRoutes(captured) : [],
 					clear: {
 						events: source === 'clear' ? ['click'] : [],
 						execute: (_event, registry) => captured.handler(registry),
@@ -1365,12 +1358,7 @@ describe('engine contexts and routing', () => {
 		const engine = new Veneer(host, [fixture.plugin])
 		try {
 			host.dispatchEvent(new Event('mechanics-route', { bubbles: true }))
-			let failure: unknown
-			try {
-				engine.destroy()
-			} catch (error) {
-				failure = error
-			}
+			const failure = captureError(() => engine.destroy())
 			expect(isVeneerError(failure) && failure.code).toBe('VENEER_DESTROY')
 			expect(failure).toHaveProperty('context', {
 				errors: [new Error('Teardown boundary failure')],

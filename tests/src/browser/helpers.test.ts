@@ -13,7 +13,12 @@ import { readDepartures } from '../../setup.js'
 import {
 	DepartureLedger,
 	buildAlert,
+	buildFailingComponent,
 	buildModal,
+	buildOverlay,
+	buildPopperInput,
+	buildPreviousOverlay,
+	buildThrowingOffset,
 	createOracle,
 	createHelperOracle,
 	HELPER_SANITIZER_URLS,
@@ -29,7 +34,13 @@ import {
 	recordWindowErrors,
 } from '../../setupBrowser.js'
 import { attempt, isObject } from '@orkestrel/contract'
-import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
+import {
+	captureError,
+	createRecorder,
+	requireValue,
+	waitForCondition,
+	waitForDelay,
+} from '@orkestrel/test'
 import { build, render, sendProtocol } from '@orkestrel/test/browser'
 import {
 	readDragKeys,
@@ -1088,14 +1099,7 @@ describe('plugin binding helpers', () => {
 			const releases = createRecorder<readonly []>()
 			const errors = createRecorder<readonly [unknown]>()
 			const executions = createRecorder<readonly [ComponentInterface]>()
-			const component: ComponentInterface = {
-				element: host,
-				destroyed: false,
-				destroy: () => {
-					releases.handler()
-					throw cleanup
-				},
-			}
+			const component = buildFailingComponent(host, releases, cleanup)
 			const plugin = buildPlugin({
 				name: 'cleanup-boundary',
 				is: (value): value is ComponentInterface => value === component,
@@ -1771,12 +1775,15 @@ describe('Bootstrap input projection', () => {
 			markup: '<div class="toast" data-bs-delay="wrong"></div>',
 		})
 		try {
-			let error = ''
-			try {
-				oracle.call(requireValue(oracle.root.querySelector('.toast')), 'show')
-			} catch (failure) {
-				error = String(failure).startsWith('TypeError:') ? 'TypeError' : String(failure)
-			}
+			const failure = captureError(() =>
+				oracle.call(requireValue(oracle.root.querySelector('.toast')), 'show'),
+			)
+			const error =
+				failure === undefined
+					? ''
+					: String(failure).startsWith('TypeError:')
+						? 'TypeError'
+						: String(failure)
 
 			expect(
 				ledger.compare(
@@ -1911,18 +1918,7 @@ describe('Bootstrap input projection', () => {
 		}
 	})
 	it('copies serializable Popper leaves and refuses callbacks, cycles, and accessors', async () => {
-		const input = {
-			placement: 'bottom-end',
-			onFirstUpdate: () => undefined,
-			modifiers: [
-				{
-					name: 'offset',
-					fn: () => undefined,
-					effect: () => undefined,
-					options: { offset: [0, 12], callback: () => undefined },
-				},
-			],
-		}
+		const input = buildPopperInput()
 		expect(parsePopper(input)).toEqual({
 			placement: 'bottom-end',
 			modifiers: [{ name: 'offset', options: { offset: [0, 12] } }],
@@ -2192,14 +2188,12 @@ describe('transition completion', () => {
 			await awaitTransition(host, true, new AbortController().signal)
 			expect(performance.now() - start).toBeGreaterThanOrEqual(54)
 			const controller = new AbortController()
-			let settled = false
-			const pending = awaitTransition(host, true, controller.signal).then(() => {
-				settled = true
-			})
+			const settled = createRecorder<readonly []>()
+			const pending = awaitTransition(host, true, controller.signal).then(settled.handler)
 			controller.abort()
 			host.remove()
-			for (let turn = 0; turn < 10; turn++) await Promise.resolve()
-			expect(settled).toBe(true)
+			for (const _ of Array.from({ length: 10 })) await Promise.resolve()
+			expect(settled.count).toBe(1)
 			await pending
 		} finally {
 			host.remove()
@@ -2216,13 +2210,13 @@ describe('transition completion', () => {
 			host.classList.add('show')
 			expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(true)
 			expect(host.getAnimations()).toEqual([])
-			let settled = false
+			const settled = createRecorder<readonly []>()
 			const start = performance.now()
-			const pending = awaitTransition(host, true, new AbortController().signal).then(() => {
-				settled = true
-			})
-			for (let turn = 0; turn < 10; turn++) await Promise.resolve()
-			expect(settled).toBe(false)
+			const pending = awaitTransition(host, true, new AbortController().signal).then(
+				settled.handler,
+			)
+			for (const _ of Array.from({ length: 10 })) await Promise.resolve()
+			expect(settled.count).toBe(0)
 			await pending
 			expect(performance.now() - start).toBeGreaterThanOrEqual(4)
 		} finally {
@@ -2452,22 +2446,8 @@ describe('overlay activation', () => {
 		const backdrop = new BootstrapBackdrop()
 		const trap = new BootstrapTrap(host)
 		const lock = new BootstrapLock(document)
-		const overlay = {
-			element: host,
-			backdrop,
-			trap,
-			lock,
-			destroyed: false,
-			returning: false,
-			visible: false,
-			phase: 'hidden',
-			show: () => undefined,
-			hide: () => undefined,
-			toggle: (related?: Element) => toggles.handler(related),
-			update: () => undefined,
-			destroy: () => undefined,
-		} as const
-		const previous = { ...overlay, element: other, hide: () => hides.handler() } as const
+		const overlay = buildOverlay(host, { backdrop, trap, lock }, toggles)
+		const previous = buildPreviousOverlay(overlay, other, hides)
 		try {
 			activateOverlay(overlay, trigger, BOOTSTRAP_MODAL_EVENTS, previous, true)
 			expect(hides.count).toBe(1)
@@ -2773,15 +2753,13 @@ describe('F1 helper oracle', () => {
 		document.body.append(root)
 		const host = requireValue(root.querySelector<HTMLElement>('#panel'))
 		const component = createBootstrapCollapse(host, { toggle: false })
-		let errors = 0
+		const refusal = captureError(() =>
+			oracle.construct(requireValue(oracle.root.querySelector('#panel')), 'Collapse', {
+				toggle: false,
+			}),
+		)
+		const errors = refusal === undefined ? 0 : 1
 		try {
-			try {
-				oracle.construct(requireValue(oracle.root.querySelector('#panel')), 'Collapse', {
-					toggle: false,
-				})
-			} catch {
-				errors++
-			}
 			component.toggle()
 			await waitForCondition('Engine collapse shown', () => host.classList.contains('show'))
 			const label = `helpers:collapse-${name}`
@@ -2862,8 +2840,9 @@ describe('F1 helper oracle', () => {
 			)
 			const menu = requireValue(root.querySelector<HTMLElement>('.dropdown-menu'))
 			const expected = oracle.construct(expectedToggle, 'Dropdown')
-			let previous = ''
-			for (const id of ['anchor', 'last']) {
+			const ids = ['anchor', 'last']
+			for (const [index, id] of ids.entries()) {
+				const previous = ids[index - 1] ?? ''
 				expected.call('_selectMenuItem', [
 					{
 						key: 'ArrowDown',
@@ -2878,7 +2857,6 @@ describe('F1 helper oracle', () => {
 				)
 				expect(document.activeElement?.id).toBe(expectedId)
 				expect(document.activeElement?.id).toBe(id)
-				previous = id
 			}
 		} finally {
 			root.remove()
@@ -3954,14 +3932,7 @@ describe('immutable DOM walks', () => {
 		await expect(result.value).rejects.toBe(error)
 	})
 	it('evaluates placement distance before skid on both axes', () => {
-		const offset = {
-			get distance(): number {
-				throw new TypeError('distance')
-			},
-			get skid(): number {
-				throw new RangeError('skid')
-			},
-		}
+		const offset = buildThrowingOffset()
 		for (const placement of ['top', 'bottom', 'auto', 'left', 'right'] as const)
 			expect(() =>
 				computePlacementBox(new DOMRect(100, 100, 40, 20), 80, 30, placement, offset),

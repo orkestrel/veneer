@@ -3,14 +3,18 @@ import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	clickAccessibleWithin,
 	clickAccessible,
-	describeTree,
 	pressKeys,
 	readPerception,
 	typeAccessible,
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { buildShowcase, destroyShowcase, DOCUMENT_WIDTHS } from '../../setupBrowser.js'
+import {
+	buildShowcase,
+	destroyShowcase,
+	DOCUMENT_WIDTHS,
+	readBoardRegions,
+} from '../../setupBrowser.js'
 
 afterEach(destroyShowcase)
 
@@ -528,20 +532,14 @@ describe('Board', () => {
 	it('names each column region by its title and its card count, with the noun in the singular for one', async () => {
 		await buildShowcase()
 		const board = page.getByRole('region', { name: 'Plan a release', exact: true }).element()
-		const columns = (): readonly string[] =>
-			describeTree(board)
-				.split('\n')
-				.map((line) => line.trim())
-				.filter((line) => line.startsWith('region '))
-				.slice(1)
-		expect(columns()).toStrictEqual([
+		expect(readBoardRegions(board)).toStrictEqual([
 			'region "Planned 2 cards"',
 			'region "In progress 1 card"',
 			'region "Complete 0 cards"',
 		])
 		await clickAccessibleWithin('Plan a release', 'button', 'Move Test preference recovery')
 		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Test preference recovery')
-		expect(columns()).toStrictEqual([
+		expect(readBoardRegions(board)).toStrictEqual([
 			'region "Planned 2 cards"',
 			'region "In progress 0 cards"',
 			'region "Complete 1 card"',

@@ -23,7 +23,7 @@ import {
 } from '@orkestrel/test/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { CONTRAST_LOOKS, renderContrastLook } from '../../setupBrowser.js'
+import { CONTRAST_LOOKS, matchesTokenColor, renderContrastLook } from '../../setupBrowser.js'
 import { THEME_KEYS, buildSortTable, readSequences, readSortMark } from '../../setupStyles.js'
 
 const teardown = createTeardown()
@@ -650,15 +650,15 @@ describe('style additions in the published cascade', () => {
 		const doneItem = requireValue(done)
 		const currentItem = requireValue(current)
 		const futureItem = requireValue(future)
-		const same = (item: Element, property: string, token: string): boolean =>
-			matchesColor(readStyle(item, property), readToken(item, token))
 		// The current step takes the primary subtle triad at weight 600.
-		expect(same(currentItem, 'color', '--bs-primary-text-emphasis')).toBe(true)
-		expect(same(currentItem, 'background-color', '--bs-primary-bg-subtle')).toBe(true)
-		expect(same(currentItem, 'border-top-color', '--bs-primary-border-subtle')).toBe(true)
+		expect(matchesTokenColor(currentItem, 'color', '--bs-primary-text-emphasis')).toBe(true)
+		expect(matchesTokenColor(currentItem, 'background-color', '--bs-primary-bg-subtle')).toBe(true)
+		expect(matchesTokenColor(currentItem, 'border-top-color', '--bs-primary-border-subtle')).toBe(
+			true,
+		)
 		expect(readStyle(currentItem, 'font-weight')).toBe('600')
 		// A completed step keeps body ink, no fill, and a success check mask beside its hidden word.
-		expect(same(doneItem, 'color', '--bs-body-color')).toBe(true)
+		expect(matchesTokenColor(doneItem, 'color', '--bs-body-color')).toBe(true)
 		expect(readStyle(doneItem, 'background-color')).toBe(readStyle(futureItem, 'background-color'))
 		const check = getComputedStyle(doneItem, '::after')
 		expect(check.content).toBe('""')
@@ -669,12 +669,12 @@ describe('style additions in the published cascade', () => {
 		expect(check.width).toBe(readStyle(doneItem, 'font-size'))
 		expect(describeTree(doneItem)).toContain('Completed')
 		// A later step reads in the secondary color and draws no check.
-		expect(same(futureItem, 'color', '--bs-secondary-color')).toBe(true)
+		expect(matchesTokenColor(futureItem, 'color', '--bs-secondary-color')).toBe(true)
 		expect(getComputedStyle(futureItem, '::after').content).toBe('none')
 		// Invalid keeps the danger triad.
 		futureItem.setAttribute('aria-invalid', 'true')
-		expect(same(futureItem, 'color', '--bs-danger-text-emphasis')).toBe(true)
-		expect(same(futureItem, 'background-color', '--bs-danger-bg-subtle')).toBe(true)
+		expect(matchesTokenColor(futureItem, 'color', '--bs-danger-text-emphasis')).toBe(true)
+		expect(matchesTokenColor(futureItem, 'background-color', '--bs-danger-bg-subtle')).toBe(true)
 		currentItem.removeAttribute('aria-current')
 		expect(getComputedStyle(doneItem, '::after').content).toBe('none')
 		expect(readStyle(doneItem, 'font-weight')).toBe(readStyle(currentItem, 'font-weight'))

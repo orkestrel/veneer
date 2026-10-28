@@ -1,5 +1,4 @@
 import type { OracleStep } from '../../../setupBrowser.js'
-import type { BootstrapTabInterface } from '@src/browser'
 import {
 	createBootstrapPlugins,
 	createBootstrapTabPlugin,
@@ -9,7 +8,13 @@ import {
 	createBootstrapCollapse,
 } from '@src/browser'
 import { createKeyboardEvent, render } from '@orkestrel/test/browser'
-import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
+import {
+	createRecorder,
+	createTeardown,
+	requireValue,
+	waitForCondition,
+	waitForDelay,
+} from '@orkestrel/test'
 import { readDepartures } from '../../../setup.js'
 import {
 	DepartureLedger,
@@ -402,7 +407,7 @@ describe('Tab oracle', () => {
 		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.element.outerHTML })
 		document.body.append(fixture.element)
 		const host = requireValue(fixture.element.querySelector<HTMLElement>('#first'))
-		let tab: BootstrapTabInterface | undefined
+		const teardown = createTeardown()
 		try {
 			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
 			const expected = await recordTranscript(expectedRoot, async (checkpoint) => {
@@ -415,7 +420,8 @@ describe('Tab oracle', () => {
 				checkpoint('tab-destroyed')
 			})
 			const actual = await recordTranscript(fixture.element, async (checkpoint) => {
-				tab = createBootstrapTab(host)
+				const tab = createBootstrapTab(host)
+				teardown.add(() => tab.destroy())
 				tab.show()
 				checkpoint('tab-destroy-pending')
 				tab.destroy()
@@ -451,7 +457,7 @@ describe('Tab oracle', () => {
 				]).unused,
 			).toHaveLength(1)
 		} finally {
-			tab?.destroy()
+			await teardown.destroy()
 			oracle.destroy()
 			fixture.element.remove()
 		}

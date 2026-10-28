@@ -15,7 +15,7 @@ import { isAbsolute, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadConfigFromFile } from 'vite'
 import { arrayOf, attempt, isObject, isRecord } from '@orkestrel/contract'
-import { normalizeSlashes } from '../../node_modules/@orkestrel/scaffold/dist/agents/skills/orkestrel-dispatch/scripts/helpers.js'
+import { normalizeSlashes } from './helpers.ts'
 import { CaptureIntegrity } from './Integrity.ts'
 import {
 	computeCaptureHash,

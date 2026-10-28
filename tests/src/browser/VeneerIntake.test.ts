@@ -179,13 +179,15 @@ describe('Intake', () => {
 		const { host, input } = renderIntakeFixture()
 		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
 		const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
-		let mode = 'snapshot'
+		// Each admitted selection reaches the hook once, so one mode is consumed per dispatch.
+		const modes = ['snapshot', 'veto', 'disabled', 'detached', 'destroy'].values()
 		const intake: VeneerIntakeInterface = createVeneerIntake(host, input, {
 			on: {
 				accept: accepted.handler,
 				refuse: refused.handler,
 				intake: (event) => {
 					expect(event.cancelable).toBe(true)
+					const mode = modes.next().value
 					if (mode === 'snapshot') {
 						input.accept = '.no'
 						dispatchIntakeSelection(input, [new File([''], 'recursive.txt')])
@@ -200,15 +202,11 @@ describe('Intake', () => {
 			dispatchIntakeSelection(input, [new File([''], 'ok.txt')])
 			expect(accepted.count).toBe(1)
 			input.accept = ''
-			mode = 'veto'
 			dispatchIntakeSelection(input, [new File([''], 'a')])
-			mode = 'disabled'
 			dispatchIntakeSelection(input, [new File([''], 'a')])
 			input.disabled = false
-			mode = 'detached'
 			dispatchIntakeSelection(input, [new File([''], 'a')])
 			host.append(input)
-			mode = 'destroy'
 			dispatchIntakeSelection(input, [new File([''], 'a')])
 			expect(accepted.count).toBe(1)
 			expect(refused.count).toBe(0)
@@ -357,18 +355,18 @@ describe('Intake', () => {
 		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
 		const listener = createEngineErrorListener(failure, errors.handler)
 		window.addEventListener('error', listener, { capture: true })
-		let throwing = true
+		const recovered = new AbortController()
 		const intake = createVeneerIntake(host, input, {
 			on: {
 				intake: () => {
-					if (throwing) throw failure
+					if (!recovered.signal.aborted) throw failure
 				},
 				accept: accepted.handler,
 			},
 		})
 		try {
 			dispatchIntakeSelection(input, [new File([''], 'a')])
-			throwing = false
+			recovered.abort()
 			dispatchIntakeSelection(input, [new File([''], 'b')])
 			expect(errors.count).toBe(1)
 			expect(accepted.count).toBe(2)

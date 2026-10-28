@@ -63,18 +63,44 @@ import {
 	applyTheme,
 	buildShowcase,
 	clickContents,
+	collectBareNavigationIndexes,
+	collectControlsById,
+	collectExposedIcons,
+	collectMarkedInvalid,
+	collectOffSurface,
+	collectStatusLines,
+	collectTablistLines,
 	destroyShowcase,
 	dispatchFilesDrop,
 	dispatchIntakeSelection,
 	enterShowcaseRegion,
+	hasBoxes,
+	readActiveMarks,
+	readCellWidths,
+	readDisabledStates,
+	readDismissNames,
+	readDismissStates,
+	readFocusStops,
+	readFrameMirror,
 	readHighlightText,
+	readLabelledButton,
 	readListboxOptions,
+	readListTexts,
 	readMarkContrast,
+	readMoveEdges,
 	readScrollspySelection,
+	readSelectorText,
+	readSeparatorRange,
 	readTheme,
+	readTokenRows,
+	readTreeLines,
 } from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
+const FORM_ACTIONS: readonly string[] = Object.freeze([
+	'Save dispatch preferences',
+	'Reset dispatch preferences',
+])
 
 afterEach(() => {
 	destroyShowcase()
@@ -240,18 +266,7 @@ describe('Customize', () => {
 	it('catalogs every Veneer token with its rule, default, and resolved value, and follows the pack', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Tokens')
-		const readRows = (): ReadonlyMap<string, readonly string[]> =>
-			new Map(
-				[...document.querySelectorAll('#tokens .card-body > table:last-child > tbody > tr')].map(
-					(row) => [
-						row.querySelector('th > code')?.textContent ?? '',
-						[...row.querySelectorAll('th > span > code, td > code')].map(
-							(cell) => cell.textContent,
-						),
-					],
-				),
-			)
-		const rows = readRows()
+		const rows = readTokenRows()
 		const registry = collectNames(TOKEN_NAMES.veneer)
 		expect([...rows.keys()].sort()).toStrictEqual([...registry].sort())
 		expect(rows.size).toBe(registry.length)
@@ -271,14 +286,16 @@ describe('Customize', () => {
 		// The pack retunes the resolved value and leaves the styles sheet's default in place.
 		await applyPack(true)
 		const theme = readTheme()
-		const packed = requireValue(readRows().get('--vn-btn-primary-hover-bg'))
+		const packed = requireValue(readTokenRows().get('--vn-btn-primary-hover-bg'))
 		expect(packed[1]).toBe('#0b5ed7')
 		expect(matchesColor(requireValue(packed[2]), derived[theme]['--vn-btn-primary-hover-bg'])).toBe(
 			true,
 		)
 		// Control: a removed row is a reported absence.
 		document.querySelector('#tokens-tree .card-body > table:last-child > tbody > tr')?.remove()
-		expect(registry.filter((name) => !readRows().has(name))).toStrictEqual(['--vn-tree-indent'])
+		expect(registry.filter((name) => !readTokenRows().has(name))).toStrictEqual([
+			'--vn-tree-indent',
+		])
 	})
 
 	it.each([false, true])(
@@ -334,10 +351,8 @@ describe('Customize', () => {
 		await enterShowcaseRegion('Color modes')
 		const theme = readTheme()
 		const other = theme === 'light' ? 'dark' : 'light'
-		const read = (selector: string): string =>
-			requireValue(document.querySelector(selector)).textContent
 		const root = '#color-modes-page [data-workbench-read="--bs-body-bg"]'
-		expect(matchesColor(read(root), BODY_BACKGROUNDS[theme])).toBe(true)
+		expect(matchesColor(readSelectorText(root), BODY_BACKGROUNDS[theme])).toBe(true)
 		const cells = [
 			...document.querySelectorAll(
 				'#color-modes-packs tbody tr:first-child code[data-workbench-read]',
@@ -359,14 +374,17 @@ describe('Customize', () => {
 			),
 		).toStrictEqual([true, true, true, true])
 		await applyTheme(other)
-		expect(matchesColor(read(root), BODY_BACKGROUNDS[other])).toBe(true)
+		expect(matchesColor(readSelectorText(root), BODY_BACKGROUNDS[other])).toBe(true)
 		// A subtree keeps its own mode whatever the page's.
 		expect(
-			matchesColor(read('#color-modes-subtree-dark [data-workbench-read]'), BODY_BACKGROUNDS.dark),
+			matchesColor(
+				readSelectorText('#color-modes-subtree-dark [data-workbench-read]'),
+				BODY_BACKGROUNDS.dark,
+			),
 		).toBe(true)
 		expect(
 			matchesColor(
-				read('#color-modes-subtree-light [data-workbench-read]'),
+				readSelectorText('#color-modes-subtree-light [data-workbench-read]'),
 				BODY_BACKGROUNDS.light,
 			),
 		).toBe(true)
@@ -375,22 +393,22 @@ describe('Customize', () => {
 	it('reads each contrast scope beside the Bootstrap value it replaces', async () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Contrast')
-		const read = (selector: string): string =>
-			requireValue(document.querySelector(selector)).textContent
 		const hold = requireValue(document.getElementById('contrast-boundary-hold'))
-		const boundary = read('[data-workbench-read="border-top-color"]')
+		const boundary = readSelectorText('[data-workbench-read="border-top-color"]')
 		expect(boundary).toBe(readStyle(hold, 'border-top-color'))
-		expect(matchesColor(boundary, read('[data-workbench-read="--bs-border-color"]'))).toBe(false)
+		expect(
+			matchesColor(boundary, readSelectorText('[data-workbench-read="--bs-border-color"]')),
+		).toBe(false)
 		expect(readMarkContrast(hold)).toBeGreaterThanOrEqual(3)
 		const cancel = requireValue(document.getElementById('contrast-lift-secondary'))
-		const ink = read(
+		const ink = readSelectorText(
 			'[data-workbench-probe="#contrast-lift-secondary"][data-workbench-read="color"]',
 		)
 		expect(ink).toBe(readStyle(cancel, 'color'))
 		expect(
 			matchesColor(
 				ink,
-				read(
+				readSelectorText(
 					'[data-workbench-probe="#contrast-lift-secondary"][data-workbench-read="--bs-btn-color"]',
 				),
 			),
@@ -815,13 +833,8 @@ describe('reference specimen names', () => {
 			await buildShowcase()
 			await enterShowcaseRegion(title)
 			const region = page.getByRole('region', { name: title, exact: true }).element()
-			const readTablists = (): readonly string[] =>
-				describeTree(region)
-					.split('\n')
-					.map((line) => line.trim())
-					.filter((line) => line === 'tablist' || line.startsWith('tablist '))
-			expect(readTablists()).toStrictEqual(names.map((name) => `tablist "${name}"`))
-			expect(readTablists().filter((line) => /refusal/iu.test(line))).toStrictEqual([])
+			expect(collectTablistLines(region)).toStrictEqual(names.map((name) => `tablist "${name}"`))
+			expect(collectTablistLines(region).filter((line) => /refusal/iu.test(line))).toStrictEqual([])
 			const labelled = [...region.querySelectorAll('[role="tablist"][aria-labelledby]')]
 			expect(labelled.length).toBeGreaterThan(0)
 			for (const tablist of labelled)
@@ -834,7 +847,7 @@ describe('reference specimen names', () => {
 			const planted = region.appendChild(document.createElement('div'))
 			planted.setAttribute('role', 'tablist')
 			try {
-				expect(readTablists()).toContain('tablist')
+				expect(collectTablistLines(region)).toContain('tablist')
 			} finally {
 				planted.remove()
 			}
@@ -880,14 +893,6 @@ describe('reference specimen names', () => {
 			await buildShowcase()
 			await enterShowcaseRegion(title)
 			const region = page.getByRole('region', { name: title, exact: true }).element()
-			const readTree = (): readonly string[] =>
-				describeTree(region)
-					.split('\n')
-					.map((line) => line.trim())
-			const readStops = (): readonly string[] =>
-				describeFocus(region)
-					.split('\n')
-					.flatMap((line) => /^\d+\. (button ".*")$/u.exec(line)?.slice(1) ?? [])
 			const triggers = live.map((name) => `button "${name}"`)
 			// The five previews are aria-hidden; the delegated children of the Options figure are live
 			// buttons that carry no toggle of their own.
@@ -895,10 +900,12 @@ describe('reference specimen names', () => {
 				...region.querySelectorAll('figure button:not([data-bs-toggle], [data-tip])'),
 			]
 			expect(previews).toHaveLength(5)
-			expect(readTree().filter((line) => line.startsWith('button '))).toStrictEqual(triggers)
-			expect(readStops()).toStrictEqual(triggers)
+			expect(readTreeLines(region).filter((line) => line.startsWith('button '))).toStrictEqual(
+				triggers,
+			)
+			expect(readFocusStops(region)).toStrictEqual(triggers)
 			// The panels the previews draw stay in the tree.
-			expect(readTree().filter((line) => line === 'tooltip')).toHaveLength(5)
+			expect(readTreeLines(region).filter((line) => line === 'tooltip')).toHaveLength(5)
 			// Control: a preview trigger left as a plain button joins both readings.
 			const trigger = requireValue(previews[0])
 			const kept = ['aria-hidden', 'tabindex'].map(
@@ -907,8 +914,8 @@ describe('reference specimen names', () => {
 			for (const [name] of kept) trigger.removeAttribute(name)
 			try {
 				const plain = `button "${trigger.textContent.trim()}"`
-				expect(readTree()).toContain(plain)
-				expect(readStops()).toContain(plain)
+				expect(readTreeLines(region)).toContain(plain)
+				expect(readFocusStops(region)).toContain(plain)
 			} finally {
 				for (const [name, value] of kept) if (value !== null) trigger.setAttribute(name, value)
 			}
@@ -971,19 +978,17 @@ describe('reference specimen names', () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Navbar')
 		const region = page.getByRole('region', { name: 'Navbar', exact: true }).element()
-		const readTree = (): readonly string[] =>
-			describeTree(region)
-				.split('\n')
-				.map((line) => line.trim())
-		const readBare = (): readonly number[] =>
-			readTree().flatMap((line, index) => (line === 'navigation' ? [index] : []))
-		expect(readTree().filter((line) => line.startsWith('navigation "')).length).toBeGreaterThan(5)
-		expect(readBare()).toHaveLength(1)
-		expect(readTree()[requireValue(readBare()[0]) + 1]).toBe('link "Ines Duarte"')
+		expect(
+			readTreeLines(region).filter((line) => line.startsWith('navigation "')).length,
+		).toBeGreaterThan(5)
+		expect(collectBareNavigationIndexes(region)).toHaveLength(1)
+		expect(readTreeLines(region)[requireValue(collectBareNavigationIndexes(region)[0]) + 1]).toBe(
+			'link "Ines Duarte"',
+		)
 		// Control: a landmark planted without a name joins the bare readings.
 		const planted = region.appendChild(document.createElement('nav'))
 		try {
-			expect(readBare()).toHaveLength(2)
+			expect(collectBareNavigationIndexes(region)).toHaveLength(2)
 		} finally {
 			planted.remove()
 		}
@@ -993,18 +998,15 @@ describe('reference specimen names', () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Toasts')
 		const region = page.getByRole('region', { name: 'Toasts', exact: true }).element()
-		const readStatus = (): readonly string[] =>
-			describeTree(region)
-				.split('\n')
-				.map((line) => line.trim())
-				.filter((line) => line.startsWith('status'))
-		expect(readStatus()).toStrictEqual(['status "Retained notification" [live=polite]'])
+		expect(collectStatusLines(region)).toStrictEqual([
+			'status "Retained notification" [live=polite]',
+		])
 		// Control: the same status without its label reads as a bare line.
 		const toast = requireValue(document.getElementById('toasts-refusal-toast'))
 		const label = toast.getAttribute('aria-labelledby')
 		toast.removeAttribute('aria-labelledby')
 		try {
-			expect(readStatus()).toStrictEqual(['status [live=polite]'])
+			expect(collectStatusLines(region)).toStrictEqual(['status [live=polite]'])
 		} finally {
 			if (label !== null) toast.setAttribute('aria-labelledby', label)
 		}
@@ -1029,20 +1031,14 @@ describe('reference specimen names', () => {
 			await buildShowcase()
 			await enterShowcaseRegion(title)
 			const region = page.getByRole('region', { name: title, exact: true }).element()
-			const readControls = (): readonly string[] =>
-				[...region.querySelectorAll('.btn-close:not([aria-hidden="true"])')].map((control) =>
-					readName(control),
-				)
-			const readStates = (): readonly string[] =>
-				readControls().filter((name) => /frozen|disabled|preview|dismissal/iu.test(name))
-			expect(readControls()).toStrictEqual(names)
-			expect(readStates()).toStrictEqual([])
+			expect(readDismissNames(region)).toStrictEqual(names)
+			expect(readDismissStates(region)).toStrictEqual([])
 			// Control: a control named for its state is caught by the same reading.
 			const planted = region.appendChild(document.createElement('button'))
 			planted.className = 'btn-close'
 			planted.setAttribute('aria-label', 'Disabled alert dismissal')
 			try {
-				expect(readStates()).toStrictEqual(['Disabled alert dismissal'])
+				expect(readDismissStates(region)).toStrictEqual(['Disabled alert dismissal'])
 			} finally {
 				planted.remove()
 			}
@@ -1071,18 +1067,14 @@ describe('reference specimen names', () => {
 			['alert-danger', 'bi-exclamation-octagon-fill'],
 		])
 		expect(new Set(icons.map(([, icon]) => icon)).size).toBe(icons.length)
-		const readExposed = (): readonly Element[] =>
-			[...region.querySelectorAll('svg')].filter(
-				(svg) => svg.closest('[aria-hidden="true"]') === null,
-			)
 		expect(region.querySelectorAll('svg').length).toBeGreaterThanOrEqual(icons.length)
-		expect(readExposed()).toStrictEqual([])
+		expect(collectExposedIcons(region)).toStrictEqual([])
 		// Control: an icon planted without aria-hidden is exposed to the same reading.
 		const planted = region.appendChild(
 			document.createElementNS('http://www.w3.org/2000/svg', 'svg'),
 		)
 		try {
-			expect(readExposed()).toStrictEqual([planted])
+			expect(collectExposedIcons(region)).toStrictEqual([planted])
 		} finally {
 			planted.remove()
 		}
@@ -1163,16 +1155,7 @@ describe('getting started sections', () => {
 		await buildShowcase()
 		await clickContents('Environments')
 		const frame = requireValue(document.querySelector<HTMLElement>('#environments-rtl [dir="rtl"]'))
-		const summary = requireValue(frame.querySelector('summary'))
-		const branch = requireValue(frame.querySelector('[role="treeitem"][aria-expanded="false"]'))
-		const links = [...frame.querySelectorAll('.nav-link')]
-		const readFrame = (): readonly unknown[] => [
-			readStyle(summary, 'transform', '::before'),
-			readStyle(branch, 'transform', '::before'),
-			requireValue(links[0]).getBoundingClientRect().left >
-				requireValue(links.at(-1)).getBoundingClientRect().left,
-		]
-		const mirrored = readFrame()
+		const mirrored = readFrameMirror(frame)
 		expect(mirrored[0]).not.toBe('none')
 		expect(mirrored[2]).toBe(true)
 		// Control: a copy of the frame read left to right turns both chevrons toward the other side and
@@ -1182,16 +1165,7 @@ describe('getting started sections', () => {
 		requireValue(frame.parentElement).append(copy)
 		try {
 			copy.dir = 'ltr'
-			const plain = [
-				readStyle(requireValue(copy.querySelector('summary')), 'transform', '::before'),
-				readStyle(
-					requireValue(copy.querySelector('[role="treeitem"][aria-expanded="false"]')),
-					'transform',
-					'::before',
-				),
-				requireValue(copy.querySelector('.nav-link')).getBoundingClientRect().left >
-					requireValue([...copy.querySelectorAll('.nav-link')].at(-1)).getBoundingClientRect().left,
-			]
+			const plain = readFrameMirror(copy)
 			expect(plain[0]).not.toBe(mirrored[0])
 			expect(plain[1]).not.toBe(mirrored[1])
 			expect(plain[2]).toBe(false)
@@ -1443,31 +1417,23 @@ describe('reference actions with nothing to do', () => {
 		await buildShowcase()
 		await clickContents('Form state')
 		const section = requireValue(document.getElementById('form-state'))
-		const read = (name: string): HTMLButtonElement =>
-			requireValue(
-				[...section.querySelectorAll('button')].find(
-					(button) => button.textContent.trim() === name,
-				),
-			)
-		const readActions = (): readonly boolean[] =>
-			['Save dispatch preferences', 'Reset dispatch preferences'].map((name) => read(name).disabled)
-		expect(readActions()).toStrictEqual([true, true])
+		expect(readDisabledStates(section, FORM_ACTIONS)).toStrictEqual([true, true])
 		expect(readPerception('Save status')).toBe('All changes saved')
 		const field = resolveRendered('textbox', 'Dispatch reference')
 		await typeAccessible('Dispatch reference', 'Southbound parcels')
 		expect(readPerception('Save status')).toBe('Unsaved changes')
-		expect(readActions()).toStrictEqual([false, false])
+		expect(readDisabledStates(section, FORM_ACTIONS)).toStrictEqual([false, false])
 		await clickAccessible('button', 'Save dispatch preferences')
 		await waitForCondition(
 			'the save is acknowledged',
 			() => readPerception('Save status') === 'All changes saved',
 			COMPONENT_WAIT,
 		)
-		expect(readActions()).toStrictEqual([true, true])
+		expect(readDisabledStates(section, FORM_ACTIONS)).toStrictEqual([true, true])
 		expect(document.activeElement).toBe(field)
 		// Reset after another edit returns the baseline and ends in the same place.
 		await typeAccessible('Dispatch reference', 'Eastbound parcels')
-		expect(readActions()).toStrictEqual([false, false])
+		expect(readDisabledStates(section, FORM_ACTIONS)).toStrictEqual([false, false])
 		// Reset drops the edit, so its first press arms it and the save status names the loss.
 		await clickAccessible('button', 'Reset dispatch preferences')
 		expect(field).toHaveProperty('value', 'Eastbound parcels')
@@ -1478,7 +1444,7 @@ describe('reference actions with nothing to do', () => {
 		expect(readPerception('Save status')).toBe('Unsaved changes')
 		await clickAccessible('button', 'Reset dispatch preferences')
 		await clickAccessible('button', 'Confirm')
-		expect(readActions()).toStrictEqual([true, true])
+		expect(readDisabledStates(section, FORM_ACTIONS)).toStrictEqual([true, true])
 		expect(field).toHaveProperty('value', 'Southbound parcels')
 		expect(document.activeElement).toBe(field)
 		// Control: the same markup with no controller keeps both actions live under a clean status.
@@ -1533,12 +1499,6 @@ describe('reference actions with nothing to do', () => {
 		await buildShowcase()
 		await clickContents('Sortable list')
 		const section = requireValue(document.getElementById('sortable-list'))
-		const read = (label: string): HTMLButtonElement =>
-			requireValue(section.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`))
-		const readEdges = (items: readonly string[]): ReadonlyArray<readonly boolean[]> =>
-			items.map((item) =>
-				[`Move ${item} up`, `Move ${item} down`].map((label) => read(label).disabled),
-			)
 		const priorities = [
 			'Review orders',
 			'Prepare labels',
@@ -1546,7 +1506,7 @@ describe('reference actions with nothing to do', () => {
 			'Book collection',
 			'Confirm dispatch',
 		]
-		expect(readEdges(priorities)).toStrictEqual([
+		expect(readMoveEdges(section, priorities)).toStrictEqual([
 			[true, false],
 			[false, false],
 			[false, false],
@@ -1554,19 +1514,19 @@ describe('reference actions with nothing to do', () => {
 			[false, true],
 		])
 		await clickAccessible('button', 'Move Review orders down')
-		expect(readEdges(['Prepare labels', 'Review orders'])).toStrictEqual([
+		expect(readMoveEdges(section, ['Prepare labels', 'Review orders'])).toStrictEqual([
 			[true, false],
 			[false, false],
 		])
 		// The press that returns the row to the top leaves its Up with nowhere to go, so focus moves to the grip.
 		await clickAccessible('button', 'Move Review orders up')
-		expect(readEdges(['Review orders'])).toStrictEqual([[true, false]])
-		expect(document.activeElement).toBe(read('Move Review orders'))
+		expect(readMoveEdges(section, ['Review orders'])).toStrictEqual([[true, false]])
+		expect(document.activeElement).toBe(readLabelledButton(section, 'Move Review orders'))
 		// The parcel board holds each list's outer edge: nothing moves before the first list or after the last.
 		expect(
 			['Desk lamp', 'Garden hose'].map((item) => [
-				read(`Move ${item} to the previous list`).disabled,
-				read(`Move ${item} to the next list`).disabled,
+				readLabelledButton(section, `Move ${item} to the previous list`).disabled,
+				readLabelledButton(section, `Move ${item} to the next list`).disabled,
 			]),
 		).toStrictEqual([
 			[true, false],
@@ -1574,10 +1534,10 @@ describe('reference actions with nothing to do', () => {
 		])
 		await clickAccessible('button', 'Move Desk lamp to the next list')
 		expect([
-			read('Move Desk lamp to the previous list').disabled,
-			read('Move Desk lamp to the next list').disabled,
+			readLabelledButton(section, 'Move Desk lamp to the previous list').disabled,
+			readLabelledButton(section, 'Move Desk lamp to the next list').disabled,
 		]).toStrictEqual([false, true])
-		expect(document.activeElement).toBe(read('Move Desk lamp'))
+		expect(document.activeElement).toBe(readLabelledButton(section, 'Move Desk lamp'))
 		// Control: the same markup with no controller keeps every move live.
 		const bare = render(requireValue(FRAGMENTS['sortable-list']))
 		try {
@@ -1812,9 +1772,7 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 			document.querySelector<HTMLTableElement>('#data-tables table[data-vn-resizer]'),
 		)
 		const head = requireValue(table.tHead?.rows[0])
-		const widths = (): readonly number[] =>
-			Array.from(head.cells, (cell) => cell.getBoundingClientRect().width)
-		const authored = widths()
+		const authored = readCellWidths(head)
 		const names = page
 			.getByRole('separator')
 			.elements()
@@ -1832,7 +1790,7 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 		await userEvent.keyboard('{Tab}')
 		expect(document.activeElement).toBe(separator.element())
 		await userEvent.keyboard('{ArrowLeft}')
-		const narrowed = widths()
+		const narrowed = readCellWidths(head)
 		expect(requireValue(narrowed[0])).toBeLessThan(requireValue(authored[0]))
 		// Reference gives Service exactly what it loses.
 		expect(requireValue(narrowed[1]) - requireValue(authored[1])).toBeCloseTo(
@@ -1840,9 +1798,9 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 			0,
 		)
 		await userEvent.keyboard('{ArrowRight}{ArrowRight}')
-		expect(requireValue(widths()[0])).toBeGreaterThan(requireValue(authored[0]))
+		expect(requireValue(readCellWidths(head)[0])).toBeGreaterThan(requireValue(authored[0]))
 		await userEvent.keyboard('{Enter}')
-		expect(widths().map(Math.round)).toEqual(authored.map(Math.round))
+		expect(readCellWidths(head).map(Math.round)).toEqual(authored.map(Math.round))
 		// Control: the selection table beside it carries no marker and no separator.
 		const plain = requireValue(
 			document.querySelector('#data-tables table[data-vn-table]:not([data-vn-resizer])'),
@@ -1925,10 +1883,6 @@ describe('reference foundations', () => {
 		await buildShowcase()
 		await clickContents('Breakpoints')
 		const strip = requireValue(document.getElementById('breakpoints-active'))
-		const readActive = (): readonly string[] =>
-			[...strip.children]
-				.filter((mark) => mark.getClientRects().length > 0)
-				.map((mark) => mark.textContent.trim())
 		for (const [width, mark] of [
 			[390, 'Base, under 576 px'],
 			[575, 'Base, under 576 px'],
@@ -1943,16 +1897,19 @@ describe('reference foundations', () => {
 			[1400, 'xxl, 1400 px and up'],
 		] as const) {
 			await page.viewport(width, 844)
-			expect(readActive(), `at ${width} px`).toStrictEqual([mark])
+			expect(readActiveMarks(strip, hasBoxes), `at ${width} px`).toStrictEqual([mark])
 		}
 		await stageMedia({ print: true })
-		expect(readActive()).toStrictEqual(['print, the printed page'])
+		expect(readActiveMarks(strip, hasBoxes)).toStrictEqual(['print, the printed page'])
 		await releaseMedia()
 		// Control: a mark that loses its upper bound shows beside the next one.
 		const small = requireValue(strip.children[1])
 		small.classList.remove('d-md-none')
 		await page.viewport(768, 844)
-		expect(readActive()).toStrictEqual(['sm, 576 px and up', 'md, 768 px and up'])
+		expect(readActiveMarks(strip, hasBoxes)).toStrictEqual([
+			'sm, 576 px and up',
+			'md, 768 px and up',
+		])
 	})
 
 	it('lists each breakpoint at the minimum width and the container width the Bootstrap sheet resolves', async () => {
@@ -1990,18 +1947,14 @@ describe('reference foundations', () => {
 		const host = requireValue(separator.parentElement)
 		const primary = requireValue(document.getElementById('splitter-horizontal-primary'))
 		const output = requireValue(host.parentElement?.querySelector(':scope > output'))
-		const readRange = (): ReadonlyArray<string | null> =>
-			['aria-valuenow', 'aria-valuemin', 'aria-valuemax', 'aria-orientation'].map((name) =>
-				separator.getAttribute(name),
-			)
-		expect(readRange()).toStrictEqual(['50', '0', '90', 'vertical'])
+		expect(readSeparatorRange(separator)).toStrictEqual(['50', '0', '90', 'vertical'])
 		expect(output.textContent).toBe('No event yet.')
 		const recorder = createRecorder<readonly [string, boolean]>()
 		for (const name of Object.values(VENEER_SPLITTER_EVENTS))
 			host.addEventListener(name, (event) => recorder.handler(event.type, event.cancelable))
 		await traverseAccessibleWithin('Splitter', 'separator', 'Shipment list size')
 		await pressKeys('{ArrowRight}')
-		expect(readRange()[0]).toBe('55')
+		expect(readSeparatorRange(separator)[0]).toBe('55')
 		expect(readToken(host, '--vn-splitter-size')).toBe('55')
 		// The State and tokens table states the handle thickness the sheet resolves on the host.
 		const handle = [...document.querySelectorAll('#splitter-state tbody tr')].find(
@@ -2023,18 +1976,18 @@ describe('reference foundations', () => {
 		])
 		expect(recorder.calls.map(([, cancelable]) => cancelable)).toStrictEqual([true, false])
 		await pressKeys('{Home}')
-		expect(readRange()[0]).toBe('10')
+		expect(readSeparatorRange(separator)[0]).toBe('10')
 		await pressKeys('{End}')
-		expect(readRange()[0]).toBe('90')
+		expect(readSeparatorRange(separator)[0]).toBe('90')
 		await pressKeys('{Enter}')
-		expect([readRange()[0], separator.getAttribute('aria-valuetext')]).toStrictEqual([
-			'0',
-			'Collapsed',
-		])
+		expect([
+			readSeparatorRange(separator)[0],
+			separator.getAttribute('aria-valuetext'),
+		]).toStrictEqual(['0', 'Collapsed'])
 		expect([primary.hidden, primary.inert]).toStrictEqual([true, true])
 		expect(document.activeElement).toBe(separator)
 		await pressKeys('{Enter}')
-		expect(readRange()[0]).toBe('90')
+		expect(readSeparatorRange(separator)[0]).toBe('90')
 		expect(primary.hidden).toBe(false)
 		expect(output.textContent).toBe('change.vn.splitter {"from":0,"to":90,"by":"keyboard"}')
 	})
@@ -2044,11 +1997,7 @@ describe('reference foundations', () => {
 		await clickContents('Splitter')
 		const separator = resolveRendered('separator', 'Route map size')
 		const host = requireValue(separator.parentElement)
-		const readRange = (): ReadonlyArray<string | null> =>
-			['aria-valuenow', 'aria-valuemin', 'aria-valuemax', 'aria-orientation'].map((name) =>
-				separator.getAttribute(name),
-			)
-		expect(readRange()).toStrictEqual(['40', '25', '75', 'horizontal'])
+		expect(readSeparatorRange(separator)).toStrictEqual(['40', '25', '75', 'horizontal'])
 		expect(readStyle(host, 'flex-direction')).toBe('column')
 		const primary = requireValue(document.getElementById('splitter-vertical-primary'))
 		const secondary = requireValue(host.lastElementChild)
@@ -2057,14 +2006,14 @@ describe('reference foundations', () => {
 		)
 		await traverseAccessibleWithin('Splitter', 'separator', 'Route map size')
 		await pressKeys('{ArrowDown}')
-		expect(readRange()[0]).toBe('50')
+		expect(readSeparatorRange(separator)[0]).toBe('50')
 		await pressKeys('{Home}')
-		expect(readRange()[0]).toBe('25')
+		expect(readSeparatorRange(separator)[0]).toBe('25')
 		await pressKeys('{End}')
-		expect(readRange()[0]).toBe('75')
+		expect(readSeparatorRange(separator)[0]).toBe('75')
 		// The vertical pair does not collapse, so Enter leaves it where it stands.
 		await pressKeys('{Enter}')
-		expect(readRange()[0]).toBe('75')
+		expect(readSeparatorRange(separator)[0]).toBe('75')
 		const disabled = requireValue(
 			document.querySelector<HTMLElement>('#splitter [aria-label="Archive list size"]'),
 		)
@@ -2097,16 +2046,10 @@ describe('reference foundations', () => {
 		const fields = [...figure.querySelectorAll<HTMLElement>('input, select, textarea')]
 		const first = requireValue(fields[0])
 		const invalid = readToken(first, '--bs-form-invalid-color')
-		const readMarked = (): readonly HTMLElement[] =>
-			fields.filter(
-				(field) =>
-					field.matches(':user-invalid') &&
-					matchesColor(readStyle(field, 'border-top-color'), invalid),
-			)
 		expect(fields.length).toBeGreaterThan(0)
-		expect(readMarked()).toStrictEqual([])
+		expect(collectMarkedInvalid(fields, invalid)).toStrictEqual([])
 		await clickAccessible('button', 'Check the controls')
-		expect(readMarked()).toStrictEqual(fields)
+		expect(collectMarkedInvalid(fields, invalid)).toStrictEqual(fields)
 		expect(document.activeElement).toBe(first)
 		// The focused field draws Bootstrap's ring, no outline, and keeps its invalid border.
 		expect(readStyle(first, 'outline-style')).toBe('none')
@@ -2115,37 +2058,27 @@ describe('reference foundations', () => {
 		)
 		// Control: a field given a valid value leaves the marked set.
 		await typeAccessible('Port name (required)', 'Gdańsk')
-		expect(readMarked()).toStrictEqual(fields.slice(1))
+		expect(collectMarkedInvalid(fields, invalid)).toStrictEqual(fields.slice(1))
 	})
 
 	it('paints the disabled bare controls on the secondary surface and the read-only fields on the tertiary surface', async () => {
 		await buildShowcase()
 		await clickContents('Reboot')
-		const read = (id: string): readonly HTMLElement[] => [
-			...requireValue(document.getElementById(id)).querySelectorAll<HTMLElement>(
-				'input, select, textarea, button',
-			),
-		]
-		const disabled = read('reboot-disabled')
-		const readonly = read('reboot-readonly')
-		const rest = read('reboot-controls')
-		const readOff = (controls: readonly HTMLElement[], token: string): readonly HTMLElement[] =>
-			controls.filter(
-				(control) =>
-					!matchesColor(readStyle(control, 'background-color'), readToken(control, token)),
-			)
+		const disabled = collectControlsById('reboot-disabled')
+		const readonly = collectControlsById('reboot-readonly')
+		const rest = collectControlsById('reboot-controls')
 		expect(disabled.length).toBeGreaterThan(0)
 		expect(readonly.length).toBeGreaterThan(0)
-		expect(readOff(disabled, '--bs-secondary-bg')).toStrictEqual([])
-		expect(readOff(readonly, '--bs-tertiary-bg')).toStrictEqual([])
+		expect(collectOffSurface(disabled, '--bs-secondary-bg')).toStrictEqual([])
+		expect(collectOffSurface(readonly, '--bs-tertiary-bg')).toStrictEqual([])
 		// Each disabled control keeps the height of its counterpart at rest.
 		expect(disabled.map((control) => control.getBoundingClientRect().height)).toStrictEqual(
 			rest.map((control) => control.getBoundingClientRect().height),
 		)
 		// Control: a field at rest stands on neither surface.
 		const field = requireValue(rest[0])
-		expect(readOff([field], '--bs-secondary-bg')).toStrictEqual([field])
-		expect(readOff([field], '--bs-tertiary-bg')).toStrictEqual([field])
+		expect(collectOffSurface([field], '--bs-secondary-bg')).toStrictEqual([field])
+		expect(collectOffSurface([field], '--bs-tertiary-bg')).toStrictEqual([field])
 	})
 
 	it('lists an accepted batch, refuses a mixed batch with a reason for each file, and refuses a batch over the count', async () => {
@@ -2154,40 +2087,36 @@ describe('reference foundations', () => {
 		const input = requireValue(document.getElementById('file-drop-input'))
 		if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
 		const host = requireValue(input.closest<HTMLElement>('[data-vn-intake]'))
-		const readList = (id: string): readonly string[] =>
-			[...requireValue(document.getElementById(id)).children].map((item) =>
-				item.textContent.replaceAll(/\s+/gu, ' ').trim(),
-			)
 		expect(readPerception('Intake status')).toBe('No files accepted.')
-		expect(readList('file-drop-accepted')).toStrictEqual(['None yet'])
+		expect(readListTexts('file-drop-accepted')).toStrictEqual(['None yet'])
 		const manifest = new File(['manifest'], 'manifest.txt', { type: 'text/plain' })
 		const label = new File([new Uint8Array(2048)], 'label.pdf', { type: 'application/pdf' })
 		dispatchIntakeSelection(input, [manifest, label])
 		expect(readPerception('Intake status')).toBe('2 files accepted from the file picker.')
-		expect(readList('file-drop-accepted')).toStrictEqual([
+		expect(readListTexts('file-drop-accepted')).toStrictEqual([
 			'manifest.txt Text · 8 bytes',
 			'label.pdf PDF · 2048 bytes (2 KiB)',
 		])
-		expect(readList('file-drop-refused')).toStrictEqual(['None yet'])
+		expect(readListTexts('file-drop-refused')).toStrictEqual(['None yet'])
 		const invalid = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'unaccepted.exe', {
 			type: 'application/octet-stream',
 		})
 		dispatchIntakeSelection(input, [manifest, invalid])
 		expect(readPerception('Intake status')).toBe('No files accepted from the file picker.')
-		expect(readList('file-drop-refused')).toStrictEqual([
+		expect(readListTexts('file-drop-refused')).toStrictEqual([
 			'unaccepted.exe must be PDF, PNG, JPEG, or plain text.',
 			'unaccepted.exe exceeds 5 MiB.',
 		])
-		expect(readList('file-drop-accepted')).toStrictEqual(['None yet'])
+		expect(readListTexts('file-drop-accepted')).toStrictEqual(['None yet'])
 		dispatchIntakeSelection(
 			input,
 			Array.from({ length: 6 }, () => manifest),
 		)
-		expect(readList('file-drop-refused')).toStrictEqual(['Choose up to 5 files per batch.'])
+		expect(readListTexts('file-drop-refused')).toStrictEqual(['Choose up to 5 files per batch.'])
 		dispatchFilesDrop(host, [manifest])
 		expect(readPerception('Intake status')).toBe('1 file accepted from the drop.')
-		expect(readList('file-drop-accepted')).toStrictEqual(['manifest.txt Text · 8 bytes'])
-		expect(readList('file-drop-refused')).toStrictEqual(['None yet'])
+		expect(readListTexts('file-drop-accepted')).toStrictEqual(['manifest.txt Text · 8 bytes'])
+		expect(readListTexts('file-drop-refused')).toStrictEqual(['None yet'])
 		// Control: the same markup with no engine leaves its lists as authored after a selection.
 		const bare = render(requireValue(FRAGMENTS['file-drop']))
 		try {

@@ -432,6 +432,7 @@ export function appJourney(
 	variant: JourneyVariant,
 	variants: readonly JourneyVariant[],
 	mode?: string,
+	override?: UserConfig,
 ): UserConfig {
 	const application = resolveApplication(mode, applications)
 	const browser = applications[application]()
@@ -453,7 +454,7 @@ export function appJourney(
 			},
 		},
 	}
-	return mergeOverride(project)
+	return mergeOverride(project, override)
 }
 
 export function appVue(override?: UserConfig): UserConfig {

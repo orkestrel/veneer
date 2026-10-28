@@ -18,7 +18,7 @@ import {
 } from '@src/browser'
 import { DOCUMENT_SCHEMA, DOCUMENT_SEEDS } from './constants.js'
 import { createIcon } from './factories.js'
-import { buildElement } from './helpers.js'
+import { buildElement, resolveUntitledName } from './helpers.js'
 
 /**
  * Composes saved session text, one acknowledged draft, and guarded document actions.
@@ -347,9 +347,7 @@ export class Documents {
 		if (this.#blocked()) return
 		const input = this.#content.querySelector<HTMLInputElement>('#documents-new-name')
 		if (input === null) return
-		let sequence = 1
-		while (this.#workspace?.has(`untitled-${sequence}.txt`)) sequence += 1
-		input.value = `untitled-${sequence}.txt`
+		input.value = resolveUntitledName((name) => this.#workspace?.has(name) === true)
 		this.#error('new', '')
 		this.#opener = opener
 		this.#dialogs.get('new')?.show()

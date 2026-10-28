@@ -44,7 +44,9 @@ import {
 	collectNames,
 	describeState,
 	renderPattern,
+	resolveFigureId,
 	selectSurface,
+	widenStrayCells,
 } from './helpers.js'
 import { Dispatch } from './Dispatch.js'
 import { Mail } from './Mail.js'
@@ -995,23 +997,15 @@ export function createSection(
 		)
 		if (cells.length === 0 || row.closest('.card-body') !== null) continue
 		row.classList.add('align-items-start')
-		let pending: Element | undefined
-		for (const cell of cells) {
-			if (cell.querySelector('[class*="display-"]') !== null)
-				cell.classList.add('col-12', 'col-xl-12')
-			if (cell.classList.contains('col-12') || cell.classList.contains('col-xl-12')) {
-				pending?.classList.add('col-12', 'col-xl-12')
-				pending = undefined
-			} else pending = pending === undefined ? cell : undefined
-		}
-		pending?.classList.add('col-12', 'col-xl-12')
+		widenStrayCells(cells)
 	}
 	for (const figure of collectFigures(element)) {
 		if (figure.id !== '') continue
 		const label = figure.getAttribute('aria-labelledby')?.split(' ')[0] ?? 'figure'
-		let id = label.endsWith('-title') ? label.slice(0, -'-title'.length) : label
-		while (element.querySelector(`#${CSS.escape(id)}`) !== null) id = `${id}-figure`
-		figure.id = id
+		figure.id = resolveFigureId(
+			element,
+			label.endsWith('-title') ? label.slice(0, -'-title'.length) : label,
+		)
 	}
 	// A tabbed section reaches its matrices through its tabs, which a link to a hidden pane could not.
 	const strip = tabs.length > 0 ? undefined : createStrip(document, element, section.id)

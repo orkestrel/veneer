@@ -1,6 +1,6 @@
 import type { Departure } from './setup.js'
 import { collectSelectorClasses, requireValue } from '@orkestrel/test'
-import { matchesColor, readStyle, render } from '@orkestrel/test/browser'
+import { matchesColor, readStyle, render, waitForAnimations } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { page } from 'vitest/browser'
 import maps from './fixtures/bootstrap/maps.json'
@@ -323,7 +323,7 @@ export function collectSheetNames(sheet: CSSStyleSheet): readonly SheetName[] {
 export function collectSheetRootNames(sheet: CSSStyleSheet): readonly string[] {
 	const pending: CSSRule[] = Array.from(sheet.cssRules).reverse()
 	const names = new Set<string>()
-	let found = false
+	const roots: CSSStyleRule[] = []
 	while (pending.length > 0) {
 		const rule = requireValue(pending.pop())
 		if (rule instanceof CSSLayerBlockRule && rule.name === 'bootstrap') {
@@ -331,11 +331,11 @@ export function collectSheetRootNames(sheet: CSSStyleSheet): readonly string[] {
 				if (child instanceof CSSStyleRule) pending.push(child)
 			}
 		} else if (rule instanceof CSSStyleRule && matchesBootstrapRoot(rule.selectorText)) {
-			found = true
+			roots.push(rule)
 			for (const property of rule.style) if (property.startsWith('--')) names.add(property)
 		}
 	}
-	if (!found) throw new Error('The sheet has no top-level Bootstrap root rule')
+	if (roots.length === 0) throw new Error('The sheet has no top-level Bootstrap root rule')
 	return [...names].sort()
 }
 
@@ -827,6 +827,36 @@ export function readSortMark(button: Element): SortMarkReading {
 	return { ...reading, vertex: across > 0 ? 'right' : 'left' }
 }
 
+/**
+ * Reads the Details button of a record by its title.
+ * @param title - The record's title, as the button's accessible name follows `Details`.
+ * @returns The rendered button.
+ * @throws Thrown when the element is not a button.
+ * @example
+ * ```ts
+ * readDetailsToggle('Navigation labels').getAttribute('aria-expanded') // 'false'
+ * ```
+ */
+export function readDetailsToggle(title: string): HTMLButtonElement {
+	const button = page.getByRole('button', { name: `Details ${title}`, exact: true }).element()
+	if (!(button instanceof HTMLButtonElement)) throw new Error('Details is not a button')
+	return button
+}
+
+/**
+ * Reads where the chevron of a record's Details button points once its animations settle.
+ * @param title - The record's title.
+ * @returns The direction of the drawn corner, or `undefined` when it draws no chevron.
+ * @example
+ * ```ts
+ * await readChevron('Navigation labels') // 'right' at rest
+ * ```
+ */
+export async function readChevron(title: string): Promise<SortMarkReading['vertex']> {
+	await waitForAnimations(readDetailsToggle(title))
+	return readSortMark(readDetailsToggle(title)).vertex
+}
+
 /** Carries one `@scope` rule's bounds, its layer, and the style rules it holds. */
 export interface SheetScope {
 	/** Carries the scoping root selector, or `undefined` for an implicit root. */
@@ -989,6 +1019,25 @@ export interface BarRow {
 export const NAVBAR_ALPHA = 0.65
 
 /**
+ * Builds one contrast bar whose ink is the foreground token itself.
+ * @param modes - Color modes the bar holds in.
+ * @param foreground - Foreground token name.
+ * @param background - Background token name.
+ * @param bar - Required contrast ratio.
+ * @returns The bar row.
+ * @example
+ * buildSolidBar(['light'], '--bs-primary', '--bs-body-bg', 4.5).ink // 'var(--bs-primary)'
+ */
+export function buildSolidBar(
+	modes: readonly PackMode[],
+	foreground: string,
+	background: string,
+	bar: number,
+): BarRow {
+	return { modes, foreground, ink: `var(${foreground})`, background, bar }
+}
+
+/**
  * Builds every contrast bar the One Half pack holds, from the theme ruling's table.
  * @returns Rows for the fills and their labels, the subtle borders, the emphasis text and its navbar ink, the body, secondary, tertiary, link, code, highlight, and validation colors, the focus border, and the button and table states.
  * @remarks The tertiary bar is the ratio Bootstrap 5.3.8's own tertiary text reads on its body in each mode, a white-label fill reads at 4.5:1 on the body in light only, the navbar rows paint `rgba(var(--bs-emphasis-color-rgb), 0.65)` as Bootstrap's navbar does, and the code color reads on every subtle surface.
@@ -1053,14 +1102,66 @@ export function buildPackBars(): readonly BarRow[] {
 	)
 	return [
 		...groups.flatMap(([modes, foreground, backgrounds, bar]) =>
-			backgrounds.map((background) => ({
-				modes,
-				foreground,
-				ink: `var(${foreground})`,
-				background,
-				bar,
-			})),
+			backgrounds.map((background) => buildSolidBar(modes, foreground, background, bar)),
 		),
 		...translucent,
 	]
+}
+
+/**
+ * Lists the at-rules a sheet places outside an owned layer, or a layer statement nested in one.
+ *
+ * @param sheet - The sheet to read.
+ * @param owned - The layer names the sheet may place at-rules in.
+ * @returns The at-rule placements that break the rule.
+ */
+export function collectMisplacedAtRules(
+	sheet: CSSStyleSheet,
+	owned: readonly string[],
+): readonly SheetAtPlacement[] {
+	return readAtPlacement(sheet).filter(({ keyword, layer }) =>
+		layer === undefined ? keyword !== '@layer' : keyword === '@layer' || !owned.includes(layer),
+	)
+}
+
+/**
+ * Lists the custom properties a sheet declares outside the places its law allows.
+ *
+ * @param sheet - The sheet to read.
+ * @param leaves - The token names the Bootstrap token tree holds.
+ * @param roots - The names the stock Bootstrap sheet declares on a root.
+ * @param components - The component class names the Veneer tree holds.
+ * @param attributes - The attribute names the Veneer tree holds.
+ * @returns The names declared outside the allowed places, ignoring `--vn-` names.
+ */
+export function collectMisplacedNames(
+	sheet: CSSStyleSheet,
+	leaves: readonly string[],
+	roots: readonly string[],
+	components: readonly string[],
+	attributes: readonly string[],
+): readonly string[] {
+	return collectSheetNames(sheet)
+		.filter(({ name }) => !name.startsWith('--vn-'))
+		.filter(
+			({ name, sites }) =>
+				!leaves.includes(name) ||
+				roots.includes(name) ||
+				!sites.every(
+					({ layer, selector }) =>
+						(layer === 'elements' &&
+							selector === ':where(meter)' &&
+							name.startsWith('--bs-progress-')) ||
+						(layer === 'components' &&
+							collectSelectorClasses(selector).length > 0 &&
+							collectSelectorClasses(selector).every((entry) => components.includes(entry))) ||
+						(layer === 'composables' &&
+							collectSelectorClasses(selector).length === 0 &&
+							(selector.match(/\[[^\]]+\]/gu) ?? []).length > 0 &&
+							(selector.match(/\[[^\]]+\]/gu) ?? []).every((part) =>
+								attributes.includes(part.slice(1, -1).split('=')[0] ?? ''),
+							)),
+				),
+		)
+		.map(({ name }) => name)
 }

@@ -2,7 +2,7 @@ import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
 import themesSheet from '../../../dist/src/styles/themes/index.css?raw'
 import derived from '../../fixtures/styles/one-half.json'
-import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
+import { createRecorder, createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	buildContrast,
 	driveHold,
@@ -112,6 +112,11 @@ import {
 	readOutlineColors,
 	settleShowcaseScroll,
 	holdPreferenceFixture,
+	collectListRows,
+	matchesSelectorSafely,
+	readActiveBackground,
+	readFirstTextNode,
+	readRenderedHeadings,
 } from '../../setupBrowser.js'
 import { scanSheetRules } from '../../setupStyles.js'
 import { Showcase } from '../../../app/browser/Showcase.js'
@@ -154,11 +159,7 @@ describe('Showcase', () => {
 			history.replaceState(null, '', '#overview')
 			showcase.start()
 			await showcase.ready
-			const readHeadings = (): readonly string[] =>
-				[...document.querySelectorAll('main h1')]
-					.filter((heading) => isRendered(heading))
-					.map((heading) => heading.id)
-			expect(readHeadings()).toStrictEqual(['overview-title'])
+			expect(readRenderedHeadings()).toStrictEqual(['overview-title'])
 			expect(requireValue(document.getElementById('board-title')).localName).toBe('h2')
 			expect(requireValue(document.getElementById('board-title')).className).toBe(
 				'fs-3 fw-semibold mb-1',
@@ -173,10 +174,10 @@ describe('Showcase', () => {
 				() => document.activeElement?.id === 'board-title' && location.hash === '#board',
 				COMPONENT_WAIT,
 			)
-			expect(readHeadings()).toStrictEqual(['board-title'])
+			expect(readRenderedHeadings()).toStrictEqual(['board-title'])
 			expect(requireValue(document.getElementById('board-title')).localName).toBe('h1')
 			await enterExample('Settings')
-			expect(readHeadings()).toStrictEqual(['settings-title'])
+			expect(readRenderedHeadings()).toStrictEqual(['settings-title'])
 			// Back at the Overview, the opening takes the h1 again and the Board returns to an h2.
 			await page
 				.getByRole('navigation', { name: 'Primary', exact: true })
@@ -187,7 +188,7 @@ describe('Showcase', () => {
 				() => document.activeElement?.id === 'overview-title',
 				COMPONENT_WAIT,
 			)
-			expect(readHeadings()).toStrictEqual(['overview-title'])
+			expect(readRenderedHeadings()).toStrictEqual(['overview-title'])
 			expect(requireValue(document.getElementById('board-title')).localName).toBe('h2')
 		} finally {
 			showcase.destroy()
@@ -578,12 +579,12 @@ describe('Showcase', () => {
 				expect(isRendered(owner)).toBe(true)
 				if (family === 'modal' || family === 'offcanvas') {
 					const refusal = new AbortController()
-					let refused = false
+					const refusals = createRecorder<[Event]>()
 					opened.addEventListener(
 						family === 'modal' ? BOOTSTRAP_MODAL_EVENTS.hide : BOOTSTRAP_OFFCANVAS_EVENTS.hide,
 						(event) => {
 							event.preventDefault()
-							refused = true
+							refusals.handler(event)
 						},
 						{ signal: refusal.signal },
 					)
@@ -591,7 +592,7 @@ describe('Showcase', () => {
 						location.hash = '#board'
 						await waitForCondition(
 							'refused page dismissal restores the committed destination',
-							() => refused && location.hash === `#${destination.toLowerCase()}`,
+							() => refusals.count > 0 && location.hash === `#${destination.toLowerCase()}`,
 							COMPONENT_WAIT,
 						)
 						assert.isTrue(isRendered(owner))
@@ -1424,11 +1425,12 @@ describe('Showcase', () => {
 		const showcase = new Showcase(document)
 		const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
 		const registry = new VeneerRegistry(document)
-		let main: HTMLElement | undefined
+		const teardown = createTeardown()
 		try {
 			showcase.start()
 			await clickContents('JavaScript')
-			main = requireValue(document.querySelector('main'))
+			const main = requireValue(document.querySelector('main'))
+			teardown.add(() => main.remove())
 			const element = requireValue(document.getElementById('example-toast'))
 			const slot = document.createComment('borrowed toast')
 			element.before(slot)
@@ -1463,7 +1465,7 @@ describe('Showcase', () => {
 			await parkPointer()
 			engine.destroy()
 			showcase.destroy()
-			main?.remove()
+			await teardown.destroy()
 		}
 	})
 	it('mounts the page with the Bootstrap, styles, and themes sheets under the light color mode', async () => {
@@ -1684,10 +1686,13 @@ describe('Showcase', () => {
 	it('reports a refused memory and keeps the chosen look', async () => {
 		const showcase = new Showcase(document)
 		const root = document.documentElement
-		let keys: readonly string[] = []
+		const teardown = createTeardown()
 		try {
 			showcase.start()
-			keys = fillStorage(localStorage)
+			const keys = fillStorage(localStorage)
+			teardown.add(() => {
+				for (const key of keys) localStorage.removeItem(key)
+			})
 			expect(() => localStorage.setItem('Z', '')).toThrow('exceeded the quota')
 
 			await clickAccessible('button', 'One Half')
@@ -1711,7 +1716,6 @@ describe('Showcase', () => {
 
 			// Control: with room again, the same presses are remembered and the sentence carries no refusal.
 			for (const key of keys) localStorage.removeItem(key)
-			keys = []
 			await clickAccessible('button', 'Light')
 			expect(readPerception('Showcase state')).toBe('Light color mode with the One Half theme')
 			expect(localStorage.getItem('veneer.workbench.theme')).toBe('light')
@@ -1721,7 +1725,7 @@ describe('Showcase', () => {
 			expect(readPerception('Showcase state')).toBe('Light color mode with the One Half theme')
 			expect(localStorage.getItem('veneer.workbench.pack')).toBe('one-half')
 		} finally {
-			for (const key of keys) localStorage.removeItem(key)
+			await teardown.destroy()
 			await parkPointer()
 			showcase.destroy()
 			localStorage.removeItem(PACK_STORAGE)
@@ -1973,7 +1977,7 @@ describe('Showcase', () => {
 			showcase.start()
 			await showcase.ready
 			const failures: string[] = []
-			let reached = 0
+			const counts: number[] = []
 			for (const theme of THEMES) {
 				await applyTheme(theme.value)
 				for (const packed of [false, true]) {
@@ -1992,7 +1996,7 @@ describe('Showcase', () => {
 						)
 						const readings = await readShowcaseRings()
 						expect(readings.length, `${look} ${destination.id}`).toBeGreaterThan(5)
-						reached += readings.length
+						counts.push(readings.length)
 						failures.push(
 							...[...collectBareFocus(readings), ...collectHeavyRings(readings)].map(
 								({ name, label, style, width, shadow }) =>
@@ -2020,7 +2024,13 @@ describe('Showcase', () => {
 				}
 				await applyPack(false)
 			}
-			console.info('Focus ring sweep', JSON.stringify({ reached, failures: failures.length }))
+			console.info(
+				'Focus ring sweep',
+				JSON.stringify({
+					reached: counts.reduce((total, count) => total + count, 0),
+					failures: failures.length,
+				}),
+			)
 			expect(failures).toEqual([])
 		} finally {
 			await parkPointer()
@@ -2523,15 +2533,7 @@ describe('Showcase', () => {
 					await releasePointer()
 					const colors = { contrast: { hover, press } }
 					const selected = target.classList.contains('active')
-					let active: string
-					try {
-						target.classList.add('active')
-						await waitForAnimations(target, COMPONENT_WAIT)
-						active = readStyle(target, 'background-color')
-					} finally {
-						target.classList.toggle('active', selected)
-						await waitForAnimations(target, COMPONENT_WAIT)
-					}
+					const active = await readActiveBackground(target, selected)
 					console.info(
 						'Workspace outline state',
 						JSON.stringify({
@@ -3684,10 +3686,6 @@ describe('Go to', () => {
 				await showcase.ready
 				const modal = requireValue(document.getElementById('go-to'))
 				const range = document.createRange()
-				const readText = (element: Element): Node =>
-					requireValue(
-						Array.from(element.childNodes).find((node) => node.nodeType === Node.TEXT_NODE),
-					)
 				// The shortcut needs a focused element to receive its keys.
 				page.getByRole('banner').getByRole('button').first().element().focus()
 				// One spacer step, 0.25rem, at the root's font size.
@@ -3709,8 +3707,6 @@ describe('Go to', () => {
 					const indents: number[] = []
 					const heights: number[] = []
 					const slots: number[] = []
-					let options = 0
-					let recent = 0
 					const groups = Array.from(modal.querySelectorAll('[role="group"]')).filter(isRendered)
 					for (const group of groups) {
 						const label = requireValue(group.querySelector('[role="presentation"]'))
@@ -3720,7 +3716,7 @@ describe('Go to', () => {
 						const labelGlyphLeft = labelGlyph.getBoundingClientRect().left
 						for (const option of group.querySelectorAll('[role="option"]:not([hidden])')) {
 							const glyph = requireValue(option.querySelector('svg'))
-							range.selectNodeContents(readText(option))
+							range.selectNodeContents(readFirstTextNode(option))
 							const textLeft = range.getBoundingClientRect().left
 							const glyphLeft = glyph.getBoundingClientRect().left
 							// The glyph sits under the label's text; the option's text sits further in.
@@ -3729,10 +3725,12 @@ describe('Go to', () => {
 							indents.push(glyphLeft - labelGlyphLeft)
 							heights.push(option.getBoundingClientRect().height)
 							slots.push(glyph.getBoundingClientRect().width)
-							options += 1
-							if (group.hasAttribute('data-vn-recent')) recent += 1
 						}
 					}
+					const options = glyphs.length
+					const recent = groups
+						.filter((group) => group.hasAttribute('data-vn-recent'))
+						.flatMap((group) => [...group.querySelectorAll('[role="option"]:not([hidden])')]).length
 					phases.push({ options, recent, glyphs, texts, indents, heights, slots })
 					if (phase === 'opened') {
 						const group = requireValue(groups[0])
@@ -4182,26 +4180,27 @@ describe('workbench styles', () => {
 				] as const) {
 					await clickContents(destination)
 					const host = requireValue(document.querySelector<HTMLElement>(list))
-					const rows = (): HTMLElement[] => [
-						...host.querySelectorAll<HTMLElement>(':is(.nav-link, .list-group-item)'),
-					]
 					// A list that selects nothing at rest is chosen through its first row, as a person would.
 					// The Article contents mark their section on their own, so they are only waited for.
 					if (
 						destination !== 'Article' &&
-						!rows().some((row) => row.classList.contains('active'))
+						!collectListRows(host).some((row) => row.classList.contains('active'))
 					) {
-						const first = requireValue(rows()[0])
+						const first = requireValue(collectListRows(host)[0])
 						await clickAccessible(requireValue(readRole(first)), readName(first))
 					}
 					await waitForCondition(
 						`${destination} marks an active row in ${list}`,
-						() => rows().some((row) => row.classList.contains('active')),
+						() => collectListRows(host).some((row) => row.classList.contains('active')),
 						COMPONENT_WAIT,
 					)
 					await parkPointer()
-					const active = requireValue(rows().find((row) => row.classList.contains('active')))
-					const rest = requireValue(rows().find((row) => !row.classList.contains('active')))
+					const active = requireValue(
+						collectListRows(host).find((row) => row.classList.contains('active')),
+					)
+					const rest = requireValue(
+						collectListRows(host).find((row) => !row.classList.contains('active')),
+					)
 					await waitForAnimations(active)
 					readings.push([
 						destination,
@@ -4343,13 +4342,8 @@ function readVeneer(root: Element): readonly string[] {
 				found.add(`[command="${attribute.value}"]`)
 		}
 		for (const selector of ELEMENT_SELECTORS) {
-			let matched = false
-			try {
-				matched = selector.trim() !== '' && node.matches(selector)
-			} catch {
-				// A state pseudo-class this engine cannot match stands for a state the rest rule covers.
-			}
-			if (matched) found.add(node.localName)
+			// A state pseudo-class this engine cannot match stands for a state the rest rule covers.
+			if (matchesSelectorSafely(node, selector)) found.add(node.localName)
 		}
 	}
 	for (const token of VENEER_TOKENS) if (root.textContent.includes(token)) found.add(token)

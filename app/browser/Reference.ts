@@ -78,6 +78,11 @@ export class Reference {
 	readonly #root: HTMLElement
 	readonly #cycling = new Set<BootstrapCarouselInterface>()
 	readonly #absent = new WeakMap<HTMLElement, string>()
+	readonly #counts = new WeakMap<HTMLElement, number>()
+	readonly #timers = new WeakMap<HTMLElement, number>()
+	readonly #visibilities = new WeakMap<HTMLElement, DocumentVisibilityState>()
+	readonly #refusals = new WeakMap<HTMLElement, object>()
+	readonly #editing = new WeakMap<HTMLElement, HTMLElement>()
 
 	/** Binds the reference within its owned page scope.
 	 * @param root - The mounted showcase page.
@@ -125,11 +130,10 @@ export class Reference {
 			)
 		}
 		for (const section of root.querySelectorAll<HTMLElement>('#relative-time')) {
-			let count = 0
 			section.addEventListener(
 				VENEER_TIME_EVENTS.change,
 				() => {
-					count += 1
+					const count = this.#tally(section)
 					const output = section.querySelector('output')
 					if (output !== null) output.value = `${count} changes`
 				},
@@ -291,11 +295,10 @@ export class Reference {
 		const stream = root.querySelector<HTMLButtonElement>('[data-follow-start]')
 		const end = log?.lastElementChild
 		if (log !== null && stream !== null && end instanceof HTMLElement) {
-			let timer: number | undefined
 			stream.addEventListener(
 				'click',
 				() => {
-					if (timer !== undefined) return
+					if (this.#timers.has(stream)) return
 					const entry = buildElement(document, 'article', 'border-bottom py-2')
 					const title = buildElement(document, 'h3', 'h6 mb-1', 'Dispatch update')
 					const text = buildElement(document, 'p', 'small text-body-secondary mb-0')
@@ -307,21 +310,24 @@ export class Reference {
 						'The loading team confirmed that every container is secured. The vessel is ready to depart from the north terminal.'.split(
 							' ',
 						)
-					timer = window.setInterval(() => {
-						text.append(`${text.textContent.length === 0 ? '' : ' '}${words.shift() ?? ''}`)
-						if (words.length > 0) return
-						window.clearInterval(timer)
-						timer = undefined
-						log.removeAttribute('aria-busy')
-						holdButton(stream, false)
-					}, 80)
+					this.#timers.set(
+						stream,
+						window.setInterval(() => {
+							text.append(`${text.textContent.length === 0 ? '' : ' '}${words.shift() ?? ''}`)
+							if (words.length > 0) return
+							window.clearInterval(this.#timers.get(stream))
+							this.#timers.delete(stream)
+							log.removeAttribute('aria-busy')
+							holdButton(stream, false)
+						}, 80),
+					)
 				},
 				{ signal: lifetime.signal },
 			)
 			lifetime.signal.addEventListener(
 				'abort',
 				() => {
-					window.clearInterval(timer)
+					window.clearInterval(this.#timers.get(stream))
 					log.removeAttribute('aria-busy')
 					holdButton(stream, false)
 				},
@@ -332,19 +338,17 @@ export class Reference {
 			const toggle = host.querySelector<HTMLInputElement>('#dispatch-screen-lock')
 			// A release clears the visibility read at acquisition, so an error that follows reads as a
 			// failed release rather than a refusal.
-			let started: DocumentVisibilityState | undefined
-			let refusal: object | undefined
 			const wake = createVeneerWake(host, {
 				on: {
 					acquire: () => {
-						started = document.visibilityState
+						this.#visibilities.set(host, document.visibilityState)
 					},
 					release: () => {
-						started = undefined
+						this.#visibilities.delete(host)
 					},
 					change: (event) => {
 						if (toggle !== null) toggle.checked = wake.pressed
-						refusal = undefined
+						this.#refusals.delete(host)
 						const output = host.querySelector('output')
 						if (output !== null)
 							output.value = event.detail.active ? WAKE_STATUS.active : WAKE_STATUS.idle
@@ -359,6 +363,7 @@ export class Reference {
 						const output = host.querySelector('output')
 						const detail = host.querySelector('#dispatch-checklist-detail')
 						if (output === null || !(detail instanceof HTMLElement)) return
+						const started = this.#visibilities.get(host)
 						if (started === undefined) {
 							output.value = WAKE_STATUS.release
 							return
@@ -381,7 +386,7 @@ export class Reference {
 						}
 						output.value = describeWakeRefusal(reading)
 						const token = {}
-						refusal = token
+						this.#refusals.set(host, token)
 						detail.replaceChildren(
 							...renderWakeReading(reading).map((line) => buildElement(document, 'li', '', line)),
 						)
@@ -389,7 +394,7 @@ export class Reference {
 						if (navigator.permissions === undefined) return
 						void navigator.permissions.query({ name: 'screen-wake-lock' }).then(
 							(status) => {
-								if (refusal === token)
+								if (this.#refusals.get(host) === token)
 									detail.replaceChildren(
 										...renderWakeReading({ ...reading, permission: status.state }).map((line) =>
 											buildElement(document, 'li', '', line),
@@ -497,7 +502,6 @@ export class Reference {
 			const actions = [
 				...host.querySelectorAll<HTMLButtonElement>('button[type="submit"], button[type="reset"]'),
 			]
-			let editing: HTMLElement | undefined
 			host.addEventListener(
 				'focusin',
 				(event) => {
@@ -505,7 +509,7 @@ export class Reference {
 						event.target instanceof HTMLElement &&
 						event.target.matches('input, select, textarea')
 					)
-						editing = event.target
+						this.#editing.set(host, event.target)
 				},
 				{ signal: lifetime.signal },
 			)
@@ -537,7 +541,8 @@ export class Reference {
 					},
 					clean: () => {
 						if (output !== null) output.value = 'All changes saved'
-						const heir = editing ?? host.querySelector<HTMLElement>('input, select, textarea')
+						const heir =
+							this.#editing.get(host) ?? host.querySelector<HTMLElement>('input, select, textarea')
 						for (const action of actions) holdButton(action, true, heir)
 					},
 				},
@@ -563,12 +568,11 @@ export class Reference {
 				if (name !== undefined) feedback.set(name, destination)
 			}
 			const model = createForm(CONTACT_SCHEMA, { messages: CONTACT_MESSAGES })
-			let renders = 0
 			const form = createVeneerForm(host, model, {
 				binding: { feedback },
 				on: {
 					render: () => {
-						renders += 1
+						const renders = this.#tally(host)
 						if (output !== null)
 							output.value = `Rendered ${renders} ${renders === 1 ? 'time' : 'times'}`
 					},
@@ -872,6 +876,13 @@ export class Reference {
 		}
 		this.#lifetime.abort()
 		this.#cycling.clear()
+	}
+
+	// Counts one more event for the host and answers how many it has now seen.
+	#tally(host: HTMLElement): number {
+		const count = (this.#counts.get(host) ?? 0) + 1
+		this.#counts.set(host, count)
+		return count
 	}
 
 	// Lists each Veneer token in its component's figure with the first styles rule that declares it,

@@ -49,10 +49,7 @@ import {
 } from 'node:fs'
 import { dirname, isAbsolute, matchesGlob, relative, resolve, sep } from 'node:path'
 import { isObject } from '@orkestrel/contract'
-import {
-	normalizeSlashes,
-	parseJsonRecord,
-} from '../../node_modules/@orkestrel/scaffold/dist/agents/skills/orkestrel-dispatch/scripts/helpers.js'
+import { normalizeSlashes, parseJsonRecord } from './helpers.ts'
 import {
 	buildCaptureDigest,
 	collectCaptureChanges,

@@ -6,6 +6,8 @@ import { ATTRIBUTE_NAMES, CLASS_NAMES, HIGHLIGHT_NAMES, TOKEN_NAMES } from '@src
 import { describe, expect, it } from 'vitest'
 import { LAYER_ORDER, LAYER_STATEMENT, collectLeaves } from '../../setup.js'
 import {
+	collectMisplacedAtRules,
+	collectMisplacedNames,
 	collectSheetClasses,
 	collectSheetNames,
 	collectSheetRootNames,
@@ -49,24 +51,18 @@ describe('styles entry', () => {
 	it('places every at-rule inside an owned layer and nests no layer, beside planted controls', () => {
 		const adopted = adoptSheet(sheet)
 		try {
-			const misplaced = () =>
-				readAtPlacement(adopted.sheet).filter(({ keyword, layer }) =>
-					layer === undefined
-						? keyword !== '@layer'
-						: keyword === '@layer' || !OWNED.includes(layer),
-				)
 			expect(readAtPlacement(adopted.sheet)).toContainEqual({
 				keyword: '@layer',
 				name: 'composables',
 				layer: undefined,
 			})
-			expect(misplaced()).toEqual([])
+			expect(collectMisplacedAtRules(adopted.sheet, OWNED)).toEqual([])
 			const end = adopted.sheet.cssRules.length
 			adopted.sheet.insertRule(
 				'@layer composables { @keyframes vn-owned { to { opacity: 0 } } }',
 				end,
 			)
-			expect(misplaced()).toEqual([])
+			expect(collectMisplacedAtRules(adopted.sheet, OWNED)).toEqual([])
 			for (const [control, entry] of [
 				[
 					'@keyframes vn-control { to { opacity: 0 } }',
@@ -78,7 +74,7 @@ describe('styles entry', () => {
 				],
 			] as const) {
 				const index = adopted.sheet.insertRule(control, adopted.sheet.cssRules.length)
-				expect(misplaced()).toEqual([entry])
+				expect(collectMisplacedAtRules(adopted.sheet, OWNED)).toEqual([entry])
 				adopted.sheet.deleteRule(index)
 			}
 		} finally {
@@ -194,32 +190,6 @@ describe('styles entry', () => {
 			const leaves = collectLeaves(TOKEN_NAMES.bootstrap).map(([, name]) => name)
 			const components = collectLeaves(CLASS_NAMES.veneer.components).map(([, name]) => name)
 			const attributes = collectLeaves(ATTRIBUTE_NAMES).map(([, name]) => name)
-			const misplaced = () =>
-				collectSheetNames(adopted.sheet)
-					.filter(({ name }) => !name.startsWith('--vn-'))
-					.filter(
-						({ name, sites }) =>
-							!leaves.includes(name) ||
-							roots.includes(name) ||
-							!sites.every(
-								({ layer, selector }) =>
-									(layer === 'elements' &&
-										selector === ':where(meter)' &&
-										name.startsWith('--bs-progress-')) ||
-									(layer === 'components' &&
-										collectSelectorClasses(selector).length > 0 &&
-										collectSelectorClasses(selector).every((entry) =>
-											components.includes(entry),
-										)) ||
-									(layer === 'composables' &&
-										collectSelectorClasses(selector).length === 0 &&
-										(selector.match(/\[[^\]]+\]/gu) ?? []).length > 0 &&
-										(selector.match(/\[[^\]]+\]/gu) ?? []).every((part) =>
-											attributes.includes(part.slice(1, -1).split('=')[0] ?? ''),
-										)),
-							),
-					)
-					.map(({ name }) => name)
 			expect(
 				collectSheetNames(adopted.sheet)
 					.map(({ name }) => name)
@@ -227,7 +197,9 @@ describe('styles entry', () => {
 			).toEqual(
 				expect.arrayContaining(['--bs-btn-hover-bg', '--bs-table-bg', '--bs-progress-bar-bg']),
 			)
-			expect(misplaced()).toEqual([])
+			expect(collectMisplacedNames(adopted.sheet, leaves, roots, components, attributes)).toEqual(
+				[],
+			)
 			for (const [control, name] of [
 				['@layer components { .btn-primary { --bs-primary: red; } }', '--bs-primary'],
 				['@layer components { .vn-planted { --bs-invented: 1; } }', '--bs-invented'],
@@ -241,7 +213,9 @@ describe('styles entry', () => {
 				],
 			] as const) {
 				const index = adopted.sheet.insertRule(control, adopted.sheet.cssRules.length)
-				expect(misplaced()).toEqual([name])
+				expect(collectMisplacedNames(adopted.sheet, leaves, roots, components, attributes)).toEqual(
+					[name],
+				)
 				adopted.sheet.deleteRule(index)
 			}
 		} finally {

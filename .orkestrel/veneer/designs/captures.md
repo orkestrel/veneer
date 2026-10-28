@@ -459,6 +459,8 @@ Closed 2026-10-27 at `0f159cf`, which holds the runtime acceptance; checkpoint `
 
 ### S7: scaffold
 
+`plan.md` § Sequence, S7, moves the engine into the `@orkestrel/capture` package (decided 2026-10-28). Read every home below that names skill scripts, the shared dispatch helper, or `configs/helpers.ts` as that package; the protocol, refusal, and evidence bullets stand.
+
 **Promotion contract.** These bullets fix the ownership boundary, the implementation order, and the evidence limits.
 
 - S5 extended the one interim implementation for integrity. S7 replaces its config-loading path and promotes the completed engine; keep no maintained scaffold copy before promotion. The generated override and script work stay with S7. Probe discovery and external-interruption feasibility before scheduling that work's release.
@@ -525,6 +527,8 @@ Evidence: the scaffold release, the adopted pin, and Veneer's journey and captur
 **Must report.** The runner overhead against bare Vitest.
 
 ## Scaffold changes
+
+The skill-script rows below move to `@orkestrel/capture` (`plan.md` § Sequence, S7); the skill text and the `appJourney` rows stay in scaffold.
 
 | Target | Change |
 | --- | --- |

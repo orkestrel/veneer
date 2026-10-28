@@ -296,9 +296,8 @@ export default defineConfig(({ mode }) => {
 	return {
 		test: {
 			projects: VARIANTS.map((variant, index) => () => {
-				const project = appJourney(variant, VARIANTS, mode)
 				// The root configuration reads CAPTURE and provides it to every journey project.
-				const capture = project.test?.provide?.capture === true
+				const capture = appJourney(variant, VARIANTS, mode).test?.provide?.capture === true
 				const directory = capture
 					? resolve(WORKSPACE_ROOT, mode === 'vue' ? 'tmp/captures/vue' : 'tmp/captures/states')
 					: resolve(
@@ -310,13 +309,11 @@ export default defineConfig(({ mode }) => {
 					rmSync(directory, { recursive: true, force: true })
 					mkdirSync(directory, { recursive: true })
 				}
-				return {
-					...project,
+				// The root journey factory merges this override last (gap 39c).
+				return appJourney(variant, VARIANTS, mode, {
 					test: {
-						...project.test,
 						...(mode === 'vue' ? {} : { tags: tags.map((name) => ({ name })) }),
 						provide: {
-							...project.test?.provide,
 							directory,
 							record,
 							inputs,
@@ -324,9 +321,7 @@ export default defineConfig(({ mode }) => {
 							...provided,
 						},
 						browser: {
-							...project.test?.browser,
 							commands: {
-								...project.test?.browser?.commands,
 								showcaseFiles: () => {
 									try {
 										return readdirSync(directory, { withFileTypes: true })
@@ -375,7 +370,7 @@ export default defineConfig(({ mode }) => {
 						// Browser projects need their own execution groups to bound simultaneous renderers.
 						sequence: { groupOrder: Math.floor(index / 4) + 1 },
 					},
-				}
+				})
 			}),
 		},
 	}

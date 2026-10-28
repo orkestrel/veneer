@@ -615,15 +615,16 @@ export class Dispatch {
 		if (empty !== null) empty.hidden = table.count !== 0
 		const checkbox = this.#stage.querySelector<HTMLInputElement>('[data-table-page]')
 		if (checkbox !== null) checkbox.disabled = table.view.length === 0
-		let name = 'All'
-		for (const button of this.#stage.querySelectorAll<HTMLElement>('[data-dispatch-view]')) {
+		const views = [...this.#stage.querySelectorAll<HTMLElement>('[data-dispatch-view]')]
+		for (const button of views) {
 			const current = button.dataset.dispatchView === this.#view
 			button.classList.toggle('active', current)
-			if (current) {
-				button.setAttribute('aria-current', 'true')
-				name = button.textContent.trim()
-			} else button.removeAttribute('aria-current')
+			if (current) button.setAttribute('aria-current', 'true')
+			else button.removeAttribute('aria-current')
 		}
+		const name =
+			views.findLast((button) => button.dataset.dispatchView === this.#view)?.textContent.trim() ??
+			'All'
 		const label = this.#stage.querySelector('[data-dispatch-viewname]')
 		if (label !== null) label.textContent = `Saved view: ${name}`
 	}

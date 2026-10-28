@@ -1,7 +1,13 @@
 import type { VeneerConfirmEventMap } from '@src/browser'
 import * as engines from '@src/browser'
 import * as lifecycle from '../../setupBrowser.js'
-import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
+import {
+	captureError,
+	createRecorder,
+	requireValue,
+	waitForCondition,
+	waitForDelay,
+} from '@orkestrel/test'
 import { parkPointer, render, sendProtocol, readProtocolPoint } from '@orkestrel/test/browser'
 import {
 	VENEER_CONFIRM_EVENTS,
@@ -354,18 +360,17 @@ describe('Confirm', () => {
 		const button = requireValue(root.querySelector('button'))
 		const clicks = createRecorder<readonly [Event]>()
 		button.addEventListener('click', clicks.handler)
-		let gate = false
-		const confirm = createVeneerConfirm(button, { when: () => gate })
+		const confirm = createVeneerConfirm(button, { when: () => root.hasAttribute('data-gate') })
 		try {
 			await userEvent.click(button)
 			expect(confirm.armed).toBe(false)
 			expect(clicks.count).toBe(1)
 			expect(button.textContent).toBe('Remove')
-			gate = true
+			root.toggleAttribute('data-gate', true)
 			await userEvent.click(button)
 			expect(confirm.armed).toBe(true)
 			expect(clicks.count).toBe(1)
-			gate = false
+			root.toggleAttribute('data-gate', false)
 			await userEvent.click(button)
 			expect(confirm.armed).toBe(false)
 			expect(clicks.count).toBe(2)
@@ -496,12 +501,12 @@ describe('Confirm', () => {
 		const button = requireValue(root.querySelector('button'))
 		const clicks = createRecorder<readonly [MouseEvent]>()
 		button.addEventListener('click', clicks.handler)
-		let gate = true
-		const confirm = createVeneerConfirm(button, { when: () => gate })
+		root.toggleAttribute('data-gate', true)
+		const confirm = createVeneerConfirm(button, { when: () => root.hasAttribute('data-gate') })
 		try {
 			button.click()
 			expect(confirm.armed).toBe(true)
-			gate = false
+			root.toggleAttribute('data-gate', false)
 			const point = readProtocolPoint(button, { x: 10, y: 10 })
 			await sendProtocol('Input.dispatchMouseEvent', {
 				type: 'mousePressed',
@@ -553,11 +558,11 @@ describe('Confirm', () => {
 		const button = requireValue(root.querySelector('button'))
 		const errors = createRecorder<readonly [ErrorEvent]>()
 		const stop = recordWindowErrors(window, errors.handler)
-		let calls = 0
+		const described = createRecorder<readonly []>()
 		const confirm = createVeneerConfirm(button, {
 			describe: () => {
-				calls += 1
-				if (calls === 1) throw new Error('describe failed')
+				described.handler()
+				if (described.count === 1) throw new Error('describe failed')
 				return 'Confirm'
 			},
 		})
@@ -580,12 +585,9 @@ describe('Confirm', () => {
 
 	it('refuses a host that is not a native button', () => {
 		const host = document.createElement('div')
-		let caught: unknown
-		try {
-			createVeneerConfirmPlugin().create(host, new VeneerRegistry(document))
-		} catch (error) {
-			caught = error
-		}
+		const caught = captureError(() =>
+			createVeneerConfirmPlugin().create(host, new VeneerRegistry(document)),
+		)
 		expect(isVeneerError(caught) && caught.code).toBe('CONFIRM_BUTTON')
 		expect(
 			new VeneerRegistry(document).component(createVeneerConfirmPlugin(), host),

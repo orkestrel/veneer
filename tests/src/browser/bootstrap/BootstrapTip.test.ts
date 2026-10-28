@@ -18,8 +18,21 @@ import {
 	createBootstrapPlugins,
 	buildPlugin,
 } from '@src/browser'
-import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { createPointerEvent, waitForFrame, render, sendProtocol } from '@orkestrel/test/browser'
+import {
+	captureError,
+	createRecorder,
+	createTeardown,
+	requireValue,
+	waitForCondition,
+	waitForDelay,
+} from '@orkestrel/test'
+import {
+	createPointerEvent,
+	readProtocolPoint,
+	waitForFrame,
+	render,
+	sendProtocol,
+} from '@orkestrel/test/browser'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import {
 	DepartureLedger,
@@ -33,6 +46,8 @@ import {
 	normalizeTipTranscript,
 	dropTipPlacement,
 	matchesTipAnchors,
+	reopenPopover,
+	replaceTipHtml,
 	TIP_CONTENT_CASES,
 	TIP_OFFSET_CASES,
 	TIP_AUDIT_SCENARIOS,
@@ -728,21 +743,11 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 					)
 					if (reference) reference.call('hide')
 					else tip.hide()
-					if (hovered) {
-						const box = element.getBoundingClientRect()
-						let x = box.x + box.width / 2
-						let y = box.y + box.height / 2
-						for (
-							let frame = element.ownerDocument.defaultView?.frameElement;
-							frame;
-							frame = frame.ownerDocument.defaultView?.frameElement
-						) {
-							const bounds = frame.getBoundingClientRect()
-							x = bounds.x + (x * bounds.width) / frame.clientWidth
-							y = bounds.y + (y * bounds.height) / frame.clientHeight
-						}
-						await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
-					}
+					if (hovered)
+						await sendProtocol('Input.dispatchMouseEvent', {
+							type: 'mouseMoved',
+							...readProtocolPoint(element),
+						})
 					expect(entered.count).toBe(hovered ? 1 : 0)
 					if (reference) reference.call('disable')
 					else tip.disable()
@@ -2052,21 +2057,12 @@ describe('Tip coexistence oracle', () => {
 				expect(
 					new VeneerRegistry(document).component(createBootstrapPopoverPlugin(), host),
 				).toBeUndefined()
-				let visible = false
-				let panels = 0
-				if (scenario !== 'switched') {
-					const expected = oracle.construct(expectedHost, 'Popover')
-					const actual = createBootstrapPopover(host)
-					expectedHost.click()
-					host.click()
-					await waitForDelay(20)
-					visible = actual.visible
-					panels = oracle.root.querySelectorAll('.popover.show').length
-					expected.call('dispose')
-					actual.destroy()
-				}
-				expect(visible).toBe(scenario !== 'switched')
-				expect(panels).toBe(scenario === 'switched' ? 0 : 1)
+				const reopened =
+					scenario === 'switched'
+						? { visible: false, panels: 0 }
+						: await reopenPopover(oracle, expectedHost, host)
+				expect(reopened.visible).toBe(scenario !== 'switched')
+				expect(reopened.panels).toBe(scenario === 'switched' ? 0 : 1)
 			} finally {
 				new VeneerRegistry(document).component(createBootstrapPopoverPlugin(), host)?.destroy()
 				scope.destroy()
@@ -2513,7 +2509,7 @@ describe('Tip coexistence oracle', () => {
 		try {
 			const expected: number[] = []
 			const actual: number[] = []
-			for (let click = 0; click < 3; click++) {
+			for (const _ of Array.from({ length: 3 })) {
 				expectedHost.click()
 				host.click()
 				await waitForDelay(20)
@@ -2691,12 +2687,7 @@ describe('Tooltip oracle', () => {
 		trigger.style.display = 'none'
 		const component = createBootstrapTooltip(trigger)
 		try {
-			let failure: unknown
-			try {
-				component.show()
-			} catch (error) {
-				failure = error
-			}
+			const failure = captureError(() => component.show())
 			expect(failure).toMatchObject({ name: 'VeneerError', code: 'TIP_HIDDEN' })
 			expect(isVeneerError(failure) && failure.code).toBe('TIP_HIDDEN')
 		} finally {
@@ -2768,7 +2759,7 @@ describe('Tooltip oracle', () => {
 		const oracle = await createOracle({ plugin: 'Tooltip', markup: root.outerHTML, frame: {} })
 		document.body.append(root)
 		const transcripts: Array<readonly TranscriptCheckpoint[]> = []
-		let component: BootstrapTooltipInterface | undefined
+		const teardown = createTeardown()
 		try {
 			for (const host of [requireValue(oracle.document.getElementById('fixture')), root]) {
 				const trigger = requireValue(host.querySelector<HTMLElement>('#tooltip'))
@@ -2791,18 +2782,15 @@ describe('Tooltip oracle', () => {
 					transcripts.push(
 						await recordTranscript(host, async (checkpoint) => {
 							const observations = new Map<string, unknown>()
-							if (native)
-								component = createBootstrapTooltip(trigger, {
-									...(scenario === 'container' ? { container: host } : {}),
-									...(scenario === 'transform'
-										? {
-												sanitize: {
-													transform: (html) =>
-														html.includes('tooltip-arrow') ? html : '<em>Replacement</em>',
-												},
-											}
-										: {}),
-								})
+							const component = native
+								? createBootstrapTooltip(trigger, {
+										...(scenario === 'container' ? { container: host } : {}),
+										...(scenario === 'transform'
+											? { sanitize: { transform: replaceTipHtml } }
+											: {}),
+									})
+								: undefined
+							if (component) teardown.add(() => component.destroy())
 							else {
 								const bootstrap: unknown = Reflect.get(oracle.window, 'bootstrap')
 								if (!isObject(bootstrap)) throw new Error('Missing Bootstrap registry')
@@ -2813,12 +2801,7 @@ describe('Tooltip oracle', () => {
 									trigger,
 									{
 										...(scenario === 'container' ? { container: host } : {}),
-										...(scenario === 'transform'
-											? {
-													sanitizeFn: (html: string) =>
-														html.includes('tooltip-arrow') ? html : '<em>Replacement</em>',
-												}
-											: {}),
+										...(scenario === 'transform' ? { sanitizeFn: replaceTipHtml } : {}),
 									},
 								])
 							}
@@ -2962,7 +2945,7 @@ describe('Tooltip oracle', () => {
 				).differences,
 			).toHaveLength(requireValue(before).length)
 		} finally {
-			component?.destroy()
+			await teardown.destroy()
 			createVeneer(document, {
 				plugins: [
 					...createBootstrapPlugins(),
@@ -3166,7 +3149,7 @@ describe('Popover oracle', () => {
 			root.append(fixture.element)
 			const oracle = await createOracle({ plugin: 'Popover', markup: root.outerHTML, frame: {} })
 			document.body.append(root)
-			let component: BootstrapPopoverInterface | undefined
+			const teardown = createTeardown()
 			const transcripts: Array<readonly TranscriptCheckpoint[]> = []
 			try {
 				for (const host of [requireValue(oracle.document.getElementById('fixture')), root]) {
@@ -3175,7 +3158,8 @@ describe('Popover oracle', () => {
 					// Bootstrap adds `show` before its completion timer fires `shown`, so the wait reads the event.
 					const shown = createRecorder<readonly [Event]>()
 					host.addEventListener('shown.bs.popover', shown.handler)
-					if (native) component = createBootstrapPopover(trigger)
+					const component = native ? createBootstrapPopover(trigger) : undefined
+					if (component) teardown.add(() => component.destroy())
 					else oracle.call(trigger, 'enable')
 					if (scenario.endsWith('veto'))
 						trigger.addEventListener(`${scenario.split(' ')[0]}.bs.popover`, (event) =>
@@ -3290,7 +3274,7 @@ describe('Popover oracle', () => {
 					).differences,
 				).toHaveLength(requireValue(before).length)
 			} finally {
-				component?.destroy()
+				await teardown.destroy()
 				createVeneer(document, {
 					plugins: [
 						...createBootstrapPlugins(),

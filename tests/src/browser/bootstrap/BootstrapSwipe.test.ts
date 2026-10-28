@@ -1,5 +1,5 @@
 import type { TranscriptCheckpoint } from '../../../setupBrowser.js'
-import { createRecorder, requireValue } from '@orkestrel/test'
+import { createRecorder, createTeardown, requireValue } from '@orkestrel/test'
 import { build, createPointerEvent, sendProtocol } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { BootstrapSwipe } from '@src/browser'
@@ -45,17 +45,25 @@ describe('Swipe', () => {
 					const root = element.ownerDocument.documentElement
 					const realm = requireValue(element.ownerDocument.defaultView)
 					const calls = createRecorder<readonly []>()
-					let swipe: BootstrapSwipe | undefined
+					const teardown = createTeardown()
 					expect(realm.navigator.maxTouchPoints).toBe(0)
 					expect(typeof realm.PointerEvent).toBe('function')
 					expect('ontouchstart' in root).toBe(false)
 					try {
-						if (present) root.ontouchstart = calls.handler
+						if (present) {
+							root.ontouchstart = calls.handler
+							teardown.add(() => {
+								Reflect.deleteProperty(root, 'ontouchstart')
+							})
+						}
 						transcripts.push(
 							await recordTranscript(element, (checkpoint) => {
 								if (element === expectedHost)
 									oracle.helper('swipe', [element, { endCallback: calls.handler }])
-								else swipe = new BootstrapSwipe(element, { end: calls.handler })
+								else {
+									const swipe = new BootstrapSwipe(element, { end: calls.handler })
+									teardown.add(() => swipe.destroy())
+								}
 								checkpoint('swipe-support')
 								element.dispatchEvent(
 									createPointerEvent('pointerdown', { pointerType: 'touch', clientX: 100 }),
@@ -72,8 +80,7 @@ describe('Swipe', () => {
 						expect(element.classList.contains('pointer-event')).toBe(present)
 						expect(calls.calls).toEqual(present ? [[]] : [])
 					} finally {
-						swipe?.destroy()
-						if (present) Reflect.deleteProperty(root, 'ontouchstart')
+						await teardown.destroy()
 					}
 				}
 				expect(

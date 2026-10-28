@@ -1,6 +1,5 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import {
-	collectScrollRegions,
 	describeTree,
 	readPerception,
 	readStyle,
@@ -12,12 +11,25 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import {
 	buildShowcase,
+	collectMisplacedHeaders,
+	measureColumnDrift,
 	destroyShowcase,
 	enterPage,
+	readAccountCell,
 	readBackgroundAlpha,
 	readBarEdges,
+	readCellWidths,
+	readColumnLefts,
+	readFirstLineBox,
+	readGutter,
+	readHeaderLines,
 	readLineBoxes,
+	readOutputGap,
+	readRowRules,
+	readScrollerLabels,
+	readWrappedAccounts,
 	recordBlockSizes,
+	renameAccount,
 	resetShowcase,
 } from '../../setupBrowser.js'
 
@@ -396,16 +408,12 @@ describe('Accounts', () => {
 				const frame = requireValue(region.closest<HTMLElement>('[data-workbench-frame]'))
 				const stages = requireValue(document.querySelector<HTMLElement>('[data-accounts-stages]'))
 				// A reading names each box that scrolls vertically, so a failure lists boxes and not subtrees.
-				const scrollers = (): readonly string[] =>
-					collectScrollRegions(frame, 'block').map(
-						(box) => box.getAttribute('aria-label') ?? box.className,
-					)
 				// The region is the window's one vertical scroller, and it scrolls where its rows exceed it.
-				expect(scrollers()).toEqual(overflows ? ['Customer accounts'] : [])
+				expect(readScrollerLabels(frame)).toEqual(overflows ? ['Customer accounts'] : [])
 				// Control: a stage list with a height of its own is a second vertical scroller.
 				stages.style.height = '20px'
 				stages.style.overflowY = 'auto'
-				expect(scrollers()).toEqual(
+				expect(readScrollerLabels(frame)).toEqual(
 					overflows ? ['Account stages', 'Customer accounts'] : ['Account stages'],
 				)
 				stages.style.height = ''
@@ -434,21 +442,7 @@ describe('Accounts', () => {
 				const table = requireValue(region.querySelector('table'))
 				const head = requireValue(table.tHead)
 				const hint = requireValue(document.getElementById('accounts-table-hint'))
-				const lines = (element: Element): number =>
-					new Set(readLineBoxes(element).map((line) => Math.round(line.top))).size
-				const wrapped = (): readonly string[] => [
-					...Array.from(requireValue(head.rows[0]).cells)
-						.filter((cell) => cell.querySelector('.visually-hidden') === null && lines(cell) > 1)
-						.map((cell) => readText(cell)),
-					...Array.from(
-						document.querySelectorAll(
-							'[data-accounts-cell="name"], [data-accounts-cell="region"], [data-accounts-cell="owner"]',
-						),
-					)
-						.filter((cell) => lines(cell) > 1)
-						.map((cell) => readText(cell)),
-				]
-				expect(wrapped()).toEqual([])
+				expect(readWrappedAccounts(head)).toEqual([])
 				// The hint promises a sideways scroll exactly where the table has one.
 				expect(getComputedStyle(hint).display !== 'none').toBe(
 					region.scrollWidth > region.clientWidth,
@@ -459,7 +453,7 @@ describe('Accounts', () => {
 				head.classList.remove('text-nowrap')
 				for (const cell of document.querySelectorAll('[data-accounts-cell], th[scope="row"]'))
 					cell.closest('td, th')?.classList.remove('text-nowrap')
-				expect(wrapped().length).toBeGreaterThan(0)
+				expect(readWrappedAccounts(head).length).toBeGreaterThan(0)
 			} finally {
 				destroyShowcase()
 				history.replaceState(null, '', location.pathname)
@@ -476,15 +470,12 @@ describe('Accounts', () => {
 			const row = requireValue(document.querySelector('[data-accounts-rows] > tr'))
 			const figure = requireValue(row.querySelector('[data-accounts-cell="value"]'))
 			const date = requireValue(row.querySelector('time'))
-			const gutter = (): number =>
-				requireValue(readLineBoxes(date).at(0)).left -
-				requireValue(readLineBoxes(figure).at(-1)).right
 			// A full gutter is 1.5 rem, the `pe-4` step, beyond the cells' own padding.
-			expect(gutter()).toBeGreaterThanOrEqual(24)
+			expect(readGutter(date, figure)).toBeGreaterThanOrEqual(24)
 			// Control: figures without the gutter sit one cell padding from the date.
 			for (const cell of document.querySelectorAll('#accounts-table .text-end'))
 				cell.classList.remove('pe-4')
-			expect(gutter()).toBeLessThan(24)
+			expect(readGutter(date, figure)).toBeLessThan(24)
 		} finally {
 			destroyShowcase()
 			history.replaceState(null, '', location.pathname)
@@ -499,9 +490,7 @@ describe('Accounts', () => {
 			const region = page.getByRole('region', { name: 'Customer accounts', exact: true }).element()
 			const table = requireValue(region.querySelector('table'))
 			const head = requireValue(table.tHead?.rows[0])
-			const widths = (): readonly number[] =>
-				Array.from(head.cells, (cell) => cell.getBoundingClientRect().width)
-			const authored = widths()
+			const authored = readCellWidths(head)
 			const row = table.getBoundingClientRect().width
 			expect(
 				page
@@ -520,7 +509,7 @@ describe('Accounts', () => {
 			const separator = page.getByRole('separator', { name: 'Account column width', exact: true })
 			separator.element().focus()
 			await userEvent.keyboard('{ArrowLeft}{ArrowLeft}')
-			const resized = widths()
+			const resized = readCellWidths(head)
 			expect(requireValue(resized[1])).toBeLessThan(requireValue(authored[1]))
 			expect(requireValue(resized[2]) - requireValue(authored[2])).toBeCloseTo(
 				requireValue(authored[1]) - requireValue(resized[1]),
@@ -536,7 +525,7 @@ describe('Accounts', () => {
 					.includes(requireValue(head.cells[1])),
 			).toBe(true)
 			await userEvent.keyboard('{Enter}')
-			expect(widths().map(Math.round)).toEqual(authored.map(Math.round))
+			expect(readCellWidths(head).map(Math.round)).toEqual(authored.map(Math.round))
 		} finally {
 			destroyShowcase()
 			history.replaceState(null, '', location.pathname)
@@ -583,9 +572,7 @@ describe('Accounts', () => {
 				const rhythm =
 					Number.parseFloat(readStyle(row, 'margin-bottom')) +
 					Number.parseFloat(readStyle(list, 'margin-top'))
-				const gap = (): number =>
-					list.getBoundingClientRect().top - requireValue(readLineBoxes(output).at(-1)).bottom
-				expect(gap()).toBeLessThanOrEqual(rhythm + 4)
+				expect(readOutputGap(list, output)).toBeLessThanOrEqual(rhythm + 4)
 				expect(row.clientHeight).toBe(output.clientHeight)
 				// Restoring the desktop reservation must add an unused line on a phone.
 				const sizer = requireValue(row.querySelector('[data-accounts-sizer]'))
@@ -615,43 +602,15 @@ describe('Accounts', () => {
 					.element()
 				const table = requireValue(region.querySelector('table'))
 				const head = requireValue(table.tHead)
-				const edges = (): readonly number[] =>
-					Array.from(
-						requireValue(head.rows[0]).cells,
-						(cell) =>
-							cell.getBoundingClientRect().left -
-							region.getBoundingClientRect().left +
-							region.scrollLeft,
-					)
-				const drift = (from: readonly number[], to: readonly number[]): number =>
-					Math.max(...to.map((edge, index) => Math.abs(edge - (from[index] ?? Number.NaN))))
 				const reached: number[] = []
-				const rename = async (from: string, to: string): Promise<void> => {
-					await page.getByRole('button', { name: `Open ${from}`, exact: true }).click()
-					// The click reveals the Open column, which lies off the start of a table that scrolls sideways.
-					reached.push(region.scrollLeft)
-					const drawer = page.getByRole('dialog', { name: from, exact: true })
-					await expect.element(drawer).toBeVisible()
-					await waitForAnimations(drawer.element())
-					await drawer.getByRole('button', { name: `Edit ${from}`, exact: true }).click()
-					await expect
-						.element(page.getByRole('dialog', { name: 'Edit account', exact: true }))
-						.toBeVisible()
-					await page.getByRole('textbox', { name: 'Name (required)', exact: true }).fill(to)
-					await page.getByRole('button', { name: 'Save', exact: true }).click()
-					await waitForCondition(
-						'the editor closes',
-						() => page.getByRole('dialog').elements().length === 0,
-					)
-				}
-				const before = edges()
-				await rename('Northwind Freight', 'Northwind Freight Group')
-				const after = edges()
+				const before = readColumnLefts(head, region)
+				await renameAccount(region, reached, 'Northwind Freight', 'Northwind Freight Group')
+				const after = readColumnLefts(head, region)
 				expect(reached.map((offset) => offset > 0)).toEqual([!fits])
 				// A longer name moves no column where the table fits; where it scrolls, content sets each column.
 				expect(
-					drift(before, after) < 0.5,
-					`columns hold where the table fits, drift ${String(drift(before, after))}`,
+					measureColumnDrift(before, after) < 0.5,
+					`columns hold where the table fits, drift ${String(measureColumnDrift(before, after))}`,
 				).toBe(fits)
 				// The saved account shows from the table start, with focus on its first control, where
 				// focusing Open would carry the name out of view.
@@ -672,9 +631,14 @@ describe('Accounts', () => {
 				)
 				// Control: without the flexible Account column a longer name moves the columns after it.
 				requireValue(head.rows[0]?.cells[1]).classList.remove('w-100')
-				const plain = edges()
-				await rename('Northwind Freight Group', 'Northwind Freight Group Holdings International')
-				expect(drift(plain, edges())).toBeGreaterThan(0.5)
+				const plain = readColumnLefts(head, region)
+				await renameAccount(
+					region,
+					reached,
+					'Northwind Freight Group',
+					'Northwind Freight Group Holdings International',
+				)
+				expect(measureColumnDrift(plain, readColumnLefts(head, region))).toBeGreaterThan(0.5)
 			} finally {
 				destroyShowcase()
 				history.replaceState(null, '', location.pathname)
@@ -725,22 +689,11 @@ describe('Accounts', () => {
 			expect(rows).toHaveLength(5)
 			// The table collapses its borders, so the rule under a row is the wider of that row's bottom
 			// border and the next row's top border.
-			const readRules = (): readonly number[] =>
-				rows.map((row, index) =>
-					Math.max(
-						...Array.from(row.cells, (cell) =>
-							Number.parseFloat(readStyle(cell, 'border-bottom-width')),
-						),
-						...Array.from(rows[index + 1]?.cells ?? [], (cell) =>
-							Number.parseFloat(readStyle(cell, 'border-top-width')),
-						),
-					),
-				)
-			expect(readRules()).toEqual([1, 1, 1, 1, 0])
+			expect(readRowRules(rows)).toEqual([1, 1, 1, 1, 0])
 			// Control: a last row that keeps Bootstrap's bottom rule draws the second edge.
 			const last = requireValue(rows.at(-1))
 			for (const cell of last.cells) cell.classList.remove('border-bottom-0')
-			expect(readRules()).toEqual([1, 1, 1, 1, 1])
+			expect(readRowRules(rows)).toEqual([1, 1, 1, 1, 1])
 		},
 		120_000,
 	)
@@ -756,29 +709,19 @@ describe('Accounts', () => {
 			await enterPage('Accounts')
 			const row = requireValue(document.querySelector('[data-accounts-rows] > tr'))
 			const table = requireValue(row.closest('table'))
-			const cell = (selector: string): DOMRect =>
-				requireValue(readLineBoxes(requireValue(row.querySelector(selector))).at(0))
-			const header = (key: string): readonly DOMRect[] =>
-				readLineBoxes(requireValue(table.querySelector(`[data-table-sort="${key}"]`)))
 			// Each header sits on the edge its cells align to: Account and Last contact start where
 			// their cells start, and Annual value ends where its figures end.
 			const edges = [
-				['name', 'left', cell('[data-accounts-cell="name"]').left],
-				['contacted', 'left', cell('time').left],
-				['value', 'right', cell('[data-accounts-cell="value"]').right],
+				['name', 'left', readFirstLineBox(row, '[data-accounts-cell="name"]').left],
+				['contacted', 'left', readFirstLineBox(row, 'time').left],
+				['value', 'right', readFirstLineBox(row, '[data-accounts-cell="value"]').right],
 			] as const
-			const misplaced = (): readonly string[] =>
-				edges.flatMap(([key, side, edge]) =>
-					header(key)
-						.filter((line) => Math.abs(line[side] - edge) > 1)
-						.map((line) => `${key} ${side} ${String(line[side])} against ${String(edge)}`),
-				)
 			// Every header holds one line at both widths, and each sits on its cells' edge.
-			expect(header('value')).toHaveLength(1)
-			expect(misplaced()).toEqual([])
+			expect(readHeaderLines(table, 'value')).toHaveLength(1)
+			expect(collectMisplacedHeaders(table, edges)).toEqual([])
 			// Control: a header pushed off its column's edge reads as misplaced.
 			requireValue(table.querySelector('[data-table-sort="contacted"]')).classList.add('ms-4')
-			expect(misplaced()).toHaveLength(1)
+			expect(collectMisplacedHeaders(table, edges)).toHaveLength(1)
 		},
 		120_000,
 	)
@@ -1135,29 +1078,21 @@ describe('Accounts', () => {
 			await page.viewport(1280, 900)
 			await buildShowcase()
 			await enterPage('Accounts')
-			const cell = (name: string, column: string): string =>
-				requireValue(
-					page
-						.getByRole('button', { name: `Open ${name}`, exact: true })
-						.element()
-						.closest('tr')
-						?.querySelector(`[data-accounts-cell="${column}"]`),
-				).textContent
 			await page.getByRole('checkbox', { name: 'Select Baltic Reefer Lines', exact: true }).click()
 			await page.getByRole('checkbox', { name: 'Select Kestrel Produce', exact: true }).click()
 			const assign = page.getByRole('button', { name: 'Assign to me', exact: true })
 			await assign.click()
 			expect([
-				cell('Baltic Reefer Lines', 'owner'),
-				cell('Kestrel Produce', 'owner'),
+				readAccountCell('Baltic Reefer Lines', 'owner'),
+				readAccountCell('Kestrel Produce', 'owner'),
 			]).toStrictEqual(['Dana Ortiz', 'Dana Ortiz'])
 			await expect
 				.element(page.getByRole('status').filter({ hasText: '2 accounts assigned to Dana Ortiz.' }))
 				.toBeVisible()
 			await page.getByRole('button', { name: 'Undo', exact: true }).click()
 			expect([
-				cell('Baltic Reefer Lines', 'owner'),
-				cell('Kestrel Produce', 'owner'),
+				readAccountCell('Baltic Reefer Lines', 'owner'),
+				readAccountCell('Kestrel Produce', 'owner'),
 			]).toStrictEqual(['Alex Morgan', 'Samira Khan'])
 			expect(readPerception('Accounts status')).toBe(
 				'Assignment undone. 2 accounts return to the previous owner.',
@@ -1170,8 +1105,8 @@ describe('Accounts', () => {
 			await page.getByRole('button', { name: 'Move', exact: true }).click()
 			await page.getByRole('button', { name: 'Lead', exact: true }).click()
 			expect([
-				cell('Baltic Reefer Lines', 'stage'),
-				cell('Kestrel Produce', 'stage'),
+				readAccountCell('Baltic Reefer Lines', 'stage'),
+				readAccountCell('Kestrel Produce', 'stage'),
 			]).toStrictEqual(['Lead', 'Lead'])
 			await page.getByRole('button', { name: 'Open Kestrel Produce', exact: true }).click()
 			const drawer = page.getByRole('dialog', { name: 'Kestrel Produce', exact: true })
@@ -1188,8 +1123,8 @@ describe('Accounts', () => {
 			)
 			await page.getByRole('button', { name: 'Undo', exact: true }).click()
 			expect([
-				cell('Baltic Reefer Lines', 'stage'),
-				cell('Kestrel Produce', 'stage'),
+				readAccountCell('Baltic Reefer Lines', 'stage'),
+				readAccountCell('Kestrel Produce', 'stage'),
 			]).toStrictEqual(['Proposal', 'Customer'])
 			expect(readPerception('Accounts status')).toBe(
 				'Move undone. 1 account returns to the previous stage.',

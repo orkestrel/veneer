@@ -149,11 +149,14 @@ describe('app browser entry', () => {
 			'renderRecordDetail',
 			'renderRecordRow',
 			'renderWakeReading',
+			'resolveFigureId',
 			'resolvePack',
 			'resolveTheme',
+			'resolveUntitledName',
 			'selectSettingsPane',
 			'selectSurface',
 			'syncCommands',
+			'widenStrayCells',
 			'writeTreeStatus',
 		])
 		const examples: readonly ExampleSection[] = entry.EXAMPLE_SECTIONS

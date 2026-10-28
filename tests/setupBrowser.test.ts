@@ -129,12 +129,14 @@ import {
 	createJournal,
 	createKeyboardEvent,
 	createPointerEvent,
+	createStorage,
 	describeFocus,
 	hoverAccessible,
 	isOutsideViewport,
 	isRendered,
 	matchesColor,
 	parkPointer,
+	parseColor,
 	pressKeys,
 	readAnimations,
 	readColorContrast,
@@ -162,6 +164,112 @@ import { commands, page, userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { CAPTURE_GROUPS, resolveCapturePart } from './setupBrowser.js'
 import * as capture from './setupBrowser.js'
+import {
+	RESIZER_REFUSALS,
+	ShowcaseMount,
+	appendImageSpecimen,
+	buildCaptureRoutes,
+	buildCommandRow,
+	buildFailingComponent,
+	buildOverlay,
+	buildPopperInput,
+	buildPreviousOverlay,
+	buildThrowingOffset,
+	buildUnreachableRefusal,
+	buildVirtualReference,
+	collectAncestors,
+	collectBareNavigationIndexes,
+	collectCatalogs,
+	collectClassed,
+	collectControlsById,
+	collectExposedIcons,
+	collectFrozenWordIds,
+	collectListRows,
+	collectLiteralTokens,
+	collectMarkedInvalid,
+	collectMisplacedHeaders,
+	collectNonDisplayTokens,
+	collectOffSurface,
+	collectOwnedElements,
+	collectStatusLines,
+	collectTablistLines,
+	collectTextNodes,
+	collectTokenMisses,
+	collectVisibleFigureIds,
+	measureColumnDrift,
+	computeTint,
+	countLineRows,
+	fillStorageFrom,
+	hasBoxes,
+	matchesSelectorSafely,
+	matchesTokenColor,
+	openViewsDrawer,
+	plantLayerSheets,
+	readAccountCell,
+	readActiveBackground,
+	readActiveMarks,
+	readBoardRegions,
+	readBoxWidth,
+	readButtonReadings,
+	readCardReach,
+	readCellWidths,
+	readColumnLefts,
+	readControlTypes,
+	readCornerElement,
+	readDisabledStates,
+	readDismissNames,
+	readDismissStates,
+	readEtaLines,
+	readFirstLineBox,
+	readFirstTextNode,
+	readFocusStops,
+	readFollowOffset,
+	readFrameLabels,
+	readFrameMirror,
+	readGutter,
+	readHeaderLines,
+	readHintedLabels,
+	readIconColor,
+	readLabelledButton,
+	readListTexts,
+	readLogEntries,
+	readMiddle,
+	readModeBackgrounds,
+	readMoveEdges,
+	readOutputGap,
+	readOwnedInks,
+	readOwnedState,
+	readPackName,
+	readPaintStates,
+	readPlacementPoint,
+	readRecordCells,
+	readRenderedHeadings,
+	readResizerRollback,
+	readRowRules,
+	readScrollerLabels,
+	readSelectorText,
+	readSeparatorRange,
+	readShadowDarkening,
+	readSideRoom,
+	readTabRings,
+	readTableCells,
+	readTokenCatalog,
+	readTokenRows,
+	readTokens,
+	readTopOffset,
+	readTreeLines,
+	readWrapReading,
+	readWrappedAccounts,
+	readWrappedCells,
+	readWrappedHeaders,
+	recordFrameStep,
+	recordPaneStep,
+	replaceTipHtml,
+	resolveColor,
+	resolveRelativeTime,
+	waitForPointerDown,
+	walkTabRings,
+} from './setupBrowser.js'
 
 describe('capture namespaces', () => {
 	it('derives owner ancestors and capture parts from destinations and shell chrome', () => {
@@ -1291,6 +1399,9 @@ import {
 	placeShowcaseCapture,
 	placeViewportCapture,
 	plantHeavyRing,
+	buildBadgeMarkup,
+	buildShadowCell,
+	buildWideImage,
 	readBackgroundAlpha,
 	readBadgeReading,
 	readBarEdges,
@@ -1300,17 +1411,19 @@ import {
 	readHighlightText,
 	readImageLuminance,
 	readInlineShortfall,
-	readLineBoxes,
 	readListboxOptions,
 	readListboxState,
 	readMarkContrast,
+	readMissingAutocomplete,
 	readPack,
-	readPaintContrast,
+	readPaintContrastById,
 	readPaneNames,
 	readPanelReach,
 	readPlacementGeometry,
 	readPressed,
 	readRowKeys,
+	readRunBoxes,
+	readScrollOffsets,
 	readShowcaseRings,
 	readTextEdge,
 	readTheme,
@@ -3261,12 +3374,15 @@ describe('capture frames', () => {
 		rail.scrollTop = 80
 		editor.focus()
 		editor.scrollTop = 40
-		const offsets = (): readonly number[] => [pane.scrollTop, rail.scrollTop, editor.scrollTop]
-		expect(offsets()).toEqual([120, 80, 40])
+		expect(readScrollOffsets([pane, rail, editor])).toEqual([120, 80, 40])
 		const inside =
 			createRecorder<[element: string, offsets: readonly number[], animation: string | undefined]>()
 		const portfolio = createCapturePortfolio(async (_state, element) => {
-			inside.handler(element?.id ?? '', offsets(), turn.getAnimations()[0]?.playState)
+			inside.handler(
+				element?.id ?? '',
+				readScrollOffsets([pane, rail, editor]),
+				turn.getAnimations()[0]?.playState,
+			)
 			return undefined
 		})
 		const journal = createJournal()
@@ -3286,7 +3402,7 @@ describe('capture frames', () => {
 		expect(element?.[1]).toEqual([120, 80, 40])
 		expect(viewport?.[1]).toEqual([120, 80, 40])
 		expect(idle?.[1]).toEqual([120, 80, 40])
-		expect(offsets()).toEqual([120, 80, 40])
+		expect(readScrollOffsets([pane, rail, editor])).toEqual([120, 80, 40])
 		// Every capturing placement holds the endless animation, and the uncaptured one leaves it running.
 		expect([whole?.[2], element?.[2], viewport?.[2], idle?.[2]]).toEqual([
 			'paused',
@@ -3782,24 +3898,21 @@ describe('layout and recording readings', () => {
 			].join(''),
 		)
 		teardown.add(() => root.remove())
-		const read = (name: string): readonly DOMRect[] =>
-			readLineBoxes(requireValue(root.querySelector(`[data-run="${name}"]`)))
-		const edges = (name: string): readonly number[] => read(name).map((box) => box.left)
-		expect(read('start')).toHaveLength(2)
+		expect(readRunBoxes(root, 'start')).toHaveLength(2)
 		// The start run begins both lines at the block's edge; the centered run's shorter line begins
 		// inside it; the end run's lines meet the block's right edge instead.
-		const [first = 0, second = 0] = edges('start')
+		const [first = 0, second = 0] = readRunBoxes(root, 'start').map((box) => box.left)
 		expect(second).toBeCloseTo(first, 1)
-		const [centerFirst = 0, centerSecond = 0] = edges('center')
+		const [centerFirst = 0, centerSecond = 0] = readRunBoxes(root, 'center').map((box) => box.left)
 		expect(centerSecond).toBeGreaterThan(centerFirst)
-		const rights = read('end').map((box) => box.right)
+		const rights = readRunBoxes(root, 'end').map((box) => box.right)
 		expect(rights[1]).toBeCloseTo(rights[0] ?? 0, 0)
 		// An inline element adds no border box of its own: text inside a span, or beside an icon, still
 		// reads one box per line.
-		expect(read('nested')).toHaveLength(2)
-		expect(read('icon')).toHaveLength(2)
+		expect(readRunBoxes(root, 'nested')).toHaveLength(2)
+		expect(readRunBoxes(root, 'icon')).toHaveLength(2)
 		// Control: an element with no text has no line.
-		expect(read('empty')).toEqual([])
+		expect(readRunBoxes(root, 'empty')).toEqual([])
 	})
 })
 
@@ -3944,16 +4057,12 @@ describe('sweep populations', () => {
 	})
 
 	it('reads a table badge against the state shadow its cell paints, beside a cell that paints none', () => {
-		const badge = (fill: string, border: string): string =>
-			`<span style="display: inline-block; padding: 2px 6px; color: #212529; background: ${fill}; border: ${border}">Open</span>`
-		const cell = (shadow: string, content: string): string =>
-			`<td style="background: #ffffff; box-shadow: inset 0 0 0 9999px ${shadow}">${content}</td>`
 		const root = render(
 			[
 				'<table><tbody><tr>',
-				cell('rgba(0, 0, 0, 0.1)', badge('#e9ecef', '0 solid transparent')),
-				cell('rgba(0, 0, 0, 0.1)', badge('#e9ecef', '1px solid #6c757d')),
-				cell('rgba(0, 0, 0, 0)', badge('#e9ecef', '0 solid transparent')),
+				buildShadowCell('rgba(0, 0, 0, 0.1)', buildBadgeMarkup('#e9ecef', '0 solid transparent')),
+				buildShadowCell('rgba(0, 0, 0, 0.1)', buildBadgeMarkup('#e9ecef', '1px solid #6c757d')),
+				buildShadowCell('rgba(0, 0, 0, 0)', buildBadgeMarkup('#e9ecef', '0 solid transparent')),
 				'</tr></tbody></table>',
 				'<span id="orphan">Open</span>',
 			].join(''),
@@ -4348,25 +4457,23 @@ describe('specimen paint readings', () => {
 		)
 		try {
 			const stage = requireValue(root.querySelector('#stage'))
-			const read = (id: string, property: 'background-color' | 'border-top-color'): number =>
-				readPaintContrast(requireValue(root.querySelector(`#${id}`)), stage, property)
-			expect(read('solid', 'background-color')).toBeCloseTo(21, 0)
-			expect(read('half', 'background-color')).toBeGreaterThan(4)
-			expect(read('half', 'background-color')).toBeLessThan(read('solid', 'background-color'))
-			expect(read('bare', 'background-color')).toBe(1)
-			expect(read('edge', 'border-top-color')).toBeCloseTo(21, 0)
+			expect(readPaintContrastById(root, stage, 'solid', 'background-color')).toBeCloseTo(21, 0)
+			expect(readPaintContrastById(root, stage, 'half', 'background-color')).toBeGreaterThan(4)
+			expect(readPaintContrastById(root, stage, 'half', 'background-color')).toBeLessThan(
+				readPaintContrastById(root, stage, 'solid', 'background-color'),
+			)
+			expect(readPaintContrastById(root, stage, 'bare', 'background-color')).toBe(1)
+			expect(readPaintContrastById(root, stage, 'edge', 'border-top-color')).toBeCloseTo(21, 0)
 		} finally {
 			root.remove()
 		}
 	})
 
 	it('reads the mean luminance of a data-URI image, black against white', async () => {
-		const wide = (fill: string): string =>
-			`data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='80' viewBox='0 0 160 80'%3E%3Crect width='160' height='80' fill='%23${fill}'/%3E%3C/svg%3E`
-		expect(await readImageLuminance(wide('000000'))).toBeLessThan(0.01)
-		expect(await readImageLuminance(wide('ffffff'))).toBeGreaterThan(0.99)
-		expect(await readImageLuminance(wide('808080'))).toBeGreaterThan(0.1)
-		expect(await readImageLuminance(wide('808080'))).toBeLessThan(0.3)
+		expect(await readImageLuminance(buildWideImage('000000'))).toBeLessThan(0.01)
+		expect(await readImageLuminance(buildWideImage('ffffff'))).toBeGreaterThan(0.99)
+		expect(await readImageLuminance(buildWideImage('808080'))).toBeGreaterThan(0.1)
+		expect(await readImageLuminance(buildWideImage('808080'))).toBeLessThan(0.3)
 	})
 
 	it('lists the demonstration shapes and the dark specimen sections each with a reader', () => {
@@ -4532,23 +4639,25 @@ describe('statechart tables', () => {
 		async (attribute) => {
 			const root = render('<div class="fade" aria-expanded="false"></div>')
 			const panel = requireValue(root.firstElementChild)
-			let timer: ReturnType<typeof setTimeout> | undefined
+			const timers: Array<ReturnType<typeof setTimeout>> = []
 			try {
 				const before = panel.getAttribute(attribute)
 				await expect(
 					observeShowcaseStability([root], 'collapse', async () => {
-						timer = setTimeout(
-							() => {
-								panel.setAttribute(attribute, 'changed')
-								panel.setAttribute(attribute, requireValue(before))
-							},
-							Math.floor(readShowcaseWindow([panel], 'collapse') / 2),
+						timers.push(
+							setTimeout(
+								() => {
+									panel.setAttribute(attribute, 'changed')
+									panel.setAttribute(attribute, requireValue(before))
+								},
+								Math.floor(readShowcaseWindow([panel], 'collapse') / 2),
+							),
 						)
 					}),
 				).rejects.toThrow('Refusal changed state: delayed class, ARIA, or connection mutation')
 				expect(panel.getAttribute(attribute)).toBe(before)
 			} finally {
-				clearTimeout(timer)
+				for (const timer of timers) clearTimeout(timer)
 				root.remove()
 			}
 		},
@@ -4557,17 +4666,19 @@ describe('statechart tables', () => {
 		const root = render('<div><div class="fade" aria-expanded="false"></div></div>')
 		const parent = requireValue(root.firstElementChild)
 		const panel = requireValue(parent.firstElementChild)
-		let timer: ReturnType<typeof setTimeout> | undefined
+		const timers: Array<ReturnType<typeof setTimeout>> = []
 		try {
 			const before = root.innerHTML
 			await expect(
 				observeShowcaseStability([root], 'collapse', async () => {
-					timer = setTimeout(
-						() => {
-							panel.remove()
-							parent.append(panel)
-						},
-						Math.floor(readShowcaseWindow([panel], 'collapse') / 2),
+					timers.push(
+						setTimeout(
+							() => {
+								panel.remove()
+								parent.append(panel)
+							},
+							Math.floor(readShowcaseWindow([panel], 'collapse') / 2),
+						),
 					)
 				}),
 			).rejects.toThrow('Refusal changed state: delayed class, ARIA, or connection mutation')
@@ -4575,7 +4686,7 @@ describe('statechart tables', () => {
 			expect(panel.parentElement).toBe(parent)
 			expect(root.innerHTML).toBe(before)
 		} finally {
-			clearTimeout(timer)
+			for (const timer of timers) clearTimeout(timer)
 			root.remove()
 		}
 	})
@@ -4591,27 +4702,27 @@ describe('statechart tables', () => {
 		})
 		const delivered = createRecorder<readonly [Event]>()
 		const controller = new AbortController()
-		let timer: ReturnType<typeof setTimeout> | undefined
+		const timers: Array<ReturnType<typeof setTimeout>> = []
 		try {
 			sibling.addEventListener('shown.bs.toast', delivered.handler, { signal: controller.signal })
 			await observeShowcaseStability([panel], 'toast', async () => {
-				timer = setTimeout(() => outside.show(), 0)
+				timers.push(setTimeout(() => outside.show(), 0))
 			})
 			expect(delivered.count).toBe(1)
 			expect(delivered.calls[0]?.[0].target).toBe(sibling)
 			await expect(
 				observeShowcaseStability([panel], 'toast', async () => {
-					timer = setTimeout(() => inside.show(), 0)
+					timers.push(setTimeout(() => inside.show(), 0))
 				}),
 			).rejects.toThrow('Refusal emitted a delayed lifecycle event')
 			inside.hide()
 			await expect(
 				observeShowcaseStability([parent], 'toast', async () => {
-					timer = setTimeout(() => inside.show(), 0)
+					timers.push(setTimeout(() => inside.show(), 0))
 				}),
 			).rejects.toThrow('Refusal emitted a delayed lifecycle event')
 		} finally {
-			clearTimeout(timer)
+			for (const timer of timers) clearTimeout(timer)
 			controller.abort()
 			inside.destroy()
 			outside.destroy()
@@ -4637,7 +4748,7 @@ describe('statechart tables', () => {
 			}
 			const delivered = createRecorder<readonly [Event]>()
 			const controller = new AbortController()
-			let timer: ReturnType<typeof setTimeout> | undefined
+			const timers: Array<ReturnType<typeof setTimeout>> = []
 			try {
 				sibling.addEventListener(`shown.bs.${table.family}`, delivered.handler, {
 					signal: controller.signal,
@@ -4647,10 +4758,12 @@ describe('statechart tables', () => {
 						...row,
 						transition: { ...row.transition, from: 'shown', to: 'shown' },
 						act: async () => {
-							timer = setTimeout(() => {
-								sibling.setAttribute('aria-describedby', described.id)
-								sibling.dispatchEvent(new Event(`shown.bs.${table.family}`, { bubbles: true }))
-							}, 0)
+							timers.push(
+								setTimeout(() => {
+									sibling.setAttribute('aria-describedby', described.id)
+									sibling.dispatchEvent(new Event(`shown.bs.${table.family}`, { bubbles: true }))
+								}, 0),
+							)
 						},
 					},
 					context,
@@ -4666,9 +4779,11 @@ describe('statechart tables', () => {
 								...row,
 								transition: { ...row.transition, from: 'shown', to: 'shown' },
 								act: async () => {
-									timer = setTimeout(() => {
-										target.dispatchEvent(new Event(`shown.bs.${table.family}`, { bubbles: true }))
-									}, 0)
+									timers.push(
+										setTimeout(() => {
+											target.dispatchEvent(new Event(`shown.bs.${table.family}`, { bubbles: true }))
+										}, 0),
+									)
 								},
 							},
 							context,
@@ -4692,7 +4807,7 @@ describe('statechart tables', () => {
 					),
 				).rejects.toThrow(`Refusal changed state: ${row.transition.name}`)
 			} finally {
-				clearTimeout(timer)
+				for (const timer of timers) clearTimeout(timer)
 				controller.abort()
 				root.remove()
 			}
@@ -4715,7 +4830,7 @@ describe('statechart tables', () => {
 		}
 		const delivered = createRecorder<readonly [Event]>()
 		const controller = new AbortController()
-		let timer: ReturnType<typeof setTimeout> | undefined
+		const timers: Array<ReturnType<typeof setTimeout>> = []
 		try {
 			unrelated.addEventListener('hide.bs.modal', delivered.handler, { signal: controller.signal })
 			await observeShowcaseRefusal(
@@ -4723,9 +4838,11 @@ describe('statechart tables', () => {
 					...row,
 					transition: { ...row.transition, from: 'hidden', to: 'hidden' },
 					act: async () => {
-						timer = setTimeout(() => {
-							unrelated.dispatchEvent(new Event('hide.bs.modal', { bubbles: true }))
-						}, 0)
+						timers.push(
+							setTimeout(() => {
+								unrelated.dispatchEvent(new Event('hide.bs.modal', { bubbles: true }))
+							}, 0),
+						)
 					},
 				},
 				context,
@@ -4740,9 +4857,11 @@ describe('statechart tables', () => {
 						...row,
 						transition: { ...row.transition, from: 'hidden', to: 'hidden' },
 						act: async () => {
-							timer = setTimeout(() => {
-								target.dispatchEvent(new Event('hide.bs.modal', { bubbles: true }))
-							}, 0)
+							timers.push(
+								setTimeout(() => {
+									target.dispatchEvent(new Event('hide.bs.modal', { bubbles: true }))
+								}, 0),
+							)
 						},
 					},
 					context,
@@ -4751,7 +4870,7 @@ describe('statechart tables', () => {
 				),
 			).rejects.toThrow('Refusal emitted a delayed lifecycle event')
 		} finally {
-			clearTimeout(timer)
+			for (const timer of timers) clearTimeout(timer)
 			controller.abort()
 			root.remove()
 		}
@@ -6448,16 +6567,12 @@ describe('shell instruments', () => {
 					(id) => fields.find(({ element }) => element.id === id)?.token,
 				),
 			).toEqual(['off', 'off', 'username', 'current-password'])
-			const missing = (): readonly string[] =>
-				collectAutocompleteFields(requireValue(document.querySelector('[data-workbench]')))
-					.filter(({ applies, token }) => applies && token === undefined)
-					.map(({ element, control }) => `${control}#${element.id}`)
-			expect(missing()).toEqual([])
+			expect(readMissingAutocomplete()).toEqual([])
 			// Control: a planted bare input in the mounted page is the one field the census reports.
 			const planted = build('input', { attributes: { id: 'planted-bare' } })
 			page.getByRole('main').element().append(planted)
 			try {
-				expect(missing()).toEqual(['text#planted-bare'])
+				expect(readMissingAutocomplete()).toEqual(['text#planted-bare'])
 			} finally {
 				planted.remove()
 			}
@@ -6657,4 +6772,861 @@ describe('shell instruments', () => {
 			await parkPointer()
 		}
 	}, 60_000)
+})
+
+describe('line, box, and column readers', () => {
+	const proofs = createTeardown()
+	afterEach(() => proofs.destroy())
+	const STYLE = 'margin:0;font:16px/20px monospace'
+
+	it('lists the text nodes under a node in document order and leaves out the node itself', () => {
+		const fixture = render('<p>one <b>two</b> <i>three</i></p>')
+		proofs.add(() => fixture.remove())
+		const paragraph = requireValue(fixture.querySelector('p'))
+		expect(collectTextNodes(paragraph).map((node) => node.textContent)).toEqual([
+			'one ',
+			'two',
+			' ',
+			'three',
+		])
+		expect(collectTextNodes(document.createElement('br'))).toEqual([])
+	})
+
+	it('counts the distinct lines an element lays out its text on', () => {
+		const fixture = render(
+			`<p id="one" style="${STYLE}">one</p><p id="many" style="${STYLE};width:60px">aaaa bbbb cccc</p>`,
+		)
+		proofs.add(() => fixture.remove())
+		expect(countLineRows(requireValue(fixture.querySelector('#one')))).toBe(1)
+		expect(countLineRows(requireValue(fixture.querySelector('#many')))).toBe(3)
+	})
+
+	it('lists the header, body, and ETA cells that wrap and leaves out visually hidden headers', () => {
+		const fixture = render(
+			`<table id="grid" style="table-layout:fixed;width:300px;border-collapse:collapse;${STYLE}"><thead><tr><th style="width:100px;padding:0">Short</th><th style="width:40px;padding:0">Long wrapped header</th><th style="padding:0"><span class="visually-hidden">Hidden header that wraps too</span></th></tr></thead><tbody><tr><td style="padding:0">a</td><td style="padding:0">wrap these words</td><td style="padding:0">b</td></tr></tbody></table><table id="eta" style="table-layout:fixed;width:350px;border-collapse:collapse;${STYLE}"><tbody><tr><td style="width:50px;padding:0">a</td><td style="width:50px;padding:0">a</td><td style="width:50px;padding:0">a</td><td style="width:50px;padding:0">a</td><td style="width:50px;padding:0">a</td><td style="width:50px;padding:0">a</td><td style="width:50px;padding:0">aaa bbb ccc</td></tr><tr><td>a</td><td>a</td><td>a</td><td>a</td><td>a</td><td>a</td><td>aa</td></tr></tbody></table>`,
+		)
+		proofs.add(() => fixture.remove())
+		const grid = requireValue(fixture.querySelector<HTMLTableElement>('#grid'))
+		expect(readWrappedHeaders(requireValue(grid.tHead))).toEqual(['Long wrapped header'])
+		expect(readWrappedCells(grid)).toEqual(['wrap these words'])
+		expect(readEtaLines(requireValue(fixture.querySelector<HTMLTableElement>('#eta')))).toEqual([
+			3, 1,
+		])
+	})
+
+	it('lists the wrapping name, region, and owner cells of the accounts beside the wrapping headers', () => {
+		const fixture = render(
+			`<table style="table-layout:fixed;width:200px;border-collapse:collapse;${STYLE}"><thead><tr><th style="width:40px;padding:0">Account name</th><th style="padding:0">Region</th></tr></thead><tbody><tr><td data-accounts-cell="name" style="width:40px;padding:0">Northwind Freight</td><td data-accounts-cell="region" style="padding:0">EU</td></tr></tbody></table>`,
+		)
+		proofs.add(() => fixture.remove())
+		const head = requireValue(fixture.querySelector('thead'))
+		expect(readWrappedAccounts(head)).toEqual(['Account name', 'Northwind Freight'])
+	})
+
+	it('reads the gap before a figure line and below an output as the margin between them', () => {
+		const fixture = render(
+			`<div style="display:flex;${STYLE}"><span id="near-figure">ab</span><span id="near" style="margin-left:10px">cd</span></div><div style="display:flex;${STYLE}"><span id="far-figure">ab</span><span id="far" style="margin-left:40px">cd</span></div><output style="display:block;${STYLE}">text</output><ul id="close" style="margin:0;padding:0"></ul><ul id="open" style="margin:12px 0 0;padding:0"></ul>`,
+		)
+		proofs.add(() => fixture.remove())
+		const near = readGutter(
+			requireValue(fixture.querySelector('#near')),
+			requireValue(fixture.querySelector('#near-figure')),
+		)
+		const far = readGutter(
+			requireValue(fixture.querySelector('#far')),
+			requireValue(fixture.querySelector('#far-figure')),
+		)
+		expect(near).toBeGreaterThanOrEqual(10)
+		expect(far - near).toBeCloseTo(30, 0)
+		const output = requireValue(fixture.querySelector('output'))
+		const close = readOutputGap(requireValue(fixture.querySelector('#close')), output)
+		expect(close).toBeGreaterThanOrEqual(0)
+		expect(readOutputGap(requireValue(fixture.querySelector('#open')), output) - close).toBeCloseTo(
+			12,
+			0,
+		)
+	})
+
+	it('reads the first line box of a nested element, a sort header, and the headers off their edge', () => {
+		const fixture = render(
+			`<table style="${STYLE}"><thead><tr><th><button type="button" data-table-sort="name" style="margin:0;padding:0;border:0;font:inherit">Name</button></th></tr></thead><tbody><tr id="row"><td><span class="x">abc</span></td></tr></tbody></table>`,
+		)
+		proofs.add(() => fixture.remove())
+		const row = requireValue(fixture.querySelector('#row'))
+		const span = requireValue(row.querySelector('.x'))
+		expect(readFirstLineBox(row, '.x').left).toBeCloseTo(span.getBoundingClientRect().left, 1)
+		expect(() => readFirstLineBox(row, '.none')).toThrow('Value is required')
+		const table = requireValue(fixture.querySelector('table'))
+		const [line] = readHeaderLines(table, 'name')
+		expect(readHeaderLines(table, 'name')).toHaveLength(1)
+		expect(collectMisplacedHeaders(table, [['name', 'left', requireValue(line).left]])).toEqual([])
+		const misplaced = collectMisplacedHeaders(table, [
+			['name', 'left', requireValue(line).left + 5],
+		])
+		expect(misplaced).toHaveLength(1)
+		expect(requireValue(misplaced[0])).toContain('name left ')
+		expect(() => readHeaderLines(table, 'absent')).toThrow('Value is required')
+	})
+
+	it('reads how far a wrapping specimen runs past its frame and how many lines it lays out', () => {
+		const fixture = render(
+			`<figure id="held"><div style="width:60px;${STYLE}"><p class="text-nowrap" style="margin:0;white-space:nowrap">aaaa bbbb cccc dddd</p></div></figure><figure id="wrapped"><div style="width:60px;${STYLE}"><p class="text-wrap" style="margin:0">aaaa bbbb cccc dddd</p></div></figure>`,
+		)
+		proofs.add(() => fixture.remove())
+		const held = readWrapReading(requireValue(fixture.querySelector('#held')), 'nowrap')
+		expect(held.lines).toBe(1)
+		expect(held.over).toBeGreaterThan(50)
+		const wrapped = readWrapReading(requireValue(fixture.querySelector('#wrapped')), 'wrap')
+		expect(wrapped.lines).toBe(4)
+		expect(wrapped.over).toBeLessThanOrEqual(0)
+	})
+
+	it('reads the left edges and widths of the cells of a row and the width of one box', () => {
+		const fixture = render(
+			`<div id="region" style="overflow:auto;width:200px;margin:0"><table style="table-layout:fixed;width:150px;border-collapse:collapse;${STYLE}"><thead><tr><th style="width:50px;padding:0">A</th><th style="width:100px;padding:0">B</th></tr></thead></table></div><div id="box" style="width:120px;height:5px"></div>`,
+		)
+		proofs.add(() => fixture.remove())
+		const region = requireValue(fixture.querySelector('#region'))
+		const head = requireValue(fixture.querySelector('thead'))
+		const lefts = readColumnLefts(head, region)
+		expect(lefts).toHaveLength(2)
+		expect(requireValue(lefts[0])).toBeCloseTo(0, 0)
+		expect(requireValue(lefts[1])).toBeCloseTo(50, 0)
+		expect(readCellWidths(requireValue(head.rows[0]))).toEqual([50, 100])
+		expect(readBoxWidth(requireValue(fixture.querySelector('#box')))).toBe(120)
+	})
+
+	it('reads an element offset, its side room, its middle, and how far a card body reaches', () => {
+		const fixture = render(
+			`<div id="region" style="width:200px;margin:0"><div style="height:17px"></div><div id="inner" style="width:150px;height:30px;margin:0 0 0 10px"></div></div><div id="card"><div class="card-body" style="padding:0 0 10px;height:60px;margin:0"><div class="table-responsive" style="height:20px"></div></div></div>`,
+		)
+		proofs.add(() => fixture.remove())
+		const region = requireValue(fixture.querySelector('#region'))
+		const inner = requireValue(fixture.querySelector('#inner'))
+		expect(readTopOffset(inner, region)).toBe(17)
+		expect(readSideRoom(inner, region)).toEqual([10, 40])
+		expect(readMiddle(inner)).toBeCloseTo(inner.getBoundingClientRect().top + 15, 5)
+		expect(readCardReach(requireValue(fixture.querySelector('#card')))).toBeCloseTo(40, 0)
+	})
+
+	it('reads the element painted inside the corner of a bordered frame', () => {
+		const fixture = render(
+			'<div id="frame" style="position:fixed;top:10px;left:10px;width:100px;height:100px;box-sizing:border-box;border:4px solid"><span id="inner" style="display:block;width:100%;height:100%"></span></div>',
+		)
+		proofs.add(() => fixture.remove())
+		const frame = requireValue(fixture.querySelector('#frame'))
+		const box = frame.getBoundingClientRect()
+		expect(readCornerElement(box, 4)).toBe(fixture.querySelector('#inner'))
+		expect(readCornerElement(box, 0)).toBe(frame)
+	})
+
+	it('measures how far columns moved and reads no earlier edge as not a number', () => {
+		expect(measureColumnDrift([0, 10], [0, 12])).toBe(2)
+		expect(measureColumnDrift([5], [5])).toBe(0)
+		expect(measureColumnDrift([0], [1, 2])).toBeNaN()
+	})
+
+	it('reads the thicker rule between each pair of rows', () => {
+		const fixture = render(
+			'<table style="border-collapse:separate"><tbody><tr><td style="border-bottom:3px solid">a</td></tr><tr><td style="border-top:2px solid">b</td></tr></tbody></table>',
+		)
+		proofs.add(() => fixture.remove())
+		expect(readRowRules(Array.from(fixture.querySelectorAll('tr')))).toEqual([3, 0])
+	})
+})
+
+describe('accessibility tree readers', () => {
+	const proofs = createTeardown()
+	afterEach(() => proofs.destroy())
+
+	it('reads the accessibility tree as trimmed lines and lists the tablist, status, and bare navigation entries', () => {
+		const fixture = render(
+			'<nav><a href="#x">One</a></nav><nav aria-label="Named"><a href="#y">Two</a></nav><div role="tablist" aria-label="Pills"><button type="button" role="tab">A</button></div><div role="tablist"></div><div role="status" aria-label="Retained notification">Kept</div>',
+		)
+		proofs.add(() => fixture.remove())
+		expect(readTreeLines(fixture).slice(0, 4)).toEqual([
+			'navigation',
+			'link "One"',
+			'navigation "Named"',
+			'link "Two"',
+		])
+		expect(collectBareNavigationIndexes(fixture)).toEqual([0])
+		expect(collectTablistLines(fixture)).toEqual(['tablist "Pills"', 'tablist'])
+		expect(collectStatusLines(fixture)).toEqual([
+			expect.stringMatching(/^status "Retained notification"/u),
+		])
+	})
+
+	it('lists the board regions under the board and the buttons the Tab order reaches', () => {
+		const fixture = render(
+			'<div role="region" aria-label="Board"><div role="region" aria-label="Todo"></div><div role="region" aria-label="Done"></div></div><button type="button">One</button><a href="#x">Link</a><button type="button" disabled>Off</button><button type="button" tabindex="-1">Skip</button><button type="button">Two</button>',
+		)
+		proofs.add(() => fixture.remove())
+		const board = requireValue(fixture.querySelector('[aria-label="Board"]'))
+		expect(readBoardRegions(board)).toEqual(['region "Todo"', 'region "Done"'])
+		expect(readFocusStops(fixture)).toEqual(['button "One"', 'button "Two"'])
+	})
+
+	it('reads the dismiss controls the tree exposes and the ones that name a state', () => {
+		const fixture = render(
+			'<button type="button" class="btn-close" aria-label="Close the notice"></button><button type="button" class="btn-close" aria-hidden="true" aria-label="Hidden"></button><button type="button" class="btn-close" aria-label="Frozen dismissal"></button>',
+		)
+		proofs.add(() => fixture.remove())
+		expect(readDismissNames(fixture)).toEqual(['Close the notice', 'Frozen dismissal'])
+		expect(readDismissStates(fixture)).toEqual(['Frozen dismissal'])
+	})
+
+	it('lists the icons the tree still exposes', () => {
+		const fixture = render(
+			'<svg id="shown"></svg><span aria-hidden="true"><svg id="nested"></svg></span><svg id="own" aria-hidden="true"></svg>',
+		)
+		proofs.add(() => fixture.remove())
+		expect(collectExposedIcons(fixture).map((icon) => icon.id)).toEqual(['shown'])
+	})
+
+	it('reads the disabled state of named buttons and of each move pair, and refuses an unknown name', () => {
+		const fixture = render(
+			'<button type="button">Save</button><button type="button" disabled>Send</button><button type="button" aria-label="Move Review up" disabled></button><button type="button" aria-label="Move Review down"></button><button type="button" aria-label="Move Ship up"></button><button type="button" aria-label="Move Ship down" disabled></button>',
+		)
+		proofs.add(() => fixture.remove())
+		expect(readDisabledStates(fixture, ['Send', 'Save'])).toEqual([true, false])
+		expect(() => readDisabledStates(fixture, ['Absent'])).toThrow('Value is required')
+		expect(readMoveEdges(fixture, ['Review', 'Ship'])).toEqual([
+			[true, false],
+			[false, true],
+		])
+		expect(readLabelledButton(fixture, 'Move Ship up').disabled).toBe(false)
+		expect(() => readLabelledButton(fixture, 'Move Absent up')).toThrow('Value is required')
+	})
+
+	it('builds a sortable row with a grip and one command button named for each command', () => {
+		const fixture = render(
+			`<ul>${buildCommandRow('list', 'Review', ['move-up', 'move-down'])}</ul>`,
+		)
+		proofs.add(() => fixture.remove())
+		const row = requireValue(fixture.querySelector('li'))
+		expect(row.getAttribute('aria-label')).toBe('Review')
+		expect(Array.from(row.querySelectorAll('button'), (button) => button.ariaLabel)).toEqual([
+			'Move Review',
+			'Review move-up',
+			'Review move-down',
+		])
+		expect(row.querySelector('button[draggable="true"]')).not.toBeNull()
+		expect(
+			Array.from(row.querySelectorAll('button[command]'), (button) => [
+				button.getAttribute('command'),
+				button.getAttribute('commandfor'),
+			]),
+		).toEqual([
+			['move-up', 'list'],
+			['move-down', 'list'],
+		])
+	})
+
+	it('refuses a control that cannot be reached with the voice the interaction helpers use', () => {
+		const fixture = render(
+			'<button type="button" disabled>Save</button><button type="button">Here</button>',
+		)
+		proofs.add(() => fixture.remove())
+		expect(readRefusal('button', 'Save')).toBe(buildUnreachableRefusal('Save'))
+		expect(buildUnreachableRefusal('Save')).toBe(
+			'Interactive target "Save" is not visible and focus-reachable',
+		)
+		expect(readRefusal('button', 'Here')).toBeUndefined()
+	})
+})
+
+describe('document and list readers', () => {
+	const proofs = createTeardown()
+	afterEach(() => proofs.destroy())
+
+	it('lists the rendered headings, the list rows, and the figures a host shows', () => {
+		const fixture = render(
+			'<main><h1 id="a">A</h1><h1 id="b" hidden>B</h1></main><ul id="rows"><li class="list-group-item">1</li><li><a class="nav-link">2</a></li><li>3</li></ul><div id="host"><figure id="f1"></figure><figure id="f2" style="display:none"></figure></div>',
+		)
+		proofs.add(() => fixture.remove())
+		expect(readRenderedHeadings()).toEqual(['a'])
+		expect(collectListRows(requireValue(fixture.querySelector('#rows')))).toHaveLength(2)
+		expect(collectVisibleFigureIds(requireValue(fixture.querySelector('#host')))).toEqual(['f1'])
+	})
+
+	it('reads the first direct text child and refuses an element that holds none', () => {
+		const fixture = render('<p id="has"><b>x</b>text</p><p id="none"><b>x</b></p>')
+		proofs.add(() => fixture.remove())
+		expect(readFirstTextNode(requireValue(fixture.querySelector('#has'))).textContent).toBe('text')
+		expect(() => readFirstTextNode(requireValue(fixture.querySelector('#none')))).toThrow(
+			'Value is required',
+		)
+	})
+
+	it('lists the ancestors of an element from its parent up to a stop', () => {
+		const fixture = render(
+			'<section id="stop"><div id="outer"><p id="inner"><span id="leaf"></span></p></div></section>',
+		)
+		proofs.add(() => fixture.remove())
+		const leaf = requireValue(fixture.querySelector('#leaf'))
+		expect(
+			collectAncestors(leaf, requireValue(fixture.querySelector('#stop'))).map((node) => node.id),
+		).toEqual(['inner', 'outer'])
+		expect(collectAncestors(leaf, document.documentElement).at(-1)).toBe(document.body)
+	})
+
+	it('reads the labels of scroll frames, whether an element has a box, and the marks that render', () => {
+		const fixture = render(
+			'<div id="frame"><div aria-label="Log" style="overflow:auto;height:20px"><div style="height:100px"></div></div><div class="plain" style="overflow:auto;height:20px"><div style="height:100px"></div></div></div><div id="strip"><span>a</span><span style="display:none">b</span><span>c</span></div>',
+		)
+		proofs.add(() => fixture.remove())
+		expect(readScrollerLabels(requireValue(fixture.querySelector('#frame')))).toEqual([
+			'Log',
+			'plain',
+		])
+		const strip = requireValue(fixture.querySelector('#strip'))
+		expect(hasBoxes(document.body)).toBe(true)
+		expect(hasBoxes(requireValue(strip.children[1]))).toBe(false)
+		expect(readActiveMarks(strip, hasBoxes)).toEqual(['a', 'c'])
+		expect(readActiveMarks(strip, isRendered)).toEqual(['a', 'c'])
+	})
+
+	it('reads the frame labels and the labels of the scrollers a shown hint precedes', () => {
+		const fixture = render(
+			'<p>Swipe</p><div aria-label="A"></div><p style="display:none">Swipe</p><div aria-label="B"></div><p>Other</p><div aria-label="C"></div><div></div>',
+		)
+		proofs.add(() => fixture.remove())
+		const scrollers = Array.from(fixture.querySelectorAll('div'))
+		expect(readFrameLabels(scrollers)).toEqual(['A', 'B', 'C', null])
+		expect(readHintedLabels(scrollers, 'Swipe')).toEqual(['A'])
+	})
+
+	it('reads the text of the record cells, the table cells, the log entries, and the list items', () => {
+		const fixture = render(
+			'<table id="t"><tbody><tr><td> a  b </td><td>c</td></tr></tbody></table><i data-record-cell="updated">Oct 9</i><i data-record-cell="updated">Oct 10</i><ol id="log"><li>shown.bs.modal</li><li>hidden.bs.modal</li></ol><ul id="items"><li> None   yet </li></ul>',
+		)
+		proofs.add(() => fixture.remove())
+		expect(readTableCells(fixture, '#t')).toEqual([['a b', 'c']])
+		expect(readRecordCells('updated')).toEqual(['Oct 9', 'Oct 10'])
+		expect(readLogEntries(requireValue(fixture.querySelector('#log')))).toEqual([
+			'shown.bs.modal',
+			'hidden.bs.modal',
+		])
+		expect(readListTexts('items')).toEqual(['None yet'])
+		expect(() => readListTexts('absent')).toThrow('Value is required')
+	})
+
+	it('reads how far a bounded log or the page has scrolled', () => {
+		const fixture = render(
+			'<div id="log" style="overflow:auto;height:20px"><div style="height:200px"></div></div>',
+		)
+		proofs.add(() => fixture.remove())
+		const log = requireValue(fixture.querySelector<HTMLElement>('#log'))
+		log.scrollTop = 7
+		expect(readFollowOffset(log, true)).toBe(7)
+		expect(readFollowOffset(log, false)).toBe(scrollY)
+	})
+
+	it('lists the catalogs, frozen words, non-display tokens, classed elements, and control types', () => {
+		const fixture = render(
+			'<div id="tokens-color"><div class="card-body"><table><tbody></tbody></table></div></div><div id="tokens-tree"><div class="card-body"><table><tbody><tr><td>x</td></tr></tbody></table></div></div><p id="a">Frozen state</p><p id="b"><span aria-label="the frozen thing">x</span></p><p id="c">warm</p><i class="d-none foo"></i><i class="bar d-flex"></i><i class=""></i><i></i><div id="controls"><input type="email"><input><select></select><textarea></textarea><button type="button"></button></div>',
+		)
+		proofs.add(() => fixture.remove())
+		expect(collectCatalogs(fixture, ['color', 'tree', 'absent'])).toEqual(['color'])
+		expect(collectFrozenWordIds(Array.from(fixture.querySelectorAll('p')))).toEqual(['a', 'b'])
+		const marks = Array.from(fixture.querySelectorAll('i'))
+		expect(collectNonDisplayTokens(marks)).toEqual(['foo', 'bar'])
+		expect(collectClassed(marks)).toHaveLength(3)
+		expect(readControlTypes(fixture, 'controls')).toEqual([
+			'email',
+			'text',
+			'select',
+			'textarea',
+			'button',
+		])
+		expect(collectControlsById('controls')).toHaveLength(5)
+		expect(() => collectControlsById('absent')).toThrow('Value is required')
+	})
+
+	it('reads a separator range, an active background that is put back, and a safe selector match', async () => {
+		const adopted = adoptSheet(
+			'.probe { background-color: rgb(1, 2, 3) } .probe.active { background-color: rgb(4, 5, 6) }',
+		)
+		proofs.add(() => adopted.release())
+		const fixture = render(
+			'<div role="separator" aria-valuenow="50" aria-valuemin="0" aria-orientation="vertical"></div><div class="probe"></div>',
+		)
+		proofs.add(() => fixture.remove())
+		expect(readSeparatorRange(requireValue(fixture.querySelector('[role="separator"]')))).toEqual([
+			'50',
+			'0',
+			null,
+			'vertical',
+		])
+		const probe = requireValue(fixture.querySelector<HTMLElement>('.probe'))
+		expect(await readActiveBackground(probe, false)).toBe('rgb(4, 5, 6)')
+		expect(probe.classList.contains('active')).toBe(false)
+		expect(await readActiveBackground(probe, true)).toBe('rgb(4, 5, 6)')
+		expect(probe.classList.contains('active')).toBe(true)
+		expect(matchesSelectorSafely(probe, '.probe')).toBe(true)
+		expect(matchesSelectorSafely(probe, '.other')).toBe(false)
+		expect(matchesSelectorSafely(probe, '   ')).toBe(false)
+		expect(matchesSelectorSafely(probe, ':::bad')).toBe(false)
+	})
+
+	it('appends an image specimen with an optional source and refuses a specimen that is not an image', () => {
+		const fixture = render('<div id="host"></div><img id="image" alt=""><p id="text"></p>')
+		proofs.add(() => fixture.remove())
+		const host = requireValue(fixture.querySelector<HTMLElement>('#host'))
+		const image = requireValue(fixture.querySelector<HTMLElement>('#image'))
+		const source = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='
+		expect(appendImageSpecimen(host, image, source)).toBe(image)
+		expect(host.contains(image)).toBe(true)
+		expect(image.getAttribute('src')).toBe(source)
+		expect(() =>
+			appendImageSpecimen(host, requireValue(fixture.querySelector<HTMLElement>('#text'))),
+		).toThrow('The specimen is not an image')
+	})
+})
+
+describe('token and paint readers', () => {
+	const proofs = createTeardown()
+	afterEach(() => proofs.destroy())
+
+	it('reads the token catalog rows, one catalog row, the mode backgrounds, and a selector text', () => {
+		const fixture = render(
+			'<section id="tokens"><div class="card-body"><table><tbody><tr><th><code>--vn-a</code><span><code>[x]</code></span></th><td><code>1rem</code></td><td><code>2rem</code></td></tr></tbody></table></div></section><div id="color-modes-page"><i data-workbench-read="--bs-body-bg">rgb(1, 1, 1)</i></div><div id="color-modes-subtree-dark"><i data-workbench-read="--bs-body-bg">rgb(2, 2, 2)</i></div><div id="color-modes-subtree-light"><i data-workbench-read="--bs-body-bg">rgb(3, 3, 3)</i></div><p data-probe>hello</p>',
+		)
+		proofs.add(() => fixture.remove())
+		expect(readTokenRows()).toEqual(new Map([['--vn-a', ['[x]', '1rem', '2rem']]]))
+		const tokens = requireValue(fixture.querySelector('#tokens'))
+		expect(readTokenCatalog(tokens, '--vn-a')).toEqual(['1rem', '2rem'])
+		expect(() => readTokenCatalog(tokens, '--absent')).toThrow('Value is required')
+		expect(readModeBackgrounds(fixture)).toEqual(['rgb(1, 1, 1)', 'rgb(2, 2, 2)', 'rgb(3, 3, 3)'])
+		expect(readSelectorText('[data-probe]')).toBe('hello')
+		expect(() => readSelectorText('[data-absent]')).toThrow('Value is required')
+	})
+
+	it('reads tokens, the tokens that differ from a fixture, and the color a probe resolves to', () => {
+		const fixture = render(
+			'<div id="root" style="--a:1;--b:2;--probe: rgb(10, 20, 30)"><i id="inner"></i></div>',
+		)
+		proofs.add(() => fixture.remove())
+		const root = requireValue(fixture.querySelector<HTMLElement>('#root'))
+		expect(readTokens(root, ['--a', '--b'])).toEqual(['1', '2'])
+		expect(collectTokenMisses(root, { '--a': '1', '--b': '3', 'color-scheme': 'dark' })).toEqual([
+			'--b',
+		])
+		expect(resolveColor(root, '--probe')).toEqual(requireValue(parseColor('rgb(10, 20, 30)')))
+		expect(root.children).toHaveLength(1)
+	})
+
+	it('reads the four paint states, a token color match, and the controls off a surface token', () => {
+		const fixture = render(
+			'<div id="paint" style="color:rgb(1, 2, 3);background-color:rgb(4, 5, 6);border:1px solid rgb(7, 8, 9);box-shadow:none;--c:rgb(1, 2, 3);--d:rgb(9, 9, 9)"></div><div style="--surface:rgb(1, 2, 3)"><input id="on" style="background-color:rgb(1, 2, 3)"><input id="off" style="background-color:rgb(9, 9, 9)"></div>',
+		)
+		proofs.add(() => fixture.remove())
+		const paint = requireValue(fixture.querySelector('#paint'))
+		expect(readPaintStates(paint)).toEqual(['rgb(1, 2, 3)', 'rgb(4, 5, 6)', 'rgb(7, 8, 9)', 'none'])
+		expect(matchesTokenColor(paint, 'color', '--c')).toBe(true)
+		expect(matchesTokenColor(paint, 'color', '--d')).toBe(false)
+		const inputs = Array.from(fixture.querySelectorAll('input'))
+		expect(collectOffSurface(inputs, '--surface').map((input) => input.id)).toEqual(['off'])
+	})
+
+	it('keeps a pristine field out of the fields marked invalid', () => {
+		const fixture = render('<input id="field" required>')
+		proofs.add(() => fixture.remove())
+		const field = requireValue(fixture.querySelector<HTMLInputElement>('#field'))
+		expect(collectMarkedInvalid([field], 'rgb(220, 53, 69)')).toEqual([])
+	})
+
+	it('reads the shadow darkening as stronger for a stronger shadow', () => {
+		const fixture = render(
+			'<div style="background-color:rgb(255, 255, 255)"><i id="weak" style="display:block;box-shadow:rgba(0, 0, 0, 0.2) 0 0 0 1px"></i></div><div style="background-color:rgb(255, 255, 255)"><i id="strong" style="display:block;box-shadow:rgba(0, 0, 0, 0.8) 0 0 0 1px"></i></div>',
+		)
+		proofs.add(() => fixture.remove())
+		const weak = readShadowDarkening(requireValue(fixture.querySelector('#weak')))
+		const strong = readShadowDarkening(requireValue(fixture.querySelector('#strong')))
+		expect(weak).toBeGreaterThan(1)
+		expect(strong).toBeGreaterThan(weak)
+	})
+
+	it('reads the icon color a background image draws and refuses an image that names none', () => {
+		const fixture = render('<div id="icon"></div><div id="bare"></div>')
+		proofs.add(() => fixture.remove())
+		const icon = requireValue(fixture.querySelector<HTMLElement>('#icon'))
+		icon.style.backgroundImage =
+			"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='%23112233' stroke='%23aabbcc'/%3E%3C/svg%3E\")"
+		expect(readIconColor(icon)).toBe('aabbcc')
+		expect(() => readIconColor(requireValue(fixture.querySelector('#bare')))).toThrow(
+			'Value is required',
+		)
+	})
+
+	it('computes the channel of a color tinted halfway to white', () => {
+		expect(computeTint(0)).toBe(128)
+		expect(computeTint(100)).toBe(178)
+		expect(computeTint(255)).toBe(255)
+	})
+
+	it('lists the elements a theme scope owns and the state input and inks it owns', () => {
+		const fixture = render(
+			'<div id="outer" data-vn-theme="a"><i data-ink style="--ink-a:1"></i><i data-ink style="--ink-b:2"></i><input data-state="rest" id="own"><div id="inner" data-bs-theme="dark"><i data-ink style="--ink-a:3"></i><input data-state="rest" id="nested"><input data-state="only-nested" id="nested-only"></div></div>',
+		)
+		proofs.add(() => fixture.remove())
+		const outer = requireValue(fixture.querySelector('#outer'))
+		const inner = requireValue(fixture.querySelector('#inner'))
+		expect(collectOwnedElements(outer, '[data-ink]')).toHaveLength(2)
+		expect(collectOwnedElements(inner, '[data-ink]')).toHaveLength(1)
+		expect(readOwnedState(outer, 'rest').id).toBe('own')
+		expect(readOwnedState(inner, 'rest').id).toBe('nested')
+		expect(() => readOwnedState(outer, 'only-nested')).toThrow('Value is required')
+		expect(readOwnedInks([outer, inner], ['--ink-a', '--ink-b'])).toEqual(['1', '2', '3'])
+	})
+
+	it('lists the literal declarations a theme sheet writes where its law asks for a reference', () => {
+		expect(
+			collectLiteralTokens(
+				[
+					{
+						selector: '.a',
+						declarations: [
+							{ property: '--x', value: '#fff', important: false },
+							{ property: '--y', value: 'var(--x)', important: false },
+							{ property: '--z', value: 'red', important: true },
+							{ property: '--w', value: 'blue', important: false },
+							{ property: '--m', value: 'color-mix(in srgb, red, blue)', important: false },
+						],
+					},
+					{
+						selector: '.other',
+						declarations: [{ property: '--x', value: '#fff', important: false }],
+					},
+				],
+				['.a'],
+				new Set(['--x', '--y', '--z', '--m']),
+			),
+		).toEqual(['.a --y', '.a --z', '.a --w', '.a --m', '.other --x'])
+	})
+
+	it('walks the Tab order and reads the ring of each stop', async () => {
+		const adopted = adoptSheet('button:focus { outline: none; box-shadow: 0 0 0 3px rgb(1, 2, 3) }')
+		proofs.add(() => adopted.release())
+		const fixture = render(
+			'<button type="button">One</button><button type="button">Two</button><button type="button">Three</button>',
+		)
+		proofs.add(() => fixture.remove())
+		const first = requireValue(fixture.querySelector('button'))
+		expect(await walkTabRings(first, 2)).toEqual(['Two 3px', 'Three 3px'])
+		first.focus()
+		expect(await readTabRings(1)).toEqual(['Two 3px'])
+		expect(await readTabRings(0)).toEqual([])
+	})
+
+	it('reads the active class and pressed state of a button', () => {
+		const fixture = render(
+			'<button type="button" class="active" aria-pressed="true">On</button><button type="button">Off</button>',
+		)
+		proofs.add(() => fixture.remove())
+		const [on, off] = Array.from(fixture.querySelectorAll('button'))
+		expect(readButtonReadings(requireValue(on))).toEqual([
+			{ path: '$', property: 'active', value: 'true' },
+			{ path: '$', property: 'aria-pressed', value: 'true' },
+		])
+		expect(readButtonReadings(requireValue(off))).toEqual([
+			{ path: '$', property: 'active', value: 'false' },
+			{ path: '$', property: 'aria-pressed', value: undefined },
+		])
+	})
+
+	it('mirrors the disclosure marker, the closed chevron, and the link order of a frame', () => {
+		const adopted = adoptSheet(
+			"summary::before { content: ''; display: block; width: 4px; height: 4px; transform: scaleX(-1) } [role='treeitem']::before { content: ''; display: block; width: 4px; height: 4px; transform: none }",
+		)
+		proofs.add(() => adopted.release())
+		const fixture = render(
+			'<div id="forward"><details><summary>S</summary></details><div role="treeitem" aria-expanded="false">T</div><div style="display:flex"><a class="nav-link">1</a><a class="nav-link">2</a></div></div><div id="reversed"><details><summary>S</summary></details><div role="treeitem" aria-expanded="false">T</div><div style="display:flex;flex-direction:row-reverse"><a class="nav-link">1</a><a class="nav-link">2</a></div></div>',
+		)
+		proofs.add(() => fixture.remove())
+		expect(readFrameMirror(requireValue(fixture.querySelector('#forward')))).toEqual([
+			'matrix(-1, 0, 0, 1, 0, 0)',
+			'none',
+			false,
+		])
+		expect(readFrameMirror(requireValue(fixture.querySelector('#reversed')))[2]).toBe(true)
+	})
+})
+
+describe('component fixture builders', () => {
+	const proofs = createTeardown()
+	afterEach(() => proofs.destroy())
+
+	it('builds an overlay whose commands do nothing and whose toggle reports the related trigger', () => {
+		const host = document.createElement('div')
+		const related = document.createElement('button')
+		const toggles = createRecorder<readonly [Element | undefined]>()
+		const overlay = buildOverlay(
+			host,
+			{ backdrop: 'backdrop', trap: 'trap', lock: 'lock' },
+			toggles,
+		)
+		expect(overlay).toMatchObject({
+			element: host,
+			backdrop: 'backdrop',
+			trap: 'trap',
+			lock: 'lock',
+			destroyed: false,
+			returning: false,
+			visible: false,
+			phase: 'hidden',
+		})
+		expect(overlay.show()).toBeUndefined()
+		expect(overlay.hide()).toBeUndefined()
+		expect(overlay.update()).toBeUndefined()
+		expect(overlay.destroy()).toBeUndefined()
+		expect(toggles.count).toBe(0)
+		overlay.toggle(related)
+		overlay.toggle()
+		expect(toggles.calls).toEqual([[related], [undefined]])
+	})
+
+	it('builds the overlay a new one replaces with its own host and a recorded hide', () => {
+		const host = document.createElement('div')
+		const other = document.createElement('div')
+		const toggles = createRecorder<readonly [Element | undefined]>()
+		const hides = createRecorder<readonly []>()
+		const overlay = buildOverlay(host, { backdrop: 1, trap: 2, lock: 3 }, toggles)
+		const previous = buildPreviousOverlay(overlay, other, hides)
+		expect(previous.element).toBe(other)
+		expect(previous.backdrop).toBe(1)
+		previous.hide()
+		expect(hides.count).toBe(1)
+		overlay.hide()
+		expect(hides.count).toBe(1)
+		expect(overlay.element).toBe(host)
+	})
+
+	it('builds a placement offset whose distance read throws before its skid read does', () => {
+		const offset = buildThrowingOffset()
+		expect(() => offset.distance).toThrow(TypeError)
+		expect(() => offset.skid).toThrow(RangeError)
+	})
+
+	it('builds a Popper record with a serializable placement and function-valued callbacks', () => {
+		const first = buildPopperInput()
+		expect(first.placement).toBe('bottom-end')
+		expect(first.onFirstUpdate).toBeTypeOf('function')
+		const modifier = requireValue(first.modifiers[0])
+		expect(modifier.name).toBe('offset')
+		expect(modifier.fn).toBeTypeOf('function')
+		expect(modifier.effect).toBeTypeOf('function')
+		expect(modifier.options.offset).toEqual([0, 12])
+		expect(modifier.options.callback).toBeTypeOf('function')
+		expect(buildPopperInput()).not.toBe(first)
+	})
+
+	it('builds a live component whose teardown records itself and then fails', () => {
+		const host = document.createElement('div')
+		const releases = createRecorder<readonly []>()
+		const failure = new Error('release failed')
+		const component = buildFailingComponent(host, releases, failure)
+		expect(component.element).toBe(host)
+		expect(component.destroyed).toBe(false)
+		expect(() => component.destroy()).toThrow(failure)
+		expect(releases.count).toBe(1)
+		expect(component.destroyed).toBe(false)
+	})
+
+	it('builds the one click route that hands the scope registry to a recorder', () => {
+		const captured = createRecorder<readonly [unknown]>()
+		const routes = buildCaptureRoutes(captured)
+		expect(routes).toHaveLength(1)
+		expect(routes[0]).toMatchObject({ event: 'click', selector: 'button' })
+		expect(routes[0]?.execute).toBeTypeOf('function')
+	})
+
+	it('builds a virtual reference at a point and the tip html a transform scenario passes or replaces', () => {
+		const rect = buildVirtualReference(12, 34).getBoundingClientRect()
+		expect([rect.x, rect.y, rect.width, rect.height]).toEqual([12, 34, 0, 0])
+		expect(replaceTipHtml('<div class="tooltip-arrow"></div>')).toBe(
+			'<div class="tooltip-arrow"></div>',
+		)
+		expect(replaceTipHtml('<b>Body</b>')).toBe('<em>Replacement</em>')
+	})
+
+	it('reads where a placed panel begins as a rounded point', () => {
+		const fixture = render(
+			'<div id="panel" style="position:fixed;left:13px;top:7px;width:5px;height:5px"></div>',
+		)
+		proofs.add(() => fixture.remove())
+		expect(readPlacementPoint(requireValue(fixture.querySelector<HTMLElement>('#panel')))).toBe(
+			'13,7',
+		)
+	})
+
+	it('reads what a resizer shows after a gesture ended and lists each way a resizer fixture breaks', () => {
+		const fixture = render(
+			'<table id="grid" data-vn-resizer data-vn-resizing><thead><tr><th>A</th><th>B</th><th>C</th><th>D</th></tr></thead></table>',
+		)
+		proofs.add(() => fixture.remove())
+		const table = requireValue(fixture.querySelector<HTMLTableElement>('#grid'))
+		const column = requireValue(table.tHead?.rows[0]?.cells[0])
+		const ended = createRecorder<readonly [{ readonly detail: unknown }]>()
+		expect(readResizerRollback('first', { resizing: false }, table, column, ended)).toEqual({
+			name: 'first',
+			resizing: false,
+			marked: true,
+			width: readBoxWidth(column),
+			ended: 0,
+			last: undefined,
+		})
+		ended.handler({ detail: 'rolled back' })
+		expect(readResizerRollback('second', { resizing: true }, table, column, ended)).toMatchObject({
+			resizing: true,
+			ended: 1,
+			last: 'rolled back',
+		})
+		expect(RESIZER_REFUSALS).toHaveLength(9)
+		expect(RESIZER_REFUSALS.slice(-3).map(([, options]) => options)).toEqual([
+			{ min: -1 },
+			{ step: 0 },
+			{ step: Number.NaN },
+		])
+		const [removeAttribute, removeHead, addSeparator, spanColumn] = RESIZER_REFUSALS
+		requireValue(removeAttribute)[0](table)
+		expect(table.hasAttribute('data-vn-resizer')).toBe(false)
+		requireValue(spanColumn)[0](table)
+		expect(table.tHead?.rows[0]?.cells[1]?.getAttribute('colspan')).toBe('2')
+		requireValue(addSeparator)[0](table)
+		expect(table.querySelectorAll('[data-vn-separator]')).toHaveLength(1)
+		requireValue(removeHead)[0](table)
+		expect(table.tHead).toBeNull()
+	})
+})
+
+describe('interaction drivers', () => {
+	const proofs = createTeardown()
+	afterEach(() => proofs.destroy())
+
+	it('waits for the next primary pointer press on an element', async () => {
+		const fixture = render('<button type="button">Press</button>')
+		proofs.add(() => fixture.remove())
+		const button = requireValue(fixture.querySelector('button'))
+		const pending = waitForPointerDown(button, 'the press')
+		button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+		const [event] = await pending
+		expect(event.type).toBe('pointerdown')
+		expect(event.target).toBe(button)
+	})
+
+	it('opens the Views drawer only where the sidebar is drawn as one', async () => {
+		const fixture = render(
+			'<button type="button">Views</button><aside id="sidebar" style="display:block">Sidebar</aside>',
+		)
+		proofs.add(() => fixture.remove())
+		const clicks = createRecorder<readonly [Event]>()
+		requireValue(fixture.querySelector('button')).addEventListener('click', clicks.handler)
+		const sidebar = requireValue(fixture.querySelector<HTMLElement>('#sidebar'))
+		await openViewsDrawer(false, sidebar)
+		expect(clicks.count).toBe(0)
+		await openViewsDrawer(true, sidebar)
+		expect(clicks.count).toBe(1)
+	})
+
+	it('reads a frame height and a status sentence with the pane place after animations settle', async () => {
+		const fixture = render(
+			'<div id="frame" style="margin:0;height:30px"><div style="height:20px"></div><div id="panes"></div></div><div role="region" aria-label="Dispatch status">Ready</div>',
+		)
+		proofs.add(() => fixture.remove())
+		const frame = requireValue(fixture.querySelector<HTMLElement>('#frame'))
+		const panes = requireValue(fixture.querySelector<HTMLElement>('#panes'))
+		const names: string[] = []
+		const heights: number[] = []
+		await recordFrameStep(frame, names, heights, 'settled')
+		expect(names).toEqual(['settled'])
+		expect(heights).toEqual([30])
+		const sentences: string[] = []
+		const tops: number[] = []
+		await recordPaneStep(panes, frame, sentences, tops)
+		expect(sentences).toEqual(['Ready'])
+		expect(tops).toEqual([20])
+	})
+
+	it('writes halving runs of text under numbered keys until the storage refuses one more', () => {
+		const storage = createStorage({ quota: 3 })
+		expect(fillStorageFrom(storage, 8, 0)).toEqual([
+			'veneer-fill-0',
+			'veneer-fill-1',
+			'veneer-fill-2',
+		])
+		expect(storage.getItem('veneer-fill-0')).toBe('x'.repeat(8))
+		expect(fillStorageFrom(createStorage(), 0, 0)).toEqual([])
+	})
+
+	it('holds the mounted showcase, reports it, and releases it once', async () => {
+		const { Showcase } = await import('@app/browser')
+		const mount = new ShowcaseMount()
+		expect(mount.mounted).toBe(false)
+		mount.release()
+		const showcase = new Showcase(document)
+		showcase.start()
+		mount.hold(showcase)
+		expect(mount.mounted).toBe(true)
+		expect(document.title).toBe(`Overview · ${TITLE}`)
+		mount.release()
+		expect(mount.mounted).toBe(false)
+		expect(document.title).not.toBe(`Overview · ${TITLE}`)
+		mount.release()
+	})
+
+	it('plants the moved sheet and the exemption guide of the important-layer proof', () => {
+		const guide = '| Selector | Property | Context | Why |\n| --- | --- | --- | --- |\n'
+		const planted = plantLayerSheets('.probe { color: red !important; margin: 0 }', guide)
+		expect(planted.moved.endsWith('@layer bootstrap { .probe { color: red !important } }')).toBe(
+			true,
+		)
+		expect(planted.moved.split('color: red !important')).toHaveLength(2)
+		expect(planted.exemption).toContain('| .probe | color | all | scratch placement proof |')
+		expect(() => plantLayerSheets('.probe { color: red }', guide)).toThrow('Value is required')
+	})
+})
+
+describe('showcase page readers', () => {
+	const proofs = createTeardown()
+	afterEach(() => proofs.destroy())
+
+	it('reads the cell of an accounts table row for the account a button opens', () => {
+		const fixture = render(
+			'<table><tbody><tr><td><button type="button" aria-label="Open Northwind">Open</button></td><td data-accounts-cell="region">EU</td></tr><tr><td><button type="button" aria-label="Open Harbor">Open</button></td><td data-accounts-cell="region">US</td></tr></tbody></table>',
+		)
+		proofs.add(() => fixture.remove())
+		expect(readAccountCell('Northwind', 'region')).toBe('EU')
+		expect(readAccountCell('Harbor', 'region')).toBe('US')
+		expect(() => readAccountCell('Harbor', 'absent')).toThrow('Value is required')
+	})
+
+	it('reads the pack the One Half button announces as applied and Bootstrap otherwise', () => {
+		destroyShowcase()
+		const fixture = render('<button type="button" aria-pressed="true">One Half</button>')
+		proofs.add(() => fixture.remove())
+		expect(readPackName()).toBe('one-half')
+		requireValue(fixture.querySelector('button')).setAttribute('aria-pressed', 'false')
+		expect(readPackName()).toBe('bootstrap')
+	})
+})
+
+describe('relative time resolution', () => {
+	const clock = new Date(2026, 9, 28, 12, 0, 0)
+
+	it.each([
+		{ instant: new Date(2026, 9, 28, 9, 0, 0), unit: 'hour', value: -3 },
+		{ instant: new Date(2026, 9, 30, 12, 0, 0), unit: 'day', value: 2 },
+		{ instant: new Date(2026, 9, 20, 12, 0, 0), unit: 'week', value: -1 },
+		{ instant: new Date(2026, 9, 28, 11, 55, 0), unit: 'minute', value: -5 },
+		{ instant: new Date(2026, 8, 28, 12, 0, 0), unit: 'month', value: -1 },
+		{ instant: new Date(2025, 8, 28, 12, 0, 0), unit: 'year', value: -1 },
+		{ instant: new Date(2026, 9, 28, 12, 0, 10), unit: 'second', value: 0 },
+	])(
+		'resolves $unit $value from the gap between an instant and the clock',
+		({ instant, unit, value }) => {
+			expect(resolveRelativeTime(instant, clock)).toEqual({ unit, value })
+		},
+	)
 })

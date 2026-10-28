@@ -4,13 +4,9 @@ import appSheet from '../../../dist/src/styles/index.css?raw'
 import themes from '../../../dist/src/styles/themes/index.css?raw'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
-	CANVAS_COLOR,
 	adoptSheet,
-	blendColor,
 	describeTree,
-	measureContrast,
 	mount,
-	readBackdrop,
 	readClasses,
 	readClippedBlock,
 	readContrast,
@@ -63,14 +59,23 @@ import {
 	describeState,
 } from '../../../app/browser/helpers.js'
 import { ICONS } from '../../../app/browser/templates.js'
+import { buildSpacingSlug } from '../../setup.js'
 import {
 	CONTRAST_LOOKS,
 	DARK_SPECIMENS,
 	DEMONSTRATION_FILLS,
+	appendImageSpecimen,
+	collectVisibleFigureIds,
+	readCardReach,
+	readCornerElement,
+	readFrameLabels,
+	readHintedLabels,
 	readImageLuminance,
 	readLineBoxes,
 	readPaintContrast,
+	readShadowDarkening,
 	readStageOverflow,
+	readWrapReading,
 	renderContrastLook,
 } from '../../setupBrowser.js'
 
@@ -426,26 +431,30 @@ describe('createMatrix', () => {
 	})
 
 	it('hides the Value column below sm only where a base-only specimen reads its whole class', () => {
-		const shown = (
-			template: Template,
-			family: readonly string[],
-			prefix: string,
-		): readonly string[] =>
+		for (const [template, family, prefix, expected] of [
 			[
-				...createMatrix(
-					document,
-					template,
-					collectMatrix(family, prefix),
-					'veneer-title',
-				).querySelectorAll('th:first-child'),
-			].map((cell) => cell.className)
-		expect(shown('text', ['text-body', 'text-reset'], 'text')).toStrictEqual([
-			'd-none d-sm-table-cell text-start',
-			'fw-normal d-none d-sm-table-cell',
-			'fw-normal d-none d-sm-table-cell',
-		])
-		expect(shown('swatch', ['bg-body'], 'bg')).toStrictEqual(['text-start', 'fw-normal'])
-		expect(shown('column', ['col-6', 'col-md-6'], 'col')).toStrictEqual(['text-start', 'fw-normal'])
+				'text',
+				['text-body', 'text-reset'],
+				'text',
+				[
+					'd-none d-sm-table-cell text-start',
+					'fw-normal d-none d-sm-table-cell',
+					'fw-normal d-none d-sm-table-cell',
+				],
+			],
+			['swatch', ['bg-body'], 'bg', ['text-start', 'fw-normal']],
+			['column', ['col-6', 'col-md-6'], 'col', ['text-start', 'fw-normal']],
+		] as const)
+			expect(
+				[
+					...createMatrix(
+						document,
+						template,
+						collectMatrix(family, prefix),
+						'veneer-title',
+					).querySelectorAll('th:first-child'),
+				].map((cell) => cell.className),
+			).toStrictEqual(expected)
 	})
 
 	it('stands a viewport family across one body row under its values, where a sized family takes a row each', () => {
@@ -704,13 +713,11 @@ describe('createSection', () => {
 					// The bar's square corner sits on the track's padding corner, which the rounded clip cuts.
 					const box = frame.getBoundingClientRect()
 					const inset = Number.parseFloat(readStyle(frame, 'border-top-width'))
-					const corner = (): Element | null =>
-						document.elementFromPoint(box.left + inset + 0.1, box.top + inset + 0.1)
 					expect(getComputedStyle(frame).overflow, `${name}`).toBe('hidden')
-					expect(corner(), `${name}`).toBe(frame)
+					expect(readCornerElement(box, inset), `${name}`).toBe(frame)
 					// Control: without the clip the same bar paints that corner over the border.
 					frame.classList.remove('overflow-hidden')
-					expect(corner(), `${name}`).toBe(bar)
+					expect(readCornerElement(box, inset), `${name}`).toBe(bar)
 					frame.remove()
 				}
 			}
@@ -834,21 +841,13 @@ describe('createSection', () => {
 				cell.remove()
 				// The Minimum viewport size card ends where its table ends, wherever its neighbor reaches.
 				const small = requireValue(host.querySelector('#sizing-minimum-viewport-size'))
-				const reach = (): number => {
-					const body = requireValue(small.querySelector('.card-body'))
-					return (
-						body.getBoundingClientRect().bottom -
-						requireValue(body.querySelector('.table-responsive')).getBoundingClientRect().bottom -
-						Number.parseFloat(readStyle(body, 'padding-bottom'))
-					)
-				}
-				expect(reach()).toBeCloseTo(0, 0)
+				expect(readCardReach(small)).toBeCloseTo(0, 0)
 				// Control: put the responsive card beside the minimum card, then stretch the row.
 				// The shipped responsive card occupies its own row.
 				const grid = requireValue(small.closest('.row'))
 				for (const column of grid.children) column.classList.remove('col-12', 'col-xl-12')
 				grid.classList.remove('align-items-start')
-				expect(reach() > 50).toBe(width === 1280)
+				expect(readCardReach(small) > 50).toBe(width === 1280)
 			} finally {
 				host.remove()
 				adopted.release()
@@ -957,19 +956,6 @@ describe('createSection', () => {
 					expect(still.length).toBeGreaterThan(0)
 					expect(spills).toHaveLength(width === 390 ? 63 : 27)
 					const hintText = 'Scroll sideways.'
-					const readLabels = (frames: readonly Element[]): ReadonlyArray<string | null> =>
-						frames.map((frame) => frame.getAttribute('aria-label'))
-					const readHinted = (): ReadonlyArray<string | null> =>
-						readLabels(
-							scrollers.filter((scroller) => {
-								const hint = scroller.previousElementSibling
-								return (
-									hint !== null &&
-									hint.textContent === hintText &&
-									getComputedStyle(hint).display !== 'none'
-								)
-							}),
-						)
 					for (const scroller of scrollers) {
 						// The frame scrolls only because its first line exceeds its inner width.
 						expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
@@ -981,13 +967,15 @@ describe('createSection', () => {
 							spills.includes(scroller) ? '48px' : '8px',
 						])
 					}
-					expect(readHinted()).toStrictEqual(readLabels(sideways))
+					expect(readHintedLabels(scrollers, hintText)).toStrictEqual(readFrameLabels(sideways))
 					// Control: a hint planted before a row that does not scroll sideways breaks the reading.
 					const planted = document.createElement('p')
 					planted.textContent = hintText
 					requireValue(still[0]).before(planted)
 					try {
-						expect(readHinted()).not.toStrictEqual(readLabels(sideways))
+						expect(readHintedLabels(scrollers, hintText)).not.toStrictEqual(
+							readFrameLabels(sideways),
+						)
 					} finally {
 						planted.remove()
 					}
@@ -2067,26 +2055,32 @@ describe('reference specimens', () => {
 		teardown.add(() => adopted.release())
 		const host = mount(document.createElement('div'))
 		teardown.add(() => host.remove())
-		const draw = (name: string, source?: string): HTMLImageElement => {
-			const specimen = createSpecimen(document, 'image', name)
-			if (!(specimen instanceof HTMLImageElement)) throw new Error('The specimen is not an image')
-			if (source !== undefined) specimen.src = source
-			host.append(specimen)
-			return specimen
-		}
-		const contain = draw('object-fit-contain')
-		const fill = draw('object-fit-fill')
-		const down = draw('object-fit-scale-down')
+		const contain = appendImageSpecimen(
+			host,
+			createSpecimen(document, 'image', 'object-fit-contain'),
+		)
+		const fill = appendImageSpecimen(host, createSpecimen(document, 'image', 'object-fit-fill'))
+		const down = appendImageSpecimen(
+			host,
+			createSpecimen(document, 'image', 'object-fit-scale-down'),
+		)
 		// Control: the same image without the stretch the fill specimen needs.
 		const letterboxed = SPECIMEN_IMAGE.replace(" preserveAspectRatio='none'", '')
 		expect(letterboxed).not.toBe(SPECIMEN_IMAGE)
-		const plain = draw('object-fit-fill', letterboxed)
+		const plain = appendImageSpecimen(
+			host,
+			createSpecimen(document, 'image', 'object-fit-fill'),
+			letterboxed,
+		)
 		await Promise.all([contain, fill, down, plain].map((image) => image.decode()))
 		// The top band of a square box holds no 2:1 image under contain, and holds the stretched one
 		// under fill.
-		const read = (image: HTMLImageElement) => readShotPixel(image, 0.5, 0.12)
-		expect(await read(fill)).not.toStrictEqual(await read(contain))
-		expect(await read(plain)).toStrictEqual(await read(contain))
+		expect(await readShotPixel(fill, 0.5, 0.12)).not.toStrictEqual(
+			await readShotPixel(contain, 0.5, 0.12),
+		)
+		expect(await readShotPixel(plain, 0.5, 0.12)).toStrictEqual(
+			await readShotPixel(contain, 0.5, 0.12),
+		)
 		// Scale-down keeps an image smaller than its box at its own size, where contain scales it up.
 		expect(down.naturalWidth).toBeLessThan(down.width)
 		expect(down.naturalHeight).toBeLessThan(down.height)
@@ -2114,8 +2108,6 @@ describe('reference specimens', () => {
 				tabs.map((_tab, index) => String(index === 0)),
 			)
 			const owners = OWNERSHIP.filter((owner) => owner.section === 'spacing')
-			const slug = (title: string): string =>
-				`spacing-${title.toLowerCase().replaceAll(/[^a-z0-9]+/gu, '-')}`
 			expect(
 				owners.filter((owner) => !requireValue(spacing.tabs).includes(requireValue(owner.tab))),
 			).toStrictEqual([])
@@ -2131,21 +2123,17 @@ describe('reference specimens', () => {
 				).toStrictEqual(
 					owners
 						.filter((owner) => owner.tab === tab.textContent)
-						.map((owner) => slug(requireValue(owner.title))),
+						.map((owner) => buildSpacingSlug(requireValue(owner.title))),
 				)
 			}
 			expect(host.querySelectorAll('figure')).toHaveLength(owners.length)
 			// One pane shows at a time, and the section stays under the length of a wall.
-			const visible = (): readonly string[] =>
-				[...host.querySelectorAll('figure')]
-					.filter((figure) => figure.checkVisibility())
-					.map((figure) => figure.id)
-			expect(visible()).toStrictEqual(
+			expect(collectVisibleFigureIds(host)).toStrictEqual(
 				[...requireValue(panes[0]).querySelectorAll('figure')].map((figure) => figure.id),
 			)
 			for (const pane of panes) {
 				for (const other of panes) other.classList.toggle('active', other === pane)
-				expect(visible()).toStrictEqual(
+				expect(collectVisibleFigureIds(host)).toStrictEqual(
 					[...pane.querySelectorAll('figure')].map((figure) => figure.id),
 				)
 				expect(host.getBoundingClientRect().height, `${pane.id}`).toBeLessThanOrEqual(2500)
@@ -2170,19 +2158,9 @@ describe('reference specimens', () => {
 				host.style.width = width === 1280 ? '912px' : '358px'
 				try {
 					const figure = requireValue(host.querySelector('#text-wrapping-and-breaking'))
-					const read = (value: string) => {
-						const inner = requireValue(figure.querySelector(`.text-${value}`))
-						const frame = requireValue(inner.parentElement)
-						const lines = readLineBoxes(inner)
-						return {
-							lines: new Set(lines.map((line) => Math.round(line.top))).size,
-							over:
-								Math.max(...lines.map((line) => line.right)) - frame.getBoundingClientRect().right,
-						}
-					}
-					const wrap = read('wrap')
-					const nowrap = read('nowrap')
-					const split = read('break')
+					const wrap = readWrapReading(figure, 'wrap')
+					const nowrap = readWrapReading(figure, 'nowrap')
+					const split = readWrapReading(figure, 'break')
 					expect(wrap.lines, `${width} wrap`).toBeGreaterThan(1)
 					expect(nowrap.lines, `${width} nowrap`).toBe(1)
 					expect(split.lines, `${width} break`).toBeGreaterThan(1)
@@ -2221,20 +2199,13 @@ describe('reference specimens', () => {
 			teardown.add(() => fixture.remove())
 			const surface = requireValue(fixture.querySelector('[data-surface="body"]'))
 			// A shadow reads as far as black at its alpha darkens the stage behind it.
-			const read = (element: Element): number => {
-				const alpha = Number.parseFloat(
-					requireValue(/rgba\([^)]*?,\s*([\d.]+)\)/u.exec(readStyle(element, 'box-shadow'))?.[1]),
-				)
-				const stage = readBackdrop(requireValue(element.parentElement), CANVAS_COLOR)
-				return measureContrast(blendColor([0, 0, 0, alpha], stage), stage)
-			}
 			for (const name of names) {
 				const shadow = requireValue(surface.querySelector(`.bg-body.${name}`))
-				expect(read(shadow), `${look.name} ${name}`).toBeGreaterThanOrEqual(1.15)
+				expect(readShadowDarkening(shadow), `${look.name} ${name}`).toBeGreaterThanOrEqual(1.15)
 			}
 			// Control: the same shadows on the card read under the bar in the dark looks.
 			const unstaged = [...surface.querySelectorAll('[data-control]')].map((control) =>
-				read(control),
+				readShadowDarkening(control),
 			)
 			expect(unstaged.filter((ratio) => ratio < 1.15)).toHaveLength(
 				look.mode === 'dark' ? names.length : 0,
@@ -2320,16 +2291,17 @@ describe('reference specimens', () => {
 	})
 
 	it('draws the Images and Figures illustrations in the dark scene palette that the Card section uses, beside the pale scene they drew before', async () => {
-		const readScenes = async (id: string): Promise<readonly number[]> => {
+		for (const id of ['card', 'images', 'figures']) {
 			const section = requireValue(SECTIONS.find((entry) => entry.id === id))
 			const sources = [...createSection(document, section, FAMILIES).querySelectorAll('img')].map(
 				(image) => image.src,
 			)
-			expect(sources.length, `${id}`).toBeGreaterThan(0)
-			return Promise.all(sources.map((source) => readImageLuminance(source)))
+			expect(sources.length, ``).toBeGreaterThan(0)
+			for (const luminance of await Promise.all(
+				sources.map((source) => readImageLuminance(source)),
+			))
+				expect(luminance, ``).toBeLessThan(0.25)
 		}
-		for (const id of ['card', 'images', 'figures'])
-			for (const luminance of await readScenes(id)) expect(luminance, `${id}`).toBeLessThan(0.25)
 		// Control: the pale scene the sections drew before reads well above the bar.
 		const pale =
 			"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%23e9ecef'/%3E%3Ccircle cx='100' cy='82' r='38' fill='%236c757d'/%3E%3C/svg%3E"

@@ -2,7 +2,7 @@ import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/styles/themes/index.css?raw'
 import partial from '../../../../src/styles/composables/_splitter.scss?inline'
-import { createTeardown, requireValue } from '@orkestrel/test'
+import { createRecorder, createTeardown, requireValue } from '@orkestrel/test'
 import {
 	CANVAS_COLOR,
 	adoptSheet,
@@ -64,8 +64,8 @@ describe('splitter composables', () => {
 		const separator = requireValue(host.querySelector('[data-vn-separator]'))
 		const pane = requireValue(host.firstElementChild)
 		const button = requireValue(pane.querySelector('button'))
-		let activated = 0
-		button.addEventListener('click', () => activated++)
+		const clicks = createRecorder<[Event]>()
+		button.addEventListener('click', clicks.handler)
 		for (const vertical of [false, true]) {
 			host.toggleAttribute('data-vn-splitter-vertical', vertical)
 			expect(readStyle(separator, 'cursor')).toBe(vertical ? 'row-resize' : 'col-resize')
@@ -79,7 +79,7 @@ describe('splitter composables', () => {
 			host.removeAttribute('data-vn-resizing')
 			expect(readStyle(pane, 'user-select')).not.toBe('none')
 		}
-		expect(activated).toBe(2)
+		expect(clicks.count).toBe(2)
 	})
 
 	it('draws a small grip centered on the divider, quiet at rest and in the primary emphasis color on hover and while resizing, in four looks and both axes', async () => {

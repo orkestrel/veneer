@@ -26,6 +26,7 @@ import {
 	readDepartures,
 	isSassPassRecord,
 } from '../../setup.js'
+import { plantLayerSheets } from '../../setupBrowser.js'
 import {
 	collectSheetClasses,
 	collectSheetNames,
@@ -641,45 +642,7 @@ describe('bootstrap entry', () => {
 		)
 		expect(readDepartures(guide, 'Departures')).toEqual([])
 		expect(readDepartures(planted, 'Departures')).toHaveLength(1)
-		const baseline = adoptSheet(sheet)
-		let moved = ''
-		let exemption = ''
-		try {
-			const target = requireValue(
-				scanSheetRules(baseline.sheet).find(
-					({ rule, layer, context }) =>
-						rule instanceof CSSStyleRule &&
-						layer === undefined &&
-						context === '' &&
-						Array.from(rule.style).some(
-							(property) => rule.style.getPropertyPriority(property) === 'important',
-						),
-				),
-			).rule
-			if (!(target instanceof CSSStyleRule)) throw new Error('Expected a style rule')
-			const property = requireValue(
-				Array.from(target.style).find(
-					(name) => target.style.getPropertyPriority(name) === 'important',
-				),
-			)
-			const value = target.style.getPropertyValue(property)
-			exemption = guide.replace(
-				/(\|\s*Selector\s*\|[^\n]*\n[^\n]*\n)/u,
-				'$1| ' + target.selectorText + ' | ' + property + ' | all | scratch placement proof |\n',
-			)
-			target.style.removeProperty(property)
-			moved =
-				Array.from(baseline.sheet.cssRules, (rule) => rule.cssText).join('\n') +
-				'\n@layer bootstrap { ' +
-				target.selectorText +
-				' { ' +
-				property +
-				': ' +
-				value +
-				' !important } }'
-		} finally {
-			baseline.release()
-		}
+		const { moved, exemption } = plantLayerSheets(sheet, guide)
 		const results = [
 			{ text: sheet, markdown: guide },
 			{ text: sheet, markdown: planted },

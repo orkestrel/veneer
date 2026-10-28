@@ -233,6 +233,42 @@ export class Files {
 				?.focus()
 	}
 
+	// Builds one file's row, with its select and remove buttons, and appends it to the list.
+	#build(document: Document, list: Element, entry: Attachment): HTMLElement {
+		const kind = FILE_KINDS.types[entry.file.type] ?? FILE_KINDS.unknown
+		const row = buildElement(document, 'li', 'list-group-item d-flex align-items-center gap-2 p-2')
+		row.setAttribute('data-files-entry', entry.id)
+		const selector = buildElement(
+			document,
+			'button',
+			'btn flex-grow-1 min-w-0 text-start text-break text-reset bg-transparent border-0 d-flex align-items-start gap-2 p-1',
+		)
+		selector.type = 'button'
+		selector.setAttribute('data-files-select', entry.id)
+		selector.setAttribute('aria-label', `Select ${entry.file.name}, ${entry.id}`)
+		const glyph = buildElement(document, 'span', 'fs-5 lh-1 flex-shrink-0')
+		glyph.append(createIcon(document, kind.icon))
+		const text = buildElement(document, 'span', 'd-block')
+		text.append(
+			buildElement(document, 'span', 'd-block fw-semibold', entry.file.name),
+			buildElement(
+				document,
+				'span',
+				'd-block small',
+				`${kind.label} · ${describeFileSize(entry.file.size)} · ${entry.id}`,
+			),
+		)
+		selector.append(glyph, text)
+		const remove = buildElement(document, 'button', 'btn btn-sm btn-outline-danger flex-shrink-0')
+		remove.type = 'button'
+		remove.setAttribute('data-files-remove', entry.id)
+		remove.setAttribute('aria-label', `Remove ${entry.file.name}, ${entry.id}`)
+		remove.append(createIcon(document, 'x-lg'))
+		row.append(selector, remove)
+		list.append(row)
+		return row
+	}
+
 	#render(): void {
 		const document = this.#host.ownerDocument
 		const list = this.#host.querySelector('[data-files-list]')
@@ -241,44 +277,7 @@ export class Files {
 			Array.from(list.children).map((node) => [node.getAttribute('data-files-entry'), node]),
 		)
 		for (const entry of this.#entries) {
-			let row = retained.get(entry.id)
-			if (row === undefined) {
-				const kind = FILE_KINDS.types[entry.file.type] ?? FILE_KINDS.unknown
-				row = buildElement(document, 'li', 'list-group-item d-flex align-items-center gap-2 p-2')
-				row.setAttribute('data-files-entry', entry.id)
-				const selector = buildElement(
-					document,
-					'button',
-					'btn flex-grow-1 min-w-0 text-start text-break text-reset bg-transparent border-0 d-flex align-items-start gap-2 p-1',
-				)
-				selector.type = 'button'
-				selector.setAttribute('data-files-select', entry.id)
-				selector.setAttribute('aria-label', `Select ${entry.file.name}, ${entry.id}`)
-				const glyph = buildElement(document, 'span', 'fs-5 lh-1 flex-shrink-0')
-				glyph.append(createIcon(document, kind.icon))
-				const text = buildElement(document, 'span', 'd-block')
-				text.append(
-					buildElement(document, 'span', 'd-block fw-semibold', entry.file.name),
-					buildElement(
-						document,
-						'span',
-						'd-block small',
-						`${kind.label} · ${describeFileSize(entry.file.size)} · ${entry.id}`,
-					),
-				)
-				selector.append(glyph, text)
-				const remove = buildElement(
-					document,
-					'button',
-					'btn btn-sm btn-outline-danger flex-shrink-0',
-				)
-				remove.type = 'button'
-				remove.setAttribute('data-files-remove', entry.id)
-				remove.setAttribute('aria-label', `Remove ${entry.file.name}, ${entry.id}`)
-				remove.append(createIcon(document, 'x-lg'))
-				row.append(selector, remove)
-				list.append(row)
-			}
+			const row = retained.get(entry.id) ?? this.#build(document, list, entry)
 			const pressed = entry.id === this.#selected
 			const selector = row.querySelector('[data-files-select]')
 			selector?.setAttribute('aria-pressed', String(pressed))

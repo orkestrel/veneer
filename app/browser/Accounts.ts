@@ -560,14 +560,10 @@ export class Accounts {
 			if (!visible.has(child.dataset.accountsCardKey ?? '')) child.remove()
 		for (const [index, row] of this.#table.view.entries()) {
 			const key = String(row.id)
-			let card = list.querySelector<HTMLElement>(`[data-accounts-card-key="${CSS.escape(key)}"]`)
-			if (card === null) {
-				const fragment = this.#host.ownerDocument.importNode(template.content, true)
-				card = fragment.querySelector('li')
-				if (card === null) continue
-				card.dataset.accountsCardKey = key
-				list.append(card)
-			}
+			const card =
+				list.querySelector<HTMLElement>(`[data-accounts-card-key="${CSS.escape(key)}"]`) ??
+				this.#create(list, template, key)
+			if (card === null) continue
 			const position = list.children.item(index)
 			if (position !== card) list.insertBefore(card, position)
 			this.#write(card, row)
@@ -577,6 +573,16 @@ export class Accounts {
 				checkbox.checked = this.#table.selection.keys.has(key)
 			}
 		}
+	}
+
+	// Clones the card template into the list under the row's key; none when the template holds no item.
+	#create(list: Element, template: HTMLTemplateElement, key: string): HTMLElement | null {
+		const fragment = this.#host.ownerDocument.importNode(template.content, true)
+		const card = fragment.querySelector('li')
+		if (card === null) return null
+		card.dataset.accountsCardKey = key
+		list.append(card)
+		return card
 	}
 
 	#write(element: HTMLElement, row: TableRow): void {

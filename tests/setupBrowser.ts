@@ -84,6 +84,7 @@ import {
 	measureLuminance,
 	parkPointer,
 	parseCSSColor,
+	parseColor,
 	pressKeys,
 	readBackdrop,
 	readClasses,
@@ -98,6 +99,8 @@ import {
 	readRole,
 	readStates,
 	readStyle,
+	readText,
+	readToken,
 	releasePointer,
 	releaseTouch,
 	render,
@@ -149,12 +152,14 @@ import {
 	createBootstrapTabPlugin,
 	createBootstrapToastPlugin,
 	createBootstrapTooltipPlugin,
+	createBootstrapPopover,
 	createBootstrapPopoverPlugin,
 	createVeneer,
 	createBootstrapPlugins,
 	resolveTargets,
 } from '../src/browser/index.js'
 import { CLASS_NAMES } from '../src/core/constants.js'
+import { scanSheetRules } from './setupStyles.js'
 
 /** Declares the destination-owned arrivals contributing shell geometry readings. */
 export const GEOMETRY_ARRIVALS = Object.freeze([
@@ -2974,8 +2979,32 @@ export const REFERENCE_PROPERTIES = Object.freeze([
 	'box-shadow',
 ])
 
-// A second mount would put every control on the page twice, so each build takes the last one out.
-let mounted: Showcase | undefined
+/** Holds the showcase the last build mounted; a second mount would put every control on the page twice, so each build takes the last one out. */
+export class ShowcaseMount {
+	#showcase: Showcase | undefined
+
+	/** Reports whether a showcase is mounted. */
+	get mounted(): boolean {
+		return this.#showcase !== undefined
+	}
+
+	/**
+	 * Holds a started showcase as the mounted one.
+	 * @param showcase - The showcase the build started.
+	 */
+	hold(showcase: Showcase): void {
+		this.#showcase = showcase
+	}
+
+	/** Destroys the mounted showcase and does nothing when none is mounted. */
+	release(): void {
+		this.#showcase?.destroy()
+		this.#showcase = undefined
+	}
+}
+
+/** Holds the one showcase the page carries. */
+const SHOWCASE_MOUNT = new ShowcaseMount()
 
 /**
  * Mounts a fresh showcase page through the application's own entity, replacing an earlier mount.
@@ -2999,7 +3028,7 @@ export async function buildShowcase(options: ShowcaseOptions = {}): Promise<Show
 	destroyShowcase()
 	const showcase = new Showcase(document, options)
 	showcase.start()
-	mounted = showcase
+	SHOWCASE_MOUNT.hold(showcase)
 	await showcase.ready
 	return showcase
 }
@@ -3099,8 +3128,7 @@ export async function traverseFocus(role: string, name: string): Promise<HTMLEle
  */
 export function destroyShowcase(): void {
 	componentRegions.clear()
-	mounted?.destroy()
-	mounted = undefined
+	SHOWCASE_MOUNT.release()
 }
 
 /**
@@ -3354,6 +3382,26 @@ export const THEME_SCENARIOS: ReadonlyArray<StateScenario<Theme, Theme, Showcase
 ])
 
 /**
+ * Writes `x` runs of halving length under numbered keys until a one-character run throws.
+ * @param storage - The storage area to fill.
+ * @param size - Length of the run to try next.
+ * @param index - Number of the next `veneer-fill` key.
+ * @returns Every key written, in write order.
+ * @example
+ * fillStorageFrom(localStorage, 1 << 20, 0)
+ */
+export function fillStorageFrom(storage: Storage, size: number, index: number): readonly string[] {
+	if (size < 1) return []
+	const key = `veneer-fill-${index}`
+	try {
+		storage.setItem(key, 'x'.repeat(size))
+	} catch {
+		return fillStorageFrom(storage, Math.floor(size / 2), index)
+	}
+	return [key, ...fillStorageFrom(storage, size, index + 1)]
+}
+
+/**
  * Fills a storage area until a write of one more character throws, and returns the keys it wrote.
  *
  * @param storage - The storage area to fill, such as `localStorage`.
@@ -3376,17 +3424,7 @@ export const THEME_SCENARIOS: ReadonlyArray<StateScenario<Theme, Theme, Showcase
  * ```
  */
 export function fillStorage(storage: Storage): readonly string[] {
-	const keys: string[] = []
-	let size = 1 << 20
-	while (size >= 1) {
-		const key = `veneer-fill-${keys.length}`
-		try {
-			storage.setItem(key, 'x'.repeat(size))
-			keys.push(key)
-		} catch {
-			size = Math.floor(size / 2)
-		}
-	}
+	const keys: string[] = [...fillStorageFrom(storage, 1 << 20, 0)]
 	for (const key of 'abcdefghijklmnopqrstuvwxyz') {
 		if (storage.getItem(key) !== null) continue
 		try {
@@ -4039,6 +4077,852 @@ export function readPaintContrast(
 }
 
 /**
+ * Reads the contrast a painted color of the element with an id reads against a stage.
+ *
+ * @param root - The element that holds the element with that id.
+ * @param stage - The element whose backdrop the paint sits on.
+ * @param id - The `id` of the element whose own paint to read.
+ * @param property - The resolved color property to read.
+ * @returns The contrast `readPaintContrast` reads for that element.
+ *
+ * @example
+ * ```ts
+ * readPaintContrastById(root, stage, 'solid', 'background-color') // 21
+ * ```
+ */
+export function readPaintContrastById(
+	root: ParentNode,
+	stage: Element,
+	id: string,
+	property: 'background-color' | 'border-top-color',
+): number {
+	return readPaintContrast(requireValue(root.querySelector(`#${id}`)), stage, property)
+}
+
+/**
+ * Builds the data-URI image of one solid wide rectangle.
+ *
+ * @param fill - The rectangle's hex color, without the hash.
+ * @returns A `data:` URI of a wide SVG that one rectangle fills.
+ *
+ * @example
+ * ```ts
+ * await readImageLuminance(buildWideImage('000000')) // 0
+ * ```
+ */
+export function buildWideImage(fill: string): string {
+	return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='80' viewBox='0 0 160 80'%3E%3Crect width='160' height='80' fill='%23${fill}'/%3E%3C/svg%3E`
+}
+
+/**
+ * Reads the vertical scroll offsets of elements.
+ *
+ * @param elements - The scrolled elements.
+ * @returns Each element's `scrollTop`, in order.
+ *
+ * @example
+ * ```ts
+ * readScrollOffsets([pane, rail]) // [120, 80]
+ * ```
+ */
+export function readScrollOffsets(elements: readonly HTMLElement[]): readonly number[] {
+	return elements.map((element) => element.scrollTop)
+}
+
+/**
+ * Reads the line boxes of the run a root holds under a `data-run` name.
+ *
+ * @param root - The element that holds the run.
+ * @param name - The run's `data-run` value.
+ * @returns The boxes `readLineBoxes` reads for that run.
+ *
+ * @example
+ * ```ts
+ * readRunBoxes(root, 'start').map((box) => box.left)
+ * ```
+ */
+export function readRunBoxes(root: ParentNode, name: string): readonly DOMRect[] {
+	return readLineBoxes(requireValue(root.querySelector(`[data-run="${name}"]`)))
+}
+
+/**
+ * Builds a table-cell badge's markup.
+ *
+ * @param fill - The badge's background.
+ * @param border - The badge's border shorthand.
+ * @returns A `span` that paints that fill and border.
+ *
+ * @example
+ * ```ts
+ * buildBadgeMarkup('#e9ecef', '0 solid transparent')
+ * ```
+ */
+export function buildBadgeMarkup(fill: string, border: string): string {
+	return `<span style="display: inline-block; padding: 2px 6px; color: #212529; background: ${fill}; border: ${border}">Open</span>`
+}
+
+/**
+ * Builds the markup of a table cell that paints a state shadow.
+ *
+ * @param shadow - The color of the cell's inset shadow.
+ * @param content - The cell's inner markup.
+ * @returns A `td` on a white fill whose inset shadow covers it.
+ *
+ * @example
+ * ```ts
+ * buildShadowCell('rgba(0, 0, 0, 0.1)', buildBadgeMarkup('#e9ecef', '0 solid transparent'))
+ * ```
+ */
+export function buildShadowCell(shadow: string, content: string): string {
+	return `<td style="background: #ffffff; box-shadow: inset 0 0 0 9999px ${shadow}">${content}</td>`
+}
+
+/**
+ * Lists the token groups whose figure holds an empty catalog table last in its card body.
+ *
+ * @param root - The section that holds the figures, each under `tokens-{group}`.
+ * @param groups - The token group names to look for.
+ * @returns The groups whose figure holds such a catalog, in the order given.
+ *
+ * @example
+ * ```ts
+ * collectCatalogs(tokens, ['color', 'tree']) // ['color', 'tree']
+ * ```
+ */
+export function collectCatalogs(root: ParentNode, groups: readonly string[]): readonly string[] {
+	return groups.filter(
+		(key) =>
+			root.querySelector(`#tokens-${key} .card-body > table:last-child > tbody:empty`) !== null,
+	)
+}
+
+/**
+ * Lists the ids of the elements whose text or accessible labels use the word `frozen`.
+ *
+ * @param elements - The elements to read, each with its labelled descendants.
+ * @returns The `id` of each element that speaks the word, in order.
+ *
+ * @example
+ * ```ts
+ * collectFrozenWordIds([section]) // []
+ * ```
+ */
+export function collectFrozenWordIds(elements: readonly Element[]): readonly string[] {
+	return elements.flatMap((element) => {
+		const words = [
+			element.textContent,
+			...[...element.querySelectorAll('[aria-label]')].map((labelled) =>
+				labelled.getAttribute('aria-label'),
+			),
+		]
+		return words.some((word) => /\bfrozen\b/iu.test(word ?? '')) ? [element.id] : []
+	})
+}
+
+/**
+ * Reads the text of every body cell of the tables a selector names.
+ *
+ * @param root - The element that holds the tables.
+ * @param selector - The selector of the tables, whose `tbody tr` rows are read.
+ * @returns One list of whitespace-collapsed cell texts per row.
+ *
+ * @example
+ * ```ts
+ * readTableCells(section, '#breakpoints-widths') // [['xs', 'None'], ...]
+ * ```
+ */
+export function readTableCells(
+	root: ParentNode,
+	selector: string,
+): ReadonlyArray<readonly string[]> {
+	return [...root.querySelectorAll(`${selector} tbody tr`)].map((row) =>
+		[...row.children].map((cell) => cell.textContent.replaceAll(/\s+/gu, ' ').trim()),
+	)
+}
+
+/**
+ * Lists the class tokens of elements that are not display utilities.
+ *
+ * @param elements - The elements to read.
+ * @returns Each class token that does not start with `d-`, in element then token order.
+ *
+ * @example
+ * ```ts
+ * collectNonDisplayTokens(marks) // []
+ * ```
+ */
+export function collectNonDisplayTokens(elements: readonly Element[]): readonly string[] {
+	return elements.flatMap((element) =>
+		[...element.classList].filter((token) => !token.startsWith('d-')),
+	)
+}
+
+/**
+ * Reads the control type of every control the element with an id holds.
+ *
+ * @param root - The element that holds the controls.
+ * @param id - The `id` of the element whose controls to read.
+ * @returns The `type` of each input and the tag name of every other control, in order.
+ *
+ * @example
+ * ```ts
+ * readControlTypes(section, 'reboot-controls') // ['text', ..., 'select', 'textarea', 'button']
+ * ```
+ */
+export function readControlTypes(root: ParentNode, id: string): readonly string[] {
+	return [
+		...requireValue(root.querySelector(`#${id}`)).querySelectorAll(
+			'input, select, textarea, button',
+		),
+	].map((control) => (control instanceof HTMLInputElement ? control.type : control.localName))
+}
+
+/**
+ * Lists the elements that carry a `class` attribute.
+ *
+ * @param elements - The elements to read.
+ * @returns The elements that carry the attribute, in order.
+ *
+ * @example
+ * ```ts
+ * collectClassed(controls) // []
+ * ```
+ */
+export function collectClassed(elements: readonly Element[]): readonly Element[] {
+	return elements.filter((element) => element.hasAttribute('class'))
+}
+
+/**
+ * Reads the text of every cell of one record column.
+ *
+ * @param name - The column's `data-record-cell` value.
+ * @returns Each cell's text, in document order.
+ *
+ * @example
+ * ```ts
+ * readRecordCells('updated') // ['Oct 9, 2026', ...]
+ * ```
+ */
+export function readRecordCells(name: string): ReadonlyArray<string | null> {
+	return [...document.querySelectorAll(`[data-record-cell="${name}"]`)].map(
+		(cell) => cell.textContent,
+	)
+}
+
+/**
+ * Reads the left edge of each header cell within a scrolling region.
+ *
+ * @param head - The table's header row group.
+ * @param region - The scrolling element that holds the table.
+ * @returns Each cell's offset from the region's left edge, scroll included.
+ *
+ * @example
+ * ```ts
+ * readColumnLefts(table.tHead, region) // [0, 120, ...]
+ * ```
+ */
+export function readColumnLefts(head: HTMLTableSectionElement, region: Element): readonly number[] {
+	return Array.from(
+		requireValue(head.rows[0]).cells,
+		(cell) =>
+			cell.getBoundingClientRect().left - region.getBoundingClientRect().left + region.scrollLeft,
+	)
+}
+
+/**
+ * Reads the width of each cell of a table row.
+ *
+ * @param row - The row whose cells to measure.
+ * @returns Each cell's width, in order.
+ *
+ * @example
+ * ```ts
+ * readCellWidths(table.tHead.rows[0]) // [80, 160, ...]
+ * ```
+ */
+export function readCellWidths(row: HTMLTableRowElement): readonly number[] {
+	return Array.from(row.cells, readBoxWidth)
+}
+
+/**
+ * Reads how far below a region's top edge an element sits, rounded.
+ *
+ * @param element - The element to measure.
+ * @param region - The element whose top edge is the origin.
+ * @returns The rounded distance.
+ *
+ * @example
+ * ```ts
+ * readTopOffset(pager, region) // 420
+ * ```
+ */
+export function readTopOffset(element: Element, region: Element): number {
+	return Math.round(element.getBoundingClientRect().top - region.getBoundingClientRect().top)
+}
+
+/**
+ * Reads the room an element leaves to its region's left and right edges.
+ *
+ * @param element - The element inside the region.
+ * @param region - The surrounding region.
+ * @returns The gap to the region's left edge, then to its right edge.
+ *
+ * @example
+ * ```ts
+ * readSideRoom(box, region) // [0, 24]
+ * ```
+ */
+export function readSideRoom(element: Element, region: Element): readonly [number, number] {
+	return [
+		element.getBoundingClientRect().left - region.getBoundingClientRect().left,
+		region.getBoundingClientRect().right - element.getBoundingClientRect().right,
+	]
+}
+
+/**
+ * Reads the vertical middle of an element's box.
+ *
+ * @param element - The element to measure.
+ * @returns The middle of the box between its top and bottom edges.
+ *
+ * @example
+ * ```ts
+ * readMiddle(label) // 312.5
+ * ```
+ */
+export function readMiddle(element: Element): number {
+	const box = element.getBoundingClientRect()
+	return box.top + box.height / 2
+}
+
+/**
+ * Reads the token catalog of the Tokens section: each token's name against its rule, default, and resolved value.
+ *
+ * @returns The cell texts of each row, keyed by the token name in the row header.
+ *
+ * @example
+ * ```ts
+ * readTokenRows().get('--vn-tree-indent') // ['[data-vn-tree]', '1.25rem', '1.25rem']
+ * ```
+ */
+export function readTokenRows(): ReadonlyMap<string, readonly string[]> {
+	return new Map(
+		[...document.querySelectorAll('#tokens .card-body > table:last-child > tbody > tr')].map(
+			(row) => [
+				row.querySelector('th > code')?.textContent ?? '',
+				[...row.querySelectorAll('th > span > code, td > code')].map((cell) => cell.textContent),
+			],
+		),
+	)
+}
+
+/**
+ * Reads the text of the first element a selector matches in the document.
+ *
+ * @param selector - The selector to match.
+ * @returns The element's text.
+ * @throws An `Error` when nothing matches.
+ *
+ * @example
+ * ```ts
+ * readSelectorText('[data-workbench-read="border-top-color"]') // 'rgb(222, 226, 230)'
+ * ```
+ */
+export function readSelectorText(selector: string): string {
+	return requireValue(document.querySelector(selector)).textContent
+}
+
+/**
+ * Reads the accessibility tree of an element as trimmed lines.
+ *
+ * @param region - The element whose tree to describe.
+ * @returns One trimmed line per tree entry, in order.
+ *
+ * @example
+ * ```ts
+ * readTreeLines(region).filter((line) => line.startsWith('button '))
+ * ```
+ */
+export function readTreeLines(region: Element): readonly string[] {
+	return describeTree(region)
+		.split('\n')
+		.map((line) => line.trim())
+}
+
+/**
+ * Lists the tablist lines of an element's accessibility tree.
+ *
+ * @param region - The element whose tree to describe.
+ * @returns Each tree line that is a tablist, named or bare.
+ *
+ * @example
+ * ```ts
+ * collectTablistLines(region) // ['tablist "Pills"']
+ * ```
+ */
+export function collectTablistLines(region: Element): readonly string[] {
+	return readTreeLines(region).filter((line) => line === 'tablist' || line.startsWith('tablist '))
+}
+
+/**
+ * Lists the buttons an element's Tab order reaches.
+ *
+ * @param region - The element whose focus order to describe.
+ * @returns Each reached button as `button "name"`, in order.
+ *
+ * @example
+ * ```ts
+ * readFocusStops(region) // ['button "Customs status"']
+ * ```
+ */
+export function readFocusStops(region: Element): readonly string[] {
+	return describeFocus(region)
+		.split('\n')
+		.flatMap((line) => /^\d+\. (button ".*")$/u.exec(line)?.slice(1) ?? [])
+}
+
+/**
+ * Lists the tree positions of navigation landmarks that carry no name.
+ *
+ * @param region - The element whose tree to describe.
+ * @returns The line index of each bare `navigation` entry.
+ *
+ * @example
+ * ```ts
+ * collectBareNavigationIndexes(region) // [12]
+ * ```
+ */
+export function collectBareNavigationIndexes(region: Element): readonly number[] {
+	return readTreeLines(region).flatMap((line, index) => (line === 'navigation' ? [index] : []))
+}
+
+/**
+ * Lists the status lines of an element's accessibility tree.
+ *
+ * @param region - The element whose tree to describe.
+ * @returns Each tree line that starts with `status`.
+ *
+ * @example
+ * ```ts
+ * collectStatusLines(region) // ['status "Retained notification" [live=polite]']
+ * ```
+ */
+export function collectStatusLines(region: Element): readonly string[] {
+	return readTreeLines(region).filter((line) => line.startsWith('status'))
+}
+
+/**
+ * Reads the accessible names of the dismiss controls an element exposes.
+ *
+ * @param region - The element that holds the controls.
+ * @returns The name of each close button not hidden from the tree, in order.
+ *
+ * @example
+ * ```ts
+ * readDismissNames(region) // ['Close the notice']
+ * ```
+ */
+export function readDismissNames(region: Element): readonly string[] {
+	return [...region.querySelectorAll('.btn-close:not([aria-hidden="true"])')].map((control) =>
+		readName(control),
+	)
+}
+
+/**
+ * Lists the dismiss controls whose name speaks of a state rather than an action.
+ *
+ * @param region - The element that holds the controls.
+ * @returns The names that contain `frozen`, `disabled`, `preview`, or `dismissal`.
+ *
+ * @example
+ * ```ts
+ * readDismissStates(region) // []
+ * ```
+ */
+export function readDismissStates(region: Element): readonly string[] {
+	return readDismissNames(region).filter((name) => /frozen|disabled|preview|dismissal/iu.test(name))
+}
+
+/**
+ * Lists the icons of an element that the accessibility tree still exposes.
+ *
+ * @param region - The element that holds the icons.
+ * @returns Each `svg` that has no `aria-hidden` ancestor or itself.
+ *
+ * @example
+ * ```ts
+ * collectExposedIcons(region) // []
+ * ```
+ */
+export function collectExposedIcons(region: Element): readonly Element[] {
+	return [...region.querySelectorAll('svg')].filter(
+		(svg) => svg.closest('[aria-hidden="true"]') === null,
+	)
+}
+
+/**
+ * Reads how a frame mirrors its disclosure marker, closed chevron, and link order.
+ *
+ * @param frame - The frame that holds a summary, a collapsed tree item, and navigation links.
+ * @returns The summary's marker transform, the collapsed item's chevron transform, and whether the first link sits right of the last.
+ *
+ * @example
+ * ```ts
+ * readFrameMirror(frame)[2] // true inside a right-to-left frame
+ * ```
+ */
+export function readFrameMirror(frame: Element): readonly [string, string, boolean] {
+	const links = [...frame.querySelectorAll('.nav-link')]
+	return [
+		readStyle(requireValue(frame.querySelector('summary')), 'transform', '::before'),
+		readStyle(
+			requireValue(frame.querySelector('[role="treeitem"][aria-expanded="false"]')),
+			'transform',
+			'::before',
+		),
+		requireValue(links[0]).getBoundingClientRect().left >
+			requireValue(links.at(-1)).getBoundingClientRect().left,
+	]
+}
+
+/**
+ * Reads whether each named button of a section is disabled.
+ *
+ * @param section - The element that holds the buttons.
+ * @param names - The buttons' trimmed texts.
+ * @returns The `disabled` state of each button, in order.
+ * @throws An `Error` when a name matches no button.
+ *
+ * @example
+ * ```ts
+ * readDisabledStates(section, ['Save dispatch preferences']) // [true]
+ * ```
+ */
+export function readDisabledStates(
+	section: ParentNode,
+	names: readonly string[],
+): readonly boolean[] {
+	return names.map(
+		(name) =>
+			requireValue(
+				[...section.querySelectorAll('button')].find(
+					(button) => button.textContent.trim() === name,
+				),
+			).disabled,
+	)
+}
+
+/**
+ * Reads whether the up and down move buttons of each item are disabled.
+ *
+ * @param section - The element that holds the buttons.
+ * @param items - The items' names, as `Move {item} up` and `Move {item} down` label the buttons.
+ * @returns The up and down `disabled` states of each item, in order.
+ *
+ * @example
+ * ```ts
+ * readMoveEdges(section, ['Review orders']) // [[true, false]]
+ * ```
+ */
+export function readMoveEdges(
+	section: ParentNode,
+	items: readonly string[],
+): ReadonlyArray<readonly boolean[]> {
+	return items.map((item) =>
+		[`Move ${item} up`, `Move ${item} down`].map(
+			(label) => readLabelledButton(section, label).disabled,
+		),
+	)
+}
+
+/**
+ * Reports whether an element has a box in the layout.
+ *
+ * @param element - The element to read.
+ * @returns `true` when the element has at least one client rectangle.
+ *
+ * @example
+ * ```ts
+ * hasBoxes(document.body) // true
+ * ```
+ */
+export function hasBoxes(element: Element): boolean {
+	return element.getClientRects().length > 0
+}
+
+/**
+ * Lists the marks of a strip that render.
+ *
+ * @param strip - The element whose children are the marks.
+ * @param rendered - Whether a mark counts as rendered, such as `hasBoxes` or `isRendered`.
+ * @returns The trimmed text of each mark that renders.
+ *
+ * @example
+ * ```ts
+ * readActiveMarks(strip, hasBoxes) // ['sm, 576 px and up']
+ * ```
+ */
+export function readActiveMarks(
+	strip: Element,
+	rendered: (mark: Element) => boolean,
+): readonly string[] {
+	return [...strip.children].filter(rendered).map((mark) => mark.textContent.trim())
+}
+
+/**
+ * Builds the refusal text for a target that is not visible and focus-reachable.
+ *
+ * @param name - The accessible name of the target.
+ * @returns The message the interaction helpers refuse with.
+ *
+ * @example
+ * ```ts
+ * buildUnreachableRefusal('Save') // 'Interactive target "Save" is not visible and focus-reachable'
+ * ```
+ */
+export function buildUnreachableRefusal(name: string): string {
+	return `Interactive target "${name}" is not visible and focus-reachable`
+}
+
+/**
+ * Reads the theme pack the header announces, naming Bootstrap's own look.
+ *
+ * @returns `one-half` when that pack is applied, `bootstrap` otherwise.
+ *
+ * @example
+ * ```ts
+ * readPackName() // 'bootstrap' on a fresh mount
+ * ```
+ */
+export function readPackName(): 'one-half' | 'bootstrap' {
+	return readPack() ?? 'bootstrap'
+}
+
+/**
+ * Reads the text of each entry of a log.
+ *
+ * @param log - The element whose children are the entries.
+ * @returns Each entry's text, in order.
+ *
+ * @example
+ * ```ts
+ * readLogEntries(log).at(-1) // 'shown.bs.modal'
+ * ```
+ */
+export function readLogEntries(log: Element): ReadonlyArray<string | null> {
+	return [...log.children].map((entry) => entry.textContent)
+}
+
+/**
+ * Reads how far a log or the page has scrolled.
+ *
+ * @param log - The log element.
+ * @param bounded - Whether the log is a bounded scroller; otherwise the page scrolls.
+ * @returns The log's `scrollTop` when bounded, the page's `scrollY` otherwise.
+ *
+ * @example
+ * ```ts
+ * readFollowOffset(log, true) // 0
+ * ```
+ */
+export function readFollowOffset(log: Element, bounded: boolean): number {
+	return bounded ? log.scrollTop : scrollY
+}
+
+/**
+ * Resolves the unit and signed value a relative-time element prints for an instant.
+ *
+ * @param instant - The instant the element shows.
+ * @param clock - The present instant.
+ * @returns The largest unit of year, month, week, day, hour, or minute that the gap fills, and the signed count; second and zero when none does.
+ *
+ * @example
+ * ```ts
+ * resolveRelativeTime(new Date(Date.now() - 3_600_000), new Date()) // { unit: 'hour', value: -1 }
+ * ```
+ */
+export function resolveRelativeTime(
+	instant: Date,
+	clock: Date,
+): { readonly unit: Intl.RelativeTimeFormatUnit; readonly value: number } {
+	const difference = instant.getTime() - clock.getTime()
+	const earlier = instant < clock ? instant : clock
+	const later = instant < clock ? clock : instant
+	const months =
+		(later.getFullYear() - earlier.getFullYear()) * 12 +
+		later.getMonth() -
+		earlier.getMonth() -
+		Number(later.getDate() < earlier.getDate())
+	if (months >= 12) return { unit: 'year', value: Math.sign(difference) * Math.floor(months / 12) }
+	if (months > 0) return { unit: 'month', value: Math.sign(difference) * months }
+	const spans = [
+		['week', 604800000],
+		['day', 86400000],
+		['hour', 3600000],
+		['minute', 60000],
+	] as const
+	const reached = spans.find(([, span]) => Math.abs(difference) >= span)
+	return reached === undefined
+		? { unit: 'second', value: 0 }
+		: { unit: reached[0], value: Math.trunc(difference / reached[1]) }
+}
+
+/**
+ * Reads the default and resolved cells of one token in the Tokens catalog.
+ *
+ * @param tokens - The element that holds the catalog.
+ * @param name - The token's name in the row header.
+ * @returns The texts of the row's `td > code` cells.
+ * @throws An `Error` when no row names the token.
+ *
+ * @example
+ * ```ts
+ * readTokenCatalog(tokens, '--vn-btn-primary-hover-bg') // ['#0b5ed7', '#0b5ed7']
+ * ```
+ */
+export function readTokenCatalog(tokens: Element, name: string): readonly string[] {
+	return [
+		...requireValue(
+			[...tokens.querySelectorAll('tbody > tr')].find(
+				(row) => row.querySelector('th > code')?.textContent === name,
+			),
+		).querySelectorAll('td > code'),
+	].map((cell) => cell.textContent)
+}
+
+/**
+ * Reads the body background the page, and each of its dark and light subtrees, reports.
+ *
+ * @param modes - The Color modes section.
+ * @returns The page's, the dark subtree's, and the light subtree's reading, in that order.
+ *
+ * @example
+ * ```ts
+ * readModeBackgrounds(modes) // ['rgb(255, 255, 255)', 'rgb(33, 37, 41)', 'rgb(255, 255, 255)']
+ * ```
+ */
+export function readModeBackgrounds(modes: Element): readonly string[] {
+	return ['#color-modes-page', '#color-modes-subtree-dark', '#color-modes-subtree-light'].map(
+		(id) =>
+			requireValue(modes.querySelector(`${id} [data-workbench-read="--bs-body-bg"]`)).textContent,
+	)
+}
+
+/**
+ * Reads the value, bounds, and orientation a separator announces.
+ *
+ * @param separator - The separator element.
+ * @returns Its `aria-valuenow`, `aria-valuemin`, `aria-valuemax`, and `aria-orientation`.
+ *
+ * @example
+ * ```ts
+ * readSeparatorRange(separator) // ['50', '0', '90', 'vertical']
+ * ```
+ */
+export function readSeparatorRange(separator: Element): ReadonlyArray<string | null> {
+	return ['aria-valuenow', 'aria-valuemin', 'aria-valuemax', 'aria-orientation'].map((name) =>
+		separator.getAttribute(name),
+	)
+}
+
+/**
+ * Lists the fields that are user-invalid and draw the invalid border.
+ *
+ * @param fields - The fields to read.
+ * @param invalid - The invalid color the border must match.
+ * @returns The fields that match `:user-invalid` and paint that top border color, in order.
+ *
+ * @example
+ * ```ts
+ * collectMarkedInvalid(fields, readToken(fields[0], '--bs-form-invalid-color')) // []
+ * ```
+ */
+export function collectMarkedInvalid(
+	fields: readonly HTMLElement[],
+	invalid: string,
+): readonly HTMLElement[] {
+	return fields.filter(
+		(field) =>
+			field.matches(':user-invalid') && matchesColor(readStyle(field, 'border-top-color'), invalid),
+	)
+}
+
+/**
+ * Lists the controls an element with an id holds.
+ *
+ * @param id - The `id` of the element that holds the controls.
+ * @returns Each input, select, textarea, and button under it, in document order.
+ * @throws An `Error` when no element has that id.
+ *
+ * @example
+ * ```ts
+ * collectControlsById('reboot-disabled') // [input, select, ...]
+ * ```
+ */
+export function collectControlsById(id: string): readonly HTMLElement[] {
+	return [
+		...requireValue(document.getElementById(id)).querySelectorAll<HTMLElement>(
+			'input, select, textarea, button',
+		),
+	]
+}
+
+/**
+ * Lists the controls whose background is not the color of a token.
+ *
+ * @param controls - The controls to read.
+ * @param token - The custom property whose resolved color the background must match.
+ * @returns The controls whose background differs from that color, in order.
+ *
+ * @example
+ * ```ts
+ * collectOffSurface(disabled, '--bs-secondary-bg') // []
+ * ```
+ */
+export function collectOffSurface(
+	controls: readonly HTMLElement[],
+	token: string,
+): readonly HTMLElement[] {
+	return controls.filter(
+		(control) => !matchesColor(readStyle(control, 'background-color'), readToken(control, token)),
+	)
+}
+
+/**
+ * Reads the whitespace-collapsed text of each child of the element with an id.
+ *
+ * @param id - The `id` of the list element.
+ * @returns The text of each child, in order.
+ * @throws An `Error` when no element has that id.
+ *
+ * @example
+ * ```ts
+ * readListTexts('file-drop-accepted') // ['None yet']
+ * ```
+ */
+export function readListTexts(id: string): readonly string[] {
+	return [...requireValue(document.getElementById(id)).children].map((item) =>
+		item.textContent.replaceAll(/\s+/gu, ' ').trim(),
+	)
+}
+
+/**
+ * Lists the applicable form fields of the workbench that declare no `autocomplete`.
+ *
+ * @returns One `control#id` entry per field the HTML standard applies the attribute to and that declares none.
+ *
+ * @example
+ * ```ts
+ * readMissingAutocomplete() // []
+ * ```
+ */
+export function readMissingAutocomplete(): readonly string[] {
+	return collectAutocompleteFields(requireValue(document.querySelector('[data-workbench]')))
+		.filter(({ applies, token }) => applies && token === undefined)
+		.map(({ element, control }) => `${control}#${element.id}`)
+}
+
+/**
  * Draws a data-URI image into a small canvas and reads its mean relative luminance.
  *
  * @param source - The image's `data:` URI.
@@ -4061,14 +4945,14 @@ export async function readImageLuminance(source: string): Promise<number> {
 	if (context === null) throw new Error('The browser hands out no 2D canvas')
 	context.drawImage(image, 0, 0, 16, 16)
 	const pixels = context.getImageData(0, 0, 16, 16).data
-	let total = 0
-	for (let index = 0; index < pixels.length; index += 4)
-		total += measureLuminance([
-			pixels[index] ?? 0,
-			pixels[index + 1] ?? 0,
-			pixels[index + 2] ?? 0,
+	const total = Array.from({ length: pixels.length / 4 }, (_, pixel) =>
+		measureLuminance([
+			pixels[pixel * 4] ?? 0,
+			pixels[pixel * 4 + 1] ?? 0,
+			pixels[pixel * 4 + 2] ?? 0,
 			1,
-		])
+		]),
+	).reduce((sum, luminance) => sum + luminance, 0)
 	return total / (pixels.length / 4)
 }
 
@@ -4304,7 +5188,7 @@ export async function readFocusWalk(
 	if (document.activeElement !== start) throw new Error('The start element cannot take focus')
 	const readings: RingReading[] = []
 	const limit = root.querySelectorAll('*').length + 1
-	for (let count = 0; count <= limit; count++) {
+	for (const _ of Array.from({ length: limit + 1 })) {
 		await pressKeys('{Tab}')
 		const focused = document.activeElement
 		if (
@@ -4551,15 +5435,14 @@ export function readShowcaseWindow(roots: readonly Element[], family: string): n
 		matchMedia('(prefers-reduced-motion: reduce)').matches
 	)
 		return 5
-	let duration = 0
-	for (const root of roots) {
-		for (const element of [root, ...root.querySelectorAll('*')]) {
-			if (
-				!element.matches(
-					'.fade, .collapse, .collapsing, .modal-dialog, .offcanvas, [class*="offcanvas-"], .carousel-item',
-				)
-			)
-				continue
+	const durations = roots
+		.flatMap((root) => [root, ...root.querySelectorAll('*')])
+		.filter((element) =>
+			element.matches(
+				'.fade, .collapse, .collapsing, .modal-dialog, .offcanvas, [class*="offcanvas-"], .carousel-item',
+			),
+		)
+		.map((element) => {
 			// Collapse declares its transition only while collapsing; measure that class on an inert sibling.
 			const clone = element.classList.contains('collapse') ? element.cloneNode(false) : undefined
 			if (clone instanceof Element) {
@@ -4569,18 +5452,16 @@ export function readShowcaseWindow(roots: readonly Element[], family: string): n
 			}
 			try {
 				const style = getComputedStyle(clone instanceof Element ? clone : element)
-				duration = Math.max(
-					duration,
+				return (
 					((Number.parseFloat(style.transitionDuration) || 0) +
 						(Number.parseFloat(style.transitionDelay) || 0)) *
-						1000,
+					1000
 				)
 			} finally {
 				if (clone instanceof Element) clone.remove()
 			}
-		}
-	}
-	return Math.ceil(duration + 5)
+		})
+	return Math.ceil(Math.max(0, ...durations) + 5)
 }
 
 /** Observes settled specimen attributes and lifecycle events for its computed transition window.
@@ -4797,7 +5678,7 @@ export async function buildComponent(
 	scenario: ComponentScenario,
 	variant: JourneyVariant,
 ): Promise<ComponentSpecimen> {
-	if (mounted !== undefined) {
+	if (SHOWCASE_MOUNT.mounted) {
 		if (
 			document
 				.querySelector('[data-workbench-screen]:not([hidden])')
@@ -4807,7 +5688,7 @@ export async function buildComponent(
 		await enterShowcaseRegion(scenario.specimen.region)
 	}
 	if (
-		mounted === undefined ||
+		!SHOWCASE_MOUNT.mounted ||
 		((scenario.arrange === arrangeAlertVisibility ||
 			(scenario.arrange === arrangeToastVisibility && scenario.specimen.opener === undefined)) &&
 			scenario.specimen.text !== undefined &&
@@ -5314,7 +6195,7 @@ async function arrangeTabSelection(context: ComponentSpecimen, state: string): P
 	const siblings = requireValue(context.siblings)
 	const steps =
 		(siblings.indexOf(state) - siblings.indexOf(selected) + siblings.length) % siblings.length
-	for (let step = 0; step < steps; step++) await pressKeys('{ArrowRight}')
+	for (const _ of Array.from({ length: steps })) await pressKeys('{ArrowRight}')
 	await assertTabSelection(context, state)
 }
 
@@ -6012,7 +6893,8 @@ async function arrangeCarouselSelection(context: ComponentSpecimen, state: strin
 		)
 		await waitForFrame()
 	}
-	for (let step = 0; readCarouselSelection(context) !== state && step < slides.length; step++) {
+	for (const _ of slides) {
+		if (readCarouselSelection(context) === state) break
 		await clickAccessibleWithin(context.region, 'button', context.control)
 		await waitForAnimations(host, COMPONENT_WAIT)
 		await waitForCondition(
@@ -6601,7 +7483,7 @@ async function arrangeDialogHint(context: ComponentSpecimen, state: string): Pro
 	await assertTipVisibility(context, 'hidden')
 	if (state === 'hidden') return
 	if ((context.clicks ?? 0) > 0) {
-		for (let click = 0; click < requireValue(context.clicks); click++)
+		for (const _ of Array.from({ length: requireValue(context.clicks) }))
 			await clickDialogControl(requireValue(context.dialog), context.control)
 		if (context.focused) await hoverAccessible('button', 'Close dialog')
 		else await pressKeys('{Tab}')
@@ -7484,9 +8366,10 @@ export async function sendPen(
  * @returns The field, or `undefined` when a key is missing or a step is not an object.
  */
 export function readCDPField(value: unknown, path: readonly string[]): unknown {
-	let current = value
-	for (const key of path) current = isObject(current) ? Reflect.get(current, key) : undefined
-	return current
+	return path.reduce<unknown>(
+		(current, key) => (isObject(current) ? Reflect.get(current, key) : undefined),
+		value,
+	)
 }
 
 /** Counts the listeners of one event type in a `DOMDebugger.getEventListeners` reply.
@@ -8582,7 +9465,7 @@ export async function createPlacementFixture(scenario: PlacementScenario) {
 	document.body.append(wrapper)
 	const originalDirection = document.documentElement.getAttribute('dir')
 	document.documentElement.setAttribute('dir', scenario.direction ?? 'ltr')
-	let panel: HTMLElement | undefined
+	const tipPanel = dropdown ? undefined : document.createElement('div')
 	try {
 		const oracleHost = requireValue(oracle.document.getElementById(host.id))
 		const oracleToggle = dropdown
@@ -8614,11 +9497,12 @@ export async function createPlacementFixture(scenario: PlacementScenario) {
 		const position = dropdown
 			? resolveDropdownOptions(input).position
 			: resolveTipOptions(input, {}, scenario.plugin === 'Tooltip' ? 'tooltip' : 'popover').position
+		const panel = dropdown
+			? requireValue(host.querySelector<HTMLElement>('.dropdown-menu'))
+			: requireValue(tipPanel)
 		if (dropdown) {
-			panel = requireValue(host.querySelector<HTMLElement>('.dropdown-menu'))
 			panel.classList.add('show')
 		} else {
-			panel = document.createElement('div')
 			panel.className = `${scenario.plugin.toLowerCase()} bs-${scenario.plugin.toLowerCase()}-auto show`
 			panel.innerHTML =
 				scenario.plugin === 'Tooltip'
@@ -8676,7 +9560,7 @@ export async function createPlacementFixture(scenario: PlacementScenario) {
 			options,
 			wrapper,
 			destroy() {
-				panel?.remove()
+				panel.remove()
 				wrapper.remove()
 				oracle.destroy()
 				if (originalDirection === null) document.documentElement.removeAttribute('dir')
@@ -8684,7 +9568,7 @@ export async function createPlacementFixture(scenario: PlacementScenario) {
 			},
 		}
 	} catch (error) {
-		panel?.remove()
+		tipPanel?.remove()
 		wrapper.remove()
 		oracle.destroy()
 		if (originalDirection === null) document.documentElement.removeAttribute('dir')
@@ -9357,7 +10241,7 @@ export function compareTranscripts(
 ) {
 	const differences: TranscriptDifference[] = []
 	const matched = new Set<EngineDeparture>()
-	for (let index = 0; index < Math.max(expected.length, actual.length); index++) {
+	for (const index of Array.from({ length: Math.max(expected.length, actual.length) }).keys()) {
 		const left = expected[index]
 		const right = actual[index]
 		const checkpoint = left?.label ?? requireValue(right).label
@@ -9449,7 +10333,7 @@ export function normalizeTipTranscript(
 ): readonly TranscriptCheckpoint[] {
 	return readTipTranscript(
 		transcript.map((checkpoint) => {
-			let readings = checkpoint.readings
+			const readings = checkpoint.readings
 			const writes = new Map<string, TranscriptReading[]>()
 			for (const reading of readings) {
 				const index = /^writes\[(\d+)\]/u.exec(reading.property)?.[1]
@@ -9458,22 +10342,21 @@ export function normalizeTipTranscript(
 				if (group) group.push(reading)
 				else writes.set(index, [reading])
 			}
-			const groups = [...writes.values()]
-			for (let index = groups.length - 1; index > 0; index--) {
-				const current = requireValue(groups[index]).find((reading) =>
+			const written = [...writes.values()]
+			const groups = written.filter((group, index) => {
+				const current = group.find((reading) =>
 					reading.property.endsWith('.data-popper-placement.after'),
 				)
-				const previous = requireValue(groups[index - 1]).find((reading) =>
+				const previous = written[index - 1]?.find((reading) =>
 					reading.property.endsWith('.data-popper-placement.after'),
 				)
-				if (
+				return !(
 					current &&
 					previous &&
 					current.path === previous.path &&
 					current.value === previous.value
 				)
-					groups.splice(index, 1)
-			}
+			})
 			const paths = new Set<string>()
 			for (const group of [...groups]) {
 				const side = group.find((reading) =>
@@ -9494,11 +10377,13 @@ export function normalizeTipTranscript(
 					groups.splice(groups.indexOf(show), 0, group)
 				}
 			}
-			readings = [
-				...groups.flat(),
-				...readings.filter((reading) => !/^writes\[/u.test(reading.property)),
-			]
-			return { ...checkpoint, readings }
+			return {
+				...checkpoint,
+				readings: [
+					...groups.flat(),
+					...readings.filter((reading) => !/^writes\[/u.test(reading.property)),
+				],
+			}
 		}),
 	)
 }
@@ -9579,7 +10464,7 @@ export function buildCarousel(animated = true, count = 3) {
 	})
 	const indicators = build('div', { classes: 'carousel-indicators' })
 	const inner = build('div', { classes: 'carousel-inner' })
-	for (let index = 0; index < count; index++) {
+	for (const index of Array.from({ length: count }).keys()) {
 		indicators.append(
 			build('button', {
 				classes: index === 0 ? 'active' : '',
@@ -10575,17 +11460,13 @@ export async function placeShowcaseCapture(
 	const frames = Array.from(document.querySelectorAll<HTMLElement>(VIEWPORT_FRAMES))
 		.filter((frame) => frame.getClientRects().length > 0)
 		.map((frame) => ({ frame, height: frame.getBoundingClientRect().height }))
-	const clips: HTMLElement[] = []
-	for (
-		let ancestor = element?.parentElement ?? null;
-		ancestor !== null && ancestor !== document.documentElement;
-		ancestor = ancestor.parentElement
-	)
-		if (
-			ancestor.scrollHeight > ancestor.clientHeight + 1 &&
-			['auto', 'scroll', 'hidden'].includes(readStyle(ancestor, 'overflow-y'))
+	const clips = (element === undefined ? [] : collectAncestors(element, document.documentElement))
+		.filter((ancestor) => ancestor instanceof HTMLElement)
+		.filter(
+			(ancestor) =>
+				ancestor.scrollHeight > ancestor.clientHeight + 1 &&
+				['auto', 'scroll', 'hidden'].includes(readStyle(ancestor, 'overflow-y')),
 		)
-			clips.push(ancestor)
 	const section = element instanceof HTMLElement ? element : undefined
 	const surface =
 		section !== undefined && clips.length > 0 ? readBackdrop(section, CANVAS_COLOR) : undefined
@@ -10988,12 +11869,1192 @@ export function readInlineShortfall(control: HTMLElement): number {
  * ```
  */
 export function readLineBoxes(element: Element): readonly DOMRect[] {
-	const boxes: DOMRect[] = []
-	const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
-	for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+	return collectTextNodes(element).flatMap((node) => {
 		const range = document.createRange()
 		range.selectNodeContents(node)
-		boxes.push(...Array.from(range.getClientRects()).filter((box) => box.width > 0))
+		return Array.from(range.getClientRects()).filter((box) => box.width > 0)
+	})
+}
+
+/**
+ * Lists the text nodes under a node in document order.
+ * @param root - The node whose descendants to list.
+ * @returns Every descendant text node, the node itself excluded.
+ * @example
+ * ```ts
+ * collectTextNodes(header).map((node) => node.data)
+ * ```
+ */
+export function collectTextNodes(root: Node): readonly Node[] {
+	return Array.from(root.childNodes).flatMap((child) =>
+		child.nodeType === Node.TEXT_NODE ? [child] : collectTextNodes(child),
+	)
+}
+
+/**
+ * Reads the active class and pressed state a button transcript compares.
+ * @param element - The button host to read.
+ * @returns The `active` class and `aria-pressed` readings at the host's root path.
+ */
+export function readButtonReadings(element: Element): readonly TranscriptReading[] {
+	return [
+		{ path: '$', property: 'active', value: String(element.classList.contains('active')) },
+		{
+			path: '$',
+			property: 'aria-pressed',
+			value: element.getAttribute('aria-pressed') ?? undefined,
+		},
+	]
+}
+
+/** Carries one carousel under comparison, Bootstrap's or the engine's, behind the methods a transcript drives. */
+export interface CarouselTarget {
+	readonly root: HTMLElement
+	readonly host: HTMLElement
+	readonly realm: Window
+	/**
+	 * Calls one carousel method on this target.
+	 * @param method - `next`, `cycle`, `pause`, `to`, or `dispose`.
+	 * @param args - The method arguments; `to` takes the slide index.
+	 */
+	call(method: string, args?: readonly unknown[]): void
+}
+
+/**
+ * Creates the Bootstrap and engine carousel targets a transcript drives in turn.
+ * @param oracle - The Bootstrap realm that owns the expected carousel.
+ * @param expected - The expected fixture root and carousel host inside the oracle realm.
+ * @param fixture - The engine fixture built beside the oracle.
+ * @param carousel - The engine carousel mounted on the fixture host.
+ * @returns The Bootstrap target first and the engine target second.
+ */
+export function createCarouselTargets(
+	oracle: Awaited<ReturnType<typeof createOracle>>,
+	expected: { readonly root: HTMLElement; readonly host: HTMLElement },
+	fixture: ReturnType<typeof buildCarousel>,
+	carousel: BootstrapCarouselInterface,
+): readonly CarouselTarget[] {
+	return [
+		{
+			root: expected.root,
+			host: expected.host,
+			realm: oracle.window,
+			call(method, args = []) {
+				oracle.call(expected.host, method, args)
+			},
+		},
+		{
+			root: fixture.element,
+			host: fixture.host,
+			realm: window,
+			call(method, args = []) {
+				if (method === 'next') carousel.next()
+				else if (method === 'cycle') carousel.start()
+				else if (method === 'pause') carousel.pause()
+				else if (method === 'to' && typeof args[0] === 'number') carousel.select(args[0])
+				else if (method === 'dispose') carousel.destroy()
+			},
+		},
+	]
+}
+
+/**
+ * Builds a placement reference that is a rectangle and no element.
+ * @param x - The rectangle's left edge in pixels.
+ * @param y - The rectangle's top edge in pixels.
+ * @returns A reference whose box is a zero-size rectangle at that point.
+ */
+export function buildVirtualReference(x: number, y: number): { getBoundingClientRect(): DOMRect } {
+	return { getBoundingClientRect: () => new DOMRect(x, y, 0, 0) }
+}
+
+/**
+ * Reads where a placed panel's box begins as a rounded point.
+ * @param element - The placed panel.
+ * @returns The box's left and top edges, rounded, joined by a comma.
+ */
+export function readPlacementPoint(element: HTMLElement): string {
+	const { box } = readPlacementGeometry(element)
+	return `${Math.round(box.x)},${Math.round(box.y)}`
+}
+
+/**
+ * Sanitizes tip HTML the way the transform scenarios do: the arrow passes and everything else is replaced.
+ * @param html - The generated tip markup.
+ * @returns The markup itself when it carries the arrow, otherwise a fixed replacement.
+ */
+export function replaceTipHtml(html: string): string {
+	return html.includes('tooltip-arrow') ? html : '<em>Replacement</em>'
+}
+
+/**
+ * Reopens a popover on both realms by clicking its host once and reads what each realm shows.
+ * @param oracle - The Bootstrap realm that owns the expected host.
+ * @param expectedHost - The host inside the oracle realm.
+ * @param host - The engine host.
+ * @returns Whether the engine popover is visible and how many panels the oracle shows; both realms are released.
+ */
+export async function reopenPopover(
+	oracle: Awaited<ReturnType<typeof createOracle>>,
+	expectedHost: HTMLElement,
+	host: HTMLElement,
+): Promise<{ readonly visible: boolean; readonly panels: number }> {
+	const expected = oracle.construct(expectedHost, 'Popover')
+	const actual = createBootstrapPopover(host)
+	expectedHost.click()
+	host.click()
+	await waitForDelay(20)
+	const reading = {
+		visible: actual.visible,
+		panels: oracle.root.querySelectorAll('.popover.show').length,
 	}
-	return boxes
+	expected.call('dispose')
+	actual.destroy()
+	return reading
+}
+
+/**
+ * Reads the painted width of one box.
+ * @param element - The element to measure.
+ * @returns The width of the element's bounding box in pixels.
+ */
+export function readBoxWidth(element: Element): number {
+	return element.getBoundingClientRect().width
+}
+
+/**
+ * Waits for the next primary pointer press on an element.
+ * @param target - The element the press lands on.
+ * @param description - The press described in a timeout error.
+ * @returns The press event, delivered once.
+ * @remarks Call this before the press is sent, then await the result after it, so the listener is in place when the press arrives.
+ */
+export function waitForPointerDown(
+	target: HTMLElement,
+	description: string,
+): Promise<readonly [PointerEvent]> {
+	return waitForEvent<readonly [PointerEvent]>((listener) => {
+		target.addEventListener('pointerdown', listener, { once: true })
+		return () => target.removeEventListener('pointerdown', listener)
+	}, description)
+}
+
+/** Carries what a resizer shows after a gesture ended in a rollback. */
+export interface ResizerRollback {
+	readonly name: string
+	readonly resizing: boolean
+	readonly marked: boolean
+	readonly width: number
+	readonly ended: number
+	readonly last: unknown
+}
+
+/**
+ * Reads what a resizer shows once a gesture has ended.
+ * @param name - The ending that was driven, which labels the reading.
+ * @param resizer - The resizer that ran the gesture.
+ * @param table - The table the resizer projects onto.
+ * @param column - The column the gesture moved.
+ * @param ended - The recorder of the resizer's end events.
+ * @returns Whether it still resizes, whether the table is marked as resizing, the column width, and the end events so far.
+ */
+export function readResizerRollback(
+	name: string,
+	resizer: { readonly resizing: boolean },
+	table: HTMLTableElement,
+	column: Element,
+	ended: { readonly calls: ReadonlyArray<readonly [{ readonly detail: unknown }]> },
+): ResizerRollback {
+	return {
+		name,
+		resizing: resizer.resizing,
+		marked: table.hasAttribute('data-vn-resizing'),
+		width: readBoxWidth(column),
+		ended: ended.calls.length,
+		last: ended.calls.at(-1)?.[0].detail,
+	}
+}
+
+/** Lists each way a resizer fixture is broken, with the options it is constructed under. */
+export const RESIZER_REFUSALS: ReadonlyArray<
+	readonly [(table: HTMLTableElement) => void, { readonly min?: number; readonly step?: number }]
+> = [
+	[(table) => table.removeAttribute('data-vn-resizer'), {}],
+	[(table) => table.deleteTHead(), {}],
+	[
+		(table) => {
+			const separator = document.createElement('span')
+			separator.setAttribute('data-vn-separator', '')
+			separator.setAttribute('aria-label', 'Notes column width')
+			table.tHead?.rows[0]?.cells[3]?.append(separator)
+		},
+		{},
+	],
+	[(table) => table.tHead?.rows[0]?.cells[1]?.setAttribute('colspan', '2'), {}],
+	[
+		(table) => {
+			for (const separator of table.querySelectorAll('[data-vn-separator]')) separator.remove()
+		},
+		{},
+	],
+	[(table) => table.querySelector('[data-vn-separator]')?.removeAttribute('aria-label'), {}],
+	[() => undefined, { min: -1 }],
+	[() => undefined, { step: 0 }],
+	[() => undefined, { step: Number.NaN }],
+]
+
+/**
+ * Builds the one click route whose execution hands the scope's registry to a recorder.
+ * @param captured - The recorder that receives the registry each routed click carries.
+ * @returns A single route on `button` clicks.
+ */
+export function buildCaptureRoutes(captured: {
+	readonly handler: (
+		registry: Parameters<NonNullable<PluginInterface['clear']>['execute']>[1],
+	) => void
+}): PluginInterface['routes'] {
+	return [
+		{ event: 'click', selector: 'button', execute: ({ registry }) => captured.handler(registry) },
+	]
+}
+
+/**
+ * Builds a live component whose teardown records itself and then fails.
+ * @param element - The host the component reports.
+ * @param releases - The recorder that receives one call per teardown.
+ * @param failure - The error every teardown throws.
+ * @returns A component that is never destroyed and always throws on `destroy`.
+ */
+export function buildFailingComponent(
+	element: HTMLElement,
+	releases: { readonly handler: () => void },
+	failure: Error,
+): ComponentInterface {
+	return {
+		element,
+		destroyed: false,
+		destroy: () => {
+			releases.handler()
+			throw failure
+		},
+	}
+}
+
+/**
+ * Builds a Popper options record carrying every callback shape the serializer must refuse.
+ * @returns A fresh record whose placement is serializable and whose functions are not.
+ */
+export function buildPopperInput() {
+	return {
+		placement: 'bottom-end',
+		onFirstUpdate: () => undefined,
+		modifiers: [
+			{
+				name: 'offset',
+				fn: () => undefined,
+				effect: () => undefined,
+				options: { offset: [0, 12], callback: () => undefined },
+			},
+		],
+	}
+}
+
+/**
+ * Builds an overlay record whose commands do nothing and whose toggle reports the related trigger.
+ * @param element - The overlay host.
+ * @param parts - The backdrop, focus trap, and scroll lock the overlay holds.
+ * @param toggles - The recorder that receives each toggle's related element.
+ * @returns A hidden overlay in the shape `activateOverlay` reads.
+ */
+export function buildOverlay<TBackdrop, TTrap, TLock>(
+	element: HTMLElement,
+	parts: { readonly backdrop: TBackdrop; readonly trap: TTrap; readonly lock: TLock },
+	toggles: { readonly handler: (related: Element | undefined) => void },
+) {
+	return {
+		element,
+		backdrop: parts.backdrop,
+		trap: parts.trap,
+		lock: parts.lock,
+		destroyed: false,
+		returning: false,
+		visible: false,
+		phase: 'hidden' as const,
+		show: () => undefined,
+		hide: () => undefined,
+		toggle: (related?: Element) => toggles.handler(related),
+		update: () => undefined,
+		destroy: () => undefined,
+	}
+}
+
+/**
+ * Builds the overlay that a newly opened one replaces, whose hide is recorded.
+ * @param overlay - The overlay to copy.
+ * @param element - The host the replaced overlay reports.
+ * @param hides - The recorder that receives one call per hide.
+ * @returns The copy with its own host and a recording hide.
+ */
+export function buildPreviousOverlay<TOverlay extends object>(
+	overlay: TOverlay,
+	element: HTMLElement,
+	hides: { readonly handler: () => void },
+) {
+	return { ...overlay, element, hide: () => hides.handler() }
+}
+
+/**
+ * Builds a placement offset whose distance and skid reads throw, distance first.
+ * @returns A record whose `distance` getter throws a `TypeError` and whose `skid` getter throws a `RangeError`.
+ */
+export function buildThrowingOffset(): { readonly distance: number; readonly skid: number } {
+	return {
+		get distance(): number {
+			throw new TypeError('distance')
+		},
+		get skid(): number {
+			throw new RangeError('skid')
+		},
+	}
+}
+
+/** Carries the two plants a layer-exception proof reads. */
+export interface PlantedLayerSheets {
+	readonly moved: string
+	readonly exemption: string
+}
+
+/**
+ * Plants the two scratch records of the important-layer proof: a sheet with one important
+ * declaration moved into the bootstrap layer, and a departure guide that exempts it.
+ * @param sheet - The compiled sheet text to adopt as the baseline.
+ * @param guide - The guide whose departure table the exemption extends.
+ * @returns The sheet text with the declaration moved and the guide text that records it; the baseline is released.
+ * @throws When the baseline carries no unlayered important style rule.
+ */
+export function plantLayerSheets(sheet: string, guide: string): PlantedLayerSheets {
+	const baseline = adoptSheet(sheet)
+	try {
+		const target = requireValue(
+			scanSheetRules(baseline.sheet).find(
+				({ rule, layer, context }) =>
+					rule instanceof CSSStyleRule &&
+					layer === undefined &&
+					context === '' &&
+					Array.from(rule.style).some(
+						(property) => rule.style.getPropertyPriority(property) === 'important',
+					),
+			),
+		).rule
+		if (!(target instanceof CSSStyleRule)) throw new Error('Expected a style rule')
+		const property = requireValue(
+			Array.from(target.style).find(
+				(name) => target.style.getPropertyPriority(name) === 'important',
+			),
+		)
+		const value = target.style.getPropertyValue(property)
+		const exemption = guide.replace(
+			/(\|\s*Selector\s*\|[^\n]*\n[^\n]*\n)/u,
+			'$1| ' + target.selectorText + ' | ' + property + ' | all | scratch placement proof |\n',
+		)
+		target.style.removeProperty(property)
+		const moved =
+			Array.from(baseline.sheet.cssRules, (rule) => rule.cssText).join('\n') +
+			'\n@layer bootstrap { ' +
+			target.selectorText +
+			' { ' +
+			property +
+			': ' +
+			value +
+			' !important } }'
+		return { moved, exemption }
+	} finally {
+		baseline.release()
+	}
+}
+
+/**
+ * Lists the ancestors of an element from its parent up to, but not including, the stop element.
+ *
+ * @param element - The element whose ancestors to list.
+ * @param stop - The ancestor at which the walk ends; the walk also ends where the parents run out.
+ * @returns The ancestors nearest first.
+ */
+export function collectAncestors(element: Element, stop: Element): readonly Element[] {
+	const parent = element.parentElement
+	return parent === null || parent === stop ? [] : [parent, ...collectAncestors(parent, stop)]
+}
+
+/**
+ * Reads a frame's height after its transitions settle and appends the step to the two logs.
+ *
+ * @param frame - The frame whose height to read.
+ * @param names - The log the step name is appended to.
+ * @param heights - The log the frame height is appended to.
+ * @param name - The step's name.
+ */
+export async function recordFrameStep(
+	frame: HTMLElement,
+	names: string[],
+	heights: number[],
+	name: string,
+): Promise<void> {
+	await waitForAnimations(document.body)
+	names.push(name)
+	heights.push(frame.getBoundingClientRect().height)
+}
+
+/**
+ * Reads the region names a board's columns carry, one per column, from its accessibility tree.
+ *
+ * @param board - The board region.
+ * @returns The `region "…"` lines of the tree, without the board's own.
+ */
+export function readBoardRegions(board: Element): readonly string[] {
+	return readTreeLines(board)
+		.filter((line) => line.startsWith('region '))
+		.slice(1)
+}
+
+/**
+ * Builds one sortable-list row: a grip and one command button for each command, all named for it.
+ *
+ * @param host - The id of the list the commands act on.
+ * @param name - The row's name, which opens each button's accessible name.
+ * @param commands - The `command` values of the row's command buttons, in order.
+ * @returns The `li` markup.
+ */
+export function buildCommandRow(host: string, name: string, commands: readonly string[]): string {
+	return `<li aria-label="${name}"><button type="button" draggable="true" aria-label="Move ${name}"></button>${commands
+		.map(
+			(command) =>
+				`<button type="button" command="${command}" commandfor="${host}" aria-label="${name} ${command}"></button>`,
+		)
+		.join('')}</li>`
+}
+
+/**
+ * Reads the button a root holds under an accessible label.
+ *
+ * @param root - The element to search.
+ * @param label - The button's `aria-label`.
+ * @returns The button.
+ * @throws An `Error` when the root holds no element with that label.
+ */
+export function readLabelledButton(root: ParentNode, label: string): HTMLButtonElement {
+	return requireValue(root.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`))
+}
+
+/**
+ * Reads the header cells that wrap their text onto more than one line.
+ *
+ * @param head - The table head whose first row to read.
+ * @returns The text of each wrapping cell, skipping cells that hold only visually hidden text.
+ */
+export function readWrappedHeaders(head: HTMLTableSectionElement): readonly string[] {
+	return Array.from(requireValue(head.rows[0]).cells)
+		.filter((cell) => cell.querySelector('.visually-hidden') === null)
+		.filter((cell) => countLineRows(cell) > 1)
+		.map((cell) => readText(cell))
+}
+
+/**
+ * Reads the data cells of a table's first body that wrap their text onto more than one line.
+ *
+ * @param table - The table to read.
+ * @returns The text of each wrapping cell between the first and last cell of its row.
+ */
+export function readWrappedCells(table: HTMLTableElement): readonly string[] {
+	return Array.from(requireValue(table.tBodies[0]).rows)
+		.flatMap((row) => Array.from(row.cells).slice(1, -1))
+		.filter((cell) => countLineRows(cell) > 1)
+		.map((cell) => readText(cell))
+}
+
+/**
+ * Reads the gap between the last line of a figure and the first line of the cell after it.
+ *
+ * @param actions - The cell whose first line box starts the gap's far side.
+ * @param figure - The cell whose last line box ends the gap's near side.
+ * @returns The distance in pixels.
+ */
+export function readGutter(actions: Element, figure: Element): number {
+	return (
+		requireValue(readLineBoxes(actions).at(0)).left -
+		requireValue(readLineBoxes(figure).at(-1)).right
+	)
+}
+
+/**
+ * Reads how many lines the ETA cell of each body row lays out.
+ *
+ * @param table - The shipments table.
+ * @returns The line count of the seventh cell of each row, in row order.
+ */
+export function readEtaLines(table: HTMLTableElement): readonly number[] {
+	return Array.from(requireValue(table.tBodies[0]).rows, (entry) =>
+		countLineRows(requireValue(entry.cells[6])),
+	)
+}
+
+/**
+ * Reads the Dispatch status sentence and the place the panes hold under it, once animations settle.
+ *
+ * @param panes - The Dispatch panes.
+ * @param frame - The window whose top the panes are measured from, so a page scroll moves neither.
+ * @param sentences - The log the status sentence is appended to.
+ * @param tops - The log the panes' offset is appended to.
+ */
+export async function recordPaneStep(
+	panes: HTMLElement,
+	frame: HTMLElement,
+	sentences: string[],
+	tops: number[],
+): Promise<void> {
+	await waitForAnimations(document.body)
+	sentences.push(readPerception('Dispatch status'))
+	tops.push(panes.getBoundingClientRect().top - frame.getBoundingClientRect().top)
+}
+
+/**
+ * Opens the Dispatch sidebar through the Views button when the sidebar is a drawer.
+ *
+ * @param drawn - Whether the sidebar is drawn as a drawer at this width.
+ * @param sidebar - The sidebar element.
+ */
+export async function openViewsDrawer(drawn: boolean, sidebar: HTMLElement): Promise<void> {
+	if (!drawn) return
+	await page.getByRole('button', { name: 'Views', exact: true }).click()
+	await waitForAnimations(sidebar)
+}
+
+/**
+ * Opens the Actions menu of the last shipment row, scrolled into view, and answers its menu panel.
+ *
+ * @param panes - The Dispatch panes, scrolled to their end first.
+ * @returns The shown dropdown menu.
+ */
+export async function openRowActionsMenu(panes: HTMLElement): Promise<HTMLElement> {
+	await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
+	panes.scrollTop = panes.scrollHeight
+	const trigger = requireValue(
+		page
+			.getByRole('button', { name: /^Actions for HL-/u })
+			.elements()
+			.at(-1),
+	)
+	trigger.scrollIntoView({ block: 'center', behavior: 'instant' })
+	await waitForCondition(
+		'the page scroll holds',
+		() => trigger.getBoundingClientRect().bottom <= innerHeight,
+		COMPONENT_WAIT,
+	)
+	await page.elementLocator(trigger).click()
+	const panel = requireValue(
+		trigger.closest('.dropdown')?.querySelector<HTMLElement>('.dropdown-menu'),
+	)
+	await waitForCondition('the menu shows', () => panel.classList.contains('show'), COMPONENT_WAIT)
+	return panel
+}
+
+/**
+ * Hovers the About shipments out control and answers its shown tooltip.
+ *
+ * @param panes - The Dispatch panes, scrolled into view and under their first metric first.
+ * @returns The shown tooltip.
+ */
+export async function openMetricTooltip(panes: HTMLElement): Promise<HTMLElement> {
+	const trigger = page.getByRole('button', { name: 'About shipments out', exact: true })
+	panes.scrollIntoView({ block: 'center', behavior: 'instant' })
+	panes.scrollTop = 30
+	await waitForCondition(
+		'the page scroll holds',
+		() => trigger.element().getBoundingClientRect().bottom <= innerHeight,
+		COMPONENT_WAIT,
+	)
+	await trigger.hover()
+	await waitForCondition(
+		'the tooltip shows',
+		() => trigger.element().hasAttribute('aria-describedby'),
+		COMPONENT_WAIT,
+	)
+	const panel = requireValue(
+		document.getElementById(requireValue(trigger.element().getAttribute('aria-describedby'))),
+	)
+	await waitForCondition(
+		'the tooltip fades in',
+		() => panel.classList.contains('show'),
+		COMPONENT_WAIT,
+	)
+	return panel
+}
+
+/**
+ * Lists the ids of the rendered first-level headings of the page's main region.
+ *
+ * @returns The ids, in document order.
+ */
+export function readRenderedHeadings(): readonly string[] {
+	return [...document.querySelectorAll('main h1')]
+		.filter((heading) => isRendered(heading))
+		.map((heading) => heading.id)
+}
+
+/**
+ * Reads the first text node an element holds as a direct child.
+ *
+ * @param element - The element whose children to search.
+ * @returns The text node.
+ * @throws An `Error` when the element has no text child.
+ */
+export function readFirstTextNode(element: Element): Node {
+	return requireValue(
+		Array.from(element.childNodes).find((node) => node.nodeType === Node.TEXT_NODE),
+	)
+}
+
+/**
+ * Lists the contents rows of a list: its nav links and list-group items.
+ *
+ * @param host - The list's element.
+ * @returns The rows, in document order.
+ */
+export function collectListRows(host: Element): readonly HTMLElement[] {
+	return [...host.querySelectorAll<HTMLElement>(':is(.nav-link, .list-group-item)')]
+}
+
+/**
+ * Reads an element's background color while it wears the `active` class, then puts the class back
+ * as it stood.
+ *
+ * @param target - The element to read.
+ * @param selected - Whether the element wore `active` at rest.
+ * @returns The resolved `background-color`.
+ */
+export async function readActiveBackground(
+	target: HTMLElement,
+	selected: boolean,
+): Promise<string> {
+	try {
+		target.classList.add('active')
+		await waitForAnimations(target, COMPONENT_WAIT)
+		return readStyle(target, 'background-color')
+	} finally {
+		target.classList.toggle('active', selected)
+		await waitForAnimations(target, COMPONENT_WAIT)
+	}
+}
+
+/**
+ * Tests an element against a selector, reading a selector this engine cannot match as no match.
+ *
+ * @param node - The element to test.
+ * @param selector - The selector, blank selectors included.
+ * @returns Whether the selector is non-blank, parses, and matches the element.
+ */
+export function matchesSelectorSafely(node: Element, selector: string): boolean {
+	try {
+		return selector.trim() !== '' && node.matches(selector)
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Counts the distinct lines an element's text lays out on.
+ *
+ * @param element - The element to read.
+ * @returns The number of distinct rounded line tops.
+ */
+export function countLineRows(element: Element): number {
+	return new Set(readLineBoxes(element).map((line) => Math.round(line.top))).size
+}
+
+/**
+ * Names the block-axis scroll regions a frame holds.
+ *
+ * @param frame - The frame to search.
+ * @returns Each region's `aria-label`, or its class name when it carries none.
+ */
+export function readScrollerLabels(frame: Element): readonly string[] {
+	return collectScrollRegions(frame, 'block').map(
+		(box) => box.getAttribute('aria-label') ?? box.className,
+	)
+}
+
+/**
+ * Lists the Accounts header and name, region, and owner cells whose text wraps onto more than one line.
+ *
+ * @param head - The Accounts table's head.
+ * @returns The text of each wrapping cell.
+ */
+export function readWrappedAccounts(head: HTMLTableSectionElement): readonly string[] {
+	return [
+		...readWrappedHeaders(head),
+		...Array.from(
+			document.querySelectorAll(
+				'[data-accounts-cell="name"], [data-accounts-cell="region"], [data-accounts-cell="owner"]',
+			),
+		)
+			.filter((cell) => countLineRows(cell) > 1)
+			.map((cell) => readText(cell)),
+	]
+}
+
+/**
+ * Reads the space between a list's top and the last line of the output above it.
+ *
+ * @param list - The list below the output.
+ * @param output - The output whose last line box ends the gap's near side.
+ * @returns The distance in pixels.
+ */
+export function readOutputGap(list: Element, output: Element): number {
+	return list.getBoundingClientRect().top - requireValue(readLineBoxes(output).at(-1)).bottom
+}
+
+/**
+ * Measures how far the columns moved between two readings of their edges.
+ *
+ * @param from - The earlier edges.
+ * @param to - The later edges.
+ * @returns The largest absolute move, or `NaN` where a column has no earlier edge.
+ */
+export function measureColumnDrift(from: readonly number[], to: readonly number[]): number {
+	return Math.max(...to.map((edge, index) => Math.abs(edge - (from[index] ?? Number.NaN))))
+}
+
+/**
+ * Opens an account's editor, renames the account, and saves it, logging the region's scroll offset.
+ *
+ * @param region - The scrolling region that holds the accounts table.
+ * @param reached - The log the region's scroll offset after the Open click is appended to.
+ * @param from - The account's current name.
+ * @param to - The name to save.
+ */
+export async function renameAccount(
+	region: Element,
+	reached: number[],
+	from: string,
+	to: string,
+): Promise<void> {
+	await page.getByRole('button', { name: `Open ${from}`, exact: true }).click()
+	// The click reveals the Open column, which lies off the start of a table that scrolls sideways.
+	reached.push(region.scrollLeft)
+	const drawer = page.getByRole('dialog', { name: from, exact: true })
+	await waitForCondition('the drawer shows', () =>
+		drawer.elements().some((element) => element.checkVisibility()),
+	)
+	await waitForAnimations(drawer.element())
+	await drawer.getByRole('button', { name: `Edit ${from}`, exact: true }).click()
+	const editor = page.getByRole('dialog', { name: 'Edit account', exact: true })
+	await waitForCondition('the editor shows', () =>
+		editor.elements().some((element) => element.checkVisibility()),
+	)
+	await page.getByRole('textbox', { name: 'Name (required)', exact: true }).fill(to)
+	await page.getByRole('button', { name: 'Save', exact: true }).click()
+	await waitForCondition(
+		'the editor closes',
+		() => page.getByRole('dialog').elements().length === 0,
+	)
+}
+
+/**
+ * Reads the width of the thinnest rule each pair of adjacent rows draws between them.
+ *
+ * @param rows - The table rows, in order.
+ * @returns For each row, the larger of its bottom rule and the next row's top rule, in pixels.
+ */
+export function readRowRules(rows: readonly HTMLTableRowElement[]): readonly number[] {
+	return rows.map((row, index) =>
+		Math.max(
+			...Array.from(row.cells, (cell) => Number.parseFloat(readStyle(cell, 'border-bottom-width'))),
+			...Array.from(rows[index + 1]?.cells ?? [], (cell) =>
+				Number.parseFloat(readStyle(cell, 'border-top-width')),
+			),
+		),
+	)
+}
+
+/**
+ * Reads the first line box of the element a row holds under a selector.
+ *
+ * @param row - The row to search.
+ * @param selector - The selector of the element to read.
+ * @returns The element's first line box.
+ */
+export function readFirstLineBox(row: Element, selector: string): DOMRect {
+	return requireValue(readLineBoxes(requireValue(row.querySelector(selector))).at(0))
+}
+
+/**
+ * Reads the line boxes of a table's sort header.
+ *
+ * @param table - The table to search.
+ * @param key - The header's `data-table-sort` key.
+ * @returns The header's line boxes.
+ */
+export function readHeaderLines(table: Element, key: string): readonly DOMRect[] {
+	return readLineBoxes(requireValue(table.querySelector(`[data-table-sort="${key}"]`)))
+}
+
+/**
+ * Lists the headers whose lines sit off the edge their cells align to.
+ *
+ * @param table - The table to search.
+ * @param edges - Each header's key, the side it aligns on, and the edge its cells hold.
+ * @returns One sentence for each header line more than a pixel off its edge.
+ */
+export function collectMisplacedHeaders(
+	table: Element,
+	edges: ReadonlyArray<readonly [string, 'left' | 'right', number]>,
+): readonly string[] {
+	return edges.flatMap(([key, side, edge]) =>
+		readHeaderLines(table, key)
+			.filter((line) => Math.abs(line[side] - edge) > 1)
+			.map((line) => `${key} ${side} ${String(line[side])} against ${String(edge)}`),
+	)
+}
+
+/**
+ * Reads the text of an accounts table cell for a named account.
+ *
+ * @param name - The account name.
+ * @param column - The `data-accounts-cell` key.
+ * @returns The cell's text content.
+ */
+export function readAccountCell(name: string, column: string): string {
+	return requireValue(
+		page
+			.getByRole('button', { name: `Open ${name}`, exact: true })
+			.element()
+			.closest('tr')
+			?.querySelector(`[data-accounts-cell="${column}"]`),
+	).textContent
+}
+
+/**
+ * Reads the element painted inside the top-left corner of a bordered frame.
+ *
+ * @param box - The frame's border box.
+ * @param inset - The frame's border width.
+ * @returns The element at that point, or `null` outside the viewport.
+ */
+export function readCornerElement(box: DOMRect, inset: number): Element | null {
+	return document.elementFromPoint(box.left + inset + 0.1, box.top + inset + 0.1)
+}
+
+/**
+ * Reads how far a card's body extends past the bottom of its responsive table.
+ *
+ * @param card - The card holding a `.card-body` and a `.table-responsive`.
+ * @returns The body's bottom edge less the table's bottom edge and the body's bottom padding.
+ */
+export function readCardReach(card: Element): number {
+	const body = requireValue(card.querySelector('.card-body'))
+	return (
+		body.getBoundingClientRect().bottom -
+		requireValue(body.querySelector('.table-responsive')).getBoundingClientRect().bottom -
+		Number.parseFloat(readStyle(body, 'padding-bottom'))
+	)
+}
+
+/**
+ * Reads the accessible labels of frames.
+ *
+ * @param frames - The frames to read.
+ * @returns Each frame's `aria-label`, or `null` where it has none.
+ */
+export function readFrameLabels(frames: readonly Element[]): ReadonlyArray<string | null> {
+	return frames.map((frame) => frame.getAttribute('aria-label'))
+}
+
+/**
+ * Reads the labels of the scrolling frames that have a shown sideways-scroll hint before them.
+ *
+ * @param scrollers - The scrolling frames.
+ * @param hintText - The hint's text.
+ * @returns The labels of the frames whose previous sibling is a shown hint.
+ */
+export function readHintedLabels(
+	scrollers: readonly Element[],
+	hintText: string,
+): ReadonlyArray<string | null> {
+	return readFrameLabels(
+		scrollers.filter((scroller) => {
+			const hint = scroller.previousElementSibling
+			return (
+				hint !== null && hint.textContent === hintText && getComputedStyle(hint).display !== 'none'
+			)
+		}),
+	)
+}
+
+/**
+ * Appends an image specimen to a host, optionally pointing it at another image source.
+ *
+ * @param host - The element to append to.
+ * @param specimen - The specimen, which must be an image.
+ * @param source - The `src` to set. Default: the specimen's own.
+ * @returns The appended image.
+ * @throws An `Error` when the specimen is not an image.
+ */
+export function appendImageSpecimen(
+	host: HTMLElement,
+	specimen: HTMLElement,
+	source?: string,
+): HTMLImageElement {
+	if (!(specimen instanceof HTMLImageElement)) throw new Error('The specimen is not an image')
+	if (source !== undefined) specimen.src = source
+	host.append(specimen)
+	return specimen
+}
+
+/**
+ * Lists the ids of the figures a host shows.
+ *
+ * @param host - The element to search.
+ * @returns The ids of the figures that pass `checkVisibility`, in document order.
+ */
+export function collectVisibleFigureIds(host: Element): readonly string[] {
+	return [...host.querySelectorAll('figure')]
+		.filter((figure) => figure.checkVisibility())
+		.map((figure) => figure.id)
+}
+
+/**
+ * Reads how many lines a wrapping specimen lays out and how far its text runs past its frame.
+ *
+ * @param figure - The figure holding the `.text-{value}` specimen.
+ * @param value - The specimen's wrapping utility suffix.
+ * @returns The distinct line count and the overflow of the widest line past the frame's right edge.
+ */
+export function readWrapReading(
+	figure: Element,
+	value: string,
+): { readonly lines: number; readonly over: number } {
+	const inner = requireValue(figure.querySelector(`.text-${value}`))
+	const frame = requireValue(inner.parentElement)
+	const lines = readLineBoxes(inner)
+	return {
+		lines: countLineRows(inner),
+		over: Math.max(...lines.map((line) => line.right)) - frame.getBoundingClientRect().right,
+	}
+}
+
+/**
+ * Reads the contrast between a stage and the black its shadow's alpha darkens it to.
+ *
+ * @param element - The element wearing a shadow.
+ * @returns The contrast ratio of the stage against the stage under the shadow.
+ */
+export function readShadowDarkening(element: Element): number {
+	const alpha = Number.parseFloat(
+		requireValue(/rgba\([^)]*?,\s*([\d.]+)\)/u.exec(readStyle(element, 'box-shadow'))?.[1]),
+	)
+	const stage = readBackdrop(requireValue(element.parentElement), CANVAS_COLOR)
+	return measureContrast(blendColor([0, 0, 0, alpha], stage), stage)
+}
+
+/**
+ * Reads the color, background, border, and shadow an element resolves to.
+ *
+ * @param element - The element to read.
+ * @returns The four resolved values, in that order.
+ */
+export function readPaintStates(element: Element): readonly string[] {
+	return ['color', 'background-color', 'border-color', 'box-shadow'].map((property) =>
+		readStyle(element, property),
+	)
+}
+
+/**
+ * Lists the descendants of a scope that the scope itself owns, leaving out any a nested theme or
+ * color-mode scope owns.
+ *
+ * @param scope - The theme or color-mode scope.
+ * @param selector - The selector of the descendants to list.
+ * @returns The matching descendants whose nearest scope is this one.
+ */
+export function collectOwnedElements(scope: Element, selector: string): readonly Element[] {
+	return Array.from(scope.querySelectorAll(selector)).filter(
+		(element) => element.closest('[data-vn-theme], [data-bs-theme]') === scope,
+	)
+}
+
+/**
+ * Reads the state input a scope owns under a state name.
+ *
+ * @param scope - The theme or color-mode scope.
+ * @param name - The `data-state` value.
+ * @returns The input.
+ * @throws An `Error` when the scope owns no input in that state.
+ */
+export function readOwnedState(scope: Element, name: string): HTMLInputElement {
+	return requireValue(
+		Array.from(scope.querySelectorAll<HTMLInputElement>(`[data-state="${name}"]`)).find(
+			(element) => element.closest('[data-vn-theme], [data-bs-theme]') === scope,
+		),
+	)
+}
+
+/**
+ * Reads the ink token of each owned ink probe in each scope.
+ *
+ * @param scopes - The scopes to read.
+ * @param tokens - The token each probe, in order, reads.
+ * @returns The resolved token values, scope by scope.
+ */
+export function readOwnedInks(
+	scopes: readonly Element[],
+	tokens: readonly string[],
+): readonly string[] {
+	return scopes.flatMap((scope) =>
+		collectOwnedElements(scope, '[data-ink]').map((element, index) =>
+			readToken(element, tokens[index] ?? ''),
+		),
+	)
+}
+
+/**
+ * Presses Tab the given number of times from the focused element and reads each stop.
+ *
+ * @param count - How many stops to read.
+ * @returns For each stop its accessible name and the spread that ends its ring shadow.
+ */
+export async function readTabRings(count: number): Promise<readonly string[]> {
+	if (count === 0) return []
+	await userEvent.tab()
+	const focused = requireValue(document.activeElement)
+	const spread = readStyle(focused, 'box-shadow').split(' ').at(-1) ?? ''
+	return [`${readName(focused)} ${spread}`, ...(await readTabRings(count - 1))]
+}
+
+/**
+ * Focuses a start element and reads the ring of each Tab stop after it.
+ *
+ * @param start - The element focused before the first Tab.
+ * @param count - How many stops to read.
+ * @returns The readings `readTabRings` gives.
+ */
+export async function walkTabRings(start: HTMLElement, count: number): Promise<readonly string[]> {
+	start.focus()
+	return readTabRings(count)
+}
+
+/**
+ * Tests whether an element's resolved property matches the color a token resolves to on it.
+ *
+ * @param item - The element to read.
+ * @param property - The CSS property to read.
+ * @param token - The custom property whose color to compare against.
+ * @returns Whether the two colors match.
+ */
+export function matchesTokenColor(item: Element, property: string, token: string): boolean {
+	return matchesColor(readStyle(item, property), readToken(item, token))
+}
+
+/**
+ * Lists the declarations a theme sheet writes as a literal where its law asks for a reference.
+ *
+ * @param rules - The sheet's flattened rules.
+ * @param scopes - The selectors of the scopes the law covers.
+ * @param tokens - The token names the law covers.
+ * @returns One `selector property` entry for each declaration that is outside a covered scope, is not
+ * a covered token, is `!important`, or holds a `var(` or `color-mix(` reference.
+ */
+export function collectLiteralTokens(
+	rules: ReadonlyArray<{
+		readonly selector: string
+		readonly declarations: ReadonlyArray<{
+			readonly property: string
+			readonly value: string
+			readonly important: boolean
+		}>
+	}>,
+	scopes: readonly string[],
+	tokens: ReadonlySet<string>,
+): readonly string[] {
+	return rules.flatMap(({ selector, declarations }) =>
+		declarations
+			.filter(
+				({ property, value, important }) =>
+					!scopes.includes(selector) ||
+					!tokens.has(property) ||
+					important ||
+					value.includes('var(') ||
+					value.includes('color-mix('),
+			)
+			.map(({ property }) => `${selector} ${property}`),
+	)
+}
+
+/**
+ * Lists the tokens an element resolves to something other than a fixture's value.
+ *
+ * @param element - The element to read.
+ * @param fixture - The expected value of each token name.
+ * @returns The names that differ, leaving out `color-scheme`.
+ */
+export function collectTokenMisses(
+	element: Element,
+	fixture: Readonly<Record<string, string>>,
+): readonly string[] {
+	return Object.keys(fixture).filter(
+		(name) => name !== 'color-scheme' && readToken(element, name) !== fixture[name],
+	)
+}
+
+/**
+ * Reads the color a select's resolved background image draws its icon in.
+ *
+ * @param element - The element wearing the image.
+ * @returns The icon's six hex digits; the last fill or stroke in the image is the icon's.
+ * @throws An `Error` when the image names no color.
+ */
+export function readIconColor(element: Element): string {
+	return requireValue(
+		[
+			...readStyle(element, 'background-image').matchAll(/(?:fill|stroke)='%23([0-9a-f]{6})'/giu),
+		].at(-1)?.[1],
+	)
+}
+
+/**
+ * Computes the channel a color takes when tinted halfway to white.
+ *
+ * @param channel - The channel, 0 through 255.
+ * @returns The tinted channel.
+ */
+export function computeTint(channel: number): number {
+	return Math.round((255 + channel) / 2)
+}
+
+/**
+ * Resolves a custom property through the browser as the color a probe span inside a root paints.
+ *
+ * @param root - The element the probe is appended to.
+ * @param token - The custom property name.
+ * @returns The parsed color.
+ * @throws An `Error` when the browser resolves no color.
+ */
+export function resolveColor(
+	root: Element,
+	token: string,
+): NonNullable<ReturnType<typeof parseColor>> {
+	const probe = render(`<span style="color: var(${token})">Probe</span>`)
+	root.append(probe)
+	const color = requireValue(parseColor(readStyle(requireValue(probe.firstElementChild), 'color')))
+	probe.remove()
+	return color
+}
+
+/**
+ * Reads the value of each named token on an element.
+ *
+ * @param element - The element to read.
+ * @param names - The token names.
+ * @returns The values, in name order.
+ */
+export function readTokens(element: Element, names: readonly string[]): readonly string[] {
+	return names.map((name) => readToken(element, name))
 }

@@ -40,14 +40,36 @@ import {
 	COMPONENT_WAIT,
 	buildShowcase,
 	clickContents,
+	collectCatalogs,
+	collectClassed,
+	collectFrozenWordIds,
+	collectNonDisplayTokens,
 	destroyShowcase,
 	enterShowcaseRegion,
 	isPageLocked,
+	readControlTypes,
 	readListboxOptions,
+	readTableCells,
 } from '../../../setupBrowser.js'
 
 const REGISTRY: readonly string[] = collectNames(CLASS_NAMES)
 const FAMILIES = collectFamilies(REGISTRY, OWNERSHIP)
+
+function readSection(id: string): HTMLElement {
+	return createSection(
+		document,
+		requireValue(SECTIONS.find((section) => section.id === id)),
+		FAMILIES,
+	)
+}
+
+function holdsScrollSpy(id: string): boolean {
+	return (FRAGMENTS[id] ?? '').includes('data-bs-spy="scroll"')
+}
+
+function readGroupSections(id: string): readonly string[] {
+	return requireValue(GROUPS.find((group) => group.id === id)).sections.map((section) => section.id)
+}
 const JOURNEYS = requireValue(
 	Object.values(
 		import.meta.glob<string>('../integration.test.ts', {
@@ -274,12 +296,11 @@ describe('section census', () => {
 		expect(OWNERSHIP.find((owner) => owner.prefix === 'status-dot')?.section).toBe('status-dots')
 		// Selection is Bootstrap's own solid fill, so no Veneer class or section owns it.
 		expect(OWNERSHIP.filter((owner) => owner.prefix.startsWith('select'))).toStrictEqual([])
-		const spies = (id: string): boolean => (FRAGMENTS[id] ?? '').includes('data-bs-spy="scroll"')
 		const row = requireValue(ENGINE_ROWS.find((entry) => entry.module === 'Scrollspy'))
 		expect(row.sections).toStrictEqual(['scrollspy'])
-		expect(row.sections.filter((id) => !spies(id))).toStrictEqual([])
+		expect(row.sections.filter((id) => !holdsScrollSpy(id))).toStrictEqual([])
 		// Control: the sections the row named before hold no spied region, so the reading refuses them.
-		expect(['navs-tabs', 'list-group'].filter((id) => !spies(id))).toStrictEqual([
+		expect(['navs-tabs', 'list-group'].filter((id) => !holdsScrollSpy(id))).toStrictEqual([
 			'navs-tabs',
 			'list-group',
 		])
@@ -296,9 +317,7 @@ describe('section census', () => {
 	})
 
 	it('frames the Customize specimens in every pack and mode, one catalog per token group, and one scope per contrast figure', () => {
-		const build = (id: string): HTMLElement =>
-			createSection(document, requireValue(SECTIONS.find((section) => section.id === id)), FAMILIES)
-		const themes = build('themes')
+		const themes = readSection('themes')
 		const figures = [...themes.querySelectorAll('figure')].filter(
 			(figure) => figure.id !== 'themes-packs',
 		)
@@ -309,18 +328,15 @@ describe('section census', () => {
 					(frame) => `${frame.dataset.vnTheme ?? ''} ${frame.dataset.bsTheme ?? ''}`,
 				),
 			).toStrictEqual(['default light', 'default dark', 'one-half light', 'one-half dark'])
-		const tokens = build('tokens')
+		const tokens = readSection('tokens')
 		const groups = Object.keys(TOKEN_NAMES.veneer)
-		const catalogs = (root: HTMLElement): readonly string[] =>
-			groups.filter(
-				(key) =>
-					root.querySelector(`#tokens-${key} .card-body > table:last-child > tbody:empty`) !== null,
-			)
-		expect(catalogs(tokens)).toStrictEqual(groups)
+		expect(collectCatalogs(tokens, groups)).toStrictEqual(groups)
 		// Control: a group whose figure is missing is reported.
 		requireValue(tokens.querySelector('#tokens-tree')).remove()
-		expect(groups.filter((key) => !catalogs(tokens).includes(key))).toStrictEqual(['tree'])
-		const contrast = build('contrast')
+		expect(groups.filter((key) => !collectCatalogs(tokens, groups).includes(key))).toStrictEqual([
+			'tree',
+		])
+		const contrast = readSection('contrast')
 		expect(
 			['contrast-boundary', 'contrast-lift'].map((id) =>
 				contrast
@@ -331,7 +347,7 @@ describe('section census', () => {
 		).toStrictEqual(['contrast-check', 'contrast-outline'])
 		expect(contrast.querySelectorAll('figure')).toHaveLength(2)
 		// Every reading names a probe that the section or the document root renders.
-		const unmatched = [build('color-modes'), contrast].flatMap((section) =>
+		const unmatched = [readSection('color-modes'), contrast].flatMap((section) =>
 			[...section.querySelectorAll<HTMLElement>('[data-workbench-read]')]
 				.map((reading) => requireValue(reading.dataset.workbenchProbe))
 				.filter((selector) => selector !== ':root' && section.querySelector(selector) === null),
@@ -491,19 +507,9 @@ describe('section census', () => {
 	})
 
 	it('speaks no harness word in a caption, a lead, or an accessible name of any section', () => {
-		const readOffenders = (elements: readonly Element[]): readonly string[] =>
-			elements.flatMap((element) => {
-				const words = [
-					element.textContent,
-					...[...element.querySelectorAll('[aria-label]')].map((labelled) =>
-						labelled.getAttribute('aria-label'),
-					),
-				]
-				return words.some((word) => /\bfrozen\b/iu.test(word ?? '')) ? [element.id] : []
-			})
 		const sections = SECTIONS.map((section) => createSection(document, section, FAMILIES))
 		expect(sections.length).toBeGreaterThan(0)
-		expect(readOffenders(sections)).toStrictEqual([])
+		expect(collectFrozenWordIds(sections)).toStrictEqual([])
 		// Control: a caption and a label that use the word are caught by the same reading.
 		const planted = document.createElement('section')
 		planted.id = 'veneer-planted'
@@ -514,7 +520,7 @@ describe('section census', () => {
 		const host = document.createElement('div')
 		host.append(labelled)
 		host.id = 'veneer-host'
-		expect(readOffenders([planted, host])).toStrictEqual(['veneer-planted', 'veneer-host'])
+		expect(collectFrozenWordIds([planted, host])).toStrictEqual(['veneer-planted', 'veneer-host'])
 	})
 
 	it("runs the command palette specimen's copy, full-screen, and link actions after its dialog closes", async () => {
@@ -733,17 +739,9 @@ describe('reference foundations', () => {
 		'time',
 		'datetime-local',
 	]
-	const readSection = (id: string): HTMLElement =>
-		createSection(document, requireValue(SECTIONS.find((section) => section.id === id)), FAMILIES)
-	const readCells = (root: Element, selector: string): ReadonlyArray<readonly string[]> =>
-		[...root.querySelectorAll(`${selector} tbody tr`)].map((row) =>
-			[...row.children].map((cell) => cell.textContent.replaceAll(/\s+/gu, ' ').trim()),
-		)
 
 	it('places Breakpoints and Splitter around Layout, Reboot first in Content, and File drop after Flush controls, and links Files to both engines', () => {
-		const readGroup = (id: string): readonly string[] =>
-			requireValue(GROUPS.find((group) => group.id === id)).sections.map((section) => section.id)
-		expect(readGroup('layout')).toStrictEqual([
+		expect(readGroupSections('layout')).toStrictEqual([
 			'breakpoints',
 			'containers',
 			'grid',
@@ -751,8 +749,8 @@ describe('reference foundations', () => {
 			'gutters',
 			'splitter',
 		])
-		expect(readGroup('content')[0]).toBe('reboot')
-		const forms = readGroup('forms')
+		expect(readGroupSections('content')[0]).toBe('reboot')
+		const forms = readGroupSections('forms')
 		expect(forms.slice(0, 3)).toStrictEqual(['form-controls', 'flush-controls', 'file-drop'])
 		expect(
 			['breakpoints', 'splitter', 'reboot', 'file-drop'].map((id) => {
@@ -772,49 +770,39 @@ describe('reference foundations', () => {
 
 	it('builds the Breakpoints strip from display classes alone, one mark for each row of its table', () => {
 		const element = readSection('breakpoints')
-		const rows = readCells(element, '#breakpoints-widths')
+		const rows = readTableCells(element, '#breakpoints-widths')
 		expect(rows.map((row) => row[1])).toStrictEqual(['None', ...BREAKPOINTS])
 		const marks = [...requireValue(element.querySelector('#breakpoints-active')).children]
 		expect(marks.map((mark) => mark.textContent.split(',')[0])).toStrictEqual([
 			'Base',
 			...BREAKPOINTS,
 		])
-		const readForeign = (): readonly string[] =>
-			marks.flatMap((mark) => [...mark.classList].filter((token) => !token.startsWith('d-')))
-		expect(readForeign()).toStrictEqual([])
+		expect(collectNonDisplayTokens(marks)).toStrictEqual([])
 		expect(marks.filter((mark) => mark.attributes.length !== 1)).toStrictEqual([])
 		// Control: a class outside the display utilities is caught by the same reading.
 		requireValue(marks[0]).classList.add('fw-bold')
-		expect(readForeign()).toStrictEqual(['fw-bold'])
+		expect(collectNonDisplayTokens(marks)).toStrictEqual(['fw-bold'])
 	})
 
 	it('shows every bare control the element sheet admits with no class, required at rest, disabled, and read-only', () => {
 		const element = readSection('reboot')
-		const readTypes = (id: string): readonly string[] =>
-			[
-				...requireValue(element.querySelector(`#${id}`)).querySelectorAll(
-					'input, select, textarea, button',
-				),
-			].map((control) => (control instanceof HTMLInputElement ? control.type : control.localName))
-		expect(readTypes('reboot-controls')).toStrictEqual([
+		expect(readControlTypes(element, 'reboot-controls')).toStrictEqual([
 			...BARE_TYPES,
 			'select',
 			'textarea',
 			'button',
 		])
-		expect(readTypes('reboot-disabled')).toStrictEqual([
+		expect(readControlTypes(element, 'reboot-disabled')).toStrictEqual([
 			...BARE_TYPES,
 			'select',
 			'textarea',
 			'button',
 		])
-		expect(readTypes('reboot-readonly')).toStrictEqual([...BARE_TYPES, 'textarea'])
+		expect(readControlTypes(element, 'reboot-readonly')).toStrictEqual([...BARE_TYPES, 'textarea'])
 		const controls = [
 			...element.querySelectorAll('#reboot-controls, #reboot-disabled, #reboot-readonly'),
 		].flatMap((figure) => [...figure.querySelectorAll('input, select, textarea, button')])
-		const readClassed = (): readonly Element[] =>
-			controls.filter((control) => control.hasAttribute('class'))
-		expect(readClassed()).toStrictEqual([])
+		expect(collectClassed(controls)).toStrictEqual([])
 		const fields = controls.filter(
 			(control) =>
 				control instanceof HTMLInputElement ||
@@ -850,7 +838,7 @@ describe('reference foundations', () => {
 		).toStrictEqual([])
 		// Control: a component class on one control is caught by the same reading.
 		requireValue(controls[0]).classList.add('form-control')
-		expect(readClassed()).toStrictEqual([controls[0]])
+		expect(collectClassed(controls)).toStrictEqual([controls[0]])
 	})
 
 	it.each([
@@ -858,13 +846,13 @@ describe('reference foundations', () => {
 		['File drop', 'file-drop', '#file-drop-events', VENEER_INTAKE_EVENTS],
 	] as const)('lists every %s event in the order of its map', (_title, id, selector, events) => {
 		const element = readSection(id)
-		const rows = readCells(element, selector)
+		const rows = readTableCells(element, selector)
 		expect(rows.map((row) => row[0])).toStrictEqual(Object.values(events))
 		expect(rows.every((row) => row[2] === 'Yes' || row[2] === 'No')).toBe(true)
 	})
 
 	it('words each File drop refusal reason as the page reports it', () => {
-		const rows = readCells(readSection('file-drop'), '#file-drop-reasons')
+		const rows = readTableCells(readSection('file-drop'), '#file-drop-reasons')
 		const files = [new File([''], 'NAME')]
 		expect(rows).toStrictEqual(
 			(['format', 'size', 'count', 'payload'] as const).map((reason) => [
@@ -1356,7 +1344,7 @@ describe('focus management figures', () => {
 		await clickAccessible('button', 'Open a trapping dialog')
 		await waitForOpen(dialog, true)
 		const seen = new Set<Element>()
-		for (let step = 0; step < 6; step += 1) {
+		for (const _ of Array.from({ length: 6 })) {
 			await pressKeys('{Tab}')
 			expect(dialog.contains(document.activeElement)).toBe(true)
 			if (document.activeElement !== null) seen.add(document.activeElement)

@@ -40,6 +40,98 @@ export const CASE_ESCAPES: Readonly<Record<string, string>> = Object.freeze({
 	'0': '\0',
 })
 
+/** Carries one lexical token's bounds and text, with a decoded title for string tokens. */
+export interface CaseToken {
+	readonly start: number
+	readonly end: number
+	readonly text: string
+	readonly title?: string
+}
+
+/**
+ * Skips whitespace and comments from an offset.
+ * @param source - TypeScript source text.
+ * @param offset - Offset at which to start skipping.
+ * @returns The offset of the first character that is neither whitespace nor comment.
+ * @example
+ * skipCaseTrivia('  // note\nit', 0) // 10
+ */
+export function skipCaseTrivia(source: string, offset: number): number {
+	const trivia = /^(?:\s+|\/\/[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$))/u.exec(source.slice(offset))
+	return trivia === null ? offset : skipCaseTrivia(source, offset + trivia[0].length)
+}
+
+/**
+ * Reads the unterminated remainder of the source as one token.
+ * @param source - TypeScript source text.
+ * @param start - Offset at which the token starts.
+ * @returns A token that runs to the end of the source.
+ * @example
+ * readCaseRemainder("'ab", 0).text // "'ab"
+ */
+export function readCaseRemainder(source: string, start: number): CaseToken {
+	return { start, end: source.length, text: source.slice(start) }
+}
+
+/**
+ * Reads the rest of one quoted string token, decoding escapes and eliding template expressions.
+ * @param source - TypeScript source text.
+ * @param start - Offset of the opening quote.
+ * @param quote - Opening quote character.
+ * @param end - Offset from which to continue reading.
+ * @param title - Decoded title text read so far.
+ * @returns Token bounds and text with the decoded title, or the unterminated remainder.
+ * @example
+ * readCaseString("'ab'", 0, "'", 1, '').title // 'ab'
+ */
+export function readCaseString(
+	source: string,
+	start: number,
+	quote: string,
+	end: number,
+	title: string,
+): CaseToken {
+	if (end >= source.length) return readCaseRemainder(source, start)
+	const character = source[end]
+	if (character === quote) return { start, end: end + 1, text: source.slice(start, end + 1), title }
+	if (quote === '`' && source.startsWith('${', end)) {
+		const closing = scanCaseGroup(source, end + 1)
+		return closing === undefined
+			? readCaseRemainder(source, start)
+			: readCaseString(source, start, quote, closing, `${title}\${...}`)
+	}
+	if (character === '\\') {
+		const escape =
+			/^\\(?:u\{([\da-fA-F]+)\}|u([\da-fA-F]{4})|x([\da-fA-F]{2})|(\r\n|[\s\S]))/u.exec(
+				source.slice(end),
+			)
+		if (escape === null) return readCaseRemainder(source, start)
+		const hex = escape[1] ?? escape[2] ?? escape[3]
+		const value = escape[4] ?? ''
+		const point = hex === undefined ? undefined : Number.parseInt(hex, 16)
+		if (point !== undefined && point > 0x10ffff) return readCaseRemainder(source, start)
+		const decoded =
+			point !== undefined
+				? String.fromCodePoint(point)
+				: /^[\r\n\u2028\u2029]/u.test(value)
+					? ''
+					: (CASE_ESCAPES[value] ?? value)
+		return readCaseString(source, start, quote, end + escape[0].length, title + decoded)
+	}
+	if (quote !== '`' && /[\r\n\u2028\u2029]/u.test(character ?? ''))
+		return { start, end, text: source.slice(start, end) }
+	if (character === '\r')
+		return readCaseString(
+			source,
+			start,
+			quote,
+			end + (source[end + 1] === '\n' ? 2 : 1),
+			`${title}\n`,
+		)
+	const run = /^[^\\$\r\n\u2028\u2029'"`]+/u.exec(source.slice(end))?.[0] ?? character ?? ''
+	return readCaseString(source, start, quote, end + run.length, title + run)
+}
+
 /**
  * Reads one lexical token, preserving literal values and hiding comments and string contents.
  * @param source - TypeScript source text.
@@ -49,65 +141,11 @@ export const CASE_ESCAPES: Readonly<Record<string, string>> = Object.freeze({
  * @example
  * readCaseToken(" 'panel'", 0).title // 'panel'
  */
-export function readCaseToken(
-	source: string,
-	offset: number,
-	previous = '',
-): {
-	readonly start: number
-	readonly end: number
-	readonly text: string
-	readonly title?: string
-} {
-	let start = offset
-	while (start < source.length) {
-		const trivia = /^(?:\s+|\/\/[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$))/u.exec(source.slice(start))
-		if (trivia === null) break
-		start += trivia[0].length
-	}
+export function readCaseToken(source: string, offset: number, previous = ''): CaseToken {
+	const start = skipCaseTrivia(source, offset)
 	const quote = source[start]
-	if (quote === "'" || quote === '"' || quote === '`') {
-		let title = ''
-		let end = start + 1
-		while (end < source.length) {
-			const character = source[end]
-			if (character === quote)
-				return { start, end: end + 1, text: source.slice(start, end + 1), title }
-			if (quote === '`' && source.startsWith('${', end)) {
-				const closing = scanCaseGroup(source, end + 1)
-				if (closing === undefined) break
-				title += '${...}'
-				end = closing
-			} else if (character === '\\') {
-				const escape =
-					/^\\(?:u\{([\da-fA-F]+)\}|u([\da-fA-F]{4})|x([\da-fA-F]{2})|(\r\n|[\s\S]))/u.exec(
-						source.slice(end),
-					)
-				if (escape === null) break
-				const hex = escape[1] ?? escape[2] ?? escape[3]
-				const value = escape[4] ?? ''
-				if (hex !== undefined) {
-					const point = Number.parseInt(hex, 16)
-					if (point > 0x10ffff) break
-					title += String.fromCodePoint(point)
-				} else if (!/^[\r\n\u2028\u2029]/u.test(value)) {
-					title += CASE_ESCAPES[value] ?? value
-				}
-				end += escape[0].length
-			} else {
-				if (quote !== '`' && /[\r\n\u2028\u2029]/u.test(character ?? ''))
-					return { start, end, text: source.slice(start, end) }
-				if (character === '\r') {
-					title += '\n'
-					end += source[end + 1] === '\n' ? 2 : 1
-				} else {
-					title += character
-					end += 1
-				}
-			}
-		}
-		return { start, end: source.length, text: source.slice(start) }
-	}
+	if (quote === "'" || quote === '"' || quote === '`')
+		return readCaseString(source, start, quote, start + 1, '')
 	const identifier = /^[\p{L}_$][\p{L}\p{N}_$]*$/u.test(previous)
 	const keyword =
 		/^(?:await|break|case|catch|class|const|continue|debugger|default|delete|do|else|enum|export|extends|false|finally|for|function|if|import|in|instanceof|let|new|null|return|super|switch|this|throw|true|try|typeof|var|void|while|with|yield|implements|interface|package|private|protected|public|static)$/u.test(
@@ -141,22 +179,60 @@ export function readCaseToken(
 export function scanCaseGroup(source: string, offset: number): number | undefined {
 	const opening = source[offset]
 	if (opening === undefined || !'([{<'.includes(opening)) return undefined
-	const pending = [opening]
-	let end = offset + 1
-	let previous = opening
-	while (end < source.length) {
-		const token = readCaseToken(source, end, previous)
-		if (token.end <= end || token.text === '') return undefined
-		if ('([{'.includes(token.text) || (opening === '<' && token.text === '<'))
-			pending.push(token.text)
-		else if (')]}'.includes(token.text) || (opening === '<' && token.text === '>')) {
-			if ('([{<'.indexOf(pending.pop() ?? '') !== ')]}>'.indexOf(token.text)) return undefined
-			if (pending.length === 0) return token.end
-		}
-		previous = token.text
-		end = token.end
+	return new CaseScanner(source, offset + 1, opening).closeGroup(opening)
+}
+
+/** Walks the tokens of a source in order, carrying the offset and the preceding token the next read needs. */
+export class CaseScanner {
+	readonly #source: string
+	readonly #pending: string[] = []
+	#offset: number
+	#previous: string
+
+	constructor(source: string, offset = 0, previous = '') {
+		this.#source = source
+		this.#offset = offset
+		this.#previous = previous
 	}
-	return undefined
+
+	/** Preceding token text as of the token the iteration last yielded. */
+	get previous(): string {
+		return this.#previous
+	}
+
+	/**
+	 * Yields each token until the source ends or a read makes no progress.
+	 * @returns The tokens from the current offset, advancing past each one when the consumer resumes.
+	 */
+	*tokens(): Generator<CaseToken, void, undefined> {
+		while (this.#offset < this.#source.length) {
+			const token = readCaseToken(this.#source, this.#offset, this.#previous)
+			if (token.end <= this.#offset) return
+			yield token
+			this.#previous = token.text
+			this.#offset = token.end
+		}
+	}
+
+	/**
+	 * Reads to the bracket that closes an already-opened group.
+	 * @param opening - The opening bracket the scanner already stands after.
+	 * @returns Offset after the matching close, or undefined for malformed groups.
+	 */
+	closeGroup(opening: string): number | undefined {
+		this.#pending.push(opening)
+		for (const token of this.tokens()) {
+			if (token.text === '') return undefined
+			if ('([{'.includes(token.text) || (opening === '<' && token.text === '<'))
+				this.#pending.push(token.text)
+			else if (')]}'.includes(token.text) || (opening === '<' && token.text === '>')) {
+				if ('([{<'.indexOf(this.#pending.pop() ?? '') !== ')]}>'.indexOf(token.text))
+					return undefined
+				if (this.#pending.length === 0) return token.end
+			}
+		}
+		return undefined
+	}
 }
 
 /**
@@ -171,65 +247,70 @@ export function readCaseRegistrations(source: string): {
 	readonly titles: readonly CaseTitle[]
 	readonly heads: number
 } {
-	const titles: CaseTitle[] = []
-	let heads = 0
-	let offset = 0
-	let previous = ''
-	while (offset < source.length) {
-		const head = readCaseToken(source, offset, previous)
-		if (head.end <= offset) break
-		if (['it', 'test', 'describe'].includes(head.text) && previous !== '.') {
-			let next = readCaseToken(source, head.end, head.text)
-			const modifiers: string[] = []
-			if (
-				next.text === '(' ||
-				(next.text === '.' &&
-					/^(?:skip|only|todo|concurrent|each|skipIf|runIf)$/u.test(
-						readCaseToken(source, next.end, '.').text,
-					))
-			)
-				heads += 1
-			while (next.text === '.') {
-				const modifier = readCaseToken(source, next.end, '.')
-				modifiers.push(modifier.text)
-				next = readCaseToken(source, modifier.end, modifier.text)
-				if (next.text === '<') {
-					const end = scanCaseGroup(source, next.start)
-					if (end === undefined) {
-						next = modifier
-						break
-					}
-					next = readCaseToken(source, end, '>')
-				}
-				if (['each', 'skipIf', 'runIf'].includes(modifier.text) && next.text === '(') {
-					const end = scanCaseGroup(source, next.start)
-					if (end === undefined) {
-						next = modifier
-						break
-					}
-					next = readCaseToken(source, end, ')')
-				} else if (!['skip', 'only', 'todo', 'concurrent'].includes(modifier.text)) {
-					next = modifier
-					break
-				}
-			}
-			if (next.text === '(') {
-				const argument = readCaseToken(source, next.end, '(')
-				const following = readCaseToken(source, argument.end, argument.text)
-				if (argument.title !== undefined && [',', ')'].includes(following.text)) {
-					titles.push({
+	const scanner = new CaseScanner(source)
+	const reads: Array<{ readonly opens: boolean; readonly title: CaseTitle | undefined }> = []
+	for (const head of scanner.tokens()) {
+		if (!['it', 'test', 'describe'].includes(head.text) || scanner.previous === '.') continue
+		const first = readCaseToken(source, head.end, head.text)
+		const { next, modifiers } = readCaseModifiers(source, first, [])
+		const opens =
+			first.text === '(' ||
+			(first.text === '.' &&
+				/^(?:skip|only|todo|concurrent|each|skipIf|runIf)$/u.test(
+					readCaseToken(source, first.end, '.').text,
+				))
+		const argument = next.text === '(' ? readCaseToken(source, next.end, '(') : undefined
+		const following =
+			argument === undefined ? undefined : readCaseToken(source, argument.end, argument.text)
+		const title =
+			argument?.title !== undefined &&
+			following !== undefined &&
+			[',', ')'].includes(following.text)
+				? {
 						title: argument.title,
 						line: source.slice(0, argument.start).split(/\r\n|[\r\n\u2028\u2029]/u).length,
 						modifiers,
 						matcher: buildCaseMatcher(argument.title),
-					})
-				}
-			}
-		}
-		previous = head.text
-		offset = head.end
+					}
+				: undefined
+		reads.push({ opens, title })
 	}
-	return { titles, heads }
+	return {
+		titles: reads.flatMap(({ title }) => (title === undefined ? [] : [title])),
+		heads: reads.filter(({ opens }) => opens).length,
+	}
+}
+
+/**
+ * Reads the modifier chain that follows a Vitest registration head.
+ * @param source - TypeScript source text.
+ * @param start - Token that follows the head or the previous modifier.
+ * @param modifiers - Modifier names read so far.
+ * @returns The token that ends the chain and every modifier name read.
+ * @example
+ * readCaseModifiers('.skip(', readCaseToken('.skip(', 0), []).modifiers // ['skip']
+ */
+export function readCaseModifiers(
+	source: string,
+	start: CaseToken,
+	modifiers: readonly string[],
+): { readonly next: CaseToken; readonly modifiers: readonly string[] } {
+	if (start.text !== '.') return { next: start, modifiers }
+	const modifier = readCaseToken(source, start.end, '.')
+	const collected = [...modifiers, modifier.text]
+	const first = readCaseToken(source, modifier.end, modifier.text)
+	const generic = first.text === '<' ? scanCaseGroup(source, first.start) : undefined
+	if (first.text === '<' && generic === undefined) return { next: modifier, modifiers: collected }
+	const next = generic === undefined ? first : readCaseToken(source, generic, '>')
+	if (['each', 'skipIf', 'runIf'].includes(modifier.text) && next.text === '(') {
+		const end = scanCaseGroup(source, next.start)
+		return end === undefined
+			? { next: modifier, modifiers: collected }
+			: readCaseModifiers(source, readCaseToken(source, end, ')'), collected)
+	}
+	return ['skip', 'only', 'todo', 'concurrent'].includes(modifier.text)
+		? readCaseModifiers(source, next, collected)
+		: { next: modifier, modifiers: collected }
 }
 
 /**
@@ -242,25 +323,36 @@ export function readCaseRegistrations(source: string): {
 export function readCaseCitations(guide: string): readonly CaseCitation[] {
 	const citations: CaseCitation[] = []
 	const lines = guide.split(/\r?\n/u)
-	let offset = 0
-	let columns: readonly number[] = []
-	let fence = ''
+	const starts = [
+		0,
+		...[...guide.matchAll(/\r?\n/gu)].map((match) => match.index + match[0].length),
+	]
+	const states: Array<{ readonly fence: string; readonly columns: readonly number[] }> = []
 	for (const [index, line] of lines.entries()) {
+		const before = states.at(-1) ?? { fence: '', columns: [] }
 		const marker = /^\s*(`{3,}|~{3,})/u.exec(line)?.[1]
 		if (marker !== undefined) {
-			if (fence === '') fence = marker
-			else if (marker[0] === fence[0] && marker.length >= fence.length) fence = ''
-		} else if (fence === '') {
+			const closes = marker[0] === before.fence[0] && marker.length >= before.fence.length
+			states.push({
+				fence: before.fence === '' ? marker : closes ? '' : before.fence,
+				columns: before.columns,
+			})
+		} else if (before.fence !== '') {
+			states.push(before)
+		} else {
 			const cells = line.split('|')
-			if (!line.startsWith('|')) columns = []
-			if (line.startsWith('|') && /^\|[\s:|-]+\|\s*$/u.test(lines[index + 1] ?? '')) {
-				columns = cells.flatMap((cell, column) => (/^Cases?$/u.test(cell.trim()) ? [column] : []))
-			}
+			const columns =
+				line.startsWith('|') && /^\|[\s:|-]+\|\s*$/u.test(lines[index + 1] ?? '')
+					? cells.flatMap((cell, column) => (/^Cases?$/u.test(cell.trim()) ? [column] : []))
+					: line.startsWith('|')
+						? before.columns
+						: []
+			states.push({ fence: '', columns })
 			for (const match of line.matchAll(/`([^`]+)`/gu)) {
 				const span = match[1]
 				if (span === undefined) continue
 				const column = line.slice(0, match.index).split('|').length - 1
-				const suffix = guide.slice(offset + match.index + match[0].length)
+				const suffix = guide.slice((starts[index] ?? 0) + match.index + match[0].length)
 				if (columns.includes(column) && cells[column]?.trim() === match[0]) {
 					citations.push({ span, line: index + 1, rule: 'column' })
 				} else if (/^(?:\s|[),]|and\b|`[^`]+`)*cases?\b/u.test(suffix)) {
@@ -268,7 +360,6 @@ export function readCaseCitations(guide: string): readonly CaseCitation[] {
 				}
 			}
 		}
-		offset += line.length + (guide[offset + line.length] === '\r' ? 2 : 1)
 	}
 	return citations
 }
@@ -281,18 +372,9 @@ export function readCaseCitations(guide: string): readonly CaseCitation[] {
  * buildCaseMatcher('opens %s panels')?.test('opens three panels') // true
  */
 export function buildCaseMatcher(title: string): RegExp | undefined {
-	let pattern = ''
-	let literal = ''
-	let offset = 0
-	for (const match of title.matchAll(/%[sd]|\$[\w]+|\$\{[^}]*\}/gu)) {
-		const part = title.slice(offset, match.index)
-		literal += part
-		pattern += escapeRegExp(part) + '[\\s\\S]*'
-		offset = match.index + match[0].length
-	}
-	literal += title.slice(offset)
-	if (!/[\p{L}\p{N}]/u.test(literal)) return undefined
-	pattern += escapeRegExp(title.slice(offset))
+	const parts = title.split(/%[sd]|\$[\w]+|\$\{[^}]*\}/u)
+	if (!/[\p{L}\p{N}]/u.test(parts.join(''))) return undefined
+	const pattern = parts.map((part) => escapeRegExp(part)).join('[\\s\\S]*')
 	return new RegExp(`^(?:${pattern})$`, 'u')
 }
 
@@ -557,45 +639,34 @@ export const SIGNAL_LISTENER_FORMS = Object.freeze([
 export function scanSignalListeners(files: ReadonlyMap<string, string>): readonly SignalListener[] {
 	const found: SignalListener[] = []
 	for (const [file, source] of files) {
-		let offset = 0
-		let previous = ''
-		while (offset < source.length) {
-			const head = readCaseToken(source, offset, previous)
-			if (head.end <= offset) break
-			if (head.text === 'addEventListener' && previous === '.') {
-				const open = readCaseToken(source, head.end, head.text)
-				const close = open.text === '(' ? scanCaseGroup(source, open.start) : undefined
-				const event = readCaseToken(source, open.end, open.text)
+		const scanner = new CaseScanner(source)
+		for (const head of scanner.tokens()) {
+			if (head.text !== 'addEventListener' || scanner.previous !== '.') continue
+			const open = readCaseToken(source, head.end, head.text)
+			const close = open.text === '(' ? scanCaseGroup(source, open.start) : undefined
+			const event = readCaseToken(source, open.end, open.text)
+			if (
+				close === undefined ||
+				event.title === undefined ||
+				!SIGNAL_LISTENER_EVENTS.includes(event.title)
+			)
+				continue
+			const options = new CaseScanner(source.slice(0, close), event.end, event.text)
+			for (const token of options.tokens()) {
+				const after = readCaseToken(source, token.end, token.text).text
 				if (
-					close !== undefined &&
-					event.title !== undefined &&
-					SIGNAL_LISTENER_EVENTS.includes(event.title)
+					token.text === 'signal' &&
+					(options.previous === '{' || options.previous === ',') &&
+					(after === ':' || after === ',' || after === '}')
 				) {
-					let before = event.text
-					let at = event.end
-					while (at < close) {
-						const token = readCaseToken(source, at, before)
-						if (token.end <= at) break
-						const after = readCaseToken(source, token.end, token.text).text
-						if (
-							token.text === 'signal' &&
-							(before === '{' || before === ',') &&
-							(after === ':' || after === ',' || after === '}')
-						) {
-							found.push({
-								file,
-								line: source.slice(0, head.start).split(/\r\n?|\n/u).length,
-								event: event.title,
-							})
-							break
-						}
-						before = token.text
-						at = token.end
-					}
+					found.push({
+						file,
+						line: source.slice(0, head.start).split(/\r\n?|\n/u).length,
+						event: event.title,
+					})
+					break
 				}
 			}
-			previous = head.text
-			offset = head.end
 		}
 	}
 	return found
@@ -1720,22 +1791,22 @@ export function collectInventoryClasses(
 		const utility = sites.some(({ region }) => region === 'scss/utilities/_api.scss')
 		if (utility && sites.some(({ region }) => region !== 'scss/utilities/_api.scss'))
 			throw new Error(`Mixed class regions: ${name}`)
-		let category: InventoryClass['category']
-		if (
+		const category: InventoryClass['category'] =
 			roots.includes(name) ||
 			roots.some(
 				(root) =>
 					name.startsWith(`${root}-`) || (writes.has(name) && name.split('-').includes(root)),
 			)
-		)
-			category = 'components'
-		else if (
-			rules.every((rule) => rule.declarations.every(({ property }) => property.startsWith('--')))
-		)
-			category = 'modifiers'
-		else if (writes.has(name)) category = 'composables'
-		else if (utility) category = 'utilities'
-		else category = 'components'
+				? 'components'
+				: rules.every((rule) =>
+							rule.declarations.every(({ property }) => property.startsWith('--')),
+					  )
+					? 'modifiers'
+					: writes.has(name)
+						? 'composables'
+						: utility
+							? 'utilities'
+							: 'components'
 		return { name, category, sites }
 	})
 }
@@ -2094,3 +2165,171 @@ export const VUE_CAPTURE_PARITY_DESTINATIONS: readonly CaptureDestination[] = Ob
 		sources: CAPTURE_PARITY_SOURCES,
 	},
 ])
+
+/**
+ * Builds a copy of a record whose named property throws when read.
+ * @param base - Record to copy.
+ * @param key - Property that throws on read.
+ * @returns The copy with an enumerable getter that throws `hostile` for the key.
+ * @example
+ * Reflect.get(buildHostileRecord({ files: {} }, 'files'), 'files') // throws Error('hostile')
+ */
+export function buildHostileRecord(base: object, key: string): object {
+	return Object.defineProperty({ ...base }, key, {
+		enumerable: true,
+		configurable: true,
+		get() {
+			throw new Error('hostile')
+		},
+	})
+}
+
+/**
+ * Flattens inventory nodes into source order, each node before its children.
+ * @param nodes - Ordered inventory nodes.
+ * @returns Every node, including group members and keyframe frames.
+ * @example
+ * flattenInventoryNodes(INVENTORY_SAMPLE.nodes).length >= INVENTORY_SAMPLE.nodes.length // true
+ */
+export function flattenInventoryNodes(nodes: readonly InventoryNode[]): readonly InventoryNode[] {
+	return nodes.flatMap((node) => [
+		node,
+		...flattenInventoryNodes(
+			node.kind === 'group' ? node.nodes : node.kind === 'keyframes' ? node.frames : [],
+		),
+	])
+}
+
+/** Carries the lines at which inventory nodes disagree with bundled text, and the comment count. */
+export interface InventoryBindings {
+	readonly mismatches: readonly number[]
+	readonly comments: number
+	readonly order: readonly number[]
+	readonly text: readonly number[]
+}
+
+/**
+ * Binds every inventory node line and every comment or statement record to bundled text without a parser.
+ * @param lines - Lines of the bundled sheet.
+ * @param nodes - Ordered inventory nodes.
+ * @returns Lines whose opening text differs, the comment count, lines out of source order, and lines whose verbatim text differs.
+ * @example
+ * checkInventoryBindings(['a {', '}'], []).comments // 0
+ */
+export function checkInventoryBindings(
+	lines: readonly string[],
+	nodes: readonly InventoryNode[],
+): InventoryBindings {
+	const flat = flattenInventoryNodes(nodes)
+	return {
+		mismatches: flat
+			.filter((node) => {
+				const opening =
+					node.kind === 'comment' || node.kind === 'statement'
+						? requireValue(node.text.split(/\r\n|\n/u)[0])
+						: node.kind === 'rule'
+							? requireValue(node.selector.split(',')[0])
+							: node.kind === 'group'
+								? `@${node.name}`
+								: '@keyframes'
+				return !requireValue(lines[node.line - 1])
+					.trim()
+					.startsWith(opening)
+			})
+			.map((node) => node.line),
+		comments: flat.filter((node) => node.kind === 'comment').length,
+		order: flat
+			.filter((node, index) => node.line <= (flat[index - 1]?.line ?? 0))
+			.map((node) => node.line),
+		text: flat
+			.filter((node) => {
+				if (node.kind !== 'comment' && node.kind !== 'statement') return false
+				const end = lines.findIndex(
+					(line, position) =>
+						position >= node.line - 1 &&
+						(node.kind === 'comment' ? line.includes('*/') : line.trim().endsWith(';')),
+				)
+				const expected = lines
+					.slice(node.line - 1, end + 1)
+					.map((line) => line.trim())
+					.join('\n')
+				return (
+					end < node.line - 1 ||
+					node.text
+						.split(/\r\n|\n/u)
+						.map((line) => line.trim())
+						.join('\n') !== expected
+				)
+			})
+			.map((node) => node.line),
+	}
+}
+
+/**
+ * Lists the titles of the ownership rows a section holds, in table order.
+ *
+ * @param owners - The ownership rows.
+ * @param section - The section id.
+ * @returns The rows' titles, without the rows that carry none.
+ */
+export function collectOwnerTitles<
+	TOwner extends { readonly section: string; readonly title?: string },
+>(owners: readonly TOwner[], section: string): readonly string[] {
+	return owners.filter((owner) => owner.section === section).flatMap((owner) => owner.title ?? [])
+}
+
+/**
+ * Builds the id a spacing figure takes from its title.
+ *
+ * @param title - The figure's title.
+ * @returns `spacing-` and the lower-cased title with each run of other characters as one hyphen.
+ */
+export function buildSpacingSlug(title: string): string {
+	return `spacing-${title.toLowerCase().replaceAll(/[^a-z0-9]+/gu, '-')}`
+}
+
+/**
+ * Holds the one value a hook sets up for the tests of a file to read, so no test file keeps a
+ * reassigned binding for it.
+ *
+ * @typeParam TValue - The held value's type.
+ */
+export class FixtureHolder<TValue> {
+	#value: TValue | undefined
+
+	/** Reports the held value, or `undefined` when none is held. */
+	get value(): TValue | undefined {
+		return this.#value
+	}
+
+	/**
+	 * Holds a value in place of the one held.
+	 *
+	 * @param value - The value to hold.
+	 */
+	hold(value: TValue): void {
+		this.#value = value
+	}
+
+	/** Forgets the held value. */
+	clear(): void {
+		this.#value = undefined
+	}
+}
+
+/**
+ * Reads the class names one titled matrix of a section owns.
+ *
+ * @param families - The class names for each ownership row.
+ * @param section - The section id.
+ * @param title - The matrix title.
+ * @returns The matrix's class names, or none when no row carries that title.
+ */
+export function readFamily<TOwner extends { readonly section: string; readonly title?: string }>(
+	families: ReadonlyMap<TOwner, readonly string[]>,
+	section: string,
+	title: string,
+): readonly string[] {
+	const family = [...families].find(([owner]) => owner.section === section && owner.title === title)
+	return family?.[1] ?? []
+}

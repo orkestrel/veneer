@@ -53,13 +53,14 @@ export class Remote implements ComponentInterface {
 	// Returns the first output among the host's following siblings that matches the selector, and
 	// stops at the next Autocomplete host, so a neighbouring specimen's output is never taken.
 	#find(selector: string): HTMLOutputElement | null {
-		for (
-			let sibling = this.#element.nextElementSibling;
-			sibling !== null && !sibling.matches('[data-vn-autocomplete]');
-			sibling = sibling.nextElementSibling
-		)
-			if (sibling instanceof HTMLOutputElement && sibling.matches(selector)) return sibling
-		return null
+		return this.#scan(this.#element.nextElementSibling, selector)
+	}
+
+	#scan(sibling: Element | null, selector: string): HTMLOutputElement | null {
+		if (sibling === null || sibling.matches('[data-vn-autocomplete]')) return null
+		return sibling instanceof HTMLOutputElement && sibling.matches(selector)
+			? sibling
+			: this.#scan(sibling.nextElementSibling, selector)
 	}
 
 	#query(request: VeneerListboxQuery): void {

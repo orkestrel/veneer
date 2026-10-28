@@ -329,105 +329,7 @@ export class Board {
 			const list = this.#lists.get(column.id)
 			if (list === undefined) continue
 			for (const [index, card] of column.cards.entries()) {
-				let node = this.#nodes.get(card.id)
-				if (node === undefined) {
-					node = buildElement(document, 'li', 'card')
-					node.setAttribute('data-vn-key', card.id)
-					const body = buildElement(document, 'div', 'card-body p-3 text-break')
-					const metadata = buildElement(
-						document,
-						'div',
-						'd-flex flex-wrap align-items-center gap-2 mb-2',
-					)
-					const tag = buildElement(
-						document,
-						'span',
-						'badge rounded-pill bg-secondary-subtle text-secondary-emphasis',
-						card.tag,
-					)
-					tag.setAttribute('data-card-tag', '')
-					metadata.append(tag, buildElement(document, 'span', 'small text-body-secondary', card.id))
-					const notes = buildElement(document, 'p', 'small text-body-secondary mb-0')
-					notes.setAttribute('data-card-notes', '')
-					const check = buildElement(document, 'div', 'form-check mb-1')
-					const checkbox = buildElement(document, 'input', 'form-check-input')
-					checkbox.type = 'checkbox'
-					checkbox.id = `board-select-${card.id}`
-					checkbox.setAttribute('data-board-select', card.id)
-					checkbox.setAttribute('aria-describedby', 'board-help')
-					const caption = buildElement(document, 'label', 'form-check-label fw-semibold')
-					caption.htmlFor = checkbox.id
-					caption.setAttribute('data-board-select-label', '')
-					const title = buildElement(document, 'span')
-					title.setAttribute('data-card-title', '')
-					caption.append(buildElement(document, 'span', 'visually-hidden', 'Select '), title)
-					check.append(checkbox, caption)
-					const footer = buildElement(
-						document,
-						'div',
-						'card-footer bg-transparent d-flex flex-wrap align-items-center gap-2',
-					)
-					const grip = buildElement(
-						document,
-						'button',
-						'btn btn-sm btn-outline-secondary d-inline-flex align-items-center',
-					)
-					grip.append(createIcon(document, 'grip-vertical'))
-					grip.setAttribute('data-board-label', 'Drag')
-					grip.title = 'Drag or use Alt and an arrow key'
-					grip.type = 'button'
-					grip.draggable = true
-					const edit = buildElement(document, 'button', 'btn btn-sm btn-outline-secondary', 'Edit')
-					edit.type = 'button'
-					edit.setAttribute('data-board-edit', card.id)
-					const movements = buildElement(document, 'div', 'dropdown ms-auto')
-					const toggle = buildElement(
-						document,
-						'button',
-						'btn btn-sm btn-outline-secondary dropdown-toggle',
-						'Move',
-					)
-					toggle.type = 'button'
-					toggle.setAttribute('data-bs-toggle', 'dropdown')
-					toggle.setAttribute('aria-expanded', 'false')
-					const menu = buildElement(document, 'ul', 'dropdown-menu dropdown-menu-end')
-					for (const group of BOARD_MOVEMENTS) {
-						const heading = buildElement(document, 'li')
-						heading.append(buildElement(document, 'h3', 'dropdown-header', group.label))
-						menu.append(heading)
-						for (const [command, label] of group.commands) {
-							if (command === undefined || label === undefined) continue
-							const button = buildElement(document, 'button', 'dropdown-item', label)
-							button.type = 'button'
-							button.setAttribute('command', command)
-							button.setAttribute('data-board-label', label)
-							button.title = label
-							const item = buildElement(document, 'li')
-							item.append(button)
-							menu.append(item)
-						}
-					}
-					movements.append(toggle, menu)
-					footer.append(grip, edit, movements)
-					body.append(metadata, check, notes)
-					node.append(body, footer)
-					this.#menus.push(
-						createBootstrapDropdown(toggle, {
-							on: {
-								close: (event) => {
-									const target = event.detail.click?.target
-									if (
-										target instanceof Element &&
-										menu.contains(target) &&
-										target.closest('button[command]') !== null
-									)
-										grip.focus({ preventScroll: true })
-								},
-							},
-						}),
-					)
-					this.#nodes.set(card.id, node)
-				}
+				const node = this.#nodes.get(card.id) ?? this.#build(document, card)
 				node.setAttribute('aria-label', card.title)
 				node.classList.toggle('border-primary', this.#selected.includes(card.id))
 				node.classList.toggle('bg-primary-subtle', this.#selected.includes(card.id))
@@ -476,6 +378,103 @@ export class Board {
 				focused.closest('[data-vn-key]')?.querySelector<HTMLButtonElement>('[draggable]')?.focus()
 			else focused.focus({ preventScroll: true })
 		}
+	}
+
+	// Builds one card's node with its drag grip and move menu, and keeps it for later renders.
+	#build(document: Document, card: BoardCard): HTMLElement {
+		const node = buildElement(document, 'li', 'card')
+		node.setAttribute('data-vn-key', card.id)
+		const body = buildElement(document, 'div', 'card-body p-3 text-break')
+		const metadata = buildElement(document, 'div', 'd-flex flex-wrap align-items-center gap-2 mb-2')
+		const tag = buildElement(
+			document,
+			'span',
+			'badge rounded-pill bg-secondary-subtle text-secondary-emphasis',
+			card.tag,
+		)
+		tag.setAttribute('data-card-tag', '')
+		metadata.append(tag, buildElement(document, 'span', 'small text-body-secondary', card.id))
+		const notes = buildElement(document, 'p', 'small text-body-secondary mb-0')
+		notes.setAttribute('data-card-notes', '')
+		const check = buildElement(document, 'div', 'form-check mb-1')
+		const checkbox = buildElement(document, 'input', 'form-check-input')
+		checkbox.type = 'checkbox'
+		checkbox.id = `board-select-${card.id}`
+		checkbox.setAttribute('data-board-select', card.id)
+		checkbox.setAttribute('aria-describedby', 'board-help')
+		const caption = buildElement(document, 'label', 'form-check-label fw-semibold')
+		caption.htmlFor = checkbox.id
+		caption.setAttribute('data-board-select-label', '')
+		const title = buildElement(document, 'span')
+		title.setAttribute('data-card-title', '')
+		caption.append(buildElement(document, 'span', 'visually-hidden', 'Select '), title)
+		check.append(checkbox, caption)
+		const footer = buildElement(
+			document,
+			'div',
+			'card-footer bg-transparent d-flex flex-wrap align-items-center gap-2',
+		)
+		const grip = buildElement(
+			document,
+			'button',
+			'btn btn-sm btn-outline-secondary d-inline-flex align-items-center',
+		)
+		grip.append(createIcon(document, 'grip-vertical'))
+		grip.setAttribute('data-board-label', 'Drag')
+		grip.title = 'Drag or use Alt and an arrow key'
+		grip.type = 'button'
+		grip.draggable = true
+		const edit = buildElement(document, 'button', 'btn btn-sm btn-outline-secondary', 'Edit')
+		edit.type = 'button'
+		edit.setAttribute('data-board-edit', card.id)
+		const movements = buildElement(document, 'div', 'dropdown ms-auto')
+		const toggle = buildElement(
+			document,
+			'button',
+			'btn btn-sm btn-outline-secondary dropdown-toggle',
+			'Move',
+		)
+		toggle.type = 'button'
+		toggle.setAttribute('data-bs-toggle', 'dropdown')
+		toggle.setAttribute('aria-expanded', 'false')
+		const menu = buildElement(document, 'ul', 'dropdown-menu dropdown-menu-end')
+		for (const group of BOARD_MOVEMENTS) {
+			const heading = buildElement(document, 'li')
+			heading.append(buildElement(document, 'h3', 'dropdown-header', group.label))
+			menu.append(heading)
+			for (const [command, label] of group.commands) {
+				if (command === undefined || label === undefined) continue
+				const button = buildElement(document, 'button', 'dropdown-item', label)
+				button.type = 'button'
+				button.setAttribute('command', command)
+				button.setAttribute('data-board-label', label)
+				button.title = label
+				const item = buildElement(document, 'li')
+				item.append(button)
+				menu.append(item)
+			}
+		}
+		movements.append(toggle, menu)
+		footer.append(grip, edit, movements)
+		body.append(metadata, check, notes)
+		node.append(body, footer)
+		this.#menus.push(
+			createBootstrapDropdown(toggle, {
+				on: {
+					close: (event) => {
+						const target = event.detail.click?.target
+						if (
+							target instanceof Element &&
+							menu.contains(target) &&
+							target.closest('button[command]') !== null
+						)
+							grip.focus({ preventScroll: true })
+					},
+				},
+			}),
+		)
+		this.#nodes.set(card.id, node)
+		return node
 	}
 
 	#open(event: Event): void {

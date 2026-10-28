@@ -1,8 +1,7 @@
 import type { FormSubmission } from '@orkestrel/form'
-import type { PreferenceBlock } from '../../types.js'
 import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
-import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
+import { createRecorder, createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	removeDatabase,
 	buildContrast,
@@ -955,9 +954,7 @@ describe('Settings', () => {
 					const host = document.createElement('section')
 					host.className = 'container p-3 contrast-outline'
 					document.body.append(host)
-					let settings: Settings | undefined
-					let block: PreferenceBlock | undefined
-					let other: Preferences | undefined
+					const teardown = createTeardown()
 					try {
 						if (scenario === 'failed' || scenario === 'unavailable') {
 							const foreign =
@@ -968,7 +965,8 @@ describe('Settings', () => {
 						}
 						if (scenario === 'recovery')
 							await writePreferenceFixture(database, { id: 'workspace', version: 99 })
-						settings = new Settings(host, { database })
+						const settings = new Settings(host, { database })
+						teardown.add(() => settings.destroy())
 						await settings.ready
 						const name = requireValue(host.querySelector<HTMLInputElement>('[name=name]'))
 						const email = requireValue(host.querySelector<HTMLInputElement>('[name=email]'))
@@ -985,7 +983,11 @@ describe('Settings', () => {
 							)
 						}
 						if (scenario === 'pending') {
-							block = await holdPreferenceFixture(database)
+							const block = await holdPreferenceFixture(database)
+							teardown.add(async () => {
+								block.release()
+								await block.done
+							})
 							await userEvent.fill(email, 'draft@example.test')
 							await userEvent.click(save)
 							await waitForCondition(
@@ -1002,7 +1004,8 @@ describe('Settings', () => {
 							)
 						}
 						if (scenario === 'conflict') {
-							other = new Preferences(database)
+							const other = new Preferences(database)
+							teardown.add(() => other.destroy())
 							await other.save({
 								id: 'workspace',
 								revision: undefined,
@@ -1028,10 +1031,7 @@ describe('Settings', () => {
 							slot: host.querySelector('[data-settings-slot]')?.getBoundingClientRect().height ?? 0,
 						})
 					} finally {
-						settings?.destroy()
-						block?.release()
-						await block?.done
-						other?.destroy()
+						await teardown.destroy()
 						host.remove()
 						await removeDatabase(database)
 					}

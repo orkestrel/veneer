@@ -1759,7 +1759,7 @@ it('keeps the indicator across a real nested-child crossing and reads swallowed 
 	})
 	const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
 	const browser = await sendProtocol('Browser.getVersion')
-	let escapeEnds = 0
+	const escapeEnds = createRecorder<readonly [number]>()
 	try {
 		await userEvent.click(first)
 		await userEvent.keyboard('{Escape}')
@@ -1795,9 +1795,9 @@ it('keeps the indicator across a real nested-child crossing and reads swallowed 
 			windowsVirtualKeyCode: 27,
 		})
 		await waitForDelay(100)
-		escapeEnds = ends.count
+		escapeEnds.handler(ends.count)
 		expect(keys.calls.filter(([event]) => event.key === 'Escape')).toHaveLength(0)
-		expect(escapeEnds).toBe(0)
+		expect(escapeEnds.calls).toEqual([[0]])
 		await sendProtocol('Input.dispatchDragEvent', {
 			type: 'dragCancel',
 			...requireValue(points[2]),
@@ -1817,7 +1817,7 @@ it('keeps the indicator across a real nested-child crossing and reads swallowed 
 				browser: readCDPField(browser, ['product']),
 				trace,
 				escapeKeys: keys.calls.filter(([event]) => event.key === 'Escape').length,
-				escapeEnds,
+				escapeEnds: escapeEnds.calls.map(([count]) => count),
 				ends: ends.count,
 			}),
 		)
@@ -2113,11 +2113,13 @@ it('skips a refused schema at boot and on interaction while binding other hosts'
 	)
 	document.body.append(root)
 	const refused = requireValue(root.querySelector('form'))
-	for (let index = 0; index < 513; index += 1) {
-		const control = document.createElement('input')
-		control.name = `field${index}`
-		refused.append(control)
-	}
+	refused.append(
+		...Array.from({ length: 513 }, (_, index) => {
+			const control = document.createElement('input')
+			control.name = `field${index}`
+			return control
+		}),
+	)
 	const accepted = requireValue(root.querySelector<HTMLFormElement>('form:last-child'))
 	const plugin = createVeneerFormPlugin((element) => {
 		if (element === refused) throw new FormError('SCHEMA', 'The application refused this schema')
@@ -2620,7 +2622,7 @@ it('records acquisition under the harness default permission without a wake gran
 	}
 })
 
-it('ignores other commands and a nested blank scope', async () => {
+it('ignores other commands and a nested blank scope for the wake plugin', async () => {
 	const root = render(
 		'<div><button type="button" commandfor="wake-nested" command="--wake">Nested</button><section id="wake-nested"></section></div><button type="button" commandfor="wake-other" command="--other">Other</button><section id="wake-other"></section>',
 	)
@@ -2638,7 +2640,7 @@ it('ignores other commands and a nested blank scope', async () => {
 	}
 })
 
-it('adds no platform listeners without composition and releases the composed controller listeners', async () => {
+it('adds no platform listeners without composition and releases the composed wake controller listeners', async () => {
 	const root = render('<section><button type="button" command="--wake">Wake</button></section>')
 	document.body.append(root)
 	const host = requireValue(root.querySelector('section'))

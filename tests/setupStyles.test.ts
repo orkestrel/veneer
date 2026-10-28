@@ -16,15 +16,20 @@ import {
 	buildDragCells,
 	buildPackBars,
 	buildPaintRows,
+	buildSolidBar,
 	buildSortTable,
 	collectLayerClasses,
+	collectMisplacedAtRules,
+	collectMisplacedNames,
 	collectSheetClasses,
 	collectSheetNames,
 	collectSheetRootNames,
 	flattenRules,
 	readAtPlacement,
+	readChevron,
 	readChromiumMajor,
 	readControlStyles,
+	readDetailsToggle,
 	readDragItem,
 	readKeyframes,
 	readLayerExceptions,
@@ -33,7 +38,6 @@ import {
 	readSequences,
 	readSortMark,
 	scanSheetRules,
-	type PackMode,
 	visitDragCells,
 } from './setupStyles.js'
 import { CLASS_SHEET_SAMPLE, CLASS_SHEET_NAMES, collectLeaves } from './setup.js'
@@ -809,19 +813,13 @@ describe('theme pack instruments', () => {
 			),
 		).toEqual([])
 		expect(tokens.has('--bs-emphasis-color-rgb')).toBe(true)
-		const pair = (
-			modes: readonly PackMode[],
-			foreground: string,
-			background: string,
-			bar: number,
-		) => ({ modes, foreground, ink: `var(${foreground})`, background, bar })
 		expect(rows.filter(({ modes }) => modes.length === 1)).toEqual([
-			pair(['light'], '--bs-primary', '--bs-body-bg', 4.5),
-			pair(['light'], '--bs-secondary', '--bs-body-bg', 4.5),
-			pair(['light'], '--bs-success', '--bs-body-bg', 4.5),
-			pair(['light'], '--bs-danger', '--bs-body-bg', 4.5),
-			pair(['light'], '--bs-tertiary-color', '--bs-body-bg', 3.12),
-			pair(['dark'], '--bs-tertiary-color', '--bs-body-bg', 4.09),
+			buildSolidBar(['light'], '--bs-primary', '--bs-body-bg', 4.5),
+			buildSolidBar(['light'], '--bs-secondary', '--bs-body-bg', 4.5),
+			buildSolidBar(['light'], '--bs-success', '--bs-body-bg', 4.5),
+			buildSolidBar(['light'], '--bs-danger', '--bs-body-bg', 4.5),
+			buildSolidBar(['light'], '--bs-tertiary-color', '--bs-body-bg', 3.12),
+			buildSolidBar(['dark'], '--bs-tertiary-color', '--bs-body-bg', 4.09),
 		])
 		const translucent = rows.filter(({ ink }) => !ink.startsWith('var('))
 		expect(translucent).toEqual(
@@ -833,9 +831,9 @@ describe('theme pack instruments', () => {
 				bar: 4.5,
 			})),
 		)
-		expect(rows).toContainEqual(pair(['light', 'dark'], '--bs-black', '--bs-warning', 4.5))
+		expect(rows).toContainEqual(buildSolidBar(['light', 'dark'], '--bs-black', '--bs-warning', 4.5))
 		expect(rows).toContainEqual(
-			pair(['light', 'dark'], '--vn-table-dark-ink', '--vn-table-dark-hover-bg', 4.5),
+			buildSolidBar(['light', 'dark'], '--vn-table-dark-ink', '--vn-table-dark-hover-bg', 4.5),
 		)
 		expect(
 			rows
@@ -870,5 +868,70 @@ describe('theme pack instruments', () => {
 		].map((element) => getComputedStyle(requireValue(element)).color)
 		expect(ink).toBe(link)
 		expect(opaque).not.toBe(link)
+	})
+})
+
+describe('contrast bar builder', () => {
+	it('builds a bar whose ink is the foreground token itself', () => {
+		expect(buildSolidBar(['light'], '--bs-primary', '--bs-body-bg', 4.5)).toEqual({
+			modes: ['light'],
+			foreground: '--bs-primary',
+			ink: 'var(--bs-primary)',
+			background: '--bs-body-bg',
+			bar: 4.5,
+		})
+	})
+})
+
+describe('details toggle readers', () => {
+	it('reads the button named for a record and refuses an element that is not a button', () => {
+		const fixture = render(
+			'<button type="button" aria-label="Details Harbor">Open</button><div role="button" aria-label="Details Quay">Open</div>',
+		)
+		teardown.add(() => fixture.remove())
+		expect(readDetailsToggle('Harbor')).toBe(fixture.querySelector('button'))
+		expect(() => readDetailsToggle('Quay')).toThrow('Details is not a button')
+	})
+
+	it('reads the direction the drawn chevron points at rest and after a turn', async () => {
+		const adopted = adoptSheet(
+			"button::after { display: inline-block; width: 4px; height: 4px; content: ''; border: 0 solid; border-right-width: 2px; border-bottom-width: 2px } .right::after { transform: rotate(-45deg) } .down::after { transform: rotate(45deg) }",
+		)
+		teardown.add(() => adopted.release())
+		const fixture = render(
+			'<button type="button" class="right" aria-label="Details Harbor">Open</button>',
+		)
+		teardown.add(() => fixture.remove())
+		const button = requireValue(fixture.querySelector('button'))
+		expect(await readChevron('Harbor')).toBe('right')
+		button.className = 'down'
+		expect(await readChevron('Harbor')).toBe('down')
+	})
+})
+
+describe('sheet placement readers', () => {
+	it('lists at-rules outside an owned layer and layer statements nested in one', () => {
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(
+			'@layer reset; @keyframes outside { to { opacity: 0 } } @layer owned { @keyframes inside { to { opacity: 0 } } @layer nested; } @layer other { @keyframes stray { to { opacity: 0 } } }',
+		)
+		expect(collectMisplacedAtRules(sheet, ['owned'])).toEqual([
+			{ keyword: '@keyframes', name: 'outside', layer: undefined },
+			{ keyword: '@layer', name: 'owned.nested', layer: 'owned' },
+			{ keyword: '@keyframes', name: 'stray', layer: 'other' },
+		])
+		expect(collectMisplacedAtRules(new CSSStyleSheet(), ['owned'])).toEqual([])
+	})
+
+	it('lists custom properties declared outside the places the law allows and ignores vn names', () => {
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(
+			'.known { --bs-a: 1 } .alien { --bs-b: 1 } :root { --bs-c: 1 } @layer components { .known { --bs-d: 1 } .unlisted { --bs-e: 1 } } @layer composables { [data-x] { --bs-f: 1 } [data-y] { --bs-g: 1 } } @layer elements { :where(meter) { --bs-progress-h: 1 } } .vn { --vn-ignored: 1 }',
+		)
+		const leaves = ['--bs-a', '--bs-c', '--bs-d', '--bs-e', '--bs-f', '--bs-g', '--bs-progress-h']
+		expect(
+			[...collectMisplacedNames(sheet, leaves, ['--bs-c'], ['known'], ['data-x'])].sort(),
+		).toEqual(['--bs-a', '--bs-b', '--bs-c', '--bs-e', '--bs-g'])
+		expect(collectMisplacedNames(new CSSStyleSheet(), leaves, [], [], [])).toEqual([])
 	})
 })

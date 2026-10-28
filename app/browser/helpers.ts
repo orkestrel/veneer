@@ -178,11 +178,9 @@ export function renderRecordDetail(element: HTMLTableRowElement, row: TableRow):
 	// keeps a gap from the region's edge while the box sticks to it. Collapse owns the panel's classes
 	// after the first draw.
 	note.classList.add('ps-0')
-	let panel = note.firstElementChild
-	if (panel === null) {
-		panel = note.appendChild(element.ownerDocument.createElement('div'))
-		panel.className = 'collapse'
-	}
+	const existing = note.firstElementChild
+	const panel = existing ?? note.appendChild(element.ownerDocument.createElement('div'))
+	if (existing === null) panel.className = 'collapse'
 	const box =
 		panel.firstElementChild ?? panel.appendChild(element.ownerDocument.createElement('div'))
 	box.className = 'position-sticky start-0 col-4 col-xl-6 ps-2 py-2'
@@ -973,4 +971,67 @@ export function syncCommands(root: ParentNode): void {
 		const row = button.closest('[data-vn-drag] > *')
 		holdButton(button, idle.has(button), row?.querySelector<HTMLElement>('[draggable="true"]'))
 	}
+}
+
+/**
+ * Makes each figure cell that would stand alone in its row span the grid.
+ *
+ * @param cells - The figure cells of one row, in order.
+ *
+ * @remarks
+ * A cell holding a display heading spans the grid. Every run of cells between spanning cells pairs
+ * off from its start, and the cell left over in a run of odd length spans the grid too.
+ *
+ * @example
+ * ```ts
+ * widenStrayCells([...row.children]) // the unpaired final cell gains `col-12 col-xl-12`
+ * ```
+ */
+export function widenStrayCells(cells: readonly Element[]): void {
+	for (const cell of cells) {
+		if (cell.querySelector('[class*="display-"]') !== null)
+			cell.classList.add('col-12', 'col-xl-12')
+	}
+	const wide = cells.map(
+		(cell) => cell.classList.contains('col-12') || cell.classList.contains('col-xl-12'),
+	)
+	for (const [index, cell] of cells.entries()) {
+		if (wide[index] === true || wide[index + 1] === false) continue
+		if ((index - wide.lastIndexOf(true, index)) % 2 === 1) cell.classList.add('col-12', 'col-xl-12')
+	}
+}
+
+/**
+ * Finds the first id in a figure id's `-figure` chain that no element of the root holds.
+ *
+ * @param root - The element whose descendants' ids the result avoids.
+ * @param id - The id to start from.
+ * @returns `id`, or `id` with `-figure` appended as many times as it takes to be free.
+ *
+ * @example
+ * ```ts
+ * resolveFigureId(section, 'tokens') // 'tokens-figure' while another element holds `tokens`
+ * ```
+ */
+export function resolveFigureId(root: Element, id: string): string {
+	return root.querySelector(`#${CSS.escape(id)}`) === null
+		? id
+		: resolveFigureId(root, `${id}-figure`)
+}
+
+/**
+ * Finds the first untitled file name the workspace does not hold.
+ *
+ * @param held - Answers whether the workspace already holds a name.
+ * @param sequence - The number to try first. Default: 1.
+ * @returns `untitled-N.txt` for the smallest `N` from `sequence` that `held` refuses.
+ *
+ * @example
+ * ```ts
+ * resolveUntitledName((name) => name === 'untitled-1.txt') // 'untitled-2.txt'
+ * ```
+ */
+export function resolveUntitledName(held: (name: string) => boolean, sequence = 1): string {
+	const name = `untitled-${sequence}.txt`
+	return held(name) ? resolveUntitledName(held, sequence + 1) : name
 }

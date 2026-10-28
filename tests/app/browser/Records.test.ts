@@ -8,7 +8,6 @@ import {
 	readStyle,
 	typeAccessible,
 	parseCSSColor,
-	waitForAnimations,
 	waitForFrame,
 	sendProtocol,
 	readProtocolPoint,
@@ -23,12 +22,18 @@ import {
 	DOCUMENT_WIDTHS,
 	enterExample,
 	readBadgeReading,
+	readCellWidths,
+	readColumnLefts,
 	readLineBoxes,
+	readMiddle,
+	readRecordCells,
+	readSideRoom,
+	readTopOffset,
 	recordBlockSizes,
 	resetShowcase,
 	settleShowcaseScroll,
 } from '../../setupBrowser.js'
-import { readSortMark } from '../../setupStyles.js'
+import { readChevron, readDetailsToggle } from '../../setupStyles.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 
@@ -612,9 +617,7 @@ describe('Records', () => {
 	it('shows each updated date in the one date form and sorts by the date underneath', async () => {
 		await buildShowcase()
 		await enterExample('Records')
-		const cells = (): ReadonlyArray<string | null> =>
-			[...document.querySelectorAll('[data-record-cell="updated"]')].map((cell) => cell.textContent)
-		expect(cells()).toStrictEqual([
+		expect(readRecordCells('updated')).toStrictEqual([
 			'Oct 9, 2026',
 			'Oct 10, 2026',
 			'Oct 8, 2026',
@@ -622,7 +625,7 @@ describe('Records', () => {
 			'Oct 6, 2026',
 		])
 		await clickAccessibleWithin('Review the work', 'button', 'Updated')
-		expect(cells()).toStrictEqual([
+		expect(readRecordCells('updated')).toStrictEqual([
 			'Oct 4, 2026',
 			'Oct 5, 2026',
 			'Oct 6, 2026',
@@ -728,16 +731,6 @@ describe('Records', () => {
 			const table = requireValue(region.querySelector('table'))
 			const head = requireValue(table.tHead)
 			const pager = requireValue(document.querySelector<HTMLElement>('output[data-table-range]'))
-			const columns = (): readonly number[] =>
-				Array.from(
-					head.rows[0]?.cells ?? [],
-					(cell) =>
-						cell.getBoundingClientRect().left -
-						region.getBoundingClientRect().left +
-						region.scrollLeft,
-				)
-			const offset = (): number =>
-				Math.round(pager.getBoundingClientRect().top - region.getBoundingClientRect().top)
 			// The region holds a fraction of the small viewport.
 			expect(region.classList.contains('svh-lg-50')).toBe(true)
 			// Sub-pixel layout rounds a fixed fraction of the viewport within half a pixel.
@@ -747,8 +740,8 @@ describe('Records', () => {
 			await waitForFrame()
 			const arrival = [...recording.sizes]
 			expect(arrival).toHaveLength(1)
-			const offsets = [offset()]
-			const first = columns()
+			const offsets = [readTopOffset(pager, region)]
+			const first = readColumnLefts(head, region)
 			expect(first).toHaveLength(7)
 			expect(region.scrollHeight > region.clientHeight, 'the region scrolls').toBe(overflows)
 			const rewound: number[] = []
@@ -775,8 +768,8 @@ describe('Records', () => {
 				'the second page shows',
 				() => pager.textContent?.includes('Page 2') === true,
 			)
-			offsets.push(offset())
-			const second = columns()
+			offsets.push(readTopOffset(pager, region))
+			const second = readColumnLefts(head, region)
 			await clickAccessibleWithin('Review the work', 'button', 'Previous')
 			await waitForCondition(
 				'the first page shows',
@@ -784,8 +777,8 @@ describe('Records', () => {
 			)
 			await clickAccessibleWithin('Review the work', 'button', 'Details Navigation labels')
 			await waitForCondition('the detail row opens', () => table.tBodies[0]?.rows.length === 6)
-			offsets.push(offset())
-			const expanded = columns()
+			offsets.push(readTopOffset(pager, region))
+			const expanded = readColumnLefts(head, region)
 			await clickAccessibleWithin('Review the work', 'button', 'Details Navigation labels')
 			await waitForCondition('the detail row closes', () => table.tBodies[0]?.rows.length === 5)
 			await typeAccessible('Find by title', 'no such sample')
@@ -793,14 +786,14 @@ describe('Records', () => {
 				'Records filtered empty',
 				() => readPerception('Records status') === '0 matching records.',
 			)
-			offsets.push(offset())
+			offsets.push(readTopOffset(pager, region))
 			await clickAccessibleWithin('Review the work', 'button', 'Clear filters')
 			await waitForCondition(
 				'Records restored',
 				() => readPerception('Records status') === '8 matching records.',
 			)
-			offsets.push(offset())
-			const restored = columns()
+			offsets.push(readTopOffset(pager, region))
+			const restored = readColumnLefts(head, region)
 			await waitForFrame()
 			recording.disconnect()
 			expect(recording.sizes).toEqual(arrival)
@@ -917,28 +910,19 @@ describe('Records', () => {
 			const region = page.getByRole('region', { name: 'Records comparison', exact: true }).element()
 			const table = requireValue(region.querySelector('table'))
 			const body = requireValue(table.tBodies[0])
-			const toggle = (title: string): HTMLButtonElement => {
-				const button = page.getByRole('button', { name: `Details ${title}`, exact: true }).element()
-				if (!(button instanceof HTMLButtonElement)) throw new Error('Details is not a button')
-				return button
-			}
 			// The sheet's chevron points along the reading direction at rest and down while open.
-			const glyph = async (title: string): Promise<string | undefined> => {
-				await waitForAnimations(toggle(title))
-				return readSortMark(toggle(title)).vertex
-			}
-			expect([await glyph('Navigation labels'), await glyph('Keyboard walkthrough')]).toEqual([
-				'right',
-				'right',
-			])
+			expect([
+				await readChevron('Navigation labels'),
+				await readChevron('Keyboard walkthrough'),
+			]).toEqual(['right', 'right'])
 			await clickAccessibleWithin('Review the work', 'button', 'Details Navigation labels')
 			await waitForCondition('the detail row opens', () => body.rows.length === 6)
 			// The chevron follows aria-expanded on the pressed row and on no other.
-			expect(toggle('Navigation labels').getAttribute('aria-expanded')).toBe('true')
-			expect([await glyph('Navigation labels'), await glyph('Keyboard walkthrough')]).toEqual([
-				'down',
-				'right',
-			])
+			expect(readDetailsToggle('Navigation labels').getAttribute('aria-expanded')).toBe('true')
+			expect([
+				await readChevron('Navigation labels'),
+				await readChevron('Keyboard walkthrough'),
+			]).toEqual(['down', 'right'])
 			const detail = requireValue(body.rows[1])
 			const [lead, note] = Array.from(detail.cells)
 			// The first column keeps its own cell, so the note starts under the titles.
@@ -972,29 +956,25 @@ describe('Records', () => {
 				),
 			).toBeLessThanOrEqual(1)
 			// The note fits the region at rest and after the region scrolls to its end.
-			const frame = (): readonly [number, number] => [
-				box.getBoundingClientRect().left - region.getBoundingClientRect().left,
-				region.getBoundingClientRect().right - box.getBoundingClientRect().right,
-			]
-			const rest = frame()
+			const rest = readSideRoom(box, region)
 			expect(rest[1], 'the note fits the region at rest').toBeGreaterThanOrEqual(0)
 			region.scrollLeft = region.scrollWidth
 			await waitForFrame()
 			const scrolled = region.scrollLeft > 0
 			expect(scrolled).toBe(width < 768)
-			const end = frame()
+			const end = readSideRoom(box, region)
 			expect(Math.min(...end), 'the note stays in view at the end').toBeGreaterThanOrEqual(0)
 			// Control: a note that does not stick scrolls out of the region, where the region scrolls.
 			box.classList.remove('position-sticky')
 			await waitForFrame()
-			const unstuck = Math.min(...frame())
+			const unstuck = Math.min(...readSideRoom(box, region))
 			box.classList.add('position-sticky')
 			expect(unstuck < 0, 'without sticking the note leaves the region').toBe(scrolled)
 			await clickAccessibleWithin('Review the work', 'button', 'Details Navigation labels')
 			await waitForCondition('the detail row closes', () => body.rows.length === 5)
 			expect([
-				toggle('Navigation labels').getAttribute('aria-expanded'),
-				await glyph('Navigation labels'),
+				readDetailsToggle('Navigation labels').getAttribute('aria-expanded'),
+				await readChevron('Navigation labels'),
 				panel.className,
 			]).toEqual(['false', 'right', 'collapse'])
 		},
@@ -1008,9 +988,7 @@ describe('Records', () => {
 		const region = page.getByRole('region', { name: 'Records comparison', exact: true }).element()
 		const table = requireValue(region.querySelector('table'))
 		const head = requireValue(table.tHead?.rows[0])
-		const widths = (): readonly number[] =>
-			Array.from(head.cells, (cell) => cell.getBoundingClientRect().width)
-		const authored = widths()
+		const authored = readCellWidths(head)
 		const row = table.getBoundingClientRect().width
 		const names = page
 			.getByRole('separator')
@@ -1032,7 +1010,7 @@ describe('Records', () => {
 			String(Math.round((requireValue(authored[1]) * 100) / row)),
 		)
 		await userEvent.keyboard('{ArrowLeft}')
-		const narrowed = widths()
+		const narrowed = readCellWidths(head)
 		// Title gives Owner exactly what it loses, and the table keeps the region's width.
 		expect(requireValue(narrowed[1])).toBeLessThan(requireValue(authored[1]))
 		expect(requireValue(narrowed[2]) - requireValue(authored[2])).toBeCloseTo(
@@ -1073,14 +1051,14 @@ describe('Records', () => {
 		} finally {
 			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 		}
-		expect(requireValue(widths()[1])).toBeCloseTo(requireValue(authored[1]), 0)
+		expect(requireValue(readCellWidths(head)[1])).toBeCloseTo(requireValue(authored[1]), 0)
 		expect(requireValue(table.tHead?.rows[0]?.cells[1]).style.getPropertyValue('width')).not.toBe(
 			'',
 		)
 		separator.element().focus()
 		await userEvent.keyboard('{Enter}')
 		expect(requireValue(table.tHead?.rows[0]?.cells[1]).style.getPropertyValue('width')).toBe('')
-		expect(widths().map(Math.round)).toEqual(authored.map(Math.round))
+		expect(readCellWidths(head).map(Math.round)).toEqual(authored.map(Math.round))
 	})
 
 	it('disables Mark reviewed while every selected record is reviewed and hands focus to its partner', async () => {
@@ -1159,17 +1137,13 @@ describe('Records', () => {
 			expect(
 				Array.from(list.querySelectorAll('li > button.page-link'), (button) => button.textContent),
 			).toEqual(['Previous', 'Next'])
-			const middle = (element: Element): number => {
-				const box = element.getBoundingClientRect()
-				return box.top + box.height / 2
-			}
 			// From 576 px one row holds the page size, the range, and the pages. Under it the page size
 			// takes its own line, and the range and the pages share the one under that.
-			const centers = [label, range, nav].map(middle)
+			const centers = [label, range, nav].map((element) => readMiddle(element))
 			const one = Math.max(...centers) - Math.min(...centers) <= 2
 			const two =
 				label.getBoundingClientRect().bottom <= range.getBoundingClientRect().top &&
-				Math.abs(middle(range) - middle(nav)) <= 2 &&
+				Math.abs(readMiddle(range) - readMiddle(nav)) <= 2 &&
 				nav.getBoundingClientRect().right <= region.getBoundingClientRect().right
 			expect(width >= 576 ? one : two, `one ${one}, two ${two}, centers ${centers}`).toBe(true)
 			// The status stays visible in the secondary color, which clears 4.5:1 on the strip.

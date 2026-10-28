@@ -362,10 +362,10 @@ export class Access {
 		this.#announce('Checking your password…')
 		const email = this.#text(receipt.values.email).trim().toLocaleLowerCase('en')
 		const account = this.#directory.get(email)
-		let digest: string
-		try {
-			digest = await this.#derive(subtle, this.#text(receipt.values.password))
-		} catch {
+		const digest = await this.#derive(subtle, this.#text(receipt.values.password)).catch(
+			() => undefined,
+		)
+		if (digest === undefined) {
 			if (check.signal.aborted) return
 			this.#checking = undefined
 			this.#busy(this.#submit, false)
@@ -447,10 +447,10 @@ export class Access {
 		)
 		this.#busy(this.#register, true)
 		this.#announce('Creating your account…')
-		let digest: string
-		try {
-			digest = await this.#derive(subtle, this.#text(receipt.values.password))
-		} catch {
+		const digest = await this.#derive(subtle, this.#text(receipt.values.password)).catch(
+			() => undefined,
+		)
+		if (digest === undefined) {
 			if (enrollment.signal.aborted) return
 			this.#creating = undefined
 			this.#busy(this.#register, false)
@@ -552,9 +552,10 @@ export class Access {
 
 	// Every character is compared whatever the first difference, so the time spent reveals nothing.
 	#match(actual: string, expected: string): boolean {
-		let difference = actual.length ^ expected.length
-		for (let index = 0; index < expected.length; index += 1)
-			difference |= (actual.charCodeAt(index) || 0) ^ expected.charCodeAt(index)
+		const difference = Array.from(
+			{ length: expected.length },
+			(_, index) => (actual.charCodeAt(index) || 0) ^ expected.charCodeAt(index),
+		).reduce((total, code) => total | code, actual.length ^ expected.length)
 		return difference === 0
 	}
 

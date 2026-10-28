@@ -16,11 +16,19 @@ import {
 	buildShowcase,
 	destroyShowcase,
 	enterPage,
+	openMetricTooltip,
+	openRowActionsMenu,
+	openViewsDrawer,
 	readBackgroundAlpha,
 	readBarEdges,
-	readLineBoxes,
+	readCellWidths,
+	readEtaLines,
+	readGutter,
 	readPanelReach,
+	readWrappedCells,
+	readWrappedHeaders,
 	recordBlockSizes,
+	recordPaneStep,
 	resetShowcase,
 } from '../../setupBrowser.js'
 
@@ -531,26 +539,19 @@ describe('Dispatch', () => {
 				await expect
 					.element(page.getByRole('tabpanel', { name: 'Shipments', exact: true }))
 					.toBeVisible()
-				const wrapped = (): readonly string[] =>
-					Array.from(requireValue(head.rows[0]).cells)
-						.filter((cell) => cell.querySelector('.visually-hidden') === null)
-						.filter(
-							(cell) => new Set(readLineBoxes(cell).map((line) => Math.round(line.top))).size > 1,
-						)
-						.map((cell) => readText(cell))
-				expect(wrapped()).toEqual([])
+				expect(readWrappedHeaders(head)).toEqual([])
 				await page.getByRole('combobox', { name: 'Status', exact: true }).selectOptions('Delayed')
 				await expect
 					.element(page.getByRole('navigation', { name: 'Shipment pages', exact: true }))
 					.toHaveTextContent('Page 1 of 1')
-				expect(wrapped()).toEqual([])
+				expect(readWrappedHeaders(head)).toEqual([])
 				// Control: a region narrower than the table squeezes it, and a header that may wrap does.
 				region.style.width = '300px'
-				expect(wrapped()).toEqual([])
+				expect(readWrappedHeaders(head)).toEqual([])
 				head.classList.remove('text-nowrap')
 				requireValue(head.closest('table')).classList.remove('text-nowrap')
 				for (const cell of requireValue(head.rows[0]).cells) cell.classList.remove('text-nowrap')
-				expect(wrapped()).toContain('Tracking number')
+				expect(readWrappedHeaders(head)).toContain('Tracking number')
 				head.classList.add('text-nowrap')
 				requireValue(head.closest('table')).classList.toggle('text-nowrap', width < 992)
 				region.style.width = ''
@@ -622,15 +623,12 @@ describe('Dispatch', () => {
 			const figure = requireValue(
 				document.querySelector<HTMLElement>('[data-dispatch-cell="parcels"]'),
 			)
-			const gutter = (): number =>
-				requireValue(readLineBoxes(actions).at(0)).left -
-				requireValue(readLineBoxes(figure).at(-1)).right
 			// A full gutter is 1.5 rem, the `pe-4` step, beyond the cells' own padding.
-			expect(gutter()).toBeGreaterThanOrEqual(24)
+			expect(readGutter(actions, figure)).toBeGreaterThanOrEqual(24)
 			// Control: the figures without the gutter sit one cell padding from the header.
 			for (const cell of document.querySelectorAll('#dispatch-shipments table .text-end'))
 				cell.classList.remove('pe-4')
-			expect(gutter()).toBeLessThan(24)
+			expect(readGutter(actions, figure)).toBeLessThan(24)
 		} finally {
 			destroyShowcase()
 			history.replaceState(null, '', location.pathname)
@@ -677,14 +675,7 @@ describe('Dispatch', () => {
 			).getBoundingClientRect()
 			expect(edge.right - actions.right).toBeGreaterThanOrEqual(16)
 			// The data cells between the selection boxes and the Actions menus, whose items stay hidden.
-			const wrapped = (): readonly string[] =>
-				Array.from(requireValue(table.tBodies[0]).rows)
-					.flatMap((row) => Array.from(row.cells).slice(1, -1))
-					.filter(
-						(cell) => new Set(readLineBoxes(cell).map((line) => Math.round(line.top))).size > 1,
-					)
-					.map((cell) => readText(cell))
-			expect(wrapped()).toEqual([])
+			expect(readWrappedCells(table)).toEqual([])
 			expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth)
 			// Control: the stock small-table padding sets the boxes against the region's edge.
 			for (const cell of table.querySelectorAll('.ps-3')) cell.classList.remove('ps-3')
@@ -716,9 +707,7 @@ describe('Dispatch', () => {
 			)
 			const table = requireValue(region.querySelector('table'))
 			const head = requireValue(table.tHead?.rows[0])
-			const widths = (): readonly number[] =>
-				Array.from(head.cells, (cell) => cell.getBoundingClientRect().width)
-			const authored = widths()
+			const authored = readCellWidths(head)
 			const row = table.getBoundingClientRect().width
 			// The column headers keep their own names beside the named separators.
 			expect(
@@ -739,19 +728,12 @@ describe('Dispatch', () => {
 				'Actions',
 			])
 			const separator = page.getByRole('separator', { name: 'ETA column width', exact: true })
-			const eta = (): readonly number[] =>
-				Array.from(
-					requireValue(table.tBodies[0]).rows,
-					(entry) =>
-						new Set(readLineBoxes(requireValue(entry.cells[6])).map((line) => Math.round(line.top)))
-							.size,
-				)
-			expect(eta()).toEqual([1, 1, 1, 1, 1])
+			expect(readEtaLines(table)).toEqual([1, 1, 1, 1, 1])
 			separator.element().focus()
 			const before = Number(separator.element().getAttribute('aria-valuenow'))
 			expect(Number(separator.element().getAttribute('aria-valuemin'))).toBeLessThan(before)
 			await userEvent.keyboard('{Home}')
-			const resized = widths()
+			const resized = readCellWidths(head)
 			// ETA gives Parcels everything above its content minimum, so its words wrap onto their own
 			// lines, and the table keeps the region's width.
 			expect(requireValue(resized[6])).toBeLessThan(requireValue(authored[6]))
@@ -759,12 +741,12 @@ describe('Dispatch', () => {
 				requireValue(authored[6]) - requireValue(resized[6]),
 				0,
 			)
-			expect(eta().every((lines) => lines > 1)).toBe(true)
+			expect(readEtaLines(table).every((lines) => lines > 1)).toBe(true)
 			expect(table.getBoundingClientRect().width).toBeCloseTo(row, 0)
 			expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth)
 			await userEvent.keyboard('{Enter}')
-			expect(widths().map(Math.round)).toEqual(authored.map(Math.round))
-			expect(eta()).toEqual([1, 1, 1, 1, 1])
+			expect(readCellWidths(head).map(Math.round)).toEqual(authored.map(Math.round))
+			expect(readEtaLines(table)).toEqual([1, 1, 1, 1, 1])
 		} finally {
 			destroyShowcase()
 			history.replaceState(null, '', location.pathname)
@@ -779,61 +761,10 @@ describe('Dispatch', () => {
 				await buildShowcase()
 				await enterPage('Dispatch')
 				const panes = requireValue(document.querySelector<HTMLElement>('[data-dispatch-panes]'))
-				let panel: HTMLElement
-				if (kind === 'row Actions menu') {
-					await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
-					panes.scrollTop = panes.scrollHeight
-					const trigger = requireValue(
-						page
-							.getByRole('button', { name: /^Actions for HL-/u })
-							.elements()
-							.at(-1),
-					)
-					trigger.scrollIntoView({ block: 'center', behavior: 'instant' })
-					await waitForCondition(
-						'the page scroll holds',
-						() => trigger.getBoundingClientRect().bottom <= innerHeight,
-						COMPONENT_WAIT,
-					)
-					await page.elementLocator(trigger).click()
-					panel = requireValue(
-						trigger.closest('.dropdown')?.querySelector<HTMLElement>('.dropdown-menu'),
-					)
-					const shown = panel
-					await waitForCondition(
-						'the menu shows',
-						() => shown.classList.contains('show'),
-						COMPONENT_WAIT,
-					)
-				} else {
-					const trigger = page.getByRole('button', { name: 'About shipments out', exact: true })
-					// The page scroll brings the panes into view, and the panes scroll under their first
-					// metric.
-					panes.scrollIntoView({ block: 'center', behavior: 'instant' })
-					panes.scrollTop = 30
-					await waitForCondition(
-						'the page scroll holds',
-						() => trigger.element().getBoundingClientRect().bottom <= innerHeight,
-						COMPONENT_WAIT,
-					)
-					await trigger.hover()
-					await waitForCondition(
-						'the tooltip shows',
-						() => trigger.element().hasAttribute('aria-describedby'),
-						COMPONENT_WAIT,
-					)
-					panel = requireValue(
-						document.getElementById(
-							requireValue(trigger.element().getAttribute('aria-describedby')),
-						),
-					)
-					const shown = panel
-					await waitForCondition(
-						'the tooltip fades in',
-						() => shown.classList.contains('show'),
-						COMPONENT_WAIT,
-					)
-				}
+				const panel =
+					kind === 'row Actions menu'
+						? await openRowActionsMenu(panes)
+						: await openMetricTooltip(panes)
 				expect(panes.scrollTop).toBeGreaterThan(0)
 				// The control displaces the panel by a viewport height: the same reach reading must
 				// reject a panel placed beyond the visible viewport.
@@ -1012,39 +943,27 @@ describe('Dispatch', () => {
 				const tabs = page.getByRole('tablist', { name: 'Dispatch views', exact: true })
 				const tops: number[] = []
 				const sentences: string[] = []
-				// Each step reads the sentence the status shows and the place the panes hold under it,
-				// measured from the window's top so a page scroll between steps moves neither.
-				const record = async () => {
-					await waitForAnimations(document.body)
-					sentences.push(readPerception('Dispatch status'))
-					tops.push(panes.getBoundingClientRect().top - dispatchWindow.getBoundingClientRect().top)
-				}
-				const open = async () => {
-					if (!drawn) return
-					await page.getByRole('button', { name: 'Views', exact: true }).click()
-					await waitForAnimations(sidebar)
-				}
-				await record()
+				await recordPaneStep(panes, dispatchWindow, sentences, tops)
 				await page.getByRole('combobox', { name: 'Period', exact: true }).selectOptions('week')
-				await record()
-				await open()
+				await recordPaneStep(panes, dispatchWindow, sentences, tops)
+				await openViewsDrawer(drawn, sidebar)
 				await tabs.getByRole('tab', { name: 'Shipments', exact: true }).click()
 				if (drawn) await waitForAnimations(sidebar)
 				await page.getByRole('searchbox', { name: 'Find shipment', exact: true }).fill('zzz')
-				await record()
+				await recordPaneStep(panes, dispatchWindow, sentences, tops)
 				await page.getByRole('button', { name: 'Clear', exact: true }).click()
-				await record()
+				await recordPaneStep(panes, dispatchWindow, sentences, tops)
 				await page.getByRole('checkbox', { name: 'Select HL-24071', exact: true }).click()
 				await page.getByRole('button', { name: 'Mark delivered', exact: true }).first().click()
-				await record()
+				await recordPaneStep(panes, dispatchWindow, sentences, tops)
 				await page.getByRole('button', { name: 'Undo', exact: true }).click()
-				await record()
-				await open()
+				await recordPaneStep(panes, dispatchWindow, sentences, tops)
+				await openViewsDrawer(drawn, sidebar)
 				await waitForAnimations(saved)
 				await page.getByRole('button', { name: 'Due today', exact: true }).click()
 				if (drawn) await waitForAnimations(sidebar)
-				await record()
-				await open()
+				await recordPaneStep(panes, dispatchWindow, sentences, tops)
+				await openViewsDrawer(drawn, sidebar)
 				await tabs.getByRole('tab', { name: 'Exceptions', exact: true }).click()
 				if (drawn) await waitForAnimations(sidebar)
 				for (const task of [
@@ -1054,9 +973,9 @@ describe('Dispatch', () => {
 				]) {
 					// The armed warning is a status sentence too, so the panes hold their place under it.
 					await page.getByRole('button', { name: `Resolve ${task}`, exact: true }).click()
-					await record()
+					await recordPaneStep(panes, dispatchWindow, sentences, tops)
 					await page.getByRole('button', { name: 'Confirm', exact: true }).click()
-					await record()
+					await recordPaneStep(panes, dispatchWindow, sentences, tops)
 				}
 				// The sentences span one line to the longest the page writes, and the panes held one place.
 				expect(sentences).toContain('Delivery undone. 1 shipment returns to the previous status.')

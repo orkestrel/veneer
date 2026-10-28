@@ -659,13 +659,13 @@ describe('Palette', () => {
 
 	it('keeps the palette open and clicks nothing when select or the modal hide is prevented', async () => {
 		const fixture = renderPaletteFixture()
-		let veto = true
+		const lifted = new AbortController()
 		const proposals = createRecorder<readonly [VeneerPaletteEventMap['select']]>()
 		const palette = createVeneerPalette(fixture.host, {
 			on: {
 				select: (event) => {
 					proposals.handler(event)
-					if (veto) event.preventDefault()
+					if (!lifted.signal.aborted) event.preventDefault()
 				},
 			},
 		})
@@ -688,7 +688,7 @@ describe('Palette', () => {
 			expect(proposals.count).toBe(2)
 			expect(clicks.count).toBe(0)
 			expect(palette.modal.phase).toBe('shown')
-			veto = false
+			lifted.abort()
 			await userEvent.keyboard('{Control>}a{/Control}{Backspace}')
 			expect(readListboxOptions(fixture.listbox)).toHaveLength(fixture.options.length)
 			expect(palette.select(disabled)).toBe(false)

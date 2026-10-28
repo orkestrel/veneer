@@ -1,5 +1,5 @@
 import type { ProtocolPoint } from '@orkestrel/test/browser'
-import type { VeneerResizerEventMap, VeneerResizerOptions } from '@src/browser'
+import type { VeneerResizerEventMap } from '@src/browser'
 import * as engines from '@src/browser'
 import * as lifecycle from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
@@ -22,10 +22,14 @@ import { describe, expect, it } from 'vitest'
 import {
 	dragMouse,
 	pressMouse,
+	readBoxWidth,
+	readResizerRollback,
 	releaseMouse,
 	releaseNativeDrag,
 	releaseTouchDrag,
 	renderResizerFixture,
+	RESIZER_REFUSALS,
+	waitForPointerDown,
 } from '../../setupBrowser.js'
 import 'bootstrap/dist/css/bootstrap.css'
 
@@ -65,9 +69,8 @@ describe('Resizer', () => {
 	it('keeps the authored layout at rest and trades one column edge with the next column at a constant row width', () => {
 		const { host, table, cells, separators } = renderResizerFixture()
 		const resizer = createVeneerResizer(table)
-		const widths = (): readonly number[] => cells.map((cell) => cell.getBoundingClientRect().width)
 		try {
-			const authored = widths()
+			const authored = cells.map(readBoxWidth)
 			const row = table.getBoundingClientRect().width
 			expect(resizer.element).toBe(table)
 			expect(resizer.sizes).toBeUndefined()
@@ -90,7 +93,7 @@ describe('Resizer', () => {
 			expect(sizes).toHaveLength(4)
 			expect(sizes.reduce((total, size) => total + size, 0)).toBeCloseTo(100, 6)
 			expect(Object.isFrozen(sizes)).toBe(true)
-			const resized = widths()
+			const resized = cells.map(readBoxWidth)
 			// The column grows by the share it asked for; the next column gives exactly that width.
 			expect(requireValue(resized[1]) - requireValue(authored[1])).toBeCloseTo((row * 3) / 100, 0)
 			expect(requireValue(authored[2]) - requireValue(resized[2])).toBeCloseTo((row * 3) / 100, 0)
@@ -105,7 +108,7 @@ describe('Resizer', () => {
 			expect(resizer.sizes).toBeUndefined()
 			expect(resizer.clear()).toBe(false)
 			for (const cell of cells) expect(cell.style.getPropertyValue('width')).toBe('')
-			expect(widths().map(Math.round)).toEqual(authored.map(Math.round))
+			expect(cells.map(readBoxWidth).map(Math.round)).toEqual(authored.map(Math.round))
 		} finally {
 			resizer.destroy()
 			host.remove()
@@ -214,11 +217,11 @@ describe('Resizer', () => {
 	it('announces cancelable proposals, commits after projection, and refuses vetoed changes', () => {
 		const { host, table } = renderResizerFixture()
 		const changed = createRecorder<readonly [VeneerResizerEventMap['change']]>()
-		let veto = true
+		const lifted = new AbortController()
 		const resizer = createVeneerResizer(table, {
 			on: {
 				resize: (event) => {
-					if (veto) event.preventDefault()
+					if (!lifted.signal.aborted) event.preventDefault()
 				},
 				change: changed.handler,
 			},
@@ -227,7 +230,7 @@ describe('Resizer', () => {
 			expect(resizer.resize(0, 40)).toBe(false)
 			expect(resizer.sizes).toBeUndefined()
 			expect(changed.count).toBe(0)
-			veto = false
+			lifted.abort()
 			expect(resizer.resize(0, 40)).toBe(true)
 			const detail = requireValue(changed.calls[0]?.[0]).detail
 			expect(detail.from).toBeUndefined()
@@ -254,17 +257,13 @@ describe('Resizer', () => {
 			on: { start: started.handler, end: ended.handler, change: changed.handler },
 		})
 		const separator = requireValue(separators[1])
-		const center = (shift = 0): { readonly x: number; readonly y: number } => {
-			const box = separator.getBoundingClientRect()
-			return readProtocolPoint(separator, { x: box.width / 2 + shift, y: box.height / 2 })
-		}
-		const width = (): number => requireValue(cells[1]).getBoundingClientRect().width
+		const column = requireValue(cells[1])
 		try {
-			const authored = width()
+			const authored = readBoxWidth(column)
 			for (const ending of ['release', 'escape']) {
-				const start = width()
-				const origin = center()
-				const destination = center(12)
+				const start = readBoxWidth(column)
+				const origin = readSeparatorPoint(separator)
+				const destination = readSeparatorPoint(separator, 12)
 				await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', ...origin })
 				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mousePressed',
@@ -274,7 +273,7 @@ describe('Resizer', () => {
 					clickCount: 1,
 				})
 				expect(resizer.resizing).toBe(true)
-				expect(width()).toBe(start)
+				expect(readBoxWidth(column)).toBe(start)
 				expect(table.hasAttribute('data-vn-resizing')).toBe(true)
 				expect(separator.hasAttribute('data-vn-resizing')).toBe(true)
 				expect(resizer.resize(1, 10)).toBe(false)
@@ -287,7 +286,7 @@ describe('Resizer', () => {
 				})
 				await waitForCondition(
 					'the column follows the pointer',
-					() => Math.abs(width() - start - 12) < 1,
+					() => Math.abs(readBoxWidth(column) - start - 12) < 1,
 				)
 				if (ending === 'escape') await userEvent.keyboard('{Escape}')
 				await sendProtocol('Input.dispatchMouseEvent', {
@@ -300,18 +299,18 @@ describe('Resizer', () => {
 				expect(resizer.resizing).toBe(false)
 				expect(table.hasAttribute('data-vn-resizing')).toBe(false)
 				expect(separator.hasAttribute('data-vn-resizing')).toBe(false)
-				expect(width()).toBeCloseTo(ending === 'escape' ? start : start + 12, 0)
+				expect(readBoxWidth(column)).toBeCloseTo(ending === 'escape' ? start : start + 12, 0)
 				expect(changed.calls.at(-1)?.[0].detail.by).toBe(
 					ending === 'escape' ? 'restore' : 'pointer',
 				)
 			}
-			expect(width()).toBeCloseTo(authored + 12, 0)
+			expect(readBoxWidth(column)).toBeCloseTo(authored + 12, 0)
 			expect(started.calls.map((call) => call[0].detail)).toEqual([{ column: 1 }, { column: 1 }])
 			expect(ended.calls.map((call) => call[0].detail)).toEqual([
 				{ column: 1, canceled: false },
 				{ column: 1, canceled: true },
 			])
-			const point = center()
+			const point = readSeparatorPoint(separator)
 			for (const type of ['mousePressed', 'mouseReleased'])
 				await sendProtocol('Input.dispatchMouseEvent', {
 					type,
@@ -321,7 +320,7 @@ describe('Resizer', () => {
 					clickCount: 2,
 				})
 			await waitForCondition('a double click clears the widths', () => resizer.sizes === undefined)
-			expect(width()).toBeCloseTo(authored, 0)
+			expect(readBoxWidth(column)).toBeCloseTo(authored, 0)
 		} finally {
 			resizer.destroy()
 			host.remove()
@@ -379,15 +378,15 @@ describe('Resizer', () => {
 		const { host, table, separators } = renderResizerFixture()
 		const ended = createRecorder<readonly [VeneerResizerEventMap['end']]>()
 		const changed = createRecorder<readonly [VeneerResizerEventMap['change']]>()
-		let refuse = true
-		let veto = true
+		const accepted = new AbortController()
+		const lifted = new AbortController()
 		const resizer = createVeneerResizer(table, {
 			on: {
 				start: (event) => {
-					if (refuse) event.preventDefault()
+					if (!accepted.signal.aborted) event.preventDefault()
 				},
 				resize: (event) => {
-					if (veto) event.preventDefault()
+					if (!lifted.signal.aborted) event.preventDefault()
 				},
 				change: changed.handler,
 				end: ended.handler,
@@ -403,13 +402,13 @@ describe('Resizer', () => {
 			await releaseMouse(readSeparatorPoint(separator, 12))
 			expect(changed.count).toBe(0)
 			expect(ended.count).toBe(0)
-			refuse = false
+			accepted.abort()
 			await pressMouse(origin)
 			expect(resizer.resizing).toBe(true)
 			await dragMouse(readSeparatorPoint(separator, 12))
 			expect(changed.count).toBe(0)
 			expect(resizer.resizing).toBe(true)
-			veto = false
+			lifted.abort()
 			await dragMouse(readSeparatorPoint(separator, 14))
 			await waitForCondition('the drag continues after the veto', () => changed.count > 0)
 			await releaseMouse(readSeparatorPoint(separator, 14))
@@ -427,45 +426,43 @@ describe('Resizer', () => {
 		const ended = createRecorder<readonly [VeneerResizerEventMap['end']]>()
 		const resizer = createVeneerResizer(table, { on: { end: ended.handler } })
 		const separator = requireValue(separators[1])
-		let pointer = -1
-		separator.addEventListener('pointerdown', (event) => {
-			pointer = event.pointerId
-		})
-		const width = (): number => requireValue(cells[1]).getBoundingClientRect().width
+		const column = requireValue(cells[1])
 		// Unproven: a window blur and a hidden document also end a gesture, but a headless Chromium
 		// page can neither lose window focus nor become hidden, and neither is simulated here.
 		// A headed run that switches to another window and to another tab mid-drag would prove them.
-		const verify = (name: string, index: number, start: number): void => {
-			expect([name, resizer.resizing]).toEqual([name, false])
-			expect([name, table.hasAttribute('data-vn-resizing')]).toEqual([name, false])
-			expect(width()).toBeCloseTo(start, 0)
-			expect([name, ended.calls.length]).toEqual([name, index + 1])
-			expect(ended.calls.at(-1)?.[0].detail).toEqual({ column: 1, canceled: true })
-		}
 		try {
-			const start = width()
+			const start = readBoxWidth(column)
 			const destination = readSeparatorPoint(separator, 12)
+			const pressed = waitForPointerDown(separator, 'resizer separator pointerdown')
 			await pressMouse(readSeparatorPoint(separator))
+			const [{ pointerId }] = await pressed
 			expect(resizer.resizing).toBe(true)
 			await dragMouse(destination)
 			await waitForCondition(
 				'lost capture follows the pointer',
-				() => Math.abs(width() - start - 12) < 1,
+				() => Math.abs(readBoxWidth(column) - start - 12) < 1,
 			)
-			separator.releasePointerCapture(pointer)
+			separator.releasePointerCapture(pointerId)
 			await waitForCondition('the lost capture ends the gesture', () => !resizer.resizing)
-			verify('lostpointercapture', 0, start)
+			const lostCapture = readResizerRollback('lostpointercapture', resizer, table, column, ended)
 			await releaseMouse(destination)
 			await sendTouch('touchStart', separator, { x: 2, y: 10 })
 			await waitForCondition('the touch starts the gesture', () => resizer.resizing)
 			await sendTouch('touchMove', separator, { x: 14, y: 10 })
 			await waitForCondition(
 				'pointercancel follows the touch',
-				() => Math.abs(width() - start - 12) < 1,
+				() => Math.abs(readBoxWidth(column) - start - 12) < 1,
 			)
 			await sendTouch('touchCancel')
 			await waitForCondition('the cancellation ends the gesture', () => !resizer.resizing)
-			verify('pointercancel', 1, start)
+			const canceled = readResizerRollback('pointercancel', resizer, table, column, ended)
+			for (const [index, rollback] of [lostCapture, canceled].entries()) {
+				expect([rollback.name, rollback.resizing]).toEqual([rollback.name, false])
+				expect([rollback.name, rollback.marked]).toEqual([rollback.name, false])
+				expect(rollback.width).toBeCloseTo(start, 0)
+				expect([rollback.name, rollback.ended]).toEqual([rollback.name, index + 1])
+				expect(rollback.last).toEqual({ column: 1, canceled: true })
+			}
 		} finally {
 			resizer.destroy()
 			host.remove()
@@ -478,15 +475,13 @@ describe('Resizer', () => {
 		const ended = createRecorder<readonly [VeneerResizerEventMap['end']]>()
 		const resizer = createVeneerResizer(table, { on: { end: ended.handler } })
 		const separator = requireValue(separators[1])
-		let pointer = -1
-		separator.addEventListener('pointerdown', (event) => {
-			pointer = event.pointerId
-		})
 		try {
+			const pressed = waitForPointerDown(separator, 'resizer separator pointerdown')
 			await pressMouse(readSeparatorPoint(separator))
-			expect(separator.hasPointerCapture(pointer)).toBe(true)
+			const [{ pointerId }] = await pressed
+			expect(separator.hasPointerCapture(pointerId)).toBe(true)
 			resizer.destroy()
-			expect(separator.hasPointerCapture(pointer)).toBe(false)
+			expect(separator.hasPointerCapture(pointerId)).toBe(false)
 			expect(resizer.resizing).toBe(false)
 			expect(ended.count).toBe(0)
 		} finally {
@@ -634,34 +629,8 @@ describe('Resizer', () => {
 	})
 
 	it('refuses a missing marker, header row, separator placement, name, and invalid options', () => {
-		const cases: ReadonlyArray<readonly [(table: HTMLTableElement) => void, VeneerResizerOptions]> =
-			[
-				[(table) => table.removeAttribute('data-vn-resizer'), {}],
-				[(table) => table.deleteTHead(), {}],
-				[
-					(table) => {
-						const separator = document.createElement('span')
-						separator.setAttribute('data-vn-separator', '')
-						separator.setAttribute('aria-label', 'Notes column width')
-						table.tHead?.rows[0]?.cells[3]?.append(separator)
-					},
-					{},
-				],
-				[(table) => table.tHead?.rows[0]?.cells[1]?.setAttribute('colspan', '2'), {}],
-				[
-					(table) => {
-						for (const separator of table.querySelectorAll('[data-vn-separator]'))
-							separator.remove()
-					},
-					{},
-				],
-				[(table) => table.querySelector('[data-vn-separator]')?.removeAttribute('aria-label'), {}],
-				[() => undefined, { min: -1 }],
-				[() => undefined, { step: 0 }],
-				[() => undefined, { step: Number.NaN }],
-			]
 		const codes: string[] = []
-		for (const [breaks, options] of cases) {
+		for (const [breaks, options] of RESIZER_REFUSALS) {
 			const { host, table } = renderResizerFixture()
 			breaks(table)
 			try {

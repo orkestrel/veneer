@@ -1,4 +1,3 @@
-import type { InventoryNode } from './setup.js'
 import { existsSync, globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
@@ -8,6 +7,7 @@ import { bench, describe, expect, it } from 'vitest'
 import {
 	BOOTSTRAP_LAYER_CONTROL,
 	INVENTORY_SAMPLE,
+	checkInventoryBindings,
 	collectInventoryImportant,
 	scanBootstrapSources,
 } from './setup.js'
@@ -26,8 +26,11 @@ import {
 	readBootstrapInventory,
 	readInventoryRegion,
 	renderNodes,
+	compileContrastProbe,
 	compileEntry,
 	compilePublicSass,
+	compileSassAs,
+	compileStepProbe,
 	collectUtilityPasses,
 	collectBootstrapPartials,
 	collectStatements,
@@ -308,55 +311,7 @@ describe('inventory oracle', () => {
 				},
 			].map((copy, index) => {
 				const path = scratch.write(`record-${index}.json`, JSON.stringify(copy))
-				const pending: InventoryNode[] = [...readBootstrapInventory(path).nodes].reverse()
-				const mismatches: number[] = []
-				const order: number[] = []
-				const text: number[] = []
-				let previous = 0
-				let comments = 0
-				while (pending.length > 0) {
-					const node = requireValue(pending.pop())
-					if (node.line <= previous) order.push(node.line)
-					previous = node.line
-					const opening =
-						node.kind === 'comment' || node.kind === 'statement'
-							? requireValue(node.text.split(/\r\n|\n/u)[0])
-							: node.kind === 'rule'
-								? requireValue(node.selector.split(',')[0])
-								: node.kind === 'group'
-									? `@${node.name}`
-									: '@keyframes'
-					if (
-						!requireValue(lines[node.line - 1])
-							.trim()
-							.startsWith(opening)
-					)
-						mismatches.push(node.line)
-					if (node.kind === 'comment') comments += 1
-					if (node.kind === 'comment' || node.kind === 'statement') {
-						const end = lines.findIndex(
-							(line, position) =>
-								position >= node.line - 1 &&
-								(node.kind === 'comment' ? line.includes('*/') : line.trim().endsWith(';')),
-						)
-						const expected = lines
-							.slice(node.line - 1, end + 1)
-							.map((line) => line.trim())
-							.join('\n')
-						if (
-							end < node.line - 1 ||
-							node.text
-								.split(/\r\n|\n/u)
-								.map((line) => line.trim())
-								.join('\n') !== expected
-						)
-							text.push(node.line)
-					}
-					const children =
-						node.kind === 'group' ? node.nodes : node.kind === 'keyframes' ? node.frames : []
-					pending.push(...[...children].reverse())
-				}
-				return { mismatches, comments, order, text }
+				return checkInventoryBindings(lines, readBootstrapInventory(path).nodes)
 			})
 			expect(readings.map(({ mismatches }) => mismatches)).toEqual([
 				[],
@@ -496,10 +451,10 @@ describe('inventory oracle', () => {
 			'npm ci',
 		)
 		const exact: string[] = []
-		let next = 1
-		for (const region of record.regions) {
-			expect(region.firstLine).toBe(next)
-			next = region.lastLine + 1
+		for (const [index, region] of record.regions.entries()) {
+			expect(region.firstLine).toBe(
+				index === 0 ? 1 : requireValue(record.regions[index - 1]).lastLine + 1,
+			)
 			const rendered = renderNodes(
 				record.nodes.filter(
 					(node) => node.line >= region.firstLine && node.line <= region.lastLine,
@@ -508,7 +463,7 @@ describe('inventory oracle', () => {
 			const raw = readInventoryRegion(record, region.partial)
 			if (rendered === raw) exact.push(region.partial)
 		}
-		expect(next).toBe(12049)
+		expect(requireValue(record.regions.at(-1)).lastLine + 1).toBe(12049)
 		expect(record.regions).toHaveLength(53)
 		expect(record.regions.reduce((sum, region) => sum + region.important, 0)).toBe(
 			record.census.important,
@@ -672,12 +627,12 @@ describe('server loaders', () => {
 		const second = roundTrip(first)
 		expect(second).not.toBe(first)
 		// Compressed output opens with a byte-order mark in place of `@charset`, ahead of the banner.
-		const banner = requireValue(/^﻿?\/\*![\s\S]*?\*\//u.exec(first)?.[0])
+		const banner = requireValue(/^\uFEFF?\/\*![\s\S]*?\*\//u.exec(first)?.[0])
 		expect(banner).toBe(
 			'\uFEFF/*!\n * Bootstrap  v5.3.8 (https://getbootstrap.com/)\n * Copyright 2011-2025 The Bootstrap Authors\n * Licensed under MIT (https://github.com/twbs/bootstrap/blob/main/LICENSE)\n */',
 		)
-		const changed = requireValue(/^﻿?\/\*![\s\S]*?\*\//u.exec(second)?.[0])
-		expect(banner.startsWith('﻿/*!')).toBe(true)
+		const changed = requireValue(/^\uFEFF?\/\*![\s\S]*?\*\//u.exec(second)?.[0])
+		expect(banner.startsWith('\uFEFF/*!')).toBe(true)
 		expect(changed).toBe(banner.replace(/^ (\*)/gmu, '$1'))
 		expect(second.slice(changed.length)).toBe(first.slice(banner.length))
 	})
@@ -781,3 +736,30 @@ if (import.meta.env.MODE === 'benchmark') {
 		loadSheet(fullSheet, 'npm ci')
 	})
 }
+
+describe('Sass probe compilation', () => {
+	it('compiles a contrast probe that clears its bar and refuses one under it', () => {
+		expect(compileContrastProbe('#0177a9')).toContain('--probe: #0177a9;')
+		expect(() => compileContrastProbe('#0184bc')).toThrow(
+			'--bs-primary-text-emphasis reads 4:1 on #fafafa, under 4.5:1',
+		)
+	})
+
+	it('compiles a step probe that steps a hue and composites a translucent ink', () => {
+		expect(compileStepProbe('--bs-primary', '#0184bc', '((#fff 4.5), (#fafafa 4.5))')).toContain(
+			'--probe: #0177a9;',
+		)
+		expect(compileStepProbe('--bs-emphasis-color', '#383a42', '((#fafafa 4.5),)', '1')).toContain(
+			'--probe: #383a42;',
+		)
+		expect(() => compileStepProbe('--bs-primary', '#0184bc', '((#fff 4.5), (#3a3f4b 3))')).toThrow(
+			'--bs-primary: no 5% step of #0184bc toward #000 clears its bars',
+		)
+	})
+
+	it('compiles Sass text as the file at a path and reports an error the text raises', () => {
+		const path = resolve(WORKSPACE_ROOT, 'src/styles/_probe.scss')
+		expect(compileSassAs('.a { b: c }', path)).toContain('b: c')
+		expect(() => compileSassAs('@error "planted";', path)).toThrow('planted')
+	})
+})

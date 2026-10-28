@@ -1,8 +1,21 @@
 import { requireValue } from '@orkestrel/test'
 import { describe, expect, it } from 'vitest'
 import guide from '../guides/veneer.md?raw'
+import type { InventoryNode } from './setup.js'
 import {
 	buildCaseMatcher,
+	buildHostileRecord,
+	buildSpacingSlug,
+	CaseScanner,
+	checkInventoryBindings,
+	collectOwnerTitles,
+	FixtureHolder,
+	flattenInventoryNodes,
+	readCaseModifiers,
+	readCaseRemainder,
+	readCaseString,
+	readFamily,
+	skipCaseTrivia,
 	describeUnresolvedCases,
 	filterUnresolvedCases,
 	CASE_ESCAPES,
@@ -825,12 +838,7 @@ describe('class projections', () => {
 			{ ...ENGINE_SAMPLE, writes: Array(1) },
 			{ ...ENGINE_SAMPLE, writes: [{ name: 'x', operation: 'contains', sites: [] }] },
 			{ ...ENGINE_SAMPLE, writes: [...ENGINE_SAMPLE.writes, ...ENGINE_SAMPLE.writes] },
-			{
-				...ENGINE_SAMPLE,
-				get files() {
-					throw new Error('hostile')
-				},
-			},
+			buildHostileRecord(ENGINE_SAMPLE, 'files'),
 		])
 			expect(isEngineRecord(value)).toBe(false)
 	})
@@ -882,12 +890,7 @@ describe('inventory projections', () => {
 			{ ...record, pairs: [{ index: -1, before: '', after: '' }] },
 			{ ...record, pairs: [{ index: 0, before: 1, after: '' }] },
 			{ ...record, pairs: Array(1) },
-			{
-				...record,
-				get pairs() {
-					throw new Error('hostile')
-				},
-			},
+			buildHostileRecord(record, 'pairs'),
 		])
 			expect(isSassPassRecord(value)).toBe(false)
 	})
@@ -1323,5 +1326,142 @@ describe('capture guide registry parity', () => {
 		expect(() =>
 			readCaptureCells(CAPTURE_PARITY_GUIDE.replace('states::pages:mail', 'states::::pages:mail')),
 		).toThrow('Malformed capture registry tuple')
+	})
+})
+
+describe('case token readers', () => {
+	it('skips whitespace and comments to the next token', () => {
+		expect(skipCaseTrivia('  // note\nit', 0)).toBe(10)
+		expect(skipCaseTrivia('/* a */ x', 0)).toBe(8)
+		expect(skipCaseTrivia('/* a', 0)).toBe(4)
+		expect(skipCaseTrivia('it', 0)).toBe(0)
+	})
+
+	it('reads an unterminated remainder as one token that runs to the end', () => {
+		expect(readCaseRemainder("'ab", 0)).toEqual({ start: 0, end: 3, text: "'ab" })
+		expect(readCaseRemainder("x 'ab", 2)).toEqual({ start: 2, end: 5, text: "'ab" })
+	})
+
+	it('reads a quoted string with decoded escapes and elided template expressions', () => {
+		expect(readCaseString("'ab'", 0, "'", 1, '')).toEqual({
+			start: 0,
+			end: 4,
+			text: "'ab'",
+			title: 'ab',
+		})
+		expect(readCaseString("'a\\nb'", 0, "'", 1, '').title).toBe('a\nb')
+		expect(readCaseString('`a${1 + 1}b`', 0, '`', 1, '').title).toBe('a${...}b')
+		expect(readCaseString("'ab", 0, "'", 1, '').title).toBeUndefined()
+		expect(readCaseString("'ab\ncd'", 0, "'", 1, '').text).toBe("'ab")
+	})
+
+	it('yields tokens in order and closes a balanced group', () => {
+		expect([...new CaseScanner("it('a')").tokens()].map((token) => token.text)).toEqual([
+			'it',
+			'(',
+			"'a'",
+			')',
+		])
+		expect(new CaseScanner('a)(b)', 0).closeGroup('(')).toBe(2)
+		expect(new CaseScanner('a(b)c)', 0).closeGroup('(')).toBe(6)
+		expect(new CaseScanner('a]', 0).closeGroup('(')).toBeUndefined()
+		expect(new CaseScanner('a b', 0).closeGroup('(')).toBeUndefined()
+	})
+
+	it('reads the modifier chain after a registration head', () => {
+		const skipped = readCaseModifiers('.skip(', readCaseToken('.skip(', 0), [])
+		expect(skipped.modifiers).toEqual(['skip'])
+		expect(skipped.next.text).toBe('(')
+		const table = readCaseModifiers(".each([1])('x'", readCaseToken(".each([1])('x'", 0), [])
+		expect(table.modifiers).toEqual(['each'])
+		expect(table.next.text).toBe('(')
+		expect(readCaseModifiers('.foo(', readCaseToken('.foo(', 0), []).modifiers).toEqual(['foo'])
+		expect(readCaseModifiers('(', readCaseToken('(', 0), []).modifiers).toEqual([])
+	})
+})
+
+describe('hostile record builder', () => {
+	it('copies a record with one property that throws when read', () => {
+		const base = { files: {}, other: 1 }
+		const hostile = buildHostileRecord(base, 'files')
+		expect(() => Reflect.get(hostile, 'files')).toThrow('hostile')
+		expect(Reflect.get(hostile, 'other')).toBe(1)
+		expect(Object.keys(hostile)).toEqual(['files', 'other'])
+		expect(base.files).toEqual({})
+	})
+})
+
+describe('inventory bindings', () => {
+	const lines = ['.a {', '  color: red;', '}', '/* note */', '@import "x";']
+	const rule: InventoryNode = { kind: 'rule', line: 1, selector: '.a', declarations: [] }
+	const comment: InventoryNode = { kind: 'comment', line: 4, text: '/* note */' }
+	const statement: InventoryNode = { kind: 'statement', line: 5, text: '@import "x";' }
+
+	it('flattens nodes in source order with each node before its children', () => {
+		const inner: InventoryNode = { kind: 'rule', line: 2, selector: '.b', declarations: [] }
+		const nodes: readonly InventoryNode[] = [
+			{ kind: 'group', line: 1, name: 'media', params: '(min-width: 1px)', nodes: [inner] },
+			{ kind: 'keyframes', line: 5, name: 'spin', frames: [{ ...inner, line: 6 }] },
+			comment,
+		]
+		expect(flattenInventoryNodes(nodes).map((node) => node.line)).toEqual([1, 2, 5, 6, 4])
+		expect(flattenInventoryNodes([])).toEqual([])
+	})
+
+	it('accepts nodes that agree with the bundled lines', () => {
+		expect(checkInventoryBindings(lines, [rule, comment, statement])).toEqual({
+			mismatches: [],
+			comments: 1,
+			order: [],
+			text: [],
+		})
+	})
+
+	it('reports an opening, an order, and a verbatim text that disagree', () => {
+		expect(checkInventoryBindings(lines, [{ ...rule, selector: '.b' }]).mismatches).toEqual([1])
+		expect(checkInventoryBindings(lines, [comment, rule]).order).toEqual([1])
+		expect(checkInventoryBindings(lines, [{ ...comment, text: '/* other */' }]).text).toEqual([4])
+		expect(checkInventoryBindings(lines, [{ ...statement, text: '@import "y";' }]).text).toEqual([
+			5,
+		])
+	})
+})
+
+describe('ownership readers', () => {
+	const owners = [
+		{ section: 'spacing', title: 'Margin' },
+		{ section: 'spacing' },
+		{ section: 'sizing', title: 'Width' },
+	] as const
+
+	it('lists the titles a section owns and skips rows that carry none', () => {
+		expect(collectOwnerTitles(owners, 'spacing')).toEqual(['Margin'])
+		expect(collectOwnerTitles(owners, 'sizing')).toEqual(['Width'])
+		expect(collectOwnerTitles(owners, 'absent')).toEqual([])
+	})
+
+	it('reads the class names of one titled matrix or none', () => {
+		const families = new Map([[owners[0], ['m-1', 'm-2']]])
+		expect(readFamily(families, 'spacing', 'Margin')).toEqual(['m-1', 'm-2'])
+		expect(readFamily(families, 'spacing', 'Padding')).toEqual([])
+		expect(readFamily(families, 'sizing', 'Margin')).toEqual([])
+	})
+
+	it('builds a spacing id from a title', () => {
+		expect(buildSpacingSlug('Margin & padding')).toBe('spacing-margin-padding')
+		expect(buildSpacingSlug('Gap 2xl')).toBe('spacing-gap-2xl')
+	})
+})
+
+describe('fixture holder', () => {
+	it('holds one value, replaces it, and forgets it', () => {
+		const holder = new FixtureHolder<number>()
+		expect(holder.value).toBeUndefined()
+		holder.hold(1)
+		expect(holder.value).toBe(1)
+		holder.hold(2)
+		expect(holder.value).toBe(2)
+		holder.clear()
+		expect(holder.value).toBeUndefined()
 	})
 })

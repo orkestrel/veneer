@@ -184,14 +184,14 @@ describe('Tree', () => {
 			child.setAttribute('role', 'treeitem')
 			child.textContent = 'October'
 			const loads = createRecorder<readonly [Event]>()
-			let request: VeneerTreeRequest | undefined
+			const requests = createRecorder<readonly [VeneerTreeRequest]>()
 			const tree = new VeneerTree(
 				host,
 				new VeneerRegistry(document).context(createVeneerTreePlugin()),
 				{
 					on: {
 						request: (event) => {
-							request = event.detail
+							requests.handler(event.detail)
 							event.detail.respond([child])
 						},
 						load: loads.handler,
@@ -205,7 +205,7 @@ describe('Tree', () => {
 			try {
 				tree.expand(archive)
 				await Promise.resolve()
-				expect(request?.signal.aborted).toBe(true)
+				expect(requests.calls[0]?.[0].signal.aborted).toBe(true)
 				expect(child.parentElement).toBeNull()
 				expect(child.hasAttribute('aria-level')).toBe(false)
 				expect(archive.hasAttribute('data-vn-lazy')).toBe(true)
@@ -527,13 +527,13 @@ describe('Tree', () => {
 		const archive = requireValue(nodes[6])
 		const errors = createRecorder<readonly [unknown]>()
 		const failed = Promise.withResolvers<readonly HTMLElement[]>()
-		let response: readonly HTMLElement[] | Promise<readonly HTMLElement[]> = failed.promise
+		const responses = [failed.promise, [requireValue(nodes[0])], []].values()
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
 			{
 				on: {
-					request: (event) => event.detail.respond(response),
+					request: (event) => event.detail.respond(requireValue(responses.next().value)),
 					error: (event) => errors.handler(event.detail.error),
 				},
 			},
@@ -544,11 +544,9 @@ describe('Tree', () => {
 			await waitForCondition('failed load settles', () => errors.count === 1)
 			expect(archive.hasAttribute('aria-busy')).toBe(false)
 			expect(archive.getAttribute('aria-expanded')).toBe('false')
-			response = [requireValue(nodes[0])]
 			tree.expand(archive)
 			await waitForCondition('attached children refused', () => errors.count === 2)
 			expect(nodes[0]?.parentElement).toBe(host)
-			response = []
 			tree.expand(archive)
 			await waitForCondition('empty load settles', () => !archive.hasAttribute('data-vn-lazy'))
 			expect(archive.hasAttribute('aria-expanded')).toBe(false)
@@ -561,7 +559,7 @@ describe('Tree', () => {
 	it('reconciles removed rows, aborts detached requests, and restores only owned projections', async () => {
 		const { host, nodes } = renderTreeFixture()
 		const archive = requireValue(nodes[6])
-		let request: VeneerTreeRequest | undefined
+		const requests = createRecorder<readonly [VeneerTreeRequest]>()
 		const pending = Promise.withResolvers<readonly HTMLElement[]>()
 		const tree = new VeneerTree(
 			host,
@@ -569,7 +567,7 @@ describe('Tree', () => {
 			{
 				on: {
 					request: (event) => {
-						request = event.detail
+						requests.handler(event.detail)
 						event.detail.respond(pending.promise)
 					},
 				},
@@ -578,7 +576,10 @@ describe('Tree', () => {
 		try {
 			tree.expand(archive)
 			archive.remove()
-			await waitForCondition('removed parent aborts', () => request?.signal.aborted === true)
+			await waitForCondition(
+				'removed parent aborts',
+				() => requests.calls[0]?.[0].signal.aborted === true,
+			)
 			expect(requireValue(nodes[0]).getAttribute('aria-setsize')).toBe('2')
 			expect(archive.getAttribute('tabindex')).toBeNull()
 			requireValue(nodes[0]).setAttribute('tabindex', '7')

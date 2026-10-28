@@ -20,6 +20,7 @@ import {
 	readTargetEvents,
 	DepartureLedger,
 	buildCarousel,
+	createCarouselTargets,
 	createOracle,
 	recordTranscript,
 	recordWindowErrors,
@@ -345,22 +346,12 @@ describe('Carousel oracle', () => {
 		})
 		const transcripts = []
 		try {
-			for (const target of [
-				{
-					root: expectedRoot,
-					host: expectedHost,
-					call: (method: string) => oracle.call(expectedHost, method),
-				},
-				{
-					root: fixture.element,
-					host: fixture.host,
-					call(method: string) {
-						if (method === 'next') carousel.next()
-						else if (method === 'pause') carousel.pause()
-						else if (method === 'dispose') carousel.destroy()
-					},
-				},
-			]) {
+			for (const target of createCarouselTargets(
+				oracle,
+				{ root: expectedRoot, host: expectedHost },
+				fixture,
+				carousel,
+			)) {
 				const synthetic = createRecorder<readonly [Event]>()
 				const changes = createRecorder<readonly [Event]>()
 				const slides = createRecorder<readonly [Event]>()
@@ -455,20 +446,12 @@ describe('Carousel oracle', () => {
 		const transcripts = []
 		try {
 			oracle.call(expectedHost, 'pause')
-			for (const target of [
-				{
-					root: expectedRoot,
-					host: expectedHost,
-					realm: oracle.window,
-					destroy: () => oracle.call(expectedHost, 'dispose'),
-				},
-				{
-					root: fixture.element,
-					host: fixture.host,
-					realm: window,
-					destroy: () => carousel.destroy(),
-				},
-			]) {
+			for (const target of createCarouselTargets(
+				oracle,
+				{ root: expectedRoot, host: expectedHost },
+				fixture,
+				carousel,
+			)) {
 				const errors = createRecorder<readonly [string]>()
 				stops.push(recordWindowErrors(target.realm, (event) => errors.handler(event.message)))
 				const image = requireValue(target.host.querySelector('img'))
@@ -481,7 +464,7 @@ describe('Carousel oracle', () => {
 						target.host.dispatchEvent(
 							createPointerEvent('pointerup', { pointerType: 'touch', clientX: 100 }),
 						)
-						target.destroy()
+						target.call('dispose')
 						// The touch callback is due after 500 ms plus the configured 30 ms interval.
 						await waitForDelay(650)
 						checkpoint('carousel-destroy-touch', [
@@ -543,14 +526,12 @@ describe('Carousel oracle', () => {
 		const transcripts = []
 		try {
 			oracle.call(expectedHost, 'pause')
-			for (const target of [
-				{
-					root: expectedRoot,
-					host: expectedHost,
-					next: () => oracle.call(expectedHost, 'next'),
-				},
-				{ root: fixture.element, host: fixture.host, next: () => carousel.next() },
-			]) {
+			for (const target of createCarouselTargets(
+				oracle,
+				{ root: expectedRoot, host: expectedHost },
+				fixture,
+				carousel,
+			)) {
 				const changes = createRecorder<readonly [Event]>()
 				target.host.addEventListener('slid.bs.carousel', changes.handler)
 				transcripts.push(
@@ -564,7 +545,7 @@ describe('Carousel oracle', () => {
 						)
 						checkpoint('carousel-swiped')
 						await waitForCondition('swiped slide finished', () => changes.count === 1)
-						target.next()
+						target.call('next')
 						target.host.dispatchEvent(createPointerEvent('mouseenter', { bubbles: false }))
 						target.host.dispatchEvent(createPointerEvent('mouseover'))
 						checkpoint('carousel-hovered')
@@ -774,24 +755,12 @@ describe('Carousel oracle', () => {
 				scenario === 'hidden',
 				scenario === 'hidden',
 			])
-			for (const target of [
-				{
-					root: expectedRoot,
-					host: expectedHost,
-					call: (method: string, args: readonly unknown[] = []) =>
-						oracle.call(expectedHost, method, args),
-				},
-				{
-					root: fixture.element,
-					host: fixture.host,
-					call(method: string, args: readonly unknown[] = []) {
-						if (method === 'next') carousel.next()
-						else if (method === 'cycle') carousel.start()
-						else if (method === 'pause') carousel.pause()
-						else if (method === 'to' && typeof args[0] === 'number') carousel.select(args[0])
-					},
-				},
-			]) {
+			for (const target of createCarouselTargets(
+				oracle,
+				{ root: expectedRoot, host: expectedHost },
+				fixture,
+				carousel,
+			)) {
 				const changed = createRecorder<readonly [Event]>()
 				target.host.addEventListener('slid.bs.carousel', changed.handler)
 				transcripts.push(

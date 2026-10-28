@@ -534,7 +534,7 @@ function renderDetailTable(options: DetailTableOptions = {}) {
 			detail: (element, row) => {
 				const cell = requireValue(element.cells[0])
 				if (cell.firstElementChild !== null || row['0'] === bare) return
-				for (let index = 0; index < panels; index++) {
+				for (const index of Array.from({ length: panels }).keys()) {
 					const panel = document.createElement('div')
 					panel.className = 'collapse'
 					panel.textContent = `Notes ${String(index)} for ${String(row['0'])}`
@@ -762,13 +762,13 @@ it('leaves the key and holds nothing when a panel vetoes its hide', async () => 
 		await waitForCondition('the detail row opens', () => body.rows.length === 3)
 		const panel = requireValue(body.querySelector<HTMLElement>('td > div'))
 		await waitForCondition('the panel settles open', () => panel.classList.contains('show'))
-		let vetoes = 0
+		const vetoes = createRecorder<readonly [Event]>()
 		panel.addEventListener('hide.bs.collapse', (event) => {
-			vetoes++
+			vetoes.handler(event)
 			event.preventDefault()
 		})
 		await userEvent.click(button)
-		expect(vetoes).toBe(1)
+		expect(vetoes.count).toBe(1)
 		expect(model.expansion.keys.size).toBe(1)
 		expect(panel.classList.contains('show')).toBe(true)
 		// A hidden event the vetoed hide never produced finds nothing held.

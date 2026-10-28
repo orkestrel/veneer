@@ -6,7 +6,7 @@ import {
 	VeneerRegistry,
 	VENEER_SPLITTER_EVENTS,
 } from '@src/browser'
-import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition, waitForEvent } from '@orkestrel/test'
 import {
 	CANVAS_COLOR,
 	clickAccessible,
@@ -96,7 +96,7 @@ describe('Files', () => {
 				).toBeLessThanOrEqual(1)
 				const input = page.getByLabelText('Add files', { exact: true }).element()
 				if (!(input instanceof HTMLInputElement)) throw new Error('Missing file input')
-				for (let batch = 0; batch < 2; batch += 1)
+				for (const batch of [0, 1])
 					dispatchIntakeSelection(
 						input,
 						Array.from(
@@ -303,13 +303,9 @@ describe('Files', () => {
 					x: rect.width / 2 + 90,
 					y: rect.height / 2,
 				})
-				let pointer = 0
-				separator.addEventListener(
-					'pointerdown',
-					(event) => {
-						if (event instanceof PointerEvent) pointer = event.pointerId
-					},
-					{ once: true },
+				const pressed = waitForEvent<[Event]>(
+					(listener) => separator.addEventListener('pointerdown', listener, { once: true }),
+					'the separator press',
 				)
 				await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point })
 				await sendProtocol('Input.dispatchMouseEvent', {
@@ -319,6 +315,8 @@ describe('Files', () => {
 					buttons: 1,
 					clickCount: 1,
 				})
+				const [press] = await pressed
+				const pointer = press instanceof PointerEvent ? press.pointerId : 0
 				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mouseMoved',
 					...destination,
@@ -1051,21 +1049,28 @@ describe('Files', () => {
 	it('releases engine and attachment ownership before recreating on the same host', () => {
 		const host = document.createElement('section')
 		document.body.append(host)
-		let files = new Files(host)
 		try {
-			const input = requireValue(host.querySelector('input'))
-			dispatchIntakeSelection(input, [new File(['text'], 'single.txt')])
-			expect(host.querySelector('[data-files-count]')?.textContent).toBe('1 file')
-			files.destroy()
-			files.destroy()
-			expect(host.childNodes.length).toBe(0)
-			files = new Files(host)
-			const next = requireValue(host.querySelector('input'))
-			dispatchIntakeSelection(next, [new File(['text'], 'single.txt')])
-			expect(host.querySelector('[data-files-count]')?.textContent).toBe('1 file')
-			expect(host.querySelectorAll('[data-files-entry]')).toHaveLength(1)
+			const first = new Files(host)
+			try {
+				const input = requireValue(host.querySelector('input'))
+				dispatchIntakeSelection(input, [new File(['text'], 'single.txt')])
+				expect(host.querySelector('[data-files-count]')?.textContent).toBe('1 file')
+				first.destroy()
+				first.destroy()
+				expect(host.childNodes.length).toBe(0)
+			} finally {
+				first.destroy()
+			}
+			const second = new Files(host)
+			try {
+				const next = requireValue(host.querySelector('input'))
+				dispatchIntakeSelection(next, [new File(['text'], 'single.txt')])
+				expect(host.querySelector('[data-files-count]')?.textContent).toBe('1 file')
+				expect(host.querySelectorAll('[data-files-entry]')).toHaveLength(1)
+			} finally {
+				second.destroy()
+			}
 		} finally {
-			files.destroy()
 			host.remove()
 		}
 	})

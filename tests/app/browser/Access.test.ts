@@ -22,6 +22,7 @@ import {
 	readFocusRing,
 	readPaneNames,
 	recordAttribute,
+	recordFrameStep,
 } from '../../setupBrowser.js'
 
 describe('Access', () => {
@@ -159,21 +160,15 @@ describe('Access', () => {
 				const status = requireValue(document.querySelector<HTMLElement>('[data-sign-in-status]'))
 				const heights: number[] = []
 				const names: string[] = []
-				// Each step reads the frame after its transitions settle.
-				const record = async (name: string) => {
-					await waitForAnimations(document.body)
-					names.push(name)
-					heights.push(frame.getBoundingClientRect().height)
-				}
 				const password = page
 					.getByRole('form', { name: 'Sign in', exact: true })
 					.getByLabelText('Password (required)', { exact: true })
-				await record('screen')
+				await recordFrameStep(frame, names, heights, 'screen')
 				await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 				expect(readPerception('Check your sign-in')).toContain(
 					'Email: Enter a value for this field.',
 				)
-				await record('invalid')
+				await recordFrameStep(frame, names, heights, 'invalid')
 				await page.getByRole('button', { name: 'Fill', exact: true }).click()
 				await password.fill(crypto.randomUUID())
 				await page.getByRole('button', { name: 'Sign in', exact: true }).click()
@@ -181,17 +176,17 @@ describe('Access', () => {
 					'the check is refused',
 					() => document.querySelector<HTMLElement>('[data-sign-in-refused]')?.hidden === false,
 				)
-				await record('refused')
+				await recordFrameStep(frame, names, heights, 'refused')
 				await password.fill('harbor-sample-2026')
 				await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 				await waitForCondition(
 					'the sample account is accepted',
 					() => page.getByRole('button', { name: 'Sign out', exact: true }).elements().length === 1,
 				)
-				await record('accepted')
+				await recordFrameStep(frame, names, heights, 'accepted')
 				await page.getByRole('button', { name: 'Sign out', exact: true }).click()
 				expect(readPerception('Sign in status')).toBe('Signed out. Sign in again to continue.')
-				await record('signed-out')
+				await recordFrameStep(frame, names, heights, 'signed-out')
 				expect(readStyle(status, 'color')).toBe(
 					readStyle(requireValue(status.parentElement), 'color'),
 				)
@@ -218,7 +213,7 @@ describe('Access', () => {
 						readPerception('Sign in status') ===
 						'Account created for this page session. Sign in to continue.',
 				)
-				await record('created')
+				await recordFrameStep(frame, names, heights, 'created')
 				expect(names).toEqual(['screen', 'invalid', 'refused', 'accepted', 'signed-out', 'created'])
 				expect(new Set(heights).size).toBe(1)
 				// The created status takes the success alert's foreground; ordinary status inherits its quiet row.

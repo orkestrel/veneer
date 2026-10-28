@@ -141,20 +141,8 @@ export class Showcase {
 		document.head.append(this.#bootstrap, this.#styles, this.#themes)
 		document.title = TITLE
 		// Each key is read on its own, so a refused or unknown value costs only its own choice.
-		let mode: string | null = null
-		try {
-			mode = document.defaultView?.localStorage.getItem(THEME_STORAGE) ?? null
-		} catch {
-			// Storage refusal leaves Light usable for this lifetime.
-		}
-		let stored: string | null = null
-		try {
-			stored = document.defaultView?.localStorage.getItem(PACK_STORAGE) ?? null
-		} catch {
-			// Storage refusal leaves Bootstrap's look usable for this lifetime.
-		}
-		const theme = resolveTheme(mode)
-		const pack = resolvePack(stored)
+		const theme = resolveTheme(this.#recall(THEME_STORAGE))
+		const pack = resolvePack(this.#recall(PACK_STORAGE))
 		this.#write(theme, pack)
 		const page = createShell(document, theme, pack)
 		const controller = new AbortController()
@@ -517,13 +505,11 @@ export class Showcase {
 	async #navigate(hash: string, signal: AbortSignal, initial = false): Promise<void> {
 		const page = this.#page
 		if (page === undefined) return
-		let id: string
-		try {
-			id = decodeURIComponent(hash.slice(1)) || 'overview'
-		} catch {
-			id = 'missing'
-		}
-		if (id === 'content' && page.querySelector('[data-workbench-screen]:not([hidden])') !== null) {
+		const requested = this.#decode(hash)
+		if (
+			requested === 'content' &&
+			page.querySelector('[data-workbench-screen]:not([hidden])') !== null
+		) {
 			this.#document.defaultView?.history.replaceState(
 				null,
 				'',
@@ -534,7 +520,7 @@ export class Showcase {
 			if (main !== null) this.#arrive(main, main, initial)
 			return
 		}
-		if (id === 'content') id = 'overview'
+		const id = requested === 'content' ? 'overview' : requested
 		const target = this.#document.getElementById(id === 'overview' ? 'board' : id)
 		const opening = page.querySelector<HTMLElement>('[data-workbench-overview]')
 		const overview = id === 'overview' || (target !== null && opening?.contains(target) === true)
@@ -823,29 +809,52 @@ export class Showcase {
 		if (button === null) return
 		const root = this.#document.documentElement
 		const realm = this.#document.defaultView
-		let theme = resolveTheme(root.getAttribute('data-bs-theme'))
-		let pack = resolvePack(root.getAttribute('data-vn-theme'))
-		let remembered = true
 		if (THEMES.some((choice) => choice.value === button.value)) {
-			theme = resolveTheme(button.value)
-			try {
-				realm?.localStorage.setItem(THEME_STORAGE, theme)
-			} catch {
-				remembered = false
-			}
-		} else {
-			const pressed = resolvePack(button.value)
-			if (pressed === undefined) return
-			pack = pack === pressed ? undefined : pressed
-			try {
-				if (pack === undefined) realm?.localStorage.removeItem(PACK_STORAGE)
-				else realm?.localStorage.setItem(PACK_STORAGE, pack)
-			} catch {
-				remembered = false
-			}
+			const theme = resolveTheme(button.value)
+			const pack = resolvePack(root.getAttribute('data-vn-theme'))
+			const remembered = this.#remember(() => realm?.localStorage.setItem(THEME_STORAGE, theme))
+			this.#write(theme, pack)
+			this.#paint(theme, pack, remembered)
+			return
 		}
+		const pressed = resolvePack(button.value)
+		if (pressed === undefined) return
+		const theme = resolveTheme(root.getAttribute('data-bs-theme'))
+		const pack = resolvePack(root.getAttribute('data-vn-theme')) === pressed ? undefined : pressed
+		const remembered = this.#remember(() => {
+			if (pack === undefined) realm?.localStorage.removeItem(PACK_STORAGE)
+			else realm?.localStorage.setItem(PACK_STORAGE, pack)
+		})
 		this.#write(theme, pack)
 		this.#paint(theme, pack, remembered)
+	}
+
+	// Runs a storage write and answers whether storage took it; a refusal leaves the choice unremembered.
+	#remember(save: () => void): boolean {
+		try {
+			save()
+			return true
+		} catch {
+			return false
+		}
+	}
+
+	// Reads one stored choice, or null when none is stored or storage refuses the read.
+	#recall(key: string): string | null {
+		try {
+			return this.#document.defaultView?.localStorage.getItem(key) ?? null
+		} catch {
+			return null
+		}
+	}
+
+	// Reads the destination id a hash names; a malformed hash names the missing screen.
+	#decode(hash: string): string {
+		try {
+			return decodeURIComponent(hash.slice(1)) || 'overview'
+		} catch {
+			return 'missing'
+		}
 	}
 
 	#write(theme: Theme, pack: Pack | undefined): void {

@@ -7,7 +7,13 @@ import type {
 import * as engines from '@src/browser'
 import * as lifecycle from '../../setupBrowser.js'
 import { attempt } from '@orkestrel/contract'
-import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
+import {
+	createRecorder,
+	createTeardown,
+	requireValue,
+	waitForCondition,
+	waitForDelay,
+} from '@orkestrel/test'
 import {
 	createDragEvent,
 	createPointerEvent,
@@ -562,11 +568,10 @@ it('moves an anchor outside selection alone and refuses duplicate, foreign, and 
 	const first = requireValue(members[0])
 	const middle = requireValue(members[1])
 	const last = requireValue(members[2])
-	let selection: readonly HTMLElement[] = [first, last]
 	const starts = createRecorder<readonly [VeneerDragEventMap['start']]>()
 	const scope = createVeneer(root, {
 		plugins: [
-			createVeneerDragPlugin({ selection: () => selection, on: { start: starts.handler } }),
+			createVeneerDragPlugin({ selection: () => [first, last], on: { start: starts.handler } }),
 		],
 	})
 	try {
@@ -574,17 +579,26 @@ it('moves an anchor outside selection alone and refuses duplicate, foreign, and 
 		expect(Array.from(source.children)).toEqual([middle, first, last])
 		expect(starts.calls[0]?.[0].detail.members).toEqual([middle])
 		starts.clear()
+		scope.destroy()
 		for (const invalid of [
 			[first, first],
 			[requireValue(target.querySelector<HTMLElement>('li'))],
 			[first, last],
 		]) {
-			selection = invalid
 			if (invalid.length === 2 && invalid[0] !== invalid[1])
 				last.setAttribute('aria-disabled', 'true')
-			await userEvent.click(requireValue(first.querySelector('button[command="--last"]')))
-			expect(starts.count).toBe(0)
-			expect(Array.from(source.children)).toEqual([middle, first, last])
+			const refusing = createVeneer(root, {
+				plugins: [
+					createVeneerDragPlugin({ selection: () => invalid, on: { start: starts.handler } }),
+				],
+			})
+			try {
+				await userEvent.click(requireValue(first.querySelector('button[command="--last"]')))
+				expect(starts.count).toBe(0)
+				expect(Array.from(source.children)).toEqual([middle, first, last])
+			} finally {
+				refusing.destroy()
+			}
 		}
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 	} finally {
@@ -608,7 +622,7 @@ it.each(['mouse', 'touch', 'pen'])(
 		const grip = requireValue(last.querySelector<HTMLElement>('[draggable]'))
 		for (const handle of root.querySelectorAll<HTMLElement>('[draggable]'))
 			handle.style.touchAction = 'none'
-		let selected: readonly HTMLElement[] = [last, first]
+		const reselected = new AbortController()
 		const resolutions = createRecorder<readonly [HTMLElement]>()
 		const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
 		const moves = createRecorder<readonly [VeneerDragEventMap['move']]>()
@@ -617,7 +631,7 @@ it.each(['mouse', 'touch', 'pen'])(
 				createVeneerDragPlugin({
 					selection: (host) => {
 						resolutions.handler(host)
-						return selected
+						return reselected.signal.aborted ? [middle] : [last, first]
 					},
 					on: { move: moves.handler, end: ends.handler },
 				}),
@@ -634,7 +648,7 @@ it.each(['mouse', 'touch', 'pen'])(
 				'both group members are painted',
 				() => root.querySelectorAll('[data-vn-dragging]').length === 2,
 			)
-			selected = [middle]
+			reselected.abort()
 			if (input === 'mouse') {
 				await moveNativeDrag(target, { x: 10, y: 40 })
 				await sendProtocol('Input.dispatchMouseEvent', {
@@ -719,7 +733,7 @@ it.each(['accept', 'veto', 'false', 'misrender', 'reentrant'])(
 		const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
 		const proposals = createRecorder<readonly [VeneerDragProposal]>()
 		const reentrancy = createRecorder<readonly [number]>()
-		const options: VeneerDragOptions = {
+		const options = Object.freeze<VeneerDragOptions>({
 			selection: () => [last, first],
 			commit: (proposal) => {
 				proposals.handler(proposal)
@@ -730,8 +744,7 @@ it.each(['accept', 'veto', 'false', 'misrender', 'reentrant'])(
 				for (const member of [first, last]) proposal.target.insertBefore(member, reference)
 				if (behavior === 'misrender') target.append(middle)
 				if (behavior === 'reentrant') {
-					firstController.end()
-					secondController.end()
+					for (const controller of controllers) controller.end()
 					reentrancy.handler(ends.count)
 				}
 				return true
@@ -742,9 +755,10 @@ it.each(['accept', 'veto', 'false', 'misrender', 'reentrant'])(
 					if (behavior === 'veto') event.preventDefault()
 				},
 			},
-		}
-		const firstController = createVeneerDrag(source, options)
-		const secondController = createVeneerDrag(target, options)
+		})
+		const controllers: readonly VeneerDragInterface[] = [source, target].map((peer) =>
+			createVeneerDrag(peer, options),
+		)
 		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
 		try {
 			await userEvent.click(requireValue(last.querySelector('button[command="--forward"]')))
@@ -765,8 +779,7 @@ it.each(['accept', 'veto', 'false', 'misrender', 'reentrant'])(
 			)
 		} finally {
 			scope.destroy()
-			firstController.destroy()
-			secondController.destroy()
+			for (const controller of controllers) controller.destroy()
 			root.remove()
 		}
 	},
@@ -835,7 +848,7 @@ it.each(['source', 'destination'])(
 		const initial = readDragKeys(source)
 		const proposals = createRecorder<readonly [VeneerDragProposal]>()
 		const endings = createRecorder<readonly [VeneerDragEventMap['end']]>()
-		let remove = true
+		const restored = new AbortController()
 		const options = Object.freeze<VeneerDragOptions>({
 			commit: (proposal) => {
 				proposals.handler(proposal)
@@ -849,7 +862,7 @@ it.each(['source', 'destination'])(
 			...options,
 			on: {
 				move: () => {
-					if (remove) detached.remove()
+					if (!restored.signal.aborted) detached.remove()
 				},
 				end: endings.handler,
 			},
@@ -870,7 +883,7 @@ it.each(['source', 'destination'])(
 			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 			expect(item.hasAttribute('data-vn-dragging')).toBe(false)
 			root.insertBefore(detached, output)
-			remove = false
+			restored.abort()
 			await userEvent.click(requireValue(item.querySelector('button[command="--forward"]')))
 			expect(proposals.count).toBe(1)
 			expect(item.parentElement).toBe(target)
@@ -906,14 +919,14 @@ it.each(['source', 'destination'])(
 		])
 		const proposals = createRecorder<readonly [VeneerDragProposal]>()
 		const endings = createRecorder<readonly [VeneerDragEventMap['end']]>()
-		let remove = true
+		const restored = new AbortController()
 		const options = Object.freeze<VeneerDragOptions>({
 			commit: (proposal) => {
 				proposals.handler(proposal)
 				requireValue(model.get(proposal.source)).splice(requireValue(proposal.from[0]), 1)
 				requireValue(model.get(proposal.target)).splice(proposal.to, 0, proposal.anchor)
 				proposal.target.insertBefore(item, proposal.target.children[proposal.to] ?? null)
-				if (remove) detached.remove()
+				if (!restored.signal.aborted) detached.remove()
 				return true
 			},
 			on: { end: endings.handler },
@@ -939,7 +952,7 @@ it.each(['source', 'destination'])(
 			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 			expect(item.hasAttribute('data-vn-dragging')).toBe(false)
 			root.insertBefore(detached, output)
-			remove = false
+			restored.abort()
 			await userEvent.click(requireValue(item.querySelector('button[command="--backward"]')))
 			expect(proposals.count).toBe(2)
 			expect(readDragKeys(source)).toEqual(initialSource)
@@ -1086,9 +1099,9 @@ it('refuses a model-owned move when vetoed, rejected, or not rendered and permit
 	const item = requireValue(source.firstElementChild)
 	const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
 	const initial = readDragKeys(source)
-	let veto = true
-	let accept = false
-	let renderMove = false
+	const lifted = new AbortController()
+	const accepting = new AbortController()
+	const rendering = new AbortController()
 	const proposals = createRecorder<readonly [VeneerDragProposal]>()
 	const endings = createRecorder<readonly [VeneerDragEventMap['end']]>()
 	const scope = createVeneer(root, {
@@ -1096,17 +1109,17 @@ it('refuses a model-owned move when vetoed, rejected, or not rendered and permit
 			createVeneerDragPlugin({
 				commit: (proposal) => {
 					proposals.handler(proposal)
-					if (renderMove)
+					if (rendering.signal.aborted)
 						proposal.target.insertBefore(
 							item,
 							Array.from(proposal.target.children).filter((child) => child !== item)[proposal.to] ??
 								null,
 						)
-					return accept
+					return accepting.signal.aborted
 				},
 				on: {
 					move: (event) => {
-						if (veto) event.preventDefault()
+						if (!lifted.signal.aborted) event.preventDefault()
 					},
 					end: endings.handler,
 				},
@@ -1117,10 +1130,10 @@ it('refuses a model-owned move when vetoed, rejected, or not rendered and permit
 		await userEvent.click(grip)
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
 		expect(proposals.count).toBe(0)
-		veto = false
+		lifted.abort()
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
 		expect(proposals.count).toBe(1)
-		accept = true
+		accepting.abort()
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
 		expect(proposals.count).toBe(2)
 		expect(readDragKeys(source)).toEqual(initial)
@@ -1129,7 +1142,7 @@ it('refuses a model-owned move when vetoed, rejected, or not rendered and permit
 			false,
 			false,
 		])
-		renderMove = true
+		rendering.abort()
 		await userEvent.click(requireValue(item.querySelector('button[command="--next"]')))
 		expect(endings.calls.at(-1)?.[0].detail.outcome === 'moved').toBe(true)
 		expect(source.children[1]).toBe(item)
@@ -1148,7 +1161,7 @@ it('refuses model-owned key drift and duplicate keys before invoking the commit 
 	const grip = requireValue(first.querySelector<HTMLElement>('[draggable]'))
 	const original = requireValue(first.getAttribute('data-vn-key'))
 	const proposals = createRecorder<readonly [VeneerDragProposal]>()
-	let change = false
+	const changing = new AbortController()
 	const scope = createVeneer(root, {
 		plugins: [
 			createVeneerDragPlugin({
@@ -1158,7 +1171,7 @@ it('refuses model-owned key drift and duplicate keys before invoking the commit 
 				},
 				on: {
 					move: () => {
-						if (change) first.setAttribute('data-vn-key', 'changed')
+						if (changing.signal.aborted) first.setAttribute('data-vn-key', 'changed')
 					},
 				},
 			}),
@@ -1173,7 +1186,7 @@ it('refuses model-owned key drift and duplicate keys before invoking the commit 
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
 		expect(proposals.count).toBe(0)
 		first.setAttribute('data-vn-key', original)
-		change = true
+		changing.abort()
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
 		expect(proposals.count).toBe(0)
 		expect(source.firstElementChild).toBe(first)
@@ -1217,19 +1230,19 @@ it('contains a throwing model commit, releases the session and permits a later a
 	const errors = createRecorder<readonly [unknown]>()
 	const endings = createRecorder<readonly [VeneerDragEventMap['end']]>()
 	const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
-	let refuse = true
-	let destroy = false
+	const accepting = new AbortController()
+	const destroying = new AbortController()
 	const scope = createVeneer(root, {
 		plugins: [
 			createVeneerDragPlugin({
 				commit: (proposal) => {
-					if (refuse) throw failure
+					if (!accepting.signal.aborted) throw failure
 					proposal.target.insertBefore(
 						item,
 						Array.from(proposal.target.children).filter((child) => child !== item)[proposal.to] ??
 							null,
 					)
-					if (destroy) scope.destroy()
+					if (destroying.signal.aborted) scope.destroy()
 					return true
 				},
 				on: { end: endings.handler },
@@ -1242,11 +1255,11 @@ it('contains a throwing model commit, releases the session and permits a later a
 		expect(errors.calls).toEqual([[failure]])
 		expect(host.firstElementChild).toBe(item)
 		expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([false])
-		refuse = false
+		accepting.abort()
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
 		expect(host.children[1]).toBe(item)
 		expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([false, true])
-		destroy = true
+		destroying.abort()
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
 		expect(scope.destroyed).toBe(true)
 		expect(root.querySelectorAll('output')).toHaveLength(0)
@@ -1277,7 +1290,9 @@ it('refuses model transfers into a differently owned peer and duplicate cross-li
 			}),
 		],
 	})
-	let peer = createVeneerDrag(target)
+	const teardown = createTeardown()
+	const unowned = createVeneerDrag(target)
+	teardown.add(() => unowned.destroy())
 	try {
 		requireValue(target.firstElementChild).setAttribute(
 			'data-vn-key',
@@ -1286,18 +1301,20 @@ it('refuses model transfers into a differently owned peer and duplicate cross-li
 		await userEvent.click(grip)
 		await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
 		expect(proposals.count).toBe(0)
-		peer.destroy()
-		peer = createVeneerDrag(target)
+		unowned.destroy()
+		const duplicate = createVeneerDrag(target)
+		teardown.add(() => duplicate.destroy())
 		await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
 		expect(proposals.count).toBe(0)
 		expect(item.parentElement).toBe(source)
-		peer.destroy()
-		peer = createVeneerDrag(target, { commit: () => true })
+		duplicate.destroy()
+		const foreign = createVeneerDrag(target, { commit: () => true })
+		teardown.add(() => foreign.destroy())
 		await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
 		expect(proposals.count).toBe(0)
 		expect(item.parentElement).toBe(source)
 	} finally {
-		peer.destroy()
+		await teardown.destroy()
 		scope.destroy()
 		root.remove()
 	}

@@ -70,6 +70,7 @@ import {
 	typeAccessible,
 	waitForAnimations,
 	waitForFrame,
+	waitForStability,
 	waitForState,
 	walkFocus,
 } from '@orkestrel/test/browser'
@@ -140,6 +141,7 @@ import {
 	buildContendedWorkspace,
 	buildJourney,
 	buildShowcase,
+	buildUnreachableRefusal,
 	clickContents,
 	clickDialogControl,
 	clickNavigationControl,
@@ -174,11 +176,16 @@ import {
 	placeViewportCapture,
 	readCDPField,
 	readDestinations,
+	readActiveMarks,
 	readDisabledSpecimen,
+	readFollowOffset,
 	readFrozenShowcase,
+	readLogEntries,
 	readMarkContrast,
+	readModeBackgrounds,
 	readOpenGroups,
 	readPack,
+	readPackName,
 	readReferenceIsolation,
 	readRowKeys,
 	readScrollspySelection,
@@ -187,8 +194,10 @@ import {
 	readShowcasePointer,
 	readStageOverflow,
 	readTheme,
+	readTokenCatalog,
 	releaseNativeDrag,
 	releaseTouchDrag,
+	resolveRelativeTime,
 	sendPen,
 	settleShowcaseScroll,
 	startNativeDrag,
@@ -1481,12 +1490,9 @@ describe('showcase refusals', () => {
 			await buildJourney(OWN, false)
 			await clickContents('Prices')
 			const stage = requireValue(document.querySelector<HTMLElement>('#prices'))
-			const status = (): string => readPerception('Prices status')
-			const unreachable = (name: string): string =>
-				`Interactive target "${name}" is not visible and focus-reachable`
 			// Nothing is pending, so Save and Discard are withheld; an edit releases both.
-			expect(readRefusal('button', 'Save')).toBe(unreachable('Save'))
-			expect(readRefusal('button', 'Discard')).toBe(unreachable('Discard'))
+			expect(readRefusal('button', 'Save')).toBe(buildUnreachableRefusal('Save'))
+			expect(readRefusal('button', 'Discard')).toBe(buildUnreachableRefusal('Discard'))
 			expect(readRefusal('button', 'Reset')).toBeUndefined()
 			await typeAccessible('Price (required) PL-102', '30.00')
 			expect(readRefusal('button', 'Save')).toBeUndefined()
@@ -1500,7 +1506,7 @@ describe('showcase refusals', () => {
 					document.activeElement === resolveRendered('Price (required) PL-101') &&
 					resolveRendered('Price (required) PL-101').classList.contains('is-invalid'),
 			)
-			expect(status()).toBe('Fix 1 cell before saving.')
+			expect(readPerception('Prices status')).toBe('Fix 1 cell before saving.')
 			expect(readPriceFeedback('Price (required) PL-101')).toBe('Use cents, as in 12.50.')
 			expect(readRowKeys(stage, PRICES_UNSAVED)).toEqual(['PL-101', 'PL-102'])
 			// Sorting reads the saved prices, so a table that took 30.00 would put PL-102 last.
@@ -1515,7 +1521,7 @@ describe('showcase refusals', () => {
 			await clickAccessible('button', 'Save')
 			await waitForCondition(
 				'the fixed Save lands',
-				() => status() === 'Saved 2 changes in 2 products.',
+				() => readPerception('Prices status') === 'Saved 2 changes in 2 products.',
 			)
 			await waitForCondition(
 				'the saved prices re-sort the rows',
@@ -1524,14 +1530,16 @@ describe('showcase refusals', () => {
 			// The first Discard press arms the button and drops nothing; Escape disarms it.
 			await typeAccessible('Price (required) PL-101', '1.00')
 			await clickAccessible('button', 'Discard')
-			expect(status()).toBe('Discard drops 1 unsaved change. Choose Confirm to discard.')
+			expect(readPerception('Prices status')).toBe(
+				'Discard drops 1 unsaved change. Choose Confirm to discard.',
+			)
 			expect(readRefusal('button', 'Confirm')).toBeUndefined()
 			expect(resolveRendered('Price (required) PL-101')).toHaveProperty('value', '1.00')
 			expect(readRowKeys(stage, PRICES_UNSAVED)).toEqual(['PL-101'])
 			await pressKeys('{Escape}')
 			await waitForCondition(
 				'Escape disarms Discard',
-				() => status() === '1 unsaved change in 1 product.',
+				() => readPerception('Prices status') === '1 unsaved change in 1 product.',
 			)
 			expect(page.getByRole('button', { name: 'Confirm', exact: true }).elements()).toHaveLength(0)
 			expect(resolveRendered('Price (required) PL-101')).toHaveProperty('value', '1.00')
@@ -1543,7 +1551,7 @@ describe('showcase refusals', () => {
 				'the duplicate name takes focus and shows its refusal',
 				() => document.activeElement === name && name.classList.contains('is-invalid'),
 			)
-			expect(status()).toBe('Fix 1 cell before saving.')
+			expect(readPerception('Prices status')).toBe('Fix 1 cell before saving.')
 			expect(readPriceFeedback('Product (required) PL-103')).toBe('Another product has this name.')
 			expect(readRowKeys(stage, PRICES_UNSAVED)).toEqual(['PL-101', 'PL-103'])
 			expect(readRowKeys(stage).join()).toBe('PL-101,PL-103,PL-106,PL-105,PL-108')
@@ -2259,7 +2267,7 @@ describe('showcase statecharts', () => {
 				family: 'pack',
 				variants: JOURNEY_PLACEMENTS.pack,
 				scenarios: PACK_SCENARIOS,
-				state: (): 'one-half' | 'bootstrap' => readPack() ?? 'bootstrap',
+				state: readPackName,
 			},
 		].filter((table) => table.variants.includes(VARIANT)),
 	)(
@@ -2753,31 +2761,30 @@ describe('getting started journeys', () => {
 			await placeShowcaseCapture(PORTFOLIO, 'events-rest', CAPTURE, region)
 			placed.add('events-rest')
 			const log = requireValue(document.getElementById('events-entries'))
-			const readLog = (): readonly string[] => [...log.children].map((entry) => entry.textContent)
 			await traverseAccessible('Open dialog')
 			await pressKeys('{Enter}')
 			await waitForCondition(
 				'the dialog opens',
-				() => readLog().at(-1) === 'shown.bs.modal',
+				() => readLogEntries(log).at(-1) === 'shown.bs.modal',
 				COMPONENT_WAIT,
 			)
 			await pressKeys('{Escape}')
 			await waitForCondition(
 				'the dialog closes',
-				() => readLog().at(-1) === 'hidden.bs.modal',
+				() => readLogEntries(log).at(-1) === 'hidden.bs.modal',
 				COMPONENT_WAIT,
 			)
 			await traverseAccessible('Shipment menu')
 			await pressKeys('{Enter}')
 			await waitForCondition(
 				'the menu opens',
-				() => readLog().at(-1) === 'shown.bs.dropdown',
+				() => readLogEntries(log).at(-1) === 'shown.bs.dropdown',
 				COMPONENT_WAIT,
 			)
 			await pressKeys('{Escape}')
 			await waitForCondition(
 				'the menu closes',
-				() => readLog().at(-1) === 'hidden.bs.dropdown',
+				() => readLogEntries(log).at(-1) === 'hidden.bs.dropdown',
 				COMPONENT_WAIT,
 			)
 			// The tab list follows the menu in the tab order, and its selected tab takes the stop.
@@ -2786,7 +2793,7 @@ describe('getting started journeys', () => {
 			await pressKeys('{ArrowRight}')
 			await waitForCondition(
 				'the History tab shows',
-				() => readLog().at(-1) === 'shown.bs.tab',
+				() => readLogEntries(log).at(-1) === 'shown.bs.tab',
 				COMPONENT_WAIT,
 			)
 			await clickAccessible('switch', 'Cancel show events')
@@ -2794,11 +2801,11 @@ describe('getting started journeys', () => {
 			await page.getByRole('tab', { name: 'Summary', exact: true }).click()
 			await waitForCondition(
 				'the canceled show is logged',
-				() => readLog().at(-1) === 'show.bs.tab canceled',
+				() => readLogEntries(log).at(-1) === 'show.bs.tab canceled',
 				COMPONENT_WAIT,
 			)
 			assert.include(readStates(resolveRendered('tab', 'History')), 'selected=true')
-			assert.deepEqual(readLog(), [
+			assert.deepEqual(readLogEntries(log), [
 				'show.bs.modal',
 				'shown.bs.modal',
 				'hide.bs.modal',
@@ -2814,7 +2821,7 @@ describe('getting started journeys', () => {
 				'hide.bs.tab',
 				'show.bs.tab canceled',
 			])
-			JOURNAL.record('observe', 'Events log', readLog().join(', '))
+			JOURNAL.record('observe', 'Events log', readLogEntries(log).join(', '))
 			await parkPointer()
 			await placeShowcaseCapture(PORTFOLIO, 'events-logged', CAPTURE, region)
 			placed.add('events-logged')
@@ -3376,9 +3383,7 @@ describe('showcase journeys', () => {
 			await clickContents('Breakpoints')
 			const region = page.getByRole('region', { name: 'Breakpoints', exact: true }).element()
 			const strip = requireValue(document.getElementById('breakpoints-active'))
-			const readActive = (): readonly string[] =>
-				[...strip.children].filter(isRendered).map((mark) => mark.textContent.trim())
-			expect(readActive()).toStrictEqual([
+			expect(readActiveMarks(strip, isRendered)).toStrictEqual([
 				OWN.width >= 1200 ? 'xl, 1200 px and up' : 'Base, under 576 px',
 			])
 			await parkPointer()
@@ -3395,7 +3400,7 @@ describe('showcase journeys', () => {
 					[1400, 'xxl, 1400 px and up'],
 				] as const) {
 					await page.viewport(width, OWN.height)
-					expect(readActive(), `at ${width} px`).toStrictEqual([mark])
+					expect(readActiveMarks(strip, isRendered), `at ${width} px`).toStrictEqual([mark])
 					readings.push(`${width}: ${mark}`)
 				}
 			} finally {
@@ -3895,7 +3900,6 @@ describe('showcase journeys', () => {
 			// From lg the log is a bounded scroller; below it the log takes its natural height and the page scrolls.
 			const bounded = log.scrollHeight > log.clientHeight
 			assert.equal(getComputedStyle(log).overflowY, bounded ? 'auto' : 'visible')
-			const offset = (): number => (bounded ? log.scrollTop : scrollY)
 			await waitForCondition(
 				'the first stage is marked',
 				() => readScrollspySelection(stages) === 'Booked',
@@ -3923,7 +3927,9 @@ describe('showcase journeys', () => {
 			await pressKeys('{Home}')
 			await waitForCondition(
 				'the log start marks the first stage',
-				() => (!bounded || readScrollspySelection(stages) === 'Booked') && offset() === 0,
+				() =>
+					(!bounded || readScrollspySelection(stages) === 'Booked') &&
+					readFollowOffset(log, bounded) === 0,
 				COMPONENT_WAIT,
 			)
 			await clickAccessible('link', 'At sea')
@@ -3932,7 +3938,7 @@ describe('showcase journeys', () => {
 				() =>
 					(bounded
 						? readScrollspySelection(stages) === 'At sea'
-						: readScrollspySelection(stages) !== 'none') && offset() > 0,
+						: readScrollspySelection(stages) !== 'none') && readFollowOffset(log, bounded) > 0,
 				COMPONENT_WAIT,
 			)
 			assert.equal(readPerception('Marked stage'), readScrollspySelection(stages))
@@ -8805,35 +8811,7 @@ describe('showcase journeys', () => {
 				expect(hosts.length).toBeGreaterThan(0)
 				for (const host of hosts) {
 					const instant = new Date(requireValue(host.getAttribute('datetime')))
-					const clock = new Date()
-					const difference = instant.getTime() - clock.getTime()
-					const earlier = instant < clock ? instant : clock
-					const later = instant < clock ? clock : instant
-					const months =
-						(later.getFullYear() - earlier.getFullYear()) * 12 +
-						later.getMonth() -
-						earlier.getMonth() -
-						Number(later.getDate() < earlier.getDate())
-					let unit: Intl.RelativeTimeFormatUnit = 'second'
-					let value = 0
-					if (months >= 12) {
-						unit = 'year'
-						value = Math.sign(difference) * Math.floor(months / 12)
-					} else if (months > 0) {
-						unit = 'month'
-						value = Math.sign(difference) * months
-					} else
-						for (const [candidate, span] of [
-							['week', 604800000],
-							['day', 86400000],
-							['hour', 3600000],
-							['minute', 60000],
-						] as const) {
-							if (Math.abs(difference) < span) continue
-							unit = candidate
-							value = Math.trunc(difference / span)
-							break
-						}
+					const { unit, value } = resolveRelativeTime(instant, new Date())
 					const language = host.closest('[lang]')?.getAttribute('lang') || navigator.language
 					expect(host.textContent).toBe(
 						new Intl.RelativeTimeFormat(language, { numeric: 'auto', style: 'long' }).format(
@@ -9432,16 +9410,15 @@ describe('showcase journeys', () => {
 				await page.viewport(384, 854)
 				const queue = page.getByRole('list', { name: 'Packing queue', exact: true }).element()
 				const dock = page.getByRole('list', { name: 'Loading dock', exact: true }).element()
-				let previous: string | undefined
-				await waitForCondition('the board settles in the phone viewport', async () => {
-					queue.scrollIntoView({ block: 'center', behavior: 'instant' })
-					await waitForFrame()
-					const box = queue.getBoundingClientRect()
-					const reading = `${scrollY}:${box.top}:${box.left}:${box.width}:${box.height}`
-					const settled = reading === previous
-					previous = reading
-					return settled
-				})
+				await waitForStability(
+					'the board settles in the phone viewport',
+					() => {
+						queue.scrollIntoView({ block: 'center', behavior: 'instant' })
+						const box = queue.getBoundingClientRect()
+						return `${scrollY}:${box.top}:${box.left}:${box.width}:${box.height}`
+					},
+					{ frames: 1 },
+				)
 				const grip = resolveRendered('button', 'Move Desk lamp')
 				const hose = page.getByRole('listitem', { name: 'Garden hose', exact: true }).element()
 				const handle = grip.getBoundingClientRect()
@@ -10877,38 +10854,24 @@ describe('showcase journeys', () => {
 				const other = THEME === 'light' ? 'dark' : 'light'
 				await clickContents('Tokens')
 				const tokens = page.getByRole('region', { name: 'Tokens', exact: true }).element()
-				const readCatalog = (name: string): readonly string[] =>
-					[
-						...requireValue(
-							[...tokens.querySelectorAll('tbody > tr')].find(
-								(row) => row.querySelector('th > code')?.textContent === name,
-							),
-						).querySelectorAll('td > code'),
-					].map((cell) => cell.textContent)
-				const [stock, resting] = readCatalog('--vn-btn-primary-hover-bg')
+				const [stock, resting] = readTokenCatalog(tokens, '--vn-btn-primary-hover-bg')
 				expect(resting).toBe(stock)
 				// The One Half button retunes what the page resolves and leaves the sheet's default.
 				await applyPack(true)
-				const [kept, retuned] = readCatalog('--vn-btn-primary-hover-bg')
+				const [kept, retuned] = readTokenCatalog(tokens, '--vn-btn-primary-hover-bg')
 				expect(kept).toBe(stock)
 				expect(retuned).not.toBe(stock)
 				await applyPack(false)
-				expect(readCatalog('--vn-btn-primary-hover-bg')).toStrictEqual([stock, stock])
+				expect(readTokenCatalog(tokens, '--vn-btn-primary-hover-bg')).toStrictEqual([stock, stock])
 				JOURNAL.record('observe', 'Tokens pack reading', `${String(stock)} ${String(retuned)}`)
 
 				await clickContents('Color modes')
 				const modes = page.getByRole('region', { name: 'Color modes', exact: true }).element()
-				const readModes = (): readonly string[] =>
-					['#color-modes-page', '#color-modes-subtree-dark', '#color-modes-subtree-light'].map(
-						(id) =>
-							requireValue(modes.querySelector(`${id} [data-workbench-read="--bs-body-bg"]`))
-								.textContent,
-					)
-				const [before, dark, light] = readModes()
+				const [before, dark, light] = readModeBackgrounds(modes)
 				expect(matchesColor(requireValue(before), BODY_BACKGROUNDS[THEME])).toBe(true)
 				// The other mode button repaints the page reading, and each subtree keeps its own mode.
 				await applyTheme(other)
-				const [after, ...subtrees] = readModes()
+				const [after, ...subtrees] = readModeBackgrounds(modes)
 				expect(matchesColor(requireValue(after), BODY_BACKGROUNDS[other])).toBe(true)
 				expect(subtrees).toStrictEqual([dark, light])
 				await applyTheme(THEME)

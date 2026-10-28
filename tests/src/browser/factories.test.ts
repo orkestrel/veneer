@@ -272,7 +272,7 @@ describe('engine boot factory', () => {
 			const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
 			const factory = plugin === 'modal' ? createBootstrapModal : createBootstrapOffcanvas
 			const open = createRecorder<readonly [Event]>()
-			let veto = true
+			const lifted = new AbortController()
 			const component = factory(element, {
 				dismiss: { backdrop: false, escape: true },
 				on: {
@@ -282,7 +282,7 @@ describe('engine boot factory', () => {
 					},
 					open: open.handler,
 					hide: (event) => {
-						if (veto) event.preventDefault()
+						if (!lifted.signal.aborted) event.preventDefault()
 					},
 				},
 			})
@@ -297,7 +297,7 @@ describe('engine boot factory', () => {
 				expect(document.querySelector(`.${plugin}-backdrop`)).toBeNull()
 				component.hide()
 				expect(component.phase).toBe('shown')
-				veto = false
+				lifted.abort()
 				component.toggle()
 				await waitForCondition('overlay hidden', () => component.phase === 'hidden')
 				expect(component.visible).toBe(false)
@@ -416,7 +416,7 @@ it('settles one configured lifetime and removes only its owned output on destruc
 	replacement.destroy()
 })
 
-it('settles one configured lifetime and replaces it after destruction', () => {
+it('settles one configured fullscreen lifetime and replaces it after destruction', () => {
 	const host = document.createElement('pre')
 	const plugin = createVeneerFullscreenPlugin()
 	const automatic = plugin.create(host, new VeneerRegistry(document))
@@ -540,7 +540,7 @@ it('settles a configured lifetime and replaces it after destruction', () => {
 	replacement.destroy()
 })
 
-it('settles one configured lifetime and replaces it after destruction', () => {
+it('settles one configured wake lifetime and replaces it after destruction', () => {
 	const host = document.createElement('pre')
 	const plugin = createVeneerWakePlugin()
 	const automatic = plugin.create(host, new VeneerRegistry(document))

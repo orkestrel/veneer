@@ -10,7 +10,7 @@ import {
 	readAnchorStylesheet,
 	runSteps,
 } from '../../../setupBrowser.js'
-import { createRecorder, requireValue } from '@orkestrel/test'
+import { createRecorder, createTeardown, requireValue } from '@orkestrel/test'
 import { build, waitForFrame } from '@orkestrel/test/browser'
 import { page } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
@@ -40,13 +40,14 @@ describe('Placement population', () => {
 			)
 			const panel = requireValue(native.root.querySelector<HTMLElement>('.dropdown-menu'))
 			const handle = oracle.construct(expectedReference, 'Dropdown')
-			let placement: BootstrapPlacement | undefined
+			const teardown = createTeardown()
 			try {
 				expect(readAnchorStylesheet(reference, follower)).toEqual(
 					readAnchorStylesheet(expectedReference, expectedFollower),
 				)
 				expect(readAnchorStylesheet(reference, follower)[1]?.value).toBe('120,220')
-				placement = new BootstrapPlacement({ reference, element: panel })
+				const placement = new BootstrapPlacement({ reference, element: panel })
+				teardown.add(() => placement.destroy())
 				handle.call('show')
 				const generated = panel.style.getPropertyValue('position-anchor')
 				expect(
@@ -75,7 +76,7 @@ describe('Placement population', () => {
 				)
 				expect(readAnchorStylesheet(reference, follower)[1]?.value).toBe('120,220')
 			} finally {
-				placement?.destroy()
+				await teardown.destroy()
 				native.destroy()
 				oracle.destroy()
 			}
@@ -855,8 +856,8 @@ describe('Placement controls', () => {
 				attributeFilter: ['data-popper-placement'],
 			})
 			placement.requests.clear()
-			for (let index = 0; index < 20; index++)
-				fixture.toggle.dispatchEvent(new Event('scroll', { bubbles: true }))
+			for (const burst of Array.from({ length: 20 }, () => new Event('scroll', { bubbles: true })))
+				fixture.toggle.dispatchEvent(burst)
 			await waitForFrame()
 			await waitForFrame()
 			// Bootstrap writes the placement attribute once per open, so a correction rewrites it only when the side changes.

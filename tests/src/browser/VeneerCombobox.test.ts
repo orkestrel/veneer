@@ -454,12 +454,12 @@ describe('Combobox', () => {
 		const proposals = createRecorder<readonly [VeneerComboboxEventMap['select']]>()
 		const inputs = createRecorder<readonly [Event]>()
 		fixture.control.addEventListener('input', inputs.handler)
-		let veto = true
+		const lifted = new AbortController()
 		const combobox = createVeneerCombobox(fixture.host, {
 			on: {
 				select: (event) => {
 					proposals.handler(event)
-					if (veto) event.preventDefault()
+					if (!lifted.signal.aborted) event.preventDefault()
 				},
 				change: changes.handler,
 			},
@@ -482,7 +482,7 @@ describe('Combobox', () => {
 			expect(combobox.active).toBe(kiel)
 			expect(document.activeElement).toBe(fixture.input)
 			expect([inputs.count, changes.count]).toEqual([0, 0])
-			veto = false
+			lifted.abort()
 			const tallinn = requireValue(
 				fixture.control.querySelector<HTMLOptionElement>('option[value="tallinn"]'),
 			)
@@ -613,10 +613,14 @@ describe('Combobox', () => {
 		const combobox = createVeneerCombobox(fixture.host)
 		const other = createVeneerCombobox(plain.host)
 		const readings: string[] = []
-		const read = (): void => {
-			readings.push(fixture.input.value)
-		}
-		window.addEventListener(VENEER_FORM_EVENTS.render, read)
+		const listening = new AbortController()
+		window.addEventListener(
+			VENEER_FORM_EVENTS.render,
+			() => {
+				readings.push(fixture.input.value)
+			},
+			{ signal: listening.signal },
+		)
 		expect(fixture.input.value).toBe('')
 		const adapter = createVeneerForm(form, model, { guard: false })
 		try {
@@ -644,7 +648,7 @@ describe('Combobox', () => {
 			await waitForDelay()
 			expect(plain.input.value).toBe('Rīga')
 		} finally {
-			window.removeEventListener(VENEER_FORM_EVENTS.render, read)
+			listening.abort()
 			combobox.destroy()
 			other.destroy()
 			adapter.destroy()

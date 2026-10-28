@@ -8,7 +8,13 @@ import {
 	createBootstrapScrollspy,
 } from '@src/browser'
 import { isObject } from '@orkestrel/contract'
-import { createRecorder, requireValue, waitForCondition, waitForEvent } from '@orkestrel/test'
+import {
+	createRecorder,
+	createTeardown,
+	requireValue,
+	waitForCondition,
+	waitForEvent,
+} from '@orkestrel/test'
 import { build, createPointerEvent, render } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
@@ -703,7 +709,7 @@ describe('Scrollspy oracle', () => {
 		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
 		const expectedSpy = requireValue(expectedRoot.querySelector<HTMLElement>('#spy'))
 		const transcripts: Array<readonly TranscriptCheckpoint[]> = []
-		let component: BootstrapScrollspyInterface | undefined
+		const teardown = createTeardown()
 		try {
 			expect(oracle.window.innerHeight).toBe(innerHeight)
 			expect(oracle.window.innerWidth).toBe(innerWidth)
@@ -715,7 +721,10 @@ describe('Scrollspy oracle', () => {
 				transcripts.push(
 					await recordTranscript(root, async (checkpoint) => {
 						if (root === expectedRoot) oracle.call(spy, 'refresh')
-						else component = createBootstrapScrollspy(spy)
+						else {
+							const component = createBootstrapScrollspy(spy)
+							teardown.add(() => component.destroy())
+						}
 						await settleScrollspy(spy, undefined, intersection)
 						checkpoint('scrollspy:initial')
 						const height = viewport ? 1200 : 400
@@ -762,7 +771,10 @@ describe('Scrollspy oracle', () => {
 					.map((reading) => reading.value),
 			)
 			expect(related.length).toBeGreaterThanOrEqual(5)
-			expect(component?.current?.id).toBe('first-link')
+			expect(
+				new VeneerRegistry(document).component(createBootstrapScrollspyPlugin(), fixture.spy)
+					?.current?.id,
+			).toBe('first-link')
 			for (const root of [expectedRoot, fixture.element]) {
 				expect(root.querySelector('#root')?.classList.contains('active')).toBe(
 					scenario === 'body fallback' ? true : undefined,
@@ -781,7 +793,7 @@ describe('Scrollspy oracle', () => {
 			}))
 			expect(ledger.compare(expected, corrupted, []).differences.length).toBeGreaterThan(0)
 		} finally {
-			component?.destroy()
+			await teardown.destroy()
 			oracle.destroy()
 			fixture.element.remove()
 		}

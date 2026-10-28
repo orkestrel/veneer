@@ -7,7 +7,6 @@ import {
 	adoptSheet,
 	driveHold,
 	matchesColor,
-	readName,
 	readStyle,
 	readToken,
 	releaseMedia,
@@ -18,6 +17,13 @@ import {
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
+import {
+	collectOwnedElements,
+	readOwnedInks,
+	readOwnedState,
+	readPaintStates,
+	walkTabRings,
+} from '../../../setupBrowser.js'
 import {
 	THEME_KEYS,
 	buildPaintRows,
@@ -199,10 +205,6 @@ describe('paint components', () => {
 				.join(''),
 		)
 		teardown.add(() => fixture.remove())
-		const read = (element: Element) =>
-			['color', 'background-color', 'border-color', 'box-shadow'].map((property) =>
-				readStyle(element, property),
-			)
 		const readings = []
 		for (const texts of [[bootstrap], [bootstrap, styles]]) {
 			const sheets = texts.map((text) => adoptSheet(text))
@@ -215,21 +217,21 @@ describe('paint components', () => {
 					const button = requireValue(buttons[index])
 					await releasePointer()
 					await waitForAnimations(button)
-					const rest = read(button)
+					const rest = readPaintStates(button)
 					await userEvent.hover(button)
 					await waitForAnimations(button)
-					const hover = read(button)
+					const hover = readPaintStates(button)
 					await releasePointer()
 					before.focus()
 					await userEvent.tab()
 					await waitForAnimations(button)
 					expect(button.matches(':focus-visible')).toBe(true)
-					const focus = read(button)
+					const focus = readPaintStates(button)
 					before.focus()
 					await driveHold(() => button, requireValue(button.textContent))
 					await waitForAnimations(button)
 					expect(button.matches(':active')).toBe(true)
-					const press = read(button)
+					const press = readPaintStates(button)
 					await releasePointer()
 					before.focus()
 					states.push({
@@ -237,7 +239,7 @@ describe('paint components', () => {
 						hover,
 						focus,
 						press,
-						disabled: read(requireValue(button.nextElementSibling)),
+						disabled: readPaintStates(requireValue(button.nextElementSibling)),
 					})
 				}
 				readings.push(states)
@@ -278,15 +280,9 @@ describe('paint components', () => {
 					requireValue(fixture.firstElementChild),
 					requireValue(fixture.querySelector('[data-bs-theme="dark"]')),
 				]) {
-					const state = (name: string) =>
-						requireValue(
-							Array.from(scope.querySelectorAll<HTMLInputElement>(`[data-state="${name}"]`)).find(
-								(element) => element.closest('[data-vn-theme], [data-bs-theme]') === scope,
-							),
-						)
 					const focused: Array<{ readonly border: string; readonly shadow: string }> = []
 					for (const name of ['control', 'select', 'focus', 'invalid']) {
-						const element = state(name)
+						const element = readOwnedState(scope, name)
 						element.focus()
 						await waitForAnimations(element)
 						focused.push({
@@ -296,25 +292,27 @@ describe('paint components', () => {
 						element.blur()
 						await waitForAnimations(element)
 					}
-					const token = (name: string) => readToken(scope, name)
 					const [control, select, focus, invalid] = [0, 1, 2, 3].map((index) =>
 						requireValue(focused[index]),
 					)
 					readings.push({
 						focus: [control, select, focus].map((entry) => [
-							matchesColor(requireValue(entry).border, token('--vn-form-focus-border')),
-							requireValue(entry).shadow.includes(token('--bs-focus-ring-color')),
+							matchesColor(requireValue(entry).border, readToken(scope, '--vn-form-focus-border')),
+							requireValue(entry).shadow.includes(readToken(scope, '--bs-focus-ring-color')),
 						]),
 						fills: ['checked', 'radio', 'mixed', 'disabled'].map((name) =>
-							matchesColor(readStyle(state(name), 'background-color'), token('--bs-primary')),
+							matchesColor(
+								readStyle(readOwnedState(scope, name), 'background-color'),
+								readToken(scope, '--bs-primary'),
+							),
 						),
 						invalid: matchesColor(
 							requireValue(invalid).border,
-							token('--bs-form-invalid-border-color'),
+							readToken(scope, '--bs-form-invalid-border-color'),
 						),
 						valid: matchesColor(
-							readStyle(state('valid'), 'background-color'),
-							token('--bs-form-valid-color'),
+							readStyle(readOwnedState(scope, 'valid'), 'background-color'),
+							readToken(scope, '--bs-form-valid-color'),
 						),
 					})
 				}
@@ -383,23 +381,12 @@ describe('paint components', () => {
 		const root = requireValue(fixture.firstElementChild)
 		const start = requireValue(root.querySelector<HTMLElement>('[data-start]'))
 		// Each Tab stop reads its name and the spread that ends its ring shadow.
-		const walk = async (): Promise<readonly string[]> => {
-			start.focus()
-			const readings: string[] = []
-			for (let index = 0; index < NAMES.length; index++) {
-				await userEvent.tab()
-				const focused = requireValue(document.activeElement)
-				const spread = readStyle(focused, 'box-shadow').split(' ').at(-1) ?? ''
-				readings.push(`${readName(focused)} ${spread}`)
-			}
-			return readings
-		}
-		expect(await walk()).toEqual(NAMES.map((name) => `${name} 4px`))
+		expect(await walkTabRings(start, NAMES.length)).toEqual(NAMES.map((name) => `${name} 4px`))
 		// A scope that retunes the ring width moves every ring Bootstrap draws and this partial repaints.
 		const width = adoptSheet('[data-ring] { --bs-focus-ring-width: 3px; }')
 		teardown.add(() => width.release())
 		root.setAttribute('data-ring', '')
-		expect(await walk()).toEqual(NAMES.map((name) => `${name} 3px`))
+		expect(await walkTabRings(start, NAMES.length)).toEqual(NAMES.map((name) => `${name} 3px`))
 	})
 
 	it("repaints every covered component from a sentinel pack in a light root and a dark island, keeping Bootstrap's inks", () => {
@@ -413,18 +400,11 @@ describe('paint components', () => {
 		root.insertAdjacentHTML('afterbegin', inks)
 		island.insertAdjacentHTML('afterbegin', inks)
 		const scopes = [root, island]
-		const owned = (scope: Element, selector: string) =>
-			Array.from(scope.querySelectorAll(selector)).filter(
-				(element) => element.closest('[data-vn-theme], [data-bs-theme]') === scope,
-			)
-		const readInks = () =>
-			scopes.flatMap((scope) =>
-				owned(scope, '[data-ink]').map((element, index) =>
-					readToken(element, requireValue(INKS[index])[1] ?? ''),
-				),
-			)
 		const stock = adoptSheet(bootstrap)
-		const bootstrapInks = readInks()
+		const bootstrapInks = readOwnedInks(
+			scopes,
+			INKS.map((entry) => entry[1] ?? ''),
+		)
 		stock.release()
 		const readings = [
 			[bootstrap, styles, pack],
@@ -435,21 +415,27 @@ describe('paint components', () => {
 				return {
 					rows: scopes.map((scope) =>
 						ROWS.map(({ property, token, prefix }, index) => {
-							const subject = requireValue(owned(scope, `[data-row="${index}"]`)[0])
+							const subject = requireValue(collectOwnedElements(scope, `[data-row="${index}"]`)[0])
 							return readToken(subject, property) === prefix + readToken(scope, token)
 						}),
 					),
 					values: scopes.map((scope) =>
 						ROWS.map(({ property }, index) =>
-							readToken(requireValue(owned(scope, `[data-row="${index}"]`)[0]), property),
+							readToken(
+								requireValue(collectOwnedElements(scope, `[data-row="${index}"]`)[0]),
+								property,
+							),
 						),
 					),
 					text: scopes.map((scope) =>
-						owned(scope, '.blockquote-footer, label').map((element) =>
+						collectOwnedElements(scope, '.blockquote-footer, label').map((element) =>
 							matchesColor(readStyle(element, 'color'), readToken(scope, '--bs-gray-600')),
 						),
 					),
-					inks: readInks(),
+					inks: readOwnedInks(
+						scopes,
+						INKS.map((entry) => entry[1] ?? ''),
+					),
 				}
 			} finally {
 				for (const sheet of sheets) sheet.release()

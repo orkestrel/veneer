@@ -69,12 +69,12 @@ export class Preferences {
 		if (this.#opening !== undefined) return this.#opening
 		this.#opening = new Promise<IDBDatabase>((resolve, reject) => {
 			const request = indexedDB.open(this.#name, 1)
-			let refused = false
+			const refusal = new AbortController()
 			request.addEventListener('upgradeneeded', () => {
 				request.result.createObjectStore(PREFERENCES_STORE, { keyPath: 'id' })
 			})
 			request.addEventListener('blocked', () => {
-				refused = true
+				refusal.abort()
 				reject(
 					new PreferenceError(
 						'storage',
@@ -85,7 +85,7 @@ export class Preferences {
 			request.addEventListener('error', () => reject(new PreferenceError('storage', request.error)))
 			request.addEventListener('success', () => {
 				const connection = request.result
-				if (refused || this.#destroyed) {
+				if (refusal.signal.aborted || this.#destroyed) {
 					connection.close()
 					reject(new PreferenceError(this.#destroyed ? 'destroyed' : 'storage'))
 					return
@@ -117,13 +117,17 @@ export class Preferences {
 		return new Promise((resolve, reject) => {
 			const transaction = connection.transaction(PREFERENCES_STORE, mode)
 			const lifetime = new AbortController()
-			let result: PreferenceRecord | undefined
-			let failure: unknown
+			const cancellation = new AbortController()
+			const fault = new AbortController()
+			const written =
+				input === undefined
+					? undefined
+					: parsePreferenceRecord({ ...input, version: 1, revision: (input.revision ?? 0) + 1 })
 			this.#transactions.add(transaction)
 			signal?.addEventListener(
 				'abort',
 				() => {
-					failure = new PreferenceError('canceled')
+					cancellation.abort()
 					try {
 						transaction.abort()
 					} catch {
@@ -135,14 +139,19 @@ export class Preferences {
 			transaction.addEventListener('complete', () => {
 				lifetime.abort()
 				this.#transactions.delete(transaction)
-				resolve(result)
+				const raw: unknown = request.result
+				if (recovery) resolve(undefined)
+				else resolve(input === undefined ? parsePreferenceRecord(raw) : written)
 			})
 			transaction.addEventListener('abort', () => {
 				lifetime.abort()
 				this.#transactions.delete(transaction)
+				const reason: unknown = fault.signal.reason
 				reject(
-					failure ??
-						new PreferenceError(this.#destroyed ? 'destroyed' : 'storage', transaction.error),
+					cancellation.signal.aborted
+						? new PreferenceError('canceled')
+						: (reason ??
+								new PreferenceError(this.#destroyed ? 'destroyed' : 'storage', transaction.error)),
 				)
 			})
 			const store = transaction.objectStore(PREFERENCES_STORE)
@@ -157,20 +166,12 @@ export class Preferences {
 						return
 					}
 					if (raw !== undefined && current === undefined) throw new PreferenceError('invalid')
-					if (input === undefined) {
-						result = current
-						return
-					}
+					if (input === undefined) return
 					if (current?.revision !== input.revision) throw new PreferenceError('conflict')
-					result = parsePreferenceRecord({
-						...input,
-						version: 1,
-						revision: (input.revision ?? 0) + 1,
-					})
-					if (result === undefined) throw new PreferenceError('invalid')
-					store.put(result)
+					if (written === undefined) throw new PreferenceError('invalid')
+					store.put(written)
 				} catch (error) {
-					failure = error
+					fault.abort(error)
 					transaction.abort()
 				}
 			})

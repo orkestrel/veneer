@@ -6,7 +6,6 @@ import {
 	adoptSheet,
 	buildContrast,
 	matchesColor,
-	parseColor,
 	readContrast,
 	readLayerNames,
 	readStyle,
@@ -21,6 +20,14 @@ import other from '../../../fixtures/styles/other.scss?inline'
 import early from '../../../fixtures/styles/early.scss?inline'
 import derived from '../../../fixtures/styles/one-half.json'
 import { LAYER_ORDER, LAYER_STATEMENT, collectLeaves } from '../../../setup.js'
+import {
+	collectLiteralTokens,
+	collectTokenMisses,
+	computeTint,
+	readIconColor,
+	readTokens,
+	resolveColor,
+} from '../../../setupBrowser.js'
 import {
 	buildPackBars,
 	flattenRules,
@@ -72,20 +79,7 @@ describe('theme packs', () => {
 			...collectLeaves(TOKEN_NAMES.bootstrap).map(([, name]) => name),
 			...collectLeaves(TOKEN_NAMES.veneer).map(([, name]) => name),
 		])
-		const report = () =>
-			flattenRules(adopted.sheet).flatMap(({ selector, declarations }) =>
-				declarations
-					.filter(
-						({ property, value, important }) =>
-							![LIGHT, DARK].includes(selector) ||
-							!tokens.has(property) ||
-							important ||
-							value.includes('var(') ||
-							value.includes('color-mix('),
-					)
-					.map(({ property }) => `${selector} ${property}`),
-			)
-		expect(report()).toEqual([])
+		expect(collectLiteralTokens(flattenRules(adopted.sheet), [LIGHT, DARK], tokens)).toEqual([])
 		const [light, dark] = flattenRules(adopted.sheet).map(({ declarations }) =>
 			declarations.map(({ property }) => property).sort(),
 		)
@@ -103,7 +97,9 @@ describe('theme packs', () => {
 		const inner = requireValue(scope.cssRules[0])
 		if (!(inner instanceof CSSScopeRule)) throw new Error('The layer holds no scope')
 		inner.insertRule('.btn-primary { color: red; }', inner.cssRules.length)
-		expect(report()).toEqual(['.btn-primary color'])
+		expect(collectLiteralTokens(flattenRules(adopted.sheet), [LIGHT, DARK], tokens)).toEqual([
+			'.btn-primary color',
+		])
 	})
 
 	it("applies One Half's light and dark maps from the derived fixture, beside an element outside the pack", () => {
@@ -129,18 +125,14 @@ describe('theme packs', () => {
 		teardown.add(() => fixture.remove())
 		const [root, darkRoot, outside] = Array.from(fixture.children)
 		const island = requireValue(requireValue(root).firstElementChild)
-		const read = (element: Element, mode: 'light' | 'dark') =>
-			Object.keys(FIXTURE[mode]).filter(
-				(name) => name !== 'color-scheme' && readToken(element, name) !== FIXTURE[mode][name],
-			)
-		expect(read(requireValue(root), 'light')).toEqual([])
-		expect(read(island, 'dark')).toEqual([])
-		expect(read(requireValue(darkRoot), 'dark')).toEqual([])
+		expect(collectTokenMisses(requireValue(root), FIXTURE.light)).toEqual([])
+		expect(collectTokenMisses(island, FIXTURE.dark)).toEqual([])
+		expect(collectTokenMisses(requireValue(darkRoot), FIXTURE.dark)).toEqual([])
 		expect(readStyle(requireValue(root), 'color-scheme')).toBe('light')
 		expect(readStyle(island, 'color-scheme')).toBe('dark')
 		expect(readToken(requireValue(outside), '--bs-primary')).toBe('#0d6efd')
 		expect(readToken(requireValue(outside), '--vn-btn-primary-hover-bg')).toBe('#0b5ed7')
-		expect(read(requireValue(outside), 'light').length).toBeGreaterThan(150)
+		expect(collectTokenMisses(requireValue(outside), FIXTURE.light).length).toBeGreaterThan(150)
 	})
 
 	it.each(['light', 'dark'] as const)(
@@ -158,14 +150,6 @@ describe('theme packs', () => {
 			teardown.add(() => fixture.remove())
 			// The icon's color is written in the image, so the reading takes it from the resolved image.
 			// A select paints its chevron first and the icon after it, so the last color is the icon's.
-			const read = (element: Element): string =>
-				requireValue(
-					[
-						...readStyle(element, 'background-image').matchAll(
-							/(?:fill|stroke)='%23([0-9a-f]{6})'/giu,
-						),
-					].at(-1)?.[1],
-				)
 			const [rooted, stockRoot] = Array.from(fixture.children)
 			const [valid, invalid, chosen, refused] = Array.from(requireValue(rooted).children)
 			for (const [element, token] of [
@@ -175,16 +159,19 @@ describe('theme packs', () => {
 				[refused, '--bs-form-invalid-color'],
 			] as const) {
 				expect(
-					matchesColor(`#${read(requireValue(element))}`, readToken(requireValue(element), token)),
+					matchesColor(
+						`#${readIconColor(requireValue(element))}`,
+						readToken(requireValue(element), token),
+					),
 					`${mode} ${element?.getAttribute('aria-label')}`,
 				).toBe(true)
 			}
 			// Control: outside the pack, Bootstrap's own icon keeps its fixed fill, which is not the feedback color in dark.
 			const [plain] = Array.from(requireValue(stockRoot).children)
-			expect(read(requireValue(plain))).toBe('198754')
+			expect(readIconColor(requireValue(plain))).toBe('198754')
 			expect(
 				matchesColor(
-					`#${read(requireValue(plain))}`,
+					`#${readIconColor(requireValue(plain))}`,
 					readToken(requireValue(plain), '--bs-form-valid-color'),
 				),
 			).toBe(mode === 'light')
@@ -202,7 +189,7 @@ describe('theme packs', () => {
 		)
 		teardown.add(() => fixture.remove())
 		const missed = []
-		let measured = 0
+		const ratios: number[] = []
 		for (const [index, mode] of (['light', 'dark'] as const).entries()) {
 			const root = requireValue(fixture.children[index])
 			for (const { modes, foreground, ink, background, bar } of rows) {
@@ -213,7 +200,7 @@ describe('theme packs', () => {
 				root.append(probe)
 				const ratio = readContrast(requireValue(probe.firstElementChild))
 				probe.remove()
-				measured += 1
+				ratios.push(ratio)
 				if (ratio < bar)
 					missed.push(`${mode} ${foreground} as ${ink} on ${background}: ${ratio.toFixed(2)}`)
 			}
@@ -226,7 +213,7 @@ describe('theme packs', () => {
 			}
 		}
 		expect(missed).toEqual([])
-		expect(measured).toBe(
+		expect(ratios.length).toBe(
 			rows.filter(({ modes }) => modes.includes('light')).length +
 				rows.filter(({ modes }) => modes.includes('dark')).length,
 		)
@@ -265,24 +252,23 @@ describe('theme packs', () => {
 			`<div data-vn-theme="one-half" data-bs-theme="light"><input class="form-control" /><button type="button" class="btn btn-primary">Go</button></div><div data-vn-theme="one-half" data-bs-theme="dark"><input class="form-control" /><button type="button" class="btn btn-primary">Go</button></div>`,
 		)
 		teardown.add(() => fixture.remove())
-		const tint = (channel: number): number => Math.round((255 + channel) / 2)
 		for (const root of Array.from(fixture.children)) {
 			// A span resolves each token through the browser, so a hex and an rgba token read alike.
-			const resolve = (token: string) => {
-				const probe = render(`<span style="color: var(${token})">Probe</span>`)
-				root.append(probe)
-				const color = requireValue(
-					parseColor(readStyle(requireValue(probe.firstElementChild), 'color')),
-				)
-				probe.remove()
-				return color
-			}
-			const primary = resolve('--bs-primary')
+			const primary = resolveColor(root, '--bs-primary')
 			// Bootstrap's ring is the primary at its quarter focus-ring opacity.
-			expect(resolve('--bs-focus-ring-color')).toEqual([primary[0], primary[1], primary[2], 0.25])
-			const border = resolve('--vn-form-focus-border')
+			expect(resolveColor(root, '--bs-focus-ring-color')).toEqual([
+				primary[0],
+				primary[1],
+				primary[2],
+				0.25,
+			])
+			const border = resolveColor(root, '--vn-form-focus-border')
 			// Bootstrap's focus border is the primary tinted halfway to white.
-			expect(border.slice(0, 3)).toEqual([tint(primary[0]), tint(primary[1]), tint(primary[2])])
+			expect(border.slice(0, 3)).toEqual([
+				computeTint(primary[0]),
+				computeTint(primary[1]),
+				computeTint(primary[2]),
+			])
 			// A focused field and a focused button still show a ring.
 			for (const control of Array.from(root.children)) {
 				if (!(control instanceof HTMLElement)) continue
@@ -349,14 +335,12 @@ describe('theme packs', () => {
 			'--vn-btn-primary-hover-bg',
 			'--vn-table-dark-bg',
 		]
-		const read = (element: Element) => names.map((name) => readToken(element, name))
-		const expected = (mode: 'light' | 'dark') => names.map((name) => FIXTURE[mode][name])
-		expect(read(root)).toEqual(expected('light'))
-		expect(read(dark)).toEqual(expected('dark'))
-		expect(read(light)).toEqual(expected('light'))
+		expect(readTokens(root, names)).toEqual(names.map((name) => FIXTURE.light[name]))
+		expect(readTokens(dark, names)).toEqual(names.map((name) => FIXTURE.dark[name]))
+		expect(readTokens(light, names)).toEqual(names.map((name) => FIXTURE.light[name]))
 		// The default pack declares nothing, so its root inherits One Half's computed values.
-		expect(read(nested)).toEqual(expected('light'))
-		expect(read(outside)).toEqual(['#fff', '#0d6efd', '#0b5ed7', '#212529'])
+		expect(readTokens(nested, names)).toEqual(names.map((name) => FIXTURE.light[name]))
+		expect(readTokens(outside, names)).toEqual(['#fff', '#0d6efd', '#0b5ed7', '#212529'])
 	})
 
 	it.each([false, true])(

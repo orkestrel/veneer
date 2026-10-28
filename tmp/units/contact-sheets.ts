@@ -2,7 +2,7 @@ import type { CapturePicture, CaptureSheetOptions } from './types.js'
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { normalizeSlashes } from '../../node_modules/@orkestrel/scaffold/dist/agents/skills/orkestrel-dispatch/scripts/helpers.js'
+import { normalizeSlashes } from './helpers.ts'
 import {
 	composeCapturePictures,
 	encodeCapturePicture,

@@ -34,8 +34,10 @@ import {
 	describeState,
 	describeWakeRefusal,
 	holdButton,
+	resolveFigureId,
 	resolvePack,
 	resolveTheme,
+	resolveUntitledName,
 	matchOwner,
 	parseUtility,
 	renderPattern,
@@ -45,9 +47,11 @@ import {
 	selectSettingsPane,
 	selectSurface,
 	syncCommands,
+	widenStrayCells,
 	writeTreeStatus,
 } from '../../../app/browser/helpers.js'
 import { collectLeaves } from '../../setup.js'
+import { buildCommandRow, readLabelledButton } from '../../setupBrowser.js'
 
 describe('selectSettingsPane', () => {
 	it.each([
@@ -747,17 +751,10 @@ describe('holdButton', () => {
 })
 
 describe('collectIdleCommands', () => {
-	const row = (host: string, name: string, commands: readonly string[]): string =>
-		`<li aria-label="${name}"><button type="button" draggable="true" aria-label="Move ${name}"></button>${commands
-			.map(
-				(command) =>
-					`<button type="button" command="${command}" commandfor="${host}" aria-label="${name} ${command}"></button>`,
-			)
-			.join('')}</li>`
 	const markup = [
-		`<ul id="solo" data-vn-drag>${['a', 'b'].map((name) => row('solo', name, ['--previous', '--next', '--first', '--last', '--backward', '--forward'])).join('')}</ul>`,
-		`<ul id="left" data-vn-drag="parcels">${row('left', 'c', ['--previous', '--next', '--backward', '--forward'])}</ul>`,
-		`<ul id="right" data-vn-drag="parcels">${row('right', 'd', ['--previous', '--next', '--backward', '--forward'])}${row('right', 'e', ['--backward', '--forward'])}</ul>`,
+		`<ul id="solo" data-vn-drag>${['a', 'b'].map((name) => buildCommandRow('solo', name, ['--previous', '--next', '--first', '--last', '--backward', '--forward'])).join('')}</ul>`,
+		`<ul id="left" data-vn-drag="parcels">${buildCommandRow('left', 'c', ['--previous', '--next', '--backward', '--forward'])}</ul>`,
+		`<ul id="right" data-vn-drag="parcels">${buildCommandRow('right', 'd', ['--previous', '--next', '--backward', '--forward'])}${buildCommandRow('right', 'e', ['--backward', '--forward'])}</ul>`,
 	].join('')
 
 	it('names the commands with nowhere to go at each end of a list and of a group, beside a list outside every group', () => {
@@ -796,18 +793,16 @@ describe('collectIdleCommands', () => {
 		const root = render(markup)
 		try {
 			syncCommands(root)
-			const read = (label: string): HTMLButtonElement =>
-				requireValue(root.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`))
-			expect(read('a --previous').disabled).toBe(true)
-			expect(read('a --next').disabled).toBe(false)
+			expect(readLabelledButton(root, 'a --previous').disabled).toBe(true)
+			expect(readLabelledButton(root, 'a --next').disabled).toBe(false)
 			// The second row of the first list takes the first row's place.
 			const solo = requireValue(root.querySelector('#solo'))
 			solo.append(requireValue(solo.firstElementChild))
-			read('a --next').focus()
+			readLabelledButton(root, 'a --next').focus()
 			syncCommands(root)
-			expect(read('a --next').disabled).toBe(true)
-			expect(read('a --previous').disabled).toBe(false)
-			expect(document.activeElement).toBe(read('Move a'))
+			expect(readLabelledButton(root, 'a --next').disabled).toBe(true)
+			expect(readLabelledButton(root, 'a --previous').disabled).toBe(false)
+			expect(document.activeElement).toBe(readLabelledButton(root, 'Move a'))
 		} finally {
 			root.remove()
 		}
@@ -1002,5 +997,68 @@ describe('price helpers', () => {
 			'prices-column-name prices-required-name prices-sku-PL-104',
 		)
 		expect(row.cells[6]?.textContent).toBe('141')
+	})
+})
+
+describe('widenStrayCells', () => {
+	it('widens each display-heading cell and the unpaired last cell of every run between them', () => {
+		const root = render(
+			'<div class="row"><div id="a"></div><div id="b"></div><div id="c"></div><div id="d"><h1 class="display-1"></h1></div><div id="e"></div></div>',
+		)
+		try {
+			widenStrayCells([...requireValue(root.querySelector('.row')).children])
+			expect(
+				['a', 'b', 'c', 'd', 'e'].map(
+					(id) =>
+						root.querySelector(`#${id}`)?.classList.contains('col-12') === true &&
+						root.querySelector(`#${id}`)?.classList.contains('col-xl-12') === true,
+				),
+			).toStrictEqual([false, false, true, true, true])
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('leaves a run of an even number of cells paired and widens none of it', () => {
+		const root = render('<div class="row"><div id="a"></div><div id="b"></div></div>')
+		try {
+			widenStrayCells([...requireValue(root.querySelector('.row')).children])
+			expect(root.querySelectorAll('.col-12, .col-xl-12')).toHaveLength(0)
+		} finally {
+			root.remove()
+		}
+	})
+})
+
+describe('resolveFigureId', () => {
+	it('answers the id itself while the root holds no element with it', () => {
+		const root = render('<section><i id="other"></i></section>')
+		try {
+			expect(resolveFigureId(root, 'tokens')).toBe('tokens')
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('appends -figure once for each element of the root that already holds the id', () => {
+		const root = render('<section><i id="tokens"></i><i id="tokens-figure"></i></section>')
+		try {
+			expect(resolveFigureId(root, 'tokens')).toBe('tokens-figure-figure')
+		} finally {
+			root.remove()
+		}
+	})
+})
+
+describe('resolveUntitledName', () => {
+	it('starts at the first number and answers the first name the workspace does not hold', () => {
+		expect(resolveUntitledName(() => false)).toBe('untitled-1.txt')
+		expect(resolveUntitledName((name) => ['untitled-1.txt', 'untitled-2.txt'].includes(name))).toBe(
+			'untitled-3.txt',
+		)
+	})
+
+	it('starts at a given number', () => {
+		expect(resolveUntitledName((name) => name === 'untitled-4.txt', 4)).toBe('untitled-5.txt')
 	})
 })

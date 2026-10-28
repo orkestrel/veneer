@@ -8,7 +8,13 @@ import {
 	createVeneer,
 	createBootstrapTooltip,
 } from '@src/browser'
-import { createRecorder, requireValue, waitForDelay, waitForCondition } from '@orkestrel/test'
+import {
+	captureError,
+	createRecorder,
+	requireValue,
+	waitForDelay,
+	waitForCondition,
+} from '@orkestrel/test'
 import { isObject } from '@orkestrel/contract'
 import { isVeneerError } from '@src/core'
 import { createPointerEvent, waitForFrame, render, sendProtocol } from '@orkestrel/test/browser'
@@ -18,11 +24,13 @@ import { readDepartures } from '../../../setup.js'
 import {
 	DepartureLedger,
 	buildDropdown,
+	buildVirtualReference,
 	createOracle,
 	recordTranscript,
 	recordWindowErrors,
 	runSteps,
 	readPlacementGeometry,
+	readPlacementPoint,
 	readTipTranscript,
 	readTouchListeners,
 } from '../../../setupBrowser.js'
@@ -289,7 +297,7 @@ describe('Dropdown oracle', () => {
 				>()
 				const toggle = requireValue(oracle.root.querySelector<HTMLElement>('[data-bs-toggle]'))
 				if (scenario === 'virtual-reference') {
-					const virtual = { getBoundingClientRect: () => new DOMRect(100, 100, 0, 0) }
+					const virtual = buildVirtualReference(100, 100)
 					oracle.construct(toggle, 'Dropdown', { reference: virtual }).call('show')
 					Reflect.apply(createBootstrapDropdown, undefined, [
 						fixture.toggle,
@@ -302,28 +310,25 @@ describe('Dropdown oracle', () => {
 				}
 				await waitForFrame()
 				await waitForFrame()
-				let expectedValue: string | undefined
-				let actualValue: string | undefined
-				if (scenario === 'virtual-reference') {
-					const expected = readPlacementGeometry(
-						requireValue(oracle.root.querySelector<HTMLElement>('.dropdown-menu')),
-					)
-					const actual = readPlacementGeometry(fixture.menu)
-					expectedValue = `${Math.round(expected.box.x)},${Math.round(expected.box.y)}`
-					actualValue = `${Math.round(actual.box.x)},${Math.round(actual.box.y)}`
-				} else if (scenario === 'static-config') {
-					expectedValue =
-						oracle.root.querySelector('.dropdown-menu')?.getAttribute('data-popper-placement') ??
-						undefined
-					actualValue = fixture.menu.getAttribute('data-popper-placement') ?? undefined
-				} else {
-					const expectedFailure = expectedFailures.calls[0]?.[0]
-					expectedValue = isObject(expectedFailure)
-						? String(Reflect.get(expectedFailure, 'name'))
-						: 'unexpected error'
-					const failure = failures.calls[0]?.[0]
-					actualValue = isVeneerError(failure) ? failure.code : 'unexpected error'
-				}
+				const expectedMenu = oracle.root.querySelector<HTMLElement>('.dropdown-menu')
+				const expectedFailure = expectedFailures.calls[0]?.[0]
+				const failure = failures.calls[0]?.[0]
+				const expectedValue =
+					scenario === 'virtual-reference'
+						? readPlacementPoint(requireValue(expectedMenu))
+						: scenario === 'static-config'
+							? (expectedMenu?.getAttribute('data-popper-placement') ?? undefined)
+							: isObject(expectedFailure)
+								? String(Reflect.get(expectedFailure, 'name'))
+								: 'unexpected error'
+				const actualValue =
+					scenario === 'virtual-reference'
+						? readPlacementPoint(fixture.menu)
+						: scenario === 'static-config'
+							? (fixture.menu.getAttribute('data-popper-placement') ?? undefined)
+							: isVeneerError(failure)
+								? failure.code
+								: 'unexpected error'
 				const label = `dropdown:${scenario}`
 				expect(expectedFailures.count).toBe(scenario === 'no-menu' ? 1 : 0)
 				expect(failures.count).toBe(expectedFailures.count)
@@ -814,8 +819,10 @@ describe('Dropdown oracle', () => {
 			position: { display: 'static' },
 			on: { hide: events.handler },
 		})
-		const listener = (event: Event) => component.dismiss(event)
-		document.addEventListener('click', listener)
+		const controller = new AbortController()
+		document.addEventListener('click', (event) => component.dismiss(event), {
+			signal: controller.signal,
+		})
 		try {
 			component.show()
 			const event = createPointerEvent('click')
@@ -823,7 +830,7 @@ describe('Dropdown oracle', () => {
 			expect(component.visible).toBe(false)
 			expect(events.calls[0]?.[0]).toHaveProperty('clickEvent', event)
 		} finally {
-			document.removeEventListener('click', listener)
+			controller.abort()
 			component.destroy()
 			fixture.element.remove()
 		}
@@ -1061,12 +1068,7 @@ describe('Dropdown oracle', () => {
 		fixture.menu.remove()
 		const component = createBootstrapDropdown(fixture.toggle)
 		try {
-			let failure: unknown
-			try {
-				component.show()
-			} catch (error) {
-				failure = error
-			}
+			const failure = captureError(() => component.show())
 			expect(failure).toMatchObject({ name: 'VeneerError', code: 'DROPDOWN_MENU' })
 			expect(isVeneerError(failure) && failure.code).toBe('DROPDOWN_MENU')
 		} finally {

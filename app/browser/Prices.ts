@@ -223,13 +223,7 @@ export class Prices {
 		const held = this.#host.ownerDocument.activeElement
 		// The table refuses a patch by throwing a TableError, or by returning false where a key names
 		// no row; both leave the table unwritten and take the one refusal below.
-		let written = false
-		try {
-			written = this.#table.rows.update(patches)
-		} catch (error) {
-			if (!isTableError(error)) throw error
-		}
-		if (!written) {
+		if (!this.#write(patches)) {
 			document.abort(receipt)
 			this.#result =
 				'The price list refused these values, so nothing was saved. Your changes are still here.'
@@ -243,6 +237,16 @@ export class Prices {
 		this.#result = `Saved ${changes.size} ${changes.size === 1 ? 'change' : 'changes'} in ${patches.length} ${patches.length === 1 ? 'product' : 'products'}.`
 		this.#paint()
 		if (held instanceof HTMLElement && !held.isConnected) this.#refocus()
+	}
+
+	// Writes the patches into the table, answering whether it took them; a TableError refusal is false.
+	#write(patches: readonly TableRow[]): boolean {
+		try {
+			return this.#table.rows.update(patches)
+		} catch (error) {
+			if (!isTableError(error)) throw error
+			return false
+		}
 	}
 
 	// Returns the first changed product name that another row's name matches, trimmed and folded.

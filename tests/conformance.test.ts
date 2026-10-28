@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto'
 import { cpSync, globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, relative, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { createRecorder, requireValue } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
 import { compileString } from 'sass'
@@ -31,9 +30,12 @@ import {
 	BOOTSTRAP_BUILD_SCRIPT,
 	BOOTSTRAP_SHEET_PATH,
 	WORKSPACE_ROOT,
+	compileContrastProbe,
 	compileEntry,
 	compilePublicSass,
 	compileSass,
+	compileSassAs,
+	compileStepProbe,
 	loadSheet,
 	readBootstrapVersion,
 	readBootstrapEngine,
@@ -890,12 +892,21 @@ describe('bootstrap maps', () => {
 
 	it('references only custom properties declared on the built sheet root', () => {
 		const built = loadSheet(BOOTSTRAP_SHEET_PATH, BOOTSTRAP_BUILD_SCRIPT)
-		const root = new Set<string>()
-		let reading = false
-		for (const statement of collectStatements(built + '\n.component { --bs-component-only: 0; }')) {
-			if (statement.endsWith('{')) reading = /(?:^|,\s*):root(?:\s*,|\s*\{)/u.test(statement)
-			else if (reading && statement.startsWith('--')) root.add(statement.split(':')[0] ?? '')
-		}
+		const statements = collectStatements(built + '\n.component { --bs-component-only: 0; }')
+		const openers = statements.flatMap((statement, index) =>
+			statement.endsWith('{') ? [index] : [],
+		)
+		const root = new Set<string>(
+			openers
+				.map((start, block) => statements.slice(start, openers[block + 1] ?? statements.length))
+				.filter(([opener]) => /(?:^|,\s*):root(?:\s*,|\s*\{)/u.test(opener ?? ''))
+				.flatMap((block) =>
+					block
+						.slice(1)
+						.filter((statement) => statement.startsWith('--'))
+						.map((statement) => statement.split(':')[0] ?? ''),
+				),
+		)
 		expect(root.has('--bs-primary')).toBe(true)
 		expect(root.has('--bs-breakpoint-sm')).toBe(true)
 		expect(root.has('--bs-component-only')).toBe(false)
@@ -1025,42 +1036,44 @@ describe('styles color classes', () => {
 
 describe('styles paint tokens', () => {
 	it('refuses a derived token under its contrast bar and names the token', () => {
-		const probe = (color: string) =>
-			compileEntry(
-				`@use 'src/styles/mixins' as *; .probe { --probe: #{require-contrast('--bs-primary-text-emphasis', ${color}, #fafafa, 4.5)}; }`,
-			)
-		expect(() => probe('#0184bc')).toThrow(
+		expect(() => compileContrastProbe('#0184bc')).toThrow(
 			'--bs-primary-text-emphasis reads 4:1 on #fafafa, under 4.5:1',
 		)
-		expect(probe('#0177a9')).toContain('--probe: #0177a9;')
+		expect(compileContrastProbe('#0177a9')).toContain('--probe: #0177a9;')
 	})
 
 	it('steps a hue by the smallest 5% that clears every bar and refuses a hue no step clears', () => {
-		const probe = (bars: string) =>
-			compileEntry(
-				`@use 'src/styles/mixins' as *; .probe { --probe: #{step('--bs-primary', #0184bc, #000, ${bars})}; }`,
-			)
-		expect(probe('((#fff 4.5), (#fafafa 4.5))')).toContain('--probe: #0177a9;')
-		expect(probe('((#fff 4),)')).toContain('--probe: #0184bc;')
-		expect(() => probe('((#fff 4.5), (#3a3f4b 3))')).toThrow(
+		expect(compileStepProbe('--bs-primary', '#0184bc', '((#fff 4.5), (#fafafa 4.5))')).toContain(
+			'--probe: #0177a9;',
+		)
+		expect(compileStepProbe('--bs-primary', '#0184bc', '((#fff 4),)')).toContain(
+			'--probe: #0184bc;',
+		)
+		expect(() => compileStepProbe('--bs-primary', '#0184bc', '((#fff 4.5), (#3a3f4b 3))')).toThrow(
 			'--bs-primary: no 5% step of #0184bc toward #000 clears its bars',
 		)
 	})
 
 	it('steps a translucent ink by its composite over each surface and refuses one no step clears', () => {
-		const probe = (bars: string, alpha: string) =>
-			compileEntry(
-				`@use 'src/styles/mixins' as *; .probe { --probe: #{step('--bs-emphasis-color', #383a42, #000, ${bars}, ${alpha})}; }`,
-			)
-		expect(probe('((#fafafa 4.5), (#f0f0f0 4.5), (#e5e5e5 4.5))', '0.65')).toContain(
-			'--probe: #1f2024;',
-		)
-		expect(probe('((#fafafa 4.5), (#f0f0f0 4.5), (#e5e5e5 4.5))', '1')).toContain(
-			'--probe: #383a42;',
-		)
-		expect(() => probe('((#808080 4.5),)', '0.65')).toThrow(
-			'--bs-emphasis-color: no 5% step of #383a42 toward #000 clears its bars',
-		)
+		expect(
+			compileStepProbe(
+				'--bs-emphasis-color',
+				'#383a42',
+				'((#fafafa 4.5), (#f0f0f0 4.5), (#e5e5e5 4.5))',
+				'0.65',
+			),
+		).toContain('--probe: #1f2024;')
+		expect(
+			compileStepProbe(
+				'--bs-emphasis-color',
+				'#383a42',
+				'((#fafafa 4.5), (#f0f0f0 4.5), (#e5e5e5 4.5))',
+				'1',
+			),
+		).toContain('--probe: #383a42;')
+		expect(() =>
+			compileStepProbe('--bs-emphasis-color', '#383a42', '((#808080 4.5),)', '0.65'),
+		).toThrow('--bs-emphasis-color: no 5% step of #383a42 toward #000 clears its bars')
 	})
 
 	it('emits the paint roots from the defaults partial alone, so the themes sheet carries none', () => {
@@ -1079,10 +1092,10 @@ describe('styles paint tokens', () => {
 		const source = readFileSync(path, 'utf8')
 		const planted = source.replace("'background': #282c34,", "'background': #3a3f4b,")
 		expect(planted).not.toBe(source)
-		const compile = (text: string) =>
-			compileString(text, { loadPaths: [WORKSPACE_ROOT], url: pathToFileURL(path) }).css
-		expect(() => compile(planted)).toThrow('--bs-primary: no 5% step of #61afef')
-		expect(compile(source)).toContain("@scope ([data-vn-theme='one-half']) to ([data-vn-theme])")
+		expect(() => compileSassAs(planted, path)).toThrow('--bs-primary: no 5% step of #61afef')
+		expect(compileSassAs(source, path)).toContain(
+			"@scope ([data-vn-theme='one-half']) to ([data-vn-theme])",
+		)
 	})
 })
 

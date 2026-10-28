@@ -379,12 +379,12 @@ describe('Autocomplete', () => {
 		const fixture = renderListboxFixture()
 		const changes = createRecorder<readonly [VeneerAutocompleteEventMap['change']]>()
 		const proposals = createRecorder<readonly [VeneerAutocompleteEventMap['select']]>()
-		let veto = true
+		const lifted = new AbortController()
 		const autocomplete = createVeneerAutocomplete(fixture.host, {
 			on: {
 				select: (event) => {
 					proposals.handler(event)
-					if (veto) event.preventDefault()
+					if (!lifted.signal.aborted) event.preventDefault()
 				},
 				change: changes.handler,
 			},
@@ -399,7 +399,7 @@ describe('Autocomplete', () => {
 			expect(autocomplete.active?.textContent).toBe('Tallinn')
 			expect(changes.count).toBe(0)
 			expect(autocomplete.select(requireValue(fixture.options[0]))).toBe(false)
-			veto = false
+			lifted.abort()
 			const disabled = requireValue(fixture.options[1])
 			disabled.setAttribute('aria-disabled', 'true')
 			expect(autocomplete.select(disabled)).toBe(false)

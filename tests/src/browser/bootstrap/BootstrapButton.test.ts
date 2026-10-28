@@ -11,7 +11,13 @@ import { createRecorder, requireValue } from '@orkestrel/test'
 import { build, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { readDepartures } from '../../../setup.js'
-import { DepartureLedger, buildButton, createOracle, runSteps } from '../../../setupBrowser.js'
+import {
+	DepartureLedger,
+	buildButton,
+	createOracle,
+	readButtonReadings,
+	runSteps,
+} from '../../../setupBrowser.js'
 import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
@@ -228,20 +234,12 @@ describe('Button', () => {
 				engineErrors.push(String(error))
 			}
 			expect(bootstrapErrors[0]).toContain('setAttribute')
-			const host = (element: Element) => [
-				{ path: '$', property: 'active', value: String(element.classList.contains('active')) },
-				{
-					path: '$',
-					property: 'aria-pressed',
-					value: element.getAttribute('aria-pressed') ?? undefined,
-				},
-			]
 			const rows = ledger.rows.filter((row) => row.scenario === 'button-destroyed')
 			const bootstrap = [
 				{
 					label: 'button-destroyed',
 					readings: [
-						...host(expectedHost),
+						...readButtonReadings(expectedHost),
 						{ path: '$', property: 'errors', value: String(bootstrapErrors.length) },
 					],
 				},
@@ -250,7 +248,7 @@ describe('Button', () => {
 				{
 					label: 'button-destroyed',
 					readings: [
-						...host(fixture.element),
+						...readButtonReadings(fixture.element),
 						{ path: '$', property: 'errors', value: String(engineErrors.length) },
 					],
 				},

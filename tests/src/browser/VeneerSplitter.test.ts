@@ -12,7 +12,11 @@ import {
 } from '@src/browser'
 import { userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
-import { createEngineErrorListener, renderSplitterFixture } from '../../setupBrowser.js'
+import {
+	createEngineErrorListener,
+	renderSplitterFixture,
+	waitForPointerDown,
+} from '../../setupBrowser.js'
 
 describe('Splitter', () => {
 	it('matches every event cancelability to the gesture contract', async () => {
@@ -214,18 +218,15 @@ describe('Splitter', () => {
 		const { host, separator } = renderSplitterFixture()
 		const changed = createRecorder<readonly [VeneerSplitterEventMap['change']]>()
 		const ended = createRecorder<readonly [VeneerSplitterEventMap['end']]>()
-		let pointer = 0
 		const splitter = createVeneerSplitter(host, {
 			on: { change: changed.handler, end: ended.handler },
-		})
-		separator.addEventListener('pointerdown', (event) => {
-			pointer = event.pointerId
 		})
 		try {
 			for (const ending of ['escape', 'cancel', 'capture', 'blur', 'disconnect', 'geometry']) {
 				const rect = separator.getBoundingClientRect()
 				const { x, y } = readProtocolPoint(separator, { x: rect.width / 2, y: rect.height / 2 })
 				await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+				const pressed = waitForPointerDown(separator, `splitter ${ending} pointerdown`)
 				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mousePressed',
 					x,
@@ -234,6 +235,7 @@ describe('Splitter', () => {
 					buttons: 1,
 					clickCount: 1,
 				})
+				const [{ pointerId }] = await pressed
 				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mouseMoved',
 					x: x + 50,
@@ -245,8 +247,8 @@ describe('Splitter', () => {
 				expect(splitter.size).toBeGreaterThan(50)
 				if (ending === 'escape') await userEvent.keyboard('{Escape}')
 				else if (ending === 'cancel')
-					separator.dispatchEvent(createPointerEvent('pointercancel', { pointerId: pointer }))
-				else if (ending === 'capture') separator.releasePointerCapture(pointer)
+					separator.dispatchEvent(createPointerEvent('pointercancel', { pointerId }))
+				else if (ending === 'capture') separator.releasePointerCapture(pointerId)
 				else if (ending === 'blur') window.dispatchEvent(new Event('blur'))
 				else if (ending === 'disconnect') host.remove()
 				else host.style.width = '640px'
@@ -307,7 +309,7 @@ describe('Splitter', () => {
 
 	it('vetoes before focus or projection and rejects callback reentrancy with destroy dominating pending writes', () => {
 		const { host, primary, separator } = renderSplitterFixture()
-		let mode = 'veto'
+		const destroying = new AbortController()
 		const changed = createRecorder<readonly [VeneerSplitterEventMap['change']]>()
 		const button = document.createElement('button')
 		primary.append(button)
@@ -317,8 +319,8 @@ describe('Splitter', () => {
 				change: changed.handler,
 				resize: (event) => {
 					expect(component?.resize(80)).toBe(false)
-					if (mode === 'veto') event.preventDefault()
-					else component?.destroy()
+					if (destroying.signal.aborted) component?.destroy()
+					else event.preventDefault()
 				},
 			},
 		})
@@ -328,7 +330,7 @@ describe('Splitter', () => {
 			expect(document.activeElement).toBe(button)
 			expect(primary.hidden).toBe(false)
 			expect(component.size).toBe(50)
-			mode = 'destroy'
+			destroying.abort()
 			expect(component.resize(60)).toBe(false)
 			expect(component.destroyed).toBe(true)
 			expect(host.style.getPropertyValue('--vn-splitter-size')).toBe('')
@@ -456,17 +458,17 @@ describe('Splitter', () => {
 		const errors = createRecorder<readonly [ErrorEvent]>()
 		const listener = createEngineErrorListener(failure, errors.handler)
 		window.addEventListener('error', listener, { capture: true })
-		let throwing = true
+		const recovered = new AbortController()
 		const splitter = createVeneerSplitter(host, {
 			on: {
 				resize: () => {
-					if (throwing) throw failure
+					if (!recovered.signal.aborted) throw failure
 				},
 			},
 		})
 		try {
 			expect(splitter.resize(60)).toBe(true)
-			throwing = false
+			recovered.abort()
 			expect(splitter.resize(70)).toBe(true)
 			expect(errors.count).toBe(1)
 			expect(splitter.size).toBe(70)
@@ -573,19 +575,19 @@ describe('Splitter', () => {
 	it('suppresses canceled proposals and completion after teardown during native capture', async () => {
 		const { host, separator } = renderSplitterFixture()
 		const ends = createRecorder<readonly [VeneerSplitterEventMap['end']]>()
-		let mode = 'cancel'
+		const destroying = new AbortController()
 		const splitter: VeneerSplitterInterface = createVeneerSplitter(host, {
 			on: {
 				end: ends.handler,
 				resize: () => {
-					if (mode === 'cancel') window.dispatchEvent(new Event('blur'))
-					else splitter.destroy()
+					if (destroying.signal.aborted) splitter.destroy()
+					else window.dispatchEvent(new Event('blur'))
 				},
 			},
 		})
 		try {
 			for (const action of ['cancel', 'destroy']) {
-				mode = action
+				if (action === 'destroy') destroying.abort()
 				const rect = separator.getBoundingClientRect()
 				const point = readProtocolPoint(separator, { x: rect.width / 2, y: rect.height / 2 })
 				const destination = readProtocolPoint(separator, {

@@ -161,21 +161,25 @@ export class Settings {
 		this.#reading = true
 		this.#state = 'loading'
 		this.#render()
-		let record: PreferenceRecord | undefined
-		try {
-			record = await this.#preferences.read()
-		} catch (error) {
-			if (this.#destroyed) return
-			this.#state =
-				error instanceof PreferenceError && error.code === 'invalid' ? 'invalid' : 'unavailable'
-			if (this.#state === 'unavailable' && this.#document === undefined) this.#compose(undefined)
-			this.#render()
-			return
-		} finally {
+		const outcome = await this.#preferences.read().then(
+			(record) => ({ record }),
+			(error: unknown) => ({ error }),
+		)
+		if ('error' in outcome) {
+			if (!this.#destroyed) {
+				this.#state =
+					outcome.error instanceof PreferenceError && outcome.error.code === 'invalid'
+						? 'invalid'
+						: 'unavailable'
+				if (this.#state === 'unavailable' && this.#document === undefined) this.#compose(undefined)
+				this.#render()
+			}
 			this.#reading = false
+			return
 		}
+		this.#reading = false
 		if (this.#destroyed) return
-		this.#compose(record, retain)
+		this.#compose(outcome.record, retain)
 		this.#state = 'ready'
 		this.#render()
 	}

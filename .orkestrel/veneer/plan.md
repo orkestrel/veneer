@@ -18,6 +18,7 @@ The campaign changes these repositories:
 | `@orkestrel/table` | https://github.com/orkestrel/table |
 | `@orkestrel/html` | https://github.com/orkestrel/html |
 | `@orkestrel/workspace` | https://github.com/orkestrel/workspace |
+| `@orkestrel/capture` | https://github.com/orkestrel/capture, created at S7's release |
 
 The visual round closes when S16's whole-matrix capture and re-verdict finish and a `verifier` run of the tree-wide gates passes on the tree they judged. S20's publication closes the campaign.
 
@@ -28,9 +29,10 @@ The visual round closes when S16's whole-matrix capture and re-verdict finish an
 - S3 closed 2026-10-24 at `fce40fa`: the interim `journey` and `capture` commands, owner tags, state declarations, the per-runner selection request, the parking refusal, and the scoped closing proof.
 - S4 closed 2026-10-25 at `ddf9a77`: one journey case per canonical owner, and `UNSPLIT_CASES` retired. J3 runs one case per section and keeps its `innerHeight / 3` arrival bound; S10 settles the guide's "upper quarter".
 - S5 closed 2026-10-27 at `0f159cf`: scope directories, per-variant run records with per-invocation journey artifacts, the manifest, the integrity engine, the seven staleness classes, the preflight, and refreshed browser and Vue registries.
-- The interim runner, integrity engine, and their probes are tracked under `tmp/units/` and `tmp/probes/` until S7 moves them into scaffold. `.orkestrel/veneer/designs/captures.md` § Interim runner owns retention and recovery.
+- The interim runner, integrity engine, and their probes are tracked under `tmp/units/` and `tmp/probes/` until S7 moves them into `@orkestrel/capture`. `.orkestrel/veneer/designs/captures.md` § Interim runner owns retention and recovery. The interim declares the four argument and path helpers scaffold 0.0.109 retires from its skill scripts.
+- S7 opened 2026-10-28. Units 1 to 4 and the executable of unit 5 are built in a local `@orkestrel/capture` repository with no remote; creating its repository and publishing 0.0.1 wait for the user's go-ahead. Unit 7's `appJourney` override ships in scaffold 0.0.109.
 - Versions live in `package.json`, gate results in the commit that ran them, and sibling states in their repositories.
-- Next: open S7 in § Sequence; S6 follows, then S8 onward.
+- Next: finish S7 in § Sequence; S6 follows, then S8 onward.
 
 ## Open decisions
 
@@ -83,14 +85,6 @@ The engine design recommends each of these, and no user ruling is recorded for a
 | Folded-node handling for tab overflow (candidate C10, gap 77) | Park inactive, unfocused originals outside the tablist after a reversible-parking proof; hide originals in place; or change Tab's candidate and key behavior | Prove reversible parking before accepting it; keep wrapping or scrolling if that proof fails | `navs-tabs` |
 | Gap 45 timing | Keep the getter at the `offcanvas` sitting and Mail's adoption at S15; or move both earlier by an explicit scheduling decision | Keep the recorded sittings; move both only through an explicit scheduling decision | `offcanvas` |
 
-### S7 home
-
-- Question: where do the interim runner, the integrity engine, and the registry refresh tools live: scaffold's `orkestrel-journey` skill scripts, as S7 plans; `@orkestrel/browser`, which drives the journeys; or a package of their own?
-- Options: skill scripts under scaffold's `.agents/skills/orkestrel-journey/`, as designed in `.orkestrel/veneer/designs/captures.md` § S7: scaffold; a capture surface bundled into `@orkestrel/browser`; or one capture package with its own tests and release.
-- Interim: build nothing further under `tmp/units/`; keep the tracked interim engine as it stands.
-- Decided at: a separate consideration, before S7 opens, that weighs `@orkestrel/browser` fully; S7 keeps no open-decision gate.
-- Provenance: the user's ruling of 2026-10-27: the capture runner deserves its own consideration, including whether it belongs in `@orkestrel/browser`. Scaffold `.agents/orchestration.md` § Depth, breadth, and machinery moves a tool with a second consumer out of `tmp/`, and makes it a package when it carries correctness claims of its own.
-
 ### Record writers
 
 - Question: does the `pin` rule's requirement to repair the record writers become scheduled work, or does the item close?
@@ -123,22 +117,31 @@ The engine design recommends each of these, and no user ruling is recorded for a
 
 Each chunk names its exit and its evidence. Run the chunks in heading order, and reach green on each before the next opens. When a chunk closes, remove it from this section; its evidence lives in the closing commit.
 
-### S7: Scoped captures in scaffold
+### S7: Scoped captures in `@orkestrel/capture`
 
-The owned files are in `.orkestrel/veneer/designs/captures.md` § S7: scaffold, and the text amendments are in its § Scaffold changes. Complete this chunk before S6.
+The engine lives in a package of its own, decided 2026-10-28 by the consideration the user's ruling of 2026-10-27 called for. Three facts decide it: scaffold's skill-script law (`.claude/rules/documentation.md` § Workflow skills) makes a script self-contained and single-step, so each of three scripts would carry the whole engine; `.agents/orchestration.md` § Depth, breadth, and machinery sends a tool with correctness claims of its own to a package; and `@orkestrel/browser` drives model-recorded journeys, not the Vitest journeys whose frames the engine stamps. `.orkestrel/veneer/designs/captures.md` keeps the protocol, the integrity classes, and the refusals; this chunk replaces the homes its § S7 and § Scaffold changes name. Complete this chunk before S6.
 
-**Prepared, not applied.** In scaffold `src/core/templates.ts`, the generated `appJourney` takes a fourth parameter, `override?: UserConfig`, and passes it to its final `mergeOverride(project, override)` call; nothing else in the generated journey project changes. The existing journey typecheck and the generated command-identity proof are its proof sites.
+**Units.**
+
+1. The protocol core in `src/core`: types, constants, validators, pure helpers, and the branded `CaptureError`.
+2. The integrity engine and its server helpers, the PNG codec included.
+3. The runner, its per-invocation entity, and the request protocol (`readCaptureRequest`), with every Veneer literal as host data and a non-Veneer fixture consumer.
+4. The generic readers (preflight and contact sheets) and the `capture registry` refresh. Veneer's product checks load as a checks module.
+5. The `capture` executable (`journey`, `frames`, `stale`, `preflight`, `sheets`, `registry`), the distribution proof, the guide, and the 0.0.1 release.
+6. Veneer adopts: the package scripts, `readCaptureRequest` in the journey wrapper, the protocol types, `tests/setupCapture.ts` for its checks, and the interim retired.
+7. Scaffold: the root `appJourney` takes an override, and the journey wrapper adopts it (gap 39c); then the generated `journey` and `capture` scripts, the capture development dependency, the guide mirror, and the skill text.
+8. The POSIX process-group interrupt reading on a Linux host.
 
 **Exit.**
 
-- In scaffold, under W8, land the `journey` and `capture` runners and the `stale` script in the `orkestrel-journey` skill with their proofs. Keep the mechanics generic and consume Veneer's registry without hard-coded Veneer groups.
+- `@orkestrel/capture` releases with the engine, the runner, the readers, the refresh, and the executable, each with mirrored proofs, and a distribution proof of the installed bin.
 - The dedicated capture command runs the same journeys with `CAPTURE` unchanged at `'1'`.
 - The `captures.md` amendment admits an assembled portfolio only when every judged frame is current (V4). Until it lands, judge one whole-matrix run, and use scoped frames for iteration and preflight only.
-- The root `appJourney` takes an `override`, and the journey wrapper adopts it (gap 39c).
-- Scaffold releases and Veneer re-pins (W10). Veneer's `journey` and `capture` package scripts run the installed built twins, and the local runners retire with their `tmp/probes/journey.test.ts` proof.
+- Scaffold releases the generated scripts and Veneer re-pins (W10); Veneer's `journey`, `capture`, `stale`, `preflight`, and `registry` scripts run the installed package, and the interim source retires with its probes.
+- The Windows console interrupt reading is recorded on a Windows host, and the POSIX process-group reading on a Linux host.
 - Keep no open-decision gate on this chunk.
 
-**Evidence.** The scaffold release, the adopted pin, and Veneer's journey and capture runs on the twins.
+**Evidence.** The capture and scaffold releases, the adopted pins, Veneer's runs on the installed package, and both interrupt readings.
 
 ### S6: Enforcement and guide drift
 

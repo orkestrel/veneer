@@ -11,7 +11,6 @@ import {
 	adoptSheet,
 	clickAccessible,
 	collectTabStops,
-	describeTree,
 	matchesColor,
 	mount,
 	pressKeys,
@@ -25,32 +24,41 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { Documents } from '../../../app/browser/Documents.js'
 import { DOCUMENT_SEEDS } from '../../../app/browser/constants.js'
-import { DOCUMENT_WIDTHS, recordBlockSizes, readMarkContrast } from '../../setupBrowser.js'
+import { FixtureHolder } from '../../setup.js'
+import {
+	DOCUMENT_WIDTHS,
+	recordBlockSizes,
+	readMarkContrast,
+	readTreeLines,
+} from '../../setupBrowser.js'
 
-let documents: Documents | undefined
-let host: HTMLElement | undefined
-let sheet: ReturnType<typeof adoptSheet> | undefined
-let scope: VeneerInterface | undefined
+const documents = new FixtureHolder<Documents>()
+const host = new FixtureHolder<HTMLElement>()
+const sheet = new FixtureHolder<ReturnType<typeof adoptSheet>>()
+const scope = new FixtureHolder<VeneerInterface>()
 
 beforeEach(() => {
-	sheet = adoptSheet(bootstrapSheet + stylesSheet)
-	host = mount(document.createElement('section'))
-	host.className = 'p-3'
-	documents = new Documents(host)
-	scope = createVeneer(host, {
-		plugins: [...createBootstrapPlugins(), createVeneerAutocompletePlugin()],
-	})
+	sheet.hold(adoptSheet(bootstrapSheet + stylesSheet))
+	const section = mount(document.createElement('section'))
+	section.className = 'p-3'
+	host.hold(section)
+	documents.hold(new Documents(section))
+	scope.hold(
+		createVeneer(section, {
+			plugins: [...createBootstrapPlugins(), createVeneerAutocompletePlugin()],
+		}),
+	)
 })
 
 afterEach(() => {
-	documents?.destroy()
-	scope?.destroy()
-	host?.remove()
-	sheet?.release()
-	documents = undefined
-	host = undefined
-	sheet = undefined
-	scope = undefined
+	documents.value?.destroy()
+	scope.value?.destroy()
+	host.value?.remove()
+	sheet.value?.release()
+	documents.clear()
+	host.clear()
+	sheet.clear()
+	scope.clear()
 })
 
 describe('Documents', () => {
@@ -60,9 +68,13 @@ describe('Documents', () => {
 			const original = { width: innerWidth, height: innerHeight }
 			try {
 				await page.viewport(width, 844)
-				const heading = requireValue(host?.querySelector<HTMLElement>('[data-documents-active]'))
+				const heading = requireValue(
+					host.value?.querySelector<HTMLElement>('[data-documents-active]'),
+				)
 				const rename = page.getByRole('button', { name: 'Rename', exact: true }).element()
-				const editor = requireValue(host?.querySelector<HTMLTextAreaElement>('#documents-text'))
+				const editor = requireValue(
+					host.value?.querySelector<HTMLTextAreaElement>('#documents-text'),
+				)
 				console.info('Phone Workspace title', {
 					width,
 					visible: heading.clientWidth,
@@ -88,7 +100,9 @@ describe('Documents', () => {
 	)
 
 	it('reads the solid document selection through its fill beside a transparent control', () => {
-		const row = requireValue(host?.querySelector<HTMLElement>('[data-documents-list] > .active'))
+		const row = requireValue(
+			host.value?.querySelector<HTMLElement>('[data-documents-list] > .active'),
+		)
 		expect(readMarkContrast(row)).toBeGreaterThanOrEqual(3)
 		row.style.backgroundColor = 'transparent'
 		expect(readMarkContrast(row)).toBe(1)
@@ -107,14 +121,14 @@ describe('Documents', () => {
 			.getByRole('dialog', { name: 'Rename document', exact: true })
 			.getByRole('button', { name: 'Rename', exact: true })
 			.click()
-		await waitForCondition('document renamed', () => documents?.selected === name)
-		const heading = requireValue(host?.querySelector<HTMLElement>('[data-documents-active]'))
+		await waitForCondition('document renamed', () => documents.value?.selected === name)
+		const heading = requireValue(host.value?.querySelector<HTMLElement>('[data-documents-active]'))
 		expect(heading.getBoundingClientRect().height).toBeLessThanOrEqual(
 			parseFloat(getComputedStyle(heading).lineHeight) + 1,
 		)
 		expect(heading.title).toBe(name)
 		const row = requireValue(
-			host?.querySelector<HTMLElement>('[data-documents-path][aria-pressed="true"]'),
+			host.value?.querySelector<HTMLElement>('[data-documents-path][aria-pressed="true"]'),
 		)
 		expect(row.querySelector('[title]')?.getAttribute('title')).toBe(name)
 	})
@@ -146,7 +160,7 @@ describe('Documents', () => {
 
 	it('shows the saved search match beneath its truncated document name with one clear', async () => {
 		await page.getByLabelText('Find in saved text', { exact: true }).fill('KEYBOARD FOCUS')
-		const list = requireValue(host?.querySelector('[data-documents-list]'))
+		const list = requireValue(host.value?.querySelector('[data-documents-list]'))
 		// A stock list group, so a selected document takes Bootstrap's solid active fill.
 		expect([...list.classList]).toEqual(['list-group'])
 		for (const row of list.children) {
@@ -163,10 +177,10 @@ describe('Documents', () => {
 		const original = { width: innerWidth, height: innerHeight }
 		try {
 			await page.viewport(width, 844)
-			for (let index = 0; index < 30; index += 1)
-				documents?.workspace?.write(`review-${index}.txt`, 'review text')
+			for (const index of Array.from({ length: 30 }).keys())
+				documents.value?.workspace?.write(`review-${index}.txt`, 'review text')
 			await page.getByLabelText('Find in saved text', { exact: true }).fill('review')
-			const list = requireValue(host?.querySelector<HTMLElement>('[data-documents-list]'))
+			const list = requireValue(host.value?.querySelector<HTMLElement>('[data-documents-list]'))
 			const rail = requireValue(list.parentElement?.parentElement)
 			const frame = requireValue(rail.parentElement)
 			expect(frame.scrollHeight).toBeLessThanOrEqual(frame.clientHeight + 1)
@@ -187,10 +201,10 @@ describe('Documents', () => {
 			const original = { width: innerWidth, height: innerHeight }
 			try {
 				await page.viewport(width, 844)
-				documents?.destroy()
+				documents.value?.destroy()
 				const workspace = createWorkspace({ id: 'empty-layout' })
-				documents = new Documents(requireValue(host), { workspace })
-				const empty = requireValue(host?.querySelector<HTMLElement>('[data-documents-empty]'))
+				documents.hold(new Documents(requireValue(host.value), { workspace }))
+				const empty = requireValue(host.value?.querySelector<HTMLElement>('[data-documents-empty]'))
 				expect(empty.checkVisibility()).toBe(true)
 				const heading = requireValue(empty.querySelector('h2'))
 				const box = empty.getBoundingClientRect()
@@ -211,7 +225,7 @@ describe('Documents', () => {
 	)
 
 	it('loads actual Workspace core and Form with readable saved session seeds', async () => {
-		const composition = requireValue(documents)
+		const composition = requireValue(documents.value)
 		const workspace = requireValue(composition.workspace)
 		expect(workspace).toBeInstanceOf(Workspace)
 		expect(composition.document).toBeInstanceOf(Form)
@@ -266,33 +280,39 @@ describe('Documents', () => {
 	})
 
 	it('lists the documents as one labelled group of buttons that press, and not as a navigation landmark', async () => {
-		const readTree = (): readonly string[] =>
-			describeTree(requireValue(host))
-				.split('\n')
-				.map((line) => line.trim())
-		expect(readTree()).toContain('group "Documents"')
-		expect(readTree()).toContain('button "release-notes.txt" [pressed=true]')
-		expect(readTree()).toContain('button "accessibility-checklist.txt" [pressed=false]')
-		expect(readTree().filter((line) => line.startsWith('navigation'))).toStrictEqual([])
+		expect(readTreeLines(requireValue(host.value))).toContain('group "Documents"')
+		expect(readTreeLines(requireValue(host.value))).toContain(
+			'button "release-notes.txt" [pressed=true]',
+		)
+		expect(readTreeLines(requireValue(host.value))).toContain(
+			'button "accessibility-checklist.txt" [pressed=false]',
+		)
 		expect(
-			requireValue(host).querySelectorAll('[data-documents-list] [aria-current]'),
+			readTreeLines(requireValue(host.value)).filter((line) => line.startsWith('navigation')),
+		).toStrictEqual([])
+		expect(
+			requireValue(host.value).querySelectorAll('[data-documents-list] [aria-current]'),
 		).toHaveLength(0)
 		await clickAccessible('button', 'accessibility-checklist.txt')
-		expect(readTree()).toContain('button "release-notes.txt" [pressed=false]')
-		expect(readTree()).toContain('button "accessibility-checklist.txt" [pressed=true]')
+		expect(readTreeLines(requireValue(host.value))).toContain(
+			'button "release-notes.txt" [pressed=false]',
+		)
+		expect(readTreeLines(requireValue(host.value))).toContain(
+			'button "accessibility-checklist.txt" [pressed=true]',
+		)
 		// Control: the reading names a navigation landmark when one is planted.
 		const planted = document.createElement('nav')
 		planted.setAttribute('aria-label', 'Planted')
-		requireValue(host).append(planted)
+		requireValue(host.value).append(planted)
 		try {
-			expect(readTree()).toContain('navigation "Planted"')
+			expect(readTreeLines(requireValue(host.value))).toContain('navigation "Planted"')
 		} finally {
 			planted.remove()
 		}
 	})
 
 	it('acknowledges exact receipts repeatedly and discards to the accepted baseline, including empty text', async () => {
-		const composition = requireValue(documents)
+		const composition = requireValue(documents.value)
 		const form = requireValue(composition.document)
 		const receipts = createRecorder<readonly [FormSubmission]>()
 		form.emitter.on('prepare', receipts.handler)
@@ -326,7 +346,7 @@ describe('Documents', () => {
 	})
 
 	it('refuses dirty and pending replacement actions and retains the selected draft', async () => {
-		const composition = requireValue(documents)
+		const composition = requireValue(documents.value)
 		const form = requireValue(composition.document)
 		await page.getByRole('textbox', { name: 'Document text', exact: true }).fill('Draft still here')
 		const pill = requireValue(
@@ -372,7 +392,7 @@ describe('Documents', () => {
 	})
 
 	it('preserves the draft and baseline after a refused saved receipt and retries with actual Workspace', async () => {
-		const composition = requireValue(documents)
+		const composition = requireValue(documents.value)
 		const workspace = requireValue(composition.workspace)
 		const form = requireValue(composition.document)
 		const baseline = form.baseline.text
@@ -435,7 +455,7 @@ describe('Documents', () => {
 	})
 
 	it('arms Discard on the first press, names the document and the loss, and discards on the second', async () => {
-		const composition = requireValue(documents)
+		const composition = requireValue(documents.value)
 		const form = requireValue(composition.document)
 		const discard = page.getByRole('button', { name: 'Discard', exact: true }).element()
 		const editor = page.getByRole('textbox', { name: 'Document text', exact: true })
@@ -520,7 +540,7 @@ describe('Documents', () => {
 	})
 
 	it('edits a handed store as found and leaves it to its caller, beside the seeded store it creates and releases', () => {
-		const composition = requireValue(documents)
+		const composition = requireValue(documents.value)
 		const own = requireValue(composition.workspace)
 		expect(own.files().map((file) => file.path)).toEqual(Object.keys(DOCUMENT_SEEDS))
 		composition.destroy()
@@ -529,7 +549,7 @@ describe('Documents', () => {
 		expect(own.emitter.destroyed).toBe(true)
 		const workspace = createWorkspace({ id: 'handed-documents' })
 		workspace.write({ 'release-notes.txt': 'Handed text' })
-		const handed = new Documents(requireValue(host), { workspace })
+		const handed = new Documents(requireValue(host.value), { workspace })
 		try {
 			expect(handed.workspace).toBe(workspace)
 			expect(workspace.files().map((file) => file.path)).toEqual(['release-notes.txt'])
@@ -546,7 +566,7 @@ describe('Documents', () => {
 	})
 
 	it('keeps edits made during a synchronous Workspace write dirty against the submitted receipt', async () => {
-		const composition = requireValue(documents)
+		const composition = requireValue(documents.value)
 		const workspace = requireValue(composition.workspace)
 		const form = requireValue(composition.document)
 		workspace.emitter.once('write', () => form.fill('text', 'Later edit'))
@@ -562,7 +582,7 @@ describe('Documents', () => {
 	})
 
 	it('creates an empty document from an editable unused default and preserves dialog cancel focus', async () => {
-		const composition = requireValue(documents)
+		const composition = requireValue(documents.value)
 		await clickAccessible('button', 'New')
 		const dialog = page.getByRole('dialog', { name: 'New document', exact: true })
 		await waitForCondition(
@@ -611,7 +631,7 @@ describe('Documents', () => {
 	})
 
 	it('rejects blank, slashed, backslashed, and colliding create names; trims valid names case-sensitively', async () => {
-		const composition = requireValue(documents)
+		const composition = requireValue(documents.value)
 		await clickAccessible('button', 'New')
 		const dialog = page.getByRole('dialog', { name: 'New document', exact: true })
 		const input = dialog.getByRole('textbox', { name: 'Document name (required)', exact: true })
@@ -647,7 +667,7 @@ describe('Documents', () => {
 	})
 
 	it('refuses rename collision before Workspace.move and preserves both saved texts and insertion order', async () => {
-		const composition = requireValue(documents)
+		const composition = requireValue(documents.value)
 		const workspace = requireValue(composition.workspace)
 		const moves = createRecorder<readonly [string, string]>()
 		workspace.emitter.on('move', moves.handler)
@@ -686,7 +706,7 @@ describe('Documents', () => {
 	})
 
 	it('validates a missing rename source without overwriting another document', async () => {
-		const composition = requireValue(documents)
+		const composition = requireValue(documents.value)
 		await clickAccessible('button', 'Rename')
 		const dialog = page.getByRole('dialog', { name: 'Rename document', exact: true })
 		await waitForCondition(
@@ -714,7 +734,7 @@ describe('Documents', () => {
 			requireValue(editor.closest<HTMLElement>('[data-documents-editor]')),
 		]
 		for (const wrapper of wrappers) expect(wrapper.hidden).toBe(false)
-		const composition = requireValue(documents)
+		const composition = requireValue(documents.value)
 		expect(page.getByRole('alertdialog').elements()).toHaveLength(0)
 		await clickAccessible('button', 'Remove')
 		expect(composition.workspace?.count).toBe(3)
@@ -776,7 +796,7 @@ describe('Documents', () => {
 	})
 
 	it('searches literal saved text case-insensitively with deduplicated Workspace order and keeps a filtered editor', async () => {
-		const composition = requireValue(documents)
+		const composition = requireValue(documents.value)
 		const search = page.getByRole('searchbox', { name: 'Find in saved text', exact: true })
 		const results = page
 			.getByRole('status', { name: 'Document search results', exact: true })
@@ -792,9 +812,11 @@ describe('Documents', () => {
 		expect(getComputedStyle(clear).visibility).toBe('visible')
 		expect(requireValue(results.parentElement).getBoundingClientRect().height).toBe(height)
 		expect(readPerception('Document search results')).toBe('2 documents match saved text')
-		expect(requireValue(host).querySelectorAll('[data-documents-list] button')).toHaveLength(2)
+		expect(requireValue(host.value).querySelectorAll('[data-documents-list] button')).toHaveLength(
+			2,
+		)
 		expect(
-			[...requireValue(host).querySelectorAll('[data-documents-list] button')].map((button) =>
+			[...requireValue(host.value).querySelectorAll('[data-documents-list] button')].map((button) =>
 				button.getAttribute('aria-label'),
 			),
 		).toEqual(['release-notes.txt', 'accessibility-checklist.txt'])
@@ -841,9 +863,9 @@ describe('Documents', () => {
 			const original = { width: innerWidth, height: innerHeight }
 			try {
 				await page.viewport(width, 844)
-				const composition = requireValue(documents)
+				const composition = requireValue(documents.value)
 				const workspace = requireValue(composition.workspace)
-				for (let index = 0; index < 25; index += 1)
+				for (const index of Array.from({ length: 25 }).keys())
 					workspace.write(
 						`review-notes-${index}-${'long-name'.repeat(8)}.txt`,
 						'Overflow review text',
@@ -907,7 +929,7 @@ describe('Documents', () => {
 			const original = { width: innerWidth, height: innerHeight }
 			try {
 				await page.viewport(width, 844)
-				const composition = requireValue(documents)
+				const composition = requireValue(documents.value)
 				const workspace = requireValue(composition.workspace)
 				const navigation = page.getByRole('group', { name: 'Documents', exact: true }).element()
 				const rail = requireValue(navigation.parentElement?.parentElement)
@@ -964,7 +986,7 @@ describe('Documents', () => {
 					'the empty workspace creates a document',
 					() => composition.selected === 'untitled-1.txt',
 				)
-				for (let index = 0; index < 25; index += 1)
+				for (const index of Array.from({ length: 25 }).keys())
 					workspace.write(
 						`review-notes-${index}-${'long-name'.repeat(8)}.txt`,
 						'Overflow review text',
@@ -993,7 +1015,7 @@ describe('Documents', () => {
 		const original = { width: innerWidth, height: innerHeight }
 		try {
 			await page.viewport(390, 844)
-			const screen = requireValue(host)
+			const screen = requireValue(host.value)
 			const row = requireValue(screen.querySelector<HTMLElement>('.svh-lg-75'))
 			expect(row.scrollHeight).toBe(row.clientHeight)
 			const first = requireValue(screen.querySelector<HTMLElement>('h2'))
@@ -1019,7 +1041,7 @@ describe('Documents', () => {
 	})
 
 	it('releases bindings and Bootstrap overlays, clears saved text, and ignores stale controls', async () => {
-		const composition = requireValue(documents)
+		const composition = requireValue(documents.value)
 		const workspace = requireValue(composition.workspace)
 		const form = requireValue(composition.document)
 		const stale = page.getByRole('button', { name: 'New', exact: true }).element()
@@ -1036,7 +1058,7 @@ describe('Documents', () => {
 		expect(workspace.count).toBe(0)
 		expect(workspace.emitter.destroyed).toBe(true)
 		expect(form.status).toBe('abandoned')
-		expect(requireValue(host).querySelector('[data-documents-content]')).toBeNull()
+		expect(requireValue(host.value).querySelector('[data-documents-content]')).toBeNull()
 		expect(document.querySelector('.modal-backdrop')).toBeNull()
 		if (stale instanceof HTMLButtonElement) stale.click()
 		expect(workspace.count).toBe(0)

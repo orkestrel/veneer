@@ -8,11 +8,7 @@ import { appendFileSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSy
 import { relative, resolve } from 'node:path'
 import { loadConfigFromFile } from 'vite'
 import { arrayOf, isRecord, isString } from '@orkestrel/contract'
-import {
-	normalizeSlashes,
-	readOption,
-	readOptions,
-} from '../../node_modules/@orkestrel/scaffold/dist/agents/skills/orkestrel-dispatch/scripts/helpers.js'
+import { normalizeSlashes, readOption, readOptions } from './helpers.ts'
 import { CaptureIntegrity } from './Integrity.ts'
 import { matchesCaptureMembers } from './helpers.ts'
 import { isCapturePath, isCapturePattern, isCaptureSegment } from './validators.ts'
