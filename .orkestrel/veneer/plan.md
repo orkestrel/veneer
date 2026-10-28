@@ -83,6 +83,14 @@ The engine design recommends each of these, and no user ruling is recorded for a
 | Folded-node handling for tab overflow (candidate C10, gap 77) | Park inactive, unfocused originals outside the tablist after a reversible-parking proof; hide originals in place; or change Tab's candidate and key behavior | Prove reversible parking before accepting it; keep wrapping or scrolling if that proof fails | `navs-tabs` |
 | Gap 45 timing | Keep the getter at the `offcanvas` sitting and Mail's adoption at S15; or move both earlier by an explicit scheduling decision | Keep the recorded sittings; move both only through an explicit scheduling decision | `offcanvas` |
 
+### S7 home
+
+- Question: where do the interim runner, the integrity engine, and the registry refresh tools live: scaffold's `orkestrel-journey` skill scripts, as S7 plans; `@orkestrel/browser`, which drives the journeys; or a package of their own?
+- Options: skill scripts under scaffold's `.agents/skills/orkestrel-journey/`, as designed in `.orkestrel/veneer/designs/captures.md` § S7: scaffold; a capture surface bundled into `@orkestrel/browser`; or one capture package with its own tests and release.
+- Interim: build nothing further under `tmp/units/`; keep the tracked interim engine as it stands.
+- Decided at: a separate consideration, before S7 opens, that weighs `@orkestrel/browser` fully; S7 keeps no open-decision gate.
+- Provenance: the user's ruling of 2026-10-27: the capture runner deserves its own consideration, including whether it belongs in `@orkestrel/browser`. Scaffold `.agents/orchestration.md` § Depth, breadth, and machinery moves a tool with a second consumer out of `tmp/`, and makes it a package when it carries correctness claims of its own.
+
 ### Record writers
 
 - Question: does the `pin` rule's requirement to repair the record writers become scheduled work, or does the item close?

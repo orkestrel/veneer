@@ -257,3 +257,5 @@ One row per dispatched unit and per user ruling on routing or scope, in date ord
 | 2026-10-27 | S5 closed; campaign folder realigned as agent instructions | Orchestrator | `0f159cf` |
 | 2026-10-27 | User rulings: the campaign folder names no harness, model, platform, or untracked file; one page per harness; prose after the implementation; showcase pages rebuilt with every push; a published package's main commits and pushes on the user's go-ahead | user | `b4eccacc2` (scaffold); tenets R6, `pages`, `prose`, `export` |
 | 2026-10-27 | Agnostic inventories, memory map, sweep guard, design and wording consultation for scaffold 0.0.108 | grok; distiller; builder; consultant | `b4eccacc2`, `5851d1893` (scaffold) |
+| 2026-10-27 | Learning round: machinery cost, the Study extraction, Agent R2 and Supervisor ceremony, settled-thread examples, and research, landed as rules for holding the plan, depth and breadth, and machinery | distiller; researcher; consultant | `028aa7d15` (scaffold) |
+| 2026-10-27 | User ruling: S7's home gets its own consideration, weighing `@orkestrel/browser` fully, before S7 opens | user | `plan.md` § Open decisions, S7 home |
