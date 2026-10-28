@@ -715,7 +715,7 @@ describe('showcase transport', () => {
 				timeout: 60_000,
 			}),
 			async (section) => {
-				await buildJourney(OWN, false)
+				await buildJourney(OWN, false, {}, true)
 				await enterPage(section.title)
 				if (section.id === 'dispatch') {
 					await page.getByRole('combobox', { name: 'Period', exact: true }).selectOptions('week')
@@ -1588,49 +1588,45 @@ describe('showcase refusals', () => {
 				timeout: 120_000,
 			}),
 			async (destination) => {
-				try {
-					await buildJourney(OWN, false)
-					createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
-					await enterShowcaseRegion(destination)
-					expect(document.title).toBe(`${destination} · ${TITLE}`)
-					const stops = collectShowcaseTabStops()
-					if (PAGE_SECTIONS.some(({ title }) => title === destination)) {
-						const controls = collectPageControls(destination)
-						assert.isAbove(controls.length, 0)
-						assert.deepEqual(
-							controls.filter(({ element }) => !stops.includes(element)).map(({ name }) => name),
-							[],
-						)
-					}
-					await traverseAccessible('Skip to content')
-					const reached = await walkFocus()
-					expect(stops.length).toBeGreaterThan(0)
-					expect(stops.filter((control) => !reached.includes(control)).map(readName)).toEqual([])
-					const controls = collectShowcaseControls()
-					const withheld = controls.filter((control) =>
-						control.matches(':disabled, .disabled, [aria-disabled="true"]'),
+				await buildJourney(OWN, false)
+				createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
+				await enterShowcaseRegion(destination)
+				expect(document.title).toBe(`${destination} · ${TITLE}`)
+				const stops = collectShowcaseTabStops()
+				if (PAGE_SECTIONS.some(({ title }) => title === destination)) {
+					const controls = collectPageControls(destination)
+					assert.isAbove(controls.length, 0)
+					assert.deepEqual(
+						controls.filter(({ element }) => !stops.includes(element)).map(({ name }) => name),
+						[],
 					)
-					expect(withheld.filter(isReachable).map(readName)).toEqual([])
-					const blocked: string[] = []
-					for (const control of controls.filter((candidate) => !withheld.includes(candidate))) {
-						if (getComputedStyle(control).pointerEvents === 'none') {
-							if (control instanceof HTMLInputElement && control.classList.contains('btn-check')) {
-								assert.equal(await readShowcasePointer(requireValue(control.labels?.[0])), true)
-								continue
-							}
-							assert.isNotNull(control.closest('#interactions'))
+				}
+				await traverseAccessible('Skip to content')
+				const reached = await walkFocus()
+				expect(stops.length).toBeGreaterThan(0)
+				expect(stops.filter((control) => !reached.includes(control)).map(readName)).toEqual([])
+				const controls = collectShowcaseControls()
+				const withheld = controls.filter((control) =>
+					control.matches(':disabled, .disabled, [aria-disabled="true"]'),
+				)
+				expect(withheld.filter(isReachable).map(readName)).toEqual([])
+				const blocked: string[] = []
+				for (const control of controls.filter((candidate) => !withheld.includes(candidate))) {
+					if (getComputedStyle(control).pointerEvents === 'none') {
+						if (control instanceof HTMLInputElement && control.classList.contains('btn-check')) {
+							assert.equal(await readShowcasePointer(requireValue(control.labels?.[0])), true)
 							continue
 						}
-						if (control.matches('.visually-hidden-focusable')) continue
-						if (!(await readShowcasePointer(control))) {
-							blocked.push(`${readRole(control)} ${readName(control)} #${control.id}`)
-						}
+						assert.isNotNull(control.closest('#interactions'))
+						continue
 					}
-					expect(blocked).toEqual([])
-					proven.add('Refusal')
-				} finally {
-					await parkPointer()
+					if (control.matches('.visually-hidden-focusable')) continue
+					if (!(await readShowcasePointer(control))) {
+						blocked.push(`${readRole(control)} ${readName(control)} #${control.id}`)
+					}
 				}
+				expect(blocked).toEqual([])
+				proven.add('Refusal')
 			},
 		)
 	}
@@ -1644,88 +1640,77 @@ describe('showcase refusals', () => {
 		}),
 		async () => {
 			try {
-				try {
-					for (const specimen of DISABLED_SPECIMENS) {
-						await buildJourney(OWN, false)
-						createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
-						await enterShowcaseRegion(specimen.region)
-						if ('opener' in specimen) {
-							await clickAccessible('button', specimen.opener)
-							await waitForAnimations(
-								requireValue(document.getElementById(specimen.target)),
-								COMPONENT_WAIT,
-							)
-						} else await clickAccessible('button', THEME_LABELS[THEME])
-						const trigger = requireValue(document.getElementById(specimen.id))
-						const roving = trigger.matches('[role="tab"]')
-						if (roving) {
-							assert.equal(getComputedStyle(trigger).pointerEvents, 'none')
-							assert.equal(trigger.tabIndex, -1)
-						} else {
-							if ('opener' in specimen) {
-								await walkFocus((focused) => focused === trigger)
-							} else trigger.focus()
-							assert.equal(trigger.tabIndex, 0)
-							assert.equal(document.activeElement, trigger)
-						}
-						const before = readDisabledSpecimen(specimen)
-						// Bootstrap removes these tabs from both pointer hit testing and keyboard order.
-						await observeShowcaseStability(
-							[trigger, requireValue(document.getElementById(specimen.target))],
-							trigger.getAttribute('data-bs-dismiss') ??
-								trigger.getAttribute('data-bs-toggle') ??
-								'',
-							async () => {
-								if (roving) trigger.click()
-								else await pressKeys('{Enter}')
-							},
+				for (const specimen of DISABLED_SPECIMENS) {
+					await buildJourney(OWN, false)
+					createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
+					await enterShowcaseRegion(specimen.region)
+					if ('opener' in specimen) {
+						await clickAccessible('button', specimen.opener)
+						await waitForAnimations(
+							requireValue(document.getElementById(specimen.target)),
+							COMPONENT_WAIT,
 						)
-						assert.equal(readDisabledSpecimen(specimen), before, specimen.id)
+					} else await clickAccessible('button', THEME_LABELS[THEME])
+					const trigger = requireValue(document.getElementById(specimen.id))
+					const roving = trigger.matches('[role="tab"]')
+					if (roving) {
+						assert.equal(getComputedStyle(trigger).pointerEvents, 'none')
+						assert.equal(trigger.tabIndex, -1)
+					} else {
 						if ('opener' in specimen) {
-							await pressKeys('{Escape}')
-							await waitForCondition(
-								'the refusal fixture closes before replacement',
-								() => !isRendered(requireValue(document.getElementById(specimen.target))),
-								COMPONENT_WAIT,
-							)
-						}
+							await walkFocus((focused) => focused === trigger)
+						} else trigger.focus()
+						assert.equal(trigger.tabIndex, 0)
+						assert.equal(document.activeElement, trigger)
 					}
-				} finally {
-					await parkPointer()
-					destroyShowcase()
+					const before = readDisabledSpecimen(specimen)
+					// Bootstrap removes these tabs from both pointer hit testing and keyboard order.
+					await observeShowcaseStability(
+						[trigger, requireValue(document.getElementById(specimen.target))],
+						trigger.getAttribute('data-bs-dismiss') ?? trigger.getAttribute('data-bs-toggle') ?? '',
+						async () => {
+							if (roving) trigger.click()
+							else await pressKeys('{Enter}')
+						},
+					)
+					assert.equal(readDisabledSpecimen(specimen), before, specimen.id)
+					if ('opener' in specimen) {
+						await pressKeys('{Escape}')
+						await waitForCondition(
+							'the refusal fixture closes before replacement',
+							() => !isRendered(requireValue(document.getElementById(specimen.target))),
+							COMPONENT_WAIT,
+						)
+					}
 				}
-				proven.add('Refusal')
 			} finally {
-				await parkPointer()
+				destroyShowcase()
 			}
+			proven.add('Refusal')
 		},
 	)
 	it(
 		'refuses disabled and aria-disabled controls and the fieldset-disabled form',
 		buildCaseOptions(GROUPS, { owner: resolveCaptureOwner(GROUPS, 'reference'), variant: VARIANT }),
 		async () => {
-			try {
-				await buildJourney(OWN, false)
-				for (const [role, name] of REFUSED_CONTROLS) {
-					await clickContents(
-						name === 'Manifest LF-0412'
-							? 'Interactions'
-							: ['Submit order', 'Open invoice'].includes(name)
-								? 'Buttons'
-								: 'Form layout',
-					)
-					expect(readRefusal(role, name)).toBe(
-						`Interactive target "${name}" is not visible and focus-reachable`,
-					)
-				}
-				expect(readRefusal('button', 'Light')).toBeUndefined()
-				expect(readRefusal('button', 'Dark')).toBeUndefined()
-				await clickContents('Form controls')
-				expect(readRefusal('textbox', 'Email address')).toBeUndefined()
-				proven.add('Refusal')
-			} finally {
-				await parkPointer()
+			await buildJourney(OWN, false)
+			for (const [role, name] of REFUSED_CONTROLS) {
+				await clickContents(
+					name === 'Manifest LF-0412'
+						? 'Interactions'
+						: ['Submit order', 'Open invoice'].includes(name)
+							? 'Buttons'
+							: 'Form layout',
+				)
+				expect(readRefusal(role, name)).toBe(
+					`Interactive target "${name}" is not visible and focus-reachable`,
+				)
 			}
+			expect(readRefusal('button', 'Light')).toBeUndefined()
+			expect(readRefusal('button', 'Dark')).toBeUndefined()
+			await clickContents('Form controls')
+			expect(readRefusal('textbox', 'Email address')).toBeUndefined()
+			proven.add('Refusal')
 		},
 	)
 
@@ -1738,94 +1723,84 @@ describe('showcase refusals', () => {
 			timeout: 120_000,
 		}),
 		async () => {
+			await buildJourney(OWN, false)
+			const frozen = collectFrozenShowcase()
+			expect(frozen.some((element) => element.matches('.nav-link.active'))).toBe(true)
+			expect(frozen.some((element) => element.matches('.alert-dismissible'))).toBe(true)
+			const before = readFrozenShowcase(frozen)
+			const pressed = new Set<string>()
+			const engine = createVeneer(
+				requireValue(document.querySelector<HTMLElement>('[data-workbench]')),
+			)
 			try {
-				await buildJourney(OWN, false)
-				const frozen = collectFrozenShowcase()
-				expect(frozen.some((element) => element.matches('.nav-link.active'))).toBe(true)
-				expect(frozen.some((element) => element.matches('.alert-dismissible'))).toBe(true)
-				const before = readFrozenShowcase(frozen)
-				const pressed = new Set<string>()
-				const engine = createVeneer(
-					requireValue(document.querySelector<HTMLElement>('[data-workbench]')),
-				)
-				try {
-					expect(readFrozenShowcase(frozen)).toEqual(before)
-					for (const root of frozen) {
-						const owner = requireValue(root.closest('[data-workbench-screen]'))
-						await clickContents(requireValue(owner.getAttribute('data-workbench-title')))
-						const controls = [root, ...root.querySelectorAll('button, a[href], [tabindex]')].filter(
-							(element) => {
-								const box = element.getBoundingClientRect()
-								return (
-									element.matches('button, a[href], [tabindex]') &&
-									element.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
-									box.width > 0 &&
-									box.height > 0
-								)
-							},
-						)
-						for (const control of controls) {
-							await page.elementLocator(control).click()
-							if (control.closest('#state-classes') !== null)
-								pressed.add(control.textContent.trim())
-							await waitForPaint()
-							expect(readFrozenShowcase(frozen)).toEqual(before)
-							await pressKeys('{Enter}')
-							await waitForPaint()
-							expect(readFrozenShowcase(frozen)).toEqual(before)
-							await pressKeys('{Escape}')
-							await waitForPaint()
-							expect(readFrozenShowcase(frozen)).toEqual(before)
-						}
-					}
-					expect([...pressed].sort()).toEqual([
-						'Collapsed trigger',
-						'Expanded trigger',
-						'Grid',
-						'List',
-						'Month',
-						'Order notes',
-						'Quarter',
-					])
-					await clickAccessible('button', THEME_LABELS[THEME])
-					await waitForPaint()
-					expect(readFrozenShowcase(frozen)).toEqual(before)
-					await pressKeys('{Escape}')
-					await waitForPaint()
-					expect(readFrozenShowcase(frozen)).toEqual(before)
-					await page.viewport(OWN.width === 390 ? 1280 : 390, OWN.height)
-					await waitForPaint()
-					expect(readFrozenShowcase(frozen)).toEqual(before)
-					for (const [region, name, states] of FROZEN_CONTROLS) {
-						await enterShowcaseRegion(region)
-						expect(readStates(resolveAccessibleWithin(region, 'button', name))).toEqual(states)
-						await clickAccessibleWithin(region, 'button', name)
+				expect(readFrozenShowcase(frozen)).toEqual(before)
+				for (const root of frozen) {
+					const owner = requireValue(root.closest('[data-workbench-screen]'))
+					await clickContents(requireValue(owner.getAttribute('data-workbench-title')))
+					const controls = [root, ...root.querySelectorAll('button, a[href], [tabindex]')].filter(
+						(element) => {
+							const box = element.getBoundingClientRect()
+							return (
+								element.matches('button, a[href], [tabindex]') &&
+								element.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
+								box.width > 0 &&
+								box.height > 0
+							)
+						},
+					)
+					for (const control of controls) {
+						await page.elementLocator(control).click()
+						if (control.closest('#state-classes') !== null) pressed.add(control.textContent.trim())
 						await waitForPaint()
-						expect(readStates(resolveAccessibleWithin(region, 'button', name))).toEqual(states)
-						JOURNAL.record('click', name, states.join(' '))
+						expect(readFrozenShowcase(frozen)).toEqual(before)
+						await pressKeys('{Enter}')
+						await waitForPaint()
+						expect(readFrozenShowcase(frozen)).toEqual(before)
+						await pressKeys('{Escape}')
+						await waitForPaint()
+						expect(readFrozenShowcase(frozen)).toEqual(before)
 					}
-					await enterShowcaseRegion('State classes')
-					for (const name of [
-						'Grid',
-						'List',
-						'Expanded trigger',
-						'Collapsed trigger',
-						'Order notes',
-					])
-						expect(readRefusal('button', name)).toBe(
-							`Interactive target "${name}" is not visible and focus-reachable`,
-						)
-					expect(collectOverlays()).toEqual([])
-					expect(countDialogs()).toBe(0)
-				} finally {
-					await parkPointer()
-					await page.viewport(OWN.width, OWN.height)
-					engine.destroy()
 				}
-				proven.add('Refusal')
+				expect([...pressed].sort()).toEqual([
+					'Collapsed trigger',
+					'Expanded trigger',
+					'Grid',
+					'List',
+					'Month',
+					'Order notes',
+					'Quarter',
+				])
+				await clickAccessible('button', THEME_LABELS[THEME])
+				await waitForPaint()
+				expect(readFrozenShowcase(frozen)).toEqual(before)
+				await pressKeys('{Escape}')
+				await waitForPaint()
+				expect(readFrozenShowcase(frozen)).toEqual(before)
+				if (innerWidth !== (OWN.width === 390 ? 1280 : 390) || innerHeight !== OWN.height)
+					await page.viewport(OWN.width === 390 ? 1280 : 390, OWN.height)
+				await waitForPaint()
+				expect(readFrozenShowcase(frozen)).toEqual(before)
+				for (const [region, name, states] of FROZEN_CONTROLS) {
+					await enterShowcaseRegion(region)
+					expect(readStates(resolveAccessibleWithin(region, 'button', name))).toEqual(states)
+					await clickAccessibleWithin(region, 'button', name)
+					await waitForPaint()
+					expect(readStates(resolveAccessibleWithin(region, 'button', name))).toEqual(states)
+					JOURNAL.record('click', name, states.join(' '))
+				}
+				await enterShowcaseRegion('State classes')
+				for (const name of ['Grid', 'List', 'Expanded trigger', 'Collapsed trigger', 'Order notes'])
+					expect(readRefusal('button', name)).toBe(
+						`Interactive target "${name}" is not visible and focus-reachable`,
+					)
+				expect(collectOverlays()).toEqual([])
+				expect(countDialogs()).toBe(0)
 			} finally {
-				await parkPointer()
+				if (innerWidth !== OWN.width || innerHeight !== OWN.height)
+					await page.viewport(OWN.width, OWN.height)
+				engine.destroy()
 			}
+			proven.add('Refusal')
 		},
 	)
 })
@@ -1873,7 +1848,7 @@ describe('showcase matrix', () => {
 		'compares the One Half reference with the same published theme and detects inherited leaks',
 		buildCaseOptions(GROUPS, { owner: resolveCaptureOwner(GROUPS, 'themes'), variant: VARIANT }),
 		async () => {
-			await buildJourney(OWN, false)
+			await buildJourney(OWN, false, {}, true)
 			await clickContents('Form controls')
 			const field = resolveAccessible('textbox', 'Email address')
 			expect(await readReferenceIsolation(field)).toEqual([])
@@ -1902,7 +1877,7 @@ describe('showcase matrix', () => {
 				timeout: 60_000,
 			}),
 			async (section) => {
-				await buildJourney(OWN, false)
+				await buildJourney(OWN, false, {}, true)
 				for (const packed of [false, true]) {
 					await applyPack(packed)
 					const heading = await enterPage(section.title)
@@ -1986,139 +1961,132 @@ describe('showcase matrix', () => {
 			timeout: 300_000,
 		}),
 		async () => {
+			await buildJourney(OWN, true, {}, true)
+			const variant = OWN
+			const theme = THEME
+			expect([innerWidth, innerHeight]).toEqual([variant.width, variant.height])
+			expect(readTheme()).toBe(theme)
+			// Fixed expected tokens prove theme distinction and width invariance across project runs.
+			expect(matchesColor(readRootToken('--bs-body-bg'), BODY_BACKGROUNDS[theme])).toBe(true)
+			expect(
+				matchesColor(
+					readRootToken('--bs-body-bg'),
+					BODY_BACKGROUNDS[theme === 'light' ? 'dark' : 'light'],
+				),
+			).toBe(false)
+			expect(
+				matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS[theme]),
+			).toBe(true)
+
+			const control = buildCensus()
+			mount(control.root)
 			try {
-				await buildJourney(OWN, true)
-				const variant = OWN
-				const theme = THEME
-				expect([innerWidth, innerHeight]).toEqual([variant.width, variant.height])
-				expect(readTheme()).toBe(theme)
-				// Fixed expected tokens prove theme distinction and width invariance across project runs.
-				expect(matchesColor(readRootToken('--bs-body-bg'), BODY_BACKGROUNDS[theme])).toBe(true)
+				const census = readCensus(document.body)
+				console.info('Census', JSON.stringify({ variant: VARIANT, undeclared: census.undeclared }))
+				// State classes holds a static specimen of each class the engine writes and no sheet
+				// declares, so the census expects every member of UNDECLARED_CLASS_NAMES. The hide and
+				// modal-open specimens sit in the engine section, and the assertion refuses either class
+				// outside it, so a toast left hidden or a dialog left open fails.
+				const undeclared = collectNames(UNDECLARED_CLASS_NAMES)
 				expect(
-					matchesColor(
-						readRootToken('--bs-body-bg'),
-						BODY_BACKGROUNDS[theme === 'light' ? 'dark' : 'light'],
-					),
-				).toBe(false)
-				expect(
-					matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS[theme]),
-				).toBe(true)
-
-				const control = buildCensus()
-				mount(control.root)
-				try {
-					const census = readCensus(document.body)
-					console.info(
-						'Census',
-						JSON.stringify({ variant: VARIANT, undeclared: census.undeclared }),
-					)
-					// State classes holds a static specimen of each class the engine writes and no sheet
-					// declares, so the census expects every member of UNDECLARED_CLASS_NAMES. The hide and
-					// modal-open specimens sit in the engine section, and the assertion refuses either class
-					// outside it, so a toast left hidden or a dialog left open fails.
-					const undeclared = collectNames(UNDECLARED_CLASS_NAMES)
-					expect(
-						[
-							...document.querySelectorAll(
-								[UNDECLARED_CLASS_NAMES.hide, UNDECLARED_CLASS_NAMES.modal.open]
-									.map((name) => `.${name}`)
-									.join(', '),
-							),
-						]
-							.filter((node) => node.closest(`#${ENGINE_SECTION}`) === null)
-							.map((node) => `${node.localName}.${[...node.classList].join('.')}`),
-					).toEqual([])
-					expect(census.elements).toBeGreaterThan(REGISTRY.length)
-					expect(new Set(census.tokens)).toEqual(
-						new Set([
-							...REGISTRY.filter(
-								(name) =>
-									!collectNames(CLASS_NAMES.veneer.modifiers).includes(name) ||
-									census.tokens.includes(name),
-							),
-							...undeclared,
-							...ICON_TOKENS.filter((token) => census.tokens.includes(token)),
-							'bi',
-							control.mark,
-							control.token,
-						]),
-					)
-					expect(census.undeclared).toEqual(
-						[
-							...undeclared,
-							...ICON_TOKENS.filter((token) => census.tokens.includes(token)),
-							control.mark,
-							control.token,
-						].sort(),
-					)
-				} finally {
-					control.root.remove()
-				}
-
-				await clickContents('Reference')
-				const sticky = requireValue(document.getElementById('contents-panel'))
-				expect(readShellSheets()).toEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes'])
-				expect([...sticky.style]).toEqual([])
-				expect(readRootToken('--workbench-header')).toBe('')
-				expect(readStyle(sticky, 'height')).toBe(`${innerHeight}px`)
-				expect(readStyle(sticky, 'position')).toBe(OWN.width >= 992 ? 'sticky' : 'fixed')
-				// Splitter projects its size on every host it runs: the Files panes, the Splitter specimens,
-				// and the Environments split-pane specimen the Reference scope's plugin boots.
-				const splitters = [...document.querySelectorAll<HTMLElement>('[data-vn-splitter]')]
-				const panes = requireValue(document.querySelector<HTMLElement>('#files [data-vn-splitter]'))
-				expect(splitters.length).toBeGreaterThan(1)
-				expect(splitters.map((host) => [...host.style])).toEqual(
-					splitters.map(() => ['--vn-splitter-size']),
+					[
+						...document.querySelectorAll(
+							[UNDECLARED_CLASS_NAMES.hide, UNDECLARED_CLASS_NAMES.modal.open]
+								.map((name) => `.${name}`)
+								.join(', '),
+						),
+					]
+						.filter((node) => node.closest(`#${ENGINE_SECTION}`) === null)
+						.map((node) => `${node.localName}.${[...node.classList].join('.')}`),
+				).toEqual([])
+				expect(census.elements).toBeGreaterThan(REGISTRY.length)
+				expect(new Set(census.tokens)).toEqual(
+					new Set([
+						...REGISTRY.filter(
+							(name) =>
+								!collectNames(CLASS_NAMES.veneer.modifiers).includes(name) ||
+								census.tokens.includes(name),
+						),
+						...undeclared,
+						...ICON_TOKENS.filter((token) => census.tokens.includes(token)),
+						'bi',
+						control.mark,
+						control.token,
+					]),
 				)
-				expect(panes.style.getPropertyValue('--vn-splitter-size')).toBe('45')
-				expect(
-					splitters.map((host) => host.style.getPropertyPriority('--vn-splitter-size')),
-				).toEqual(splitters.map(() => ''))
-				const palette = requireValue(document.getElementById('go-to'))
-				expect([...palette.style]).toEqual(['display'])
-				expect(palette.style.getPropertyValue('display')).toBe('none')
-				expect(palette.style.getPropertyPriority('display')).toBe('')
-				const styled = [...document.querySelectorAll('[data-vn-splitter], #go-to')].map(
-					(element) => element.outerHTML,
+				expect(census.undeclared).toEqual(
+					[
+						...undeclared,
+						...ICON_TOKENS.filter((token) => census.tokens.includes(token)),
+						control.mark,
+						control.token,
+					].sort(),
 				)
-				expect(extractStyles(document.body)).toEqual(styled)
-				const escapes = buildEscapes('veneer-bootstrap')
-				mount(escapes.root)
-				try {
-					expect(extractStyles(document.body)).toEqual([
-						...styled,
-						escapes.inline.outerHTML,
-						escapes.embedded.outerHTML,
-						escapes.permitted.outerHTML,
-					])
-				} finally {
-					escapes.root.remove()
-				}
-
-				await clickContents('Containers')
-				await openContents()
-				const subjects = collectContrastSubjects()
-				const ratios = subjects.map((subject) => readContrast(subject))
-				expect(subjects.length).toBeGreaterThan(0)
-				expect(ratios.filter((ratio) => ratio < 4.5)).toEqual([])
-				rows.push(
-					...subjects.map(
-						(subject, index) =>
-							`${variant.name} contrast ${subject.localName}: ${ratios[index]?.toFixed(2)}`,
-					),
-				)
-				const contrast = buildContrast(4.5)
-				mount(contrast.root)
-				try {
-					expect(readContrast(contrast.refused)).toBeLessThan(4.5)
-					expect(readContrast(contrast.accepted)).toBeGreaterThanOrEqual(4.5)
-				} finally {
-					contrast.root.remove()
-				}
-				proven.add('Matrix')
 			} finally {
-				await parkPointer()
+				control.root.remove()
 			}
+
+			await clickContents('Reference')
+			const sticky = requireValue(document.getElementById('contents-panel'))
+			expect(readShellSheets()).toEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes'])
+			expect([...sticky.style]).toEqual([])
+			expect(readRootToken('--workbench-header')).toBe('')
+			expect(readStyle(sticky, 'height')).toBe(`${innerHeight}px`)
+			expect(readStyle(sticky, 'position')).toBe(OWN.width >= 992 ? 'sticky' : 'fixed')
+			// Splitter projects its size on every host it runs: the Files panes, the Splitter specimens,
+			// and the Environments split-pane specimen the Reference scope's plugin boots.
+			const splitters = [...document.querySelectorAll<HTMLElement>('[data-vn-splitter]')]
+			const panes = requireValue(document.querySelector<HTMLElement>('#files [data-vn-splitter]'))
+			expect(splitters.length).toBeGreaterThan(1)
+			expect(splitters.map((host) => [...host.style])).toEqual(
+				splitters.map(() => ['--vn-splitter-size']),
+			)
+			expect(panes.style.getPropertyValue('--vn-splitter-size')).toBe('45')
+			expect(splitters.map((host) => host.style.getPropertyPriority('--vn-splitter-size'))).toEqual(
+				splitters.map(() => ''),
+			)
+			const palette = requireValue(document.getElementById('go-to'))
+			expect([...palette.style]).toEqual(['display'])
+			expect(palette.style.getPropertyValue('display')).toBe('none')
+			expect(palette.style.getPropertyPriority('display')).toBe('')
+			const styled = [...document.querySelectorAll('[data-vn-splitter], #go-to')].map(
+				(element) => element.outerHTML,
+			)
+			expect(extractStyles(document.body)).toEqual(styled)
+			const escapes = buildEscapes('veneer-bootstrap')
+			mount(escapes.root)
+			try {
+				expect(extractStyles(document.body)).toEqual([
+					...styled,
+					escapes.inline.outerHTML,
+					escapes.embedded.outerHTML,
+					escapes.permitted.outerHTML,
+				])
+			} finally {
+				escapes.root.remove()
+			}
+
+			await clickContents('Containers')
+			await openContents()
+			const subjects = collectContrastSubjects()
+			const ratios = subjects.map((subject) => readContrast(subject))
+			expect(subjects.length).toBeGreaterThan(0)
+			expect(ratios.filter((ratio) => ratio < 4.5)).toEqual([])
+			rows.push(
+				...subjects.map(
+					(subject, index) =>
+						`${variant.name} contrast ${subject.localName}: ${ratios[index]?.toFixed(2)}`,
+				),
+			)
+			const contrast = buildContrast(4.5)
+			mount(contrast.root)
+			try {
+				expect(readContrast(contrast.refused)).toBeLessThan(4.5)
+				expect(readContrast(contrast.accepted)).toBeGreaterThanOrEqual(4.5)
+			} finally {
+				contrast.root.remove()
+			}
+			proven.add('Matrix')
 		},
 	)
 
@@ -2132,64 +2100,60 @@ describe('showcase matrix', () => {
 				timeout: 120_000,
 			}),
 			async (screen) => {
-				try {
-					await buildJourney(OWN, CAPTURE)
-					const theme = THEME
-					const root = requireValue(document.querySelector<HTMLElement>('[data-workbench]'))
-					await applyPack(true)
-					await visitPackScreen(screen)
-					// The destination is the one screen showing, its heading renders, and the pack still applies.
-					const heading = requireValue(document.getElementById(`${screen.id}-title`))
-					expect(isRendered(heading)).toBe(true)
-					expect(document.querySelectorAll('[data-workbench-screen]:not([hidden])')).toHaveLength(1)
-					expect(readPack()).toBe('one-half')
-					expect(
-						matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS[theme]),
-					).toBe(true)
-					const subjects = collectTextSubjects(root)
-					// The population holds the destination's own heading, so an empty or misplaced sweep fails.
-					expect(subjects).toContain(heading)
-					const readings = subjects.map((element) => ({
-						element,
-						ratio: readContrast(element, CANVAS_COLOR),
-					}))
-					const lowest = requireValue(
-						[...readings].sort((first, second) => first.ratio - second.ratio)[0],
-					)
-					rows.push(
-						`${OWN.name} one-half contrast ${screen.title}: ${subjects.length} subjects, lowest ${describeSubject(lowest.element, lowest.ratio)}`,
-					)
-					console.info(
-						'One Half sweep',
-						JSON.stringify({
-							variant: VARIANT,
-							screen: screen.title,
-							subjects: subjects.length,
-							lowest: Number(lowest.ratio.toFixed(2)),
-							element: describeSubject(lowest.element, lowest.ratio),
-						}),
-					)
-					expect(
-						readings
-							.filter(({ ratio }) => ratio < 4.5)
-							.map(({ element, ratio }) => describeSubject(element, ratio)),
-					).toEqual([])
-					placed.add(screen.state)
-					// A reference screen is captured as its section, as every reference state is: from 992
-					// the viewport-high rail grows the document with the capture pane, so no pane settles.
-					await placeShowcaseCapture(
-						PORTFOLIO,
-						screen.state,
-						CAPTURE,
-						screen.area === 'Reference'
-							? page.getByRole('region', { name: screen.title, exact: true }).element()
-							: undefined,
-					)
-					packedContributors.add(screen.id)
-					proven.add('Matrix')
-				} finally {
-					await parkPointer()
-				}
+				await buildJourney(OWN, CAPTURE, {}, true)
+				const theme = THEME
+				const root = requireValue(document.querySelector<HTMLElement>('[data-workbench]'))
+				await applyPack(true)
+				await visitPackScreen(screen)
+				// The destination is the one screen showing, its heading renders, and the pack still applies.
+				const heading = requireValue(document.getElementById(`${screen.id}-title`))
+				expect(isRendered(heading)).toBe(true)
+				expect(document.querySelectorAll('[data-workbench-screen]:not([hidden])')).toHaveLength(1)
+				expect(readPack()).toBe('one-half')
+				expect(
+					matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS[theme]),
+				).toBe(true)
+				const subjects = collectTextSubjects(root)
+				// The population holds the destination's own heading, so an empty or misplaced sweep fails.
+				expect(subjects).toContain(heading)
+				const readings = subjects.map((element) => ({
+					element,
+					ratio: readContrast(element, CANVAS_COLOR),
+				}))
+				const lowest = requireValue(
+					[...readings].sort((first, second) => first.ratio - second.ratio)[0],
+				)
+				rows.push(
+					`${OWN.name} one-half contrast ${screen.title}: ${subjects.length} subjects, lowest ${describeSubject(lowest.element, lowest.ratio)}`,
+				)
+				console.info(
+					'One Half sweep',
+					JSON.stringify({
+						variant: VARIANT,
+						screen: screen.title,
+						subjects: subjects.length,
+						lowest: Number(lowest.ratio.toFixed(2)),
+						element: describeSubject(lowest.element, lowest.ratio),
+					}),
+				)
+				expect(
+					readings
+						.filter(({ ratio }) => ratio < 4.5)
+						.map(({ element, ratio }) => describeSubject(element, ratio)),
+				).toEqual([])
+				placed.add(screen.state)
+				// A reference screen is captured as its section, as every reference state is: from 992
+				// the viewport-high rail grows the document with the capture pane, so no pane settles.
+				await placeShowcaseCapture(
+					PORTFOLIO,
+					screen.state,
+					CAPTURE,
+					screen.area === 'Reference'
+						? page.getByRole('region', { name: screen.title, exact: true }).element()
+						: undefined,
+				)
+				packedContributors.add(screen.id)
+				proven.add('Matrix')
 			},
 		)
 	}
@@ -2203,53 +2167,49 @@ describe('showcase matrix', () => {
 			timeout: 120_000,
 		}),
 		async () => {
+			await buildJourney(OWN, CAPTURE, {}, true)
+			const theme = THEME
+			const other = theme === 'light' ? 'dark' : 'light'
+			// Bootstrap's own look is the reading the pack is measured against.
+			expect(readPack()).toBeUndefined()
+			expect(document.documentElement.hasAttribute('data-vn-theme')).toBe(false)
+			expect(matchesColor(readRootToken('--bs-body-bg'), BODY_BACKGROUNDS[theme])).toBe(true)
+
+			await applyPack(true)
+			expect(readPack()).toBe('one-half')
+			expect(readTheme()).toBe(theme)
+			expect(document.documentElement.getAttribute('data-vn-theme')).toBe('one-half')
+			expect(matchesColor(readRootToken('--bs-body-bg'), PACK_BACKGROUNDS[theme])).toBe(true)
+			expect(matchesColor(readRootToken('--bs-body-bg'), PACK_BACKGROUNDS[other])).toBe(false)
+			expect(matchesColor(readRootToken('--bs-body-bg'), BODY_BACKGROUNDS[theme])).toBe(false)
+			expect(
+				matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS[theme]),
+			).toBe(true)
+			expect(
+				matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS[other]),
+			).toBe(false)
+
+			// The control for the sweep reads the same way and refuses a pair under the bar.
+			const contrast = buildContrast(4.5)
+			mount(contrast.root)
 			try {
-				await buildJourney(OWN, CAPTURE)
-				const theme = THEME
-				const other = theme === 'light' ? 'dark' : 'light'
-				// Bootstrap's own look is the reading the pack is measured against.
-				expect(readPack()).toBeUndefined()
-				expect(document.documentElement.hasAttribute('data-vn-theme')).toBe(false)
-				expect(matchesColor(readRootToken('--bs-body-bg'), BODY_BACKGROUNDS[theme])).toBe(true)
-
-				await applyPack(true)
-				expect(readPack()).toBe('one-half')
-				expect(readTheme()).toBe(theme)
-				expect(document.documentElement.getAttribute('data-vn-theme')).toBe('one-half')
-				expect(matchesColor(readRootToken('--bs-body-bg'), PACK_BACKGROUNDS[theme])).toBe(true)
-				expect(matchesColor(readRootToken('--bs-body-bg'), PACK_BACKGROUNDS[other])).toBe(false)
-				expect(matchesColor(readRootToken('--bs-body-bg'), BODY_BACKGROUNDS[theme])).toBe(false)
-				expect(
-					matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS[theme]),
-				).toBe(true)
-				expect(
-					matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS[other]),
-				).toBe(false)
-
-				// The control for the sweep reads the same way and refuses a pair under the bar.
-				const contrast = buildContrast(4.5)
-				mount(contrast.root)
-				try {
-					expect(readContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
-					expect(readContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
-					proven.add('Matrix')
-				} finally {
-					contrast.root.remove()
-				}
-
-				// Pressing One Half again removes the pack and returns the page to Bootstrap's background.
-				await applyPack(false)
-				expect(readPack()).toBeUndefined()
-				expect(document.documentElement.hasAttribute('data-vn-theme')).toBe(false)
-				expect(readTheme()).toBe(theme)
-				expect(matchesColor(readRootToken('--bs-body-bg'), BODY_BACKGROUNDS[theme])).toBe(true)
-				expect(matchesColor(readRootToken('--bs-body-bg'), PACK_BACKGROUNDS[theme])).toBe(false)
-				expect(
-					matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS[theme]),
-				).toBe(true)
+				expect(readContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
+				expect(readContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
+				proven.add('Matrix')
 			} finally {
-				await parkPointer()
+				contrast.root.remove()
 			}
+
+			// Pressing One Half again removes the pack and returns the page to Bootstrap's background.
+			await applyPack(false)
+			expect(readPack()).toBeUndefined()
+			expect(document.documentElement.hasAttribute('data-vn-theme')).toBe(false)
+			expect(readTheme()).toBe(theme)
+			expect(matchesColor(readRootToken('--bs-body-bg'), BODY_BACKGROUNDS[theme])).toBe(true)
+			expect(matchesColor(readRootToken('--bs-body-bg'), PACK_BACKGROUNDS[theme])).toBe(false)
+			expect(
+				matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS[theme]),
+			).toBe(true)
 		},
 	)
 })
@@ -2281,12 +2241,12 @@ describe('showcase statecharts', () => {
 			const started = performance.now()
 			const timings: Array<{ readonly name: string; readonly started: number }> = []
 			try {
-				await buildJourney(OWN, false)
+				await buildJourney(OWN, false, {}, true)
 				const harness = createHarness({
 					...table,
 					build: (scenario) => {
 						timings.push({ name: scenario.transition.name, started: performance.now() })
-						return buildJourney(OWN, false)
+						return buildJourney(OWN, false, {}, true)
 					},
 				})
 				try {
@@ -2354,7 +2314,6 @@ describe('showcase statecharts', () => {
 						})),
 					}),
 				)
-				await parkPointer()
 			}
 		},
 	)
@@ -2462,7 +2421,6 @@ describe('showcase statecharts', () => {
 							})),
 						}),
 					)
-					await parkPointer()
 				}
 			},
 		)
@@ -2672,7 +2630,7 @@ describe('getting started journeys', () => {
 				await releaseMedia()
 			}
 
-			await page.viewport(OWN.width, 480)
+			if (innerWidth !== OWN.width || innerHeight !== 480) await page.viewport(OWN.width, 480)
 			try {
 				await typeAccessible('Port of call', 'a')
 				const frame = requireValue(port.parentElement?.querySelector<HTMLElement>('.dropdown-menu'))
@@ -2687,7 +2645,8 @@ describe('getting started journeys', () => {
 				assert.isAtMost(box.bottom, innerHeight)
 				await pressKeys('{Escape}')
 			} finally {
-				await page.viewport(OWN.width, OWN.height)
+				if (innerWidth !== OWN.width || innerHeight !== OWN.height)
+					await page.viewport(OWN.width, OWN.height)
 			}
 		},
 	)
@@ -3308,7 +3267,6 @@ describe('showcase journeys', () => {
 			requireValue(SECTIONS.find((entry) => entry.title === 'Meters'))
 			const region = page.getByRole('region', { name: 'Meters', exact: true }).element()
 			expect(isRendered(region)).toBe(true)
-			await parkPointer()
 			proven.add('Journey')
 		},
 	)
@@ -3327,7 +3285,6 @@ describe('showcase journeys', () => {
 			requireValue(SECTIONS.find((entry) => entry.title === 'Steps and timeline'))
 			const region = page.getByRole('region', { name: 'Steps and timeline', exact: true }).element()
 			expect(isRendered(region)).toBe(true)
-			await parkPointer()
 			proven.add('Journey')
 		},
 	)
@@ -3346,7 +3303,6 @@ describe('showcase journeys', () => {
 			requireValue(SECTIONS.find((entry) => entry.title === 'Keycaps'))
 			const region = page.getByRole('region', { name: 'Keycaps', exact: true }).element()
 			expect(isRendered(region)).toBe(true)
-			await parkPointer()
 			proven.add('Journey')
 		},
 	)
@@ -3365,7 +3321,6 @@ describe('showcase journeys', () => {
 			requireValue(SECTIONS.find((entry) => entry.title === 'Button states'))
 			const region = page.getByRole('region', { name: 'Button states', exact: true }).element()
 			expect(isRendered(region)).toBe(true)
-			await parkPointer()
 			proven.add('Journey')
 		},
 	)
@@ -3399,12 +3354,14 @@ describe('showcase journeys', () => {
 					[1200, 'xl, 1200 px and up'],
 					[1400, 'xxl, 1400 px and up'],
 				] as const) {
-					await page.viewport(width, OWN.height)
+					if (innerWidth !== width || innerHeight !== OWN.height)
+						await page.viewport(width, OWN.height)
 					expect(readActiveMarks(strip, isRendered), `at ${width} px`).toStrictEqual([mark])
 					readings.push(`${width}: ${mark}`)
 				}
 			} finally {
-				await page.viewport(OWN.width, OWN.height)
+				if (innerWidth !== OWN.width || innerHeight !== OWN.height)
+					await page.viewport(OWN.width, OWN.height)
 			}
 			JOURNAL.record('observe', 'Breakpoints strip', readings.join('\n'))
 			proven.add('Journey')
@@ -4655,7 +4612,7 @@ describe('showcase journeys', () => {
 		}),
 		async () => {
 			for (const packed of [false, true]) {
-				await buildJourney(OWN, CAPTURE)
+				await buildJourney(OWN, CAPTURE, {}, true)
 				await applyPack(packed)
 				await enterPage('Launch')
 				const pricing = page.getByRole('region', { name: 'Pricing', exact: true })
@@ -4800,7 +4757,7 @@ describe('showcase journeys', () => {
 		}),
 		async () => {
 			for (const packed of [false, true]) {
-				await buildJourney(OWN, CAPTURE)
+				await buildJourney(OWN, CAPTURE, {}, true)
 				await applyPack(packed)
 				await enterPage('Article')
 				const toc = page.getByRole('navigation', { name: 'In this article', exact: true })
@@ -5030,7 +4987,7 @@ describe('showcase journeys', () => {
 		}),
 		async () => {
 			for (const packed of [false, true]) {
-				await buildJourney(OWN, CAPTURE)
+				await buildJourney(OWN, CAPTURE, {}, true)
 				await applyPack(packed)
 				await enterPage('Sign in')
 				expect(page.getByRole('button', { name: 'Sign out', exact: true }).elements()).toHaveLength(
@@ -5252,7 +5209,7 @@ describe('showcase journeys', () => {
 		}),
 		async () => {
 			for (const packed of [false, true]) {
-				await buildJourney(OWN, CAPTURE)
+				await buildJourney(OWN, CAPTURE, {}, true)
 				await applyPack(packed)
 				await enterPage('Accounts')
 				expectPageHeader('Customer accounts')
@@ -5441,7 +5398,7 @@ describe('showcase journeys', () => {
 		}),
 		async () => {
 			for (const packed of [false, true]) {
-				await buildJourney(OWN, CAPTURE)
+				await buildJourney(OWN, CAPTURE, {}, true)
 				await applyPack(packed)
 				await enterPage('Dispatch')
 				expectPageHeader('Dispatch overview')
@@ -5688,7 +5645,7 @@ describe('showcase journeys', () => {
 		}),
 		async () => {
 			for (const packed of [false, true]) {
-				await buildJourney(OWN, CAPTURE)
+				await buildJourney(OWN, CAPTURE, {}, true)
 				await applyPack(packed)
 				await enterPage('Mail')
 				expect(readPerception('Search results')).toBe('6 messages in Inbox, 4 unread.')
@@ -6146,7 +6103,7 @@ describe('showcase journeys', () => {
 			await clickAccessible('checkbox', 'Select Review navigation labels')
 			await clickAccessible('checkbox', 'Select Walk the keyboard flow')
 			try {
-				await page.viewport(1280, 800)
+				if (innerWidth !== 1280 || innerHeight !== 800) await page.viewport(1280, 800)
 				await waitForPaint()
 				await traverseAccessible('Drag Walk the keyboard flow')
 				const grip = resolveAccessible('button', 'Drag Walk the keyboard flow')
@@ -6217,7 +6174,8 @@ describe('showcase journeys', () => {
 			} finally {
 				if (input === 'touch') await releaseTouchDrag()
 				else await releaseNativeDrag()
-				await page.viewport(OWN.width, OWN.height)
+				if (innerWidth !== OWN.width || innerHeight !== OWN.height)
+					await page.viewport(OWN.width, OWN.height)
 			}
 		},
 	)
@@ -6795,7 +6753,8 @@ describe('showcase journeys', () => {
 			)
 			try {
 				for (const width of DOCUMENT_WIDTHS) {
-					await page.viewport(width, OWN.height)
+					if (innerWidth !== width || innerHeight !== OWN.height)
+						await page.viewport(width, OWN.height)
 					await waitForPaint()
 					const workspace = page
 						.getByRole('region', { name: 'Write session documents', exact: true })
@@ -6913,7 +6872,8 @@ describe('showcase journeys', () => {
 					expect(readValue('textbox', 'Document text')).toContain('Final saved line.')
 				}
 			} finally {
-				await page.viewport(OWN.width, OWN.height)
+				if (innerWidth !== OWN.width || innerHeight !== OWN.height)
+					await page.viewport(OWN.width, OWN.height)
 			}
 		},
 	)
@@ -7307,7 +7267,7 @@ describe('showcase journeys', () => {
 		async () => {
 			await buildJourney(OWN, false)
 			try {
-				await page.viewport(320, 844)
+				if (innerWidth !== 320 || innerHeight !== 844) await page.viewport(320, 844)
 				await clickContents('Files')
 				const name =
 					'Planning notes for the October workspace review and the follow-up file intake and pane sizing checks.txt'
@@ -7403,7 +7363,8 @@ describe('showcase journeys', () => {
 				)
 				expect(details.scrollTop).toBe(0)
 			} finally {
-				await page.viewport(OWN.width, OWN.height)
+				if (innerWidth !== OWN.width || innerHeight !== OWN.height)
+					await page.viewport(OWN.width, OWN.height)
 			}
 		},
 	)
@@ -7535,7 +7496,7 @@ describe('showcase journeys', () => {
 				variant: VARIANT,
 			}),
 			async () => {
-				await buildJourney(OWN, CAPTURE)
+				await buildJourney(OWN, CAPTURE, {}, true)
 				destroyShowcase()
 				// The initial fragment is the entry fixture, before the real application mounts.
 				history.replaceState(null, '', `#${id}`)
@@ -8123,7 +8084,6 @@ describe('showcase journeys', () => {
 				page.getByRole('region', { name: 'Tooltips', exact: true }).element(),
 			)
 			placed.add('tooltips-options')
-			await parkPointer()
 			proven.add('Journey')
 		},
 	)
@@ -8468,14 +8428,15 @@ describe('showcase journeys', () => {
 		'keeps the restored page interactive until a later departure',
 		buildCaseOptions(GROUPS, { owner: resolveCaptureOwner(GROUPS, 'overview'), variant: VARIANT }),
 		async () => {
-			await page.viewport(OWN.width, OWN.height)
+			if (innerWidth !== OWN.width || innerHeight !== OWN.height)
+				await page.viewport(OWN.width, OWN.height)
 			await requireValue(
 				import.meta.glob('../../../app/browser/main.ts', { query: '?pagehide-restoration' })[
 					'../../../app/browser/main.ts'
 				],
 			)()
 			try {
-				await applyTheme(VARIANT)
+				await applyTheme(VARIANT, false)
 				const main = page.getByRole('main').element()
 				window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
 				window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
@@ -8525,14 +8486,15 @@ describe('showcase journeys', () => {
 		'requests the screen wake lock through the switch',
 		buildCaseOptions(GROUPS, { owner: resolveCaptureOwner(GROUPS, 'wake-lock'), variant: VARIANT }),
 		async () => {
-			await page.viewport(OWN.width, OWN.height)
+			if (innerWidth !== OWN.width || innerHeight !== OWN.height)
+				await page.viewport(OWN.width, OWN.height)
 			await requireValue(
 				import.meta.glob('../../../app/browser/main.ts', { query: '?keep-screen-on' })[
 					'../../../app/browser/main.ts'
 				],
 			)()
 			try {
-				await applyTheme(VARIANT)
+				await applyTheme(VARIANT, false)
 				await clickContents('Wake lock')
 				expect(readPerception('Screen lock status')).toBe('Screen can sleep')
 				await clickAccessible('switch', 'Keep screen on')
@@ -8572,7 +8534,8 @@ describe('showcase journeys', () => {
 		'names a missing screen lock and prints the deciding facts when the browser has no wake lock API',
 		buildCaseOptions(GROUPS, { owner: resolveCaptureOwner(GROUPS, 'wake-lock'), variant: VARIANT }),
 		async () => {
-			await page.viewport(OWN.width, OWN.height)
+			if (innerWidth !== OWN.width || innerHeight !== OWN.height)
+				await page.viewport(OWN.width, OWN.height)
 			const descriptor = requireValue(
 				Object.getOwnPropertyDescriptor(Navigator.prototype, 'wakeLock'),
 			)
@@ -8582,7 +8545,7 @@ describe('showcase journeys', () => {
 				],
 			)()
 			try {
-				await applyTheme(VARIANT)
+				await applyTheme(VARIANT, false)
 				await clickContents('Wake lock')
 				Reflect.deleteProperty(Navigator.prototype, 'wakeLock')
 				expect(navigator.wakeLock).toBeUndefined()
@@ -8628,7 +8591,8 @@ describe('showcase journeys', () => {
 		'reports a plain refusal and the denied permission when the browser denies the screen lock',
 		buildCaseOptions(GROUPS, { owner: resolveCaptureOwner(GROUPS, 'wake-lock'), variant: VARIANT }),
 		async () => {
-			await page.viewport(OWN.width, OWN.height)
+			if (innerWidth !== OWN.width || innerHeight !== OWN.height)
+				await page.viewport(OWN.width, OWN.height)
 			const browserContextId = readCDPField(await sendProtocol('Target.getTargetInfo'), [
 				'targetInfo',
 				'browserContextId',
@@ -8645,7 +8609,7 @@ describe('showcase journeys', () => {
 					origin: location.origin,
 					browserContextId,
 				})
-				await applyTheme(VARIANT)
+				await applyTheme(VARIANT, false)
 				await clickContents('Wake lock')
 				await clickAccessible('switch', 'Keep screen on')
 				await waitForText(
@@ -8689,14 +8653,15 @@ describe('showcase journeys', () => {
 			timeout: 60_000,
 		}),
 		async () => {
-			await page.viewport(OWN.width, OWN.height)
+			if (innerWidth !== OWN.width || innerHeight !== OWN.height)
+				await page.viewport(OWN.width, OWN.height)
 			await requireValue(
 				import.meta.glob('../../../app/browser/main.ts', { query: '?data-tables' })[
 					'../../../app/browser/main.ts'
 				],
 			)()
 			try {
-				await applyTheme(VARIANT)
+				await applyTheme(VARIANT, false)
 				await clickContents('Data tables')
 				const table = page.getByRole('table', { name: 'Dispatch table', exact: true }).element()
 				// The header row reads in one type: each sort button resolves the plain header's weight
@@ -8796,7 +8761,8 @@ describe('showcase journeys', () => {
 			variant: VARIANT,
 		}),
 		async () => {
-			await page.viewport(OWN.width, OWN.height)
+			if (innerWidth !== OWN.width || innerHeight !== OWN.height)
+				await page.viewport(OWN.width, OWN.height)
 			// A distinct module URL evaluates the shipped entry independently of the fullscreen journey.
 			await requireValue(
 				import.meta.glob('../../../app/browser/main.ts', { query: '?relative-time' })[
@@ -8804,7 +8770,7 @@ describe('showcase journeys', () => {
 				],
 			)()
 			try {
-				await applyTheme(VARIANT)
+				await applyTheme(VARIANT, false)
 				await clickContents('Relative time')
 				const section = page.getByRole('region', { name: 'Relative time', exact: true })
 				const hosts = section.getByRole('time').elements()
@@ -8835,7 +8801,8 @@ describe('showcase journeys', () => {
 			variant: VARIANT,
 		}),
 		async () => {
-			await page.viewport(OWN.width, OWN.height)
+			if (innerWidth !== OWN.width || innerHeight !== OWN.height)
+				await page.viewport(OWN.width, OWN.height)
 			const entry = document.createElement('script')
 			entry.type = 'module'
 			entry.src = new URL('../../../app/browser/main.ts?sentinel-journey', import.meta.url).href
@@ -8854,7 +8821,7 @@ describe('showcase journeys', () => {
 					{ budget: 5000 },
 				)
 				expect(loaded.type).toBe('load')
-				await applyTheme(VARIANT)
+				await applyTheme(VARIANT, false)
 				await clickContents('Form state')
 				const save = page
 					.getByRole('button', { name: 'Save dispatch preferences', exact: true })
@@ -9053,10 +9020,11 @@ describe('showcase journeys', () => {
 			variant: VARIANT,
 		}),
 		async () => {
-			await page.viewport(OWN.width, OWN.height)
+			if (innerWidth !== OWN.width || innerHeight !== OWN.height)
+				await page.viewport(OWN.width, OWN.height)
 			await import('../../../app/browser/main.js')
 			try {
-				await applyTheme(VARIANT)
+				await applyTheme(VARIANT, false)
 				await clickContents('Fullscreen')
 				expect(readPerception('Fullscreen status')).toBe('Windowed')
 				await clickAccessible('button', 'Fullscreen')
@@ -9407,7 +9375,7 @@ describe('showcase journeys', () => {
 				requireValue(document.querySelector<HTMLElement>('[data-workbench]')),
 			)
 			try {
-				await page.viewport(384, 854)
+				if (innerWidth !== 384 || innerHeight !== 854) await page.viewport(384, 854)
 				const queue = page.getByRole('list', { name: 'Packing queue', exact: true }).element()
 				const dock = page.getByRole('list', { name: 'Loading dock', exact: true }).element()
 				await waitForStability(
@@ -9455,7 +9423,8 @@ describe('showcase journeys', () => {
 				).toBe('Moved to Loading dock, position 2 of 3')
 			} finally {
 				await releaseTouchDrag()
-				await page.viewport(OWN.width, OWN.height)
+				if (innerWidth !== OWN.width || innerHeight !== OWN.height)
+					await page.viewport(OWN.width, OWN.height)
 				scope.destroy()
 			}
 		},
@@ -9745,35 +9714,31 @@ describe('showcase journeys', () => {
 			timeout: 120_000,
 		}),
 		async () => {
-			try {
-				await buildJourney(OWN, CAPTURE)
-				await buildShowcase()
-				createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
-				expect(document.getElementById('navs-tabs-disabled-tab')?.tabIndex).toBe(-1)
-				const heading = requireValue(document.getElementById('overview-title'))
-				expect(document.activeElement).toBe(document.body)
-				const plates = page
-					.getByRole('list', { name: 'How this page is built', exact: true })
-					.element()
-				expect(plates.children).toHaveLength(3)
-				expect(readText(plates)).toContain(
-					`${collectNames(CLASS_NAMES.bootstrap).length.toLocaleString('en')} classes`,
-				)
-				expect(readText(plates)).toContain(`${BEHAVIORS.length} Bootstrap behaviors`)
-				expect(readText(plates)).toContain(
-					`${SECTIONS.filter((section) => section.kind === 'veneer-class' || section.kind === 'native').length} Veneer additions`,
-				)
-				for (const plate of plates.children) expect(readStyle(plate, 'animation-name')).toBe('none')
-				await placeShowcaseCapture(PORTFOLIO, 'overview-stack', CAPTURE, plates)
-				placed.add('overview-stack')
-				expect(isRendered(heading)).toBe(true)
-				expect(document.title).toContain('Overview')
-				placed.add('arrival')
-				await placeShowcaseCapture(PORTFOLIO, 'arrival', CAPTURE)
-				proven.add('Journey')
-			} finally {
-				await parkPointer()
-			}
+			await buildJourney(OWN, CAPTURE)
+			await buildShowcase()
+			createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
+			expect(document.getElementById('navs-tabs-disabled-tab')?.tabIndex).toBe(-1)
+			const heading = requireValue(document.getElementById('overview-title'))
+			expect(document.activeElement).toBe(document.body)
+			const plates = page
+				.getByRole('list', { name: 'How this page is built', exact: true })
+				.element()
+			expect(plates.children).toHaveLength(3)
+			expect(readText(plates)).toContain(
+				`${collectNames(CLASS_NAMES.bootstrap).length.toLocaleString('en')} classes`,
+			)
+			expect(readText(plates)).toContain(`${BEHAVIORS.length} Bootstrap behaviors`)
+			expect(readText(plates)).toContain(
+				`${SECTIONS.filter((section) => section.kind === 'veneer-class' || section.kind === 'native').length} Veneer additions`,
+			)
+			for (const plate of plates.children) expect(readStyle(plate, 'animation-name')).toBe('none')
+			await placeShowcaseCapture(PORTFOLIO, 'overview-stack', CAPTURE, plates)
+			placed.add('overview-stack')
+			expect(isRendered(heading)).toBe(true)
+			expect(document.title).toContain('Overview')
+			placed.add('arrival')
+			await placeShowcaseCapture(PORTFOLIO, 'arrival', CAPTURE)
+			proven.add('Journey')
 		},
 	)
 
@@ -9786,95 +9751,91 @@ describe('showcase journeys', () => {
 			timeout: 120_000,
 		}),
 		async () => {
-			try {
-				await buildJourney(OWN, CAPTURE)
-				expect(readPerception('Showcase state')).toBe(`${THEME_LABELS[THEME]} color mode`)
-				expect(readStates(resolveRendered('button', THEME_LABELS[THEME]))).toContain('pressed=true')
-				expect(
-					readStates(resolveRendered('button', THEME_LABELS[THEME === 'light' ? 'dark' : 'light'])),
-				).toContain('pressed=false')
-				expect(readStates(resolveRendered('button', PACK_LABEL))).toContain('pressed=false')
-				await openContents()
-				const panel = requireValue(document.getElementById('contents-panel'))
-				if (OWN.width === 390) {
-					await clickAccessible('button', 'Close contents')
-					await waitForCondition(
-						'header becomes reachable',
-						() => !panel.classList.contains('hiding') && !panel.classList.contains('show'),
-					)
-					const banner = page.getByRole('banner').element()
-					const header = banner.getBoundingClientRect()
-					const group = page.getByRole('group', { name: 'Color mode', exact: true }).element()
-					const box = group.getBoundingClientRect()
-					const choice = page.getByRole('group', { name: 'Theme', exact: true }).element()
-					const choices = choice.getBoundingClientRect()
-					const buttons = [...THEMES.map(({ label }) => label), PACK_LABEL].map((label) => ({
-						label,
-						box: resolveRendered('button', label).getBoundingClientRect().toJSON(),
-					}))
-					assert.equal(new Set(buttons.map(({ box: button }) => button.top)).size, 1)
-					assert.isAtMost(box.right, innerWidth)
-					assert.isAtMost(choices.right, innerWidth)
-					assert.isAtMost(header.height, innerHeight * 0.3)
-					// The One Half choice sits on the Light button's row, beside the Color mode group.
-					const light = requireValue(buttons.find(({ label }) => label === THEME_LABELS.light))
-					const pack = requireValue(buttons.find(({ label }) => label === PACK_LABEL))
-					assert.equal(pack.box.top, light.box.top)
-					assert.isAtLeast(pack.box.left, box.right)
-					// Every banner control shares the first row, and the banner is that one row tall: a
-					// wrapped control would add a second row of button height to the banner.
-					const controls = [...banner.querySelectorAll<HTMLElement>('.btn')].filter(isRendered)
-					assert.sameMembers(
-						controls,
-						[...THEMES.map(({ label }) => label), PACK_LABEL, 'Contents'].map((name) =>
-							page.getByRole('button', { name, exact: true }).element(),
-						),
-					)
-					assert.equal(
-						new Set(controls.map((control) => control.getBoundingClientRect().top)).size,
-						1,
-					)
-					for (const control of controls)
-						assert.isAtMost(control.getBoundingClientRect().right, innerWidth)
-					assert.isBelow(header.height, light.box.height * 2)
-					for (const { label, box: button } of buttons) {
-						const style = getComputedStyle(resolveRendered('button', label))
-						assert.closeTo(
-							button.height,
-							Number.parseFloat(style.lineHeight) +
-								Number.parseFloat(style.paddingTop) +
-								Number.parseFloat(style.paddingBottom) +
-								Number.parseFloat(style.borderTopWidth) +
-								Number.parseFloat(style.borderBottomWidth),
-							0.1,
-						)
-					}
-					JOURNAL.record(
-						'measure',
-						'390 header',
-						JSON.stringify({
-							header: header.toJSON(),
-							group: box.toJSON(),
-							choices: choices.toJSON(),
-							buttons,
-						}),
-					)
-					console.info(
-						'390 header',
-						JSON.stringify({
-							variant: VARIANT,
-							header: header.toJSON(),
-							group: box.toJSON(),
-							choices: choices.toJSON(),
-							buttons,
-						}),
+			await buildJourney(OWN, CAPTURE, {}, true)
+			expect(readPerception('Showcase state')).toBe(`${THEME_LABELS[THEME]} color mode`)
+			expect(readStates(resolveRendered('button', THEME_LABELS[THEME]))).toContain('pressed=true')
+			expect(
+				readStates(resolveRendered('button', THEME_LABELS[THEME === 'light' ? 'dark' : 'light'])),
+			).toContain('pressed=false')
+			expect(readStates(resolveRendered('button', PACK_LABEL))).toContain('pressed=false')
+			await openContents()
+			const panel = requireValue(document.getElementById('contents-panel'))
+			if (OWN.width === 390) {
+				await clickAccessible('button', 'Close contents')
+				await waitForCondition(
+					'header becomes reachable',
+					() => !panel.classList.contains('hiding') && !panel.classList.contains('show'),
+				)
+				const banner = page.getByRole('banner').element()
+				const header = banner.getBoundingClientRect()
+				const group = page.getByRole('group', { name: 'Color mode', exact: true }).element()
+				const box = group.getBoundingClientRect()
+				const choice = page.getByRole('group', { name: 'Theme', exact: true }).element()
+				const choices = choice.getBoundingClientRect()
+				const buttons = [...THEMES.map(({ label }) => label), PACK_LABEL].map((label) => ({
+					label,
+					box: resolveRendered('button', label).getBoundingClientRect().toJSON(),
+				}))
+				assert.equal(new Set(buttons.map(({ box: button }) => button.top)).size, 1)
+				assert.isAtMost(box.right, innerWidth)
+				assert.isAtMost(choices.right, innerWidth)
+				assert.isAtMost(header.height, innerHeight * 0.3)
+				// The One Half choice sits on the Light button's row, beside the Color mode group.
+				const light = requireValue(buttons.find(({ label }) => label === THEME_LABELS.light))
+				const pack = requireValue(buttons.find(({ label }) => label === PACK_LABEL))
+				assert.equal(pack.box.top, light.box.top)
+				assert.isAtLeast(pack.box.left, box.right)
+				// Every banner control shares the first row, and the banner is that one row tall: a
+				// wrapped control would add a second row of button height to the banner.
+				const controls = [...banner.querySelectorAll<HTMLElement>('.btn')].filter(isRendered)
+				assert.sameMembers(
+					controls,
+					[...THEMES.map(({ label }) => label), PACK_LABEL, 'Contents'].map((name) =>
+						page.getByRole('button', { name, exact: true }).element(),
+					),
+				)
+				assert.equal(
+					new Set(controls.map((control) => control.getBoundingClientRect().top)).size,
+					1,
+				)
+				for (const control of controls)
+					assert.isAtMost(control.getBoundingClientRect().right, innerWidth)
+				assert.isBelow(header.height, light.box.height * 2)
+				for (const { label, box: button } of buttons) {
+					const style = getComputedStyle(resolveRendered('button', label))
+					assert.closeTo(
+						button.height,
+						Number.parseFloat(style.lineHeight) +
+							Number.parseFloat(style.paddingTop) +
+							Number.parseFloat(style.paddingBottom) +
+							Number.parseFloat(style.borderTopWidth) +
+							Number.parseFloat(style.borderBottomWidth),
+						0.1,
 					)
 				}
-				JOURNAL.record('arrive', TITLE, readPerception('Showcase state'))
-				proven.add('Journey')
-			} finally {
-				await parkPointer()
+				JOURNAL.record(
+					'measure',
+					'390 header',
+					JSON.stringify({
+						header: header.toJSON(),
+						group: box.toJSON(),
+						choices: choices.toJSON(),
+						buttons,
+					}),
+				)
+				console.info(
+					'390 header',
+					JSON.stringify({
+						variant: VARIANT,
+						header: header.toJSON(),
+						group: box.toJSON(),
+						choices: choices.toJSON(),
+						buttons,
+					}),
+				)
 			}
+			JOURNAL.record('arrive', TITLE, readPerception('Showcase state'))
+			proven.add('Journey')
 		},
 	)
 
@@ -9887,16 +9848,12 @@ describe('showcase journeys', () => {
 			timeout: 120_000,
 		}),
 		async () => {
-			try {
-				await buildJourney(OWN, CAPTURE)
-				const footer = page.getByRole('contentinfo').element()
-				expect(readText(footer)).toContain(`Bootstrap ${VERSIONS.bootstrap}`)
-				await placeShowcaseCapture(PORTFOLIO, 'page-footer', CAPTURE, footer)
-				placed.add('page-footer')
-				proven.add('Journey')
-			} finally {
-				await parkPointer()
-			}
+			await buildJourney(OWN, CAPTURE)
+			const footer = page.getByRole('contentinfo').element()
+			expect(readText(footer)).toContain(`Bootstrap ${VERSIONS.bootstrap}`)
+			await placeShowcaseCapture(PORTFOLIO, 'page-footer', CAPTURE, footer)
+			placed.add('page-footer')
+			proven.add('Journey')
 		},
 	)
 
@@ -9909,51 +9866,42 @@ describe('showcase journeys', () => {
 			timeout: 120_000,
 		}),
 		async () => {
-			try {
-				await buildJourney(OWN, CAPTURE)
-				const summary = requireValue(
-					document.querySelector('button[aria-controls="contents-panel"]'),
+			await buildJourney(OWN, CAPTURE)
+			const summary = requireValue(document.querySelector('button[aria-controls="contents-panel"]'))
+			expect(isRendered(summary)).toBe(OWN.width === 390)
+			if (OWN.width === 390) {
+				assert.equal(readRole(summary), 'button')
+				assert.equal(summary, page.getByRole('button', { name: 'Contents', exact: true }).element())
+				assert.include(readStates(summary), 'collapsed')
+				assert.throws(
+					() => resolveRendered('link', 'Containers'),
+					'Interactive target "Containers" is not visible and focus-reachable',
 				)
-				expect(isRendered(summary)).toBe(OWN.width === 390)
-				if (OWN.width === 390) {
-					assert.equal(readRole(summary), 'button')
-					assert.equal(
-						summary,
-						page.getByRole('button', { name: 'Contents', exact: true }).element(),
-					)
-					assert.include(readStates(summary), 'collapsed')
-					assert.throws(
-						() => resolveRendered('link', 'Containers'),
-						'Interactive target "Containers" is not visible and focus-reachable',
-					)
-				}
-				await openContents()
-				JOURNAL.record('open', 'Contents', OWN.width < 992 ? 'expanded' : 'Reference rail visible')
-				// The fixed drawer paints outside its zero-height region wrapper at narrow widths.
-				const panel = requireValue(document.getElementById('contents-panel'))
-				expect(isRendered(panel)).toBe(true)
-				const contents = panel.innerText.replaceAll(/\s+/g, ' ').trim()
-				// The Overview holds no reference section, so every Contents group arrives collapsed and
-				// the panel reads the group names alone.
-				expect(readOpenGroups()).toEqual([])
-				expect(contents).toContain(
-					'GETTING STARTED CUSTOMIZE LAYOUT CONTENT FORMS SEARCH AND SELECTION COMPONENTS HELPERS UTILITIES PLATFORM',
-				)
-				expect(contents).not.toContain('Containers')
-				await openContents()
-				placed.add('contents-panel')
-				await placeViewportCapture(PORTFOLIO, 'contents-panel', CAPTURE)
-				const index = [
-					...page
-						.getByRole('region', { name: 'Contents', exact: true })
-						.element()
-						.querySelectorAll('nav'),
-				].filter((navigation) => isRendered(navigation))
-				expect(index).toHaveLength(1)
-				proven.add('Journey')
-			} finally {
-				await parkPointer()
 			}
+			await openContents()
+			JOURNAL.record('open', 'Contents', OWN.width < 992 ? 'expanded' : 'Reference rail visible')
+			// The fixed drawer paints outside its zero-height region wrapper at narrow widths.
+			const panel = requireValue(document.getElementById('contents-panel'))
+			expect(isRendered(panel)).toBe(true)
+			const contents = panel.innerText.replaceAll(/\s+/g, ' ').trim()
+			// The Overview holds no reference section, so every Contents group arrives collapsed and
+			// the panel reads the group names alone.
+			expect(readOpenGroups()).toEqual([])
+			expect(contents).toContain(
+				'GETTING STARTED CUSTOMIZE LAYOUT CONTENT FORMS SEARCH AND SELECTION COMPONENTS HELPERS UTILITIES PLATFORM',
+			)
+			expect(contents).not.toContain('Containers')
+			await openContents()
+			placed.add('contents-panel')
+			await placeViewportCapture(PORTFOLIO, 'contents-panel', CAPTURE)
+			const index = [
+				...page
+					.getByRole('region', { name: 'Contents', exact: true })
+					.element()
+					.querySelectorAll('nav'),
+			].filter((navigation) => isRendered(navigation))
+			expect(index).toHaveLength(1)
+			proven.add('Journey')
 		},
 	)
 
@@ -10628,138 +10576,133 @@ describe('showcase journeys', () => {
 							timeout: 60_000,
 						}),
 						async (section) => {
-							try {
-								// The last registry section retains the default-motion landing.
-								await buildJourney(OWN, CAPTURE)
-								createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
-								expect(document.getElementById('navs-tabs-disabled-tab')?.tabIndex).toBe(-1)
-								await openContents()
-								const contents = page.getByRole('region', { name: 'Contents', exact: true })
-								const contentsCensus = readCensus(contents.element())
-								expect(readOpenGroups()).toEqual([])
-								const label = section.title
-								const destination = requireValue(
-									contents
-										.element()
-										.querySelector<HTMLAnchorElement>(`a[href="#${CSS.escape(section.id)}"]`),
-								)
-								// Tree items own keyboard focus; their native links remain visible pointer targets.
-								expect(destination.getAttribute('tabindex')).toBe('-1')
-								// A fresh section case starts with its destination group collapsed.
-								expect(isRendered(destination)).toBe(false)
-								const heading = requireValue(document.getElementById(`${section.id}-title`))
-								if (!CAPTURE && section === SECTIONS.at(-1)) {
-									if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
-								}
-								expect(
-									CAPTURE ||
-										section !== SECTIONS.at(-1) ||
-										getComputedStyle(document.documentElement).scrollBehavior === 'smooth',
-								).toBe(true)
-								await clickContents(label)
-								referenceVisited.add(section.id)
-								expect(readOpenGroups()).toEqual([section.group])
-								expect(document.title).toContain(section.title)
-								expect(readPage()).not.toMatch(LEAKED_VALUES)
-								expect(document.activeElement).toBe(heading)
-								expect(
-									document.querySelectorAll('[data-workbench-screen]:not([hidden])'),
-								).toHaveLength(1)
-								if (OWN.width === 390) {
-									assert.include(
-										readStates(
-											requireValue(
-												document.querySelector('button[aria-controls="contents-panel"]'),
-											),
-										),
-										'collapsed',
-									)
-									assert.equal(
-										readStyle(
-											requireValue(document.getElementById('contents-panel')),
-											'visibility',
-										),
-										'hidden',
-									)
-								}
-								await waitForCondition(
-									`the ${section.title} heading lands clear of the header`,
-									() => {
-										const top = heading.getBoundingClientRect().top
-										return (
-											isRendered(heading) &&
-											top >=
-												page.getByRole('banner').element().getBoundingClientRect().bottom - 1 &&
-											top < innerHeight / 3
-										)
-									},
-									{ budget: 5000 },
-								)
-								JOURNAL.record('click', section.title, location.hash)
-								await settleShowcaseScroll()
-								const region = page
-									.getByRole('region', { name: section.title, exact: true })
+							// The last registry section retains the default-motion landing.
+							await buildJourney(
+								OWN,
+								CAPTURE,
+								{},
+								['themes', 'color-modes', 'tokens'].includes(section.id),
+							)
+							createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
+							expect(document.getElementById('navs-tabs-disabled-tab')?.tabIndex).toBe(-1)
+							await openContents()
+							const contents = page.getByRole('region', { name: 'Contents', exact: true })
+							const contentsCensus = readCensus(contents.element())
+							expect(readOpenGroups()).toEqual([])
+							const label = section.title
+							const destination = requireValue(
+								contents
 									.element()
-								JOURNAL.record('observe', `${section.title} accessibility`, describeTree(region))
-								JOURNAL.record('observe', `${section.title} focus order`, describeFocus(region))
-								referenceCensus.set(section.id, [contentsCensus, readCensus(region)])
-								const scrollers = collectScrollRegions(region, 'inline')
-								if (section.id === 'overflow' && OWN.width === 390)
-									assert.include(
-										scrollers,
-										page.getByRole('region', { name: 'Both axes', exact: true }).element(),
-									)
-								const unhinted = scrollers
-									.filter((scroller) => {
-										const hint = scroller.previousElementSibling
-										return hint === null || hint.localName !== 'p' || !isRendered(hint)
-									})
-									.map((scroller) => scroller.getAttribute('aria-labelledby'))
-								expect(unhinted).toEqual([])
-								placed.add(section.id)
-								// The pointer parks first, so no hovered specimen paints its hover state into the capture.
-								await parkPointer()
-								await placeShowcaseCapture(PORTFOLIO, section.id, CAPTURE, region)
-								if (section.id === 'focus-ring') {
-									// A Tab to the link paints the ring the section teaches, so the frame shows it.
-									await traverseAccessible('Open shipment LF-2041')
-									await placeShowcaseCapture(PORTFOLIO, 'focus-ring-focused', CAPTURE, region)
-									placed.add('focus-ring-focused')
-								}
-								if (section.id === 'form-controls') {
-									await typeAccessible('Email address', 'reference@example.test')
-									assert.equal(readValue('textbox', 'Email address'), 'reference@example.test')
-									await placeShowcaseCapture(PORTFOLIO, 'form-controls-screen', CAPTURE, region)
-									placed.add('form-controls-screen')
-								}
-								const strip = page
-									.elementLocator(region)
-									.getByRole('navigation', { name: 'On this page', exact: true })
-								if (strip.elements().length > 0) {
-									// Buttons follows its Outline variants link by name and lands that figure at the rest
-									// clearance; the capture frames the landed figure, so it reads as the landing itself.
-									const link =
-										section.id === 'buttons'
-											? strip.getByRole('link', { name: 'Outline variants', exact: true })
-											: strip.getByRole('link').nth(0)
-									const href = requireValue(link.element().getAttribute('href'))
-									await link.click()
-									await settleShowcaseScroll()
-									assert.equal(location.hash, href)
-									if (section.id === 'buttons') {
-										const target = requireValue(document.getElementById(href.slice(1)))
-										assert.closeTo(target.getBoundingClientRect().top, 72, 1)
-										// The click left the pointer over a specimen button, so it parks before the shot.
-										await parkPointer()
-										await waitForAnimations(target)
-										await placeShowcaseCapture(PORTFOLIO, 'reference-anchor', CAPTURE, target)
-										placed.add('reference-anchor')
-									}
-								}
-								proven.add('Journey')
-							} finally {
-								await parkPointer()
+									.querySelector<HTMLAnchorElement>(`a[href="#${CSS.escape(section.id)}"]`),
+							)
+							// Tree items own keyboard focus; their native links remain visible pointer targets.
+							expect(destination.getAttribute('tabindex')).toBe('-1')
+							// A fresh section case starts with its destination group collapsed.
+							expect(isRendered(destination)).toBe(false)
+							const heading = requireValue(document.getElementById(`${section.id}-title`))
+							if (!CAPTURE && section === SECTIONS.at(-1)) {
+								if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
 							}
+							expect(
+								CAPTURE ||
+									section !== SECTIONS.at(-1) ||
+									getComputedStyle(document.documentElement).scrollBehavior === 'smooth',
+							).toBe(true)
+							await clickContents(label)
+							referenceVisited.add(section.id)
+							expect(readOpenGroups()).toEqual([section.group])
+							expect(document.title).toContain(section.title)
+							expect(readPage()).not.toMatch(LEAKED_VALUES)
+							expect(document.activeElement).toBe(heading)
+							expect(
+								document.querySelectorAll('[data-workbench-screen]:not([hidden])'),
+							).toHaveLength(1)
+							if (OWN.width === 390) {
+								assert.include(
+									readStates(
+										requireValue(document.querySelector('button[aria-controls="contents-panel"]')),
+									),
+									'collapsed',
+								)
+								assert.equal(
+									readStyle(requireValue(document.getElementById('contents-panel')), 'visibility'),
+									'hidden',
+								)
+							}
+							await waitForCondition(
+								`the ${section.title} heading lands clear of the header`,
+								() => {
+									const top = heading.getBoundingClientRect().top
+									return (
+										isRendered(heading) &&
+										top >= page.getByRole('banner').element().getBoundingClientRect().bottom - 1 &&
+										top < innerHeight / 3
+									)
+								},
+								{ budget: 5000 },
+							)
+							JOURNAL.record('click', section.title, location.hash)
+							await settleShowcaseScroll()
+							const region = page
+								.getByRole('region', { name: section.title, exact: true })
+								.element()
+							JOURNAL.record('observe', `${section.title} accessibility`, describeTree(region))
+							JOURNAL.record('observe', `${section.title} focus order`, describeFocus(region))
+							referenceCensus.set(section.id, [contentsCensus, readCensus(region)])
+							const scrollers = collectScrollRegions(region, 'inline')
+							if (section.id === 'overflow' && OWN.width === 390)
+								assert.include(
+									scrollers,
+									page.getByRole('region', { name: 'Both axes', exact: true }).element(),
+								)
+							const unhinted = scrollers
+								.filter((scroller) => {
+									const hint = scroller.previousElementSibling
+									return hint === null || hint.localName !== 'p' || !isRendered(hint)
+								})
+								.map((scroller) => scroller.getAttribute('aria-labelledby'))
+							expect(unhinted).toEqual([])
+							placed.add(section.id)
+							// The pointer parks first, so no hovered specimen paints its hover state into the capture.
+							await parkPointer()
+							await placeShowcaseCapture(PORTFOLIO, section.id, CAPTURE, region)
+							if (section.id === 'focus-ring') {
+								// A Tab to the link paints the ring the section teaches, so the frame shows it.
+								await traverseAccessible('Open shipment LF-2041')
+								await placeShowcaseCapture(PORTFOLIO, 'focus-ring-focused', CAPTURE, region)
+								placed.add('focus-ring-focused')
+							}
+							if (section.id === 'form-controls') {
+								await typeAccessible('Email address', 'reference@example.test')
+								assert.equal(readValue('textbox', 'Email address'), 'reference@example.test')
+								await placeShowcaseCapture(PORTFOLIO, 'form-controls-screen', CAPTURE, region)
+								placed.add('form-controls-screen')
+							}
+							const strip = page
+								.elementLocator(region)
+								.getByRole('navigation', { name: 'On this page', exact: true })
+							if (strip.elements().length > 0) {
+								// Buttons follows its Outline variants link by name and lands that figure at the rest
+								// clearance; the capture frames the landed figure, so it reads as the landing itself.
+								const link =
+									section.id === 'buttons'
+										? strip.getByRole('link', { name: 'Outline variants', exact: true })
+										: strip.getByRole('link').nth(0)
+								const href = requireValue(link.element().getAttribute('href'))
+								await link.click()
+								await settleShowcaseScroll()
+								assert.equal(location.hash, href)
+								if (section.id === 'buttons') {
+									const target = requireValue(document.getElementById(href.slice(1)))
+									assert.closeTo(target.getBoundingClientRect().top, 72, 1)
+									// The click left the pointer over a specimen button, so it parks before the shot.
+									await parkPointer()
+									await waitForAnimations(target)
+									await placeShowcaseCapture(PORTFOLIO, 'reference-anchor', CAPTURE, target)
+									placed.add('reference-anchor')
+								}
+							}
+							proven.add('Journey')
 						},
 					)
 				}
@@ -10776,26 +10719,22 @@ describe('showcase journeys', () => {
 			timeout: 60_000,
 		}),
 		async () => {
-			try {
-				await buildJourney(OWN, CAPTURE)
-				await clickContents('Reference')
-				expect(isRendered(requireValue(document.getElementById('reference-title')))).toBe(true)
-				placed.add('reference-composition')
-				await placeShowcaseCapture(
-					PORTFOLIO,
-					'reference-composition',
-					CAPTURE,
-					page.getByRole('region', { name: 'Find the part you need', exact: true }).element(),
-				)
-				JOURNAL.record(
-					'observe',
-					'Reference accessibility',
-					describeTree(page.getByRole('main').element()),
-				)
-				proven.add('Journey')
-			} finally {
-				await parkPointer()
-			}
+			await buildJourney(OWN, CAPTURE)
+			await clickContents('Reference')
+			expect(isRendered(requireValue(document.getElementById('reference-title')))).toBe(true)
+			placed.add('reference-composition')
+			await placeShowcaseCapture(
+				PORTFOLIO,
+				'reference-composition',
+				CAPTURE,
+				page.getByRole('region', { name: 'Find the part you need', exact: true }).element(),
+			)
+			JOURNAL.record(
+				'observe',
+				'Reference accessibility',
+				describeTree(page.getByRole('main').element()),
+			)
+			proven.add('Journey')
 		},
 	)
 
@@ -10807,41 +10746,37 @@ describe('showcase journeys', () => {
 			timeout: 60_000,
 		}),
 		async () => {
-			try {
-				await buildJourney(OWN, false)
-				const first = requireValue(GROUPS.find((group) => !group.area && group.sections.length > 1))
-				const second = requireValue(
-					GROUPS.find((group) => !group.area && group.id !== first.id && group.sections.length > 0),
+			await buildJourney(OWN, false)
+			const first = requireValue(GROUPS.find((group) => !group.area && group.sections.length > 1))
+			const second = requireValue(
+				GROUPS.find((group) => !group.area && group.id !== first.id && group.sections.length > 0),
+			)
+			const destinations = [
+				requireValue(first.sections[0]),
+				requireValue(first.sections[1]),
+				requireValue(second.sections[0]),
+				requireValue(first.sections[0]),
+			]
+			for (const [index, section] of destinations.entries()) {
+				await openContents()
+				const opened = new Set(destinations.slice(0, index).map(({ group }) => group))
+				expect([...readOpenGroups()].sort()).toEqual([...opened].sort())
+				const destination = requireValue(
+					page
+						.getByRole('region', { name: 'Contents', exact: true })
+						.element()
+						.querySelector<HTMLAnchorElement>(`a[href="#${CSS.escape(section.id)}"]`),
 				)
-				const destinations = [
-					requireValue(first.sections[0]),
-					requireValue(first.sections[1]),
-					requireValue(second.sections[0]),
-					requireValue(first.sections[0]),
-				]
-				for (const [index, section] of destinations.entries()) {
-					await openContents()
-					const opened = new Set(destinations.slice(0, index).map(({ group }) => group))
-					expect([...readOpenGroups()].sort()).toEqual([...opened].sort())
-					const destination = requireValue(
-						page
-							.getByRole('region', { name: 'Contents', exact: true })
-							.element()
-							.querySelector<HTMLAnchorElement>(`a[href="#${CSS.escape(section.id)}"]`),
-					)
-					expect(destination.getAttribute('tabindex')).toBe('-1')
-					expect(isRendered(destination)).toBe(opened.has(section.group))
-					await clickContents(section.title)
-					expect(location.hash).toBe(`#${section.id}`)
-					expect([...readOpenGroups()].sort()).toEqual(
-						[...new Set(destinations.slice(0, index + 1).map(({ group }) => group))].sort(),
-					)
-					JOURNAL.record('click', section.title, location.hash)
-				}
-				proven.add('Journey')
-			} finally {
-				await parkPointer()
+				expect(destination.getAttribute('tabindex')).toBe('-1')
+				expect(isRendered(destination)).toBe(opened.has(section.group))
+				await clickContents(section.title)
+				expect(location.hash).toBe(`#${section.id}`)
+				expect([...readOpenGroups()].sort()).toEqual(
+					[...new Set(destinations.slice(0, index + 1).map(({ group }) => group))].sort(),
+				)
+				JOURNAL.record('click', section.title, location.hash)
 			}
+			proven.add('Journey')
 		},
 	)
 
@@ -10849,36 +10784,32 @@ describe('showcase journeys', () => {
 		'reads the Customize values that follow the pack and the color mode',
 		buildCaseOptions(GROUPS, { owner: 'reference:customize', variant: VARIANT, timeout: 120_000 }),
 		async () => {
-			try {
-				await buildJourney(OWN, CAPTURE)
-				const other = THEME === 'light' ? 'dark' : 'light'
-				await clickContents('Tokens')
-				const tokens = page.getByRole('region', { name: 'Tokens', exact: true }).element()
-				const [stock, resting] = readTokenCatalog(tokens, '--vn-btn-primary-hover-bg')
-				expect(resting).toBe(stock)
-				// The One Half button retunes what the page resolves and leaves the sheet's default.
-				await applyPack(true)
-				const [kept, retuned] = readTokenCatalog(tokens, '--vn-btn-primary-hover-bg')
-				expect(kept).toBe(stock)
-				expect(retuned).not.toBe(stock)
-				await applyPack(false)
-				expect(readTokenCatalog(tokens, '--vn-btn-primary-hover-bg')).toStrictEqual([stock, stock])
-				JOURNAL.record('observe', 'Tokens pack reading', `${String(stock)} ${String(retuned)}`)
+			await buildJourney(OWN, CAPTURE, {}, true)
+			const other = THEME === 'light' ? 'dark' : 'light'
+			await clickContents('Tokens')
+			const tokens = page.getByRole('region', { name: 'Tokens', exact: true }).element()
+			const [stock, resting] = readTokenCatalog(tokens, '--vn-btn-primary-hover-bg')
+			expect(resting).toBe(stock)
+			// The One Half button retunes what the page resolves and leaves the sheet's default.
+			await applyPack(true)
+			const [kept, retuned] = readTokenCatalog(tokens, '--vn-btn-primary-hover-bg')
+			expect(kept).toBe(stock)
+			expect(retuned).not.toBe(stock)
+			await applyPack(false)
+			expect(readTokenCatalog(tokens, '--vn-btn-primary-hover-bg')).toStrictEqual([stock, stock])
+			JOURNAL.record('observe', 'Tokens pack reading', `${String(stock)} ${String(retuned)}`)
 
-				await clickContents('Color modes')
-				const modes = page.getByRole('region', { name: 'Color modes', exact: true }).element()
-				const [before, dark, light] = readModeBackgrounds(modes)
-				expect(matchesColor(requireValue(before), BODY_BACKGROUNDS[THEME])).toBe(true)
-				// The other mode button repaints the page reading, and each subtree keeps its own mode.
-				await applyTheme(other)
-				const [after, ...subtrees] = readModeBackgrounds(modes)
-				expect(matchesColor(requireValue(after), BODY_BACKGROUNDS[other])).toBe(true)
-				expect(subtrees).toStrictEqual([dark, light])
-				await applyTheme(THEME)
-				proven.add('Journey')
-			} finally {
-				await parkPointer()
-			}
+			await clickContents('Color modes')
+			const modes = page.getByRole('region', { name: 'Color modes', exact: true }).element()
+			const [before, dark, light] = readModeBackgrounds(modes)
+			expect(matchesColor(requireValue(before), BODY_BACKGROUNDS[THEME])).toBe(true)
+			// The other mode button repaints the page reading, and each subtree keeps its own mode.
+			await applyTheme(other)
+			const [after, ...subtrees] = readModeBackgrounds(modes)
+			expect(matchesColor(requireValue(after), BODY_BACKGROUNDS[other])).toBe(true)
+			expect(subtrees).toStrictEqual([dark, light])
+			await applyTheme(THEME)
+			proven.add('Journey')
 		},
 	)
 
@@ -10886,28 +10817,24 @@ describe('showcase journeys', () => {
 		'J6 speaks no engine vocabulary',
 		buildCaseOptions(GROUPS, { owner: resolveCaptureOwner(GROUPS, 'overview'), variant: VARIANT }),
 		async () => {
-			try {
-				await buildJourney(OWN, false)
-				for (const destination of [
-					'Overview',
-					'Board',
-					'Settings',
-					'Records',
-					'Prices',
-					'Files',
-					'Workspace',
-					'Reference',
-				]) {
-					await enterShowcaseRegion(destination)
-					const text = readPage()
-					expect(text).toContain('Veneer')
-					expect(text).toContain(`${THEME_LABELS[THEME]} color mode`)
-					expect(text).not.toMatch(LEAKED_VALUES)
-				}
-				proven.add('Journey')
-			} finally {
-				await parkPointer()
+			await buildJourney(OWN, false)
+			for (const destination of [
+				'Overview',
+				'Board',
+				'Settings',
+				'Records',
+				'Prices',
+				'Files',
+				'Workspace',
+				'Reference',
+			]) {
+				await enterShowcaseRegion(destination)
+				const text = readPage()
+				expect(text).toContain('Veneer')
+				expect(text).toContain(`${THEME_LABELS[THEME]} color mode`)
+				expect(text).not.toMatch(LEAKED_VALUES)
 			}
+			proven.add('Journey')
 		},
 	)
 
@@ -10920,64 +10847,60 @@ describe('showcase journeys', () => {
 			timeout: 120_000,
 		}),
 		async () => {
-			try {
-				await buildJourney(OWN, false)
-				await clickContents('Form controls')
-				await typeAccessible('Email address', 'ines@larkspur.example')
-				expect(readValue('textbox', 'Email address')).toBe('ines@larkspur.example')
-				await typeAccessible('Delivery notes', 'Ring the gate bell')
-				expect(readValue('textbox', 'Delivery notes')).toBe('Ring the gate bell')
+			await buildJourney(OWN, false)
+			await clickContents('Form controls')
+			await typeAccessible('Email address', 'ines@larkspur.example')
+			expect(readValue('textbox', 'Email address')).toBe('ines@larkspur.example')
+			await typeAccessible('Delivery notes', 'Ring the gate bell')
+			expect(readValue('textbox', 'Delivery notes')).toBe('Ring the gate bell')
 
-				await clickContents('Select')
-				await traverseAccessible('Destination port')
-				await pressKeys('{ArrowDown}')
-				expect(readValue('combobox', 'Destination port')).toBe('Gdańsk')
+			await clickContents('Select')
+			await traverseAccessible('Destination port')
+			await pressKeys('{ArrowDown}')
+			expect(readValue('combobox', 'Destination port')).toBe('Gdańsk')
 
-				await clickContents('Checks and radios')
-				await clickAccessible('checkbox', 'Require a signature')
-				await waitForState('checkbox', 'Require a signature', 'checked')
-				expect(readStates(resolveRendered('checkbox', 'Insure the shipment'))).toContain('checked')
-				await clickAccessible('radio', 'Express, next day')
-				await waitForState('radio', 'Express, next day', 'checked')
-				await waitForState('radio', 'Standard, 3 to 5 days', 'checked', { absent: true })
-				await clickAccessible('switch', 'Weekly digest')
-				await waitForState('switch', 'Weekly digest', 'checked')
+			await clickContents('Checks and radios')
+			await clickAccessible('checkbox', 'Require a signature')
+			await waitForState('checkbox', 'Require a signature', 'checked')
+			expect(readStates(resolveRendered('checkbox', 'Insure the shipment'))).toContain('checked')
+			await clickAccessible('radio', 'Express, next day')
+			await waitForState('radio', 'Express, next day', 'checked')
+			await waitForState('radio', 'Standard, 3 to 5 days', 'checked', { absent: true })
+			await clickAccessible('switch', 'Weekly digest')
+			await waitForState('switch', 'Weekly digest', 'checked')
 
-				await traverseAccessible('Refrigerated')
-				await pressKeys(' ')
-				await waitForState('checkbox', 'Refrigerated', 'checked')
-				expect(readStates(resolveRendered('checkbox', 'Fragile'))).toContain('checked')
+			await traverseAccessible('Refrigerated')
+			await pressKeys(' ')
+			await waitForState('checkbox', 'Refrigerated', 'checked')
+			expect(readStates(resolveRendered('checkbox', 'Fragile'))).toContain('checked')
 
-				await clickContents('Range')
-				await traverseAccessible('Pallet count')
-				await pressKeys('{ArrowRight}')
-				expect(readValue('slider', 'Pallet count')).toBe('19')
+			await clickContents('Range')
+			await traverseAccessible('Pallet count')
+			await pressKeys('{ArrowRight}')
+			expect(readValue('slider', 'Pallet count')).toBe('19')
 
-				await clickContents('Floating labels')
-				await typeAccessible('Work email', 'ops@larkspur.example')
-				expect(readValue('textbox', 'Work email')).toBe('ops@larkspur.example')
-				JOURNAL.record('type', 'Work email', readValue('textbox', 'Work email'))
+			await clickContents('Floating labels')
+			await typeAccessible('Work email', 'ops@larkspur.example')
+			expect(readValue('textbox', 'Work email')).toBe('ops@larkspur.example')
+			JOURNAL.record('type', 'Work email', readValue('textbox', 'Work email'))
 
-				await clickContents('Alerts')
-				resolveAccessible('link', 'Open the export')
-				const linked = { x: scrollX, y: scrollY, href: location.href }
-				await clickAccessible('link', 'Open the export')
-				await waitForFrame()
-				expect({ x: scrollX, y: scrollY, href: location.href }).toEqual(linked)
+			await clickContents('Alerts')
+			resolveAccessible('link', 'Open the export')
+			const linked = { x: scrollX, y: scrollY, href: location.href }
+			await clickAccessible('link', 'Open the export')
+			await waitForFrame()
+			expect({ x: scrollX, y: scrollY, href: location.href }).toEqual(linked)
 
-				await clickContents('Form layout')
-				resolveAccessible('button', 'Book shipment')
-				const submitted = { x: scrollX, y: scrollY, href: location.href }
-				await clickAccessible('button', 'Book shipment')
-				await waitForFrame()
-				expect({ x: scrollX, y: scrollY, href: location.href }).toEqual(submitted)
-				await clickContents('Floating labels')
-				expect(readValue('textbox', 'Work email')).toBe('ops@larkspur.example')
-				JOURNAL.record('submit', 'Book shipment', location.href)
-				proven.add('Journey')
-			} finally {
-				await parkPointer()
-			}
+			await clickContents('Form layout')
+			resolveAccessible('button', 'Book shipment')
+			const submitted = { x: scrollX, y: scrollY, href: location.href }
+			await clickAccessible('button', 'Book shipment')
+			await waitForFrame()
+			expect({ x: scrollX, y: scrollY, href: location.href }).toEqual(submitted)
+			await clickContents('Floating labels')
+			expect(readValue('textbox', 'Work email')).toBe('ops@larkspur.example')
+			JOURNAL.record('submit', 'Book shipment', location.href)
+			proven.add('Journey')
 		},
 	)
 	// No color mode changes what this reads; each width keeps one reading, in opposite themes.
@@ -10989,207 +10912,201 @@ describe('showcase journeys', () => {
 			timeout: 120_000,
 		}),
 		async () => {
+			await buildJourney(OWN, VARIANT === 'light-390')
+			expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(VARIANT !== 'light-390')
+			const engine = createVeneer(
+				requireValue(document.querySelector<HTMLElement>('[data-workbench]')),
+			)
 			try {
-				await buildJourney(OWN, VARIANT === 'light-390')
-				expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(VARIANT !== 'light-390')
-				const engine = createVeneer(
-					requireValue(document.querySelector<HTMLElement>('[data-workbench]')),
+				expect(collectOverlays()).toEqual([])
+				expect(countDialogs()).toBe(0)
+
+				await clickContents('Alerts')
+				expect(readPerception('Alerts')).toContain('Unsaved changes.')
+				await clickAccessibleWithin('Alerts', 'button', 'Close the unsaved changes alert')
+				await waitForCondition(
+					'the dismissible alert leaves the Alerts section',
+					() => !readPerception('Alerts').includes('Unsaved changes.'),
+					COMPONENT_WAIT,
 				)
-				try {
-					expect(collectOverlays()).toEqual([])
-					expect(countDialogs()).toBe(0)
+				expect(await collectMissingShowcaseClasses()).toEqual([])
+				await clickContents('JavaScript')
+				await clickAccessibleWithin('JavaScript', 'button', 'Dismiss notice')
+				await waitForCondition(
+					'the live notice leaves',
+					() => !readPerception('JavaScript').includes('This is an example notice.'),
+					COMPONENT_WAIT,
+				)
+				expect(await collectMissingShowcaseClasses()).toEqual([])
 
-					await clickContents('Alerts')
-					expect(readPerception('Alerts')).toContain('Unsaved changes.')
-					await clickAccessibleWithin('Alerts', 'button', 'Close the unsaved changes alert')
-					await waitForCondition(
-						'the dismissible alert leaves the Alerts section',
-						() => !readPerception('Alerts').includes('Unsaved changes.'),
-						COMPONENT_WAIT,
-					)
-					expect(await collectMissingShowcaseClasses()).toEqual([])
-					await clickContents('JavaScript')
-					await clickAccessibleWithin('JavaScript', 'button', 'Dismiss notice')
-					await waitForCondition(
-						'the live notice leaves',
-						() => !readPerception('JavaScript').includes('This is an example notice.'),
-						COMPONENT_WAIT,
-					)
-					expect(await collectMissingShowcaseClasses()).toEqual([])
+				await clickContents('Buttons')
+				await clickAccessible('button', 'Desktop alerts')
+				await waitForState('button', 'Desktop alerts', 'pressed=true')
+				expect(readStates(resolveRendered('button', 'Email updates'))).toContain('pressed=true')
 
-					await clickContents('Buttons')
-					await clickAccessible('button', 'Desktop alerts')
-					await waitForState('button', 'Desktop alerts', 'pressed=true')
-					expect(readStates(resolveRendered('button', 'Email updates'))).toContain('pressed=true')
+				await clickContents('Carousel')
+				await clickAccessible('button', 'Next route')
+				await waitForState('button', 'Route 2', 'current')
+				await waitForState('button', 'Route 1', 'current', { absent: true })
+				await waitForPaint()
 
-					await clickContents('Carousel')
-					await clickAccessible('button', 'Next route')
-					await waitForState('button', 'Route 2', 'current')
-					await waitForState('button', 'Route 1', 'current', { absent: true })
-					await waitForPaint()
+				await clickContents('Accordion')
+				await clickAccessible('button', 'Returns and exchanges')
+				await waitForState('button', 'Returns and exchanges', 'expanded')
+				await waitForState('button', 'Shipping and delivery', 'collapsed')
+				await waitForPaint()
+				expect(readPerception('Accordion')).toContain('Unworn items return free of charge')
+				await clickAccessible('button', 'Returns and exchanges')
+				await waitForState('button', 'Returns and exchanges', 'collapsed')
+				await waitForPaint()
 
-					await clickContents('Accordion')
-					await clickAccessible('button', 'Returns and exchanges')
-					await waitForState('button', 'Returns and exchanges', 'expanded')
-					await waitForState('button', 'Shipping and delivery', 'collapsed')
-					await waitForPaint()
-					expect(readPerception('Accordion')).toContain('Unworn items return free of charge')
-					await clickAccessible('button', 'Returns and exchanges')
-					await waitForState('button', 'Returns and exchanges', 'collapsed')
-					await waitForPaint()
+				await clickContents('Dropdowns')
+				const before = location.href
+				await clickAccessible('button', 'Export')
+				await waitForState('button', 'Export', 'expanded')
+				await clickAccessible('link', 'CSV file')
+				await waitForState('button', 'Export', 'collapsed')
+				expect(location.href).toBe(before)
 
-					await clickContents('Dropdowns')
-					const before = location.href
-					await clickAccessible('button', 'Export')
-					await waitForState('button', 'Export', 'expanded')
-					await clickAccessible('link', 'CSV file')
-					await waitForState('button', 'Export', 'collapsed')
-					expect(location.href).toBe(before)
+				await clickContents('Modal')
+				await clickAccessible('button', 'Open the archive dialog')
+				await waitForCondition(
+					'the archive dialog opens',
+					() => countDialogs('Archive the harbor project?') === 1,
+					COMPONENT_WAIT,
+				)
+				await waitForPaint()
+				expect(readPerception('Archive the harbor project?')).toContain(
+					'Archiving moves the 42 project files to cold storage.',
+				)
+				expect(collectOverlays()).toHaveLength(1)
+				await pressKeys('{Escape}')
+				await waitForCondition(
+					'Escape closes the archive dialog',
+					() => countDialogs('Archive the harbor project?') === 0,
+					COMPONENT_WAIT,
+				)
+				await waitForPaint()
+				// Focus returns at the close completion, after the backdrop fade, as in Bootstrap.
+				await waitForCondition(
+					'closing the archive dialog restores focus to its opener',
+					() => readFocus() === 'Open the archive dialog',
+					COMPONENT_WAIT,
+				)
+				expect(readFocus()).toBe('Open the archive dialog')
+				await clickAccessible('button', 'Open the archive dialog')
+				await waitForCondition(
+					'the archive dialog opens again',
+					() => countDialogs('Archive the harbor project?') === 1,
+					COMPONENT_WAIT,
+				)
+				await waitForPaint()
+				await clickAccessible('button', 'Close')
+				await waitForCondition(
+					'the close button closes the archive dialog',
+					() => countDialogs('Archive the harbor project?') === 0,
+					COMPONENT_WAIT,
+				)
+				await waitForPaint()
 
-					await clickContents('Modal')
-					await clickAccessible('button', 'Open the archive dialog')
-					await waitForCondition(
-						'the archive dialog opens',
-						() => countDialogs('Archive the harbor project?') === 1,
-						COMPONENT_WAIT,
-					)
-					await waitForPaint()
-					expect(readPerception('Archive the harbor project?')).toContain(
-						'Archiving moves the 42 project files to cold storage.',
-					)
-					expect(collectOverlays()).toHaveLength(1)
-					await pressKeys('{Escape}')
-					await waitForCondition(
-						'Escape closes the archive dialog',
-						() => countDialogs('Archive the harbor project?') === 0,
-						COMPONENT_WAIT,
-					)
-					await waitForPaint()
-					// Focus returns at the close completion, after the backdrop fade, as in Bootstrap.
-					await waitForCondition(
-						'closing the archive dialog restores focus to its opener',
-						() => readFocus() === 'Open the archive dialog',
-						COMPONENT_WAIT,
-					)
-					expect(readFocus()).toBe('Open the archive dialog')
-					await clickAccessible('button', 'Open the archive dialog')
-					await waitForCondition(
-						'the archive dialog opens again',
-						() => countDialogs('Archive the harbor project?') === 1,
-						COMPONENT_WAIT,
-					)
-					await waitForPaint()
-					await clickAccessible('button', 'Close')
-					await waitForCondition(
-						'the close button closes the archive dialog',
-						() => countDialogs('Archive the harbor project?') === 0,
-						COMPONENT_WAIT,
-					)
-					await waitForPaint()
-
-					// The engine takes an unselected tab out of the Tab order, so the arrow keys reach it.
-					for (const [selected, key, next] of [
-						['Shipment', '{ArrowRight}', 'History'],
-						['Route', '{ArrowRight}', 'Customs'],
-						['Stock', '{ArrowDown}', 'Inbound'],
-					] as const) {
-						await clickContents(selected === 'Stock' ? 'List group' : 'Navs and tabs')
-						await clickAccessible('tab', selected)
-						await pressKeys(key)
-						await waitForState('tab', next, 'selected=true')
-						expect(readFocus()).toBe(next)
-						expect(
-							readStates(page.getByRole('tab', { name: selected, exact: true }).element()),
-						).toContain('selected=false')
-						await waitForPaint()
-					}
-					await clickContents('Navs and tabs')
-					expect(readPerception('History')).toBe('Created on 2026-09-29 and paid on 2026-09-30.')
-
-					await clickContents('Toasts')
-					await clickAccessible('button', 'Show the upload toast')
-					await waitForCondition(
-						'the upload toast finishes showing',
-						() => {
-							const toast = page
-								.getByRole('status', { name: 'Uploads', exact: true, includeHidden: true })
-								.element()
-							return toast.classList.contains('show') && !toast.classList.contains('showing')
-						},
-						COMPONENT_WAIT,
-					)
-					await waitForPaint()
-					await waitForText(
-						'the upload toast shows',
-						() => readPerception('Uploads'),
-						'The customs invoice finished uploading.',
-					)
-					await clickAccessible('button', 'Close the upload toast')
-					await waitForCondition(
-						'the upload toast hides',
-						() =>
-							readRefusal('button', 'Close the upload toast') ===
-							'Interactive target "Close the upload toast" is not visible and focus-reachable',
-						COMPONENT_WAIT,
-					)
-
-					await clickContents('Tooltips')
-					await hoverAccessible('button', 'Hint above')
-					await waitForState('button', 'Hint above', 'described')
+				// The engine takes an unselected tab out of the Tab order, so the arrow keys reach it.
+				for (const [selected, key, next] of [
+					['Shipment', '{ArrowRight}', 'History'],
+					['Route', '{ArrowRight}', 'Customs'],
+					['Stock', '{ArrowDown}', 'Inbound'],
+				] as const) {
+					await clickContents(selected === 'Stock' ? 'List group' : 'Navs and tabs')
+					await clickAccessible('tab', selected)
+					await pressKeys(key)
+					await waitForState('tab', next, 'selected=true')
+					expect(readFocus()).toBe(next)
 					expect(
-						page.getByRole('tooltip', { name: 'Tooltip on top', exact: true }).elements(),
-					).toHaveLength(1)
-					await hoverAccessible('button', 'Hint below')
-					await waitForState('button', 'Hint above', 'described', { absent: true })
-					await waitForState('button', 'Hint below', 'described')
-
-					await clickContents('Popovers')
-					await clickAccessible('button', 'Delivery status')
-					await waitForState('button', 'Delivery status', 'described')
-					expect(page.getByRole('tooltip', { name: /^Out for delivery/ }).elements()).toHaveLength(
-						1,
-					)
-					await clickAccessible('button', 'Delivery status')
-					await waitForState('button', 'Delivery status', 'described', { absent: true })
-
-					await clickContents('Offcanvas')
-					await clickAccessible('button', 'Open the end panel')
-					await waitForCondition(
-						'the end panel opens',
-						() => countDialogs('Order summary') === 1,
-						COMPONENT_WAIT,
-					)
+						readStates(page.getByRole('tab', { name: selected, exact: true }).element()),
+					).toContain('selected=false')
 					await waitForPaint()
-					await pressKeys('{Escape}')
-					await waitForCondition(
-						'Escape closes the end panel',
-						() => countDialogs('Order summary') === 0,
-						COMPONENT_WAIT,
-					)
-					await waitForPaint()
-					await clickAccessible('button', 'Open the end panel')
-					await waitForCondition(
-						'the end panel opens again',
-						() => countDialogs('Order summary') === 1,
-						COMPONENT_WAIT,
-					)
-					await waitForPaint()
-					await clickAccessible('button', 'Close')
-					await waitForCondition(
-						'the close button closes the end panel',
-						() => countDialogs('Order summary') === 0,
-						COMPONENT_WAIT,
-					)
-					await waitForPaint()
-					expect(collectOverlays()).toEqual([])
-					JOURNAL.record('drive', 'live components', readFocus() ?? '')
-				} finally {
-					engine.destroy()
 				}
-				proven.add('Journey')
+				await clickContents('Navs and tabs')
+				expect(readPerception('History')).toBe('Created on 2026-09-29 and paid on 2026-09-30.')
+
+				await clickContents('Toasts')
+				await clickAccessible('button', 'Show the upload toast')
+				await waitForCondition(
+					'the upload toast finishes showing',
+					() => {
+						const toast = page
+							.getByRole('status', { name: 'Uploads', exact: true, includeHidden: true })
+							.element()
+						return toast.classList.contains('show') && !toast.classList.contains('showing')
+					},
+					COMPONENT_WAIT,
+				)
+				await waitForPaint()
+				await waitForText(
+					'the upload toast shows',
+					() => readPerception('Uploads'),
+					'The customs invoice finished uploading.',
+				)
+				await clickAccessible('button', 'Close the upload toast')
+				await waitForCondition(
+					'the upload toast hides',
+					() =>
+						readRefusal('button', 'Close the upload toast') ===
+						'Interactive target "Close the upload toast" is not visible and focus-reachable',
+					COMPONENT_WAIT,
+				)
+
+				await clickContents('Tooltips')
+				await hoverAccessible('button', 'Hint above')
+				await waitForState('button', 'Hint above', 'described')
+				expect(
+					page.getByRole('tooltip', { name: 'Tooltip on top', exact: true }).elements(),
+				).toHaveLength(1)
+				await hoverAccessible('button', 'Hint below')
+				await waitForState('button', 'Hint above', 'described', { absent: true })
+				await waitForState('button', 'Hint below', 'described')
+
+				await clickContents('Popovers')
+				await clickAccessible('button', 'Delivery status')
+				await waitForState('button', 'Delivery status', 'described')
+				expect(page.getByRole('tooltip', { name: /^Out for delivery/ }).elements()).toHaveLength(1)
+				await clickAccessible('button', 'Delivery status')
+				await waitForState('button', 'Delivery status', 'described', { absent: true })
+
+				await clickContents('Offcanvas')
+				await clickAccessible('button', 'Open the end panel')
+				await waitForCondition(
+					'the end panel opens',
+					() => countDialogs('Order summary') === 1,
+					COMPONENT_WAIT,
+				)
+				await waitForPaint()
+				await pressKeys('{Escape}')
+				await waitForCondition(
+					'Escape closes the end panel',
+					() => countDialogs('Order summary') === 0,
+					COMPONENT_WAIT,
+				)
+				await waitForPaint()
+				await clickAccessible('button', 'Open the end panel')
+				await waitForCondition(
+					'the end panel opens again',
+					() => countDialogs('Order summary') === 1,
+					COMPONENT_WAIT,
+				)
+				await waitForPaint()
+				await clickAccessible('button', 'Close')
+				await waitForCondition(
+					'the close button closes the end panel',
+					() => countDialogs('Order summary') === 0,
+					COMPONENT_WAIT,
+				)
+				await waitForPaint()
+				expect(collectOverlays()).toEqual([])
+				JOURNAL.record('drive', 'live components', readFocus() ?? '')
 			} finally {
-				await parkPointer()
+				engine.destroy()
 			}
+			proven.add('Journey')
 		},
 	)
 	it.skipIf(CAPTURE)('writes no capture when the isolated output is disabled', async () => {
@@ -11214,575 +11131,574 @@ describe('showcase journeys', () => {
 		'places every registered state and writes the variant artifact',
 		buildCaseOptions(GROUPS, { states: [], variant: VARIANT, tags: TAGS }),
 		async ({ task }) => {
-			try {
-				const cases = collectCaptureCases(task.file)
-				const names = cases.map(({ name }) => name)
-				expect(
-					names.filter((name, index) => names.indexOf(name) !== index),
-					'Duplicate full case names',
-				).toEqual([])
-				const packed = PACKED.map((screen) => ({
-					id: screen.id,
-					name: `${screen.id === 'dispatch' ? 'showcase journeys' : 'showcase matrix'} One Half '${screen.id}' keeps its destination and contrast`,
-				}))
-				const packedCases = cases.filter(
-					({ name }) =>
-						name.includes(' One Half ') && name.endsWith(' keeps its destination and contrast'),
+			const cases = collectCaptureCases(task.file)
+			const names = cases.map(({ name }) => name)
+			expect(
+				names.filter((name, index) => names.indexOf(name) !== index),
+				'Duplicate full case names',
+			).toEqual([])
+			const packed = PACKED.map((screen) => ({
+				id: screen.id,
+				name: `${screen.id === 'dispatch' ? 'showcase journeys' : 'showcase matrix'} One Half '${screen.id}' keeps its destination and contrast`,
+			}))
+			const packedCases = cases.filter(
+				({ name }) =>
+					name.includes(' One Half ') && name.endsWith(' keeps its destination and contrast'),
+			)
+			expect(packedCases.map(({ name }) => name).sort(), 'Collected PACKED registrations').toEqual(
+				packed.map(({ name }) => name).sort(),
+			)
+			const packedPassed = packed.filter(
+				(entry) => cases.find(({ name }) => name === entry.name)?.result?.state === 'pass',
+			)
+			expect([...packedContributors].sort(), 'PACKED contributors').toEqual(
+				packedPassed.map(({ id }) => id).sort(),
+			)
+			const packedComplete = packedPassed.length === packed.length
+			const workingCases = cases.filter(({ name }) =>
+				WORKING_EXAMPLES.some((entry) => entry.name === name),
+			)
+			expect(
+				workingCases.map(({ name }) => name).sort(),
+				'Collected working-example registrations',
+			).toEqual(WORKING_EXAMPLES.map(({ name }) => name).sort())
+			const workingPassed = WORKING_EXAMPLES.filter(
+				(entry) => cases.find(({ name }) => name === entry.name)?.result?.state === 'pass',
+			)
+			expect([...workingContributions.keys()].sort(), 'Working-example contributors').toEqual(
+				workingPassed.map(({ id }) => id).sort(),
+			)
+			const workingSteps = workingPassed.flatMap(({ id }) =>
+				requireValue(workingContributions.get(id)),
+			)
+			const workingComplete = workingPassed.length === WORKING_EXAMPLES.length
+			if (workingComplete) {
+				assert.deepEqual(
+					workingSteps.map(({ action, trigger }) => [action, trigger]),
+					WORKING_EXAMPLES.flatMap(({ steps }) => steps),
+					'Complete working-example journal',
 				)
-				expect(
-					packedCases.map(({ name }) => name).sort(),
-					'Collected PACKED registrations',
-				).toEqual(packed.map(({ name }) => name).sort())
-				const packedPassed = packed.filter(
-					(entry) => cases.find(({ name }) => name === entry.name)?.result?.state === 'pass',
-				)
-				expect([...packedContributors].sort(), 'PACKED contributors').toEqual(
-					packedPassed.map(({ id }) => id).sort(),
-				)
-				const packedComplete = packedPassed.length === packed.length
-				const workingCases = cases.filter(({ name }) =>
-					WORKING_EXAMPLES.some((entry) => entry.name === name),
-				)
-				expect(
-					workingCases.map(({ name }) => name).sort(),
-					'Collected working-example registrations',
-				).toEqual(WORKING_EXAMPLES.map(({ name }) => name).sort())
-				const workingPassed = WORKING_EXAMPLES.filter(
-					(entry) => cases.find(({ name }) => name === entry.name)?.result?.state === 'pass',
-				)
-				expect([...workingContributions.keys()].sort(), 'Working-example contributors').toEqual(
-					workingPassed.map(({ id }) => id).sort(),
-				)
-				const workingSteps = workingPassed.flatMap(({ id }) =>
-					requireValue(workingContributions.get(id)),
-				)
-				const workingComplete = workingPassed.length === WORKING_EXAMPLES.length
-				if (workingComplete) {
-					assert.deepEqual(
-						workingSteps.map(({ action, trigger }) => [action, trigger]),
-						WORKING_EXAMPLES.flatMap(({ steps }) => steps),
-						'Complete working-example journal',
-					)
-				}
-				await commands.writeFile(
-					`tmp/journey/${VARIANT}-working-examples.txt`,
-					workingSteps
-						.map(({ action, trigger, result }) => `${action} ${trigger}: ${result}`)
-						.join('\n'),
-				)
+			}
+			await commands.writeFile(
+				`tmp/journey/${VARIANT}-working-examples.txt`,
+				workingSteps
+					.map(({ action, trigger, result }) => `${action} ${trigger}: ${result}`)
+					.join('\n'),
+			)
 
-				const geometry = GEOMETRY_ARRIVALS.map((arrival) => ({
-					...arrival,
-					name: `showcase journeys ${arrival.name} arrival keeps its intro and window geometry`,
-				}))
-				expect(
-					cases
-						.filter(({ name }) => name.endsWith(' arrival keeps its intro and window geometry'))
-						.map(({ name }) => name)
-						.sort(),
-					'Collected geometry arrivals',
-				).toEqual(geometry.map(({ name }) => name).sort())
-				const geometryPassed = geometry.filter(
-					(arrival) => cases.find(({ name }) => name === arrival.name)?.result?.state === 'pass',
-				)
-				expect([...geometryReadings.keys()].sort(), 'Geometry measurement contributors').toEqual(
-					geometryPassed.map(({ id }) => id).sort(),
-				)
-				await commands.writeFile(
-					`tmp/journey/shell-geometry-${VARIANT}.json`,
-					JSON.stringify(geometryPassed.map(({ id }) => requireValue(geometryReadings.get(id)))),
-				)
-				const reference = SECTIONS.map((section) => {
-					const group = requireValue(
-						GROUPS.find(
-							(entry) =>
-								!entry.area &&
-								entry.id === section.group &&
-								entry.sections.some(({ id }) => id === section.id),
-						),
-					)
-					return {
-						id: section.id,
-						name: `showcase journeys ${group.id} J3 browses '${section.title}' through the contents`,
-					}
-				})
-				expect(reference, 'Expected J3 registry population').not.toHaveLength(0)
-				const referenceCases = cases.filter(({ name }) => name.includes(' J3 browses '))
-				expect(referenceCases.map(({ name }) => name).sort(), 'Collected J3 registrations').toEqual(
-					reference.map(({ name }) => name).sort(),
-				)
-				for (const entry of reference) {
-					expect(
-						requireValue(referenceCases.find(({ name }) => name === entry.name)).meta.owner,
-						`${entry.name}: section owner`,
-					).toBe(resolveCaptureOwner(GROUPS, entry.id))
-				}
-				const referencePassed = reference.filter(
-					(entry) =>
-						referenceCases.find(({ name }) => name === entry.name)?.result?.state === 'pass',
-				)
-				const referenceComplete = referencePassed.length === reference.length
-				if (referenceComplete) {
-					const expected = new Set(SECTIONS.map(({ id }) => id))
-					assert.deepEqual(referenceVisited, expected, 'J3 visited sections')
-					assert.deepEqual(new Set(referenceCensus.keys()), expected, 'J3 census contributors')
-					for (const [id, readings] of referenceCensus) {
-						for (const reading of readings) {
-							assert.isAbove(reading.elements, 0, `${id}: census population`)
-							assert.isNotEmpty(reading.tokens, `${id}: census tokens`)
-						}
-					}
-					const census = new Set(
-						[...referenceCensus.values()].flatMap((readings) =>
-							readings.flatMap(({ tokens }) => tokens),
-						),
-					)
-					assert.deepEqual(
-						REGISTRY.filter(
-							(token) =>
-								!collectNames(CLASS_NAMES.veneer.modifiers).includes(token) && !census.has(token),
-						),
-						[],
-						'Complete reference nonmodifier census',
-					)
-				}
-				const definedTags = deriveCaptureTags(GROUPS)
-				expect(
-					TAGS.filter((tag) => !definedTags.includes(tag)),
-					'Stray OWNERS paths',
-				).toEqual([])
-				expect(
-					definedTags.filter((tag) => !TAGS.includes(tag)),
-					'Missing OWNERS paths',
-				).toEqual([])
-				expect(
-					cases
-						.filter(({ meta }) => meta.owner === undefined)
-						.map(({ name }) => name)
-						.sort(),
-				).toEqual(
-					[
-						'showcase journeys writes no capture when the isolated output is disabled',
-						'showcase journeys places every registered state and writes the variant artifact',
-					].sort(),
-				)
-				for (const entry of cases) {
-					expect(
-						entry.tags.filter((tag) => !definedTags.includes(tag)),
-						`${entry.name}`,
-					).toEqual([])
-					expect(
-						entry.tags.some((tag) => !tag.startsWith('owner:')) && entry.meta.states === undefined,
-						`${entry.name}: capture tags require meta.states`,
-					).toBe(false)
-				}
-				for (const entry of cases.filter(({ meta }) => meta.owner !== undefined)) {
-					const owner = requireValue(entry.meta.owner)
-					expect(entry.meta.variant, `${entry.name}`).toBe(VARIANT)
-					expect(
-						entry.tags.filter((tag) => tag.startsWith('owner:')).sort(),
-						`${entry.name}: owner tags`,
-					).toEqual(
-						deriveCaptureAncestors(owner)
-							.map((path) => `owner:${path}`)
-							.sort(),
-					)
-					expect([...entry.tags].sort(), `${entry.name}`).toEqual(
-						[
-							...(buildCaseOptions(GROUPS, {
-								owner,
-								...(entry.meta.states === undefined ? {} : { states: entry.meta.states }),
-								variant: VARIANT,
-							}).tags ?? []),
-						].sort(),
-					)
-				}
-				const declarations = cases.flatMap((entry) =>
-					(entry.meta.states ?? []).map((state) => ({ state, name: entry.name })),
-				)
-				const ownStates = [...STATES, ...(OWN.width === 390 ? ['contents-first-focused'] : [])]
-				const auxiliaryStates = JOURNEY_PLACEMENTS.shared.includes(VARIANT) ? ['files-reading'] : []
-				for (const declaredState of new Set([
-					...ownStates,
-					...auxiliaryStates,
-					...declarations.map(({ state }) => state),
-				])) {
-					expect(
-						declarations.filter((entry) => entry.state === declaredState).map(({ name }) => name),
-						`${declaredState}: declaring cases`,
-					).toHaveLength(1)
-					expect(definedTags).toContain(`owner:${resolveCapturePart(GROUPS, declaredState)}`)
-				}
-				expect(
-					declarations
-						.filter(({ state }) => state !== 'files-reading')
-						.map(({ state }) => state)
-						.sort(),
-					'Primary and drawer declarations',
-				).toEqual([...ownStates].sort())
-				expect(
-					declarations.filter(({ state }) => state === 'files-reading').map(({ state }) => state),
-					'Auxiliary Files declarations',
-				).toEqual(auxiliaryStates)
-				for (const table of COMPONENT_TABLES)
-					expect(resolveCaptureOwner(GROUPS, table.section)).toMatch(/^reference:/)
-				for (const expectedTable of [
-					{
-						prefix:
-							'showcase journeys moves a selected Board group to an empty stage through trusted ',
-						contains: '',
-						names: BOARD_INPUTS.map((input) =>
-							'showcase journeys moves a selected Board group to an empty stage through trusted %s input'.replace(
-								'%s',
-								input,
-							),
-						),
-					},
-					{
-						prefix: 'showcase journeys Files keeps long names and native controls readable at 320',
-						contains: '',
-						names: JOURNEY_PLACEMENTS.shared
-							.filter((variant) => variant === VARIANT)
-							.map(
-								() =>
-									'showcase journeys Files keeps long names and native controls readable at 320',
-							),
-					},
-					{
-						prefix:
-							"showcase journeys paints the returns queue's insertion line in its drag-success class",
-						contains: '',
-						names: JOURNEY_PLACEMENTS.shared
-							.filter((variant) => variant === VARIANT)
-							.map(
-								() =>
-									"showcase journeys paints the returns queue's insertion line in its drag-success class",
-							),
-					},
-					{
-						prefix: 'showcase journeys moves a parcel across the board by touch at phone width',
-						contains: '',
-						names: JOURNEY_PLACEMENTS.touch
-							.filter((variant) => variant === VARIANT)
-							.map(
-								() => 'showcase journeys moves a parcel across the board by touch at phone width',
-							),
-					},
-					{
-						prefix: 'showcase transport retains ',
-						contains: '',
-						names: PAGE_SECTIONS.map(({ title }) =>
-							'showcase transport retains $title through navigation and resets its session while remembering both theme choices'.replace(
-								'$title',
-								"'" + title + "'",
-							),
-						),
-					},
-					{
-						prefix:
-							'showcase journeys J7 fills, checks, picks, slides, follows, and submits specimen controls with no engine',
-						contains: '',
-						names: JOURNEY_PLACEMENTS.shared
-							.filter((variant) => variant === VARIANT)
-							.map(
-								() =>
-									'showcase journeys J7 fills, checks, picks, slides, follows, and submits specimen controls with no engine',
-							),
-					},
-					{
-						prefix:
-							'showcase journeys J8 drives the engine through the component sections and opens nothing on arrival',
-						contains: '',
-						names: JOURNEY_PLACEMENTS.shared
-							.filter((variant) => variant === VARIANT)
-							.map(
-								() =>
-									'showcase journeys J8 drives the engine through the component sections and opens nothing on arrival',
-							),
-					},
-					{
-						prefix:
-							'showcase refusals reaches every rendered enabled control through its native Tab and pointer routes in ',
-						contains: '',
-						names: JOURNEY_PLACEMENTS.shared
-							.filter((variant) => variant === VARIANT)
-							.flatMap(() =>
-								GROUPS.flatMap(({ sections }) => sections).map(({ title }) =>
-									'showcase refusals reaches every rendered enabled control through its native Tab and pointer routes in %s'.replace(
-										'%s',
-										title,
-									),
-								),
-							),
-					},
-					{
-						prefix:
-							'showcase refusals keeps every shipped disabled engine route unchanged after activation',
-						contains: '',
-						names: JOURNEY_PLACEMENTS.shared
-							.filter((variant) => variant === VARIANT)
-							.map(
-								() =>
-									'showcase refusals keeps every shipped disabled engine route unchanged after activation',
-							),
-					},
-					{
-						prefix:
-							'showcase refusals leaves every frozen-state specimen where it was drawn when the engine runs',
-						contains: '',
-						names: JOURNEY_PLACEMENTS.shared
-							.filter((variant) => variant === VARIANT)
-							.map(
-								() =>
-									'showcase refusals leaves every frozen-state specimen where it was drawn when the engine runs',
-							),
-					},
-					{
-						prefix: 'showcase matrix reads ',
-						contains: ' text, state marks, controls, and autocomplete in both looks',
-						names: PAGE_SECTIONS.map(({ title }) =>
-							'showcase matrix reads $title text, state marks, controls, and autocomplete in both looks'.replace(
-								'$title',
-								"'" + title + "'",
-							),
-						),
-					},
-					{
-						prefix: 'showcase statecharts drives the ',
-						contains: ' header table ',
-						names: Object.entries(JOURNEY_PLACEMENTS)
-							.filter(
-								([family, variants]) =>
-									(family === 'theme' || family === 'pack') && variants.includes(VARIANT),
-							)
-							.map(([family]) =>
-								'showcase statecharts drives the $family header table through the header buttons'.replace(
-									'$family',
-									"'" + family + "'",
-								),
-							),
-					},
-					{
-						prefix: 'showcase statecharts drives the ',
-						contains: ' table through its controls ',
-						names: COMPONENT_TABLES.filter(({ variant }) => variant === VARIANT).flatMap((table) =>
-							(table.motion ? [true, false] : [true]).map((motion) =>
-								'showcase statecharts drives the $family table through its controls with motion=$motion'
-									.replace('$family', "'" + table.family + "'")
-									.replace('$motion', String(motion)),
-							),
-						),
-					},
-				]) {
-					expect(
-						names
-							.filter(
-								(name) =>
-									name.startsWith(expectedTable.prefix) && name.includes(expectedTable.contains),
-							)
-							.sort(),
-						`Collected table rows: ${expectedTable.prefix}`,
-					).toEqual([...expectedTable.names].sort())
-				}
-				const eligible = cases.filter(
-					({ meta }) => meta.owner !== undefined && meta.eligible !== false,
-				)
-				const complete = eligible.every(({ result }) => result?.state === 'pass')
-				const ran = eligible.filter(
-					({ result }) => result?.state === 'pass' || result?.state === 'fail',
-				)
-				if (SELECTION !== undefined) {
-					const selected = eligible.filter(
-						({ name, meta }) =>
-							matchesCaptureOwner(requireValue(meta.owner), SELECTION.selector) &&
-							(SELECTION.case === undefined || name === SELECTION.case) &&
-							(SELECTION.command !== 'capture' || (meta.states?.length ?? 0) > 0),
-					)
-					assert.deepEqual(
-						selected.filter(({ result }) => result?.state !== 'pass').map(({ name }) => name),
-						[],
-						'Selected cases did not pass',
-					)
-				}
-				const ranStates = ran.flatMap(({ meta }) => meta.states ?? [])
-				const ranOwners = [...new Set(ran.map(({ meta }) => requireValue(meta.owner)))].sort()
-				const ranParts = [
-					...new Set([
-						...ranStates.map((state) => resolveCapturePart(GROUPS, state)),
-						...ranOwners.filter((owner) => deriveCaptureOwners(GROUPS).includes(owner)),
-					]),
-				].sort()
-				const expectedStates = complete
-					? ownStates
-					: ranStates.filter((state) => state !== 'files-reading')
-				const expectedPrimary = expectedStates.filter((state) => state !== 'contents-first-focused')
-				const emittedStates = expectedStates.filter(
-					(state) => SELECTION?.state === undefined || state === SELECTION.state,
-				)
-				expect(
-					observed.filter(({ state }) => state === 'files-reading').map(({ state }) => state),
-				).toEqual(ranStates.filter((state) => state === 'files-reading'))
-				await buildJourney(OWN, false)
-				const files = expandScopedCaptures(GROUPS, STATES, VARIANTS)
-				expect([...PORTFOLIO.files].sort()).toEqual([...files].sort())
-				expect(new Set(files).size).toBe(files.length)
-				expect(files.length).toBe(STATES.length * VARIANTS.length)
-				expect(placed).toEqual(new Set(expectedStates))
-				expect(new Set(PORTFOLIO.placements)).toEqual(
-					new Set(
-						CAPTURE
-							? expectedPrimary.filter(
-									(state) => SELECTION?.state === undefined || state === SELECTION.state,
-								)
-							: [],
+			const geometry = GEOMETRY_ARRIVALS.map((arrival) => ({
+				...arrival,
+				name: `showcase journeys ${arrival.name} arrival keeps its intro and window geometry`,
+			}))
+			expect(
+				cases
+					.filter(({ name }) => name.endsWith(' arrival keeps its intro and window geometry'))
+					.map(({ name }) => name)
+					.sort(),
+				'Collected geometry arrivals',
+			).toEqual(geometry.map(({ name }) => name).sort())
+			const geometryPassed = geometry.filter(
+				(arrival) => cases.find(({ name }) => name === arrival.name)?.result?.state === 'pass',
+			)
+			expect([...geometryReadings.keys()].sort(), 'Geometry measurement contributors').toEqual(
+				geometryPassed.map(({ id }) => id).sort(),
+			)
+			await commands.writeFile(
+				`tmp/journey/shell-geometry-${VARIANT}.json`,
+				JSON.stringify(geometryPassed.map(({ id }) => requireValue(geometryReadings.get(id)))),
+			)
+			const reference = SECTIONS.map((section) => {
+				const group = requireValue(
+					GROUPS.find(
+						(entry) =>
+							!entry.area &&
+							entry.id === section.group &&
+							entry.sections.some(({ id }) => id === section.id),
 					),
 				)
-				const missingInvalid = new Set(ownStates)
-				missingInvalid.delete('settings-invalid')
-				expect(missingInvalid).not.toEqual(new Set(ownStates))
-				const missingEmpty = new Set(ownStates)
-				missingEmpty.delete('records-empty')
-				expect(missingEmpty).not.toEqual(new Set(ownStates))
-				const written = [...PORTFOLIO.paths, ...(DRAWER_PORTFOLIO?.paths ?? [])].map((path) =>
-					readCaptureName(path, DIRECTORY),
-				)
-				expect(new Set(written).size).toBe(written.length)
-				expect([...written].sort()).toEqual(
-					CAPTURE ? [...expandScopedCaptures(GROUPS, emittedStates, [OWN])].sort() : [],
-				)
-				if (!CAPTURE) assert.deepEqual(await commands.showcaseFiles(), [])
-				else {
-					const disk = (await commands.showcaseFiles()).filter((name) =>
-						name.endsWith(`--${VARIANT}.png`),
-					)
-					const full = expandScopedCaptures(GROUPS, ownStates, [OWN])
-					if (complete && SELECTION?.state === undefined) assert.deepEqual(disk, [...full].sort())
-					else {
-						assert.deepEqual(
-							written.filter((name) => name === undefined || !disk.includes(name)),
-							[],
-							'Missing written frames',
-						)
-						assert.deepEqual(
-							disk.filter((name) => !full.includes(name)),
-							[],
-							'Orphan frames',
-						)
+				return {
+					id: section.id,
+					name: `showcase journeys ${group.id} J3 browses '${section.title}' through the contents`,
+				}
+			})
+			expect(reference, 'Expected J3 registry population').not.toHaveLength(0)
+			const referenceCases = cases.filter(({ name }) => name.includes(' J3 browses '))
+			expect(referenceCases.map(({ name }) => name).sort(), 'Collected J3 registrations').toEqual(
+				reference.map(({ name }) => name).sort(),
+			)
+			for (const entry of reference) {
+				expect(
+					requireValue(referenceCases.find(({ name }) => name === entry.name)).meta.owner,
+					`${entry.name}: section owner`,
+				).toBe(resolveCaptureOwner(GROUPS, entry.id))
+			}
+			const referencePassed = reference.filter(
+				(entry) => referenceCases.find(({ name }) => name === entry.name)?.result?.state === 'pass',
+			)
+			const referenceComplete = referencePassed.length === reference.length
+			if (referenceComplete) {
+				const expected = new Set(SECTIONS.map(({ id }) => id))
+				assert.deepEqual(referenceVisited, expected, 'J3 visited sections')
+				assert.deepEqual(new Set(referenceCensus.keys()), expected, 'J3 census contributors')
+				for (const [id, readings] of referenceCensus) {
+					for (const reading of readings) {
+						assert.isAbove(reading.elements, 0, `${id}: census population`)
+						assert.isNotEmpty(reading.tokens, `${id}: census tokens`)
 					}
 				}
-				if (CAPTURE) proven.add('Capture')
-				const copy = `tmp/journey/${VARIANT}${complete ? '' : '-scoped'}.txt`
-				// Each invocation keeps its own artifact, so a later run never replaces one a record names.
-				const invocation =
-					SELECTION === undefined
-						? requireValue(RECORD.split('/').at(-2))
-						: `${SELECTION.id}/${SELECTION.stage}`
-				const artifact = `tmp/journey/runs/${invocation}/${VARIANT}.txt`
-				const journal = [
-					`# ${VARIANT}`,
-					`coverage=${complete ? 'complete' : SELECTION?.case === undefined ? 'scoped' : 'case-scoped'}`,
-					`selection=${SELECTION?.selector ?? 'unrecorded'}`,
-					`case=${SELECTION?.case ?? ''}`,
-					`record=${RECORD}`,
-					`owners=${ranOwners.join(', ')}`,
-					`parts=${ranParts.join(', ')}`,
-					`sections=${ranParts.filter((owner) => owner.startsWith('reference:')).join(', ')}`,
-					`reference-coverage=${referenceComplete ? 'complete' : referenceVisited.size > 0 ? 'partial' : 'none'}`,
-					`reference-expected=${reference.map(({ id }) => id).join(', ')}`,
-					`reference-passed=${referencePassed.map(({ id }) => id).join(', ')}`,
-					`packed-coverage=${packedComplete ? 'complete' : packedPassed.length > 0 ? 'partial' : 'none'}`,
-					`packed-expected=${packed.map(({ id }) => id).join(', ')}`,
-					`packed-passed=${packedPassed.map(({ id }) => id).join(', ')}`,
-					`packed-contributors=${[...packedContributors].sort().join(', ')}`,
-					`working-coverage=${workingComplete ? 'complete' : workingPassed.length > 0 ? 'partial' : 'none'}`,
-					`working-passed=${workingPassed.map(({ id }) => id).join(', ')}`,
-					`reference-visited=${[...referenceVisited].sort().join(', ')}`,
-					`reference-contributors=${[...referenceCensus.keys()].sort().join(', ')}`,
-					`requested-state=${SELECTION?.state ?? 'none'}`,
-					...ran.map(({ name }) => `case-ran=${name}`),
-					'',
-					'## Accessible tree of the whole screen',
-					describeTree(document.body),
-					'',
-					'## Focus order of the banner',
-					describeFocus(page.getByRole('banner').element()),
-					'',
-					'## Resolved values',
-					...rows,
-					'',
-					'## Journal',
-					...JOURNAL.steps.map(({ action, trigger, result }) => `${action} ${trigger}: ${result}`),
-					...JOURNAL.output,
-					'',
-					'## Captures',
-					...written.map((name) => name ?? ''),
-					'',
-				].join('\n')
-				await commands.writeFile(artifact, journal)
-				await commands.writeFile(copy, journal)
-				// The record binds this run's own artifact, so readers never judge a later run's file.
-				const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(journal))
-				const hex = Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0'))
-				if (complete) assert.deepEqual(proven, FAMILIES)
-				else
-					assert.deepEqual(
-						[...proven].filter((family) => !FAMILIES.has(family)),
-						[],
-					)
-				const registry = buildCaptureDestinations(
-					cases,
-					GROUPS,
-					{
-						fragments: Object.keys(FRAGMENTS),
-						pages: Object.keys(PAGE_FRAGMENTS),
-						examples: EXAMPLE_SOURCES,
-						shared: CAPTURE_SHARED,
-						tests: CAPTURE_TESTS,
-					},
-					`journey:${VARIANT}`,
-					[
-						{
-							portfolio: 'states',
-							states: STATES,
-							variant: VARIANT,
-							directory: 'tmp/captures/states',
-							scoped: true,
-						},
-						{
-							portfolio: 'states',
-							states: OWN.width === 390 ? ['contents-first-focused'] : [],
-							variant: VARIANT,
-							directory: 'tmp/captures/states',
-							scoped: true,
-						},
-						{
-							portfolio: 'files-focused',
-							states: auxiliaryStates,
-							variant: `${THEME}-320`,
-							directory: 'tmp/captures/files-focused',
-							scoped: false,
-						},
-					],
+				const census = new Set(
+					[...referenceCensus.values()].flatMap((readings) =>
+						readings.flatMap(({ tokens }) => tokens),
+					),
 				)
-				const record = {
-					...buildCaptureRun({
-						cases,
-						registry,
-						observed,
-						variant: VARIANT,
-						time: new Date().toISOString(),
-						enabled: CAPTURE,
-						complete,
-						reference: referenceComplete,
-						...(SELECTION === undefined ? {} : { request: SELECTION }),
-					}),
-					artifact: { file: artifact, digest: hex.join('') },
-				}
-				await commands.writeFile(RECORD, `${JSON.stringify(record)}\n`)
-				console.info(`Capture run record: ${RECORD}`)
-			} finally {
-				await parkPointer()
+				assert.deepEqual(
+					REGISTRY.filter(
+						(token) =>
+							!collectNames(CLASS_NAMES.veneer.modifiers).includes(token) && !census.has(token),
+					),
+					[],
+					'Complete reference nonmodifier census',
+				)
 			}
+			const definedTags = deriveCaptureTags(GROUPS)
+			for (const stylesheet of [
+				'dist/src/bootstrap/index.css',
+				'dist/src/styles/index.css',
+				'dist/src/styles/themes/index.css',
+			]) {
+				expect(inject('inputs')).toContain(stylesheet)
+				expect(CAPTURE_SHARED).toContain(stylesheet)
+			}
+			expect(
+				TAGS.filter((tag) => !definedTags.includes(tag)),
+				'Stray OWNERS paths',
+			).toEqual([])
+			expect(
+				definedTags.filter((tag) => !TAGS.includes(tag)),
+				'Missing OWNERS paths',
+			).toEqual([])
+			expect(
+				cases
+					.filter(({ meta }) => meta.owner === undefined)
+					.map(({ name }) => name)
+					.sort(),
+			).toEqual(
+				[
+					'showcase journeys writes no capture when the isolated output is disabled',
+					'showcase journeys places every registered state and writes the variant artifact',
+				].sort(),
+			)
+			for (const entry of cases) {
+				expect(
+					entry.tags.filter((tag) => !definedTags.includes(tag)),
+					`${entry.name}`,
+				).toEqual([])
+				expect(
+					entry.tags.some((tag) => !tag.startsWith('owner:')) && entry.meta.states === undefined,
+					`${entry.name}: capture tags require meta.states`,
+				).toBe(false)
+			}
+			for (const entry of cases.filter(({ meta }) => meta.owner !== undefined)) {
+				const owner = requireValue(entry.meta.owner)
+				expect(entry.meta.variant, `${entry.name}`).toBe(VARIANT)
+				expect(
+					entry.tags.filter((tag) => tag.startsWith('owner:')).sort(),
+					`${entry.name}: owner tags`,
+				).toEqual(
+					deriveCaptureAncestors(owner)
+						.map((path) => `owner:${path}`)
+						.sort(),
+				)
+				expect([...entry.tags].sort(), `${entry.name}`).toEqual(
+					[
+						...(buildCaseOptions(GROUPS, {
+							owner,
+							...(entry.meta.states === undefined ? {} : { states: entry.meta.states }),
+							variant: VARIANT,
+						}).tags ?? []),
+					].sort(),
+				)
+			}
+			const declarations = cases.flatMap((entry) =>
+				(entry.meta.states ?? []).map((state) => ({ state, name: entry.name })),
+			)
+			const ownStates = [...STATES, ...(OWN.width === 390 ? ['contents-first-focused'] : [])]
+			const auxiliaryStates = JOURNEY_PLACEMENTS.shared.includes(VARIANT) ? ['files-reading'] : []
+			for (const declaredState of new Set([
+				...ownStates,
+				...auxiliaryStates,
+				...declarations.map(({ state }) => state),
+			])) {
+				expect(
+					declarations.filter((entry) => entry.state === declaredState).map(({ name }) => name),
+					`${declaredState}: declaring cases`,
+				).toHaveLength(1)
+				expect(definedTags).toContain(`owner:${resolveCapturePart(GROUPS, declaredState)}`)
+			}
+			expect(
+				declarations
+					.filter(({ state }) => state !== 'files-reading')
+					.map(({ state }) => state)
+					.sort(),
+				'Primary and drawer declarations',
+			).toEqual([...ownStates].sort())
+			expect(
+				declarations.filter(({ state }) => state === 'files-reading').map(({ state }) => state),
+				'Auxiliary Files declarations',
+			).toEqual(auxiliaryStates)
+			for (const table of COMPONENT_TABLES)
+				expect(resolveCaptureOwner(GROUPS, table.section)).toMatch(/^reference:/)
+			for (const expectedTable of [
+				{
+					prefix:
+						'showcase journeys moves a selected Board group to an empty stage through trusted ',
+					contains: '',
+					names: BOARD_INPUTS.map((input) =>
+						'showcase journeys moves a selected Board group to an empty stage through trusted %s input'.replace(
+							'%s',
+							input,
+						),
+					),
+				},
+				{
+					prefix: 'showcase journeys Files keeps long names and native controls readable at 320',
+					contains: '',
+					names: JOURNEY_PLACEMENTS.shared
+						.filter((variant) => variant === VARIANT)
+						.map(
+							() => 'showcase journeys Files keeps long names and native controls readable at 320',
+						),
+				},
+				{
+					prefix:
+						"showcase journeys paints the returns queue's insertion line in its drag-success class",
+					contains: '',
+					names: JOURNEY_PLACEMENTS.shared
+						.filter((variant) => variant === VARIANT)
+						.map(
+							() =>
+								"showcase journeys paints the returns queue's insertion line in its drag-success class",
+						),
+				},
+				{
+					prefix: 'showcase journeys moves a parcel across the board by touch at phone width',
+					contains: '',
+					names: JOURNEY_PLACEMENTS.touch
+						.filter((variant) => variant === VARIANT)
+						.map(() => 'showcase journeys moves a parcel across the board by touch at phone width'),
+				},
+				{
+					prefix: 'showcase transport retains ',
+					contains: '',
+					names: PAGE_SECTIONS.map(({ title }) =>
+						'showcase transport retains $title through navigation and resets its session while remembering both theme choices'.replace(
+							'$title',
+							"'" + title + "'",
+						),
+					),
+				},
+				{
+					prefix:
+						'showcase journeys J7 fills, checks, picks, slides, follows, and submits specimen controls with no engine',
+					contains: '',
+					names: JOURNEY_PLACEMENTS.shared
+						.filter((variant) => variant === VARIANT)
+						.map(
+							() =>
+								'showcase journeys J7 fills, checks, picks, slides, follows, and submits specimen controls with no engine',
+						),
+				},
+				{
+					prefix:
+						'showcase journeys J8 drives the engine through the component sections and opens nothing on arrival',
+					contains: '',
+					names: JOURNEY_PLACEMENTS.shared
+						.filter((variant) => variant === VARIANT)
+						.map(
+							() =>
+								'showcase journeys J8 drives the engine through the component sections and opens nothing on arrival',
+						),
+				},
+				{
+					prefix:
+						'showcase refusals reaches every rendered enabled control through its native Tab and pointer routes in ',
+					contains: '',
+					names: JOURNEY_PLACEMENTS.shared
+						.filter((variant) => variant === VARIANT)
+						.flatMap(() =>
+							GROUPS.flatMap(({ sections }) => sections).map(({ title }) =>
+								'showcase refusals reaches every rendered enabled control through its native Tab and pointer routes in %s'.replace(
+									'%s',
+									title,
+								),
+							),
+						),
+				},
+				{
+					prefix:
+						'showcase refusals keeps every shipped disabled engine route unchanged after activation',
+					contains: '',
+					names: JOURNEY_PLACEMENTS.shared
+						.filter((variant) => variant === VARIANT)
+						.map(
+							() =>
+								'showcase refusals keeps every shipped disabled engine route unchanged after activation',
+						),
+				},
+				{
+					prefix:
+						'showcase refusals leaves every frozen-state specimen where it was drawn when the engine runs',
+					contains: '',
+					names: JOURNEY_PLACEMENTS.shared
+						.filter((variant) => variant === VARIANT)
+						.map(
+							() =>
+								'showcase refusals leaves every frozen-state specimen where it was drawn when the engine runs',
+						),
+				},
+				{
+					prefix: 'showcase matrix reads ',
+					contains: ' text, state marks, controls, and autocomplete in both looks',
+					names: PAGE_SECTIONS.map(({ title }) =>
+						'showcase matrix reads $title text, state marks, controls, and autocomplete in both looks'.replace(
+							'$title',
+							"'" + title + "'",
+						),
+					),
+				},
+				{
+					prefix: 'showcase statecharts drives the ',
+					contains: ' header table ',
+					names: Object.entries(JOURNEY_PLACEMENTS)
+						.filter(
+							([family, variants]) =>
+								(family === 'theme' || family === 'pack') && variants.includes(VARIANT),
+						)
+						.map(([family]) =>
+							'showcase statecharts drives the $family header table through the header buttons'.replace(
+								'$family',
+								"'" + family + "'",
+							),
+						),
+				},
+				{
+					prefix: 'showcase statecharts drives the ',
+					contains: ' table through its controls ',
+					names: COMPONENT_TABLES.filter(({ variant }) => variant === VARIANT).flatMap((table) =>
+						(table.motion ? [true, false] : [true]).map((motion) =>
+							'showcase statecharts drives the $family table through its controls with motion=$motion'
+								.replace('$family', "'" + table.family + "'")
+								.replace('$motion', String(motion)),
+						),
+					),
+				},
+			]) {
+				expect(
+					names
+						.filter(
+							(name) =>
+								name.startsWith(expectedTable.prefix) && name.includes(expectedTable.contains),
+						)
+						.sort(),
+					`Collected table rows: ${expectedTable.prefix}`,
+				).toEqual([...expectedTable.names].sort())
+			}
+			const eligible = cases.filter(
+				({ meta }) => meta.owner !== undefined && meta.eligible !== false,
+			)
+			const complete = eligible.every(({ result }) => result?.state === 'pass')
+			const ran = eligible.filter(
+				({ result }) => result?.state === 'pass' || result?.state === 'fail',
+			)
+			if (SELECTION !== undefined) {
+				const selected = eligible.filter(
+					({ name, meta }) =>
+						matchesCaptureOwner(requireValue(meta.owner), SELECTION.selector) &&
+						(SELECTION.case === undefined || name === SELECTION.case) &&
+						(SELECTION.command !== 'capture' || (meta.states?.length ?? 0) > 0),
+				)
+				assert.deepEqual(
+					selected.filter(({ result }) => result?.state !== 'pass').map(({ name }) => name),
+					[],
+					'Selected cases did not pass',
+				)
+			}
+			const ranStates = ran.flatMap(({ meta }) => meta.states ?? [])
+			const ranOwners = [...new Set(ran.map(({ meta }) => requireValue(meta.owner)))].sort()
+			const ranParts = [
+				...new Set([
+					...ranStates.map((state) => resolveCapturePart(GROUPS, state)),
+					...ranOwners.filter((owner) => deriveCaptureOwners(GROUPS).includes(owner)),
+				]),
+			].sort()
+			const expectedStates = complete
+				? ownStates
+				: ranStates.filter((state) => state !== 'files-reading')
+			const expectedPrimary = expectedStates.filter((state) => state !== 'contents-first-focused')
+			const emittedStates = expectedStates.filter(
+				(state) => SELECTION?.state === undefined || state === SELECTION.state,
+			)
+			expect(
+				observed.filter(({ state }) => state === 'files-reading').map(({ state }) => state),
+			).toEqual(ranStates.filter((state) => state === 'files-reading'))
+			await buildJourney(OWN, false)
+			const files = expandScopedCaptures(GROUPS, STATES, VARIANTS)
+			expect([...PORTFOLIO.files].sort()).toEqual([...files].sort())
+			expect(new Set(files).size).toBe(files.length)
+			expect(files.length).toBe(STATES.length * VARIANTS.length)
+			expect(placed).toEqual(new Set(expectedStates))
+			expect(new Set(PORTFOLIO.placements)).toEqual(
+				new Set(
+					CAPTURE
+						? expectedPrimary.filter(
+								(state) => SELECTION?.state === undefined || state === SELECTION.state,
+							)
+						: [],
+				),
+			)
+			const missingInvalid = new Set(ownStates)
+			missingInvalid.delete('settings-invalid')
+			expect(missingInvalid).not.toEqual(new Set(ownStates))
+			const missingEmpty = new Set(ownStates)
+			missingEmpty.delete('records-empty')
+			expect(missingEmpty).not.toEqual(new Set(ownStates))
+			const written = [...PORTFOLIO.paths, ...(DRAWER_PORTFOLIO?.paths ?? [])].map((path) =>
+				readCaptureName(path, DIRECTORY),
+			)
+			expect(new Set(written).size).toBe(written.length)
+			expect([...written].sort()).toEqual(
+				CAPTURE ? [...expandScopedCaptures(GROUPS, emittedStates, [OWN])].sort() : [],
+			)
+			if (!CAPTURE) assert.deepEqual(await commands.showcaseFiles(), [])
+			else {
+				const disk = (await commands.showcaseFiles()).filter((name) =>
+					name.endsWith(`--${VARIANT}.png`),
+				)
+				const full = expandScopedCaptures(GROUPS, ownStates, [OWN])
+				if (complete && SELECTION?.state === undefined) assert.deepEqual(disk, [...full].sort())
+				else {
+					assert.deepEqual(
+						written.filter((name) => name === undefined || !disk.includes(name)),
+						[],
+						'Missing written frames',
+					)
+					assert.deepEqual(
+						disk.filter((name) => !full.includes(name)),
+						[],
+						'Orphan frames',
+					)
+				}
+			}
+			if (CAPTURE) proven.add('Capture')
+			const copy = `tmp/journey/${VARIANT}${complete ? '' : '-scoped'}.txt`
+			// Each invocation keeps its own artifact, so a later run never replaces one a record names.
+			const invocation =
+				SELECTION === undefined
+					? requireValue(RECORD.split('/').at(-2))
+					: `${SELECTION.id}/${SELECTION.stage}`
+			const artifact = `tmp/journey/runs/${invocation}/${VARIANT}.txt`
+			const journal = [
+				`# ${VARIANT}`,
+				`coverage=${complete ? 'complete' : SELECTION?.case === undefined ? 'scoped' : 'case-scoped'}`,
+				`selection=${SELECTION?.selector ?? 'unrecorded'}`,
+				`case=${SELECTION?.case ?? ''}`,
+				`record=${RECORD}`,
+				`owners=${ranOwners.join(', ')}`,
+				`parts=${ranParts.join(', ')}`,
+				`sections=${ranParts.filter((owner) => owner.startsWith('reference:')).join(', ')}`,
+				`reference-coverage=${referenceComplete ? 'complete' : referenceVisited.size > 0 ? 'partial' : 'none'}`,
+				`reference-expected=${reference.map(({ id }) => id).join(', ')}`,
+				`reference-passed=${referencePassed.map(({ id }) => id).join(', ')}`,
+				`packed-coverage=${packedComplete ? 'complete' : packedPassed.length > 0 ? 'partial' : 'none'}`,
+				`packed-expected=${packed.map(({ id }) => id).join(', ')}`,
+				`packed-passed=${packedPassed.map(({ id }) => id).join(', ')}`,
+				`packed-contributors=${[...packedContributors].sort().join(', ')}`,
+				`working-coverage=${workingComplete ? 'complete' : workingPassed.length > 0 ? 'partial' : 'none'}`,
+				`working-passed=${workingPassed.map(({ id }) => id).join(', ')}`,
+				`reference-visited=${[...referenceVisited].sort().join(', ')}`,
+				`reference-contributors=${[...referenceCensus.keys()].sort().join(', ')}`,
+				`requested-state=${SELECTION?.state ?? 'none'}`,
+				...ran.map(({ name }) => `case-ran=${name}`),
+				'',
+				'## Accessible tree of the whole screen',
+				describeTree(document.body),
+				'',
+				'## Focus order of the banner',
+				describeFocus(page.getByRole('banner').element()),
+				'',
+				'## Resolved values',
+				...rows,
+				'',
+				'## Journal',
+				...JOURNAL.steps.map(({ action, trigger, result }) => `${action} ${trigger}: ${result}`),
+				...JOURNAL.output,
+				'',
+				'## Captures',
+				...written.map((name) => name ?? ''),
+				'',
+			].join('\n')
+			await commands.writeFile(artifact, journal)
+			await commands.writeFile(copy, journal)
+			// The record binds this run's own artifact, so readers never judge a later run's file.
+			const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(journal))
+			const hex = Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0'))
+			if (complete) assert.deepEqual(proven, FAMILIES)
+			else
+				assert.deepEqual(
+					[...proven].filter((family) => !FAMILIES.has(family)),
+					[],
+				)
+			const registry = buildCaptureDestinations(
+				cases,
+				GROUPS,
+				{
+					fragments: Object.keys(FRAGMENTS),
+					pages: Object.keys(PAGE_FRAGMENTS),
+					examples: EXAMPLE_SOURCES,
+					shared: CAPTURE_SHARED,
+					tests: CAPTURE_TESTS,
+				},
+				`journey:${VARIANT}`,
+				[
+					{
+						portfolio: 'states',
+						states: STATES,
+						variant: VARIANT,
+						directory: 'tmp/captures/states',
+						scoped: true,
+					},
+					{
+						portfolio: 'states',
+						states: OWN.width === 390 ? ['contents-first-focused'] : [],
+						variant: VARIANT,
+						directory: 'tmp/captures/states',
+						scoped: true,
+					},
+					{
+						portfolio: 'files-focused',
+						states: auxiliaryStates,
+						variant: `${THEME}-320`,
+						directory: 'tmp/captures/files-focused',
+						scoped: false,
+					},
+				],
+			)
+			const record = {
+				...buildCaptureRun({
+					cases,
+					registry,
+					observed,
+					variant: VARIANT,
+					time: new Date().toISOString(),
+					enabled: CAPTURE,
+					complete,
+					reference: referenceComplete,
+					...(SELECTION === undefined ? {} : { request: SELECTION }),
+				}),
+				artifact: { file: artifact, digest: hex.join('') },
+			}
+			await commands.writeFile(RECORD, `${JSON.stringify(record)}\n`)
+			console.info(`Capture run record: ${RECORD}`)
 		},
 	)
 })

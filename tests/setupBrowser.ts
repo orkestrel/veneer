@@ -219,6 +219,9 @@ export const PAGE_SOURCES: Readonly<Record<string, string>> = Object.freeze({
 /** Declares shared product patterns whose membership and bytes invalidate every browser frame. */
 export const CAPTURE_SHARED: readonly string[] = Object.freeze([
 	'src/**',
+	'dist/src/bootstrap/index.css',
+	'dist/src/styles/index.css',
+	'dist/src/styles/themes/index.css',
 	'app/core/**',
 	'app/browser/constants.ts',
 	'app/browser/errors.ts',
@@ -3038,6 +3041,7 @@ export async function buildShowcase(options: ShowcaseOptions = {}): Promise<Show
  * @param variant - The project's declared theme and viewport.
  * @param motion - If `true`, requires default motion; if `false`, stages reduced motion.
  * @param options - The stores handed to the showcase's screens; a screen handed none creates its own.
+ * @param activate - If `true`, presses the theme button even when selected; if `false`, keeps a matching mounted theme.
  * @returns The mounted showcase after its theme and paint settle.
  * @example
  * ```ts
@@ -3048,13 +3052,15 @@ export async function buildJourney(
 	variant: JourneyVariant,
 	motion: boolean,
 	options: ShowcaseOptions = {},
+	activate = false,
 ): Promise<Showcase> {
 	if (!motion) await stageMedia({ motion: false })
 	else if (matchMedia('(prefers-reduced-motion: reduce)').matches)
 		throw new Error('Default-motion journey found reduced motion')
-	await page.viewport(variant.width, variant.height)
+	if (innerWidth !== variant.width || innerHeight !== variant.height)
+		await page.viewport(variant.width, variant.height)
 	const showcase = await buildShowcase(options)
-	await applyTheme(variant.name)
+	await applyTheme(variant.name, activate)
 	return showcase
 }
 
@@ -3149,7 +3155,8 @@ export async function resetShowcase(viewport: {
 }): Promise<void> {
 	destroyShowcase()
 	history.replaceState(null, '', `${location.pathname}${location.search}`)
-	await page.viewport(viewport.width, viewport.height)
+	if (innerWidth !== viewport.width || innerHeight !== viewport.height)
+		await page.viewport(viewport.width, viewport.height)
 }
 
 /**
@@ -3224,6 +3231,7 @@ export async function waitForPaint(): Promise<void> {
  * Selects a color mode through its Color mode button and waits for the settled paint.
  *
  * @param name - A theme, or a journey variant name such as `dark-390` that opens with one.
+ * @param activate - If `true`, presses even a selected button; if `false`, keeps a matching mounted theme. Default: `true`.
  * @returns A promise resolving after the button announces itself pressed and the paint settles.
  * @throws Thrown when the name selects no theme, or the button is unreachable or never pressed.
  *
@@ -3232,11 +3240,13 @@ export async function waitForPaint(): Promise<void> {
  * await applyTheme(inject('variant'))
  * ```
  */
-export async function applyTheme(name: string): Promise<void> {
+export async function applyTheme(name: string, activate = true): Promise<void> {
 	const theme = parseTheme(name)
 	if (theme === undefined) throw new Error(`The name ${name} selects no color mode`)
-	await clickAccessible('button', THEME_LABELS[theme])
-	await waitForState('button', THEME_LABELS[theme], 'pressed=true')
+	if (activate || readTheme() !== theme) {
+		await clickAccessible('button', THEME_LABELS[theme])
+		await waitForState('button', THEME_LABELS[theme], 'pressed=true')
+	}
 	await waitForPaint()
 }
 
@@ -5336,8 +5346,16 @@ export async function readShowcaseRings(
  * @returns True if a painted fragment receives the pointer; false otherwise.
  */
 export async function readShowcasePointer(control: Element): Promise<boolean> {
+	const before = control.getBoundingClientRect()
 	control.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' })
-	await waitForFrame()
+	const after = control.getBoundingClientRect()
+	if (
+		before.x !== after.x ||
+		before.y !== after.y ||
+		before.width !== after.width ||
+		before.height !== after.height
+	)
+		await waitForFrame()
 	// readHit uses the union-box centre, which can fall between a wrapped link's painted fragments.
 	return [...control.getClientRects()].some((rect) => {
 		const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)

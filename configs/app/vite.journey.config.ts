@@ -272,6 +272,9 @@ export default defineConfig(({ mode }) => {
 			: `${provided.selection.id}/${provided.selection.stage}`
 	const inputs = [
 		'src/**',
+		'dist/src/bootstrap/index.css',
+		'dist/src/styles/index.css',
+		'dist/src/styles/themes/index.css',
 		'app/**',
 		'vite.config.ts',
 		'configs/app/vite.journey.config.ts',

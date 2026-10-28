@@ -774,6 +774,9 @@ describe('capture source attribution', () => {
 	it('keeps shared product patterns separate from conservative registry and lookup test inputs', () => {
 		expect(capture.CAPTURE_SHARED).toEqual([
 			'src/**',
+			'dist/src/bootstrap/index.css',
+			'dist/src/styles/index.css',
+			'dist/src/styles/themes/index.css',
 			'app/core/**',
 			'app/browser/constants.ts',
 			'app/browser/errors.ts',
@@ -2037,17 +2040,41 @@ describe('showcase mount', () => {
 	})
 
 	it('prepares every journey mount at its declared viewport and color mode', async () => {
+		const clicks = createRecorder<readonly [string]>()
+		const controller = new AbortController()
+		document.addEventListener(
+			'click',
+			(event) => {
+				const button = event.target instanceof Element ? event.target.closest('button') : null
+				if (button !== null) clicks.handler(readName(button))
+			},
+			{ signal: controller.signal },
+		)
 		try {
 			const original = { width: innerWidth, height: innerHeight }
 			try {
+				localStorage.removeItem('veneer.workbench.theme')
+				await buildJourney({ name: 'light-390', width: 390, height: 844 }, true)
+				expect([innerWidth, innerHeight, readTheme()]).toEqual([390, 844, 'light'])
+				expect(clicks.calls).toEqual([])
 				await buildJourney({ name: 'dark-390', width: 390, height: 844 }, true)
 				expect([innerWidth, innerHeight, readTheme()]).toEqual([390, 844, 'dark'])
+				expect(clicks.calls).toEqual([['Dark']])
+				await buildJourney({ name: 'dark-390', width: 390, height: 844 }, true)
+				expect(readTheme()).toBe('dark')
+				expect(clicks.calls).toEqual([['Dark']])
+				await buildJourney({ name: 'dark-390', width: 390, height: 844 }, true, {}, true)
+				expect(clicks.calls).toEqual([['Dark'], ['Dark']])
+				await page.viewport(800, 600)
 				await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, true)
 				expect([innerWidth, innerHeight, readTheme()]).toEqual([1280, 800, 'light'])
+				expect(clicks.calls).toEqual([['Dark'], ['Dark'], ['Light']])
 			} finally {
 				await page.viewport(original.width, original.height)
 			}
 		} finally {
+			controller.abort()
+			localStorage.removeItem('veneer.workbench.theme')
 			await parkPointer()
 		}
 	})
@@ -4984,11 +5011,31 @@ describe('statechart tables', () => {
 				expect(stops.filter((control) => !reached.includes(control))).toEqual([])
 				const control = page.getByRole('button', { name: 'Light', exact: true }).element()
 				expect(await readShowcasePointer(control)).toBe(true)
+				const resting = control.getBoundingClientRect().toJSON()
+				expect(await readShowcasePointer(control)).toBe(true)
+				expect(control.getBoundingClientRect().toJSON()).toEqual(resting)
 				const cover = render('<div style="position:fixed;inset:0;z-index:999999"></div>')
 				try {
 					expect(await readShowcasePointer(control)).toBe(false)
 				} finally {
 					cover.remove()
+				}
+				const fixture = render(
+					'<div style="position:fixed;left:0;bottom:0;width:160px;height:100px;overflow:auto;z-index:999999"><button style="margin-top:300px">Nested target</button></div>',
+				)
+				try {
+					const scroller = requireValue(fixture.firstElementChild)
+					const target = page.getByRole('button', { name: 'Nested target', exact: true }).element()
+					const before = target.getBoundingClientRect().top
+					expect(scroller.scrollTop).toBe(0)
+					expect(await readShowcasePointer(target)).toBe(true)
+					expect(scroller.scrollTop).toBeGreaterThan(0)
+					expect(target.getBoundingClientRect().top).toBeLessThan(before)
+					const landed = target.getBoundingClientRect().toJSON()
+					expect(await readShowcasePointer(target)).toBe(true)
+					expect(target.getBoundingClientRect().toJSON()).toEqual(landed)
+				} finally {
+					fixture.remove()
 				}
 				await hoverAccessible('button', 'Light')
 				expect(control.matches(':hover')).toBe(true)
