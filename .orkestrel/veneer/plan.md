@@ -18,7 +18,7 @@ The campaign changes these repositories:
 | `@orkestrel/table` | https://github.com/orkestrel/table |
 | `@orkestrel/html` | https://github.com/orkestrel/html |
 | `@orkestrel/workspace` | https://github.com/orkestrel/workspace |
-| `@orkestrel/capture` | https://github.com/orkestrel/capture, created at S7's release |
+| `@orkestrel/capture` | https://github.com/orkestrel/capture |
 
 The visual round closes when S16's whole-matrix capture and re-verdict finish and a `verifier` run of the tree-wide gates passes on the tree they judged. S20's publication closes the campaign.
 
@@ -28,11 +28,25 @@ The visual round closes when S16's whole-matrix capture and re-verdict finish an
 - S2 closed 2026-10-23 at `39fda8e`: the accepted reference organization. `GROUPS` in `app/browser/constants.ts` owns the tree and the section ids.
 - S3 closed 2026-10-24 at `fce40fa`: the interim `journey` and `capture` commands, owner tags, state declarations, the per-runner selection request, the parking refusal, and the scoped closing proof.
 - S4 closed 2026-10-25 at `ddf9a77`: one journey case per canonical owner, and `UNSPLIT_CASES` retired. J3 runs one case per section and keeps its `innerHeight / 3` arrival bound; S10 settles the guide's "upper quarter".
-- S5 closed 2026-10-27 at `0f159cf`: scope directories, per-variant run records with per-invocation journey artifacts, the manifest, the integrity engine, the seven staleness classes, the preflight, and refreshed browser and Vue registries.
+- S5 closed 2026-10-27 at `0f159cf`: scope directories, per-variant run records with per-invocation journey artifacts, the manifest, the integrity engine, the seven staleness classes, the preflight, and the refreshed browser registry.
 - The interim runner, integrity engine, and their probes are tracked under `tmp/units/` and `tmp/probes/` until S7 moves them into `@orkestrel/capture`. `.orkestrel/veneer/designs/captures.md` § Interim runner owns retention and recovery. The interim declares the four argument and path helpers scaffold 0.0.109 retires from its skill scripts.
-- S7 opened 2026-10-28. Units 1 to 4 and the executable of unit 5 are built in a local `@orkestrel/capture` repository with no remote; creating its repository and publishing 0.0.1 wait for the user's go-ahead. Unit 7's `appJourney` override ships in scaffold 0.0.109.
+- S7 opened 2026-10-28 at `8d3ce12`.
+  - Units 1 to 5 closed with `@orkestrel/capture` 0.0.1, published 2026-10-29 from `025a8e2`, after the hardening rounds and the write-once ownership design recorded in its `.orkestrel/capture/plan.md`.
+  - Unit 7 closed with scaffold 0.0.109 (`7a1eb15fc`), which carries:
+    - the `appJourney` override;
+    - the seeded `journey` and `capture` scripts;
+    - the V4 amendment to `orkestrel-journey/references/captures.md` § Hygiene;
+    - the distribution consumer that declares a package's required peers.
+  - Unit 8 closed at `c8109ca` (capture). The POSIX process-group SIGINT and the win32 console Ctrl+C each exit 1 with no rest stage, with the stage tree ended, no request left, and the manifest bytes unchanged.
+  - Unit 6 is open.
+- Rulings of 2026-10-28: the journeys keep the Playwright provider; `journey` and `capture` must be fast and must run a small part, one case or a small group of changes, the way the test ladder runs one file before its project.
+- Speed rulings of 2026-10-28: `journey` runs every selected variant in one Vitest process with stop-at-first-red, and `capture` keeps its narrow-then-rest stages; a `--changed <ref>` selection lands only in a simple, robust form that maps changed files to owners through the registry's own sources, prints its plan, and refuses an unmappable or shared change with the exact commands to run instead, because the commands are levers for models that must never leave them guessing why something ran or did not; the reachability rows spread across all four variants, each row still at one 390 and one 1280 variant; the journey file split for several pages per variant is designed next and returns to the user before it is built.
+- The workspace publishes its core, browser, Bootstrap, and styles faces. It selects no framework extension; consuming applications own their frameworks. The user removed S18 from the sequence on 2026-10-28.
 - Versions live in `package.json`, gate results in the commit that ran them, and sibling states in their repositories.
-- Next: finish S7 in § Sequence; S6 follows, then S8 onward.
+- Next:
+  1. Close S7 unit 6: adopt scaffold 0.0.109, capture 0.0.1, Vitest 5.0.5, and TypeScript 7.0.2, and retire the interim.
+  2. Run § Sequence, Debrief (user ruling of 2026-10-28).
+  3. S6 follows, then S8 onward.
 
 ## Open decisions
 
@@ -85,6 +99,23 @@ The engine design recommends each of these, and no user ruling is recorded for a
 | Folded-node handling for tab overflow (candidate C10, gap 77) | Park inactive, unfocused originals outside the tablist after a reversible-parking proof; hide originals in place; or change Tab's candidate and key behavior | Prove reversible parking before accepting it; keep wrapping or scrolling if that proof fails | `navs-tabs` |
 | Gap 45 timing | Keep the getter at the `offcanvas` sitting and Mail's adoption at S15; or move both earlier by an explicit scheduling decision | Keep the recorded sittings; move both only through an explicit scheduling decision | `offcanvas` |
 
+### Journey file split
+
+- **Question:** does the single journey file split into owner-based files, so a variant runs on two worker pages? If so, on what terms?
+- **Options**, each its own ruling:
+  1. Replace the recorded rejections "Split the journey file by scope" (`.orkestrel/veneer/designs/captures.md` § Selection, Rejected alternatives) and "Journey files per scope are not needed" (§ Scaffold changes). Speed is the reason; owner tags stay authoritative.
+  2. Dispose of idea 107.
+  3. Keep the four-Chromium bound, and replace its one-worker assumption with an eight-page bound.
+  4. Approve project-wide completeness over a verified catalogue, with per-file fragments and one final aggregate per variant.
+  5. On a cold or invalidated declaration index, either run an automatic collection-only preparation phase or refuse with an explicit refresh.
+- **Interim:** one journey file; no split.
+- **Scope:** large, and it spans three packages:
+  - scaffold: `appJourney` collects a `journeys/**` subtree;
+  - `@orkestrel/capture`: file identity, fragments, aggregation, and the declaration index;
+  - Veneer: the split itself, per-file state, and the global proofs in aggregation.
+- **Decided at:** the user, before any split unit opens. The smallest first step is a two-file timing comparison on one variant, with capture off and no record published.
+- **Provenance:** the speed ruling of 2026-10-28, which asked for the design and its return before any build.
+
 ### Record writers
 
 - Question: does the `pin` rule's requirement to repair the record writers become scheduled work, or does the item close?
@@ -100,7 +131,7 @@ The engine design recommends each of these, and no user ruling is recorded for a
 - When you upgrade `vite-plugin-singlefile`, revalidate its `micromatch` override; the root `README.md` holds the fact.
 - When scaffold's showcase policy ships a replacement for the `micromatch` override and Veneer adopts it, remove the override.
 - When scaffold releases, re-pin, run `scaffold repair`, and adopt.
-- When `scaffold repair` raises a development tool range, restore Veneer's range and the `sass` hold in the same change; take the raised tool ranges as their own change, with the tree-wide format, lint, and conformance gates.
+- When `scaffold repair` raises a development tool range, take it as its own change, with the tree-wide format, lint, and conformance gates: the toolchain follows the latest stable releases, with every neighbor compatible (user ruling of 2026-10-28).
 - When an `@orkestrel` release supplies the mechanism a gap names, re-pin, adopt it, and close the gap (the `upstream` rule).
 - When a Sass release serializes `[aria-current='']` and keeps quoted attribute values, lift the `sass` hold at `~1.105.2` after the recreation's bytes and the conformance fixtures prove unchanged under that release. Read `npm view sass version` at each visit; `src/styles/components/_current.scss` and `src/styles/components/_timeline.scss` select the empty value (commit `ba4aeb5`).
 - When a consumer needs tighter display-heading tracking, settle gap 15's API on rendered evidence.
@@ -111,7 +142,7 @@ The engine design recommends each of these, and no user ruling is recorded for a
   - CSV export, the data-grid keyboard model, view transitions, and computed outputs: the consumer and the acceptance contract;
   - virtualization, including JavaScript virtual scrolling: prove rendered membership, set-size announcements, Table binding, Listbox, Drag, and find-in-page first.
 - When a task proposes candidate C13, candidate C14, candidate C15, candidate C16, candidate C17, or candidate C18 as a baseline engine, keep it declined unless the reopen trigger in `.orkestrel/veneer/ideas.md` § uiCookies candidate parts holds.
-- When `pins.ts` (scaffold `.agents/skills/orkestrel-publish/scripts/pins.ts`) reports the synthetic `0.0.1` at the vendored `tests/setupPolicy.ts` row, leave it; the row is not a self-pin.
+- When `pins.ts` (scaffold `.agents/skills/orkestrel-publish/scripts/pins.ts`) reports the synthetic `0.0.1` at the vendored `tests/setupPolicy.ts` row (unrelated to `@orkestrel/capture` 0.0.1), leave it; the row is not a self-pin.
 
 ## Sequence
 
@@ -130,7 +161,7 @@ The engine lives in a package of its own, decided 2026-10-28 by the consideratio
 5. The `capture` executable (`journey`, `frames`, `stale`, `preflight`, `sheets`, `registry`), the distribution proof, the guide, and the 0.0.1 release.
 6. Veneer adopts: the package scripts, `readCaptureRequest` in the journey wrapper, the protocol types, `tests/setupCapture.ts` for its checks, and the interim retired.
 7. Scaffold: the root `appJourney` takes an override, and the journey wrapper adopts it (gap 39c); then the generated `journey` and `capture` scripts, the capture development dependency, the guide mirror, and the skill text.
-8. The POSIX process-group interrupt reading on a Linux host.
+8. The POSIX process-group interrupt reading on a POSIX host.
 
 **Exit.**
 
@@ -138,7 +169,7 @@ The engine lives in a package of its own, decided 2026-10-28 by the consideratio
 - The dedicated capture command runs the same journeys with `CAPTURE` unchanged at `'1'`.
 - The `captures.md` amendment admits an assembled portfolio only when every judged frame is current (V4). Until it lands, judge one whole-matrix run, and use scoped frames for iteration and preflight only.
 - Scaffold releases the generated scripts and Veneer re-pins (W10); Veneer's `journey`, `capture`, `stale`, `preflight`, and `registry` scripts run the installed package, and the interim source retires with its probes.
-- The Windows console interrupt reading is recorded on a Windows host, and the POSIX process-group reading on a Linux host.
+- The win32 console interrupt reading is recorded on a win32 host, and the POSIX process-group reading on a POSIX host.
 - Keep no open-decision gate on this chunk.
 
 **Evidence.** The capture and scaffold releases, the adopted pins, Veneer's runs on the installed package, and both interrupt readings.
@@ -157,11 +188,10 @@ Complete this chunk after S7 and before S8. A defect that prevents S4, S5, or S7
 - The registry provenance proof of the `provenance` rule runs against a clean registry install.
 - Each of these sites carries its guide sentence and an executed assertion together (the `prose` rule): pending-button paint and its spinner width growth; Listbox anatomy on every presenting kind, with the short-viewport exception; Mail recipients and receipts; the shell header's one row at the declared narrow widths; and displayed dates beside the native date field.
 - Renamed headings, routes, and guide anchors agree with S2. The `focus-management` reference's removal-confirmation preview meets H10: its dialog takes a subject that destroys nothing, and it keeps its `returnFocus` fallback and `autofocus` demonstration.
-- Edit the `check:app:browser` script in `package.json` to run `tsc --noEmit -p configs/app/tsconfig.browser.json`, because its scope holds TypeScript only and scaffold emits `tsc` for this script (the `typecheck` rule). Open no scaffold unit.
 - The workbench recipes for Settings' alert slot and Launch's quotes carousel in `skills/enterprise-veneer/references/workbench.md` match their guide contracts (the `recipes` rule).
 - The TSDoc on the layer-ownership reader in `tests/setup.ts` points at guide § Styles sheet and § Composition in place of the roadmap.
 - Each shipped behavior that holds no proof case is proven, then stated in the guide: the Tree reference list takes its card's width and stays in document flow with no nested scroller; the interface uses English and native select popups keep the operating system's presentation; no page calls the browser's `alert`, `confirm`, or `prompt`.
-- Close the UNENFORCED parts of these rules: the responsive tables of the `class` rule, the inventory row of the `partial` rule, attribute registration and constant use of the `attribute` rule, the `typecheck` rule, and the `provenance` rule.
+- Close the UNENFORCED parts of these rules: the responsive tables of the `class` rule, the inventory row of the `partial` rule, attribute registration and constant use of the `attribute` rule, and the `provenance` rule.
 
 **Evidence.** Each proof's red count under its planted omission, then green; `npm run test:guides`; and the touched projects.
 
@@ -429,16 +459,6 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 
 **Evidence.** The dated readings in the closing commit.
 
-### S18: The Vue face
-
-**Exit.**
-
-- Define the composables that the creator and scope ownership contract calls for. The contract is in guide § Compose browser plugins and § Collaborator properties; guide § Vue entry states the entry.
-- Declare Vue an optional peer that only `./vue` reads, admit `vue` and its subpaths, and refuse `@vue/*`.
-- A packed consumer under npm, pnpm strict, and Yarn Plug'n'Play proves mounting, updates, ownership, and teardown. The `.` and `./browser` entries are proven without Vue.
-- Add no composable without a consumer.
-
-**Evidence.** The distribution and Vue proofs.
 
 ### S19: The skill trials
 
@@ -459,7 +479,7 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 - Registry-served dependencies only.
 - The release gates pass, with distribution in `--mode release` included.
 - Re-read `npm audit` and update the audit paragraph of the root `README.md`.
-- Rebuild both showcase pages from the accepted inputs, with verified stamps (the `pages` rule).
+- Rebuild the browser showcase page from the accepted inputs, with its verified stamp (the `pages` rule).
 - Prepare and verify the release before the user's one-time code is requested, through scaffold's release procedure.
 - Verify the served package and a clean consumer.
 - After the first publish, carry the first-publish catalog obligation as a scaffold unit (W8, W10): add Veneer to scaffold's catalog with `scaffold catalog --all` in the scaffold checkout, and release scaffold, as scaffold `.agents/skills/orkestrel-publish/references/release.md` states.

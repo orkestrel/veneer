@@ -11,7 +11,7 @@ The plan of record for `@orkestrel/veneer` lives in this folder, by the user's r
 | `ledger.md`                        | the ledger: one row per dispatched unit and per user ruling on routing or scope                                         |
 | `ideas.md`                         | every idea set aside, numbered for life, with its reason and its reopen trigger                                        |
 | `gaps.md`                          | the library gaps, open and closed, numbered for life                                                                   |
-| `designs/captures.md`              | the scoped captures design: the interim runner and integrity engine, and the S7 promotion into scaffold                 |
+| `designs/captures.md`              | the scoped captures design: the interim runner and integrity engine, and the S7 promotion into `@orkestrel/capture`     |
 | `designs/engines.md`               | the designs of the adopted uiCookies candidates C1 to C12 and the candidate C1 builder brief                           |
 | `designs/bootstrap.md`             | the Bootstrap scope design: boundaries, Menu, Overflow, the gap 45 getter, and the S12 units                            |
 | `designs/exports.md`               | the export rules: getters, support classes, Sass routes, private state, and proof obligations                          |
