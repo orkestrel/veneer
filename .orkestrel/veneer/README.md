@@ -11,7 +11,7 @@ The plan of record for `@orkestrel/veneer` lives in this folder, by the user's r
 | `ledger.md`                        | the ledger: one row per dispatched unit and per user ruling on routing or scope                                         |
 | `ideas.md`                         | every idea set aside, numbered for life, with its reason and its reopen trigger                                        |
 | `gaps.md`                          | the library gaps, open and closed, numbered for life                                                                   |
-| `designs/captures.md`              | the scoped captures design: the interim runner and integrity engine, and the S7 promotion into `@orkestrel/capture`     |
+| `designs/captures.md`              | the scoped captures design and the S7 promotion into `@orkestrel/capture`     |
 | `designs/engines.md`               | the designs of the adopted uiCookies candidates C1 to C12 and the candidate C1 builder brief                           |
 | `designs/bootstrap.md`             | the Bootstrap scope design: boundaries, Menu, Overflow, the gap 45 getter, and the S12 units                            |
 | `designs/exports.md`               | the export rules: getters, support classes, Sass routes, private state, and proof obligations                          |
@@ -38,7 +38,7 @@ Follow scaffold `.claude/rules/campaign.md` § Start a session, with one additio
 
 ## Ids
 
-- A chunk is `S2` to `S20`. The engine foundation round precedes S2; commit `4ce8c38` carries its closing evidence, and `ledger.md` owns its unit ids. A closed chunk leaves `plan.md` § Sequence, and its closing commit carries its evidence: S2 `39fda8e`, S3 `fce40fa`, S4 `ddf9a77`, S5 `0f159cf`.
+- A chunk is `S2` to `S20`. The engine foundation round precedes S2; commit `4ce8c38` carries its closing evidence, and `ledger.md` owns its unit ids. A closed chunk leaves `plan.md` § Sequence, and its closing commit carries its evidence: S2 `39fda8e`, S3 `fce40fa`, S4 `ddf9a77`, S5 `0f159cf`, S7 `6ebf9be`.
 - A tenet is its letter and number: W (work), R (repository), B (Bootstrap), P (paint), E (engines), H (showcase), V (verification), D (documentation).
 - A consistency rule is its one-word name in backticks: the `upstream` rule.
 - A gap is `gap 12`; a split keeps the number with a letter: `gap 37b`.

@@ -7,9 +7,9 @@ Scoped captures let a journey run, a capture run, and a staleness check each cov
 | S3 | the `journey` and `capture` commands, owner tags, state declarations, the selection request and parking refusal, and the scoped closing proof | closed at `fce40fa` |
 | S4 | one case per canonical owner; `UNSPLIT_CASES` retired | closed at `ddf9a77` |
 | S5 | scope directories, run records, the manifest, the integrity engine, and the staleness script | closed at `0f159cf` |
-| S7 | the scaffold scripts, the scaffold text amendments, and the retirement of the interim runners | open |
+| S7 | the promotion into `@orkestrel/capture` and the retirement of the interim | closed at `6ebf9be` |
 
-V1, V2, V3, V4, and V8 in `.orkestrel/veneer/tenets.md` govern run order, capture order, staleness, judging, and the boot-cost measurement; the `integrity` rule names the inputs and outputs this design keeps in step. Until S7 lands, scoped frames serve iteration and preflight only, and a verdict round judges one whole-matrix run (V4).
+V1, V2, V3, V4, and V8 in `.orkestrel/veneer/tenets.md` govern run order, capture order, staleness, judging, and the boot-cost measurement; the `integrity` rule names the inputs and outputs this design keeps in step.
 
 ## Ownership
 
@@ -22,11 +22,11 @@ Veneer edits no scaffold-owned file; a change to one is a scaffold commit and a 
 | `tests/app/browser/integration.test.ts` | Veneer | birth-owned in the scaffold blueprint |
 | `tests/setupBrowser.ts` and its proof | Veneer | birth-owned in the scaffold blueprint |
 | The `test:journey` script | scaffold, in the part of `package.json` that `scaffold repair` writes | scaffold `src/core/compilers.ts` |
-| The `journey` and `capture` scripts | Veneer; `scaffold repair` writes only the names its blueprint carries | S7 acceptance proves that repair keeps both |
+| The `journey` and `capture` scripts | Veneer; `scaffold repair` writes only the names its blueprint carries | `repair` keeps both |
 | Vitest tags, the `--tags-filter`, `-t`, `--project`, and `--bail` flags, task `meta`, and the task tree | installed Vitest | `node_modules/vitest` |
 | `createPortfolio` and `expandCaptures` | installed `@orkestrel/test/browser` | its declaration entry |
-| The journey runner, the capture runner, their shared `tmp/units/runner.ts`, `tmp/units/tsconfig.runner.json`, the proof `tmp/probes/journey.test.ts`, and the staleness script from S5 | Veneer in `tmp/` until S7; the installed `@orkestrel/capture` commands from S7 | § Fail first |
-| Skill text: `references/captures.md` and `SKILL.md` of `orkestrel-journey`, and `references/capture-harness.md` of `orkestrel-polish` | scaffold | § Scaffold changes |
+| The journey runner, the capture runner, and the staleness reader | The installed `@orkestrel/capture` commands | § Fail first |
+| Skill text: `references/captures.md` and `SKILL.md` of `orkestrel-journey`, and `references/capture-harness.md` of `orkestrel-polish` | scaffold | scaffold canon skill files |
 
 ## Taxonomy
 
@@ -150,7 +150,7 @@ Selectors resolve from S2's accepted registry, for example `reference:content:da
 
 **Variants.** The `--variant <name>` flag repeats. The runner translates each name to `--project journey:<variant>` and passes the projects of one stage to one Vitest process. The wrapper declares the `light-390`, `dark-390`, `light-1280`, and `dark-1280` variants.
 
-**Selection request.** Before each stage, the runner writes its request file `tmp/units/journey-selection-<pid>.json`, named by its own `pid`, holding that `pid`, the command, the selector, the `case`, the stage's variants, and the exact child arguments. It writes the whole JSON to a sibling temporary file and renames it into place, so no reader sees a partial request.
+**Selection request.** Before each stage, the runner publishes an atomic request in its request directory, which it hands each child in `CAPTURE_REQUESTS`, and the wrapper reads it through `readCaptureRequest`. Capture's guide § Runner selection and process protocol holds the request's fields and refusals.
 
 - The wrapper reads only the file named by `process.ppid`. Any other file, whole or truncated, provides nothing, and so does a missing one: a file a stopped runner left never reaches a plain `test:journey` run, `test:config`, or a bare Vitest run.
 - A file under the parent's name that does not parse, or whose `pid` differs from its name, makes the wrapper throw and name the file.
@@ -186,12 +186,11 @@ Selectors resolve from S2's accepted registry, for example `reference:content:da
 | A tag name the wrapper does not define | remove one `OWNERS` line: collection fails under `strictTags` and the derivation proof names the path; a stray line reddens it by name |
 | A selected selector with a contributor whose owner lies outside it (the parking refusal) | plant a foreign-owned contributor; `journey` and `capture` fail in `beforeAll` before the first behavioral body, name the case with its owner and foreign states, and change no frame's modification time |
 | Two cases with one full name in a project | plant a duplicate full name; the always-on proof reddens by name |
-| A runner request whose arguments differ from the process's | `tmp/probes/journey.test.ts` writes a request with the parent `pid` and other arguments, loads the real wrapper, and reads the throw |
-| A mismatched state request, a run record whose state differs from the requested one, an unknown state, and a missing or stale case lookup | a parent-`pid` request with other arguments makes the wrapper throw; the runner refuses to stamp a record whose state differs; `tmp/probes/stale.test.ts` holds the rest |
+| A runner request whose arguments differ from the process's | The wrapper's `readCaptureRequest` refuses a request from another parent or with other arguments (capture guide § Runner selection and process protocol) |
+| A mismatched state request, a run record whose state differs from the requested one, an unknown state, and a missing or stale case lookup | a parent-`pid` request with other arguments makes the wrapper throw; the runner refuses to stamp a record whose state differs; `--state` refuses missing, stale, or ambiguous engine evidence before any execution child (capture guide § Runner selection and process protocol) |
 
 **Commands a person types.**
 
-- Until S7: `node tmp/units/journey.ts <selector>` and `node tmp/units/capture.ts <selector>`, with `--variant <name>`, `--case <full name>`, and, for `capture`, `--state <name>`; then `node tmp/units/stale.ts <selector>` and `node tmp/units/preflight.ts <selector>`. Example: `node tmp/units/capture.ts pages:mail --state mail-screen`.
 - From S7: `npm run journey -- reference:forms:select` and `npm run capture -- pages:mail`.
 - Bare Vitest capture stays available, supplies no manifest stamp, and provides no selection request, so no parking check runs: `$env:CAPTURE='1'; npx vitest run --config configs/app/vite.journey.config.ts --no-cache --project journey:light-390 --tags-filter "owner:pages:mail && pages:mail"`.
 
@@ -207,7 +206,7 @@ Selectors resolve from S2's accepted registry, for example `reference:content:da
 | A per-project empty refusal | a variant-placed case runs in one project only, so the projects that hold none of a selector's cases would redden |
 | A separate family-to-section map | it keys a second table by the name `COMPONENT_TABLES` already holds |
 | Own the header tables by `shell:overview` or `reference:customize:themes` | the header theme and pack buttons are shell chrome, so `shell:header` owns them |
-| A flat tag array, a JSON registry snapshot, a lists module in `configs/`, or lists inside the runner | a flat array scatters several ancestor lines per destination; a snapshot adds a third artifact and its writer; `configs/` admits only the permitted leaves; runner lists duplicate the wrapper and stop S7's runner from reading tags and variants as data |
+| A flat tag array, a JSON registry snapshot, a lists module in `configs/`, or lists inside the runner | a flat array scatters several ancestor lines per destination; a snapshot adds a third artifact and its writer; `configs/` admits only the permitted leaves; runner lists duplicate the wrapper and stop the runner from reading tags and variants as data |
 | Infer the selector from the cases that ran, or read the worker's internal `config.tagsFilter` | the contributor to refuse may be among the excluded cases; the internal field is observable in Vitest 4.1.12 and no public contract |
 | Refuse a parked case in the closing case | frames are already written by then |
 | Classify completeness by task mode or by the provided selector | a filtered, a conditionally skipped, and a bail-canceled case share `mode: 'skip'` or keep `mode: 'run'` with no result, and a bare `-t` scoped run carries no selector |
@@ -215,25 +214,6 @@ Selectors resolve from S2's accepted registry, for example `reference:content:da
 | Split the journey file by scope | `appJourney` includes exactly one journey file per application, and tags make the split unnecessary |
 | Widen a slow section run to its group at a 3 s boot threshold | the boot-cost measurement and a user decision come first (V8; § Rulings, 2026-10-18) |
 | Capture the complement of the selection, or combine `journey` and `capture` in one command | separate commands and no automatic widening (§ Rulings, 2026-10-19); a stale complement stays stale |
-
-## Interim runner
-
-Keep the interim runner and integrity engine at their paths until S7's installed commands replace them. Track the source and probe files explicitly; keep generated requests, reports, logs, captures, and the rest of `tmp/` ignored.
-
-| Source set | Paths |
-| --- | --- |
-| Commands and shared runner | `tmp/units/journey.ts`, `tmp/units/capture.ts`, `tmp/units/runner.ts`, `tmp/units/tsconfig.runner.json` |
-| Integrity engine and its commands | `tmp/units/Integrity.ts`, `tmp/units/stale.ts`, `tmp/units/preflight.ts`, `tmp/units/contact-sheets.ts`, `tmp/units/helpers.ts`, `tmp/units/types.ts`, `tmp/units/validators.ts` |
-| Probes | `tmp/probes/journey.test.ts`, `tmp/probes/stale.test.ts` |
-| Probe fixtures | `tmp/probes/journey/*.ts`, `tmp/probes/stale/*.ts` |
-
-- Recover the source from commit `fc12748`, which tracks every file in this table. The sha256 list in commit `fce40fa` authenticates only the S3 runner baseline.
-- Change this implementation in place until S7, and track every added runner or probe dependency in the commit that adds it. Keep no second maintained runner in scaffold before promotion.
-- `tmp/units/tsconfig.runner.json` type-checks the whole set.
-- Treat the `registry.json` file of the states capture directory as machine-local until S7: no tracked tool refreshes it, and S7's runner supplies the refresh. On a machine without it, a capture runs, and `stale` and the preflight refuse until S7.
-- Keep the probe's scoped command in each runner-changing unit. Tracking its files changes no default test gate; S7 promotes its assertions into scaffold's mirrored script proofs.
-- Protect the tracked interim files and their cited outputs under W14: run only the dispatch sweep's report mode over this set until S7 retires it.
-- Retire the interim source only after S7 releases, Veneer adopts the installed twins, their consumer proofs pass, and every live citation names its replacement or the accepted source commit.
 
 ## Suite structure
 
@@ -356,7 +336,7 @@ The group-list assertion already lists the groups in the order `GROUPS` holds; S
 - `own` (a map from path to sha256) and `shared` (one sha256 over the expanded `CAPTURE_SHARED` globs, sorted);
 - `case` and `duration`, plus the registry-derived ownership, so regrouping and selection read the same identity.
 
-**Staleness.** `tmp/units/stale.ts` reports one class for every frame in the judged selection:
+**Staleness.** `capture stale` reports one class for every frame in the judged selection:
 
 | Class | Meaning |
 | --- | --- |
@@ -372,10 +352,10 @@ The group-list assertion already lists the groups in the order `GROUPS` holds; S
 - Resolve scope, group, section, part, variant, and optional state before checking. A one-state request checks that state; a sitting checks every frame it judges.
 - A frame under an obsolete owner path reads `orphan` or `stale-own`, never as equivalent evidence for its renamed owner, and a renamed file is not a fresh capture.
 - Digests decide currency, never commit diffs, because digests work on a dirty tree; the commit stays as provenance.
-- `tmp/units/preflight.ts` and `tmp/units/contact-sheets.ts` read the scope directories, and the verdict preflight runs the staleness script over the frames the round judges.
+- `capture preflight` and `capture sheets` read the scope directories, and the verdict preflight runs the staleness check over the frames the round judges.
 - A change to the test code (the journey file and the setup modules) reports as a warning that lists the cases whose code changed after the capture commit, never as stale. Counting test code as shared would mark the whole matrix stale on every journey edit.
 
-**Verdict gate.** V4 binds until S7. Until then the scaffold `captures.md` § Hygiene bullet applies: regenerate the whole matrix after any screen change, and never judge a round against a portfolio of mixed age. Scoped captures serve iteration and preflight, and a verdict round judges one whole-matrix run. The replacement text is in § Scaffold changes.
+**Verdict gate.** V4 binds: judge only frames the manifest records as current.
 
 ## Fail first
 
@@ -397,23 +377,11 @@ Rules for both commands:
 - The `--variant <name>` flag restricts the default set. When the `light-390` variant is selected, it runs alone first and the remaining selected variants share the next process; when it is not selected, the selected variants run in one process. Never add a variant the caller did not select.
 - Stop at the first non-zero exit. Run one Vitest process at a time on the host (W5). Refuse a bare or empty selection before treating a proof-only run as success.
 - Before each stage, the runner writes the selection request (§ Selection) and removes it in a `finally` block.
-- Each stage writes `tmp/units/<command>-<stage>.log` and its JSON report `tmp/units/<command>-<stage>.json`. After the last stage, the runner sums the owner-bearing passed cases across every stage's report, attributed by `meta.owner` and `meta.variant`, and prints each project's work count. Only a successful capture stage stamps the manifest. One runner invocation runs its stages as separate Vitest processes in sequence; it is no single-process portfolio.
-- A failure or a rerun confers no currency on earlier frames. After S7, the manifest, its digests, and preflight decide what a round can judge; before S7, scoped frames stay iteration evidence (V4).
+- Each stage writes `<stage>.log` and its JSON report `<stage>.json` under the invocation's directory, `tmp/capture/runs/<invocation>/`. After the last stage, the runner sums the owner-bearing passed cases across every stage's report, attributed by `meta.owner` and `meta.variant`, and prints each project's work count. Only a successful capture stage stamps the manifest. One runner invocation runs its stages as separate Vitest processes in sequence; it is no single-process portfolio.
+- A failure or a rerun confers no currency on earlier frames. The manifest, its digests, and preflight decide what a round can judge (V4).
 - The group rung and the destination-projections shell exception are separately named selections, never an automatic tail of a section command.
 - The section ladder runs: instrument and mirrored file, with the sheet built before any browser style assertion; touched project and its declared check; section behavior at the `light-390` variant; narrow capture; remaining captures; group closure. A stock checkpoint skips the touched-project rung unless it becomes a sitting (`.orkestrel/veneer/plan.md` § Review cadence for S9 to S13), and scaffold `AGENTS.md` § Work loop and its size gate still govern the work performed.
 - Add a 320 or 390 proof wherever a section claims narrow behavior. The one 320 capture, `files-reading`, stays outside `STATES` in its own portfolio (§ Taxonomy).
-
-**Where the runner lives.** Keep the two entry points in `tmp/units/journey.ts` and `tmp/units/capture.ts` until S7, over the shared `tmp/units/runner.ts`. Veneer has no permanent home for a Node executable: `scripts/` holds Cloud setup hooks and nothing else (scaffold `.claude/AGENTS.md` § Wiring), `src/bin` is the executable entry that ships (scaffold `.claude/rules/workspace.md` § Environments), and `tests/` holds proofs and setup modules.
-
-- `tmp/probes/journey.test.ts`, collected by the `probe` project, drives both entries as child processes against a scratch fixture wrapper passed through `--config`. It proves every refusal the runner makes before a spawn (bare, unknown and obsolete names, an unknown variant) and the environment fold.
-- Beside those cases, the same probe loads the real `configs/app/vite.journey.config.ts` through `loadConfigFromFile` with a written request and proves the parent-`pid` gate, the argument match, the throw on a mismatch, a truncated or whole file under another `pid` providing nothing, and a truncated file under the parent's name throwing, each with a red-then-green control. The runner cases prove that a request file under another live `pid` survives a stage and that one under a dead `pid` is pruned.
-- The controls that need a browser (empty workload, a `--case` naming a case that runs only in a rest variant exiting 0 with the narrow stage printed inapplicable, `--variant` naming one project that holds none of the selection exiting 1, parking refusal, stage order, stop at the first non-zero exit, and an inherited `CAPTURE=1` writing nothing) are recorded acceptance commands in commit `fce40fa`.
-- W14 keeps the files until S7.
-- Spawn `process.execPath` with `node_modules/vitest/vitest.mjs` through asynchronous `spawn`, with an argument array and no shell.
-- Copy the environment, remove every key whose case-folded name is `capture`, and set `CAPTURE=1` for `capture` alone.
-- On an interrupt, end the child's process tree: `taskkill.exe /T /F` on win32, and a process group on POSIX.
-- Exit 0 when every stage is green and work ran, 1 for a failed stage or an empty workload, and 64 for a usage refusal.
-- Refuse `spawnSync`, which cannot forward an interrupt or end the tree, and `@orkestrel/process`, which is no declared dependency.
 
 From S7, the permanent entry points are the installed `@orkestrel/capture` commands: `registry`, `journey`, `frames`, `stale`, `preflight`, and `sheets`. Veneer's package scripts run them. The runner is generic: variants, tags, and run records are data it reads from the wrapper and the registry.
 
@@ -428,20 +396,11 @@ From S7, the permanent entry points are the installed `@orkestrel/capture` comma
 
 ## Change to state
 
-This step follows S7. The `capture --changed [base]` command takes `git diff --name-only base...HEAD` together with the working-tree paths and maps each file through the manifest:
-
-| Changed file | Maps to |
-| --- | --- |
-| a path in an entry's `own` | that part |
-| `tests/app/browser/integration.test.ts` | the cases whose line range overlaps a `git diff -U0` hunk; each range runs from the case's recorded start line (the installed `includeTaskLocation` option) to the next case's start line, so no source parser is needed |
-| a path that matches a shared glob, or a setup module | the fallback: every part |
-| anything else (`guides/`, `skills/`, docs) | no capture |
-
-The selected parts run narrowest first with no complement widening: each part's narrow stage in ascending recorded duration, then the rest stage across them, stopping at the first red. A later refinement narrows sheet changes by recording `readCensus` tokens per frame in the run record. Mapping a partial to its classes stays a fallback until the browser can read that from the built sheet.
+`capture journey --changed <ref>` and `capture frames --changed <ref>` belong to `@orkestrel/capture`, and its guide holds the mapping and the refusal. In Veneer most edits land under `src/**`, so until host affects rules exist the command reads mostly shared (idea 103).
 
 ## Units
 
-S7 runs next; S6 follows it in the campaign plan. Keep each green checkpoint, and build narrowest first: one case, then its file, then its project. A closed chunk's unit plan, acceptance, and readings live in its closing commit.
+Keep each green checkpoint, and build narrowest first: one case, then its file, then its project. A closed chunk's unit plan, acceptance, and readings live in its closing commit.
 
 ### S3: journey and capture commands
 
@@ -457,89 +416,7 @@ Closed 2026-10-27 at `0f159cf`, which holds the runtime acceptance; checkpoint `
 
 ### S7: scaffold
 
-`plan.md` § Sequence, S7, moves the engine into the `@orkestrel/capture` package (decided 2026-10-28). Read every home below that names skill scripts, the shared dispatch helper, or `configs/helpers.ts` as that package; the protocol, refusal, and evidence bullets stand.
-
-**Promotion contract.** These bullets fix the ownership boundary, the implementation order, and the evidence limits.
-
-- S5 extended the one interim implementation for integrity. S7 replaces its config-loading path and promotes the completed engine; keep no maintained scaffold copy before promotion. The generated override and script work stay with S7. Probe discovery and external-interruption feasibility before scheduling that work's release.
-- Portable scripts and the shared dispatch helper import only Node modules and the shared helper. They resolve the consumer's installed Vitest JavaScript entry through Node and spawn it directly. They neither import Vite/Vitest nor import the wrapper dynamically.
-- Configuration discovery uses an atomic request with phase discover and a direct Vitest child running `list --filesOnly --config <wrapper> --configLoader runner`, with IPC. The wrapper validates its actual parent and the request, sends a host description, and returns an empty Node configuration before browser setup, output initialization or test collection. Accept the description only after the exchange and child exit succeed. Prove this real loader path; a recorder fixture cannot establish its absence of browser and filesystem effects.
-- Keep S3's refusal order: registry-dependent usage refuses before an execution child, and the portable runner starts only the bounded discovery child to read the configuration. Syntax errors refuse before any child; unknown selectors, unknown variants, and missing configuration refuse before any test executes. Discovery collects no test, starts no browser, and changes no capture directory. This changes the config-reading instrument, not the selected workload or its refusal.
-- Host data carries version, ordered variants with exact project names and dimensions, first-stage variant, full closing-case name, selectors with owner and capture tags, defined tags, portfolio namespaces and primary portfolio. Derive this data from the wrapper's OWNERS and variant declarations. Validate uniqueness, tag syntax, references and containment. The runner contains no showcase title, reference-specific depth, light-390 name or product source path. An explicit all selection is the union of declared roots; requested variants never widen.
-- Retain parent PID and exact argument checks. Add invocation identity, phase, stage and normalized config identity, with a bounded IPC challenge tied to the recorded child. Execution binds the discovered description's digest. Refuse malformed, disconnected, replayed or mismatched exchanges. Prune only requests whose PID is proven absent, and remove only the caller's identity. Use invocation-specific logs/reports and a workspace lease that refuses a competing live runner; W5 continues to serialize host tests.
-- The wrapper owns variants, tags, selection and portfolio paths. The suite owns canonical state/case/owner declarations, source attribution, full behavioral placement assertions, observed output and completeness. The portable engine owns schema/path validation, Node hashing, provenance, complete-stage validation, atomic manifest merging, state lookup and freshness. Retain shared patterns beside expanded paths so additions and removals change their digest. Preserve every S5 classification.
-- Every execution record echoes the invocation, stage, and request identity. Validate every project in a stage before stamping any entry; a failure, an interruption, a missing or malformed record, or a state mismatch stamps nothing from that stage. A journey run can write evidence records and stamps no frame. A state selection projects the emitted frames only. A test-source change warns about pixels and invalidates the affected case lookup; partial coverage claims no complete acceptance.
-- S4's required complete capture-free JSON reports supply the registry bootstrap evidence: their assertion metadata already carries owner, state and variant declarations. After successful full-process exit, the verifier preserves each report with input-file SHA-256 readings and an explicit completeness/variant receipt. S5 validates those receipts against current registry inputs before treating them as a last-complete registry. An invalidated receipt needs a separately named capture-free refresh; never widen a scoped capture to obtain it. S16 retains the full-capture manifest-size reading.
-- Generate `appJourney(variant, variants, mode?, override?)` from CONFIG_TEMPLATES and apply mergeOverride after constructing the ordinary journey project, preserving its include/exclude replacement, viewport, commands and plugin rules. Config-side protocol handling belongs in scaffold's canonical configs/helpers.ts and tests/config.test.ts; the portable runner never imports it. Existing wrappers remain birth-owned and adopt the contract explicitly.
-- Generate journey/capture commands only for a browser application with the journey axis. Include them in blueprintToWritableScripts as well as blueprintToScripts, preserve customized commands through replaceManifestScripts, and keep test:journey as the complete gate. Prove actual repair and installed twins; source completion alone cannot close S7.
-- Windows evidence delivers Ctrl+C from outside the runner through a console-capable terminal; process.emit or process.kill is insufficient. POSIX evidence delivers an external process-group SIGINT. Use readiness signals, descendants that survive the incoming signal, and mutations for no termination, immediate-child-only termination, missing Windows /T and single-PID POSIX targeting. Prove all recorded descendants gone, no later stage, request/lease cleanup and no failed-stage stamps. Confirm the Windows PTY mechanism and an available POSIX host before release; both remain unproved.
-
-S7's units, in order: prove the discovery and interrupt instruments; implement the config helpers and the generated override with their proofs; move the one completed runner into the shared dispatch helper and the `journey`, `capture`, and `stale` entries with mirrored proofs; add the generation, repair, and installed-distribution proofs; amend the skills and guides and build the twins; review independently and gate; release and re-pin; prove installed consumption and repair; retarget citations and retire the interim source. Integrate shared files serially under W8.
-
-Include a non-Veneer consumer with arbitrary variant names/order and regex punctuation in case names. Control missing/replayed discovery, repeated PID identity, config drift between discovery and execution, stale records, failed sibling projects, source additions/removals and competing runners. The real discovery and external-host readings remain required evidence, not assumptions that S4 acceptance closes.
-
-S7 works in scaffold under W8 and never commits on another session's branch. It keeps no open-decision gate. Land S7 after S5 and before S6, and before any sitting or checkpoint rules on scoped frames; until then V4 permits scoped frames for iteration and preflight only.
-
-**Promotion preparation.** These decisions bind the S7 unit plan.
-
-- Identify the boundary between the host's Vite configuration and the portable runner. The interim `tmp/units/runner.ts` imports `vite` and `vitest/config`; scaffold skill scripts admit only `node:` imports and the shared dispatch helpers. Name the config-discovery mechanism and its proof before extending that loading path.
-- Derive the closing-case identity, variant order, owner and capture tags, and source ownership from the host contract. The interim runner contains a showcase closing title and the `light-390` stage choice; the reusable runner must consume those decisions as host data.
-- Assign the selection request, run record, manifest, freshness checks, and state lookup to their final owners. Preserve direct-child process identity and the refusal of mismatched arguments; an adapter must preserve that request boundary.
-- Name the S7 units for the root `appJourney` override, package-script generation and repair, built script twins, mirrored proofs, and release adoption. Keep the external Windows interrupt and POSIX process-group proofs in S7 acceptance. Confirm the host or CI route for each before scheduling the release.
-- Keep S4's assertion mapping and full census, S5's integrity controls, and S7's installed-consumer proof. Schedule no intermediate scaffold release solely to preserve S3 source.
-
-**Exit.**
-
-- Both `journey` and `capture` runners and the `stale` script land in the `orkestrel-journey` skill with their proofs. The mechanics stay generic and consume Veneer's registry without hard-coded Veneer groups.
-- The dedicated capture command runs the same journeys with `CAPTURE=1` unchanged.
-- The `captures.md` amendment admits an assembled portfolio only when every judged frame is current (V4).
-- The root `appJourney` takes an `override`, and the journey wrapper adopts it (gap 39c).
-- Scaffold releases and Veneer re-pins (W10); Veneer's `journey` and `capture` package scripts run the installed built twins, and the local runners retire.
-
-**Owned in scaffold.** Every path in this list is inside the scaffold repository.
-
-- `.agents/skills/orkestrel-journey/scripts/journey.ts`, `capture.ts`, and `stale.ts`, with the proofs `tests/agents/skills/orkestrel-journey/scripts/journey.test.ts`, `capture.test.ts`, and `stale.test.ts`; S7 creates these files, and none exists until then.
-- The runner's shared declarations in `.agents/skills/orkestrel-dispatch/scripts/helpers.ts`, with its proof, scaffold `tests/agents/skills/orkestrel-dispatch/scripts/helpers.test.ts`.
-- The `CONFIG_TEMPLATES` declaration in scaffold `src/core/templates.ts`, with scaffold `tests/src/core/templates.test.ts`: generate the root `appJourney` override and prove the generated configuration. Repair the materialized configuration through scaffold's ownership procedure.
-- The `blueprintToScripts`, `blueprintToWritableScripts`, and `replaceManifestScripts` declarations in scaffold `src/core/compilers.ts`, with scaffold `tests/src/core/compilers.test.ts`: generate and preserve the installed `journey` and `capture` commands through repair, under the application selection that the promotion contract defines.
-- The canonical `configs/helpers.ts` config-side protocol and `tests/config.test.ts`; shared fixture support in `tests/setupServer.ts` and its proof; installed-consumer proof in `tests/distribution.test.ts`.
-- The factory signature in `.claude/rules/workspace.md`, the matching scaffold guide, and its guide proof. Change build configuration only if the built-twin proof finds a gap.
-- `.agents/skills/orkestrel-journey/SKILL.md` and `references/captures.md`.
-- `.agents/skills/orkestrel-polish/references/capture-harness.md`.
-
-Follow scaffold `.claude/rules/documentation.md` § Workflow skills for flag parsing, the repeating `--variant` flag, and usage refusals.
-
-**Then in Veneer.** Add the `journey` and `capture` scripts to `package.json`, and retire the superseded interim journey, capture, and stale implementations, their shared runner, `tmp/units/tsconfig.runner.json`, and `tmp/probes/journey.test.ts`. Keep `test:journey` as the whole-suite gate.
-
-**Failing-first proofs.** The policy sweep refuses a script with no mirrored proof (scaffold `.claude/rules/tests.md` § Test contract), and each script proof drives the script as a child process against a scratch fixture. Cover both commands, selection and refusals, environment isolation, stage order, no widening, state projection, and stamping on a successful stage only. Prove the end of the child's tree on a console interrupt delivered from outside the runner on win32 and on a process-group signal on POSIX.
-
-**Acceptance.**
-
-1. Scaffold: the `journey`, `capture`, and `stale` script proofs and the shared helpers proof, the generated configuration and script proofs, then `test:policy` and `test:guides`.
-2. Veneer, after the release and the install: `npm run journey -- pages:mail` and `npm run capture -- pages:mail`.
-3. `scaffold repair` keeps both package scripts.
-4. Queue scaffold's Vitest work behind any live Vitest process on the host (W5).
-
-Evidence: the scaffold release, the adopted pin, and Veneer's journey and capture runs on the twins.
-
-**Must report.** The runner overhead against bare Vitest.
-
-## Scaffold changes
-
-The skill-script rows below move to `@orkestrel/capture` (`plan.md` § Sequence, S7); the skill text and the `appJourney` rows stay in scaffold.
-
-| Target | Change |
-| --- | --- |
-| `.agents/skills/orkestrel-journey/references/captures.md` § Hygiene | Replace the bullet that regenerates the whole matrix and refuses a portfolio of mixed age with the text that follows this table. |
-| the same file, § The registry and § The proofs the suite owes | Each owner-bearing case carries registry-derived owner tags. Each placing case also declares its states in `meta.states`, and its capture scope and part tags derive from them; behavior-only cases carry no capture tag. Placement and disk membership equal the registry when every case ran; otherwise they equal the union of the states the ran cases declare, and an explicit state request projects only the written frames while the full behavioral placement proof stays. Disk holds no orphan. Add an always-on proof that the declarations cover the registry and are disjoint, that the owner and capture tag definitions match the registry, and that a registered state declared nowhere fails (the `placement` rule). Frames live in per-scope directories. Run the group union and the cross-section interactions at group closure, and the whole-registry census only on complete reference coverage. |
-| `.agents/skills/orkestrel-journey/SKILL.md` § `Read the variant once` | Add both commands, their selector grammar, `--variant`, `--case`, `capture --state`, the selection request and parking refusal, the positive owner and capture filters, the bare, unknown, and empty refusals, and the narrow-then-rest order without widening. Name the interim and installed script homes, and retain `test:journey` as the whole-suite gate. The one-variant-per-run rule stays: each project renders one variant. |
-| `.agents/skills/orkestrel-polish/references/capture-harness.md` § Capture the full portfolio | A round records the manifest snapshot it judged beside its verdicts, and judges only current frames. Apply this after the manifest and the amendment land, for sittings and checkpoints alike (V4). |
-| the `journey`, `capture`, and `stale` skill scripts with their proofs | Land them in S7 over one shared runner in `.agents/skills/orkestrel-dispatch/scripts/helpers.ts`. |
-| `vite.config.ts` | Keep the `CAPTURE` read and the `capture` provide unchanged, with `CAPTURE` equal to `1`. Add the `override` parameter to `appJourney` (gap 39c). Journey files per scope are not needed. |
-
-Replacement text for the § Hygiene bullet:
-
-> Judge only frames the capture manifest records as current: every source digest the frame recorded equals the tree's. Recapture what the staleness report names before the round. A portfolio assembled from several runs may be judged when every judged frame is current.
+Closed 2026-10-29 at `6ebf9be`; read the contract with `git show d9105fd:.orkestrel/veneer/designs/captures.md`.
 
 ## Measurements
 
@@ -555,8 +432,9 @@ Replacement text for the § Hygiene bullet:
 | The 14 `UNSPLIT_CASES` rows | 286.03 s together; J3 alone 153.34 s | the same run |
 | Capture overhead per state | the Mail case takes 25,203.7 ms off and 32,074.2 ms on: 1,374.1 ms per placed state over five states | the one-case `pages:mail --case` stages of 2026-10-24 (S3 U5) |
 | Stage wall clocks, one Mail case | `journey`: narrow 30.61 s, rest 39.53 s, 73.58 s overall; `capture`: narrow 37.46 s, rest 44.58 s, 85.45 s overall | the same stages |
+| Registry refresh, four variants in sequence | 8,651,518 ms for one `npm run registry` invocation; Vitest durations light-1280 2,020 s, dark-1280 2,287 s, light-390 2,144 s, and dark-390 2,189 s | invocation `0a925414-b84b-4ef9-8f6e-94b52f1d5abf` of `@orkestrel/capture` 0.0.1 on 2026-10-29, 1,407 cases passed |
 
-The four-variant reading does not measure the narrow-then-rest order. S4's readings are in commit `ddf9a77`. S5 and S7 take the readings their Must report lists name.
+The four-variant reading does not measure the narrow-then-rest order. S4's readings are in commit `ddf9a77`. The registry invocation's publication refused the retired runner's `lookups.json`, which is set aside, and `tmp/captures/states/registry.json` predates the adoption, so the next capture use starts with `npm run registry`.
 
 ## Risks
 
@@ -565,12 +443,10 @@ The four-variant reading does not measure the narrow-then-rest order. S4's readi
 - A runner killed before its `finally` block leaves its request file. When a live process reuses that `pid` and starts a journey Vitest run as its direct child before the next runner prunes the file, the wrapper throws on the argument mismatch and names the file to delete; it never applies a foreign selection.
 - `OWNERS` is a hand-kept mirror. A registry change without its `OWNERS` line fails collection under `strictTags`, and the derivation proof names the path; a section chunk adds both together.
 - An `eligible` predicate that drifts from its `skipIf` erases required work. Read both from one predicate.
-- The interim runner occupies paths beneath ignored `tmp/`; § Interim runner names the explicitly tracked source and its recovery rule. Git tracking does not protect a working file from the dispatch sweep, and a source checkpoint proves no installed-scaffold behavior. W14 and S7's adoption proofs still bind.
 - The longest-prefix match can misplace a future state that is named for one destination but frames another. Review each added state against the exceptions table.
 - The shared digest is coarse: `src/**`, `app/browser/constants.ts`, and `app/browser/factories.ts` mark every product change under those paths as whole-matrix stale until § Change to state refines it.
 - A new case that spans owners prevents exact selection. The parking refusal stops the selector before the first behavioral body writes a frame; split the case (§ Suite structure, Splitting a case), and never let a section capture write another owner's frames.
 - Variant-conditional `meta.states` lists must track every width guard. The per-case `afterEach` check catches drift per variant.
-- Before S7, a scoped capture must not reach a verdict round; the whole-matrix rule binds until the amendment lands.
 - A plain `CAPTURE=1 npm run test:journey` leaves its frames `unstamped` until the runner stamps them.
 - Four Chromium instances in one process need budgets sized from contended runs (§ Concurrency).
 

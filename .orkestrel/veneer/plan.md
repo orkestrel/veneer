@@ -29,24 +29,17 @@ The visual round closes when S16's whole-matrix capture and re-verdict finish an
 - S3 closed 2026-10-24 at `fce40fa`: the interim `journey` and `capture` commands, owner tags, state declarations, the per-runner selection request, the parking refusal, and the scoped closing proof.
 - S4 closed 2026-10-25 at `ddf9a77`: one journey case per canonical owner, and `UNSPLIT_CASES` retired. J3 runs one case per section and keeps its `innerHeight / 3` arrival bound; S10 settles the guide's "upper quarter".
 - S5 closed 2026-10-27 at `0f159cf`: scope directories, per-variant run records with per-invocation journey artifacts, the manifest, the integrity engine, the seven staleness classes, the preflight, and the refreshed browser registry.
-- The interim runner, integrity engine, and their probes are tracked under `tmp/units/` and `tmp/probes/` until S7 moves them into `@orkestrel/capture`. `.orkestrel/veneer/designs/captures.md` § Interim runner owns retention and recovery. The interim declares the four argument and path helpers scaffold 0.0.109 retires from its skill scripts.
-- S7 opened 2026-10-28 at `8d3ce12`.
-  - Units 1 to 5 closed with `@orkestrel/capture` 0.0.1, published 2026-10-29 from `025a8e2`, after the hardening rounds and the write-once ownership design recorded in its `.orkestrel/capture/plan.md`.
-  - Unit 7 closed with scaffold 0.0.109 (`7a1eb15fc`), which carries:
-    - the `appJourney` override;
-    - the seeded `journey` and `capture` scripts;
-    - the V4 amendment to `orkestrel-journey/references/captures.md` § Hygiene;
-    - the distribution consumer that declares a package's required peers.
-  - Unit 8 closed at `c8109ca` (capture). The POSIX process-group SIGINT and the win32 console Ctrl+C each exit 1 with no rest stage, with the stage tree ended, no request left, and the manifest bytes unchanged.
-  - Unit 6 is open.
+- S7 closed 2026-10-29 at `6ebf9be`:
+  - `@orkestrel/capture` 0.0.1 (`025a8e2`) runs the journeys and captures through Veneer's package scripts.
+  - Scaffold 0.0.112 (`0fa3cb06e`) is adopted with Vitest 5.0.5 and TypeScript 7.0.2.
+  - The interim under `tmp/units/` and `tmp/probes/` is retired.
+  - Both interrupt readings are recorded (`c8109ca`, capture).
+- The S3–S7 debrief folded 2026-10-29; its canon shipped in scaffold 0.0.110 to 0.0.112.
 - Rulings of 2026-10-28: the journeys keep the Playwright provider; `journey` and `capture` must be fast and must run a small part, one case or a small group of changes, the way the test ladder runs one file before its project.
 - Speed rulings of 2026-10-28: `journey` runs every selected variant in one Vitest process with stop-at-first-red, and `capture` keeps its narrow-then-rest stages; a `--changed <ref>` selection lands only in a simple, robust form that maps changed files to owners through the registry's own sources, prints its plan, and refuses an unmappable or shared change with the exact commands to run instead, because the commands are levers for models that must never leave them guessing why something ran or did not; the reachability rows spread across all four variants, each row still at one 390 and one 1280 variant; the journey file split for several pages per variant is designed next and returns to the user before it is built.
 - The workspace publishes its core, browser, Bootstrap, and styles faces. It selects no framework extension; consuming applications own their frameworks. The user removed S18 from the sequence on 2026-10-28.
 - Versions live in `package.json`, gate results in the commit that ran them, and sibling states in their repositories.
-- Next:
-  1. Close S7 unit 6: adopt scaffold 0.0.109, capture 0.0.1, Vitest 5.0.5, and TypeScript 7.0.2, and retire the interim.
-  2. Run § Sequence, Debrief (user ruling of 2026-10-28).
-  3. S6 follows, then S8 onward.
+- Next: S6, then S8 onward. The journey file split waits for the user's rulings (§ Open decisions, Journey file split).
 
 ## Open decisions
 
@@ -103,7 +96,7 @@ The engine design recommends each of these, and no user ruling is recorded for a
 
 - **Question:** does the single journey file split into owner-based files, so a variant runs on two worker pages? If so, on what terms?
 - **Options**, each its own ruling:
-  1. Replace the recorded rejections "Split the journey file by scope" (`.orkestrel/veneer/designs/captures.md` § Selection, Rejected alternatives) and "Journey files per scope are not needed" (§ Scaffold changes). Speed is the reason; owner tags stay authoritative.
+  1. Replace the recorded rejections "Split the journey file by scope" (`.orkestrel/veneer/designs/captures.md` § Selection, Rejected alternatives) and "Journey files per scope are not needed" (the former § Scaffold changes: `git show d9105fd:.orkestrel/veneer/designs/captures.md`). Speed is the reason; owner tags stay authoritative.
   2. Dispose of idea 107.
   3. Keep the four-Chromium bound, and replace its one-worker assumption with an eight-page bound.
   4. Approve project-wide completeness over a verified catalogue, with per-file fragments and one final aggregate per variant.
@@ -133,7 +126,6 @@ The engine design recommends each of these, and no user ruling is recorded for a
 - When scaffold releases, re-pin, run `scaffold repair`, and adopt.
 - When `scaffold repair` raises a development tool range, take it as its own change, with the tree-wide format, lint, and conformance gates: the toolchain follows the latest stable releases, with every neighbor compatible (user ruling of 2026-10-28).
 - When an `@orkestrel` release supplies the mechanism a gap names, re-pin, adopt it, and close the gap (the `upstream` rule).
-- When a Sass release serializes `[aria-current='']` and keeps quoted attribute values, lift the `sass` hold at `~1.105.2` after the recreation's bytes and the conformance fixtures prove unchanged under that release. Read `npm view sass version` at each visit; `src/styles/components/_current.scss` and `src/styles/components/_timeline.scss` select the empty value (commit `ba4aeb5`).
 - When a consumer needs tighter display-heading tracking, settle gap 15's API on rendered evidence.
 - When the user authorizes a scope expansion, define the consumer and the acceptance contract before you build any item of the scope reservation:
   - dual range: a complete interval accessibility and validation contract;
@@ -148,37 +140,13 @@ The engine design recommends each of these, and no user ruling is recorded for a
 
 Each chunk names its exit and its evidence. Run the chunks in heading order, and reach green on each before the next opens. When a chunk closes, remove it from this section; its evidence lives in the closing commit.
 
-### S7: Scoped captures in `@orkestrel/capture`
-
-The engine lives in a package of its own, decided 2026-10-28 by the consideration the user's ruling of 2026-10-27 called for. Three facts decide it: scaffold's skill-script law (`.claude/rules/documentation.md` § Workflow skills) makes a script self-contained and single-step, so each of three scripts would carry the whole engine; `.agents/orchestration.md` § Depth, breadth, and machinery sends a tool with correctness claims of its own to a package; and `@orkestrel/browser` drives model-recorded journeys, not the Vitest journeys whose frames the engine stamps. `.orkestrel/veneer/designs/captures.md` keeps the protocol, the integrity classes, and the refusals; this chunk replaces the homes its § S7 and § Scaffold changes name. Complete this chunk before S6.
-
-**Units.**
-
-1. The protocol core in `src/core`: types, constants, validators, pure helpers, and the branded `CaptureError`.
-2. The integrity engine and its server helpers, the PNG codec included.
-3. The runner, its per-invocation entity, and the request protocol (`readCaptureRequest`), with every Veneer literal as host data and a non-Veneer fixture consumer.
-4. The generic readers (preflight and contact sheets) and the `capture registry` refresh. Veneer's product checks load as a checks module.
-5. The `capture` executable (`journey`, `frames`, `stale`, `preflight`, `sheets`, `registry`), the distribution proof, the guide, and the 0.0.1 release.
-6. Veneer adopts: the package scripts, `readCaptureRequest` in the journey wrapper, the protocol types, `tests/setupCapture.ts` for its checks, and the interim retired.
-7. Scaffold: the root `appJourney` takes an override, and the journey wrapper adopts it (gap 39c); then the generated `journey` and `capture` scripts, the capture development dependency, the guide mirror, and the skill text.
-8. The POSIX process-group interrupt reading on a POSIX host.
-
-**Exit.**
-
-- `@orkestrel/capture` releases with the engine, the runner, the readers, the refresh, and the executable, each with mirrored proofs, and a distribution proof of the installed bin.
-- The dedicated capture command runs the same journeys with `CAPTURE` unchanged at `'1'`.
-- The `captures.md` amendment admits an assembled portfolio only when every judged frame is current (V4). Until it lands, judge one whole-matrix run, and use scoped frames for iteration and preflight only.
-- Scaffold releases the generated scripts and Veneer re-pins (W10); Veneer's `journey`, `capture`, `stale`, `preflight`, and `registry` scripts run the installed package, and the interim source retires with its probes.
-- The win32 console interrupt reading is recorded on a win32 host, and the POSIX process-group reading on a POSIX host.
-- Keep no open-decision gate on this chunk.
-
-**Evidence.** The capture and scaffold releases, the adopted pins, Veneer's runs on the installed package, and both interrupt readings.
-
 ### S6: Enforcement and guide drift
 
-Complete this chunk after S7 and before S8. A defect that prevents S4, S5, or S7 from proving its own exit is repaired in that owning chunk; retain the remaining enforcement work here.
+Complete this chunk before S8.
 
 **Exit.**
+
+- Every guide sentence that names an interim `journey`, `capture`, `stale`, `preflight`, or `registry` command names the installed `@orkestrel/capture` command instead.
 
 - Write guide § Capture portfolio's prose on the stamp transaction, run records, `capture --state`, and `stale` with all seven classes. Replace its S4-era "S5 owns capture-manifest" sentence with the V4 limit, and correct its class list. This prose moved from S5 by the user's ruling of 2026-10-27.
 - Add the responsive `svh-BREAKPOINT-KEY` table and the `overflow-BREAKPOINT-VALUE` table to the guide under the `prose` rule, because the guide states both in prose. Then `tests/guides.test.ts` proves both tables (the `class` rule) and the guide § Styles sheet partial inventory both ways (the `partial` rule), each red under a planted omission.
