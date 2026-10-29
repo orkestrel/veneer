@@ -21,7 +21,7 @@ npm run build
 npm test
 ```
 
-The CSS-face and Vue proofs read `dist/`. Their scoped test scripts build the required faces.
+The CSS-face proofs read `dist/`. Their scoped test scripts build the required faces.
 
 The manifest pins `vite-plugin-singlefile` to `2.3.3` and substitutes its `micromatch` dependency
 with `picomatch` `2.3.2`. The plugin uses only `isMatch`, which delegates to that same Picomatch

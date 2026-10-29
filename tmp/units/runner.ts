@@ -1,6 +1,6 @@
+import type { CaptureRequest } from '@orkestrel/capture'
 import type { ChildProcess } from 'node:child_process'
 import type { TestProjectConfiguration } from 'vitest/config'
-import type { CaptureRequest } from '../../tests/types.js'
 import type { CaptureExecutionResult, RunnerOptions, RunnerProject } from './types.js'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'

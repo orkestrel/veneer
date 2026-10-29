@@ -1,5 +1,5 @@
+import type { CaptureReceipt, CaptureRequest } from '@orkestrel/capture'
 import type { ScratchInterface } from '@orkestrel/test/server'
-import type { CaptureReceipt, CaptureRequest } from '../../../tests/types.js'
 import type {
 	CaptureIntegrityOptions,
 	CaptureReceiptInput,

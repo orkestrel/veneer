@@ -1,4 +1,5 @@
-import type { CaptureDestination, CaptureGuideCell } from './types.js'
+import type { CaptureDestination } from '@orkestrel/capture'
+import type { CaptureGuideCell } from './types.js'
 import type { Guard } from '@orkestrel/contract'
 import {
 	arrayOf,
@@ -1957,7 +1958,6 @@ export const CAPTURE_GUIDE_MUTATIONS = Object.freeze([
 	'directory',
 	'stray',
 	'duplicate',
-	'vue',
 ] as const)
 
 /** Reads explicit capture tuples without interpreting human framing or case prose.
@@ -2005,7 +2005,7 @@ export function readCaptureCells(guide: string): readonly CaptureGuideCell[] {
 
 /** Requires duplicate-sensitive guide parity with authenticated declaration destinations.
  * @param guide - The guide text with explicit machine cells.
- * @param entries - The shared engine's current declaration population, including separate Vue evidence.
+ * @param entries - The shared engine's current declaration population.
  * @returns Nothing when both directions agree.
  * @throws Thrown for missing preparation, duplicate cells or any owner/path/state difference.
  */
@@ -2051,15 +2051,6 @@ export const CAPTURE_PARITY_GUIDE = [
 	'| Board | Screen | Board case | `states::examples:board::tmp/captures/states/examples::board-screen` |',
 	'| Files | Screen | Files case | `files-focused::examples:files::tmp/captures/files-focused::files-reading` |',
 	'| Select | Open menu | Select case | `states::reference:forms:select::tmp/captures/states/reference::select-open` |',
-].join('\n')
-
-/** Documents the separately produced Vue population, with no browser-directory alias. */
-export const VUE_CAPTURE_PARITY_GUIDE = [
-	'### Capture portfolio',
-	'',
-	'| State | Element captured | Placed by | Registry |',
-	'| --- | --- | --- | --- |',
-	'| Vue | Home | Vue case | `vue::vue:home::tmp/captures/vue::vue-home` |',
 ].join('\n')
 
 /** Supplies the inert attribution every literal parity destination carries. */
@@ -2147,21 +2138,6 @@ export const CAPTURE_PARITY_DESTINATIONS: readonly CaptureDestination[] = Object
 		project: 'journey:light-390',
 		file: 'tmp/captures/states/reference/select-open--light-390.png',
 		case: 'select case',
-		sources: CAPTURE_PARITY_SOURCES,
-	},
-])
-
-/** Supplies the literal separate Vue destination population. */
-export const VUE_CAPTURE_PARITY_DESTINATIONS: readonly CaptureDestination[] = Object.freeze([
-	{
-		portfolio: 'vue',
-		state: 'vue-home',
-		scope: 'vue',
-		part: 'home',
-		variant: 'light-390',
-		project: 'vue:light-390',
-		file: 'tmp/captures/vue/vue-home--light-390.png',
-		case: 'vue case',
 		sources: CAPTURE_PARITY_SOURCES,
 	},
 ])

@@ -1,3 +1,10 @@
+import type {
+	CaptureDestination,
+	CaptureRequest,
+	CaptureRun,
+	CaptureSelection,
+	CaptureSources,
+} from '@orkestrel/capture'
 import type { FormInterface } from '@orkestrel/form'
 import type { TableInterface } from '@orkestrel/table'
 import type {
@@ -5,15 +12,10 @@ import type {
 	CaptureCaseInput,
 	CaptureGroup,
 	CapturePlacement,
-	CaptureDestination,
 	CapturePortfolioMapping,
 	CapturePortfolioOptions,
 	CaptureRecordOptions,
-	CaptureRequest,
-	CaptureRun,
-	CaptureSelection,
 	CaptureSourceOptions,
-	CaptureSources,
 	PreferenceBlock,
 } from './types.js'
 import type { RunnerTask, TestOptions } from 'vitest'
@@ -43,6 +45,7 @@ import type { Pack, Showcase, ShowcaseOptions, Template, Theme } from '@app/brow
 import type { EngineDeparture } from './setup.js'
 import type { VeneerDragSlotInput, VeneerDragSlotResult } from '../src/browser/types.js'
 import { createForm } from '@orkestrel/form'
+import { matchesCaptureSelector } from '@orkestrel/capture'
 import { createTable } from '@orkestrel/table'
 import { readTable } from '@orkestrel/table/browser'
 import { collectLeaves, createDepartureFamilies, matchesDepartureProof } from './setup.js'
@@ -413,20 +416,10 @@ export function deriveCaptureTags(groups: readonly CaptureGroup[]): readonly str
  * @returns The destination's current canonical owner.
  * @throws Thrown when the id is absent.
  */
-export function resolveCaptureOwner(groups: readonly CaptureGroup[], id: string): string {
+export function resolveRegistryOwner(groups: readonly CaptureGroup[], id: string): string {
 	const destination = collectCaptureDestinations(groups).find((entry) => entry.id === id)
 	if (!destination) throw new Error(`Unknown capture owner id: ${id}`)
 	return destination.owner
-}
-
-/**
- * Tests ownership at a path boundary.
- * @param owner - The concrete canonical owner.
- * @param selector - A scope, group, destination, or all.
- * @returns Whether the selector includes this owner.
- */
-export function matchesCaptureOwner(owner: string, selector: string): boolean {
-	return selector === 'all' || owner === selector || owner.startsWith(`${selector}:`)
 }
 
 /**
@@ -451,7 +444,7 @@ export function buildCaseOptions(
 		throw new Error('Owner-bearing cases derive their tags from owner and states')
 	const owners = (input.states ?? []).map((state) => {
 		const owner = resolveCapturePart(groups, state)
-		if (input.owner !== undefined && !matchesCaptureOwner(owner, input.owner))
+		if (input.owner !== undefined && !matchesCaptureSelector(owner, input.owner))
 			throw new Error(`Capture case: ${state} belongs to ${owner}, outside owner ${input.owner}`)
 		return owner
 	})
@@ -517,11 +510,11 @@ export function checkCaptureParking(
 		.flatMap((entry) => {
 			if (
 				entry.meta.owner === undefined ||
-				matchesCaptureOwner(entry.meta.owner, selection.selector)
+				matchesCaptureSelector(entry.meta.owner, selection.selector)
 			)
 				return []
 			const states = (entry.meta.states ?? []).filter((state) =>
-				matchesCaptureOwner(resolveCapturePart(groups, state), selection.selector),
+				matchesCaptureSelector(resolveCapturePart(groups, state), selection.selector),
 			)
 			return states.length
 				? [`${entry.name}: owner ${entry.meta.owner}; foreign states ${states.join(', ')}`]
@@ -766,7 +759,7 @@ export function buildCaptureDestinations(
 					throw new Error(`Capture portfolio mapping is ambiguous or missing: ${state}`)
 				const mapping = requireValue(mappings[0])
 				const owner = resolveCapturePart(groups, state)
-				if (!matchesCaptureOwner(owner, requireValue(entry.meta.owner)))
+				if (!matchesCaptureSelector(owner, requireValue(entry.meta.owner)))
 					throw new Error(`Capture declaration owner differs for ${state}`)
 				const [scope, part, section] = owner.split(':')
 				const file = `${state}--${mapping.variant}.png`
@@ -1559,6 +1552,14 @@ declare module 'vitest' {
 		readonly directory: string
 		readonly record: string
 		readonly inputs: readonly string[]
+		readonly final: string
+		readonly first: string
+		readonly uniform: readonly string[]
+		readonly portfolios: ReadonlyArray<{
+			readonly portfolio: string
+			readonly directory: string
+			readonly scoped: boolean
+		}>
 	}
 }
 

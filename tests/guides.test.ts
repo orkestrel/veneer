@@ -16,7 +16,6 @@ const EXAMPLE_LANGUAGE = 'ts'
 const MODULES: Readonly<Record<string, GuideModule>> = Object.freeze({
 	'@orkestrel/veneer': 'src/core',
 	'@orkestrel/veneer/browser': 'src/browser',
-	'@orkestrel/veneer/vue': 'src/vue',
 })
 
 await new GuideCommand({

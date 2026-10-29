@@ -1,11 +1,15 @@
 import type { JourneyVariant } from '@orkestrel/test'
-import type { ProvidedContext } from 'vitest'
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { mkdirSync, readdirSync, rmSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {
+	answerCaptureDiscovery,
+	buildCaptureDiscoveryConfig,
+	readCaptureRequest,
+} from '@orkestrel/capture/server'
 import { defineConfig } from 'vitest/config'
-import { isStringList, WORKSPACE_ROOT } from '../helpers.ts'
+import { WORKSPACE_ROOT } from '../helpers.ts'
 import { appJourney } from '../../vite.config.ts'
 
 // Each variant names the color mode the journeys select through the showcase's Color mode buttons
@@ -150,231 +154,162 @@ const OWNERS: readonly string[] = Object.freeze([
 	'reference:platform:wake-lock',
 ])
 
-export default defineConfig(({ mode }) => {
-	const path = resolve(WORKSPACE_ROOT, `tmp/units/journey-selection-${process.ppid}.json`)
-	const [selection] = (existsSync(path) ? [path] : []).map((file) => {
-		try {
-			const request: unknown = JSON.parse(readFileSync(file, 'utf8'))
-			if (
-				typeof request !== 'object' ||
-				request === null ||
-				!('pid' in request) ||
-				typeof request.pid !== 'number' ||
-				request.pid !== process.ppid
-			)
-				throw new Error('Journey selection request does not belong to the parent process')
-			return { ...request, pid: request.pid }
-		} catch (cause) {
-			throw new Error(`Invalid journey selection request: ${file}`, { cause })
-		}
-	})
-	if (selection !== undefined && mode === 'vue')
-		throw new Error('Journey selection requests are unavailable in Vue mode')
-	const args =
-		selection !== undefined && 'args' in selection && isStringList(selection.args)
-			? selection.args
-			: undefined
-	if (
-		selection !== undefined &&
-		(args === undefined ||
-			args.length !== process.argv.slice(1).length ||
-			!args.every((argument, index) => argument === process.argv[index + 1]))
-	)
-		throw new Error(
-			`Journey selection request arguments differ from the process arguments: ${path}`,
-		)
-	const command =
-		selection !== undefined &&
-		'command' in selection &&
-		(selection.command === 'journey' || selection.command === 'capture')
-			? selection.command
-			: undefined
-	const selector =
-		selection !== undefined && 'selector' in selection && typeof selection.selector === 'string'
-			? selection.selector
-			: undefined
-	const variants =
-		selection !== undefined && 'variants' in selection && isStringList(selection.variants)
-			? selection.variants
-			: undefined
-	const config = relative(WORKSPACE_ROOT, fileURLToPath(import.meta.url)).replaceAll('\\', '/')
-	if (selection !== undefined && (!('version' in selection) || selection.version !== 1))
-		throw new Error('Journey selection request has invalid version')
-	if (
-		selection !== undefined &&
-		(!('id' in selection) ||
-			typeof selection.id !== 'string' ||
-			!/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/u.test(selection.id) ||
-			/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/iu.test(selection.id) ||
-			!('stage' in selection) ||
-			typeof selection.stage !== 'string' ||
-			!/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/u.test(selection.stage) ||
-			/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/iu.test(selection.stage))
-	)
-		throw new Error('Journey selection request has invalid identity')
-	if (selection !== undefined && (!('config' in selection) || selection.config !== config))
-		throw new Error('Journey selection request has invalid config')
-	if (
-		selection !== undefined &&
-		'state' in selection &&
-		selection.state !== undefined &&
-		(typeof selection.state !== 'string' || selection.state.trim() === '' || command !== 'capture')
-	)
-		throw new Error('Journey selection request has invalid state')
-	if (
-		selection !== undefined &&
-		(command === undefined ||
-			selector === undefined ||
-			selector.trim() === '' ||
-			(selector !== 'all' &&
-				!OWNERS.some((owner) => owner === selector || owner.startsWith(`${selector}:`))) ||
-			variants === undefined ||
-			variants.length === 0 ||
-			new Set(variants).size !== variants.length ||
-			variants.some((variant) => !VARIANTS.some(({ name }) => name === variant)) ||
-			('case' in selection &&
-				selection.case !== undefined &&
-				(typeof selection.case !== 'string' || selection.case.trim() === '')))
-	)
-		throw new Error('Journey selection request has invalid command, selector, variants, or case')
-	const provided: Pick<Partial<ProvidedContext>, 'selection'> = selection === undefined ||
-	args === undefined ||
-	command === undefined ||
-	selector === undefined ||
-	variants === undefined ||
-	!('id' in selection) ||
-	typeof selection.id !== 'string' ||
-	!('stage' in selection) ||
-	typeof selection.stage !== 'string'
-		? {}
-		: {
-				selection: {
-					version: 1,
-					id: selection.id,
-					stage: selection.stage,
-					config,
-					pid: selection.pid,
-					command,
-					selector,
-					...('case' in selection && typeof selection.case === 'string'
-						? { case: selection.case }
-						: {}),
-					variants,
-					args,
-					...('state' in selection && typeof selection.state === 'string'
-						? { state: selection.state }
-						: {}),
+const CONFIG = relative(WORKSPACE_ROOT, fileURLToPath(import.meta.url)).replaceAll('\\', '/')
+const ROOT = 'tmp/captures/states'
+const FINAL = 'showcase journeys places every registered state and writes the variant artifact'
+const FIRST = 'light-390'
+// Mixed framing is a defect only where a screen or an example is the frame's subject.
+const UNIFORM = Object.freeze(['pages', 'examples'])
+const PORTFOLIOS = Object.freeze([
+	{ portfolio: 'states', directory: ROOT, scoped: true },
+	{ portfolio: 'files-focused', directory: 'tmp/captures/files-focused', scoped: false },
+])
+const INPUTS = Object.freeze([
+	'src/**',
+	'dist/src/bootstrap/index.css',
+	'dist/src/styles/index.css',
+	'dist/src/styles/themes/index.css',
+	'app/**',
+	'vite.config.ts',
+	'configs/app/vite.journey.config.ts',
+	'package-lock.json',
+	'tests/app/browser/integration.test.ts',
+	'tests/setup.ts',
+	'tests/setupBrowser.ts',
+	'tests/types.ts',
+])
+const TAGS = Object.freeze([
+	...new Set(
+		OWNERS.flatMap((owner) => {
+			const parts = owner.split(':')
+			return [
+				...parts.map((_part, index) => `owner:${parts.slice(0, index + 1).join(':')}`),
+				...parts.slice(0, 2).map((_part, index) => parts.slice(0, index + 1).join(':')),
+			]
+		}),
+	),
+])
+const ANSWERED = await answerCaptureDiscovery({
+	ppid: process.ppid,
+	argv: process.argv.slice(1),
+	config: CONFIG,
+	projects: VARIANTS.map((variant) => ({
+		test: {
+			name: { label: `journey:${variant.name}`, color: 'green' },
+			tags: TAGS.map((name) => ({ name })),
+			provide: {
+				directory: resolve(WORKSPACE_ROOT, ROOT),
+				record: `${ROOT}/runs/discovery/${variant.name}.json`,
+				inputs: INPUTS,
+				variant: variant.name,
+				variants: VARIANTS,
+				final: FINAL,
+				first: FIRST,
+				uniform: UNIFORM,
+				portfolios: PORTFOLIOS,
+			},
+		},
+	})),
+})
+const SELECTION = ANSWERED
+	? undefined
+	: readCaptureRequest({
+			ppid: process.ppid,
+			argv: process.argv.slice(1),
+			config: CONFIG,
+			owners: OWNERS,
+			variants: VARIANTS.map(({ name }) => name),
+		})
+const INVOCATION = ANSWERED
+	? undefined
+	: SELECTION === undefined
+		? `direct-${randomUUID()}`
+		: `${SELECTION.id}/${SELECTION.stage}`
+
+export default ANSWERED
+	? buildCaptureDiscoveryConfig()
+	: defineConfig(({ mode }) => {
+			return {
+				test: {
+					projects: VARIANTS.map((variant, index) => () => {
+						// The root configuration reads CAPTURE and provides it to every journey project.
+						const capture = appJourney(variant, VARIANTS, mode).test?.provide?.capture === true
+						const directory = capture
+							? resolve(WORKSPACE_ROOT, ROOT)
+							: resolve(WORKSPACE_ROOT, `tmp/captures/no-capture-${variant.name}`)
+						const record = `${ROOT}/runs/${INVOCATION}/${variant.name}.json`
+						if (!capture) {
+							rmSync(directory, { recursive: true, force: true })
+							mkdirSync(directory, { recursive: true })
+						}
+						// The root journey factory merges this override last (gap 39c).
+						return appJourney(variant, VARIANTS, mode, {
+							test: {
+								tags: TAGS.map((name) => ({ name })),
+								provide: {
+									directory,
+									record,
+									inputs: INPUTS,
+									final: FINAL,
+									first: FIRST,
+									uniform: UNIFORM,
+									portfolios: PORTFOLIOS,
+									tags: TAGS,
+									...(SELECTION === undefined ? {} : { selection: SELECTION }),
+								},
+								browser: {
+									commands: {
+										showcaseFiles: () => {
+											try {
+												return readdirSync(directory, { withFileTypes: true })
+													.flatMap((entry) => {
+														if (!entry.isDirectory())
+															return entry.name.endsWith('.png') ? [entry.name] : []
+														if (entry.name === 'runs') {
+															if (
+																readdirSync(resolve(directory, entry.name), {
+																	recursive: true,
+																	encoding: 'utf8',
+																}).some((name) => name.endsWith('.png'))
+															)
+																throw new Error('Unexpected capture frame under run records')
+															return []
+														}
+														if (!['shell', 'reference', 'examples', 'pages'].includes(entry.name))
+															throw new Error(`Unknown capture directory: ${entry.name}`)
+														return readdirSync(resolve(directory, entry.name), {
+															withFileTypes: true,
+														}).flatMap((file) => {
+															if (file.isDirectory())
+																throw new Error(
+																	`Unknown capture directory: ${entry.name}/${file.name}`,
+																)
+															return file.name.endsWith('.png')
+																? [`${entry.name}/${file.name}`]
+																: []
+														})
+													})
+													.sort()
+											} catch (error) {
+												if (
+													typeof error === 'object' &&
+													error !== null &&
+													'code' in error &&
+													error.code === 'ENOENT' &&
+													'path' in error &&
+													error.path === directory
+												)
+													return []
+												throw error
+											}
+										},
+									},
+								},
+								// Browser projects need their own execution groups to bound simultaneous renderers.
+								sequence: { groupOrder: Math.floor(index / 4) + 1 },
+							},
+						})
+					}),
 				},
 			}
-	const invocation =
-		provided.selection === undefined
-			? `direct-${randomUUID()}`
-			: `${provided.selection.id}/${provided.selection.stage}`
-	const inputs = [
-		'src/**',
-		'dist/src/bootstrap/index.css',
-		'dist/src/styles/index.css',
-		'dist/src/styles/themes/index.css',
-		'app/**',
-		'vite.config.ts',
-		'configs/app/vite.journey.config.ts',
-		'package-lock.json',
-		'tests/app/browser/integration.test.ts',
-		'tests/app/vue/integration.test.ts',
-		'tests/setup.ts',
-		'tests/setupBrowser.ts',
-		'tests/types.ts',
-	]
-	const tags = [
-		...new Set(
-			OWNERS.flatMap((owner) => {
-				const parts = owner.split(':')
-				return [
-					...parts.map((_part, index) => `owner:${parts.slice(0, index + 1).join(':')}`),
-					...parts.slice(0, 2).map((_part, index) => parts.slice(0, index + 1).join(':')),
-				]
-			}),
-		),
-	]
-	return {
-		test: {
-			projects: VARIANTS.map((variant, index) => () => {
-				// The root configuration reads CAPTURE and provides it to every journey project.
-				const capture = appJourney(variant, VARIANTS, mode).test?.provide?.capture === true
-				const directory = capture
-					? resolve(WORKSPACE_ROOT, mode === 'vue' ? 'tmp/captures/vue' : 'tmp/captures/states')
-					: resolve(
-							WORKSPACE_ROOT,
-							`tmp/captures/no-capture-${mode === 'vue' ? 'vue-' : ''}${variant.name}`,
-						)
-				const record = `tmp/captures/${mode === 'vue' ? 'vue' : 'states'}/runs/${invocation}/${variant.name}.json`
-				if (!capture) {
-					rmSync(directory, { recursive: true, force: true })
-					mkdirSync(directory, { recursive: true })
-				}
-				// The root journey factory merges this override last (gap 39c).
-				return appJourney(variant, VARIANTS, mode, {
-					test: {
-						...(mode === 'vue' ? {} : { tags: tags.map((name) => ({ name })) }),
-						provide: {
-							directory,
-							record,
-							inputs,
-							...(mode === 'vue' ? {} : { tags }),
-							...provided,
-						},
-						browser: {
-							commands: {
-								showcaseFiles: () => {
-									try {
-										return readdirSync(directory, { withFileTypes: true })
-											.flatMap((entry) => {
-												if (!entry.isDirectory())
-													return entry.name.endsWith('.png') ? [entry.name] : []
-												if (entry.name === 'runs') {
-													if (
-														readdirSync(resolve(directory, entry.name), {
-															recursive: true,
-															encoding: 'utf8',
-														}).some((name) => name.endsWith('.png'))
-													)
-														throw new Error('Unexpected capture frame under run records')
-													return []
-												}
-												if (
-													mode === 'vue' ||
-													!['shell', 'reference', 'examples', 'pages'].includes(entry.name)
-												)
-													throw new Error(`Unknown capture directory: ${entry.name}`)
-												return readdirSync(resolve(directory, entry.name), {
-													withFileTypes: true,
-												}).flatMap((file) => {
-													if (file.isDirectory())
-														throw new Error(`Unknown capture directory: ${entry.name}/${file.name}`)
-													return file.name.endsWith('.png') ? [`${entry.name}/${file.name}`] : []
-												})
-											})
-											.sort()
-									} catch (error) {
-										if (
-											typeof error === 'object' &&
-											error !== null &&
-											'code' in error &&
-											error.code === 'ENOENT' &&
-											'path' in error &&
-											error.path === directory
-										)
-											return []
-										throw error
-									}
-								},
-							},
-						},
-						// Browser projects need their own execution groups to bound simultaneous renderers.
-						sequence: { groupOrder: Math.floor(index / 4) + 1 },
-					},
-				})
-			}),
-		},
-	}
-})
+		})

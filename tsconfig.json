@@ -21,9 +21,6 @@
 		"skipLibCheck": true,
 		"noEmit": true,
 		"paths": {
-			"@src/vue": ["./src/vue/index.ts"],
-			"@app/vue": ["./app/vue/index.ts"],
-			"@orkestrel/veneer/vue": ["./src/vue/index.ts"],
 			"@src/styles": ["./src/styles/index.ts"],
 			"@src/bootstrap": ["./src/bootstrap/index.ts"],
 			"@src/core": ["./src/core/index.ts"],

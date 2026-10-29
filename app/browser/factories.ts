@@ -2019,7 +2019,7 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	const skip = buildElement(
 		document,
 		'a',
-		'visually-hidden-focusable d-inline-block p-2',
+		'visually-hidden-focusable position-absolute top-0 start-0 z-3 d-inline-block bg-body p-2 focus-ring',
 		'Skip to content',
 	)
 	skip.href = '#content'
@@ -2153,8 +2153,7 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 		areas.append(entry)
 	}
 	primary.append(areas)
-	// The skip link lives in the fixed banner, so it is visible when focused instead of hidden
-	// under it.
+	// The focused skip link overlays the fixed banner without reflowing its contents.
 	bar.append(skip, ...brand.childNodes, primary, controls)
 	header.append(bar)
 

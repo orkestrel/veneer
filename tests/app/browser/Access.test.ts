@@ -575,6 +575,9 @@ describe('Access', () => {
 			await page.viewport(1280, 900)
 			await buildShowcase()
 			await enterPage('Sign in')
+			expect(
+				page.getByRole('region', { name: 'Check your sign-in', exact: true }).elements(),
+			).toHaveLength(0)
 			const email = page.getByRole('textbox', { name: 'Email (required)', exact: true }).element()
 			const password = page
 				.getByRole('form', { name: 'Sign in', exact: true })
@@ -584,6 +587,9 @@ describe('Access', () => {
 			expect(readPerception('Check your sign-in')).toBe(
 				'Check your sign-in Email: Enter a value for this field. Password: Enter a value for this field.',
 			)
+			expect(
+				page.getByRole('region', { name: 'Check your sign-in', exact: true }).elements(),
+			).toHaveLength(1)
 			const entries = page
 				.getByRole('region', { name: 'Check your sign-in', exact: true })
 				.getByRole('link')
@@ -607,6 +613,10 @@ describe('Access', () => {
 			await entries.nth(0).click()
 			expect(document.activeElement).toBe(email)
 			expect(location.hash).toBe(hash)
+			await page.getByRole('button', { name: 'Fill', exact: true }).click()
+			expect(
+				page.getByRole('region', { name: 'Check your sign-in', exact: true }).elements(),
+			).toHaveLength(0)
 		} finally {
 			destroyShowcase()
 			history.replaceState(null, '', location.pathname)

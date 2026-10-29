@@ -241,7 +241,14 @@ describe('Article', () => {
 			await enterPage('Article')
 			await page.getByRole('button', { name: 'Footnote 1', exact: true }).click()
 			await expect
-				.element(page.getByRole('tooltip'))
+				.element(
+					page
+						.getByRole('tooltip')
+						.getByText(
+							"The four feeds were two carrier APIs, the customs broker's daily file, and the dock scanners.",
+							{ exact: true },
+						),
+				)
 				.toHaveTextContent(
 					"The four feeds were two carrier APIs, the customs broker's daily file, and the dock scanners.",
 				)

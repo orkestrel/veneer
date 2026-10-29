@@ -22,8 +22,6 @@ import {
 	CAPTURE_GUIDE_MUTATIONS,
 	CAPTURE_PARITY_DESTINATIONS,
 	CAPTURE_PARITY_GUIDE,
-	VUE_CAPTURE_PARITY_DESTINATIONS,
-	VUE_CAPTURE_PARITY_GUIDE,
 	readCaseCitations,
 	readCaptureCells,
 	requireCaptureParity,
@@ -1221,7 +1219,7 @@ describe('pure CSS text helpers', () => {
 })
 
 describe('capture guide registry parity', () => {
-	it('accepts authored cells against literal complete browser and separate Vue destinations', () => {
+	it('accepts authored cells against literal complete browser destinations', () => {
 		expect(readCaptureCells(CAPTURE_PARITY_GUIDE)).toEqual([
 			{
 				portfolio: 'states',
@@ -1261,19 +1259,6 @@ describe('capture guide registry parity', () => {
 			},
 		])
 		expect(requireCaptureParity(CAPTURE_PARITY_GUIDE, CAPTURE_PARITY_DESTINATIONS)).toBeUndefined()
-		expect(
-			requireCaptureParity(VUE_CAPTURE_PARITY_GUIDE, VUE_CAPTURE_PARITY_DESTINATIONS),
-		).toBeUndefined()
-		const together = CAPTURE_PARITY_GUIDE + '\n' + VUE_CAPTURE_PARITY_GUIDE.split('\n').at(-1)
-		expect(
-			requireCaptureParity(together, [
-				...CAPTURE_PARITY_DESTINATIONS,
-				...VUE_CAPTURE_PARITY_DESTINATIONS,
-			]),
-		).toBeUndefined()
-		expect(() => requireCaptureParity(together, CAPTURE_PARITY_DESTINATIONS)).toThrow(
-			'Capture guide differs',
-		)
 	})
 
 	it.each(CAPTURE_GUIDE_MUTATIONS)(
@@ -1296,9 +1281,7 @@ describe('capture guide registry parity', () => {
 							? CAPTURE_PARITY_GUIDE.replace('captures/states/pages', 'captures/states/examples')
 							: mutation === 'stray'
 								? CAPTURE_PARITY_GUIDE + '\n' + row.replace('mail-screen', 'mail-stray')
-								: mutation === 'duplicate'
-									? CAPTURE_PARITY_GUIDE + '\n' + row
-									: CAPTURE_PARITY_GUIDE + '\n' + VUE_CAPTURE_PARITY_GUIDE.split('\n').at(-1)
+								: CAPTURE_PARITY_GUIDE + '\n' + row
 			expect(() => requireCaptureParity(changed, CAPTURE_PARITY_DESTINATIONS)).toThrow(
 				mutation === 'duplicate' ? 'Duplicate capture guide cell' : 'Capture guide differs',
 			)

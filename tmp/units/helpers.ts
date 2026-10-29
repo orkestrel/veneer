@@ -8,7 +8,7 @@ import type {
 	CaptureRequest,
 	CaptureRun,
 	CaptureStatus,
-} from '../../tests/types.js'
+} from '@orkestrel/capture'
 import type {
 	CaptureAssertion,
 	CapturePicture,

@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { requireValue } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
-import { bench, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
 	BOOTSTRAP_LAYER_CONTROL,
 	INVENTORY_SAMPLE,
@@ -724,18 +724,6 @@ describe('server loaders', () => {
 		expect(readBootstrapVersion()).toBe('5.3.8')
 	})
 })
-
-// The cache underwrites the loader's shape: on 2026-09-30 a cached load of the full Bootstrap sheet
-// ran about 340 times faster than a cold read (0.0014 ms against 0.47 ms per call).
-if (import.meta.env.MODE === 'benchmark') {
-	const fullSheet = createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css')
-	bench('readSheet reads the full sheet on every call', () => {
-		readSheet(fullSheet, 'npm ci')
-	})
-	bench('loadSheet returns the cached full sheet', () => {
-		loadSheet(fullSheet, 'npm ci')
-	})
-}
 
 describe('Sass probe compilation', () => {
 	it('compiles a contrast probe that clears its bar and refuses one under it', () => {

@@ -1,4 +1,3 @@
-import type { JourneyVariant } from '@orkestrel/test'
 import type {
 	CaptureDeclaration,
 	CaptureDestination,
@@ -6,7 +5,6 @@ import type {
 	CaptureFreshness,
 	CaptureLookup,
 	CaptureManifest,
-	CapturePortfolioMapping,
 	CaptureRegistry,
 	CaptureReceipt,
 	CaptureRequest,
@@ -14,7 +12,9 @@ import type {
 	CaptureSelection,
 	CaptureStamp,
 	CaptureWarning,
-} from '../../tests/types.js'
+} from '@orkestrel/capture'
+import type { JourneyVariant } from '@orkestrel/test'
+import type { CapturePortfolioMapping } from '../../tests/types.js'
 
 /** Supplies a host-authorized physical root without repeating its state or variant registry. */
 export type CapturePortfolioRoot = Pick<

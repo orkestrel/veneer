@@ -1,9 +1,8 @@
+import type { CaptureRequest } from '@orkestrel/capture'
 import type {
-	CaptureCase,
 	CapturePlacement,
 	CapturePortfolioOptions,
 	CaptureRecordOptions,
-	CaptureRequest,
 	CaptureSourceOptions,
 } from './types.js'
 import derived from './fixtures/styles/one-half.json'
@@ -445,7 +444,7 @@ describe('capture geometry arrivals', () => {
 			['article', 'Article', 'article-screen'],
 		])
 		expect(
-			capture.GEOMETRY_ARRIVALS.map(({ id }) => capture.resolveCaptureOwner(GROUPS, id)),
+			capture.GEOMETRY_ARRIVALS.map(({ id }) => capture.resolveRegistryOwner(GROUPS, id)),
 		).toEqual([
 			'pages:mail',
 			'pages:dispatch',
@@ -480,7 +479,7 @@ describe('journey placements', () => {
 		for (const { sections, variants } of reachability) {
 			expect(sections.length).toBeGreaterThan(0)
 			for (const id of sections) {
-				const owner = capture.resolveCaptureOwner(GROUPS, id)
+				const owner = capture.resolveRegistryOwner(GROUPS, id)
 				for (const variant of variants) {
 					expect(capture.buildCaseOptions(GROUPS, { owner, variant })).toEqual({
 						tags: capture.deriveCaptureAncestors(owner).map((path) => `owner:${path}`),
@@ -1175,59 +1174,6 @@ describe('capture run records', () => {
 				...portfolios,
 			]),
 		).toThrow('mapping is ambiguous or missing')
-	})
-	it('records only the Vue registry and observations for a direct Vue run', async () => {
-		const { createPortfolio } = await import('@orkestrel/test/browser')
-		const observed: CapturePlacement[] = []
-		const portfolio = capture.createRecordedPortfolio(
-			createPortfolio({
-				states: ['vue-home'],
-				variants: [{ name: 'dark-390', width: 390, height: 844 }],
-				variant: 'dark-390',
-				directory: '../tmp/captures/vue',
-				enabled: false,
-			}),
-			observed,
-		)
-		await portfolio.place('vue-home')
-		const cases: readonly CaptureCase[] = [
-			{
-				name: 'Vue arrival',
-				mode: 'run',
-				tags: [],
-				meta: { owner: 'vue:home', states: ['vue-home'], variant: 'dark-390' },
-				result: { state: 'pass', duration: 1 },
-			},
-		]
-		const record = capture.buildCaptureRun({
-			cases,
-			observed,
-			variant: 'dark-390',
-			time: '2026-10-25T00:00:00.000Z',
-			enabled: false,
-			complete: true,
-			reference: false,
-			registry: [
-				{
-					portfolio: 'vue',
-					state: 'vue-home',
-					scope: 'vue',
-					part: 'home',
-					variant: 'dark-390',
-					project: 'journey:dark-390',
-					file: 'tmp/captures/vue/vue-home--dark-390.png',
-					case: 'Vue arrival',
-					sources: { own: ['app/vue/**'], shared: ['src/**'], tests: ['tests/types.ts'] },
-				},
-			],
-		})
-		expect(record.registry.map(({ file }) => file)).toEqual([
-			'tmp/captures/vue/vue-home--dark-390.png',
-		])
-		expect(record.observed).toEqual(['vue-home'])
-		expect(record.entries).toEqual([])
-		expect(record).not.toHaveProperty('identity')
-		expect(record).not.toHaveProperty('request')
 	})
 })
 

@@ -1,4 +1,4 @@
-import type { CaptureDestination } from '../../tests/types.js'
+import type { CaptureDestination } from '@orkestrel/capture'
 import type {
 	CaptureArtifactReading,
 	CaptureImageReading,

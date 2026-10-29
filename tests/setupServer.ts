@@ -71,12 +71,6 @@ export const BOOTSTRAP_SHEET_PATH = resolve(WORKSPACE_ROOT, 'dist/src/bootstrap/
 /** Names the command that builds the Bootstrap stylesheet. */
 export const BOOTSTRAP_BUILD_SCRIPT = 'npm run build:src:bootstrap'
 
-/** Names the built Vue composables entry. */
-export const VUE_SURFACE_PATH = resolve(WORKSPACE_ROOT, 'dist/src/vue/index.js')
-
-/** Names the command that builds the Vue composables entry. */
-export const VUE_BUILD_SCRIPT = 'npm run build:src:vue'
-
 /** Names the built browser engine entry. */
 export const BROWSER_SURFACE_PATH = resolve(WORKSPACE_ROOT, 'dist/src/browser/index.js')
 
@@ -536,7 +530,7 @@ export function loadSheet(path: string, script: string): string {
  * would resolve. The driver lives in a scratch directory for the length of the call.
  * @example
  * ```ts
- * readModuleKeys(VUE_SURFACE_PATH, VUE_BUILD_SCRIPT) // []
+ * readModuleKeys(BROWSER_SURFACE_PATH, BROWSER_BUILD_SCRIPT).includes('createBootstrapPlugins') // true
  * ```
  */
 export function readModuleKeys(path: string, script: string): readonly string[] {

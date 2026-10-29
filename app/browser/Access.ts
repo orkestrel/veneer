@@ -323,6 +323,12 @@ export class Access {
 					feedback,
 					...(summary === null ? {} : { summary }),
 					on: {
+						render: () => {
+							if (kind === 'sign-in' && summary !== null)
+								summary.hidden = !Array.from(summary.querySelectorAll('[data-form-summary]')).some(
+									(list) => list.childElementCount > 0,
+								)
+						},
 						submit: (receipt) =>
 							void (kind === 'sign-in' ? this.#check(receipt) : this.#enroll(receipt)),
 					},

@@ -222,7 +222,11 @@ describe('Launch', () => {
 					),
 				)
 				await card.getByRole('button', { name: `Terms for ${title}`, exact: true }).click()
-				await expect.element(page.getByRole('tooltip')).toHaveTextContent(`${title} terms`)
+				await expect
+					.element(
+						page.getByRole('tooltip').getByRole('heading', { name: `${title} terms`, exact: true }),
+					)
+					.toHaveTextContent(`${title} terms`)
 				await waitForAnimations(page.getByRole('tooltip').element())
 				expect(page.getByRole('tooltip').elements()).toHaveLength(1)
 				await card.getByRole('button', { name: `Terms for ${title}`, exact: true }).click()

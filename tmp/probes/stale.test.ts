@@ -1,4 +1,4 @@
-import type { CaptureManifest } from '../../tests/types.js'
+import type { CaptureManifest } from '@orkestrel/capture'
 import type { FixtureFault, FixtureReadRefusal } from './stale/types.js'
 import {
 	existsSync,

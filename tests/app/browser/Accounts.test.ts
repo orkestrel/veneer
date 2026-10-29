@@ -104,16 +104,22 @@ describe('Accounts', () => {
 		const limit = pager.getByRole('combobox', { name: 'Accounts per page', exact: true })
 		await expect.element(limit).toBeVisible()
 		await limit.selectOptions('10')
-		await expect.element(pager).toHaveTextContent('1–10 of 12 accounts · Page 1 of 2')
+		await expect
+			.element(pager.getByRole('status'))
+			.toHaveTextContent('1–10 of 12 accounts · Page 1 of 2')
 		const next = pager.getByRole('button', { name: 'Next', exact: true })
 		const previous = pager.getByRole('button', { name: 'Previous', exact: true })
 		await next.click()
-		await expect.element(pager).toHaveTextContent('11–12 of 12 accounts · Page 2 of 2')
+		await expect
+			.element(pager.getByRole('status'))
+			.toHaveTextContent('11–12 of 12 accounts · Page 2 of 2')
 		await expect.element(previous).toHaveFocus()
 		await previous.click()
 		await expect.element(next).toHaveFocus()
 		await limit.selectOptions('')
-		await expect.element(pager).toHaveTextContent('1–12 of 12 accounts · Page 1 of 1')
+		await expect
+			.element(pager.getByRole('status'))
+			.toHaveTextContent('1–12 of 12 accounts · Page 1 of 1')
 		await expect.element(next).toBeDisabled()
 		await expect.element(previous).toBeDisabled()
 	})
@@ -243,7 +249,9 @@ describe('Accounts', () => {
 			expect(readPerception('Accounts status')).toBe('No accounts match these filters.')
 			expect(screen.textContent).toContain('Clear the filters to see every account.')
 			await expect
-				.element(page.getByRole('navigation', { name: 'Account pages', exact: true }))
+				.element(
+					page.getByRole('navigation', { name: 'Account pages', exact: true }).getByRole('status'),
+				)
 				.toHaveTextContent('No matching accounts')
 			expect(
 				page.getByRole('checkbox', { name: 'Select this page', exact: true }).element(),
@@ -360,7 +368,10 @@ describe('Accounts', () => {
 				await stages.getByRole('button', { name: /^All/u }).click()
 				for (const label of ['2', '3']) {
 					await pages.getByRole('button', { name: 'Next', exact: true }).click()
-					await expect.element(pages).toHaveTextContent(`Page ${label} of 3`)
+					const range = label === '2' ? '6–10' : '11–12'
+					await expect
+						.element(pages.getByRole('status'))
+						.toHaveTextContent(`${range} of 12 accounts · Page ${label} of 3`)
 					offsets.push(pager.getBoundingClientRect().top - frame.getBoundingClientRect().top)
 				}
 				await search.fill('zzz-no-account')
@@ -849,12 +860,20 @@ describe('Accounts', () => {
 			)
 			await drawer.getByRole('tab', { name: 'Contacts', exact: true }).click()
 			await expect
-				.element(page.getByRole('tabpanel', { name: 'Contacts', exact: true }))
+				.element(
+					page
+						.getByRole('tabpanel', { name: 'Contacts', exact: true })
+						.getByText('Sample contacts. Nothing is sent from this page.', { exact: true }),
+				)
 				.toHaveTextContent('Sample contacts. Nothing is sent from this page.')
 			expect(level.getBoundingClientRect().height).toBe(height)
 			await drawer.getByRole('tab', { name: 'Activity', exact: true }).click()
 			await expect
-				.element(page.getByRole('tabpanel', { name: 'Activity', exact: true }))
+				.element(
+					page
+						.getByRole('tabpanel', { name: 'Activity', exact: true })
+						.getByText('Confirmed the next receiving window.', { exact: true }),
+				)
 				.toHaveTextContent('Confirmed the next receiving window.')
 			expect(level.getBoundingClientRect().height).toBe(height)
 			await drawer.getByRole('button', { name: 'Edit Northwind Freight', exact: true }).click()

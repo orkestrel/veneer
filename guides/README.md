@@ -13,9 +13,9 @@ reference, all on stock Bootstrap and Veneer classes. The campaign folder's
 
 The Veneer guide documents the union of the published TypeScript faces:
 
-| Concept | Spec                | Source                                                                        | Tests                                                                                                             | Showcase                                                         |
-| ------- | ------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Veneer  | [Veneer](veneer.md) | [src/core](../src/core), [src/browser](../src/browser), [src/vue](../src/vue) | [tests/src/core](../tests/src/core), [tests/src/browser](../tests/src/browser), [tests/src/vue](../tests/src/vue) | [Browser](../showcase/browser.html), [Vue](../showcase/vue.html) |
+| Concept | Spec                | Source                                                 | Tests                                                                          | Showcase                            |
+| ------- | ------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------ | ----------------------------------- |
+| Veneer  | [Veneer](veneer.md) | [src/core](../src/core), [src/browser](../src/browser) | [tests/src/core](../tests/src/core), [tests/src/browser](../tests/src/browser) | [Browser](../showcase/browser.html) |
 
 The same guide gives each published surface its own section. The following list runs spec, source,
 tests, and showcase for each surface:
@@ -38,8 +38,6 @@ tests, and showcase for each surface:
 - Tags input and chips: [Tags input](veneer.md#tags-input), [Tags](../src/browser/VeneerTagger.ts), [proofs](../tests/src/browser/VeneerTagger.test.ts), [Browser](../showcase/browser.html).
 - Showcase pages: [Harborline pages](veneer.md#harborline-pages), [Dispatch](../app/browser/Dispatch.ts), [Mail](../app/browser/Mail.ts), [Accounts](../app/browser/Accounts.ts), [Launch](../app/browser/Launch.ts), [Access](../app/browser/Access.ts), and [Article](../app/browser/Article.ts), their [proofs](../tests/app/browser) with the [browser journeys](../tests/app/browser/integration.test.ts), [Browser](../showcase/browser.html).
 - Go to: [Go to](veneer.md#go-to), [createGoTo](../app/browser/factories.ts) composed by [Showcase](../app/browser/Showcase.ts), [Showcase proofs](../tests/app/browser/Showcase.test.ts), [Browser](../showcase/browser.html).
-- The `./vue` entry: [Vue entry](veneer.md#vue-entry), [src/vue](../src/vue),
-  [tests/src/vue](../tests/src/vue), [Vue](../showcase/vue.html).
 - The `./bootstrap` sheet: [Bootstrap sheet](veneer.md#bootstrap-sheet),
   [src/bootstrap](../src/bootstrap), [tests/src/bootstrap](../tests/src/bootstrap) with
   [tests/conformance.test.ts](../tests/conformance.test.ts) and
@@ -57,7 +55,7 @@ tests, and showcase for each surface:
 
 The table keeps the one row the guide parity proof reads, because the `@orkestrel/guide` package
 at version 0.0.21 inspects every table row under this heading as a guide row. Application entries live in
-`app/browser` and `app/vue`, with `app/core` reserved for shared application logic. Their proofs
+`app/browser`, with `app/core` reserved for shared application logic. Their proofs
 are indexed by directory.
 
 ## By directory
@@ -68,9 +66,7 @@ Each directory maps to its guide and tests:
 | --------------------------------- | ------------------- | --------------------------------------------- | ----------------------------------- |
 | [src/core](../src/core)           | [Veneer](veneer.md) | [tests/src/core](../tests/src/core)           | none                                |
 | [src/browser](../src/browser)     | [Veneer](veneer.md) | [tests/src/browser](../tests/src/browser)     | [Browser](../showcase/browser.html) |
-| [src/vue](../src/vue)             | [Veneer](veneer.md) | [tests/src/vue](../tests/src/vue)             | [Vue](../showcase/vue.html)         |
 | [src/bootstrap](../src/bootstrap) | [Veneer](veneer.md) | [tests/src/bootstrap](../tests/src/bootstrap) | [Browser](../showcase/browser.html) |
 | [src/styles](../src/styles)       | [Veneer](veneer.md) | [tests/src/styles](../tests/src/styles)       | [Browser](../showcase/browser.html) |
 | [app/core](../app/core)           | [Veneer](veneer.md) | [tests/app/core](../tests/app/core)           | none                                |
 | [app/browser](../app/browser)     | [Veneer](veneer.md) | [tests/app/browser](../tests/app/browser)     | [Browser](../showcase/browser.html) |
-| [app/vue](../app/vue)             | [Veneer](veneer.md) | [tests/app/vue](../tests/app/vue)             | [Vue](../showcase/vue.html)         |

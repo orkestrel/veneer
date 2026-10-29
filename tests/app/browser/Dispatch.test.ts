@@ -91,16 +91,22 @@ describe('Dispatch', () => {
 		const limit = pager.getByRole('combobox', { name: 'Shipments per page', exact: true })
 		await expect.element(limit).toBeVisible()
 		await limit.selectOptions('10')
-		await expect.element(pager).toHaveTextContent('1–10 of 12 shipments · Page 1 of 2')
+		await expect
+			.element(pager.getByRole('status'))
+			.toHaveTextContent('1–10 of 12 shipments · Page 1 of 2')
 		const next = pager.getByRole('button', { name: 'Next', exact: true })
 		const previous = pager.getByRole('button', { name: 'Previous', exact: true })
 		await next.click()
-		await expect.element(pager).toHaveTextContent('11–12 of 12 shipments · Page 2 of 2')
+		await expect
+			.element(pager.getByRole('status'))
+			.toHaveTextContent('11–12 of 12 shipments · Page 2 of 2')
 		await expect.element(previous).toHaveFocus()
 		await previous.click()
 		await expect.element(next).toHaveFocus()
 		await limit.selectOptions('')
-		await expect.element(pager).toHaveTextContent('1–12 of 12 shipments · Page 1 of 1')
+		await expect
+			.element(pager.getByRole('status'))
+			.toHaveTextContent('1–12 of 12 shipments · Page 1 of 1')
 		await expect.element(next).toBeDisabled()
 		await expect.element(previous).toBeDisabled()
 	})
@@ -246,14 +252,19 @@ describe('Dispatch', () => {
 			).toContain('No open exceptions. Resolved items stay in Activity.')
 			await page.getByRole('tab', { name: 'Overview', exact: true }).click()
 			await expect
-				.element(page.getByRole('region', { name: 'Activity', exact: true }))
+				.element(
+					page
+						.getByRole('region', { name: 'Activity', exact: true })
+						.getByText('Resolved: Customs document check for HL-24073.', { exact: true }),
+				)
 				.toHaveTextContent('Resolved: Customs document check for HL-24073.')
 			await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
 			await expect
 				.element(
 					page
 						.getByRole('row')
-						.filter({ has: page.getByRole('rowheader', { name: 'HL-24073', exact: true }) }),
+						.filter({ has: page.getByRole('rowheader', { name: 'HL-24073', exact: true }) })
+						.getByRole('cell', { name: 'At customs', exact: true }),
 				)
 				.toHaveTextContent('At customs')
 		} finally {
@@ -410,8 +421,12 @@ describe('Dispatch', () => {
 				await tabs.getByRole('tab', { name: 'Overview', exact: true }).click()
 				if (drawn) await waitForAnimations(sidebar)
 				await expect
-					.element(page.getByRole('region', { name: 'Activity', exact: true }))
-					.toHaveTextContent('Resolved: Delivery contact missing')
+					.element(
+						page
+							.getByRole('region', { name: 'Activity', exact: true })
+							.getByText('Resolved: Delivery contact missing for HL-24079.', { exact: true }),
+					)
+					.toHaveTextContent('Resolved: Delivery contact missing for HL-24079.')
 				for (const view of ['Delayed', 'Due today', 'All']) {
 					if (drawn) {
 						await page.getByRole('button', { name: 'Views', exact: true }).click()
@@ -542,8 +557,12 @@ describe('Dispatch', () => {
 				expect(readWrappedHeaders(head)).toEqual([])
 				await page.getByRole('combobox', { name: 'Status', exact: true }).selectOptions('Delayed')
 				await expect
-					.element(page.getByRole('navigation', { name: 'Shipment pages', exact: true }))
-					.toHaveTextContent('Page 1 of 1')
+					.element(
+						page
+							.getByRole('navigation', { name: 'Shipment pages', exact: true })
+							.getByRole('status'),
+					)
+					.toHaveTextContent('1–3 of 3 shipments · Page 1 of 1')
 				expect(readWrappedHeaders(head)).toEqual([])
 				// Control: a region narrower than the table squeezes it, and a header that may wrap does.
 				region.style.width = '300px'
@@ -875,7 +894,9 @@ describe('Dispatch', () => {
 					1,
 			)
 			await expect
-				.element(page.getByRole('navigation', { name: 'Shipment pages', exact: true }))
+				.element(
+					page.getByRole('navigation', { name: 'Shipment pages', exact: true }).getByRole('status'),
+				)
 				.toHaveTextContent('6–10 of 12 shipments · Page 2 of 3')
 			await page.getByRole('checkbox', { name: 'Select this page', exact: true }).click()
 			for (const checkbox of page.getByRole('checkbox', { name: /^Select HL-/u }).elements())
@@ -912,7 +933,9 @@ describe('Dispatch', () => {
 				'No shipments match these filters. Clear the filters to see every shipment.',
 			)
 			await expect
-				.element(page.getByRole('navigation', { name: 'Shipment pages', exact: true }))
+				.element(
+					page.getByRole('navigation', { name: 'Shipment pages', exact: true }).getByRole('status'),
+				)
 				.toHaveTextContent('No matching shipments')
 			await page.getByRole('button', { name: 'Clear', exact: true }).click()
 			expect(readPerception('Dispatch status')).toBe('Filters cleared. 12 shipments.')

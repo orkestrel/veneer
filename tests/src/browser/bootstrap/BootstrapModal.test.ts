@@ -449,6 +449,12 @@ describe('modal', () => {
 						requireValue(root.ownerDocument.defaultView).innerWidth -
 							root.ownerDocument.documentElement.clientWidth,
 					)
+					const scrolls: number[] = []
+					const bounces: boolean[] = []
+					const displays: string[] = []
+					const focus: boolean[] = []
+					const overflowing: boolean[] = []
+					const compensated: number[] = []
 					transcripts.push(
 						await runSteps(
 							{
@@ -468,7 +474,7 @@ describe('modal', () => {
 										host.style.display = 'block'
 										const region = requireValue(host.querySelector('.modal-body'))
 										region.scrollTop = 150
-										expect(region.scrollTop).toBe(150)
+										scrolls.push(region.scrollTop)
 										host.style.display = 'none'
 										return
 									}
@@ -478,9 +484,7 @@ describe('modal', () => {
 										for (const attempt of [0, 1]) {
 											element.dispatchEvent(createPointerEvent('mousedown'))
 											element.dispatchEvent(createPointerEvent('click'))
-											expect(element.classList.contains('modal-static'), `bounce ${attempt}`).toBe(
-												true,
-											)
+											bounces[attempt] = element.classList.contains('modal-static')
 										}
 										return
 									}
@@ -501,18 +505,18 @@ describe('modal', () => {
 											method === 'update' ? 'handleUpdate' : method === 'release' ? 'hide' : method,
 										)
 									if (method === 'release') {
-										expect(host.style.display).toBe('block')
+										displays.push(host.style.display)
 										const control = requireValue(root.querySelector<HTMLElement>('#outside'))
 										control.focus()
-										expect(root.ownerDocument.activeElement).toBe(control)
+										focus.push(root.ownerDocument.activeElement === control)
 									}
 									if (method === 'show' && scenario.startsWith('compensation')) {
 										const after = Math.abs(
 											requireValue(root.ownerDocument.defaultView).innerWidth -
 												root.ownerDocument.documentElement.clientWidth,
 										)
-										expect(before).toBeGreaterThan(import.meta.env.MODE === 'classic' ? 0 : -1)
-										expect(after).toBe(0)
+										overflowing.push(before > (import.meta.env.MODE === 'classic' ? 0 : -1))
+										compensated.push(after)
 										console.log(JSON.stringify({ scenario, engine, before, after }))
 									}
 								},
@@ -520,6 +524,12 @@ describe('modal', () => {
 							steps,
 						),
 					)
+					expect(scrolls).toEqual(scenario === 'body scroll reset' ? [150] : [])
+					expect(bounces).toEqual(scenario === 'repeated static dismissal' ? [true, true] : [])
+					expect(displays).toEqual(scenario === 'trap release' ? ['block'] : [])
+					expect(focus).toEqual(scenario === 'trap release' ? [true] : [])
+					expect(overflowing).toEqual(scenario.startsWith('compensation') ? [true] : [])
+					expect(compensated).toEqual(scenario.startsWith('compensation') ? [0] : [])
 				} finally {
 					modal?.destroy()
 					scope?.destroy()

@@ -7,7 +7,7 @@ import type {
 	CaptureRun,
 	CaptureStamp,
 	CaptureStatus,
-} from '../../tests/types.js'
+} from '@orkestrel/capture'
 import type {
 	CaptureCheckOptions,
 	CaptureCollectionEvidence,

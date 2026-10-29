@@ -1,4 +1,4 @@
-import type { CaptureDeclaration, CaptureDestination, CaptureRun } from '../../../tests/types.js'
+import type { CaptureDeclaration, CaptureDestination, CaptureRun } from '@orkestrel/capture'
 import type { FixtureGeometry, FixtureReadRefusal, FixtureWrite } from './types.js'
 import { mkdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs'
 import { basename, dirname, resolve } from 'node:path'

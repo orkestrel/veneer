@@ -1,4 +1,3 @@
-import type { JourneyVariant } from '@orkestrel/test'
 import type {
 	CaptureArtifact,
 	CaptureDeclaration,
@@ -14,7 +13,8 @@ import type {
 	CaptureRun,
 	CaptureSources,
 	CaptureStamp,
-} from '../../tests/types.js'
+} from '@orkestrel/capture'
+import type { JourneyVariant } from '@orkestrel/test'
 import type {
 	CaptureBox,
 	CaptureCollectionReceipt,

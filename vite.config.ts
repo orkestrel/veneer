@@ -3,7 +3,6 @@ import type { PluginOption, UserConfig } from 'vite'
 import { mergeConfig } from 'vite'
 import { existsSync, renameSync } from 'node:fs'
 import { playwright } from '@vitest/browser-playwright'
-import vue from '@vitejs/plugin-vue'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import { resolve as resolvePath } from 'node:path'
 import { defineConfig } from 'vitest/config'
@@ -37,7 +36,6 @@ const capture = process.env.CAPTURE === '1'
 
 const applications = {
 	browser: appBrowser,
-	vue: appVue,
 }
 
 export function resolveWorkspacePath(relativePath: string): string {
@@ -272,45 +270,6 @@ export function srcBrowser(override?: UserConfig): UserConfig {
 	return mergeOverride(project, override)
 }
 
-function resolveVueFilename(): string {
-	return 'index.js'
-}
-
-export function srcVue(override?: UserConfig): UserConfig {
-	const project: UserConfig = {
-		resolve,
-		optimizeDeps: { include: [...optimizeDeps.include, 'vue'] },
-		publicDir: false,
-		plugins: [outputBoundary('dist/src/vue'), environmentBoundary('src/vue'), vue()],
-		build: {
-			emptyOutDir: true,
-			sourcemap: true,
-			minify: false,
-			lib: {
-				entry: resolveWorkspacePath('src/vue/index.ts'),
-				formats: ['es'],
-				fileName: resolveVueFilename,
-			},
-			outDir: 'dist/src/vue',
-			rolldownOptions: { onLog: enforceBuildLog },
-		},
-		test: {
-			name: { label: 'src:vue', color: 'green' },
-			include: ['tests/src/vue/**/*.test.ts'],
-			setupFiles: ['./tests/setup.ts', './tests/setupBrowser.ts'],
-			browser: {
-				enabled: true,
-				provider: playwright(browserOptions),
-				commands,
-				instances: [{ browser: 'chromium', headless: true }],
-			},
-			fileParallelism: false,
-			sequence: { groupOrder: 1 },
-		},
-	}
-	return mergeOverride(project, override)
-}
-
 export function appCore(override?: UserConfig): UserConfig {
 	const project: UserConfig = {
 		resolve,
@@ -447,43 +406,13 @@ export function appJourney(
 			browser: {
 				...browser.test?.browser,
 				enabled: true,
+				// The runner UI CSS-scales the tester iframe, which scales observer root bounds and margins.
+				ui: false,
 				viewport: { width: variant.width, height: variant.height },
 				instances: (browser.test?.browser?.instances ?? []).map(
 					({ name: _name, ...instance }) => instance,
 				),
 			},
-		},
-	}
-	return mergeOverride(project, override)
-}
-
-export function appVue(override?: UserConfig): UserConfig {
-	const output = 'dist/app/vue'
-	const browser = appBrowser()
-	const project: UserConfig = {
-		...browser,
-		optimizeDeps: { include: [...optimizeDeps.include, 'vue'] },
-		plugins: [outputBoundary(output), environmentBoundary('app/vue'), vue()],
-		root: resolveWorkspacePath('app/vue'),
-		build: {
-			...browser.build,
-			outDir: resolveWorkspacePath(output),
-			rolldownOptions: {
-				...browser.build?.rolldownOptions,
-				input: resolveWorkspacePath('app/vue/index.html'),
-			},
-		},
-		test: {
-			...browser.test,
-			name: { label: 'app:vue', color: 'magenta' },
-			browser: {
-				...browser.test?.browser,
-				instances: (browser.test?.browser?.instances ?? []).map(
-					({ name: _name, ...instance }) => instance,
-				),
-			},
-			include: ['tests/app/vue/**/*.test.ts'],
-			exclude: ['tests/app/vue/integration.test.ts'],
 		},
 	}
 	return mergeOverride(project, override)
@@ -541,8 +470,7 @@ export function setup(override?: UserConfig): UserConfig {
 export function setupBrowser(override?: UserConfig): UserConfig {
 	const project: UserConfig = {
 		resolve,
-		optimizeDeps: { include: [...optimizeDeps.include, 'vue'] },
-		plugins: [vue()],
+		optimizeDeps,
 		test: {
 			name: { label: 'setup:browser', color: 'blue' },
 			include: ['tests/setupBrowser.test.ts', 'tests/setupStyles.test.ts'],
@@ -619,9 +547,9 @@ export function integration(override?: UserConfig): UserConfig {
 
 // A workbench, not a proof. No gate selects this project. Run in test mode by the
 // `test:probe` script, it collects `tmp/probes/**/*.test.ts`. Run in benchmark mode by the
-// `test:bench` script, the same workbench also collects `tests/**/*.test.ts` for a `bench` block,
-// so a suite may carry a bench beside its ordinary tests without a second project. The mode
-// guard around each `bench` call keeps it out of test mode, so it never executes there.
+// `test:bench` script, it collects `*.bench.ts` files under `tmp/probes` and `tests`.
+// Each benchmark is a regular test that uses its context's `bench` fixture and awaits
+// `bench(name, options, fn).run()` or `bench.compare(...)`.
 export function probe(override?: UserConfig): UserConfig {
 	const project: UserConfig = {
 		resolve,
@@ -634,7 +562,7 @@ export function probe(override?: UserConfig): UserConfig {
 			fileParallelism: false,
 			sequence: { groupOrder: 1 },
 			pool: 'threads',
-			benchmark: { include: ['tmp/probes/**/*.test.ts', 'tests/**/*.test.ts'] },
+			benchmark: { include: ['tmp/probes/**/*.bench.ts', 'tests/**/*.bench.ts'] },
 		},
 	}
 	return mergeOverride(project, override)
@@ -648,10 +576,8 @@ export default defineConfig({
 			'./configs/src/vite.bootstrap.config.ts',
 			srcCore,
 			srcBrowser,
-			srcVue,
 			appCore,
 			appBrowser,
-			appVue,
 			policy,
 			config,
 			setup,

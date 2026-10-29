@@ -1,5 +1,5 @@
+import type { CaptureRequest } from '@orkestrel/capture'
 import type { CaptureReadOptions } from '../../units/types.js'
-import type { CaptureRequest } from '../../../tests/types.js'
 
 /** Selects one deliberately invalid external protocol reading or real filesystem mutation. */
 export type FixtureFault =
