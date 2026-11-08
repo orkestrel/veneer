@@ -167,32 +167,32 @@
 		"showcase": "vite --config configs/app/vite.showcase.config.ts"
 	},
 	"dependencies": {
-		"@orkestrel/contract": "^0.0.19",
-		"@orkestrel/form": "^0.0.13",
-		"@orkestrel/table": "^0.0.12"
+		"@orkestrel/contract": "^0.0.22",
+		"@orkestrel/form": "^0.0.16",
+		"@orkestrel/table": "^0.0.15"
 	},
 	"devDependencies": {
-		"@microsoft/api-extractor": "^7.60.0",
-		"@orkestrel/browser": "^0.0.29",
-		"@orkestrel/capture": "^0.0.1",
-		"@orkestrel/guide": "^0.0.25",
-		"@orkestrel/html": "^0.0.12",
-		"@orkestrel/probe": "^0.0.25",
-		"@orkestrel/scaffold": "^0.0.112",
-		"@orkestrel/test": "^0.0.30",
-		"@orkestrel/workspace": "^0.0.12",
+		"@microsoft/api-extractor": "^7.60.1",
+		"@orkestrel/browser": "^0.0.32",
+		"@orkestrel/capture": "^0.0.4",
+		"@orkestrel/guide": "^0.0.30",
+		"@orkestrel/html": "^0.0.15",
+		"@orkestrel/probe": "^0.0.29",
+		"@orkestrel/scaffold": "^0.0.125",
+		"@orkestrel/test": "^0.0.33",
+		"@orkestrel/workspace": "^0.0.15",
 		"@types/node": "^26.6.6",
-		"@vitest/browser-playwright": "^5.0.5",
+		"@vitest/browser-playwright": "^5.1.0",
 		"bootstrap": "5.3.8",
 		"bootstrap-icons": "1.13.2",
-		"oxfmt": "^0.75.0",
-		"oxlint": "^1.90.0",
-		"playwright": "^1.64.1",
-		"sass": "^1.107.0",
+		"oxfmt": "^0.77.0",
+		"oxlint": "^1.92.0",
+		"playwright": "^1.65.0",
+		"sass": "^1.108.1",
 		"typescript": "^7.0.2",
 		"vite": "^8.3.5",
 		"vite-plugin-singlefile": "2.3.3",
-		"vitest": "^5.0.5"
+		"vitest": "^5.1.0"
 	},
 	"overrides": {
 		"vite-plugin-singlefile@2.3.3": {
