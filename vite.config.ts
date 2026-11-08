@@ -21,6 +21,8 @@ import { commands } from './configs/commands.js'
 import { fileURLToPath, URL } from 'node:url'
 
 const browserOptions = resolveBrowser(resolvePinnedBrowser(), process.platform, process.env)
+// Vitest writes a page.screenshot() capture beside its test file unless a directory is named.
+const screenshots = resolveWorkspacePath('tmp/captures/screenshots')
 
 const optimizeDeps = {
 	include: [
@@ -195,6 +197,7 @@ export function sheetProject(name: string, override?: UserConfig): UserConfig {
 				enabled: true,
 				provider: playwright(browserOptions),
 				commands,
+				screenshotDirectory: screenshots,
 				instances: [{ browser: 'chromium', headless: true }],
 			},
 			fileParallelism: false,
@@ -261,6 +264,7 @@ export function srcBrowser(override?: UserConfig): UserConfig {
 				enabled: true,
 				provider: playwright(browserOptions),
 				commands,
+				screenshotDirectory: screenshots,
 				instances: [{ browser: 'chromium', headless: true }],
 			},
 			fileParallelism: false,
@@ -314,6 +318,7 @@ export function appBrowser(override?: UserConfig): UserConfig {
 				enabled: true,
 				provider: playwright(browserOptions),
 				commands,
+				screenshotDirectory: screenshots,
 				instances: [{ browser: 'chromium', headless: true }],
 			},
 			fileParallelism: false,
@@ -479,6 +484,7 @@ export function setupBrowser(override?: UserConfig): UserConfig {
 				enabled: true,
 				provider: playwright(browserOptions),
 				commands,
+				screenshotDirectory: screenshots,
 				instances: [{ browser: 'chromium', headless: true }],
 			},
 		},
@@ -571,6 +577,8 @@ export function probe(override?: UserConfig): UserConfig {
 export default defineConfig({
 	resolve,
 	test: {
+		// Vitest 5.0.5 hands cached code to the module runner as bytes, which breaks stack mapping.
+		fsModuleCache: false,
 		projects: [
 			'./configs/src/vite.styles.config.ts',
 			'./configs/src/vite.bootstrap.config.ts',

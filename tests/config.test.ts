@@ -39,6 +39,7 @@ import policyPlugin, {
 	LET_RULE,
 	MOCKING_RULE,
 	MUTABLE_RULE,
+	HELPER_RULE,
 	NESTED_RULE,
 	PARSER_RULE,
 	PLUGIN_RULE,
@@ -46,6 +47,7 @@ import policyPlugin, {
 	POLICY_ENDING_GLOBS,
 	POLICY_JUDGED_TERMS,
 	POLICY_NESTED_GLOBS,
+	POLICY_TEST_GLOBS,
 	POLICY_PLACEMENT_GLOBS,
 	POLICY_SCRIPT_GLOBS,
 	POLICY_VOICE_STOPWORDS,
@@ -277,6 +279,7 @@ describe('selected faces', () => {
 			expect(project.test?.include).toContain(`tests/${axis}/${face}/**/*.test.ts`)
 			expect(project.test?.browser).toMatchObject({
 				enabled: true,
+				screenshotDirectory: resolve(POLICY_ROOT, 'tmp/captures/screenshots'),
 				instances: expect.arrayContaining([
 					expect.objectContaining({ browser: 'chromium', name: `${axis}:${face} (chromium)` }),
 				]),
@@ -466,6 +469,9 @@ describe('selected faces', () => {
 					.map(readConfigRecord)
 					.find((variant) => variant.name === provide.variant)
 				if (selected === undefined) throw new Error('Missing selected variant')
+				expect(readConfigRecord(test.browser).screenshotDirectory).toBe(
+					resolve(POLICY_ROOT, 'tmp/captures/screenshots'),
+				)
 				expect(readConfigRecord(test.browser).viewport).toEqual({
 					width: selected.width,
 					height: selected.height,
@@ -608,6 +614,9 @@ describe('selected faces', () => {
 			const test = readConfigRecord(project.test)
 			if (readConfigRecord(test.browser ?? {}).enabled !== true) continue
 			const label = typeof test.name === 'string' ? test.name : readConfigRecord(test.name).label
+			expect(readConfigRecord(test.browser).screenshotDirectory).toBe(
+				resolve(POLICY_ROOT, 'tmp/captures/screenshots'),
+			)
 			expect(readConfigRecord(test.browser).instances).toEqual(
 				expect.arrayContaining([
 					expect.objectContaining({ browser: 'chromium', name: `${label} (chromium)` }),
@@ -1494,24 +1503,18 @@ describe('root configuration', () => {
 		expect(typeof publish === 'string' && publish.includes('npm run test:service')).toBe(
 			hasService && manifestPublishes,
 		)
-		// The study proof spawns processes, so it follows the same split as the live-service proof:
-		// the publish gate of a publishing workspace runs it after `npm test` and before the release
-		// proof, and a private workspace reaches it from `test`.
 		expect(studies).toBe(
 			hasStudies
 				? 'vitest run --config vite.config.ts --no-cache --reporter=dot --project studies'
 				: undefined,
 		)
-		expect(typeof test === 'string' && test.includes('npm run test:studies')).toBe(
-			hasStudies && !manifestPublishes,
-		)
-		expect(typeof publish === 'string' && publish.includes('npm run test:studies')).toBe(
-			hasStudies && manifestPublishes,
-		)
-		const steps = ['npm test &&', 'npm run test:studies', 'npm run test:distribution']
-		const positions = typeof publish === 'string' ? steps.map((step) => publish.indexOf(step)) : []
-		const sequenced = positions.every((position, index) => position > (positions[index - 1] ?? -1))
-		expect(sequenced || !(hasStudies && hasDistribution && manifestPublishes)).toBe(true)
+		for (const [name, command] of Object.entries(scripts)) {
+			if (name === 'test:studies') continue
+			expect(
+				typeof command === 'string' &&
+					(command.includes('npm run test:studies') || command.includes('--project studies')),
+			).toBe(false)
+		}
 	})
 
 	it('rebuilds publishing workspaces before packing', () => {
@@ -2802,6 +2805,53 @@ createSomething({
 				filename: '.agents/skills/sample/scripts/tool.ts',
 				code: 'export default {}',
 				errors: [{ messageId: 'entry' }],
+			},
+		],
+	})
+
+	tester.run('no-test-helper', HELPER_RULE, {
+		valid: [
+			{
+				name: 'accepts imports, registrations, and module data in a mirrored test',
+				filename: 'tests/src/core/helpers.test.ts',
+				code: "import { it } from 'vitest'\nconst CASES = Object.freeze([1, 2])\nit('reads', () => { const read = () => CASES[0]; void read })",
+			},
+			{
+				name: 'accepts a callback passed to a registration',
+				filename: 'tests/setupServer.test.ts',
+				code: "import { describe, it } from 'vitest'\ndescribe('server', () => { it('reads', function () {}) })",
+			},
+		],
+		invalid: [
+			{
+				name: 'rejects a module-scope function declaration [membership: module-scope declarations of a mirrored test]',
+				filename: 'tests/src/core/helpers.test.ts',
+				code: 'function buildValue(): number { return 1 }\nvoid buildValue',
+				errors: [{ messageId: 'helper' }],
+			},
+			{
+				name: 'rejects a function-valued binding [membership: module-scope declarations of a mirrored test]',
+				filename: 'tests/app/browser/App.test.ts',
+				code: 'const createFixture = () => ({ id: 1 })\nvoid createFixture',
+				errors: [{ messageId: 'helper' }],
+			},
+			{
+				name: 'rejects an exported function expression [membership: module-scope declarations of a mirrored test]',
+				filename: 'tests/src/core/helpers.test.ts',
+				code: 'export const readValue = function (): number { return 1 }',
+				errors: [{ messageId: 'helper' }],
+			},
+			{
+				name: 'rejects a module-scope class [membership: module-scope declarations of a root setup proof]',
+				filename: 'tests/setupBrowser.test.ts',
+				code: 'class Fixture {}\nvoid Fixture',
+				errors: [{ messageId: 'helper' }],
+			},
+			{
+				name: 'rejects a class-valued binding [membership: module-scope declarations of a mirrored test]',
+				filename: 'tests/src/core/helpers.test.ts',
+				code: 'const Fixture = class {}\nvoid Fixture',
+				errors: [{ messageId: 'helper' }],
 			},
 		],
 	})
@@ -4329,18 +4379,25 @@ createSomething({
 		expect(declared).toContain('no-cross-vue-face')
 		expect(declared).toContain('no-malformed-script')
 		expect(declared).toContain('no-mutable-property')
+		expect(declared).toContain('no-test-helper')
 		expect(
 			inspectPolicyWiring(
 				parsed,
 				declared.map((name) => `policy/${name}`),
-				[POLICY_PLACEMENT_GLOBS, POLICY_ENDING_GLOBS, POLICY_SCRIPT_GLOBS, POLICY_NESTED_GLOBS],
+				[
+					POLICY_PLACEMENT_GLOBS,
+					POLICY_ENDING_GLOBS,
+					POLICY_SCRIPT_GLOBS,
+					POLICY_NESTED_GLOBS,
+					POLICY_TEST_GLOBS,
+				],
 			),
 		).toEqual([])
 		// The controls: a configuration with the skill-script override or the nested-function
 		// override removed reports the population it no longer declares.
 		const overrides: unknown = Object.getOwnPropertyDescriptor(parsed, 'overrides')?.value
 		if (!Array.isArray(overrides)) throw new Error('The Oxlint configuration has no overrides')
-		for (const population of [POLICY_SCRIPT_GLOBS, POLICY_NESTED_GLOBS]) {
+		for (const population of [POLICY_SCRIPT_GLOBS, POLICY_NESTED_GLOBS, POLICY_TEST_GLOBS]) {
 			const trimmed = {
 				...readConfigRecord(parsed),
 				overrides: overrides.filter((override: unknown) => {
@@ -4352,7 +4409,13 @@ createSomething({
 				inspectPolicyWiring(
 					trimmed,
 					[],
-					[POLICY_PLACEMENT_GLOBS, POLICY_ENDING_GLOBS, POLICY_SCRIPT_GLOBS, POLICY_NESTED_GLOBS],
+					[
+						POLICY_PLACEMENT_GLOBS,
+						POLICY_ENDING_GLOBS,
+						POLICY_SCRIPT_GLOBS,
+						POLICY_NESTED_GLOBS,
+						POLICY_TEST_GLOBS,
+					],
 				),
 			).toEqual([`no override files list declares the population exactly: ${population.join(' ')}`])
 		}

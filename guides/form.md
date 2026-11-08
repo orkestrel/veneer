@@ -49,12 +49,7 @@ The document itself — what a form asks, in the order it asks it. All data, no 
 control's own interface adds its members to `FieldBase`, and the control values themselves are
 worked through in [Controls](#controls).
 
-A `Shape` cell holds an interface's data members as bare names in braces, `?` marking an
-optional member and `plus` introducing its call-signature members, and a type alias's own type
-literal with a union's arms escaped as `\|`. An extended interface's name comes before `plus`,
-with the members it adds after.
-
-| API             | Kind      | Shape                                                                                                                                                                                         | Summary                                                                                       |
+| Name            | Kind      | Signature                                                                                                                                                                                     | Summary                                                                                       |
 | --------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `FormSchema`    | interface | `{ name?, label?, help?, groups?, fields }`                                                                                                                                                   | Describes everything a form asks.                                                             |
 | `FormGroup`     | interface | `{ name, label, help? }`                                                                                                                                                                      | Represents a named section of a form.                                                         |
@@ -62,29 +57,25 @@ with the members it adds after.
 | `FieldBase`     | interface | `{ name, label?, help?, group?, hidden?, disabled?, locked?, rule?, meta? }`                                                                                                                  | Declares what every field carries, whatever its control.                                      |
 | `FieldControl`  | type      | `'text' \| 'editor' \| 'password' \| 'number' \| 'date' \| 'time' \| 'datetime' \| 'color' \| 'confirm' \| 'select' \| 'checkbox' \| 'list' \| 'file'`                                        | Names the control a field presents to the person answering it.                                |
 | `FieldChoice`   | interface | `{ value, label, help?, disabled? }`                                                                                                                                                          | Represents one option a `select` or `checkbox` field offers.                                  |
-| `TextField`     | interface | `FieldBase plus { control, default?, placeholder? }`                                                                                                                                          | Represents a single line of text.                                                             |
-| `EditorField`   | interface | `FieldBase plus { control, default?, placeholder? }`                                                                                                                                          | Represents text over many lines.                                                              |
-| `PasswordField` | interface | `FieldBase plus { control, mask? }`                                                                                                                                                           | Represents a secret, obscured as it is typed.                                                 |
-| `NumberField`   | interface | `FieldBase plus { control, default?, placeholder? }`                                                                                                                                          | Represents a number.                                                                          |
-| `DateField`     | interface | `FieldBase plus { control, default? }`                                                                                                                                                        | Represents a calendar date, held as the control's own `YYYY-MM-DD` string.                    |
-| `TimeField`     | interface | `FieldBase plus { control, default? }`                                                                                                                                                        | Represents a time of day, held as the control's own `HH:MM` string, with seconds optional.    |
-| `DatetimeField` | interface | `FieldBase plus { control, default? }`                                                                                                                                                        | Represents a date and a time of day together, with no zone, held as the control's own string. |
-| `ColorField`    | interface | `FieldBase plus { control, default? }`                                                                                                                                                        | Represents a color, held as the control's own six-digit `#rrggbb` string.                     |
-| `ConfirmField`  | interface | `FieldBase plus { control, default? }`                                                                                                                                                        | Represents a single on/off box, holding a boolean.                                            |
-| `SelectField`   | interface | `FieldBase plus { control, choices, default?, open? }`                                                                                                                                        | Represents one choice out of a list.                                                          |
-| `CheckboxField` | interface | `FieldBase plus { control, choices, default? }`                                                                                                                                               | Represents any number of choices out of a list, holding the checked values.                   |
-| `ListField`     | interface | `FieldBase plus { control, default? }`                                                                                                                                                        | Represents an ordered list of free-text strings.                                              |
-| `FileField`     | interface | `FieldBase plus { control, accept?, multiple? }`                                                                                                                                              | Represents one or more files, by name.                                                        |
+| `TextField`     | interface | `{ control, default?, placeholder? }`                                                                                                                                                         | Represents a single line of text.                                                             |
+| `EditorField`   | interface | `{ control, default?, placeholder? }`                                                                                                                                                         | Represents text over many lines.                                                              |
+| `PasswordField` | interface | `{ control, mask? }`                                                                                                                                                                          | Represents a secret, obscured as it is typed.                                                 |
+| `NumberField`   | interface | `{ control, default?, placeholder? }`                                                                                                                                                         | Represents a number.                                                                          |
+| `DateField`     | interface | `{ control, default? }`                                                                                                                                                                       | Represents a calendar date, held as the control's own `YYYY-MM-DD` string.                    |
+| `TimeField`     | interface | `{ control, default? }`                                                                                                                                                                       | Represents a time of day, held as the control's own `HH:MM` string, with seconds optional.    |
+| `DatetimeField` | interface | `{ control, default? }`                                                                                                                                                                       | Represents a date and a time of day together, with no zone, held as the control's own string. |
+| `ColorField`    | interface | `{ control, default? }`                                                                                                                                                                       | Represents a color, held as the control's own six-digit `#rrggbb` string.                     |
+| `ConfirmField`  | interface | `{ control, default? }`                                                                                                                                                                       | Represents a single on/off box, holding a boolean.                                            |
+| `SelectField`   | interface | `{ control, choices, default?, open? }`                                                                                                                                                       | Represents one choice out of a list.                                                          |
+| `CheckboxField` | interface | `{ control, choices, default? }`                                                                                                                                                              | Represents any number of choices out of a list, holding the checked values.                   |
+| `ListField`     | interface | `{ control, default? }`                                                                                                                                                                       | Represents an ordered list of free-text strings.                                              |
+| `FileField`     | interface | `{ control, accept?, multiple? }`                                                                                                                                                             | Represents one or more files, by name.                                                        |
 
 ### Answers and rules
 
 What a form holds, what its answers must satisfy, and how a failure reports itself.
 
-A `Shape` cell holds an interface's data members as bare names in braces, `?` marking an
-optional member and `plus` introducing its call-signature members, and a type alias's own type
-literal with a union's arms escaped as `\|`.
-
-| API                 | Kind      | Shape                                                                                                | Summary                                                    |
+| Name                | Kind      | Signature                                                                                            | Summary                                                    |
 | ------------------- | --------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | `FieldValue`        | type      | `string \| number \| boolean \| readonly string[]`                                                   | Represents every value a field can hold.                   |
 | `FormValues`        | type      | `Readonly<Record<string, FieldValue>>`                                                               | Represents a form's answers, keyed by field name.          |
@@ -98,29 +89,23 @@ literal with a union's arms escaped as `\|`.
 
 The entity, its factory, its contract, and the error it raises.
 
-A `Shape` cell holds an interface's data members as bare names in braces, `?` marking an
-optional member and `plus` introducing its call-signature members, and a type alias's own type
-literal with a union's arms escaped as `\|`. A function row's `Shape` cell holds its signature,
-and a guard row's the type it narrows to. A class row's `Shape` cell holds the interface it
-implements, or its constructor signature where it implements none.
+| Name                    | Kind      | Signature                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Summary                                                                                                            |
+| ----------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `Form`                  | class     | `new (schema: FormSchema, options?: FormOptions) => FormInterface`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Implements `FormInterface` exactly, over an owned schema, the answers given against it, and the errors they carry. |
+| `FormInterface`         | interface | `{ emitter, schema, values, baseline, pending, errors, touched, disabled, status, valid, dirty, answer, field(), fill(), touch(), invalidate(), disable(), enable(), submit(), prepare(), accept(), abort(), clear(), destroy() }`                                                                                                                                                                                                                                                                                                                           | Declares the contract a form exposes: the state it holds and the calls that move it.                               |
+| `createForm`            | function  | `(schema: FormSchema, options?: FormOptions) => FormInterface`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Opens a form against a schema.                                                                                     |
+| `FormOptions`           | interface | `{ on?, error?, values?, messages? }`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Describes how to open a form.                                                                                      |
+| `FormStatus`            | type      | `'editing' \| 'settled' \| 'abandoned'`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Represents where a form sits in its life.                                                                          |
+| `FormResult`            | type      | `Result<FormValues, readonly FieldError[]>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Reports what a submit answers with: the values, or every error that stopped them.                                  |
+| `FormSubmission`        | interface | `{ values, signal }`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Carries an owned, frozen answer snapshot and the signal for its pending acknowledgement.                           |
+| `FormPreparationResult` | type      | `Result<FormSubmission, readonly FieldError[]>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Reports a prepared submission, or every error that prevented its preparation.                                      |
+| `FormEventMap`          | type      | `{ readonly fill: readonly [name: string, value: FieldValue \| undefined]; readonly touch: readonly [name: string]; readonly validate: readonly [errors: readonly FieldError[]]; readonly disable: readonly [name: string]; readonly enable: readonly [name: string]; readonly submit: readonly [values: FormValues]; readonly prepare: readonly [submission: FormSubmission]; readonly accept: readonly [submission: FormSubmission]; readonly abort: readonly [submission: FormSubmission]; readonly clear: readonly []; readonly abandon: readonly []; }` | Lists everything a form announces.                                                                                 |
+| `FormError`             | class     | `new (code: FormErrorCode, message: string, context?: JSONRecord) => FormError`                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Represents an error raised by the form domain.                                                                     |
+| `FormErrorCode`         | type      | `'SCHEMA' \| 'FIELD' \| 'CONTROL' \| 'SETTLED' \| 'ABANDONED' \| 'PENDING'`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Names the machine-readable code a form error carries.                                                              |
+| `isFormError`           | function  | `(input: unknown) => input is FormError`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Determines whether an unknown value is a form error.                                                               |
 
-| API                     | Kind      | Shape                                                                                                                                                                                                          | Summary                                                                                                            |
-| ----------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `Form`                  | class     | `FormInterface`                                                                                                                                                                                                | Implements `FormInterface` exactly, over an owned schema, the answers given against it, and the errors they carry. |
-| `FormInterface`         | interface | `{ emitter, schema, values, baseline, pending, errors, touched, disabled, status, valid, dirty, answer } plus field, fill, touch, invalidate, disable, enable, submit, prepare, accept, abort, clear, destroy` | Declares the contract a form exposes: the state it holds and the calls that move it.                               |
-| `createForm`            | function  | `(schema: FormSchema, options?: FormOptions) => FormInterface`                                                                                                                                                 | Opens a form against a schema.                                                                                     |
-| `FormOptions`           | interface | `{ on?, error?, values?, messages? }`                                                                                                                                                                          | Describes how to open a form.                                                                                      |
-| `FormStatus`            | type      | `'editing' \| 'settled' \| 'abandoned'`                                                                                                                                                                        | Represents where a form sits in its life.                                                                          |
-| `FormResult`            | type      | `Result<FormValues, readonly FieldError[]>`                                                                                                                                                                    | Reports what a submit answers with: the values, or every error that stopped them.                                  |
-| `FormSubmission`        | interface | `{ values, signal }`                                                                                                                                                                                           | Carries an owned, frozen answer snapshot and the signal for its pending acknowledgement.                           |
-| `FormPreparationResult` | type      | `Result<FormSubmission, readonly FieldError[]>`                                                                                                                                                                | Reports a prepared submission, or every error that prevented its preparation.                                      |
-| `FormEventMap`          | type      | `{ fill, touch, validate, disable, enable, submit, prepare, accept, abort, clear, abandon }`                                                                                                                   | Lists everything a form announces.                                                                                 |
-| `FormError`             | class     | `new (code: FormErrorCode, message: string, context?: JSONRecord) => FormError`                                                                                                                                | Represents an error raised by the form domain.                                                                     |
-| `FormErrorCode`         | type      | `'SCHEMA' \| 'FIELD' \| 'CONTROL' \| 'SETTLED' \| 'ABANDONED' \| 'PENDING'`                                                                                                                                    | Names the machine-readable code a form error carries.                                                              |
-| `isFormError`           | function  | `FormError`                                                                                                                                                                                                    | Determines whether an unknown value is a form error.                                                               |
-
-`FormInterface`'s readonly data members are the names in its `Shape` cell before `plus`, and they
-stay here rather than in `## Methods`; the call-signature members after `plus` are documented under
+`FormInterface`'s readonly data members are the names its `Signature` cell lists without
+parentheses, and they stay here rather than in `## Methods`; the members it lists with parentheses are documented under
 [Methods](#methods).
 
 ### Constants
@@ -134,9 +119,7 @@ control; `COLOR_PATTERN`, `DATE_PATTERN`, `TIME_PATTERN`, and `DATETIME_PATTERN`
 [Budgets](#budgets) then works each ceiling through beside the unit it counts, and
 [Patterns and where trust lives](#patterns-and-where-trust-lives) does the same for `PATTERN_LIMIT`.
 
-A `Shape` cell holds the constant's declared type.
-
-| API                    | Kind  | Shape                                               | Summary                                                                                                                         |
+| Name                   | Kind  | Signature                                           | Summary                                                                                                                         |
 | ---------------------- | ----- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `FIELD_CONTROLS`       | const | `readonly FieldControl[]`                           | Lists every field control, in the order declared by the public contract.                                                        |
 | `FIELD_BASE_KEYS`      | const | `readonly string[]`                                 | Lists the members every field declares, whatever its control.                                                                   |
@@ -151,15 +134,10 @@ A `Shape` cell holds the constant's declared type.
 | `DATE_PATTERN`         | const | `Readonly<RegExp>`                                  | Matches an ISO calendar date string in `YYYY-MM-DD` form.                                                                       |
 | `TIME_PATTERN`         | const | `Readonly<RegExp>`                                  | Matches a 24-hour time string with optional seconds.                                                                            |
 | `DATETIME_PATTERN`     | const | `Readonly<RegExp>`                                  | Matches an ISO local date and time string with optional seconds.                                                                |
-| `PATTERN_LIMIT`        | const | `number`                                            | Caps the accepted source length for an authored regular expression, at 256.                                                     |
-| `FIELD_LIMIT`          | const | `number`                                            | Caps the number of fields one schema may declare, at 512.                                                                       |
-| `GROUP_LIMIT`          | const | `number`                                            | Caps the number of groups one schema may declare, at 64.                                                                        |
-| `CHOICE_LIMIT`         | const | `number`                                            | Caps the number of choices one `select` or `checkbox` field may offer, at 1024.                                                 |
-| `LIST_LIMIT`           | const | `number`                                            | Caps the number of entries one list-valued answer may hold, at 1024.                                                            |
-| `NAME_LIMIT`           | const | `number`                                            | Caps the length, in UTF-16 code units, of a schema, group, or field name, at 128.                                               |
-| `STRING_LIMIT`         | const | `number`                                            | Caps the length, in UTF-16 code units, of any single retained string, at 65536.                                                 |
-| `TEXT_LIMIT`           | const | `number`                                            | Caps the total length, in UTF-16 code units, of every string one schema retains, at 1048576.                                    |
-| `NODE_LIMIT`           | const | `number`                                            | Caps the total number of records, arrays, and leaves one schema retains, at 16384.                                              |
+| `PATTERN_LIMIT`        | const | `256`                                               | Caps the accepted source length for an authored regular expression, at 256.                                                     |
+| `FIELD_LIMIT`          | const | `512`                                               | Caps the number of fields one schema may declare, at 512.                                                                       |
+| `GROUP_LIMIT`          | const | `64`                                                | Caps the number of groups one schema may declare, at 64.                                                                        |
+| `LIST_LIMIT`           | const | `1024`                                              | Caps the number of entries one list-valued answer may hold, at 1024.                                                            |
 
 ### Guards
 
@@ -168,20 +146,18 @@ anything off-shape — including an unexpected prototype, a symbol key, or a cyc
 also refuses a number that is not finite, so `NaN` and `Infinity` are not field values, and
 `isFormSchema` reads structure alone: domain soundness is `auditSchema`'s question.
 
-In a guard table a `Shape` cell holds the type the guard narrows to.
-
-| API              | Kind     | Shape          | Summary                                                                    |
-| ---------------- | -------- | -------------- | -------------------------------------------------------------------------- |
-| `isFieldControl` | function | `FieldControl` | Determines whether an unknown value is a declared field control.           |
-| `isFormStatus`   | function | `FormStatus`   | Determines whether an unknown value is a form lifecycle status.            |
-| `isFieldValue`   | function | `FieldValue`   | Determines whether an unknown value has a form field value shape.          |
-| `isFieldChoice`  | function | `FieldChoice`  | Determines whether an unknown value is one exact field choice record.      |
-| `isFieldRule`    | function | `FieldRule`    | Determines whether an unknown value is one exact field rule record.        |
-| `isFormField`    | function | `FormField`    | Determines whether an unknown value is one exact discriminated form field. |
-| `isFormGroup`    | function | `FormGroup`    | Determines whether an unknown value is one exact form group record.        |
-| `isFormSchema`   | function | `FormSchema`   | Determines whether an unknown value is one exact structural form schema.   |
-| `isFormValues`   | function | `FormValues`   | Determines whether an unknown value is a record of field values.           |
-| `isFieldError`   | function | `FieldError`   | Determines whether an unknown value is one exact field error record.       |
+| Name             | Kind     | Signature                                   | Summary                                                                    |
+| ---------------- | -------- | ------------------------------------------- | -------------------------------------------------------------------------- |
+| `isFieldControl` | function | `(input: unknown) => input is FieldControl` | Determines whether an unknown value is a declared field control.           |
+| `isFormStatus`   | function | `(input: unknown) => input is FormStatus`   | Determines whether an unknown value is a form lifecycle status.            |
+| `isFieldValue`   | function | `(input: unknown) => input is FieldValue`   | Determines whether an unknown value has a form field value shape.          |
+| `isFieldChoice`  | function | `(input: unknown) => input is FieldChoice`  | Determines whether an unknown value is one exact field choice record.      |
+| `isFieldRule`    | function | `(input: unknown) => input is FieldRule`    | Determines whether an unknown value is one exact field rule record.        |
+| `isFormField`    | function | `(input: unknown) => input is FormField`    | Determines whether an unknown value is one exact discriminated form field. |
+| `isFormGroup`    | function | `(input: unknown) => input is FormGroup`    | Determines whether an unknown value is one exact form group record.        |
+| `isFormSchema`   | function | `(input: unknown) => input is FormSchema`   | Determines whether an unknown value is one exact structural form schema.   |
+| `isFormValues`   | function | `(input: unknown) => input is FormValues`   | Determines whether an unknown value is a record of field values.           |
+| `isFieldError`   | function | `(input: unknown) => input is FieldError`   | Determines whether an unknown value is one exact field error record.       |
 
 ### Helpers
 
@@ -189,24 +165,36 @@ The pure leaves the form composes: the prototype-safe record write, `createField
 failure builder, the control shape test, the evaluation engine, the derivations, and the wire
 projection.
 
-| API                | Kind     | Summary                                                                         |
-| ------------------ | -------- | ------------------------------------------------------------------------------- |
-| `defineEntry`      | function | Writes one own enumerable data property onto a record.                          |
-| `freezeEntry`      | function | Writes one own enumerable data property that cannot be rewritten or removed.    |
-| `matchesField`     | function | Checks whether a value has the shape required by one field control.             |
-| `matchesAnswer`    | function | Decides whether a raw binding value projects to an answered field.              |
-| `appliesRule`      | function | Checks whether a named rule applies to one field control.                       |
-| `evaluateField`    | function | Evaluates one field rule against its current value.                             |
-| `evaluateForm`     | function | Evaluates every active field in schema order.                                   |
-| `computeDefaults`  | function | Computes the values explicitly seeded by a schema.                              |
-| `matchesValue`     | function | Compares two field values by scalar identity or ordered list content.           |
-| `extractChanges`   | function | Extracts the names whose answers differ between two form value records.         |
-| `matchesValues`    | function | Compares two form value records by keys and value content.                      |
-| `formatMessage`    | function | Resolves and interpolates one rule message.                                     |
-| `createFieldError` | function | Creates one named-rule failure against a field.                                 |
-| `serializeForm`    | function | Projects a schema into JSON while removing custom validators and absent values. |
-| `extractGroups`    | function | Selects referenced groups in first-reference field order.                       |
-| `auditSchema`      | function | Audits a structurally valid schema for domain invariants.                       |
+| Name               | Kind     | Signature                                                                                                                                                      | Summary                                                                         |
+| ------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `defineEntry`      | function | `<T>(target: Record<string, T>, name: string, value: T) => void`                                                                                               | Writes one own enumerable data property onto a record.                          |
+| `freezeEntry`      | function | `<T>(target: Record<string, T>, name: string, value: T) => void`                                                                                               | Writes one own enumerable data property that cannot be rewritten or removed.    |
+| `matchesField`     | function | `(field: FormField, value: unknown) => value is FieldValue`                                                                                                    | Checks whether a value has the shape required by one field control.             |
+| `matchesAnswer`    | function | `(value: FieldValue \| undefined) => boolean`                                                                                                                  | Decides whether a raw binding value projects to an answered field.              |
+| `appliesRule`      | function | `(control: FieldControl, rule: FieldRuleName) => boolean`                                                                                                      | Checks whether a named rule applies to one field control.                       |
+| `evaluateField`    | function | `(field: FormField, value: FieldValue \| undefined, values: FormValues, messages?: Readonly<Partial<Record<FieldRuleName, string>>>) => readonly FieldError[]` | Evaluates one field rule against its current value.                             |
+| `evaluateForm`     | function | `(schema: FormSchema, values: FormValues, options?: EvaluationOptions) => readonly FieldError[]`                                                               | Evaluates every active field in schema order.                                   |
+| `computeDefaults`  | function | `(schema: FormSchema) => FormValues`                                                                                                                           | Computes the values explicitly seeded by a schema.                              |
+| `matchesValue`     | function | `(a: FieldValue, b: FieldValue) => boolean`                                                                                                                    | Compares two field values by scalar identity or ordered list content.           |
+| `extractChanges`   | function | `(current: FormValues, opened: FormValues) => ReadonlySet<string>`                                                                                             | Extracts the names whose answers differ between two form value records.         |
+| `matchesValues`    | function | `(a: FormValues, b: FormValues) => boolean`                                                                                                                    | Compares two form value records by keys and value content.                      |
+| `formatMessage`    | function | `(rule: FieldRuleName, limit?: number \| string, messages?: Readonly<Partial<Record<FieldRuleName, string>>>) => string`                                       | Resolves and interpolates one rule message.                                     |
+| `createFieldError` | function | `(field: FormField, rule: FieldRuleName, limit: number \| string \| undefined, messages?: Readonly<Partial<Record<FieldRuleName, string>>>) => FieldError`     | Creates one named-rule failure against a field.                                 |
+| `serializeForm`    | function | `(schema: FormSchema) => JSONRecord`                                                                                                                           | Projects a schema into JSON while removing custom validators and absent values. |
+| `extractGroups`    | function | `(schema: FormSchema) => readonly FormGroup[]`                                                                                                                 | Selects referenced groups in first-reference field order.                       |
+| `auditSchema`      | function | `(schema: FormSchema) => readonly string[]`                                                                                                                    | Audits a structurally valid schema for domain invariants.                       |
+| `failsFieldBound`  | function | `(field: FormField, value: FieldValue \| undefined, rule: FieldRule, minimum: boolean) => boolean`                                                             | Checks whether a field value violates a numeric or temporal bound.              |
+| `failsTextRule`    | function | `(rule: FieldRule, constraint: FieldRuleName, entry: string) => boolean`                                                                                       | Checks whether text violates an enabled lexical field rule.                     |
+
+The evaluation engine exposes its bound and lexical predicates for independent rule checks.
+The boolean selects the minimum bound when true and the maximum bound when false.
+
+```ts
+import { failsFieldBound, failsTextRule } from '@orkestrel/form'
+
+failsFieldBound({ control: 'text', name: 'name' }, 'Ada', { minimum: 4 }, true) // true
+failsTextRule({ email: true }, 'email', 'invalid') // true
+```
 
 ### Cloners
 
@@ -214,45 +202,45 @@ Owned frozen snapshots. The form takes one of the schema at construction, so a l
 schema the caller passed changes nothing inside the form, and no list the form hands back is a live
 internal reference.
 
-| API               | Kind     | Summary                                                 |
-| ----------------- | -------- | ------------------------------------------------------- |
-| `cloneValue`      | function | Clones one form value into an owned frozen snapshot.    |
-| `cloneChoices`    | function | Clones a field's choices into an owned frozen snapshot. |
-| `cloneFormField`  | function | Clones one form field into an owned frozen snapshot.    |
-| `cloneFormSchema` | function | Clones a form schema into an owned frozen snapshot.     |
+| Name              | Kind     | Signature                                                                                 | Summary                                                 |
+| ----------------- | -------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `cloneValue`      | function | `((value: readonly string[]) => readonly string[]) & ((value: FieldValue) => FieldValue)` | Clones one form value into an owned frozen snapshot.    |
+| `cloneChoices`    | function | `(choices: readonly FieldChoice[]) => readonly FieldChoice[]`                             | Clones a field's choices into an owned frozen snapshot. |
+| `cloneFormField`  | function | `(field: FormField) => FormField`                                                         | Clones one form field into an owned frozen snapshot.    |
+| `cloneFormSchema` | function | `(schema: FormSchema) => FormSchema`                                                      | Clones a form schema into an owned frozen snapshot.     |
 
 ### Parsers
 
 The wire boundary. Each returns `undefined` on refusal rather than throwing, and each returns an
 owned value rather than the caller's.
 
-| API           | Kind     | Summary                                                                 |
-| ------------- | -------- | ----------------------------------------------------------------------- |
-| `parseForm`   | function | Parses unknown wire data into an owned, semantically sound form schema. |
-| `parseValue`  | function | Parses one answer against its field control.                            |
-| `parseValues` | function | Parses a strict answer record against the fields declared by a schema.  |
+| Name          | Kind     | Signature                                                         | Summary                                                                 |
+| ------------- | -------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `parseForm`   | function | `(input: unknown) => FormSchema \| undefined`                     | Parses unknown wire data into an owned, semantically sound form schema. |
+| `parseValue`  | function | `(field: FormField, input: unknown) => FieldValue \| undefined`   | Parses one answer against its field control.                            |
+| `parseValues` | function | `(schema: FormSchema, input: unknown) => FormValues \| undefined` | Parses a strict answer record against the fields declared by a schema.  |
 
 ### Native browser binding
 
 The browser entry publishes the controlled native form and its host readers.
 
-| Symbol                 | Kind      | Shape                                                                   | Summary                                                                                 |
-| ---------------------- | --------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `FormControl`          | type      | `HTMLInputElement` or `HTMLSelectElement` or `HTMLTextAreaElement`      | Represents a native answer control admitted by the binding.                             |
-| `FormBindingErrorCode` | type      | `'CONTROL'` or `'PENDING'` or `'DOM'`                                   | Names a native binding refusal.                                                         |
-| `FormBindingEventMap`  | type      | `{ render, write, submit, error }`                                      | Lists the native binding's notifications after their associated DOM effects.            |
-| `FormBindingOptions`   | interface | `{ feedback?, summary?, presentations?, defer?, on?, error? }`          | Configures neutral feedback destinations and isolated event listeners.                  |
-| `FormBindingInterface` | interface | `{ element, document, destroyed, emitter } plus read, refresh, destroy` | Declares a native form's borrowed document and synchronization lifecycle.               |
-| `FormBindingAttribute` | interface | `{ original, value }`                                                   | Records an attribute's authored value and the binding's last contribution.              |
-| `FormBindingValidity`  | interface | `{ original, value }`                                                   | Records the binding's custom-validity contribution beside the authored message.         |
-| `FormBinding`          | class     | `FormBindingInterface`                                                  | Implements a controlled native form over a borrowed document.                           |
-| `FormBindingError`     | class     | `{ code, context }`                                                     | Reports an incompatible control, overlapping submission, or native DOM failure.         |
-| `createFormBinding`    | function  | `(element, document, options?) => FormBindingInterface`                 | Creates a native form binding exposed through its lifecycle interface.                  |
-| `isFormBindingError`   | function  | `(value: unknown) => value is FormBindingError`                         | Checks whether a value is a native binding refusal.                                     |
-| `isFormControl`        | function  | `(value: unknown) => value is FormControl`                              | Checks whether a value is a native answer control.                                      |
-| `matchesFormControls`  | function  | `(field, controls) => boolean`                                          | Checks a native control population against a field's declared value shape.              |
-| `readNativeMessages`   | function  | `(control, errors) => readonly string[]`                                | Reads native constraint messages not already reported by document rules.                |
-| `readFormControls`     | function  | `(field, controls) => FieldValue or undefined`                          | Reads one compatible native population using the document's blank-to-absence semantics. |
+| Name                   | Kind      | Signature                                                                                                                                                                                                                    | Summary                                                                                 |
+| ---------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `FormControl`          | type      | `HTMLInputElement \| HTMLSelectElement \| HTMLTextAreaElement`                                                                                                                                                               | Represents a native answer control admitted by the binding.                             |
+| `FormBindingErrorCode` | type      | `'CONTROL' \| 'PENDING' \| 'DOM'`                                                                                                                                                                                            | Names a native binding refusal.                                                         |
+| `FormBindingEventMap`  | type      | `{ readonly render: readonly []; readonly write: readonly [control: FormControl]; readonly submit: readonly [submission: FormSubmission, submitter: HTMLElement \| undefined]; readonly error: readonly [error: unknown]; }` | Lists the native binding's notifications after their associated DOM effects.            |
+| `FormBindingOptions`   | interface | `{ feedback?, summary?, presentations?, defer?, on?, error? }`                                                                                                                                                               | Configures neutral feedback destinations and isolated event listeners.                  |
+| `FormBindingInterface` | interface | `{ element, document, destroyed, emitter, read(), refresh(), destroy() }`                                                                                                                                                    | Declares a native form's borrowed document and synchronization lifecycle.               |
+| `FormBindingAttribute` | interface | `{ original, value }`                                                                                                                                                                                                        | Records an attribute's authored value and the binding's last contribution.              |
+| `FormBindingValidity`  | interface | `{ original, value }`                                                                                                                                                                                                        | Records the binding's custom-validity contribution beside the authored message.         |
+| `FormBinding`          | class     | `new (element: HTMLFormElement, document: FormInterface, options?: FormBindingOptions) => FormBindingInterface`                                                                                                              | Implements a controlled native form over a borrowed document.                           |
+| `FormBindingError`     | class     | `new (code: FormBindingErrorCode, message: string, context?: Readonly<Record<string, unknown>>) => FormBindingError`                                                                                                         | Reports an incompatible control, overlapping submission, or native DOM failure.         |
+| `createFormBinding`    | function  | `(element: HTMLFormElement, document: FormInterface, options?: FormBindingOptions) => FormBindingInterface`                                                                                                                  | Creates a native form binding exposed through its lifecycle interface.                  |
+| `isFormBindingError`   | function  | `(value: unknown) => value is FormBindingError`                                                                                                                                                                              | Checks whether a value is a native binding refusal.                                     |
+| `isFormControl`        | function  | `(value: unknown) => value is FormControl`                                                                                                                                                                                   | Checks whether a value is a native answer control.                                      |
+| `matchesFormControls`  | function  | `(field: FormField, controls: readonly FormControl[]) => boolean`                                                                                                                                                            | Checks a native control population against a field's declared value shape.              |
+| `readNativeMessages`   | function  | `(control: FormControl, errors: readonly FieldError[]) => readonly string[]`                                                                                                                                                 | Reads native constraint messages not already reported by document rules.                |
+| `readFormControls`     | function  | `(field: FormField, controls: readonly FormControl[]) => FieldValue \| undefined`                                                                                                                                            | Reads one compatible native population using the document's blank-to-absence semantics. |
 
 The standalone reader uses the same admission rules as the binding.
 
@@ -864,7 +852,8 @@ evaluateField(long, 'aaa', {})
 `PATTERN_LIMIT` is one of the budgets. The others bound how much a schema and its answers can be, so
 a document that arrives from a wire cannot cost unbounded memory or unbounded scanning before
 anything decides to trust it. Every one is exported, so a host can check against the same number the
-package checks against.
+package checks against: `CHOICE_LIMIT`, `NAME_LIMIT`, `STRING_LIMIT`, `TEXT_LIMIT`, and
+`NODE_LIMIT` from `@orkestrel/contract`, and the rest from this package.
 
 | Constant       | Value   | Unit                    | Bounds                                    |
 | -------------- | ------- | ----------------------- | ----------------------------------------- |
@@ -884,19 +873,19 @@ text, and total nodes — `meta` included, because it is retained like everythin
 human diagnostic per breach, beside `PATTERN_LIMIT`'s. `createForm` throws `SCHEMA` carrying them
 and `parseForm` refuses the schema, so no over-budget schema is ever held.
 
-**The value door refuses.** `matchesField` checks `STRING_LIMIT` on any string and `LIST_LIMIT` on
-any list before it consults the control, so the check happens **before any regular expression sees
-the value**. `fill` and a seeded value throw `CONTROL`; `parseValue` and `parseValues` return
-`undefined`.
+**The value door refuses.** `matchesField` checks `STRING_LIMIT`, from `@orkestrel/contract`, on
+any string and `LIST_LIMIT` on any list before it consults the control, so the check happens **before
+any regular expression sees the value**. `fill` and a seeded value throw `CONTROL`; `parseValue` and
+`parseValues` return `undefined`.
 
-`STRING_LIMIT` is the one that stands at both: the same ceiling holds a schema's own strings and an
-answer's, so no string this package retains is longer than 65536 code units whichever way it
-arrived.
+`STRING_LIMIT` is the one that stands at both: the same ceiling holds a
+schema's own strings and an answer's, so no string this package retains is longer than 65536 code
+units whichever way it arrived.
 
 The whole-schema ceilings are what make the arithmetic safe. Whatever the per-item limits admit, one
 audited schema retains at most 1048576 string code units and at most 16384 nodes — roughly two
-megabytes of text — so the worst case is `TEXT_LIMIT` and `NODE_LIMIT`, never the product of the
-others.
+megabytes of text — so the worst case is `TEXT_LIMIT` and `NODE_LIMIT`, from
+`@orkestrel/contract`, never the product of the others.
 
 Regular-expression time, a `custom` validator's own work, and the structural read at the parse door
 stay unbounded, each for its own reason. Regular-expression **time** is not bounded here, exactly as
@@ -909,14 +898,15 @@ what it does.
 The structural **read** at the parse door is unbounded for a different reason, and refusing an
 over-budget schema is where it shows. The budgets bound what a schema may **retain**, and they bound
 how far the audit **walks** to name a fault: the field pass stops at `FIELD_LIMIT` and the node pass
-stops at `NODE_LIMIT`, so a fault beyond either ceiling goes unnamed while the breached ceiling
-itself is reported. They do not bound the read that happens before any of that. `parseForm` copies
-and guards every field that arrived before the audit sees one of them, so a payload four times over
-`FIELD_LIMIT` is read four times over and then refused. Bound the size of a payload at the transport
+stops at `NODE_LIMIT`, so a fault beyond either ceiling goes unnamed while
+the breached ceiling itself is reported. They do not bound the read that happens before any of that.
+`parseForm` copies and guards every field that arrived before the audit sees one of them, so a
+payload four times over `FIELD_LIMIT` is read four times over and then refused. Bound the size of a payload at the transport
 that delivers it, which is the only layer holding the bytes.
 
 ```ts
-import { auditSchema, matchesField, LIST_LIMIT, STRING_LIMIT } from '@orkestrel/form'
+import { STRING_LIMIT } from '@orkestrel/contract'
+import { auditSchema, matchesField, LIST_LIMIT } from '@orkestrel/form'
 import type { CheckboxField } from '@orkestrel/form'
 
 auditSchema({ fields: [{ control: 'text', name: 'n'.repeat(129) }] })
@@ -1920,8 +1910,8 @@ matchesValues({ topics: ['a'] }, { topics: ['a'] }) // true
 ## Methods
 
 The public methods of `FormInterface`, which the `Form` class implements exactly and adds nothing
-to. Its readonly data members stay in the preceding `## Surface` rows, in the `Shape` cell before
-`plus`, and are not repeated here.
+to. Its readonly data members stay in the preceding `## Surface` rows, in the `Signature` cell, and
+are not repeated here.
 
 A record of answers and a list of names are checked in full before anything moves, so a refused call
 changes nothing.
@@ -1962,6 +1952,11 @@ The native binding exposes only synchronization and teardown methods.
 `FormError` carries a machine-readable `code` and an optional structured `context`. Narrow a caught
 value with `isFormError` and branch on `code`; never match on message text. A custom validator's own
 throw is the caller's exception and escapes unchanged.
+
+`isFormError` and `isFormBindingError` accept self-branded instances from another installed copy
+and subclass instances, even when their `name` differs. Each guard checks the global `Error`
+prototype chain, its own identity brand, its declared code, message, and context. Unbranded
+look-alikes, transparent proxies, and plain branded objects are refused.
 
 | Code        | Raised when                                                                                                                                                                                                                       |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2070,10 +2065,11 @@ These invariants hold across [`src/core`](../src/core) and this guide.
     A pattern within `PATTERN_LIMIT` can still backtrack catastrophically; this package applies no
     time bound, so evaluating an untrusted pattern spends the caller's thread.
 11. **Every retained size is budgeted.** `auditSchema` reports a breach of `FIELD_LIMIT`,
-    `GROUP_LIMIT`, `CHOICE_LIMIT`, `NAME_LIMIT`, `STRING_LIMIT`, `TEXT_LIMIT`, `NODE_LIMIT`, or
-    `PATTERN_LIMIT`, so `createForm` throws `SCHEMA` and `parseForm` refuses; `matchesField` refuses
-    a value breaching `STRING_LIMIT` or `LIST_LIMIT` before any regular expression sees it, so
-    `fill` and a seeded value throw `CONTROL` and the parsers return `undefined`. `TEXT_LIMIT` and
+    `GROUP_LIMIT`, or `PATTERN_LIMIT`, or of `CHOICE_LIMIT`, `NAME_LIMIT`, `STRING_LIMIT`,
+    `TEXT_LIMIT`, or `NODE_LIMIT` from `@orkestrel/contract`, so `createForm` throws `SCHEMA` and `parseForm`
+    refuses; `matchesField` refuses a value breaching `STRING_LIMIT` or this package's
+    `LIST_LIMIT` before any regular expression sees it, so `fill` and a seeded value throw
+    `CONTROL` and the parsers return `undefined`. `TEXT_LIMIT` and
     `NODE_LIMIT` are whole-schema ceilings, `meta` included, so the per-item limits never multiply.
     They bound retention and the audit's own walk, never the structural read at the parse door,
     which is the transport's to bound. Regular-expression time and a `custom` validator's own work
