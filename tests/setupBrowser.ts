@@ -12284,16 +12284,25 @@ export async function reopenPopover(
 ): Promise<{ readonly visible: boolean; readonly panels: number }> {
 	const expected = oracle.construct(expectedHost, 'Popover')
 	const actual = createBootstrapPopover(host)
-	expectedHost.click()
-	host.click()
-	await waitForDelay(20)
-	const reading = {
-		visible: actual.visible,
-		panels: oracle.root.querySelectorAll('.popover.show').length,
+	const shown = createRecorder<readonly [Event]>()
+	expectedHost.addEventListener('shown.bs.popover', shown.handler)
+	try {
+		expectedHost.click()
+		host.click()
+		await waitForCondition(
+			'the engine and oracle popovers finish opening',
+			() => actual.phase === 'shown' && shown.count > 0,
+			COMPONENT_WAIT,
+		)
+		return {
+			visible: actual.visible,
+			panels: oracle.root.querySelectorAll('.popover.show').length,
+		}
+	} finally {
+		expectedHost.removeEventListener('shown.bs.popover', shown.handler)
+		expected.call('dispose')
+		actual.destroy()
 	}
-	expected.call('dispose')
-	actual.destroy()
-	return reading
 }
 
 /**
