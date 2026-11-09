@@ -12,9 +12,309 @@ import {
 	isString,
 	recordOf,
 	whereOf,
+	objectOf,
+	isFiniteNumber,
 } from '@orkestrel/contract'
 import { collectSelectorClasses, requireValue } from '@orkestrel/test'
 import { escapeRegExp } from '@orkestrel/contract'
+
+/** Describes a file selected from one Vitest project. */
+export interface SplitUnit {
+	readonly file: string
+	readonly project: string
+	readonly size: number
+}
+
+/** Records a file's summed case duration in milliseconds. */
+export interface SplitDuration {
+	readonly file: string
+	readonly duration: number
+}
+
+/** Describes the runner's selection and forwarded Vitest arguments. */
+export interface SplitOptions {
+	readonly config: string
+	readonly projects: readonly string[]
+	readonly processes: number | undefined
+	readonly json: boolean
+	readonly args: readonly string[]
+}
+
+/** Records the outcomes and summed duration of a merged file. */
+export interface SplitFile extends SplitDuration {
+	readonly passed: number
+	readonly failed: number
+	readonly skipped: number
+}
+
+/** Projects the Vitest JSON reporter's counts and per-file results. */
+export interface SplitReport {
+	readonly success: boolean
+	readonly passed: number
+	readonly failed: number
+	readonly skipped: number
+	readonly files: readonly SplitFile[]
+}
+
+/** Records a child's exit and captured output, distinguishing a start failure. */
+export interface SplitProcessResult {
+	readonly code: number
+	readonly started: boolean
+	readonly stdout: string
+	readonly stderr: string
+}
+
+/** Supplies a scratch Vitest workspace with selected cases and failing unselected controls.
+ * @example Object.keys(SPLIT_FIXTURE).includes('vite.config.ts') // true
+ */
+export const SPLIT_FIXTURE: Readonly<Record<string, string>> = Object.freeze({
+	'package.json': '{"type":"module"}\n',
+	'early.config.ts': `import { defineConfig } from 'vitest/config'
+export default defineConfig({ test: { projects: [{ test: {
+	name: 'early', include: ['config/index.test.ts'], globalSetup: ['./early.ts'],
+} }] } })
+`,
+	'early.ts': 'export default function stopRun() { process.exit(23) }\n',
+	'overlap.config.ts': `import { defineConfig } from 'vitest/config'
+export default defineConfig({ test: { projects: [{ test: {
+	name: 'overlap', include: ['**/tests/config/index.test.ts'],
+} }] } })
+`,
+	'tests/config/index.test.ts': `import { it } from 'vitest'
+import { appendFileSync } from 'node:fs'
+it('records the short path', () => appendFileSync(new URL('./executions.log', import.meta.url), 'executed\\n'))
+`,
+	'prefix/tests/config/index.test.ts': `import { it } from 'vitest'
+import { appendFileSync } from 'node:fs'
+it('records the containing path', () => appendFileSync(new URL('./executions.log', import.meta.url), 'executed\\n'))
+`,
+	'vite.config.ts': `import { defineConfig } from 'vitest/config'
+export default defineConfig({ test: { projects: [
+	{ test: { name: 'config', include: ['config/index.test.ts'] } },
+	{ test: { name: 'integration', include: ['integration/index.test.ts'] } },
+] } })
+`,
+	'config/index.test.ts': `import { expect, it } from 'vitest'
+it('split selected configuration', () => expect(2 + 2).toBe(4))
+it('split unselected configuration', () => { throw new Error('Unselected case executed') })
+`,
+	'integration/index.test.ts': `import { expect, it } from 'vitest'
+it('split selected composition', () => expect(['left', 'right'].join(':')).toBe('left:right'))
+it('split unselected composition', () => { throw new Error('Unselected case executed') })
+`,
+})
+
+/** Records the 2026-11-08 browser case sums in milliseconds and their partition loads in seconds.
+ * @example SPLIT_MEASUREMENTS.map((measurement) => measurement.name) // ['app', 'src']
+ */
+export const SPLIT_MEASUREMENTS: ReadonlyArray<{
+	readonly name: string
+	readonly durations: readonly number[]
+	readonly loads: readonly number[]
+}> = Object.freeze([
+	{
+		name: 'app',
+		durations: [
+			37172, 135.7, 5159.5, 214763.7, 170681.7, 700521, 0.4, 14748.7, 0.8, 47357, 10317, 71842.5,
+			3766.5, 22866.7, 100996.1, 26.8, 90634.2, 22869.6, 24.1, 102724.7, 55125.8, 76425.8, 21.8,
+			263479, 1.4,
+		],
+		loads: [700.521, 439.089, 435.302, 436.751],
+	},
+	{
+		name: 'src',
+		durations: [
+			7840.9, 1736.6, 2.2, 6571.2, 30669.8, 740.7, 39259.5, 11641.3, 54413.6, 17745.5, 106, 1703.8,
+			8.8, 3841.6, 2136.3, 891.7, 3925.3, 4845.9, 3.5, 1907.5, 1844.5, 715.5, 37213, 66, 10829.5,
+			1870.3, 17856, 628.1, 1802.7, 2053.9, 1914.9, 29885.8, 284.5, 75.5, 237.4, 1.8, 12, 1463.3,
+			15518.4, 4034.1, 1519, 382.9, 20847.8, 34781.3, 7823.9,
+		],
+		loads: [95.93, 95.877, 95.913, 95.934],
+	},
+])
+
+/** Parses the runner flags, refusing missing values and overrides of its Vitest selection and reporting.
+ * @example parseSplitOptions(['--config', 'vite.config.ts'])?.json // false
+ */
+export function parseSplitOptions(args: readonly string[]): SplitOptions | undefined {
+	const separator = args.indexOf('--')
+	const head = separator < 0 ? args : args.slice(0, separator)
+	const tail = separator < 0 ? [] : args.slice(separator + 1)
+	if (
+		tail.some((arg) =>
+			/^(?:--(?:config|project|reporter|outputFile|merge-reports|shard|watch|passWithNoTests|run|root|include|exclude)|-[crw])(?:[.=]|$)/u.test(
+				arg,
+			),
+		)
+	)
+		return undefined
+	const entries: Array<{ readonly name: string; readonly value: string }> = []
+	const iterator = head.values()
+	for (const name of iterator) {
+		if (name === '--json') {
+			entries.push({ name, value: 'true' })
+			continue
+		}
+		if (!['--config', '--project', '--processes'].includes(name)) return undefined
+		const value = iterator.next().value
+		if (value === undefined || value.length === 0 || value.startsWith('-')) return undefined
+		entries.push({ name, value })
+	}
+	const configs = entries.filter((entry) => entry.name === '--config')
+	const counts = entries.filter((entry) => entry.name === '--processes')
+	const config = configs[0]?.value
+	const processes = counts[0] === undefined ? undefined : Number(counts[0].value)
+	if (
+		configs.length !== 1 ||
+		config === undefined ||
+		counts.length > 1 ||
+		(processes !== undefined && (!Number.isSafeInteger(processes) || processes < 1))
+	)
+		return undefined
+	return {
+		config,
+		projects: [
+			...new Set(entries.filter((entry) => entry.name === '--project').map((entry) => entry.value)),
+		],
+		processes,
+		json: entries.some((entry) => entry.name === '--json'),
+		args: tail,
+	}
+}
+
+/** Reads Vitest's list JSON, leaving file sizes for the host to supply.
+ * @example readSplitUnits([{ file: 'tests/config.test.ts', projectName: 'config' }])[0]?.size // 0
+ */
+export function readSplitUnits(value: unknown): readonly SplitUnit[] {
+	if (!arrayOf(objectOf({ file: isString, projectName: isString }))(value))
+		throw new Error('Invalid Vitest file list')
+	return value.map((unit) => ({ file: unit.file, project: unit.projectName, size: 0 }))
+}
+
+/** Reads a duration manifest, refusing duplicate files and negative or non-finite readings.
+ * @example readSplitDurations([]) // []
+ */
+export function readSplitDurations(value: unknown): readonly SplitDuration[] {
+	if (
+		!arrayOf(
+			recordOf({ file: isString, duration: whereOf(isFiniteNumber, (duration) => duration >= 0) }),
+		)(value)
+	)
+		throw new Error('Invalid split duration manifest')
+	if (new Set(value.map((entry) => entry.file)).size !== value.length)
+		throw new Error('Duplicate split duration file')
+	return value.map((entry) => ({ ...entry }))
+}
+
+/** Bounds the requested concurrency by the file population.
+ * @remarks The default divisor reflects the 2026-11-08 app run: 4 processes peaked at 80.0% of 16 logical CPUs with 99.6 GiB free.
+ * @example resolveSplitProcesses(20, 16) // 4
+ */
+export function resolveSplitProcesses(
+	units: number,
+	available: number,
+	requested?: number,
+): number {
+	if (
+		!Number.isSafeInteger(units) ||
+		units < 0 ||
+		!Number.isSafeInteger(available) ||
+		available < 1 ||
+		(requested !== undefined && (!Number.isSafeInteger(requested) || requested < 1))
+	)
+		throw new Error('Invalid split process count')
+	return units < 2 ? 1 : Math.min(units, requested ?? Math.max(2, Math.floor(available / 4)))
+}
+
+/** Assigns descending case durations to the least-loaded group, using byte size for unrecorded files.
+ * @example partitionSplitUnits([], [], 2) // []
+ */
+export function partitionSplitUnits(
+	units: readonly SplitUnit[],
+	durations: readonly SplitDuration[],
+	processes: number,
+): ReadonlyArray<readonly SplitUnit[]> {
+	if (!Number.isSafeInteger(processes) || processes < 1)
+		throw new Error('Invalid split process count')
+	const manifest = new Map(durations.map((entry) => [entry.file, entry.duration]))
+	const ordered = units
+		.map((unit) => ({ unit, weight: manifest.get(unit.file) ?? unit.size }))
+		.sort(
+			(left, right) => right.weight - left.weight || left.unit.file.localeCompare(right.unit.file),
+		)
+	const initial: ReadonlyArray<
+		ReadonlyArray<{ readonly unit: SplitUnit; readonly weight: number }>
+	> = Array.from({ length: Math.min(units.length, processes) }, () => [])
+	return ordered
+		.reduce((groups, entry) => {
+			const loads = groups.map((group) => group.reduce((sum, member) => sum + member.weight, 0))
+			const empty = groups.findIndex((group) => group.length === 0)
+			const selected = empty < 0 ? loads.indexOf(Math.min(...loads)) : empty
+			return groups.map((group, index) => (index === selected ? [...group, entry] : group))
+		}, initial)
+		.map((group) => group.map((entry) => entry.unit))
+}
+
+/** Reads Vitest's JSON counts and sums each file's case durations, including failed cases.
+ * @example readSplitReport({ success: true, numPassedTests: 0, numFailedTests: 0, numPendingTests: 0, numTodoTests: 0, testResults: [] }).files // []
+ */
+export function readSplitReport(value: unknown): SplitReport {
+	const count = whereOf(isFiniteNumber, (number) => Number.isSafeInteger(number) && number >= 0)
+	if (
+		!objectOf({
+			success: isBoolean,
+			numPassedTests: count,
+			numFailedTests: count,
+			numPendingTests: count,
+			numTodoTests: count,
+			testResults: arrayOf(
+				objectOf({
+					name: isString,
+					assertionResults: arrayOf(
+						objectOf(
+							{
+								status: isString,
+								duration: whereOf(isFiniteNumber, (number) => number >= 0),
+							},
+							['duration'],
+						),
+					),
+				}),
+			),
+		})(value)
+	)
+		throw new Error('Invalid Vitest merged report')
+	return {
+		success: value.success,
+		passed: value.numPassedTests,
+		failed: value.numFailedTests,
+		skipped: value.numPendingTests + value.numTodoTests,
+		files: value.testResults.map((file) => ({
+			file: file.name,
+			duration: file.assertionResults.reduce(
+				(sum, assertion) => sum + (assertion.duration ?? 0),
+				0,
+			),
+			passed: file.assertionResults.filter((assertion) => assertion.status === 'passed').length,
+			failed: file.assertionResults.filter((assertion) => assertion.status === 'failed').length,
+			skipped: file.assertionResults.filter(
+				(assertion) => !['passed', 'failed'].includes(assertion.status),
+			).length,
+		})),
+	}
+}
+
+/** Renders the runner's file, process, case, and elapsed-time readings on one line.
+ * @example summarizeSplitReport([], 1, { success: false, passed: 0, failed: 0, skipped: 0, files: [] }, 0) // 'units=0 processes=1 passed=0 failed=0 skipped=0 wallMs=0'
+ */
+export function summarizeSplitReport(
+	units: readonly SplitUnit[],
+	processes: number,
+	report: SplitReport,
+	wall: number,
+): string {
+	return `units=${units.length} processes=${processes} passed=${report.passed} failed=${report.failed} skipped=${report.skipped} wallMs=${Math.round(wall)}`
+}
 
 /** Describes one explicit guide capture cell independently of its human framing and case text. */
 export interface CaptureGuideCell {

@@ -244,6 +244,8 @@ export default ANSWERED
 						// The root journey factory merges this override last (gap 39c).
 						return appJourney(variant, VARIANTS, mode, {
 							test: {
+								fileParallelism: true,
+								maxWorkers: VARIANTS.length,
 								tags: TAGS.map((name) => ({ name })),
 								provide: {
 									directory,

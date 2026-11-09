@@ -36,6 +36,547 @@ import { scanStyleLoads, inferStyleFace, STYLE_LOAD_CONTROLS, STYLE_LOAD_EDGES }
 import { scanSignalListeners, SIGNAL_LISTENER_FORMS, SIGNAL_LISTENER_POPULATION } from './setup.js'
 import { readInventory } from '@orkestrel/test/server'
 import { WORKSPACE_ROOT, readStyleSources } from './setupServer.js'
+import { createVitest } from 'vitest/node'
+import { loadConfigFromFile } from 'vite'
+import { isRecord } from '@orkestrel/contract'
+import { execFile } from 'node:child_process'
+import { mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import { promisify } from 'node:util'
+import { createScratch } from '@orkestrel/test/server'
+import {
+	parseSplitOptions,
+	partitionSplitUnits,
+	readSplitDurations,
+	readSplitReport,
+	readSplitUnits,
+	resolveSplitProcesses,
+	summarizeSplitReport,
+	SPLIT_MEASUREMENTS,
+	SPLIT_FIXTURE,
+} from './setup.js'
+
+describe('split runner', () => {
+	it.each(SPLIT_MEASUREMENTS)(
+		'reproduces the measured $name partition',
+		({ name, durations, loads }) => {
+			const manifest = durations.map((duration, index) => ({
+				file: `${name}/${index}.test.ts`,
+				duration,
+			}))
+			const units = manifest.map(({ file }) => ({ file, project: name, size: 1 }))
+			const groups = partitionSplitUnits(units, manifest, 4)
+			expect(
+				groups.map((group) =>
+					Number(
+						(
+							group.reduce(
+								(sum, unit) =>
+									sum +
+									requireValue(
+										manifest.find((entry) => entry.file === unit.file),
+										'Missing measurement',
+									).duration,
+								0,
+							) / 1000
+						).toFixed(3),
+					),
+				),
+			).toEqual(loads)
+			expect(
+				groups
+					.flat()
+					.map((unit) => unit.file)
+					.sort(),
+			).toEqual(units.map((unit) => unit.file).sort())
+		},
+	)
+	it('parses its options and refuses malformed or owned Vitest flags', () => {
+		expect(
+			parseSplitOptions([
+				'--config',
+				'vite.config.ts',
+				'--project',
+				'config',
+				'--project',
+				'integration',
+				'--processes',
+				'2',
+				'--json',
+				'--',
+				'-t',
+				'boundary',
+			]),
+		).toEqual({
+			config: 'vite.config.ts',
+			projects: ['config', 'integration'],
+			processes: 2,
+			json: true,
+			args: ['-t', 'boundary'],
+		})
+		expect(parseSplitOptions([])).toBeUndefined()
+		expect(parseSplitOptions(['--config'])).toBeUndefined()
+		expect(parseSplitOptions(['--config', 'vite.config.ts', '--processes', '0'])).toBeUndefined()
+		expect(parseSplitOptions(['--config', 'vite.config.ts', '--processes', 'NaN'])).toBeUndefined()
+		expect(parseSplitOptions(['--config', 'vite.config.ts', '--unknown'])).toBeUndefined()
+		expect(
+			parseSplitOptions(['--config', 'vite.config.ts', '--', '--project=setup']),
+		).toBeUndefined()
+		expect(
+			parseSplitOptions(['--config', 'vite.config.ts', '--config', 'other.ts']),
+		).toBeUndefined()
+	})
+
+	it('bounds its process default and honors explicit limits', () => {
+		expect(resolveSplitProcesses(20, 16)).toBe(4)
+		expect(resolveSplitProcesses(20, 4)).toBe(2)
+		expect(resolveSplitProcesses(1, 16)).toBe(1)
+		expect(resolveSplitProcesses(0, 16)).toBe(1)
+		expect(resolveSplitProcesses(3, 16, 8)).toBe(3)
+		expect(resolveSplitProcesses(20, 16, 1)).toBe(1)
+		expect(() => resolveSplitProcesses(2, 16, -1)).toThrow('process count')
+	})
+
+	it('balances recorded durations and orders unknown files by size without changing inputs', () => {
+		const units = readSplitUnits([
+			{ file: 'small', projectName: 'config' },
+			{ file: 'large', projectName: 'integration' },
+			{ file: 'medium', projectName: 'config' },
+		]).map((unit, index) => ({ ...unit, size: [1, 30, 20][index] ?? 0 }))
+		const before = structuredClone(units)
+		expect(
+			partitionSplitUnits(units, [], 2).map((group) => group.map((unit) => unit.file)),
+		).toEqual([['large'], ['medium', 'small']])
+		expect(
+			partitionSplitUnits(units, [{ file: 'small', duration: 100 }], 2).map((group) =>
+				group.map((unit) => unit.file),
+			),
+		).toEqual([['small'], ['large', 'medium']])
+		expect(partitionSplitUnits([], [], 2)).toEqual([])
+		expect(
+			partitionSplitUnits(
+				units,
+				units.map((unit) => ({ file: unit.file, duration: 0 })),
+				2,
+			).map((group) => group.map((unit) => unit.file)),
+		).toEqual([['large', 'small'], ['medium']])
+		expect(() => partitionSplitUnits(units, [], 0)).toThrow('process count')
+		expect(units).toEqual(before)
+		expect(() => readSplitUnits([{}])).toThrow('file list')
+		expect(readSplitDurations([{ file: 'small', duration: 0 }])).toEqual([
+			{ file: 'small', duration: 0 },
+		])
+		expect(() => readSplitDurations([{ file: 'small', duration: -1 }])).toThrow('manifest')
+		expect(() => readSplitDurations([{ file: 'small', duration: Infinity }])).toThrow('manifest')
+		expect(() =>
+			readSplitDurations([
+				{ file: 'small', duration: 1 },
+				{ file: 'small', duration: 2 },
+			]),
+		).toThrow('Duplicate')
+	})
+
+	it('reads per-file case sums and prints the complete summary', () => {
+		const report = readSplitReport({
+			success: false,
+			numPassedTests: 1,
+			numFailedTests: 1,
+			numPendingTests: 1,
+			numTodoTests: 1,
+			testResults: [
+				{
+					name: 'case.test.ts',
+					assertionResults: [
+						{ status: 'passed', duration: 12 },
+						{ status: 'failed', duration: 8 },
+						{ status: 'pending' },
+						{ status: 'todo' },
+					],
+				},
+			],
+		})
+		expect(report).toEqual({
+			success: false,
+			passed: 1,
+			failed: 1,
+			skipped: 2,
+			files: [{ file: 'case.test.ts', duration: 20, passed: 1, failed: 1, skipped: 2 }],
+		})
+		expect(
+			summarizeSplitReport([{ file: 'case.test.ts', project: 'config', size: 1 }], 1, report, 30.4),
+		).toBe('units=1 processes=1 passed=1 failed=1 skipped=2 wallMs=30')
+		expect(() => readSplitReport({ success: true })).toThrow('merged report')
+	})
+
+	it('selects an exact relative file when another project has the same suffix', async () => {
+		mkdirSync(join(WORKSPACE_ROOT, 'tmp'), { recursive: true })
+		const scratch = createScratch({ parent: join(WORKSPACE_ROOT, 'tmp'), files: SPLIT_FIXTURE })
+		try {
+			const result = await promisify(execFile)(
+				process.execPath,
+				[
+					join(WORKSPACE_ROOT, 'node_modules/vitest/vitest.mjs'),
+					'list',
+					'--filesOnly',
+					'--json',
+					'--config',
+					'vite.config.ts',
+					'--project',
+					'config',
+					'--project',
+					'integration',
+					'config/index.test.ts',
+				],
+				{ cwd: scratch.path, encoding: 'utf8', windowsHide: true },
+			)
+			expect(
+				readSplitUnits(JSON.parse(result.stdout)).map((unit) =>
+					relative(scratch.path, unit.file).split('\\').join('/'),
+				),
+			).toEqual(['config/index.test.ts'])
+			const suffix = await promisify(execFile)(
+				process.execPath,
+				[
+					join(WORKSPACE_ROOT, 'node_modules/vitest/vitest.mjs'),
+					'list',
+					'--filesOnly',
+					'--json',
+					'--config',
+					'vite.config.ts',
+					'--project',
+					'config',
+					'--project',
+					'integration',
+					'index.test.ts',
+				],
+				{ cwd: scratch.path, encoding: 'utf8', windowsHide: true },
+			)
+			expect(
+				readSplitUnits(JSON.parse(suffix.stdout)).map((unit) =>
+					relative(scratch.path, unit.file).split('\\').join('/'),
+				),
+			).toEqual(expect.arrayContaining(['config/index.test.ts', 'integration/index.test.ts']))
+		} finally {
+			await scratch.destroy()
+		}
+	}, 30000)
+
+	it('exits with usage status when the entry receives no config', async () => {
+		await expect(
+			promisify(execFile)(
+				process.execPath,
+				['--experimental-strip-types', 'tests/fixtures/split.ts'],
+				{ cwd: WORKSPACE_ROOT, windowsHide: true },
+			),
+		).rejects.toMatchObject({ code: 64, stderr: expect.stringContaining('Usage:') })
+	})
+
+	it('reports status 2 when the selected workspace cannot start Vitest', async () => {
+		const scratch = createScratch()
+		try {
+			await expect(
+				promisify(execFile)(
+					process.execPath,
+					[
+						'--experimental-strip-types',
+						join(WORKSPACE_ROOT, 'tests/fixtures/split.ts'),
+						'--config',
+						'vite.config.ts',
+					],
+					{ cwd: scratch.path, windowsHide: true },
+				),
+			).rejects.toMatchObject({ code: 2, stderr: expect.stringContaining('split list failed:') })
+		} finally {
+			await scratch.destroy()
+		}
+	})
+
+	it.each(['prefix', 'prefix[copy]'])(
+		'reports status 0 and executes overlapping listed paths exactly once: %s',
+		async (prefix) => {
+			mkdirSync(join(WORKSPACE_ROOT, 'tmp'), { recursive: true })
+			const scratch = createScratch({
+				parent: join(WORKSPACE_ROOT, 'tmp'),
+				files: Object.fromEntries(
+					Object.entries(SPLIT_FIXTURE).map(([file, content]) => [
+						file.replace('prefix/', `${prefix}/`),
+						content,
+					]),
+				),
+			})
+			try {
+				const result = await promisify(execFile)(
+					process.execPath,
+					[
+						'--experimental-strip-types',
+						join(WORKSPACE_ROOT, 'tests/fixtures/split.ts'),
+						'--config',
+						'overlap.config.ts',
+						'--processes',
+						'2',
+						'--json',
+					],
+					{ cwd: scratch.path, encoding: 'utf8', windowsHide: true },
+				).then(
+					(output) => ({ code: 0, stdout: output.stdout }),
+					(error: unknown) => {
+						if (
+							typeof error !== 'object' ||
+							error === null ||
+							!('code' in error) ||
+							!('stdout' in error) ||
+							typeof error.code !== 'number' ||
+							typeof error.stdout !== 'string'
+						)
+							throw error
+						return { code: error.code, stdout: error.stdout }
+					},
+				)
+				for (const directory of ['tests/config', `${prefix}/tests/config`])
+					expect(readFileSync(join(scratch.path, directory, 'executions.log'), 'utf8')).toBe(
+						'executed\n',
+					)
+				expect(result.code).toBe(0)
+				const summary: unknown = JSON.parse(result.stdout)
+				if (!isRecord(summary) || typeof summary.directory !== 'string')
+					throw new Error('Missing split output directory')
+				expect(summary).toMatchObject({ units: 2, processes: 2, passed: 2, failed: 0, skipped: 0 })
+				const merged = readSplitReport(
+					JSON.parse(readFileSync(join(summary.directory, 'merged.json'), 'utf8')),
+				)
+				expect(
+					merged.files
+						.map((file) => relative(scratch.path, file.file).split('\\').join('/'))
+						.sort(),
+				).toEqual([`${prefix}/tests/config/index.test.ts`, 'tests/config/index.test.ts'])
+			} finally {
+				await scratch.destroy()
+			}
+		},
+		30000,
+	)
+
+	it('reports status 2 when a child exits before writing its blob', async () => {
+		mkdirSync(join(WORKSPACE_ROOT, 'tmp'), { recursive: true })
+		const scratch = createScratch({ parent: join(WORKSPACE_ROOT, 'tmp'), files: SPLIT_FIXTURE })
+		try {
+			await expect(
+				promisify(execFile)(
+					process.execPath,
+					[
+						'--experimental-strip-types',
+						join(WORKSPACE_ROOT, 'tests/fixtures/split.ts'),
+						'--config',
+						'early.config.ts',
+						'--processes',
+						'1',
+					],
+					{ cwd: scratch.path, encoding: 'utf8', windowsHide: true },
+				),
+			).rejects.toMatchObject({
+				code: 2,
+				stderr: expect.stringContaining('split child 0 produced no blob'),
+			})
+		} finally {
+			await scratch.destroy()
+		}
+	}, 30000)
+
+	it('reports status 1 and merged failures when selected assertions fail', async () => {
+		mkdirSync(join(WORKSPACE_ROOT, 'tmp'), { recursive: true })
+		const scratch = createScratch({ parent: join(WORKSPACE_ROOT, 'tmp'), files: SPLIT_FIXTURE })
+		try {
+			await expect(
+				promisify(execFile)(
+					process.execPath,
+					[
+						'--experimental-strip-types',
+						join(WORKSPACE_ROOT, 'tests/fixtures/split.ts'),
+						'--config',
+						'vite.config.ts',
+						'--processes',
+						'2',
+						'--json',
+						'--',
+						'-t',
+						'^split unselected',
+					],
+					{ cwd: scratch.path, encoding: 'utf8', windowsHide: true },
+				),
+			).rejects.toMatchObject({ code: 1, stdout: expect.stringContaining('"failed":2') })
+		} finally {
+			await scratch.destroy()
+		}
+	}, 30000)
+
+	it('merges selected fixture cases and refuses a child with no selected cases', async () => {
+		mkdirSync(join(WORKSPACE_ROOT, 'tmp'), { recursive: true })
+		const scratch = createScratch({ parent: join(WORKSPACE_ROOT, 'tmp'), files: SPLIT_FIXTURE })
+		try {
+			const baseline = join(scratch.path, 'baseline.json')
+			await promisify(execFile)(
+				process.execPath,
+				[
+					join(WORKSPACE_ROOT, 'node_modules/vitest/vitest.mjs'),
+					'run',
+					'--config',
+					'vite.config.ts',
+					'--project',
+					'config',
+					'--project',
+					'integration',
+					'--no-cache',
+					'--reporter=json',
+					`--outputFile=${baseline}`,
+					'-t',
+					'^split selected',
+				],
+				{ cwd: scratch.path, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true },
+			)
+			const expected = readSplitReport(JSON.parse(readFileSync(baseline, 'utf8')))
+			expect(expected.success).toBe(true)
+			expect(expected).toMatchObject({ passed: 2, failed: 0, skipped: 2 })
+			const started = Date.now()
+			const result = await promisify(execFile)(
+				process.execPath,
+				[
+					'--experimental-strip-types',
+					join(WORKSPACE_ROOT, 'tests/fixtures/split.ts'),
+					'--config',
+					'vite.config.ts',
+					'--project',
+					'config',
+					'--project',
+					'integration',
+					'--processes',
+					'2',
+					'--json',
+					'--',
+					'-t',
+					'^split selected',
+				],
+				{ cwd: scratch.path, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true },
+			)
+			const summary: unknown = JSON.parse(result.stdout)
+			if (!isRecord(summary) || typeof summary.directory !== 'string')
+				throw new Error('Missing split output directory')
+			expect(summary).toMatchObject({
+				units: 2,
+				processes: 2,
+				passed: expected.passed,
+				failed: expected.failed,
+				skipped: expected.skipped,
+			})
+			console.info(
+				'split comparison',
+				JSON.stringify({
+					baseline: { passed: expected.passed, failed: expected.failed, skipped: expected.skipped },
+					summary,
+				}),
+			)
+			expect(readdirSync(join(summary.directory, 'blobs')).sort()).toEqual(['0.json', '1.json'])
+			const merged = readSplitReport(
+				JSON.parse(readFileSync(join(summary.directory, 'merged.json'), 'utf8')),
+			)
+			expect(merged.success).toBe(true)
+			expect(merged.files.map((file) => file.file).sort()).toEqual(
+				expected.files.map((file) => file.file).sort(),
+			)
+			const manifest = join(summary.directory, 'durations.json')
+			expect(statSync(manifest).mtimeMs).toBeGreaterThanOrEqual(started)
+			expect(readSplitDurations(JSON.parse(readFileSync(manifest, 'utf8')))).toEqual(
+				merged.files.map((file) => ({
+					file: relative(scratch.path, file.file).split('\\').join('/'),
+					duration: file.duration,
+				})),
+			)
+			for (const attempt of Array.from({ length: 2 }).keys())
+				await expect(
+					promisify(execFile)(
+						process.execPath,
+						[
+							'--experimental-strip-types',
+							join(WORKSPACE_ROOT, 'tests/fixtures/split.ts'),
+							'--config',
+							'vite.config.ts',
+							'--project',
+							'config',
+							'--project',
+							'integration',
+							'--processes',
+							'2',
+							'--',
+							'-t',
+							'^split-no-case-matches$',
+						],
+						{
+							cwd: scratch.path,
+							encoding: 'utf8',
+							maxBuffer: 64 * 1024 * 1024,
+							windowsHide: true,
+						},
+					),
+					`zero-duration selection run ${attempt}`,
+				).rejects.toMatchObject({
+					code: 1,
+					stderr: expect.stringMatching(/split child \d+ failed/u),
+				})
+		} finally {
+			await scratch.destroy()
+		}
+	}, 180000)
+})
+
+describe('journey worker override', () => {
+	it('resolves concurrent variants and preserves serial source and application browsers', async () => {
+		const loaded = await loadConfigFromFile(
+			{ command: 'serve', mode: 'test' },
+			'configs/app/vite.journey.config.ts',
+		)
+		const factories = loaded?.config.test?.projects
+		if (!Array.isArray(factories)) throw new Error('Missing journey factories')
+		for (const factory of factories) {
+			if (typeof factory !== 'function') throw new Error('Missing journey factory')
+			const project: unknown = await factory({ command: 'serve', mode: 'test' })
+			if (!isRecord(project) || !isRecord(project.test)) throw new Error('Missing journey test')
+			expect(project.test.fileParallelism).toBe(true)
+			expect(project.test.maxWorkers).toBe(factories.length)
+		}
+		const journey = await createVitest('test', {
+			config: 'configs/app/vite.journey.config.ts',
+			watch: false,
+		})
+		try {
+			expect(journey.projects.map((project) => project.config.provide.variant)).toEqual([
+				'light-1280',
+				'dark-1280',
+				'light-390',
+				'dark-390',
+			])
+			for (const project of journey.projects) {
+				expect(project.config.maxWorkers).toBe(journey.projects.length)
+			}
+		} finally {
+			await journey.close()
+		}
+		const root = await createVitest('test', {
+			config: 'vite.config.ts',
+			project: ['src:browser', 'app:browser'],
+			watch: false,
+		})
+		try {
+			expect(root.projects.map((project) => project.name)).toEqual([
+				'src:browser (chromium)',
+				'app:browser (chromium)',
+			])
+			for (const project of root.projects) {
+				expect(project.config.maxWorkers).toBe(1)
+			}
+		} finally {
+			await root.close()
+		}
+	})
+})
 
 describe('window error listener scan', () => {
 	it('refuses every window error or rejection listener a signal removes in the test sources', () => {
