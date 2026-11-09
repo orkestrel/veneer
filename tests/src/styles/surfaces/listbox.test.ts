@@ -198,6 +198,8 @@ describe('listbox surfaces', () => {
 		const clamped = frame.getBoundingClientRect()
 		expect([clamped.top, clamped.bottom, clamped.height]).toEqual([0, field.top - 2, field.top - 2])
 		expect(frame.scrollHeight).toBeGreaterThan(frame.clientHeight)
+		// Let rendering record the clamped fallback before moving its anchor.
+		await waitForFrame()
 		host.style.top = '200px'
 		await waitForFrame()
 		expect(frame.getBoundingClientRect().bottom).toBe(198)

@@ -8,7 +8,7 @@ import {
 	clickAccessible,
 	pressKeys,
 	readRefusal,
-	readValue,
+	readControlValue,
 	readContrast,
 	readLayers,
 	readStyle,
@@ -177,7 +177,7 @@ describe('Settings', () => {
 			expect(host.querySelector('[data-settings-fields]')?.hasAttribute('disabled')).toBe(false)
 			await typeAccessible('Workspace display name (required)', 'Unsaved draft')
 			await typeAccessible('Contact email (required)', 'draft@example.test')
-			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Unsaved draft')
+			expect(readControlValue('textbox', 'Workspace display name (required)')).toBe('Unsaved draft')
 			expect(document.values.name).toBe('Unsaved draft')
 			expect(document.dirty).toBe(true)
 			expect(readRefusal('button', 'Save')).toBe(
@@ -196,7 +196,7 @@ describe('Settings', () => {
 			expect(status.textContent).toBe('Unsaved changes')
 			await clickAccessible('Discard')
 			await clickAccessible('Confirm')
-			expect(readValue('textbox', 'Workspace display name (required)')).toBe('My workspace')
+			expect(readControlValue('textbox', 'Workspace display name (required)')).toBe('My workspace')
 			expect(document.dirty).toBe(false)
 			expect(readSettingsSlot(host)).toContain(unavailable)
 			await typeAccessible('Workspace display name (required)', 'Retained retry draft')
@@ -209,7 +209,7 @@ describe('Settings', () => {
 				expect(readSettingsSlot(host)).toContain(unavailable)
 				expect(settings.document).toBe(document)
 				expect(document.values.name).toBe('Retained retry draft')
-				expect(readValue('textbox', 'Workspace display name (required)')).toBe(
+				expect(readControlValue('textbox', 'Workspace display name (required)')).toBe(
 					'Retained retry draft',
 				)
 			}
@@ -291,12 +291,12 @@ describe('Settings', () => {
 				expect(recovered.dirty).toBe(true)
 				expect(recovered.touched.has('email')).toBe(true)
 				expect(host.querySelector('[name=email]')?.getAttribute('aria-invalid')).toBe('true')
-				expect(readValue('textbox', 'Contact email (required)')).toBe('')
-				expect(readValue('textbox', 'Summary (optional)')).toBe('')
+				expect(readControlValue('textbox', 'Contact email (required)')).toBe('')
+				expect(readControlValue('textbox', 'Summary (optional)')).toBe('')
 				expect(host.querySelector('[data-settings-status]')?.textContent).toBe('Unsaved changes')
 				await clickAccessible('Discard')
 				await clickAccessible('Confirm')
-				expect(readValue('textbox', 'Contact email (required)')).toBe('saved@example.test')
+				expect(readControlValue('textbox', 'Contact email (required)')).toBe('saved@example.test')
 				expect(recovered.dirty).toBe(false)
 			} finally {
 				block.release()
@@ -333,7 +333,9 @@ describe('Settings', () => {
 				() => host.textContent?.includes('Saved preferences are unreadable') === true,
 			)
 			expect(settings.document).toBe(fallback)
-			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Recovery draft')
+			expect(readControlValue('textbox', 'Workspace display name (required)')).toBe(
+				'Recovery draft',
+			)
 			await expect(reader.read()).rejects.toMatchObject({ code: 'invalid' })
 			await clickAccessible('Reset')
 			await clickAccessible('Confirm')
@@ -384,7 +386,9 @@ describe('Settings', () => {
 			expect(settings.document?.values).toEqual(settings.document?.baseline)
 			expect(settings.document?.dirty).toBe(false)
 			expect(settings.document?.pending).toBeUndefined()
-			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Saved workspace')
+			expect(readControlValue('textbox', 'Workspace display name (required)')).toBe(
+				'Saved workspace',
+			)
 			expect(host.querySelector('[data-settings-status]')?.textContent).toBe('No unsaved changes')
 		} finally {
 			settings.destroy()

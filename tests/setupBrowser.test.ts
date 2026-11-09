@@ -1,10 +1,15 @@
+import { createSection } from '../app/browser/factories.js'
+import { collectFamilies, collectNames } from '../app/browser/helpers.js'
+import { OWNERSHIP } from '../app/browser/constants.js'
 import type { CaptureRequest } from '@orkestrel/capture'
+import { readDepartures } from './setup.js'
+import veneerGuide from '../guides/veneer.md?raw'
 import type {
 	CapturePlacement,
 	CapturePortfolioOptions,
 	CaptureRecordOptions,
 	CaptureSourceOptions,
-} from './types.js'
+} from './setupBrowser.js'
 import derived from './fixtures/styles/one-half.json'
 import bootstrap from '../dist/src/bootstrap/index.css?raw'
 import styles from '../dist/src/styles/index.css?raw'
@@ -26,6 +31,7 @@ import {
 	BootstrapLock,
 	VeneerRegistry,
 	createBootstrapButtonPlugin,
+	createBootstrapPlugins,
 	createBootstrapCollapse,
 	createVeneerDragPlugin,
 	createBootstrapToast,
@@ -56,7 +62,7 @@ import {
 	collectFrozenShowcase,
 	collectMissingShowcaseClasses,
 	collectPageControls,
-	collectRequiredFields,
+	collectRequiredControls,
 	collectShowcaseControls,
 	collectShowcaseReferences,
 	collectShowcaseTabStops,
@@ -152,6 +158,7 @@ import {
 	removeDatabase,
 	render,
 	resolveAccessibleWithin,
+	sendProtocol,
 	stageMedia,
 	stagePane,
 	traverseAccessible,
@@ -163,6 +170,263 @@ import { commands, page, userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { CAPTURE_GROUPS, resolveCapturePart } from './setupBrowser.js'
 import * as capture from './setupBrowser.js'
+
+describe('relocated browser infrastructure', () => {
+	it('measures listbox overrun against its own field', () => {
+		const root = render(
+			'<div data-vn-autocomplete style="width:120px;height:60px"><input autocomplete="off" style="display:block;box-sizing:border-box;width:100px;height:30px"><div><ul role="listbox"></ul></div></div>',
+		)
+		try {
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-autocomplete]'))
+			const result = capture.readHostOverrun(host)
+			expect(result.inline).toBeCloseTo(20)
+			expect(result.block).toBeCloseTo(30)
+		} finally {
+			root.remove()
+		}
+	})
+	it('sizes and restores figure viewports and returns a placed figure state', async () => {
+		const viewport = { width: innerWidth, height: innerHeight }
+		const shots = createRecorder<readonly [string, Element | undefined]>()
+		try {
+			await capture.sizeFigures()
+			expect(innerWidth).toBe(1280)
+			expect(innerHeight).toBe(800)
+			await capture.buildShowcase()
+			const portfolio = capture.createCapturePortfolio(async (state, element) => {
+				shots.handler(state, element)
+				return undefined
+			})
+			expect(
+				await capture.frameFigure(
+					portfolio,
+					false,
+					'Pagination',
+					'pagination-current',
+					'pagination-current',
+				),
+			).toBe('pagination-current')
+			expect(shots.calls).toEqual([
+				['pagination-current', document.getElementById('pagination-current')],
+			])
+			expect(document.getElementById('pagination-current')).not.toBeNull()
+		} finally {
+			await capture.restoreFigures(viewport)
+		}
+		expect(innerWidth).toBe(viewport.width)
+		expect(innerHeight).toBe(viewport.height)
+		expect(location.hash).toBe('')
+	})
+	it('reads section membership and refuses missing sections and groups', () => {
+		const FAMILIES = collectFamilies(collectNames(CLASS_NAMES), OWNERSHIP)
+		expect(capture.readSection('badge', createSection, SECTIONS, FAMILIES).id).toBe('badge')
+		expect(() => capture.readSection('absent-section', createSection, SECTIONS, FAMILIES)).toThrow(
+			'Value is required',
+		)
+		const group = requireValue(GROUPS.find((entry) => entry.sections.length > 0))
+		expect(capture.readGroupSections(group.id, GROUPS)).toEqual(group.sections.map(({ id }) => id))
+		expect(() => capture.readGroupSections('absent-group', GROUPS)).toThrow('Value is required')
+		expect(capture.holdsScrollSpy('scrollspy', FRAGMENTS)).toBe(true)
+		expect(capture.holdsScrollSpy('absent-section', FRAGMENTS)).toBe(false)
+	})
+	it('reads named buttons, sibling menus, panels, slides, and navigation marks', () => {
+		const root = render(
+			'<div><button aria-describedby="helper-panel">Open menu</button><div class="dropdown-menu"></div></div><div id="helper-panel"></div><div class="carousel-item active"> Active slide </div><nav><div><a aria-current="page">Current</a><a>Other</a><a aria-current="page">Also current</a></div></nav>',
+		)
+		try {
+			const button = capture.readButton(root, 'Open menu')
+			expect(() => capture.readButton(root, 'Missing')).toThrow('Value is required')
+			expect(capture.readMenu(button)).toBe(root.querySelector('.dropdown-menu'))
+			expect(capture.readPanel(button)?.id).toBe('helper-panel')
+			button.removeAttribute('aria-describedby')
+			expect(capture.readPanel(button)).toBeUndefined()
+			expect(capture.readSlide(root)).toBe('Active slide')
+			const mark = requireValue(root.querySelector<HTMLElement>('a'))
+			expect(capture.readOthers(mark, 'a').map((node) => node.textContent)).toEqual(['Other'])
+			const before = capture.readLook(mark)
+			mark.style.color = 'rgb(255, 0, 0)'
+			expect(capture.readLook(mark)).not.toBe(before)
+		} finally {
+			root.remove()
+		}
+	})
+	it('waits for overlay and description states and clicks a real element', async () => {
+		const root = render(
+			'<button aria-describedby="helper-tip">Trigger</button><div id="helper-tip" class="show"></div>',
+		)
+		const trigger = capture.readButton(root, 'Trigger')
+		const panel = requireValue(root.querySelector<HTMLElement>('#helper-tip'))
+		const clicks = createRecorder<readonly [Event]>()
+		trigger.addEventListener('click', clicks.handler)
+		try {
+			expect(await capture.waitForPanel(trigger)).toBe(panel)
+			await capture.waitForOpen(panel, false)
+			expect(capture.readShown(panel)).toBe(true)
+			panel.classList.add('showing')
+			expect(capture.readShown(panel)).toBe(false)
+			panel.className = ''
+			await capture.waitForClosed(panel)
+			panel.remove()
+			await capture.waitForNoPanel(trigger)
+			await capture.clickElement(trigger)
+			expect(clicks.count).toBe(1)
+			const backdrop = build('div', { classes: 'modal-backdrop' })
+			root.append(backdrop)
+			expect(capture.findOverlayBackdrop()).toBe(backdrop)
+			backdrop.classList.add('position-absolute')
+			expect(capture.findOverlayBackdrop()).toBeUndefined()
+		} finally {
+			root.remove()
+		}
+	})
+	it('opens and closes a real dropdown through the relocated drivers', async () => {
+		const root = render(
+			'<div class="dropdown"><button data-bs-toggle="dropdown" aria-expanded="false">Helper menu</button><div class="dropdown-menu"><button class="dropdown-item">Choice</button></div></div>',
+		)
+		const engine = createVeneer(root, { plugins: createBootstrapPlugins() })
+		try {
+			const toggle = capture.readButton(root, 'Helper menu')
+			await capture.openMenu('Helper menu', toggle)
+			expect(toggle.getAttribute('aria-expanded')).toBe('true')
+			await capture.closeMenu(toggle)
+			expect(toggle.getAttribute('aria-expanded')).toBe('false')
+		} finally {
+			engine.destroy()
+			root.remove()
+		}
+	})
+	it('reads field words and query membership without including unrelated fields', () => {
+		const root = render(
+			'<label for="helper-query"> Find   ports </label><input id="helper-query" aria-label="Search routes" placeholder="Filter destinations"><input type="search"><input role="searchbox"><input placeholder="Account name">',
+		)
+		try {
+			const field = requireValue(root.querySelector('input'))
+			expect(capture.readWords(field)).toBe('Find ports | Search routes | Filter destinations')
+			expect(capture.collectQueries(root)).toEqual([...root.querySelectorAll('input')].slice(0, 3))
+			expect(capture.SHOWCASE_QUERY.test('Account name')).toBe(false)
+		} finally {
+			root.remove()
+		}
+	})
+	it('reads provenance and caption badges from explicit evidence', () => {
+		const root = render(
+			'<figure><figcaption><code>createVeneer</code></figcaption><button class="helper-veneer" data-vn-proof command="--clear">--helper-token</button></figure>',
+		)
+		const figure = requireValue(root.querySelector('figure'))
+		try {
+			expect(capture.readBadge(figure)).toBe(false)
+			expect(
+				capture.readVeneer(figure, new Set(['helper-veneer']), ['--helper-token'], new Set(), [
+					'button',
+				]),
+			).toEqual([
+				'createVeneer()',
+				'.helper-veneer',
+				'[data-vn-proof]',
+				'[command="--clear"]',
+				'button',
+				'--helper-token',
+			])
+			const badge = build('span', { classes: 'badge', text: 'Veneer' })
+			requireValue(figure.querySelector('figcaption')).append(badge)
+			expect(capture.readBadge(figure)).toBe(true)
+			badge.textContent = 'Bootstrap'
+			expect(capture.readBadge(figure)).toBe(false)
+		} finally {
+			root.remove()
+		}
+	})
+	it('reads header framing and price feedback without asserting in setup', () => {
+		const root = render(
+			'<div data-workbench-frame><header style="border-bottom:1px solid; background:transparent; box-shadow:none"><h1>Helper page</h1></header><header><h2>Subheading</h2></header></div><input aria-label="Helper price" aria-describedby="helper-feedback"><span id="helper-feedback">Required price</span>',
+		)
+		try {
+			expect(capture.readPageHeaders()).toEqual([
+				{ heading: 'Helper page', border: '1px', background: 'rgba(0, 0, 0, 0)', shadow: 'none' },
+			])
+			expect(capture.readPriceFeedback('Helper price')).toBe('Required price')
+			requireValue(root.querySelector('#helper-feedback')).remove()
+			expect(capture.readPriceFeedback('Helper price')).toBeUndefined()
+		} finally {
+			root.remove()
+		}
+	})
+	it('preserves detail fixture options and separator geometry', async () => {
+		await stagePane(1280, 800)
+		const fixture = capture.renderDetailTable({ motion: false, panels: 2 })
+		try {
+			expect(fixture.rows).toHaveLength(2)
+			expect(fixture.model.count).toBe(2)
+			expect(fixture.root.querySelector('style')?.textContent).toContain('transition:none')
+			const button = requireValue(fixture.root.querySelector<HTMLButtonElement>('button'))
+			const origin = capture.readSeparatorPoint(button)
+			const shifted = capture.readSeparatorPoint(button, 7)
+			expect(shifted.x - origin.x).toBeCloseTo(7)
+			expect(shifted.y).toBe(origin.y)
+		} finally {
+			fixture.adapter.destroy()
+			fixture.model.destroy()
+			fixture.root.remove()
+			await releasePane()
+		}
+	})
+	it('returns alert comparison controls without embedding assertions', () => {
+		const row = {
+			scenario: 'helper-alert',
+			path: '$::errors',
+			bootstrap: '0',
+			engine: '2',
+			reason: 'Control',
+			proof: 'bootstrap/BootstrapAlert.test.ts: helper alert',
+		}
+		const ledger = new DepartureLedger([row], 'BootstrapAlert')
+		const result = capture.compareAlertErrors(
+			ledger,
+			[{ label: 'helper-alert', readings: [{ path: '$', property: 'errors', value: '0' }] }],
+			[{ label: 'helper-alert', readings: [{ path: '$', property: 'errors', value: '2' }] }],
+			ledger.rows,
+		)
+		expect(result.rows).toEqual([row])
+		expect(result.comparison).toEqual({ differences: [], unused: [] })
+		expect(result.missing.differences).toHaveLength(1)
+		expect(result.orphan.unused).toEqual([row])
+		expect(result.wrong.differences).toHaveLength(2)
+		expect(result.wrong.unused).toHaveLength(1)
+	})
+	it('drives toast adapter calls and refuses a missing delay', async () => {
+		const root = build('div')
+		const calls = createRecorder<readonly [Element, string, readonly unknown[]]>()
+		const target = { root, call: calls.handler }
+		await capture.driveToast(target, root, 'wait', [])
+		expect(calls.count).toBe(0)
+		await capture.driveToast(target, root, 'show', [])
+		expect(calls.calls).toEqual([[root, 'show', []]])
+		await expect(capture.driveToast(target, root, 'delay', [])).rejects.toThrow(
+			'Missing toast delay',
+		)
+	})
+	it('runs relocated oracle comparisons with explicit ledgers', async () => {
+		const rows = readDepartures(veneerGuide, 'Engine departures')
+		const alert = await capture.compareAlert(new DepartureLedger(rows, 'BootstrapAlert'), false, [])
+		expect(alert.comparison).toEqual({ differences: [], unused: [] })
+		const toast = await capture.compareToast(new DepartureLedger(rows, 'BootstrapToast'), [])
+		expect(toast.comparison).toEqual({ differences: [], unused: [] })
+		const carousel = await capture.compareCarousel(
+			new DepartureLedger(rows, 'BootstrapCarousel'),
+			'synchronous',
+			[],
+		)
+		expect(carousel.index).toBe(0)
+		expect(carousel.comparison).toEqual({ differences: [], unused: [] })
+		const button = await capture.compareButton(
+			new DepartureLedger(rows, 'BootstrapButton'),
+			rows.filter((row) => row.scenario.startsWith('button')),
+			[{ action: 'call', selector: '.btn', method: 'toggle' }],
+		)
+		expect(button.events).toBe(1)
+		expect(button.comparisons).toEqual([{ differences: [], unused: [] }])
+	})
+})
 import {
 	RESIZER_REFUSALS,
 	ShowcaseMount,
@@ -836,10 +1100,9 @@ describe('capture source attribution', () => {
 			'tests/app/browser/integration.test.ts',
 			'tests/setup.ts',
 			'tests/setupBrowser.ts',
-			'tests/types.ts',
 		])
 		const shared = ['app/browser/Reference.ts', 'app/browser/sections/*.ts']
-		const tests = ['tests/types.ts']
+		const tests = ['tests/setupBrowser.ts']
 		const sources = capture.resolveCaptureSources(CAPTURE_GROUPS, 'reference:components:buttons', {
 			fragments: ['buttons'],
 			pages: ['mail'],
@@ -850,7 +1113,7 @@ describe('capture source attribution', () => {
 		expect(sources).toEqual({
 			own: ['app/browser/sections/buttons.html'],
 			shared: ['app/browser/Reference.ts', 'app/browser/sections/*.ts'],
-			tests: ['tests/types.ts'],
+			tests: ['tests/setupBrowser.ts'],
 		})
 		expect(sources.shared).not.toBe(shared)
 		expect(sources.tests).not.toBe(tests)
@@ -1133,7 +1396,7 @@ describe('capture run records', () => {
 			pages: [],
 			examples: { board: ['Board.ts'], settings: ['Settings.ts'], files: ['Files.ts'] },
 			shared: [],
-			tests: ['tests/types.ts'],
+			tests: ['tests/setupBrowser.ts'],
 		}
 		const portfolios = [
 			{
@@ -1162,7 +1425,7 @@ describe('capture run records', () => {
 				project: 'journey:dark-1280',
 				file: 'tmp/captures/files-focused/files-reading--dark-320.png',
 				case: 'Files auxiliary',
-				sources: { own: ['Files.ts'], shared: [], tests: ['tests/types.ts'] },
+				sources: { own: ['Files.ts'], shared: [], tests: ['tests/setupBrowser.ts'] },
 			},
 		])
 		expect(() =>
@@ -2465,11 +2728,11 @@ describe('component statechart setup', () => {
 			cleanup.add(() => immediate.release())
 			const completion = new AbortController()
 			cleanup.add(() => completion.abort())
-			// Finishing native transitions makes both activations eligible before the next key arrives.
+			// Cancelling native transitions makes both activations eligible before the next key arrives.
 			trigger.addEventListener(
 				'click',
 				() => {
-					for (const animation of panel.getAnimations()) animation.finish()
+					for (const animation of panel.getAnimations()) animation.cancel()
 				},
 				{ signal: completion.signal },
 			)
@@ -6629,7 +6892,7 @@ describe('shell instruments', () => {
 		)
 		document.body.append(root)
 		teardown.add(() => root.remove())
-		const census = collectRequiredFields(root)
+		const census = collectRequiredControls(root)
 		expect(Object.isFrozen(census)).toBe(true)
 		expect(census.map(({ element, label, marked }) => [element.id, label, marked])).toEqual([
 			['named', 'Name (required)', true],
@@ -6643,7 +6906,7 @@ describe('shell instruments', () => {
 		try {
 			await buildShowcase()
 			const mounted = requireValue(document.querySelector('[data-workbench]'))
-			expect(collectRequiredFields(mounted).length).toBeGreaterThan(15)
+			expect(collectRequiredControls(mounted).length).toBeGreaterThan(15)
 			expect(
 				SUMMARY_HOOKS.map((hook) => [
 					hook,
@@ -7660,4 +7923,54 @@ describe('relative time resolution', () => {
 			expect(resolveRelativeTime(instant, clock)).toEqual({ unit, value })
 		},
 	)
+})
+
+it('restores native page focus for an outline reading and a subsequent provider fullscreen click', async () => {
+	const sheet = adoptSheet(bootstrap)
+	const host = document.createElement('div')
+	const measured = document.createElement('button')
+	measured.className = 'btn btn-outline-secondary'
+	measured.textContent = 'Measured outline'
+	const trigger = document.createElement('button')
+	trigger.textContent = 'Native fullscreen probe'
+	host.append(measured, trigger)
+	document.body.append(host)
+	const requests: Array<Promise<string>> = []
+	const activation: boolean[] = []
+	trigger.addEventListener('click', () => {
+		activation.push(navigator.userActivation.isActive)
+		requests.push(
+			host.requestFullscreen().then(
+				() => 'granted',
+				(error: unknown) => String(error),
+			),
+		)
+	})
+	measured.focus()
+	const current = await sendProtocol('Target.getTargetInfo')
+	const browserContextId = readCDPField(current, ['targetInfo', 'browserContextId'])
+	if (typeof browserContextId !== 'string') throw new Error('Missing browser context')
+	const other = await sendProtocol('Target.createTarget', {
+		url: 'about:blank',
+		newWindow: false,
+		browserContextId,
+	})
+	const targetId = readCDPField(other, ['targetId'])
+	if (typeof targetId !== 'string') throw new Error('Missing background target')
+	try {
+		await sendProtocol('Target.activateTarget', { targetId })
+		await page.getByRole('button', { name: 'Native fullscreen probe', exact: true }).click()
+		expect(await requireValue(requests[0])).toBe('TypeError: not granted')
+		await readOutlineColors(measured)
+		await page.getByRole('button', { name: 'Native fullscreen probe', exact: true }).click()
+		const results = await Promise.all(requests)
+		expect(results).toEqual(['TypeError: not granted', 'granted'])
+		expect(activation).toEqual([true, true])
+	} finally {
+		if (document.fullscreenElement) await document.exitFullscreen()
+		await sendProtocol('Target.closeTarget', { targetId })
+		await sendProtocol('Page.bringToFront')
+		host.remove()
+		sheet.release()
+	}
 })

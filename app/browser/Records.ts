@@ -1,10 +1,10 @@
-import type { TableInterface, TableRow } from '@orkestrel/table'
+import type { GridInterface, GridRow } from '@orkestrel/table'
 import type {
 	VeneerConfirmInterface,
 	VeneerResizerInterface,
 	VeneerTableInterface,
 } from '@src/browser'
-import { createTable } from '@orkestrel/table'
+import { createGrid } from '@orkestrel/table'
 import { createVeneerConfirm, createVeneerResizer, createVeneerTable } from '@src/browser'
 import { RECORD_ROWS, RECORD_SCHEMA } from './constants.js'
 import { renderRecordDetail, renderRecordRow } from './helpers.js'
@@ -20,12 +20,12 @@ import { RECORDS_TEMPLATE } from './templates.js'
  */
 export class Records {
 	readonly #host: HTMLElement
-	readonly #document: TableInterface
+	readonly #document: GridInterface
 	readonly #binding: VeneerTableInterface
 	readonly #resizer: VeneerResizerInterface
 	readonly #confirm: VeneerConfirmInterface
 	readonly #lifetime = new AbortController()
-	#undo: readonly TableRow[] | undefined
+	#undo: readonly GridRow[] | undefined
 	// The status sentence an armed Reset replaced, which returns when it disarms.
 	#rest = ''
 
@@ -38,7 +38,7 @@ export class Records {
 		const table = host.querySelector('table')
 		const reset = host.querySelector<HTMLButtonElement>('button[data-record-reset]')
 		if (table === null || reset === null) throw new Error('Records template is incomplete')
-		this.#document = createTable(RECORD_SCHEMA, {
+		this.#document = createGrid(RECORD_SCHEMA, {
 			rows: RECORD_ROWS,
 			limit: 5,
 			on: {
@@ -146,7 +146,7 @@ export class Records {
 	}
 
 	// Returns the selected records, whichever page or filter hides them, that a review would change.
-	#pending(): readonly TableRow[] {
+	#pending(): readonly GridRow[] {
 		return this.#document.rows
 			.rows()
 			.filter(

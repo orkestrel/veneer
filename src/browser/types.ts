@@ -1,7 +1,7 @@
 import type { Guard } from '@orkestrel/contract'
 import type { FormInterface } from '@orkestrel/form'
 import type { FormBindingInterface, FormBindingOptions } from '@orkestrel/form/browser'
-import type { TableInterface, TableOrder } from '@orkestrel/table'
+import type { GridInterface, GridOrder } from '@orkestrel/table'
 import type { TableBindingInterface, TableBindingOptions } from '@orkestrel/table/browser'
 
 /** Describes a flat navigation tree and its owned focus and disclosure state. */
@@ -3088,7 +3088,7 @@ export interface VeneerTableInterface extends ComponentInterface {
 	/** Returns a fresh snapshot of live controllers for tracked detail panels without constructing any. Includes borrowed and created controllers; empty before tracking and after teardown. The parent destroys only controllers it created; borrowed controllers remain caller-owned. */
 	readonly collapses: ReadonlyMap<HTMLElement, BootstrapCollapseInterface>
 	readonly element: HTMLTableElement
-	readonly document: TableInterface
+	readonly document: GridInterface
 	readonly binding: TableBindingInterface
 	/** Releases presentation and binding resources while retaining the borrowed document. */
 	destroy(): void
@@ -3097,7 +3097,7 @@ export interface VeneerTableInterface extends ComponentInterface {
 /** Maps native sort requests, rendered selection, and failures to DOM notifications. */
 export interface VeneerTableEventMap {
 	/** Cancelable. Carries the requested sort orders; prevention keeps the document's order. */
-	readonly sort: ComponentEvent<readonly TableOrder[]>
+	readonly sort: ComponentEvent<readonly GridOrder[]>
 	/** Not cancelable. Announces that the native binding rendered and the adapter projected its presentation, once after construction and after each binding render. */
 	readonly render: ComponentEvent
 	/** Not cancelable. Carries a failure the native binding reported. */
@@ -3121,7 +3121,7 @@ export type VeneerFormDocumentHandler = (element: HTMLFormElement) => FormInterf
  * @param element - The admitted native table.
  * @returns The caller-owned table document.
  */
-export type VeneerTableDocumentHandler = (element: HTMLTableElement) => TableInterface
+export type VeneerTableDocumentHandler = (element: HTMLTableElement) => GridInterface
 
 /** Describes a host whose text follows its datetime attribute. */
 export interface VeneerTimeInterface extends ComponentInterface {

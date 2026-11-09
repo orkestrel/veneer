@@ -104,7 +104,7 @@ import {
 import { VeneerWake } from './VeneerWake.js'
 import { isInstance } from '@orkestrel/contract'
 import { isFormError } from '@orkestrel/form'
-import { isTableError } from '@orkestrel/table'
+import { isGridError } from '@orkestrel/table'
 import { isFormBindingError } from '@orkestrel/form/browser'
 import { isTableBindingError } from '@orkestrel/table/browser'
 import { VeneerIntake } from './VeneerIntake.js'
@@ -823,7 +823,7 @@ export function createVeneerTablePlugin(
 				options,
 			)
 		},
-		defer: (error) => isTableError(error) || isTableBindingError(error),
+		defer: (error) => isGridError(error) || isTableBindingError(error),
 		routes: [{ event: 'click', selector }],
 		boot: { selector },
 	})

@@ -1,5 +1,5 @@
 import type { FormInterface } from '@orkestrel/form'
-import type { TableInterface } from '@orkestrel/table'
+import type { GridInterface } from '@orkestrel/table'
 import type {
 	BootstrapAlertInterface,
 	BootstrapAlertOptions,
@@ -549,7 +549,7 @@ export function createVeneerForm(
  */
 export function createVeneerTable(
 	element: HTMLTableElement,
-	document: TableInterface,
+	document: GridInterface,
 	options: VeneerTableOptions = {},
 ): VeneerTableInterface {
 	const registry = new VeneerRegistry(element.ownerDocument)

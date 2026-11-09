@@ -1,6 +1,6 @@
 import type { FormField, FormSchema, FormValues } from '@orkestrel/form'
-import type { TableCell, TableRow } from '@orkestrel/table'
-import type { TableRange } from '@orkestrel/table/browser'
+import type { GridCell, GridRow } from '@orkestrel/table'
+import type { GridRange } from '@orkestrel/table/browser'
 import type { VeneerIntakeIssue } from '@src/browser'
 import type {
 	Breakpoint,
@@ -130,7 +130,7 @@ export function selectSettingsPane(
  * `RECORD_TONES`, and a status the map lacks takes the Open tone. The Updated cell reads the
  * record's date through `describeDate`, while the document keeps the sortable ISO value.
  */
-export function renderRecordRow(element: HTMLTableRowElement, row: TableRow): void {
+export function renderRecordRow(element: HTMLTableRowElement, row: GridRow): void {
 	if (element.cells.length === 0) {
 		element.innerHTML = RECORD_ROW_TEMPLATE
 		for (const cell of element.cells) cell.classList.add('border-top', 'border-bottom-0')
@@ -163,7 +163,7 @@ export function renderRecordRow(element: HTMLTableRowElement, row: TableRow): vo
  * block padding to the box inside it, so the row grows from no height. A row with no cell is left
  * alone.
  */
-export function renderRecordDetail(element: HTMLTableRowElement, row: TableRow): void {
+export function renderRecordDetail(element: HTMLTableRowElement, row: GridRow): void {
 	const lead = element.cells[0]
 	if (lead === undefined) return
 	if (element.cells.length === 1) {
@@ -205,7 +205,7 @@ export function renderRecordDetail(element: HTMLTableRowElement, row: TableRow):
  * buildPriceSchema(PRICE_ROWS).fields.length // 40
  * ```
  */
-export function buildPriceSchema(rows: readonly TableRow[]): FormSchema {
+export function buildPriceSchema(rows: readonly GridRow[]): FormSchema {
 	return {
 		label: 'Price list',
 		fields: rows.flatMap((row): readonly FormField[] => {
@@ -268,7 +268,7 @@ export function buildPriceSchema(rows: readonly TableRow[]): FormSchema {
  * buildPriceValues(PRICE_ROWS)['PL-104.price'] // '18.50'
  * ```
  */
-export function buildPriceValues(rows: readonly TableRow[]): FormValues {
+export function buildPriceValues(rows: readonly GridRow[]): FormValues {
 	return Object.freeze(
 		Object.fromEntries(
 			rows.flatMap((row): ReadonlyArray<readonly [string, string | number]> => {
@@ -324,23 +324,23 @@ export function buildPricePatches(
 	values: FormValues,
 	changes: ReadonlySet<string>,
 	schema: FormSchema,
-): readonly TableRow[] {
+): readonly GridRow[] {
 	const fields = new Map(schema.fields.map((field) => [field.name, field]))
 	const cells = [...changes].flatMap((name) => {
 		const cell = extractPriceCell(fields.get(name))
 		const value = values[name]
 		if (cell === undefined || (typeof value !== 'string' && typeof value !== 'number')) return []
-		const written: TableCell = cell.column === 'price' ? Number(value) : value
+		const written: GridCell = cell.column === 'price' ? Number(value) : value
 		return [{ cell, written }]
 	})
 	return Object.freeze(
 		[...new Set(cells.map(({ cell }) => cell.row))].map((row) =>
 			Object.freeze(
-				Object.fromEntries<TableCell>([
+				Object.fromEntries<GridCell>([
 					[PRICE_SCHEMA.key, row],
 					...cells
 						.filter(({ cell }) => cell.row === row)
-						.map(({ cell, written }): readonly [string, TableCell] => [cell.column, written]),
+						.map(({ cell, written }): readonly [string, GridCell] => [cell.column, written]),
 				]),
 			),
 		),
@@ -394,7 +394,7 @@ export function describePriceChanges(
  * such as "Price (required) PL-104". Every call writes the SKU and the quantity on hand. The controls'
  * values belong to the price form, so no call writes one.
  */
-export function renderPriceRow(element: HTMLTableRowElement, row: TableRow): void {
+export function renderPriceRow(element: HTMLTableRowElement, row: GridRow): void {
 	const sku = String(row[PRICE_SCHEMA.key] ?? '')
 	if (element.cells.length === 0) {
 		element.innerHTML = PRICE_ROW_TEMPLATE
@@ -785,7 +785,7 @@ export function createTreeRows(
  * describeConsignments({ first: 1, last: 3, count: 5, page: 1, pages: 2, limit: 3 }) // '1–3 of 5 · Page 1'
  * ```
  */
-export function describeConsignments(range: TableRange): string {
+export function describeConsignments(range: GridRange): string {
 	return range.count === 0
 		? 'No matching consignments'
 		: `${range.first}–${range.last} of ${range.count} · Page ${range.page}`

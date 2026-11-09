@@ -1,4 +1,4 @@
-import type { OracleStep } from '../../../setupBrowser.js'
+import { compareCarousel } from '../../../setupBrowser.js'
 import {
 	createBootstrapPlugins,
 	createBootstrapCarouselPlugin,
@@ -24,7 +24,6 @@ import {
 	createOracle,
 	recordTranscript,
 	recordWindowErrors,
-	runSteps,
 } from '../../../setupBrowser.js'
 import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
@@ -91,79 +90,6 @@ it('exposes a carousel hold without allocating unsupported gestures', async () =
 		fixture.element.remove()
 	}
 })
-
-/** Compares matching carousel actions against the Bootstrap realm. */
-export async function compareCarousel(scenario: string, steps: readonly OracleStep[]) {
-	const fixture = buildCarousel(scenario !== 'synchronous', scenario === 'empty' ? 0 : 3)
-	if (scenario === 'wrap') fixture.host.setAttribute('data-bs-wrap', 'false')
-	if (scenario === 'keyboard off') fixture.host.setAttribute('data-bs-keyboard', 'false')
-	if (scenario === 'gate') {
-		fixture.host.classList.remove('carousel')
-		requireValue(fixture.element.querySelector('#next')).replaceWith(
-			build('button', {
-				attributes: { id: 'next', 'data-bs-target': '#carousel', 'data-bs-slide': 'next' },
-				text: 'Next',
-			}),
-		)
-	}
-	if (scenario === 'disabled')
-		requireValue(fixture.element.querySelector('#next')).classList.add('disabled')
-	if (scenario === 'encoded')
-		requireValue(fixture.element.querySelector('#next')).setAttribute('data-bs-slide', '%22next%22')
-	if (scenario === 'reduced')
-		await sendProtocol('Emulation.setEmulatedMedia', {
-			features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
-		})
-	const oracle = await createOracle({
-		plugin: 'Carousel',
-		markup: fixture.element.outerHTML,
-		frame: { direction: scenario === 'rtl' ? 'rtl' : 'ltr' },
-	})
-	const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
-	const expectedHost = requireValue(expectedRoot.querySelector<HTMLElement>('#carousel'))
-	const previousDirection = document.documentElement.dir
-	if (scenario === 'rtl') document.documentElement.dir = 'rtl'
-	document.body.append(fixture.element)
-	const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
-	const carousel = createBootstrapCarousel(fixture.host)
-	const events = createRecorder<readonly [Event]>()
-	fixture.host.addEventListener('slide.bs.carousel', events.handler)
-	if (scenario === 'veto')
-		for (const host of [expectedHost, fixture.host])
-			host.addEventListener('slide.bs.carousel', (event) => event.preventDefault())
-	try {
-		oracle.call(expectedHost, 'pause')
-		const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
-		const actual = await runSteps(
-			{
-				root: fixture.element,
-				call(_element, method, args) {
-					if (method === 'next') carousel.next()
-					else if (method === 'prev') carousel.previous()
-					else if (method === 'to' && typeof args[0] === 'number') carousel.select(args[0])
-					else if (method === 'pause') carousel.pause()
-					else if (method === 'cycle') carousel.start()
-					else throw new Error(`Unknown carousel operation ${method}`)
-				},
-			},
-			steps,
-		)
-		return {
-			expected,
-			actual,
-			index: carousel.index,
-			events: events.calls,
-			comparison: ledger.compare(expected, actual, []),
-		}
-	} finally {
-		carousel.destroy()
-		engine.destroy()
-		oracle.destroy()
-		fixture.element.remove()
-		document.documentElement.dir = previousDirection
-		if (scenario === 'reduced') await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
-	}
-}
 
 describe('Carousel oracle', () => {
 	beforeEach(releasePointer)
@@ -568,7 +494,7 @@ describe('Carousel oracle', () => {
 	it.each(['animated', 'synchronous', 'reduced', 'disabled', 'encoded'])(
 		'matches next, previous, and indicators through controls: %s',
 		async (scenario) => {
-			const result = await compareCarousel(scenario, [
+			const result = await compareCarousel(ledger, scenario, [
 				{ action: 'click', selector: '#next', until: 'slid.bs.carousel' },
 				{ action: 'click', selector: '#previous', until: 'slid.bs.carousel' },
 				{ action: 'click', selector: '[data-bs-slide-to="2"]', until: 'slid.bs.carousel' },
@@ -605,7 +531,7 @@ describe('Carousel oracle', () => {
 		},
 	)
 	it('matches method movement, selection, bounds, and same-index refusal', async () => {
-		const result = await compareCarousel('animated', [
+		const result = await compareCarousel(ledger, 'animated', [
 			{ action: 'call', selector: '#carousel', method: 'next', until: 'slid.bs.carousel' },
 			{ action: 'call', selector: '#carousel', method: 'prev', until: 'slid.bs.carousel' },
 			{
@@ -623,7 +549,7 @@ describe('Carousel oracle', () => {
 		expect(result.events).toHaveLength(3)
 	})
 	it.each(['next', 'prev'])('refuses %s during a pending slide', async (method) => {
-		const result = await compareCarousel('animated', [
+		const result = await compareCarousel(ledger, 'animated', [
 			{ action: 'call', selector: '#carousel', method: 'next' },
 			{ action: 'call', selector: '#carousel', method, until: 'slid.bs.carousel' },
 		])
@@ -632,7 +558,7 @@ describe('Carousel oracle', () => {
 		expect(result.index).toBe(1)
 	})
 	it('refuses an arrow during a pending slide', async () => {
-		const result = await compareCarousel('animated', [
+		const result = await compareCarousel(ledger, 'animated', [
 			{ action: 'key', selector: '#carousel', key: 'ArrowRight' },
 			{ action: 'key', selector: '#carousel', key: 'ArrowLeft', until: 'slid.bs.carousel' },
 		])
@@ -641,7 +567,7 @@ describe('Carousel oracle', () => {
 		expect(result.index).toBe(1)
 	})
 	it('ignores arrows with keyboard off', async () => {
-		const result = await compareCarousel('keyboard off', [
+		const result = await compareCarousel(ledger, 'keyboard off', [
 			{ action: 'key', selector: '#carousel', key: 'ArrowRight' },
 		])
 		expect(result.comparison).toEqual({ differences: [], unused: [] })
@@ -653,7 +579,7 @@ describe('Carousel oracle', () => {
 		})
 	})
 	it('matches wrap refusal at both ends', async () => {
-		const result = await compareCarousel('wrap', [
+		const result = await compareCarousel(ledger, 'wrap', [
 			{ action: 'click', selector: '#previous' },
 			{ action: 'click', selector: '[data-bs-slide-to="2"]', until: 'slid.bs.carousel' },
 			{ action: 'click', selector: '#next' },
@@ -664,7 +590,7 @@ describe('Carousel oracle', () => {
 	it.each(['ltr', 'rtl'])(
 		'matches physical keyboard arrows and editable exemptions: %s',
 		async (scenario) => {
-			const result = await compareCarousel(scenario, [
+			const result = await compareCarousel(ledger, scenario, [
 				{ action: 'key', selector: '#carousel', key: 'ArrowDown' },
 				{ action: 'key', selector: '#carousel', key: 'ArrowRight', until: 'slid.bs.carousel' },
 				{ action: 'key', selector: '#carousel', key: 'ArrowLeft', until: 'slid.bs.carousel' },
@@ -676,7 +602,7 @@ describe('Carousel oracle', () => {
 		},
 	)
 	it.each(['gate', 'veto', 'empty'])('matches an unchanged carousel for %s', async (scenario) => {
-		const result = await compareCarousel(scenario, [{ action: 'click', selector: '#next' }])
+		const result = await compareCarousel(ledger, scenario, [{ action: 'click', selector: '#next' }])
 		expect(result.comparison).toEqual({ differences: [], unused: [] })
 		expect(result.events).toHaveLength(scenario === 'gate' ? 0 : 1)
 	})

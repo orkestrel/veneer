@@ -1,4 +1,4 @@
-import type { TableCell, TableFilter, TableInterface, TableRow } from '@orkestrel/table'
+import type { GridCell, GridFilter, GridInterface, GridRow } from '@orkestrel/table'
 import type {
 	VeneerConfirmInterface,
 	BootstrapOffcanvasInterface,
@@ -9,7 +9,7 @@ import type {
 	VeneerTableInterface,
 } from '@src/browser'
 import type { DispatchException, DispatchMetrics } from './types.js'
-import { createTable } from '@orkestrel/table'
+import { createGrid } from '@orkestrel/table'
 import { readTableSchema } from '@orkestrel/table/browser'
 import {
 	BOOTSTRAP_OFFCANVAS_EVENTS,
@@ -59,7 +59,7 @@ export class Dispatch {
 	readonly #stage: HTMLElement
 	readonly #panes: HTMLElement
 	readonly #lifetime = new AbortController()
-	readonly #document: TableInterface
+	readonly #document: GridInterface
 	readonly #binding: VeneerTableInterface
 	readonly #resizer: VeneerResizerInterface
 	readonly #drawer: BootstrapOffcanvasInterface | undefined
@@ -71,7 +71,7 @@ export class Dispatch {
 	// The sample's dispatch day is its latest ship date, so "Due today" stays stable on any clock.
 	readonly #day: string
 	#view = 'all'
-	#undo: readonly TableRow[] | undefined
+	#undo: readonly GridRow[] | undefined
 	#origin: HTMLElement | undefined
 	#receipt: HTMLElement | undefined
 	// The status sentence an armed Resolve replaced, which returns when it disarms.
@@ -100,7 +100,7 @@ export class Dispatch {
 			(day, shipment) => (shipment.ship > day ? shipment.ship : day),
 			'',
 		)
-		this.#document = createTable(readTableSchema(table), {
+		this.#document = createGrid(readTableSchema(table), {
 			rows: DISPATCH_SHIPMENTS.map((shipment) => ({ ...shipment })),
 			limit: 5,
 			matchers: { id: (cell, filter) => this.#match(cell, filter) },
@@ -326,7 +326,7 @@ export class Dispatch {
 		const search = this.#stage.querySelector<HTMLInputElement>('[data-dispatch-search]')
 		const status = this.#stage.querySelector<HTMLSelectElement>('[data-dispatch-status]')
 		const text = search?.value.trim() ?? ''
-		const filters: TableFilter[] = []
+		const filters: GridFilter[] = []
 		if (text !== '') filters.push({ column: 'id', operator: 'contains', text })
 		if (status !== null && status.value !== '')
 			filters.push({ column: 'status', operator: 'equals', value: status.value })
@@ -351,7 +351,7 @@ export class Dispatch {
 	}
 
 	// Search reads the tracking number and the destination of the row the key names, ignoring case.
-	#match(cell: TableCell | undefined, filter: TableFilter): boolean {
+	#match(cell: GridCell | undefined, filter: GridFilter): boolean {
 		if (filter.operator !== 'contains' || typeof cell !== 'string') return false
 		const query = filter.text.toLocaleLowerCase('en')
 		const row = this.#document.rows.row(cell)
@@ -363,7 +363,7 @@ export class Dispatch {
 	#deliver(keys: readonly string[], origin: HTMLElement | undefined): void {
 		const prior = keys
 			.map((key) => this.#document.rows.row(key))
-			.filter((row): row is TableRow => row !== undefined && row.status !== 'Delivered')
+			.filter((row): row is GridRow => row !== undefined && row.status !== 'Delivered')
 		if (prior.length === 0) {
 			this.#announce(
 				keys.length === 1
@@ -557,7 +557,7 @@ export class Dispatch {
 		return item
 	}
 
-	#draw(element: HTMLTableRowElement, row: TableRow): void {
+	#draw(element: HTMLTableRowElement, row: GridRow): void {
 		if (element.cells.length === 0) element.append(this.#clone('template[data-dispatch-row]'))
 		const id = String(row.id ?? '')
 		const status = String(row.status ?? '')

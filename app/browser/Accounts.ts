@@ -1,11 +1,11 @@
 import type { FormInterface, FormSchema, FormSubmission } from '@orkestrel/form'
 import type {
 	CellMatcher,
-	TableCell,
-	TableFilter,
-	TableInterface,
-	TableKey,
-	TableRow,
+	GridCell,
+	GridFilter,
+	GridInterface,
+	GridKey,
+	GridRow,
 } from '@orkestrel/table'
 import type {
 	VeneerConfirmInterface,
@@ -20,7 +20,7 @@ import type {
 } from '@src/browser'
 import type { AccountChange, AccountContact, PageActivity } from './types.js'
 import { Form } from '@orkestrel/form'
-import { createTable, filterRows, isTableError, sortRows } from '@orkestrel/table'
+import { createGrid, filterGridRows, isGridError, sortGridRows } from '@orkestrel/table'
 import {
 	createVeneerConfirm,
 	createBootstrapModal,
@@ -50,7 +50,7 @@ import { buildElement, describeDate } from './helpers.js'
 export class Accounts {
 	readonly #host: HTMLElement
 	readonly #lifetime = new AbortController()
-	readonly #table: TableInterface
+	readonly #table: GridInterface
 	readonly #binding: VeneerTableInterface
 	readonly #resizer: VeneerResizerInterface
 	readonly #drawer: BootstrapOffcanvasInterface
@@ -71,14 +71,14 @@ export class Accounts {
 	readonly #stages: readonly string[]
 	readonly #regions: readonly string[]
 	readonly #mounted = Date.now()
-	readonly #contacts = new Map<TableKey, readonly AccountContact[]>()
-	readonly #activity = new Map<TableKey, readonly PageActivity[]>()
+	readonly #contacts = new Map<GridKey, readonly AccountContact[]>()
+	readonly #activity = new Map<GridKey, readonly PageActivity[]>()
 	#times: readonly VeneerTimeInterface[] = []
 	#document: FormInterface | undefined
 	#adapter: VeneerFormInterface | undefined
 	#segment = ''
-	#opened: TableKey | undefined
-	#editing: TableKey | undefined
+	#opened: GridKey | undefined
+	#editing: GridKey | undefined
 	#opener: HTMLElement | undefined
 	#restore: HTMLElement | undefined
 	#handoff = false
@@ -183,7 +183,7 @@ export class Accounts {
 			form.querySelector('select[name="stage"]')?.append(new Option(value, value))
 		for (const name of ACCOUNT_OWNERS)
 			form.querySelector('select[name="owner"]')?.append(new Option(name, name))
-		this.#table = createTable(ACCOUNT_SCHEMA, {
+		this.#table = createGrid(ACCOUNT_SCHEMA, {
 			rows: ACCOUNT_ROWS.map((account) => ({
 				id: account.id,
 				name: account.name,
@@ -314,7 +314,7 @@ export class Accounts {
 	}
 
 	// Searches account names case-insensitively, as a person types them.
-	#contains(cell: TableCell | undefined, filter: TableFilter): boolean {
+	#contains(cell: GridCell | undefined, filter: GridFilter): boolean {
 		return (
 			filter.operator === 'contains' &&
 			typeof cell === 'string' &&
@@ -367,7 +367,7 @@ export class Accounts {
 	}
 
 	#filter(): void {
-		const filters: TableFilter[] = []
+		const filters: GridFilter[] = []
 		const text = this.#search.value.trim()
 		if (text !== '') filters.push({ column: 'name', operator: 'contains', text })
 		if (this.#segment !== '')
@@ -444,10 +444,10 @@ export class Accounts {
 		return toast
 	}
 
-	#matching(keys: readonly TableKey[]): ReadonlySet<TableKey> {
+	#matching(keys: readonly GridKey[]): ReadonlySet<GridKey> {
 		const wanted = new Set(keys)
 		return new Set(
-			filterRows(
+			filterGridRows(
 				this.#table.schema,
 				this.#table.rows.rows().filter((row) => wanted.has(String(row.id))),
 				this.#table.filter.filters(),
@@ -463,9 +463,9 @@ export class Accounts {
 		const rows = table.rows.rows()
 		const filters = table.filter.filters()
 		const visible = new Set(
-			filterRows(table.schema, rows, filters, this.#matchers).map((row) => String(row.id)),
+			filterGridRows(table.schema, rows, filters, this.#matchers).map((row) => String(row.id)),
 		)
-		const base = filterRows(
+		const base = filterGridRows(
 			table.schema,
 			rows,
 			filters.filter((filter) => filter.column !== 'stage'),
@@ -509,7 +509,7 @@ export class Accounts {
 			: `${table.count} of ${total} accounts match these filters.`
 	}
 
-	#paint(element: HTMLTableRowElement, row: TableRow): void {
+	#paint(element: HTMLTableRowElement, row: GridRow): void {
 		const document = element.ownerDocument
 		if (element.cells.length === 0) {
 			const check = buildElement(document, 'td')
@@ -585,7 +585,7 @@ export class Accounts {
 		return card
 	}
 
-	#write(element: HTMLElement, row: TableRow): void {
+	#write(element: HTMLElement, row: GridRow): void {
 		const name = String(row.name ?? '')
 		const stage = String(row.stage ?? '')
 		for (const cell of element.querySelectorAll<HTMLElement>('[data-accounts-cell]')) {
@@ -621,7 +621,7 @@ export class Accounts {
 		return 'bg-success-subtle text-success-emphasis'
 	}
 
-	#money(value: TableCell | undefined): string {
+	#money(value: GridCell | undefined): string {
 		return typeof value === 'number'
 			? new Intl.NumberFormat('en-US', {
 					style: 'currency',
@@ -631,7 +631,7 @@ export class Accounts {
 			: ''
 	}
 
-	#open(key: TableKey, opener: HTMLElement): void {
+	#open(key: GridKey, opener: HTMLElement): void {
 		const row = this.#table.rows.row(key)
 		if (row === undefined || this.#drawer.phase !== 'hidden') return
 		const document = this.#host.ownerDocument
@@ -730,7 +730,7 @@ export class Accounts {
 		}
 	}
 
-	#compose(key: TableKey | undefined, opener: HTMLElement): void {
+	#compose(key: GridKey | undefined, opener: HTMLElement): void {
 		if (this.#dialog.phase !== 'hidden') return
 		const row = key === undefined ? undefined : this.#table.rows.row(key)
 		if (key !== undefined && row === undefined) return
@@ -745,7 +745,7 @@ export class Accounts {
 			failure.hidden = true
 			failure.textContent = ''
 		}
-		const values: Record<string, TableCell> = {}
+		const values: Record<string, GridCell> = {}
 		for (const name of ['name', 'region', 'stage', 'owner', 'value', 'notes']) {
 			const value = row?.[name]
 			if (value !== undefined) values[name] = value
@@ -862,7 +862,7 @@ export class Accounts {
 			this.#form.querySelector<HTMLInputElement>('input[name="name"]')?.focus()
 			return
 		}
-		const row: Record<string, TableCell> = {
+		const row: Record<string, GridCell> = {
 			id: key,
 			name,
 			region: String(values.region ?? ''),
@@ -876,7 +876,7 @@ export class Accounts {
 			if (previous === undefined) this.#table.rows.add(row)
 			else this.#table.rows.replace(row)
 		} catch (error) {
-			if (!isTableError(error)) throw error
+			if (!isGridError(error)) throw error
 			document.abort(receipt)
 			const failure = this.#form.querySelector<HTMLElement>('[data-accounts-failure]')
 			if (failure !== null) {
@@ -905,11 +905,11 @@ export class Accounts {
 	}
 
 	// Chooses where focus lands after the editor closes and reports a row the filters or sort moved.
-	#locate(key: TableKey, created: boolean): void {
+	#locate(key: GridKey, created: boolean): void {
 		const table = this.#table
 		const filters = table.filter.filters()
-		const matched = filterRows(table.schema, table.rows.rows(), filters, this.#matchers)
-		const index = sortRows(table.schema, matched, table.sort.orders()).findIndex(
+		const matched = filterGridRows(table.schema, table.rows.rows(), filters, this.#matchers)
+		const index = sortGridRows(table.schema, matched, table.sort.orders()).findIndex(
 			(row) => row.id === key,
 		)
 		const clear = this.#host.querySelector<HTMLButtonElement>('[data-accounts-clear]')

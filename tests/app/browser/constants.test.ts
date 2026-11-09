@@ -256,7 +256,7 @@ describe('run labels', () => {
 		)
 		expect(labels.get('form/Form')).toStrictEqual(new Set(['Form validation']))
 		expect(labels.get('veneer/createVeneerTable')).toStrictEqual(new Set(['Table controls']))
-		expect(labels.get('table/createTable')).toStrictEqual(new Set(['Table rows']))
+		expect(labels.get('table/createGrid')).toStrictEqual(new Set(['Table rows']))
 		expect(labels.get('veneer/createVeneerIntake')).toStrictEqual(new Set(['File checks']))
 		expect(labels.get('veneer/createVeneerSplitter')).toStrictEqual(new Set(['Resizable panes']))
 		// Control: the engine terms the rule refuses are found where planted.
@@ -798,7 +798,7 @@ describe('choices', () => {
 		])
 		for (const value of [PRICE_ROWS, PRICE_CATEGORIES, PRICE_SCHEMA, PRICE_MESSAGES])
 			expect(Object.isFrozen(value)).toBe(true)
-		const prices = table.createTable(PRICE_SCHEMA, { rows: PRICE_ROWS })
+		const prices = table.createGrid(PRICE_SCHEMA, { rows: PRICE_ROWS })
 		try {
 			expect(prices.count).toBe(8)
 		} finally {
@@ -806,10 +806,10 @@ describe('choices', () => {
 		}
 		// Control: a category the schema does not offer is refused.
 		expect(() =>
-			table.createTable(PRICE_SCHEMA, {
+			table.createGrid(PRICE_SCHEMA, {
 				rows: [{ ...requireValue(PRICE_ROWS[0]), category: 'Pallets' }],
 			}),
-		).toThrow(table.TableError)
+		).toThrow(table.GridError)
 	})
 	it('labels the color-mode and theme buttons, keys each choice apart, and titles the page', () => {
 		expect(THEMES).toStrictEqual([

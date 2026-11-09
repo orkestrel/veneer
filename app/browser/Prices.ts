@@ -1,5 +1,5 @@
 import type { FormInterface, FormSubmission } from '@orkestrel/form'
-import type { TableInterface, TableRow } from '@orkestrel/table'
+import type { GridInterface, GridRow } from '@orkestrel/table'
 import type {
 	VeneerConfirmInterface,
 	VeneerResizerInterface,
@@ -7,7 +7,7 @@ import type {
 	VeneerTableInterface,
 } from '@src/browser'
 import { extractChanges, Form } from '@orkestrel/form'
-import { createTable, filterRows, isTableError, sortRows } from '@orkestrel/table'
+import { createGrid, filterGridRows, isGridError, sortGridRows } from '@orkestrel/table'
 import {
 	createVeneerConfirm,
 	createVeneerResizer,
@@ -48,7 +48,7 @@ export class Prices {
 	readonly #status: HTMLOutputElement
 	readonly #save: HTMLButtonElement
 	readonly #discard: HTMLButtonElement
-	readonly #table: TableInterface
+	readonly #table: GridInterface
 	readonly #document: FormInterface
 	readonly #feedback: ReadonlyMap<string, HTMLElement>
 	readonly #discarding: VeneerConfirmInterface
@@ -95,7 +95,7 @@ export class Prices {
 		this.#status = status
 		this.#save = save
 		this.#discard = discard
-		this.#table = createTable(PRICE_SCHEMA, {
+		this.#table = createGrid(PRICE_SCHEMA, {
 			rows: PRICE_ROWS,
 			limit: 5,
 			on: {
@@ -197,7 +197,7 @@ export class Prices {
 	}
 
 	// Draws a row's cells and places each control's feedback destination after it.
-	#draw(element: HTMLTableRowElement, row: TableRow): void {
+	#draw(element: HTMLTableRowElement, row: GridRow): void {
 		renderPriceRow(element, row)
 		for (const control of element.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
 			'[data-price-cell]',
@@ -221,7 +221,7 @@ export class Prices {
 		}
 		const patches = buildPricePatches(receipt.values, changes, document.schema)
 		const held = this.#host.ownerDocument.activeElement
-		// The table refuses a patch by throwing a TableError, or by returning false where a key names
+		// The table refuses a patch by throwing a GridError, or by returning false where a key names
 		// no row; both leave the table unwritten and take the one refusal below.
 		if (!this.#write(patches)) {
 			document.abort(receipt)
@@ -239,12 +239,12 @@ export class Prices {
 		if (held instanceof HTMLElement && !held.isConnected) this.#refocus()
 	}
 
-	// Writes the patches into the table, answering whether it took them; a TableError refusal is false.
-	#write(patches: readonly TableRow[]): boolean {
+	// Writes the patches into the table, answering whether it took them; a GridError refusal is false.
+	#write(patches: readonly GridRow[]): boolean {
 		try {
 			return this.#table.rows.update(patches)
 		} catch (error) {
-			if (!isTableError(error)) throw error
+			if (!isGridError(error)) throw error
 			return false
 		}
 	}
@@ -299,13 +299,13 @@ export class Prices {
 		const key = extractPriceCell(this.#document.field(name))?.row
 		if (key === undefined) return ''
 		const table = this.#table
-		const matched = filterRows(table.schema, table.rows.rows(), table.filter.filters())
+		const matched = filterGridRows(table.schema, table.rows.rows(), table.filter.filters())
 		const cleared = !matched.some((row) => row[table.schema.key] === key)
 		if (cleared) {
 			this.#search.value = ''
 			table.filter.remove()
 		}
-		const index = sortRows(
+		const index = sortGridRows(
 			table.schema,
 			cleared ? table.rows.rows() : matched,
 			table.sort.orders(),

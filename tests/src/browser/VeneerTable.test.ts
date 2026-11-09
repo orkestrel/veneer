@@ -1,3 +1,4 @@
+import { renderDetailTable } from '../../setupBrowser.js'
 import type {
 	VeneerTableEventMap,
 	PluginInterface,
@@ -6,7 +7,7 @@ import type {
 } from '@src/browser'
 import { createAdapterTableDocument } from '../../setupBrowser.js'
 import { attempt } from '@orkestrel/contract'
-import { STRING_LIMIT } from '@orkestrel/table'
+import { STRING_LIMIT } from '@orkestrel/contract'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { render } from '@orkestrel/test/browser'
 import {
@@ -509,50 +510,6 @@ it('opens a newly expanded detail panel through Collapse, keeps a hidden open ro
 		root.remove()
 	}
 })
-
-interface DetailTableOptions {
-	readonly motion?: boolean
-	// Panels each detail row places.
-	readonly panels?: number
-	// The row whose detail renders no panel.
-	readonly bare?: string
-	// Registers each panel with an app-owned Collapse before the table adopts it.
-	readonly owned?: boolean
-}
-
-function renderDetailTable(options: DetailTableOptions = {}) {
-	const { motion = true, panels = 1, bare, owned = false } = options
-	const root = render(
-		`<section><button type="button" data-table-expand="page">All</button><table><thead><tr><th>Name</th><th>Open</th></tr></thead><tbody><tr><td>B</td><td><button type="button" data-table-expand>Details</button></td></tr><tr><td>A</td><td><button type="button" data-table-expand>Details</button></td></tr></tbody></table>${motion ? '' : '<style>.collapsing{transition:none!important}</style>'}</section>`,
-	)
-	const host = requireValue(root.querySelector('table'))
-	const body = requireValue(host.tBodies[0])
-	const model = createAdapterTableDocument(host)
-	const adapter = createVeneerTable(host, model, {
-		binding: {
-			scope: requireValue(root.querySelector('section')),
-			detail: (element, row) => {
-				const cell = requireValue(element.cells[0])
-				if (cell.firstElementChild !== null || row['0'] === bare) return
-				for (const index of Array.from({ length: panels }).keys()) {
-					const panel = document.createElement('div')
-					panel.className = 'collapse'
-					panel.textContent = `Notes ${String(index)} for ${String(row['0'])}`
-					cell.append(panel)
-					if (owned) createBootstrapCollapse(panel, { toggle: false })
-				}
-			},
-		},
-	})
-	return {
-		root,
-		body,
-		model,
-		adapter,
-		page: requireValue(root.querySelector('button[data-table-expand="page"]')),
-		rows: Array.from(body.querySelectorAll('button[data-table-expand]')),
-	}
-}
 
 it('holds every shown detail row through its hide on a page close and removes each after hidden', async () => {
 	const { root, body, model, adapter, page } = renderDetailTable()

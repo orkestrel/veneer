@@ -176,7 +176,6 @@ const INPUTS = Object.freeze([
 	'tests/app/browser/integration.test.ts',
 	'tests/setup.ts',
 	'tests/setupBrowser.ts',
-	'tests/types.ts',
 ])
 const TAGS = Object.freeze([
 	...new Set(

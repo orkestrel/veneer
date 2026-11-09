@@ -1,3 +1,27 @@
+import { GROUPS } from '../../../../app/browser/constants.js'
+import {
+	readSection,
+	holdsScrollSpy,
+	readGroupSections,
+	readHostOverrun,
+	readButton,
+	readMenu,
+	readShown,
+	findOverlayBackdrop,
+	readPanel,
+	readSlide,
+	readLook,
+	readOthers,
+	openMenu,
+	closeMenu,
+	clickElement,
+	waitForOpen,
+	waitForClosed,
+	waitForPanel,
+	waitForNoPanel,
+	sizeFigures,
+	restoreFigures,
+} from '../../../setupBrowser.js'
 import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
 	clickAccessible,
@@ -5,11 +29,9 @@ import {
 	parkPointer,
 	pressKeys,
 	readClasses,
-	readName,
 	readStyle,
 	resolveRendered,
 	traverseAccessible,
-	waitForAnimations,
 } from '@orkestrel/test/browser'
 import {
 	VENEER_INTAKE_EVENTS,
@@ -25,7 +47,6 @@ import {
 	ENGINE_ROWS,
 	EXAMPLE_SECTIONS,
 	FRAGMENTS,
-	GROUPS,
 	OWNERSHIP,
 	SECTIONS,
 } from '../../../../app/browser/constants.js'
@@ -55,21 +76,6 @@ import {
 const REGISTRY: readonly string[] = collectNames(CLASS_NAMES)
 const FAMILIES = collectFamilies(REGISTRY, OWNERSHIP)
 
-function readSection(id: string): HTMLElement {
-	return createSection(
-		document,
-		requireValue(SECTIONS.find((section) => section.id === id)),
-		FAMILIES,
-	)
-}
-
-function holdsScrollSpy(id: string): boolean {
-	return (FRAGMENTS[id] ?? '').includes('data-bs-spy="scroll"')
-}
-
-function readGroupSections(id: string): readonly string[] {
-	return requireValue(GROUPS.find((group) => group.id === id)).sections.map((section) => section.id)
-}
 const JOURNEYS = requireValue(
 	Object.values(
 		import.meta.glob<string>('../integration.test.ts', {
@@ -125,26 +131,6 @@ const POPUP_FIELDS: readonly string[] = [
 	'tags-recipients',
 	'tags-reviewers',
 ]
-
-/**
- * Reads how far a listbox host's rendered box runs past its field's box.
- *
- * The field's box is the input group that holds the input inside the host (the Clear destination);
- * otherwise the closest `form-control` or `form-select` box around the input inside the host (the
- * input for a plain Autocomplete, the `form-control tags` box for Tags input); otherwise the input.
- *
- * @param host - A rendered listbox host.
- * @returns The pixels the host's bottom and physical right edges lie beyond the field's.
- */
-function readHostOverrun(host: HTMLElement): { readonly block: number; readonly inline: number } {
-	const { input } = readListboxAnatomy(host)
-	const group = input.closest('.input-group')
-	const box = input.closest('.form-control, .form-select')
-	const field = [group, box].find((candidate) => candidate !== null && host.contains(candidate))
-	const outer = host.getBoundingClientRect()
-	const inner = (field ?? input).getBoundingClientRect()
-	return { block: outer.bottom - inner.bottom, inline: outer.right - inner.right }
-}
 
 describe('section census', () => {
 	it('AF frames every open modal, drawer, and palette placement through the viewport', () => {
@@ -298,12 +284,11 @@ describe('section census', () => {
 		expect(OWNERSHIP.filter((owner) => owner.prefix.startsWith('select'))).toStrictEqual([])
 		const row = requireValue(ENGINE_ROWS.find((entry) => entry.module === 'Scrollspy'))
 		expect(row.sections).toStrictEqual(['scrollspy'])
-		expect(row.sections.filter((id) => !holdsScrollSpy(id))).toStrictEqual([])
+		expect(row.sections.filter((id) => !holdsScrollSpy(id, FRAGMENTS))).toStrictEqual([])
 		// Control: the sections the row named before hold no spied region, so the reading refuses them.
-		expect(['navs-tabs', 'list-group'].filter((id) => !holdsScrollSpy(id))).toStrictEqual([
-			'navs-tabs',
-			'list-group',
-		])
+		expect(
+			['navs-tabs', 'list-group'].filter((id) => !holdsScrollSpy(id, FRAGMENTS)),
+		).toStrictEqual(['navs-tabs', 'list-group'])
 		expect(FRAGMENTS['steps-timeline']?.includes('status-dot')).toBe(false)
 	})
 
@@ -317,7 +302,7 @@ describe('section census', () => {
 	})
 
 	it('frames the Customize specimens in every pack and mode, one catalog per token group, and one scope per contrast figure', () => {
-		const themes = readSection('themes')
+		const themes = readSection('themes', createSection, SECTIONS, FAMILIES)
 		const figures = [...themes.querySelectorAll('figure')].filter(
 			(figure) => figure.id !== 'themes-packs',
 		)
@@ -328,7 +313,7 @@ describe('section census', () => {
 					(frame) => `${frame.dataset.vnTheme ?? ''} ${frame.dataset.bsTheme ?? ''}`,
 				),
 			).toStrictEqual(['default light', 'default dark', 'one-half light', 'one-half dark'])
-		const tokens = readSection('tokens')
+		const tokens = readSection('tokens', createSection, SECTIONS, FAMILIES)
 		const groups = Object.keys(TOKEN_NAMES.veneer)
 		expect(collectCatalogs(tokens, groups)).toStrictEqual(groups)
 		// Control: a group whose figure is missing is reported.
@@ -336,7 +321,7 @@ describe('section census', () => {
 		expect(groups.filter((key) => !collectCatalogs(tokens, groups).includes(key))).toStrictEqual([
 			'tree',
 		])
-		const contrast = readSection('contrast')
+		const contrast = readSection('contrast', createSection, SECTIONS, FAMILIES)
 		expect(
 			['contrast-boundary', 'contrast-lift'].map((id) =>
 				contrast
@@ -347,7 +332,10 @@ describe('section census', () => {
 		).toStrictEqual(['contrast-check', 'contrast-outline'])
 		expect(contrast.querySelectorAll('figure')).toHaveLength(2)
 		// Every reading names a probe that the section or the document root renders.
-		const unmatched = [readSection('color-modes'), contrast].flatMap((section) =>
+		const unmatched = [
+			readSection('color-modes', createSection, SECTIONS, FAMILIES),
+			contrast,
+		].flatMap((section) =>
 			[...section.querySelectorAll<HTMLElement>('[data-workbench-read]')]
 				.map((reading) => requireValue(reading.dataset.workbenchProbe))
 				.filter((selector) => selector !== ':root' && section.querySelector(selector) === null),
@@ -741,7 +729,7 @@ describe('reference foundations', () => {
 	]
 
 	it('places Breakpoints and Splitter around Layout, Reboot first in Content, and File drop after Flush controls, and links Files to both engines', () => {
-		expect(readGroupSections('layout')).toStrictEqual([
+		expect(readGroupSections('layout', GROUPS)).toStrictEqual([
 			'breakpoints',
 			'containers',
 			'grid',
@@ -749,8 +737,8 @@ describe('reference foundations', () => {
 			'gutters',
 			'splitter',
 		])
-		expect(readGroupSections('content')[0]).toBe('reboot')
-		const forms = readGroupSections('forms')
+		expect(readGroupSections('content', GROUPS)[0]).toBe('reboot')
+		const forms = readGroupSections('forms', GROUPS)
 		expect(forms.slice(0, 3)).toStrictEqual(['form-controls', 'flush-controls', 'file-drop'])
 		expect(
 			['breakpoints', 'splitter', 'reboot', 'file-drop'].map((id) => {
@@ -769,7 +757,7 @@ describe('reference foundations', () => {
 	})
 
 	it('builds the Breakpoints strip from display classes alone, one mark for each row of its table', () => {
-		const element = readSection('breakpoints')
+		const element = readSection('breakpoints', createSection, SECTIONS, FAMILIES)
 		const rows = readTableCells(element, '#breakpoints-widths')
 		expect(rows.map((row) => row[1])).toStrictEqual(['None', ...BREAKPOINTS])
 		const marks = [...requireValue(element.querySelector('#breakpoints-active')).children]
@@ -785,7 +773,7 @@ describe('reference foundations', () => {
 	})
 
 	it('shows every bare control the element sheet admits with no class, required at rest, disabled, and read-only', () => {
-		const element = readSection('reboot')
+		const element = readSection('reboot', createSection, SECTIONS, FAMILIES)
 		expect(readControlTypes(element, 'reboot-controls')).toStrictEqual([
 			...BARE_TYPES,
 			'select',
@@ -845,14 +833,17 @@ describe('reference foundations', () => {
 		['Splitter', 'splitter', '#splitter-events', VENEER_SPLITTER_EVENTS],
 		['File drop', 'file-drop', '#file-drop-events', VENEER_INTAKE_EVENTS],
 	] as const)('lists every %s event in the order of its map', (_title, id, selector, events) => {
-		const element = readSection(id)
+		const element = readSection(id, createSection, SECTIONS, FAMILIES)
 		const rows = readTableCells(element, selector)
 		expect(rows.map((row) => row[0])).toStrictEqual(Object.values(events))
 		expect(rows.every((row) => row[2] === 'Yes' || row[2] === 'No')).toBe(true)
 	})
 
 	it('words each File drop refusal reason as the page reports it', () => {
-		const rows = readTableCells(readSection('file-drop'), '#file-drop-reasons')
+		const rows = readTableCells(
+			readSection('file-drop', createSection, SECTIONS, FAMILIES),
+			'#file-drop-reasons',
+		)
 		const files = [new File([''], 'NAME')]
 		expect(rows).toStrictEqual(
 			(['format', 'size', 'count', 'payload'] as const).map((reason) => [
@@ -867,149 +858,10 @@ describe('reference foundations', () => {
 })
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
-const LOOK = Object.freeze([
-	'color',
-	'background-color',
-	'font-weight',
-	'border-bottom-color',
-	'border-top-color',
-])
-
-/** Reads the first button inside a scope whose accessible name is the given name. */
-function readButton(scope: HTMLElement, name: string): HTMLElement {
-	return requireValue(
-		[...scope.querySelectorAll<HTMLElement>('button')].find((button) => readName(button) === name),
-	)
-}
-
-/** Reads the menu that sits beside a dropdown toggle. */
-function readMenu(toggle: HTMLElement): HTMLElement {
-	return requireValue(
-		toggle.parentElement?.querySelector<HTMLElement>('.dropdown-menu') ?? undefined,
-	)
-}
-
-/** Reports whether an overlay is open and has finished sliding or fading in. */
-function readShown(element: HTMLElement): boolean {
-	return (
-		element.classList.contains('show') &&
-		!element.classList.contains('showing') &&
-		!element.classList.contains('hiding')
-	)
-}
-
-/** Reads the backdrop the engine inserted; a static preview draws its own with `position-absolute`. */
-function findOverlayBackdrop(): HTMLElement | undefined {
-	return (
-		document.querySelector<HTMLElement>(
-			'.modal-backdrop:not(.position-absolute), .offcanvas-backdrop:not(.position-absolute)',
-		) ?? undefined
-	)
-}
-
-/** Reads the tip or popover panel that a trigger names as its description. */
-function readPanel(trigger: HTMLElement): HTMLElement | undefined {
-	const id = trigger.getAttribute('aria-describedby')
-	return id === null ? undefined : (document.getElementById(id) ?? undefined)
-}
-
-/** Reads the text of the active slide of a carousel. */
-function readSlide(carousel: HTMLElement): string {
-	return requireValue(carousel.querySelector('.carousel-item.active')).textContent.trim()
-}
-
-/** Joins the resolved properties that tell a current mark from its siblings. */
-function readLook(element: Element): string {
-	return LOOK.map((property) => readStyle(element, property)).join('|')
-}
-
-/** Reads the siblings of a mark that share its selector and carry no `aria-current`. */
-function readOthers(mark: HTMLElement, selector: string): readonly Element[] {
-	const group = requireValue(mark.parentElement?.parentElement ?? undefined)
-	return [...group.querySelectorAll(selector)].filter(
-		(other) => other !== mark && !other.hasAttribute('aria-current'),
-	)
-}
-
-/** Opens a dropdown through its toggle and waits for the engine to mark it expanded. */
-async function openMenu(name: string, toggle: HTMLElement): Promise<void> {
-	await clickAccessible('button', name)
-	await waitForCondition(
-		`${name} opens`,
-		() => toggle.getAttribute('aria-expanded') === 'true',
-		COMPONENT_WAIT,
-	)
-}
-
-/** Closes the open dropdown with Escape from its toggle and waits for the engine to collapse it. */
-async function closeMenu(toggle: HTMLElement): Promise<void> {
-	toggle.focus()
-	await pressKeys('{Escape}')
-	await waitForCondition(
-		'the menu closes',
-		() => toggle.getAttribute('aria-expanded') === 'false',
-		COMPONENT_WAIT,
-	)
-}
-
-/** Clicks the center of an element with the pointer. */
-async function clickElement(element: HTMLElement): Promise<void> {
-	await page.elementLocator(element).click({ timeout: COMPONENT_WAIT.budget })
-}
-
-/** Waits for an overlay to finish opening and, when it takes focus, to hold it. */
-async function waitForOpen(element: HTMLElement, focused: boolean): Promise<void> {
-	await waitForCondition(
-		`${element.id} opens`,
-		() => readShown(element) && (!focused || element.contains(document.activeElement)),
-		COMPONENT_WAIT,
-	)
-	await waitForAnimations(document.body, COMPONENT_WAIT)
-}
-
-/** Waits for an overlay to lose `show` and for its backdrop to leave. */
-async function waitForClosed(element: HTMLElement): Promise<void> {
-	await waitForCondition(
-		`${element.id} closes`,
-		() => !element.classList.contains('show') && findOverlayBackdrop() === undefined,
-		COMPONENT_WAIT,
-	)
-}
-
-/** Waits for a hovered or clicked trigger to name a shown panel and returns it. */
-async function waitForPanel(trigger: HTMLElement): Promise<HTMLElement> {
-	await waitForCondition(
-		`the panel of ${trigger.textContent.trim()} shows`,
-		() => readPanel(trigger)?.classList.contains('show') === true,
-		{ budget: 5000 },
-	)
-	return requireValue(readPanel(trigger))
-}
-
-/** Waits for a trigger to drop its panel. */
-async function waitForNoPanel(trigger: HTMLElement): Promise<void> {
-	await waitForCondition(
-		`the panel of ${trigger.textContent.trim()} goes`,
-		() => readPanel(trigger) === undefined,
-		{ budget: 5000 },
-	)
-}
-
-/** Sizes the viewport the figures are read in. */
-async function sizeFigures(): Promise<void> {
-	await page.viewport(1280, 800)
-}
-
-/** Tears the showcase down and restores the viewport and the address the figures changed. */
-async function restoreFigures(): Promise<void> {
-	destroyShowcase()
-	history.replaceState(null, '', `${location.pathname}${location.search}`)
-	await page.viewport(VIEWPORT.width, VIEWPORT.height)
-}
 
 describe('component Options figures', () => {
 	beforeEach(sizeFigures)
-	afterEach(restoreFigures)
+	afterEach(() => restoreFigures(VIEWPORT))
 
 	it('applies each Dropdown option its Options figure sets', async () => {
 		await buildShowcase()

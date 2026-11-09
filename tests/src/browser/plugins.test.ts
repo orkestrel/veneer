@@ -1,4 +1,4 @@
-import type { TableInterface } from '@orkestrel/table'
+import type { GridInterface } from '@orkestrel/table'
 import type {
 	ComponentContext,
 	BootstrapAlertInterface,
@@ -92,7 +92,7 @@ import {
 	startNativeDrag,
 	startTouchDrag,
 } from '../../setupBrowser.js'
-import { STRING_LIMIT } from '@orkestrel/table'
+import { STRING_LIMIT } from '@orkestrel/contract'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
 	build,
@@ -2222,7 +2222,7 @@ it('boots marked tables and discovers inserted hosts on their first real click',
 		'<table class="table table-striped table-hover" data-vn-table><thead><tr><th><button>Name</button></th></tr></thead><tbody><tr><td>B</td></tr><tr><td>A</td></tr></tbody></table><table class="table"><thead><tr><th><button>Plain</button></th></tr></thead><tbody><tr><td>B</td></tr><tr><td>A</td></tr></tbody></table>',
 	)
 	document.body.append(root)
-	const documents = new Map<HTMLTableElement, TableInterface>()
+	const documents = new Map<HTMLTableElement, GridInterface>()
 	const plugin = createVeneerTablePlugin((element) => {
 		const existing = documents.get(element)
 		if (existing !== undefined) return existing
@@ -2280,7 +2280,7 @@ it('skips refused structures and package cells while binding the valid table', a
 		root.append(host)
 		hosts.push(host)
 	}
-	const documents = new Map<HTMLTableElement, TableInterface>()
+	const documents = new Map<HTMLTableElement, GridInterface>()
 	const plugin = createVeneerTablePlugin((element) => {
 		const existing = documents.get(element)
 		if (existing !== undefined) return existing
@@ -2316,7 +2316,7 @@ it('leaves Bootstrap-only pages and nested blank scopes unbound', async () => {
 	document.body.append(root)
 	const host = requireValue(root.querySelector('table'))
 	const registry = new VeneerRegistry(document)
-	const documents = new Map<HTMLTableElement, TableInterface>()
+	const documents = new Map<HTMLTableElement, GridInterface>()
 	const plugin = createVeneerTablePlugin((element) => {
 		const existing = documents.get(element)
 		if (existing !== undefined) return existing

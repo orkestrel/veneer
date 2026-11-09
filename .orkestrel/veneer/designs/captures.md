@@ -328,7 +328,7 @@ The group-list assertion already lists the groups in the order `GROUPS` holds; S
   - the entries.
 - Each entry is a registry destination with `case`, `duration`, and `sources` (`own`, `shared`, and `tests` patterns). Only reference entries carry `section`.
 - The journey artifact for an invocation is `tmp/journey/runs/<id>/<stage>/<variant>.txt`, with a byte-identical copy at `tmp/journey/<variant>.txt` or `<variant>-scoped.txt`. The engine refuses a stamp whose artifact digest differs from its record. The preflight reads the artifact each judged stamp's record names.
-- The type of record is `CaptureRun` in `tests/types.ts`.
+- The type of record is `CaptureRun` from `@orkestrel/capture`.
 
 **Manifest.** The capture runner is the single writer, after a successful Vitest process exits. Never stamp a failed or bailed stage, and never let a journey run stamp frames. Validate the run record against the invocation's selector and variant before merging it. Each entry lands in `tmp/captures/states/manifest.json`, keyed `<scope>/<state>--<variant>.png`, so the key carries the canonical owner, state, and variant tuple:
 

@@ -1,6 +1,6 @@
 import type { WakeReading } from '../../../app/browser/types.js'
 import { auditSchema, evaluateField, Form } from '@orkestrel/form'
-import { createTable } from '@orkestrel/table'
+import { createGrid } from '@orkestrel/table'
 import { requireValue } from '@orkestrel/test'
 import { render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
@@ -918,7 +918,7 @@ describe('price helpers', () => {
 		// A changed field the values leave out writes nothing.
 		expect(buildPricePatches({}, new Set(['PL-101.name']), schema)).toStrictEqual([])
 		expect(buildPricePatches(values, new Set(), schema)).toStrictEqual([])
-		const table = createTable(PRICE_SCHEMA, { rows: PRICE_ROWS })
+		const table = createGrid(PRICE_SCHEMA, { rows: PRICE_ROWS })
 		try {
 			expect(table.rows.update(patches)).toBe(true)
 			expect(table.rows.row('PL-107')).toMatchObject({ price: 25.1, effective: '2026-12-15' })

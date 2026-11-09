@@ -1255,12 +1255,17 @@ export function awaitTransition(
 		// With nothing running, the padded timer alone completes, so the input that started the change finishes its default actions first.
 		const timer = window.setTimeout(resolve, Math.max(0, duration))
 		cleanup.signal.addEventListener('abort', () => window.clearTimeout(timer), { once: true })
-		if (transitions.length > 0)
-			for (const animation of transitions)
-				void animation.finished.then(
-					() => resolve(),
-					() => resolve(),
-				)
+		if (transitions.length > 0) {
+			// Native event order matches Bootstrap; finished promises can settle in a different sibling order.
+			element.addEventListener(
+				'transitionend',
+				(event) => {
+					if (event.target === element) resolve()
+				},
+				{ signal: cleanup.signal },
+			)
+			for (const animation of transitions) void animation.finished.catch(() => resolve())
+		}
 	}).finally(() => cleanup.abort())
 }
 

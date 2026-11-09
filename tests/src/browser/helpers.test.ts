@@ -2178,6 +2178,38 @@ describe('component events', () => {
 })
 
 describe('transition completion', () => {
+	it('preserves native completion order when a transition finish promise resolves first', async () => {
+		const host = build('div', { text: 'Native completion' })
+		host.style.transition = 'opacity 1s linear'
+		host.style.opacity = '0'
+		document.body.append(host)
+		const controller = new AbortController()
+		const order = createRecorder<readonly [string, boolean?]>()
+		host.addEventListener(
+			'transitionend',
+			(event) => order.handler('transition', event.isTrusted),
+			{
+				signal: controller.signal,
+			},
+		)
+		try {
+			reflow(host)
+			host.style.opacity = '1'
+			const transitions = host.getAnimations()
+			expect(transitions).toHaveLength(1)
+			const transition = requireValue(transitions[0])
+			expect(transition).toBeInstanceOf(CSSTransition)
+			const completion = awaitTransition(host, true, controller.signal).then(() =>
+				order.handler('completion'),
+			)
+			transition.finish()
+			await completion
+			expect(order.calls).toEqual([['transition', true], ['completion']])
+		} finally {
+			controller.abort()
+			host.remove()
+		}
+	})
 	it('uses the computed bound with nothing running and aborts that padded wait', async () => {
 		const host = build('div', { text: 'No transition write' })
 		host.style.transition = 'opacity 30ms linear 20ms'

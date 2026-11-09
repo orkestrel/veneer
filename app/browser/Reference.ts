@@ -45,7 +45,7 @@ import {
 import { TOKEN_NAMES } from '@src/core'
 import { isFunction, isObject } from '@orkestrel/contract'
 import { createForm } from '@orkestrel/form'
-import { createTable } from '@orkestrel/table'
+import { createGrid } from '@orkestrel/table'
 import { readTable } from '@orkestrel/table/browser'
 import {
 	CONTACT_MESSAGES,
@@ -592,7 +592,7 @@ export class Reference {
 		)) {
 			const scope = host.closest<HTMLElement>('[data-table-scope]') ?? undefined
 			const projection = readTable(host)
-			const model = createTable(projection.schema, {
+			const model = createGrid(projection.schema, {
 				rows: projection.rows,
 				...(scope === undefined ? {} : { limit: 3 }),
 				on: {

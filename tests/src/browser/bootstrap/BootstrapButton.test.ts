@@ -1,5 +1,5 @@
+import { compareButton } from '../../../setupBrowser.js'
 import type { ComponentEvent, ToggleDetail } from '@src/browser'
-import type { OracleStep } from '../../../setupBrowser.js'
 import {
 	createBootstrapPlugins,
 	createBootstrapButtonPlugin,
@@ -8,7 +8,7 @@ import {
 	createVeneer,
 } from '@src/browser'
 import { createRecorder, requireValue } from '@orkestrel/test'
-import { build, render } from '@orkestrel/test/browser'
+import { render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { readDepartures } from '../../../setup.js'
 import {
@@ -16,7 +16,6 @@ import {
 	buildButton,
 	createOracle,
 	readButtonReadings,
-	runSteps,
 } from '../../../setupBrowser.js'
 import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
@@ -50,71 +49,6 @@ describe('button route restriction', () => {
 	})
 })
 
-/** Drives identical toggles and requires the notification departure at every step. */
-export async function compareButton(steps: readonly OracleStep[], anchor = false, planted = false) {
-	const root = build('div')
-	const fixture = buildButton({}, anchor)
-	root.append(fixture.element)
-	const oracle = await createOracle({ plugin: 'Button', markup: root.outerHTML })
-	const expectedRoot = requireValue(oracle.root.querySelector('div'))
-	document.body.append(root)
-	const engine = createVeneer(root, { plugins: createBootstrapPlugins() })
-	const button = createBootstrapButton(fixture.element)
-	const events = createRecorder<readonly [Event]>()
-	fixture.element.addEventListener('toggle.vn.button', events.handler)
-	if (planted)
-		fixture.element.addEventListener('toggle.vn.button', () =>
-			fixture.element.classList.add('planted'),
-		)
-	const rows = ledger.rows.filter(
-		(row) =>
-			row.scenario.startsWith('button') && row.path.startsWith(anchor ? '$/a[1]' : '$/button[1]'),
-	)
-	try {
-		const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
-		const actual = await runSteps(
-			{
-				root,
-				call() {
-					button.toggle()
-				},
-			},
-			steps,
-		)
-		return {
-			events: events.count,
-			comparisons: expected.map((checkpoint, index) =>
-				ledger.compare(
-					[{ ...checkpoint, label: 'button-toggle' }],
-					[{ ...requireValue(actual[index]), label: 'button-toggle' }],
-					rows,
-				),
-			),
-			missing: ledger.compare(
-				[{ ...requireValue(expected[0]), label: 'button-toggle' }],
-				[{ ...requireValue(actual[0]), label: 'button-toggle' }],
-				rows.slice(1),
-			),
-			orphan: ledger.compare(
-				[{ ...requireValue(expected[0]), label: 'button-toggle' }],
-				[{ ...requireValue(expected[0]), label: 'button-toggle' }],
-				rows,
-			),
-			wrong: ledger.compare(
-				[{ ...requireValue(expected[0]), label: 'button-toggle' }],
-				[{ ...requireValue(actual[0]), label: 'button-toggle' }],
-				rows.map((row, index) => (index === 0 ? { ...row, engine: 'wrong.vn.button' } : row)),
-			),
-		}
-	} finally {
-		button.destroy()
-		engine.destroy()
-		createVeneer().destroy()
-		root.remove()
-		oracle.destroy()
-	}
-}
-
 describe('Button', () => {
 	it.each(['a', 'button'])('toggles a CSS-disabled %s through the data API', async (tag) => {
 		const root = render(
@@ -145,6 +79,8 @@ describe('Button', () => {
 		'matches button, nested child, anchor, repeat, and method toggles: %s',
 		async (scenario) => {
 			const result = await compareButton(
+				ledger,
+				ledger.rows.filter((row) => row.scenario.startsWith('button')),
 				scenario === 'method'
 					? [{ action: 'call', selector: 'button', method: 'toggle' }]
 					: scenario === 'repeat'
@@ -171,7 +107,13 @@ describe('Button', () => {
 		},
 	)
 	it('reddens a planted class write', async () => {
-		const result = await compareButton([{ action: 'click', selector: 'button' }], false, true)
+		const result = await compareButton(
+			ledger,
+			ledger.rows.filter((row) => row.scenario.startsWith('button')),
+			[{ action: 'click', selector: 'button' }],
+			false,
+			true,
+		)
 		expect(result.comparisons[0]?.differences.length).toBeGreaterThan(0)
 	})
 	it('binds typed hooks after writes and tears them down', () => {

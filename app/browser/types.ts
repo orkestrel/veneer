@@ -1,5 +1,5 @@
 import type { FormValues } from '@orkestrel/form'
-import type { TableRow } from '@orkestrel/table'
+import type { GridRow } from '@orkestrel/table'
 import type { WorkspaceInterface } from '@orkestrel/workspace'
 
 /** Describes a full-page session destination inside the showcase. */
@@ -137,7 +137,7 @@ export interface AccountChange {
 	/** Holds the value the bulk action wrote into every selected row. */
 	readonly value: string
 	/** Holds each changed row's key and its value before the change. */
-	readonly prior: readonly TableRow[]
+	readonly prior: readonly GridRow[]
 }
 
 /** Describes a sample plan; an omitted monthly price requires a sales conversation. */

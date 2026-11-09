@@ -1,5 +1,6 @@
+import { frameFigure, readPriceFeedback, readPageHeaders } from '../../setupBrowser.js'
 import type { CensusResult, JournalStep } from '@orkestrel/test/browser'
-import type { CapturePlacement, GeometryReading } from '../../types.js'
+import type { CapturePlacement, GeometryReading } from '../../setupBrowser.js'
 import { matchesCaptureSelector } from '@orkestrel/capture'
 import {
 	STATECHART_ATTRIBUTES,
@@ -55,7 +56,7 @@ import {
 	readStyle,
 	readText,
 	readToken,
-	readValue,
+	readControlValue,
 	releaseMedia,
 	releaseTouch,
 	removeDatabase,
@@ -468,45 +469,6 @@ const workingContributions = new Map<string, readonly JournalStep[]>()
 const referenceVisited = new Set<string>()
 const referenceCensus = new Map<string, readonly [contents: CensusResult, section: CensusResult]>()
 
-/**
- * Opens a destination through Contents and captures one of its figures at rest.
- * @param title - The destination's title in Contents.
- * @param id - The id of the figure to capture.
- * @param state - The capture state the figure places.
- */
-async function frameFigure(title: string, id: string, state: string): Promise<void> {
-	await clickContents(title)
-	await parkPointer()
-	await placeShowcaseCapture(PORTFOLIO, state, CAPTURE, requireValue(document.getElementById(id)))
-	placed.add(state)
-}
-
-/**
- * Reads the refusal a Prices cell names under itself.
- * @param name - The cell's accessible name, such as `Price (required) PL-107`.
- * @returns The text of the element the cell's `aria-describedby` points at.
- */
-function readPriceFeedback(name: string): string | undefined {
-	return document.getElementById(String(resolveRendered(name).getAttribute('aria-describedby')))
-		?.textContent
-}
-
-/**
- * Reads the one page header a Harborline page shows: its `h1`, one bottom border, and no fill or shadow.
- * @param heading - The text the page's `h1` reads.
- */
-function expectPageHeader(heading: string): void {
-	const headers = [
-		...document.querySelectorAll<HTMLElement>('[data-workbench-frame] header'),
-	].filter((header) => header.querySelector('h1') !== null && header.checkVisibility())
-	expect(headers).toHaveLength(1)
-	const header = requireValue(headers[0])
-	expect(header.querySelector('h1')?.textContent).toBe(heading)
-	expect(readStyle(header, 'border-bottom-width')).toBe('1px')
-	expect(readStyle(header, 'background-color')).toBe('rgba(0, 0, 0, 0)')
-	expect(readStyle(header, 'box-shadow')).toBe('none')
-}
-
 for (const declaredVariant of [
 	...Object.values(JOURNEY_PLACEMENTS)
 		.flat()
@@ -608,6 +570,8 @@ afterEach(async ({ task }) => {
 		localStorage.removeItem(PACK_STORAGE)
 		scrollTo({ left: 0, top: 0, behavior: 'instant' })
 		await parkPointer()
+		// Restore native page focus after a chooser before the next case uses provider input.
+		await sendProtocol('Page.bringToFront')
 	}
 })
 
@@ -683,15 +647,18 @@ describe('showcase transport', () => {
 			await clickContents('Settings')
 			await waitForCondition(
 				'saved preferences survive a new app lifetime',
-				() => readValue('textbox', 'Workspace display name (required)') === 'Release workspace',
+				() =>
+					readControlValue('textbox', 'Workspace display name (required)') === 'Release workspace',
 			)
 			JOURNAL.record(
 				'restore',
 				'Workspace preferences after remount',
-				readValue('textbox', 'Workspace display name (required)'),
+				readControlValue('textbox', 'Workspace display name (required)'),
 			)
 			proven.add('Transport')
-			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Release workspace')
+			expect(readControlValue('textbox', 'Workspace display name (required)')).toBe(
+				'Release workspace',
+			)
 			expect(placed).toContain('settings-invalid')
 			for (const filename of expandCaptures(['settings-invalid'], [OWN]))
 				expect(PORTFOLIO.files).toContain(`examples/${filename}`)
@@ -765,11 +732,11 @@ describe('showcase transport', () => {
 				await enterPage(section.id === 'mail' ? 'Launch' : 'Mail')
 				expect(document.title).not.toBe(`${section.title} · ${TITLE}`)
 				await enterPage(section.title)
-				if (section.id === 'dispatch') assert.equal(readValue('combobox', 'Period'), 'week')
+				if (section.id === 'dispatch') assert.equal(readControlValue('combobox', 'Period'), 'week')
 				else if (section.id === 'mail')
-					assert.equal(readValue('searchbox', 'Search mail'), 'customs')
+					assert.equal(readControlValue('searchbox', 'Search mail'), 'customs')
 				else if (section.id === 'accounts')
-					assert.equal(readValue('searchbox', 'Find account'), 'north')
+					assert.equal(readControlValue('searchbox', 'Find account'), 'north')
 				else if (section.id === 'launch')
 					assert.include(
 						readStates(resolveRendered('switch', 'Bill annually (two months free)')),
@@ -786,12 +753,12 @@ describe('showcase transport', () => {
 				expect(readTheme()).toBe(THEME)
 				expect(readPack()).toBe('one-half')
 				await enterPage(section.title)
-				if (section.id === 'dispatch') assert.equal(readValue('combobox', 'Period'), 'today')
+				if (section.id === 'dispatch') assert.equal(readControlValue('combobox', 'Period'), 'today')
 				else if (section.id === 'mail') {
-					assert.equal(readValue('searchbox', 'Search mail'), '')
+					assert.equal(readControlValue('searchbox', 'Search mail'), '')
 					assert.equal(readPerception('Search results'), '6 messages in Inbox, 4 unread.')
 				} else if (section.id === 'accounts') {
-					assert.equal(readValue('searchbox', 'Find account'), '')
+					assert.equal(readControlValue('searchbox', 'Find account'), '')
 					assert.equal(readPerception('Accounts status'), '12 accounts, no filters set.')
 				} else if (section.id === 'launch')
 					assert.notInclude(
@@ -873,7 +840,7 @@ describe('showcase transport', () => {
 							.querySelector('[data-settings-status]')
 							?.textContent?.includes('Saving canceled.') === true,
 				)
-				expect(readValue('textbox', 'Workspace display name (required)')).toBe('Newer draft')
+				expect(readControlValue('textbox', 'Workspace display name (required)')).toBe('Newer draft')
 				JOURNAL.record(
 					'observe',
 					'Settings canceled accessibility',
@@ -945,7 +912,7 @@ describe('showcase transport', () => {
 				await waitForCondition('revision conflict is visible', () =>
 					readSettingsSlot().includes('Saved preferences changed while you were editing'),
 				)
-				expect(readValue('textbox', 'Contact email (required)')).toBe('draft@example.test')
+				expect(readControlValue('textbox', 'Contact email (required)')).toBe('draft@example.test')
 				JOURNAL.record('refuse', 'Save conflicting workspace preferences', readSettingsSlot())
 				expect(
 					requireValue(resolveAccessible('button', 'Reload').closest('.alert')).classList.contains(
@@ -976,9 +943,9 @@ describe('showcase transport', () => {
 				await clickAccessibleWithin('Workspace preferences', 'button', 'Confirm')
 				await waitForCondition(
 					'other connection revision is visible',
-					() => readValue('textbox', 'Workspace display name (required)') === 'Another tab',
+					() => readControlValue('textbox', 'Workspace display name (required)') === 'Another tab',
 				)
-				expect(readValue('textbox', 'Contact email (required)')).toBe('other@example.test')
+				expect(readControlValue('textbox', 'Contact email (required)')).toBe('other@example.test')
 				JOURNAL.record(
 					'observe',
 					'Settings reloaded accessibility',
@@ -998,7 +965,7 @@ describe('showcase transport', () => {
 				JOURNAL.record(
 					'reload',
 					'Workspace preferences',
-					readValue('textbox', 'Workspace display name (required)'),
+					readControlValue('textbox', 'Workspace display name (required)'),
 				)
 				expect(JOURNAL.steps.slice(start).map(({ action, trigger }) => [action, trigger])).toEqual([
 					['refuse', 'Save conflicting workspace preferences'],
@@ -1038,7 +1005,9 @@ describe('showcase transport', () => {
 				await traverseAccessible('Workspace display name (required)')
 				await typeAccessible('Workspace display name (required)', 'Preview draft')
 				await typeAccessible('Contact email (required)', 'preview@example.test')
-				expect(readValue('textbox', 'Workspace display name (required)')).toBe('Preview draft')
+				expect(readControlValue('textbox', 'Workspace display name (required)')).toBe(
+					'Preview draft',
+				)
 				expect(readRefusal('button', 'Save')).toBe(
 					'Interactive target "Save" is not visible and focus-reachable',
 				)
@@ -1050,7 +1019,9 @@ describe('showcase transport', () => {
 					() => readPerception('Workspace preferences'),
 					'Device storage is unavailable.',
 				)
-				expect(readValue('textbox', 'Workspace display name (required)')).toBe('Preview draft')
+				expect(readControlValue('textbox', 'Workspace display name (required)')).toBe(
+					'Preview draft',
+				)
 				await removeDatabase(PREFERENCES_DATABASE)
 				await clickAccessible('Retry')
 				await waitForText(
@@ -1059,8 +1030,10 @@ describe('showcase transport', () => {
 					'Unsaved changes',
 					{ absent: 'Device storage is unavailable.' },
 				)
-				expect(readValue('textbox', 'Workspace display name (required)')).toBe('Preview draft')
-				expect(readValue('textbox', 'Contact email (required)')).toBe('preview@example.test')
+				expect(readControlValue('textbox', 'Workspace display name (required)')).toBe(
+					'Preview draft',
+				)
+				expect(readControlValue('textbox', 'Contact email (required)')).toBe('preview@example.test')
 				expect(await reader.read()).toBeUndefined()
 				await clickAccessibleWithin('Workspace preferences', 'button', 'Save')
 				await waitForText(
@@ -1102,7 +1075,7 @@ describe('showcase transport', () => {
 				await waitForCondition('transaction failure is visible', () =>
 					readSettingsSlot().includes('Changes could not be saved on this device'),
 				)
-				expect(readValue('textbox', 'Contact email (required)')).toBe('retry@example.test')
+				expect(readControlValue('textbox', 'Contact email (required)')).toBe('retry@example.test')
 				JOURNAL.record('fail', 'Save workspace preferences', readSettingsSlot())
 				expect(
 					requireValue(resolveAccessible('button', 'Retry').closest('.alert')).classList.contains(
@@ -1136,7 +1109,9 @@ describe('showcase transport', () => {
 						document.querySelector('[data-settings-status]')?.textContent ===
 						'Saved on this device',
 				)
-				expect(readValue('textbox', 'Workspace display name (required)')).toBe('Current retry')
+				expect(readControlValue('textbox', 'Workspace display name (required)')).toBe(
+					'Current retry',
+				)
 				JOURNAL.record(
 					'observe',
 					'Settings retried accessibility',
@@ -1220,7 +1195,9 @@ describe('showcase transport', () => {
 					'recovered preferences can be edited',
 					() => !document.querySelector('#settings fieldset')?.hasAttribute('disabled'),
 				)
-				expect(readValue('textbox', 'Workspace display name (required)')).toBe('My workspace')
+				expect(readControlValue('textbox', 'Workspace display name (required)')).toBe(
+					'My workspace',
+				)
 				JOURNAL.record(
 					'observe',
 					'Settings recovered accessibility',
@@ -1240,7 +1217,7 @@ describe('showcase transport', () => {
 				JOURNAL.record(
 					'recover',
 					'Workspace preferences',
-					readValue('textbox', 'Workspace display name (required)'),
+					readControlValue('textbox', 'Workspace display name (required)'),
 				)
 				expect(JOURNAL.steps.slice(start).map(({ action, trigger }) => [action, trigger])).toEqual([
 					['refuse', 'Read saved workspace preferences'],
@@ -1288,7 +1265,7 @@ describe('showcase transport', () => {
 					'Changes could not be saved. Your draft is unchanged. Try Save again.',
 					{ exact: true },
 				)
-				expect(readValue('textbox', 'Document text')).toBe('Retry this text')
+				expect(readControlValue('textbox', 'Document text')).toBe('Retry this text')
 				await placeShowcaseCapture(PORTFOLIO, 'workspace-failed', CAPTURE)
 				placed.add('workspace-failed')
 				for (const name of ['New', 'Rename', 'Remove'])
@@ -3097,7 +3074,7 @@ describe('showcase journeys', () => {
 			await placeShowcaseCapture(PORTFOLIO, 'clear-button-filled', CAPTURE, region)
 			placed.add('clear-button-filled')
 			await clickAccessible('button', 'Clear destination')
-			expect(readValue('combobox', 'Find a destination')).toBe('')
+			expect(readControlValue('combobox', 'Find a destination')).toBe('')
 			expect(document.activeElement).toBe(
 				page.getByRole('combobox', { name: 'Find a destination', exact: true }).element(),
 			)
@@ -3687,7 +3664,7 @@ describe('showcase journeys', () => {
 			await placeShowcaseCapture(PORTFOLIO, 'remote-suggestions-results', CAPTURE, region)
 			placed.add('remote-suggestions-results')
 			await pressKeys('{ArrowDown}{Enter}')
-			expect(readValue('combobox', 'Search the port directory')).toBe('Gdańsk')
+			expect(readControlValue('combobox', 'Search the port directory')).toBe('Gdańsk')
 			await fillAccessible('Search the port directory', 'zz')
 			await waitForText(
 				'empty directory response',
@@ -4225,7 +4202,7 @@ describe('showcase journeys', () => {
 			await expect
 				.element(page.getByText('Only 2 reviewers fit here.', { exact: true }))
 				.toBeVisible()
-			expect(readValue('combobox', 'Reviewers (up to 2)')).toBe('third@harborexpress.test')
+			expect(readControlValue('combobox', 'Reviewers (up to 2)')).toBe('third@harborexpress.test')
 			expect(
 				page.getByRole('button', { name: /^Remove (lead|audit|third)@/u }).elements(),
 			).toHaveLength(2)
@@ -4298,27 +4275,27 @@ describe('showcase journeys', () => {
 			await harbor.fill('Ham')
 			await expect.element(page.getByRole('option', { name: 'Hamburg', exact: true })).toBeVisible()
 			await pressKeys('{ArrowDown}{Enter}')
-			expect(readValue('combobox', 'Choose a harbor')).toBe('Hamburg')
+			expect(readControlValue('combobox', 'Choose a harbor')).toBe('Hamburg')
 			expect(requireValue(document.querySelector<HTMLSelectElement>('#clear-harbor')).value).toBe(
 				'hamburg',
 			)
 			await clickAccessible('button', 'Clear harbor')
-			expect(readValue('combobox', 'Choose a harbor')).toBe('')
+			expect(readControlValue('combobox', 'Choose a harbor')).toBe('')
 			expect(requireValue(document.querySelector<HTMLSelectElement>('#clear-harbor')).value).toBe(
 				'',
 			)
 			expect(document.activeElement).toBe(harbor.element())
 			await clickAccessible('button', 'Clear note')
-			expect(readValue('textbox', 'Delivery note')).toBe('')
+			expect(readControlValue('textbox', 'Delivery note')).toBe('')
 			expect(document.activeElement).toBe(
 				page.getByRole('textbox', { name: 'Delivery note' }).element(),
 			)
 			await clickAccessible('button', 'Clear lookup')
-			expect(readValue('searchbox', 'Consignment lookup')).toBe('')
+			expect(readControlValue('searchbox', 'Consignment lookup')).toBe('')
 			await placeShowcaseCapture(PORTFOLIO, 'clear-button-combobox', CAPTURE, region)
 			placed.add('clear-button-combobox')
 			await clickAccessible('button', 'Clear locked reference')
-			expect(readValue('textbox', 'Locked reference')).toBe('LF-2041')
+			expect(readControlValue('textbox', 'Locked reference')).toBe('LF-2041')
 			await clickAccessible('button', 'Clear closed reference')
 			expect(requireValue(document.querySelector<HTMLInputElement>('#clear-closed')).value).toBe(
 				'LF-2042',
@@ -4351,14 +4328,14 @@ describe('showcase journeys', () => {
 			await placeShowcaseCapture(PORTFOLIO, 'autocomplete-folded', CAPTURE, region)
 			placed.add('autocomplete-folded')
 			await pressKeys('{ArrowDown}{Enter}')
-			expect(readValue('combobox', 'Destination port')).toBe('Gdańsk')
+			expect(readControlValue('combobox', 'Destination port')).toBe('Gdańsk')
 			expect(page.getByRole('listbox', { name: 'Ports', exact: true }).elements()).toHaveLength(0)
 			await page
 				.getByRole('combobox', { name: 'Destination port', exact: true })
 				.fill('unmatched port')
 			expect(page.getByRole('option').elements()).toHaveLength(0)
 			await pressKeys('{Escape}')
-			expect(readValue('combobox', 'Destination port')).toBe('unmatched port')
+			expect(readControlValue('combobox', 'Destination port')).toBe('unmatched port')
 			proven.add('Journey')
 			proven.add('Refusal')
 		},
@@ -5161,7 +5138,9 @@ describe('showcase journeys', () => {
 						.elements()
 						.some(isReachable),
 				)
-				expect(readValue('textbox', 'Email (required)')).toBe('journey-reader@harborline.test')
+				expect(readControlValue('textbox', 'Email (required)')).toBe(
+					'journey-reader@harborline.test',
+				)
 				expect(
 					page
 						.getByRole('form', { name: 'Sign in', exact: true })
@@ -5193,7 +5172,7 @@ describe('showcase journeys', () => {
 				expect(readPack()).toBe('one-half')
 				expect(readTheme()).toBe(THEME)
 				await enterPage('Sign in')
-				expect(readValue('textbox', 'Email (required)')).toBe('')
+				expect(readControlValue('textbox', 'Email (required)')).toBe('')
 				expect(page.getByRole('button', { name: 'Sign out', exact: true }).elements()).toHaveLength(
 					0,
 				)
@@ -5226,7 +5205,14 @@ describe('showcase journeys', () => {
 				await buildJourney(OWN, CAPTURE, {}, true)
 				await applyPack(packed)
 				await enterPage('Accounts')
-				expectPageHeader('Customer accounts')
+				expect(readPageHeaders()).toEqual([
+					{
+						heading: 'Customer accounts',
+						border: '1px',
+						background: 'rgba(0, 0, 0, 0)',
+						shadow: 'none',
+					},
+				])
 				expect(readPerception('Accounts status')).toBe('12 accounts, no filters set.')
 				expect(readRefusal('button', 'Assign to me')).toContain('not visible and focus-reachable')
 				// The frame keeps its arrival height through a stage, a move, and Clear, whatever the count.
@@ -5291,7 +5277,7 @@ describe('showcase journeys', () => {
 				await typeAccessible('Name (required)', '')
 				await clickDialogControl('Edit account', 'Save')
 				expect(readPerception('Check the account')).toContain('Enter a name for the account.')
-				expect(readValue('textbox', 'Name (required)')).toBe('')
+				expect(readControlValue('textbox', 'Name (required)')).toBe('')
 				{
 					await waitForAnimations(document.body)
 					const subjects = collectTextSubjects(document.body)
@@ -5419,8 +5405,15 @@ describe('showcase journeys', () => {
 				await buildJourney(OWN, CAPTURE, {}, true)
 				await applyPack(packed)
 				await enterPage('Dispatch')
-				expectPageHeader('Dispatch overview')
-				expect(readValue('combobox', 'Period')).toBe('today')
+				expect(readPageHeaders()).toEqual([
+					{
+						heading: 'Dispatch overview',
+						border: '1px',
+						background: 'rgba(0, 0, 0, 0)',
+						shadow: 'none',
+					},
+				])
+				expect(readControlValue('combobox', 'Period')).toBe('today')
 				// The frame keeps its arrival height at every later placement point, and after the page
 				// scrolls to it the whole frame fits under the fixed banner.
 				const frame = requireValue(
@@ -5595,7 +5588,7 @@ describe('showcase journeys', () => {
 				await enterPage('Mail')
 				await enterPage('Dispatch')
 				expect(readStates(resolveRendered('checkbox', 'Select HL-24072'))).toContain('checked')
-				expect(readValue('combobox', 'Status')).toBe('Delayed')
+				expect(readControlValue('combobox', 'Status')).toBe('Delayed')
 				if (OWN.width < 992) await clickAccessible('button', 'Views')
 				await page.getByRole('tab', { name: 'Overview', exact: true }).click()
 				await waitForAnimations(document.body)
@@ -5629,7 +5622,7 @@ describe('showcase journeys', () => {
 				expect(readPack()).toBe('one-half')
 				expect(readTheme()).toBe(THEME)
 				await enterPage('Dispatch')
-				expect(readValue('combobox', 'Period')).toBe('today')
+				expect(readControlValue('combobox', 'Period')).toBe('today')
 				proven.add('Journey')
 				proven.add('Refusal')
 				proven.add('Transport')
@@ -5826,7 +5819,7 @@ describe('showcase journeys', () => {
 					}
 				}
 				await clickAccessible('button', 'Clear')
-				expect(readValue('searchbox', 'Search mail')).toBe('')
+				expect(readControlValue('searchbox', 'Search mail')).toBe('')
 				expect(readPerception('Search results')).toBe(
 					`6 messages in Inbox, ${OWN.width < 992 ? 3 : 2} unread.`,
 				)
@@ -5913,7 +5906,7 @@ describe('showcase journeys', () => {
 						await releaseTouch()
 					}
 				} else await pressKeys('{ArrowDown}{ArrowDown}{Enter}')
-				expect(readValue('combobox', 'To (required)')).toBe('')
+				expect(readControlValue('combobox', 'To (required)')).toBe('')
 				await expect
 					.element(page.getByRole('button', { name: 'Remove Harbor Express desk', exact: true }))
 					.toBeVisible()
@@ -6226,7 +6219,7 @@ describe('showcase journeys', () => {
 			expect(readPerception('Workspace status')).toBe('No unsaved changes.')
 			await traverseAccessible('Find in saved text')
 			await traverseAccessible('Document text')
-			expect(readValue('textbox', 'Document text')).toBe(
+			expect(readControlValue('textbox', 'Document text')).toBe(
 				'Release notes\nReview navigation labels and keyboard focus before the release.\nSave the release notes after the review.',
 			)
 			const window = requireValue(
@@ -6273,7 +6266,7 @@ describe('showcase journeys', () => {
 			)
 			await clickContents('Board')
 			await clickContents('Workspace')
-			expect(readValue('textbox', 'Document text')).toBe(
+			expect(readControlValue('textbox', 'Document text')).toBe(
 				'Acknowledged release\nRepeated text and repeated text.\nLiteral [release].',
 			)
 			await traverseAccessibleWithin('Write session documents', 'button', 'Save')
@@ -6300,12 +6293,12 @@ describe('showcase journeys', () => {
 			await typeAccessible('Document text', 'Discard this later draft')
 			// Discard drops the draft, so its first press arms it and names the document in the status.
 			await clickAccessibleWithin('Write session documents', 'button', 'Discard')
-			expect(readValue('textbox', 'Document text')).toBe('Discard this later draft')
+			expect(readControlValue('textbox', 'Document text')).toBe('Discard this later draft')
 			expect(readPerception('Workspace status')).toBe(
 				'Discard your changes to release-notes.txt? Its saved text stays. Choose Confirm to discard them.',
 			)
 			await clickAccessibleWithin('Write session documents', 'button', 'Confirm')
-			expect(readValue('textbox', 'Document text')).toBe('Second acknowledged baseline')
+			expect(readControlValue('textbox', 'Document text')).toBe('Second acknowledged baseline')
 			expect(readPerception('Workspace status')).toBe('Changes discarded.')
 			await typeAccessible('Document text', '')
 			await clickAccessibleWithin('Write session documents', 'button', 'Save')
@@ -6318,10 +6311,10 @@ describe('showcase journeys', () => {
 			await typeAccessible('Document text', 'Discard to empty')
 			await clickAccessibleWithin('Write session documents', 'button', 'Discard')
 			await clickAccessibleWithin('Write session documents', 'button', 'Confirm')
-			expect(readValue('textbox', 'Document text')).toBe('')
+			expect(readControlValue('textbox', 'Document text')).toBe('')
 			await clickAccessible('button', 'handoff.txt')
 			await clickAccessible('button', 'release-notes.txt')
-			expect(readValue('textbox', 'Document text')).toBe('')
+			expect(readControlValue('textbox', 'Document text')).toBe('')
 			const workspace = page
 				.getByRole('region', { name: 'Write session documents', exact: true })
 				.element()
@@ -6362,7 +6355,7 @@ describe('showcase journeys', () => {
 			expect(readPerception('Document search results')).toBe(
 				'No saved text matches. Clear your search to see all documents.',
 			)
-			expect(readValue('textbox', 'Document text')).toBe('Draft-only token')
+			expect(readControlValue('textbox', 'Document text')).toBe('Draft-only token')
 			await placeShowcaseCapture(PORTFOLIO, 'workspace-search-empty', CAPTURE)
 			placed.add('workspace-search-empty')
 			JOURNAL.record(
@@ -6371,7 +6364,7 @@ describe('showcase journeys', () => {
 				`${describeTree(page.getByRole('region', { name: 'Write session documents', exact: true }).element())}\n${describeFocus(page.getByRole('region', { name: 'Write session documents', exact: true }).element())}`,
 			)
 			await clickAccessible('button', 'Clear')
-			expect(readValue('searchbox', 'Find in saved text')).toBe('')
+			expect(readControlValue('searchbox', 'Find in saved text')).toBe('')
 			expect(readPerception('Document search results')).toBe('3 saved documents')
 			await typeAccessible(
 				'Document text',
@@ -6405,7 +6398,7 @@ describe('showcase journeys', () => {
 					.elements()
 					.map(readName),
 			).toEqual(['handoff.txt'])
-			expect(readValue('textbox', 'Document text')).toBe(
+			expect(readControlValue('textbox', 'Document text')).toBe(
 				'Literal [release]\nLiteral [release]\nOther saved line',
 			)
 			await clickAccessible('button', 'Clear')
@@ -6439,7 +6432,7 @@ describe('showcase journeys', () => {
 					isReachable(document.activeElement),
 				COMPONENT_WAIT,
 			)
-			expect(readValue('textbox', 'Document name (required)')).toBe('untitled-1.txt')
+			expect(readControlValue('textbox', 'Document name (required)')).toBe('untitled-1.txt')
 			await typeAccessible('Document name (required)', '  accepted-name.txt  ')
 			await clickDialogControl('New document', 'Create')
 			await waitForCondition(
@@ -6452,7 +6445,7 @@ describe('showcase journeys', () => {
 				COMPONENT_WAIT,
 			)
 			expect(readPerception('Workspace status')).toBe('accepted-name.txt created.')
-			expect(readValue('textbox', 'Document text')).toBe('')
+			expect(readControlValue('textbox', 'Document text')).toBe('')
 			expect(document.activeElement).toBe(resolveRendered('textbox', 'Document text'))
 			await typeAccessible('Document text', 'Created text survives a name collision')
 			await clickAccessibleWithin('Write session documents', 'button', 'Save')
@@ -6491,7 +6484,7 @@ describe('showcase journeys', () => {
 				() => readPerception('Rename document'),
 				'A document with this name already exists. Choose another name.',
 			)
-			expect(readValue('textbox', 'Document name (required)')).toBe('handoff.txt')
+			expect(readControlValue('textbox', 'Document name (required)')).toBe('handoff.txt')
 			expect(document.activeElement).toBe(resolveRendered('textbox', 'Document name (required)'))
 			await placeViewportCapture(PORTFOLIO, 'workspace-rename-collision', CAPTURE)
 			placed.add('workspace-rename-collision')
@@ -6510,13 +6503,17 @@ describe('showcase journeys', () => {
 					isReachable(document.activeElement),
 				COMPONENT_WAIT,
 			)
-			expect(readValue('textbox', 'Document text')).toBe('Created text survives a name collision')
+			expect(readControlValue('textbox', 'Document text')).toBe(
+				'Created text survives a name collision',
+			)
 			await clickAccessible('button', 'handoff.txt')
-			expect(readValue('textbox', 'Document text')).toBe(
+			expect(readControlValue('textbox', 'Document text')).toBe(
 				'Handoff\nShare the release notes with the next reviewer.\nConfirm that saved documents are ready for the handoff.',
 			)
 			await clickAccessible('button', 'accepted-name.txt')
-			expect(readValue('textbox', 'Document text')).toBe('Created text survives a name collision')
+			expect(readControlValue('textbox', 'Document text')).toBe(
+				'Created text survives a name collision',
+			)
 			await clickAccessible('button', 'Rename')
 			await waitForCondition(
 				'successful rename dialog opens',
@@ -6543,7 +6540,9 @@ describe('showcase journeys', () => {
 				'No interactive element has the accessible name "accepted-name.txt"',
 			)
 			expect(readStates(resolveRendered('button', 'renamed-name.txt'))).toContain('pressed=true')
-			expect(readValue('textbox', 'Document text')).toBe('Created text survives a name collision')
+			expect(readControlValue('textbox', 'Document text')).toBe(
+				'Created text survives a name collision',
+			)
 			JOURNAL.record(
 				'rename',
 				'Workspace collision and success',
@@ -6696,7 +6695,7 @@ describe('showcase journeys', () => {
 					isReachable(document.activeElement),
 				COMPONENT_WAIT,
 			)
-			expect(readValue('textbox', 'Document text')).toBe('')
+			expect(readControlValue('textbox', 'Document text')).toBe('')
 			await typeAccessible('Document text', 'Recovered workspace text')
 			await clickAccessibleWithin('Write session documents', 'button', 'Save')
 			await waitForText(
@@ -6845,7 +6844,7 @@ describe('showcase journeys', () => {
 						contrast.root.remove()
 					}
 					// An unsaved line gives Save and Discard something to do, and the same reads apply.
-					const saved = readValue('textbox', 'Document text')
+					const saved = readControlValue('textbox', 'Document text')
 					await fillAccessible('Document text', `${saved}\nUnsaved line.`)
 					for (const action of ['Save', 'Discard']) {
 						await traverseAccessibleWithin('Write session documents', 'button', action)
@@ -6861,7 +6860,7 @@ describe('showcase journeys', () => {
 					}
 					await clickAccessibleWithin('Write session documents', 'button', 'Discard')
 					await clickAccessibleWithin('Write session documents', 'button', 'Confirm')
-					expect(readValue('textbox', 'Document text')).toBe(saved)
+					expect(readControlValue('textbox', 'Document text')).toBe(saved)
 					JOURNAL.record(
 						'observe',
 						`Workspace ${THEME}-${width} layout`,
@@ -6887,7 +6886,7 @@ describe('showcase journeys', () => {
 						absent: true,
 					})
 					await clickContents('Workspace')
-					expect(readValue('textbox', 'Document text')).toContain('Final saved line.')
+					expect(readControlValue('textbox', 'Document text')).toContain('Final saved line.')
 				}
 			} finally {
 				if (innerWidth !== OWN.width || innerHeight !== OWN.height)
@@ -7625,7 +7624,7 @@ describe('showcase journeys', () => {
 				() => readName(requireValue(document.activeElement)) === 'Card title (required)',
 			)
 			await typeAccessible('Card title (required)', 'Check route continuity')
-			expect(readValue('textbox', 'Card title (required)')).toBe('Check route continuity')
+			expect(readControlValue('textbox', 'Card title (required)')).toBe('Check route continuity')
 			await placeViewportCapture(PORTFOLIO, 'card-editor-screen', CAPTURE)
 			placed.add('card-editor-screen')
 			await clickAccessible('button', 'Save')
@@ -7717,7 +7716,7 @@ describe('showcase journeys', () => {
 			await placeViewportCapture(PORTFOLIO, 'contents-empty', CAPTURE)
 			placed.add('contents-empty')
 			await clickAccessible('button', 'Clear')
-			expect(readValue('searchbox', 'Find a section')).toBe('')
+			expect(readControlValue('searchbox', 'Find a section')).toBe('')
 			// Go to answers its shortcut only while no other dialog is open, so a person closes the open
 			// Contents drawer before reaching for Control+K, as the Go to journey proves the shell refuses.
 			if (OWN.width < 992) {
@@ -7730,7 +7729,9 @@ describe('showcase journeys', () => {
 				)
 			}
 			await clickContents('Settings')
-			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Draft through search')
+			expect(readControlValue('textbox', 'Workspace display name (required)')).toBe(
+				'Draft through search',
+			)
 			proven.add('Journey')
 		},
 	)
@@ -7765,7 +7766,7 @@ describe('showcase journeys', () => {
 			await typeAccessible('Find by title', 'Navigation')
 			await traverseAccessible('Rows per page')
 			await pressKeys('{ArrowDown}')
-			expect(readValue('combobox', 'Rows per page')).toBe('10')
+			expect(readControlValue('combobox', 'Rows per page')).toBe('10')
 			await clickAccessibleWithin('Review the work', 'button', 'Title')
 			// The separator is the Tab stop after the Title sort button. Where the table fits its region the
 			// Title column holds width above its content and narrows against Owner; a table at its content
@@ -7785,8 +7786,8 @@ describe('showcase journeys', () => {
 			expect(Number(separator.getAttribute('aria-valuenow'))).toBe(authored)
 			await clickContents('Board')
 			await clickContents('Records')
-			expect(readValue('searchbox', 'Find by title')).toBe('Navigation')
-			expect(readValue('combobox', 'Rows per page')).toBe('10')
+			expect(readControlValue('searchbox', 'Find by title')).toBe('Navigation')
+			expect(readControlValue('combobox', 'Rows per page')).toBe('10')
 			expect(
 				page
 					.getByRole('columnheader', { name: 'Title', exact: true })
@@ -7851,7 +7852,7 @@ describe('showcase journeys', () => {
 				expect(document.activeElement).toBe(focus)
 				expect(document.title).toContain('Records')
 				await clickContents('Settings')
-				expect(readValue('textbox', 'Workspace display name (required)')).toBe(
+				expect(readControlValue('textbox', 'Workspace display name (required)')).toBe(
 					'Unacknowledged draft',
 				)
 				expect(readPerception('Workspace preferences')).toContain(
@@ -7859,7 +7860,9 @@ describe('showcase journeys', () => {
 				)
 				await buildJourney(OWN, false)
 				await clickContents('Settings')
-				expect(readValue('textbox', 'Workspace display name (required)')).toBe('Captured receipt')
+				expect(readControlValue('textbox', 'Workspace display name (required)')).toBe(
+					'Captured receipt',
+				)
 				JOURNAL.record(
 					'transport',
 					'offscreen save receipt',
@@ -8241,7 +8244,15 @@ describe('showcase journeys', () => {
 				expect(isRendered(mark)).toBe(true)
 				expect(mark.getAttribute('aria-current')).toBe('page')
 			}
-			await frameFigure('Navs and tabs', 'navs-tabs-current', 'navs-tabs-current')
+			placed.add(
+				await frameFigure(
+					PORTFOLIO,
+					CAPTURE,
+					'Navs and tabs',
+					'navs-tabs-current',
+					'navs-tabs-current',
+				),
+			)
 			proven.add('Journey')
 		},
 	)
@@ -8265,7 +8276,15 @@ describe('showcase journeys', () => {
 				expect(isRendered(mark)).toBe(true)
 				expect(mark.getAttribute('aria-current')).toBe('page')
 			}
-			await frameFigure('Pagination', 'pagination-current', 'pagination-current')
+			placed.add(
+				await frameFigure(
+					PORTFOLIO,
+					CAPTURE,
+					'Pagination',
+					'pagination-current',
+					'pagination-current',
+				),
+			)
 			proven.add('Journey')
 		},
 	)
@@ -8289,7 +8308,9 @@ describe('showcase journeys', () => {
 				expect(isRendered(mark)).toBe(true)
 				expect(mark.getAttribute('aria-current')).toBe('page')
 			}
-			await frameFigure('Navbar', 'navbar-current', 'navbar-current')
+			placed.add(
+				await frameFigure(PORTFOLIO, CAPTURE, 'Navbar', 'navbar-current', 'navbar-current'),
+			)
 			proven.add('Journey')
 		},
 	)
@@ -8313,7 +8334,15 @@ describe('showcase journeys', () => {
 				expect(isRendered(mark)).toBe(true)
 				expect(mark.getAttribute('aria-current')).toBe('true')
 			}
-			await frameFigure('List group', 'list-group-current', 'list-group-current')
+			placed.add(
+				await frameFigure(
+					PORTFOLIO,
+					CAPTURE,
+					'List group',
+					'list-group-current',
+					'list-group-current',
+				),
+			)
 			proven.add('Journey')
 		},
 	)
@@ -9598,7 +9627,7 @@ describe('showcase journeys', () => {
 					await clickAccessible('textbox', 'Paste copy')
 					await pressKeys('{Control>}a{/Control}')
 					await pressKeys('{Control>}v{/Control}')
-					expect(readValue('textbox', 'Paste copy')).toBe(expected)
+					expect(readControlValue('textbox', 'Paste copy')).toBe(expected)
 					JOURNAL.record('copy', button, readPerception(status))
 				}
 				expect(
@@ -10168,7 +10197,7 @@ describe('showcase journeys', () => {
 			await typeAccessible('Find by title', 'no such sample')
 			expect(readPerception('Records status')).toBe('0 matching records.')
 			expect(readPerception('Review the work')).toContain('No records match these filters')
-			expect(readValue('searchbox', 'Find by title')).toBe('no such sample')
+			expect(readControlValue('searchbox', 'Find by title')).toBe('no such sample')
 			expect(
 				isReachable(resolveAccessibleWithin('Review the work', 'button', 'Clear filters')),
 			).toBe(true)
@@ -10187,7 +10216,7 @@ describe('showcase journeys', () => {
 				}),
 			)
 			await clickAccessibleWithin('Review the work', 'button', 'Clear filters')
-			expect(readValue('searchbox', 'Find by title')).toBe('')
+			expect(readControlValue('searchbox', 'Find by title')).toBe('')
 			await waitForCondition(
 				'Records announces the restored page',
 				() => pagination.textContent?.includes('Page 1') === true,
@@ -10740,7 +10769,7 @@ describe('showcase journeys', () => {
 							}
 							if (section.id === 'form-controls') {
 								await typeAccessible('Email address', 'reference@example.test')
-								assert.equal(readValue('textbox', 'Email address'), 'reference@example.test')
+								assert.equal(readControlValue('textbox', 'Email address'), 'reference@example.test')
 								await placeShowcaseCapture(PORTFOLIO, 'form-controls-screen', CAPTURE, region)
 								placed.add('form-controls-screen')
 							}
@@ -10916,14 +10945,14 @@ describe('showcase journeys', () => {
 			await buildJourney(OWN, false)
 			await clickContents('Form controls')
 			await typeAccessible('Email address', 'ines@larkspur.example')
-			expect(readValue('textbox', 'Email address')).toBe('ines@larkspur.example')
+			expect(readControlValue('textbox', 'Email address')).toBe('ines@larkspur.example')
 			await typeAccessible('Delivery notes', 'Ring the gate bell')
-			expect(readValue('textbox', 'Delivery notes')).toBe('Ring the gate bell')
+			expect(readControlValue('textbox', 'Delivery notes')).toBe('Ring the gate bell')
 
 			await clickContents('Select')
 			await traverseAccessible('Destination port')
 			await pressKeys('{ArrowDown}')
-			expect(readValue('combobox', 'Destination port')).toBe('Gdańsk')
+			expect(readControlValue('combobox', 'Destination port')).toBe('Gdańsk')
 
 			await clickContents('Checks and radios')
 			await clickAccessible('checkbox', 'Require a signature')
@@ -10943,12 +10972,12 @@ describe('showcase journeys', () => {
 			await clickContents('Range')
 			await traverseAccessible('Pallet count')
 			await pressKeys('{ArrowRight}')
-			expect(readValue('slider', 'Pallet count')).toBe('19')
+			expect(readControlValue('slider', 'Pallet count')).toBe('19')
 
 			await clickContents('Floating labels')
 			await typeAccessible('Work email', 'ops@larkspur.example')
-			expect(readValue('textbox', 'Work email')).toBe('ops@larkspur.example')
-			JOURNAL.record('type', 'Work email', readValue('textbox', 'Work email'))
+			expect(readControlValue('textbox', 'Work email')).toBe('ops@larkspur.example')
+			JOURNAL.record('type', 'Work email', readControlValue('textbox', 'Work email'))
 
 			await clickContents('Alerts')
 			resolveAccessible('link', 'Open the export')
@@ -10964,7 +10993,7 @@ describe('showcase journeys', () => {
 			await waitForFrame()
 			expect({ x: scrollX, y: scrollY, href: location.href }).toEqual(submitted)
 			await clickContents('Floating labels')
-			expect(readValue('textbox', 'Work email')).toBe('ops@larkspur.example')
+			expect(readControlValue('textbox', 'Work email')).toBe('ops@larkspur.example')
 			JOURNAL.record('submit', 'Book shipment', location.href)
 			proven.add('Journey')
 		},

@@ -1,14 +1,9 @@
-import type { ProtocolPoint } from '@orkestrel/test/browser'
+import { readSeparatorPoint } from '../../setupBrowser.js'
 import type { VeneerResizerEventMap } from '@src/browser'
 import * as engines from '@src/browser'
 import * as lifecycle from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
-import {
-	readAccessibilityNode,
-	readProtocolPoint,
-	sendProtocol,
-	sendTouch,
-} from '@orkestrel/test/browser'
+import { readAccessibilityNode, sendProtocol, sendTouch } from '@orkestrel/test/browser'
 import {
 	VeneerRegistry,
 	VENEER_RESIZER_EVENTS,
@@ -32,11 +27,6 @@ import {
 	waitForPointerDown,
 } from '../../setupBrowser.js'
 import 'bootstrap/dist/css/bootstrap.css'
-
-function readSeparatorPoint(separator: HTMLElement, shift = 0): ProtocolPoint {
-	const box = separator.getBoundingClientRect()
-	return readProtocolPoint(separator, { x: box.width / 2 + shift, y: box.height / 2 })
-}
 
 describe('Resizer', () => {
 	it('matches every event cancelability to the gesture contract', async () => {

@@ -1,5 +1,5 @@
 import { cloneFormSchema } from '@orkestrel/form'
-import type { TableRow, TableSchema } from '@orkestrel/table'
+import type { GridRow, GridSchema } from '@orkestrel/table'
 import type { FieldRuleName, FormSchema } from '@orkestrel/form'
 import type {
 	PageSection,
@@ -120,7 +120,7 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 				role: 'The shipment columns you widen and narrow from their headers.',
 			}),
 			Object.freeze({
-				name: 'createTable',
+				name: 'createGrid',
 				label: 'Table rows',
 				source: 'table',
 				role: 'Shipment filtering, selection, sorting, and paging.',
@@ -236,7 +236,7 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 		note: 'Sample accounts for this page session.',
 		runs: Object.freeze([
 			Object.freeze({
-				name: 'createTable',
+				name: 'createGrid',
 				label: 'Table rows',
 				source: 'table',
 				role: 'Account filtering, sorting, selection, and paging.',
@@ -1317,7 +1317,7 @@ export const ACCOUNT_ROWS: readonly AccountRow[] = Object.freeze([
 ])
 
 /** Declares the account table columns and stable identity. */
-export const ACCOUNT_SCHEMA: TableSchema = Object.freeze({
+export const ACCOUNT_SCHEMA: GridSchema = Object.freeze({
 	key: 'id',
 	columns: Object.freeze([
 		Object.freeze({
@@ -1723,7 +1723,7 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 				role: 'The record columns you widen and narrow from their headers.',
 			}),
 			Object.freeze({
-				name: 'createTable',
+				name: 'createGrid',
 				label: 'Table rows',
 				source: 'table',
 				role: 'Search, filter, sort, selection across pages, details, and paging.',
@@ -1766,7 +1766,7 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 				role: 'The price columns you widen and narrow from their headers.',
 			}),
 			Object.freeze({
-				name: 'createTable',
+				name: 'createGrid',
 				label: 'Table rows',
 				source: 'table',
 				role: 'The saved prices, with search, sort, and paging.',
@@ -1995,7 +1995,7 @@ export const BOARD_COLUMNS: readonly BoardColumn[] = Object.freeze([
 ])
 
 /** Declares the records example's typed columns and stable identity. */
-export const RECORD_SCHEMA: TableSchema = Object.freeze<TableSchema>({
+export const RECORD_SCHEMA: GridSchema = Object.freeze<GridSchema>({
 	key: 'id',
 	columns: [
 		{ key: 'id', cell: 'text', hidden: true },
@@ -2018,7 +2018,7 @@ export const RECORD_SCHEMA: TableSchema = Object.freeze<TableSchema>({
 })
 
 /** Supplies resettable page-session work records. */
-export const RECORD_ROWS: readonly TableRow[] = Object.freeze([
+export const RECORD_ROWS: readonly GridRow[] = Object.freeze([
 	{
 		id: 'WK-101',
 		title: 'Navigation labels',
@@ -2148,7 +2148,7 @@ export const PRICE_CATEGORIES: readonly string[] = Object.freeze([
  * PRICE_SCHEMA.columns.map((column) => column.key) // ['sku', 'name', 'category', 'price', 'pack', 'effective', 'stock']
  * ```
  */
-export const PRICE_SCHEMA: TableSchema = Object.freeze<TableSchema>({
+export const PRICE_SCHEMA: GridSchema = Object.freeze<GridSchema>({
 	key: 'sku',
 	columns: [
 		{ key: 'sku', cell: 'text', label: 'SKU' },
@@ -2174,7 +2174,7 @@ export const PRICE_SCHEMA: TableSchema = Object.freeze<TableSchema>({
  * PRICE_ROWS.find((row) => row.sku === 'PL-104')?.price // 18.5
  * ```
  */
-export const PRICE_ROWS: readonly TableRow[] = Object.freeze([
+export const PRICE_ROWS: readonly GridRow[] = Object.freeze([
 	Object.freeze({
 		sku: 'PL-101',
 		name: 'Small kraft mailer',

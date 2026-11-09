@@ -17,7 +17,7 @@ import { collectNames } from '../../../app/browser/helpers.js'
 import { ICONS } from '../../../app/browser/templates.js'
 import {
 	buildShowcase,
-	collectRequiredFields,
+	collectRequiredControls,
 	enterExample,
 	readInlineShortfall,
 	readRowKeys,
@@ -307,7 +307,7 @@ describe('Prices', () => {
 			controls.filter((control) => control.getAttribute('autocomplete') !== 'off'),
 		).toHaveLength(0)
 		// Every required cell carries the required marker in the label text its header gives it.
-		const required = collectRequiredFields(stage)
+		const required = collectRequiredControls(stage)
 		expect(required).toHaveLength(20)
 		expect(required.filter(({ marked }) => !marked)).toStrictEqual([])
 		// Control: a cell named by its SKU alone reads no column and no marker.
@@ -316,7 +316,7 @@ describe('Prices', () => {
 		try {
 			planted.setAttribute('aria-labelledby', 'prices-sku-PL-101')
 			expect(readName(planted)).toBe('PL-101')
-			expect(collectRequiredFields(stage).filter(({ marked }) => !marked)).toHaveLength(1)
+			expect(collectRequiredControls(stage).filter(({ marked }) => !marked)).toHaveLength(1)
 		} finally {
 			planted.setAttribute('aria-labelledby', labels)
 		}

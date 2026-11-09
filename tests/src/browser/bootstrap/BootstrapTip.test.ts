@@ -2086,13 +2086,25 @@ describe('Tip coexistence oracle', () => {
 		})
 		const host = requireValue(root.querySelector<HTMLElement>('a'))
 		const expected = requireValue(oracle.root.querySelector<HTMLElement>('a'))
+		// A srcdoc fragment otherwise resolves against the embedding tester's URL.
+		expected.setAttribute('href', `${oracle.document.URL}#tips-destination`)
 		oracle.construct(expected, 'Popover')
 		try {
 			expect(expected.dispatchEvent(createPointerEvent('click'))).toBe(true)
 			expect(host.dispatchEvent(createPointerEvent('click'))).toBe(true)
-			await waitForDelay(30)
+			await waitForCondition(
+				'Popover anchors reach their document fragments',
+				() =>
+					oracle.window.location.hash === '#tips-destination' &&
+					location.hash === '#tips-destination',
+			)
 			expect(oracle.window.location.hash).toBe('#tips-destination')
 			expect(location.hash).toBe(oracle.window.location.hash)
+			expect(oracle.window.document).toBe(oracle.document)
+			await waitForCondition(
+				'Opened popover becomes visible',
+				() => createBootstrapPopover(host).visible,
+			)
 			expect(createBootstrapPopover(host).visible).toBe(true)
 		} finally {
 			history.replaceState(null, '', original)

@@ -1,5 +1,5 @@
-import type { TableInterface, TableOrder } from '@orkestrel/table'
-import type { TableBindingInterface, TableExpansion } from '@orkestrel/table/browser'
+import type { GridInterface, GridOrder } from '@orkestrel/table'
+import type { TableBindingInterface, GridExpansion } from '@orkestrel/table/browser'
 import type {
 	BootstrapCollapseInterface,
 	ComponentContext,
@@ -30,7 +30,7 @@ import { BootstrapCollapse } from './bootstrap/BootstrapCollapse.js'
 /** Presents a native table binding with Bootstrap selection, opening detail panels, and cancelable sort notifications. */
 export class VeneerTable implements VeneerTableInterface {
 	readonly #element: HTMLTableElement
-	readonly #document: TableInterface
+	readonly #document: GridInterface
 	readonly #context: ComponentContext<VeneerTableInterface>
 	readonly #collapses: ComponentContext<BootstrapCollapseInterface>
 	readonly #options: VeneerTableOptions
@@ -58,7 +58,7 @@ export class VeneerTable implements VeneerTableInterface {
 	 */
 	constructor(
 		element: HTMLTableElement,
-		document: TableInterface,
+		document: GridInterface,
 		context: ComponentContext<VeneerTableInterface>,
 		collapses: ComponentContext<BootstrapCollapseInterface>,
 		options: VeneerTableOptions = {},
@@ -100,7 +100,7 @@ export class VeneerTable implements VeneerTableInterface {
 	get element(): HTMLTableElement {
 		return this.#element
 	}
-	get document(): TableInterface {
+	get document(): GridInterface {
 		return this.#document
 	}
 	get binding(): TableBindingInterface {
@@ -217,7 +217,7 @@ export class VeneerTable implements VeneerTableInterface {
 	// refuses a toggle there; a page press applies to the other rows and leaves a panel in transition
 	// to finish. Records is the page whose detail rows close through this path. A key with no panel in
 	// play clears at once, and an opening in the same request applies through the document.
-	#onExpand(request: CustomEvent<readonly TableExpansion[]>): void {
+	#onExpand(request: CustomEvent<readonly GridExpansion[]>): void {
 		if (this.destroyed || request.defaultPrevented) return
 		const closing = request.detail.filter((change) => !change.expanded)
 		const targets = closing.map((change) => this.#collapsesOf(change.key))
@@ -272,7 +272,7 @@ export class VeneerTable implements VeneerTableInterface {
 		if (!this.destroyed) emitEngineEvent(this.#element, VENEER_TABLE_EVENTS.render, null, false)
 	}
 
-	#onSort(request: CustomEvent<readonly TableOrder[]>): void {
+	#onSort(request: CustomEvent<readonly GridOrder[]>): void {
 		if (this.destroyed || request.defaultPrevented) return
 		if (
 			emitEngineEvent(this.#element, VENEER_TABLE_EVENTS.sort, [...request.detail], true)

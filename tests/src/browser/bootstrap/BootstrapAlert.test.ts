@@ -1,4 +1,4 @@
-import type { OracleStep, TranscriptCheckpoint } from '../../../setupBrowser.js'
+import { compareAlert, compareAlertErrors } from '../../../setupBrowser.js'
 import {
 	createBootstrapPlugins,
 	createBootstrapAlertPlugin,
@@ -22,88 +22,6 @@ import {
 } from '../../../setupBrowser.js'
 import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
-
-/** Drives an alert scenario against Bootstrap and the engine with identical markup and steps. */
-export async function compareAlert(
-	fade: boolean,
-	steps: readonly OracleStep[],
-	veto = false,
-	anchor = false,
-	reduced = false,
-	planted = false,
-) {
-	const root = build('div')
-	const fixture = buildAlert({ fade })
-	root.append(fixture.element)
-	if (anchor) {
-		root.append(
-			build('a', { attributes: { href: '#alert', 'data-bs-dismiss': 'alert' }, text: 'Dismiss' }),
-		)
-	}
-	if (reduced) root.append(build('style', { text: '.alert { transition: none !important; }' }))
-	const oracle = await createOracle({ plugin: 'Alert', markup: root.outerHTML })
-	const expectedRoot = requireValue(oracle.root.querySelector('div'))
-	document.body.append(root)
-	const engine = createVeneer(root, { plugins: createBootstrapPlugins() })
-	const alert = createBootstrapAlert(fixture.element, {
-		on: {
-			close: (event) => {
-				if (veto) event.preventDefault()
-			},
-		},
-	})
-	const expectedHost = requireValue(expectedRoot.querySelector('.alert'))
-	if (veto) expectedHost.addEventListener('close.bs.alert', (event) => event.preventDefault())
-	if (planted)
-		fixture.element.addEventListener('close.bs.alert', () =>
-			fixture.element.classList.add('planted'),
-		)
-	try {
-		fixture.element.getBoundingClientRect()
-		expectedHost.getBoundingClientRect()
-		const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
-		const actual = await runSteps(
-			{
-				root,
-				call() {
-					alert.close()
-				},
-			},
-			steps,
-		)
-		return { expected, actual, comparison: ledger.compare(expected, actual, []) }
-	} finally {
-		alert.destroy()
-		engine.destroy()
-
-		root.remove()
-		oracle.destroy()
-	}
-}
-
-/** Compares alert transcripts and rejects absent, unused, and incorrect error departures.
- * @param expected - Bootstrap's observed transcript.
- * @param actual - The engine's observed transcript.
- * @param label - The guide row's checkpoint label.
- */
-export function compareAlertErrors(
-	expected: readonly TranscriptCheckpoint[],
-	actual: readonly TranscriptCheckpoint[],
-	label: string,
-) {
-	const rows = ledger.rows.filter((row) => row.scenario === label)
-	expect(rows).toHaveLength(1)
-	expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
-	expect(ledger.compare(expected, actual, []).differences).toHaveLength(1)
-	expect(ledger.compare(actual, actual, rows).unused).toHaveLength(1)
-	const wrong = ledger.compare(
-		expected,
-		actual,
-		rows.map((row) => ({ ...row, engine: '1' })),
-	)
-	expect(wrong.differences.length).toBeGreaterThan(0)
-	expect(wrong.unused).toHaveLength(1)
-}
 
 describe('Alert', () => {
 	it('records close after completion errors against Bootstrap', async () => {
@@ -133,7 +51,18 @@ describe('Alert', () => {
 					.filter((reading) => reading.property.endsWith('.name'))
 					.map((reading) => reading.value),
 			).toEqual(['close.bs.alert', 'closed.bs.alert'])
-			compareAlertErrors(expected, actual, 'alert-closed')
+			const result = compareAlertErrors(
+				ledger,
+				expected,
+				actual,
+				ledger.rows.filter((row) => row.scenario === 'alert-closed'),
+			)
+			expect(result.rows).toHaveLength(1)
+			expect(result.comparison).toEqual({ differences: [], unused: [] })
+			expect(result.missing.differences).toHaveLength(1)
+			expect(result.orphan.unused).toHaveLength(1)
+			expect(result.wrong.differences.length).toBeGreaterThan(0)
+			expect(result.wrong.unused).toHaveLength(1)
 		} finally {
 			fixture.destroy()
 		}
@@ -169,7 +98,18 @@ describe('Alert', () => {
 					.filter((reading) => reading.property.endsWith('.name'))
 					.map((reading) => reading.value),
 			).toEqual(['close.bs.alert', 'close.bs.alert', 'closed.bs.alert'])
-			compareAlertErrors(expected, actual, 'alert-reclose')
+			const result = compareAlertErrors(
+				ledger,
+				expected,
+				actual,
+				ledger.rows.filter((row) => row.scenario === 'alert-reclose'),
+			)
+			expect(result.rows).toHaveLength(1)
+			expect(result.comparison).toEqual({ differences: [], unused: [] })
+			expect(result.missing.differences).toHaveLength(1)
+			expect(result.orphan.unused).toHaveLength(1)
+			expect(result.wrong.differences.length).toBeGreaterThan(0)
+			expect(result.wrong.unused).toHaveLength(1)
 		} finally {
 			fixture.destroy()
 		}
@@ -207,7 +147,18 @@ describe('Alert', () => {
 					.filter((reading) => reading.property.endsWith('.name'))
 					.map((reading) => reading.value),
 			).toEqual(['close.bs.alert'])
-			compareAlertErrors(expected, actual, 'alert-hook-destroy')
+			const result = compareAlertErrors(
+				ledger,
+				expected,
+				actual,
+				ledger.rows.filter((row) => row.scenario === 'alert-hook-destroy'),
+			)
+			expect(result.rows).toHaveLength(1)
+			expect(result.comparison).toEqual({ differences: [], unused: [] })
+			expect(result.missing.differences).toHaveLength(1)
+			expect(result.orphan.unused).toHaveLength(1)
+			expect(result.wrong.differences.length).toBeGreaterThan(0)
+			expect(result.wrong.unused).toHaveLength(1)
 		} finally {
 			fixture.destroy()
 		}
@@ -239,7 +190,18 @@ describe('Alert', () => {
 				property: 'prevented',
 				value: 'false',
 			})
-			compareAlertErrors(expected, actual, 'alert-orphan')
+			const result = compareAlertErrors(
+				ledger,
+				expected,
+				actual,
+				ledger.rows.filter((row) => row.scenario === 'alert-orphan'),
+			)
+			expect(result.rows).toHaveLength(1)
+			expect(result.comparison).toEqual({ differences: [], unused: [] })
+			expect(result.missing.differences).toHaveLength(1)
+			expect(result.orphan.unused).toHaveLength(1)
+			expect(result.wrong.differences.length).toBeGreaterThan(0)
+			expect(result.wrong.unused).toHaveLength(1)
 		} finally {
 			fixture.destroy()
 		}
@@ -247,7 +209,7 @@ describe('Alert', () => {
 	it.each([false, true])(
 		'matches data API dismissal with fade=%s and records detached completion',
 		async (fade) => {
-			const result = await compareAlert(fade, [
+			const result = await compareAlert(ledger, fade, [
 				{ action: 'click', selector: 'button', until: 'closed.bs.alert' },
 			])
 			expect(result.comparison).toEqual({ differences: [], unused: [] })
@@ -259,13 +221,13 @@ describe('Alert', () => {
 		},
 	)
 	it('matches programmatic close', async () => {
-		const result = await compareAlert(false, [
+		const result = await compareAlert(ledger, false, [
 			{ action: 'call', selector: '.alert', method: 'close', until: 'closed.bs.alert' },
 		])
 		expect(result.comparison).toEqual({ differences: [], unused: [] })
 	})
 	it('matches a prevented close', async () => {
-		const result = await compareAlert(true, [{ action: 'click', selector: 'button' }], true)
+		const result = await compareAlert(ledger, true, [{ action: 'click', selector: 'button' }], true)
 		expect(result.comparison).toEqual({ differences: [], unused: [] })
 		expect(result.actual[0]?.readings).toContainEqual({
 			path: '$/div[1]',
@@ -275,6 +237,7 @@ describe('Alert', () => {
 	})
 	it('matches a delegated anchor dismissing its href target', async () => {
 		const result = await compareAlert(
+			ledger,
 			true,
 			[{ action: 'click', selector: 'a', host: '#alert', until: 'closed.bs.alert' }],
 			false,
@@ -284,6 +247,7 @@ describe('Alert', () => {
 	})
 	it('matches reduced motion emulated by transition none', async () => {
 		const result = await compareAlert(
+			ledger,
 			true,
 			[{ action: 'click', selector: 'button', until: 'closed.bs.alert' }],
 			false,
@@ -294,6 +258,7 @@ describe('Alert', () => {
 	})
 	it('reddens an extra engine class write', async () => {
 		const result = await compareAlert(
+			ledger,
 			false,
 			[{ action: 'call', selector: '.alert', method: 'close' }],
 			false,

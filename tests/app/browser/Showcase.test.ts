@@ -1,3 +1,4 @@
+import { readVeneer, readBadge, readWords, collectQueries } from '../../setupBrowser.js'
 import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
 import themesSheet from '../../../dist/src/styles/themes/index.css?raw'
@@ -98,7 +99,7 @@ import {
 	enterPage,
 	readShellSheets,
 	collectAutocompleteFields,
-	collectRequiredFields,
+	collectRequiredControls,
 	REQUIRED_FIELD_IDS,
 	SUMMARY_HOOKS,
 	listTrailingSummaries,
@@ -113,7 +114,6 @@ import {
 	settleShowcaseScroll,
 	holdPreferenceFixture,
 	collectListRows,
-	matchesSelectorSafely,
 	readActiveBackground,
 	readFirstTextNode,
 	readRenderedHeadings,
@@ -354,7 +354,7 @@ describe('Showcase', () => {
 		try {
 			showcase.start()
 			await showcase.ready
-			const fields = collectRequiredFields()
+			const fields = collectRequiredControls()
 			expect(fields.map(({ element }) => element.id)).toEqual(
 				expect.arrayContaining([...REQUIRED_FIELD_IDS]),
 			)
@@ -370,7 +370,7 @@ describe('Showcase', () => {
 			page.getByRole('main').element().append(planted)
 			try {
 				expect(
-					collectRequiredFields()
+					collectRequiredControls()
 						.filter(({ marked }) => !marked)
 						.map(({ element }) => element.id),
 				).toEqual(['planted-bare'])
@@ -4287,8 +4287,7 @@ describe('workbench styles', () => {
 
 // Each name opens a credential the browser or a password manager would fill.
 const CREDENTIAL = /user|login|e-?mail|account|pass|credential|identifier|phone|card/iu
-// A field is a search or a filter when it says so by type, by role, or by the words that name it.
-const QUERY = /^(find|search|filter)\b/iu
+
 // The input types the browser reads as a possible username.
 const TEXTUAL: ReadonlySet<string> = new Set(['text', 'email', 'search', 'tel', 'url'])
 const BOOTSTRAP_NAMES: ReadonlySet<string> = new Set(collectNames(CLASS_NAMES.bootstrap))
@@ -4324,62 +4323,6 @@ const ELEMENT_SELECTORS: readonly string[] = STYLE_RULES.filter(
 	({ layer }) => layer?.split('.').includes('elements') === true,
 ).map(({ rule }) => rule.selectorText.replaceAll(/::[-\w]+(\([^)]*\))?/gu, ''))
 const CANCEL = '::-webkit-search-cancel-button'
-
-/** Lists what in one subtree only Veneer provides: classes, attributes, tokens, commands, exports, and element defaults. */
-function readVeneer(root: Element): readonly string[] {
-	const found = new Set<string>()
-	// A caption that names a browser export, such as `returnFocus` or `BootstrapTrap`, shows Veneer's engine API.
-	for (const code of root.querySelectorAll(':scope > figcaption code')) {
-		const name = code.textContent.trim()
-		if (name in browser) found.add(`${name}()`)
-	}
-	for (const node of [root, ...root.querySelectorAll('*')]) {
-		for (const name of node.classList) if (VENEER_NAMES.has(name)) found.add(`.${name}`)
-		for (const attribute of node.attributes) {
-			if (attribute.name.startsWith('data-vn-') || VENEER_ATTRIBUTES.has(attribute.name))
-				found.add(`[${attribute.name}]`)
-			if (attribute.name === 'command' && attribute.value.startsWith('--'))
-				found.add(`[command="${attribute.value}"]`)
-		}
-		for (const selector of ELEMENT_SELECTORS) {
-			// A state pseudo-class this engine cannot match stands for a state the rest rule covers.
-			if (matchesSelectorSafely(node, selector)) found.add(node.localName)
-		}
-	}
-	for (const token of VENEER_TOKENS) if (root.textContent.includes(token)) found.add(token)
-	return [...found]
-}
-
-/** Reads whether a figure's caption carries the Veneer badge. */
-function readBadge(figure: Element): boolean {
-	return [...(figure.querySelector(':scope > figcaption')?.querySelectorAll('.badge') ?? [])].some(
-		(badge) => badge.textContent.trim() === 'Veneer',
-	)
-}
-
-/** Reads the words a field is known by: its labels, its own name, and its placeholder. */
-function readWords(field: HTMLInputElement): string {
-	return [
-		...[...(field.labels ?? [])].map((label) => label.textContent),
-		field.getAttribute('aria-label') ?? '',
-		field.placeholder,
-	]
-		.map((words) => words.replaceAll(/\s+/gu, ' ').trim())
-		.filter((words) => words !== '')
-		.join(' | ')
-}
-
-/** Collects the mounted showcase's search and filter fields. */
-function collectQueries(root: Element): readonly HTMLInputElement[] {
-	return [...root.querySelectorAll('input')].filter(
-		(field) =>
-			field.type === 'search' ||
-			field.getAttribute('role') === 'searchbox' ||
-			readWords(field)
-				.split(' | ')
-				.some((words) => QUERY.test(words)),
-	)
-}
 
 describe('search and filter fields', () => {
 	afterEach(() => destroyShowcase())
@@ -4514,7 +4457,13 @@ describe('Veneer provenance badges', () => {
 		const failures = SECTIONS.flatMap((section) => {
 			const element = createSection(document, section, FAMILIES)
 			return collectFigures(element).flatMap((figure) => {
-				const veneer = readVeneer(figure)
+				const veneer = readVeneer(
+					figure,
+					VENEER_NAMES,
+					VENEER_TOKENS,
+					VENEER_ATTRIBUTES,
+					ELEMENT_SELECTORS,
+				)
 				const expected = BOOTSTRAP_KINDS.has(section.kind) && veneer.length > 0
 				const badge = readBadge(figure)
 				return badge === expected
@@ -4533,9 +4482,13 @@ describe('Veneer provenance badges', () => {
 		const element = createSection(document, section, FAMILIES)
 		const [figure] = collectFigures(element)
 		if (figure === undefined) throw new Error('The Badge section holds no figure')
-		expect(readVeneer(figure)).toEqual([])
+		expect(
+			readVeneer(figure, VENEER_NAMES, VENEER_TOKENS, VENEER_ATTRIBUTES, ELEMENT_SELECTORS),
+		).toEqual([])
 		figure.querySelector('.card-body')?.firstElementChild?.classList.add('keycap')
-		expect(readVeneer(figure)).toEqual(['.keycap'])
+		expect(
+			readVeneer(figure, VENEER_NAMES, VENEER_TOKENS, VENEER_ATTRIBUTES, ELEMENT_SELECTORS),
+		).toEqual(['.keycap'])
 		expect(readBadge(figure)).toBe(false)
 		const badge = document.createElement('span')
 		badge.className = 'badge text-bg-secondary'

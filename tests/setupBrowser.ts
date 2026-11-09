@@ -6,19 +6,19 @@ import type {
 	CaptureSources,
 } from '@orkestrel/capture'
 import type { FormInterface } from '@orkestrel/form'
-import type { TableInterface } from '@orkestrel/table'
-import type {
-	CaptureCase,
-	CaptureCaseInput,
-	CaptureGroup,
-	CapturePlacement,
-	CapturePortfolioMapping,
-	CapturePortfolioOptions,
-	CaptureRecordOptions,
-	CaptureSourceOptions,
-	PreferenceBlock,
-} from './types.js'
-import type { RunnerTask, TestOptions } from 'vitest'
+import * as browser from '@src/browser'
+import type { Group, Owner, Section } from '../app/browser/types.js'
+import type { createSection } from '../app/browser/factories.js'
+import {
+	createBootstrapButton,
+	createBootstrapCarousel,
+	createBootstrapCollapse,
+	createBootstrapToast,
+	createVeneerTable,
+	readListboxAnatomy,
+} from '@src/browser'
+import type { GridInterface } from '@orkestrel/table'
+import type { RunnerTask, RunnerTaskResult, TaskMeta, TestOptions } from 'vitest'
 
 import type {
 	BootstrapButtonInterface,
@@ -39,14 +39,19 @@ import type {
 	BootstrapPlacementOptions,
 } from '../src/browser/types.js'
 import type { JourneyVariant, StateScenario, WaitOptions } from '@orkestrel/test'
-import type { HarnessInterface, PortfolioInterface, ProtocolPoint } from '@orkestrel/test/browser'
+import type {
+	HarnessInterface,
+	PortfolioInterface,
+	PortfolioOptions,
+	ProtocolPoint,
+} from '@orkestrel/test/browser'
 import type { WorkspaceInterface } from '@orkestrel/workspace'
 import type { Pack, Showcase, ShowcaseOptions, Template, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
 import type { VeneerDragSlotInput, VeneerDragSlotResult } from '../src/browser/types.js'
 import { createForm } from '@orkestrel/form'
 import { matchesCaptureSelector } from '@orkestrel/capture'
-import { createTable } from '@orkestrel/table'
+import { createGrid } from '@orkestrel/table'
 import { readTable } from '@orkestrel/table/browser'
 import { collectLeaves, createDepartureFamilies, matchesDepartureProof } from './setup.js'
 import { attempt, isObject } from '@orkestrel/contract'
@@ -164,6 +169,121 @@ import {
 import { CLASS_NAMES } from '../src/core/constants.js'
 import { scanSheetRules } from './setupStyles.js'
 
+/** Carries the registry fields used to derive capture ownership. */
+export interface CaptureGroup {
+	readonly id: string
+	readonly title: string
+	readonly area?: boolean
+	readonly sections: ReadonlyArray<{
+		readonly id: string
+		readonly title: string
+		readonly group: string
+	}>
+}
+
+/** Carries one collected declaration, including tasks excluded by runner filters. */
+export interface CaptureCase {
+	readonly name: string
+	readonly mode: string
+	readonly tags: readonly string[]
+	readonly meta: TaskMeta
+	readonly result?: RunnerTaskResult
+}
+
+/** Carries a settled destination's intro and window reading. */
+export interface GeometryReading {
+	readonly name: string
+	readonly variant: string
+	readonly top: number
+	readonly height: number
+}
+
+/** Supplies explicit owner, state, variant, and harness registration metadata. */
+export interface CaptureCaseInput {
+	readonly owner?: string
+	readonly states?: readonly string[]
+	readonly variant: string
+	readonly eligible?: boolean
+	readonly timeout?: number
+	/** Supplies explicit harness tags; owner-bearing cases derive their tags. */
+	readonly tags?: readonly string[]
+}
+
+/** Records a successful placement with its portfolio identity and output variant. */
+export interface CapturePlacement {
+	readonly state: string
+	readonly portfolio: PortfolioInterface
+	readonly variant: string
+}
+
+/** Configures scope composition and optional state projection over installed portfolios. */
+export interface CapturePortfolioOptions extends PortfolioOptions {
+	readonly groups: readonly CaptureGroup[]
+	readonly state?: string
+}
+
+/** Supplies registry fragment keys and declared attribution tables without loading app values. */
+export interface CaptureSourceOptions {
+	readonly fragments: readonly string[]
+	readonly pages: readonly string[]
+	readonly examples: Readonly<Record<string, readonly string[]>>
+	readonly shared: readonly string[]
+	readonly tests: readonly string[]
+}
+
+/** Describes the output mapping supplied by one local portfolio in a producing project. */
+export interface CapturePortfolioMapping {
+	readonly portfolio: string
+	readonly states: readonly string[]
+	readonly variant: string
+	readonly directory: string
+	readonly scoped: boolean
+}
+
+/** Supplies full declarations and real successful placements for one execution record. */
+export interface CaptureRecordOptions {
+	readonly cases: readonly CaptureCase[]
+	readonly registry: readonly CaptureDestination[]
+	readonly observed: readonly CapturePlacement[]
+	readonly variant: string
+	readonly time: string
+	readonly enabled: boolean
+	readonly complete: boolean
+	readonly reference: boolean
+	readonly request?: CaptureRequest
+}
+
+/** Holds a real database transaction until the test releases it. */
+export interface PreferenceBlock {
+	readonly done: Promise<void>
+	release(): void
+}
+
+/** Records one selector's Chromium specificity in identifier, class, and tag order. */
+export interface SelectorReading {
+	readonly selector: string
+	readonly specificity: readonly [number, number, number]
+}
+
+/** Pairs a reboot selector with its curated or scoped copy. */
+export interface SelectorCopy {
+	readonly original: string
+	readonly compound: string | undefined
+	readonly copy: string
+	readonly context: string
+}
+
+/** Configures a detail-table fixture. */
+export interface DetailTableOptions {
+	readonly motion?: boolean
+	// Panels each detail row places.
+	readonly panels?: number
+	// The row whose detail renders no panel.
+	readonly bare?: string
+	// Registers each panel with an app-owned Collapse before the table adopts it.
+	readonly owned?: boolean
+}
+
 /** Declares the destination-owned arrivals contributing shell geometry readings. */
 export const GEOMETRY_ARRIVALS = Object.freeze([
 	Object.freeze({ name: 'Mail', id: 'mail', state: 'mail-screen' }),
@@ -249,7 +369,6 @@ export const CAPTURE_TESTS: readonly string[] = Object.freeze([
 	'tests/app/browser/integration.test.ts',
 	'tests/setup.ts',
 	'tests/setupBrowser.ts',
-	'tests/types.ts',
 ])
 
 /** Supplies passed, filtered, and ineligible declarations for record protocol proofs. */
@@ -2660,10 +2779,10 @@ export interface RequiredReading {
  * @returns One reading per `required` or `aria-required="true"` field in document order, rendered or not.
  * @example
  * ```ts
- * collectRequiredFields().filter(({ marked }) => !marked) // []
+ * collectRequiredControls().filter(({ marked }) => !marked) // []
  * ```
  */
-export function collectRequiredFields(root: ParentNode = document): readonly RequiredReading[] {
+export function collectRequiredControls(root: ParentNode = document): readonly RequiredReading[] {
 	return Object.freeze(
 		Array.from(
 			root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
@@ -3732,6 +3851,8 @@ export async function readOutlineColors(button: HTMLElement): Promise<{
 	const solid = readStyle(counterpart, 'color')
 	counterpart.remove()
 	try {
+		// Fullscreen requires native page focus even when Playwright reports document focus.
+		await sendProtocol('Page.bringToFront')
 		button.classList.remove('active')
 		await parkPointer()
 		// A transition outside the button can still move or cover it: a dialog or drawer the case has
@@ -10777,7 +10898,7 @@ export function createAdapterTableDocument(
 	element: HTMLTableElement,
 	kinds: ReadonlyArray<'text' | 'number'> = ['text'],
 	language = 'en',
-): TableInterface {
+): GridInterface {
 	element.setAttribute('data-table-key', 'id')
 	for (const [index, cell] of Array.from(element.tHead?.rows[0]?.cells ?? []).entries()) {
 		if (cell.getAttribute('data-table-column') === 'id') continue
@@ -10801,7 +10922,7 @@ export function createAdapterTableDocument(
 	}
 	const projection = readTable(element)
 	const collator = new Intl.Collator(language, { numeric: true })
-	return createTable(projection.schema, {
+	return createGrid(projection.schema, {
 		rows: projection.rows,
 		comparators: Object.fromEntries(
 			projection.schema.columns
@@ -13220,3 +13341,675 @@ export function resolveColor(
 export function readTokens(element: Element, names: readonly string[]): readonly string[] {
 	return names.map((name) => readToken(element, name))
 }
+
+/** Drives an alert scenario against Bootstrap and the engine with identical markup and steps. */
+export async function compareAlert(
+	ledger: DepartureLedger,
+	fade: boolean,
+	steps: readonly OracleStep[],
+	veto = false,
+	anchor = false,
+	reduced = false,
+	planted = false,
+) {
+	const root = build('div')
+	const fixture = buildAlert({ fade })
+	root.append(fixture.element)
+	if (anchor) {
+		root.append(
+			build('a', { attributes: { href: '#alert', 'data-bs-dismiss': 'alert' }, text: 'Dismiss' }),
+		)
+	}
+	if (reduced) root.append(build('style', { text: '.alert { transition: none !important; }' }))
+	const oracle = await createOracle({ plugin: 'Alert', markup: root.outerHTML })
+	const expectedRoot = requireValue(oracle.root.querySelector('div'))
+	document.body.append(root)
+	const engine = createVeneer(root, { plugins: createBootstrapPlugins() })
+	const alert = createBootstrapAlert(fixture.element, {
+		on: {
+			close: (event) => {
+				if (veto) event.preventDefault()
+			},
+		},
+	})
+	const expectedHost = requireValue(expectedRoot.querySelector('.alert'))
+	if (veto) expectedHost.addEventListener('close.bs.alert', (event) => event.preventDefault())
+	if (planted)
+		fixture.element.addEventListener('close.bs.alert', () =>
+			fixture.element.classList.add('planted'),
+		)
+	try {
+		fixture.element.getBoundingClientRect()
+		expectedHost.getBoundingClientRect()
+		const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+		const actual = await runSteps(
+			{
+				root,
+				call() {
+					alert.close()
+				},
+			},
+			steps,
+		)
+		return { expected, actual, comparison: ledger.compare(expected, actual, []) }
+	} finally {
+		alert.destroy()
+		engine.destroy()
+
+		root.remove()
+		oracle.destroy()
+	}
+}
+
+/** Compares alert error transcripts against declared and deliberately incorrect departures. */
+export function compareAlertErrors(
+	ledger: DepartureLedger,
+	expected: readonly TranscriptCheckpoint[],
+	actual: readonly TranscriptCheckpoint[],
+	rows: readonly EngineDeparture[],
+) {
+	return {
+		rows,
+		comparison: ledger.compare(expected, actual, rows),
+		missing: ledger.compare(expected, actual, []),
+		orphan: ledger.compare(actual, actual, rows),
+		wrong: ledger.compare(
+			expected,
+			actual,
+			rows.map((row) => ({ ...row, engine: '1' })),
+		),
+	}
+}
+
+/** Drives identical toggles and requires the notification departure at every step. */
+export async function compareButton(
+	ledger: DepartureLedger,
+	departures: readonly EngineDeparture[],
+	steps: readonly OracleStep[],
+	anchor = false,
+	planted = false,
+) {
+	const root = build('div')
+	const fixture = buildButton({}, anchor)
+	root.append(fixture.element)
+	const oracle = await createOracle({ plugin: 'Button', markup: root.outerHTML })
+	const expectedRoot = requireValue(oracle.root.querySelector('div'))
+	document.body.append(root)
+	const engine = createVeneer(root, { plugins: createBootstrapPlugins() })
+	const button = createBootstrapButton(fixture.element)
+	const events = createRecorder<readonly [Event]>()
+	fixture.element.addEventListener('toggle.vn.button', events.handler)
+	if (planted)
+		fixture.element.addEventListener('toggle.vn.button', () =>
+			fixture.element.classList.add('planted'),
+		)
+	const rows = departures.filter((row) => row.path.startsWith(anchor ? '$/a[1]' : '$/button[1]'))
+	try {
+		const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+		const actual = await runSteps(
+			{
+				root,
+				call() {
+					button.toggle()
+				},
+			},
+			steps,
+		)
+		return {
+			events: events.count,
+			comparisons: expected.map((checkpoint, index) =>
+				ledger.compare(
+					[{ ...checkpoint, label: 'button-toggle' }],
+					[{ ...requireValue(actual[index]), label: 'button-toggle' }],
+					rows,
+				),
+			),
+			missing: ledger.compare(
+				[{ ...requireValue(expected[0]), label: 'button-toggle' }],
+				[{ ...requireValue(actual[0]), label: 'button-toggle' }],
+				rows.slice(1),
+			),
+			orphan: ledger.compare(
+				[{ ...requireValue(expected[0]), label: 'button-toggle' }],
+				[{ ...requireValue(expected[0]), label: 'button-toggle' }],
+				rows,
+			),
+			wrong: ledger.compare(
+				[{ ...requireValue(expected[0]), label: 'button-toggle' }],
+				[{ ...requireValue(actual[0]), label: 'button-toggle' }],
+				rows.map((row, index) => (index === 0 ? { ...row, engine: 'wrong.vn.button' } : row)),
+			),
+		}
+	} finally {
+		button.destroy()
+		engine.destroy()
+		createVeneer().destroy()
+		root.remove()
+		oracle.destroy()
+	}
+}
+
+/** Drives the same real delays and mouseout events through either family method adapter. */
+export async function driveToast(
+	target: StepTarget,
+	element: Element,
+	method: string,
+	args: readonly unknown[],
+): Promise<void> {
+	if (method === 'wait') return
+	if (method === 'absence') {
+		await waitForDelay(60)
+		return
+	}
+	if (method === 'delay') {
+		const [duration] = args
+		if (typeof duration !== 'number') throw new Error('Missing toast delay')
+		await waitForDelay(duration)
+		return
+	}
+	if (method === 'mouseout') {
+		const [selector] = args
+		const related =
+			typeof selector === 'string' ? requireValue(target.root.querySelector(selector)) : null
+		element.dispatchEvent(createPointerEvent('mouseout', { bubbles: true, relatedTarget: related }))
+		return
+	}
+	await target.call(element, method, args)
+}
+
+/** Drives one toast scenario against Bootstrap and the engine with identical markup and steps. */
+export async function compareToast(
+	ledger: DepartureLedger,
+	steps: readonly OracleStep[],
+	fade: boolean | 'default' = false,
+	automatic = false,
+	veto = false,
+	planted = false,
+	vetoShow = false,
+	delay = 30,
+) {
+	const root = build('div')
+	const fixture = buildToast({ fade: fade === true }, automatic)
+	if (fade === 'default') fixture.element.removeAttribute('data-bs-animation')
+	fixture.element.setAttribute('data-bs-delay', String(delay))
+	root.append(
+		fixture.element,
+		build('button', { attributes: { id: 'outside', type: 'button' }, text: 'Outside' }),
+	)
+	const oracle = await createOracle({ plugin: 'Toast', markup: root.outerHTML })
+	const expectedRoot = requireValue(oracle.root.querySelector('div'))
+	const expectedHost = requireValue(expectedRoot.querySelector('.toast'))
+	oracle.call(expectedHost, 'isShown')
+	document.body.append(root)
+	const engine = createVeneer(root, { plugins: createBootstrapPlugins() })
+	const toast = createBootstrapToast(fixture.element, {
+		on: {
+			show: (event) => {
+				if (vetoShow) event.preventDefault()
+			},
+			hide: (event) => {
+				if (veto) event.preventDefault()
+			},
+		},
+	})
+	if (veto) expectedHost.addEventListener('hide.bs.toast', (event) => event.preventDefault())
+	if (vetoShow) expectedHost.addEventListener('show.bs.toast', (event) => event.preventDefault())
+	if (planted)
+		fixture.element.addEventListener('show.bs.toast', () =>
+			fixture.element.classList.add('planted'),
+		)
+	try {
+		requireValue(expectedRoot.querySelector<HTMLElement>('#outside')).focus()
+		const expected = await runSteps(
+			{
+				root: expectedRoot,
+				call: (element, method, args) =>
+					driveToast({ ...oracle, root: expectedRoot }, element, method, args),
+			},
+			steps,
+		)
+		requireValue(root.querySelector<HTMLElement>('#outside')).focus()
+		const actual = await runSteps(
+			{
+				root,
+				call: (element, method, args) =>
+					driveToast(
+						{
+							root,
+							call(_element, operation) {
+								if (operation === 'show') toast.show()
+								else if (operation === 'hide') toast.hide()
+								else if (operation === 'dispose') toast.destroy()
+								else throw new Error(`Unknown toast method ${operation}`)
+							},
+						},
+						element,
+						method,
+						args,
+					),
+			},
+			steps,
+		)
+		return {
+			expected,
+			actual,
+			comparison: ledger.compare(expected, actual, []),
+		}
+	} finally {
+		toast.destroy()
+		engine.destroy()
+
+		root.remove()
+		oracle.destroy()
+	}
+}
+
+/** Compares matching carousel actions against the Bootstrap realm. */
+export async function compareCarousel(
+	ledger: DepartureLedger,
+	scenario: string,
+	steps: readonly OracleStep[],
+) {
+	const fixture = buildCarousel(scenario !== 'synchronous', scenario === 'empty' ? 0 : 3)
+	if (scenario === 'wrap') fixture.host.setAttribute('data-bs-wrap', 'false')
+	if (scenario === 'keyboard off') fixture.host.setAttribute('data-bs-keyboard', 'false')
+	if (scenario === 'gate') {
+		fixture.host.classList.remove('carousel')
+		requireValue(fixture.element.querySelector('#next')).replaceWith(
+			build('button', {
+				attributes: { id: 'next', 'data-bs-target': '#carousel', 'data-bs-slide': 'next' },
+				text: 'Next',
+			}),
+		)
+	}
+	if (scenario === 'disabled')
+		requireValue(fixture.element.querySelector('#next')).classList.add('disabled')
+	if (scenario === 'encoded')
+		requireValue(fixture.element.querySelector('#next')).setAttribute('data-bs-slide', '%22next%22')
+	if (scenario === 'reduced')
+		await sendProtocol('Emulation.setEmulatedMedia', {
+			features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+		})
+	const oracle = await createOracle({
+		plugin: 'Carousel',
+		markup: fixture.element.outerHTML,
+		frame: { direction: scenario === 'rtl' ? 'rtl' : 'ltr' },
+	})
+	const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+	const expectedHost = requireValue(expectedRoot.querySelector<HTMLElement>('#carousel'))
+	const previousDirection = document.documentElement.dir
+	if (scenario === 'rtl') document.documentElement.dir = 'rtl'
+	document.body.append(fixture.element)
+	const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
+	const carousel = createBootstrapCarousel(fixture.host)
+	const events = createRecorder<readonly [Event]>()
+	fixture.host.addEventListener('slide.bs.carousel', events.handler)
+	if (scenario === 'veto')
+		for (const host of [expectedHost, fixture.host])
+			host.addEventListener('slide.bs.carousel', (event) => event.preventDefault())
+	try {
+		oracle.call(expectedHost, 'pause')
+		const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+		const actual = await runSteps(
+			{
+				root: fixture.element,
+				call(_element, method, args) {
+					if (method === 'next') carousel.next()
+					else if (method === 'prev') carousel.previous()
+					else if (method === 'to' && typeof args[0] === 'number') carousel.select(args[0])
+					else if (method === 'pause') carousel.pause()
+					else if (method === 'cycle') carousel.start()
+					else throw new Error(`Unknown carousel operation ${method}`)
+				},
+			},
+			steps,
+		)
+		return {
+			expected,
+			actual,
+			index: carousel.index,
+			events: events.calls,
+			comparison: ledger.compare(expected, actual, []),
+		}
+	} finally {
+		carousel.destroy()
+		engine.destroy()
+		oracle.destroy()
+		fixture.element.remove()
+		document.documentElement.dir = previousDirection
+		if (scenario === 'reduced') await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+	}
+}
+
+/** Reads a separator's center and optional horizontal offset in protocol coordinates. */
+export function readSeparatorPoint(separator: HTMLElement, shift = 0): ProtocolPoint {
+	const box = separator.getBoundingClientRect()
+	return readProtocolPoint(separator, { x: box.width / 2 + shift, y: box.height / 2 })
+}
+
+/** Renders a table fixture with caller-owned detail panels and model. */
+export function renderDetailTable(options: DetailTableOptions = {}) {
+	const { motion = true, panels = 1, bare, owned = false } = options
+	const root = render(
+		`<section><button type="button" data-table-expand="page">All</button><table><thead><tr><th>Name</th><th>Open</th></tr></thead><tbody><tr><td>B</td><td><button type="button" data-table-expand>Details</button></td></tr><tr><td>A</td><td><button type="button" data-table-expand>Details</button></td></tr></tbody></table>${motion ? '' : '<style>.collapsing{transition:none!important}</style>'}</section>`,
+	)
+	const host = requireValue(root.querySelector('table'))
+	const body = requireValue(host.tBodies[0])
+	const model = createAdapterTableDocument(host)
+	const adapter = createVeneerTable(host, model, {
+		binding: {
+			scope: requireValue(root.querySelector('section')),
+			detail: (element, row) => {
+				const cell = requireValue(element.cells[0])
+				if (cell.firstElementChild !== null || row['0'] === bare) return
+				for (const index of Array.from({ length: panels }).keys()) {
+					const panel = document.createElement('div')
+					panel.className = 'collapse'
+					panel.textContent = `Notes ${String(index)} for ${String(row['0'])}`
+					cell.append(panel)
+					if (owned) createBootstrapCollapse(panel, { toggle: false })
+				}
+			},
+		},
+	})
+	return {
+		root,
+		body,
+		model,
+		adapter,
+		page: requireValue(root.querySelector('button[data-table-expand="page"]')),
+		rows: Array.from(body.querySelectorAll('button[data-table-expand]')),
+	}
+}
+
+/** Renders the named section from the caller's catalog and class families. */
+export function readSection(
+	id: string,
+	create: typeof createSection,
+	sections: readonly Section[],
+	families: ReadonlyMap<Owner, readonly string[]>,
+): HTMLElement {
+	return create(document, requireValue(sections.find((section) => section.id === id)), families)
+}
+
+/** Checks whether the named fragment declares a scrollspy host. */
+export function holdsScrollSpy(id: string, fragments: Readonly<Record<string, string>>): boolean {
+	return (fragments[id] ?? '').includes('data-bs-spy="scroll"')
+}
+
+/** Reads the ordered section identifiers of the named group. */
+export function readGroupSections(id: string, groups: readonly Group[]): readonly string[] {
+	return requireValue(groups.find((group) => group.id === id)).sections.map((section) => section.id)
+}
+
+/**
+ * Reads how far a listbox host's rendered box runs past its field's box.
+ *
+ * The field's box is the input group that holds the input inside the host (the Clear destination);
+ * otherwise the closest `form-control` or `form-select` box around the input inside the host (the
+ * input for a plain Autocomplete, the `form-control tags` box for Tags input); otherwise the input.
+ *
+ * @param host - A rendered listbox host.
+ * @returns The pixels the host's bottom and physical right edges lie beyond the field's.
+ */
+export function readHostOverrun(host: HTMLElement): {
+	readonly block: number
+	readonly inline: number
+} {
+	const { input } = readListboxAnatomy(host)
+	const group = input.closest('.input-group')
+	const box = input.closest('.form-control, .form-select')
+	const field = [group, box].find((candidate) => candidate !== null && host.contains(candidate))
+	const outer = host.getBoundingClientRect()
+	const inner = (field ?? input).getBoundingClientRect()
+	return { block: outer.bottom - inner.bottom, inline: outer.right - inner.right }
+}
+
+/** Reads the first button inside a scope whose accessible name is the given name. */
+export function readButton(scope: HTMLElement, name: string): HTMLElement {
+	return requireValue(
+		[...scope.querySelectorAll<HTMLElement>('button')].find((button) => readName(button) === name),
+	)
+}
+
+/** Reads the menu that sits beside a dropdown toggle. */
+export function readMenu(toggle: HTMLElement): HTMLElement {
+	return requireValue(
+		toggle.parentElement?.querySelector<HTMLElement>('.dropdown-menu') ?? undefined,
+	)
+}
+
+/** Reports whether an overlay is open and has finished sliding or fading in. */
+export function readShown(element: HTMLElement): boolean {
+	return (
+		element.classList.contains('show') &&
+		!element.classList.contains('showing') &&
+		!element.classList.contains('hiding')
+	)
+}
+
+/** Reads the backdrop the engine inserted; a static preview draws its own with `position-absolute`. */
+export function findOverlayBackdrop(): HTMLElement | undefined {
+	return (
+		document.querySelector<HTMLElement>(
+			'.modal-backdrop:not(.position-absolute), .offcanvas-backdrop:not(.position-absolute)',
+		) ?? undefined
+	)
+}
+
+/** Reads the tip or popover panel that a trigger names as its description. */
+export function readPanel(trigger: HTMLElement): HTMLElement | undefined {
+	const id = trigger.getAttribute('aria-describedby')
+	return id === null ? undefined : (document.getElementById(id) ?? undefined)
+}
+
+/** Reads the text of the active slide of a carousel. */
+export function readSlide(carousel: HTMLElement): string {
+	return requireValue(carousel.querySelector('.carousel-item.active')).textContent.trim()
+}
+
+/** Joins the resolved properties that tell a current mark from its siblings. */
+export function readLook(element: Element): string {
+	return SECTION_LOOK.map((property) => readStyle(element, property)).join('|')
+}
+
+/** Reads the siblings of a mark that share its selector and carry no `aria-current`. */
+export function readOthers(mark: HTMLElement, selector: string): readonly Element[] {
+	const group = requireValue(mark.parentElement?.parentElement ?? undefined)
+	return [...group.querySelectorAll(selector)].filter(
+		(other) => other !== mark && !other.hasAttribute('aria-current'),
+	)
+}
+
+/** Opens a dropdown through its toggle and waits for the engine to mark it expanded. */
+export async function openMenu(name: string, toggle: HTMLElement): Promise<void> {
+	await clickAccessible('button', name)
+	await waitForCondition(
+		`${name} opens`,
+		() => toggle.getAttribute('aria-expanded') === 'true',
+		COMPONENT_WAIT,
+	)
+}
+
+/** Closes the open dropdown with Escape from its toggle and waits for the engine to collapse it. */
+export async function closeMenu(toggle: HTMLElement): Promise<void> {
+	toggle.focus()
+	await pressKeys('{Escape}')
+	await waitForCondition(
+		'the menu closes',
+		() => toggle.getAttribute('aria-expanded') === 'false',
+		COMPONENT_WAIT,
+	)
+}
+
+/** Clicks the center of an element with the pointer. */
+export async function clickElement(element: HTMLElement): Promise<void> {
+	await page.elementLocator(element).click({ timeout: COMPONENT_WAIT.budget })
+}
+
+/** Waits for an overlay to finish opening and, when it takes focus, to hold it. */
+export async function waitForOpen(element: HTMLElement, focused: boolean): Promise<void> {
+	await waitForCondition(
+		`${element.id} opens`,
+		() => readShown(element) && (!focused || element.contains(document.activeElement)),
+		COMPONENT_WAIT,
+	)
+	await waitForAnimations(document.body, COMPONENT_WAIT)
+}
+
+/** Waits for an overlay to lose `show` and for its backdrop to leave. */
+export async function waitForClosed(element: HTMLElement): Promise<void> {
+	await waitForCondition(
+		`${element.id} closes`,
+		() => !element.classList.contains('show') && findOverlayBackdrop() === undefined,
+		COMPONENT_WAIT,
+	)
+}
+
+/** Waits for a hovered or clicked trigger to name a shown panel and returns it. */
+export async function waitForPanel(trigger: HTMLElement): Promise<HTMLElement> {
+	await waitForCondition(
+		`the panel of ${trigger.textContent.trim()} shows`,
+		() => readPanel(trigger)?.classList.contains('show') === true,
+		{ budget: 5000 },
+	)
+	return requireValue(readPanel(trigger))
+}
+
+/** Waits for a trigger to drop its panel. */
+export async function waitForNoPanel(trigger: HTMLElement): Promise<void> {
+	await waitForCondition(
+		`the panel of ${trigger.textContent.trim()} goes`,
+		() => readPanel(trigger) === undefined,
+		{ budget: 5000 },
+	)
+}
+
+/** Sizes the viewport the figures are read in. */
+export async function sizeFigures(): Promise<void> {
+	await page.viewport(1280, 800)
+}
+
+/** Tears the showcase down and restores the viewport and the address the figures changed. */
+export async function restoreFigures(viewport: {
+	readonly width: number
+	readonly height: number
+}): Promise<void> {
+	destroyShowcase()
+	history.replaceState(null, '', `${location.pathname}${location.search}`)
+	await page.viewport(viewport.width, viewport.height)
+}
+
+/** Lists what in one subtree only Veneer provides: classes, attributes, tokens, commands, exports, and element defaults. */
+export function readVeneer(
+	root: Element,
+	names: ReadonlySet<string>,
+	tokens: readonly string[],
+	attributes: ReadonlySet<string>,
+	selectors: readonly string[],
+): readonly string[] {
+	const found = new Set<string>()
+	// A caption that names a browser export, such as `returnFocus` or `BootstrapTrap`, shows Veneer's engine API.
+	for (const code of root.querySelectorAll(':scope > figcaption code')) {
+		const name = code.textContent.trim()
+		if (name in browser) found.add(`${name}()`)
+	}
+	for (const node of [root, ...root.querySelectorAll('*')]) {
+		for (const name of node.classList) if (names.has(name)) found.add(`.${name}`)
+		for (const attribute of node.attributes) {
+			if (attribute.name.startsWith('data-vn-') || attributes.has(attribute.name))
+				found.add(`[${attribute.name}]`)
+			if (attribute.name === 'command' && attribute.value.startsWith('--'))
+				found.add(`[command="${attribute.value}"]`)
+		}
+		for (const selector of selectors) {
+			// A state pseudo-class this engine cannot match stands for a state the rest rule covers.
+			if (matchesSelectorSafely(node, selector)) found.add(node.localName)
+		}
+	}
+	for (const token of tokens) if (root.textContent.includes(token)) found.add(token)
+	return [...found]
+}
+
+/** Reads whether a figure's caption carries the Veneer badge. */
+export function readBadge(figure: Element): boolean {
+	return [...(figure.querySelector(':scope > figcaption')?.querySelectorAll('.badge') ?? [])].some(
+		(badge) => badge.textContent.trim() === 'Veneer',
+	)
+}
+
+/** Reads the words a field is known by: its labels, its own name, and its placeholder. */
+export function readWords(field: HTMLInputElement): string {
+	return [
+		...[...(field.labels ?? [])].map((label) => label.textContent),
+		field.getAttribute('aria-label') ?? '',
+		field.placeholder,
+	]
+		.map((words) => words.replaceAll(/\s+/gu, ' ').trim())
+		.filter((words) => words !== '')
+		.join(' | ')
+}
+
+/** Collects the mounted showcase's search and filter fields. */
+export function collectQueries(root: Element): readonly HTMLInputElement[] {
+	return [...root.querySelectorAll('input')].filter(
+		(field) =>
+			field.type === 'search' ||
+			field.getAttribute('role') === 'searchbox' ||
+			readWords(field)
+				.split(' | ')
+				.some((words) => SHOWCASE_QUERY.test(words)),
+	)
+}
+
+/**
+ * Opens a destination through Contents and captures one of its figures at rest.
+ * @param title - The destination's title in Contents.
+ * @param id - The id of the figure to capture.
+ * @param state - The capture state the figure places.
+ */
+export async function frameFigure(
+	portfolio: PortfolioInterface,
+	capture: boolean,
+	title: string,
+	id: string,
+	state: string,
+): Promise<string> {
+	await clickContents(title)
+	await parkPointer()
+	await placeShowcaseCapture(portfolio, state, capture, requireValue(document.getElementById(id)))
+	return state
+}
+
+/**
+ * Reads the refusal a Prices cell names under itself.
+ * @param name - The cell's accessible name, such as `Price (required) PL-107`.
+ * @returns The text of the element the cell's `aria-describedby` points at.
+ */
+export function readPriceFeedback(name: string): string | undefined {
+	return document.getElementById(String(resolveRendered(name).getAttribute('aria-describedby')))
+		?.textContent
+}
+
+/** Reads the visible page headers and their resolved framing styles. */
+export function readPageHeaders() {
+	return [...document.querySelectorAll<HTMLElement>('[data-workbench-frame] header')]
+		.filter((header) => header.querySelector('h1') !== null && header.checkVisibility())
+		.map((header) => ({
+			heading: header.querySelector('h1')?.textContent,
+			border: readStyle(header, 'border-bottom-width'),
+			background: readStyle(header, 'background-color'),
+			shadow: readStyle(header, 'box-shadow'),
+		}))
+}
+
+/** Declares the resolved properties distinguishing a current navigation mark. */
+export const SECTION_LOOK = Object.freeze([
+	'color',
+	'background-color',
+	'font-weight',
+	'border-bottom-color',
+	'border-top-color',
+])
+/** Matches the words identifying a search or filter field. */
+export const SHOWCASE_QUERY = /^(find|search|filter)\b/iu
