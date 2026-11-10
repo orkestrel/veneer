@@ -83,6 +83,8 @@ describe('CSSOM instruments', () => {
 			sheet.replaceSync(`.${CSS.escape(name)} { color: red }`)
 			expect(collectSheetClasses(sheet)).toEqual([name])
 		}
+		sheet.replaceSync('@layer a { @scope (.zone) to (.hole) { .inner { color: red } } }')
+		expect(collectSheetClasses(sheet)).toEqual(['hole', 'inner', 'zone'])
 		expect(collectSheetClasses(new CSSStyleSheet())).toEqual([])
 	})
 	it('reads layer exception candidates with grouping kinds and container names', () => {

@@ -20,14 +20,61 @@ import {
 	readMarkContrast,
 	renderContrastLook,
 } from '../../../setupBrowser.js'
-import { readAtPlacement, readPlacement, scanSheetRules } from '../../../setupStyles.js'
+import { readAtPlacement, readPlacement, readScopes, scanSheetRules } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())
 
 const CHECK = CLASS_NAMES.veneer.modifiers.contrast.check
+const OUTLINE = CLASS_NAMES.veneer.modifiers.contrast.outline
+const NONE = CLASS_NAMES.veneer.modifiers.contrast.none
 const REST = ['check', 'radio', 'switch']
 const KEPT = ['checked', 'mixed', 'invalid', 'valid']
+const KEYS = ['secondary', 'primary', 'success', 'danger']
+// The group each reading draws from: the scoped fixture's four, then the unscoped control's first.
+const ISOLATION_GROUPS = ['scoped', 'subtree', 'own', 'nested', 'scoped', 'rooted']
+const PROPERTIES = ['color', 'background-color', 'border-top-color']
+// Each state of an outline family button, with the scope's own `%own%` slot for a class on the element.
+const OUTLINE_STATES = [
+	...KEYS.map(
+		(key) =>
+			`<button type="button" class="btn btn-outline-${key}%own%" data-state="rest-${key}">Rest</button>`,
+	),
+	'<button type="button" class="btn btn-outline-primary active%own%" data-state="active">Active</button>',
+	'<button type="button" class="btn btn-outline-danger%own%" data-state="disabled" disabled>Off</button>',
+	'<input type="checkbox" class="btn-check" checked><label class="btn btn-outline-success%own%" data-state="checked">On</label>',
+	'<input type="checkbox" class="btn-check" disabled><label class="btn btn-outline-secondary%own%" data-state="check-disabled">Held</label>',
+].join('')
+const BOX_STATES = [
+	'<input type="checkbox" class="form-check-input%own%" data-state="box-check" aria-label="Ready">',
+	'<input type="radio" class="form-check-input%own%" data-state="box-radio" aria-label="Pier one">',
+	'<input type="checkbox" role="switch" class="form-check-input%own%" data-state="box-switch" aria-label="Annual">',
+	'<input type="checkbox" class="form-check-input%own%" data-state="box-checked" checked aria-label="Checked">',
+].join('')
+// The `state:property` readings each scope replaces with a value that differs from Bootstrap's in every
+// look; a pressed button's ink and a held secondary's ink coincide with Bootstrap's in a light look.
+const OUTLINE_LIFTED = [
+	...KEYS.flatMap((key) =>
+		['color', 'border-top-color'].map((property) => `rest-${key}:${property}`),
+	),
+	...['active', 'checked'].flatMap((state) =>
+		['background-color', 'border-top-color'].map((property) => `${state}:${property}`),
+	),
+	...['color', 'border-top-color'].map((property) => `disabled:${property}`),
+]
+const BOX_LIFTED = ['box-check', 'box-radio', 'box-switch'].map(
+	(state) => `${state}:border-top-color`,
+)
+const ISOLATIONS = [
+	{ name: OUTLINE, scopes: OUTLINE, markup: OUTLINE_STATES, lifted: OUTLINE_LIFTED },
+	{ name: CHECK, scopes: CHECK, markup: BOX_STATES, lifted: BOX_LIFTED },
+	{
+		name: `${CHECK} ${OUTLINE}`,
+		scopes: `${CHECK} ${OUTLINE}`,
+		markup: `${OUTLINE_STATES}${BOX_STATES}`,
+		lifted: [...OUTLINE_LIFTED, ...BOX_LIFTED],
+	},
+]
 
 describe('contrast modifiers', () => {
 	it('writes the contrast modifier partial in one modifiers block, beside a planted bootstrap control', () => {
@@ -39,9 +86,9 @@ describe('contrast modifiers', () => {
 				return {
 					blocks: readAtPlacement(adopted.sheet),
 					layers: [...new Set(readPlacement(adopted.sheet).map(({ layer }) => layer))],
-					scopes: [
-						...new Set(readPlacement(adopted.sheet).map(({ selector }) => selector.split(' ')[0])),
-					],
+					scopes: readScopes(adopted.sheet).map(
+						({ start, end, layer }) => `${start} to ${end} in ${layer}`,
+					),
 					conditions: scanSheetRules(adopted.sheet).flatMap(({ rule, layer }) =>
 						rule instanceof CSSMediaRule ? [`${layer} ${rule.conditionText}`] : [],
 					),
@@ -53,10 +100,13 @@ describe('contrast modifiers', () => {
 		expect(requireValue(owned).layers).toEqual(['modifiers'])
 		expect(requireValue(planted).layers).toEqual(['bootstrap'])
 		expect(requireValue(owned).scopes).toEqual([
-			`.${CLASS_NAMES.veneer.modifiers.contrast.outline}`,
-			`.${CHECK}`,
+			`.${OUTLINE}:not(.${NONE}) to .${NONE} in modifiers`,
+			`.${CHECK}:not(.${NONE}) to .${NONE} in modifiers`,
 		])
-		expect(requireValue(planted).scopes).toEqual(requireValue(owned).scopes)
+		expect(requireValue(planted).scopes).toEqual([
+			`.${OUTLINE}:not(.${NONE}) to .${NONE} in bootstrap`,
+			`.${CHECK}:not(.${NONE}) to .${NONE} in bootstrap`,
+		])
 		expect(requireValue(owned).blocks).toEqual([
 			{ keyword: '@layer', name: 'modifiers', layer: undefined },
 		])
@@ -152,4 +202,60 @@ describe('contrast modifiers', () => {
 			expect(readStyle(box, 'border-top-color'), `${look.name}`).toBe(resting)
 		}
 	})
+
+	it.each(CONTRAST_LOOKS)(
+		'stops each contrast scope at contrast-none, reads Bootstrap inside it, and enters a scope nested in it again, in $name',
+		(look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			for (const { scopes, markup, lifted } of ISOLATIONS) {
+				const [plain, worn] = ['', ` ${NONE}`].map((own) => markup.replaceAll('%own%', own))
+				const content = `<div data-case="scoped">${plain}</div><div class="${NONE}" data-case="subtree">${plain}<div class="${scopes}" data-case="nested">${plain}</div></div><div data-case="own">${worn}</div><div class="${scopes} ${NONE}" data-case="rooted">${plain}</div>`
+				const scoped = renderContrastLook(look, scopes, content)
+				const stock = renderContrastLook(look, '', content)
+				teardown.add(() => scoped.remove())
+				teardown.add(() => stock.remove())
+				// Each group's `state:property` readings, a sibling outside the class first and the unscoped
+				// control beside it.
+				const [lifting, subtree, own, nested, bootstrapPaint, rooted] = [
+					scoped,
+					scoped,
+					scoped,
+					scoped,
+					stock,
+					stock,
+				].map((root, index) =>
+					Object.fromEntries(
+						Array.from(
+							root.querySelectorAll<HTMLElement>(
+								`[data-surface="body"] [data-case="${ISOLATION_GROUPS[index]}"] > [data-state]`,
+							),
+						).flatMap((element) =>
+							PROPERTIES.map((property) => [
+								`${element.dataset.state}:${property}`,
+								readStyle(element, property),
+							]),
+						),
+					),
+				)
+				const label = `${look.name} ${scopes}`
+				expect(Object.keys(requireValue(bootstrapPaint)), `${label}`).not.toEqual([])
+				// The scope lifts every reading the table names, beside a sibling outside contrast-none.
+				for (const key of lifted)
+					expect(requireValue(lifting)[key], `${label} ${key}`).not.toBe(
+						requireValue(bootstrapPaint)[key],
+					)
+				// A subtree under contrast-none, and an element that wears it, read Bootstrap's own paint.
+				expect(subtree, `${label} subtree`).toEqual(bootstrapPaint)
+				expect(own, `${label} own`).toEqual(bootstrapPaint)
+				// A scope root nested under contrast-none lifts its own descendants again.
+				expect(nested, `${label} nested`).toEqual(lifting)
+				// An element that wears a scope class and contrast-none together roots no scope, so its
+				// descendants read Bootstrap's own paint.
+				expect(rooted, `${label} rooted`).toEqual(bootstrapPaint)
+			}
+		},
+	)
 })

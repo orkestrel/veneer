@@ -152,7 +152,7 @@ export function buildControlComponents(): readonly string[] {
 /**
  * Collects declared CSSOM class names through every grouping and style-rule depth.
  * @param sheet - The parsed sheet.
- * @returns Unique decoded names sorted by code unit, excluding animation frames.
+ * @returns Unique decoded names sorted by code unit, excluding animation frames and including the classes a scope's root and limit name.
  * @throws Thrown when a selector falls outside the bounded selector projection.
  * @example
  * ```ts
@@ -167,7 +167,13 @@ export function collectSheetClasses(sheet: CSSStyleSheet): readonly string[] {
 		if (rule instanceof CSSStyleRule) {
 			for (const name of collectSelectorClasses(rule.selectorText)) names.add(name)
 			pending.push(...Array.from(rule.cssRules))
-		} else if (rule instanceof CSSGroupingRule) pending.push(...Array.from(rule.cssRules))
+		} else if (rule instanceof CSSGroupingRule) {
+			// A scope names its root and its limit in the prelude, outside every style rule.
+			if (rule instanceof CSSScopeRule)
+				for (const bound of [rule.start, rule.end])
+					if (bound) for (const name of collectSelectorClasses(bound)) names.add(name)
+			pending.push(...Array.from(rule.cssRules))
+		}
 	}
 	return [...names].sort()
 }

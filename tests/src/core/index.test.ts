@@ -225,6 +225,7 @@ describe('src core entry', () => {
 		expect(CLASS_NAMES.veneer.modifiers.drag.success).toBe('drag-success')
 		expect(CLASS_NAMES.veneer.modifiers.contrast).toStrictEqual({
 			check: 'contrast-check',
+			none: 'contrast-none',
 			outline: 'contrast-outline',
 		})
 		expect(CLASS_NAMES.veneer.utilities).toStrictEqual({

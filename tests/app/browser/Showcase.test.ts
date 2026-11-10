@@ -2387,6 +2387,14 @@ describe('Showcase', () => {
 						!button.previousElementSibling?.matches('.btn-check'),
 				)
 				expect(specimens).not.toContain(document.querySelector('#state-classes .btn.active'))
+				// The Contrast reference's stock group is measured beside its lifted group, so Bootstrap's own
+				// hover, press, and active are read, not skipped.
+				const stock = requireValue(
+					document.querySelector<HTMLElement>(
+						'#contrast-lift-specimen .contrast-none .btn-outline-secondary',
+					),
+				)
+				expect(specimens.includes(stock)).toBe(group === 'customize')
 				const choices =
 					group === 'shell'
 						? [
@@ -2528,8 +2536,12 @@ describe('Showcase', () => {
 						`${screen?.id} ${button.outerHTML} rendered (${button.getClientRects().length} rectangles)`,
 					).toBe(true)
 					const colors = await readOutlineColors(button)
+					// The scope roots at `.contrast-outline:not(.contrast-none)` and stops at `.contrast-none`, so the
+					// nearer of the two decides: a button under a `contrast-none` group keeps Bootstrap's own paint.
 					const scoped =
-						button.closest('.contrast-outline') !== null &&
+						button
+							.closest('.contrast-none, .contrast-outline:not(.contrast-none)')
+							?.matches('.contrast-outline:not(.contrast-none)') === true &&
 						button.matches(
 							'.btn-outline-secondary, .btn-outline-primary, .btn-outline-success, .btn-outline-danger',
 						)

@@ -3,51 +3,54 @@
 // `components` paint by layer order, so no rule needs the specificity that the paint partial's
 // selectors carry. Each rule paints from Bootstrap's mode-aware root tokens on the element that wears
 // it, because a custom property declared on the scope would carry the scope's own color mode into a
-// nested `data-bs-theme` scope.
+// nested `data-bs-theme` scope. Each scope stops at `contrast-none`: the class and its subtree keep
+// Bootstrap's own paint, and a scope root nested inside that subtree lifts its own descendants again.
 @layer modifiers {
 	// The outline scope lifts ink and borders only. Focus keeps Bootstrap's own button shadow.
-	@each $key in secondary, primary, success, danger {
-		// A copied button owns its subtle pair even inside the page's contrast scope; the copied label
-		// reads 4.5:1 on the success surface in every look.
-		$outline: '.contrast-outline .btn-outline-#{$key}:not(:where([data-vn-copied]))';
-		$ink: var(--bs-emphasis-color);
-		@if $key != secondary {
-			// Retain semantic hue while lifting it across the other alert families' surfaces.
-			$ink: color-mix(in srgb, var(--bs-#{$key}-text-emphasis) 50%, var(--bs-emphasis-color));
-		}
+	@scope (.contrast-outline:not(.contrast-none)) to (.contrast-none) {
+		@each $key in secondary, primary, success, danger {
+			// A copied button owns its subtle pair even inside the page's contrast scope; the copied label
+			// reads 4.5:1 on the success surface in every look.
+			$outline: '.btn-outline-#{$key}:not(:where([data-vn-copied]))';
+			$ink: var(--bs-emphasis-color);
+			@if $key != secondary {
+				// Retain semantic hue while lifting it across the other alert families' surfaces.
+				$ink: color-mix(in srgb, var(--bs-#{$key}-text-emphasis) 50%, var(--bs-emphasis-color));
+			}
 
-		#{$outline} {
-			color: $ink;
-			border-color: $ink;
-		}
+			#{$outline} {
+				color: $ink;
+				border-color: $ink;
+			}
 
-		#{$outline}:hover,
-		#{$outline}:focus-visible {
-			color: $ink;
-			// A body-derived tint stays distinct from the tertiary and alert surfaces.
-			background-color: color-mix(in srgb, var(--bs-body-bg) 92%, var(--bs-emphasis-color));
-			border-color: $ink;
-		}
+			#{$outline}:hover,
+			#{$outline}:focus-visible {
+				color: $ink;
+				// A body-derived tint stays distinct from the tertiary and alert surfaces.
+				background-color: color-mix(in srgb, var(--bs-body-bg) 92%, var(--bs-emphasis-color));
+				border-color: $ink;
+			}
 
-		#{$outline}:is(:active, .active),
-		.contrast-outline .btn-check:checked + .btn-outline-#{$key} {
-			color: var(--bs-body-bg);
-			background-color: $ink;
-			border-color: $ink;
-		}
+			#{$outline}:is(:active, .active),
+			.btn-check:checked + .btn-outline-#{$key} {
+				color: var(--bs-body-bg);
+				background-color: $ink;
+				border-color: $ink;
+			}
 
-		#{$outline}:is(:disabled, .disabled),
-		.contrast-outline .btn-check:disabled + .btn-outline-#{$key} {
-			color: var(--bs-secondary-color);
-			background-color: transparent;
-			border-color: var(--bs-secondary-color);
+			#{$outline}:is(:disabled, .disabled),
+			.btn-check:disabled + .btn-outline-#{$key} {
+				color: var(--bs-secondary-color);
+				background-color: transparent;
+				border-color: var(--bs-secondary-color);
+			}
 		}
 	}
 
 	// The rest boundary of a check box, radio, or switch. Every state that paints its own border keeps
 	// it: checked, indeterminate, and validated controls. A radio matches `:indeterminate` while its
 	// group has no checked member, so only a check box reads that state.
-	.contrast-check
+	@scope (.contrast-check:not(.contrast-none)) to (.contrast-none) {
 		.form-check-input:not(
 			:checked,
 			[type='checkbox']:indeterminate,
@@ -55,6 +58,7 @@
 			.is-invalid,
 			.was-validated :where(:valid, :invalid)
 		) {
-		border-color: var(--bs-secondary-color);
+			border-color: var(--bs-secondary-color);
+		}
 	}
 }

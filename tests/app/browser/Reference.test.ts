@@ -411,7 +411,6 @@ describe('Customize', () => {
 			await buildShowcase()
 			await applyPack(packed)
 			await enterShowcaseRegion('Themes')
-			const theme = readTheme()
 			const figures = [...document.querySelectorAll('#themes figure')].filter(
 				(figure) => figure.id !== 'themes-packs',
 			)
@@ -441,15 +440,22 @@ describe('Customize', () => {
 					),
 				).toStrictEqual([true, true, true, true])
 			}
-			// The Default pack declares no token, so its frame keeps the page's paint token: Bootstrap's
-			// on a Bootstrap page, and One Half's inside a One Half page (library gap 56).
-			const frame = requireValue(
-				document.querySelector('#themes-buttons [data-vn-theme="default"][data-bs-theme="dark"]'),
+			// The Default pack declares Bootstrap's paint tokens, so both Default frames read Bootstrap's
+			// hover on either page, where the One Half dark frame reads One Half Dark's.
+			const hovers = [
+				'[data-vn-theme="default"][data-bs-theme="light"]',
+				'[data-vn-theme="default"][data-bs-theme="dark"]',
+				'[data-vn-theme="one-half"][data-bs-theme="dark"]',
+			].map((selector) =>
+				getComputedStyle(requireValue(document.querySelector(`#themes-buttons ${selector}`)))
+					.getPropertyValue('--vn-btn-primary-hover-bg')
+					.trim(),
 			)
-			const hover = getComputedStyle(frame).getPropertyValue('--vn-btn-primary-hover-bg').trim()
 			expect(
-				matchesColor(hover, packed ? derived[theme]['--vn-btn-primary-hover-bg'] : '#0b5ed7'),
-			).toBe(true)
+				hovers.map((hover, index) =>
+					matchesColor(hover, index === 2 ? derived.dark['--vn-btn-primary-hover-bg'] : '#0b5ed7'),
+				),
+			).toStrictEqual([true, true, true])
 		},
 	)
 
@@ -501,11 +507,13 @@ describe('Customize', () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Contrast')
 		const hold = requireValue(document.getElementById('contrast-boundary-hold'))
-		const boundary = readSelectorText('[data-workbench-read="border-top-color"]')
+		// The Color modes section reads the same token for its own frames, so each reading names its section.
+		const boundary = readSelectorText('#contrast [data-workbench-read="border-top-color"]')
+		const bootstrapBoundary = readSelectorText(
+			'#contrast [data-workbench-read="--bs-border-color"]',
+		)
 		expect(boundary).toBe(readStyle(hold, 'border-top-color'))
-		expect(
-			matchesColor(boundary, readSelectorText('[data-workbench-read="--bs-border-color"]')),
-		).toBe(false)
+		expect(matchesColor(boundary, bootstrapBoundary)).toBe(false)
 		expect(readMarkContrast(hold)).toBeGreaterThanOrEqual(3)
 		const cancel = requireValue(document.getElementById('contrast-lift-secondary'))
 		const ink = readSelectorText(
@@ -520,8 +528,32 @@ describe('Customize', () => {
 				),
 			),
 		).toBe(false)
-		// No class takes a subtree out of a scope, so every specimen sits inside the shell's check and
-		// outline scopes (gap 55).
+		// A `contrast-none` group in each specimen reads Bootstrap's own value, the token the scope replaces.
+		const stockBoundary = readSelectorText(
+			'[data-workbench-probe="#contrast-boundary-stock-hold"][data-workbench-read="border-top-color"]',
+		)
+		expect(stockBoundary).toBe(
+			readStyle(
+				requireValue(document.getElementById('contrast-boundary-stock-hold')),
+				'border-top-color',
+			),
+		)
+		expect(matchesColor(stockBoundary, bootstrapBoundary)).toBe(true)
+		const stockInk = readSelectorText(
+			'[data-workbench-probe="#contrast-lift-stock-secondary"][data-workbench-read="color"]',
+		)
+		expect(stockInk).toBe(
+			readStyle(requireValue(document.getElementById('contrast-lift-stock-secondary')), 'color'),
+		)
+		expect(
+			matchesColor(
+				stockInk,
+				readSelectorText(
+					'[data-workbench-probe="#contrast-lift-secondary"][data-workbench-read="--bs-btn-color"]',
+				),
+			),
+		).toBe(true)
+		// Every specimen sits inside the shell's check and outline scopes.
 		for (const id of ['contrast-boundary-specimen', 'contrast-lift-specimen']) {
 			const shell = document.getElementById(id)?.parentElement?.closest('.contrast-check')
 			expect(shell?.classList.contains('contrast-outline'), `${id}`).toBe(true)

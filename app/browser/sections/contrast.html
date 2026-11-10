@@ -29,6 +29,40 @@
 					/>
 					<label class="form-check-label" for="contrast-boundary-notify">Notify the driver</label>
 				</div>
+				<div
+					class="contrast-none border-top mt-3 pt-3"
+					role="group"
+					aria-label="Check stock specimen"
+				>
+					<div class="form-check">
+						<input class="form-check-input" type="checkbox" id="contrast-boundary-stock-hold" />
+						<label class="form-check-label" for="contrast-boundary-stock-hold"
+							>Hold at the gate, stock</label
+						>
+					</div>
+					<div class="form-check">
+						<input
+							class="form-check-input"
+							type="radio"
+							name="contrast-boundary-stock-dock"
+							id="contrast-boundary-stock-north"
+						/>
+						<label class="form-check-label" for="contrast-boundary-stock-north"
+							>North dock, stock</label
+						>
+					</div>
+					<div class="form-check form-switch mb-0">
+						<input
+							class="form-check-input"
+							type="checkbox"
+							role="switch"
+							id="contrast-boundary-stock-notify"
+						/>
+						<label class="form-check-label" for="contrast-boundary-stock-notify"
+							>Notify the driver, stock</label
+						>
+					</div>
+				</div>
 			</div>
 			<dl class="row small mb-0">
 				<dt class="col-sm-4 fw-normal text-body-secondary">Scope boundary</dt>
@@ -41,11 +75,20 @@
 					>
 				</dd>
 				<dt class="col-sm-4 fw-normal text-body-secondary">Bootstrap boundary</dt>
-				<dd class="col-sm-8 mb-0">
+				<dd class="col-sm-8">
 					<code
 						class="text-break"
 						data-workbench-read="--bs-border-color"
 						data-workbench-probe="#contrast-boundary-hold"
+						>Not resolved on this page</code
+					>
+				</dd>
+				<dt class="col-sm-4 fw-normal text-body-secondary">Stock boundary, contrast-none</dt>
+				<dd class="col-sm-8 mb-0">
+					<code
+						class="text-break"
+						data-workbench-read="border-top-color"
+						data-workbench-probe="#contrast-boundary-stock-hold"
 						>Not resolved on this page</code
 					>
 				</dd>
@@ -56,8 +99,9 @@
 			<code class="text-body-secondary">contrast-check</code>
 			<span class="d-block text-body-secondary mt-1"
 				>An unchecked box, radio, or switch draws its rest boundary in the secondary text color,
-				which reads at least 3:1 on the body, in place of Bootstrap's border color. The readings
-				follow the Hold at the gate box.</span
+				which reads at least 3:1 on the body, in place of Bootstrap's border color. The group under
+				<code>contrast-none</code> keeps that border color. The readings follow the two Hold at the
+				gate boxes.</span
 			>
 		</figcaption>
 	</figure>
@@ -78,6 +122,25 @@
 				<button type="button" class="btn btn-outline-danger" id="contrast-lift-danger">
 					Remove
 				</button>
+				<div
+					class="contrast-none d-flex flex-wrap gap-2 w-100 border-top pt-3"
+					role="group"
+					aria-label="Outline stock specimen"
+				>
+					<button
+						type="button"
+						class="btn btn-outline-secondary"
+						id="contrast-lift-stock-secondary"
+					>
+						Cancel, stock
+					</button>
+					<button type="button" class="btn btn-outline-primary" id="contrast-lift-stock-primary">
+						Preview, stock
+					</button>
+					<button type="button" class="btn btn-outline-danger" id="contrast-lift-stock-danger">
+						Remove, stock
+					</button>
+				</div>
 			</div>
 			<dl class="row small mb-0">
 				<dt class="col-sm-4 fw-normal text-body-secondary">Cancel, scope ink</dt>
@@ -126,11 +189,38 @@
 					>
 				</dd>
 				<dt class="col-sm-4 fw-normal text-body-secondary">Remove, Bootstrap ink</dt>
-				<dd class="col-sm-8 mb-0">
+				<dd class="col-sm-8">
 					<code
 						class="text-break"
 						data-workbench-read="--bs-btn-color"
 						data-workbench-probe="#contrast-lift-danger"
+						>Not resolved on this page</code
+					>
+				</dd>
+				<dt class="col-sm-4 fw-normal text-body-secondary">Cancel, stock ink</dt>
+				<dd class="col-sm-8">
+					<code
+						class="text-break"
+						data-workbench-read="color"
+						data-workbench-probe="#contrast-lift-stock-secondary"
+						>Not resolved on this page</code
+					>
+				</dd>
+				<dt class="col-sm-4 fw-normal text-body-secondary">Preview, stock ink</dt>
+				<dd class="col-sm-8">
+					<code
+						class="text-break"
+						data-workbench-read="color"
+						data-workbench-probe="#contrast-lift-stock-primary"
+						>Not resolved on this page</code
+					>
+				</dd>
+				<dt class="col-sm-4 fw-normal text-body-secondary">Remove, stock ink</dt>
+				<dd class="col-sm-8 mb-0">
+					<code
+						class="text-break"
+						data-workbench-read="color"
+						data-workbench-probe="#contrast-lift-stock-danger"
 						>Not resolved on this page</code
 					>
 				</dd>
@@ -141,15 +231,15 @@
 			<code class="text-body-secondary">contrast-outline</code>
 			<span class="d-block text-body-secondary mt-1"
 				>The secondary, primary, and danger outline buttons take an ink that reads at least 4.5:1 on
-				the body, tertiary, and alert surfaces. Hover, press, and keyboard focus keep that
-				ink.</span
+				the body, tertiary, and alert surfaces. Hover, press, and keyboard focus keep that ink. The
+				group under <code>contrast-none</code> keeps Bootstrap's outline ink.</span
 			>
 		</figcaption>
 	</figure>
 	<p class="small text-body-secondary mb-0">
-		The showcase root carries the check and outline scopes and keeps Bootstrap's focus. No class
-		takes a subtree out of a scope, so each specimen shows the scoped paint and reads its Bootstrap
-		value from the token the scope replaces.
+		The showcase root carries the check and outline scopes and keeps Bootstrap's focus. Each
+		specimen shows the scoped paint beside a <code>contrast-none</code> group that renders
+		Bootstrap's stock paint, and reads its Bootstrap value from the token the scope replaces.
 	</p>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">

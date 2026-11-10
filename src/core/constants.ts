@@ -4426,6 +4426,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 		modifiers: /* @__PURE__ */ Object.freeze({
 			contrast: /* @__PURE__ */ Object.freeze({
 				check: 'contrast-check' as const,
+				none: 'contrast-none' as const,
 				outline: 'contrast-outline' as const,
 			}),
 			drag: /* @__PURE__ */ Object.freeze({

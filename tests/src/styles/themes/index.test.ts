@@ -1,6 +1,7 @@
 import sheet from '../../../../dist/src/styles/themes/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import stock from '../../../../dist/src/bootstrap/index.css?raw'
+import compiled from 'bootstrap/dist/css/bootstrap.css?raw'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
 	adoptSheet,
@@ -66,7 +67,12 @@ describe('theme packs', () => {
 				selectors: rules.map(({ selector }) => selector),
 			})),
 		).toEqual([
-			{ start: '[data-vn-theme="default"]', end: '[data-vn-theme]', layer: 'theme', selectors: [] },
+			{
+				start: '[data-vn-theme="default"]',
+				end: '[data-vn-theme]',
+				layer: 'theme',
+				selectors: [LIGHT, DARK],
+			},
 			{
 				start: '[data-vn-theme="one-half"]',
 				end: '[data-vn-theme]',
@@ -80,10 +86,11 @@ describe('theme packs', () => {
 			...collectLeaves(TOKEN_NAMES.veneer).map(([, name]) => name),
 		])
 		expect(collectLiteralTokens(flattenRules(adopted.sheet), [LIGHT, DARK], tokens)).toEqual([])
-		const [light, dark] = flattenRules(adopted.sheet).map(({ declarations }) =>
+		// Each pack declares the same names in light and dark, and the Default pack One Half's names.
+		const [light, ...others] = flattenRules(adopted.sheet).map(({ declarations }) =>
 			declarations.map(({ property }) => property).sort(),
 		)
-		expect(light).toEqual(dark)
+		expect(others).toEqual([light, light, light])
 		expect(requireValue(light).filter((property) => property.startsWith('--vn-'))).toEqual(
 			collectLeaves(TOKEN_NAMES.veneer)
 				.filter(([path]) => ['btn', 'form', 'table'].includes(path[0] ?? ''))
@@ -311,7 +318,7 @@ describe('theme packs', () => {
 		},
 	)
 
-	it('resolves a dark island inside One Half, a light island inside that, and a nested default pack by inheritance', () => {
+	it("resolves a dark island inside One Half, a light island inside that, and a nested Default pack at Bootstrap's values", () => {
 		for (const text of [stock, styles, sheet]) {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
@@ -338,9 +345,117 @@ describe('theme packs', () => {
 		expect(readTokens(root, names)).toEqual(names.map((name) => FIXTURE.light[name]))
 		expect(readTokens(dark, names)).toEqual(names.map((name) => FIXTURE.dark[name]))
 		expect(readTokens(light, names)).toEqual(names.map((name) => FIXTURE.light[name]))
-		// The default pack declares nothing, so its root inherits One Half's computed values.
-		expect(readTokens(nested, names)).toEqual(names.map((name) => FIXTURE.light[name]))
+		// The Default pack declares Bootstrap's value for every name One Half retunes, so its root
+		// inside One Half reads as a Default root outside any other pack.
+		expect(readTokens(nested, names)).toEqual(['#fff', '#0d6efd', '#0b5ed7', '#212529'])
 		expect(readTokens(outside, names)).toEqual(['#fff', '#0d6efd', '#0b5ed7', '#212529'])
+	})
+
+	it.each(['light', 'dark'] as const)(
+		"resolves every name One Half's maps declare to Bootstrap's value in Default light and dark frames inside a One Half %s page",
+		(page) => {
+			for (const text of [stock, styles]) {
+				const added = adoptSheet(text)
+				teardown.add(() => added.release())
+			}
+			const adopted = adoptSheet(sheet)
+			teardown.add(() => adopted.release())
+			const fixture = render(`
+				<div data-vn-theme="one-half" data-bs-theme="${page}">
+					<div data-vn-theme="default" data-bs-theme="light"></div>
+					<div data-vn-theme="default" data-bs-theme="dark"></div>
+				</div>
+				<div data-bs-theme="light"></div>
+				<div data-bs-theme="dark"></div>
+			`)
+			teardown.add(() => fixture.remove())
+			const [packed, light, dark] = Array.from(fixture.children)
+			const [nestedLight, nestedDark] = Array.from(requireValue(packed).children)
+			const names = Object.keys(FIXTURE.light)
+			expect(collectTokenMisses(requireValue(packed), FIXTURE[page])).toEqual([])
+			// Each Default frame reads every name as a Bootstrap frame of its mode outside any pack.
+			expect(
+				names.filter(
+					(name) =>
+						readStyle(requireValue(nestedLight), name) !== readStyle(requireValue(light), name),
+				),
+			).toEqual([])
+			expect(
+				names.filter(
+					(name) =>
+						readStyle(requireValue(nestedDark), name) !== readStyle(requireValue(dark), name),
+				),
+			).toEqual([])
+			// Control: a name removed from the Default light map reads One Half's value again.
+			const scope = requireValue(
+				scanSheetRules(adopted.sheet)
+					.map(({ rule }) => rule)
+					.find(
+						(rule): rule is CSSScopeRule =>
+							rule instanceof CSSScopeRule && rule.start === '[data-vn-theme="default"]',
+					),
+			)
+			const rule = scope.cssRules[0]
+			if (!(rule instanceof CSSStyleRule)) throw new Error('The Default pack holds no light rule')
+			rule.style.removeProperty('--vn-btn-primary-hover-bg')
+			expect(
+				names.filter(
+					(name) =>
+						readStyle(requireValue(nestedLight), name) !== readStyle(requireValue(light), name),
+				),
+			).toEqual(['--vn-btn-primary-hover-bg'])
+			expect(readToken(requireValue(nestedLight), '--vn-btn-primary-hover-bg')).toBe(
+				FIXTURE[page]['--vn-btn-primary-hover-bg'],
+			)
+		},
+	)
+
+	it("declares Bootstrap's compiled mode values and the styles sheet's root defaults in the Default pack's light and dark maps, for every name One Half's maps declare", () => {
+		const handles = [sheet, compiled, styles].map((text) => adoptSheet(text))
+		for (const handle of handles) teardown.add(() => handle.release())
+		const [themes, upstream, root] = handles.map((handle) => handle.sheet)
+		const [light, dark] = requireValue(
+			readScopes(requireValue(themes)).find(({ start }) => start === '[data-vn-theme="default"]'),
+		).rules.map(({ declarations }) =>
+			Object.fromEntries(declarations.map(({ property, value }) => [property, value.trim()])),
+		)
+		const rules = flattenRules(requireValue(upstream))
+		const [bootstrapLight, bootstrapDark] = [
+			':root, [data-bs-theme="light"]',
+			'[data-bs-theme="dark"]',
+		].map((selector) =>
+			Object.fromEntries(
+				requireValue(rules.find((entry) => entry.selector === selector)).declarations.map(
+					({ property, value }) => [property, value.trim()],
+				),
+			),
+		)
+		const defaults: Readonly<Record<string, string>> = Object.fromEntries(
+			flattenRules(requireValue(root))
+				.filter(({ selector }) => selector === ':where(:root)')
+				.flatMap(({ declarations }) =>
+					declarations.map(({ property, value }) => [property, value.trim()]),
+				),
+		)
+		// Bootstrap's light rule declares no color scheme, so its root keeps the initial `normal`; its
+		// dark rule redeclares a subset, and every other name keeps the root value.
+		const expected: Readonly<Record<string, string>> = {
+			'color-scheme': 'normal',
+			...bootstrapLight,
+			...defaults,
+		}
+		const expectedDark: Readonly<Record<string, string>> = { ...expected, ...bootstrapDark }
+		const names = Object.keys(FIXTURE.light)
+		expect(names.filter((name) => !(name in expected))).toEqual([])
+		expect(light).toStrictEqual(Object.fromEntries(names.map((name) => [name, expected[name]])))
+		expect(dark).toStrictEqual(Object.fromEntries(names.map((name) => [name, expectedDark[name]])))
+		// The Default pack's paint values equal the root defaults the styles sheet ships, in both modes.
+		expect(Object.keys(defaults).length).toBeGreaterThan(0)
+		for (const map of [light, dark]) {
+			expect(
+				Object.fromEntries(Object.keys(defaults).map((name) => [name, map?.[name]])),
+			).toStrictEqual(defaults)
+		}
 	})
 
 	it.each([false, true])(
