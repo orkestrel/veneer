@@ -301,3 +301,6 @@ One row per dispatched unit and per user ruling on routing or scope, in date ord
 | 2026-11-10 | S6-A1: the responsive `svh-BREAKPOINT-KEY` and `overflow-BREAKPOINT-VALUE` tables and their proofs | builder on Claude Sonnet 5.5 | the S6-A1 commit of 2026-11-10 |
 | 2026-11-10 | S6-A1 receipts, run 1: failed at its first turn on the Codex usage limit and ran no command | verifier on GPT-6 Luna | no change; Codex-column roles take the Claude column until the limit resets |
 | 2026-11-10 | S6-A1 receipts, run 2: type check and two mutation runs, each red in its case and green restored | verifier on Claude Haiku 5.5 | the S6-A1 commit of 2026-11-10 |
+| 2026-11-10 | S6-A2: the partial-inventory proof and the attribute parity proof | opus on Claude Opus 5.5 (objective load; the objective implementation bench dark) | the S6-A2 commit of 2026-11-10 |
+| 2026-11-10 | S6-A2 receipts: two mutation runs, each red in its case and green restored | verifier on Claude Haiku 5.5 | the S6-A2 commit of 2026-11-10 |
+| 2026-11-10 | S6-D design opinion: a parser-derived capability census and a clean-consumer install in the `distribution` project | planner on Claude Opus 5.5 (objective lane) | the S6-D commit |

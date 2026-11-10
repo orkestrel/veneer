@@ -555,5 +555,56 @@ await new GuideCommand({
 			expect(listed).toEqual(expected)
 			expect(control).not.toEqual(expected)
 		})
+
+		it('lists every styles partial in its folder layer both ways, beside planted rows', () => {
+			const guide = requireValue(files['guides/veneer.md'])
+			const folders = [
+				'elements',
+				'components',
+				'surfaces',
+				'composables',
+				'modifiers',
+				'utilities',
+			]
+			const expected = Object.keys(
+				readInventory(
+					new URL('../', import.meta.url),
+					folders.map((folder) => 'src/styles/' + folder),
+					{ extensions: ['.scss'] },
+				),
+			)
+				.map((path) => path.slice('src/styles/'.length))
+				.filter((partial) => !partial.endsWith('/_index.scss'))
+				.map((partial) => [partial, partial.slice(0, partial.indexOf('/'))])
+				.sort()
+			const plants = [
+				guide.replace(
+					/^(\| `surfaces\/_follow\.scss` .*\r?\n)/mu,
+					'$1| `surfaces/_planted.scss` | `surfaces` | Planted |\n',
+				),
+				guide.replace(/^\| `surfaces\/_follow\.scss` .*\r?\n/mu, ''),
+				guide.replace(
+					/^\| `modifiers\/_drag\.scss`( +)\| `modifiers` /mu,
+					'| `modifiers/_drag.scss`$1| `composables` ',
+				),
+			]
+			for (const plant of plants) expect(plant).not.toBe(guide)
+			const [listed, ...controls] = [guide, ...plants].map((text) => {
+				const section = requireValue(/\n## Styles sheet\r?\n([\s\S]*?)\r?\n## /u.exec(text)?.[1])
+				const table = requireValue(
+					/^The sheet holds the following partials:\r?\n\r?\n\| Partial +\| Layer +\| Rules +\|\r?\n\|[\s:|-]+\|\r?\n((?:\|[^\n]*(?:\r?\n|$))+)/mu.exec(
+						section,
+					)?.[1],
+				)
+				return table
+					.trim()
+					.split(/\r?\n/u)
+					.map((row) => requireValue(/^\| `([^`]+)` +\| `([^`]+)` +\|/u.exec(row)).slice(1, 3))
+					.sort()
+			})
+			expect(expected.length).toBeGreaterThan(0)
+			expect(listed).toEqual(expected)
+			for (const control of controls) expect(control).not.toEqual(expected)
+		})
 	})
 })

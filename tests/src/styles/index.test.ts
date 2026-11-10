@@ -253,6 +253,94 @@ describe('styles entry', () => {
 		expect(names).toEqual(['vn-match'])
 	})
 
+	it('writes every engine attribute the built styles sheet selects through its registry leaf, beside planted controls', () => {
+		const leaves = new Map(
+			collectLeaves(ATTRIBUTE_NAMES).map(([path, name]) => [
+				['ATTRIBUTE_NAMES', ...path].join('.'),
+				name,
+			]),
+		)
+		const sources = import.meta.glob<string>('../../../src/browser/**/*.ts', {
+			query: '?raw',
+			import: 'default',
+			eager: true,
+		})
+		const engines = Object.values(sources)
+		const toaster = requireValue(sources['../../../src/browser/VeneerToaster.ts'])
+		const readings = (
+			[
+				[engines, sheet],
+				[
+					engines.map((source) =>
+						source.replace(
+							'setAttribute(ATTRIBUTE_NAMES.veneer.drag.dragging,',
+							"setAttribute('data-vn-dragging',",
+						),
+					),
+					sheet,
+				],
+				[
+					[...engines, "element.setAttribute('data-vn-planted', '')"],
+					`${sheet}\n@layer composables { [data-vn-planted] { opacity: 0 } }`,
+				],
+				[engines, sheet.replace(/[^{}]*\[data-vn-insert[\]=][^{}]*\{[^}]*\}/gu, '')],
+				[engines.filter((source) => source !== toaster), sheet],
+			] satisfies ReadonlyArray<readonly [readonly string[], string]>
+		).map(([texts, text]) => {
+			const adopted = adoptSheet(text)
+			try {
+				const selected = new Set(
+					scanSheetRules(adopted.sheet).flatMap(({ selector }) =>
+						Array.from((selector ?? '').matchAll(/\[(data-vn-[\w-]+)/gu), (match) => match[1]),
+					),
+				)
+				return [
+					...new Set(
+						texts.flatMap((source) =>
+							Array.from(
+								source.matchAll(
+									/(?:\.setAttribute|\.toggleAttribute|\.removeAttribute|\.#write|projectEngineProperty)\(\s*(?:[^,()]+,\s*){0,2}(?:(ATTRIBUTE_NAMES(?:\.\w+)+)|['"`](data-vn-[\w-]+)['"`])/gu,
+								),
+								(match) =>
+									match[2] === undefined
+										? `${leaves.get(match[1] ?? '')}:constant`
+										: `${match[2]}:literal`,
+							),
+						),
+					),
+				]
+					.filter((entry) => selected.has(entry.slice(0, entry.indexOf(':'))))
+					.sort()
+			} finally {
+				adopted.release()
+			}
+		})
+		const held = ['data-vn-splitter-vertical']
+		const written = [
+			'data-vn-copied',
+			'data-vn-dragging',
+			'data-vn-insert',
+			'data-vn-over',
+			'data-vn-resizing',
+			'data-vn-severity',
+		]
+		const names = [...leaves.values()]
+		expect(readings[0]).toEqual([...written, ...held].sort().map((name) => `${name}:constant`))
+		expect([...written, ...held].every((name) => names.includes(name))).toBe(true)
+		expect(readings[1]).not.toEqual(readings[0])
+		expect(readings[1]?.filter((entry) => entry.endsWith(':literal'))).toEqual([
+			'data-vn-dragging:literal',
+		])
+		expect(readings[2]?.filter((entry) => entry.endsWith(':literal'))).toEqual([
+			'data-vn-planted:literal',
+		])
+		expect(names).not.toContain('data-vn-planted')
+		expect(readings[3]).toEqual(readings[0]?.filter((entry) => entry !== 'data-vn-insert:constant'))
+		expect(readings[4]).toEqual(
+			readings[0]?.filter((entry) => entry !== 'data-vn-severity:constant'),
+		)
+	})
+
 	it('pins every Veneer class leaf to the built styles sheet both ways', () => {
 		const adopted = adoptSheet(sheet)
 		try {
