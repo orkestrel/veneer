@@ -340,6 +340,21 @@ export interface CaseTitle {
 	readonly matcher: RegExp | undefined
 }
 
+/** Records the names the test toolchain takes from one package specifier and the files that take them. */
+export interface PackageImport {
+	readonly specifier: string
+	readonly values: readonly string[]
+	readonly types: readonly string[]
+	readonly files: readonly string[]
+}
+
+/** Records one package script whose opening command is an installed package command. */
+export interface ScriptCommand {
+	readonly script: string
+	readonly bin: string
+	readonly subcommand: string | undefined
+}
+
 /** Maps quoted escape letters to their decoded values. */
 export const CASE_ESCAPES: Readonly<Record<string, string>> = Object.freeze({
 	n: '\n',

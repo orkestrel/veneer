@@ -36,6 +36,9 @@ import {
 	collectStatements,
 	diffStatements,
 	readStyleSources,
+	readPackageBins,
+	readPackageImports,
+	readScriptCommands,
 } from './setupServer.js'
 
 describe('public Sass compilation', () => {
@@ -181,6 +184,199 @@ describe('styles face disk inventory', () => {
 		} finally {
 			scratch.destroy()
 		}
+	})
+})
+
+describe('package import census', () => {
+	it('reads value, type, re-exported, and destructured names under the package and its subpaths only', () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			scratch.write(
+				'tests/a.test.ts',
+				[
+					"import type { Shape } from 'kit'",
+					"import { alpha, type Beta, gamma as local } from 'kit'",
+					"import kitDefault from 'kit/server'",
+					"import * as everything from 'kit/server'",
+					"import 'kit/side'",
+					"import { kitchenSink } from 'kitchen'",
+					"import { extra } from 'kit-extra/server'",
+				].join('\n'),
+			)
+			scratch.write(
+				'tests/b.ts',
+				[
+					"export { delta, type Epsilon } from 'kit'",
+					"export { 'a-b' as c, d as e } from 'kit'",
+					"export type { Zeta } from 'kit/server'",
+					"export * from 'kit/all'",
+					"export {} from 'kit/empty'",
+					'const kept = 1',
+					'export { kept }',
+					"export const loaded = await import('kit/lazy')",
+					"const { eta, theta: renamed, ...others } = await import('kit')",
+					"const { ['iota']: computed } = await import('kit/server')",
+					"const secret = 'omega'",
+					"const { [secret]: hiddenValue } = await import('kit')",
+					"const hidden = 'kit/hidden'",
+					'const { kappa } = await import(hidden)',
+				].join('\n'),
+			)
+			scratch.write(
+				'tests/d.tsx',
+				"import { mu, 'string-name' as named } from 'kit'\nexport const view = <div />\n",
+			)
+			scratch.write(
+				'configs/c.ts',
+				"import type { Shape, Beta } from 'kit'\nimport { type alpha } from 'kit'\nimport type KitType from 'kit/types'\n",
+			)
+			scratch.write('configs/e.cts', "import type { Nu } from 'kit/types'\n")
+			scratch.write('configs/f.mts', "import { xi } from 'kit/types'\n")
+			scratch.write('configs/g.ts', "import * as namespace from 'kit/namespace'\n")
+			scratch.write('vite.config.ts', "import { lambda } from 'kit/server'\n")
+			scratch.write('tests/e.md', "import { markdown } from 'kit'\n")
+			scratch.write('tests/g.js', "import { script } from 'kit'\n")
+			scratch.write('src/f.ts', "import { outside } from 'kit'\n")
+			expect(readPackageImports('kit', scratch.path)).toStrictEqual([
+				{
+					specifier: 'kit',
+					values: ['a-b', 'alpha', 'd', 'delta', 'eta', 'gamma', 'mu', 'string-name', 'theta'],
+					types: ['Beta', 'Epsilon', 'Shape'],
+					files: ['configs/c.ts', 'tests/a.test.ts', 'tests/b.ts', 'tests/d.tsx'],
+				},
+				{ specifier: 'kit/all', values: [], types: [], files: ['tests/b.ts'] },
+				{ specifier: 'kit/empty', values: [], types: [], files: ['tests/b.ts'] },
+				{ specifier: 'kit/lazy', values: [], types: [], files: ['tests/b.ts'] },
+				{ specifier: 'kit/namespace', values: [], types: [], files: ['configs/g.ts'] },
+				{
+					specifier: 'kit/server',
+					values: ['default', 'lambda'],
+					types: ['Zeta'],
+					files: ['tests/a.test.ts', 'tests/b.ts', 'vite.config.ts'],
+				},
+				{ specifier: 'kit/side', values: [], types: [], files: ['tests/a.test.ts'] },
+				{
+					specifier: 'kit/types',
+					values: ['xi'],
+					types: ['Nu', 'default'],
+					files: ['configs/c.ts', 'configs/e.cts', 'configs/f.mts'],
+				},
+			])
+			expect(readPackageImports('kitchen', scratch.path)).toStrictEqual([
+				{ specifier: 'kitchen', values: ['kitchenSink'], types: [], files: ['tests/a.test.ts'] },
+			])
+			expect(readPackageImports('absent', scratch.path)).toStrictEqual([])
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('refuses a missing toolchain target and a file that does not parse', () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			scratch.write('tests/a.ts', "import { alpha } from 'kit'\n")
+			scratch.write('configs/b.ts', 'export {}\n')
+			expect(() => readPackageImports('kit', scratch.path)).toThrow('ENOENT')
+			scratch.write('vite.config.ts', 'export {}\n')
+			expect(readPackageImports('kit', scratch.path)).toStrictEqual([
+				{ specifier: 'kit', values: ['alpha'], types: [], files: ['tests/a.ts'] },
+			])
+			scratch.write('tests/broken.ts', "import { from 'kit'\n")
+			expect(() => readPackageImports('kit', scratch.path)).toThrow(
+				'Unreadable imports at tests/broken.ts: ',
+			)
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('reads the capture package specifiers the workspace toolchain imports', () => {
+		const rows = readPackageImports('@orkestrel/capture')
+		expect(rows.map(({ specifier }) => specifier)).toStrictEqual([
+			'@orkestrel/capture',
+			'@orkestrel/capture/server',
+		])
+		expect(rows[0]?.values).toContain('matchesCaptureSelector')
+		expect(rows[0]?.files).toContain('tests/setupBrowser.ts')
+		expect(rows[1]?.types).toContain('CaptureCheckFrame')
+	})
+})
+
+describe('package command readers', () => {
+	it('reads a string, record, and absent bin and refuses every other shape', () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			scratch.write('named/package.json', '{ "name": "@scope/tool", "bin": "dist/main.js" }')
+			scratch.write(
+				'record/package.json',
+				'{ "name": "multi", "bin": { "one": "a.js", "two": "./b/c.js" } }',
+			)
+			scratch.write('bare/package.json', '{ "name": "bare" }')
+			scratch.write('nameless/package.json', '{ "bin": "a.js" }')
+			scratch.write('listed/package.json', '{ "name": "listed", "bin": ["a.js"] }')
+			scratch.write('numeric/package.json', '{ "name": "numeric", "bin": { "one": 1 } }')
+			expect(readPackageBins(resolve(scratch.path, 'named'))).toStrictEqual({
+				tool: resolve(scratch.path, 'named/dist/main.js'),
+			})
+			expect(readPackageBins(resolve(scratch.path, 'record'))).toStrictEqual({
+				one: resolve(scratch.path, 'record/a.js'),
+				two: resolve(scratch.path, 'record/b/c.js'),
+			})
+			expect(readPackageBins(resolve(scratch.path, 'bare'))).toStrictEqual({})
+			expect(() => readPackageBins(resolve(scratch.path, 'nameless'))).toThrow('names no package')
+			expect(() => readPackageBins(resolve(scratch.path, 'listed'))).toThrow(
+				'declares a bin that is not a path or a record',
+			)
+			expect(() => readPackageBins(resolve(scratch.path, 'numeric'))).toThrow(
+				'declares no path for the one command',
+			)
+			expect(() => readPackageBins(resolve(scratch.path, 'missing'))).toThrow('ENOENT')
+			expect(
+				readPackageBins(resolve(WORKSPACE_ROOT, 'node_modules/@orkestrel/capture')),
+			).toStrictEqual({
+				capture: resolve(WORKSPACE_ROOT, 'node_modules/@orkestrel/capture/dist/bin/main.js'),
+			})
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('reads the scripts a named command opens and refuses a manifest without string scripts', () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			scratch.write(
+				'package.json',
+				JSON.stringify({
+					scripts: {
+						journey: 'capture journey --flag',
+						bare: 'capture',
+						chained: 'npm run build && capture frames',
+						other: 'vitest run',
+						spaced: '  capture   stale  ',
+						prefixed: 'captures frames',
+					},
+				}),
+			)
+			expect(readScriptCommands(['capture'], scratch.path)).toStrictEqual([
+				{ script: 'journey', bin: 'capture', subcommand: 'journey' },
+				{ script: 'bare', bin: 'capture', subcommand: undefined },
+				{ script: 'spaced', bin: 'capture', subcommand: 'stale' },
+			])
+			expect(readScriptCommands([], scratch.path)).toStrictEqual([])
+			scratch.write('package.json', '{ "name": "unscripted" }')
+			expect(() => readScriptCommands(['capture'], scratch.path)).toThrow('declares no scripts')
+			scratch.write('package.json', '{ "scripts": { "numeric": 1 } }')
+			expect(() => readScriptCommands(['capture'], scratch.path)).toThrow(
+				'declares no text for numeric',
+			)
+		} finally {
+			scratch.destroy()
+		}
+		expect(readScriptCommands(['capture'])).toContainEqual({
+			script: 'journey',
+			bin: 'capture',
+			subcommand: 'journey',
+		})
 	})
 })
 

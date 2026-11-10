@@ -1,4 +1,11 @@
-import type { CaseTitle, EngineRecord, InventoryNode, InventoryRecord } from './setup.js'
+import type {
+	CaseTitle,
+	EngineRecord,
+	InventoryNode,
+	InventoryRecord,
+	PackageImport,
+	ScriptCommand,
+} from './setup.js'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
@@ -9,6 +16,7 @@ import { isArray, isRecord, isString } from '@orkestrel/contract'
 import { requireValue, resolveRoot } from '@orkestrel/test'
 import { createScratch, readInventory } from '@orkestrel/test/server'
 import { compile, compileString, NodePackageImporter } from 'sass'
+import { parseSync, Visitor } from 'vite'
 import { readCaseRegistrations, isEngineRecord, isInventoryRecord } from './setup.js'
 
 /** Names the workspace directory containing source and built faces. */
@@ -63,6 +71,174 @@ export function readStyleSources(root: string = WORKSPACE_ROOT): ReadonlyMap<str
 			}),
 		),
 	)
+}
+
+/** Lists the workspace targets whose TypeScript makes up the test toolchain. */
+export const TOOLCHAIN_TARGETS: readonly string[] = Object.freeze([
+	'tests',
+	'configs',
+	'vite.config.ts',
+])
+
+/**
+ * Reads what the test toolchain imports from one package, grouped by the specifier it imports.
+ * @param name - Package name whose bare specifier and subpath specifiers are read.
+ * @param root - Workspace directory to read. Default: WORKSPACE_ROOT.
+ * @returns One row per matching specifier, sorted by specifier, each with sorted value names, type-only names, and workspace-relative files.
+ * @throws Thrown when a toolchain target is missing or a TypeScript file does not parse.
+ * @remarks A specifier matches when it is the name or opens with the name and a slash, so a sibling
+ * package that shares the name's prefix is not read. A name is the exported name, never the local
+ * alias, and a default import reads as `default`. A namespace import, a side-effect import, a
+ * re-export of every name, and a dynamic import whose result is not destructured claim the specifier
+ * and add no name. A name imported anywhere as a value is a value, so `types` holds only names every
+ * import takes as a type.
+ * @example
+ * readPackageImports('@orkestrel/capture').map(({ specifier }) => specifier) // ['@orkestrel/capture', '@orkestrel/capture/server']
+ */
+export function readPackageImports(name: string, root = WORKSPACE_ROOT): readonly PackageImport[] {
+	const claims = Object.entries(
+		readInventory(root, TOOLCHAIN_TARGETS, { extensions: ['.ts', '.mts', '.cts', '.tsx'] }),
+	).flatMap(([file, text]) => {
+		const parsed = parseSync(file, text)
+		const [failure] = parsed.errors
+		if (failure !== undefined) throw new Error(`Unreadable imports at ${file}: ${failure.message}`)
+		const found: Array<{
+			readonly specifier: string
+			readonly name: string | undefined
+			readonly type: boolean
+		}> = []
+		new Visitor({
+			ImportDeclaration(node) {
+				const specifier = node.source.value
+				if (node.specifiers.length === 0) found.push({ specifier, name: undefined, type: false })
+				for (const entry of node.specifiers) {
+					if (entry.type === 'ImportNamespaceSpecifier')
+						found.push({ specifier, name: undefined, type: false })
+					else if (entry.type === 'ImportDefaultSpecifier')
+						found.push({ specifier, name: 'default', type: node.importKind === 'type' })
+					else
+						found.push({
+							specifier,
+							name:
+								entry.imported.type === 'Identifier'
+									? entry.imported.name
+									: String(entry.imported.value),
+							type: node.importKind === 'type' || entry.importKind === 'type',
+						})
+				}
+			},
+			ExportNamedDeclaration(node) {
+				if (node.source === null) return
+				const specifier = node.source.value
+				if (node.specifiers.length === 0) found.push({ specifier, name: undefined, type: false })
+				for (const entry of node.specifiers)
+					found.push({
+						specifier,
+						name: entry.local.type === 'Identifier' ? entry.local.name : String(entry.local.value),
+						type: node.exportKind === 'type' || entry.exportKind === 'type',
+					})
+			},
+			ExportAllDeclaration(node) {
+				found.push({ specifier: node.source.value, name: undefined, type: false })
+			},
+			ImportExpression(node) {
+				if (node.source.type === 'Literal' && typeof node.source.value === 'string')
+					found.push({ specifier: node.source.value, name: undefined, type: false })
+			},
+			VariableDeclarator(node) {
+				const source =
+					node.init?.type === 'AwaitExpression' && node.init.argument.type === 'ImportExpression'
+						? node.init.argument.source
+						: undefined
+				if (
+					source?.type !== 'Literal' ||
+					typeof source.value !== 'string' ||
+					node.id.type !== 'ObjectPattern'
+				)
+					return
+				for (const property of node.id.properties)
+					if (
+						property.type === 'Property' &&
+						!property.computed &&
+						property.key.type === 'Identifier'
+					)
+						found.push({ specifier: source.value, name: property.key.name, type: false })
+			},
+		}).visit(parsed.program)
+		return found.map((claim) => ({ ...claim, file }))
+	})
+	const matched = claims.filter(
+		({ specifier }) => specifier === name || specifier.startsWith(`${name}/`),
+	)
+	return [...new Set(matched.map(({ specifier }) => specifier))].sort().map((specifier) => {
+		const rows = matched.filter((claim) => claim.specifier === specifier)
+		const values = new Set(
+			rows.flatMap((row) => (row.name === undefined || row.type ? [] : [row.name])),
+		)
+		return {
+			specifier,
+			values: [...values].sort(),
+			types: [
+				...new Set(
+					rows.flatMap((row) =>
+						row.name === undefined || !row.type || values.has(row.name) ? [] : [row.name],
+					),
+				),
+			].sort(),
+			files: [...new Set(rows.map((row) => row.file))].sort(),
+		}
+	})
+}
+
+/**
+ * Reads the commands an installed package manifest registers, with each entry's absolute path.
+ * @param directory - Installed package directory holding the manifest.
+ * @returns Entry paths keyed by command; a string `bin` is keyed by the unscoped package name, and an absent `bin` reads as an empty record.
+ * @throws Thrown when the manifest names no package, or its `bin` is neither a path nor a record of paths.
+ * @example
+ * readPackageBins('node_modules/@orkestrel/capture').capture // '<directory>/dist/bin/main.js'
+ */
+export function readPackageBins(directory: string): Readonly<Record<string, string>> {
+	const manifest: unknown = JSON.parse(readFileSync(resolve(directory, 'package.json'), 'utf8'))
+	if (!isRecord(manifest) || !isString(manifest.name))
+		throw new Error(`The manifest in ${directory} names no package`)
+	const bin = manifest.bin
+	if (bin === undefined) return {}
+	if (isString(bin)) return { [manifest.name.replace(/^@[^/]+\//u, '')]: resolve(directory, bin) }
+	if (!isRecord(bin))
+		throw new Error(`The manifest in ${directory} declares a bin that is not a path or a record`)
+	return Object.fromEntries(
+		Object.entries(bin).map(([command, path]) => {
+			if (!isString(path))
+				throw new Error(`The manifest in ${directory} declares no path for the ${command} command`)
+			return [command, resolve(directory, path)]
+		}),
+	)
+}
+
+/**
+ * Reads the package scripts whose opening command is one of the named commands.
+ * @param bins - Command names to match against each script's opening command.
+ * @param root - Workspace directory holding the manifest. Default: WORKSPACE_ROOT.
+ * @returns One row per matching script, in manifest order, with the token after the command as its subcommand.
+ * @throws Thrown when the manifest declares no record of string scripts.
+ * @remarks Only the opening command of a script line is read: a command chained after `&&`, piped,
+ * or run through another runner is not a match.
+ * @example
+ * readScriptCommands(['capture']).find(({ script }) => script === 'journey') // { script: 'journey', bin: 'capture', subcommand: 'journey' }
+ */
+export function readScriptCommands(
+	bins: readonly string[],
+	root = WORKSPACE_ROOT,
+): readonly ScriptCommand[] {
+	const manifest: unknown = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'))
+	if (!isRecord(manifest) || !isRecord(manifest.scripts))
+		throw new Error(`The manifest in ${root} declares no scripts`)
+	return Object.entries(manifest.scripts).flatMap(([script, line]) => {
+		if (!isString(line)) throw new Error(`The manifest in ${root} declares no text for ${script}`)
+		const [bin, subcommand] = line.trim().split(/\s+/u)
+		return bin !== undefined && bins.includes(bin) ? [{ script, bin, subcommand }] : []
+	})
 }
 
 /** Names the built Bootstrap stylesheet. */

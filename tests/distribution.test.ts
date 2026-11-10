@@ -17,7 +17,6 @@ import {
 	readdirSync,
 	readFileSync,
 	realpathSync,
-	rmSync,
 	statSync,
 	writeFileSync,
 } from 'node:fs'
@@ -28,7 +27,16 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { compileString, NodePackageImporter } from 'sass'
-import { GUARD_DRIVER_SOURCE, roundTrip } from './setupServer.js'
+import { isRecord, isString } from '@orkestrel/contract'
+import { removeTree } from '@orkestrel/test/server'
+import { DISTRIBUTION_COMPILER } from './setupDistribution.js'
+import {
+	GUARD_DRIVER_SOURCE,
+	readPackageBins,
+	readPackageImports,
+	readScriptCommands,
+	roundTrip,
+} from './setupServer.js'
 import { build } from 'vite'
 import { resolveBrowser, resolvePinnedBrowser } from '../configs/browsers.js'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -37,12 +45,6 @@ import sassModules from './fixtures/styles/modules.json'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const NPM = process.platform === 'win32' ? 'npm.cmd' : 'npm'
-// The compiler this workspace installs, run as a command rather than called in
-// process: the command and its plain-text diagnostics are the same across the
-// compiler majors this toolchain supports, and its in-process API is not. It is
-// resolved from the workspace under proof, so a consumer of the packed artifact is
-// checked by the same compiler that workspace's own `check` script runs.
-const TSC = createRequire(join(ROOT, 'package.json')).resolve('typescript/bin/tsc')
 // Windows needs a shell to launch a `.cmd`: Node refuses one directly since the
 // batch-argument hardening, and `spawnSync` returns `EINVAL` with a null status
 // rather than an exit code a caller can read. Every following argument is a literal or
@@ -76,6 +78,13 @@ process.stdout.write(JSON.stringify(Object.keys(entry).sort()))
 const CJS_DRIVER_SOURCE = `const entry = require(process.argv[2])
 process.stdout.write(JSON.stringify(Object.keys(entry).sort()))
 `
+// The packages whose capabilities the test toolchain consumes and whose command its
+// scripts run, each installed from the registry at the range this workspace declares.
+const PROVENANCE_PACKAGES = Object.freeze(['@orkestrel/test', '@orkestrel/capture'])
+// Names no package publishes, so each provenance control has one refusal to report.
+const ABSENT_EXPORT = 'noExportIsPublishedUnderThisName'
+const ABSENT_OPTION = '--no-option-is-registered-under-this-name'
+const ABSENT_COMMAND = 'no-command-is-registered-under-this-name'
 
 // The extensions a JavaScript handler loads as modules. Node loads a native addon
 // through its addon handler instead, so that extension is named separately.
@@ -191,8 +200,12 @@ interface Stage {
 	readonly targets: readonly string[]
 }
 
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-	return typeof value === 'object' && value !== null && !Array.isArray(value)
+// The registry install the provenance cases read: the consumer directory, the
+// `node_modules` directory npm installed into it, and the cache it installed through.
+interface Provenance {
+	readonly consumer: string
+	readonly installed: string
+	readonly cache: string
 }
 
 function isNames(value: unknown): value is readonly string[] {
@@ -250,11 +263,18 @@ function readOutput(result: SpawnSyncReturns<string>): string {
 	return `${result.stdout ?? ''}${result.stderr ?? ''}`.trim()
 }
 
-function runNpm(args: readonly string[], cwd: string): SpawnSyncReturns<string> {
+function runNpm(args: readonly string[], cwd: string, cache = CACHE): SpawnSyncReturns<string> {
 	return spawnSync(NPM, [...args], {
 		cwd,
 		encoding: 'utf8',
-		env: { ...process.env, npm_config_cache: CACHE },
+		// A Windows environment block folds names by case and npm reads its settings
+		// case-insensitively, so an inherited `NPM_CONFIG_CACHE` would outrank this one.
+		env: {
+			...Object.fromEntries(
+				Object.entries(process.env).filter(([name]) => name.toLowerCase() !== 'npm_config_cache'),
+			),
+			npm_config_cache: cache,
+		},
 		shell: SHELL,
 		windowsHide: true,
 	})
@@ -499,7 +519,7 @@ interface Surface {
 // resolution reaches the installed package. Nothing is emitted and no ambient types
 // are pulled in, so what the check reads is the installed declarations alone.
 function writeProject(
-	stage: Stage,
+	stage: Pick<Stage, 'consumer'>,
 	name: string,
 	driver: Resolution,
 	files: readonly string[],
@@ -528,8 +548,11 @@ function writeProject(
 // naming the scratch project rather than a consumer module, and anything at all on
 // the error stream are faults of this proof rather than of the package under proof,
 // so each is raised where it happens instead of counted against the package.
-function checkProject(stage: Stage, project: string): readonly string[] {
-	const result = runNode([TSC, '--noEmit', '--pretty', 'false', '-p', project], stage.consumer)
+function checkProject(stage: Pick<Stage, 'consumer'>, project: string): readonly string[] {
+	const result = runNode(
+		[DISTRIBUTION_COMPILER, '--noEmit', '--pretty', 'false', '-p', project],
+		stage.consumer,
+	)
 	const refused = `${result.stderr ?? ''}`.trim()
 	if (refused.length > 0) {
 		throw new Error(`The consumer compiler wrote ${refused} to its error stream`)
@@ -600,10 +623,44 @@ function writeConsumerProbe(stage: Stage, path: string, specifiers: readonly str
 	writeFile(join(stage.consumer, path), source)
 }
 
+// One consumer module taking the named values and types from one specifier under
+// their own names, so a diagnostic names the import it refuses, with every value
+// used so the compiler reads each one. A default import is the one name bound under
+// an alias, because `default` cannot be a binding.
+function writeImportProbe(
+	provenance: Provenance,
+	path: string,
+	specifier: string,
+	values: readonly string[],
+	types: readonly string[],
+): void {
+	const source = JSON.stringify(specifier)
+	const bound = values.map((name) => (name === 'default' ? 'provenanceDefault' : name))
+	const lines = [
+		`import * as provenanceEntry from ${source}`,
+		...(values.length === 0
+			? []
+			: [
+					`import { ${values.map((name) => (name === 'default' ? 'default as provenanceDefault' : name)).join(', ')} } from ${source}`,
+				]),
+		...(types.length === 0
+			? []
+			: [
+					`import type { ${types.map((name) => (name === 'default' ? 'default as ProvenanceDefault' : name)).join(', ')} } from ${source}`,
+				]),
+		`export const surface = [${['provenanceEntry', ...bound].join(', ')}]`,
+	]
+	writeFile(join(provenance.consumer, path), `${lines.join('\n')}\n`)
+}
+
 // The runtime key set a real process reads off one installed entry under one
 // condition. The driver is a file rather than an `--eval` string, so the specifier
 // travels as an argument and nothing needs escaping.
-function driveRuntime(stage: Stage, specifier: string, driver: string): readonly string[] {
+function driveRuntime(
+	stage: Pick<Stage, 'consumer'>,
+	specifier: string,
+	driver: string,
+): readonly string[] {
 	const result = runNode([join(stage.consumer, driver), specifier], stage.consumer)
 	if (result.status !== 0) {
 		throw new Error(`Loading ${specifier} from the consumer failed: ${readOutput(result)}`)
@@ -820,13 +877,58 @@ function buildStage(): Stage {
 	return { consumer, installed, archives, entries, subpaths, undeclared, excluded, targets }
 }
 
+// Install this workspace's declared ranges of the provenance packages from the
+// registry into a consumer of their own, through a cache that starts empty, so the
+// install reads nothing this workspace or the staged consumer already fetched. No
+// range crosses the command line: npm reads each from the consumer manifest.
+function buildProvenance(): Provenance {
+	const consumer = join(SCRATCH, 'provenance')
+	const manifest = readJson(join(ROOT, 'package.json'))
+	const declared = isRecord(manifest)
+		? {
+				...(isRecord(manifest.dependencies) ? manifest.dependencies : {}),
+				...(isRecord(manifest.devDependencies) ? manifest.devDependencies : {}),
+			}
+		: {}
+	const dependencies = Object.fromEntries(
+		PROVENANCE_PACKAGES.map((name) => {
+			const range = declared[name]
+			if (!isString(range)) throw new Error(`This workspace declares no range for ${name}`)
+			return [name, range]
+		}),
+	)
+	const consumerManifest = {
+		name: 'distribution-provenance',
+		private: true,
+		type: 'module',
+		dependencies,
+	}
+	writeFile(
+		join(consumer, 'package.json'),
+		`${JSON.stringify(consumerManifest, undefined, '\t')}\n`,
+	)
+	writeFile(join(consumer, ESM_DRIVER), ESM_DRIVER_SOURCE)
+	const cache = join(SCRATCH, 'provenance-cache')
+	const install = runNpm(
+		['install', '--ignore-scripts', '--no-audit', '--no-fund'],
+		consumer,
+		cache,
+	)
+	if (install.status !== 0) {
+		throw new Error(
+			`Installing the provenance packages from the registry failed: ${readOutput(install)}`,
+		)
+	}
+	return { consumer, installed: join(consumer, 'node_modules'), cache }
+}
+
 const SCRATCH = mkdtempSync(join(tmpdir(), 'distribution-'))
 const CACHE = join(SCRATCH, 'cache')
 mkdirSync(CACHE, { recursive: true })
 // The scratch tree holds the npm cache, the packed archive, and the installed
 // consumer, so its removal is registered before the first thing that can throw.
 afterAll(() => {
-	rmSync(SCRATCH, { force: true, recursive: true })
+	removeTree(SCRATCH)
 })
 const PING_RESULT = runNpm(PING, ROOT)
 const PING_REASON = describePingReason(PING_RESULT)
@@ -842,31 +944,31 @@ function describePingReason(result: SpawnSyncReturns<string>): string {
 	return `\`npm ping\` exited ${result.status}: ${line}`
 }
 
-// Installing the packed archive resolves its own runtime dependencies, so an
+// Installing the packed archive or the provenance packages reads the registry, so an
 // unreachable registry leaves nothing to measure. Under release that is the gate
 // failing; anywhere else the suite skips and names the mechanism it wanted.
 //
 // A module that throws while loading never reaches the `afterAll` it registered,
 // so every throw here removes the scratch tree on its way out.
-function openStage(): Stage | undefined {
+function openConsumer<T>(install: () => T): T | undefined {
 	try {
 		if (PING_RESULT.status !== 0) {
 			if (!RELEASE) return undefined
 			throw new Error(`The release gate requires a reachable npm registry: ${PING_REASON}`)
 		}
-		return buildStage()
+		return install()
 	} catch (error) {
-		rmSync(SCRATCH, { force: true, recursive: true })
+		removeTree(SCRATCH)
 		throw error
 	}
 }
 
-const STAGE = openStage()
-const STAGED = STAGE !== undefined
+const STAGE = openConsumer(buildStage)
+const PROVENANCE = openConsumer(buildProvenance)
 
 describe('packed Bootstrap Sass', () => {
 	it('builds the bare drop-in export through Vite from a packed consumer [requires the registry]', async (context) => {
-		const stage = requireStage(context)
+		const stage = requireConsumer(STAGE, context)
 		const entry = join(stage.consumer, 'dropin.scss')
 		writeFileSync(entry, "@use '@orkestrel/veneer/bootstrap/scss' with ($layered: false);")
 		const result = await build({
@@ -889,7 +991,7 @@ describe('packed Bootstrap Sass', () => {
 		expect(roundTrip(asset.source)).toBe(roundTrip(bundled))
 	})
 	it('compiles the drop-in export through a package importer [requires the registry]', (context) => {
-		const stage = requireStage(context)
+		const stage = requireConsumer(STAGE, context)
 		const specifier = `${readManifestName(join(stage.installed, 'package.json'))}/bootstrap/scss`
 		const compiled = compileString(`@use 'pkg:${specifier}' with ($layered: false);`, {
 			importers: [new NodePackageImporter(stage.consumer)],
@@ -912,7 +1014,7 @@ describe('packed styles Sass', () => {
 	it.for(sassModules)(
 		'reaches the packed Sass module $route',
 		({ route, target, emits }, context) => {
-			const stage = requireStage(context)
+			const stage = requireConsumer(STAGE, context)
 			const compiled = compileString(`@use 'pkg:@orkestrel/veneer/${route}';`, {
 				importers: [new NodePackageImporter(stage.consumer)],
 			})
@@ -929,7 +1031,7 @@ describe('packed styles Sass', () => {
 	)
 
 	it('builds the documented bare Sass module through Vite', async (context) => {
-		const stage = requireStage(context)
+		const stage = requireConsumer(STAGE, context)
 		const entry = join(stage.consumer, 'meter.scss')
 		writeFileSync(
 			entry,
@@ -957,7 +1059,7 @@ describe('packed styles Sass', () => {
 	it.runIf(process.platform === 'win32')(
 		'retains the documented Windows packed mixins limitation',
 		(context) => {
-			const stage = requireStage(context)
+			const stage = requireConsumer(STAGE, context)
 			const compiled = compileString(
 				"@use 'pkg:@orkestrel/veneer/bootstrap/scss/mixins' with ($layered: false);\n@use 'pkg:@orkestrel/veneer/bootstrap/scss/utilities';",
 				{
@@ -975,7 +1077,7 @@ describe('packed styles Sass', () => {
 	it.runIf(process.platform === 'win32')(
 		'retains the documented Windows packed drag limitation',
 		(context) => {
-			const stage = requireStage(context)
+			const stage = requireConsumer(STAGE, context)
 			const compiled = compileString(
 				"@use 'pkg:@orkestrel/veneer/styles/scss/composables/drag';\n@use 'pkg:@orkestrel/veneer/styles/scss';",
 				{
@@ -991,7 +1093,7 @@ describe('packed styles Sass', () => {
 	)
 
 	it('compiles the styles Sass export through a package importer [requires the registry]', async (context) => {
-		const stage = requireStage(context)
+		const stage = requireConsumer(STAGE, context)
 		const { default: maps } = await import('./fixtures/bootstrap/maps.json')
 		const compiled = compileString("@use 'pkg:@orkestrel/veneer/styles/scss';", {
 			importers: [new NodePackageImporter(stage.consumer)],
@@ -1018,7 +1120,7 @@ describe('packed styles Sass', () => {
 		expect(compiled).toContain('--vn-btn-primary-hover-bg: #0b5ed7;')
 	})
 	it('compiles the themes Sass export through a package importer with no color rule [requires the registry]', (context) => {
-		const stage = requireStage(context)
+		const stage = requireConsumer(STAGE, context)
 		const compiled = compileString("@use 'pkg:@orkestrel/veneer/styles/themes/scss';", {
 			importers: [new NodePackageImporter(stage.consumer)],
 		}).css
@@ -1098,13 +1200,13 @@ describe('distribution classifiers', () => {
 	})
 })
 
-// The staged consumer, or a skip naming what the run could not reach. `it.skipIf`
+// An installed consumer, or a skip naming what the run could not reach. `it.skipIf`
 // carries no reason, so the gate sits here where the test context can state one.
-function requireStage(context: TestContext): Stage {
-	if (!STAGED) {
-		return context.skip(`${PING_REASON}, so nothing was packed or installed`)
+function requireConsumer<T>(consumer: T | undefined, context: TestContext): T {
+	if (consumer === undefined) {
+		return context.skip(`${PING_REASON}, so nothing was installed`)
 	}
-	return STAGE
+	return consumer
 }
 
 describe('source browser consumer', () => {
@@ -1185,7 +1287,7 @@ describe('source browser consumer', () => {
 
 describe('installed package consumer', () => {
 	it('reads every collaborator getter through the packed interfaces', (context) => {
-		const stage = requireStage(context)
+		const stage = requireConsumer(STAGE, context)
 		const names = Array.from(
 			new Set(
 				browserConsumer.getters.flatMap(([owner, , type]) => [
@@ -1213,7 +1315,7 @@ describe('installed package consumer', () => {
 	})
 
 	it('constructs the documented support classes from the packed browser entry [requires a browser]', async (context) => {
-		const stage = requireStage(context)
+		const stage = requireConsumer(STAGE, context)
 		const guide = readFileSync(join(ROOT, 'guides/veneer.md'), 'utf8')
 		const source = /### Construct support classes\r?\n[\s\S]*?```ts\r?\n([\s\S]*?)\r?\n```/u.exec(
 			guide,
@@ -1226,7 +1328,8 @@ describe('installed package consumer', () => {
 		writeFile(entry, `${source}\nnew BootstrapTrap(document)\n`)
 		const refused = checkProject(stage, project)
 		expect(refused).toHaveLength(1)
-		expect(refused[0]).toContain('TS2345:')
+		expect(refused[0]).toContain('Document')
+		expect(refused[0]).toContain('HTMLElement')
 		writeFile(
 			entry,
 			`${source}\nglobalThis.subject = Object.values(supports).map((support) => support.constructor.name)\n`,
@@ -1253,7 +1356,7 @@ describe('installed package consumer', () => {
 	})
 
 	it('drops Bootstrap plugins from a packed createVeneer-only consumer', async (context) => {
-		const stage = requireStage(context)
+		const stage = requireConsumer(STAGE, context)
 		const specifier = JSON.stringify(
 			`${readManifestName(join(stage.installed, 'package.json'))}/browser`,
 		)
@@ -1293,7 +1396,7 @@ describe('installed package consumer', () => {
 			expect(code.includes(`function createBootstrap${family}Plugin(`)).toBe(false)
 	})
 	it('drops the registry a packed consumer does not import', async (context) => {
-		const stage = requireStage(context)
+		const stage = requireConsumer(STAGE, context)
 		const specifier = JSON.stringify(readManifestName(join(stage.installed, 'package.json')))
 		const bundles: string[] = []
 		for (const registry of ['TOKEN_NAMES', 'CLASS_NAMES']) {
@@ -1331,7 +1434,7 @@ describe('installed package consumer', () => {
 	// installed package against a copy of its files at a second path. Each copy loads as its own
 	// module instance, so the distinct-class count is the control that the matrix crosses copies.
 	it('recognizes every packed copy error from every copy guard [requires the registry]', (context) => {
-		const stage = requireStage(context)
+		const stage = requireConsumer(STAGE, context)
 		const root = stage.entries.find((entry) => entry.subpath === '.')
 		if (root === undefined || !root.importable || !root.loadable)
 			throw new Error('Expected the root entry to ship an import and a loadable require target')
@@ -1360,14 +1463,14 @@ describe('installed package consumer', () => {
 	})
 
 	it('packs one archive and installs it in isolation [requires the registry]', (context) => {
-		const stage = requireStage(context)
+		const stage = requireConsumer(STAGE, context)
 		expect(stage.archives).toHaveLength(1)
 		expect(existsSync(join(stage.installed, 'package.json'))).toBe(true)
 		expect(stage.entries.length).toBeGreaterThan(0)
 	})
 
 	it('ships every relative target its exports map names [requires the registry]', (context) => {
-		const stage = requireStage(context)
+		const stage = requireConsumer(STAGE, context)
 		const relative = stage.targets.filter((target) => target.startsWith('./'))
 		expect(relative).not.toStrictEqual([])
 		expect(relative.filter((target) => !existsSync(join(stage.installed, target)))).toStrictEqual(
@@ -1380,7 +1483,7 @@ describe('installed package consumer', () => {
 	// the resolution compile, so the run reports success for a subpath it never
 	// measured.
 	it('declares types for every module it publishes [requires the registry]', (context) => {
-		const stage = requireStage(context)
+		const stage = requireConsumer(STAGE, context)
 		const partitioned = [
 			...stage.entries.map((entry) => entry.subpath),
 			...stage.undeclared,
@@ -1401,7 +1504,7 @@ describe('installed package consumer', () => {
 	})
 
 	it('refuses a subpath its exports map does not name [requires the registry]', (context) => {
-		const stage = requireStage(context)
+		const stage = requireConsumer(STAGE, context)
 		const name = readManifestName(join(stage.installed, 'package.json'))
 		const driver = join(stage.consumer, ESM_DRIVER)
 		const result = runNode([driver, `${name}${ABSENT_SUBPATH}`], stage.consumer)
@@ -1414,7 +1517,7 @@ describe('installed package consumer', () => {
 	// module format carries its own control, because a format that resolves nothing
 	// is silent for the same reason a resolution that resolves nothing is.
 	it('compiles a consumer under every module resolution [requires the registry]', (context) => {
-		const stage = requireStage(context)
+		const stage = requireConsumer(STAGE, context)
 		const name = readManifestName(join(stage.installed, 'package.json'))
 		const reported: string[] = []
 		const silent: string[] = []
@@ -1446,7 +1549,7 @@ for (const entry of STAGE?.entries ?? []) {
 		it.runIf(entry.importable)(
 			'publishes what it declares to a Node import, and no more',
 			(context) => {
-				const stage = requireStage(context)
+				const stage = requireConsumer(STAGE, context)
 				// The exports-map walk resolved a declaration a typed importer reads, so an
 				// entry reaching this drive without one is reported for that rather than for
 				// what a consumer of a missing declaration goes on to say.
@@ -1466,7 +1569,7 @@ for (const entry of STAGE?.entries ?? []) {
 		it.runIf(entry.requirable)(
 			'publishes what it declares to a Node require, and no more',
 			(context) => {
-				const stage = requireStage(context)
+				const stage = requireConsumer(STAGE, context)
 				if (!entry.declaration.requirable) {
 					throw new Error(`${entry.subpath} publishes no require declaration`)
 				}
@@ -1487,7 +1590,7 @@ for (const entry of STAGE?.entries ?? []) {
 		it.runIf(entry.browsable)(
 			'carries no Bootstrap, Popper, or Vue in the packed browser graph',
 			async (context) => {
-				const stage = requireStage(context)
+				const stage = requireConsumer(STAGE, context)
 				const target = resolveTarget(entry.mapping, RUNTIME_CONDITIONS.browser)
 				if (target === undefined || !target.startsWith(BROWSER_OUTPUT))
 					throw new Error('Expected a browser output target')
@@ -1528,7 +1631,7 @@ for (const entry of STAGE?.entries ?? []) {
 		it.runIf(entry.browsable)(
 			'publishes what it declares to a real browser, and no more [requires a browser]',
 			async (context) => {
-				const stage = requireStage(context)
+				const stage = requireConsumer(STAGE, context)
 				if (!entry.declaration.browsable) {
 					throw new Error(`${entry.subpath} publishes no browser declaration`)
 				}
@@ -1553,3 +1656,99 @@ for (const entry of STAGE?.entries ?? []) {
 		)
 	})
 }
+
+// What the test toolchain imports from each provenance package, read from the tree
+// rather than listed, so an import added anywhere in the toolchain joins the proof.
+const IMPORTS = PROVENANCE_PACKAGES.flatMap((name) =>
+	readPackageImports(name).map((row) => ({ ...row, name })),
+)
+
+// A dependency pin or a consumed test capability is only as good as what a clean
+// registry install of it supplies: the workspace's own `node_modules` can hold a
+// linked, patched, or stale copy. Each case reads the provenance consumer, installed
+// from the registry at this workspace's declared ranges with an empty cache.
+describe('registry provenance', () => {
+	it('derives a capability population from the test toolchain', () => {
+		expect(IMPORTS).not.toStrictEqual([])
+		expect(
+			PROVENANCE_PACKAGES.filter((name) => !IMPORTS.some((row) => row.name === name)),
+		).toStrictEqual([])
+		expect(IMPORTS.filter((row) => row.files.length === 0)).toStrictEqual([])
+	})
+
+	it('installs the provenance packages through its own scratch cache [requires the registry]', (context) => {
+		const provenance = requireConsumer(PROVENANCE, context)
+		const result = runNpm(['config', 'get', 'cache'], provenance.consumer, provenance.cache)
+		expect(result.status).toBe(0)
+		expect(resolve(result.stdout.trim())).toBe(resolve(provenance.cache))
+	})
+
+	it.for(IMPORTS)(
+		'supplies what the toolchain imports from $specifier through a clean registry install [requires the registry]',
+		(row, context) => {
+			const provenance = requireConsumer(PROVENANCE, context)
+			const manifest = readJson(join(provenance.installed, ...row.name.split('/'), 'package.json'))
+			if (!isRecord(manifest) || !isRecord(manifest.exports)) {
+				throw new Error(`The installed ${row.name} publishes no exports map`)
+			}
+			const subpath = row.specifier === row.name ? '.' : `.${row.specifier.slice(row.name.length)}`
+			expect(Object.keys(manifest.exports)).toContain(subpath)
+			const slug = row.specifier.replaceAll(/[^\w]+/gu, '-')
+			const module = `provenance.${slug}.ts`
+			writeImportProbe(provenance, module, row.specifier, [ABSENT_EXPORT], [])
+			const project = writeProject(provenance, `provenance.${slug}`, BROWSER_DRIVER, [
+				`./${module}`,
+			])
+			const control = checkProject(provenance, project)
+			expect(control).toHaveLength(1)
+			expect(control[0]).toContain(ABSENT_EXPORT)
+			writeImportProbe(provenance, module, row.specifier, row.values, row.types)
+			expect.soft(checkProject(provenance, project)).toStrictEqual([])
+			// A browser entry loads only inside a browser runner, so Node cannot read its
+			// runtime names; its runtime parity is that package's own release gate.
+			if (resolvesBrowser(manifest.exports[subpath])) return
+			const published = driveRuntime(provenance, row.specifier, ESM_DRIVER)
+			expect
+				.soft([...row.values, ABSENT_EXPORT].filter((name) => !published.includes(name)))
+				.toStrictEqual([ABSENT_EXPORT])
+		},
+	)
+
+	it('runs every command the package scripts take from the provenance packages through a clean registry install [requires the registry]', (context) => {
+		const provenance = requireConsumer(PROVENANCE, context)
+		const bins: Readonly<Record<string, string>> = Object.fromEntries(
+			PROVENANCE_PACKAGES.flatMap((name) =>
+				Object.entries(readPackageBins(join(provenance.installed, ...name.split('/')))),
+			),
+		)
+		const rows = readScriptCommands(Object.keys(bins))
+		expect(rows).not.toStrictEqual([])
+		const failures = rows.flatMap((row) => {
+			const target = bins[row.bin]
+			if (!existsSync(join(provenance.installed, '.bin', row.bin))) {
+				return [`${row.script}: no ${row.bin} link in node_modules/.bin`]
+			}
+			if (target === undefined || !existsSync(target)) {
+				return [`${row.script}: ${row.bin} names no installed entry`]
+			}
+			const args = row.subcommand === undefined ? [] : [row.subcommand]
+			const result = runNode([target, ...args, ABSENT_OPTION], provenance.consumer)
+			const output = readOutput(result)
+			return result.status === 64 && !output.includes('Unknown command')
+				? []
+				: [`${row.script}: ${row.bin} ${args.join(' ')} exited ${result.status}: ${output}`]
+		})
+		expect(failures).toStrictEqual([])
+		// An unregistered command must be refused by the same parser, or the checks above
+		// could pass on a command line it never reads.
+		const controls = Object.entries(bins).map(([bin, target]) => {
+			const result = runNode([target, ABSENT_COMMAND], provenance.consumer)
+			return [
+				bin,
+				result.status,
+				readOutput(result).includes(`Unknown command "${ABSENT_COMMAND}"`),
+			]
+		})
+		expect(controls).toStrictEqual(Object.keys(bins).map((bin) => [bin, 64, true]))
+	})
+})

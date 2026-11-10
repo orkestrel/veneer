@@ -307,3 +307,7 @@ One row per dispatched unit and per user ruling on routing or scope, in date ord
 | 2026-11-10 | S6-C: the focus-management confirmation preview takes a send-for-review subject, and its journey case refuses a destructive verb | opus on Claude Opus 5.5 | the S6-C commit of 2026-11-10 |
 | 2026-11-10 | S6-C receipt: one mutation run, red on the added assertion and green restored | verifier on Claude Haiku 5.5 | the S6-C commit of 2026-11-10 |
 | 2026-11-10 | S6-D probes: clean registry installs, Node imports, compile diagnostics, the capture command, and the distribution project's load on TypeScript 7 | Orchestrator | the S6-D commit |
+| 2026-11-10 | S6-D: the distribution proof's load on TypeScript 7, the step 0 correction, and the registry provenance proof, with repair rounds for claims 4 and 16 | opus on Claude Opus 5.5 (objective load; the objective implementation bench dark) | the S6-D commit of 2026-11-10 |
+| 2026-11-10 | S6-D review: FAIL 4, 15, 16; claims 4 and 16 repaired, claim 15 deferred (idea 252) | reviewer on Claude Sonnet 5.5 (objective lane) | the S6-D commit of 2026-11-10 |
+| 2026-11-10 | S6-D re-audit of claims 4 and 16: 4 confirmed, 16 open on two re-export shapes, repaired | reviewer on Claude Sonnet 5.5 (objective lane, fresh context) | the S6-D commit of 2026-11-10 |
+| 2026-11-10 | S6-D receipts and the claim 16 closure check | verifier on Claude Haiku 5.5 | the S6-D commit of 2026-11-10 |
