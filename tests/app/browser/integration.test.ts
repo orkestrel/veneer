@@ -7888,23 +7888,24 @@ describe('showcase journeys', () => {
 		async () => {
 			await buildJourney(OWN, false)
 			await clickContents('Focus management')
-			await clickAccessible('button', 'Removal options')
-			await clickAccessible('button', 'Review removal')
+			await clickAccessible('button', 'Sharing options')
+			await clickAccessible('button', 'Send for review')
 			await waitForCondition(
 				'confirmation focuses safe action',
-				() => readFocus() === 'Keep draft',
+				() => readFocus() === 'Keep editing',
 				COMPONENT_WAIT,
 			)
 			const confirmation = page
-				.getByRole('alertdialog', { name: 'Remove the sample draft?', exact: true })
+				.getByRole('alertdialog', { name: 'Send the sample draft for review?', exact: true })
 				.element()
 			expect(readRole(confirmation)).toBe('alertdialog')
+			expect(readText(confirmation)).not.toMatch(/\b(?:remov|delet|discard|eras)/i)
 			await placeViewportCapture(PORTFOLIO, 'focus-management-confirmation', CAPTURE)
 			placed.add('focus-management-confirmation')
 			await pressKeys('{Escape}')
 			await waitForCondition(
 				'fallback receives focus',
-				() => readFocus() === 'Removal options',
+				() => readFocus() === 'Sharing options',
 				COMPONENT_WAIT,
 			)
 			await hoverAccessible('button', 'Draft storage help')

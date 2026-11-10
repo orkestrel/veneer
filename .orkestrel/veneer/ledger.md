@@ -304,3 +304,6 @@ One row per dispatched unit and per user ruling on routing or scope, in date ord
 | 2026-11-10 | S6-A2: the partial-inventory proof and the attribute parity proof | opus on Claude Opus 5.5 (objective load; the objective implementation bench dark) | the S6-A2 commit of 2026-11-10 |
 | 2026-11-10 | S6-A2 receipts: two mutation runs, each red in its case and green restored | verifier on Claude Haiku 5.5 | the S6-A2 commit of 2026-11-10 |
 | 2026-11-10 | S6-D design opinion: a parser-derived capability census and a clean-consumer install in the `distribution` project | planner on Claude Opus 5.5 (objective lane) | the S6-D commit |
+| 2026-11-10 | S6-C: the focus-management confirmation preview takes a send-for-review subject, and its journey case refuses a destructive verb | opus on Claude Opus 5.5 | the S6-C commit of 2026-11-10 |
+| 2026-11-10 | S6-C receipt: one mutation run, red on the added assertion and green restored | verifier on Claude Haiku 5.5 | the S6-C commit of 2026-11-10 |
+| 2026-11-10 | S6-D probes: clean registry installs, Node imports, compile diagnostics, the capture command, and the distribution project's load on TypeScript 7 | Orchestrator | the S6-D commit |

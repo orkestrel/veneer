@@ -10,7 +10,7 @@
 						data-bs-toggle="dropdown"
 						aria-expanded="false"
 					>
-						Removal options
+						Sharing options
 					</button>
 					<div class="dropdown-menu">
 						<button
@@ -19,7 +19,7 @@
 							data-bs-toggle="modal"
 							data-bs-target="#focus-management-confirmation"
 						>
-							Review removal
+							Send for review
 						</button>
 					</div>
 				</div>
@@ -37,19 +37,20 @@
 						<div class="modal-content">
 							<div class="modal-header">
 								<h4 class="modal-title fs-5" id="focus-management-heading">
-									Remove the sample draft?
+									Send the sample draft for review?
 								</h4>
 							</div>
 							<div class="modal-body">
 								<p id="focus-management-description" class="mb-0">
-									This is a confirmation preview. No document will be removed.
+									Reviewers can comment on the draft but cannot change it. This is a confirmation
+									preview, so nothing is sent.
 								</p>
 							</div>
 							<div class="modal-footer">
 								<button class="btn btn-secondary" type="button" data-bs-dismiss="modal" autofocus>
-									Keep draft
+									Keep editing
 								</button>
-								<button class="btn btn-danger" type="button" data-bs-dismiss="modal">
+								<button class="btn btn-primary" type="button" data-bs-dismiss="modal">
 									Confirm preview
 								</button>
 							</div>
@@ -64,8 +65,8 @@
 				<span class="badge text-bg-secondary mb-1">Veneer</span>
 				<code class="text-body-secondary">data-bs-config returnFocus fallback autofocus</code>
 				<span class="d-block text-body-secondary mt-1"
-					>Keep draft receives focus first. Closing returns to Removal options because the menu item
-					that opened the dialog is hidden.</span
+					>Keep editing receives focus first. Closing returns to Sharing options because the menu
+					item that opened the dialog is hidden.</span
 				>
 			</figcaption>
 		</figure>

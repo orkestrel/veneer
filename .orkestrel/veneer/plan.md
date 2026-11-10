@@ -75,7 +75,9 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - A push of `main` waits for the user's go-ahead.
 - S6-A1 landed on 2026-11-10: the responsive `svh-BREAKPOINT-KEY` and `overflow-BREAKPOINT-VALUE` tables in guide § Viewport heights, proved in `tests/guides.test.ts`; the `class` rule's responsive tables are enforced.
 - S6-A2 landed on 2026-11-10: the partial inventory is proved both ways in `tests/guides.test.ts`, and the `attribute` rule's parity over every name an engine writes and the sheet selects is proved in `tests/src/styles/index.test.ts`; that population is `data-vn-copied`, `data-vn-dragging`, `data-vn-insert`, `data-vn-over`, `data-vn-resizing`, and `data-vn-severity`, with `data-vn-splitter-vertical` held on the named allowlist until S10. The guide cites neither case yet; S6-E carries it.
-- Next: S6-C, then S6-D, S6-B1, S6-B2, and S6-E (§ S6, Units).
+- S6-C landed on 2026-11-10: the `focus-management` confirmation preview sends the sample draft for review, so its dialog destroys nothing (H10), with the `returnFocus` fallback and the `autofocus` safe action kept; its journey case refuses a destructive verb in the dialog. The guide sentence moves in S6-E.
+- `tests/distribution.test.ts` fails at load on TypeScript 7 (`typescript/bin/tsc` is not exported), so `test:distribution` and the `prepublishOnly` release gate collect no test; S6-D repairs the load first.
+- Next: S6-D, then S6-B1, S6-B2, and S6-E (§ S6, Units).
 
 ## Open decisions
 
