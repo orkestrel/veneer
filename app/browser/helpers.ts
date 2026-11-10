@@ -49,6 +49,52 @@ export function describeDate(value: string | number | Date, time = false): strin
 	return time ? `${text} UTC` : text
 }
 
+/**
+ * Describes a color as the one lowercase hex form every reference readout prints.
+ *
+ * @param value - A resolved value: a hex color of three, four, six, or eight digits, an `rgb()` or
+ * `rgba()` in the comma or space syntax, or a `color(srgb …)`; channels may be numbers, percentages,
+ * or `none`.
+ * @returns `#rrggbb`, or `#rrggbbaa` when the alpha rounds below 1; each channel and the alpha round
+ * to the nearest of 256 steps and a channel outside the sRGB gamut clamps to its edge. Any other value,
+ * such as a length, a keyword, a `var()` reference, or a color in another space, comes back unchanged.
+ *
+ * @example
+ * ```ts
+ * describeColor('rgb(222, 226, 230)') // '#dee2e6'
+ * describeColor('color(srgb 0.0098 0.0863 0.198 / 0.5)') // '#02163280'
+ * describeColor('1.25rem') // '1.25rem'
+ * ```
+ */
+export function describeColor(value: string): string {
+	const text = value.trim()
+	const digits = /^#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/iu.exec(text)?.[1]
+	const form = /^(rgba?\(|color\(\s*srgb\s)\s*([^()]*?)\s*\)$/iu.exec(text)
+	const whole = form?.[1]?.toLowerCase().startsWith('rgb') === true ? 255 : 1
+	const fractions =
+		digits === undefined
+			? (form?.[2] ?? '')
+					.split(/[\s,/]+/u)
+					.filter((part) => part !== '')
+					.map((part, index) =>
+						part === 'none'
+							? 0
+							: part.endsWith('%')
+								? Number(part.slice(0, -1)) / 100
+								: Number(part) / (index < 3 ? whole : 1),
+					)
+			: (digits.length <= 4 ? [...digits].map((digit) => `${digit}${digit}`).join('') : digits)
+					.match(/../gu)
+					?.map((pair) => Number.parseInt(pair, 16) / 255)
+	if (fractions === undefined || fractions.length < 3 || fractions.length > 4) return value
+	if (fractions.some((fraction) => Number.isNaN(fraction))) return value
+	const [red = 0, green = 0, blue = 0, alpha = 255] = fractions.map((fraction) =>
+		Math.round(Math.min(1, Math.max(0, fraction)) * 255),
+	)
+	const bytes = [red, green, blue, ...(alpha < 255 ? [alpha] : [])]
+	return `#${bytes.map((byte) => byte.toString(16).padStart(2, '0')).join('')}`
+}
+
 /** Formats bytes without implying a content inspection.
  * @param size - Native file byte length.
  * @returns The byte count and its readable binary unit.

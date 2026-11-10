@@ -130,6 +130,7 @@ describe('app browser entry', () => {
 			'createTabs',
 			'createTreeRows',
 			'createViewport',
+			'describeColor',
 			'describeConsignments',
 			'describeDate',
 			'describeFileRefusal',

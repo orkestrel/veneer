@@ -54,7 +54,7 @@ import {
 	SECTIONS,
 } from '../../../app/browser/constants.js'
 import { createShell } from '../../../app/browser/factories.js'
-import { collectNames } from '../../../app/browser/helpers.js'
+import { collectNames, describeColor } from '../../../app/browser/helpers.js'
 import { Reference } from '../../../app/browser/Reference.js'
 import {
 	BODY_BACKGROUNDS,
@@ -395,6 +395,7 @@ describe('Customize', () => {
 		const theme = readTheme()
 		const packed = requireValue(readTokenRows().get('--vn-btn-primary-hover-bg'))
 		expect(packed[1]).toBe('#0b5ed7')
+		expect(packed[2]).toMatch(/^#[\da-f]{6}(?:[\da-f]{2})?$/u)
 		expect(matchesColor(requireValue(packed[2]), derived[theme]['--vn-btn-primary-hover-bg'])).toBe(
 			true,
 		)
@@ -471,6 +472,9 @@ describe('Customize', () => {
 				'#color-modes-packs tbody tr:first-child code[data-workbench-read]',
 			),
 		].map((cell) => cell.textContent)
+		expect(cells.filter((cell) => !/^#[\da-f]{6}(?:[\da-f]{2})?$/u.test(cell ?? ''))).toStrictEqual(
+			[],
+		)
 		expect(
 			cells.map((cell, index) =>
 				matchesColor(
@@ -512,14 +516,21 @@ describe('Customize', () => {
 		const bootstrapBoundary = readSelectorText(
 			'#contrast [data-workbench-read="--bs-border-color"]',
 		)
-		expect(boundary).toBe(readStyle(hold, 'border-top-color'))
+		// Each reading prints the computed color as lowercase hex, and the hex is the same color.
+		const hex = /^#[\da-f]{6}(?:[\da-f]{2})?$/u
+		expect(boundary).toMatch(hex)
+		expect(bootstrapBoundary).toMatch(hex)
+		expect(boundary).toBe(describeColor(readStyle(hold, 'border-top-color')))
+		expect(matchesColor(boundary, readStyle(hold, 'border-top-color'))).toBe(true)
 		expect(matchesColor(boundary, bootstrapBoundary)).toBe(false)
 		expect(readMarkContrast(hold)).toBeGreaterThanOrEqual(3)
 		const cancel = requireValue(document.getElementById('contrast-lift-secondary'))
 		const ink = readSelectorText(
 			'[data-workbench-probe="#contrast-lift-secondary"][data-workbench-read="color"]',
 		)
-		expect(ink).toBe(readStyle(cancel, 'color'))
+		expect(ink).toMatch(hex)
+		expect(ink).toBe(describeColor(readStyle(cancel, 'color')))
+		expect(matchesColor(ink, readStyle(cancel, 'color'))).toBe(true)
 		expect(
 			matchesColor(
 				ink,
@@ -532,19 +543,18 @@ describe('Customize', () => {
 		const stockBoundary = readSelectorText(
 			'[data-workbench-probe="#contrast-boundary-stock-hold"][data-workbench-read="border-top-color"]',
 		)
-		expect(stockBoundary).toBe(
-			readStyle(
-				requireValue(document.getElementById('contrast-boundary-stock-hold')),
-				'border-top-color',
-			),
-		)
+		const stockHold = requireValue(document.getElementById('contrast-boundary-stock-hold'))
+		expect(stockBoundary).toMatch(hex)
+		expect(stockBoundary).toBe(describeColor(readStyle(stockHold, 'border-top-color')))
+		expect(matchesColor(stockBoundary, readStyle(stockHold, 'border-top-color'))).toBe(true)
 		expect(matchesColor(stockBoundary, bootstrapBoundary)).toBe(true)
 		const stockInk = readSelectorText(
 			'[data-workbench-probe="#contrast-lift-stock-secondary"][data-workbench-read="color"]',
 		)
-		expect(stockInk).toBe(
-			readStyle(requireValue(document.getElementById('contrast-lift-stock-secondary')), 'color'),
-		)
+		const stockSecondary = requireValue(document.getElementById('contrast-lift-stock-secondary'))
+		expect(stockInk).toMatch(hex)
+		expect(stockInk).toBe(describeColor(readStyle(stockSecondary, 'color')))
+		expect(matchesColor(stockInk, readStyle(stockSecondary, 'color'))).toBe(true)
 		expect(
 			matchesColor(
 				stockInk,

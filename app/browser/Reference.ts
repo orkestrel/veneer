@@ -62,6 +62,7 @@ import {
 	buildElement,
 	collectNames,
 	createTreeRows,
+	describeColor,
 	describeConsignments,
 	describeFileRefusal,
 	describeFileSize,
@@ -918,7 +919,7 @@ export class Reference {
 						document,
 						'code',
 						'text-break',
-						rule?.style.getPropertyValue(name).trim() ?? 'Not declared',
+						describeColor(rule?.style.getPropertyValue(name).trim() ?? 'Not declared'),
 					),
 				)
 				const reading = buildElement(document, 'code', 'text-break', 'Not resolved on this page')
@@ -945,7 +946,8 @@ export class Reference {
 
 	// Writes each reading's resolved value: the property named by `data-workbench-read` on the first
 	// element `data-workbench-probe` matches in the reading's section, the page, or the document, or
-	// on the reading itself. A reading with no value keeps the text it was authored with.
+	// on the reading itself. A color prints as hex, and a reading with no value keeps the text it was
+	// authored with.
 	#read(scope: ParentNode): void {
 		const document = this.#root.ownerDocument
 		for (const reading of scope.querySelectorAll<HTMLElement>('[data-workbench-read]')) {
@@ -964,7 +966,7 @@ export class Reference {
 					: getComputedStyle(probe)
 							.getPropertyValue(reading.dataset.workbenchRead ?? '')
 							.trim()
-			reading.textContent = value === '' ? absent : value
+			reading.textContent = value === '' ? absent : describeColor(value)
 		}
 	}
 }

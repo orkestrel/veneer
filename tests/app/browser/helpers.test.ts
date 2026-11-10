@@ -26,6 +26,7 @@ import {
 	collectMatrix,
 	collectNames,
 	createTreeRows,
+	describeColor,
 	describeConsignments,
 	describeDate,
 	describeFileSize,
@@ -89,6 +90,48 @@ describe('selectSettingsPane', () => {
 			),
 		).toStrictEqual(['rest', 'failure', 'unavailable', 'conflict', 'recovery'])
 		expect(selectSettingsPane('loading', false, 'summary')).toBe('rest')
+	})
+})
+
+describe('describeColor', () => {
+	it.each([
+		['rgb(222, 226, 230)', '#dee2e6'],
+		['rgb(222 226 230)', '#dee2e6'],
+		['rgb(100% 0% 0%)', '#ff0000'],
+		['rgba(13, 110, 253, 0.5)', '#0d6efd80'],
+		['rgb(13 110 253 / 50%)', '#0d6efd80'],
+		['rgba(13, 110, 253, 1)', '#0d6efd'],
+		['color(srgb 0.0098 0.0863 0.198)', '#021632'],
+		['color(srgb 0.0098 0.0863 0.198 / 0.5)', '#02163280'],
+		['color(srgb 0.5 none 1)', '#8000ff'],
+		['color(srgb 1.2 -0.1 0.5)', '#ff0080'],
+		['#DEE2E6', '#dee2e6'],
+		['#0bf', '#00bbff'],
+		['#0bf8', '#00bbff88'],
+		['#dee2e6ff', '#dee2e6'],
+		['#dee2e680', '#dee2e680'],
+		['  rgb(0, 0, 0)  ', '#000000'],
+	])('prints the color %s as %s', (value, hex) => {
+		expect(describeColor(value)).toBe(hex)
+	})
+
+	it.each([
+		'1.25rem',
+		'150ms',
+		'cubic-bezier(0.4, 0, 0.2, 1)',
+		'solid',
+		'Not resolved on this page',
+		'var(--bs-border-color)',
+		'rebeccapurple',
+		'color(display-p3 1 0 0)',
+		'oklch(0.5 0.1 200)',
+		'rgb(1, 2)',
+		'rgb(a, b, c)',
+		'#12345',
+		'0 0 0 1px rgb(0, 0, 0)',
+		'',
+	])('leaves the value %s as it came', (value) => {
+		expect(describeColor(value)).toBe(value)
 	})
 })
 
