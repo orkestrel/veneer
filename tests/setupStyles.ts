@@ -909,6 +909,65 @@ export function readScopes(sheet: CSSStyleSheet): readonly SheetScope[] {
 	)
 }
 
+/**
+ * Reads the root and limit selectors of every `@scope` rule from a rule outward.
+ * @param rule - The innermost rule to read, or `null` above the sheet's top level.
+ * @returns Bounds from the innermost scope outward, each scope's root before its limit, omitting an implicit root and an absent limit.
+ * @example
+ * ```ts
+ * readScopeBounds(null) // []
+ * ```
+ */
+export function readScopeBounds(rule: CSSRule | null): readonly string[] {
+	if (rule === null) return []
+	const bounds =
+		rule instanceof CSSScopeRule
+			? [rule.start, rule.end].filter((bound): bound is string => Boolean(bound))
+			: []
+	return [...bounds, ...readScopeBounds(rule.parentRule)]
+}
+
+/** Carries one style rule that reacts to Bootstrap classes alone, with its layer and grouping condition. */
+export interface SheetRedeclaration {
+	readonly selector: string
+	readonly layer: string | undefined
+	/** Carries the grouping condition, such as `@media print`, or `all` outside every grouping rule. */
+	readonly condition: string
+}
+
+/**
+ * Reads every style rule that redeclares Bootstrap selectors: one whose selector and enclosing scope bounds name a Bootstrap class, no other class, and no `data-vn-*` attribute.
+ * @param sheet - The parsed sheet.
+ * @param bootstrap - The class names the Bootstrap sheet declares.
+ * @returns Unique rules in encounter order; a rule repeated under one layer and condition appears once.
+ * @remarks A name inside a negation counts as named, so `.btn:not(.chip)` is no redeclaration when `chip` is not a Bootstrap class. A scope's bounds count as part of the selector, so a rule inside `@scope (.chip)` is none either.
+ * @example
+ * ```ts
+ * readRedeclarations(sheet, ['btn', 'btn-primary'])[0]?.selector // '.btn-primary'
+ * ```
+ */
+export function readRedeclarations(
+	sheet: CSSStyleSheet,
+	bootstrap: readonly string[],
+): readonly SheetRedeclaration[] {
+	const known = new Set(bootstrap)
+	const entries = new Map<string, SheetRedeclaration>()
+	for (const { rule, context, layer } of scanSheetRules(sheet)) {
+		if (!(rule instanceof CSSStyleRule)) continue
+		const selectors = [rule.selectorText, ...readScopeBounds(rule.parentRule)]
+		const names = selectors.flatMap((selector) => collectSelectorClasses(selector))
+		if (
+			names.length === 0 ||
+			!names.every((name) => known.has(name)) ||
+			selectors.some((selector) => selector.includes('[data-vn-'))
+		)
+			continue
+		const entry = { selector: rule.selectorText, layer, condition: context || 'all' }
+		entries.set(`${entry.selector}\n${entry.layer}\n${entry.condition}`, entry)
+	}
+	return [...entries.values()]
+}
+
 /** Names Bootstrap's theme-color keys in the order of the pinned maps fixture. */
 export const THEME_KEYS: readonly string[] = Object.freeze([...maps['theme-colors'].keys])
 

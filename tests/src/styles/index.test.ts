@@ -8,10 +8,11 @@ import {
 } from '@orkestrel/test/browser'
 import sheet from '../../../dist/src/styles/index.css?raw'
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
+import guide from '../../../guides/veneer.md?raw'
 import { collectSelectorClasses, requireValue } from '@orkestrel/test'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, HIGHLIGHT_NAMES, TOKEN_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
-import { LAYER_ORDER, LAYER_STATEMENT, collectLeaves } from '../../setup.js'
+import { LAYER_ORDER, LAYER_STATEMENT, collectLeaves, readGuideRows } from '../../setup.js'
 import {
 	collectMisplacedAtRules,
 	collectMisplacedNames,
@@ -21,6 +22,7 @@ import {
 	flattenRules,
 	readAtPlacement,
 	readPlacement,
+	readRedeclarations,
 	scanSheetRules,
 } from '../../setupStyles.js'
 
@@ -696,6 +698,152 @@ describe('styles entry', () => {
 			).toEqual(['light striped', 'light cell', 'dark striped', 'dark cell'])
 		} finally {
 			fixture.remove()
+		}
+	})
+
+	it('declares !important only in the utilities layer and only on a property a Bootstrap utility declares !important, beside planted declarations in another layer, outside every layer, and on another property (D-4)', () => {
+		const stock = adoptSheet(bootstrap)
+		try {
+			// Bootstrap writes every utility's important declaration outside every layer.
+			const utility = new Set(
+				readPlacement(stock.sheet)
+					.filter(({ important, layered }) => important && !layered)
+					.map(({ property }) => property),
+			)
+			expect([...utility]).toEqual(
+				expect.arrayContaining(['border-top-style', 'overflow-x', 'overflow-y']),
+			)
+			const readings = [
+				sheet,
+				`${sheet}\n@layer components { .vn-planted { color: red !important; } }`,
+				`${sheet}\n.vn-planted { color: red !important; }`,
+				`${sheet}\n@layer utilities { .vn-planted { scroll-snap-type: x mandatory !important; } }`,
+			].map((text) => {
+				const adopted = adoptSheet(text)
+				try {
+					const declared = readPlacement(adopted.sheet).filter(({ important }) => important)
+					return {
+						sites: declared.map(({ selector, property }) => `${selector} ${property}`),
+						strays: declared
+							.filter(({ layer, property }) => layer !== 'utilities' || !utility.has(property))
+							.map(({ selector, property, layer }) => `${layer} ${selector} ${property}`),
+					}
+				} finally {
+					adopted.release()
+				}
+			})
+			// Today's sites: the dashed border over Bootstrap's border shorthand, and the responsive
+			// overflow classes over Bootstrap's overflow utilities.
+			expect(requireValue(readings[0]).sites).toEqual(
+				expect.arrayContaining([
+					'.border-dashed border-top-style',
+					'.border-dashed border-left-style',
+					'.overflow-md-auto overflow-x',
+					'.overflow-y-xxl-scroll overflow-y',
+				]),
+			)
+			expect(readings.map(({ strays }) => strays)).toEqual([
+				[],
+				['components .vn-planted color'],
+				['undefined .vn-planted color'],
+				['utilities .vn-planted scroll-snap-type'],
+			])
+		} finally {
+			stock.release()
+		}
+	})
+
+	it('declares no root scrollbar-gutter, so the root keeps its own gutter, beside a planted root gutter and a planted gutter off the root (D-5)', () => {
+		const readings = [
+			[],
+			[sheet],
+			[`${sheet}\n@layer components { .vn-planted { scrollbar-gutter: stable; } }`],
+			[`${sheet}\n@layer reset { html { scrollbar-gutter: stable; } }`],
+		].map((texts) => {
+			const sheets = texts.map((text) => adoptSheet(text))
+			try {
+				return {
+					declared: sheets.flatMap(({ sheet: adopted }) =>
+						scanSheetRules(adopted).flatMap(({ rule, layer }) =>
+							rule instanceof CSSStyleRule &&
+							rule.style.getPropertyValue('scrollbar-gutter') !== '' &&
+							document.documentElement.matches(rule.selectorText)
+								? [`${layer} ${rule.selectorText}`]
+								: [],
+						),
+					),
+					resolved: readStyle(document.documentElement, 'scrollbar-gutter'),
+				}
+			} finally {
+				for (const adopted of sheets) adopted.release()
+			}
+		})
+		expect(readings).toEqual([
+			{ declared: [], resolved: 'auto' },
+			{ declared: [], resolved: 'auto' },
+			{ declared: [], resolved: 'auto' },
+			{ declared: ['reset html'], resolved: 'stable' },
+		])
+	})
+
+	it('records every rule that redeclares Bootstrap selectors in the additions table both ways, beside a planted row and a planted rule (D-7)', () => {
+		const stock = adoptSheet(bootstrap)
+		try {
+			const names = collectSheetClasses(stock.sheet)
+			const columns = ['Selector', 'Layer', 'Condition']
+			const planted = guide.replace(
+				/(\|\s*Selector\s*\|\s*Layer\s*\|\s*Condition\s*\|\n[^\n]*\n)/u,
+				'$1| `.badge` | `components` | all |\n',
+			)
+			const rule = '@layer components { .badge { --bs-badge-color: var(--bs-white); } }'
+			const readings = [
+				[sheet, guide],
+				[sheet, planted],
+				[`${sheet}\n${rule}`, guide],
+			].map(([text, markdown]) => {
+				const adopted = adoptSheet(requireValue(text))
+				try {
+					const recorded = readGuideRows(
+						requireValue(markdown),
+						'Additions',
+						columns,
+						'additions record',
+					).map((row) => row.join(' | '))
+					const redeclared = readRedeclarations(adopted.sheet, names).map(
+						({ selector, layer, condition }) => `${selector} | ${layer} | ${condition}`,
+					)
+					return {
+						recorded,
+						redeclared,
+						covered: redeclared.every((entry) => recorded.includes(entry)),
+						present: recorded.every((entry) => redeclared.includes(entry)),
+					}
+				} finally {
+					adopted.release()
+				}
+			})
+			const [baseline] = readings
+			expect(new Set(baseline?.recorded).size).toBe(baseline?.recorded.length)
+			expect(baseline?.redeclared).toEqual(
+				expect.arrayContaining([
+					'.btn-primary | components | all',
+					'.form-range::-webkit-slider-thumb | components | all',
+					'.placeholder-wave | components | @media (prefers-reduced-motion: reduce)',
+				]),
+			)
+			// An opt-in class, a scope bound, or an engine attribute keeps a rule out of the record.
+			expect(
+				baseline?.redeclared.filter((entry) =>
+					/\blevel\b|\bsteps\b|\btimeline\b|form-control-flush|data-vn-/u.test(entry),
+				),
+			).toEqual([])
+			expect(readings.map(({ covered, present }) => ({ covered, present }))).toEqual([
+				{ covered: true, present: true },
+				{ covered: true, present: false },
+				{ covered: false, present: true },
+			])
+		} finally {
+			stock.release()
 		}
 	})
 })

@@ -34,6 +34,8 @@ import {
 	readKeyframes,
 	readLayerExceptions,
 	readPlacement,
+	readRedeclarations,
+	readScopeBounds,
 	readScopes,
 	readSequences,
 	readSortMark,
@@ -935,5 +937,32 @@ describe('sheet placement readers', () => {
 			[...collectMisplacedNames(sheet, leaves, ['--bs-c'], ['known'], ['data-x'])].sort(),
 		).toEqual(['--bs-a', '--bs-b', '--bs-c', '--bs-e', '--bs-g'])
 		expect(collectMisplacedNames(new CSSStyleSheet(), leaves, [], [], [])).toEqual([])
+	})
+
+	it('reads rules that name Bootstrap classes alone with their layer and condition, once each, beside opt-in, scoped, attribute, and bare controls', () => {
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(
+			'.btn { color: red } @layer components { .btn-primary, .btn-link:hover { color: red } .btn.chip { color: red } .btn:not(.chip) { color: red } .btn[data-vn-copied] { color: red } @scope (.chip) { .btn { color: red } } @scope (.card) { .btn { color: red } } button { color: red } :root { color: red } } @layer utilities { @media print { .btn { color: red } .btn { opacity: 0 } } }',
+		)
+		expect(readRedeclarations(sheet, ['btn', 'btn-primary', 'btn-link', 'card'])).toEqual([
+			{ selector: '.btn', layer: undefined, condition: 'all' },
+			{ selector: '.btn-primary, .btn-link:hover', layer: 'components', condition: 'all' },
+			{ selector: '.btn', layer: 'components', condition: 'all' },
+			{ selector: '.btn', layer: 'utilities', condition: '@media print' },
+		])
+		expect(readRedeclarations(sheet, [])).toEqual([])
+		expect(readRedeclarations(new CSSStyleSheet(), ['btn'])).toEqual([])
+	})
+
+	it('reads scope bounds from the innermost scope outward through conditions, omitting an implicit root and an absent limit', () => {
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(
+			'@scope (.outer) to (.stop) { @media print { @scope (.inner) { .leaf { color: red } } } } @scope { .bare { color: red } } .flat { color: red }',
+		)
+		const leaves = scanSheetRules(sheet).flatMap(({ rule }) =>
+			rule instanceof CSSStyleRule ? [readScopeBounds(rule.parentRule)] : [],
+		)
+		expect(leaves).toEqual([['.inner', '.outer', '.stop'], [], []])
+		expect(readScopeBounds(null)).toEqual([])
 	})
 })
