@@ -71,7 +71,9 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - The baseline chain on `7c87464` passed on 2026-11-10: format, lint, type check, build, and `npm test`. The records commit of that date carries its walls.
 - No capture registry has been published under `@orkestrel/capture`: count every frame stale (V3), and run `npm run registry` before the next capture use.
 - Versions live in `package.json`, gate results in the commit that ran them, and sibling states in their repositories.
-- Next: sweep the scratch directory, raise the development toolchain, adopt scaffold 0.0.128 and capture 0.0.5, then S6 by its units.
+- The scratch directory was swept on 2026-11-10, and the development toolchain raise (`3681a81`) and the adoption of scaffold 0.0.128 and capture 0.0.5 (`3941865`) landed with their gates green. The capture `journey` command refuses until `npm run registry` rebuilds the browser registry, which predates the adoption; until then, run a journey check through bare Vitest with `--project` and `-t`.
+- A push of `main` waits for the user's go-ahead.
+- Next: S6-A1, then S6-A2, S6-C, S6-D, S6-B1, S6-B2, and S6-E (§ S6, Units).
 
 ## Open decisions
 
