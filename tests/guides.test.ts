@@ -1,7 +1,8 @@
 import type { GuideModule } from '@orkestrel/guide'
 import type * as Browser from '@src/browser'
 import { GuideCommand } from '@orkestrel/guide/server'
-import { readInventory } from '@orkestrel/test/server'
+import { createScratch, readInventory } from '@orkestrel/test/server'
+import { basename, resolve } from 'node:path'
 import { createVitest } from 'vitest/node'
 
 const PATTERNS: readonly string[] = [
@@ -38,7 +39,9 @@ await new GuideCommand({
 	const { describe, expect, expectTypeOf, it } = await import('vitest')
 	const { readCaseCitations, filterUnresolvedCases, describeUnresolvedCases } =
 		await import('./setup.js')
-	const { readCaseTitles, compilePublicSass, roundTrip } = await import('./setupServer.js')
+	const { readCaseTitles, compilePublicSass, roundTrip, WORKSPACE_ROOT } =
+		await import('./setupServer.js')
+	const { readNativeDiagnostics } = await import('./setupPolicy.js')
 
 	describe('guides', () => {
 		it('resolves every cited case span to a test title', () => {
@@ -605,6 +608,54 @@ await new GuideCommand({
 			expect(expected.length).toBeGreaterThan(0)
 			expect(listed).toEqual(expected)
 			for (const control of controls) expect(control).not.toEqual(expected)
+		})
+
+		it('calls no blocking dialog: no alert, confirm, or prompt in the script or markup the showcase runs', () => {
+			const sources = Object.keys(
+				readInventory(WORKSPACE_ROOT, ['app', 'src'], { extensions: ['.ts'] }),
+			)
+			expect(sources).toEqual(
+				expect.arrayContaining([
+					'app/browser/main.ts',
+					'app/browser/Showcase.ts',
+					'src/browser/index.ts',
+				]),
+			)
+			const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+			try {
+				// The linter's own rule reads every call through the parser: a bare call, and one through
+				// `window` or `globalThis`, where a method of the same name on another object is not one.
+				scratch.write(
+					'.oxlintrc.json',
+					JSON.stringify({ categories: { correctness: 'off' }, rules: { 'no-alert': 'error' } }),
+				)
+				// Control: a planted module makes each call a page could, linted in the same run.
+				const planted = scratch.write(
+					'planted.ts',
+					"alert('Saved')\nglobalThis.confirm('Delete?')\nwindow.prompt('Name')\nconst notice = { alert() {} }\nnotice.alert()\n",
+				)
+				const calls = readNativeDiagnostics(scratch.path, [
+					planted,
+					...sources.map((path) => resolve(WORKSPACE_ROOT, path)),
+				])
+					.filter(({ code }) => code === 'eslint(no-alert)')
+					.map(({ filename }) => (typeof filename === 'string' ? basename(filename) : ''))
+				expect(calls).toStrictEqual(['planted.ts', 'planted.ts', 'planted.ts'])
+			} finally {
+				scratch.destroy()
+			}
+			// The markup runs no script of its own: no inline script and no inline event handler.
+			const markup: ReadonlyArray<readonly [string, string]> = [
+				...Object.entries(readInventory(WORKSPACE_ROOT, ['app'], { extensions: ['.html'] })),
+				// Control: a planted handler that confirms.
+				['planted.html', '<button type="button" onclick="confirm()">Delete</button>'],
+			]
+			expect(markup.length).toBeGreaterThan(100)
+			expect(
+				markup
+					.filter(([, text]) => /<script\b(?![^>]*\bsrc=)|\son[a-z]+\s*=/iu.test(text))
+					.map(([path]) => path),
+			).toStrictEqual(['planted.html'])
 		})
 	})
 })

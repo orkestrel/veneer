@@ -311,3 +311,5 @@ One row per dispatched unit and per user ruling on routing or scope, in date ord
 | 2026-11-10 | S6-D review: FAIL 4, 15, 16; claims 4 and 16 repaired, claim 15 deferred (idea 252) | reviewer on Claude Sonnet 5.5 (objective lane) | the S6-D commit of 2026-11-10 |
 | 2026-11-10 | S6-D re-audit of claims 4 and 16: 4 confirmed, 16 open on two re-export shapes, repaired | reviewer on Claude Sonnet 5.5 (objective lane, fresh context) | the S6-D commit of 2026-11-10 |
 | 2026-11-10 | S6-D receipts and the claim 16 closure check | verifier on Claude Haiku 5.5 | the S6-D commit of 2026-11-10 |
+| 2026-11-10 | S6-B1: the heading census, the Tree list, English and native selects, no blocking dialogs, and the reachability comment's citation | opus on Claude Opus 5.5 | the S6-B1 commit of 2026-11-10 |
+| 2026-11-10 | S6-B1 receipts: five mutation runs, each red in its case and green restored, with case durations | verifier on Claude Haiku 5.5 | the S6-B1 commit of 2026-11-10 |

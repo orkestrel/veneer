@@ -8131,8 +8131,8 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 	pack: Object.freeze(['light-390']),
 	shared: Object.freeze(['dark-1280', 'light-390']),
 	touch: Object.freeze(['light-390']),
-	// Reachability uses the passed light-390 durations from the 2026-10-24 run in
-	// tmp/units/s4-acceptance/09-full-light/archive-before/34-timing-light-390.json.
+	// Reachability uses the passed light-390 durations from the 2026-10-24 run, which commit 3cc2391
+	// (Spread the reachability rows across the four journey variants) records.
 	// Sort longest first (destination id breaks ties), then assign to the lighter pair
 	// (light-390/dark-1280 breaks equal totals). All destinations have measurements:
 	// 618394.4 ms and 614872.2 ms respectively. Keep these assignments static between runs.

@@ -2,6 +2,7 @@ import { readVeneer, readBadge, readWords, collectQueries } from '../../setupBro
 import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
 import themesSheet from '../../../dist/src/styles/themes/index.css?raw'
+import shell from '../../../app/browser/index.html?raw'
 import derived from '../../fixtures/styles/one-half.json'
 import { createRecorder, createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
 import {
@@ -118,7 +119,7 @@ import {
 	readFirstTextNode,
 	readRenderedHeadings,
 } from '../../setupBrowser.js'
-import { scanSheetRules } from '../../setupStyles.js'
+import { flattenRules, scanSheetRules } from '../../setupStyles.js'
 import { Showcase } from '../../../app/browser/Showcase.js'
 
 beforeEach(() => {
@@ -196,6 +197,236 @@ describe('Showcase', () => {
 			await page.viewport(original.width, original.height)
 		}
 	})
+
+	it.each([390, 1280])(
+		'renders one h1 on every registered destination at %s, beside only the named page headers and display headings',
+		async (width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			const showcase = new Showcase(document)
+			// Every destination's own heading is its outer task heading. These destinations render a
+			// second h1, each for the reason beside it, and no other destination renders one.
+			const exceptions: ReadonlyMap<string, readonly string[]> = new Map([
+				// The Dispatch page is a whole application inside its task frame, so its page header is that
+				// application's h1; the Shipments and Exceptions panes hold their own, hidden until opened.
+				['dispatch', ['Dispatch overview']],
+				// The Accounts page is a whole application the same way, and its page header is its h1.
+				['accounts', ['Customer accounts']],
+				// Bootstrap documents the display classes on its own h1 markup, kept in its figure.
+				[
+					'typography',
+					['Display 1', 'Display 2', 'Display 3', 'Display 4', 'Display 5', 'Display 6'],
+				],
+			])
+			const destinations = GROUPS.flatMap((group) => group.sections)
+			const last = requireValue(destinations.at(-1))
+			try {
+				await page.viewport(width, 844)
+				history.replaceState(null, '', '#overview')
+				showcase.start()
+				await showcase.ready
+				const root = requireValue(document.querySelector('[data-workbench]'))
+				const failures: string[] = []
+				const visited: string[] = []
+				// The last pass re-reads the last destination beside a planted extra h1, which the census
+				// must report, so a reading that never sees an extra h1 fails the comparison below.
+				for (const [destination, planted] of [
+					...destinations.map((section) => [section, false] as const),
+					[last, true] as const,
+				]) {
+					location.hash = `#${destination.id}`
+					await waitForCondition(
+						`${destination.title} arrives`,
+						() => document.title === `${destination.title} · ${TITLE}`,
+						COMPONENT_WAIT,
+					)
+					const plant = planted
+						? requireValue(document.getElementById(destination.id)).appendChild(
+								document.createElement('h1'),
+							)
+						: undefined
+					if (plant !== undefined) plant.textContent = 'Planted heading'
+					try {
+						const expected = [`#${destination.id}-title`, ...(exceptions.get(destination.id) ?? [])]
+						const headings = [...root.querySelectorAll('h1')]
+							.filter((heading) => isRendered(heading))
+							.map((heading) => (heading.id === '' ? heading.textContent.trim() : `#${heading.id}`))
+						if (headings.join(' | ') !== expected.join(' | '))
+							failures.push(`${destination.id}: ${headings.join(' | ')}`)
+						if (!planted) visited.push(destination.id)
+					} finally {
+						plant?.remove()
+					}
+				}
+				console.info('h1 census', JSON.stringify({ width, destinations: visited.length, failures }))
+				expect(visited).toStrictEqual(destinations.map((destination) => destination.id))
+				expect(visited).toEqual(expect.arrayContaining([...exceptions.keys()]))
+				expect(failures).toStrictEqual([
+					`${last.id}: #${last.id}-title | ${[...(exceptions.get(last.id) ?? []), 'Planted heading'].join(' | ')}`,
+				])
+			} finally {
+				showcase.destroy()
+				history.replaceState(null, '', location.pathname + location.search)
+				await page.viewport(original.width, original.height)
+			}
+		},
+		120_000,
+	)
+
+	it('keeps the interface in English, with an English document and only Latin-script copy that declares no other language', async () => {
+		const showcase = new Showcase(document)
+		try {
+			// Control: the same entry with another language reads that language.
+			expect(
+				[shell, shell.replace('<html lang="en">', '<html lang="de">')].map(
+					(text) => new DOMParser().parseFromString(text, 'text/html').documentElement.lang,
+				),
+			).toStrictEqual(['en', 'de'])
+			showcase.start()
+			await showcase.ready
+			const root = requireValue(document.querySelector('[data-workbench]'))
+			// The examples and pages render their controllers' copy, so each one is visited first.
+			for (const destination of [...EXAMPLE_SECTIONS, ...PAGE_SECTIONS]) {
+				location.hash = `#${destination.id}`
+				await waitForCondition(
+					`${destination.title} arrives`,
+					() => document.title === `${destination.title} · ${TITLE}`,
+					COMPONENT_WAIT,
+				)
+			}
+			const readings: Array<{
+				readonly languages: readonly string[]
+				readonly letters: readonly string[]
+				readonly headings: boolean
+			}> = []
+			// The second pass reads a planted Greek paragraph that declares its own language.
+			for (const planted of [false, true]) {
+				const plant = planted ? root.appendChild(document.createElement('p')) : undefined
+				if (plant !== undefined) {
+					plant.lang = 'el'
+					plant.textContent = 'Καλημέρα'
+				}
+				try {
+					readings.push({
+						languages: [...root.querySelectorAll<HTMLElement>('[lang]')].map(
+							(element) => element.lang,
+						),
+						letters: [...new Set(root.textContent.match(/(?!\p{Script=Latin})\p{L}/gu) ?? [])],
+						// The reading holds every visited heading, so an empty or unrendered root cannot pass.
+						headings: [...EXAMPLE_SECTIONS, ...PAGE_SECTIONS].every((destination) =>
+							root.textContent.includes(destination.heading),
+						),
+					})
+				} finally {
+					plant?.remove()
+				}
+			}
+			expect(readings).toStrictEqual([
+				{ languages: [], letters: [], headings: true },
+				{ languages: ['el'], letters: [...new Set('Καλημέρα')], headings: true },
+			])
+		} finally {
+			showcase.destroy()
+		}
+	}, 60_000)
+
+	it('keeps every native select on the operating system popup: no picker or base-select rule, and no select replaced outside the Veneer searchable selects', async () => {
+		const showcase = new Showcase(document)
+		// The Veneer searchable selects borrow a native select by their documented contract and
+		// present its options in their own listbox; they are Veneer additions, not an alternate
+		// Bootstrap form-select.
+		const searchable = `[${ATTRIBUTE_NAMES.veneer.combobox.host}], [${ATTRIBUTE_NAMES.veneer.tagger.host}]`
+		try {
+			// The last sheet is a planted control carrying both forbidden forms.
+			const planted =
+				'select.planted::picker(select) { color: red } select.planted { appearance: base-select }'
+			expect(
+				[bootstrapSheet, stylesSheet, themesSheet, planted].map((text) => {
+					const sheet = new CSSStyleSheet()
+					sheet.replaceSync(text)
+					return {
+						text: /::picker\(|base-select/u.test(text),
+						rules: flattenRules(sheet)
+							.filter(
+								({ selector, declarations }) =>
+									selector.includes('::picker(') ||
+									declarations.some(
+										({ property, value }) => property === 'appearance' && value === 'base-select',
+									),
+							)
+							.map(({ selector }) => selector),
+					}
+				}),
+			).toStrictEqual([
+				{ text: false, rules: [] },
+				{ text: false, rules: [] },
+				{ text: false, rules: [] },
+				{ text: true, rules: ['select.planted::picker(select)', 'select.planted'] },
+			])
+			showcase.start()
+			await showcase.ready
+			const root = requireValue(document.querySelector('[data-workbench]'))
+			for (const destination of [...EXAMPLE_SECTIONS, ...PAGE_SECTIONS]) {
+				location.hash = `#${destination.id}`
+				await waitForCondition(
+					`${destination.title} arrives`,
+					() => document.title === `${destination.title} · ${TITLE}`,
+					COMPONENT_WAIT,
+				)
+			}
+			const readings: Array<{
+				readonly count: number
+				readonly replaced: readonly string[]
+				readonly borrowed: readonly string[]
+			}> = []
+			// The second pass reads a planted select hidden from view outside every searchable select.
+			for (const plant of [false, true]) {
+				const control = plant ? root.appendChild(document.createElement('select')) : undefined
+				if (control !== undefined) {
+					control.id = 'planted-select'
+					control.className = 'visually-hidden'
+					control.setAttribute('aria-hidden', 'true')
+				}
+				try {
+					const selects = [...root.querySelectorAll('select')]
+					const hidden = selects.filter(
+						(select) =>
+							select.hidden ||
+							select.getAttribute('aria-hidden') === 'true' ||
+							select.classList.contains('visually-hidden') ||
+							readStyle(select, 'display') === 'none' ||
+							readStyle(select, 'appearance') === 'base-select',
+					)
+					readings.push({
+						count: selects.length,
+						replaced: hidden
+							.filter((select) => select.closest(searchable) === null)
+							.map((select) => select.id),
+						borrowed: hidden
+							.filter((select) => select.closest(searchable) !== null)
+							.map((select) => select.id),
+					})
+				} finally {
+					control?.remove()
+				}
+			}
+			console.info('native select census', JSON.stringify(readings))
+			const [census, controlled] = readings
+			expect(requireValue(census).count).toBeGreaterThan(20)
+			expect(requireValue(census).replaced).toStrictEqual([])
+			// The Mail compose recipients and the Tags input sections borrow their selects through the
+			// Tagger; the Combobox and Clear button sections borrow theirs through the Combobox.
+			expect(requireValue(census).borrowed).toStrictEqual([
+				'mail-compose-recipients',
+				'combobox-port',
+				'tags-recipients',
+				'tags-reviewers',
+				'clear-harbor',
+			])
+			expect(requireValue(controlled).replaced).toStrictEqual(['planted-select'])
+		} finally {
+			showcase.destroy()
+		}
+	}, 60_000)
 
 	it('names the close control of every Harborline page toast Close notification', async () => {
 		try {

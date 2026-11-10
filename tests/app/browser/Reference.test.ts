@@ -23,6 +23,7 @@ import {
 	MEDIA_STAGE,
 	adoptSheet,
 	clickAccessible,
+	collectScrollRegions,
 	describeFocus,
 	describeTree,
 	fillAccessible,
@@ -256,6 +257,112 @@ describe('reference design', () => {
 				.toBeLessThanOrEqual(frame.getBoundingClientRect().bottom + 1)
 		}
 	})
+
+	it.each([390, 1280])(
+		'keeps each Tree reference list at its card width in document flow with no nested scroller at %s',
+		async (width) => {
+			await page.viewport(width, 844)
+			try {
+				await buildShowcase()
+				await enterShowcaseRegion('Tree')
+				const lists = [
+					...requireValue(document.getElementById('tree')).querySelectorAll<HTMLElement>(
+						'.list-group[role="tree"]',
+					),
+				]
+				const labels = lists.map((list) => list.getAttribute('aria-label'))
+				expect(labels).toStrictEqual([
+					'Project folders',
+					'Archive folders',
+					'Right-to-left folders',
+				])
+				const first = requireValue(lists[0])
+				// The showcase writes no style attribute, so removing the planted one restores the list.
+				expect(first.hasAttribute('style')).toBe(false)
+				const readings: Array<{
+					readonly plant: string
+					readonly label: string | null
+					readonly width: boolean
+					readonly flow: boolean
+					readonly overflow: string
+					readonly scrollers: number
+				}> = []
+				// Each later pass plants one declaration on the first list that breaks one claim: a half
+				// width, an absolute position out of flow, and a scroll region of its own.
+				for (const plant of [
+					'',
+					'width: 50%',
+					'position: absolute',
+					'overflow-y: auto; max-height: 2rem',
+				]) {
+					if (plant !== '') first.setAttribute('style', plant)
+					try {
+						readings.push(
+							...lists.map((list) => {
+								const body = requireValue(list.closest<HTMLElement>('.card-body'))
+								const box = list.getBoundingClientRect()
+								const frame = body.getBoundingClientRect()
+								const left = Number.parseFloat(readStyle(body, 'padding-left'))
+								const right = Number.parseFloat(readStyle(body, 'padding-right'))
+								const bottom = Number.parseFloat(readStyle(body, 'padding-bottom'))
+								return {
+									plant,
+									label: list.getAttribute('aria-label'),
+									// The list fills the card body's content box across.
+									width:
+										Math.abs(box.left - (frame.left + left)) <= 0.5 &&
+										Math.abs(box.right - (frame.right - right)) <= 0.5,
+									// The list keeps its place in flow, so the card body grows to hold it.
+									flow:
+										readStyle(list, 'position') === 'static' &&
+										readStyle(list, 'float') === 'none' &&
+										box.bottom <= frame.bottom - bottom + 0.5,
+									overflow: readStyle(list, 'overflow-y'),
+									scrollers: collectScrollRegions(requireValue(list.closest('figure'))).length,
+								}
+							}),
+						)
+					} finally {
+						first.removeAttribute('style')
+					}
+				}
+				console.info('Tree list fit', JSON.stringify({ width, readings }))
+				expect(readings.filter((reading) => reading.plant === '')).toStrictEqual(
+					labels.map((label) => ({
+						plant: '',
+						label,
+						width: true,
+						flow: true,
+						overflow: 'visible',
+						scrollers: 0,
+					})),
+				)
+				expect(
+					readings
+						.filter((reading) => reading.plant !== '' && reading.label === 'Project folders')
+						.map(({ label, ...reading }) => reading),
+				).toStrictEqual([
+					{ plant: 'width: 50%', width: false, flow: true, overflow: 'visible', scrollers: 0 },
+					{
+						plant: 'position: absolute',
+						width: false,
+						flow: false,
+						overflow: 'visible',
+						scrollers: 0,
+					},
+					{
+						plant: 'overflow-y: auto; max-height: 2rem',
+						width: true,
+						flow: true,
+						overflow: 'auto',
+						scrollers: 1,
+					},
+				])
+			} finally {
+				await page.viewport(VIEWPORT.width, VIEWPORT.height)
+			}
+		},
+	)
 })
 
 describe('Customize', () => {
