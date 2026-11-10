@@ -388,7 +388,7 @@ From S7, the permanent entry points are the installed `@orkestrel/capture` comma
 ## Concurrency
 
 - In the rest stage, the requested `journey:<variant>` projects run in one Vitest process. The narrow stage has already exited, so no two Vitest processes overlap on the host.
-- Projects in one execution group run concurrently, and the wrapper sets `groupOrder` to `Math.floor(index / 4) + 1`. Keep the bound at four Chromium instances; a fifth variant would wait in the second group. Each project has one worker (`fileParallelism: false` in `vite.config.ts`).
+- Projects in one execution group run concurrently, and the wrapper sets `groupOrder` to `Math.floor(index / 4) + 1`. Keep the bound at four Chromium instances; a fifth variant would wait in the second group. Each project runs its one file on one page: the wrapper's `appJourney` override sets `fileParallelism: true` and `maxWorkers` to the variant count (`917a32f`), and every project in one execution group must agree on `maxWorkers`.
 - Frames, `tmp/journey/*` files, and run records are named by variant. The runner alone writes the manifest, after the process exits. No port is fixed.
 - The `--bail=1` flag cancels the sibling projects of one execution group at the first red; a later execution group continues after a failure, so the rest stage stays in one group.
 - Size every case budget from contended runs, never from an isolated one (scaffold `.claude/rules/tests.md` § Expensive proofs).

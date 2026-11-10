@@ -22,6 +22,20 @@ The campaign changes these repositories:
 
 The visual round closes when S16's whole-matrix capture and re-verdict finish and a `verifier` run of the tree-wide gates passes on the tree they judged. S20's publication closes the campaign.
 
+These scaffold skills govern each kind of unit the campaign dispatches:
+
+| Unit kind | Skill |
+| --- | --- |
+| Adopting a scaffold release; the S20 publication | `orkestrel-publish` |
+| Journeys, captures, and browser proofs | `orkestrel-journey` |
+| The S16 whole-matrix verdict | `orkestrel-polish` |
+| An independent review round | `orkestrel-falsify` |
+| Every lane and every long command | `orkestrel-dispatch` and `orkestrel-parallel` |
+| A map before a reading lane | `orkestrel-scout` |
+| Engine and styles work at the S9 to S13 sittings | `orkestrel-harden` |
+| Composition in the showcase | `enterprise-bootstrap`, with Veneer's `skills/enterprise-veneer/` |
+| The campaign's close | `orkestrel-debrief` |
+
 ## State
 
 - The engine foundation round closed 2026-10-23 at `4ce8c38`.
@@ -31,15 +45,33 @@ The visual round closes when S16's whole-matrix capture and re-verdict finish an
 - S5 closed 2026-10-27 at `0f159cf`: scope directories, per-variant run records with per-invocation journey artifacts, the manifest, the integrity engine, the seven staleness classes, the preflight, and the refreshed browser registry.
 - S7 closed 2026-10-29 at `6ebf9be`:
   - `@orkestrel/capture` 0.0.1 (`025a8e2`) runs the journeys and captures through Veneer's package scripts.
-  - Scaffold 0.0.112 (`0fa3cb06e`) is adopted with Vitest 5.0.5 and TypeScript 7.0.2.
-  - The interim under `tmp/units/` and `tmp/probes/` is retired.
+  - At the close, scaffold 0.0.112 (`0fa3cb06e`), Vitest 5.0.5, and TypeScript 7.0.2 were adopted; later visits moved them, and `package.json` holds the versions.
+  - The S3 interim runner and its probes are retired (`6ebf9be`, `d5662bf`).
   - Both interrupt readings are recorded (`c8109ca`, capture).
 - The S3–S7 debrief folded 2026-10-29; its canon shipped in scaffold 0.0.110 to 0.0.112.
 - Rulings of 2026-10-28: the journeys keep the Playwright provider; `journey` and `capture` must be fast and must run a small part, one case or a small group of changes, the way the test ladder runs one file before its project.
 - Speed rulings of 2026-10-28: `journey` runs every selected variant in one Vitest process with stop-at-first-red, and `capture` keeps its narrow-then-rest stages; a `--changed <ref>` selection lands only in a simple, robust form that maps changed files to owners through the registry's own sources, prints its plan, and refuses an unmappable or shared change with the exact commands to run instead, because the commands are levers for models that must never leave them guessing why something ran or did not; the reachability rows spread across all four variants, each row still at one 390 and one 1280 variant; the journey file split for several pages per variant is designed next and returns to the user before it is built.
 - The workspace publishes its core, browser, Bootstrap, and styles faces. It selects no framework extension; consuming applications own their frameworks. The user removed S18 from the sequence on 2026-10-28.
+- The release visit of 2026-11-08 and 2026-11-09 brought Veneer to scaffold 0.0.125:
+  - `212f649` re-pinned the `@orkestrel` ranges, and `adc3b69` overwrote with scaffold 0.0.125.
+  - `bc1325d` adopted the renamed exports (`@orkestrel/table`'s Grid family, `@orkestrel/contract`'s limits, `@orkestrel/test`'s `readControlValue`), moved every module-scope test helper into the root setup modules, and repaired five behaviors, each bisected against `d5662bf`.
+  - `917a32f` took `test:app` and `test:journey` out of `test`, so both run on demand; it ran the journey's four variants as four Chromium instances in one process, and routed `test:src` and `test:app` through the duration-balanced runner `tests/fixtures/split.ts`.
+  - `7c87464` waits for the popovers' shown events in place of a fixed delay.
+- User rulings of 2026-11-08:
+  - "veneer's test suite takes far too long. Find what makes it slow, and find the best way to prepare and run it so work does not wait on it, with every test still running and passing and no assertion changed."
+  - "the application and journey suites are helper tests no release requires, and every suite must run as fast as the host allows, inside veneer alone."
+  - "the runner lives in veneer only (no scaffold change, no release, no aspect-qualifier law, no Showcase split), and the journey file split waits for the 8-process experiment."
+- User rulings of 2026-11-09: the Veneer session proceeds alone until 09:00 EST 2026-11-10; a `grok` lane absorbs, distills, and maps; a `planner` consultation reviews the plan and gives the final plan before any work starts; Veneer re-pins scaffold to its latest release and adopts it; the record carries every ruling it lacked; the scratch directory is swept of what no work needs; the work follows the scaffold canon strictly.
+- The consultation of 2026-11-10 (`planner`, read-only):
+  - Question: is the overnight plan sound, and what plan runs?
+  - Recommendation: a baseline gate run before any change; the toolchain raise as its own commit, with Vite at `^8.3.7`; `test:app` and one journey case as adoption criteria, with no whole journey; every S6 unit small except the provenance proof, which is medium and lives in the `distribution` project; no falsify round at S6's close; the visit's deviations carried before the sweep; a push only from a head whose gates passed, after the user's go-ahead.
+  - Evidence: the scaffold canon and the absorb distillates.
+  - Next checks: the baseline, the probe of the objective implementation bench, `scaffold audit`'s dependency questions, and the adoption's journey smoke.
+- The objective implementation bench read dark on 2026-11-10 (model access), so `opus` takes `astra` units, and `reviewer` runs with `model: sonnet` on a unit `opus` wrote.
+- The baseline chain on `7c87464` passed on 2026-11-10: format, lint, type check, build, and `npm test`. The records commit of that date carries its walls.
+- No capture registry has been published under `@orkestrel/capture`: count every frame stale (V3), and run `npm run registry` before the next capture use.
 - Versions live in `package.json`, gate results in the commit that ran them, and sibling states in their repositories.
-- Next: S6, then S8 onward. The journey file split waits for the user's rulings (§ Open decisions, Journey file split).
+- Next: sweep the scratch directory, raise the development toolchain, adopt scaffold 0.0.128 and capture 0.0.5, then S6 by its units.
 
 ## Open decisions
 
@@ -108,6 +140,17 @@ The engine design recommends each of these, and no user ruling is recorded for a
   - Veneer: the split itself, per-file state, and the global proofs in aggregation.
 - **Decided at:** the user, before any split unit opens. The smallest first step is a two-file timing comparison on one variant, with capture off and no record published.
 - **Provenance:** the speed ruling of 2026-10-28, which asked for the design and its return before any build.
+- **Ruling of 2026-11-08:** the split waits for the 8-process experiment, and the Showcase file stays whole (§ State). Since `917a32f`, each variant project runs its one file on its own Chromium instance, four at once in one process, so option 3's premise is four instances with one page each.
+- **The 8-process experiment ran on 2026-11-09 at `7c87464`.** `test:app` beside `test:journey` in one host-lane slot, four runner processes beside four Chromium instances, passed full counts in 2033.75 s against a 2582 s sequence. It failed its keep criterion: the frozen-state specimen case at `light-390` took 72.7% of its 120 s budget, against 54.9% alone. The records commit of 2026-11-10 carries the readings. By the speed plan's terms, a passing run reopens the split as a design brief with `@orkestrel/capture`'s partition-record question, so the split stays deferred.
+- **Waits on:** an 8-process run that meets the keep criterion, then the user's five rulings.
+
+### Getter and plugin parity populations
+
+- Question: does S6 take idea 41, deriving the getter and Bootstrap-plugin parity populations from source, now that its reopen trigger "S6 takes up guide drift" holds?
+- Options: add it to S6's exit, which moves the chunk's exit criterion and needs the user (scaffold `.agents/orchestration.md` § Campaign: a re-baseline never moves the exit criterion); or keep it deferred under a later trigger.
+- Interim: keep the fixture-based parity (`tests/fixtures/browser/consumer.json`, the type assertions, and the packed consumer), and leave S6's exit unchanged.
+- Decided at: the user, before S6 closes.
+- Provenance: idea 41's reopen trigger, and the consultation of 2026-11-10 (§ State).
 
 ### Record writers
 
@@ -160,6 +203,18 @@ Complete this chunk before S8.
 - The TSDoc on the layer-ownership reader in `tests/setup.ts` points at guide § Styles sheet and § Composition in place of the roadmap.
 - Each shipped behavior that holds no proof case is proven, then stated in the guide: the Tree reference list takes its card's width and stays in document flow with no nested scroller; the interface uses English and native select popups keep the operating system's presentation; no page calls the browser's `alert`, `confirm`, or `prompt`.
 - Close the UNENFORCED parts of these rules: the responsive tables of the `class` rule, the inventory row of the `partial` rule, attribute registration and constant use of the `attribute` rule, and the `provenance` rule.
+
+**Units.** The consultation of 2026-11-10 cut S6 into these units, run in this order; each is small by scaffold `AGENTS.md` § Work loop unless it says otherwise:
+
+1. S6-A1 (`builder`): the responsive `svh-BREAKPOINT-KEY` and `overflow-BREAKPOINT-VALUE` tables and their `tests/guides.test.ts` proofs.
+2. S6-A2 (`opus`): the partial-inventory proof and the `attribute` rule's parity proof, with the splitter orientation on its named allowlist.
+3. S6-C (`opus`): the `focus-management` removal-confirmation preview.
+4. S6-D (medium): the provenance proof in the `distribution` project, after one design opinion; it takes idea 232 and one independent review.
+5. S6-B1 (`opus`): the census proofs, which are the heading boundary, the Tree reference list, English text and native select popups, and no `alert`, `confirm`, or `prompt` call.
+6. S6-B2 (`opus`): the prose-site assertions, with the pending-button site confirmed.
+7. S6-E (`opus`): the guide and skill prose pass, with the S2 agreement check, last.
+
+Each small unit's independent receipt is a `verifier` mutation run, and S6 runs no falsify round. The Orchestrator rewrites each UNENFORCED tenet clause a unit closes in that unit's acceptance commit.
 
 **Evidence.** Each proof's red count under its planted omission, then green; `npm run test:guides`; and the touched projects.
 
