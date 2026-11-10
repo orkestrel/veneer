@@ -73,7 +73,8 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - Versions live in `package.json`, gate results in the commit that ran them, and sibling states in their repositories.
 - The scratch directory was swept on 2026-11-10, and the development toolchain raise (`3681a81`) and the adoption of scaffold 0.0.128 and capture 0.0.5 (`3941865`) landed with their gates green. The capture `journey` command refuses until `npm run registry` rebuilds the browser registry, which predates the adoption; until then, run a journey check through bare Vitest with `--project` and `-t`.
 - A push of `main` waits for the user's go-ahead.
-- Next: S6-A1, then S6-A2, S6-C, S6-D, S6-B1, S6-B2, and S6-E (§ S6, Units).
+- S6-A1 landed on 2026-11-10: the responsive `svh-BREAKPOINT-KEY` and `overflow-BREAKPOINT-VALUE` tables in guide § Viewport heights, proved in `tests/guides.test.ts`; the `class` rule's responsive tables are enforced.
+- Next: S6-A2, then S6-C, S6-D, S6-B1, S6-B2, and S6-E (§ S6, Units).
 
 ## Open decisions
 

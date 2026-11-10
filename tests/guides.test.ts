@@ -475,5 +475,85 @@ await new GuideCommand({
 			expect(listed).toEqual(expected)
 			expect(control).not.toEqual(expected)
 		})
+
+		it('lists every responsive small viewport height class in registry order', () => {
+			const guide = requireValue(files['guides/veneer.md'])
+			const expected = Object.entries(CLASS_NAMES.veneer.utilities.svh).flatMap(([key, group]) =>
+				typeof group === 'string'
+					? []
+					: Object.entries(group).map(([size, name]) => [name, 'utilities', key, size + 'svh']),
+			)
+			const planted = guide.replace(
+				/^(\| `svh-xxl-100` .*\r?\n)/mu,
+				'$1| `svh-xxl-90` | `utilities` | `xxl` | `90svh` |\n',
+			)
+			expect(planted).not.toBe(guide)
+			const [listed, control] = [guide, planted].map((text) => {
+				const section = requireValue(
+					/\n### Viewport heights\r?\n([\s\S]*?)\r?\n### /u.exec(text)?.[1],
+				)
+				const table = requireValue(
+					/^\| Class +\| Layer +\| Breakpoint +\| Sets `height` to +\|\r?\n\|[\s:|-]+\|\r?\n((?:\|[^\n]*(?:\r?\n|$))+)/mu.exec(
+						section,
+					)?.[1],
+				)
+				return table
+					.trim()
+					.split(/\r?\n/u)
+					.map((row) => {
+						const cells = requireValue(
+							/^\| `([^`]+)` +\| `([^`]+)` +\| `([^`]+)` +\| `([^`]+)` +\|/u.exec(row),
+						)
+						return cells.slice(1, 5)
+					})
+			})
+			expect(listed).toEqual(expected)
+			expect(control).not.toEqual(expected)
+		})
+
+		it('lists every responsive overflow class in registry order', () => {
+			const guide = requireValue(files['guides/veneer.md'])
+			const expected = Object.entries(CLASS_NAMES.veneer.utilities.overflow).flatMap(
+				([key, group]) => [
+					...Object.entries(group).flatMap(([value, name]) =>
+						typeof name === 'string' ? [[name, 'utilities', key, 'overflow: ' + value]] : [],
+					),
+					...(['x', 'y'] as const).flatMap((axis) =>
+						Object.entries(group[axis]).map(([value, name]) => [
+							name,
+							'utilities',
+							key,
+							'overflow-' + axis + ': ' + value,
+						]),
+					),
+				],
+			)
+			const planted = guide.replace(
+				/^(\| `overflow-y-xxl-visible` .*\r?\n)/mu,
+				'$1| `overflow-y-xxl-clip` | `utilities` | `xxl` | `overflow-y: clip` |\n',
+			)
+			expect(planted).not.toBe(guide)
+			const [listed, control] = [guide, planted].map((text) => {
+				const section = requireValue(
+					/\n### Viewport heights\r?\n([\s\S]*?)\r?\n### /u.exec(text)?.[1],
+				)
+				const table = requireValue(
+					/^\| Class +\| Layer +\| Breakpoint +\| Declaration +\|\r?\n\|[\s:|-]+\|\r?\n((?:\|[^\n]*(?:\r?\n|$))+)/mu.exec(
+						section,
+					)?.[1],
+				)
+				return table
+					.trim()
+					.split(/\r?\n/u)
+					.map((row) => {
+						const cells = requireValue(
+							/^\| `([^`]+)` +\| `([^`]+)` +\| `([^`]+)` +\| `([^`]+)` +\|/u.exec(row),
+						)
+						return cells.slice(1, 5)
+					})
+			})
+			expect(listed).toEqual(expected)
+			expect(control).not.toEqual(expected)
+		})
 	})
 })

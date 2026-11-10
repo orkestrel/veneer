@@ -298,3 +298,6 @@ One row per dispatched unit and per user ruling on routing or scope, in date ord
 | 2026-11-10 | Absorb lanes: the release visit and its rulings, scaffold 0.0.125 to 0.0.128 and capture 0.0.4 to 0.0.5, the campaign record against the tree with S6's state, and the visit's deviations | grok on Cursor Grok 4.7 | `plan.md` § State; the records commit of 2026-11-10 |
 | 2026-11-10 | Consultation on the overnight plan | planner on Claude Fable 5.2 | `plan.md` § State |
 | 2026-11-10 | Probe of the objective implementation bench: dark, model access; `opus` takes `astra` units and `reviewer` runs with `model: sonnet` on units `opus` wrote | Orchestrator | `plan.md` § State |
+| 2026-11-10 | S6-A1: the responsive `svh-BREAKPOINT-KEY` and `overflow-BREAKPOINT-VALUE` tables and their proofs | builder on Claude Sonnet 5.5 | the S6-A1 commit of 2026-11-10 |
+| 2026-11-10 | S6-A1 receipts, run 1: failed at its first turn on the Codex usage limit and ran no command | verifier on GPT-6 Luna | no change; Codex-column roles take the Claude column until the limit resets |
+| 2026-11-10 | S6-A1 receipts, run 2: type check and two mutation runs, each red in its case and green restored | verifier on Claude Haiku 5.5 | the S6-A1 commit of 2026-11-10 |

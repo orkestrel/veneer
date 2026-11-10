@@ -4482,6 +4482,31 @@ content determines the element's height. Use `svh-lg-75` for a window that holds
 on desktop and flows naturally on a narrow screen. The registry nests each breakpoint under
 `CLASS_NAMES.veneer.utilities.svh`, such as `svh.lg['75']`.
 
+The following table lists every responsive height class in registry order:
+
+| Class         | Layer       | Breakpoint | Sets `height` to |
+| ------------- | ----------- | ---------- | ---------------- |
+| `svh-sm-25`   | `utilities` | `sm`       | `25svh`          |
+| `svh-sm-50`   | `utilities` | `sm`       | `50svh`          |
+| `svh-sm-75`   | `utilities` | `sm`       | `75svh`          |
+| `svh-sm-100`  | `utilities` | `sm`       | `100svh`         |
+| `svh-md-25`   | `utilities` | `md`       | `25svh`          |
+| `svh-md-50`   | `utilities` | `md`       | `50svh`          |
+| `svh-md-75`   | `utilities` | `md`       | `75svh`          |
+| `svh-md-100`  | `utilities` | `md`       | `100svh`         |
+| `svh-lg-25`   | `utilities` | `lg`       | `25svh`          |
+| `svh-lg-50`   | `utilities` | `lg`       | `50svh`          |
+| `svh-lg-75`   | `utilities` | `lg`       | `75svh`          |
+| `svh-lg-100`  | `utilities` | `lg`       | `100svh`         |
+| `svh-xl-25`   | `utilities` | `xl`       | `25svh`          |
+| `svh-xl-50`   | `utilities` | `xl`       | `50svh`          |
+| `svh-xl-75`   | `utilities` | `xl`       | `75svh`          |
+| `svh-xl-100`  | `utilities` | `xl`       | `100svh`         |
+| `svh-xxl-25`  | `utilities` | `xxl`      | `25svh`          |
+| `svh-xxl-50`  | `utilities` | `xxl`      | `50svh`          |
+| `svh-xxl-75`  | `utilities` | `xxl`      | `75svh`          |
+| `svh-xxl-100` | `utilities` | `xxl`      | `100svh`         |
+
 Add `min-w-0` to a flex child that must shrink for truncation, or `min-h-0` to one that must
 shrink for scrolling. Each sets only its named minimum dimension. The
 `applies responsive svh scales only from each Bootstrap breakpoint` case reads every scale
@@ -4514,6 +4539,71 @@ breakpoint, such as `overflow.lg.y.auto` for `overflow-y-lg-auto`. The
 `emits each breakpoint form of overflow, overflow-x, and overflow-y with every value, none of them in the Bootstrap sheet`
 and `scrolls a region from lg only and leaves its natural overflow below, at 390 and 1280` cases
 read them; see the [overflow proofs](../tests/src/styles/utilities/overflow.test.ts).
+
+The following table lists every breakpoint form of the overflow family in registry order:
+
+| Class                    | Layer       | Breakpoint | Declaration           |
+| ------------------------ | ----------- | ---------- | --------------------- |
+| `overflow-sm-auto`       | `utilities` | `sm`       | `overflow: auto`      |
+| `overflow-sm-hidden`     | `utilities` | `sm`       | `overflow: hidden`    |
+| `overflow-sm-scroll`     | `utilities` | `sm`       | `overflow: scroll`    |
+| `overflow-sm-visible`    | `utilities` | `sm`       | `overflow: visible`   |
+| `overflow-x-sm-auto`     | `utilities` | `sm`       | `overflow-x: auto`    |
+| `overflow-x-sm-hidden`   | `utilities` | `sm`       | `overflow-x: hidden`  |
+| `overflow-x-sm-scroll`   | `utilities` | `sm`       | `overflow-x: scroll`  |
+| `overflow-x-sm-visible`  | `utilities` | `sm`       | `overflow-x: visible` |
+| `overflow-y-sm-auto`     | `utilities` | `sm`       | `overflow-y: auto`    |
+| `overflow-y-sm-hidden`   | `utilities` | `sm`       | `overflow-y: hidden`  |
+| `overflow-y-sm-scroll`   | `utilities` | `sm`       | `overflow-y: scroll`  |
+| `overflow-y-sm-visible`  | `utilities` | `sm`       | `overflow-y: visible` |
+| `overflow-md-auto`       | `utilities` | `md`       | `overflow: auto`      |
+| `overflow-md-hidden`     | `utilities` | `md`       | `overflow: hidden`    |
+| `overflow-md-scroll`     | `utilities` | `md`       | `overflow: scroll`    |
+| `overflow-md-visible`    | `utilities` | `md`       | `overflow: visible`   |
+| `overflow-x-md-auto`     | `utilities` | `md`       | `overflow-x: auto`    |
+| `overflow-x-md-hidden`   | `utilities` | `md`       | `overflow-x: hidden`  |
+| `overflow-x-md-scroll`   | `utilities` | `md`       | `overflow-x: scroll`  |
+| `overflow-x-md-visible`  | `utilities` | `md`       | `overflow-x: visible` |
+| `overflow-y-md-auto`     | `utilities` | `md`       | `overflow-y: auto`    |
+| `overflow-y-md-hidden`   | `utilities` | `md`       | `overflow-y: hidden`  |
+| `overflow-y-md-scroll`   | `utilities` | `md`       | `overflow-y: scroll`  |
+| `overflow-y-md-visible`  | `utilities` | `md`       | `overflow-y: visible` |
+| `overflow-lg-auto`       | `utilities` | `lg`       | `overflow: auto`      |
+| `overflow-lg-hidden`     | `utilities` | `lg`       | `overflow: hidden`    |
+| `overflow-lg-scroll`     | `utilities` | `lg`       | `overflow: scroll`    |
+| `overflow-lg-visible`    | `utilities` | `lg`       | `overflow: visible`   |
+| `overflow-x-lg-auto`     | `utilities` | `lg`       | `overflow-x: auto`    |
+| `overflow-x-lg-hidden`   | `utilities` | `lg`       | `overflow-x: hidden`  |
+| `overflow-x-lg-scroll`   | `utilities` | `lg`       | `overflow-x: scroll`  |
+| `overflow-x-lg-visible`  | `utilities` | `lg`       | `overflow-x: visible` |
+| `overflow-y-lg-auto`     | `utilities` | `lg`       | `overflow-y: auto`    |
+| `overflow-y-lg-hidden`   | `utilities` | `lg`       | `overflow-y: hidden`  |
+| `overflow-y-lg-scroll`   | `utilities` | `lg`       | `overflow-y: scroll`  |
+| `overflow-y-lg-visible`  | `utilities` | `lg`       | `overflow-y: visible` |
+| `overflow-xl-auto`       | `utilities` | `xl`       | `overflow: auto`      |
+| `overflow-xl-hidden`     | `utilities` | `xl`       | `overflow: hidden`    |
+| `overflow-xl-scroll`     | `utilities` | `xl`       | `overflow: scroll`    |
+| `overflow-xl-visible`    | `utilities` | `xl`       | `overflow: visible`   |
+| `overflow-x-xl-auto`     | `utilities` | `xl`       | `overflow-x: auto`    |
+| `overflow-x-xl-hidden`   | `utilities` | `xl`       | `overflow-x: hidden`  |
+| `overflow-x-xl-scroll`   | `utilities` | `xl`       | `overflow-x: scroll`  |
+| `overflow-x-xl-visible`  | `utilities` | `xl`       | `overflow-x: visible` |
+| `overflow-y-xl-auto`     | `utilities` | `xl`       | `overflow-y: auto`    |
+| `overflow-y-xl-hidden`   | `utilities` | `xl`       | `overflow-y: hidden`  |
+| `overflow-y-xl-scroll`   | `utilities` | `xl`       | `overflow-y: scroll`  |
+| `overflow-y-xl-visible`  | `utilities` | `xl`       | `overflow-y: visible` |
+| `overflow-xxl-auto`      | `utilities` | `xxl`      | `overflow: auto`      |
+| `overflow-xxl-hidden`    | `utilities` | `xxl`      | `overflow: hidden`    |
+| `overflow-xxl-scroll`    | `utilities` | `xxl`      | `overflow: scroll`    |
+| `overflow-xxl-visible`   | `utilities` | `xxl`      | `overflow: visible`   |
+| `overflow-x-xxl-auto`    | `utilities` | `xxl`      | `overflow-x: auto`    |
+| `overflow-x-xxl-hidden`  | `utilities` | `xxl`      | `overflow-x: hidden`  |
+| `overflow-x-xxl-scroll`  | `utilities` | `xxl`      | `overflow-x: scroll`  |
+| `overflow-x-xxl-visible` | `utilities` | `xxl`      | `overflow-x: visible` |
+| `overflow-y-xxl-auto`    | `utilities` | `xxl`      | `overflow-y: auto`    |
+| `overflow-y-xxl-hidden`  | `utilities` | `xxl`      | `overflow-y: hidden`  |
+| `overflow-y-xxl-scroll`  | `utilities` | `xxl`      | `overflow-y: scroll`  |
+| `overflow-y-xxl-visible` | `utilities` | `xxl`      | `overflow-y: visible` |
 
 Hold a side-by-side window at one height with the following markup, where the side columns
 hold `offcanvas-lg` drawers:
