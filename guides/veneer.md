@@ -7725,8 +7725,8 @@ The capture executable from `@orkestrel/capture` runs every step that follows. T
 [Capture guide](capture.md) for each command's flags and exit codes.
 
 `npm run registry` rebuilds `tmp/captures/states/registry.json`, the accepted registry, from one
-complete journey run per producing variant; a `--variant` flag refreshes the named variant and keeps
-the receipts of the others. Every other command authenticates its selection against that registry,
+complete journey run over every producing variant in one stage, so a refresh costs one journey run; a
+`--variant` flag refreshes only the named variants in that stage and keeps the receipts of the others. Every other command authenticates its selection against that registry,
 and a missing or refused registry names the refresh to run. Run the refresh after a change to the
 declared states, owners, or cases, because no other command prepares it. After a change to a case
 body alone, a journey of the owner or case can revalidate the variant it ran when its collected
