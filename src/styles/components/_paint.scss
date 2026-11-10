@@ -1,14 +1,16 @@
 @use '../../bootstrap/maps';
 
 // Bootstrap compiles its variant and state paint as literal colors, which no root token reaches. Each
-// rule here points a component's own custom property, or a state declaration Bootstrap compiles, at
-// a root token: `--bs-*` where Bootstrap's value equals one, and a `--vn-*` paint token where it
-// does not. The paint tokens default to Bootstrap's compiled values, so this partial changes no
-// rendering until a theme pack retunes them. Every label ink stays Bootstrap's, because
-// `text-bg-KEY` writes the same ink as an important literal.
+// routing rule here points a component's own custom property, or a state declaration Bootstrap
+// compiles, at a root token: `--bs-*` where Bootstrap's value equals one, and a `--vn-*` paint token
+// where it does not. The paint tokens default to Bootstrap's compiled values, so the routing rules
+// change no rendering until a theme pack retunes them. The state rule is the exception: it paints an
+// `aria-disabled` or `aria-busy` button with Bootstrap's own disabled declarations, and skips a
+// button that is already disabled. Every label ink stays Bootstrap's, because `text-bg-KEY` writes
+// the same ink as an important literal.
 @layer components {
-	.btn[aria-disabled='true'],
-	.btn[aria-busy='true'] {
+	.btn[aria-disabled='true']:not(.disabled, :disabled),
+	.btn[aria-busy='true']:not(.disabled, :disabled) {
 		color: var(--bs-btn-disabled-color);
 		background-color: var(--bs-btn-disabled-bg);
 		border-color: var(--bs-btn-disabled-border-color);

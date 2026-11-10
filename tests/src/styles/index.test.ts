@@ -19,6 +19,7 @@ import {
 	collectSheetClasses,
 	collectSheetNames,
 	collectSheetRootNames,
+	extractSelectors,
 	flattenRules,
 	readAtPlacement,
 	readPlacement,
@@ -46,6 +47,9 @@ const SLIDES =
 // A plain striped, hoverable table, whose first body row is an odd, striped row.
 const STRIPES =
 	'<table class="table table-striped table-hover"><tbody><tr><td>One</td></tr><tr><td>Two</td></tr></tbody></table>'
+// Bootstrap's card navigation as the Card section draws it, under a sentinel card fill.
+const CARD =
+	'<div class="card" style="--bs-card-bg: rgb(1, 2, 3)"><div class="card-header"><ul class="nav nav-tabs card-header-tabs"><li class="nav-item"><a class="nav-link active" aria-current="true" href="#">Overview</a></li><li class="nav-item"><a class="nav-link" href="#">Files</a></li></ul></div></div>'
 
 describe('styles entry', () => {
 	it('ships its declared order and writes no foreign layer or Bootstrap declarations', () => {
@@ -789,11 +793,10 @@ describe('styles entry', () => {
 	it('records every rule that redeclares Bootstrap selectors in the additions table both ways, beside a planted row and a planted rule (D-7)', () => {
 		const stock = adoptSheet(bootstrap)
 		try {
-			const names = collectSheetClasses(stock.sheet)
-			const columns = ['Selector', 'Layer', 'Condition']
+			const columns = ['Selector', 'Layer', 'Condition', 'Admission']
 			const planted = guide.replace(
-				/(\|\s*Selector\s*\|\s*Layer\s*\|\s*Condition\s*\|\n[^\n]*\n)/u,
-				'$1| `.badge` | `components` | all |\n',
+				/(\|\s*Selector\s*\|\s*Layer\s*\|\s*Condition\s*\|\s*Admission\s*\|\n[^\n]*\n)/u,
+				'$1| `.badge` | `components` | all | `token` |\n',
 			)
 			const rule = '@layer components { .badge { --bs-badge-color: var(--bs-white); } }'
 			const readings = [
@@ -803,13 +806,14 @@ describe('styles entry', () => {
 			].map(([text, markdown]) => {
 				const adopted = adoptSheet(requireValue(text))
 				try {
+					// The D-6 case reads the admission cell.
 					const recorded = readGuideRows(
 						requireValue(markdown),
 						'Additions',
 						columns,
 						'additions record',
-					).map((row) => row.join(' | '))
-					const redeclared = readRedeclarations(adopted.sheet, names).map(
+					).map((row) => row.slice(0, 3).join(' | '))
+					const redeclared = readRedeclarations(adopted.sheet, stock.sheet).map(
 						({ selector, layer, condition }) => `${selector} | ${layer} | ${condition}`,
 					)
 					return {
@@ -842,6 +846,123 @@ describe('styles entry', () => {
 				{ covered: true, present: false },
 				{ covered: false, present: true },
 			])
+		} finally {
+			stock.release()
+		}
+	})
+
+	it("admits every rule on Bootstrap classes alone as a token, state, or motion addition recorded with its admission, keeps each token's Bootstrap value in light and dark, and leaves the card's active tab its card fill (D-6)", () => {
+		const parsed = new CSSStyleSheet()
+		parsed.replaceSync(sheet)
+		const stock = adoptSheet(bootstrap)
+		try {
+			const redeclared = readRedeclarations(parsed, stock.sheet)
+			expect
+				.soft(
+					redeclared.flatMap(({ selector, refusals }) =>
+						refusals.map((refusal) => `${selector}: ${refusal}`),
+					),
+				)
+				.toEqual([])
+			// Each custom property a token rule declares on a selector of classes alone, as `selector property`.
+			const rows = [
+				...new Set(
+					redeclared
+						.filter(({ admission, condition }) => admission === 'token' && condition === 'all')
+						.flatMap(({ selector, declarations }) =>
+							extractSelectors(selector)
+								.filter((complex) => /^\.[\w-]+(?:(?:\s*>\s*|\s+)?\.[\w-]+)*$/u.test(complex))
+								.flatMap((complex) =>
+									declarations
+										.filter(({ property }) => property.startsWith('--'))
+										.map(({ property }) => `${complex} ${property}`),
+								),
+						),
+				),
+			].map((row) => row.split(' '))
+			const subjects = [...new Set(rows.map(([complex]) => requireValue(complex)))]
+			const markup = subjects
+				.map((complex) =>
+					complex
+						.split(/\s*>\s*|\s+/u)
+						.reduceRight(
+							(inner, compound, index, compounds) =>
+								`<div class="${compound.split('.').join(' ').trim()}"${index === compounds.length - 1 ? ` data-subject="${complex}"` : ''}>${inner}</div>`,
+							'',
+						),
+				)
+				.join('')
+			// Bootstrap stays adopted throughout, so each reading adds only the styles layers over it. Each
+			// reading renders its own fixture, because a rendered tab would transition to the added paint.
+			const readings = [[], [sheet]].map((texts) => {
+				const sheets = texts.map((text) => adoptSheet(text))
+				const fixture = render(
+					`<div data-bs-theme="light">${markup}${CARD}</div><div data-bs-theme="dark">${markup}${CARD}</div>`,
+				)
+				try {
+					return Array.from(fixture.children).map((root) => ({
+						tokens: rows.map(
+							([complex, property]) =>
+								`${root.getAttribute('data-bs-theme')} ${complex} ${property} ${readToken(requireValue(Array.from(root.querySelectorAll('[data-subject]')).find((element) => element.getAttribute('data-subject') === complex)), requireValue(property))}`,
+						),
+						tab: ['background-color', 'border-bottom-color'].map((property) =>
+							readStyle(requireValue(root.querySelector('.card .nav-link.active')), property),
+						),
+					}))
+				} finally {
+					fixture.remove()
+					for (const adopted of sheets) adopted.release()
+				}
+			})
+			const [alone, added] = readings
+			expect(rows.map((row) => row.join(' '))).toEqual(
+				expect.arrayContaining([
+					'.btn-primary --bs-btn-hover-bg',
+					'.btn-outline-danger --bs-btn-color',
+					'.table-dark --bs-table-hover-bg',
+					'.pagination --bs-pagination-focus-box-shadow',
+					'.progress-stacked --bs-progress-bar-bg',
+				]),
+			)
+			expect(requireValue(alone).flatMap(({ tokens }) => tokens)).toContain(
+				'light .btn-primary --bs-btn-hover-bg #0b5ed7',
+			)
+			expect(
+				requireValue(alone)
+					.flatMap(({ tokens }) => tokens)
+					.every((reading) => !reading.endsWith(' ')),
+			).toBe(true)
+			expect(requireValue(added).map(({ tokens }) => tokens)).toEqual(
+				requireValue(alone).map(({ tokens }) => tokens),
+			)
+			expect(requireValue(alone).map(({ tab }) => tab)).toEqual([
+				['rgb(1, 2, 3)', 'rgb(1, 2, 3)'],
+				['rgb(1, 2, 3)', 'rgb(1, 2, 3)'],
+			])
+			expect
+				.soft(requireValue(added).map(({ tab }) => tab))
+				.toEqual(requireValue(alone).map(({ tab }) => tab))
+			const derived = redeclared.map(
+				({ selector, layer, condition, admission }) =>
+					`${selector} | ${layer} | ${condition} | ${admission}`,
+			)
+			const recorded = readGuideRows(
+				guide,
+				'Additions',
+				['Selector', 'Layer', 'Condition', 'Admission'],
+				'additions record',
+			).map((row) => row.join(' | '))
+			expect(derived).toEqual(
+				expect.arrayContaining([
+					'.btn-primary | components | all | token',
+					'.nav-tabs .nav-link[aria-current]:not([aria-current="false"], [aria-current=""], .disabled, :disabled, .active) | components | all | state',
+					'.placeholder-wave | components | @media (prefers-reduced-motion: reduce) | motion',
+				]),
+			)
+			expect({
+				unrecorded: derived.filter((entry) => !recorded.includes(entry)),
+				underived: recorded.filter((entry) => !derived.includes(entry)),
+			}).toEqual({ unrecorded: [], underived: [] })
 		} finally {
 			stock.release()
 		}

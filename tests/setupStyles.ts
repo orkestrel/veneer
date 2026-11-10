@@ -927,33 +927,146 @@ export function readScopeBounds(rule: CSSRule | null): readonly string[] {
 	return [...bounds, ...readScopeBounds(rule.parentRule)]
 }
 
-/** Carries one style rule that reacts to Bootstrap classes alone, with its layer and grouping condition. */
+/** Names the admission a rule on Bootstrap classes alone takes: a routed token, an ARIA state paint, or a reduced-motion stop. */
+export type SheetAdmission = 'token' | 'state' | 'motion'
+
+/** Maps each ARIA state a `state` rule keys on, as the CSSOM serializes it, to the Bootstrap class whose rule it repeats. */
+export const STATE_CLASSES: Readonly<Record<string, string>> = Object.freeze({
+	'[aria-current]': 'active',
+	'[aria-disabled="true"]': 'disabled',
+	'[aria-busy="true"]': 'disabled',
+})
+
+/** Matches one `:not()` group, reading parentheses two deep, and captures its selector list. */
+export const NEGATION_PATTERN = /:not\(((?:[^()]|\([^()]*\))*)\)/gu
+
+/** Carries one style rule that reacts to Bootstrap classes alone, with its layer, grouping condition, and admission. */
 export interface SheetRedeclaration {
 	readonly selector: string
 	readonly layer: string | undefined
 	/** Carries the grouping condition, such as `@media print`, or `all` outside every grouping rule. */
 	readonly condition: string
+	readonly admission: SheetAdmission
+	/** Carries the rule's declarations as authored, a shorthand kept whole. */
+	readonly declarations: readonly SheetDeclaration[]
+	/** Carries one sentence per way the rule fails its admission, empty when it meets it. */
+	readonly refusals: readonly string[]
+}
+
+/** Carries the Bootstrap selector a `state` selector repeats and the state class it repeats it for. */
+export interface StateTwin {
+	/** Carries the Bootstrap class, `active` or `disabled`. */
+	readonly state: string
+	/** Carries the complex selector with its negations dropped and its ARIA state replaced by the class. */
+	readonly twin: string
 }
 
 /**
- * Reads every style rule that redeclares Bootstrap selectors: one whose selector and enclosing scope bounds name a Bootstrap class, no other class, and no `data-vn-*` attribute.
- * @param sheet - The parsed sheet.
- * @param bootstrap - The class names the Bootstrap sheet declares.
- * @returns Unique rules in encounter order; a rule repeated under one layer and condition appears once.
- * @remarks A name inside a negation counts as named, so `.btn:not(.chip)` is no redeclaration when `chip` is not a Bootstrap class. A scope's bounds count as part of the selector, so a rule inside `@scope (.chip)` is none either.
+ * Extracts the complex selectors of a selector list, splitting at each comma outside parentheses.
+ * @param list - A selector list as the CSSOM serializes it.
+ * @returns The trimmed complex selectors in order.
+ * @remarks Reads parentheses two deep. A comma inside a quoted attribute value splits the selector.
  * @example
  * ```ts
- * readRedeclarations(sheet, ['btn', 'btn-primary'])[0]?.selector // '.btn-primary'
+ * extractSelectors('.a:not(.b, .c), .d') // ['.a:not(.b, .c)', '.d']
+ * ```
+ */
+export function extractSelectors(list: string): readonly string[] {
+	return Array.from(list.matchAll(/(?:[^,()]|\((?:[^()]|\([^()]*\))*\))+/gu), ([match]) =>
+		match.trim(),
+	).filter(Boolean)
+}
+
+/**
+ * Reads a declaration block as authored: each shorthand whole, and each longhand no shorthand covers.
+ * @param style - The rule's declaration block.
+ * @returns Declarations in serialization order, which puts every important declaration after the normal ones.
+ * @remarks Chromium returns an empty longhand for a shorthand that holds `var()`, so the block's own longhands under-read it. Its `cssText` keeps that shorthand whole, but it expands `animation: none` to every animation longhand's initial value.
+ * @example
+ * ```ts
+ * readDeclarations(rule.style) // [{ property: 'border-color', value: 'var(--x)', important: false }]
+ * ```
+ */
+export function readDeclarations(style: CSSStyleDeclaration): readonly SheetDeclaration[] {
+	return [
+		...new Set(
+			Array.from(style.cssText.matchAll(/(?:^|;\s*)(--[\w-]+|-?[a-z][a-z-]*)\s*:/gu), (match) =>
+				requireValue(match[1]),
+			),
+		),
+	]
+		.filter((property) => property.startsWith('--') || style.getPropertyValue(property) !== '')
+		.map((property) => ({
+			property,
+			value: style.getPropertyValue(property),
+			important: style.getPropertyPriority(property) === 'important',
+		}))
+}
+
+/**
+ * Infers the Bootstrap selector a complex selector repeats when it keys on an ARIA state.
+ * @param complex - One complex selector.
+ * @returns The state class and its twin, or `undefined` when no ARIA state of `STATE_CLASSES` stands outside the selector's negations.
+ * @example
+ * ```ts
+ * inferTwin('.btn[aria-busy="true"]:not(.disabled)') // { state: 'disabled', twin: '.btn.disabled' }
+ * ```
+ */
+export function inferTwin(complex: string): StateTwin | undefined {
+	const bare = complex.replace(NEGATION_PATTERN, '')
+	const found = Object.entries(STATE_CLASSES).find(([attribute]) => bare.includes(attribute))
+	return found === undefined
+		? undefined
+		: { state: found[1], twin: bare.replace(found[0], `.${found[1]}`) }
+}
+
+/**
+ * Infers the D-6 admission of a rule on Bootstrap classes alone.
+ * @param selector - The rule's selector list.
+ * @param condition - The rule's grouping condition.
+ * @returns `motion` under the reduced-motion query, `state` when every complex selector keys on an ARIA state, and `token` otherwise.
+ * @example
+ * ```ts
+ * inferAdmission('.btn-primary', 'all') // 'token'
+ * ```
+ */
+export function inferAdmission(selector: string, condition: string): SheetAdmission {
+	if (condition.includes('prefers-reduced-motion: reduce')) return 'motion'
+	return extractSelectors(selector).every((complex) => inferTwin(complex) !== undefined)
+		? 'state'
+		: 'token'
+}
+
+/**
+ * Reads every style rule that redeclares Bootstrap selectors, with the admission it takes and the ways it fails that admission: one whose selector and enclosing scope bounds name a Bootstrap class, no other class, and no `data-vn-*` attribute.
+ * @param sheet - The parsed sheet.
+ * @param stock - The parsed Bootstrap sheet, whose classes bound the rules read and whose state rules each `state` rule must repeat.
+ * @returns Unique rules in encounter order; a rule repeated under one layer and condition appears once, with the declarations and refusals of every repeat.
+ * @remarks A name inside a negation counts as named, so `.btn:not(.chip)` is no redeclaration when `chip` is not a Bootstrap class. A scope's bounds count as part of the selector, so a rule inside `@scope (.chip)` is none either.
+ * A `motion` rule refuses each value other than `none`, read as the CSSOM serializes `none` for the property. A `state` rule refuses a complex selector that no negation keeps off the state class, and a declaration that no Bootstrap rule declares for the twin. A `token` rule refuses a value that holds no `var()`.
+ * @example
+ * ```ts
+ * readRedeclarations(sheet, stock)[0]?.admission // 'state'
  * ```
  */
 export function readRedeclarations(
 	sheet: CSSStyleSheet,
-	bootstrap: readonly string[],
+	stock: CSSStyleSheet,
 ): readonly SheetRedeclaration[] {
-	const known = new Set(bootstrap)
-	const entries = new Map<string, SheetRedeclaration>()
-	for (const { rule, context, layer } of scanSheetRules(sheet)) {
-		if (!(rule instanceof CSSStyleRule)) continue
+	const known = new Set(collectSheetClasses(stock))
+	const declared = new Set(
+		scanSheetRules(stock).flatMap(({ rule }) =>
+			rule instanceof CSSStyleRule
+				? extractSelectors(rule.selectorText).flatMap((complex) =>
+						readDeclarations(rule.style).map(
+							({ property, value }) => `${complex} ${property}: ${value}`,
+						),
+					)
+				: [],
+		),
+	)
+	const entries = scanSheetRules(sheet).flatMap(({ rule, context, layer }) => {
+		if (!(rule instanceof CSSStyleRule)) return []
 		const selectors = [rule.selectorText, ...readScopeBounds(rule.parentRule)]
 		const names = selectors.flatMap((selector) => collectSelectorClasses(selector))
 		if (
@@ -961,11 +1074,52 @@ export function readRedeclarations(
 			!names.every((name) => known.has(name)) ||
 			selectors.some((selector) => selector.includes('[data-vn-'))
 		)
-			continue
-		const entry = { selector: rule.selectorText, layer, condition: context || 'all' }
-		entries.set(`${entry.selector}\n${entry.layer}\n${entry.condition}`, entry)
-	}
-	return [...entries.values()]
+			return []
+		const condition = context || 'all'
+		const admission = inferAdmission(rule.selectorText, condition)
+		const declarations = readDeclarations(rule.style)
+		const refusals =
+			admission === 'motion'
+				? declarations.flatMap(({ property, value }) => {
+						const reference = document.createElement('div').style
+						reference.setProperty(property, 'none')
+						return value !== '' && value === reference.getPropertyValue(property)
+							? []
+							: [`${property}: ${value} is not none`]
+					})
+				: admission === 'state'
+					? extractSelectors(rule.selectorText).flatMap((complex) => {
+							const { state, twin } = requireValue(inferTwin(complex))
+							const excluded = Array.from(complex.matchAll(NEGATION_PATTERN), ([, list]) =>
+								extractSelectors(list ?? ''),
+							).some((list) => list.includes(`.${state}`))
+							return [
+								...(excluded ? [] : [`${complex} matches .${state}`]),
+								...declarations
+									.filter(({ property, value }) => !declared.has(`${twin} ${property}: ${value}`))
+									.map(({ property, value }) => `${property}: ${value} is not declared by ${twin}`),
+							]
+						})
+					: declarations
+							.filter(({ value }) => !value.includes('var('))
+							.map(({ property, value }) => `${property}: ${value} holds no var()`)
+		return [{ selector: rule.selectorText, layer, condition, admission, declarations, refusals }]
+	})
+	const keys = [
+		...new Set(
+			entries.map(({ selector, layer, condition }) => `${selector}\n${layer}\n${condition}`),
+		),
+	]
+	return keys.map((key) => {
+		const repeats = entries.filter(
+			({ selector, layer, condition }) => `${selector}\n${layer}\n${condition}` === key,
+		)
+		return {
+			...requireValue(repeats[0]),
+			declarations: repeats.flatMap(({ declarations }) => declarations),
+			refusals: [...new Set(repeats.flatMap(({ refusals }) => refusals))],
+		}
+	})
 }
 
 /** Names Bootstrap's theme-color keys in the order of the pinned maps fixture. */

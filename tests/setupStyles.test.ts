@@ -24,11 +24,15 @@ import {
 	collectSheetClasses,
 	collectSheetNames,
 	collectSheetRootNames,
+	extractSelectors,
 	flattenRules,
+	inferAdmission,
+	inferTwin,
 	readAtPlacement,
 	readChevron,
 	readChromiumMajor,
 	readControlStyles,
+	readDeclarations,
 	readDetailsToggle,
 	readDragItem,
 	readKeyframes,
@@ -944,14 +948,126 @@ describe('sheet placement readers', () => {
 		sheet.replaceSync(
 			'.btn { color: red } @layer components { .btn-primary, .btn-link:hover { color: red } .btn.chip { color: red } .btn:not(.chip) { color: red } .btn[data-vn-copied] { color: red } @scope (.chip) { .btn { color: red } } @scope (.card) { .btn { color: red } } button { color: red } :root { color: red } } @layer utilities { @media print { .btn { color: red } .btn { opacity: 0 } } }',
 		)
-		expect(readRedeclarations(sheet, ['btn', 'btn-primary', 'btn-link', 'card'])).toEqual([
+		const stock = new CSSStyleSheet()
+		stock.replaceSync('.btn, .btn-primary, .btn-link, .card { color: var(--bs-body-color) }')
+		expect(
+			readRedeclarations(sheet, stock).map(({ selector, layer, condition }) => ({
+				selector,
+				layer,
+				condition,
+			})),
+		).toEqual([
 			{ selector: '.btn', layer: undefined, condition: 'all' },
 			{ selector: '.btn-primary, .btn-link:hover', layer: 'components', condition: 'all' },
 			{ selector: '.btn', layer: 'components', condition: 'all' },
 			{ selector: '.btn', layer: 'utilities', condition: '@media print' },
 		])
-		expect(readRedeclarations(sheet, [])).toEqual([])
-		expect(readRedeclarations(new CSSStyleSheet(), ['btn'])).toEqual([])
+		expect(readRedeclarations(sheet, new CSSStyleSheet())).toEqual([])
+		expect(readRedeclarations(new CSSStyleSheet(), stock)).toEqual([])
+	})
+
+	it('derives each rule its token, state, or motion admission and refuses a literal, a state selector that matches its class, an undeclared state paint, and a value other than none', () => {
+		const stock = new CSSStyleSheet()
+		stock.replaceSync(
+			'.nav-pills .nav-link.active, .nav-pills .show > .nav-link { color: var(--bs-nav-pills-link-active-color); background-color: var(--bs-nav-pills-link-active-bg) } .btn:disabled, .btn.disabled { color: var(--bs-btn-disabled-color); border-color: var(--bs-btn-disabled-border-color) } .btn-primary { --bs-btn-bg: #0d6efd } .badge { color: var(--bs-badge-color) } .placeholder-wave { animation: placeholder-wave 2s linear infinite }',
+		)
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(
+			'@layer components { .btn-primary { --bs-btn-bg: var(--bs-primary) } .badge { color: red; --bs-badge-color: var(--bs-white) } .nav-pills .nav-link[aria-current]:not([aria-current="false"], .active) { color: var(--bs-nav-pills-link-active-color) } .nav-pills .nav-link[aria-current] { color: var(--bs-nav-pills-link-active-color); font-style: italic } .btn[aria-disabled="true"]:not(.disabled, :disabled), .btn[aria-busy="true"]:not(.disabled) { border-color: var(--bs-btn-disabled-border-color) } .btn[aria-busy="true"]:not(.disabled), .badge { color: var(--bs-btn-disabled-color) } .btn:not([aria-disabled="true"]) { color: var(--bs-body-color) } @media (prefers-reduced-motion: reduce) { .placeholder-wave { animation: none; mask-image: none } .badge { opacity: 0.5 } .placeholder-wave { opacity: 0 } } }',
+		)
+		expect(
+			readRedeclarations(sheet, stock).map(({ selector, admission, refusals }) => ({
+				selector,
+				admission,
+				refusals,
+			})),
+		).toEqual([
+			{ selector: '.btn-primary', admission: 'token', refusals: [] },
+			{ selector: '.badge', admission: 'token', refusals: ['color: red holds no var()'] },
+			{
+				selector: '.nav-pills .nav-link[aria-current]:not([aria-current="false"], .active)',
+				admission: 'state',
+				refusals: [],
+			},
+			{
+				selector: '.nav-pills .nav-link[aria-current]',
+				admission: 'state',
+				refusals: [
+					'.nav-pills .nav-link[aria-current] matches .active',
+					'font-style: italic is not declared by .nav-pills .nav-link.active',
+				],
+			},
+			{
+				selector:
+					'.btn[aria-disabled="true"]:not(.disabled, :disabled), .btn[aria-busy="true"]:not(.disabled)',
+				admission: 'state',
+				refusals: [],
+			},
+			{
+				selector: '.btn[aria-busy="true"]:not(.disabled), .badge',
+				admission: 'token',
+				refusals: [],
+			},
+			{ selector: '.btn:not([aria-disabled="true"])', admission: 'token', refusals: [] },
+			{ selector: '.placeholder-wave', admission: 'motion', refusals: ['opacity: 0 is not none'] },
+			{ selector: '.badge', admission: 'motion', refusals: ['opacity: 0.5 is not none'] },
+		])
+		expect(
+			requireValue(
+				readRedeclarations(sheet, stock).find(({ admission }) => admission === 'motion'),
+			).declarations.map(({ property }) => property),
+		).toEqual(['animation', 'mask-image', 'opacity'])
+	})
+
+	it('extracts complex selectors at commas outside parentheses', () => {
+		expect(extractSelectors('.a:not(.b, :is(.c, .d)), .e > .f,[x]')).toEqual([
+			'.a:not(.b, :is(.c, .d))',
+			'.e > .f',
+			'[x]',
+		])
+		expect(extractSelectors('.a')).toEqual(['.a'])
+		expect(extractSelectors('')).toEqual([])
+	})
+
+	it('reads declarations as authored, a var() shorthand whole and an expanded animation as its longhands serialize', () => {
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(
+			'.a { border-color: var(--x); color: red !important; --y: var(--z); animation: none }',
+		)
+		const rule = requireValue(sheet.cssRules[0])
+		if (!(rule instanceof CSSStyleRule)) throw new Error('The sheet holds no style rule')
+		expect(rule.style.getPropertyValue('border-top-color')).toBe('')
+		expect(readDeclarations(rule.style)).toEqual([
+			{ property: 'border-color', value: 'var(--x)', important: false },
+			{ property: '--y', value: 'var(--z)', important: false },
+			{ property: 'animation', value: 'auto ease 0s 1 normal none running none', important: false },
+			{ property: 'color', value: 'red', important: true },
+		])
+		expect(readDeclarations(document.createElement('div').style)).toEqual([])
+	})
+
+	it('infers the twin a state selector repeats and the admission a rule takes', () => {
+		expect(
+			inferTwin(
+				'.page-link[aria-current]:not([aria-current="false"], .active):not(.disabled > *, .active > *)',
+			),
+		).toEqual({ state: 'active', twin: '.page-link.active' })
+		expect(inferTwin('.btn[aria-busy="true"]:not(.disabled)')).toEqual({
+			state: 'disabled',
+			twin: '.btn.disabled',
+		})
+		expect(inferTwin('.btn[aria-disabled="true"]')).toEqual({
+			state: 'disabled',
+			twin: '.btn.disabled',
+		})
+		expect(inferTwin('.btn:not([aria-disabled="true"])')).toBeUndefined()
+		expect(inferTwin('.nav-link[aria-current="page"]')).toBeUndefined()
+		expect(inferAdmission('.btn[aria-busy="true"], .nav-link[aria-current]', 'all')).toBe('state')
+		expect(inferAdmission('.btn[aria-busy="true"], .btn-primary', 'all')).toBe('token')
+		expect(
+			inferAdmission('.btn[aria-busy="true"]', '@media (prefers-reduced-motion: reduce)'),
+		).toBe('motion')
+		expect(inferAdmission('.btn', '@media (prefers-reduced-motion: no-preference)')).toBe('token')
 	})
 
 	it('reads scope bounds from the innermost scope outward through conditions, omitting an implicit root and an absent limit', () => {

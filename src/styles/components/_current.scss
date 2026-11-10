@@ -1,5 +1,5 @@
 @layer components {
-	$current: '[aria-current]:not([aria-current="false"], [aria-current=""], .disabled, :disabled)';
+	$current: '[aria-current]:not([aria-current="false"], [aria-current=""], .disabled, :disabled, .active)';
 
 	.nav-pills .nav-link#{$current} {
 		color: var(--bs-nav-pills-link-active-color);
@@ -22,7 +22,7 @@
 		color: var(--bs-navbar-active-color);
 	}
 
-	.page-link#{$current}:not(.disabled > *) {
+	.page-link#{$current}:not(.disabled > *, .active > *) {
 		z-index: 3;
 		color: var(--bs-pagination-active-color);
 		background-color: var(--bs-pagination-active-bg);
