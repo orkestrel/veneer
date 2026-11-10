@@ -73,14 +73,13 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - Versions live in `package.json`, gate results in the commit that ran them, and sibling states in their repositories.
 - The scratch directory was swept on 2026-11-10, and the development toolchain raise (`3681a81`) and the adoption of scaffold 0.0.128 and capture 0.0.5 (`3941865`) landed with their gates green. The capture `journey` command refuses until `npm run registry` rebuilds the browser registry, which predates the adoption; until then, run a journey check through bare Vitest with `--project` and `-t`.
 - A push of `main` waits for the user's go-ahead.
-- S6-A1 landed on 2026-11-10: the responsive `svh-BREAKPOINT-KEY` and `overflow-BREAKPOINT-VALUE` tables in guide § Viewport heights, proved in `tests/guides.test.ts`; the `class` rule's responsive tables are enforced.
-- S6-A2 landed on 2026-11-10: the partial inventory is proved both ways in `tests/guides.test.ts`, and the `attribute` rule's parity over every name an engine writes and the sheet selects is proved in `tests/src/styles/index.test.ts`; that population is `data-vn-copied`, `data-vn-dragging`, `data-vn-insert`, `data-vn-over`, `data-vn-resizing`, and `data-vn-severity`, with `data-vn-splitter-vertical` held on the named allowlist until S10. The guide cites neither case yet; S6-E carries it.
-- S6-C landed on 2026-11-10: the `focus-management` confirmation preview sends the sample draft for review, so its dialog destroys nothing (H10), with the `returnFocus` fallback and the `autofocus` safe action kept; its journey case refuses a destructive verb in the dialog. The guide sentence moves in S6-E.
-- S6-D landed on 2026-11-10: `tests/distribution.test.ts` loads on TypeScript 7 again through the harness's `DISTRIBUTION_COMPILER`, so `test:distribution` and the `prepublishOnly` release gate run (45 passed, 4 skipped in both modes); the `registry provenance` cases prove that a clean registry install of `@orkestrel/test` and `@orkestrel/capture` supplies every capability the test toolchain imports and every `capture` subcommand the package scripts run; idea 232 is taken.
-- S6-B1 landed on 2026-11-10: the heading census over every registered destination at 390 and 1280 with its named exceptions, the Tree reference lists' width, flow, and no nested scroller, English and native select popups, and no `alert`, `confirm`, or `prompt` call are proved. The Combobox and Tagger hosts hide their native selects by design (guide § Combobox field and § Tags input), so the select proof pins those five by id; they are Veneer engines for tasks Bootstrap leaves open, not an alternate Bootstrap select under B1. The guide states these behaviors in S6-E.
-- S6-B2 landed on 2026-11-10: the pending-button paint and the busy spinner, Listbox anatomy on every presenting kind (Autocomplete, Combobox, the palette, and the Tagger) with the short-viewport rule shown at 574 against 580, Mail recipients and receipts, and the shell header's one row at 320, 360, 390, and 440 carry executed assertions. No page prints a date beside a native date field, so that site holds no assertion; S6-E aligns the guide sentences.
-- S6-E landed on 2026-11-10: guide § Capture portfolio names the installed commands, the stamp transaction, run records, `--state`, and the seven stale classes, with the V4 limit; the focus-management sentence, the behaviors S6-B1 and S6-B2 proved, and the S6-A2 and S6-D proof citations are stated; the Settings and Launch workbench recipes match their guide contracts; the layer-ownership TSDoc names guide § Styles sheet and § Composition; every engine-named guide heading is kept against S2 by ruling (each names the engine it documents).
-- Next: the night-close gates on the final head, then close S6 (§ S6).
+- S6 closed 2026-11-10 at `eeb6ab4`, its units landing in `f871aab` (A1), `33c5a90` (A2), `b14ee59` (C), `438f5ff` (D), `2d81a5a` (B1), `817e6a1` (B2), and `eeb6ab4` (E), each with an independent mutation receipt:
+  - the `class` rule's responsive tables, the `partial` rule's inventory, the `attribute` rule's registration and constant use (over `data-vn-copied`, `data-vn-dragging`, `data-vn-insert`, `data-vn-over`, `data-vn-resizing`, and `data-vn-severity`, with `data-vn-splitter-vertical` allowlisted until S10), and the `provenance` rule are enforced;
+  - `tests/distribution.test.ts` loads on TypeScript 7 again, so `test:distribution` and the `prepublishOnly` release gate run;
+  - the heading boundary, the Tree reference lists, English and native select popups (the Combobox and Tagger hosts hide theirs by design, as Veneer engines for tasks Bootstrap leaves open), no blocking dialog, the pending-button paint, Listbox anatomy on every presenting kind with the short-viewport rule, Mail recipients and receipts, and the shell header's one row from 320 are proved and stated in the guide;
+  - the focus-management preview destroys nothing (H10), guide § Capture portfolio names the installed commands and the seven stale classes, the workbench recipes match their guide contracts, and every engine-named guide heading is kept against S2 by ruling;
+  - the night-close gates passed on `eeb6ab4`: format, lint, type check, build, `npm test`, `test:app` (1224 passed), and `test:distribution` with and without `--mode release` (45 passed, 4 skipped); the closing commit carries the readings.
+- Next: S8. The user rules on the push, on idea 41 (§ Open decisions), and on when `npm run registry` runs before S9's first capture.
 
 ## Open decisions
 
@@ -155,10 +154,10 @@ The engine design recommends each of these, and no user ruling is recorded for a
 
 ### Getter and plugin parity populations
 
-- Question: does S6 take idea 41, deriving the getter and Bootstrap-plugin parity populations from source, now that its reopen trigger "S6 takes up guide drift" holds?
-- Options: add it to S6's exit, which moves the chunk's exit criterion and needs the user (scaffold `.agents/orchestration.md` § Campaign: a re-baseline never moves the exit criterion); or keep it deferred under a later trigger.
-- Interim: keep the fixture-based parity (`tests/fixtures/browser/consumer.json`, the type assertions, and the packed consumer), and leave S6's exit unchanged.
-- Decided at: the user, before S6 closes.
+- Question: does a chunk take idea 41, deriving the getter and Bootstrap-plugin parity populations from source, now that its reopen trigger "S6 takes up guide drift" held?
+- Options: add it to a later chunk's exit, which moves that chunk's exit criterion and needs the user (scaffold `.agents/orchestration.md` § Campaign: a re-baseline never moves the exit criterion); or keep it deferred under a later trigger.
+- Interim: keep the fixture-based parity (`tests/fixtures/browser/consumer.json`, the type assertions, and the packed consumer). S6 closed on this interim with its exit unchanged.
+- Decided at: the user, before S8 opens.
 - Provenance: idea 41's reopen trigger, and the consultation of 2026-11-10 (§ State).
 
 ### Record writers
@@ -191,41 +190,6 @@ The engine design recommends each of these, and no user ruling is recorded for a
 ## Sequence
 
 Each chunk names its exit and its evidence. Run the chunks in heading order, and reach green on each before the next opens. When a chunk closes, remove it from this section; its evidence lives in the closing commit.
-
-### S6: Enforcement and guide drift
-
-Complete this chunk before S8.
-
-**Exit.**
-
-- Every guide sentence that names an interim `journey`, `capture`, `stale`, `preflight`, or `registry` command names the installed `@orkestrel/capture` command instead.
-
-- Write guide § Capture portfolio's prose on the stamp transaction, run records, `capture --state`, and `stale` with all seven classes. Replace its S4-era "S5 owns capture-manifest" sentence with the V4 limit, and correct its class list. This prose moved from S5 by the user's ruling of 2026-10-27.
-- Add the responsive `svh-BREAKPOINT-KEY` table and the `overflow-BREAKPOINT-VALUE` table to the guide under the `prose` rule, because the guide states both in prose. Then `tests/guides.test.ts` proves both tables (the `class` rule) and the guide § Styles sheet partial inventory both ways (the `partial` rule), each red under a planted omission.
-- Add the parity proof of the `attribute` rule. Its scope is every `data-vn-*` name that an engine writes and a sheet selects: `data-vn-resizing` (written by `VeneerResizer` and `VeneerSplitter`, selected in `src/styles/surfaces/_resizer.scss`), and the Drag names `data-vn-dragging`, `data-vn-over`, and `data-vn-insert`. Register each in `ATTRIBUTE_NAMES` in `src/core/constants.ts`, and read it through the constant in the engine. Hold the splitter orientation attribute on a named allowlist until S10 changes it to `data-vn-vertical` (gap 53). Author markers that engines only read are outside the proof.
-- Keep the parity proof over the `ATTRIBUTE_NAMES` tree.
-- A heading-boundary proof reads the rendered `h1` population of every destination, with the outer task heading, the Dispatch and Accounts page headers, and the Typography display-heading figure as named exceptions, beside a planted extra `h1`.
-- The registry provenance proof of the `provenance` rule runs against a clean registry install.
-- Each of these sites carries its guide sentence and an executed assertion together (the `prose` rule): pending-button paint and its spinner width growth; Listbox anatomy on every presenting kind, with the short-viewport exception; Mail recipients and receipts; the shell header's one row at the declared narrow widths; and displayed dates beside the native date field.
-- Renamed headings, routes, and guide anchors agree with S2. The `focus-management` reference's removal-confirmation preview meets H10: its dialog takes a subject that destroys nothing, and it keeps its `returnFocus` fallback and `autofocus` demonstration.
-- The workbench recipes for Settings' alert slot and Launch's quotes carousel in `skills/enterprise-veneer/references/workbench.md` match their guide contracts (the `recipes` rule).
-- The TSDoc on the layer-ownership reader in `tests/setup.ts` points at guide § Styles sheet and § Composition in place of the roadmap.
-- Each shipped behavior that holds no proof case is proven, then stated in the guide: the Tree reference list takes its card's width and stays in document flow with no nested scroller; the interface uses English and native select popups keep the operating system's presentation; no page calls the browser's `alert`, `confirm`, or `prompt`.
-- Close the UNENFORCED parts of these rules: the responsive tables of the `class` rule, the inventory row of the `partial` rule, attribute registration and constant use of the `attribute` rule, and the `provenance` rule.
-
-**Units.** The consultation of 2026-11-10 cut S6 into these units, run in this order; each is small by scaffold `AGENTS.md` § Work loop unless it says otherwise:
-
-1. S6-A1 (`builder`): the responsive `svh-BREAKPOINT-KEY` and `overflow-BREAKPOINT-VALUE` tables and their `tests/guides.test.ts` proofs.
-2. S6-A2 (`opus`): the partial-inventory proof and the `attribute` rule's parity proof, with the splitter orientation on its named allowlist.
-3. S6-C (`opus`): the `focus-management` removal-confirmation preview.
-4. S6-D (medium): the provenance proof in the `distribution` project, after one design opinion; it takes idea 232 and one independent review.
-5. S6-B1 (`opus`): the census proofs, which are the heading boundary, the Tree reference list, English text and native select popups, and no `alert`, `confirm`, or `prompt` call.
-6. S6-B2 (`opus`): the prose-site assertions, with the pending-button site confirmed.
-7. S6-E (`opus`): the guide and skill prose pass, with the S2 agreement check, last.
-
-Each small unit's independent receipt is a `verifier` mutation run, and S6 runs no falsify round. The Orchestrator rewrites each UNENFORCED tenet clause a unit closes in that unit's acceptance commit.
-
-**Evidence.** Each proof's red count under its planted omission, then green; `npm run test:guides`; and the touched projects.
 
 ### S8: Reconcile the stage-B decisions and identity ids
 
@@ -333,7 +297,7 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 | `events` | Sitting | Event contracts |
 | `state-classes` | Sitting | Reached and refused states |
 | `commands` | Sitting | Command contracts |
-| `focus-management` | Sitting | The removal-confirmation preview that S6 repairs |
+| `focus-management` | Sitting | The removal-confirmation preview S6 repaired (`b14ee59`) |
 | `environments` | Sitting | Gap 57 and gap 60; gap 58 is closed and adopted |
 
 **Evidence.** The user's review of each section, section proofs and current frames, the Default omitted-value controls, contrast isolation, forced-color and pointer readings, and group proofs.
@@ -349,7 +313,7 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 | `text` | Sitting | Gap 6; alignment, transform, decoration, wrapping, font style, line height, size, weight, and family stay here |
 | `resize` | Sitting | Gap 10; built at this sitting |
 | `borders` | Sitting | Gap 27 |
-| `overflow` | Sitting | Responsive Veneer utilities, with the guide table that S6 adds |
+| `overflow` | Sitting | Responsive Veneer utilities, with the guide table S6 added (`f871aab`) |
 | `background`, `colors`, `flex`, `float`, `interactions`, `link-utilities`, `object-fit`, `opacity`, `position-utilities`, `shadows`, `spacing`, `vertical-align`, `visibility`, `z-index` | Checkpoint | Color coverage in `colors`, split from `text` |
 | `focus-ring` | Sitting | Gap 60, shared with `environments`; P5 |
 | `clearfix`, `color-background`, `colored-links`, `icon-link`, `position-helpers` | Checkpoint | Stock specimens |
