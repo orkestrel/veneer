@@ -1,4 +1,11 @@
-import { adoptSheet, readLayerNames } from '@orkestrel/test/browser'
+import {
+	adoptSheet,
+	readLayerNames,
+	readRootToken,
+	readStyle,
+	readToken,
+	render,
+} from '@orkestrel/test/browser'
 import sheet from '../../../dist/src/styles/index.css?raw'
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import { collectSelectorClasses, requireValue } from '@orkestrel/test'
@@ -26,6 +33,10 @@ const OWNED: readonly string[] = Object.freeze([
 	'modifiers',
 	'utilities',
 ])
+// Every Bootstrap surface that carries `.fade`, in its shown and hidden states.
+const FADES =
+	'<div class="fade"></div><div class="fade show"></div><div class="alert fade show"></div><div class="tab-pane fade"></div><div class="toast fade show"></div><div class="modal fade"></div><div class="modal-backdrop fade show"></div><div class="offcanvas-backdrop fade show"></div><div class="tooltip fade show"></div><div class="popover fade show"></div>'
+const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 
 describe('styles entry', () => {
 	it('ships its declared order and writes no foreign layer or Bootstrap declarations', () => {
@@ -358,6 +369,90 @@ describe('styles entry', () => {
 			expect(collectSheetClasses(adopted.sheet)).toEqual(names)
 		} finally {
 			adopted.release()
+		}
+	})
+
+	it("routes no root Bootstrap radius or shadow name through a factor, so each resolves to Bootstrap's value in light and dark, beside a planted route (D-2)", () => {
+		const stock = adoptSheet(bootstrap)
+		const dark = render('<div data-bs-theme="dark"></div>')
+		try {
+			const names = collectSheetRootNames(stock.sheet).filter((name) => /radius|shadow/u.test(name))
+			expect(names).toEqual(
+				expect.arrayContaining([
+					'--bs-border-radius',
+					'--bs-border-radius-sm',
+					'--bs-border-radius-lg',
+					'--bs-border-radius-pill',
+					'--bs-box-shadow',
+					'--bs-box-shadow-sm',
+					'--bs-box-shadow-lg',
+					'--bs-box-shadow-inset',
+				]),
+			)
+			const route =
+				'@layer theme { :where(:root) { --bs-border-radius: calc(0.375rem * var(--vn-radius, 1)); } }'
+			const declared = [sheet, `${sheet}\n${route}`].map((text) => {
+				const adopted = adoptSheet(text)
+				try {
+					return collectSheetNames(adopted.sheet)
+						.map(({ name }) => name)
+						.filter((name) => names.includes(name))
+				} finally {
+					adopted.release()
+				}
+			})
+			expect(declared).toEqual([[], ['--bs-border-radius']])
+			// Bootstrap stays adopted throughout, so each reading adds only the styles layers over it.
+			const added: ReadonlyArray<readonly string[]> = [[], [sheet], [sheet, route]]
+			const readings = added.map((texts) => {
+				const sheets = texts.map((text) => adoptSheet(text))
+				try {
+					return names.flatMap((name) => [
+						`light ${name} ${readRootToken(name)}`,
+						`dark ${name} ${readToken(dark, name)}`,
+					])
+				} finally {
+					for (const adopted of sheets) adopted.release()
+				}
+			})
+			const alone = requireValue(readings[0])
+			expect(alone.every((reading) => !reading.endsWith(' '))).toBe(true)
+			expect(alone).toContain('light --bs-border-radius 0.375rem')
+			expect(readings[1]).toEqual(alone)
+			expect(
+				requireValue(readings[2])
+					.filter((reading, index) => reading !== alone[index])
+					.map((reading) => reading.split(' ').slice(0, 2).join(' ')),
+			).toEqual(['light --bs-border-radius', 'dark --bs-border-radius'])
+		} finally {
+			dark.remove()
+			stock.release()
+		}
+	})
+
+	it("leaves Bootstrap's linear fade on every .fade surface, beside a planted Veneer ease (I-2)", () => {
+		const fixture = render(FADES)
+		try {
+			const planted = `@layer components { .fade { transition-timing-function: ${EASE}; } }`
+			const readings = [[bootstrap], [bootstrap, sheet], [bootstrap, sheet, planted]].map(
+				(texts) => {
+					const sheets = texts.map((text) => adoptSheet(text))
+					try {
+						return Array.from(fixture.children, (element) =>
+							['transition-property', 'transition-duration', 'transition-timing-function']
+								.map((property) => readStyle(element, property))
+								.join(' '),
+						)
+					} finally {
+						for (const adopted of sheets) adopted.release()
+					}
+				},
+			)
+			expect(readings[0]).toEqual(Array.from(fixture.children, () => 'opacity 0.15s linear'))
+			expect(readings[1]).toEqual(readings[0])
+			expect(readings[2]).toEqual(Array.from(fixture.children, () => `opacity 0.15s ${EASE}`))
+		} finally {
+			fixture.remove()
 		}
 	})
 })
