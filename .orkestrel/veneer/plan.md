@@ -72,14 +72,15 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - No capture registry has been published under `@orkestrel/capture`: count every frame stale (V3), and run `npm run registry` before the next capture use.
 - Versions live in `package.json`, gate results in the commit that ran them, and sibling states in their repositories.
 - The scratch directory was swept on 2026-11-10, and the development toolchain raise (`3681a81`) and the adoption of scaffold 0.0.128 and capture 0.0.5 (`3941865`) landed with their gates green. The capture `journey` command refuses until `npm run registry` rebuilds the browser registry, which predates the adoption; until then, run a journey check through bare Vitest with `--project` and `-t`.
-- A push of `main` waits for the user's go-ahead.
+- The user ruled on 2026-11-10: "You can commit and push stuff for veneer since it is unpublished it won't be an issue." Commit and push each accepted, gated head of `main` without a further go-ahead while the registry serves no `@orkestrel/veneer`, with `showcase/browser.html` rebuilt (R6).
 - S6 closed 2026-11-10 at `eeb6ab4`, its units landing in `f871aab` (A1), `33c5a90` (A2), `b14ee59` (C), `438f5ff` (D), `2d81a5a` (B1), `817e6a1` (B2), and `eeb6ab4` (E), each with an independent mutation receipt:
   - the `class` rule's responsive tables, the `partial` rule's inventory, the `attribute` rule's registration and constant use (over `data-vn-copied`, `data-vn-dragging`, `data-vn-insert`, `data-vn-over`, `data-vn-resizing`, and `data-vn-severity`, with `data-vn-splitter-vertical` allowlisted until S10), and the `provenance` rule are enforced;
   - `tests/distribution.test.ts` loads on TypeScript 7 again, so `test:distribution` and the `prepublishOnly` release gate run;
   - the heading boundary, the Tree reference lists, English and native select popups (the Combobox and Tagger hosts hide theirs by design, as Veneer engines for tasks Bootstrap leaves open), no blocking dialog, the pending-button paint, Listbox anatomy on every presenting kind with the short-viewport rule, Mail recipients and receipts, and the shell header's one row from 320 are proved and stated in the guide;
   - the focus-management preview destroys nothing (H10), guide § Capture portfolio names the installed commands and the seven stale classes, the workbench recipes match their guide contracts, and every engine-named guide heading is kept against S2 by ruling;
   - the night-close gates passed on `eeb6ab4`: format, lint, type check, build, `npm test`, `test:app` (1224 passed), and `test:distribution` with and without `--mode release` (45 passed, 4 skipped); the closing commit carries the readings.
-- Next: S8, after the user's go-ahead on the push. The user also rules on idea 41 (§ Open decisions) and on when `npm run registry` runs before S9's first capture.
+- S8 closed 2026-11-10 with records only: each stage B row reconciled against the tree; each Bootstrap engine family's audit, each held or open stage B row's proof, and each listed fidelity item's oracle row assigned to its sitting row in S9 to S13; the four rows the tree contradicts in § Open decisions, Stage B contradictions. The closing commit carries the completed table.
+- Next: S9, after the `npm run registry` refresh the first capture needs. S9 reviews each section with the user. The user also rules on idea 41 and on the stage B contradictions.
 
 ## Open decisions
 
@@ -152,6 +153,21 @@ The engine design recommends each of these, and no user ruling is recorded for a
 - **The 8-process experiment ran on 2026-11-09 at `7c87464`.** `test:app` beside `test:journey` in one host-lane slot, four runner processes beside four Chromium instances, passed full counts in 2033.75 s against a 2582 s sequence. It failed its keep criterion: the frozen-state specimen case at `light-390` took 72.7% of its 120 s budget, against 54.9% alone. The records commit of 2026-11-10 carries the readings. By the speed plan's terms, a passing run reopens the split as a design brief with `@orkestrel/capture`'s partition-record question, so the split stays deferred.
 - **Waits on:** an 8-process run that meets the keep criterion, then the user's five rulings.
 
+### Stage B contradictions
+
+S8 found four stage B rows whose recommended option (scaffold history, `d534b8544^:.orkestrel/veneer/browser-stage-b-verdict.md`, the decision table under "Open decisions for chunk 3") the tree contradicts. The tree holds the built behavior until the user rules.
+
+| Row | Recommended option | The tree | Decided at |
+| --- | --- | --- | --- |
+| stage B decision D-1 | Place tag defaults in the `reset` layer with an explicit override of scaffold `.claude/rules/styles.md` § Folders, "the only placement where a tag default yields to Bootstrap's classes" | Tag defaults sit in the `elements` layer (`src/styles/elements/_controls.scss`), which follows the `bootstrap` layer in the order statement; `src/styles/_reset.scss` declares an empty `reset` layer; `tests/src/styles/elements/controls.test.ts` pins the `elements` placement | the `reboot` sitting, S11 |
+| stage B decision D-4 | `./styles` declares no `!important` | `src/styles/utilities/_borders.scss` and `src/styles/utilities/_overflow.scss` declare `!important`, as Bootstrap's own utilities do | the `stylesheets` sitting, S9 |
+| stage B decision D-6 | `./styles` takes over no Bootstrap class | the `components` layer redeclares `.btn-KEY`, `.btn-outline-KEY`, and `.table-KEY` through paint tokens (`src/styles/components/_paint.scss`), equal to Bootstrap's paint until a pack retunes | the `stylesheets` sitting, S9 |
+| stage B decision D-9 | Defer CSS-only native components (scroll-marker carousel, target-group navigation, `details`) past the first styles landing | the scroll-marker carousel and target-group navigation are absent (idea 257); `details` ships (`src/styles/elements/_details.scss`) with its own sitting | the `details` sitting, S12 |
+
+- Question: for each row, does the recorded option stand, so the tree changes at the sitting, or does the tree's behavior stand, so the row is revised?
+- Interim: the tree's behavior holds, and each sitting reads its row before its proofs.
+- Provenance: no user ruling; S8 reconciled the rows against the tree on 2026-11-10.
+
 ### Getter and plugin parity populations
 
 - Question: does a chunk take idea 41, deriving the getter and Bootstrap-plugin parity populations from source, now that its reopen trigger "S6 takes up guide drift" held?
@@ -190,44 +206,6 @@ The engine design recommends each of these, and no user ruling is recorded for a
 ## Sequence
 
 Each chunk names its exit and its evidence. Run the chunks in heading order, and reach green on each before the next opens. When a chunk closes, remove it from this section; its evidence lives in the closing commit.
-
-### S8: Reconcile the stage-B decisions and identity ids
-
-**Exit.**
-
-- Reconcile each row of the following table against the tree, and record its owner as an S2 id, its status, and its proof requirement.
-- Assign each Bootstrap engine family's audit, against Bootstrap 5.3.8's specification and guide § Engine departures, to the family's sitting row in S9 to S13. S8 audits engine families only; a CSS-only section has no family audit.
-- Add oracle rows for the following items, and audit each at its family's sitting:
-  - the Bootstrap fidelity items documented in commit `4ce8c38`: the Collapse `toggle` coercion, the Carousel `interval: false` cycle, the Offcanvas show completion after an early hide, the Swipe `pointerup` finish, the Tip `disable` gate on `show` and `toggle` only, the Tip title restoration, the Scrollspy `event.target` read, and the Dropdown, Toast, and Tab dispose residue;
-  - Time's text on destroy;
-  - the Splitter versus Resizer geometry contract.
-- Reconstruct no decision from its id.
-
-The rows copy the stage B verdict in scaffold history: the decision and identity tables under the verdict heading "Open decisions for chunk 3", in the verdict section titled "W4: the Veneer styles inventory" (a scaffold heading, not a tenet). Scaffold carries the verdict in history only; read it in a scaffold checkout with this command:
-
-```text
-git show d534b8544^:.orkestrel/veneer/browser-stage-b-verdict.md
-```
-
-The Claim cells copy the verdict's recommended option. The Owner and Proof requirement cells propose; S8 confirms or reassigns each. Status reads recommended until S8 records a ruling in the tree or from the user. Guide § Browser entry rules stage B decision D-10, and the verdict has no row for stage B decision D-8, so neither is in the table.
-
-| Id | Claim | Owner (S2 id) | Status | Proof requirement |
-| --- | --- | --- | --- | --- |
-| stage B decision D-1 | Place tag defaults in the `reset` layer in place of `elements/`, with an explicit override of scaffold `.claude/rules/styles.md` § Folders, which places a rule that styles one element in `elements/`. | `reboot` | recommended | A tag default yields to Bootstrap's classes from the chosen layer. |
-| stage B decision D-2 | Route no root `--bs-*` radius or shadow name through the factors in `./styles`. | `tokens` | recommended | Bootstrap paint stays byte-equal on a page that loads `./styles`. |
-| stage B decision D-3 | The default pack equals the `:root` defaults. | `themes` | recommended | The default pack's maps equal the `:root` defaults in both modes (gap 56). |
-| stage B decision D-4 | `./styles` declares no `!important`. | `stylesheets` | recommended | A scan of the published sheet finds no `!important` declaration. |
-| stage B decision D-5 | `./styles` declares no root `scrollbar-gutter`. | `stylesheets` | recommended | A scan of the published sheet finds no root `scrollbar-gutter`. |
-| stage B decision D-6 | `./styles` takes over no Bootstrap class. | `stylesheets` | recommended | Each Bootstrap class keeps its recreated declarations with `./styles` loaded. |
-| stage B decision D-7 | Record additions in one guide table read in both directions, as the departure table is. | `stylesheets` | recommended | A planted omission reddens the table in both directions. |
-| stage B decision D-9 | Defer CSS-only native components (scroll-marker carousel, target-group navigation, details) past the first styles landing, because no engine contract carries them. | none | recommended | Record the deferral in `.orkestrel/veneer/ideas.md` if it stands. |
-| stage B decision D-11 | Ship the dialog reset in `reset` by default, after a reading of a Bootstrap-path `dialog.modal` with and without it. | `modal` | recommended | The reading with and without the reset. |
-| stage B identity I-1 | Bare-dialog motion is Bootstrap's opacity fade only. | `modal` | recommended | The dialog's motion matches Bootstrap's fade. |
-| stage B identity I-2 | Only Veneer-owned surfaces read the Veneer eases. | `tokens` | recommended | `.fade` keeps Bootstrap's `linear` easing. |
-| stage B identity I-3 | State hover and active amounts derive from Bootstrap. | `tokens` | recommended | Hover and active amounts equal Bootstrap's. |
-| stage B identity I-4 | Native surfaces take Bootstrap's focus ring values, `0.25rem` at `0.25`, in place of `0.1875rem` at `0.45`. | `focus-ring` | recommended | A native surface's focus ring matches `.btn:focus-visible`. |
-
-**Evidence.** The completed table and the family audit assignments in the closing commit; retain a failing-first proof for each departure at its owning sitting.
 
 ### Review cadence for S9 to S13
 
@@ -287,11 +265,11 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 
 | Section | Weight | Gaps and work |
 | --- | --- | --- |
-| `tokens` | Sitting | Token contracts |
+| `tokens` | Sitting | Token contracts. S8: stage B decision D-2 (route no root `--bs-*` radius or shadow name through the factors) and identities I-2 (only Veneer-owned surfaces read the Veneer eases; `.fade` keeps `linear`) and I-3 (hover and active amounts equal Bootstrap's), each held by the tree with no proof yet; prove each here, failing first |
 | `color-modes` | Sitting | Mode and pack independence |
-| `themes` | Sitting | Gap 56: declare complete Default maps in both modes, with omitted-value controls; the default-map parts of the `paint` and `pack` rules become enforced |
+| `themes` | Sitting | Gap 56: declare complete Default maps in both modes, with omitted-value controls; the default-map parts of the `paint` and `pack` rules become enforced. S8: stage B decision D-3 (the default pack equals the `:root` defaults) is this gap |
 | `contrast` | Sitting | Gap 55: opt-out class, isolation proof, guide, and specimen; shared opt-in contracts for gap 18 and gap 41b |
-| `stylesheets` | Sitting | Sheet contracts |
+| `stylesheets` | Sitting | Sheet contracts. S8: stage B decisions D-5 (no root `scrollbar-gutter`; held by the tree) and D-7 (record additions in one guide table read both ways; absent); prove each here, failing first. D-4 and D-6 wait on § Open decisions, Stage B contradictions |
 | `javascript` | Sitting | Review the scope-borrowing contract and this section's demonstration of it (gap 35, closed; guide § Compose browser plugins) |
 | `options` | Sitting | Markup precedence |
 | `events` | Sitting | Event contracts |
@@ -315,12 +293,12 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 | `borders` | Sitting | Gap 27 |
 | `overflow` | Sitting | Responsive Veneer utilities, with the guide table S6 added (`f871aab`) |
 | `background`, `colors`, `flex`, `float`, `interactions`, `link-utilities`, `object-fit`, `opacity`, `position-utilities`, `shadows`, `spacing`, `vertical-align`, `visibility`, `z-index` | Checkpoint | Color coverage in `colors`, split from `text` |
-| `focus-ring` | Sitting | Gap 60, shared with `environments`; P5 |
+| `focus-ring` | Sitting | Gap 60, shared with `environments`; P5. S8: stage B identity I-4 (native surfaces take Bootstrap's `0.25rem` ring at `0.25`); held by the tree with no proof yet; prove it against `.btn:focus-visible` here |
 | `clearfix`, `color-background`, `colored-links`, `icon-link`, `position-helpers` | Checkpoint | Stock specimens |
 | `sticky-offset` | Sitting | Gap 1; built at this sitting, after `position-helpers`. Settle whether J3 asserts the upper third or the upper quarter for a clicked heading: the J3 assertion and gap 1 read the third, and guide § Variant placement says quarter. Align the guide or the assertion before the arrival proof |
 | `ratio`, `stacks`, `stretched-link`, `text-truncation`, `vertical-rule`, `visually-hidden` | Checkpoint | Stock specimens |
 | `breakpoints`, `containers`, `grid`, `columns`, `gutters` | Checkpoint | Stock specimens |
-| `splitter` | Sitting | Gap 53; rename the option and the written-state attribute to `data-vn-vertical` together across the engine, sheet, registry, specimens, guide, and proofs |
+| `splitter` | Sitting | Gap 53; rename the option and the written-state attribute to `data-vn-vertical` together across the engine, sheet, registry, specimens, guide, and proofs. S8: the Splitter versus Resizer geometry contract has no oracle home; `readSplitterGeometry` and `readResizerGeometry` are proved alone (`tests/src/browser/VeneerSplitter.test.ts`, `tests/src/browser/VeneerResizer.test.ts`); state here whether a comparison is owed |
 
 **Evidence.** The user's review of each section, section proofs and current frames, the device reading for gap 2 when available, and group proofs. Leave gap 2 open without that reading.
 
@@ -330,13 +308,13 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 
 | Section | Weight | Gaps and work |
 | --- | --- | --- |
-| `reboot` | Sitting | Gap 30, shared with `display`; element defaults and the display collision |
+| `reboot` | Sitting | Gap 30, shared with `display`; element defaults and the display collision. S8: stage B decision D-1 waits on § Open decisions, Stage B contradictions |
 | `typography` | Sitting | Gap 31; keep gap 15 deferred |
 | `keycaps` | Sitting | Element treatment |
 | `images`, `tables` | Checkpoint | Stock specimens |
 | `data-tables` | Sitting | Gap 67 in `@orkestrel/table` first, released and re-pinned; then gap 64 in Veneer `components`; then gap 78 (candidate C11). Gap 63 stays with `flush-controls` |
 | `log-tail` | Sitting | The Log tail keeps the interim rule of § Open decisions, Nested scroll, until the S12 `scrollspy` ruling, and takes that ruling at that sitting |
-| `relative-time` | Sitting | Time and cleanup states |
+| `relative-time` | Sitting | Time and cleanup states. S8: Time's text on destroy has no oracle home; `rewrites at the next minute boundary and releases its timeout on destruction` proves it |
 | `figures` | Checkpoint | Stock specimens |
 | `form-controls` | Sitting | Gap 18 and gap 41b |
 | `validation` | Sitting | Gap 5 |
@@ -354,27 +332,27 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 
 | Section | Weight | Gaps and work |
 | --- | --- | --- |
-| `buttons` | Sitting | Gap 18 and gap 28; keep the documented pending-button width growth |
-| `collapse` | Sitting | Engine fidelity |
-| `dropdowns` | Sitting | Gap 76 (candidate C9), after scope borrowing (gap 35, closed) and the action-menu accessibility evidence; opt-in extension beside stock engine fidelity. The user confirms the keyboard boundary and the context-menu positioning here |
+| `buttons` | Sitting | Gap 18 and gap 28; keep the documented pending-button width growth. S8: the Button family audit against Bootstrap 5.3.8 and guide § Engine departures |
+| `collapse` | Sitting | Engine fidelity. S8: the Collapse family audit; oracle row to add: the `toggle` coercion as a transcript checkpoint (proved today without a transcript by `coerces collapse markup toggle %s`) |
+| `dropdowns` | Sitting | Gap 76 (candidate C9), after scope borrowing (gap 35, closed) and the action-menu accessibility evidence; opt-in extension beside stock engine fidelity. The user confirms the keyboard boundary and the context-menu positioning here. S8: the Dropdown family audit, with Placement; oracle row: the dispose residue, read today by `measures destruction from focus against the Bootstrap oracle` beside the departure row `dropdown:focus-destroy` |
 | `accordion` | Sitting | Exclusive and nested disclosure specimens |
-| `alerts` | Sitting | Linked summaries |
+| `alerts` | Sitting | Linked summaries. S8: the Alert family audit |
 | `list-group` | Sitting | Gap 49 |
-| `navs-tabs` | Sitting | Gap 77 (candidate C10), after scope borrowing; unequal, disabled, and hidden-parent panes. The user confirms the folded-node handling here |
+| `navs-tabs` | Sitting | Gap 77 (candidate C10), after scope borrowing; unequal, disabled, and hidden-parent panes. The user confirms the folded-node handling here. S8: the Tab family audit; oracle row to add: the dispose residue as a transcript checkpoint (compared today by direct equality in `leaves counted tab dropdown coupling equal to Bootstrap after destroy`) |
 | `navbar` | Sitting | Gap 32 |
-| `modal` | Sitting | Gap 13, opt-in, beside the stock treatment |
-| `offcanvas` | Sitting | Gap 13, opt-in; gap 45 and its timing, which the user confirms here; gap 46, opt-in; beside the stock treatment |
-| `carousel` | Sitting | Gap 17 |
+| `modal` | Sitting | Gap 13, opt-in, beside the stock treatment. S8: the Modal family audit, with Backdrop, Lock, and Trap; stage B decision D-11 (ship the dialog reset in `reset` after reading a Bootstrap-path `dialog.modal` with and without it; absent) and identity I-1 (bare-dialog motion is Bootstrap's opacity fade only; held by the tree) are proved here |
+| `offcanvas` | Sitting | Gap 13, opt-in; gap 45 and its timing, which the user confirms here; gap 46, opt-in; beside the stock treatment. S8: the Offcanvas family audit, with Backdrop, Lock, and Trap; oracle row to add: the show completion after an early hide |
+| `carousel` | Sitting | Gap 17. S8: the Carousel family audit, with Swipe; oracle rows: the `interval: false` cycle (to add) and the Swipe `pointerup` finish (held in `matches Bootstrap pointer support with ontouchstart alone: present=%s`) |
 | `pagination` | Sitting | Veneer's current-page paint |
 | `placeholders` | Sitting | Gap 57, shared with `environments` |
 | `spinners` | Sitting | Gap 57, shared with `environments` |
 | `progress` | Sitting | Gap 11 |
-| `scrollspy` | Sitting | Gap 51, ruled here (§ Open decisions, Scrollspy repeated links). The Nested scroll ruling applies to the Scrollspy regions and to the Log tail (`log-tail`, S11); keep the interim rule until the user rules at this sitting |
-| `tooltips` | Sitting | Help text and disabled-trigger explanation |
-| `popovers` | Sitting | Help text and disabled-trigger explanation |
-| `toasts` | Sitting | Engine fidelity |
+| `scrollspy` | Sitting | Gap 51, ruled here (§ Open decisions, Scrollspy repeated links). The Nested scroll ruling applies to the Scrollspy regions and to the Log tail (`log-tail`, S11); keep the interim rule until the user rules at this sitting. S8: the Scrollspy family audit; oracle row: the `event.target` read (held in the checkpoint `scrollspy:smooth`) |
+| `tooltips` | Sitting | Help text and disabled-trigger explanation. S8: the Tooltip family audit, with the Tip base and Placement; oracle rows: the `disable` gate on `show` and `toggle` only (to add) and the title restoration (held in the checkpoint `tip-disposal:tooltip:title restoration`) |
+| `popovers` | Sitting | Help text and disabled-trigger explanation. S8: the Popover family audit, with the Tip base and Placement |
+| `toasts` | Sitting | Engine fidelity. S8: the Toast family audit; oracle row: the dispose residue (held in `matches disposal during scheduled hide through a bounded no-event window`) |
 | `badge`, `breadcrumb`, `button-group`, `card`, `close-button` | Checkpoint | Stock specimens |
-| `details` | Sitting | Exclusive and nested specimens |
+| `details` | Sitting | Exclusive and nested specimens. S8: stage B decision D-9 waits on § Open decisions, Stage B contradictions |
 | `status-dots` | Sitting | Identity and status specimens |
 | `avatars` | Sitting | Gap 70; built at this sitting as styles and registered names only, with no engine |
 | `button-states` | Sitting | Pending paint and documented width growth |

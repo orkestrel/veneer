@@ -316,3 +316,8 @@ One row per dispatched unit and per user ruling on routing or scope, in date ord
 | 2026-11-10 | S6-B2: the prose-site assertions, with one repair round on the short-viewport proof | opus on Claude Opus 5.5 | the S6-B2 commit of 2026-11-10 |
 | 2026-11-10 | S6-B2 receipts: paint, receipt, and banner red then green; the short-viewport mutation passed, so the proof was repaired; the closure check red then green | verifier on Claude Haiku 5.5 | the S6-B2 commit of 2026-11-10 |
 | 2026-11-10 | S6-E: the guide and skill prose pass, the TSDoc pointer, and the S2 heading rulings | opus on Claude Opus 5.5 (subjective lane) | the S6-E commit of 2026-11-10 |
+| 2026-11-10 | User ruling, about 06:15: "Work in parallel, I'm sure there's work that can be done in the meantime that won't affect the lane." | user | S8 opened as lane-free records work |
+| 2026-11-10 | S8 absorb: the stage B rows against the tree, the Bootstrap engine families with their sittings and oracle comparisons, and the fidelity items with their oracle homes | grok on Cursor Grok 4.7 | the S8 commit of 2026-11-10 |
+| 2026-11-10 | S8 reconciliation: rows, family audits, and oracle rows assigned to sittings; the four contradicted rows opened for the user | Orchestrator | the S8 commit of 2026-11-10 |
+| 2026-11-10 | Research fold: the 2026-10-14 candidate synthesis and its catalogue notes against the tracked record | grok on Cursor Grok 4.7 | ideas 258 to 273, in the S8 commit of 2026-11-10 |
+| 2026-11-10 | User ruling: "You can commit and push stuff for veneer since it is unpublished it won't be an issue." | user | `plan.md` § State |
