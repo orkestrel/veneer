@@ -18,6 +18,7 @@ import {
 	collectSheetClasses,
 	collectSheetNames,
 	collectSheetRootNames,
+	flattenRules,
 	readAtPlacement,
 	readPlacement,
 	scanSheetRules,
@@ -37,6 +38,12 @@ const OWNED: readonly string[] = Object.freeze([
 const FADES =
 	'<div class="fade"></div><div class="fade show"></div><div class="alert fade show"></div><div class="tab-pane fade"></div><div class="toast fade show"></div><div class="modal fade"></div><div class="modal-backdrop fade show"></div><div class="offcanvas-backdrop fade show"></div><div class="tooltip fade show"></div><div class="popover fade show"></div>'
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
+// The modal dialog's slide and every carousel-fade item state, which the `.fade` sample leaves out.
+const SLIDES =
+	'<div class="modal fade"><div class="modal-dialog"></div></div><div class="modal fade show"><div class="modal-dialog"></div></div><div class="carousel slide carousel-fade"><div class="carousel-inner"><div class="carousel-item active"></div><div class="carousel-item"></div><div class="carousel-item active carousel-item-start"></div><div class="carousel-item carousel-item-next carousel-item-start"></div></div></div>'
+// A plain striped, hoverable table, whose first body row is an odd, striped row.
+const STRIPES =
+	'<table class="table table-striped table-hover"><tbody><tr><td>One</td></tr><tr><td>Two</td></tr></tbody></table>'
 
 describe('styles entry', () => {
 	it('ships its declared order and writes no foreign layer or Bootstrap declarations', () => {
@@ -451,6 +458,242 @@ describe('styles entry', () => {
 			expect(readings[0]).toEqual(Array.from(fixture.children, () => 'opacity 0.15s linear'))
 			expect(readings[1]).toEqual(readings[0])
 			expect(readings[2]).toEqual(Array.from(fixture.children, () => `opacity 0.15s ${EASE}`))
+		} finally {
+			fixture.remove()
+		}
+	})
+
+	it("routes no component Bootstrap radius or shadow name through a factor, so each resolves to Bootstrap's value on its component in light and dark, beside a planted route (D-2)", () => {
+		const stock = adoptSheet(bootstrap)
+		try {
+			// Each lone class Bootstrap's built sheet declares a component radius or shadow name on.
+			const rows = [
+				...new Set(
+					flattenRules(stock.sheet).flatMap(({ selector, declarations }) =>
+						selector
+							.split(',')
+							.map((part) => part.trim())
+							.filter((part) => /^\.[a-z][\w-]*$/u.test(part))
+							.flatMap((part) =>
+								declarations
+									.filter(({ property }) => /^--bs-[\w-]*(?:radius|shadow)/u.test(property))
+									.map(({ property }) => `${part.slice(1)} ${property}`),
+							),
+					),
+				),
+			].map((row) => row.split(' '))
+			const names = [...new Set(rows.map(([, name]) => requireValue(name)))]
+			expect(names).toEqual(
+				expect.arrayContaining([
+					'--bs-accordion-border-radius',
+					'--bs-accordion-btn-focus-box-shadow',
+					'--bs-accordion-inner-border-radius',
+					'--bs-alert-border-radius',
+					'--bs-badge-border-radius',
+					'--bs-breadcrumb-border-radius',
+					'--bs-btn-active-shadow',
+					'--bs-btn-border-radius',
+					'--bs-btn-box-shadow',
+					'--bs-btn-close-focus-shadow',
+					'--bs-btn-focus-box-shadow',
+					'--bs-btn-focus-shadow-rgb',
+					'--bs-card-border-radius',
+					'--bs-card-box-shadow',
+					'--bs-card-inner-border-radius',
+					'--bs-dropdown-border-radius',
+					'--bs-dropdown-box-shadow',
+					'--bs-dropdown-inner-border-radius',
+					'--bs-list-group-border-radius',
+					'--bs-modal-border-radius',
+					'--bs-modal-box-shadow',
+					'--bs-modal-inner-border-radius',
+					'--bs-nav-pills-border-radius',
+					'--bs-nav-tabs-border-radius',
+					'--bs-navbar-toggler-border-radius',
+					'--bs-offcanvas-box-shadow',
+					'--bs-pagination-border-radius',
+					'--bs-pagination-focus-box-shadow',
+					'--bs-popover-border-radius',
+					'--bs-popover-box-shadow',
+					'--bs-popover-inner-border-radius',
+					'--bs-progress-border-radius',
+					'--bs-progress-box-shadow',
+					'--bs-toast-border-radius',
+					'--bs-toast-box-shadow',
+					'--bs-tooltip-border-radius',
+				]),
+			)
+			expect(rows.map((row) => row.join(' '))).toEqual(
+				expect.arrayContaining([
+					'btn --bs-btn-border-radius',
+					'btn-lg --bs-btn-border-radius',
+					'btn-sm --bs-btn-border-radius',
+					'card --bs-card-border-radius',
+					'pagination-lg --bs-pagination-border-radius',
+				]),
+			)
+			const route =
+				'@layer components { .card { --bs-card-border-radius: calc(var(--bs-border-radius) * var(--vn-radius, 1)); } }'
+			const declared = [sheet, `${sheet}\n${route}`].map((text) => {
+				const adopted = adoptSheet(text)
+				try {
+					return collectSheetNames(adopted.sheet)
+						.map(({ name }) => name)
+						.filter((name) => names.includes(name))
+				} finally {
+					adopted.release()
+				}
+			})
+			// The paint partial points only the focus paint at the root focus-ring tokens, and the native
+			// meter carries the progress radius; neither reads a factor.
+			const owned = [
+				'--bs-accordion-btn-focus-box-shadow',
+				'--bs-btn-close-focus-shadow',
+				'--bs-btn-focus-shadow-rgb',
+				'--bs-pagination-focus-box-shadow',
+				'--bs-progress-border-radius',
+			]
+			expect(declared).toEqual([owned, [...owned, '--bs-card-border-radius'].sort()])
+			const classes = [...new Set(rows.map(([name]) => requireValue(name)))]
+			const markup = `${classes.map((name) => `<div class="${name}"></div>`).join('')}<meter value="0.5"></meter>`
+			const fixture = render(
+				`<div data-bs-theme="light">${markup}</div><div data-bs-theme="dark">${markup}</div>`,
+			)
+			try {
+				// Bootstrap stays adopted throughout, so each reading adds only the styles layers over it.
+				const added: ReadonlyArray<readonly string[]> = [[], [sheet], [sheet, route]]
+				const readings = added.map((texts) => {
+					const sheets = texts.map((text) => adoptSheet(text))
+					try {
+						return Array.from(fixture.children).flatMap((root) =>
+							rows.map(
+								([name, property]) =>
+									`${root.getAttribute('data-bs-theme')} .${name} ${property} ${readToken(requireValue(root.children[classes.indexOf(requireValue(name))]), requireValue(property))}`,
+							),
+						)
+					} finally {
+						for (const adopted of sheets) adopted.release()
+					}
+				})
+				const alone = requireValue(readings[0])
+				expect(alone).toHaveLength(rows.length * 2)
+				expect(alone).toContain('light .btn --bs-btn-border-radius 0.375rem')
+				expect(alone).toContain('dark .card --bs-card-border-radius 0.375rem')
+				expect(readings[1]).toEqual(alone)
+				expect(
+					requireValue(readings[2])
+						.filter((reading, index) => reading !== alone[index])
+						.map((reading) => reading.split(' ').slice(0, 3).join(' ')),
+				).toEqual(['light .card --bs-card-border-radius', 'dark .card --bs-card-border-radius'])
+				const styled = adoptSheet(sheet)
+				try {
+					expect(
+						Array.from(fixture.children).flatMap((root) =>
+							['meter', ':scope > .progress'].map((selector) =>
+								readToken(
+									requireValue(root.querySelector(selector)),
+									'--bs-progress-border-radius',
+								),
+							),
+						),
+					).toEqual(['0.375rem', '0.375rem', '0.375rem', '0.375rem'])
+				} finally {
+					styled.release()
+				}
+			} finally {
+				fixture.remove()
+			}
+		} finally {
+			stock.release()
+		}
+	})
+
+	it("keeps Bootstrap's own transform and fade transitions on the modal dialog and the carousel fade, beside a planted Veneer ease (I-2)", () => {
+		const fixture = render(SLIDES)
+		try {
+			const targets = Array.from(fixture.querySelectorAll('.modal-dialog, .carousel-item'))
+			const planted = `@layer components { .modal-dialog, .carousel-item { transition-timing-function: ${EASE}; } }`
+			const readings = [[bootstrap], [bootstrap, sheet], [bootstrap, sheet, planted]].map(
+				(texts) => {
+					const sheets = texts.map((text) => adoptSheet(text))
+					try {
+						return targets.map((element) =>
+							[
+								'transition-property',
+								'transition-duration',
+								'transition-timing-function',
+								'transition-delay',
+							]
+								.map((property) => readStyle(element, property))
+								.join(' '),
+						)
+					} finally {
+						for (const adopted of sheets) adopted.release()
+					}
+				},
+			)
+			expect(readings[0]).toEqual([
+				'transform 0.3s ease-out 0s',
+				'transform 0.3s ease-out 0s',
+				'opacity 0.6s ease-in-out 0s',
+				'opacity 0.6s ease-in-out 0s',
+				'opacity 0s ease 0.6s',
+				'opacity 0.6s ease-in-out 0s',
+			])
+			expect(readings[1]).toEqual(readings[0])
+			expect(readings[2]).toEqual(
+				requireValue(readings[0]).map((reading) =>
+					reading.replace(/ (?:ease-out|ease-in-out|ease) /u, ` ${EASE} `),
+				),
+			)
+		} finally {
+			fixture.remove()
+		}
+	})
+
+	it("keeps Bootstrap's base 5% stripe, 10% press, and 7.5% hover on a plain striped table in light and dark, beside a planted 12% stripe (I-3)", () => {
+		const fixture = render(
+			`<div data-bs-theme="light">${STRIPES}</div><div data-bs-theme="dark">${STRIPES}</div>`,
+		)
+		try {
+			const planted =
+				'@layer components { .table { --bs-table-striped-bg: color-mix(in srgb, var(--bs-border-color) 12%, transparent); } }'
+			const readings = [[bootstrap], [bootstrap, sheet], [bootstrap, sheet, planted]].map(
+				(texts) => {
+					const sheets = texts.map((text) => adoptSheet(text))
+					try {
+						return Array.from(fixture.children).flatMap((root) => {
+							const table = requireValue(root.querySelector('table'))
+							const cell = requireValue(root.querySelector('td'))
+							const mode = root.getAttribute('data-bs-theme')
+							return [
+								`${mode} striped ${readToken(table, '--bs-table-striped-bg')}`,
+								`${mode} active ${readToken(table, '--bs-table-active-bg')}`,
+								`${mode} hover ${readToken(table, '--bs-table-hover-bg')}`,
+								`${mode} cell ${readToken(cell, '--bs-table-bg-type')}`,
+							]
+						})
+					} finally {
+						for (const adopted of sheets) adopted.release()
+					}
+				},
+			)
+			expect(readings[0]).toEqual([
+				'light striped rgba(0, 0, 0, 0.05)',
+				'light active rgba(0, 0, 0, 0.1)',
+				'light hover rgba(0, 0, 0, 0.075)',
+				'light cell rgba(0, 0, 0, 0.05)',
+				'dark striped rgba(255, 255, 255, 0.05)',
+				'dark active rgba(255, 255, 255, 0.1)',
+				'dark hover rgba(255, 255, 255, 0.075)',
+				'dark cell rgba(255, 255, 255, 0.05)',
+			])
+			expect(readings[1]).toEqual(readings[0])
+			expect(
+				requireValue(readings[2])
+					.filter((reading, index) => reading !== requireValue(readings[0])[index])
+					.map((reading) => reading.split(' ').slice(0, 2).join(' ')),
+			).toEqual(['light striped', 'light cell', 'dark striped', 'dark cell'])
 		} finally {
 			fixture.remove()
 		}
