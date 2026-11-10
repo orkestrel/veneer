@@ -117,6 +117,7 @@
 		"preflight": "capture preflight",
 		"sheets": "capture sheets",
 		"registry": "capture registry",
+		"parity": "node --experimental-strip-types tests/fixtures/parity.ts",
 		"clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
 		"copy": "node -e \"const fs=require('node:fs'),p=require('node:path'),a=process.argv[1],b=process.argv[2];fs.mkdirSync(p.dirname(b),{recursive:true});fs.cpSync(a,b,{force:true});console.log('Copied: '+a+' to '+b)\"",
 		"format": "oxfmt --config .oxfmtrc.json --write .",

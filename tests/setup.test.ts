@@ -35,7 +35,7 @@ import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
 import { scanStyleLoads, inferStyleFace, STYLE_LOAD_CONTROLS, STYLE_LOAD_EDGES } from './setup.js'
 import { scanSignalListeners, SIGNAL_LISTENER_FORMS, SIGNAL_LISTENER_POPULATION } from './setup.js'
 import { readInventory } from '@orkestrel/test/server'
-import { WORKSPACE_ROOT, readStyleSources } from './setupServer.js'
+import { WORKSPACE_ROOT, readStyleSources, runParity } from './setupServer.js'
 import { createVitest } from 'vitest/node'
 import { loadConfigFromFile } from 'vite'
 import { isRecord } from '@orkestrel/contract'
@@ -1853,6 +1853,32 @@ describe('capture guide registry parity', () => {
 			readCaptureCells(CAPTURE_PARITY_GUIDE.replace('states::pages:mail', 'states::::pages:mail')),
 		).toThrow('Malformed capture registry tuple')
 	})
+
+	it('exits 0 when the guide agrees and 1 when it differs or the registry is absent', async () => {
+		const registry = JSON.stringify({
+			version: 1,
+			receipts: [],
+			entries: CAPTURE_PARITY_DESTINATIONS,
+			digest: '0'.repeat(64),
+		})
+		const changed = CAPTURE_PARITY_GUIDE.split('\n')
+			.filter((line) => !line.startsWith('| Board |'))
+			.join('\n')
+		const path = 'tmp/captures/states/registry.json'
+		await expect(
+			runParity({ 'guides/veneer.md': CAPTURE_PARITY_GUIDE, [path]: registry }),
+		).resolves.toMatchObject({ stdout: expect.stringContaining('parity ok: 7 entries') })
+		await expect(
+			runParity({ 'guides/veneer.md': changed, [path]: registry }),
+		).rejects.toMatchObject({
+			code: 1,
+			stderr: expect.stringContaining('Capture guide differs'),
+		})
+		await expect(runParity({ 'guides/veneer.md': CAPTURE_PARITY_GUIDE })).rejects.toMatchObject({
+			code: 1,
+			stderr: expect.stringContaining('npm run registry'),
+		})
+	}, 30000)
 })
 
 describe('case token readers', () => {

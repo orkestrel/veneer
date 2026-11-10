@@ -109,7 +109,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
     - Repair, which replaces the removal in the ruling's last sentence: The filing stands under its conditions. When the newest Sass release does not reproduce the split, raise Sass through one install under the `dependencies` rule. Turn each limitation case in `tests/distribution.test.ts` into a positive case: one canonical load, and the configuration reaches the utilities route. Rewrite the guide sentence to the fixed behavior instead of deleting it (H8; scaffold `.claude/rules/documentation.md` § Parity).
   - Factor properties and eases, at `tokens` (S9). The sitting adds none of them: not the density, radius, elevation, or motion factor, and not the standard, out, or panel ease. Proofs D-2 and I-2 stay as guards.
   - The review named three record gaps, closed in this record: idea 200 is declined, gap 77 closes under D4 if the reversible-parking proof fails, and every citation of gap 51 follows its closure.
-- Next: idea 255 restores the live guide-to-registry parity check now that a registry exists; then S9, which reviews each section with the user, starting with `tokens`.
+- Next: S9, which reviews each section with the user, starting with `tokens`. `npm run parity` holds the live guide-to-registry check.
 
 ## Open decisions
 
@@ -184,7 +184,7 @@ capture reference:<group>
 
 A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, and remaining-captures rungs. It runs the touched-project rung only after it becomes a sitting. Close each group's rung after its last section's review.
 
-**Gate before showing a section.** Reach green on its required rungs through the remaining-captures rung, read its resolved styles, prove registry and guide parity, pass capture preflight, and require every shown frame to be current in the manifest. Show the stock specimen beside the Veneer treatment, the reached states, and the adverse state.
+**Gate before showing a section.** Reach green on its required rungs through the remaining-captures rung, read its resolved styles, prove registry and guide parity with `npm run parity`, pass capture preflight, and require every shown frame to be current in the manifest. Show the stock specimen beside the Veneer treatment, the reached states, and the adverse state.
 
 **Reference proofs.** Keep the reference proofs current after each review (the `prose`, `destinations`, and `state` rules).
 

@@ -6,12 +6,13 @@ import type {
 	PackageImport,
 	ScriptCommand,
 } from './setup.js'
-import { spawnSync } from 'node:child_process'
+import { execFile, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { promisify } from 'node:util'
 import { isArray, isRecord, isString } from '@orkestrel/contract'
 import { requireValue, resolveRoot } from '@orkestrel/test'
 import { createScratch, readInventory } from '@orkestrel/test/server'
@@ -21,6 +22,28 @@ import { readCaseRegistrations, isEngineRecord, isInventoryRecord } from './setu
 
 /** Names the workspace directory containing source and built faces. */
 export const WORKSPACE_ROOT = fileURLToPath(resolveRoot(import.meta))
+
+/**
+ * Runs the parity entry with a scratch workspace as its working directory.
+ * @param files - The scratch files by workspace-relative path.
+ * @returns The entry's output; the promise rejects with the exit code and stderr when the entry exits nonzero.
+ * @example
+ * ```ts
+ * await runParity({ 'guides/veneer.md': guide, 'tmp/captures/states/registry.json': registry })
+ * ```
+ */
+export async function runParity(files: Readonly<Record<string, string>>) {
+	const scratch = createScratch({ files })
+	try {
+		return await promisify(execFile)(
+			process.execPath,
+			['--experimental-strip-types', resolve(WORKSPACE_ROOT, 'tests/fixtures/parity.ts')],
+			{ cwd: scratch.path, encoding: 'utf8', windowsHide: true },
+		)
+	} finally {
+		await scratch.destroy()
+	}
+}
 
 /**
  * Reads TypeScript test titles from disk and separates todo and nonliteral titles.
