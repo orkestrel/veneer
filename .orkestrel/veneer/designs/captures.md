@@ -433,8 +433,9 @@ Closed 2026-10-29 at `6ebf9be`; read the contract with `git show d9105fd:.orkest
 | Capture overhead per state | the Mail case takes 25,203.7 ms off and 32,074.2 ms on: 1,374.1 ms per placed state over five states | the one-case `pages:mail --case` stages of 2026-10-24 (S3 U5) |
 | Stage wall clocks, one Mail case | `journey`: narrow 30.61 s, rest 39.53 s, 73.58 s overall; `capture`: narrow 37.46 s, rest 44.58 s, 85.45 s overall | the same stages |
 | Registry refresh, four variants in sequence | 8,651,518 ms for one `npm run registry` invocation; Vitest durations light-1280 2,020 s, dark-1280 2,287 s, light-390 2,144 s, and dark-390 2,189 s | invocation `0a925414-b84b-4ef9-8f6e-94b52f1d5abf` of `@orkestrel/capture` 0.0.1 on 2026-10-29, 1,407 cases passed |
+| Registry refresh, four variants in one stage | 1,978 s wall for one `npm run registry` invocation through the shared lane; Vitest 1,968.07 s, 4 files, 1,407 passed and 4 skipped; 1,220 registry entries, digest `75ed7183f747de68662b56cd7af029938e57300a776721c631f55627a0d9349d` | `@orkestrel/capture` 0.0.6 on 2026-11-10 at Veneer `42f6b4c` |
 
-The four-variant reading does not measure the narrow-then-rest order. S4's readings are in commit `ddf9a77`. The registry invocation's publication refused the retired runner's `lookups.json`, which is set aside, and `tmp/captures/states/registry.json` predates the adoption, so the next capture use starts with `npm run registry`.
+The four-variant reading does not measure the narrow-then-rest order. S4's readings are in commit `ddf9a77`. The 2026-10-29 publication refused the retired runner's `lookups.json`, which was set aside; the 2026-11-10 refresh published `tmp/captures/states/registry.json` under capture 0.0.6, whose registrar runs every selected variant in one stage (capture `372a864`).
 
 ## Risks
 

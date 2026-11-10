@@ -14,7 +14,7 @@ Interface-typed Bootstrap plugins and contexts are built. The scope, the stock p
 | `f5a6e86`, `390cb14` | A packed install proves the exported surface (`tests/distribution.test.ts`). A case in `tests/src/browser/bootstrap/BootstrapTip.test.ts` pins Tip's real-peer rule. |
 | `16735c8` | The nested-accordion fixture in `tests/setupBrowser.ts` gives Child 1 0.2 s and Child 2 0.1 s in place of one shared 0.35 s duration, so the Collapse oracle transcript has one order. The full file passed 5 of 5 runs. |
 
-Gap 45, gap 51, gap 76, and gap 77 are open. Each builds at its S12 sitting, and gap 45 closes at S15 after Mail adopts its getter.
+Gap 45, gap 76, and gap 77 are open. Each builds at its S12 sitting, and gap 45 closes at S15 after Mail adopts its getter. Gap 51 closed OBSOLETE on 2026-11-10 (`.orkestrel/veneer/gaps.md` § Closed).
 
 ## Decision boundaries
 
@@ -26,7 +26,7 @@ Gap 45, gap 51, gap 76, and gap 77 are open. Each builds at its S12 sitting, and
 - Add a derived public getter only where a real consumer needs a fact the engine already defines, and add no parallel stored mode and no second lifecycle (scaffold `AGENTS.md` § Design laws: Derive state, Minimal public API).
 - An extension never fabricates a completion event, writes a root's visibility state, patches private methods, replaces the Bootstrap class, or promotes a styling addition into an engine.
 - The candidate C9 boundary: the Menu extension owns submenu navigation and level-by-level `Escape`, Dropdown owns root visibility and placement, and one input owner handles each key. A Dropdown route and a Menu route that both process one key cannot give level-by-level `Escape`, because the stock Dropdown route closes the root on `Escape`.
-- Gap 51 proposes that the Scrollspy engine mark every matching link where stock Bootstrap keeps one link per hash. That is a fidelity departure and not scope integration, and the user rules at the `scrollspy` sitting. `.orkestrel/veneer/gaps.md` (gap 51) and `.orkestrel/veneer/plan.md` § Open decisions state its decision shape.
+- The Scrollspy engine keeps stock Bootstrap's one link per hash and one region per navigation (the ruling of 2026-11-10 in `.orkestrel/veneer/plan.md` § State; gap 51, closed). Marking every matching link is a fidelity departure and not scope integration; idea 274 holds the opt-in projection.
 
 ## Seams
 
@@ -111,34 +111,30 @@ Same-kind seams, where a Bootstrap engine composes a peer or a support object:
 - The `BootstrapOffcanvasInterface` interface has no `modal` member. In `src/browser`, the fixed-position test sits only in the resize listener of `BootstrapOffcanvas`; the `#drawn` method of Mail repeats it.
 - The consumer is the `#drawn` method of Mail (`app/browser/Mail.ts`). At S15, change Mail to read `#drawer.modal` and delete the `#drawn` method.
 - Proof plan: the getter narrower than, at, and wider than the responsive breakpoint; while hidden and shown; with scroll and backdrop combinations; after an authored CSS change; and after destroy. Prove that reading it emits no event and writes no DOM. Run the full Offcanvas fidelity file, `tests/src/browser/bootstrap/BootstrapOffcanvas.test.ts`, and require it to pass.
-- Close gap 45 only after Mail adopts the getter, unless the user explicitly moves both sittings forward.
+- Close gap 45 only after Mail adopts the getter; the ruling of 2026-11-10 keeps the S12 and S15 sittings and moves neither earlier.
 
 ## Units
 
-Gap 76 and gap 77 add a Veneer engine, so each owns the files the `engine` rule names, plus the sections its row names, and the `guides/veneer.md` § Engine departures rows for each stock behavior the extension changes. Gap 45 and gap 51 change an existing Bootstrap engine, so each owns the sections its row names, and the `export`, `prose`, and `departure` rules name their type and guide records. W11 puts the foundation first: gaps 76 and 77 build on the engine foundation composition contract in commit `4ce8c38`.
+Gap 76 and gap 77 add a Veneer engine, so each owns the files the `engine` rule names, plus the sections its row names, and the `guides/veneer.md` § Engine departures rows for each stock behavior the extension changes. Gap 45 changes an existing Bootstrap engine, so it owns the sections its row names, and the `export`, `prose`, and `departure` rules name its type and guide records. W11 puts the foundation first: gaps 76 and 77 build on the engine foundation composition contract in commit `4ce8c38`.
 
 | Unit | Sitting | Owned sections |
 | --- | --- | --- |
 | Gap 45 getter | `offcanvas` at S12; Mail adoption at S15 | `BootstrapOffcanvasInterface` and `BootstrapOffcanvas`; `tests/src/browser/bootstrap/BootstrapOffcanvas.test.ts`; the `offcanvas` reference section and `tests/app/browser/Reference.test.ts`; the `guides/veneer.md` record of the getter; at S15, `app/browser/Mail.ts` and `tests/app/browser/Mail.test.ts` |
-| Gap 51 | `scrollspy` at S12, after the user rules | `BootstrapScrollspy` and `tests/src/browser/bootstrap/BootstrapScrollspy.test.ts`; its type contract in `src/browser/types.ts`; the `scrollspy` reference section and `tests/app/browser/Reference.test.ts`; the `guides/veneer.md` § Engine departures record |
 | Gap 76 | `dropdowns` at S12, after the foundation and the action-menu accessibility evidence | The `VeneerMenu` class and its mirrored test (proposed, not built); the extension sections of the browser kind files; `createVeneerMenuPlugins`; a standalone factory in `src/browser/factories.ts` only when a concrete standalone consumer needs registry settlement; the `dropdowns` reference section and its registry sections |
 | Gap 77 | `navs-tabs` at S12, after the foundation | The `VeneerOverflow` class and its mirrored test (proposed, not built); the extension sections of the browser kind files; a standalone factory in `src/browser/factories.ts` only when a concrete standalone consumer needs registry settlement; the `navs-tabs` reference section and its registry sections |
 
 Proof for each unit:
 
 - Gap 45 getter: § Gap 45 getter. At S15, Mail reads `#drawer.modal` and its `#drawn` method is deleted.
-- Gap 51, departure branch: define the representative `current` link and `relatedTarget` property, duplicate and hash grouping, nested ancestor marking, removal and refresh, smooth-click behavior, and `edges` agreement before building a multi-link map. Run the complete Scrollspy oracle with departure negative controls and a stock transcript control, assert the event detail and every matching link and ancestor state, and run the reference test.
-- Gap 51, opt-in branch: give the projection its own class, plugin, and proof at the sitting, and reinterpret no existing gap. Until the user rules, `BootstrapScrollspy` keeps one link per hash.
 - Gap 76: one input owner; `Escape` in a child level without a root close; root `Escape`; every hide and select veto; retained checkbox and radio clicks; outside clearing; nested scopes; borrowed-base destruction; teardown order; clipping; narrow-screen reachability. Put stock controls in the same proof. Run the mirrored Menu test, `tests/src/browser/plugins.test.ts`, `tests/src/browser/Veneer.test.ts`, `tests/src/browser/bootstrap/BootstrapDropdown.test.ts`, `tests/src/browser/bootstrap/BootstrapPlacement.test.ts`, `tests/src/browser/integration.test.ts`, the scoped journeys in `tests/app/browser/integration.test.ts`, and `tests/app/browser/Reference.test.ts`; add `tests/src/browser/helpers.test.ts` when the classifier is extracted. Load the `orkestrel-journey` skill at the implementation dispatch, and confirm the unverified external submenu script and context-invocation premises at the sitting. Source reading is no accessibility acceptance.
 - Gap 77: parking and restore without identity changes; no hidden keyboard candidate; veto with no reconcile; selected and focused pinning; dynamic additions and removals; zero-width deferral; observer-loop refusal; retained panel IDs and ARIA; proxy focus; scope teardown; a narrow consumer that needs overflow beyond wrapping or scrolling. Run the mirrored Overflow test, `tests/src/browser/bootstrap/BootstrapTab.test.ts`, `tests/src/browser/bootstrap/BootstrapDropdown.test.ts`, `tests/src/browser/plugins.test.ts`, `tests/src/browser/integration.test.ts`, the scoped journeys in `tests/app/browser/integration.test.ts`, and `tests/app/browser/Reference.test.ts`; add `tests/src/browser/bootstrap/BootstrapPlacement.test.ts` when the More-menu geometry is on the changed path.
 
-Open for the user at the sitting:
+Ruled on 2026-11-10 (`.orkestrel/veneer/plan.md` § State, Engine design points at S12); build each at its sitting:
 
-- The candidate C9 keyboard boundary at `dropdowns`: route opted-in action-menu input to the Menu extension and keep the stock root mechanics (recommended); requiring stock Dropdown to process every such key cannot give level-by-level `Escape` and leaves that part stopped.
-- Context-menu positioning at `dropdowns`: an authored element anchor under the existing Dropdown contract (recommended); pointer-coordinate placement needs a separately proven extension; long press stays deferred and no virtual-reference support is promised.
-- The candidate C10 folded-node handling at `navs-tabs`: park inactive, unfocused originals outside the tablist after a reversible-parking proof (recommended), and keep wrapping or scrolling when the proof fails; hiding originals in place leaves hidden keyboard candidates, and changing Tab's candidate and key behavior changes stock mechanics.
-- Gap 45 timing: keep the `offcanvas` sitting at S12 and Mail adoption at S15 (recommended); move both forward only by an explicit scheduling decision.
-- Gap 51 fidelity at `scrollspy`: reaffirm the engine departure, or build a separate opt-in projection; keep one-link stock behavior until the user rules.
+- The candidate C9 keyboard boundary at `dropdowns`: route opted-in action-menu input to the Menu extension and keep the stock root mechanics; requiring stock Dropdown to process every such key cannot give level-by-level `Escape` and leaves that part stopped.
+- Context-menu positioning at `dropdowns`: an authored element anchor under the existing Dropdown contract; pointer-coordinate placement needs a separately proven extension (idea 199), long press stays deferred (idea 56), and no virtual-reference support is promised.
+- The candidate C10 folded-node handling at `navs-tabs`: park inactive, unfocused originals outside the tablist only after the reversible-parking proof passes and the consumer shows a need that wrapping and scrolling do not meet; otherwise keep wrapping or scrolling, build no Overflow engine, and record candidate C10 in `.orkestrel/veneer/ideas.md` with the failed proof. Hiding originals in place leaves hidden keyboard candidates, and changing Tab's candidate and key behavior changes stock mechanics (idea 200).
+- Gap 45 timing: the getter lands at the `offcanvas` sitting at S12, and Mail adopts it at S15.
 
 ## Fidelity proofs and risks
 
@@ -153,4 +149,3 @@ The stock baseline of each Bootstrap family holds data-API transcripts, event or
 | Folded originals stay keyboard targets, or moving them changes the retained-parent contract. | Cover `Arrow`, `Home`, and `End` key traversal with folded nodes, proxy activation of a parked tab, dynamic insertion, restoration after destroy, and hide and show vetoes. | Gap 77 |
 | Overflow loses focus or enters resize feedback. | Resize while a tab or proxy has focus, hide and show the parent, change label widths, and remove a selected candidate. Bound observer work by actual size changes, and add no idle loop. | Gap 77 |
 | The getter reports open state instead of responsive presentation. | Compare fixed and static computed `position` independently of `visible` and `aria-modal`, including breakpoint changes while hidden. | Gap 45 |
-| Multi-link Scrollspy changes the stock contract without a recorded departure. | Keep a stock transcript control and an explicitly declared multi-link departure or opt-in control. Assert the representative event detail and every matching link and ancestor state. | Gap 51 only |

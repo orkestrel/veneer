@@ -50,7 +50,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - Both interrupt readings are recorded (`c8109ca`, capture).
 - The S3–S7 debrief folded 2026-10-29; its canon shipped in scaffold 0.0.110 to 0.0.112.
 - Rulings of 2026-10-28: the journeys keep the Playwright provider; `journey` and `capture` must be fast and must run a small part, one case or a small group of changes, the way the test ladder runs one file before its project.
-- Speed rulings of 2026-10-28: `journey` runs every selected variant in one Vitest process with stop-at-first-red, and `capture` keeps its narrow-then-rest stages; a `--changed <ref>` selection lands only in a simple, robust form that maps changed files to owners through the registry's own sources, prints its plan, and refuses an unmappable or shared change with the exact commands to run instead, because the commands are levers for models that must never leave them guessing why something ran or did not; the reachability rows spread across all four variants, each row still at one 390 and one 1280 variant; the journey file split for several pages per variant is designed next and returns to the user before it is built.
+- Speed rulings of 2026-10-28: `journey` runs every selected variant in one Vitest process with stop-at-first-red, and `capture` keeps its narrow-then-rest stages; a `--changed <ref>` selection lands only in a simple, robust form that maps changed files to owners through the registry's own sources, prints its plan, and refuses an unmappable or shared change with the exact commands to run instead, because the commands are levers for models that must never leave them guessing why something ran or did not; the reachability rows spread across all four variants, each row still at one 390 and one 1280 variant; the journey file split for several pages per variant was designed and returned to the user before any build, and the 2026-11-10 ruling below settles it.
 - The workspace publishes its core, browser, Bootstrap, and styles faces. It selects no framework extension; consuming applications own their frameworks. The user removed S18 from the sequence on 2026-10-28.
 - The release visit of 2026-11-08 and 2026-11-09 brought Veneer to scaffold 0.0.125:
   - `212f649` re-pinned the `@orkestrel` ranges, and `adc3b69` overwrote with scaffold 0.0.125.
@@ -69,9 +69,9 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - Next checks: the baseline, the probe of the objective implementation bench, `scaffold audit`'s dependency questions, and the adoption's journey smoke.
 - The objective implementation bench read dark on 2026-11-10 (model access), so `opus` takes `astra` units, and `reviewer` runs with `model: sonnet` on a unit `opus` wrote.
 - The baseline chain on `7c87464` passed on 2026-11-10: format, lint, type check, build, and `npm test`. The records commit of that date carries its walls.
-- No capture registry has been published under `@orkestrel/capture`: count every frame stale (V3), and run `npm run registry` before the next capture use.
+- The capture registry was published on 2026-11-10 under `@orkestrel/capture` 0.0.6, at `42f6b4c`: 1,220 entries over the four variants (`designs/captures.md` § Measurements). Frames captured before it stay stale (V3) until a capture stage writes them again.
 - Versions live in `package.json`, gate results in the commit that ran them, and sibling states in their repositories.
-- The scratch directory was swept on 2026-11-10, and the development toolchain raise (`3681a81`) and the adoption of scaffold 0.0.128 and capture 0.0.5 (`3941865`) landed with their gates green. The capture `journey` command refuses until `npm run registry` rebuilds the browser registry, which predates the adoption; until then, run a journey check through bare Vitest with `--project` and `-t`.
+- The scratch directory was swept on 2026-11-10, and the development toolchain raise (`3681a81`) and the adoption of scaffold 0.0.128 and capture 0.0.5 (`3941865`) landed with their gates green. The adoption of scaffold 0.0.130 and capture 0.0.6 (`42f6b4c`) followed with its gates green.
 - The user ruled on 2026-11-10: "You can commit and push stuff for veneer since it is unpublished it won't be an issue." Commit and push each accepted, gated head of `main` without a further go-ahead while the registry serves no `@orkestrel/veneer`, with `showcase/browser.html` rebuilt (R6).
 - S6 closed 2026-11-10 at `eeb6ab4`, its units landing in `f871aab` (A1), `33c5a90` (A2), `b14ee59` (C), `438f5ff` (D), `2d81a5a` (B1), `817e6a1` (B2), and `eeb6ab4` (E), each with an independent mutation receipt:
   - the `class` rule's responsive tables, the `partial` rule's inventory, the `attribute` rule's registration and constant use (over `data-vn-copied`, `data-vn-dragging`, `data-vn-insert`, `data-vn-over`, `data-vn-resizing`, and `data-vn-severity`, with `data-vn-splitter-vertical` allowlisted until S10), and the `provenance` rule are enforced;
@@ -79,108 +79,45 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - the heading boundary, the Tree reference lists, English and native select popups (the Combobox and Tagger hosts hide theirs by design, as Veneer engines for tasks Bootstrap leaves open), no blocking dialog, the pending-button paint, Listbox anatomy on every presenting kind with the short-viewport rule, Mail recipients and receipts, and the shell header's one row from 320 are proved and stated in the guide;
   - the focus-management preview destroys nothing (H10), guide § Capture portfolio names the installed commands and the seven stale classes, the workbench recipes match their guide contracts, and every engine-named guide heading is kept against S2 by ruling;
   - the night-close gates passed on `eeb6ab4`: format, lint, type check, build, `npm test`, `test:app` (1224 passed), and `test:distribution` with and without `--mode release` (45 passed, 4 skipped); the closing commit carries the readings.
-- S8 closed 2026-11-10 with records only: each stage B row reconciled against the tree; each Bootstrap engine family's audit, each held or open stage B row's proof, and each listed fidelity item's oracle row assigned to its sitting row in S9 to S13; the four rows the tree contradicts in § Open decisions, Stage B contradictions. The closing commit carries the completed table.
+- S8 closed 2026-11-10 with records only: each stage B row reconciled against the tree; each Bootstrap engine family's audit, each held or open stage B row's proof, and each listed fidelity item's oracle row assigned to its sitting row in S9 to S13; the four rows the tree contradicts, which the 2026-11-10 rulings below settle. The closing commit carries the completed table.
 - The user ruled on idea 41 on 2026-11-10: "For idea 41, I'd say we're good as-is, so long as the method we have is accurate and fast, I don't want to go into too much work on a while thing that is only marginally better." The fixture-based getter and Bootstrap-plugin parity stays, and idea 41 is declined.
-- The 2026-10-29 refresh took 8,651,518 ms because the capture 0.0.5 registrar runs one single-browser journey per variant in sequence, against about 1,885 s for `capture journey all` over the same four variants in one child. The user ruled on 2026-11-10: "That is wildly long, it shouldn't take that long, nothing should, why is a refresh estimated to take that long? Make sure it won't." The running refresh was stopped by its recorded pid, and the registrar change that runs every selected variant in one stage is carried in `@orkestrel/capture` for its next release (W10).
-- Next: the capture release and Veneer's re-pin, then `npm run registry`, then S9. S9 reviews each section with the user, who also rules on the stage B contradictions.
+- The 2026-10-29 refresh took 8,651,518 ms because the capture 0.0.5 registrar runs one single-browser journey per variant in sequence, against about 1,885 s for `capture journey all` over the same four variants in one child. The user ruled on 2026-11-10: "That is wildly long, it shouldn't take that long, nothing should, why is a refresh estimated to take that long? Make sure it won't." The running refresh was stopped by its recorded pid. The registrar change that runs every selected variant in one stage shipped in `@orkestrel/capture` 0.0.6 (capture `372a864`, W10), and the next refresh took 1,978 s.
+- The user delegated the open decisions on 2026-11-10, relayed by the scaffold session: "send all this with the necessary information to [the `planner`] and let it decide, no need for me to decide on those". The user then asked that every ruling strictly follow the law. The `planner` ruled each decision, and an independent `reviewer` checked each ruling against the law: seven conform as written, and two are repaired, the Journey file split and the dart-sass report. Each ruling takes effect here, and the source changes land at the sitting each ruling names, where that sitting's row of § Sequence carries them:
+  - Nested scroll. Deliberate desktop windows are exempt from `lg`, under these rules:
+    - Narrower than `lg`, a layout scroll region inside the page scroll is a defect, and windows and panes take their natural height.
+    - From `lg`, a deliberate window holds its height with `svh-lg-KEY` and scrolls its panes.
+    - At every width, a scroll region inside another scroll region other than the page is a defect: one scroller per pane.
+    - A scroll host that an engine's contract requires scrolls at every width, at a bounded height, and holds no scroll region. The Log tail keeps `overflow-auto svh-25`.
+    - The Scrollspy regions keep `overflow-y-lg-auto svh-lg-25`, because that engine observes the viewport where the region does not scroll.
+  - Selected Board card paint. The selected Board card takes Bootstrap's solid fill, `text-bg-primary`. The Board exception to P6 ends.
+  - Prices required marking. A column header that names its cells' controls is label text. Each required header keeps `(required)`.
+  - Scrollspy repeated links. `BootstrapScrollspy` keeps one link per hash, with one region per navigation. Gap 51 closes as OBSOLETE.
+  - Engine design points at S12. Each ruling confirms the engine design's recommendation. The user adopted candidates C9 and C10 on 2026-10-20 (`.orkestrel/veneer/designs/engines.md` § Ruling). The sitting obligations in `.orkestrel/veneer/gaps.md` (gap 76 and gap 77) stand.
+    - Action-menu keyboard boundary, at `dropdowns`: Opted-in action-menu input routes to the Menu extension, and Dropdown keeps root visibility, placement, and its events. Build no generic router.
+    - Context-menu positioning, at `dropdowns`: An authored element anchor under the existing Dropdown contract; long press stays deferred.
+    - Folded-node handling, at `navs-tabs`: Park inactive, unfocused originals outside the tablist, only after the reversible-parking proof passes and the consumer shows a need wrapping and scrolling do not meet; when either fails, keep wrapping or scrolling, build no Overflow engine, and record candidate C10 in `ideas.md` with the failed proof.
+    - Gap 45 timing, at `offcanvas`: The getter lands at `offcanvas` in S12 and Mail adopts it at S15.
+  - Journey file split. The journey stays one file and no split unit opens. The recorded rejections stand; idea 107 stays parked; the bound stays at one page on each Chromium instance; project-wide completeness is not approved; no declaration index is built.
+    - Repair: The decision stands: one journey file, with every sub-ruling as stated. The rejection rests on the failed keep criterion alone (the 8-process experiment of 2026-11-09 at `7c87464`: 72.7% of the 120 s budget against 54.9% alone). Two citations are dropped: the 2026-11-08 user ruling, which bars a scaffold change and a release for the runner only, and the idea 41 ruling. The idea row's reopen term "a whole-journey wall blocks a chunk after the capture registrar change lands" is recorded as the `planner`'s own term, beside the speed plan's recorded reopen terms (idea 275).
+  - Stage B contradictions. The tree stands on every row, and each row is revised as stated. Each sitting proves its revised row failing first. Verdict lines cite scaffold `d534b8544^:.orkestrel/veneer/browser-stage-b-verdict.md`.
+    - D-1, at `reboot` (S11): Tag defaults stay in the `elements` layer, admitted at zero specificity with exact exclusions of Bootstrap's component classes.
+    - D-4, at `stylesheets` (S9): `./styles` declares `!important` only in the `utilities` layer, and only on a declaration that must win over a Bootstrap utility's own `!important`. No other layer declares one, and none sits outside a layer.
+    - D-6, at `stylesheets` (S9): `./styles` redeclares a Bootstrap selector only to route a compiled literal through a token whose default equals Bootstrap's value. A changed look takes an opt-in class.
+    - D-9, at `details` (S12): `details` ships as an element default with its own sitting. The scroll-marker carousel and target-group navigation stay deferred under idea 257.
+  - Record writers. The work is named and bound to its trigger. Before the Bootstrap pin moves, add and prove a writer for each of `oracle.json`, `engine.json`, `pass.json`, `samples.json`, and `maps.json`, as the opening unit of that pin change. Build no writer before then.
+  - The dart-sass report. Approved: the Veneer session files the report on `sass/dart-sass`, at the `stylesheets` sitting in S9, after these hold: the split reproduces on win32 with the newest Sass release; the reproduction is minimal, names no `@orkestrel` package, and passes its directory in on-disk casing; a search of the tracker finds no existing report (when one exists, add the reproduction to it); the text carries only the reproduction, the versions, and the observed and expected results. When the newest release does not reproduce the split, file nothing and remove the limitation cases and the guide sentence.
+    - Repair, which replaces the removal in the ruling's last sentence: The filing stands under its conditions. When the newest Sass release does not reproduce the split, raise Sass through one install under the `dependencies` rule. Turn each limitation case in `tests/distribution.test.ts` into a positive case: one canonical load, and the configuration reaches the utilities route. Rewrite the guide sentence to the fixed behavior instead of deleting it (H8; scaffold `.claude/rules/documentation.md` § Parity).
+  - Factor properties and eases, at `tokens` (S9). The sitting adds none of them: not the density, radius, elevation, or motion factor, and not the standard, out, or panel ease. Proofs D-2 and I-2 stay as guards.
+  - The review named three record gaps, closed in this record: idea 200 is declined, gap 77 closes under D4 if the reversible-parking proof fails, and every citation of gap 51 follows its closure.
+- Next: idea 255 restores the live guide-to-registry parity check now that a registry exists; then S9, which reviews each section with the user, starting with `tokens`.
 
 ## Open decisions
 
-Act on none of these until the user rules. Keep each interim behavior until then.
-
-The dart-sass report in `.orkestrel/veneer/ideas.md` § Engines and scope waits for the user's approval.
-
-### Nested scroll
-
-- Question: are deliberate desktop windows exempt from the rule that no scroll region sits inside another?
-- Options: exempt, so a nested scroll region is a defect only where the viewport is narrower than `lg` and the desktop windows scroll their panes from `lg`; or not exempt, so a nested scroll region is a defect at every width.
-- Interim: apply the narrower-than-`lg` rule.
-- Scope: the reference Scrollspy regions and the Log tail, the examples, and the pages. The Log tail (`log-tail`, S11) keeps the interim rule and takes the ruling at the S12 `scrollspy` sitting; S15 applies the ruling to the examples, the pages, and the Log tail.
-- Code state: the example and page windows scroll their panes from `lg`, and the Log tail scrolls at every width. `guides/veneer.md` § Working examples, § Harborline pages, and § Viewport heights hold the window classes.
-- Decided at: the S12 `scrollspy` sitting.
-- Provenance: the user's ruling of 2026-10-14 is "no scroll inside a scroll", which the interim reads as narrower than `lg`; no user ruling covers deliberate desktop windows.
-
-### Selected Board card paint
-
-- Question: does the selected Board card take the solid active paint that P6 requires?
-- Options: Bootstrap's solid active fill; or `border-primary bg-primary-subtle` kept as an explicit Board exception to P6.
-- Interim: keep `border-primary bg-primary-subtle`, as built in `app/browser/Board.ts`. The S16 re-verdict reports the rendered card and rules nothing.
-- Decided at: S15.
-- Provenance: the user's ruling of 2026-10-15 is "Solid by default and throughout" as the selection paint.
-
-### Prices required marking
-
-- Question: does a table header count as label text for the required-field convention?
-- Options: `(required)` in each required header, as built; or one sentence that states the requirement one time beside the table.
-- Interim: keep the header marks and the control names that read them.
-- Decided at: S15.
-- Provenance: the user's ruling of 2026-10-14 sets one required-field convention, `(required)` in the label text.
-
-### Scrollspy repeated links
-
-- Question: does one spied region mark every link whose hash names the section in view, so that a list group and nav pills share one region (gap 51)?
-- Options: reaffirm the engine departure, where the Scrollspy engine marks every link in its target whose hash names the section and the `edges` option follows it, and record the departure in guide § Engine departures; build a separate opt-in projection with its own class, plugin, and proof; or keep one-link stock behavior.
-- Interim: keep one-link stock behavior, with one region per navigation.
-- Decided at: the S12 `scrollspy` sitting, before code.
-- Provenance: no user ruling. `.orkestrel/veneer/designs/bootstrap.md` § Units states the definitions to settle before a multi-link build.
-
-### Engine design points at S12
-
-The engine design recommends each of these, and no user ruling is recorded for any of them (commit `0297636`; `.orkestrel/veneer/designs/bootstrap.md` § Units). The user confirms each at its sitting.
-
-| Decision | Options | Interim (the engine design's recommendation) | Decided at |
-| --- | --- | --- | --- |
-| Keyboard boundary of the action menu (candidate C9, gap 76) | Route opted-in action-menu input to the Menu extension and keep the stock root mechanics; or require stock Dropdown to process every such key, which cannot give level-by-level `Escape` | Propose the explicit boundary; build no speculative generic router API in the foundation | `dropdowns` |
-| Context-menu positioning (candidate C9, gap 76) | An authored element anchor under the existing Dropdown contract; or pointer-coordinate placement through a separately proven extension | Propose the element anchor first; long press stays deferred and no virtual-reference support is promised | `dropdowns` |
-| Folded-node handling for tab overflow (candidate C10, gap 77) | Park inactive, unfocused originals outside the tablist after a reversible-parking proof; hide originals in place; or change Tab's candidate and key behavior | Prove reversible parking before accepting it; keep wrapping or scrolling if that proof fails | `navs-tabs` |
-| Gap 45 timing | Keep the getter at the `offcanvas` sitting and Mail's adoption at S15; or move both earlier by an explicit scheduling decision | Keep the recorded sittings; move both only through an explicit scheduling decision | `offcanvas` |
-
-### Journey file split
-
-- **Question:** does the single journey file split into owner-based files, so a variant runs on two worker pages? If so, on what terms?
-- **Options**, each its own ruling:
-  1. Replace the recorded rejections "Split the journey file by scope" (`.orkestrel/veneer/designs/captures.md` § Selection, Rejected alternatives) and "Journey files per scope are not needed" (the former § Scaffold changes: `git show d9105fd:.orkestrel/veneer/designs/captures.md`). Speed is the reason; owner tags stay authoritative.
-  2. Dispose of idea 107.
-  3. Keep the four-Chromium bound, and replace its one-worker assumption with an eight-page bound.
-  4. Approve project-wide completeness over a verified catalogue, with per-file fragments and one final aggregate per variant.
-  5. On a cold or invalidated declaration index, either run an automatic collection-only preparation phase or refuse with an explicit refresh.
-- **Interim:** one journey file; no split.
-- **Scope:** large, and it spans three packages:
-  - scaffold: `appJourney` collects a `journeys/**` subtree;
-  - `@orkestrel/capture`: file identity, fragments, aggregation, and the declaration index;
-  - Veneer: the split itself, per-file state, and the global proofs in aggregation.
-- **Decided at:** the user, before any split unit opens. The smallest first step is a two-file timing comparison on one variant, with capture off and no record published.
-- **Provenance:** the speed ruling of 2026-10-28, which asked for the design and its return before any build.
-- **Ruling of 2026-11-08:** the split waits for the 8-process experiment, and the Showcase file stays whole (§ State). Since `917a32f`, each variant project runs its one file on its own Chromium instance, four at once in one process, so option 3's premise is four instances with one page each.
-- **The 8-process experiment ran on 2026-11-09 at `7c87464`.** `test:app` beside `test:journey` in one host-lane slot, four runner processes beside four Chromium instances, passed full counts in 2033.75 s against a 2582 s sequence. It failed its keep criterion: the frozen-state specimen case at `light-390` took 72.7% of its 120 s budget, against 54.9% alone. The records commit of 2026-11-10 carries the readings. By the speed plan's terms, a passing run reopens the split as a design brief with `@orkestrel/capture`'s partition-record question, so the split stays deferred.
-- **Waits on:** an 8-process run that meets the keep criterion, then the user's five rulings.
-
-### Stage B contradictions
-
-S8 found four stage B rows whose recommended option (scaffold history, `d534b8544^:.orkestrel/veneer/browser-stage-b-verdict.md`, the decision table under "Open decisions for chunk 3") the tree contradicts. The tree holds the built behavior until the user rules.
-
-| Row | Recommended option | The tree | Decided at |
-| --- | --- | --- | --- |
-| stage B decision D-1 | Place tag defaults in the `reset` layer with an explicit override of scaffold `.claude/rules/styles.md` § Folders, "the only placement where a tag default yields to Bootstrap's classes" | Tag defaults sit in the `elements` layer (`src/styles/elements/_controls.scss`), which follows the `bootstrap` layer in the order statement; `src/styles/_reset.scss` declares an empty `reset` layer; `tests/src/styles/elements/controls.test.ts` pins the `elements` placement | the `reboot` sitting, S11 |
-| stage B decision D-4 | `./styles` declares no `!important` | `src/styles/utilities/_borders.scss` and `src/styles/utilities/_overflow.scss` declare `!important`, as Bootstrap's own utilities do | the `stylesheets` sitting, S9 |
-| stage B decision D-6 | `./styles` takes over no Bootstrap class | the `components` layer redeclares `.btn-KEY`, `.btn-outline-KEY`, and `.table-KEY` through paint tokens (`src/styles/components/_paint.scss`), equal to Bootstrap's paint until a pack retunes | the `stylesheets` sitting, S9 |
-| stage B decision D-9 | Defer CSS-only native components (scroll-marker carousel, target-group navigation, `details`) past the first styles landing | the scroll-marker carousel and target-group navigation are absent (idea 257); `details` ships (`src/styles/elements/_details.scss`) with its own sitting | the `details` sitting, S12 |
-
-- Question: for each row, does the recorded option stand, so the tree changes at the sitting, or does the tree's behavior stand, so the row is revised?
-- Interim: the tree's behavior holds, and each sitting reads its row before its proofs.
-- Provenance: no user ruling; S8 reconciled the rows against the tree on 2026-11-10.
-
-### Record writers
-
-- Question: does the `pin` rule's requirement to repair the record writers become scheduled work, or does the item close?
-- Options: close the item, with the `pin` rule changed to match the ruling; or name the work, as follows. Before the next Bootstrap pin change, add and prove a writer for each of `tests/fixtures/bootstrap/oracle.json`, `engine.json`, `pass.json`, `samples.json`, and `maps.json`. None exists; commit `19fdc5b` names the last writer set.
-- Interim: treat the missing writers as blocking the next Bootstrap pin change. The `pin` rule keeps the regeneration list.
-- Decided at: the user rules before the next Bootstrap pin change.
-- Provenance: no user ruling. The `pin` rule and the Bootstrap pin trigger name the writers and define none.
+None open.
 
 ## Deferred triggers
 
-- When the Bootstrap pin is about to change, settle the Record writers decision (§ Open decisions) first; the `pin` rule keeps the regeneration list.
+- Before the Bootstrap pin moves, add and prove a writer for each of `tests/fixtures/bootstrap/oracle.json`, `engine.json`, `pass.json`, `samples.json`, and `maps.json`, as the opening unit of that pin change, and build no writer before then (the Record writers ruling, § State). None exists; commit `19fdc5b` names the last writer set. The `pin` rule keeps the regeneration list.
 - When a sheet first needs nested selector resolution, add and prove it in that change; `scanSheetRules` in `tests/setupStyles.ts` omits nested rules.
 - When you upgrade `vite-plugin-singlefile`, revalidate its `micromatch` override; the root `README.md` holds the fact.
 - When scaffold's showcase policy ships a replacement for the `micromatch` override and Veneer adopts it, remove the override.
@@ -259,11 +196,11 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 
 | Section | Weight | Gaps and work |
 | --- | --- | --- |
-| `tokens` | Sitting | Token contracts. S8: stage B decision D-2 (route no root `--bs-*` radius or shadow name through the factors) and identities I-2 (only Veneer-owned surfaces read the Veneer eases; `.fade` keeps `linear`) and I-3 (hover and active amounts equal Bootstrap's). Each is proved failing first, ahead of the sitting, in `tests/src/styles/index.test.ts` (D-2, I-2) and `tests/src/styles/variants.test.ts` (I-3), with mutation receipts in the proofs' commit. Not yet proved: component-level `--bs-btn-*` radius routing (D-2), `.modal.fade .modal-dialog` and `.carousel-fade` (I-2), and the One Half pack's amounts (I-3). For the user at the sitting: the stage B verdict's four registered factor properties (density, radius, elevation, motion) and the three eases (standard, out, panel) are absent from `src/styles`, so D-2 and I-2 hold by absence; decide whether this sitting adds them |
+| `tokens` | Sitting | Token contracts. S8: stage B decision D-2 (route no root `--bs-*` radius or shadow name through the factors) and identities I-2 (only Veneer-owned surfaces read the Veneer eases; `.fade` keeps `linear`) and I-3 (hover and active amounts equal Bootstrap's). Each is proved failing first, ahead of the sitting, in `tests/src/styles/index.test.ts` (D-2, I-2) and `tests/src/styles/variants.test.ts` (I-3), with mutation receipts in the proofs' commit. Not yet proved: component-level `--bs-btn-*` radius routing (D-2), `.modal.fade .modal-dialog` and `.carousel-fade` (I-2), and the One Half pack's amounts (I-3). The stage B verdict's four registered factor properties (density, radius, elevation, motion) and three eases (standard, out, panel) are absent from `src/styles`, and the sitting adds none of them (§ State); D-2 and I-2 stay as guards, and idea 276 holds the elevation and motion factors and the eases |
 | `color-modes` | Sitting | Mode and pack independence |
 | `themes` | Sitting | Gap 56: declare complete Default maps in both modes, with omitted-value controls; the default-map parts of the `paint` and `pack` rules become enforced. S8: stage B decision D-3 (the default pack equals the `:root` defaults) is this gap |
 | `contrast` | Sitting | Gap 55: opt-out class, isolation proof, guide, and specimen; shared opt-in contracts for gap 18 and gap 41b |
-| `stylesheets` | Sitting | Sheet contracts. S8: stage B decisions D-5 (no root `scrollbar-gutter`; held by the tree) and D-7 (record additions in one guide table read both ways; absent); prove each here, failing first. D-4 and D-6 wait on § Open decisions, Stage B contradictions |
+| `stylesheets` | Sitting | Sheet contracts. S8: stage B decisions D-5 (no root `scrollbar-gutter`; held by the tree) and D-7 (record additions in one guide table read both ways; absent); prove each here, failing first. D-4 and D-6 are ruled (§ State): D-4 takes a sheet-wide proof over the built sheet, with a planted declaration in another layer as its control; D-6 lists every redeclared Bootstrap selector in the D-7 additions record, read in both directions. The dart-sass report files here (§ State): file it only after the split reproduces on win32 with the newest Sass release, the reproduction is minimal, names no `@orkestrel` package, and passes its directory in on-disk casing, and a search of the tracker finds no existing report (when one exists, add the reproduction to it); the text carries only the reproduction, the versions, and the observed and expected results. After filing, move idea 40 to follow-up with the issue link, and correct the Sass version in the guide's `bootstrap/scss/mixins` limitation sentence. When the newest release does not reproduce the split, file nothing, raise Sass through one install under the `dependencies` rule, turn each limitation case in `tests/distribution.test.ts` into a positive case (one canonical load, and the configuration reaches the utilities route), and rewrite that guide sentence to the fixed behavior (H8) |
 | `javascript` | Sitting | Review the scope-borrowing contract and this section's demonstration of it (gap 35, closed; guide § Compose browser plugins) |
 | `options` | Sitting | Markup precedence |
 | `events` | Sitting | Event contracts |
@@ -302,12 +239,12 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 
 | Section | Weight | Gaps and work |
 | --- | --- | --- |
-| `reboot` | Sitting | Gap 30, shared with `display`; element defaults and the display collision. S8: stage B decision D-1 waits on § Open decisions, Stage B contradictions |
+| `reboot` | Sitting | Gap 30, shared with `display`; element defaults and the display collision. S8: stage B decision D-1 is ruled (§ State); prove a Bootstrap component class left out of the exclusion list reads red, failing first |
 | `typography` | Sitting | Gap 31; keep gap 15 deferred |
 | `keycaps` | Sitting | Element treatment |
 | `images`, `tables` | Checkpoint | Stock specimens |
 | `data-tables` | Sitting | Gap 67 in `@orkestrel/table` first, released and re-pinned; then gap 64 in Veneer `components`; then gap 78 (candidate C11). Gap 63 stays with `flush-controls` |
-| `log-tail` | Sitting | The Log tail keeps the interim rule of § Open decisions, Nested scroll, until the S12 `scrollspy` ruling, and takes that ruling at that sitting |
+| `log-tail` | Sitting | The Log tail keeps `overflow-auto svh-25` under P7 (§ State, Nested scroll). Add an executed assertion that the Follow host holds no nested scroller and keeps its bounded height at 390 |
 | `relative-time` | Sitting | Time and cleanup states. S8: Time's text on destroy has no oracle home; `rewrites at the next minute boundary and releases its timeout on destruction` proves it |
 | `figures` | Checkpoint | Stock specimens |
 | `form-controls` | Sitting | Gap 18 and gap 41b |
@@ -322,31 +259,31 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 
 ### S12: Components
 
-**Exit.** Complete each section's review in the order of the following table, by the review cadence. The ranked comparison orders the candidates of this chunk as candidate C2, candidate C1, candidate C6, candidate C12, candidate C10, candidate C7, then candidate C9. That order binds only where no row dependency does, so the table order stands, and the user can reorder the sittings. The engine design points are decided at `dropdowns`, `navs-tabs`, and `offcanvas` (§ Open decisions, Engine design points at S12).
+**Exit.** Complete each section's review in the order of the following table, by the review cadence. The ranked comparison orders the candidates of this chunk as candidate C2, candidate C1, candidate C6, candidate C12, candidate C10, candidate C7, then candidate C9. That order binds only where no row dependency does, so the table order stands, and the user can reorder the sittings. The engine design points are ruled (§ State, Engine design points at S12) and built at `dropdowns`, `navs-tabs`, and `offcanvas`.
 
 | Section | Weight | Gaps and work |
 | --- | --- | --- |
 | `buttons` | Sitting | Gap 18 and gap 28; keep the documented pending-button width growth. S8: the Button family audit against Bootstrap 5.3.8 and guide § Engine departures |
 | `collapse` | Sitting | Engine fidelity. S8: the Collapse family audit; oracle row to add: the `toggle` coercion as a transcript checkpoint (proved today without a transcript by `coerces collapse markup toggle %s`) |
-| `dropdowns` | Sitting | Gap 76 (candidate C9), after scope borrowing (gap 35, closed) and the action-menu accessibility evidence; opt-in extension beside stock engine fidelity. The user confirms the keyboard boundary and the context-menu positioning here. S8: the Dropdown family audit, with Placement; oracle row: the dispose residue, read today by `measures destruction from focus against the Bootstrap oracle` beside the departure row `dropdown:focus-destroy` |
+| `dropdowns` | Sitting | Gap 76 (candidate C9), after scope borrowing (gap 35, closed) and the action-menu accessibility evidence; opt-in extension beside stock engine fidelity. Build the ruled keyboard boundary, with no generic router, and the ruled context-menu positioning, an authored element anchor with long press deferred (§ State, Engine design points at S12). S8: the Dropdown family audit, with Placement; oracle row: the dispose residue, read today by `measures destruction from focus against the Bootstrap oracle` beside the departure row `dropdown:focus-destroy` |
 | `accordion` | Sitting | Exclusive and nested disclosure specimens |
 | `alerts` | Sitting | Linked summaries. S8: the Alert family audit |
 | `list-group` | Sitting | Gap 49 |
-| `navs-tabs` | Sitting | Gap 77 (candidate C10), after scope borrowing; unequal, disabled, and hidden-parent panes. The user confirms the folded-node handling here. S8: the Tab family audit; oracle row to add: the dispose residue as a transcript checkpoint (compared today by direct equality in `leaves counted tab dropdown coupling equal to Bootstrap after destroy`) |
+| `navs-tabs` | Sitting | Gap 77 (candidate C10), after scope borrowing; unequal, disabled, and hidden-parent panes. Build the ruled folded-node handling (§ State, Engine design points at S12): park only after the reversible-parking proof passes and the consumer shows a need wrapping and scrolling do not meet; when either fails, keep wrapping or scrolling, build no Overflow engine, and record candidate C10 in `.orkestrel/veneer/ideas.md` with the failed proof; when the proof fails, close gap 77 under D4. S8: the Tab family audit; oracle row to add: the dispose residue as a transcript checkpoint (compared today by direct equality in `leaves counted tab dropdown coupling equal to Bootstrap after destroy`) |
 | `navbar` | Sitting | Gap 32 |
 | `modal` | Sitting | Gap 13, opt-in, beside the stock treatment. S8: the Modal family audit, with Backdrop, Lock, and Trap; stage B decision D-11 (ship the dialog reset in `reset` after reading a Bootstrap-path `dialog.modal` with and without it; absent) and identity I-1 (bare-dialog motion is Bootstrap's opacity fade only; held by the tree) are proved here |
-| `offcanvas` | Sitting | Gap 13, opt-in; gap 45 and its timing, which the user confirms here; gap 46, opt-in; beside the stock treatment. S8: the Offcanvas family audit, with Backdrop, Lock, and Trap; oracle row to add: the show completion after an early hide |
+| `offcanvas` | Sitting | Gap 13, opt-in; gap 45, whose getter lands here and which Mail adopts at S15 (§ State, Engine design points at S12); gap 46, opt-in; beside the stock treatment. S8: the Offcanvas family audit, with Backdrop, Lock, and Trap; oracle row to add: the show completion after an early hide |
 | `carousel` | Sitting | Gap 17. S8: the Carousel family audit, with Swipe; oracle rows: the `interval: false` cycle (to add) and the Swipe `pointerup` finish (held in `matches Bootstrap pointer support with ontouchstart alone: present=%s`) |
 | `pagination` | Sitting | Veneer's current-page paint |
 | `placeholders` | Sitting | Gap 57, shared with `environments` |
 | `spinners` | Sitting | Gap 57, shared with `environments` |
 | `progress` | Sitting | Gap 11 |
-| `scrollspy` | Sitting | Gap 51, ruled here (§ Open decisions, Scrollspy repeated links). The Nested scroll ruling applies to the Scrollspy regions and to the Log tail (`log-tail`, S11); keep the interim rule until the user rules at this sitting. S8: the Scrollspy family audit; oracle row: the `event.target` read (held in the checkpoint `scrollspy:smooth`) |
+| `scrollspy` | Sitting | `BootstrapScrollspy` keeps one link per hash, with one region per navigation (gap 51, closed OBSOLETE; idea 274 holds the opt-in projection). The Scrollspy regions keep `overflow-y-lg-auto svh-lg-25` under P7 (§ State, Nested scroll). S8: the Scrollspy family audit; oracle row: the `event.target` read (held in the checkpoint `scrollspy:smooth`) |
 | `tooltips` | Sitting | Help text and disabled-trigger explanation. S8: the Tooltip family audit, with the Tip base and Placement; oracle rows: the `disable` gate on `show` and `toggle` only (to add) and the title restoration (held in the checkpoint `tip-disposal:tooltip:title restoration`) |
 | `popovers` | Sitting | Help text and disabled-trigger explanation. S8: the Popover family audit, with the Tip base and Placement |
 | `toasts` | Sitting | Engine fidelity. S8: the Toast family audit; oracle row: the dispose residue (held in `matches disposal during scheduled hide through a bounded no-event window`) |
 | `badge`, `breadcrumb`, `button-group`, `card`, `close-button` | Checkpoint | Stock specimens |
-| `details` | Sitting | Exclusive and nested specimens. S8: stage B decision D-9 waits on § Open decisions, Stage B contradictions |
+| `details` | Sitting | Exclusive and nested specimens. S8: stage B decision D-9 is ruled (§ State): `details` ships as an element default with its own sitting, the scroll-marker carousel and target-group navigation stay deferred under idea 257, and the sitting proves the partial's layer case and its reduced-motion behavior |
 | `status-dots` | Sitting | Identity and status specimens |
 | `avatars` | Sitting | Gap 70; built at this sitting as styles and registered names only, with no engine |
 | `button-states` | Sitting | Pending paint and documented width growth |
@@ -356,7 +293,7 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 | `meters` | Sitting | Gap 11, shared with `progress` |
 | `toast-queue` | Sitting | Queue and refusal states |
 
-**Evidence.** The user's review of each section, section proofs and current frames, opt-in and stock comparisons, the gap 69 solid-paint control, the Nested scroll and Scrollspy repeated links rulings, and group proofs.
+**Evidence.** The user's review of each section, section proofs and current frames, opt-in and stock comparisons, the gap 69 solid-paint control, and group proofs.
 
 ### S13: Search and selection, and Platform
 
@@ -395,10 +332,15 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 
 - Resume the parked scopes through their narrow selectors, and verify their reference links against S2's accepted ids.
 - Adopt the proven library mechanisms in their original consumers, prove the consumer behaviors, retire the workarounds, and close the deferred gaps under D4 and the `gap` rule; `.orkestrel/veneer/gaps.md` § Closing a gap holds the closing rule.
-- Obtain the user's rulings on Selected Board card paint and Prices required marking. Apply the Nested scroll ruling to the examples, the pages, and the Log tail.
+- Apply the Selected Board card paint ruling (§ State) in `app/browser/Board.ts`:
+  - change the classes to Bootstrap's `text-bg-primary`, stock classes only (H2);
+  - hold every inner text and control at its contrast bar on the fill in the light, dark, One Half light, and One Half dark looks; when a stock class cannot hold one, record a gap (H3) and report it, and never return to the tint;
+  - replace the case `distinguishes a selected card by its border and surface` in `tests/app/browser/Board.test.ts` with one at least as strong (H8);
+  - rewrite the Board sentence of `guides/veneer.md` that names `border-primary bg-primary-subtle`, and the exception sentence of P6 in `.orkestrel/veneer/tenets.md`, with the source.
+- Apply the Nested scroll ruling (P7 in `.orkestrel/veneer/tenets.md`) to the examples, the pages, and the Log tail: read each example and page window against the rule through the existing cases `D9 Shipments has no nested scrolling at %s` and `D3 keeps Mail panes out of nested scrollers at %s`.
 - Keep each local Prices, Mail, and Settings workaround until its installed adoption preserves the behavior. A mechanical route correction in S2 closes no consumer-adoption gap.
 
-**Evidence.** Each consumer's journey and proof, the workaround removals, the closed table in `.orkestrel/veneer/gaps.md` § Closed, and the user's rulings.
+**Evidence.** Each consumer's journey and proof, the workaround removals, the closed table in `.orkestrel/veneer/gaps.md` § Closed, the selected Board card's contrast readings on its solid fill, and the Nested scroll readings of the examples, the pages, and the Log tail.
 
 ### S16: The whole-matrix capture and the re-verdict
 
@@ -458,5 +400,5 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 
 - Scaffold `.claude/rules/campaign.md` § Hand off and close deletes this folder at acceptance.
 - Before that commit, move `tenets.md`, `ideas.md`, `gaps.md`, and § Deferred triggers of this file to a root plan of record, because they outlive the campaign.
-- Retarget the guide and skill citations of those files in the same change, including the `guides/veneer.md` citation of the Nested scroll ruling.
+- Retarget the guide and skill citations of those files in the same change, including the `guides/veneer.md` citation of P7.
 - Delete this folder.

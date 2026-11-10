@@ -7124,7 +7124,7 @@ attributes, `edges`, the event, and the class, and its Page contents figure is a
 the Article page's sticky contents. The
 `marks the voyage stage in view, holds the last stage at the region end, follows a stage link, and reports each mark`
 case reads both regions. Below `lg` the regions take their natural height and the page scrolls, so
-no scroll sits inside the page's scroll (the Nested scroll decision in `.orkestrel/veneer/plan.md`), the observer reads the viewport, and several
+no scroll sits inside the page's scroll (P7 in `.orkestrel/veneer/tenets.md`), the observer reads the viewport, and several
 stages can sit in its band at once. The
 `bounds both Scrollspy regions from lg and gives them their natural height below it, where the page scroll moves the voyage mark`
 case reads each region's `overflow-y` and extent at 1280 and 390; see the

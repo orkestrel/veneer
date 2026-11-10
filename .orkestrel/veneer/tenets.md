@@ -69,8 +69,13 @@ Standing directives for the Veneer campaign. `.orkestrel/veneer/README.md` holds
   - Leave table cells and rows, input groups, floating labels, and validation layouts to explicit Bootstrap classes.
   - A coinciding element behaves the same with or without its component class.
 - **P5.** Draw focus in every pack by Bootstrap's formula: the translucent ring over the pack's own primary, and a field's focus border. Ship no class and no pack value that draws a solid, dark, or contrast-stepped ring. Prove forced-color focus with system colors.
-- **P6.** Ship Bootstrap's solid active treatment as the only selection paint, as `nav-pills`, tabs, `list-group-item.active`, and `dropdown-item.active` draw it. Ship no tinted selection and no edge mark. The selected Board card keeps `border-primary bg-primary-subtle` in `app/browser/Board.ts` as an open exception until the user rules; `.orkestrel/veneer/plan.md` § Open decisions holds that decision.
-- **P7.** Ship no decorative scroll effect, and keep a scroll region plain. Treat a scroll region nested inside another as a defect where the viewport is narrower than `lg`; `.orkestrel/veneer/plan.md` § Open decisions, Nested scroll holds the open ruling for wider viewports.
+- **P6.** Ship Bootstrap's solid active treatment as the only selection paint, as `nav-pills`, tabs, `list-group-item.active`, and `dropdown-item.active` draw it. Ship no tinted selection and no edge mark. The selected Board card keeps `border-primary bg-primary-subtle` in `app/browser/Board.ts` until S15 moves it to `text-bg-primary`, as ruled on 2026-11-10 (`.orkestrel/veneer/plan.md` § State); S15 rewrites this sentence.
+- **P7.** Ship no decorative scroll effect, and keep a scroll region plain. Deliberate desktop windows are exempt from `lg`, under these rules:
+  - Narrower than `lg`, a layout scroll region inside the page scroll is a defect, and windows and panes take their natural height.
+  - From `lg`, a deliberate window holds its height with `svh-lg-KEY` and scrolls its panes.
+  - At every width, a scroll region inside another scroll region other than the page is a defect: one scroller per pane.
+  - A scroll host that an engine's contract requires scrolls at every width, at a bounded height, and holds no scroll region. The Log tail keeps `overflow-auto svh-25`.
+  - The Scrollspy regions keep `overflow-y-lg-auto svh-lg-25`, because that engine observes the viewport where the region does not scroll.
 - **P8.** Expose customization through CSS custom properties, and judge every treatment by the rendered browser result.
 - **P9.** Keep color mode and theme pack independent choices, and declare complete light and dark maps in every pack. The One Half pack declares both; the default pack's `retune` call in `src/styles/themes/_default.scss` passes empty maps until gap 56 closes.
 
