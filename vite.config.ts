@@ -31,6 +31,8 @@ const optimizeDeps = {
 		'@orkestrel/contract',
 		'@orkestrel/form',
 		'@orkestrel/table',
+		'@orkestrel/form/browser',
+		'@orkestrel/table/browser',
 	],
 }
 
