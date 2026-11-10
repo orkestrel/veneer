@@ -321,3 +321,5 @@ One row per dispatched unit and per user ruling on routing or scope, in date ord
 | 2026-11-10 | S8 reconciliation: rows, family audits, and oracle rows assigned to sittings; the four contradicted rows opened for the user | Orchestrator | the S8 commit of 2026-11-10 |
 | 2026-11-10 | Research fold: the 2026-10-14 candidate synthesis and its catalogue notes against the tracked record | grok on Cursor Grok 4.7 | ideas 258 to 273, in the S8 commit of 2026-11-10 |
 | 2026-11-10 | User ruling: "You can commit and push stuff for veneer since it is unpublished it won't be an issue." | user | `plan.md` § State |
+| 2026-11-10 | User ruling: "That is wildly long, it shouldn't take that long, nothing should, why is a refresh estimated to take that long? Make sure it won't." The running refresh (pid 4552) was stopped, and the capture registrar now runs every selected variant in one stage | user; opus writer; sonnet reviewer | `plan.md` § State; the `@orkestrel/capture` registrar commit |
+| 2026-11-10 | User ruling on idea 41: "we're good as-is, so long as the method we have is accurate and fast" | user | `ideas.md` idea 41, declined |

@@ -80,7 +80,9 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - the focus-management preview destroys nothing (H10), guide § Capture portfolio names the installed commands and the seven stale classes, the workbench recipes match their guide contracts, and every engine-named guide heading is kept against S2 by ruling;
   - the night-close gates passed on `eeb6ab4`: format, lint, type check, build, `npm test`, `test:app` (1224 passed), and `test:distribution` with and without `--mode release` (45 passed, 4 skipped); the closing commit carries the readings.
 - S8 closed 2026-11-10 with records only: each stage B row reconciled against the tree; each Bootstrap engine family's audit, each held or open stage B row's proof, and each listed fidelity item's oracle row assigned to its sitting row in S9 to S13; the four rows the tree contradicts in § Open decisions, Stage B contradictions. The closing commit carries the completed table.
-- Next: S9, after the `npm run registry` refresh the first capture needs. S9 reviews each section with the user. The user also rules on idea 41 and on the stage B contradictions.
+- The user ruled on idea 41 on 2026-11-10: "For idea 41, I'd say we're good as-is, so long as the method we have is accurate and fast, I don't want to go into too much work on a while thing that is only marginally better." The fixture-based getter and Bootstrap-plugin parity stays, and idea 41 is declined.
+- The 2026-10-29 refresh took 8,651,518 ms because the capture 0.0.5 registrar runs one single-browser journey per variant in sequence, against about 1,885 s for `capture journey all` over the same four variants in one child. The user ruled on 2026-11-10: "That is wildly long, it shouldn't take that long, nothing should, why is a refresh estimated to take that long? Make sure it won't." The running refresh was stopped by its recorded pid, and the registrar change that runs every selected variant in one stage is carried in `@orkestrel/capture` for its next release (W10).
+- Next: the capture release and Veneer's re-pin, then `npm run registry`, then S9. S9 reviews each section with the user, who also rules on the stage B contradictions.
 
 ## Open decisions
 
@@ -167,14 +169,6 @@ S8 found four stage B rows whose recommended option (scaffold history, `d534b854
 - Question: for each row, does the recorded option stand, so the tree changes at the sitting, or does the tree's behavior stand, so the row is revised?
 - Interim: the tree's behavior holds, and each sitting reads its row before its proofs.
 - Provenance: no user ruling; S8 reconciled the rows against the tree on 2026-11-10.
-
-### Getter and plugin parity populations
-
-- Question: does a chunk take idea 41, deriving the getter and Bootstrap-plugin parity populations from source, now that its reopen trigger "S6 takes up guide drift" held?
-- Options: add it to a later chunk's exit, which moves that chunk's exit criterion and needs the user (scaffold `.agents/orchestration.md` § Campaign: a re-baseline never moves the exit criterion); or keep it deferred under a later trigger.
-- Interim: keep the fixture-based parity (`tests/fixtures/browser/consumer.json`, the type assertions, and the packed consumer). S6 closed on this interim with its exit unchanged.
-- Decided at: the user; the interim holds until then.
-- Provenance: idea 41's reopen trigger, and the consultation of 2026-11-10 (§ State).
 
 ### Record writers
 
