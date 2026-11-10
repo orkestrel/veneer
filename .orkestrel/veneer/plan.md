@@ -79,7 +79,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   - the heading boundary, the Tree reference lists, English and native select popups (the Combobox and Tagger hosts hide theirs by design, as Veneer engines for tasks Bootstrap leaves open), no blocking dialog, the pending-button paint, Listbox anatomy on every presenting kind with the short-viewport rule, Mail recipients and receipts, and the shell header's one row from 320 are proved and stated in the guide;
   - the focus-management preview destroys nothing (H10), guide § Capture portfolio names the installed commands and the seven stale classes, the workbench recipes match their guide contracts, and every engine-named guide heading is kept against S2 by ruling;
   - the night-close gates passed on `eeb6ab4`: format, lint, type check, build, `npm test`, `test:app` (1224 passed), and `test:distribution` with and without `--mode release` (45 passed, 4 skipped); the closing commit carries the readings.
-- Next: S8. The user rules on the push, on idea 41 (§ Open decisions), and on when `npm run registry` runs before S9's first capture.
+- Next: S8, after the user's go-ahead on the push. The user also rules on idea 41 (§ Open decisions) and on when `npm run registry` runs before S9's first capture.
 
 ## Open decisions
 
@@ -157,7 +157,7 @@ The engine design recommends each of these, and no user ruling is recorded for a
 - Question: does a chunk take idea 41, deriving the getter and Bootstrap-plugin parity populations from source, now that its reopen trigger "S6 takes up guide drift" held?
 - Options: add it to a later chunk's exit, which moves that chunk's exit criterion and needs the user (scaffold `.agents/orchestration.md` § Campaign: a re-baseline never moves the exit criterion); or keep it deferred under a later trigger.
 - Interim: keep the fixture-based parity (`tests/fixtures/browser/consumer.json`, the type assertions, and the packed consumer). S6 closed on this interim with its exit unchanged.
-- Decided at: the user, before S8 opens.
+- Decided at: the user; the interim holds until then.
 - Provenance: idea 41's reopen trigger, and the consultation of 2026-11-10 (§ State).
 
 ### Record writers
