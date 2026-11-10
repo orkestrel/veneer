@@ -3054,6 +3054,50 @@ describe('Showcase', () => {
 		}
 	}, 60_000)
 
+	it.each([320, 360, 390, 440])(
+		'shares one 40 px banner row between the brand, Light, Dark, One Half, and Contents at %i',
+		async (width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			const showcase = new Showcase(document)
+			try {
+				await page.viewport(width, 844)
+				showcase.start()
+				const header = requireValue(
+					document.querySelector<HTMLElement>('header[data-workbench-banner]'),
+				)
+				const bar = requireValue(header.querySelector<HTMLElement>(':scope > div'))
+				await waitForFrame()
+				const readings: string[] = []
+				for (const planted of [false, true]) {
+					// Control: a bar that stacks its parts is the second row the reading reports.
+					if (planted) bar.style.flexDirection = 'column'
+					const box = header.getBoundingClientRect()
+					// The skip link stays clipped to one pixel until it takes focus.
+					const members = [...header.querySelectorAll('a, button')].filter(
+						(member) => isRendered(member) && member.getBoundingClientRect().width > 1,
+					)
+					const rects = members.map((member) => member.getBoundingClientRect())
+					const row =
+						Math.max(...rects.map(({ top }) => top)) <
+							Math.min(...rects.map(({ bottom }) => bottom)) &&
+						rects.every(({ top, bottom }) => top >= box.top && bottom <= box.bottom) &&
+						Math.round(box.height) === 40
+					readings.push(
+						`${members.map((member) => readName(member)).join(', ')}: ${row ? 'one 40 px row' : 'more than one row'}`,
+					)
+				}
+				bar.style.removeProperty('flex-direction')
+				expect(readings).toStrictEqual([
+					`Veneer, Light, Dark, ${PACK_LABEL}, Contents: one 40 px row`,
+					`Veneer, Light, Dark, ${PACK_LABEL}, Contents: more than one row`,
+				])
+			} finally {
+				showcase.destroy()
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
+
 	it('discloses Contents groups by keyboard, filters the Tree, and follows a leaf without losing current state', async () => {
 		const showcase = new Showcase(document)
 		try {

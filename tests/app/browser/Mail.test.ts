@@ -134,6 +134,14 @@ describe('Mail', () => {
 		await page.getByRole('button', { name: 'Compose', exact: true }).click()
 		await waitForAnimations(document.body)
 		expect(receipt.classList.contains('show')).toBe(true)
+		// The container's z-1 keeps the receipt below Compose, so Compose answers a press over it.
+		const point = receipt.getBoundingClientRect()
+		const [x, y] = [point.left + point.width / 2, point.top + point.height / 2]
+		expect(receipt.contains(document.elementFromPoint(x, y))).toBe(false)
+		// Control: Bootstrap's own toast container layer lifts the receipt over the dialog.
+		stack.classList.remove('z-1')
+		expect(receipt.contains(document.elementFromPoint(x, y))).toBe(true)
+		stack.classList.add('z-1')
 		await page.getByRole('button', { name: 'Cancel', exact: true }).click()
 		await waitForAnimations(document.body)
 		await page
@@ -828,6 +836,54 @@ describe('Mail', () => {
 		}
 	})
 
+	it('replaces the Undo receipt with the next receipt, so one toast holds the latest', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Mail')
+			const stack = requireValue(document.querySelector<HTMLElement>('[data-mail-notifications]'))
+			const archived = page
+				.getByRole('group', { name: 'Mail notification' })
+				.filter({ hasText: 'Message archived.' })
+			await page
+				.getByRole('region', { name: 'Inbox', exact: true })
+				.getByRole('button')
+				.nth(0)
+				.click()
+			await page.getByRole('button', { name: 'Archive', exact: true }).nth(1).click()
+			await expect.element(archived).toBeVisible()
+			const first = requireValue(stack.querySelector<HTMLElement>('[data-mail-toast]'))
+			// Control: the first receipt is live and offers Undo until the next receipt arrives.
+			expect(first.isConnected).toBe(true)
+			expect(page.getByRole('button', { name: 'Undo', exact: true }).elements()).toHaveLength(1)
+			await expect
+				.element(page.getByRole('heading', { name: 'Revised Rotterdam arrival', exact: true }))
+				.toBeVisible()
+			await page.getByRole('button', { name: 'Archive', exact: true }).nth(1).click()
+			await waitForCondition(
+				'the next receipt replaces the first',
+				() => !first.isConnected && stack.querySelector('[data-mail-toast]') !== null,
+			)
+			await expect.element(archived).toBeVisible()
+			expect(stack.querySelectorAll('[data-mail-toast]')).toHaveLength(1)
+			expect(page.getByRole('button', { name: 'Undo', exact: true }).elements()).toHaveLength(1)
+			expect(readPerception('Search results')).toMatch(/^4 messages in Inbox, /u)
+			// Undo belongs to the latest receipt, so it returns only the second message.
+			await page.getByRole('button', { name: 'Undo', exact: true }).click()
+			await expect
+				.element(
+					page
+						.getByRole('group', { name: 'Mail notification' })
+						.filter({ hasText: 'Message returned to Inbox.' }),
+				)
+				.toBeVisible()
+			expect(readPerception('Search results')).toMatch(/^5 messages in Inbox, /u)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
 	it('flags, unflags, marks unread, and moves an archived message through More actions', async () => {
 		try {
 			await page.viewport(1280, 900)
@@ -922,6 +978,18 @@ describe('Mail', () => {
 			expect(readPerception('Check your message')).toContain('To: Complete this field.')
 			expect(readPerception('Check your message')).toContain('Subject: Complete this field.')
 			expect(readPerception('Check your message')).toContain('Message: Complete this field.')
+			// The binding maps the native select to the presenting input, so the summary reaches it.
+			const summary = page.getByRole('link', { name: 'To: Complete this field.', exact: true })
+			expect(summary.element().getAttribute('href')).toBe('#mail-compose-to')
+			// Control: the Subject entry moves focus away from the To field.
+			await page.getByRole('link', { name: 'Subject: Complete this field.', exact: true }).click()
+			expect(document.activeElement).toBe(
+				page.getByRole('textbox', { name: 'Subject (required)', exact: true }).element(),
+			)
+			await summary.click()
+			expect(document.activeElement).toBe(
+				page.getByRole('combobox', { name: 'To (required)', exact: true }).element(),
+			)
 			await page
 				.getByRole('combobox', { name: 'To (required)', exact: true })
 				.fill('harbor@client.test')
@@ -1092,6 +1160,9 @@ describe('Mail compose recipient', () => {
 		expect(
 			feedback.textContent.match(/Enter an email address such as name@example\.com\./gu),
 		).toHaveLength(2)
+		// Each failed value is named once; the sentence count above shows the reading counts repeats.
+		expect(feedback.textContent.match(/bad-first/gu)).toHaveLength(1)
+		expect(feedback.textContent.match(/bad-second/gu)).toHaveLength(1)
 		await page.getByRole('button', { name: 'Remove bad-first', exact: true }).click()
 		await page.getByRole('button', { name: 'Remove bad-second', exact: true }).click()
 		await typeAccessible('To (required)', 'harbor@newclient.test')
@@ -1200,6 +1271,12 @@ describe('Mail compose recipient', () => {
 			() => status.value === '2 contacts',
 			COMPONENT_WAIT,
 		)
+		// Case folds, and every word matches in any order.
+		await typeAccessible('To (required)', 'NOWAK marta')
+		expect(readListboxOptions(listbox)).toStrictEqual(['Marta Nowak marta@balticbroker.test'])
+		// Control: each word matches a contact alone, and no contact holds both.
+		await typeAccessible('To (required)', 'nowak elias')
+		expect(readListboxOptions(listbox)).toStrictEqual([])
 		// Both Ravi's and the account's address hold the domain, and only Ravi's is a contact.
 		await typeAccessible('To (required)', 'harborline')
 		expect(readListboxOptions(listbox)).toStrictEqual(['Ravi Patel ravi@harborline.test'])
@@ -1306,6 +1383,44 @@ describe('Mail compose recipient', () => {
 		expect(requireValue(document.querySelector('[data-mail-content]')).textContent).toContain(
 			'To harbor@newclient.test',
 		)
+	})
+
+	it('adds pasted recipients and commits the text left in the To field when focus leaves it', async () => {
+		await page.viewport(1280, 844)
+		await buildShowcase()
+		await clickContents('Mail')
+		await page.getByRole('button', { name: 'Compose', exact: true }).click()
+		const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+		)
+		await waitForCondition('compose shows', () => modal.phase === 'shown', COMPONENT_WAIT)
+		const to = requireValue(dialog.querySelector<HTMLInputElement>('#mail-compose-to'))
+		const recipients = requireValue(dialog.querySelector<HTMLSelectElement>('[name="to"]'))
+		expect(document.activeElement).toBe(to)
+		expect(recipients.selectedOptions).toHaveLength(0)
+		const clipboard = new DataTransfer()
+		clipboard.setData('text/plain', 'harbor@newclient.test, second@newclient.test')
+		to.dispatchEvent(
+			new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: clipboard }),
+		)
+		expect(Array.from(recipients.selectedOptions, (option) => option.value)).toStrictEqual([
+			'harbor@newclient.test',
+			'second@newclient.test',
+		])
+		expect(to.value).toBe('')
+		await pressKeys('third@newclient.test')
+		// Control: the typed address waits in the field while it keeps focus.
+		expect(to.value).toBe('third@newclient.test')
+		expect(recipients.selectedOptions).toHaveLength(2)
+		await pressKeys('{Tab}')
+		expect(document.activeElement).not.toBe(to)
+		expect(Array.from(recipients.selectedOptions, (option) => option.value)).toStrictEqual([
+			'harbor@newclient.test',
+			'second@newclient.test',
+			'third@newclient.test',
+		])
+		expect(to.value).toBe('')
 	})
 
 	it('keeps compose open on Escape from the suggestions and closes it on the next Escape', async () => {

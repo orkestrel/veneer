@@ -20,10 +20,27 @@ import {
 	render,
 	stageMedia,
 	waitForAnimations,
+	waitForFrame,
 } from '@orkestrel/test/browser'
+import {
+	createVeneerAutocomplete,
+	createVeneerCombobox,
+	createVeneerPalette,
+	createVeneerTagger,
+	hasListboxPopover,
+	readListboxAnatomy,
+} from '@src/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { CONTRAST_LOOKS, matchesTokenColor, renderContrastLook } from '../../setupBrowser.js'
+import {
+	CONTRAST_LOOKS,
+	matchesTokenColor,
+	renderComboboxFixture,
+	renderContrastLook,
+	renderListboxFixture,
+	renderPaletteFixture,
+	renderTagsFixture,
+} from '../../setupBrowser.js'
 import { THEME_KEYS, buildSortTable, readSequences, readSortMark } from '../../setupStyles.js'
 
 const teardown = createTeardown()
@@ -378,6 +395,100 @@ describe('design library integration', () => {
 				readToken(requireValue(rest), '--bs-highlight-bg'),
 			),
 		).toBe(true)
+	})
+
+	it('presents every listbox kind by its anatomy: a popup under its field at its width that takes the larger side below 36rem, and the palette list in flow', async () => {
+		// The presenting kinds are the engines whose code, outside comments, constructs the listbox.
+		const sources = import.meta.glob<string>('../../../src/browser/Veneer*.ts', {
+			query: '?raw',
+			import: 'default',
+			eager: true,
+		})
+		const kinds = Object.entries(sources)
+			.filter(([, source]) =>
+				source.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//gu, '').includes('new VeneerListbox('),
+			)
+			.map(([path]) => path.slice(path.lastIndexOf('/Veneer') + 7, -3).toLowerCase())
+			.sort()
+		expect(kinds).toStrictEqual(['autocomplete', 'combobox', 'palette', 'tagger'])
+		// Control: the engine's own example constructs it inside a comment, which the census skips.
+		expect(sources['../../../src/browser/VeneerListbox.ts']).toContain('new VeneerListbox(')
+		const width = innerWidth
+		const height = innerHeight
+		teardown.add(() => page.viewport(width, height))
+		const readings: string[] = []
+		// At 844 the field sits 380 px down, with the list's room below it. At 580 and at 574 the
+		// field sits 2 px below the middle, so the room below holds every list at 390 px, whose touch
+		// rows are 44 px, and the room above is larger. Only the short-viewport rule, under 36rem
+		// (576 px), takes the larger side over a side that holds the list; 580 is its control.
+		for (const room of [844, 580, 574]) {
+			await page.viewport(390, room)
+			// Control: a planted host the sheet does not name holds an anatomy the contract accepts.
+			for (const kind of [...kinds, 'planted']) {
+				const fixture =
+					kind === 'combobox'
+						? renderComboboxFixture()
+						: kind === 'tagger'
+							? renderTagsFixture()
+							: kind === 'palette'
+								? renderPaletteFixture()
+								: renderListboxFixture(kind === 'planted' ? { marker: 'data-vn-planted' } : {})
+				fixture.root.setAttribute('style', 'position:absolute;top:0;left:16px;width:358px')
+				const engine =
+					kind === 'combobox'
+						? createVeneerCombobox(fixture.host)
+						: kind === 'tagger'
+							? createVeneerTagger(fixture.host)
+							: kind === 'palette'
+								? createVeneerPalette(fixture.host)
+								: kind === 'autocomplete'
+									? createVeneerAutocomplete(fixture.host)
+									: undefined
+				try {
+					const offset = fixture.host.getBoundingClientRect()
+					fixture.root.style.top = `${room === 844 ? 380 : Math.ceil((room - offset.height) / 2) + 2 - offset.top}px`
+					const anatomy = readListboxAnatomy(fixture.host)
+					if (engine === undefined) fixture.frame.showPopover()
+					else if ('show' in engine) engine.show()
+					await waitForFrame()
+					await waitForFrame()
+					const field = fixture.host.getBoundingClientRect()
+					const box = fixture.frame.getBoundingClientRect()
+					const bounded = box.height > 0 && box.height <= 256
+					const aligned = box.left === field.left && box.width === field.width
+					const side = !fixture.frame.matches(':popover-open')
+						? 'closed'
+						: aligned && bounded && box.top === field.bottom + 2
+							? 'below'
+							: aligned && bounded && box.bottom === field.top - 2
+								? 'above'
+								: 'detached'
+					readings.push(
+						`${room} ${kind} ${hasListboxPopover(anatomy) ? 'popover' : 'list'} ${anatomy.frame === fixture.frame} ${readStyle(fixture.frame, 'position')} ${side}`,
+					)
+				} finally {
+					engine?.destroy()
+					fixture.root.remove()
+				}
+			}
+		}
+		expect(readings).toStrictEqual([
+			'844 autocomplete popover true fixed below',
+			'844 combobox popover true fixed below',
+			'844 palette list true static closed',
+			'844 tagger popover true fixed below',
+			'844 planted popover true absolute detached',
+			'580 autocomplete popover true fixed below',
+			'580 combobox popover true fixed below',
+			'580 palette list true static closed',
+			'580 tagger popover true fixed below',
+			'580 planted popover true absolute detached',
+			'574 autocomplete popover true fixed above',
+			'574 combobox popover true fixed above',
+			'574 palette list true static closed',
+			'574 tagger popover true fixed above',
+			'574 planted popover true absolute detached',
+		])
 	})
 
 	it('sets dashed borders only on an opted-in border', () => {
@@ -818,6 +929,23 @@ describe('style additions in the published cascade', () => {
 			expect(document.activeElement).toBe(button)
 			button.removeAttribute(attribute)
 		}
+		// Bootstrap's disabled color, background, and border equal the resting ones on a solid
+		// button, so distinct disabled values show which variables each state paints from.
+		const planted = [
+			['color', '--bs-btn-disabled-color', 'rgb(1, 2, 3)'],
+			['background-color', '--bs-btn-disabled-bg', 'rgb(4, 5, 6)'],
+			['border-top-color', '--bs-btn-disabled-border-color', 'rgb(7, 8, 9)'],
+		] as const
+		for (const [, variable, value] of planted) button.style.setProperty(variable, value)
+		for (const attribute of [undefined, 'aria-disabled', 'aria-busy']) {
+			if (attribute !== undefined) button.setAttribute(attribute, 'true')
+			// Control: the resting button paints none of the disabled values.
+			expect(
+				planted.map(([property, , value]) => matchesColor(readStyle(button, property), value)),
+				`${attribute ?? 'rest'} paint`,
+			).toStrictEqual(planted.map(() => attribute !== undefined))
+			if (attribute !== undefined) button.removeAttribute(attribute)
+		}
 	})
 
 	it('U10 draws a busy button with the disabled paint, its label, and a small spinner that grows it and slows under reduced motion', async () => {
@@ -841,8 +969,14 @@ describe('style additions in the published cascade', () => {
 		expect(grown).toBeLessThan(resting + 16 + 8)
 		await stageMedia({ motion: false })
 		expect(readStyle(spinner, 'animation-duration')).toBe('1.5s')
+		expect(readStyle(spinner, 'animation-name')).toBe('spinner-border')
 		await stageMedia({ motion: true })
 		expect(readStyle(spinner, 'animation-duration')).toBe('0.75s')
+		expect(readStyle(spinner, 'animation-name')).toBe('spinner-border')
+		// Control: Bootstrap's other spinner turns on its own keyframes, so the reading tells them apart.
+		const grow = render('<span class="spinner-grow spinner-grow-sm" aria-hidden="true"></span>')
+		teardown.add(() => grow.remove())
+		expect(readStyle(requireValue(grow.firstElementChild), 'animation-name')).toBe('spinner-grow')
 	})
 
 	it('S6 animates intrinsic disclosure height and S2 preserves shapes in forced colors', async () => {
