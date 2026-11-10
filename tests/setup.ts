@@ -1112,7 +1112,7 @@ export const isEngineRecord: Guard<EngineRecord> = whereOf(
 		),
 )
 
-/** Names each built face's layer ownership from the roadmap's cascade contract. */
+/** Names each built face's layer ownership from guide § Styles sheet and § Composition. */
 export const SHEET_LAYERS: ReadonlyArray<readonly string[]> = Object.freeze([
 	Object.freeze(['bootstrap']),
 	Object.freeze([

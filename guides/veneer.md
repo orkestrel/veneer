@@ -57,7 +57,11 @@ every `data-bs-*` a Veneer engine reads or writes, plus Veneer's Bootstrap confi
 `ATTRIBUTE_NAMES.bootstrap.tip.persistent` and `ATTRIBUTE_NAMES.bootstrap.overlay.return`.
 Keys name the face (`veneer` or `bootstrap`), family or shared-group noun, and one-word role, such as
 `ATTRIBUTE_NAMES.veneer.toaster.limit` and `ATTRIBUTE_NAMES.bootstrap.toast.delay`.
-Bootstrap-family code keeps Bootstrap's wire literals.
+Bootstrap-family code keeps Bootstrap's wire literals. Every `data-vn-*` attribute that an engine
+writes and the built `./styles` sheet selects is an `ATTRIBUTE_NAMES` leaf the engine writes
+through the constant, as the
+`writes every engine attribute the built styles sheet selects through its registry leaf, beside planted controls`
+case reads; see the [styles proofs](../tests/src/styles/index.test.ts).
 
 ### Browser
 
@@ -1307,8 +1311,11 @@ is over it; leaving both trigger and panel starts the configured hide delay, wit
 until their own exit or Escape. Delegated tips inherit this option. The default remains
 Bootstrap's behavior. The `records persistent tip departures for %s` cases compare both profiles.
 
-The Focus management reference section demonstrates a menu opener that disappears, an
-`alertdialog` confirmation preview whose Keep draft button has `autofocus`, and a hoverable hint.
+The Focus management reference section sends a sample draft for review. Its Sharing options menu
+holds Send for review, an opener that hides with the menu, and Send for review opens the
+`alertdialog` "Send the sample draft for review?", whose safe Keep editing action has `autofocus`;
+when the dialog closes, focus returns to the Sharing options fallback. The section also holds a
+hoverable hint.
 Its `returns confirmation focus to a fallback and holds an escapable hint` journey places
 `focus-management-confirmation` and `focus-management-hint`.
 
@@ -3450,6 +3457,16 @@ the short viewport. See the [listbox proofs](../tests/src/browser/VeneerListbox.
 [engine leaf proofs](../tests/src/browser/helpers.test.ts), and the
 [listbox sheet proofs](../tests/src/styles/surfaces/listbox.test.ts).
 
+Every kind that constructs `VeneerListbox` presents by this anatomy: the Autocomplete field, the
+Combobox field, and the Tags input open a popup, and the command palette keeps its list in flow.
+The
+`presents every listbox kind by its anatomy: a popup under its field at its width that takes the larger side below 36rem, and the palette list in flow`
+case reads each kind at 390 px wide. At 844 px tall, each popup opens under its field at the
+field's width. With the field 2 px below the middle of a 574 px viewport, shorter than 36rem, each
+popup takes the larger room above although the room below holds its list, and at 580 px the same
+field opens its popup below. See the
+[style integration proofs](../tests/src/styles/integration.test.ts).
+
 The Suggestion lists reference shows the shared list once, from markup attributes alone. Its
 Local filter field leaves `data-vn-filter` out and holds 24 ports, so the open list stops at the
 height token and scrolls; its Source filter field sets `data-vn-filter="none"` over a delayed
@@ -3905,7 +3922,12 @@ writes the application's own sentence into the figure's status output on `load.v
 `error.vn.tree`. Right-to-left outline sets `dir="rtl"` on a second tree. Options and events lists
 the lazy marker, the active marker, the indentation token, the type-ahead reset, and the three
 events. The `opens a lazy folder, reports an offline archive, and reads the outline right to left`
-journey places `tree-lazy-loaded` and `tree-lazy-failed`.
+journey places `tree-lazy-loaded` and `tree-lazy-failed`. Each tree list, the Project folders,
+Archive folders, and Right-to-left folders hosts, fills its card body's width, stays in document
+flow, and scrolls no region of its own, as the
+`keeps each Tree reference list at its card width in document flow with no nested scroller at %s`
+case reads at 390 and 1280 px beside a planted half width, absolute position, and scroll region;
+see the [reference proofs](../tests/app/browser/Reference.test.ts).
 
 ## Bootstrap sheet
 
@@ -4318,6 +4340,10 @@ The sheet holds the following partials:
 | `utilities/_sizing.scss`       | `utilities`   | Base and responsive small viewport heights and zero minimum flex dimensions                                                                                      |
 | `utilities/_borders.scss`      | `utilities`   | The `border-dashed` border style                                                                                                                                 |
 | `utilities/_overflow.scss`     | `utilities`   | The `overflow-BREAKPOINT-VALUE`, `overflow-x-BREAKPOINT-VALUE`, and `overflow-y-BREAKPOINT-VALUE` classes                                                        |
+
+The `lists every styles partial in its folder layer both ways, beside planted rows` case compares
+the preceding table with the partial files under each folder in both directions; see the
+[guide proofs](../tests/guides.test.ts).
 
 § Listbox states the listbox selectors, the `--vn-listbox-height` property, and the listbox proofs,
 § Sortable list states the drag selectors, the `--vn-drag-*` properties, and the drag proofs,
@@ -5264,9 +5290,13 @@ one `h1`, the opening's headline, and the Board's task heading becomes an `h2` b
 `h1`, as the
 `shows one h1 on every destination and heads the Board with an h2 only beside the Overview opening`
 case reads on Overview, Board, and Settings. Each example and page stage heads its task with an
-`h1`; the Dispatch and Accounts fragments add an `h1.h3` page header inside their frame, as
-§ Page header and empty states draws it, and the Typography section's Display headings figure keeps
-Bootstrap's six `h1` elements beside the section title. Six examples
+`h1`, and each reference section's title is its `h1`. The Dispatch and Accounts fragments add an
+`h1.h3` page header inside their frame, as § Page header and empty states draws it, and the
+Typography section's Display headings figure keeps Bootstrap's six `h1` elements beside the section
+title; no other destination renders a second `h1`, as the
+`renders one h1 on every registered destination at %s, beside only the named page headers and display headings`
+case reads on every destination at 390 and 1280 px, beside a planted extra `h1`; see the
+[Showcase proofs](../tests/app/browser/Showcase.test.ts). Six examples
 (Board, Settings, Records, Prices, Files, and Workspace), six pages for Harborline, a fictional freight
 dispatcher (Dispatch, Mail, Accounts, Launch, Sign in, and Article), the Reference index, and each
 retained reference section have focused destinations. Settings saves real workspace preferences on
@@ -5301,6 +5331,20 @@ sheets in that order with no app rule and no root inline style; see the
 case reads the mounted shell's classes; see the [factory proofs](../tests/app/browser/factories.test.ts).
 Where stock classes fall short, the page composes the nearest stock answer, and the
 [library gaps](../.orkestrel/veneer/gaps.md) record the need as a numbered gap.
+
+The interface is English: the document declares `lang="en"`, no element declares another
+language, and the copy of every example and page holds only Latin-script letters, as the
+`keeps the interface in English, with an English document and only Latin-script copy that declares no other language`
+case reads after visiting each of them. Every native `select` keeps the operating system's popup:
+the built sheets write no `::picker(select)` rule and no `appearance: base-select`, and a page hides
+a `select` only inside a Combobox or Tags input host, the Veneer engines that § Combobox field and
+§ Tags input describe for tasks Bootstrap leaves open, as the
+`keeps every native select on the operating system popup: no picker or base-select rule, and no select replaced outside the Veneer searchable selects`
+case reads; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts). No page calls the
+browser's `alert`, `confirm`, or `prompt`: the
+`calls no blocking dialog: no alert, confirm, or prompt in the script or markup the showcase runs`
+case runs the linter's `no-alert` rule over every TypeScript file under `app/` and `src/` and finds
+no inline script or event handler in the markup; see the [guide proofs](../tests/guides.test.ts).
 
 Build the package before the page, because the page reads the built Bootstrap sheet:
 
@@ -5340,8 +5384,11 @@ Half, the Go to button from `md`, the Contents button below `lg`, and the visual
 `Showcase state` status. Its only `.btn` elements are Light, Dark, One Half, Go to, and Contents,
 and a color mode press repaints each of them with that mode's outline variant, `btn-outline-dark`
 or `btn-outline-light`. Bootstrap supplies their hover, pressed, and focus states. The bar carries
-`py-1 py-md-0`, so the banner is 43 px tall from `md` and a 40 px row below it; at 390 px the
-brand, Light, Dark, One Half, and Contents share that one row. The One Half button keeps its name
+`py-1 py-md-0`, so the banner is 43 px tall from `md` and a 40 px row below it. From 320 px, the
+brand, Light, Dark, One Half, and Contents share that one row, as the
+`shares one 40 px banner row between the brand, Light, Dark, One Half, and Contents at %i` case
+reads at 320, 360, 390, and 440 px beside a bar planted in a column; see the
+[Showcase proofs](../tests/app/browser/Showcase.test.ts). The One Half button keeps its name
 and explains the pack to a reader who does not know it: the button takes `PACKS`' description, A
 second color palette that works with Light or Dark, as its `title` and as an `aria-describedby`
 sentence in a visually hidden `span` beside the group, because a sibling inside a button group would
@@ -6168,12 +6215,19 @@ returns to the opener, or the folder heading when the opener is unavailable. Nam
 `Complete this field.` without a second native sentence. The
 `uses authored autofocus and returns Compose to its opener or the folder heading` and
 `uses named native validation and accepts the first footer press at %s` cases prove these paths.
-Mail uses `createVeneerToaster` and its template for the latest receipt. Undo persists until dismissal,
-action, or replacement by another receipt. The stack's persistent announcer speaks each receipt;
-the visible toast is a named group with no live region. Its overlay hold keeps queued receipts and
-timers while Compose or a reader drawer is open. The container's `z-1` keeps existing receipts below
-those overlays. The `holds the Undo receipt through Compose and reader overlays with one persistent announcer`
-case proves retention, Undo, dismissal, and the persistent announcer.
+Mail uses `createVeneerToaster` and its template for the latest receipt. The template's toast
+carries `data-bs-autohide="false"`, which keeps an authored toast past the stack's delay, as
+§ Toast stack states; the receipt leaves on dismissal, on Undo, or when the next receipt replaces
+it. The stack's persistent announcer speaks each receipt; the visible toast is a named group with
+no live region. The host's `data-vn-overlay` holds admission and timers while Compose or a reader
+drawer is open, and the visible receipt stays through both. The container's `z-1` keeps existing
+receipts below those overlays. The
+`holds the Undo receipt through Compose and reader overlays with one persistent announcer` case
+reads the visible receipt through both overlays, Undo, dismissal, the persistent announcer, and the
+layer, and the `replaces the Undo receipt with the next receipt, so one toast holds the latest`
+case reads the replacement. Queued admission under an overlay is read by the
+`holds admission under an open modal and resumes after it releases aria-modal` case; see the
+[stack proof](../tests/src/browser/VeneerToaster.test.ts).
 Mail rows carry initials, an announced unread dot, and badges derived from Flagged, Shipment, and
 Attachment state. Folder unread badges state their meaning visibly. The current folder and the
 selected message take Bootstrap's solid active fill. Compose is the primary action and matches the search field height; Clear joins the
@@ -6185,7 +6239,7 @@ The To field uses Tags input over `MAIL_CONTACTS`, one suggestion per distinct c
 in message order with the account's own address left out, and its empty field shows the example
 `e.g. marta@balticbroker.test`. It folds case and accents, matches every
 word in any order and counts the matches in a polite sentence. Enter, paste, or a suggestion adds
-recipients; leaving the input commits its remaining text. The Form 0.0.12 open list validates each
+recipients; leaving the input commits its remaining text. Form's open list validates each
 address and names every failed value once. The binding maps the native select to the presenting
 input and refreshes Tags after writes. Sent displays every recipient, Reply restores the complete
 list, and Cancel restores an empty Compose. The suggestions stay open after a pick and open under
@@ -6201,6 +6255,7 @@ dialog closes on the next. The
 `prefills Reply, clears Cancel, validates all required fields, and sends a fresh message`,
 `commits the picked address into the draft the form validates and sends it`,
 `validates every free-text recipient and sends the complete open list`,
+`adds pasted recipients and commits the text left in the To field when focus leaves it`,
 `keeps compose open on Escape from the suggestions and closes it on the next Escape`,
 `picks with one touch tap at 390 while the field keeps focus`,
 `opens the suggestions under the To field at its width at %s`,
@@ -6415,6 +6470,9 @@ reads one way on every page. A value that names no date prints as written. The
 `reads %s with its time on a 24-hour clock that names UTC`, and
 `hands back text that names no date, so a bad value shows rather than reading Invalid Date` cases
 read both forms and the fallback; see the [row proofs](../tests/app/browser/helpers.test.ts).
+A native date field shows its value in the browser's own locale format, not through
+`describeDate`: Prices' Effective column and the Reboot date specimens are such fields, and no page
+prints a date beside one.
 
 Every field a form requires ends its label text with `(required)`, on the Sign in, Create account,
 Mail compose, Accounts editor, Contact sales, Settings, Board card, and Workspace name forms and on
@@ -7303,6 +7361,12 @@ the operating-system gesture itself.
 `configs/commands.ts` registers `chooseFiles` from `@orkestrel/test/server` through scaffold's
 commands hook, and every browser and journey project reads it from there. `@orkestrel/test` comes
 from the registry install, so these journeys prove the published package's Chromium integration.
+The registry provenance proofs install `@orkestrel/test` and `@orkestrel/capture` from the registry
+into a consumer with an empty cache and read every specifier the test toolchain imports from them,
+and the
+`runs every command the package scripts take from the provenance packages through a clean registry install [requires the registry]`
+case runs every `capture` subcommand the package scripts name; see the
+[distribution proofs](../tests/distribution.test.ts).
 Operating-system drag, dialog navigation, physical Cancel, real-device touch, and other browser
 engines remain unverified.
 
@@ -7560,10 +7624,12 @@ editor are closed.
 Screen section captures also reserve scroll clearance below the sticky banner so their headings
 remain visible; that temporary margin is restored after capture.
 Whole-page captures remain where they settle. The following table lists the states and the
-journey that places each. The Registry column explicitly names `portfolio::owner::directory::state`.
-Its cells are compared in both directions with current authenticated declarations; output variants
-come from those declarations. Duplicate cells refuse before comparison, including duplicate cells
-that disagree about a directory.
+journey that places each. The Registry column explicitly names `portfolio::owner::directory::state`,
+and output variants come from the registry's declarations. The `requireCaptureParity` function in
+`tests/setup.ts` compares these cells with a destination population in both directions and refuses
+an empty population; duplicate cells refuse before the comparison, including duplicate cells that
+disagree about a directory. The `setup` project proves it over a literal destination population,
+and no case compares the live guide with the published registry.
 
 | State                                                                                                                                                                                                                                                                 | Element captured                                                                                                                                                                                                                | Placed by                                                                              | Registry                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -7652,40 +7718,85 @@ that disagree about a directory.
 | `focus-management-confirmation` and `focus-management-hint`                                                                                                                                                                                                           | The viewport with the confirmation open, and the Focus management region with its escapable hint held open                                                                                                                      | returns confirmation focus to a fallback and holds an escapable hint                   | `states::reference:getting-started:focus-management::tmp/captures/states/reference::focus-management-confirmation` `states::reference:getting-started:focus-management::tmp/captures/states/reference::focus-management-hint`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `files-reading`                                                                                                                                                                                                                                                       | The separate Files screen at 320 px                                                                                                                                                                                             | Files reading journey                                                                  | `files-focused::examples:files::tmp/captures/files-focused::files-reading`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
-The readers take an explicit selector and optional exact state, case, portfolio, and output variants.
-They read current authenticated declarations through the shared integrity engine, including the
-drawer's sparse variants and Files' physical auxiliary paths. A state lookup alone does not
-authenticate declarations. The readers never widen a singleton request to every page family,
-spawn a journey, or refresh evidence.
+The capture executable from `@orkestrel/capture` runs every step that follows. The package scripts
+`npm run registry`, `npm run journey`, `npm run capture`, `npm run stale`, `npm run preflight`, and
+`npm run sheets` run its `capture registry`, `capture journey`, `capture frames`, `capture stale`,
+`capture preflight`, and `capture sheets` commands and pass on every argument after `--`; see the
+[Capture guide](capture.md) for each command's flags and exit codes.
 
-```text
-node tmp/units/preflight.ts pages:mail --state mail-reader --variant light-390
-node tmp/units/contact-sheets.ts examples:files --portfolio files-focused --state files-reading --variant light-320 --output tmp/files-sheets
+`npm run registry` rebuilds `tmp/captures/states/registry.json`, the accepted registry, from one
+complete journey run per producing variant; a `--variant` flag refreshes the named variant and keeps
+the receipts of the others. Every other command authenticates its selection against that registry,
+and a missing or refused registry names the refresh to run. Run the refresh after a change to the
+declared states, owners, or cases, because no other command prepares it. After a change to a case
+body alone, a journey of the owner or case can revalidate the variant it ran when its collected
+declarations equal the registry's; its passing results cover only the cases that ran.
+
+A capture stage records its frames in one stamp transaction. After its Vitest process exits 0, the
+runner validates every run record the stage wrote against the reporter, then replaces
+`tmp/captures/states/manifest.json` in one atomic rename. A failed, bailed, or interrupted stage
+stamps nothing, and a failure before the rename leaves the prior manifest bytes in place. Each
+manifest entry is keyed `<scope>/<state>--<variant>.png` and records the time, the commit, the dirty
+paths, the digests of its own and test sources, one digest over the shared sources, the image's
+digest, and the registry it was stamped against. A journey run stamps no frame; it publishes its
+state lookups and collection receipts to the lookup journal instead.
+
+The closing proof writes one run record per variant:
+`tmp/captures/states/runs/<id>/<stage>/<variant>.json` for a runner stage, and
+`tmp/captures/states/runs/direct-<uuid>/<variant>.json` for a direct Vitest run. The record holds
+the request, whether the run was complete, the observed and passed cases, the path and SHA-256
+digest of the run's journey artifact, and one entry per placed frame with its case, duration, and
+source patterns. The engine refuses a stamp whose artifact digest differs from its record.
+
+Add `--state STATE` to `npm run capture` to write one state's frames. The engine finds the case that
+declares `STATE` and refuses before any Vitest process starts when that evidence is missing, stale,
+or ambiguous. The declaring case still runs its whole flow and every assertion, and only the frames
+of `STATE` are written and stamped.
+
+`npm run stale -- <selector>` classifies every frame in the selection against the manifest, prints
+one `INTEGRITY` line of JSON, writes nothing, and exits 0 only when every selected frame is
+`current`. When several classes apply, a frame takes the first of `duplicate`, `orphan`, `missing`,
+`unstamped`, `stale-shared`, and `stale-own`, and the engine keeps every finding behind it. The
+following table states each class:
+
+| Class          | Meaning                                                                                       |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| `current`      | Every recorded digest equals the tree                                                         |
+| `stale-own`    | An own source of the frame's part changed                                                     |
+| `stale-shared` | A shared source changed                                                                       |
+| `unstamped`    | The image is newer than its manifest entry or has none, as after a capture outside the runner |
+| `orphan`       | The state is absent from the registry                                                         |
+| `missing`      | A frame the selection requires is absent                                                      |
+| `duplicate`    | One frame has two owners or two records                                                       |
+
+Digests decide currency, so the classes hold on a dirty tree; the commit stays as provenance. A
+change to the journey file or the setup modules reports a warning that names the cases whose code
+changed after the capture, and never makes a frame stale.
+
+`npm run preflight` and `npm run sheets` read the same selection: an explicit selector and an
+optional exact state, case, portfolio, and output variants. They read the registry's declarations,
+including the drawer's sparse variants and Files' auxiliary portfolio, and never widen a singleton
+request, start a journey, or refresh evidence. An omitted variant list reads only the authenticated
+output pairs. Add `--checks tests/setup.ts` to load Veneer's product checks, `CAPTURE_CHECKS`, which
+read the page artifact's observation and the Article resting fill. The following commands read one
+Mail state and the auxiliary Files reading frame:
+
+```sh
+npm run preflight -- pages:mail --state mail-reader --variant light-390 --checks tests/setup.ts
+npm run sheets -- examples:files --portfolio files-focused --state files-reading --variant light-320 --output tmp/files-sheets
 ```
 
-An omitted variant list discovers only authenticated output pairs. Contact sheets require an output
-directory that does not exist under a parent that does. Their JSON index records every selected
-source path, original and displayed dimensions, clipping, and the engine's freshness classification.
-A missing or undecodable required image leaves a red marker and a failing result. No positional
-limit truncates the requested population.
-
-Declaration evidence must match current bounded input membership and bytes. After a body-only edit,
-an explicitly requested owner or case journey can revalidate the producing variant it executed when
-its full collected declarations and destinations equal the complete anchor. A scoped collection
-receipt authenticates declarations; passing results cover only the executed cases and do not
-replace the complete-run baseline. Changed declarations require explicit complete-registry
-preparation. Missing or stale evidence must be prepared explicitly; neither reader prepares it.
-Guide parity needs the browser registry and refuses if it is missing. It compares the explicit state cells with the current complete declaration population in
-both directions and rejects duplicates before comparison. It requires declarations, not current
-PNGs or a passing lookup for every state.
-
-Pixel freshness is a separate check: the engine reports missing, unstamped, stale-own, and
-stale-shared images and behavioral-input warnings. Preflight checks minimum byte size,
-PNG decoding, Article resting fill, selected page artifacts, and errors. It reports mixed image
-dimensions separately without failing on the mixture. Geometry alone establishes neither the
-intended nor the actual capture mode. A whole-population reading checks the complete authenticated
-population; a scoped reading checks only its bounds. Contact sheets and preflight readings supply
-iteration evidence, not assembled-portfolio acceptance.
+The preflight carries the engine's freshness classes, refuses an image under 4,000 bytes or one that
+does not decode, reads the run record each frame's stamp names, requires that record's journey
+artifact to show the stamping case, and reports every error the artifact logs. It reports mixed
+image framing in the `pages` and `examples` scopes as an observation that fails nothing, because
+geometry alone establishes neither the intended nor the actual capture mode. It exits 0 only when
+every selected frame is current and no issue was found. The sheets require an output directory
+that does not exist under a parent that does, and their `index.json` records every selected source
+path, its original and displayed size, and its freshness class; an image that cannot be read leaves
+a red mark and a failing result. No positional limit truncates the requested population. The
+preflight report carries `acceptance: false`: the preflight and the sheets supply iteration
+evidence, never assembled-portfolio acceptance.
 
 The foundations journeys are
 `reads the active breakpoint from the stock display strip as the viewport crosses each minimum width`,
@@ -7716,10 +7827,10 @@ run and the cases' declared-state union for a scoped run. A scoped run's disk li
 written name and no name outside the full expansion. The drawer and auxiliary Files portfolios are checked
 separately. Without the `CAPTURE=1` setting, placement observations still run and no capture is written.
 
-After building the package as the Variants subsection states, use `journey <selector>` for
-owner-selected behavior with capture off, including refusal, statechart, keyboard, and cleanup
-cases. Use `capture <selector>` for the same owner population intersected with capture tags,
-with capture on. Name a selector explicitly: `reference`, `reference:<group>`,
+After building the package as the Variants subsection states, use `npm run journey -- <selector>`
+for owner-selected behavior with capture off, including refusal, statechart, keyboard, and cleanup
+cases. Use `npm run capture -- <selector>` for the same owner population intersected with capture
+tags, with capture on. Name a selector explicitly: `reference`, `reference:<group>`,
 `reference:<group>:<section>`, `examples`, `examples:<id>`, `pages`, `pages:<id>`, `shell`, or
 `shell:<part>`. Reserve `all` for a chunk or gate that requires every scope. Unknown or obsolete
 owner paths, unknown variants, and empty selected workloads refuse.
@@ -7729,11 +7840,10 @@ also rejects malformed collected declarations, naming the contributing full case
 foreign states. No permission table admits a foreign-owner exception. Select, Forms, Mail, and
 Contents selectors run independently: J3 owns section states, destination arrivals own page
 frames, and shell cases own Contents frames. Capture-free actions remain selectable through
-`journey`; `capture` intersects owner selection with declared states.
+`npm run journey`; `npm run capture` intersects owner selection with declared states.
 
-S5 owns capture-manifest and state-resolution acceptance; this split retains the registry-derived
-ownership mechanism. S7 owns promotion of the campaign runner. Scoped frames retain their
-iteration/preflight role until that boundary closes.
+A scoped capture run serves iteration and preflight. Judge a portfolio assembled from several runs
+only when every judged frame reads `current` in the manifest (V4).
 
 Use `--case <full name>` with the collected, space-separated name, including describe titles
 and quotes that Vitest adds to `$title` string rows, as in
@@ -7741,24 +7851,25 @@ and quotes that Vitest adds to `$title` string rows, as in
 An exact-case request checks that case alone, keeps the closing proof selected,
 and still applies the owner and capture filters. For the Mail-only journey, use these forms:
 
-```text
-journey pages:mail --case "showcase journeys reads, archives, undoes, filters, and composes Mail through its visible controls"
-capture pages:mail --case "showcase journeys reads, archives, undoes, filters, and composes Mail through its visible controls" --variant light-390
+```sh
+npm run journey -- pages:mail --case "showcase journeys reads, archives, undoes, filters, and composes Mail through its visible controls"
+npm run capture -- pages:mail --case "showcase journeys reads, archives, undoes, filters, and composes Mail through its visible controls" --variant light-390
 ```
 
 For the section-owned J3 case, use its full group-qualified name:
 
-```text
-journey reference:forms:select --variant light-390 --case "showcase journeys forms J3 browses 'Select' through the contents"
-capture reference:forms:select --variant light-390 --case "showcase journeys forms J3 browses 'Select' through the contents"
+```sh
+npm run journey -- reference:forms:select --variant light-390 --case "showcase journeys forms J3 browses 'Select' through the contents"
+npm run capture -- reference:forms:select --variant light-390 --case "showcase journeys forms J3 browses 'Select' through the contents"
 ```
 
 Repeat `--variant <name>` to restrict the declared variants. Run one Vitest process at a time.
-The runner runs selected `light-390` alone with `--bail=1`, then the remaining selected variants
-together after a passed or inapplicable narrow stage, and stops on a failed stage without widening
-the selection. For captures, request `light-390` first and inspect it before requesting
-`dark-390`, `light-1280`, and `dark-1280` together. Until S7, scoped frames serve iteration and
-preflight only; a verdict judges one whole-matrix run (V4).
+`npm run journey` runs every selected variant in one Vitest process with `--bail=1`.
+`npm run capture` runs a selected `light-390` alone, then the remaining selected variants together
+after a passed or inapplicable narrow stage, and stops on a failed stage without widening the
+selection. For captures, request `light-390` first and inspect it before requesting `dark-390`,
+`light-1280`, and `dark-1280` together; a verdict judges only frames the manifest records as
+current (V4).
 
 ### Run one variant
 

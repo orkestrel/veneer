@@ -315,3 +315,4 @@ One row per dispatched unit and per user ruling on routing or scope, in date ord
 | 2026-11-10 | S6-B1 receipts: five mutation runs, each red in its case and green restored, with case durations | verifier on Claude Haiku 5.5 | the S6-B1 commit of 2026-11-10 |
 | 2026-11-10 | S6-B2: the prose-site assertions, with one repair round on the short-viewport proof | opus on Claude Opus 5.5 | the S6-B2 commit of 2026-11-10 |
 | 2026-11-10 | S6-B2 receipts: paint, receipt, and banner red then green; the short-viewport mutation passed, so the proof was repaired; the closure check red then green | verifier on Claude Haiku 5.5 | the S6-B2 commit of 2026-11-10 |
+| 2026-11-10 | S6-E: the guide and skill prose pass, the TSDoc pointer, and the S2 heading rulings | opus on Claude Opus 5.5 (subjective lane) | the S6-E commit of 2026-11-10 |

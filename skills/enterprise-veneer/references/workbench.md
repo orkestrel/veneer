@@ -100,10 +100,14 @@ Read each example as one composition answer on stock classes:
 - Board: while a column holds no card, its controller toggles `py-5` on the column's
   `drag-primary` list, so the empty target keeps a drop height. Each glyph-only `btn-link`
   button carries `text-decoration-none`.
-- Settings: Save, Discard, Cancel, and the status line precede the field groups, so
-  feedback flowing under a field never moves Save. Retry, Reload, and the conflict note sit
-  ahead of the form, directly over the action bar whose status names them, and each field
-  group is a `py-4 border-bottom` section, so its divider stops at the content edges.
+- Settings: one control bar, the status line then Reload, Cancel, Discard, and Save, precedes
+  the field groups, so feedback flowing under a field never moves Save. Under the bar, one
+  `tab-content level` slot holds the form summary, each failure alert with its recovering
+  action, and the editing hint as in-place alternatives that no tabs switch: the controller
+  toggles `active` on one pane, the tallest pane and an `invisible` copy of the longest
+  summary hold the slot's height from `lg`, and below `lg` the inactive panes take `d-none`.
+  Each field group is a `py-4 border-bottom` section, so its divider stops at the content
+  edges.
 - Records: a `position-relative` row holds the longest sentence the controller writes in a
   `span.d-block.invisible[aria-hidden=true]` sizer, with the live
   `output.position-absolute.top-0.start-0.w-100` over it, so a status of any length leaves
@@ -343,11 +347,12 @@ Take these answers from the Harborline pages:
   button `text-end`. The proof reads each header's line against its cells' edge at
   1280 × 800 and 390 × 844, where every header holds one line, beside a Last contact button
   pushed off the edge with `ms-4` as its control.
-- Launch: the quotes carousel never cycles on its own, and its fixed `text-bg-dark` slides
-  sit in a `data-bs-theme="light"` carousel, so its controls read on them in both color
-  modes (library gap 17). Each quote slab is `text-bg-dark border rounded-3`, so it keeps its
-  shape on the dark body, and the Team plan's Most chosen badge is `position-absolute` over
-  the card's corner, so the three prices and lists align.
+- Launch: the quotes carousel never cycles on its own and inherits the page's color mode.
+  Each quote sits on a `card bg-body-tertiary rounded-4` surface, and the controls follow the
+  card in flow: `position-static` indicators painted `bg-secondary`, then Previous quote and
+  Next quote as `btn-outline-secondary` buttons, so every control reads on the body in both
+  color modes without an overlay (library gap 17). The Team plan's Most chosen badge sits in
+  the card's heading row, inside the card.
 - Sign in: Fill writes the sample credentials through the Form document, and no password
   enters a URL, storage, a log, or a capture. The sample alert sits inside the entry form, so
   it hides with the entry after sign-in and Fill never shows where it does nothing. The
