@@ -141,7 +141,7 @@ Each cut row names its home: a row with its reopen trigger in `.orkestrel/veneer
 | --- | --- | --- | --- | --- | --- |
 | research E9 | Check-all group | — | — | declined | `data-table-page` already drives a native mixed checkbox in bound tables, and every consumer is a table. |
 | research E12 | Date and time picker grid | — | — | scoped-out | Native inputs and `showPicker()` serve at the floor (measured). The date and time grids that `.orkestrel/veneer/plan.md` § Deferred triggers reserves cover it. |
-| research E13 | Context menu | — | gap 76 | declined; gap 76 (open) adopts secondary-click contextual invocation | No consumer on 2026-10-14. Bootstrap ignores the secondary button, and Placement needs an element anchor. |
+| research E13 | Context menu | — | gap 76a | declined; gap 76a (open) adopts secondary-click contextual invocation | No consumer on 2026-10-14. Bootstrap ignores the secondary button, and Placement needs an element anchor. |
 | research E14 | TreeSelect and CascadeSelect | — | — | declined | No consumer. It depends on research E4 and falls under the alternate-select exclusion in tenet B1. |
 | research I14 | Time absolute title | — | — | declined | The guide gives absolute formatting to the page on purpose (guide § Relative time), and `title` is a weak channel. |
 | part of research S10 | `text-bg-subtle-KEY` helper | — | — | declined | The stock utility triad already composes it. |

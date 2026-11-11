@@ -6,29 +6,35 @@ This file owns the designs of candidates C1 to C12 and the C1 builder brief. `.o
 
 - The user ruled on 2026-10-20: adopt candidates C1 to C12, each carried by one gap, and decline candidates C13 to C18 as baseline engines.
 - `.orkestrel/veneer/ideas.md` § uiCookies candidate parts holds the reasons and reopen triggers of the declined candidates.
+- The `planner` reviewed every candidate on 2026-11-11, on the user's request to bring all uiCookies information to it, and ruled (`.orkestrel/veneer/plan.md` § State):
+  - no candidate is removed and none is added, and the declined candidates C13 to C18 stay declined;
+  - candidates C3, C6, C9, and C10 change, and candidates C5, C7, C8, C11, and C12 gain an explicit fail-closed outcome;
+  - candidates C1, C2, and C4 keep their designs;
+  - `.orkestrel/veneer/research/uicookies-premises.md` holds the premise reads, and `.orkestrel/veneer/research/uicookies-packs.md` holds the pack reads.
 
-| Candidate | Gap     |
-| --------- | ------- |
-| C1        | gap 71  |
-| C2        | gap 50  |
-| C3        | gap 36  |
-| C4        | gap 54  |
-| C5        | gap 72  |
-| C6        | gap 73  |
-| C7        | gap 74  |
-| C8        | gap 75  |
-| C9        | gap 76  |
-| C10       | gap 77  |
-| C11       | gap 78  |
-| C12       | gap 79  |
+| Candidate | Gap                 |
+| --------- | ------------------- |
+| C1        | gap 71              |
+| C2        | gap 50              |
+| C3        | gap 36              |
+| C4        | gap 54              |
+| C5        | gap 72              |
+| C6        | gap 73              |
+| C7        | gap 74              |
+| C8        | gap 75              |
+| C9        | gap 76a and gap 76b |
+| C10       | gap 77              |
+| C11       | gap 78              |
+| C12       | gap 79              |
 
 - C1 adds the structural ordering that composes Tree and Drag.
 - Candidates C2, C3, and C4 refine gaps 50, 36, and 54 and add no gap of their own.
-- At each owning sitting, read the candidate, demonstrate its reference consumer, and confirm every unverified external premise before relying on it.
+- Run each candidate's deciding probe before its sitting, breadth first (the ledger's probes-first ruling of 2026-11-11), and promote the probe's code under every convention (the ledger's promotion ruling). When a candidate's own consumer condition fails at its probe, close its gap under D4 and record the candidate in `.orkestrel/veneer/ideas.md` with the failed probe, as the 2026-11-10 ruling did for candidate C10. `.orkestrel/veneer/plan.md` § Sequence holds each candidate's probe and outcome.
+- At each owning sitting, read the candidate, demonstrate its reference consumer, and confirm every external premise that `.orkestrel/veneer/research/uicookies-premises.md` leaves unverified before relying on it.
 - Take patterns and logic from uiCookies, never code (B1, B4).
 - Tenets B1, B4, E1, and E3 govern every candidate. Each section states only its delta.
 - Treat every enhancement around a Bootstrap component as an explicit Veneer composition that leaves ordinary Bootstrap behavior unchanged. Leave permissions with the application, beside the persistence, navigation, and domain policy that E1 assigns to it.
-- Each section opens with its gap, its owner section id and chunk, its dependencies, and the unverified premise its sitting confirms. A candidate whose source page is verified names no premise.
+- Each section opens with its gap, its owner section id and chunk, its dependencies, and the unverified premise its sitting confirms. A candidate whose source page is verified names no premise. The reads of 2026-11-10 settle the rest, and a section names what they confirmed, refuted, or left Veneer's own.
 - `.orkestrel/veneer/plan.md` § Sequence orders the candidates by chunk and within each chunk.
 - API names in this file are proposed shapes. `src/browser` holds no `exclude` option, `reorder` option, `coarse` option, grid layout, or Drag `refresh()` method.
 - Declare each addition in the kind file under `src/browser` that R3 names for it.
@@ -36,7 +42,7 @@ This file owns the designs of candidates C1 to C12 and the C1 builder brief. `.o
 
 ## C1: Structural Tree and Drag composition
 
-Gap 71. Owner: `tree` at S12, composed with `sortable-list`. Depends on: gap 50 (candidate C2's command resolver), gap 9's empty-target treatment, and the scope borrowing that gap 35 supplies. Unverified premise: none; the source page is verified for two levels of nesting.
+Gap 71. Owner: `tree` at S12, composed with `sortable-list`. Depends on: gap 50 (candidate C2's command resolver), gap 9's empty-target treatment, and the scope borrowing that gap 35 supplies. Unverified premise: none; the source page is verified for two levels of nesting, and the reads of 2026-11-10 confirm all three embedded external claims. Filegrove's descendant-move rule is unread and matches rule 7 of § C1 builder brief.
 
 **Scope**
 
@@ -68,7 +74,7 @@ Gap 71. Owner: `tree` at S12, composed with `sortable-list`. Depends on: gap 50 
 
 ## C2: Selection-aware command availability and ranks
 
-Gap 50. Owner: `sortable-list` at S12; related gap 9. Depends on: none; candidates C1 and C12 depend on it. Unverified premise: none; the source page is verified for end-position and rank behavior.
+Gap 50. Owner: `sortable-list` at S12; related gap 9. Depends on: none; candidates C1 and C12 depend on it. Unverified premise: none; the source page is verified for end-position and rank behavior, and the reads of 2026-11-10 confirm it. The need stands on the `syncCommands` function in `app/browser/helpers.ts`, whatever the source shows.
 
 **Scope**
 
@@ -90,6 +96,7 @@ Gap 50. Owner: `sortable-list` at S12; related gap 9. Depends on: none; candidat
 
 - Native buttons keep Enter, Space, and tap; the existing Alt keys stay.
 - When a move is about to disable the focused command, focus its row grip first. Move no other focus.
+- The sitting's probe builds both boundary forms: `disabled` with focus moved to the grip, and `aria-disabled` keeping focus, as Files and the source do. The sitting keeps one convention.
 - Command states: available, boundary, disabled host or member, incompatible target, stale membership.
 - Derive ordinary ordinal labels in the consumer after the `end` event reports the `moved` outcome. Candidate C1 adds structural position data.
 - Show structural feasibility separately from runtime veto policy.
@@ -101,12 +108,13 @@ Gap 50. Owner: `sortable-list` at S12; related gap 9. Depends on: none; candidat
 
 ## C3: Listbox candidate exclusion
 
-Gap 36. Owner: `suggestion-lists` at S13, shared with `command-palette`; gaps 35, 44, and 52 stay separate. Depends on: none. Unverified premise: the command-palette page's grouped-search and recent-item behavior; the existing Recent need stands without it.
+Gap 36. Owner: `suggestion-lists` at S13, shared with `command-palette`; gaps 35, 44, and 52 stay separate. Depends on: none. Unverified premise: none; the reads of 2026-11-10 confirm the command-palette page's grouped search and refute its Recent group, because the page has three groups and no Recent. The existing Recent need rests on Veneer alone.
 
 **Scope**
 
 - Serve the Palette's Recent group while the query is nonblank.
-- Source: see [Command palette](https://uicookies.com/snippets/command-palette-menu/).
+- Source for grouped search only: see [Command palette](https://uicookies.com/snippets/command-palette-menu/). The page has no Recent group, so the Palette's Recent policy is Veneer's own.
+- The contract below already excludes options under an author-hidden ancestor, and the Recent copies sit in one group (the `#group` field of `src/browser/VeneerPalette.ts`) that its `#arrange` method moves. An option with one consumer that a smaller rule serves fails scaffold `AGENTS.md` § Design laws: Minimal public API.
 - Existing: the `#filter` method in `src/browser/VeneerListbox.ts` overwrites each option's `hidden` attribute, and the `#candidates` method reads only each option's own `hidden` and `aria-disabled` state. The `#arrange` method in `src/browser/VeneerPalette.ts` removes the Recent copies before filtering.
 - Keep one Autocomplete family with the split of responsibilities that `.orkestrel/veneer/gaps.md` § Responsibilities states.
 - Candidate C3 modifies the shared Listbox mechanism. Candidate C5 must show why it coexists with Tagger.
@@ -114,6 +122,10 @@ Gap 36. Owner: `suggestion-lists` at S13, shared with `command-palette`; gaps 35
 
 **Contract**
 
+- The sitting's probe decides whether the `exclude` option exists at all:
+  1. Write a failing test for an author-hidden option under a matching query. The `#filter` method rewrites every option's `hidden` state and the `#candidates` method reads only that state, so expect it red. Fix that defect whatever the second step finds.
+  2. Make Palette hide its Recent group in place of removing the copies.
+- When step 2 passes, build the hidden-state rule alone and record `exclude` in `.orkestrel/veneer/ideas.md`. When it fails, build `exclude` as the following lines design it.
 - Add an `exclude(option, query): boolean` option to the `VeneerListboxOptions` type.
 - Evaluate it before matching, counts, highlighting, active-option choice, and keyboard traversal.
 - Keep excluded options in the DOM. They cannot activate or select through keyboard, pointer, touch, or API.
@@ -137,7 +149,7 @@ Gap 36. Owner: `suggestion-lists` at S13, shared with `command-palette`; gaps 35
 
 ## C4: Per-host Intake limits
 
-Gap 54. Owner: `file-drop` at S11; closes at S15 after its consumer adopts it; companion paint gap 25. Depends on: none. Unverified premise: none; the source page is verified for per-input limits.
+Gap 54. Owner: `file-drop` at S11; closes at S15 after its consumer adopts it; companion paint gap 25. Depends on: none. Unverified premise: none; the source page is verified for per-input limits, and the reads of 2026-11-10 did not re-read it, so it serves as attribution only.
 
 **Scope**
 
@@ -148,7 +160,7 @@ Gap 54. Owner: `file-drop` at S11; closes at S15 after its consumer adopts it; c
 
 **Contract**
 
-- Resolve the `data-vn-size` and `data-vn-count` attributes on each host before the plugin's shared `limit` fallbacks.
+- Resolve the `data-vn-size` and `data-vn-count` attributes on each host before the plugin's shared `limit` fallbacks. Gap 53 reads `data-vn-size` on a Splitter host, so the sitting settles whether the attribute registry admits that name under both Intake and Splitter.
 - Size is bytes per file. Count is the batch count, never an accumulated queue count.
 - Validate size as a nonnegative safe integer and count as a positive safe integer, as the `VeneerIntake` constructor in `src/browser/VeneerIntake.ts` validates the `limit` option. Never use a `Number(value) || default` path.
 - Keep the native single-file constraints.
@@ -168,7 +180,7 @@ Gap 54. Owner: `file-drop` at S11; closes at S15 after its consumer adopts it; c
 
 ## C5: Closed-vocabulary multiple selection
 
-Gap 72. Owner: `combobox` at S13, with `suggestion-lists` and `tags-input` compatibility; coordinate gap 44's inset and gap 52's height. Depends on: candidate C3 (gap 36). Unverified premise: none; the source page is verified. Demonstrate a concrete finite-choice reference consumer before adoption.
+Gap 72. Owner: `combobox` at S13, with `suggestion-lists` and `tags-input` compatibility; coordinate gap 44's inset and gap 52's height. Depends on: candidate C3 (gap 36). Unverified premise: none; the source page is verified, and the reads of 2026-11-10 settle its keys: Enter as a toggle, PageUp, and PageDown are Veneer's own, and Listbox support for `aria-multiselectable` is unconfirmed verbatim. Demonstrate a concrete finite-choice reference consumer before adoption. The mode is fail-closed: when Tagger with unlisted text refused serves the task, gap 72 closes under D4.
 
 **Scope**
 
@@ -204,19 +216,20 @@ Gap 72. Owner: `combobox` at S13, with `suggestion-lists` and `tags-input` compa
 
 ## C6: Hierarchy-aware Tree filtering
 
-Gap 73. Owner: `tree` at S12. Depends on: none; coordinate gap 71 and add no virtualization. Unverified premise: the filter-tree page's match, ancestor, and expansion-restore behavior; no readable code or observed interaction confirms it, so obtain one before deriving the semantics.
+Gap 73. Owner: `tree` at S12. Depends on: none; coordinate gap 71 and add no virtualization. Unverified premise: none; the page exposes readable source, and the reads of 2026-11-10 confirm its match, ancestor opening, and expansion restore. The distinct ancestor mark is a Veneer extension, and the rule that an explicit user change during filtering updates the restoration baseline is the shell's behavior, not the page's.
 
 **Scope**
 
 - Serve search over large loaded hierarchies.
 - Source: see [Searchable filter tree view](https://uicookies.com/snippets/searchable-filter-tree-view/).
+- Consumer: the shell's Contents search hand-rolls this candidate. The `#search` method of `app/browser/Showcase.ts` filters by replacing the tree's children, keeps an expansion baseline, and updates that baseline when a reveal happens during a search. The candidate has no dependency, and it moves first in the `tree` sitting.
 - Existing: the `VeneerTreeInterface` type has no filtering API, and the `refresh()` method in `src/browser/VeneerTree.ts` derives each row's `hidden` state from expansion.
 - Demonstrate the search consumer, and define the partial-lazy semantics at the sitting.
 
 **Contract**
 
 - Add a `filter(query)` method with optional `match(node, query)` and `describe` hooks.
-- Include matched loaded rows plus their ancestors. Mark context ancestors distinctly from matches.
+- Include matched loaded rows plus their ancestors. Mark context ancestors distinctly from matches; the source marks none. Default to the source for a matching branch: it opens only for a matching descendant. Use the `computeMatch` function in `src/browser/helpers.ts` as the default matcher.
 - Keep a separate temporary expansion projection. Clearing restores the user's expansion. An explicit user change during filtering updates the restoration baseline.
 - Never fetch every lazy branch on each keystroke. Expose a partial-results description when unloaded branches remain.
 - Emit one `filter` notification after projection, carrying the query, the match count, and the partial status. Selection stays unchanged.
@@ -237,7 +250,7 @@ Gap 73. Owner: `tree` at S12. Depends on: none; coordinate gap 71 and add no vir
 
 ## C7: Checkbox hierarchy as explicit selection policy
 
-Gap 74. Owner: `tree` at S12, with native `checks-radios` controls. Depends on: none; coordinate gap 71, because candidate C1 preserves check values by key. Unverified premise: the tri-state page's cascade and mixed-state behavior; no readable code or observed interaction confirms it. Demonstrate a real bulk-selection consumer before adoption.
+Gap 74. Owner: `tree` at S12, with native `checks-radios` controls. Depends on: none; coordinate gap 71, because candidate C1 preserves check values by key. Unverified premise: none; the page exposes readable source, and the reads of 2026-11-10 confirm its cascade and mixed state. Assistive-technology exposure of the indeterminate state waits for S17, and the disabled-branch and lazy-branch rules of § Contract are Veneer policy with no page precedent. Demonstrate a real bulk-selection consumer before adoption. The policy is fail-closed: when Tree is not needed for the bulk-selection consumer, gap 74 closes under D4.
 
 **Scope**
 
@@ -268,7 +281,7 @@ Gap 74. Owner: `tree` at S12, with native `checks-radios` controls. Depends on: 
 
 ## C8: Retained native file selection and preview lifecycle
 
-Gap 75. Owner: `file-drop` at S11, after gap 54. Depends on: candidate C4 and a form-submit consumer that proves batch delivery insufficient. Unverified premise: the image-preview page's object-URL creation and cleanup behavior.
+Gap 75. Owner: `file-drop` at S11, after gap 54. Depends on: candidate C4 and a form-submit consumer that proves batch delivery insufficient. Unverified premise: the synchronization of the native `FileList` with the displayed files; the reads of 2026-11-10 confirm the image-preview page's object-URL creation and revocation, and the page never revokes on unload, so revoking on destroy is Veneer's addition. The candidate is fail-closed: when a browser refuses the `DataTransfer` assignment, gap 75 closes under D4.
 
 **Scope**
 
@@ -276,7 +289,7 @@ Gap 75. Owner: `file-drop` at S11, after gap 54. Depends on: candidate C4 and a 
 - Source: see [Drag and drop file upload](https://uicookies.com/snippets/drag-and-drop-file-upload/) for the file list and [Image upload preview](https://uicookies.com/snippets/image-upload-preview/) for the preview.
 - Existing: Intake resets the picker and delivers an immutable batch, as the test titled `delivers immutable picker and fixture-drop snapshots and resets same-file selection before hooks` in `tests/src/browser/VeneerIntake.test.ts` shows, and the `VeneerIntakeInterface` type exposes no retained list.
 - Add a retained-selection composition and leave Intake's default unchanged.
-- Gap 75 adopts the preview lifecycle as part of this candidate.
+- Gap 75 adopts the preview lifecycle as part of this candidate. The preview lifecycle builds after retained selection is accepted, and only when the specimen shows images.
 - Own no upload network and no cover-photo policy.
 
 **Contract**
@@ -303,7 +316,7 @@ Gap 75. Owner: `file-drop` at S11, after gap 54. Depends on: candidate C4 and a 
 
 ## C9: Optional action submenu and contextual invocation
 
-Gap 76. Owner: `dropdowns` at S12. Depends on: complete action-menu accessibility evidence; the build borrows the root Dropdown through the scope that gap 35 supplies. Unverified premise: the nested-menu script's directional keys, typeahead, checked items, and hover delay; the context menu's invocation (point placement, the Menu key and Shift+F10, and long press). The nested markup is verified.
+Gap 76a (contextual invocation over a flat borrowed root) and gap 76b (submenus under Menu-owned input). Owner: `dropdowns` at S12, gap 76a first and gap 76b after it. Depends on: complete action-menu accessibility evidence; the build borrows the root Dropdown through the scope that gap 35 supplies. Only gap 76b needs the input-route wrapper that `.orkestrel/veneer/designs/bootstrap.md` § Menu describes, and gap 76b closes under D4 when its one-input-owner probe fails or no nested-action consumer exists. Unverified premise: the Bootstrap 5 script of the nested-menu page, which the reads of 2026-11-10 did not read; Shift+F10 and long press on the platform (S17); and the RTL rule, which has no source. The nested markup is verified, and the reads confirm the plain-CSS script's keys, typeahead, hover delay, Escape, Tab, and focus return. The page's radio policy (a radio item closes the menu) matches neither the source nor the APG, so the sitting states Veneer's own.
 
 Bootstrap-side design: `.orkestrel/veneer/designs/bootstrap.md` § Menu: distinct input ownership over a borrowed root. Level-by-level closing with the `Escape` key and the typeahead hold only under the input ownership that section settles.
 
@@ -318,7 +331,7 @@ Bootstrap-side design: `.orkestrel/veneer/designs/bootstrap.md` § Menu: distinc
 
 - Add an explicit Veneer `menu` composition that borrows the scope's Dropdown instance for the root. Ordinary Bootstrap dropdowns stay unchanged.
 - Bootstrap owns root show, hide, and placement. The extension alone owns opted-in submenu visibility, checked and radio state projection, and item navigation.
-- API: `open(item)` and `close()` methods; `describe` and optional `context` options; a cancelable `select` event and a `change` event after acceptance.
+- API: `open(item)` and `close()` methods; `describe` and optional `context` options; a cancelable `select` event and a `change` event after acceptance. Gap 76a builds the `context` option over a flat root, and a capability arrives with its first consumer, so gap 76b adds the submenu levels, the `open(item)` and `close()` methods, and the input-owner wrapper.
 - Leave domain actions with the caller.
 
 **Behavior**
@@ -327,8 +340,9 @@ Bootstrap-side design: `.orkestrel/veneer/designs/bootstrap.md` § Menu: distinc
 - Logical forward and back keys open and close submenus, with RTL direction resolved a single time.
 - The `Escape` key closes one level, then the root. Tab leaves.
 - Tap or click opens a submenu explicitly. Hover is optional and never necessary.
-- Checked and radio items stay open by explicit policy.
-- Enable context mode separately on named targets. It supports the Menu key, Shift+F10, and secondary click, and returns focus to the originating target. Never intercept secondary click globally.
+- Checked and radio items stay open by explicit policy. The source closes the menu on a radio item and the APG closes it on Enter, so the sitting states the policy.
+- Below 600 px the source turns submenus into inline lists; use that as the narrow-screen answer.
+- Enable context mode separately on named targets. It supports the Menu key, Shift+F10, and secondary click, and returns focus to the originating target. Never intercept secondary click globally. Open the borrowed root Dropdown on an authored element anchor; the source places its menu at the pointer, and this design does not.
 - Defer long press until movement, cancellation, and scroll arbitration are proved.
 - States: closed, open, submenu, disabled, checked, mixed.
 
@@ -341,7 +355,7 @@ Bootstrap-side design: `.orkestrel/veneer/designs/bootstrap.md` § Menu: distinc
 
 ## C10: Tabs overflow composition
 
-Gap 77. Owner: `navs-tabs` at S12. Depends on: a demonstrated narrow layout that cannot wrap or scroll; the build borrows the Dropdown through the scope that gap 35 supplies. Unverified premise: none; the source page is verified.
+Gap 77. Owner: `navs-tabs` at S12. Depends on: a demonstrated narrow layout that cannot wrap or scroll, which the sitting's need probe proves before the parking proof runs; the build borrows the Dropdown through the scope that gap 35 supplies. Unverified premise: the overflow-tabs page. No read opened its card, so the legend keeps it unverified, and the Tabs pack page describes only one design that folds overflowing tabs into a More menu by measured widths (idea 282; `.orkestrel/veneer/research/uicookies-premises.md` § Candidate C10).
 
 Bootstrap-side design: `.orkestrel/veneer/designs/bootstrap.md` § Overflow: preserve Tab selection and keyboard candidates.
 
@@ -356,7 +370,7 @@ Bootstrap-side design: `.orkestrel/veneer/designs/bootstrap.md` § Overflow: pre
 
 - Add an optional `overflow` composition over authored Tab instances, with a `refresh()` method and an optional minimum-visible count.
 - Measure without destructive node replacement.
-- Hidden tabs keep their ids and panel association. Visible proxy buttons reference their keys and activate the existing Tab API.
+- Folded tabs are parked (`.orkestrel/veneer/designs/bootstrap.md` § Overflow: preserve Tab selection and keyboard candidates), never hidden in place (idea 200). They keep their ids and panel association. Visible proxy buttons reference their keys and activate the existing Tab API.
 - Keep the selected tab visible. Keep a focused tab visible until focus leaves, or move focus only after a deliberate proxy selection.
 - Use a normal Bootstrap Dropdown menu.
 - Reconcile proxies after the accepted `shown` event, never after a vetoed show.
@@ -376,7 +390,7 @@ Bootstrap-side design: `.orkestrel/veneer/designs/bootstrap.md` § Overflow: pre
 
 ## C11: Optional Resizer bounds and coarse keyboard step
 
-Gap 78. Owner: `data-tables` at S11, after gap 64's control floor. Depends on: gap 64. Unverified premise: none; the source page is verified. Demonstrate the bounds consumer before adding the option surface, and keep Splitter gap 53 separate.
+Gap 78. Owner: `data-tables` at S11, after gap 64's control floor. Depends on: gap 64. Unverified premise: none; the source page is verified, and the reads of 2026-11-10 did not re-read it, so it serves as attribution only. Demonstrate the bounds consumer before adding the option surface, and keep Splitter gap 53 separate. The candidate is fail-closed per option: `max` and `coarse` each need their own consumer, and an option without one is not built.
 
 **Scope**
 
@@ -407,7 +421,7 @@ Gap 78. Owner: `data-tables` at S11, after gap 64's control floor. Depends on: g
 
 ## C12: Wrapped-grid Drag geometry
 
-Gap 79. Owner: `sortable-list` at S12, after gap 50. Depends on: candidate C2. Unverified premise: the grid-reorder page's keyboard row stepping; the pointer midpoint logic is verified.
+Gap 79. Owner: `sortable-list` at S12, after gap 50. Depends on: candidate C2. Unverified premise: none; the reads of 2026-11-10 confirm the grid-reorder page's keyboard row stepping and its pointer midpoint logic. The Alt-key moves and the nearest-center rule are Veneer's own, since the page counts a row from items that share one top offset. The candidate is fail-closed: when linear mode serves the wrapped specimen under a real pointer drag, gap 79 closes under D4.
 
 **Scope**
 

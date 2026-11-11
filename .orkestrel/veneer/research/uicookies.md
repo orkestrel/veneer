@@ -33,11 +33,11 @@ Read a gap's status, owner, and design in the `.orkestrel/veneer/gaps.md` file a
 | [Pagination](https://uicookies.com/pagination-css/) | STOCK | `pagination` | Veneer current-page paint ships; gap 67 lands at `data-tables` |
 | [Breadcrumbs](https://uicookies.com/html-breadcrumbs/) | STOCK | `breadcrumb` | A deep path is a composition |
 | [Tabs](https://uicookies.com/css-tabs/) | REFINE | `navs-tabs` | gap 77 (candidate C10); specimens: unequal panes, disabled tabs, hidden-parent panes |
-| [Dropdown Menu](https://uicookies.com/bootstrap-dropdown-menu/) | STOCK | `dropdowns`, `button-group` | gap 76 (candidate C9): nested actions and contextual invocation; an opt-in extension, so STOCK stands for the Bootstrap Dropdown |
+| [Dropdown Menu](https://uicookies.com/bootstrap-dropdown-menu/) | STOCK | `dropdowns`, `button-group` | gaps 76a and 76b (candidate C9): nested actions and contextual invocation; an opt-in extension, so STOCK stands for the Bootstrap Dropdown |
 | [Sidebar](https://uicookies.com/bootstrap-sidebar/) | REFINE | `offcanvas`, `tree`, `scrollspy`, `sizing` | gap 45, gap 46 (opt-in), gap 2 (`sizing`) |
 | [Footer](https://uicookies.com/bootstrap-footer/) | COMPOSE | the shell footer | None |
 | [Header](https://uicookies.com/website-header-design-templates/) | COMPOSE | `navbar`, `offcanvas`, `sticky-offset`, the shell | gap 1 (`sticky-offset`), gap 32 (`navbar`) |
-| [Menus](https://uicookies.com/css-menu/) | REFINE | `navbar`, `dropdowns`, `navs-tabs`, `tree`, `command-palette`, `scrollspy` | gap 36, gap 51, gap 76 (candidate C9) |
+| [Menus](https://uicookies.com/css-menu/) | REFINE | `navbar`, `dropdowns`, `navs-tabs`, `tree`, `command-palette`, `scrollspy` | gap 36, gap 51, gap 76a, gap 76b (candidate C9) |
 | [Comment Sections](https://uicookies.com/html-comment-section/) | COMPOSE | `form-state`, `relative-time`, `collapse` | None |
 | [Tree Views](https://uicookies.com/css-tree-view/) | REFINE | `tree` | gap 71 (candidate C1), gap 73 (candidate C6), gap 74 (candidate C7); specimens: long labels, lazy success and failure |
 | [Blockquotes](https://uicookies.com/css-blockquote/) | REFINE | `typography`, `figures` | gap 31 |
@@ -288,7 +288,7 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 - Source: [Dropdown Menu](https://uicookies.com/bootstrap-dropdown-menu/)
 - Guidance: Commands use menu keyboard behavior; navigation links use disclosures. Preserve named triggers, disabled reasons, readable shortcuts, Escape and focus restoration, outside dismissal, and viewport fit.
 - Bootstrap: Dropdown plugin, `.dropdown-menu`, `.btn-group`, `.navbar`; custom scripts extend nested, radio, and context behavior. Modern CSS Dropdown Menus is native and CSS-only; motion reduces.
-- Gap 76 (candidate C9) draws on Nested Dropdown Submenus and Overflow and Context Menus.
+- Gaps 76a and 76b (candidate C9) draw on Nested Dropdown Submenus and Overflow and Context Menus.
 
 | Set | Kind | Behavior |
 | --- | --- | --- |
@@ -381,7 +381,7 @@ Kinds: functional, structural, state. A collection that omits decorative sets na
 - Guidance: Use labelled navigation and current state, accessible toggles, focus-equivalent hover, and mobile alternatives. Scripted menus close with Escape and restore focus; site navigation does not take command-menu roles.
 - Bootstrap: standalone classes, no required components.
 - Scripted: Account Dropdown Menu, Right-Click Context Menu, Command Palette, and Sticky Table of Contents, plus one scripted set the source does not name; the rows for Admin Sidebar Menu, Mobile Bottom Navigation, and Floating Dock Menu leave their script allocation unspecified.
-- Gap 76 (candidate C9) draws on Right-Click Context Menu.
+- Gap 76a (candidate C9) draws on Right-Click Context Menu.
 - Snippet readings: the Accordion Navigation Menu snippet has an optional Escape that closes the section and focuses its `summary` element; the Filter Pill Navigation snippet moves focus after a chip removal to the next remove button, or the previous, or the list. Read both in the `.orkestrel/veneer/research/uicookies-snippets.md` file.
 
 | Set | Kind | Behavior |

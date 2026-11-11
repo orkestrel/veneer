@@ -21,6 +21,8 @@ The plan of record for `@orkestrel/veneer` lives in this folder, by the user's r
 | `research/uicookies-engines.md`    | the engine comparison: the ruling, the legend, the thirteen behavior families, and the declined candidates             |
 | `research/uicookies-collections.md` | the interactive-logic reads of the uiCookies collections                                                               |
 | `research/uicookies-snippets.md`   | the interactive-logic reads of the uiCookies snippets                                                                  |
+| `research/uicookies-premises.md`   | the 2026-11-10 reads of the external premises of candidates C1 to C12                                                  |
+| `research/uicookies-packs.md`      | the 2026-11-10 reads of the live uiCookies packs and the catalog sweep, with the Bootstrap 6 inspiration notes         |
 
 ## Read order
 
