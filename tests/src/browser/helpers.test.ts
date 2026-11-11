@@ -126,6 +126,7 @@ import {
 	hasIntakeFiles,
 	projectEngineProperty,
 	readIntakePayload,
+	readIntakeMarkup,
 	readIntakeSnapshot,
 	readSplitterAnatomy,
 	readSplitterGeometry,
@@ -3301,6 +3302,27 @@ describe('file and pane engine leaves', () => {
 			).toEqual([])
 			input.disabled = true
 			expect(readIntakeSnapshot(input, {}).disabled).toBe(true)
+		} finally {
+			host.remove()
+		}
+	})
+
+	it('reads only the intake limit leaves a host declares and leaves malformed text for validation', () => {
+		const { host } = renderIntakeFixture()
+		try {
+			expect(readIntakeMarkup(host)).toEqual({})
+			host.setAttribute('data-vn-size', '2.5e3')
+			expect(readIntakeMarkup(host)).toEqual({ size: 2500 })
+			host.setAttribute('data-vn-count', '3')
+			expect(readIntakeMarkup(host)).toEqual({ size: 2500, count: 3 })
+			host.removeAttribute('data-vn-size')
+			expect(readIntakeMarkup(host)).toEqual({ count: 3 })
+			for (const text of ['', 'abc', '+4', ' 7', '0x10', 'Infinity', '4.'])
+				for (const name of ['data-vn-size', 'data-vn-count']) {
+					host.setAttribute(name, text)
+					expect(readIntakeMarkup(host)[name === 'data-vn-size' ? 'size' : 'count']).toBeNaN()
+					host.removeAttribute(name)
+				}
 		} finally {
 			host.remove()
 		}

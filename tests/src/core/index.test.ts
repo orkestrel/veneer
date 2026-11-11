@@ -399,9 +399,15 @@ describe('src core entry', () => {
 			collapsible: 'data-vn-collapsible',
 			resizing: 'data-vn-resizing',
 		})
+		expect(ATTRIBUTE_NAMES.veneer.intake).toStrictEqual({
+			host: 'data-vn-intake',
+			over: 'data-vn-over',
+			size: 'data-vn-size',
+			count: 'data-vn-count',
+		})
 		expect(ATTRIBUTE_NAMES.veneer.tagger.host).toBe('data-vn-tagger')
 		const leaves = collectLeaves(ATTRIBUTE_NAMES)
-		expect(leaves).toHaveLength(62)
+		expect(leaves).toHaveLength(64)
 		for (const [path, name] of leaves) {
 			expect(path).toHaveLength(3)
 			expect(name.startsWith(path[0] === 'veneer' ? 'data-vn-' : 'data-bs-')).toBe(true)

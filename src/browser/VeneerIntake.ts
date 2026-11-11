@@ -16,6 +16,7 @@ import {
 	emitEngineEvent,
 	hasIntakeFiles,
 	projectEngineProperty,
+	readIntakeMarkup,
 	readIntakePayload,
 	readIntakeSnapshot,
 	restoreEngineProperties,
@@ -42,7 +43,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 	 * @param element - Marked intake host.
 	 * @param input - Explicit contained native file input.
 	 * @param context - Component registry ownership.
-	 * @param options - Metadata limits and hooks.
+	 * @param options - Metadata limits and hooks. Each `limit` leaf resolves the host's `data-vn-size` and `data-vn-count`, then this record, the last winning; a plugin lays the host's markup over its own record before it constructs.
 	 * @throws Thrown for invalid anatomy, limits, or live ownership conflicts.
 	 */
 	constructor(
@@ -67,7 +68,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		if (incumbent && !incumbent.destroyed)
 			throw new VeneerError('INTAKE_OWNER', 'The native input already has a live intake owner')
 		const resolved = Object.freeze({ ...options })
-		const limit = resolved.limit ?? {}
+		const limit = { ...readIntakeMarkup(element), ...resolved.limit }
 		if (
 			limit.size !== undefined &&
 			(!isInteger(limit.size) || !Number.isSafeInteger(limit.size) || limit.size < 0)

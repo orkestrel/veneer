@@ -4775,6 +4775,8 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		intake: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-intake' as const,
 			over: 'data-vn-over' as const,
+			size: 'data-vn-size' as const,
+			count: 'data-vn-count' as const,
 		}),
 		time: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-time' as const,

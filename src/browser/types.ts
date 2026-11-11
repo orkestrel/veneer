@@ -3219,7 +3219,7 @@ export interface VeneerIntakeIssue {
 
 /** Configures file metadata limits and admission hooks. */
 export interface VeneerIntakeOptions {
-	/** Bounds bytes per file and files per batch; absent leaves impose no extra limit. */
+	/** Bounds bytes per file with a nonnegative safe integer `size` and files per batch with a positive safe integer `count`; absent leaves impose no extra limit. Booted by a plugin: each leaf resolves the plugin option, then the host's `data-vn-size` or `data-vn-count`. A factory call that passes options: each leaf resolves the host's attribute, then this option; the plugin's option does not carry over. */
 	readonly limit?: { readonly size?: number; readonly count?: number }
 	/** Supplies lifetime hooks. Only intake is cancelable. */
 	readonly on?: ComponentHooks<VeneerIntakeEventMap>

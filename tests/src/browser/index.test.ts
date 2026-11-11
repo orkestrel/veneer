@@ -165,6 +165,7 @@ describe('src browser entry', () => {
 				'executeCleanup',
 				'projectEngineProperty',
 				'restoreEngineProperties',
+				'readIntakeMarkup',
 				'readIntakeSnapshot',
 				'hasIntakeFiles',
 				'readIntakePayload',
