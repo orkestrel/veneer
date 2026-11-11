@@ -204,7 +204,7 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 | `javascript` | Sitting | Review the scope-borrowing contract and this section's demonstration of it (gap 35, closed; guide § Compose browser plugins). Reviewed 2026-11-11 on frames current at `a56a502`; the user: "Looks good, proceed." Closed |
 | `options` | Sitting | Markup precedence. Reviewed 2026-11-11 on frames current at `a56a502`; the user: "Looks good, proceed." Closed |
 | `events` | Sitting | Event contracts. Reviewed 2026-11-11 on frames current at `a56a502`; the user: "Looks like events is good, keep going." Closed |
-| `state-classes` | Sitting | Reached and refused states |
+| `state-classes` | Sitting | Reached and refused states. Reviewed 2026-11-11 on frames current at `a56a502`; the user: "Looks good, keep going". Closed |
 | `commands` | Sitting | Command contracts |
 | `focus-management` | Sitting | The removal-confirmation preview S6 repaired (`b14ee59`) |
 | `environments` | Sitting | Gap 57 and gap 60; gap 58 is closed and adopted. Gaps 57 and 60 landed 2026-11-10 ahead of the sitting under D-6's `forced` admission: `components/_forced.scss` fills `.placeholder` and `.spinner-grow` with `CanvasText` and outlines 12 Bootstrap focus selectors in `Highlight` under forced colors, proved in `tests/src/styles/components/forced.test.ts` and the Environments journey |

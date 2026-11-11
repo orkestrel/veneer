@@ -360,3 +360,4 @@ One row per dispatched unit and per user ruling on routing or scope, in date ord
 | 2026-11-11 | S9 `javascript` and `options` sittings: user ruling "Looks good, proceed." | user | `plan.md` § Sequence, the `javascript` and `options` rows |
 | 2026-11-11 | S9 `events` sitting: user ruling "Looks like events is good, keep going." | user | `plan.md` § Sequence, the `events` row |
 | 2026-11-11 | User ruling on Bootstrap's version: "I know bootstrap 6 is out but not stable, so let's keep everything at the latest bootstrap version for 5, but we can still look at those bootstrap 6 components for inspiration and information." | user | this row; the uiCookies review brief |
+| 2026-11-11 | S9 `state-classes` sitting: user ruling "Looks good, keep going" | user | `plan.md` § Sequence, the `state-classes` row |
