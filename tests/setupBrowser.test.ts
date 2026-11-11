@@ -5296,9 +5296,8 @@ describe('statechart tables', () => {
 				destination.scrollIntoView({ behavior: 'smooth', block: 'start' })
 				await settleShowcaseScroll()
 				// The smooth scroll has landed: the heading sits at the platform's start alignment, the
-				// root's scroll padding plus the heading's scroll margin. The stock sheets declare neither
-				// (library gap 1), so a raw scroll lands under the fixed banner; only the shell's own
-				// arrival clears it.
+				// root's scroll padding plus the heading's scroll margin. The styles sheet pads the root by
+				// the banner height the sticky engine writes, so a raw scroll also lands clear of the banner.
 				const padding = readStyle(document.documentElement, 'scroll-padding-top')
 				const landing =
 					(padding === 'auto' ? 0 : Number.parseFloat(padding)) +
@@ -6767,8 +6766,9 @@ describe('shell instruments', () => {
 					Math.max(rest, page.getByRole('banner').element().getBoundingClientRect().height),
 					0,
 				)
-				// Control: a raw smooth scroll to the carrier, no in-app arrival, lands it flush at the top.
-				carrier.scrollIntoView({ behavior: 'smooth', block: 'start' })
+				// Control: a raw smooth scroll to the carrier's document position, which reads neither the
+				// root's scroll padding nor the carrier's margin, lands it flush at the top.
+				scrollTo({ top: carrier.getBoundingClientRect().top + scrollY, behavior: 'smooth' })
 				expect(await readArrivalOffset(carrier)).toBeCloseTo(0, 0)
 			}
 			const hidden = render('<p hidden>Hidden carrier</p>')

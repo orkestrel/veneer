@@ -1899,7 +1899,7 @@ describe('createShell', () => {
 		host.setAttribute('data-workbench-area', 'reference')
 		try {
 			const sticky = requireValue(
-				host.querySelector('section[aria-label="Contents"] > .sticky-lg-top'),
+				host.querySelector('section[aria-label="Contents"] > .sticky-lg-below'),
 			)
 			expect(sticky.clientWidth).toBeGreaterThan(0)
 			expect(

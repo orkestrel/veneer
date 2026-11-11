@@ -10753,10 +10753,16 @@ describe('showcase journeys', () => {
 									return (
 										isRendered(heading) &&
 										top >= page.getByRole('banner').element().getBoundingClientRect().bottom - 1 &&
-										top < innerHeight / 3
+										top < innerHeight / 4
 									)
 								},
 								{ budget: 5000 },
+							)
+							// The arrival reads the root's scroll padding, which the sticky engine sizes to the banner.
+							assert.closeTo(
+								Number.parseFloat(readStyle(document.documentElement, 'scroll-padding-top')),
+								page.getByRole('banner').element().getBoundingClientRect().height,
+								0.5,
 							)
 							JOURNAL.record('click', section.title, location.hash)
 							await settleShowcaseScroll()
@@ -10799,8 +10805,10 @@ describe('showcase journeys', () => {
 								.elementLocator(region)
 								.getByRole('navigation', { name: 'On this page', exact: true })
 							if (strip.elements().length > 0) {
-								// Buttons follows its Outline variants link by name and lands that figure at the rest
-								// clearance; the capture frames the landed figure, so it reads as the landing itself.
+								// Buttons follows its Outline variants link by name and lands that figure flush under
+								// the banner, at the root's scroll padding plus the figure's own scroll margin, as a
+								// native fragment scroll lands it; the capture frames the landed figure, so it reads
+								// as the landing itself.
 								const link =
 									section.id === 'buttons'
 										? strip.getByRole('link', { name: 'Outline variants', exact: true })
@@ -10811,7 +10819,15 @@ describe('showcase journeys', () => {
 								assert.equal(location.hash, href)
 								if (section.id === 'buttons') {
 									const target = requireValue(document.getElementById(href.slice(1)))
-									assert.closeTo(target.getBoundingClientRect().top, 72, 1)
+									const landing =
+										Number.parseFloat(readStyle(document.documentElement, 'scroll-padding-top')) +
+										Number.parseFloat(readStyle(target, 'scroll-margin-top'))
+									assert.closeTo(
+										landing,
+										page.getByRole('banner').element().getBoundingClientRect().bottom,
+										0.5,
+									)
+									assert.closeTo(target.getBoundingClientRect().top, landing, 1)
 									// The click left the pointer over a specimen button, so it parks before the shot.
 									await parkPointer()
 									await waitForAnimations(target)

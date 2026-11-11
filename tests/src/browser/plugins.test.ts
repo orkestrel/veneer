@@ -36,6 +36,7 @@ import type {
 	VeneerCopierInterface,
 	VeneerDragInterface,
 	VeneerFollowInterface,
+	VeneerStickyInterface,
 	VeneerFormInterface,
 	VeneerFullscreenEventMap,
 	VeneerFullscreenInterface,
@@ -51,6 +52,7 @@ import type {
 	VeneerWakeEventMap,
 	VeneerWakeInterface,
 	createVeneerFollowPlugin,
+	createVeneerStickyPlugin,
 	createVeneerIntakePlugin,
 	createVeneerResizerPlugin,
 	createVeneerSplitterPlugin,
@@ -2915,6 +2917,9 @@ it('exposes each custom plugin through its public engine interface', () => {
 	>()
 	expectTypeOf<ReturnType<typeof createVeneerFollowPlugin>>().toEqualTypeOf<
 		PluginInterface<VeneerFollowInterface>
+	>()
+	expectTypeOf<ReturnType<typeof createVeneerStickyPlugin>>().toEqualTypeOf<
+		PluginInterface<VeneerStickyInterface>
 	>()
 	expectTypeOf<ReturnType<typeof createVeneerFormPlugin>>().toEqualTypeOf<
 		PluginInterface<VeneerFormInterface>

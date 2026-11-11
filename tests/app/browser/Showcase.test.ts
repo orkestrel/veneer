@@ -467,22 +467,40 @@ describe('Showcase', () => {
 				await page.viewport(390, 844)
 				history.replaceState(null, '', `#${id}`)
 				showcase.start()
+				// The banner's height reaches the root in the mounting task, before any observer callback
+				// and before the browser's own fragment scroll, so that scroll already clears the banner.
+				const banner = page.getByRole('banner').element()
+				const height = banner.getBoundingClientRect().height
+				expect(
+					Number.parseFloat(
+						document.documentElement.style.getPropertyValue(TOKEN_NAMES.veneer.sticky.size),
+					),
+				).toBeCloseTo(height, 1)
+				expect(
+					Number.parseFloat(readStyle(document.documentElement, 'scroll-padding-top')),
+				).toBeCloseTo(height, 1)
 				await showcase.ready
 				await settleShowcaseScroll()
 				const carrier = page.getByRole('navigation', { name: carrierName, exact: true }).element()
-				expect(carrier.getBoundingClientRect().top).toBeCloseTo(72, 1)
+				// The carrier rests where the body's content starts: the banner's height plus the gap.
+				const rest = height + Number.parseFloat(readStyle(carrier, 'scroll-margin-top'))
+				expect(rest).toBeCloseTo(height + 24, 1)
+				expect(carrier.getBoundingClientRect().top).toBeCloseTo(rest, 1)
 				// The browser scrolls to the fragment on its own once the document loads, after the entry
-				// script's arrival; the shell arrives again in the frame after `load`.
-				requireValue(document.getElementById(id)).scrollIntoView({
-					block: 'start',
-					behavior: 'instant',
-				})
+				// script's arrival. Its scroll lands the fragment's own element clear of the banner but
+				// leaves the carrier above it, so the shell arrives again in the frame after `load`.
+				const fragment = requireValue(document.getElementById(id))
+				fragment.scrollIntoView({ block: 'start', behavior: 'instant' })
 				await waitForFrame()
-				expect(carrier.getBoundingClientRect().top).toBeLessThan(72)
+				expect(fragment.getBoundingClientRect().top).toBeCloseTo(
+					banner.getBoundingClientRect().bottom,
+					1,
+				)
+				expect(carrier.getBoundingClientRect().top).toBeLessThan(rest)
 				window.dispatchEvent(new Event('load'))
 				await waitForCondition(
 					'the shell arrives again behind the browser scroll',
-					() => Math.abs(carrier.getBoundingClientRect().top - 72) < 1,
+					() => Math.abs(carrier.getBoundingClientRect().top - rest) < 1,
 					COMPONENT_WAIT,
 				)
 				expect(document.activeElement).toBe(document.body)
@@ -491,7 +509,7 @@ describe('Showcase', () => {
 				window.dispatchEvent(new Event('load'))
 				await waitForFrame()
 				await waitForFrame()
-				expect(carrier.getBoundingClientRect().top).toBeLessThan(72)
+				expect(carrier.getBoundingClientRect().top).toBeLessThan(rest)
 			} finally {
 				showcase.destroy()
 				await page.viewport(original.width, original.height)
@@ -505,9 +523,12 @@ describe('Showcase', () => {
 			showcase.start()
 			await showcase.ready
 			expect(readShellSheets()).toEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes'])
-			expect(document.documentElement.hasAttribute('style')).toBe(false)
+			// The root's only inline declaration is the banner height the sticky engine writes; every
+			// geometry that reads it comes from the styles sheet.
+			expect(Array.from(document.documentElement.style)).toEqual([TOKEN_NAMES.veneer.sticky.size])
 			const body = requireValue(document.querySelector('[data-workbench-body]'))
-			expect(body.classList.contains('mt-5')).toBe(true)
+			expect(body.classList.contains(CLASS_NAMES.veneer.modifiers.sticky.offset)).toBe(true)
+			expect(body.classList.contains('mt-5')).toBe(false)
 			for (const sheet of [bootstrapSheet, stylesSheet, themesSheet])
 				expect(sheet).not.toContain('--workbench')
 			for (const element of [document.documentElement, body, page.getByRole('banner').element()]) {
@@ -1050,10 +1071,16 @@ describe('Showcase', () => {
 				expect(
 					document.querySelector('header a[aria-current="location"]')?.getAttribute('href'),
 				).toBe('#overview')
-				await settleShowcaseScroll()
-				expect(
-					requireValue(document.activeElement).getBoundingClientRect().top,
-				).toBeGreaterThanOrEqual(page.getByRole('banner').element().getBoundingClientRect().bottom)
+				// The heading lands where the content starts at rest: the root's scroll padding plus the
+				// scroll margin of the Overview opening that holds it, one gap below the banner.
+				const body = requireValue(document.querySelector('[data-workbench-body]'))
+				const rest =
+					Number.parseFloat(readStyle(body, 'margin-top')) +
+					Number.parseFloat(readStyle(body, 'padding-top'))
+				expect(rest).toBeGreaterThan(
+					page.getByRole('banner').element().getBoundingClientRect().bottom,
+				)
+				expect(await readArrivalOffset(requireValue(document.activeElement))).toBeCloseTo(rest, 1)
 				showcase.destroy()
 			}
 		} finally {
@@ -1587,6 +1614,30 @@ describe('Showcase', () => {
 									element.getBoundingClientRect().top - header.getBoundingClientRect().bottom + 8,
 								behavior: 'instant',
 							})
+							// A part that sticks below the banner never passes under it: with its containing
+							// block scrolled 8px under the banner, it rests at the banner's bottom edge.
+							if (
+								readStyle(element, 'position') === 'sticky' &&
+								Math.abs(
+									Number.parseFloat(readStyle(element, 'top')) -
+										header.getBoundingClientRect().height,
+								) < 0.5
+							) {
+								const block = requireValue(element.parentElement)
+								scrollBy({
+									top:
+										block.getBoundingClientRect().top - header.getBoundingClientRect().bottom + 8,
+									behavior: 'instant',
+								})
+								await waitForFrame()
+								assert.closeTo(
+									element.getBoundingClientRect().top,
+									header.getBoundingClientRect().bottom,
+									0.5,
+									message,
+								)
+								continue
+							}
 							await waitForCondition(
 								'the layer scrolls under the banner',
 								() =>
@@ -3446,10 +3497,28 @@ describe('Showcase', () => {
 		const showcase = new Showcase(document)
 		try {
 			showcase.start()
-			// 375, 360, and 320 read the banner's one row below sm, where a second row would sit over
-			// the 72px rest offset.
+			const root = document.documentElement
+			const banner = page.getByRole('banner').element()
+			const body = requireValue(document.querySelector('[data-workbench-body]'))
+			// 375, 360, and 320 read the banner's one row below sm, where a second row would push the
+			// rest offset down with it.
 			for (const width of [1280, 390, 375, 360, 320]) {
 				await page.viewport(width, 844)
+				await waitForCondition(
+					`the root carries the banner height at ${width}`,
+					() =>
+						Math.abs(
+							Number.parseFloat(readStyle(root, 'scroll-padding-top')) -
+								banner.getBoundingClientRect().height,
+						) < 0.5,
+					COMPONENT_WAIT,
+				)
+				const padding = Number.parseFloat(readStyle(root, 'scroll-padding-top'))
+				// The content starts at rest at the body's top margin plus its top padding.
+				const rest =
+					Number.parseFloat(readStyle(body, 'margin-top')) +
+					Number.parseFloat(readStyle(body, 'padding-top'))
+				expect(rest).toBeCloseTo(padding + 24, 1)
 				for (const name of ['Board', 'Dispatch', 'Containers', 'Sortable list']) {
 					await clickContents(name)
 					const heading = requireValue(document.activeElement)
@@ -3462,13 +3531,18 @@ describe('Showcase', () => {
 									})
 									.element()
 							: requireValue(heading.closest('[data-workbench-screen]'))
-					expect(await readArrivalOffset(carrier)).toBeCloseTo(72, 1)
-					expect(heading.getBoundingClientRect().top).toBeGreaterThanOrEqual(72)
+					// The platform's start alignment: the root's scroll padding plus the carrier's margin.
+					expect(padding + Number.parseFloat(readStyle(carrier, 'scroll-margin-top'))).toBeCloseTo(
+						rest,
+						1,
+					)
+					expect(await readArrivalOffset(carrier)).toBeCloseTo(rest, 1)
+					expect(heading.getBoundingClientRect().top).toBeGreaterThanOrEqual(rest)
 					expect(readStageOverflow(page.getByRole('main').element())).toBe(0)
-					expect(document.documentElement.hasAttribute('style')).toBe(false)
+					expect(Array.from(root.style)).toEqual([TOKEN_NAMES.veneer.sticky.size])
 					// Control: an explicit page scroll moves the carrier away from its arrival offset.
 					scrollBy({ top: 120, behavior: 'instant' })
-					expect(await readArrivalOffset(carrier)).toBeLessThan(72)
+					expect(await readArrivalOffset(carrier)).toBeLessThan(rest)
 				}
 			}
 		} finally {
@@ -4344,7 +4418,11 @@ describe('workbench styles', () => {
 				1,
 			)
 			expect(readStyle(rail, 'position')).toBe('sticky')
-			expect(readStyle(rail, 'top')).toBe('0px')
+			// The rail sticks flush under the banner at the height the banner renders.
+			expect(Number.parseFloat(readStyle(rail, 'top'))).toBeCloseTo(
+				header.getBoundingClientRect().height,
+				1,
+			)
 			scrollTo({ top: 0, behavior: 'instant' })
 			await waitForFrame()
 			expect(scroller.getBoundingClientRect().top).toBeCloseTo(
@@ -4353,7 +4431,7 @@ describe('workbench styles', () => {
 			)
 			scrollTo({ top: 900, behavior: 'instant' })
 			await waitForFrame()
-			expect(rail.getBoundingClientRect().top).toBe(0)
+			expect(rail.getBoundingClientRect().top).toBeCloseTo(header.getBoundingClientRect().bottom, 1)
 			expect(scroller.getBoundingClientRect().top).toBeGreaterThanOrEqual(
 				header.getBoundingClientRect().bottom,
 			)
@@ -4376,6 +4454,177 @@ describe('workbench styles', () => {
 			expect(readStyle(main, 'position')).toBe('static')
 			expect(readStyle(main, 'overflow-y')).toBe('visible')
 		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it.each([
+		{ width: 390, height: 844 },
+		{ width: 1280, height: 800 },
+	])(
+		'lands a control Shift+Tab reaches from under the banner clear of it at $width, beside an unpadded root',
+		async (viewport) => {
+			const original = { width: innerWidth, height: innerHeight }
+			const root = document.documentElement
+			try {
+				await page.viewport(viewport.width, viewport.height)
+				await buildShowcase()
+				await clickContents('Containers')
+				await settleShowcaseScroll()
+				const banner = page.getByRole('banner').element()
+				const trail = requireValue(
+					document.querySelector('#containers nav[aria-label="Breadcrumb"]'),
+				)
+				const [first, second] = Array.from(trail.querySelectorAll('a'))
+				const covered = requireValue(first)
+				const next = requireValue(second)
+				const readings: boolean[] = []
+				for (const padded of [true, false]) {
+					if (!padded) root.style.setProperty('scroll-padding-top', '0px', 'important')
+					// The whole breadcrumb row sits under the banner, inside the viewport.
+					scrollBy({ top: covered.getBoundingClientRect().top - 2, behavior: 'instant' })
+					await waitForFrame()
+					const before = covered.getBoundingClientRect()
+					expect(before.top).toBeGreaterThanOrEqual(0)
+					expect(before.bottom).toBeLessThan(banner.getBoundingClientRect().bottom)
+					next.focus({ preventScroll: true })
+					await pressKeys('{Shift>}{Tab}{/Shift}')
+					expect(document.activeElement).toBe(covered)
+					await settleShowcaseScroll()
+					readings.push(
+						covered.getBoundingClientRect().top >= banner.getBoundingClientRect().bottom,
+					)
+					root.style.removeProperty('scroll-padding-top')
+				}
+				// Chromium reads a control inside the root's padding as hidden and brings it into view; with
+				// no padding the covered control counts as visible and stays under the banner.
+				expect(readings).toEqual([true, false])
+			} finally {
+				root.style.removeProperty('scroll-padding-top')
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
+
+	it('moves no page when focus enters the stuck Contents rail at 1280, beside a planted gap in the root padding', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const root = document.documentElement
+		try {
+			await page.viewport(1280, 800)
+			await buildShowcase()
+			await clickContents('Flex')
+			await settleShowcaseScroll()
+			const banner = page.getByRole('banner').element()
+			const rail = requireValue(document.getElementById('contents-panel'))
+			const scroller = requireValue(rail.querySelector<HTMLElement>('.offcanvas-body'))
+			// A query opens every matching group, so the rail holds more links than it shows.
+			await typeAccessible('Find a section', 'a')
+			scrollTo({ top: 900, behavior: 'instant' })
+			await waitForFrame()
+			expect(rail.getBoundingClientRect().top).toBeCloseTo(banner.getBoundingClientRect().bottom, 1)
+			expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight + 200)
+			// A link the rail can scroll to 5px under the banner, where a Tab through the rail reaches it.
+			const link = requireValue(
+				Array.from(scroller.querySelectorAll<HTMLAnchorElement>('[role="treeitem"] a')).find(
+					(candidate) => {
+						const shift =
+							candidate.getBoundingClientRect().top - banner.getBoundingClientRect().bottom - 5
+						return (
+							isRendered(candidate) &&
+							scroller.scrollTop + shift >= 0 &&
+							scroller.scrollTop + shift <= scroller.scrollHeight - scroller.clientHeight
+						)
+					},
+				),
+			)
+			const readings: Array<{ readonly page: number; readonly rail: number }> = []
+			for (const gap of [false, true]) {
+				if (gap)
+					root.style.setProperty(
+						'scroll-padding-top',
+						`calc(var(${TOKEN_NAMES.veneer.sticky.size}) + 1.5rem)`,
+						'important',
+					)
+				scroller.scrollTop +=
+					link.getBoundingClientRect().top - banner.getBoundingClientRect().bottom - 5
+				await waitForFrame()
+				expect(link.getBoundingClientRect().top).toBeCloseTo(
+					banner.getBoundingClientRect().bottom + 5,
+					0,
+				)
+				const position = scrollY
+				const own = scroller.scrollTop
+				link.focus()
+				await settleShowcaseScroll()
+				readings.push({ page: scrollY - position, rail: scroller.scrollTop - own })
+				link.blur()
+				root.style.removeProperty('scroll-padding-top')
+				scrollTo({ top: 900, behavior: 'instant' })
+				await waitForFrame()
+			}
+			expect(readings[0]).toEqual({ page: 0, rail: 0 })
+			// Control: a gap inside the padding moves the page on the same focus.
+			expect(readings[1]?.page).toBeLessThan(0)
+		} finally {
+			root.style.removeProperty('scroll-padding-top')
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('keeps the narrow Contents drawer a full-height fixed panel at 390', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		try {
+			await page.viewport(390, 844)
+			await buildShowcase()
+			const panel = requireValue(document.getElementById('contents-panel'))
+			expect(
+				['position', 'top', 'bottom', 'max-height'].map((property) => readStyle(panel, property)),
+			).toEqual(['fixed', '0px', '0px', 'none'])
+			await openContents()
+			const box = panel.getBoundingClientRect()
+			expect([box.top, box.bottom]).toEqual([0, innerHeight])
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('follows a taller banner with the root size, the body offset, the rail, and the next arrival at 1280', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const banner = page.getByRole('banner')
+		try {
+			await page.viewport(1280, 800)
+			await buildShowcase()
+			await clickContents('Flex')
+			const header = banner.element()
+			const root = document.documentElement
+			const body = requireValue(document.querySelector<HTMLElement>('[data-workbench-body]'))
+			const rail = requireValue(document.getElementById('contents-panel'))
+			const readings: Array<Readonly<Record<string, number>>> = []
+			for (const height of [118, 0]) {
+				if (height === 0) header.style.removeProperty('min-height')
+				else header.style.setProperty('min-height', `${height}px`)
+				const rendered = header.getBoundingClientRect().height
+				await waitForCondition(
+					`the root carries ${rendered}px`,
+					() => Math.abs(Number.parseFloat(readStyle(root, 'scroll-padding-top')) - rendered) < 0.5,
+					COMPONENT_WAIT,
+				)
+				await clickContents(height === 0 ? 'Flex' : 'Grid')
+				const screen = requireValue(
+					requireValue(document.activeElement).closest('[data-workbench-screen]'),
+				)
+				readings.push({
+					offset: Math.round(Number.parseFloat(readStyle(body, 'margin-top')) - rendered),
+					rail: Math.round(Number.parseFloat(readStyle(rail, 'top')) - rendered),
+					landing: Math.round((await readArrivalOffset(screen)) - rendered),
+				})
+			}
+			expect(readings).toEqual([
+				{ offset: 0, rail: 0, landing: 24 },
+				{ offset: 0, rail: 0, landing: 24 },
+			])
+		} finally {
+			banner.element().style.removeProperty('min-height')
 			await page.viewport(original.width, original.height)
 		}
 	})

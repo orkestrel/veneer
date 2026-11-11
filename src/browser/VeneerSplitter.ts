@@ -17,6 +17,7 @@ import {
 	projectEngineProperty,
 	readSplitterAnatomy,
 	readSplitterGeometry,
+	readSplitterMarkup,
 	restoreEngineProperties,
 } from './helpers.js'
 import { isRealmPointerEvent } from './validators.js'
@@ -43,7 +44,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 	 * Validates direct anatomy and projects the separator's accessible contract.
 	 * @param element - Marked paired-pane host, which may initially be hidden.
 	 * @param context - Component registry ownership.
-	 * @param options - Expanded percentage bounds, axis, collapse, and hooks, which override the host's markup leaves.
+	 * @param options - Expanded percentage bounds, axis, collapse, and hooks. Each leaf resolves default, then the host's markup, then this record, the last winning; a plugin lays the host's markup over its own record before it constructs.
 	 * @throws Thrown for invalid anatomy or options; partial projections are restored.
 	 */
 	constructor(
@@ -54,7 +55,11 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 		this.#element = element
 		this.#context = context
 		this.#anatomy = readSplitterAnatomy(element)
-		this.#options = Object.freeze({ ...VENEER_SPLITTER_DEFAULTS, ...this.#markup(), ...options })
+		this.#options = Object.freeze({
+			...VENEER_SPLITTER_DEFAULTS,
+			...readSplitterMarkup(element),
+			...options,
+		})
 		const resolved = this.#options
 		if (
 			!isFiniteNumber(resolved.min) ||
@@ -196,26 +201,6 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 		restoreEngineProperties(this.#projections)
 		this.#projections = []
 		this.#context.release(this)
-	}
-
-	// Reads a number only in the HTML valid floating-point grammar; any other text is NaN, which validation refuses.
-	#number(name: string): number {
-		const text = this.#element.getAttribute(name) ?? ''
-		return /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][-+]?\d+)?$/u.test(text) ? Number(text) : NaN
-	}
-
-	// Reads each leaf the host declares; a size, bound, or step that is not a valid number reaches validation and throws.
-	#markup(): VeneerSplitterOptions {
-		const element = this.#element
-		const names = ATTRIBUTE_NAMES.veneer.splitter
-		return {
-			...(element.hasAttribute(names.size) ? { size: this.#number(names.size) } : {}),
-			...(element.hasAttribute(names.min) ? { min: this.#number(names.min) } : {}),
-			...(element.hasAttribute(names.max) ? { max: this.#number(names.max) } : {}),
-			...(element.hasAttribute(names.step) ? { step: this.#number(names.step) } : {}),
-			...(element.hasAttribute(names.vertical) ? { vertical: true } : {}),
-			...(element.hasAttribute(names.collapsible) ? { collapsible: true } : {}),
-		}
 	}
 
 	#available(): boolean {

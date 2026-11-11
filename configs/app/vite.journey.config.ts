@@ -124,6 +124,7 @@ const OWNERS: readonly string[] = Object.freeze([
 	'reference:helpers:focus-ring',
 	'reference:helpers:icon-link',
 	'reference:helpers:position-helpers',
+	'reference:helpers:sticky-offset',
 	'reference:helpers:ratio',
 	'reference:helpers:stacks',
 	'reference:helpers:stretched-link',

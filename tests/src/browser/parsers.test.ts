@@ -1,5 +1,46 @@
-import { VENEER_INTAKE_MIME, parseDatum, parseIntakeAccept } from '@src/browser'
+import { VENEER_INTAKE_MIME, parseDatum, parseIntakeAccept, parseMarkupNumber } from '@src/browser'
 import { describe, expect, it } from 'vitest'
+
+describe('markup number parsing', () => {
+	it.each([
+		['0', 0],
+		['40', 40],
+		['-5', -5],
+		['-0.5', -0.5],
+		['.5', 0.5],
+		['2.5', 2.5],
+		['4e1', 40],
+		['4E+1', 40],
+		['25e-1', 2.5],
+		['1.5e1', 15],
+	])('reads %j, a valid floating-point number, as %d', (text, expected) => {
+		expect(parseMarkupNumber(text)).toBe(expected)
+	})
+	it.each([
+		'',
+		' ',
+		'+40',
+		'40.',
+		'-.',
+		'.',
+		'0x1E',
+		' 40',
+		'40 ',
+		'4e',
+		'e4',
+		'1,5',
+		'Infinity',
+		'-Infinity',
+		'NaN',
+		'1e999',
+		'abc',
+	])('refuses %j, which the HTML number grammar does not admit', (text) => {
+		expect(parseMarkupNumber(text)).toBeUndefined()
+	})
+	it('reads an absent attribute as undefined', () => {
+		expect(parseMarkupNumber(null)).toBeUndefined()
+	})
+})
 
 describe('Bootstrap datum decoding', () => {
 	it('decodes booleans, round-trip numbers, nulls, and encoded JSON', () => {

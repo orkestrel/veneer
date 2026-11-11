@@ -64,6 +64,27 @@ describe('Autocomplete', () => {
 			fixture.root.remove()
 		}
 	})
+	it.each(['+400', '400.', '0x190', ' 400', 'Infinity'])(
+		'delays zero for the debounce text %j, which the HTML number grammar refuses',
+		async (text) => {
+			const fixture = renderListboxFixture()
+			fixture.host.setAttribute('data-vn-filter', 'none')
+			fixture.host.setAttribute('data-vn-debounce', text)
+			const queries = createRecorder<readonly [VeneerAutocompleteEventMap['query']]>()
+			const autocomplete = createVeneerAutocomplete(fixture.host, {
+				on: { query: queries.handler },
+			})
+			try {
+				fixture.input.focus()
+				await userEvent.keyboard('g')
+				await waitForDelay(100)
+				expect(queries.count).toBe(1)
+			} finally {
+				autocomplete.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
 	it('cancels remote debounce on teardown and active work on dismissal or composition', async () => {
 		const fixture = renderListboxFixture()
 		fixture.host.setAttribute('data-vn-filter', 'none')

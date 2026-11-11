@@ -3,6 +3,7 @@ import type {
 	BootstrapOffcanvasInterface,
 	BootstrapModalInterface,
 	VeneerPaletteInterface,
+	VeneerStickyInterface,
 	BootstrapTipInterface,
 } from '@src/browser'
 import type { Pack, PageInterface, ShowcaseOptions, Theme } from './types.js'
@@ -31,6 +32,7 @@ import {
 	createVeneerTreePlugin,
 	createBootstrapOffcanvas,
 	createVeneerPalette,
+	createVeneerSticky,
 	createBootstrapToast,
 	createBootstrapToastPlugin,
 } from '@src/browser'
@@ -68,6 +70,7 @@ export class Showcase {
 
 	#navigation: BootstrapOffcanvasInterface | undefined
 	#palette: VeneerPaletteInterface | undefined
+	#sticky: VeneerStickyInterface | undefined
 	#contents: readonly HTMLElement[] = []
 	// The Contents groups the reader had open when a search began; absent while the field is blank.
 	#disclosed: ReadonlySet<HTMLElement> | undefined
@@ -214,6 +217,9 @@ export class Showcase {
 		document.body.append(page)
 		this.#page = page
 		this.#controller = controller
+		// The banner's height reaches the root in the same task that mounts it, before the first paint
+		// and before the browser's own fragment scroll on a fresh load.
+		if (this.#banner !== undefined) this.#sticky = createVeneerSticky(this.#banner)
 		if (panel !== null) {
 			this.#navigation = createBootstrapOffcanvas(panel)
 			for (const name of [BOOTSTRAP_OFFCANVAS_EVENTS.open, BOOTSTRAP_OFFCANVAS_EVENTS.close])
@@ -250,8 +256,10 @@ export class Showcase {
 		this.#reference = new Reference(page)
 		this.#locate(true)
 		// On a fresh load the entry script runs before the document finishes loading, and the browser
-		// then scrolls to the fragment on its own, over this arrival. The arrival runs once more in
-		// the frame after `load`, behind the browser's scroll, so the carrier lands at the rest offset.
+		// then scrolls to the fragment on its own, over this arrival. That scroll clears the banner but
+		// lands the fragment's own element, not the carrier above it, such as an example's switcher.
+		// The arrival runs once more in the frame after `load`, behind the browser's scroll, so the
+		// carrier lands where the content starts at rest.
 		const realm = document.defaultView
 		if (realm !== null)
 			realm.addEventListener(
@@ -312,6 +320,8 @@ export class Showcase {
 		this.#navigation = undefined
 		this.#palette?.destroy()
 		this.#palette = undefined
+		this.#sticky?.destroy()
+		this.#sticky = undefined
 		// Factory-created components belong to their creator rather than the boot scope.
 		for (const toast of this.#toasts) toast.destroy()
 		this.#toasts.clear()
@@ -346,18 +356,21 @@ export class Showcase {
 			destination.focus({ preventScroll: true })
 			if (this.#document.activeElement !== destination) return false
 		}
-		// The banner is fixed, so the carrier lands where the content starts at rest: the page
-		// scrolls to the carrier's document position less the body's rest offset (its top margin and
-		// padding), or less the banner's rendered height where that is larger, never flush under it.
+		// The root's scroll padding clears the banner and the nearest arrival target's scroll margin
+		// keeps the gap the body shows at rest, so the carrier lands where the content starts before any
+		// scroll. A carrier that is itself a target takes the start alignment `scrollIntoView` would; a
+		// descendant heading takes the gap of the target that holds it. Focus alone scrolls nothing into
+		// a screen shown in this task. The window scrolls through `scrollTo`: in Chromium a
+		// `scrollIntoView` arrival left a later fullscreen request refused as "not granted".
 		const realm = this.#document.defaultView
 		if (realm === null) return true
-		const body = this.#page?.querySelector<HTMLElement>('[data-workbench-body]')
-		const rest = body ? realm.getComputedStyle(body) : undefined
-		const offset =
-			rest === undefined
-				? 0
-				: Number.parseFloat(rest.marginTop) + Number.parseFloat(rest.paddingTop)
-		const clearance = Math.max(this.#banner?.getBoundingClientRect().height ?? 0, offset)
+		const padding = Number.parseFloat(
+			realm.getComputedStyle(this.#document.documentElement).scrollPaddingTop,
+		)
+		const target = carrier.closest<HTMLElement>(`.${CLASS_NAMES.veneer.modifiers.sticky.target}`) ?? carrier
+		const margin = Number.parseFloat(realm.getComputedStyle(target).scrollMarginTop)
+		const clearance =
+			(Number.isFinite(padding) ? padding : 0) + (Number.isFinite(margin) ? margin : 0)
 		realm.scrollTo({
 			top: Math.max(0, carrier.getBoundingClientRect().top + realm.scrollY - clearance),
 		})

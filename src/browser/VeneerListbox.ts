@@ -5,7 +5,7 @@ import type {
 	VeneerListboxOptions,
 	VeneerListboxRange,
 } from './types.js'
-import { attempt, parseNumber } from '@orkestrel/contract'
+import { attempt } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, HIGHLIGHT_NAMES } from '@src/core'
 import { VENEER_LISTBOX_SETTLE } from './constants.js'
 import {
@@ -16,6 +16,7 @@ import {
 	restoreEngineProperties,
 	hasListboxPopover,
 } from './helpers.js'
+import { parseMarkupNumber } from './parsers.js'
 import { isBrowserElement, isRealmElement, isRealmInputEvent, isRealmNode } from './validators.js'
 
 /**
@@ -532,7 +533,8 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#set(this.#anatomy.host, 'aria-busy', 'true')
 		this.#silence()
 		const delay =
-			parseNumber(this.#anatomy.host.getAttribute(ATTRIBUTE_NAMES.veneer.listbox.debounce)) ?? 0
+			parseMarkupNumber(this.#anatomy.host.getAttribute(ATTRIBUTE_NAMES.veneer.listbox.debounce)) ??
+			0
 		this.#debounce = setTimeout(
 			() => {
 				this.#debounce = undefined

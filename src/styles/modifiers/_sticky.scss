@@ -1,0 +1,41 @@
+@use 'sass:map';
+@use '../../bootstrap/maps';
+
+// Each class reads the size the sticky engine writes on the root, the rendered height of the part
+// fixed over the page, so content and sticky parts clear it at every width it wraps to. With no
+// engine running the size is zero, and each class places its element as Bootstrap's own would.
+@layer modifiers {
+	// The stuck element sits flush under the fixed part, and its height stops at the viewport's
+	// bottom, so the end of a viewport-high rail stays reachable while it is stuck.
+	.sticky-below {
+		position: sticky;
+		top: var(--vn-sticky-size);
+		z-index: 1020;
+		max-height: calc(100vh - var(--vn-sticky-size));
+	}
+
+	@each $breakpoint, $width in maps.$grid-breakpoints {
+		@if $width != 0 {
+			@media (min-width: $width) {
+				.sticky-#{$breakpoint}-below {
+					position: sticky;
+					top: var(--vn-sticky-size);
+					z-index: 1020;
+					max-height: calc(100vh - var(--vn-sticky-size));
+				}
+			}
+		}
+	}
+
+	// In-flow content under the fixed part starts at its bottom edge instead of a fixed margin.
+	.sticky-offset {
+		margin-top: var(--vn-sticky-size);
+	}
+
+	// A scroll target lands one spacer below the fixed part, the root's scroll padding plus this
+	// margin, so an arrival keeps the gap a page shows above its content at rest. The gap stays out of
+	// the root's padding, which keyboard focus inside a stuck part also reads.
+	.sticky-target {
+		scroll-margin-top: map.get(maps.$spacers, 4);
+	}
+}

@@ -42,6 +42,8 @@ import type {
 	VeneerIntakeSnapshot,
 	VeneerSplitterAnatomy,
 	VeneerSplitterGeometry,
+	VeneerSplitterOptions,
+	VeneerToasterOptions,
 	VeneerResizerAnatomy,
 	VeneerResizerGeometry,
 	VeneerListboxAnatomy,
@@ -76,7 +78,7 @@ import {
 	VENEER_INTAKE_MIME,
 	VENEER_CONFIRM_ICON,
 } from './constants.js'
-import { parseIntakeAccept, parsePopper } from './parsers.js'
+import { parseIntakeAccept, parseMarkupNumber, parsePopper } from './parsers.js'
 import {
 	isBrowserElement,
 	isBrowserButton,
@@ -2237,6 +2239,54 @@ export function readSplitterGeometry(
 		available,
 		sign,
 	})
+}
+
+/**
+ * Reads the splitter leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Splitter host.
+ * @returns Only the declared leaves; a size, bound, or step that is not a valid number reads as NaN so the constructor's validation refuses it.
+ * @remarks
+ * Numbers read through {@link parseMarkupNumber}; the two presence leaves only turn their option on.
+ * @example
+ * readSplitterMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.splitter.host}]`))
+ */
+export function readSplitterMarkup(element: HTMLElement): VeneerSplitterOptions {
+	const names = ATTRIBUTE_NAMES.veneer.splitter
+	return {
+		...(element.hasAttribute(names.size)
+			? { size: parseMarkupNumber(element.getAttribute(names.size)) ?? NaN }
+			: {}),
+		...(element.hasAttribute(names.min)
+			? { min: parseMarkupNumber(element.getAttribute(names.min)) ?? NaN }
+			: {}),
+		...(element.hasAttribute(names.max)
+			? { max: parseMarkupNumber(element.getAttribute(names.max)) ?? NaN }
+			: {}),
+		...(element.hasAttribute(names.step)
+			? { step: parseMarkupNumber(element.getAttribute(names.step)) ?? NaN }
+			: {}),
+		...(element.hasAttribute(names.vertical) ? { vertical: true } : {}),
+		...(element.hasAttribute(names.collapsible) ? { collapsible: true } : {}),
+	}
+}
+
+/**
+ * Reads the toast stack leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Stack host.
+ * @returns Only the declared leaves; a limit that is not a valid number reads as NaN so the constructor's validation refuses it.
+ * @remarks
+ * The limit reads through {@link parseMarkupNumber}; the overlay presence only turns holding on.
+ * @example
+ * readToasterMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.toaster.host}]`))
+ */
+export function readToasterMarkup(element: HTMLElement): VeneerToasterOptions {
+	const names = ATTRIBUTE_NAMES.veneer.toaster
+	return {
+		...(element.hasAttribute(names.limit)
+			? { limit: parseMarkupNumber(element.getAttribute(names.limit)) ?? NaN }
+			: {}),
+		...(element.hasAttribute(names.overlay) ? { overlay: true } : {}),
+	}
 }
 
 /**

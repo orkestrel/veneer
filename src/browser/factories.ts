@@ -35,6 +35,7 @@ import type {
 	VeneerConfirmOptions,
 	VeneerFollowInterface,
 	VeneerFollowOptions,
+	VeneerStickyInterface,
 	VeneerDragInterface,
 	VeneerDragOptions,
 	VeneerFullscreenInterface,
@@ -77,6 +78,7 @@ import { VeneerToaster } from './VeneerToaster.js'
 import { VeneerConfirm } from './VeneerConfirm.js'
 import { VeneerCopier } from './VeneerCopier.js'
 import { VeneerFollow } from './VeneerFollow.js'
+import { VeneerSticky } from './VeneerSticky.js'
 import { VeneerDrag } from './VeneerDrag.js'
 import { VeneerFullscreen } from './VeneerFullscreen.js'
 import {
@@ -96,6 +98,7 @@ import {
 	createVeneerCopierPlugin,
 	createVeneerConfirmPlugin,
 	createVeneerFollowPlugin,
+	createVeneerStickyPlugin,
 	createVeneerDragPlugin,
 	createVeneerFullscreenPlugin,
 	createVeneerFormPlugin,
@@ -458,6 +461,23 @@ export function createVeneerFollow(
 		element,
 		options,
 		(context) => new VeneerFollow(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered sticky size writer for a part fixed over the page.
+ * @param element - The fixed part, such as a `fixed-top` banner.
+ * @returns The part's live sticky size writer.
+ * @example
+ * createVeneerSticky(banner).size // 43
+ */
+export function createVeneerSticky(element: HTMLElement): VeneerStickyInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
+	return registry.settle(
+		createVeneerStickyPlugin(),
+		element,
+		{},
+		(context) => new VeneerSticky(element, context),
 	)
 }
 

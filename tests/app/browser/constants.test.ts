@@ -191,6 +191,7 @@ describe('run labels', () => {
 				'focus-ring',
 				'icon-link',
 				'position-helpers',
+				'sticky-offset',
 				'ratio',
 				'stacks',
 				'stretched-link',

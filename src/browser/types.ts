@@ -2789,6 +2789,14 @@ export interface VeneerFollowOptions {
 	readonly on?: ComponentHooks<VeneerFollowEventMap>
 }
 
+/** Describes a part fixed over the page whose rendered height the root's sticky size carries. */
+export interface VeneerStickyInterface extends ComponentInterface {
+	/** Returns the DOM restoration owner. Present from construction and retained after destruction; it restores the root's sticky size. */
+	readonly hold: VeneerHoldInterface
+	/** Reports the rendered height in CSS pixels last written as the root's sticky size, measured at construction and on each size change; destruction keeps the last reading. */
+	readonly size: number
+}
+
 /** Supplies ordered item geometry and a pointer for slot resolution. */
 export interface VeneerDragSlotInput {
 	/** Supplies item rectangles in DOM order, including every source member. */
@@ -2980,11 +2988,11 @@ export interface VeneerToasterEventMap {
 
 /** Configures stack capacity, timers, overlay holding, count wording, and hooks. */
 export interface VeneerToasterOptions {
-	/** Sets a positive integer visible limit. Default: data-vn-limit or 3. */
+	/** Sets a positive integer visible limit. Booted by a plugin: default 3, the plugin option, then the host's `data-vn-limit`. A factory call that passes options: default 3, the host's `data-vn-limit`, then this option; the plugin's option does not carry over. */
 	readonly limit?: number
 	/** Sets the ordinary toast duration in milliseconds. Default: 5000. */
 	readonly delay?: number
-	/** If true, holds admission and timers under aria-modal; if false, leaves the queue running. Default: data-vn-overlay presence. */
+	/** If true, holds admission and timers under aria-modal; if false, leaves the queue running. Booted by a plugin: default false, the plugin option, then the presence of the host's `data-vn-overlay`. A factory call that passes options: default false, that presence, then this option; the plugin's option does not carry over. */
 	readonly overlay?: boolean
 	/** Describes the waiting count. Default: `describeToasterCount`. */
 	readonly describe?: (count: number) => string
@@ -3273,17 +3281,17 @@ export interface VeneerSplitterInterface extends ComponentInterface {
 
 /** Configures pane bounds, physical axis, collapse, and hooks. */
 export interface VeneerSplitterOptions {
-	/** Sets initial percentage; overrides the host's `data-vn-size`. Default: 50. */
+	/** Sets initial percentage. Booted by a plugin: default 50, the plugin option, then the host's `data-vn-size`. A factory call that passes options: default 50, the host's `data-vn-size`, then this option; the plugin's option does not carry over. */
 	readonly size?: number
-	/** Sets expanded lower percentage; overrides the host's `data-vn-min`. Default: 10. */
+	/** Sets expanded lower percentage. Booted by a plugin: default 10, the plugin option, then the host's `data-vn-min`. A factory call that passes options: default 10, the host's `data-vn-min`, then this option; the plugin's option does not carry over. */
 	readonly min?: number
-	/** Sets expanded upper percentage; overrides the host's `data-vn-max`. Default: 90. */
+	/** Sets expanded upper percentage. Booted by a plugin: default 90, the plugin option, then the host's `data-vn-max`. A factory call that passes options: default 90, the host's `data-vn-max`, then this option; the plugin's option does not carry over. */
 	readonly max?: number
-	/** Sets keyboard percentage step; overrides the host's `data-vn-step`. Default: 5. */
+	/** Sets keyboard percentage step. Booted by a plugin: default 5, the plugin option, then the host's `data-vn-step`. A factory call that passes options: default 5, the host's `data-vn-step`, then this option; the plugin's option does not carry over. */
 	readonly step?: number
-	/** Stacks panes when true; overrides the presence of the host's `data-vn-vertical`, which the engine also writes. Default: false. */
+	/** Stacks panes when true. Booted by a plugin: default false, the plugin option, then the presence of the host's `data-vn-vertical`, which the engine also writes. A factory call that passes options: default false, that presence, then this option; the plugin's option does not carry over. */
 	readonly vertical?: boolean
-	/** Admits primary collapse when true; overrides the presence of the host's `data-vn-collapsible`. Default: false. */
+	/** Admits primary collapse when true. Booted by a plugin: default false, the plugin option, then the presence of the host's `data-vn-collapsible`. A factory call that passes options: default false, that presence, then this option; the plugin's option does not carry over. */
 	readonly collapsible?: boolean
 	/** Supplies lifetime hooks; {@link VeneerSplitterEventMap} declares cancelability. */
 	readonly on?: ComponentHooks<VeneerSplitterEventMap>

@@ -360,6 +360,52 @@ it('describes counts and single and grouped positions through the exported Engli
 	)
 })
 
+it('rebuilds from the factory options alone, dropping the scope plugin limit', () => {
+	const root = render(
+		'<div data-vn-toaster><div class="toast" data-bs-animation="false">First</div><div class="toast" data-bs-animation="false">Second</div><div class="toast" data-bs-animation="false">Third</div><div class="toast" data-bs-animation="false">Fourth</div><p data-vn-toaster-more></p></div>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+	const plugin = createVeneerToasterPlugin({ limit: 4, delay: 10000 })
+	const scope = createVeneer(root, { plugins: [plugin] })
+	try {
+		const built = requireValue(new VeneerRegistry(document).component(plugin, host))
+		expect(host.querySelectorAll('.toast.show')).toHaveLength(4)
+		const rebuilt = createVeneerToaster(host, { delay: 10000 })
+		expect(rebuilt).not.toBe(built)
+		expect(host.querySelectorAll('.toast.show')).toHaveLength(3)
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('lays the host limit over the plugin limit and a factory limit over the host limit', () => {
+	const toasts =
+		'<div class="toast" data-bs-animation="false">First</div><div class="toast" data-bs-animation="false">Second</div><div class="toast" data-bs-animation="false">Third</div><p data-vn-toaster-more></p>'
+	const root = render(
+		`<div data-vn-toaster data-vn-limit="1">${toasts}</div><div data-vn-toaster>${toasts}</div>`,
+	)
+	const outside = render(`<div data-vn-toaster data-vn-limit="1">${toasts}</div>`)
+	document.body.append(root)
+	const [declared, bare] = Array.from(root.querySelectorAll<HTMLElement>('[data-vn-toaster]'))
+	const factory = requireValue(outside.querySelector<HTMLElement>('[data-vn-toaster]'))
+	const scope = createVeneer(root, {
+		plugins: [createVeneerToasterPlugin({ limit: 5, delay: 10000 })],
+	})
+	const stack = createVeneerToaster(factory, { limit: 2, delay: 10000 })
+	try {
+		expect(requireValue(declared).querySelectorAll('.toast.show')).toHaveLength(1)
+		expect(requireValue(bare).querySelectorAll('.toast.show')).toHaveLength(3)
+		expect(factory.querySelectorAll('.toast.show')).toHaveLength(2)
+	} finally {
+		stack.destroy()
+		scope.destroy()
+		root.remove()
+		outside.remove()
+	}
+})
+
 it('adopts a bounded stack, counts waiting toasts, and keeps authored nodes on release', async () => {
 	const host = requireValue(
 		render(

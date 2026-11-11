@@ -24,6 +24,23 @@ export function parseDatum(value: unknown): unknown {
 }
 
 /**
+ * Parses markup text only in HTML's valid floating-point number grammar.
+ * @remarks
+ * Refuses the forms `Number` and lax parsers accept but HTML's numeric attributes refuse: a leading plus, a trailing dot, hexadecimal, surrounding whitespace, and `Infinity`.
+ * @param value - Attribute text, or null for an absent attribute.
+ * @returns The parsed finite number, or undefined for an absent or invalid text.
+ * @example
+ * parseMarkupNumber('2.5e1') // 25
+ * parseMarkupNumber('+40') // undefined
+ */
+export function parseMarkupNumber(value: string | null): number | undefined {
+	if (value === null || !/^-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][-+]?\d+)?$/u.test(value))
+		return undefined
+	const parsed = Number(value)
+	return Number.isFinite(parsed) ? parsed : undefined
+}
+
+/**
  * Parses Bootstrap attributes into an input record without the config attribute.
  * @param element - Host carrying Bootstrap attributes.
  * @returns The decoded attribute record.

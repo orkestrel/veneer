@@ -25,6 +25,7 @@ import type {
 	VeneerFullscreenInterface,
 	VeneerFormInterface,
 	VeneerFollowInterface,
+	VeneerStickyInterface,
 	VeneerCopierInterface,
 	VeneerConfirmInterface,
 	VeneerComboboxInterface,
@@ -74,6 +75,7 @@ import {
 import { VeneerConfirm } from './VeneerConfirm.js'
 import { VeneerCopier } from './VeneerCopier.js'
 import { VeneerFollow } from './VeneerFollow.js'
+import { VeneerSticky } from './VeneerSticky.js'
 import { VeneerDrag } from './VeneerDrag.js'
 import { VeneerFullscreen } from './VeneerFullscreen.js'
 import {
@@ -86,6 +88,8 @@ import {
 	resolveClearTargets,
 	focusDropdownItem,
 	isDisabled,
+	readSplitterMarkup,
+	readToasterMarkup,
 } from './helpers.js'
 import { parseDatum } from './parsers.js'
 import { VeneerForm } from './VeneerForm.js'
@@ -119,7 +123,9 @@ import { VeneerTree } from './VeneerTree.js'
 
 /**
  * Creates the toast stack plugin without registering components or listeners.
- * @param options - Capacity, timing, wording, and hooks.
+ * @remarks
+ * A host this plugin boots resolves each leaf as default, then these options, then the host's `data-vn-limit` and `data-vn-overlay`. A factory call that passes options on that host rebuilds the stack from the defaults, the host's markup, and its own options alone, so these options do not carry over.
+ * @param options - Capacity, timing, wording, and hooks; the host's markup overrides them on the boot path.
  * @returns The frozen stack plugin.
  * @example
  * createVeneerToasterPlugin({ overlay: true })
@@ -130,8 +136,13 @@ export function createVeneerToasterPlugin(
 	return buildPlugin<VeneerToasterInterface>({
 		name: 'toaster',
 		is: (value): value is VeneerToaster => isInstance(value, VeneerToaster),
-		create: (element, context, registry) =>
-			new VeneerToaster(element, context, registry.context(createBootstrapToastPlugin()), options),
+		create: (element, context, registry) => {
+			const toasts = registry.context(createBootstrapToastPlugin())
+			return new VeneerToaster(element, context, toasts, {
+				...options,
+				...readToasterMarkup(element),
+			})
+		},
 		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.toaster.host}]` },
 	})
 }
@@ -640,6 +651,24 @@ export function createVeneerFollowPlugin(
 }
 
 /**
+ * Creates the sticky size plugin without registering components or listeners.
+ * @remarks
+ * Adopts every marked part at boot. Boot runs after document load, so a page whose fragment scroll
+ * must clear the part composes `createVeneerSticky` as soon as the part is in the document instead.
+ * @returns The frozen sticky size plugin.
+ * @example
+ * createVeneerStickyPlugin()
+ */
+export function createVeneerStickyPlugin(): PluginInterface<VeneerStickyInterface> {
+	return buildPlugin<VeneerStickyInterface>({
+		name: 'sticky',
+		is: (value): value is VeneerSticky => isInstance(value, VeneerSticky),
+		create: (element, context) => new VeneerSticky(element, context),
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.sticky.host}]` },
+	})
+}
+
+/**
  * Creates the sortable-list plugin without registering components or listeners.
  * @param options - Shared ownership and hooks for lists booted by this plugin. Default: DOM ownership.
  * @returns The frozen sortable-list plugin.
@@ -909,7 +938,9 @@ export function createVeneerIntakePlugin(
 
 /**
  * Creates the paired-pane plugin without registering components or listeners.
- * @param options - Ratio, bounds, axis, collapse, and interaction hooks.
+ * @remarks
+ * A host this plugin boots resolves each leaf as default, then these options, then the host's `data-vn-*` leaves. A factory call that passes options on that host rebuilds the splitter from the defaults, the host's markup, and its own options alone, so these options do not carry over.
+ * @param options - Ratio, bounds, axis, collapse, and interaction hooks; the host's markup overrides them on the boot path.
  * @returns The frozen splitter plugin.
  * @example
  * createVeneerSplitterPlugin({ collapsible: true })
@@ -920,7 +951,8 @@ export function createVeneerSplitterPlugin(
 	return buildPlugin<VeneerSplitterInterface>({
 		name: 'splitter',
 		is: (value): value is VeneerSplitter => isInstance(value, VeneerSplitter),
-		create: (element, context) => new VeneerSplitter(element, context, options),
+		create: (element, context) =>
+			new VeneerSplitter(element, context, { ...options, ...readSplitterMarkup(element) }),
 		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.splitter.host}]` },
 	})
 }

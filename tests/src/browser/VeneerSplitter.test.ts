@@ -502,6 +502,58 @@ describe('Splitter', () => {
 		}
 	})
 
+	it('rebuilds from the factory options alone, dropping the scope plugin options', () => {
+		const { host, separator } = renderSplitterFixture()
+		const scope = document.createElement('div')
+		scope.append(host)
+		document.body.append(scope)
+		const plugin = createVeneerSplitterPlugin({ size: 70, collapsible: true })
+		const booted = createVeneer(scope, { plugins: [plugin] })
+		try {
+			const built = requireValue(new VeneerRegistry(document).component(plugin, host))
+			expect(built.size).toBe(70)
+			expect(built.collapse()).toBe(true)
+			built.expand()
+			const rebuilt = createVeneerSplitter(host, { step: 10 })
+			expect(rebuilt).not.toBe(built)
+			expect(rebuilt.size).toBe(50)
+			expect(separator.getAttribute('aria-valuenow')).toBe('50')
+			expect(rebuilt.collapse()).toBe(false)
+		} finally {
+			booted.destroy()
+			scope.remove()
+		}
+	})
+
+	it('lays the host markup over the scope plugin options and a factory option over the markup', () => {
+		const declared = renderSplitterFixture()
+		const bare = renderSplitterFixture()
+		const barred = renderSplitterFixture()
+		declared.host.setAttribute('data-vn-size', '30')
+		declared.host.setAttribute('data-vn-collapsible', '')
+		barred.host.setAttribute('data-vn-size', '30')
+		const scope = document.createElement('div')
+		scope.append(declared.host, bare.host, barred.host)
+		document.body.append(scope)
+		const plugin = createVeneerSplitterPlugin({ size: 70, collapsible: false })
+		const booted = createVeneer(scope, { plugins: [plugin] })
+		try {
+			const registry = new VeneerRegistry(document)
+			const first = requireValue(registry.component(plugin, declared.host))
+			const second = requireValue(registry.component(plugin, bare.host))
+			expect([first.size, second.size]).toEqual([30, 70])
+			expect(first.collapse()).toBe(true)
+			expect(second.collapse()).toBe(false)
+			const built = createVeneerSplitter(barred.host, { size: 60 })
+			expect(built.size).toBe(60)
+			expect(declared.separator.getAttribute('aria-valuenow')).toBe('0')
+			expect(bare.separator.getAttribute('aria-valuenow')).toBe('70')
+		} finally {
+			booted.destroy()
+			scope.remove()
+		}
+	})
+
 	it('lets typed options override markup leaves and markup override the defaults', () => {
 		const { host, separator } = renderSplitterFixture()
 		for (const [name, value] of Object.entries({

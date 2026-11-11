@@ -6,6 +6,7 @@ import {
 	VeneerRegistry,
 	VENEER_SPLITTER_EVENTS,
 } from '@src/browser'
+import { TOKEN_NAMES } from '@src/core'
 import { createRecorder, requireValue, waitForCondition, waitForEvent } from '@orkestrel/test'
 import {
 	CANVAS_COLOR,
@@ -328,10 +329,39 @@ describe('Files', () => {
 				expect(engine.resizing).toBe(true)
 				expect(separator.hasPointerCapture(pointer)).toBe(true)
 				expect(document.activeElement).toBe(reset)
+				const proposals = createRecorder<[Event]>()
+				panes.addEventListener(VENEER_SPLITTER_EVENTS.change, proposals.handler)
+				const banner = document.documentElement.style.getPropertyValue(
+					TOKEN_NAMES.veneer.sticky.size,
+				)
 				// A held file arms Reset on its first press, so the second press resets.
 				if (action === 'Reset') await pressKeys('{Enter}{Enter}')
 				else await page.viewport(390, 844)
 				await waitForCondition('Files retires the captured controller', () => engine.destroyed)
+				panes.removeEventListener(VENEER_SPLITTER_EVENTS.change, proposals.handler)
+				// An axis flip also changes the banner's height, and the sticky engine's write on the root
+				// runs the splitter's geometry check before Files reconciles, so the engine cancels the
+				// gesture back to the ratio it started from before Files recreates it on the new axis.
+				// Reset retires the engine without a proposal or a completion.
+				expect({
+					banner:
+						document.documentElement.style.getPropertyValue(TOKEN_NAMES.veneer.sticky.size) !==
+						banner,
+					proposals: proposals.calls.map(([event]): unknown =>
+						event instanceof CustomEvent ? event.detail : undefined,
+					),
+					ends: ends.calls.map(([event]): unknown =>
+						event instanceof CustomEvent ? event.detail : undefined,
+					),
+				}).toEqual(
+					action === 'Reset'
+						? { banner: false, proposals: [], ends: [] }
+						: {
+								banner: true,
+								proposals: [{ from: moved, to: 45, by: 'restore' }],
+								ends: [{ from: 45, to: 45, canceled: true }],
+							},
+				)
 				const current = requireValue(registry.component(createVeneerSplitterPlugin(), panes))
 				expect(current).not.toBe(engine)
 				expect(engine.resizing).toBe(false)
@@ -339,7 +369,7 @@ describe('Files', () => {
 				expect(current.destroyed).toBe(false)
 				expect(current.resizing).toBe(false)
 				expect(current.collapsed).toBe(false)
-				expect(current.size).toBe(action === 'Reset' ? 45 : moved)
+				expect(current.size).toBe(45)
 				expect(separator.getAttribute('aria-orientation')).toBe(
 					action === 'Reset' ? 'vertical' : 'horizontal',
 				)
@@ -374,10 +404,10 @@ describe('Files', () => {
 					clickCount: 1,
 				})
 				await waitForFrame()
-				expect(current.size).toBe(action === 'Reset' ? 45 : moved)
+				expect(current.size).toBe(45)
 				expect(current.resizing).toBe(false)
 				expect(changes.count).toBe(0)
-				expect(ends.count).toBe(0)
+				expect(ends.count).toBe(action === 'Reset' ? 0 : 1)
 			} finally {
 				await releaseNativeDrag()
 				await page.viewport(original.width, original.height)

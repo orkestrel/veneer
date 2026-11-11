@@ -8260,6 +8260,7 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 				'select',
 				'shadows',
 				'sizing',
+				'sticky-offset',
 				'stretched-link',
 				'stylesheets',
 				'suggestion-lists',

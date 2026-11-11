@@ -15,7 +15,13 @@ import {
 	VENEER_TOASTER_EVENTS,
 	BOOTSTRAP_TOAST_DEFAULTS,
 } from './constants.js'
-import { bindEventMap, emitEngineEvent, describeToasterCount, executeCleanup } from './helpers.js'
+import {
+	bindEventMap,
+	emitEngineEvent,
+	describeToasterCount,
+	executeCleanup,
+	readToasterMarkup,
+} from './helpers.js'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import {
 	isBrowserElement,
@@ -51,7 +57,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 	 * @param element - Stack host carrying data-vn-toaster.
 	 * @param context - Stack registry ownership.
 	 * @param toasts - Toast registry ownership.
-	 * @param options - Capacity, timing, wording, and hooks.
+	 * @param options - Capacity, timing, wording, and hooks. Each leaf resolves default, then the host's markup, then this record, the last winning; a plugin lays the host's markup over its own record before it constructs.
 	 * @throws Thrown for invalid capacity or delay: VeneerError with code TOASTER_OPTIONS.
 	 */
 	constructor(
@@ -60,11 +66,12 @@ export class VeneerToaster implements VeneerToasterInterface {
 		toasts: ComponentContext<BootstrapToastInterface>,
 		options: VeneerToasterOptions = {},
 	) {
-		const markup = Number(
-			element.getAttribute(ATTRIBUTE_NAMES.veneer.toaster.limit) ?? VENEER_TOASTER_DEFAULTS.limit,
-		)
-		const resolved = Object.freeze({ ...VENEER_TOASTER_DEFAULTS, limit: markup, ...options })
-		const limit = resolved.limit ?? markup
+		const resolved = Object.freeze({
+			...VENEER_TOASTER_DEFAULTS,
+			...readToasterMarkup(element),
+			...options,
+		})
+		const limit = resolved.limit
 		if (
 			!Number.isInteger(limit) ||
 			limit < 1 ||
@@ -114,7 +121,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 				this.#reconcile()
 			})
 			this.#observer.observe(element, { childList: true })
-			if (resolved.overlay ?? element.hasAttribute(ATTRIBUTE_NAMES.veneer.toaster.overlay)) {
+			if (resolved.overlay) {
 				this.#overlays = new realm.MutationObserver(() => this.#refresh())
 				this.#overlays.observe(document.documentElement, {
 					attributes: true,

@@ -22,6 +22,7 @@ import {
 	createVeneerTime,
 	VENEER_TIME_EVENTS,
 } from '@src/browser'
+import { TOKEN_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { DIALOG_STATUS, TITLE } from '../../../app/browser/constants.js'
@@ -38,7 +39,8 @@ describe('application browser entry', () => {
 		try {
 			expect(document.activeElement).toBe(document.body)
 			expect(document.getElementById('overview-title')?.hasAttribute('tabindex')).toBe(false)
-			expect(document.documentElement.hasAttribute('style')).toBe(false)
+			// The sticky engine's banner height is the root's only inline declaration.
+			expect(Array.from(document.documentElement.style)).toEqual([TOKEN_NAMES.veneer.sticky.size])
 			expect(readShellSheets()).toEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes'])
 			await enterPage('Launch')
 			await page.getByRole('button', { name: 'Next quote', exact: true }).click()

@@ -14,7 +14,7 @@ import type {
 	Template,
 	Theme,
 } from './types.js'
-import { CLASS_NAMES } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES } from '@src/core'
 import {
 	BEHAVIORS,
 	ENGINE_ROWS,
@@ -1407,7 +1407,11 @@ export function createChoices<TValue extends string>(
  * ```
  */
 export function createOverview(document: Document): HTMLElement {
-	const opening = buildElement(document, 'section', 'border-bottom pt-2 pt-lg-4 pb-4 pb-lg-5 mb-4')
+	const opening = buildElement(
+		document,
+		'section',
+		'border-bottom pt-2 pt-lg-4 pb-4 pb-lg-5 mb-4 sticky-target',
+	)
 	opening.id = 'overview'
 	opening.setAttribute('data-workbench-overview', '')
 	opening.setAttribute('aria-labelledby', 'overview-title')
@@ -2028,11 +2032,12 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 
 	// The banner is fixed through the stock helper, whose z-index sits above every sticky element,
 	// so the rail and any sticky part of a page pass under its opaque surface instead of painting
-	// over it. From md its bar carries no vertical padding, so the underline nav's links (2.5rem plus
-	// their 2px underline) keep it under the rail's 3rem clearance band; below md the nav is hidden
-	// and py-1 keeps the brand row comfortable. The body below takes the band as its top margin.
+	// over it. Its marker hands its rendered height to the root's sticky size, which the body's top
+	// margin, the rail's sticky offset, and the root's scroll padding read. From md its bar carries
+	// no vertical padding; below md the nav is hidden and py-1 keeps the brand row comfortable.
 	const header = buildElement(document, 'header', 'fixed-top bg-body border-bottom')
 	header.setAttribute('data-workbench-banner', '')
+	header.setAttribute(ATTRIBUTE_NAMES.veneer.sticky.host, '')
 	const bar = buildElement(
 		document,
 		'div',
@@ -2159,24 +2164,21 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	bar.append(skip, ...brand.childNodes, primary, controls)
 	header.append(bar)
 
-	const body = buildElement(document, 'div', 'container-xxl px-3 px-lg-4 py-4 mt-5')
-	// The hook lets an arrival read where the content starts at rest, so a carrier lands with the
-	// same clearance under the banner that the page shows before any scroll.
+	// The body's top margin is the banner's rendered height, so the content starts at the banner's
+	// bottom edge at every width and its top padding is the gap an arrival keeps under the banner.
+	const body = buildElement(document, 'div', 'container-xxl px-3 px-lg-4 py-4 sticky-offset')
 	body.setAttribute('data-workbench-body', '')
-	// From lg the row's 3rem vertical gutter pulls the row up by the rail's clearance band while
-	// the main column keeps the gutter's offset and the rail column drops it, so the band sits under
-	// the banner even at the top of the page and the rail's content aligns with the main content.
-	const row = buildElement(document, 'div', 'row gx-4 gx-xl-5 gy-lg-5')
-	const contents = buildElement(document, 'section', 'col-lg-3 mt-lg-0')
+	const row = buildElement(document, 'div', 'row gx-4 gx-xl-5')
+	const contents = buildElement(document, 'section', 'col-lg-3')
 	contents.id = 'contents'
 	contents.setAttribute('aria-label', 'Contents')
-	// From lg the panel is a viewport-high sticky column whose top 3rem is a clearance band under
-	// the fixed banner, and the body below it is the scroller, so its pills start below the banner
-	// and scroll under it.
+	// From lg the panel sticks flush under the banner and stops at the viewport's bottom, and the
+	// body below its header is the scroller, so its pills start level with the main content at rest
+	// and scroll inside the rail once it sticks.
 	const panel = buildElement(
 		document,
 		'div',
-		'offcanvas-lg offcanvas-start sticky-lg-top vh-100 d-flex flex-column pt-lg-5',
+		'offcanvas-lg offcanvas-start sticky-lg-below vh-100 d-flex flex-column',
 	)
 	panel.id = 'contents-panel'
 	panel.tabIndex = -1
@@ -2257,10 +2259,12 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	panel.append(panelHeader, panelBody)
 	contents.append(panel)
 
-	const main = buildElement(document, 'main', 'col-12')
+	// Each arrival carrier lands one spacer below the banner, the gap the body's top padding keeps
+	// at rest, so an arrival places its carrier where the content starts before any scroll.
+	const main = buildElement(document, 'main', 'col-12 sticky-target')
 	main.id = 'content'
 	main.tabIndex = -1
-	const examples = buildElement(document, 'nav', 'mb-3')
+	const examples = buildElement(document, 'nav', 'mb-3 sticky-target')
 	examples.setAttribute('data-workbench-examples', '')
 	examples.setAttribute('aria-label', 'Examples')
 	const switcher = buildElement(document, 'ul', 'nav nav-pills gap-1')
@@ -2281,7 +2285,7 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 		switcher.append(item)
 	}
 	examples.append(switcher)
-	const pages = buildElement(document, 'nav', 'mb-3')
+	const pages = buildElement(document, 'nav', 'mb-3 sticky-target')
 	pages.setAttribute('data-workbench-pages', '')
 	pages.setAttribute('aria-label', 'Pages')
 	pages.hidden = true
@@ -2316,7 +2320,8 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 		screen.append(createPage(document, section))
 		main.append(screen)
 	}
-	const reference = buildElement(document, 'div')
+	// A reference screen, unlike an example or a page under its switcher, carries its own arrival.
+	const reference = buildElement(document, 'div', 'sticky-target')
 	reference.setAttribute('data-workbench-screen', 'reference')
 	reference.setAttribute('data-workbench-title', 'Reference')
 	reference.hidden = true
@@ -2331,7 +2336,7 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	for (const group of GROUPS.filter((entry) => !entry.area)) {
 		const members = group.sections
 		for (const section of members) {
-			const screen = buildElement(document, 'div')
+			const screen = buildElement(document, 'div', 'sticky-target')
 			screen.setAttribute('data-workbench-screen', section.id)
 			screen.setAttribute('data-workbench-title', section.title)
 			screen.hidden = true
@@ -2357,7 +2362,7 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 			main.append(screen)
 		}
 	}
-	const missing = buildElement(document, 'div')
+	const missing = buildElement(document, 'div', 'sticky-target')
 	missing.setAttribute('data-workbench-screen', 'missing')
 	missing.setAttribute('data-workbench-title', 'Destination not found')
 	missing.hidden = true

@@ -1214,6 +1214,9 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 			size: '--vn-splitter-size' as const,
 			handle: '--vn-splitter-handle' as const,
 		} as const),
+		sticky: /* @__PURE__ */ Object.freeze({
+			size: '--vn-sticky-size' as const,
+		} as const),
 		table: /* @__PURE__ */ Object.freeze({
 			primary: /* @__PURE__ */ Object.freeze({
 				bg: '--vn-table-primary-bg' as const,
@@ -4455,6 +4458,26 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				dark: 'drag-dark' as const,
 			}),
 			level: 'level' as const,
+			sticky: /* @__PURE__ */ Object.freeze({
+				below: 'sticky-below' as const,
+				offset: 'sticky-offset' as const,
+				target: 'sticky-target' as const,
+				sm: /* @__PURE__ */ Object.freeze({
+					below: 'sticky-sm-below' as const,
+				}),
+				md: /* @__PURE__ */ Object.freeze({
+					below: 'sticky-md-below' as const,
+				}),
+				lg: /* @__PURE__ */ Object.freeze({
+					below: 'sticky-lg-below' as const,
+				}),
+				xl: /* @__PURE__ */ Object.freeze({
+					below: 'sticky-xl-below' as const,
+				}),
+				xxl: /* @__PURE__ */ Object.freeze({
+					below: 'sticky-xxl-below' as const,
+				}),
+			}),
 			status: /* @__PURE__ */ Object.freeze({
 				dot: /* @__PURE__ */ Object.freeze({
 					primary: 'status-dot-primary' as const,
@@ -4683,6 +4706,9 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-follow' as const,
 			end: 'data-vn-follow-end' as const,
 			following: 'data-vn-following' as const,
+		}),
+		sticky: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-sticky' as const,
 		}),
 		copier: /* @__PURE__ */ Object.freeze({
 			copied: 'data-vn-copied' as const,

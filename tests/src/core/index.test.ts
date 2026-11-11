@@ -160,6 +160,7 @@ describe('src core entry', () => {
 			'--vn-splitter-size',
 			'--vn-status-color',
 			'--vn-status-icon',
+			'--vn-sticky-size',
 			'--vn-table-danger-active-bg',
 			'--vn-table-danger-bg',
 			'--vn-table-danger-border',
@@ -361,6 +362,7 @@ describe('src core entry', () => {
 		expect(ATTRIBUTE_NAMES.bootstrap.overlay.return).toBe('data-bs-return-focus')
 		expect(Object.keys(ATTRIBUTE_NAMES.veneer)).toStrictEqual([
 			'follow',
+			'sticky',
 			'copier',
 			'confirm',
 			'listbox',
@@ -399,7 +401,7 @@ describe('src core entry', () => {
 		})
 		expect(ATTRIBUTE_NAMES.veneer.tagger.host).toBe('data-vn-tagger')
 		const leaves = collectLeaves(ATTRIBUTE_NAMES)
-		expect(leaves).toHaveLength(61)
+		expect(leaves).toHaveLength(62)
 		for (const [path, name] of leaves) {
 			expect(path).toHaveLength(3)
 			expect(name.startsWith(path[0] === 'veneer' ? 'data-vn-' : 'data-bs-')).toBe(true)

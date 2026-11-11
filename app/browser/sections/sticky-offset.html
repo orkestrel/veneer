@@ -1,0 +1,125 @@
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col d-flex">
+		<figure
+			id="sticky-offset-below"
+			class="card flex-fill mb-0"
+			aria-labelledby="sticky-offset-below-title"
+		>
+			<div class="card-body z-0 p-0">
+				<div class="sticky-below bg-body-tertiary border-bottom px-3 py-2 small fw-semibold">
+					Gate log
+				</div>
+				<ol class="list-unstyled px-3 py-2 mb-0 small">
+					<li id="sticky-offset-0610" class="sticky-target py-2">
+						06:10 Truck 14 checked in at Gate 3
+					</li>
+					<li class="py-2">06:25 Truck 22 checked in at Gate 4</li>
+					<li class="py-2">06:40 Truck 11 left Gate 1</li>
+					<li id="sticky-offset-0705" class="sticky-target py-2">
+						07:05 Truck 9 checked in at Gate 2
+					</li>
+					<li class="py-2">07:20 Truck 14 left Gate 3</li>
+					<li class="py-2">07:45 Truck 31 checked in at Gate 1</li>
+					<li class="py-2">08:00 Truck 22 left Gate 4</li>
+					<li id="sticky-offset-0815" class="sticky-target py-2">08:15 Truck 9 left Gate 2</li>
+					<li class="py-2">08:30 Truck 40 checked in at Gate 3</li>
+					<li class="py-2">08:55 Truck 31 left Gate 1</li>
+				</ol>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sticky-offset-below-title" class="d-block fw-semibold">Below the banner</span>
+				<code class="text-body-secondary">sticky-below sticky-lg-below</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Scroll the page: the log's heading sticks flush under the banner at whatever height the
+					banner renders, where <code>sticky-top</code> would stick under it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure
+			id="sticky-offset-targets"
+			class="card flex-fill mb-0"
+			aria-labelledby="sticky-offset-targets-title"
+		>
+			<div class="card-body">
+				<nav aria-label="Gate log entries">
+					<ul class="nav flex-column">
+						<li class="nav-item"><a class="nav-link px-0" href="#sticky-offset-0610">06:10</a></li>
+						<li class="nav-item"><a class="nav-link px-0" href="#sticky-offset-0705">07:05</a></li>
+						<li class="nav-item"><a class="nav-link px-0" href="#sticky-offset-0815">08:15</a></li>
+					</ul>
+				</nav>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sticky-offset-targets-title" class="d-block fw-semibold">Scroll targets</span>
+				<code class="text-body-secondary">sticky-target sticky-offset</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Each link lands its log entry one spacer below the banner. The banner carries
+					<code>data-vn-sticky</code>, the root pads its scrolling by the banner's height, and the
+					page body's <code>sticky-offset</code> starts the content at the banner's bottom
+					edge.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure
+			id="sticky-offset-responsive"
+			class="card flex-fill mb-0"
+			aria-labelledby="sticky-offset-responsive-title"
+		>
+			<div class="card-body z-0">
+				<div class="row row-cols-1 row-cols-md-2 g-3">
+					<div class="col">
+						<div class="border rounded bg-body-tertiary">
+							<div class="sticky-offset bg-body border-top px-3 py-2 small">
+								Starts as far below the frame's top as the banner is tall
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="vstack gap-2 small">
+							<div class="border rounded">
+								<div class="sticky-sm-below bg-body-tertiary border-bottom px-3 py-1">From sm</div>
+								<p class="px-3 py-2 mb-0">Stays in flow below 576 px.</p>
+							</div>
+							<div class="border rounded">
+								<div class="sticky-md-below bg-body-tertiary border-bottom px-3 py-1">From md</div>
+								<p class="px-3 py-2 mb-0">Stays in flow below 768 px.</p>
+							</div>
+							<div class="border rounded">
+								<div class="sticky-lg-below bg-body-tertiary border-bottom px-3 py-1">From lg</div>
+								<p class="px-3 py-2 mb-0">Stays in flow below 992 px.</p>
+							</div>
+							<div class="border rounded">
+								<div class="sticky-xl-below bg-body-tertiary border-bottom px-3 py-1">From xl</div>
+								<p class="px-3 py-2 mb-0">Stays in flow below 1200 px.</p>
+							</div>
+							<div class="border rounded">
+								<div class="sticky-xxl-below bg-body-tertiary border-bottom px-3 py-1">
+									From xxl
+								</div>
+								<p class="px-3 py-2 mb-0">Stays in flow below 1400 px.</p>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sticky-offset-responsive-title" class="d-block fw-semibold"
+					>Offset and breakpoints</span
+				>
+				<code class="text-body-secondary"
+					>sticky-offset sticky-sm-below sticky-md-below sticky-lg-below sticky-xl-below
+					sticky-xxl-below</code
+				>
+				<span class="d-block text-body-secondary mt-1"
+					>The offset block's top margin is the banner's height. Each strip sticks under the banner
+					from its breakpoint up and stays in flow below it, as the Contents rail does from
+					<code>lg</code> while it is a drawer below.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
