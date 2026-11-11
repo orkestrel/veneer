@@ -5090,7 +5090,9 @@ The partial covers the following components:
   `--vn-form-invalid-icon`; a select sets `--bs-form-select-bg-icon` to it.
 - The `blockquote-footer` text, the `dropdown-menu` header, the disabled `btn-link` label, and a
   disabled `form-floating` label read `--bs-gray-600`, the token Bootstrap's Sass source names for
-  those grays.
+  those grays. A bare `blockquote-footer` reads under 4.5:1 on Bootstrap's dark body, so author
+  `text-body-secondary` on a footer: it paints `--bs-secondary-color`, which reads 4.5:1 or more in
+  every look, and no opt-in class is built for it.
 
 Bootstrap compiles each of these rings at a literal `0.25rem`; the partial reads the width token in
 its place, so a scope or a theme pack that sets `--bs-focus-ring-width` moves every ring with the
