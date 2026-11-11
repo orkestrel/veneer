@@ -362,3 +362,4 @@ One row per dispatched unit and per user ruling on routing or scope, in date ord
 | 2026-11-11 | User ruling on Bootstrap's version: "I know bootstrap 6 is out but not stable, so let's keep everything at the latest bootstrap version for 5, but we can still look at those bootstrap 6 components for inspiration and information." | user | this row; the uiCookies review brief |
 | 2026-11-11 | S9 `state-classes` sitting: user ruling "Looks good, keep going" | user | `plan.md` § Sequence, the `state-classes` row |
 | 2026-11-11 | S9 `commands` sitting: user ruling "Thumbs up, plus the wrap fix"; the command tokens keep whole with `text-nowrap`, recaptured | user; Orchestrator | `plan.md` § Sequence, the `commands` row |
+| 2026-11-11 | S9 `focus-management` sitting: user ruling "Looks good, continue" | user | `plan.md` § Sequence, the `focus-management` row |
