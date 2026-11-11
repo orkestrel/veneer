@@ -92,6 +92,7 @@ Standing directives for the Veneer campaign. `.orkestrel/veneer/README.md` holds
 - **E2.** When a needed change is environment-agnostic, make it in the owning package's core first, then bind it in that package's browser face, then adopt it in Veneer.
 - **E3.** Give each drag population one ordering owner, either the DOM engine or an application model. Commit the accepted order before reporting success, restoring focus, or announcing. Prove the refusal, cancellation, keyboard, and single-pointer paths.
 - **E4.** Choose an addition by the complete user task it serves. Build a research-ranked component without a page consumer only when the user schedules it.
+- **E5.** Resolve every option leaf in one order: engine default, then the scope plugin option (`createVeneerXPlugin(options)`), then the host markup (`data-vn-*`, or `data-bs-config` then `data-bs-*` for the Bootstrap family), then the per-instance option (`createVeneerX(element, options)`), the last source winning. A plugin's `create` lays the host's markup leaves over its own record before it constructs, and the constructor keeps default, then markup, then options. A nested record merges per leaf. Read markup numbers through the shared strict parser in HTML's valid floating-point grammar. A presence attribute only turns a leaf on.
 
 ## Showcase (H)
 

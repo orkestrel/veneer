@@ -178,6 +178,8 @@ Gap 54. Owner: `file-drop` at S11; closes at S15 after its consumer adopts it; c
 - String coercion.
 - Accidental partial acceptance.
 
+
+Precedence is ruled (tenet E5, 2026-11-11): default, then the plugin's shared `limit`, then the host's `data-vn-size` and `data-vn-count`, then the factory's options, per leaf. The registry admits `data-vn-size` under both Intake and Splitter, each in its own unit.
 ## C5: Closed-vocabulary multiple selection
 
 Gap 72. Owner: `combobox` at S13, with `suggestion-lists` and `tags-input` compatibility; coordinate gap 44's inset and gap 52's height. Depends on: candidate C3 (gap 36). Unverified premise: none; the source page is verified, and the reads of 2026-11-10 settle its keys: Enter as a toggle, PageUp, and PageDown are Veneer's own, and Listbox support for `aria-multiselectable` is unconfirmed verbatim. Demonstrate a concrete finite-choice reference consumer before adoption. The mode is fail-closed: when Tagger with unlisted text refused serves the task, gap 72 closes under D4.
