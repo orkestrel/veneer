@@ -127,7 +127,7 @@ describe('Splitter', () => {
 		const { host, primary, separator } = renderSplitterFixture(true)
 		const splitter = createVeneerSplitter(host, { vertical: true })
 		try {
-			expect(host.hasAttribute('data-vn-splitter-vertical')).toBe(true)
+			expect(host.hasAttribute('data-vn-vertical')).toBe(true)
 			expect(separator.getAttribute('aria-orientation')).toBe('horizontal')
 			expect(primary.getBoundingClientRect().height).toBeCloseTo(252 / 2, 1)
 			separator.focus()
@@ -435,6 +435,146 @@ describe('Splitter', () => {
 		} finally {
 			scope.destroy()
 			host.remove()
+		}
+	})
+
+	it('boots splitters whose axis, bounds, step, and collapse differ from their markup alone', async () => {
+		const stacked = renderSplitterFixture(true)
+		const side = renderSplitterFixture()
+		const scope = document.createElement('div')
+		scope.append(stacked.host, side.host)
+		document.body.append(scope)
+		for (const [name, value] of Object.entries({
+			'data-vn-size': '40',
+			'data-vn-min': '25',
+			'data-vn-max': '75',
+			'data-vn-step': '10',
+			'data-vn-vertical': '',
+		}))
+			stacked.host.setAttribute(name, value)
+		for (const [name, value] of Object.entries({
+			'data-vn-size': '30',
+			'data-vn-min': '20',
+			'data-vn-max': '80',
+			'data-vn-step': '2',
+			'data-vn-collapsible': '',
+		}))
+			side.host.setAttribute(name, value)
+		const booted = createVeneer(scope, { plugins: [createVeneerSplitterPlugin()] })
+		try {
+			const registry = new VeneerRegistry(document)
+			const first = requireValue(registry.component(createVeneerSplitterPlugin(), stacked.host))
+			const second = requireValue(registry.component(createVeneerSplitterPlugin(), side.host))
+			expect([first.size, second.size]).toEqual([40, 30])
+			expect(
+				[stacked.separator, side.separator].map((separator) =>
+					['aria-valuenow', 'aria-valuemin', 'aria-valuemax', 'aria-orientation'].map((name) =>
+						separator.getAttribute(name),
+					),
+				),
+			).toEqual([
+				['40', '25', '75', 'horizontal'],
+				['30', '0', '80', 'vertical'],
+			])
+			expect(
+				[stacked.host, side.host].map((host) => host.hasAttribute('data-vn-vertical')),
+			).toEqual([true, false])
+			stacked.separator.focus()
+			await userEvent.keyboard('{ArrowDown}')
+			expect(first.size).toBe(50)
+			await userEvent.keyboard('{End}')
+			expect(first.size).toBe(75)
+			await userEvent.keyboard('{Enter}')
+			expect(first.collapsed).toBe(false)
+			expect(first.size).toBe(75)
+			side.separator.focus()
+			await userEvent.keyboard('{ArrowRight}')
+			expect(second.size).toBe(32)
+			await userEvent.keyboard('{Home}')
+			expect(second.size).toBe(20)
+			await userEvent.keyboard('{Enter}')
+			expect(second.collapsed).toBe(true)
+			await userEvent.keyboard('{Enter}')
+			expect(second.size).toBe(20)
+		} finally {
+			booted.destroy()
+			scope.remove()
+		}
+	})
+
+	it('lets typed options override markup leaves and markup override the defaults', () => {
+		const { host, separator } = renderSplitterFixture()
+		for (const [name, value] of Object.entries({
+			'data-vn-size': '40',
+			'data-vn-min': '25',
+			'data-vn-max': '75',
+			'data-vn-step': '10',
+			'data-vn-vertical': '',
+			'data-vn-collapsible': '',
+		}))
+			host.setAttribute(name, value)
+		const splitter = createVeneerSplitter(host, { step: 1, vertical: false, collapsible: false })
+		try {
+			expect(
+				['aria-valuenow', 'aria-valuemin', 'aria-valuemax', 'aria-orientation'].map((name) =>
+					separator.getAttribute(name),
+				),
+			).toEqual(['40', '25', '75', 'vertical'])
+			expect(host.hasAttribute('data-vn-vertical')).toBe(false)
+			expect(splitter.collapse()).toBe(false)
+			expect(splitter.resize(100)).toBe(true)
+			expect(splitter.size).toBe(75)
+		} finally {
+			splitter.destroy()
+			expect(host.hasAttribute('data-vn-vertical')).toBe(true)
+			host.remove()
+		}
+	})
+
+	it('refuses a markup leaf that is not a finite number', () => {
+		for (const name of ['data-vn-size', 'data-vn-min', 'data-vn-max', 'data-vn-step']) {
+			const { host, separator } = renderSplitterFixture()
+			host.setAttribute(name, 'wide')
+			try {
+				expect(() => createVeneerSplitter(host)).toThrow(
+					expect.objectContaining({ code: 'SPLITTER_OPTIONS' }),
+				)
+				expect(separator.hasAttribute('role')).toBe(false)
+			} finally {
+				host.remove()
+			}
+		}
+	})
+
+	it('reads a markup number only in the HTML valid floating-point grammar', () => {
+		for (const text of ['0x1E', '0b101000', '+40', '40.', ' 40 ', '', '.', '4e', '--40']) {
+			const { host, separator } = renderSplitterFixture()
+			host.setAttribute('data-vn-size', text)
+			try {
+				expect(() => createVeneerSplitter(host)).toThrow(
+					expect.objectContaining({ code: 'SPLITTER_OPTIONS' }),
+				)
+				expect(separator.hasAttribute('role')).toBe(false)
+			} finally {
+				host.remove()
+			}
+		}
+		for (const [text, size] of [
+			['40', 40],
+			['40.5', 40.5],
+			['.5e2', 50],
+			['4e1', 40],
+			['4E+1', 40],
+		] as const) {
+			const { host } = renderSplitterFixture()
+			host.setAttribute('data-vn-size', text)
+			const splitter = createVeneerSplitter(host)
+			try {
+				expect(splitter.size).toBe(size)
+			} finally {
+				splitter.destroy()
+				host.remove()
+			}
 		}
 	})
 

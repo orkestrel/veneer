@@ -211,6 +211,7 @@ describe('run labels', () => {
 				'opacity',
 				'overflow',
 				'position-utilities',
+				'resize',
 				'shadows',
 				'sizing',
 				'spacing',
@@ -339,6 +340,9 @@ describe('OWNERSHIP', () => {
 		expect(sized.section).toBe('sizing')
 		expect(UTILITIES).toStrictEqual([
 			'border-dashed',
+			...['sm', 'md', 'lg', 'xl', 'xxl'].flatMap((breakpoint) =>
+				['top', 'end', 'bottom', 'start'].map((side) => `border-${breakpoint}-${side}`),
+			),
 			...['sm', 'md', 'lg', 'xl', 'xxl'].flatMap((breakpoint) => [
 				...['auto', 'hidden', 'scroll', 'visible'].map(
 					(value) => `overflow-${breakpoint}-${value}`,
@@ -351,6 +355,12 @@ describe('OWNERSHIP', () => {
 			]),
 			'min-w-0',
 			'min-h-0',
+			'min-lh-1',
+			'min-lh-2',
+			'min-lh-3',
+			'mw-measure',
+			'resize-none',
+			'resize-y',
 			...['', 'sm-', 'md-', 'lg-', 'xl-', 'xxl-'].flatMap((breakpoint) =>
 				[25, 50, 75, 100].map((height) => `svh-${breakpoint}${height}`),
 			),
@@ -479,6 +489,7 @@ describe('OWNERSHIP', () => {
 			'Wrapping and breaking',
 			'Font styles',
 			'Line heights',
+			'Line reservation',
 			'Font sizes',
 			'Font weights',
 			'Reset color',

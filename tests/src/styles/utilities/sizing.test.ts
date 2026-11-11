@@ -49,7 +49,12 @@ describe('sizing utilities', () => {
 				value,
 			})),
 		)
-		const selectors = [...heights.map(({ selector }) => selector), '.min-w-0', '.min-h-0']
+		const selectors = [
+			...heights.map(({ selector }) => selector),
+			'.min-w-0',
+			'.min-h-0',
+			'.mw-measure',
+		]
 		const declarations = [
 			...heights.map(({ selector, value }) => ({
 				selector,
@@ -62,6 +67,10 @@ describe('sizing utilities', () => {
 				selector,
 				declarations: [{ property, value: '0px', important: false }],
 			})),
+			{
+				selector: '.mw-measure',
+				declarations: [{ property: 'max-width', value: '66ch', important: false }],
+			},
 		]
 		expect(readings).toEqual([
 			{
@@ -111,6 +120,41 @@ describe('sizing utilities', () => {
 					fixture.remove()
 				}
 			}
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('bounds prose at 66 characters of its own font in a wide column and leaves a narrow column its full width, beside an unclassed control and a Bootstrap mw-100 that outranks it', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const words = Array.from({ length: 400 }, () => 'harbour').join(' ')
+		try {
+			await page.viewport(1280, 800)
+			const fixture = render(
+				`<div style="inline-size: 1200px">${['mw-measure', '', 'mw-measure mw-100']
+					.map((name) => `<p class="${name}" data-prose>${words}</p>`)
+					.join('')}<span style="display: block; inline-size: 66ch" data-reference></span></div>` +
+					`<div style="inline-size: 300px"><p class="mw-measure" data-prose>${words}</p></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const reference = requireValue(
+				fixture.querySelector('[data-reference]'),
+			).getBoundingClientRect().width
+			const prose = Array.from(fixture.querySelectorAll('[data-prose]'))
+			const widths = prose.map((paragraph) => paragraph.getBoundingClientRect().width)
+			expect(reference).toBeGreaterThan(400)
+			expect(reference).toBeLessThan(1200)
+			expect(Math.abs(requireValue(widths[0]) - reference)).toBeLessThan(ROUNDING)
+			expect(
+				Math.abs(Number.parseFloat(readStyle(requireValue(prose[0]), 'max-width')) - reference),
+			).toBeLessThan(ROUNDING)
+			// The controls: an unclassed paragraph fills its column, the important Bootstrap utility
+			// outranks the measure, and a narrow column keeps its full width.
+			expect(widths.slice(1)).toEqual([1200, 1200, 300])
 		} finally {
 			await page.viewport(original.width, original.height)
 		}

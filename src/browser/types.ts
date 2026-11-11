@@ -3273,17 +3273,17 @@ export interface VeneerSplitterInterface extends ComponentInterface {
 
 /** Configures pane bounds, physical axis, collapse, and hooks. */
 export interface VeneerSplitterOptions {
-	/** Sets initial percentage. Default: 50. */
+	/** Sets initial percentage; overrides the host's `data-vn-size`. Default: 50. */
 	readonly size?: number
-	/** Sets expanded lower percentage. Default: 10. */
+	/** Sets expanded lower percentage; overrides the host's `data-vn-min`. Default: 10. */
 	readonly min?: number
-	/** Sets expanded upper percentage. Default: 90. */
+	/** Sets expanded upper percentage; overrides the host's `data-vn-max`. Default: 90. */
 	readonly max?: number
-	/** Sets keyboard percentage step. Default: 5. */
+	/** Sets keyboard percentage step; overrides the host's `data-vn-step`. Default: 5. */
 	readonly step?: number
-	/** Stacks panes when true. Default: false. */
+	/** Stacks panes when true; overrides the presence of the host's `data-vn-vertical`, which the engine also writes. Default: false. */
 	readonly vertical?: boolean
-	/** Admits primary collapse when true. Default: false. */
+	/** Admits primary collapse when true; overrides the presence of the host's `data-vn-collapsible`. Default: false. */
 	readonly collapsible?: boolean
 	/** Supplies lifetime hooks; {@link VeneerSplitterEventMap} declares cancelability. */
 	readonly on?: ComponentHooks<VeneerSplitterEventMap>

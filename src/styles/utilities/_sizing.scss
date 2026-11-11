@@ -36,4 +36,10 @@ $viewport-heights: (
 	.min-h-0 {
 		min-height: 0;
 	}
+
+	// A reading measure: prose stops at 66 characters of its own font, whatever width its column
+	// allows. Bootstrap's `mw-100` is important and outranks it.
+	.mw-measure {
+		max-width: 66ch;
+	}
 }

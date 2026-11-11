@@ -8255,6 +8255,7 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 				'position-helpers',
 				'prices',
 				'range',
+				'resize',
 				'scrollspy',
 				'select',
 				'shadows',

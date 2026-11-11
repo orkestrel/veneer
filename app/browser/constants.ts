@@ -3133,6 +3133,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
+				id: 'resize',
+				title: 'Resize',
+				group: 'utilities',
+				lead: 'Resize handles on a textarea and on a block that sets its own overflow.',
+				kind: 'veneer-class',
+			}),
+			Object.freeze({
 				id: 'shadows',
 				title: 'Shadows',
 				group: 'utilities',
@@ -3577,6 +3584,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'user-select', section: 'interactions' }),
 	Object.freeze({ prefix: 'pe-none', section: 'interactions' }),
 	Object.freeze({ prefix: 'pe-auto', section: 'interactions' }),
+	Object.freeze({ prefix: 'resize', section: 'resize' }),
 	Object.freeze({
 		prefix: 'object-fit',
 		section: 'object-fit',
@@ -3834,6 +3842,13 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 		section: 'text',
 		template: 'text',
 		title: 'Line heights',
+	}),
+	Object.freeze({
+		prefix: 'min',
+		values: Object.freeze(['lh-1', 'lh-2', 'lh-3']),
+		section: 'text',
+		template: 'text',
+		title: 'Line reservation',
 	}),
 	Object.freeze({
 		prefix: 'fs',

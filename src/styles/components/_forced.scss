@@ -1,10 +1,11 @@
 @use '../mixins' as *;
 
 @layer components {
-	// Bootstrap fills a placeholder and a grow spinner with `currentcolor`, which forced colors repaint
-	// in the system background.
+	// Bootstrap fills a placeholder, a grow spinner, and a vertical rule with `currentcolor`, which
+	// forced colors repaint in the system background.
 	.placeholder,
-	.spinner-grow {
+	.spinner-grow,
+	.vr {
 		@include forced-fill;
 	}
 

@@ -283,8 +283,9 @@ describe('listbox surfaces', () => {
 			[390, 44, 32, 44, 'default', 'none', 'default', 44, 'none'],
 			[1280, 32, 32, 32, 'default', 'none', 'default', 32, 'none'],
 		])
+		// The hidden attribute outranks the display utility under gap 30, so a hidden flex option hides.
 		requireValue(flexed).hidden = true
-		expect(readStyle(requireValue(flexed), 'display')).toBe('flex')
+		expect(readStyle(requireValue(flexed), 'display')).toBe('none')
 		requireValue(inside).hidden = true
 		expect(readStyle(requireValue(inside), 'display')).toBe('none')
 	})

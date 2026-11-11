@@ -1,0 +1,8 @@
+@layer utilities {
+	// Reboot's `[hidden]` rule and each Bootstrap display utility are important and unlayered, so the
+	// utility follows the rule at equal specificity and wins, and `hidden.d-flex` shows. A layered
+	// important declaration outranks an unlayered one, so this rule hides the element again.
+	[hidden] {
+		display: none !important;
+	}
+}

@@ -2166,10 +2166,11 @@ describe('reference foundations', () => {
 		const disabled = requireValue(
 			document.querySelector<HTMLElement>('#splitter [aria-label="Archive list size"]'),
 		)
-		expect([disabled.getAttribute('role'), disabled.getAttribute('aria-valuenow')]).toStrictEqual([
-			'separator',
-			'50',
-		])
+		expect([
+			disabled.getAttribute('role'),
+			disabled.getAttribute('aria-valuenow'),
+			disabled.getAttribute('aria-valuemin'),
+		]).toStrictEqual(['separator', '50', '0'])
 		disabled.focus()
 		await pressKeys('{ArrowRight}{End}{Enter}')
 		expect(disabled.getAttribute('aria-valuenow')).toBe('50')

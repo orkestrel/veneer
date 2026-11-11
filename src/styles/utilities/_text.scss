@@ -1,0 +1,11 @@
+// A status whose sentence changes length reserves the lines it may fill, in its own line height, so
+// the content after it keeps its place. A longer text grows past the reservation.
+$line-reservations: (1, 2, 3);
+
+@layer utilities {
+	@each $lines in $line-reservations {
+		.min-lh-#{$lines} {
+			min-height: #{$lines}lh;
+		}
+	}
+}

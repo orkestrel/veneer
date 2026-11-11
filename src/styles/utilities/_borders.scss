@@ -1,4 +1,31 @@
+@use '../../bootstrap/maps';
+
+// Bootstrap's `border-top`, `border-end`, `border-bottom`, and `border-start` apply at every width.
+// These draw one side from a breakpoint up, with the width, style, and color the Bootstrap side
+// takes, so a rail border exists only while the rail sits beside its neighbor. Bootstrap names the
+// physical right and left for its end and start.
+$border-sides: (
+	'top': top,
+	'end': right,
+	'bottom': bottom,
+	'start': left,
+);
+
 @layer utilities {
+	// Bootstrap's `border-0` is important, so a responsive side must be too, to draw over it. The sides
+	// come before the dashed style, which wins over them.
+	@each $breakpoint, $width in maps.$grid-breakpoints {
+		@if $width != 0 {
+			@media (min-width: $width) {
+				@each $name, $side in $border-sides {
+					.border-#{$breakpoint}-#{$name} {
+						border-#{$side}: var(--bs-border-width) var(--bs-border-style) var(--bs-border-color) !important;
+					}
+				}
+			}
+		}
+	}
+
 	.border-dashed {
 		// Bootstrap's border shorthand is important, so the style must win that declaration.
 		border-style: dashed !important;

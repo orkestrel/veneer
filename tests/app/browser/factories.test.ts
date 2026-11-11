@@ -289,6 +289,19 @@ describe('createSpecimen', () => {
 		).toStrictEqual([false, true, true, true, true])
 	})
 
+	it('draws a responsive side on its own, with no base border', () => {
+		const sides = ['sm', 'md', 'lg', 'xl', 'xxl'].flatMap((breakpoint) =>
+			['top', 'end', 'bottom', 'start'].map((side) => `border-${breakpoint}-${side}`),
+		)
+		expect(sides).toHaveLength(20)
+		expect(
+			sides.map((name) => createSpecimen(document, 'edge', name).classList.contains('border')),
+		).toStrictEqual(sides.map(() => false))
+		expect(createSpecimen(document, 'edge', 'border-lg-end').className).toBe(
+			'border-lg-end p-2 small',
+		)
+	})
+
 	it('frames a fixed white, light, black, or dark token on the opposite fixed surface', () => {
 		const framed = [
 			['text', 'text-white', 'dark'],

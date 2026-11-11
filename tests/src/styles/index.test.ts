@@ -343,7 +343,6 @@ describe('styles entry', () => {
 				adopted.release()
 			}
 		})
-		const held = ['data-vn-splitter-vertical']
 		const written = [
 			'data-vn-copied',
 			'data-vn-dragging',
@@ -351,10 +350,11 @@ describe('styles entry', () => {
 			'data-vn-over',
 			'data-vn-resizing',
 			'data-vn-severity',
+			'data-vn-vertical',
 		]
 		const names = [...leaves.values()]
-		expect(readings[0]).toEqual([...written, ...held].sort().map((name) => `${name}:constant`))
-		expect([...written, ...held].every((name) => names.includes(name))).toBe(true)
+		expect(readings[0]).toEqual([...written].sort().map((name) => `${name}:constant`))
+		expect(written.every((name) => names.includes(name))).toBe(true)
 		expect(readings[1]).not.toEqual(readings[0])
 		expect(readings[1]?.filter((entry) => entry.endsWith(':literal'))).toEqual([
 			'data-vn-dragging:literal',
@@ -740,12 +740,15 @@ describe('styles entry', () => {
 					adopted.release()
 				}
 			})
-			// Today's sites: the dashed border over Bootstrap's border shorthand, and the responsive
-			// overflow classes over Bootstrap's overflow utilities.
+			// Today's sites: the dashed border over Bootstrap's border shorthand, the responsive
+			// border sides over Bootstrap's border-0, the hidden attribute over the display utilities,
+			// and the responsive overflow classes over Bootstrap's overflow utilities.
 			expect(requireValue(readings[0]).sites).toEqual(
 				expect.arrayContaining([
 					'.border-dashed border-top-style',
 					'.border-dashed border-left-style',
+					'.border-lg-end border-right-width',
+					'[hidden] display',
 					'.overflow-md-auto overflow-x',
 					'.overflow-y-xxl-scroll overflow-y',
 				]),
@@ -837,7 +840,7 @@ describe('styles entry', () => {
 					'.btn-primary | components | all',
 					'.form-range::-webkit-slider-thumb | components | all',
 					'.placeholder-wave | components | @media (prefers-reduced-motion: reduce)',
-					'.placeholder, .spinner-grow | components | @media (forced-colors: active)',
+					'.placeholder, .spinner-grow, .vr | components | @media (forced-colors: active)',
 					`${FORCED_RINGS} | components | @media (forced-colors: active)`,
 				]),
 			)
@@ -963,7 +966,7 @@ describe('styles entry', () => {
 					'.btn-primary | components | all | token',
 					'.nav-tabs .nav-link[aria-current]:not([aria-current="false"], [aria-current=""], .disabled, :disabled, .active) | components | all | state',
 					'.placeholder-wave | components | @media (prefers-reduced-motion: reduce) | motion',
-					'.placeholder, .spinner-grow | components | @media (forced-colors: active) | forced',
+					'.placeholder, .spinner-grow, .vr | components | @media (forced-colors: active) | forced',
 					`${FORCED_RINGS} | components | @media (forced-colors: active) | forced`,
 				]),
 			)

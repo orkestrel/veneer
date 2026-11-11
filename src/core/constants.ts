@@ -4429,6 +4429,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				success: 'table-success' as const,
 				warning: 'table-warning' as const,
 			}),
+			vr: 'vr' as const,
 			was: /* @__PURE__ */ Object.freeze({
 				validated: 'was-validated' as const,
 			}),
@@ -4470,6 +4471,36 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 		utilities: /* @__PURE__ */ Object.freeze({
 			border: /* @__PURE__ */ Object.freeze({
 				dashed: 'border-dashed' as const,
+				sm: /* @__PURE__ */ Object.freeze({
+					top: 'border-sm-top' as const,
+					end: 'border-sm-end' as const,
+					bottom: 'border-sm-bottom' as const,
+					start: 'border-sm-start' as const,
+				}),
+				md: /* @__PURE__ */ Object.freeze({
+					top: 'border-md-top' as const,
+					end: 'border-md-end' as const,
+					bottom: 'border-md-bottom' as const,
+					start: 'border-md-start' as const,
+				}),
+				lg: /* @__PURE__ */ Object.freeze({
+					top: 'border-lg-top' as const,
+					end: 'border-lg-end' as const,
+					bottom: 'border-lg-bottom' as const,
+					start: 'border-lg-start' as const,
+				}),
+				xl: /* @__PURE__ */ Object.freeze({
+					top: 'border-xl-top' as const,
+					end: 'border-xl-end' as const,
+					bottom: 'border-xl-bottom' as const,
+					start: 'border-xl-start' as const,
+				}),
+				xxl: /* @__PURE__ */ Object.freeze({
+					top: 'border-xxl-top' as const,
+					end: 'border-xxl-end' as const,
+					bottom: 'border-xxl-bottom' as const,
+					start: 'border-xxl-start' as const,
+				}),
 			}),
 			overflow: /* @__PURE__ */ Object.freeze({
 				sm: /* @__PURE__ */ Object.freeze({
@@ -4566,6 +4597,18 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			min: /* @__PURE__ */ Object.freeze({
 				w: /* @__PURE__ */ Object.freeze({ '0': 'min-w-0' as const }),
 				h: /* @__PURE__ */ Object.freeze({ '0': 'min-h-0' as const }),
+				lh: /* @__PURE__ */ Object.freeze({
+					'1': 'min-lh-1' as const,
+					'2': 'min-lh-2' as const,
+					'3': 'min-lh-3' as const,
+				}),
+			}),
+			mw: /* @__PURE__ */ Object.freeze({
+				measure: 'mw-measure' as const,
+			}),
+			resize: /* @__PURE__ */ Object.freeze({
+				none: 'resize-none' as const,
+				y: 'resize-y' as const,
 			}),
 			svh: /* @__PURE__ */ Object.freeze({
 				'25': 'svh-25' as const,
@@ -4695,7 +4738,12 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-splitter' as const,
 			pane: 'data-vn-pane' as const,
 			separator: 'data-vn-separator' as const,
-			vertical: 'data-vn-splitter-vertical' as const,
+			size: 'data-vn-size' as const,
+			min: 'data-vn-min' as const,
+			max: 'data-vn-max' as const,
+			step: 'data-vn-step' as const,
+			vertical: 'data-vn-vertical' as const,
+			collapsible: 'data-vn-collapsible' as const,
 			resizing: 'data-vn-resizing' as const,
 		}),
 		intake: /* @__PURE__ */ Object.freeze({

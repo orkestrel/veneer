@@ -2,7 +2,12 @@
 	<div class="col-12 col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="splitter-horizontal-title">
 			<div class="card-body vstack row-gap-3">
-				<div id="splitter-horizontal-host" class="border rounded" data-vn-splitter>
+				<div
+					id="splitter-horizontal-host"
+					class="border rounded"
+					data-vn-splitter
+					data-vn-collapsible
+				>
 					<div id="splitter-horizontal-primary" class="overflow-hidden" data-vn-pane="primary">
 						<div class="p-3">
 							<p class="fw-semibold text-truncate mb-1">Shipments</p>
@@ -38,7 +43,16 @@
 		<figure class="card flex-fill mb-0" aria-labelledby="splitter-vertical-title">
 			<div class="card-body">
 				<div class="ratio ratio-4x3">
-					<div id="splitter-vertical-host" class="border rounded" data-vn-splitter>
+					<div
+						id="splitter-vertical-host"
+						class="border rounded"
+						data-vn-splitter
+						data-vn-vertical
+						data-vn-size="40"
+						data-vn-min="25"
+						data-vn-max="75"
+						data-vn-step="10"
+					>
 						<div id="splitter-vertical-primary" class="overflow-hidden" data-vn-pane="primary">
 							<div class="p-3">
 								<p class="fw-semibold text-truncate mb-1">Route map</p>
@@ -59,9 +73,9 @@
 				<span id="splitter-vertical-title" class="d-block fw-semibold">Stacked panes</span>
 				<code>ratio ratio-4x3</code>
 				<span class="d-block text-body-secondary mt-1"
-					>The vertical option stacks the panes in a box of fixed height. This pair starts at 40
-					percent, moves 10 percent per arrow key between 25 and 75 percent, and does not
-					collapse.</span
+					>The <code>data-vn-vertical</code> attribute stacks the panes in a box of fixed height.
+					This pair declares its own size, bounds, and step in markup: it starts at 40 percent,
+					moves 10 percent per arrow key between 25 and 75 percent, and does not collapse.</span
 				>
 			</figcaption>
 		</figure>
@@ -69,7 +83,7 @@
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="splitter-disabled-title">
 			<div class="card-body">
-				<div class="border rounded" data-vn-splitter>
+				<div class="border rounded" data-vn-splitter data-vn-collapsible>
 					<div id="splitter-disabled-primary" class="overflow-hidden" data-vn-pane="primary">
 						<div class="p-3">
 							<p class="fw-semibold text-truncate mb-1">Archive</p>
@@ -158,8 +172,21 @@
 							<td>The separator's thickness, 1.5rem, set by the sheet</td>
 						</tr>
 						<tr>
-							<td><code>data-vn-splitter-vertical</code></td>
-							<td>Stacks the panes, written by the engine</td>
+							<td>
+								<code>data-vn-size</code>, <code>data-vn-min</code>, <code>data-vn-max</code>,
+								<code>data-vn-step</code>
+							</td>
+							<td>
+								The first pane's starting share, its bounds, and its key step, read from the host
+							</td>
+						</tr>
+						<tr>
+							<td><code>data-vn-vertical</code></td>
+							<td>Stacks the panes, read from the host and written back by the engine</td>
+						</tr>
+						<tr>
+							<td><code>data-vn-collapsible</code></td>
+							<td>Lets Enter collapse the first pane and restore it, read from the host</td>
 						</tr>
 						<tr>
 							<td><code>data-vn-resizing</code></td>

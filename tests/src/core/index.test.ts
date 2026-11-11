@@ -229,7 +229,22 @@ describe('src core entry', () => {
 			outline: 'contrast-outline',
 		})
 		expect(CLASS_NAMES.veneer.utilities).toStrictEqual({
-			border: { dashed: 'border-dashed' },
+			border: {
+				dashed: 'border-dashed',
+				...Object.fromEntries(
+					['sm', 'md', 'lg', 'xl', 'xxl'].map((breakpoint) => [
+						breakpoint,
+						Object.fromEntries(
+							['top', 'end', 'bottom', 'start'].map((side) => [
+								side,
+								`border-${breakpoint}-${side}`,
+							]),
+						),
+					]),
+				),
+			},
+			mw: { measure: 'mw-measure' },
+			resize: { none: 'resize-none', y: 'resize-y' },
 			overflow: Object.fromEntries(
 				['sm', 'md', 'lg', 'xl', 'xxl'].map((breakpoint) => [
 					breakpoint,
@@ -254,7 +269,11 @@ describe('src core entry', () => {
 					},
 				]),
 			),
-			min: { w: { '0': 'min-w-0' }, h: { '0': 'min-h-0' } },
+			min: {
+				w: { '0': 'min-w-0' },
+				h: { '0': 'min-h-0' },
+				lh: { '1': 'min-lh-1', '2': 'min-lh-2', '3': 'min-lh-3' },
+			},
 			svh: {
 				'25': 'svh-25',
 				'50': 'svh-50',
@@ -278,11 +297,13 @@ describe('src core entry', () => {
 		expect(CLASS_NAMES.veneer.components.was.validated).toBe('was-validated')
 		// The forced-colors partial restores a fill and a focus ring on these Bootstrap classes.
 		expect([
+			CLASS_NAMES.veneer.components.vr,
 			CLASS_NAMES.veneer.components.accordion.button,
 			CLASS_NAMES.veneer.components.focus.ring.base,
 			CLASS_NAMES.veneer.components.navbar.toggler.base,
 			CLASS_NAMES.veneer.components.spinner.grow.base,
 		]).toStrictEqual([
+			CLASS_NAMES.bootstrap.components.vr,
 			CLASS_NAMES.bootstrap.components.accordion.button,
 			CLASS_NAMES.bootstrap.components.focus.ring.base,
 			CLASS_NAMES.bootstrap.components.navbar.toggler.base,
@@ -292,7 +313,7 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(77)
+		expect(leaves).toHaveLength(78)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['keycap'], 'keycap'],
 			[['steps'], 'steps'],
@@ -364,10 +385,21 @@ describe('src core entry', () => {
 			over: 'data-vn-over',
 			insert: 'data-vn-insert',
 		})
-		expect(ATTRIBUTE_NAMES.veneer.splitter.vertical).toBe('data-vn-splitter-vertical')
+		expect(ATTRIBUTE_NAMES.veneer.splitter).toStrictEqual({
+			host: 'data-vn-splitter',
+			pane: 'data-vn-pane',
+			separator: 'data-vn-separator',
+			size: 'data-vn-size',
+			min: 'data-vn-min',
+			max: 'data-vn-max',
+			step: 'data-vn-step',
+			vertical: 'data-vn-vertical',
+			collapsible: 'data-vn-collapsible',
+			resizing: 'data-vn-resizing',
+		})
 		expect(ATTRIBUTE_NAMES.veneer.tagger.host).toBe('data-vn-tagger')
 		const leaves = collectLeaves(ATTRIBUTE_NAMES)
-		expect(leaves).toHaveLength(56)
+		expect(leaves).toHaveLength(61)
 		for (const [path, name] of leaves) {
 			expect(path).toHaveLength(3)
 			expect(name.startsWith(path[0] === 'veneer' ? 'data-vn-' : 'data-bs-')).toBe(true)

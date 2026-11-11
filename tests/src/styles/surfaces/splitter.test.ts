@@ -20,7 +20,7 @@ describe('splitter surfaces', () => {
 			teardown.add(() => adopted.release())
 		}
 		const fixture = render(
-			'<div data-vn-splitter data-vn-splitter-vertical class="svh-lg-75"><div data-vn-pane="primary"><div class="py-5">Primary content</div></div><div data-vn-separator></div><div data-vn-pane="secondary"><div class="py-3">Secondary content</div></div></div>',
+			'<div data-vn-splitter data-vn-vertical class="svh-lg-75"><div data-vn-pane="primary"><div class="py-5">Primary content</div></div><div data-vn-separator></div><div data-vn-pane="secondary"><div class="py-3">Secondary content</div></div></div>',
 		)
 		teardown.add(() => fixture.remove())
 		const host = requireValue(fixture.querySelector<HTMLElement>('[data-vn-splitter]'))
@@ -78,7 +78,7 @@ describe('splitter surfaces', () => {
 			for (const mode of ['light', 'dark']) {
 				surface.setAttribute('data-bs-theme', mode)
 				for (const vertical of [false, true]) {
-					host.toggleAttribute('data-vn-splitter-vertical', vertical)
+					host.toggleAttribute('data-vn-vertical', vertical)
 					expect(readStyle(host, 'flex-direction')).toBe(vertical ? 'column' : 'row')
 					for (const size of [25, 50, 80]) {
 						host.style.setProperty('--vn-splitter-size', String(size))
@@ -132,7 +132,7 @@ describe('splitter surfaces', () => {
 		const separator = requireValue(host.querySelector('[data-vn-separator]'))
 		const secondary = requireValue(host.lastElementChild)
 		for (const vertical of [false, true]) {
-			host.toggleAttribute('data-vn-splitter-vertical', vertical)
+			host.toggleAttribute('data-vn-vertical', vertical)
 			expect(readStyle(primary, 'display')).toBe('none')
 			expect(primary.getBoundingClientRect().width).toBe(0)
 			expect(primary.getBoundingClientRect().height).toBe(0)

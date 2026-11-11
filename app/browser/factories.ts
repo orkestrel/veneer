@@ -169,7 +169,7 @@ export function createShape(document: Document, template: Template, name: string
 			return buildElement(
 				document,
 				'div',
-				/^border-(?:top|end|bottom|start)$/u.test(name)
+				/^border-(?:(?:sm|md|lg|xl|xxl)-)?(?:top|end|bottom|start)$/u.test(name)
 					? `${name} p-2 small`
 					: `border ${name} p-2 small`,
 				name,

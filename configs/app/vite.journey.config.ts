@@ -142,6 +142,7 @@ const OWNERS: readonly string[] = Object.freeze([
 	'reference:utilities:opacity',
 	'reference:utilities:overflow',
 	'reference:utilities:position-utilities',
+	'reference:utilities:resize',
 	'reference:utilities:shadows',
 	'reference:utilities:sizing',
 	'reference:utilities:spacing',

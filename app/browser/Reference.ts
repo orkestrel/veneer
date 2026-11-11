@@ -36,7 +36,6 @@ import {
 	createVeneerTreePlugin,
 	createBootstrapScrollspy,
 	createVeneerIntakePlugin,
-	createVeneerSplitter,
 	createVeneerSplitterPlugin,
 	VENEER_SPLITTER_EVENTS,
 	createBootstrapDropdown,
@@ -141,19 +140,6 @@ export class Reference {
 				{ signal: lifetime.signal },
 			)
 		}
-		// The scope's plugin boots every splitter with one set of options, because markup carries none
-		// (library gap 53), so the stacked specimen is composed first with its own axis and bounds, and
-		// the boot keeps it.
-		for (const host of root.querySelectorAll<HTMLElement>('#splitter-vertical-host')) {
-			const splitter = createVeneerSplitter(host, {
-				vertical: true,
-				size: 40,
-				min: 25,
-				max: 75,
-				step: 10,
-			})
-			lifetime.signal.addEventListener('abort', () => splitter.destroy(), { once: true })
-		}
 		for (const host of root.querySelectorAll<HTMLElement>('#splitter-horizontal-host')) {
 			const output = host.parentElement?.querySelector(':scope > output')
 			if (!(output instanceof HTMLOutputElement)) continue
@@ -205,7 +191,7 @@ export class Reference {
 						},
 					},
 				}),
-				createVeneerSplitterPlugin({ collapsible: true }),
+				createVeneerSplitterPlugin(),
 				createVeneerIntakePlugin({
 					limit: { size: FILE_LIMITS.size, count: FILE_LIMITS.count },
 					on: {

@@ -1,0 +1,12 @@
+@layer utilities {
+	// Reboot leaves a textarea vertically resizable, so `resize-none` takes the handle away where a
+	// design asks its Expand and Reduce controls to own the geometry, and `resize-y` gives the handle
+	// to a block that sets its own overflow.
+	.resize-none {
+		resize: none;
+	}
+
+	.resize-y {
+		resize: vertical;
+	}
+}

@@ -26,10 +26,10 @@ const ARRANGEMENTS: ReadonlyArray<readonly [string, readonly string[]]> = [
 	['added', [bootstrap, styles]],
 ]
 const MODES: readonly string[] = ['light', 'dark']
-// The two fills Bootstrap draws in `currentcolor`, then a placeholder whose unlayered `bg-primary`
-// utility outranks the fill.
+// The three fills Bootstrap draws in `currentcolor`, then a placeholder whose unlayered `bg-primary`
+// utility outranks the fill. The rule sits in a stretched flex row so the vertical rule has a height.
 const FILLS =
-	'<span class="placeholder col-4" data-fill="placeholder"></span><div class="spinner-grow" role="status" data-fill="spinner-grow"></div><span class="placeholder bg-primary col-4" data-fill="bg-primary"></span>'
+	'<span class="placeholder col-4" data-fill="placeholder"></span><div class="spinner-grow" role="status" data-fill="spinner-grow"></div><div class="d-flex"><span>Pier</span><div class="vr" data-fill="vr"></div><span>Quay</span></div><span class="placeholder bg-primary col-4" data-fill="bg-primary"></span>'
 // One focusable per selector the ring rule restores, in Tab order. A `btn-check` takes focus and its
 // label draws the ring; `MODE` keeps each root's check id its own.
 const RINGS: ReadonlyArray<readonly [string, string]> = [
@@ -85,7 +85,7 @@ describe('forced components', () => {
 			}
 		})
 		const selectors = [
-			'.placeholder, .spinner-grow',
+			'.placeholder, .spinner-grow, .vr',
 			RINGS.map(([selector]) => selector).join(', '),
 		]
 		expect(readings).toEqual([
@@ -102,7 +102,7 @@ describe('forced components', () => {
 		])
 	})
 
-	it('fills each placeholder and grow spinner in the text color under forced colors, where Bootstrap alone fills them with the canvas, and keeps a bg-KEY placeholder its utility color', async () => {
+	it('fills each placeholder, grow spinner, and vertical rule in the text color under forced colors, where Bootstrap alone fills them with the canvas, and keeps a bg-KEY placeholder its utility color', async () => {
 		teardown.add(() => releaseMedia())
 		const readings: Record<string, string[]> = {}
 		for (const forced of [true, false]) {
@@ -141,14 +141,18 @@ describe('forced components', () => {
 		expect(requireValue(alone).filter((reading) => !reading.includes(' bg-primary '))).toEqual([
 			'light placeholder Canvas auto',
 			'light spinner-grow Canvas auto',
+			'light vr Canvas auto',
 			'dark placeholder Canvas auto',
 			'dark spinner-grow Canvas auto',
+			'dark vr Canvas auto',
 		])
 		expect(requireValue(added).filter((reading) => !reading.includes(' bg-primary '))).toEqual([
 			'light placeholder CanvasText none',
 			'light spinner-grow CanvasText none',
+			'light vr CanvasText none',
 			'dark placeholder CanvasText none',
 			'dark spinner-grow CanvasText none',
+			'dark vr CanvasText none',
 		])
 		// Away from forced colors both arrangements read alike.
 		expect(rest).toEqual(readings['rest alone'])

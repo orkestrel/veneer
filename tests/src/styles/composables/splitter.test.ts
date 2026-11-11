@@ -67,7 +67,7 @@ describe('splitter composables', () => {
 		const clicks = createRecorder<[Event]>()
 		button.addEventListener('click', clicks.handler)
 		for (const vertical of [false, true]) {
-			host.toggleAttribute('data-vn-splitter-vertical', vertical)
+			host.toggleAttribute('data-vn-vertical', vertical)
 			expect(readStyle(separator, 'cursor')).toBe(vertical ? 'row-resize' : 'col-resize')
 			host.setAttribute('data-vn-resizing', '')
 			for (const element of [host, pane]) {
@@ -91,7 +91,7 @@ describe('splitter composables', () => {
 			const { fixture, host, separator } = renderSplitterLook(look)
 			teardown.add(() => fixture.remove())
 			for (const vertical of [false, true]) {
-				host.toggleAttribute('data-vn-splitter-vertical', vertical)
+				host.toggleAttribute('data-vn-vertical', vertical)
 				const label = `${look.name} ${vertical ? 'vertical' : 'horizontal'}`
 				const edge = vertical ? 'top' : 'left'
 				const box = separator.getBoundingClientRect()
@@ -156,7 +156,7 @@ describe('splitter composables', () => {
 			const { fixture, host, separator, start } = renderSplitterLook(look)
 			teardown.add(() => fixture.remove())
 			for (const vertical of [false, true]) {
-				host.toggleAttribute('data-vn-splitter-vertical', vertical)
+				host.toggleAttribute('data-vn-vertical', vertical)
 				const label = `${look.name} ${vertical ? 'vertical' : 'horizontal'}`
 				start.focus()
 				await pressKeys('{Tab}')
@@ -206,7 +206,7 @@ describe('splitter composables', () => {
 			teardown.add(() => fixture.remove())
 			for (const vertical of [false, true])
 				for (const direction of ['ltr', 'rtl']) {
-					host.toggleAttribute('data-vn-splitter-vertical', vertical)
+					host.toggleAttribute('data-vn-vertical', vertical)
 					host.dir = direction
 					const label = `${look.name} ${vertical ? 'vertical' : 'horizontal'} ${direction}`
 					// The card's own edge is the pane edge, so there is no divider, and nothing marks the
@@ -240,7 +240,7 @@ describe('splitter composables', () => {
 			const { fixture, host, separator } = renderSplitterLook(look)
 			teardown.add(() => fixture.remove())
 			for (const vertical of [false, true]) {
-				host.toggleAttribute('data-vn-splitter-vertical', vertical)
+				host.toggleAttribute('data-vn-vertical', vertical)
 				const label = `${look.name} ${vertical ? 'vertical' : 'horizontal'}`
 				const edge = vertical ? 'top' : 'left'
 				for (const owner of [host, separator]) {
@@ -274,7 +274,7 @@ describe('splitter composables', () => {
 		teardown.add(() => fixture.remove())
 		await stageMedia({ forced: true })
 		for (const vertical of [false, true]) {
-			host.toggleAttribute('data-vn-splitter-vertical', vertical)
+			host.toggleAttribute('data-vn-vertical', vertical)
 			const edge = vertical ? 'top' : 'left'
 			expect(readStyle(separator, `border-${edge}-width`, '::before')).toBe('1px')
 			for (const mark of ['::before', '::after'])
@@ -316,7 +316,7 @@ describe('splitter composables', () => {
 			const tint = readStyle(intake, 'background-color')
 			expect(tint, `${look.name}`).not.toBe(readStyle(surface, 'background-color'))
 			for (const vertical of [false, true]) {
-				host.toggleAttribute('data-vn-splitter-vertical', vertical)
+				host.toggleAttribute('data-vn-vertical', vertical)
 				const label = `${look.name} ${vertical ? 'vertical' : 'horizontal'}`
 				const edge = vertical ? 'top' : 'left'
 				const length = vertical ? 'width' : 'height'
@@ -374,7 +374,7 @@ describe('splitter composables', () => {
 		teardown.add(() => fixture.remove())
 		await stageMedia({ forced: true })
 		for (const vertical of [false, true]) {
-			host.toggleAttribute('data-vn-splitter-vertical', vertical)
+			host.toggleAttribute('data-vn-vertical', vertical)
 			expect(
 				parseColor(readStyle(separator, `border-${vertical ? 'top' : 'left'}-color`, '::before')),
 			).toEqual(parseCSSColor('CanvasText'))
