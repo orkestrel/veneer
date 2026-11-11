@@ -1997,12 +1997,9 @@ describe('showcase matrix', () => {
 						control.token,
 					]),
 				)
-				// The census reads style rules and no `@scope` prelude, so the classes only a prelude names
-				// read as undeclared until `@orkestrel/test` reads preludes (idea 296).
 				expect(census.undeclared).toEqual(
 					[
 						...undeclared,
-						...collectNames(CLASS_NAMES.veneer.modifiers.contrast),
 						...ICON_TOKENS.filter((token) => census.tokens.includes(token)),
 						control.mark,
 						control.token,
