@@ -1,0 +1,27 @@
+@use '../mixins' as *;
+
+@layer components {
+	// Bootstrap fills a placeholder and a grow spinner with `currentcolor`, which forced colors repaint
+	// in the system background.
+	.placeholder,
+	.spinner-grow {
+		@include forced-fill;
+	}
+
+	// Each Bootstrap focus that declares a zero outline and draws its ring as a shadow, which forced
+	// colors drop.
+	.form-control:focus,
+	.form-select:focus,
+	.form-check-input:focus,
+	.form-range:focus,
+	.btn:focus-visible,
+	.btn-check:focus-visible + .btn,
+	.nav-link:focus-visible,
+	.navbar-toggler:focus,
+	.accordion-button:focus,
+	.page-link:focus,
+	.btn-close:focus,
+	.focus-ring:focus {
+		@include forced-ring;
+	}
+}

@@ -30,6 +30,8 @@
 			"transition",
 			"mark",
 			"chevron",
+			"forced-fill",
+			"forced-ring",
 			"ring",
 			"meter-fills"
 		],

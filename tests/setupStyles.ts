@@ -927,8 +927,37 @@ export function readScopeBounds(rule: CSSRule | null): readonly string[] {
 	return [...bounds, ...readScopeBounds(rule.parentRule)]
 }
 
-/** Names the admission a rule on Bootstrap classes alone takes: a routed token, an ARIA state paint, or a reduced-motion stop. */
-export type SheetAdmission = 'token' | 'state' | 'motion'
+/** Names the admission a rule on Bootstrap classes alone takes: a routed token, an ARIA state paint, a reduced-motion stop, or a mark restored under forced colors. */
+export type SheetAdmission = 'token' | 'state' | 'motion' | 'forced'
+
+/** Names the CSS system colors in lower case, the case Chromium serializes a system color keyword in. */
+export const SYSTEM_COLORS: readonly string[] = Object.freeze([
+	'accentcolor',
+	'accentcolortext',
+	'activetext',
+	'buttonborder',
+	'buttonface',
+	'buttontext',
+	'canvas',
+	'canvastext',
+	'field',
+	'fieldtext',
+	'graytext',
+	'highlight',
+	'highlighttext',
+	'linktext',
+	'mark',
+	'marktext',
+	'selecteditem',
+	'selecteditemtext',
+	'visitedtext',
+])
+
+/** Maps each property a `forced` rule restores a mark with to the value Bootstrap's own rule must declare for the selector. */
+export const FORCED_MARKS: Readonly<Record<string, string>> = Object.freeze({
+	'background-color': 'currentcolor',
+	outline: '0',
+})
 
 /** Maps each ARIA state a `state` rule keys on, as the CSSOM serializes it, to the Bootstrap class whose rule it repeats. */
 export const STATE_CLASSES: Readonly<Record<string, string>> = Object.freeze({
@@ -1024,7 +1053,7 @@ export function inferTwin(complex: string): StateTwin | undefined {
  * Infers the D-6 admission of a rule on Bootstrap classes alone.
  * @param selector - The rule's selector list.
  * @param condition - The rule's grouping condition.
- * @returns `motion` under the reduced-motion query, `state` when every complex selector keys on an ARIA state, and `token` otherwise.
+ * @returns `motion` under the reduced-motion query, `forced` under the forced-colors query, `state` when every complex selector keys on an ARIA state, and `token` otherwise.
  * @example
  * ```ts
  * inferAdmission('.btn-primary', 'all') // 'token'
@@ -1032,6 +1061,7 @@ export function inferTwin(complex: string): StateTwin | undefined {
  */
 export function inferAdmission(selector: string, condition: string): SheetAdmission {
 	if (condition.includes('prefers-reduced-motion: reduce')) return 'motion'
+	if (condition.includes('forced-colors: active')) return 'forced'
 	return extractSelectors(selector).every((complex) => inferTwin(complex) !== undefined)
 		? 'state'
 		: 'token'
@@ -1040,10 +1070,10 @@ export function inferAdmission(selector: string, condition: string): SheetAdmiss
 /**
  * Reads every style rule that redeclares Bootstrap selectors, with the admission it takes and the ways it fails that admission: one whose selector and enclosing scope bounds name a Bootstrap class, no other class, and no `data-vn-*` attribute.
  * @param sheet - The parsed sheet.
- * @param stock - The parsed Bootstrap sheet, whose classes bound the rules read and whose state rules each `state` rule must repeat.
+ * @param stock - The parsed Bootstrap sheet, whose classes bound the rules read, whose state rules each `state` rule must repeat, and whose fill and zero outline each `forced` selector must carry.
  * @returns Unique rules in encounter order; a rule repeated under one layer and condition appears once, with the declarations and refusals of every repeat.
  * @remarks A name inside a negation counts as named, so `.btn:not(.chip)` is no redeclaration when `chip` is not a Bootstrap class. A scope's bounds count as part of the selector, so a rule inside `@scope (.chip)` is none either.
- * A `motion` rule refuses each value other than `none`, read as the CSSOM serializes `none` for the property. A `state` rule refuses a complex selector that no negation keeps off the state class, and a declaration that no Bootstrap rule declares for the twin. A `token` rule refuses a value that holds no `var()`.
+ * A `motion` rule refuses each value other than `none`, read as the CSSOM serializes `none` for the property. A `state` rule refuses a complex selector that no negation keeps off the state class, and a declaration that no Bootstrap rule declares for the twin. A `forced` rule refuses a property other than `background-color`, `forced-color-adjust`, or `outline`; a fill or an outline that names no `SYSTEM_COLORS` entry at either end of its value; a fill without `forced-color-adjust: none`; and a complex selector for which Bootstrap declares no `FORCED_MARKS` value of a property the rule declares, read as the CSSOM serializes that value. Whether Bootstrap draws the selector's focus as a `box-shadow` stays unread. A `token` rule refuses a value that holds no `var()`.
  * @example
  * ```ts
  * readRedeclarations(sheet, stock)[0]?.admission // 'state'
@@ -1100,9 +1130,48 @@ export function readRedeclarations(
 									.map(({ property, value }) => `${property}: ${value} is not declared by ${twin}`),
 							]
 						})
-					: declarations
-							.filter(({ value }) => !value.includes('var('))
-							.map(({ property, value }) => `${property}: ${value} holds no var()`)
+					: admission === 'forced'
+						? [
+								...declarations.flatMap(({ property, value }) => {
+									if (property === 'forced-color-adjust') return []
+									if (!(property in FORCED_MARKS))
+										return [
+											`${property}: ${value} is not background-color, forced-color-adjust, or outline`,
+										]
+									// Chromium serializes a literal outline with its color first and keeps a `var()`
+									// shorthand as authored, its color last, so either end may name the color.
+									const tokens = value.trim().split(/\s+/u)
+									const named = [tokens[0], tokens.at(-1)].some((token) =>
+										SYSTEM_COLORS.includes((token ?? '').toLowerCase()),
+									)
+									const adjusted = declarations.some(
+										(entry) => entry.property === 'forced-color-adjust' && entry.value === 'none',
+									)
+									return [
+										...(named ? [] : [`${property}: ${value} names no system color`]),
+										...(property === 'background-color' && !adjusted
+											? [`${property}: ${value} without forced-color-adjust: none`]
+											: []),
+									]
+								}),
+								...extractSelectors(rule.selectorText).flatMap((complex) =>
+									Object.entries(FORCED_MARKS)
+										.filter(([property]) =>
+											declarations.some((entry) => entry.property === property),
+										)
+										.filter(([property, mark]) => {
+											const reference = document.createElement('div').style
+											reference.setProperty(property, mark)
+											return !declared.has(
+												`${complex} ${property}: ${reference.getPropertyValue(property)}`,
+											)
+										})
+										.map(([property, mark]) => `${complex} declares no ${property}: ${mark}`),
+								),
+							]
+						: declarations
+								.filter(({ value }) => !value.includes('var('))
+								.map(({ property, value }) => `${property}: ${value} holds no var()`)
 		return [{ selector: rule.selectorText, layer, condition, admission, declarations, refusals }]
 	})
 	const keys = [

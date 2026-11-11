@@ -2538,6 +2538,8 @@ describe('getting started journeys', () => {
 				['marker', link],
 				['stroke', link],
 				['edge', text],
+				['placeholder', text],
+				['grow', text],
 			])
 			const readings = {
 				dot: readStyle(requireValue(forced.querySelector('.status-dot')), 'background-color'),
@@ -2555,6 +2557,14 @@ describe('getting started journeys', () => {
 				),
 				outline: readStyle(requireValue(forced.querySelector('[data-vn-over]')), 'outline-color'),
 				progress: readStyle(requireValue(forced.querySelector('progress')), 'color'),
+				placeholder: readStyle(
+					requireValue(region.querySelector('#environments-motion .placeholder')),
+					'background-color',
+				),
+				grow: readStyle(
+					requireValue(document.getElementById('environments-motion-grow')),
+					'background-color',
+				),
 			}
 			const summaryColor = requireValue(parseColor(readStyle(summary, 'color')))
 			assert.isTrue(matchesColor(summaryColor, link), JSON.stringify({ summaryColor, link }))
@@ -2584,6 +2594,17 @@ describe('getting started journeys', () => {
 				matchesColor(requireValue(parseColor(readStyle(active, 'background-color'))), highlight),
 			)
 			assert.equal(document.activeElement, port)
+			// Forced colors drop the field's shadow ring, so it returns as a highlight outline.
+			const ring = {
+				style: readStyle(port, 'outline-style'),
+				width: readStyle(port, 'outline-width'),
+				highlight: matchesColor(
+					requireValue(parseColor(readStyle(port, 'outline-color'))),
+					highlight,
+				),
+			}
+			JOURNAL.record('observe', 'Environments forced ring', JSON.stringify(ring))
+			assert.deepEqual(ring, { style: 'solid', width: '2px', highlight: true })
 			await parkPointer()
 			await placeShowcaseCapture(PORTFOLIO, 'environments-forced', CAPTURE, region)
 			placed.add('environments-forced')

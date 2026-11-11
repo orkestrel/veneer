@@ -1019,6 +1019,84 @@ describe('sheet placement readers', () => {
 		).toEqual(['animation', 'mask-image', 'opacity'])
 	})
 
+	it('derives the forced admission under forced colors and refuses, each alone, a fill with no currentcolor twin, a fill in another color, a fill that keeps the forced repaint, a ring in another color, a ring with no zero-outline twin, and another property, beside a fill and a ring that meet it', () => {
+		// Chromium serializes a literal outline with its color first, so the ring with no zero-outline twin
+		// also reads Highlight at the front of its value, and the token-routed ring reads it at the end.
+		const stock = new CSSStyleSheet()
+		stock.replaceSync(
+			'.placeholder { background-color: currentcolor; opacity: 0.5 } .btn:focus-visible { outline: 0; box-shadow: var(--bs-btn-focus-box-shadow) } .badge { color: var(--bs-badge-color) } .dropdown-item:focus { color: var(--bs-dropdown-link-hover-color) }',
+		)
+		const rules = [
+			'.placeholder { background-color: CanvasText; forced-color-adjust: none } .btn:focus-visible { outline: calc(var(--bs-border-width) * 2) solid Highlight }',
+			'.badge { background-color: CanvasText; forced-color-adjust: none }',
+			'.placeholder { background-color: red; forced-color-adjust: none }',
+			'.placeholder { background-color: CanvasText }',
+			'.btn:focus-visible { outline: 2px solid red }',
+			'.dropdown-item:focus { outline: 2px solid Highlight }',
+			'.placeholder { background-color: CanvasText; forced-color-adjust: none; border-color: CanvasText }',
+		]
+		expect(
+			rules.map((rule) => {
+				const sheet = new CSSStyleSheet()
+				sheet.replaceSync(`@layer components { @media (forced-colors: active) { ${rule} } }`)
+				return readRedeclarations(sheet, stock).map(({ selector, admission, refusals }) => ({
+					selector,
+					admission,
+					refusals,
+				}))
+			}),
+		).toEqual([
+			[
+				{ selector: '.placeholder', admission: 'forced', refusals: [] },
+				{ selector: '.btn:focus-visible', admission: 'forced', refusals: [] },
+			],
+			[
+				{
+					selector: '.badge',
+					admission: 'forced',
+					refusals: ['.badge declares no background-color: currentcolor'],
+				},
+			],
+			[
+				{
+					selector: '.placeholder',
+					admission: 'forced',
+					refusals: ['background-color: red names no system color'],
+				},
+			],
+			[
+				{
+					selector: '.placeholder',
+					admission: 'forced',
+					refusals: ['background-color: canvastext without forced-color-adjust: none'],
+				},
+			],
+			[
+				{
+					selector: '.btn:focus-visible',
+					admission: 'forced',
+					refusals: ['outline: red solid 2px names no system color'],
+				},
+			],
+			[
+				{
+					selector: '.dropdown-item:focus',
+					admission: 'forced',
+					refusals: ['.dropdown-item:focus declares no outline: 0'],
+				},
+			],
+			[
+				{
+					selector: '.placeholder',
+					admission: 'forced',
+					refusals: [
+						'border-color: canvastext is not background-color, forced-color-adjust, or outline',
+					],
+				},
+			],
+		])
+	})
+
 	it('extracts complex selectors at commas outside parentheses', () => {
 		expect(extractSelectors('.a:not(.b, :is(.c, .d)), .e > .f,[x]')).toEqual([
 			'.a:not(.b, :is(.c, .d))',
@@ -1068,6 +1146,8 @@ describe('sheet placement readers', () => {
 			inferAdmission('.btn[aria-busy="true"]', '@media (prefers-reduced-motion: reduce)'),
 		).toBe('motion')
 		expect(inferAdmission('.btn', '@media (prefers-reduced-motion: no-preference)')).toBe('token')
+		expect(inferAdmission('.placeholder', '@media (forced-colors: active)')).toBe('forced')
+		expect(inferAdmission('.placeholder', '@media (forced-colors: none)')).toBe('token')
 	})
 
 	it('reads scope bounds from the innermost scope outward through conditions, omitting an implicit root and an absent limit', () => {

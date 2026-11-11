@@ -4311,6 +4311,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			}),
 			accordion: /* @__PURE__ */ Object.freeze({
 				base: 'accordion' as const,
+				button: 'accordion-button' as const,
 			}),
 			blockquote: /* @__PURE__ */ Object.freeze({
 				footer: 'blockquote-footer' as const,
@@ -4345,6 +4346,11 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				menu: /* @__PURE__ */ Object.freeze({
 					base: 'dropdown-menu' as const,
 					dark: 'dropdown-menu-dark' as const,
+				}),
+			}),
+			focus: /* @__PURE__ */ Object.freeze({
+				ring: /* @__PURE__ */ Object.freeze({
+					base: 'focus-ring' as const,
 				}),
 			}),
 			form: /* @__PURE__ */ Object.freeze({
@@ -4390,6 +4396,9 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			}),
 			navbar: /* @__PURE__ */ Object.freeze({
 				nav: 'navbar-nav' as const,
+				toggler: /* @__PURE__ */ Object.freeze({
+					base: 'navbar-toggler' as const,
+				}),
 			}),
 			page: /* @__PURE__ */ Object.freeze({
 				link: 'page-link' as const,
@@ -4400,6 +4409,11 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			progress: /* @__PURE__ */ Object.freeze({
 				base: 'progress' as const,
 				stacked: 'progress-stacked' as const,
+			}),
+			spinner: /* @__PURE__ */ Object.freeze({
+				grow: /* @__PURE__ */ Object.freeze({
+					base: 'spinner-grow' as const,
+				}),
 			}),
 			tab: /* @__PURE__ */ Object.freeze({
 				content: 'tab-content' as const,

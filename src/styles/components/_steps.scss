@@ -33,11 +33,7 @@
 			content: '';
 			background-color: var(--bs-success-text-emphasis);
 			mask: #{icon('check2')} center / contain no-repeat;
-
-			@media (forced-colors: active) {
-				background-color: CanvasText;
-				forced-color-adjust: none;
-			}
+			@include forced-fill;
 		}
 
 		// A step after the current one reads as not yet reached.

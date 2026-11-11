@@ -9,12 +9,6 @@
 		vertical-align: -0.125em;
 		background-color: var(--vn-status-color, currentColor);
 		mask: var(--vn-status-icon, #{icon('circle-fill')}) center / contain no-repeat;
-	}
-
-	@media (forced-colors: active) {
-		.status-dot {
-			background-color: CanvasText;
-			forced-color-adjust: none;
-		}
+		@include forced-fill;
 	}
 }

@@ -50,6 +50,10 @@ const STRIPES =
 // Bootstrap's card navigation as the Card section draws it, under a sentinel card fill.
 const CARD =
 	'<div class="card" style="--bs-card-bg: rgb(1, 2, 3)"><div class="card-header"><ul class="nav nav-tabs card-header-tabs"><li class="nav-item"><a class="nav-link active" aria-current="true" href="#">Overview</a></li><li class="nav-item"><a class="nav-link" href="#">Files</a></li></ul></div></div>'
+// Every Bootstrap focus selector that declares a zero outline and draws its ring as a shadow, as the
+// CSSOM serializes the forced-colors ring rule's selector list.
+const FORCED_RINGS =
+	'.form-control:focus, .form-select:focus, .form-check-input:focus, .form-range:focus, .btn:focus-visible, .btn-check:focus-visible + .btn, .nav-link:focus-visible, .navbar-toggler:focus, .accordion-button:focus, .page-link:focus, .btn-close:focus, .focus-ring:focus'
 
 describe('styles entry', () => {
 	it('ships its declared order and writes no foreign layer or Bootstrap declarations', () => {
@@ -833,6 +837,8 @@ describe('styles entry', () => {
 					'.btn-primary | components | all',
 					'.form-range::-webkit-slider-thumb | components | all',
 					'.placeholder-wave | components | @media (prefers-reduced-motion: reduce)',
+					'.placeholder, .spinner-grow | components | @media (forced-colors: active)',
+					`${FORCED_RINGS} | components | @media (forced-colors: active)`,
 				]),
 			)
 			// An opt-in class, a scope bound, or an engine attribute keeps a rule out of the record.
@@ -851,7 +857,7 @@ describe('styles entry', () => {
 		}
 	})
 
-	it("admits every rule on Bootstrap classes alone as a token, state, or motion addition recorded with its admission, keeps each token's Bootstrap value in light and dark, and leaves the card's active tab its card fill (D-6)", () => {
+	it("admits every rule on Bootstrap classes alone as a token, state, motion, or forced addition recorded with its admission, keeps each token's Bootstrap value in light and dark, and leaves the card's active tab its card fill (D-6)", () => {
 		const parsed = new CSSStyleSheet()
 		parsed.replaceSync(sheet)
 		const stock = adoptSheet(bootstrap)
@@ -957,6 +963,8 @@ describe('styles entry', () => {
 					'.btn-primary | components | all | token',
 					'.nav-tabs .nav-link[aria-current]:not([aria-current="false"], [aria-current=""], .disabled, :disabled, .active) | components | all | state',
 					'.placeholder-wave | components | @media (prefers-reduced-motion: reduce) | motion',
+					'.placeholder, .spinner-grow | components | @media (forced-colors: active) | forced',
+					`${FORCED_RINGS} | components | @media (forced-colors: active) | forced`,
 				]),
 			)
 			expect({

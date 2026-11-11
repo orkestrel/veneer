@@ -276,11 +276,23 @@ describe('src core entry', () => {
 			dark: CLASS_NAMES.bootstrap.components.dropdown.menu.dark,
 		})
 		expect(CLASS_NAMES.veneer.components.was.validated).toBe('was-validated')
+		// The forced-colors partial restores a fill and a focus ring on these Bootstrap classes.
+		expect([
+			CLASS_NAMES.veneer.components.accordion.button,
+			CLASS_NAMES.veneer.components.focus.ring.base,
+			CLASS_NAMES.veneer.components.navbar.toggler.base,
+			CLASS_NAMES.veneer.components.spinner.grow.base,
+		]).toStrictEqual([
+			CLASS_NAMES.bootstrap.components.accordion.button,
+			CLASS_NAMES.bootstrap.components.focus.ring.base,
+			CLASS_NAMES.bootstrap.components.navbar.toggler.base,
+			CLASS_NAMES.bootstrap.components.spinner.grow.base,
+		])
 		const paths = new Map(
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(73)
+		expect(leaves).toHaveLength(77)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['keycap'], 'keycap'],
 			[['steps'], 'steps'],

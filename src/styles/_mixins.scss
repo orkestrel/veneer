@@ -335,10 +335,29 @@ $icons: (
 	@include transition(transform 0.2s ease-in-out);
 }
 
+// Forced colors repaint a fill in the system background, so a mark drawn as a fill vanishes on the
+// canvas. Under forced colors the fill takes the text color and keeps it from the repaint.
+@mixin forced-fill {
+	@media (forced-colors: active) {
+		background-color: CanvasText;
+		forced-color-adjust: none;
+	}
+}
+
+// Forced colors drop every shadow, so a ring drawn as a shadow returns there as a system-colored
+// outline of twice the border width, inside the box on the inset form.
+@mixin forced-ring($inset: false) {
+	@media (forced-colors: active) {
+		outline: calc(var(--bs-border-width) * 2) solid Highlight;
+		@if $inset {
+			outline-offset: calc(var(--bs-border-width) * -2);
+		}
+	}
+}
+
 // Draws Bootstrap's focus ring, the `focus-ring` helper's shadow of the ring width in the ring color,
 // in place of an outline. The inset form keeps the ring inside a row that a scroller or a neighbouring
-// row would cut. Forced colors drop every shadow, so the ring returns there as a system-colored
-// outline, inside the box on the inset form.
+// row would cut. Under forced colors the ring returns as the forced ring.
 @mixin ring($inset: false) {
 	$shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
 	@if $inset {
@@ -346,13 +365,7 @@ $icons: (
 	}
 	outline: 0;
 	box-shadow: $shadow;
-
-	@media (forced-colors: active) {
-		outline: calc(var(--bs-border-width) * 2) solid Highlight;
-		@if $inset {
-			outline-offset: calc(var(--bs-border-width) * -2);
-		}
-	}
+	@include forced-ring($inset);
 }
 
 // A meter fill takes Bootstrap's `bg-KEY` color where it reads 3:1 on the secondary-bg track, and the

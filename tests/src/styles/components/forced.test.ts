@@ -1,0 +1,249 @@
+import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
+import styles from '../../../../dist/src/styles/index.css?raw'
+import partial from '../../../../src/styles/components/_forced.scss?inline'
+import { createTeardown, requireValue } from '@orkestrel/test'
+import {
+	adoptSheet,
+	matchesColor,
+	parseCSSColor,
+	parseColor,
+	readStyle,
+	releaseMedia,
+	render,
+	stageMedia,
+} from '@orkestrel/test/browser'
+import { afterEach, describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
+import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
+
+const teardown = createTeardown()
+afterEach(() => teardown.destroy())
+
+// Bootstrap stays adopted in both arrangements, so the added one reads only what `./styles` layers
+// over it.
+const ARRANGEMENTS: ReadonlyArray<readonly [string, readonly string[]]> = [
+	['alone', [bootstrap]],
+	['added', [bootstrap, styles]],
+]
+const MODES: readonly string[] = ['light', 'dark']
+// The two fills Bootstrap draws in `currentcolor`, then a placeholder whose unlayered `bg-primary`
+// utility outranks the fill.
+const FILLS =
+	'<span class="placeholder col-4" data-fill="placeholder"></span><div class="spinner-grow" role="status" data-fill="spinner-grow"></div><span class="placeholder bg-primary col-4" data-fill="bg-primary"></span>'
+// One focusable per selector the ring rule restores, in Tab order. A `btn-check` takes focus and its
+// label draws the ring; `MODE` keeps each root's check id its own.
+const RINGS: ReadonlyArray<readonly [string, string]> = [
+	['.form-control:focus', '<input class="form-control" aria-label="Berth">'],
+	[
+		'.form-select:focus',
+		'<select class="form-select" aria-label="Pier"><option>Pier</option></select>',
+	],
+	[
+		'.form-check-input:focus',
+		'<input type="checkbox" class="form-check-input" aria-label="Ready">',
+	],
+	['.form-range:focus', '<input type="range" class="form-range" aria-label="Draft">'],
+	['.btn:focus-visible', '<button type="button" class="btn btn-primary">Send</button>'],
+	[
+		'.btn-check:focus-visible + .btn',
+		'<input type="checkbox" class="btn-check" id="forced-hold-MODE" autocomplete="off"><label class="btn btn-outline-primary" for="forced-hold-MODE">Hold</label>',
+	],
+	['.nav-link:focus-visible', '<a class="nav-link" href="#forced">Docks</a>'],
+	[
+		'.navbar-toggler:focus',
+		'<button type="button" class="navbar-toggler" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>',
+	],
+	['.accordion-button:focus', '<button type="button" class="accordion-button">Manifest</button>'],
+	['.page-link:focus', '<a class="page-link" href="#forced">2</a>'],
+	['.btn-close:focus', '<button type="button" class="btn-close" aria-label="Close"></button>'],
+	['.focus-ring:focus', '<a class="focus-ring" href="#forced">Ring</a>'],
+]
+// Controls: a dropdown item declares no zero outline and keeps the browser's own ring, and a
+// plaintext field declares a zero outline with no shadow, so the ring rule leaves both out.
+const CONTROLS: ReadonlyArray<readonly [string, string]> = [
+	['.dropdown-item:focus', '<a class="dropdown-item" href="#forced">Kiel</a>'],
+	[
+		'.form-control-plaintext:focus',
+		'<input class="form-control-plaintext" readonly value="Kiel" aria-label="Port">',
+	],
+]
+
+describe('forced components', () => {
+	it('writes the forced component partial in one components block, beside a planted bootstrap control', () => {
+		const control = partial.replace('@layer components', '@layer bootstrap')
+		expect(control).not.toBe(partial)
+		const readings = [partial, control].map((text) => {
+			const adopted = adoptSheet(text)
+			try {
+				return {
+					blocks: readAtPlacement(adopted.sheet),
+					layers: [...new Set(readPlacement(adopted.sheet).map(({ layer }) => layer))],
+					selectors: [...new Set(readPlacement(adopted.sheet).map(({ selector }) => selector))],
+				}
+			} finally {
+				adopted.release()
+			}
+		})
+		const selectors = [
+			'.placeholder, .spinner-grow',
+			RINGS.map(([selector]) => selector).join(', '),
+		]
+		expect(readings).toEqual([
+			{
+				blocks: [{ keyword: '@layer', name: 'components', layer: undefined }],
+				layers: ['components'],
+				selectors,
+			},
+			{
+				blocks: [{ keyword: '@layer', name: 'bootstrap', layer: undefined }],
+				layers: ['bootstrap'],
+				selectors,
+			},
+		])
+	})
+
+	it('fills each placeholder and grow spinner in the text color under forced colors, where Bootstrap alone fills them with the canvas, and keeps a bg-KEY placeholder its utility color', async () => {
+		teardown.add(() => releaseMedia())
+		const readings: Record<string, string[]> = {}
+		for (const forced of [true, false]) {
+			await stageMedia({ forced })
+			for (const [arrangement, texts] of ARRANGEMENTS) {
+				const sheets = texts.map((text) => adoptSheet(text))
+				const fixture = render(
+					MODES.map((mode) => `<div data-bs-theme="${mode}">${FILLS}</div>`).join(''),
+				)
+				const key = `${forced ? 'forced' : 'rest'} ${arrangement}`
+				try {
+					readings[key] = Array.from(fixture.children).flatMap((root) => {
+						const text = requireValue(parseCSSColor('CanvasText', root))
+						const canvas = requireValue(parseCSSColor('Canvas', root))
+						return Array.from(root.querySelectorAll('[data-fill]'), (fill) => {
+							const value = readStyle(fill, 'background-color')
+							const color = requireValue(parseColor(value))
+							const name = matchesColor(color, text)
+								? 'CanvasText'
+								: matchesColor(color, canvas)
+									? 'Canvas'
+									: value
+							return `${root.getAttribute('data-bs-theme')} ${fill.getAttribute('data-fill')} ${name} ${readStyle(fill, 'forced-color-adjust')}`
+						})
+					})
+				} finally {
+					fixture.remove()
+					for (const adopted of sheets) adopted.release()
+				}
+			}
+		}
+		const [alone, added, rest] = ['forced alone', 'forced added', 'rest added'].map((key) =>
+			requireValue(readings[key]),
+		)
+		// The defect control: Bootstrap alone fills both marks with the canvas under forced colors.
+		expect(requireValue(alone).filter((reading) => !reading.includes(' bg-primary '))).toEqual([
+			'light placeholder Canvas auto',
+			'light spinner-grow Canvas auto',
+			'dark placeholder Canvas auto',
+			'dark spinner-grow Canvas auto',
+		])
+		expect(requireValue(added).filter((reading) => !reading.includes(' bg-primary '))).toEqual([
+			'light placeholder CanvasText none',
+			'light spinner-grow CanvasText none',
+			'dark placeholder CanvasText none',
+			'dark spinner-grow CanvasText none',
+		])
+		// Away from forced colors both arrangements read alike.
+		expect(rest).toEqual(readings['rest alone'])
+		// The boundary: Bootstrap's unlayered `!important` utility outranks the fill, and with the forced
+		// repaint off the placeholder keeps the utility's color.
+		expect(requireValue(added).filter((reading) => reading.includes(' bg-primary '))).toEqual(
+			requireValue(rest)
+				.filter((reading) => reading.includes(' bg-primary '))
+				.map((reading) => reading.replace(/ auto$/u, ' none')),
+		)
+	})
+
+	it("draws a Highlight outline on each Bootstrap focus that rings by shadow under forced colors, reached by Tab, where Bootstrap alone draws none, and leaves the dropdown item's ring and the plaintext field as Bootstrap draws them", async () => {
+		teardown.add(() => releaseMedia())
+		const subjects = [...RINGS, ...CONTROLS]
+		const markup = MODES.map(
+			(mode) =>
+				`<div data-bs-theme="${mode}" class="bg-body text-body">${subjects
+					.map(([selector, html]) =>
+						html.replace(/^<(\w+)/u, `<$1 data-ring="${selector}"`).replaceAll('MODE', mode),
+					)
+					.join('')}</div>`,
+		).join('')
+		// Each reading holds the mode, the selector, the outline style, width, and color, and the shadow.
+		const readings: Record<string, string[][]> = {}
+		for (const forced of [true, false]) {
+			await stageMedia({ forced })
+			for (const [arrangement, texts] of ARRANGEMENTS) {
+				const sheets = texts.map((text) => adoptSheet(text))
+				const fixture = render(`<button type="button" data-start>Start</button>${markup}`)
+				const key = `${forced ? 'forced' : 'rest'} ${arrangement}`
+				const entries: string[][] = []
+				readings[key] = entries
+				try {
+					requireValue(fixture.querySelector<HTMLElement>('[data-start]')).focus()
+					for (const mode of MODES) {
+						for (const [selector] of subjects) {
+							await userEvent.tab()
+							const active = requireValue(document.activeElement)
+							expect(active.getAttribute('data-ring'), `${key} ${mode}`).toBe(selector)
+							const subject = active.matches('.btn-check')
+								? requireValue(active.nextElementSibling)
+								: active
+							const highlight = requireValue(
+								parseCSSColor('Highlight', requireValue(active.closest('[data-bs-theme]'))),
+							)
+							const color = readStyle(subject, 'outline-color')
+							entries.push([
+								mode,
+								selector,
+								readStyle(subject, 'outline-style'),
+								readStyle(subject, 'outline-width'),
+								matchesColor(requireValue(parseColor(color)), highlight) ? 'Highlight' : color,
+								readStyle(subject, 'box-shadow'),
+							])
+						}
+					}
+				} finally {
+					fixture.remove()
+					for (const adopted of sheets) adopted.release()
+				}
+			}
+		}
+		const selectors = RINGS.map(([selector]) => selector)
+		const [alone, added, rest] = ['forced alone', 'forced added', 'rest added'].map((key) =>
+			requireValue(readings[key]),
+		)
+		const pairs = MODES.flatMap((mode) => selectors.map((selector) => [mode, selector]))
+		// The defect control: Bootstrap alone draws neither its zero outline nor its shadow ring.
+		expect(
+			requireValue(alone)
+				.filter((reading) => selectors.includes(requireValue(reading[1])))
+				.map((reading) => [reading[0], reading[1], reading[2], reading[5]]),
+		).toEqual(pairs.map((pair) => [...pair, 'none', 'none']))
+		expect(
+			requireValue(added)
+				.filter((reading) => selectors.includes(requireValue(reading[1])))
+				.map((reading) => reading.slice(0, 5)),
+		).toEqual(pairs.map((pair) => [...pair, 'solid', '2px', 'Highlight']))
+		// Away from forced colors the rule draws no outline.
+		expect(
+			requireValue(rest)
+				.filter((reading) => selectors.includes(requireValue(reading[1])))
+				.map((reading) => reading.slice(0, 3)),
+		).toEqual(pairs.map((pair) => [...pair, 'none']))
+		// The controls read alike in both arrangements, and the plaintext field draws no outline.
+		expect(
+			requireValue(added).filter((reading) => !selectors.includes(requireValue(reading[1]))),
+		).toEqual(
+			requireValue(alone).filter((reading) => !selectors.includes(requireValue(reading[1]))),
+		)
+		expect(
+			requireValue(added)
+				.filter((reading) => reading[1] === '.form-control-plaintext:focus')
+				.map((reading) => reading[2]),
+		).toEqual(['none', 'none'])
+	})
+})
