@@ -4312,6 +4312,9 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				base: 'tags' as const,
 				input: 'tags-input' as const,
 			}),
+			drop: /* @__PURE__ */ Object.freeze({
+				zone: 'drop-zone' as const,
+			}),
 			accordion: /* @__PURE__ */ Object.freeze({
 				base: 'accordion' as const,
 				button: 'accordion-button' as const,
@@ -4346,6 +4349,9 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				warning: 'btn-warning' as const,
 			}),
 			dropdown: /* @__PURE__ */ Object.freeze({
+				item: /* @__PURE__ */ Object.freeze({
+					base: 'dropdown-item' as const,
+				}),
 				menu: /* @__PURE__ */ Object.freeze({
 					base: 'dropdown-menu' as const,
 					dark: 'dropdown-menu-dark' as const,
@@ -4359,6 +4365,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			form: /* @__PURE__ */ Object.freeze({
 				check: /* @__PURE__ */ Object.freeze({
 					input: 'form-check-input' as const,
+					label: 'form-check-label' as const,
 				}),
 				control: /* @__PURE__ */ Object.freeze({
 					base: 'form-control' as const,
@@ -4368,6 +4375,11 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				range: 'form-range' as const,
 				select: /* @__PURE__ */ Object.freeze({
 					base: 'form-select' as const,
+				}),
+			}),
+			input: /* @__PURE__ */ Object.freeze({
+				group: /* @__PURE__ */ Object.freeze({
+					text: 'input-group-text' as const,
 				}),
 			}),
 			is: /* @__PURE__ */ Object.freeze({
@@ -4444,6 +4456,8 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 		modifiers: /* @__PURE__ */ Object.freeze({
 			contrast: /* @__PURE__ */ Object.freeze({
 				check: 'contrast-check' as const,
+				disabled: 'contrast-disabled' as const,
+				field: 'contrast-field' as const,
 				none: 'contrast-none' as const,
 				outline: 'contrast-outline' as const,
 			}),

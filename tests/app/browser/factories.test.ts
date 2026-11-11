@@ -1206,8 +1206,12 @@ describe('page and overview composition', () => {
 		expect(
 			[...shell.querySelectorAll('#go-to .modal-footer > span')].map((hint) => hint.className),
 		).toEqual(['', '', 'd-none d-sm-inline'])
-		expect(shell.classList.contains('contrast-outline')).toBe(true)
-		expect(shell.classList.contains('contrast-check')).toBe(true)
+		expect(
+			Object.values(CLASS_NAMES.veneer.modifiers.contrast)
+				.filter((name) => name !== CLASS_NAMES.veneer.modifiers.contrast.none)
+				.map((name) => shell.classList.contains(name)),
+		).toEqual([true, true, true, true])
+		expect(shell.classList.contains(CLASS_NAMES.veneer.modifiers.contrast.none)).toBe(false)
 		// Go to and Contents carry no selection scope, so each active item takes Bootstrap's solid fill.
 		expect(shell.querySelector('#go-to-list')?.classList).toHaveLength(0)
 		expect(shell.querySelector('#contents-panel nav')?.classList).toHaveLength(0)

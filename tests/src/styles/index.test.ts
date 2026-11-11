@@ -232,6 +232,10 @@ describe('styles entry', () => {
 				['@layer components { .btn-primary { --bs-primary: red; } }', '--bs-primary'],
 				['@layer components { .vn-planted { --bs-invented: 1; } }', '--bs-invented'],
 				['@layer surfaces { .btn-primary { --bs-btn-color: red; } }', '--bs-btn-color'],
+				[
+					'@layer modifiers { .contrast-disabled .btn { --bs-btn-disabled-opacity: 1; } }',
+					'--bs-btn-disabled-opacity',
+				],
 				['@layer elements { :where(meter) { --bs-btn-color: red; } }', '--bs-btn-color'],
 				['@layer elements { :where(div) { --bs-progress-bg: red; } }', '--bs-progress-bg'],
 				['@layer composables { [data-planted] { --bs-toast-bg: red; } }', '--bs-toast-bg'],

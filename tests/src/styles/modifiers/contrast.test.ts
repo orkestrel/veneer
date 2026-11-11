@@ -7,18 +7,28 @@ import {
 	adoptSheet,
 	matchesColor,
 	pressKeys,
+	readColorContrast,
 	readContrast,
 	readStyle,
 	readToken,
+	releaseMedia,
+	stageMedia,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
 	BOUNDARY_CONTROLS,
 	CONTRAST_LOOKS,
+	FIELD_CONTROLS,
+	buildDisabledControls,
 	collectBoundaryBoxes,
+	collectPlanted,
+	readDisabledContrast,
+	readFieldWalk,
 	readMarkContrast,
+	readOpacityChain,
 	renderContrastLook,
+	renderSurfaceLook,
 } from '../../../setupBrowser.js'
 import { readAtPlacement, readPlacement, readScopes, scanSheetRules } from '../../../setupStyles.js'
 
@@ -27,13 +37,52 @@ afterEach(() => teardown.destroy())
 
 const CHECK = CLASS_NAMES.veneer.modifiers.contrast.check
 const OUTLINE = CLASS_NAMES.veneer.modifiers.contrast.outline
+const FIELD = CLASS_NAMES.veneer.modifiers.contrast.field
+const DISABLED = CLASS_NAMES.veneer.modifiers.contrast.disabled
 const NONE = CLASS_NAMES.veneer.modifiers.contrast.none
 const REST = ['check', 'radio', 'switch']
 const KEPT = ['checked', 'mixed', 'invalid', 'valid']
 const KEYS = ['secondary', 'primary', 'success', 'danger']
+// The planted fields that draw the scope's rest boundary, and the fields that keep their own border.
+const FIELD_REST = ['input', 'select', 'textarea', 'file', 'addon', 'grouped', 'readonly', 'tagger']
+const FIELD_KEPT = [
+	'flush',
+	'disabled',
+	'disabled-select',
+	'tagger-disabled',
+	'valid',
+	'invalid',
+	'validated-valid',
+	'validated-invalid',
+]
+// The theme colors a disabled button is planted in, and the controls the disabled scope paints.
+const THEME_KEYS = ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'light', 'dark']
+const DISABLED_PAINTED = [
+	...THEME_KEYS.map((key) => `btn-${key}`),
+	...THEME_KEYS.map((key) => `btn-outline-${key}`),
+	'btn-link',
+	'anchor-class',
+	'anchor-aria',
+	'outline-aria',
+	'outline-busy',
+	'fieldset',
+	'pending',
+	'toggle',
+	'toggle-checked',
+	'toggle-solid',
+	'check-label',
+	'floating',
+	'item-anchor',
+	'item-button',
+]
+// Bootstrap's own dimming: a solid button, a link button, and a check label stay dimmed outside the scope.
+const DISABLED_DIMMED = ['btn-primary', 'btn-link', 'check-label']
+// The families the scope leaves to Bootstrap's paint, which already reads 4.5:1.
+const DISABLED_KEPT = ['control', 'select', 'nav', 'page', 'list', 'check-input']
+const DISABLED_PROPERTIES = ['color', 'background-color', 'border-top-color', 'opacity']
 // The group each reading draws from: the scoped fixture's four, then the unscoped control's first.
 const ISOLATION_GROUPS = ['scoped', 'subtree', 'own', 'nested', 'scoped', 'rooted']
-const PROPERTIES = ['color', 'background-color', 'border-top-color']
+const PROPERTIES = ['color', 'background-color', 'border-top-color', 'opacity']
 // Each state of an outline family button, with the scope's own `%own%` slot for a class on the element.
 const OUTLINE_STATES = [
 	...KEYS.map(
@@ -65,7 +114,29 @@ const OUTLINE_LIFTED = [
 const BOX_LIFTED = ['box-check', 'box-radio', 'box-switch'].map(
 	(state) => `${state}:border-top-color`,
 )
+const FIELD_STATES = [
+	'<input class="form-control%own%" data-state="field-input" value="Berth" aria-label="Berth">',
+	'<select class="form-select%own%" data-state="field-select" aria-label="Pier"><option>Pier</option></select>',
+	'<span class="input-group-text%own%" data-state="field-addon">@</span>',
+].join('')
+const FIELD_LIFTED = ['field-input', 'field-select', 'field-addon'].map(
+	(state) => `${state}:border-top-color`,
+)
+const DISABLED_STATES = [
+	'<button type="button" class="btn btn-primary%own%" data-state="solid" disabled>Save</button>',
+	'<button type="button" class="btn btn-outline-secondary%own%" data-state="outline" disabled>Hold</button>',
+	'<button type="button" class="btn btn-link%own%" data-state="link" disabled>Retry</button>',
+	'<input type="checkbox" class="form-check-input" disabled aria-label="Ready"><label class="form-check-label%own%" data-state="label">Hold at the gate</label>',
+].join('')
+// A disabled solid button swaps its fill and ink, and a disabled check label drops its dimming and ink,
+// in every look; the outline and link buttons coincide with Bootstrap's ink in a pack.
+const DISABLED_LIFTED = [
+	...['color', 'background-color', 'opacity'].map((property) => `solid:${property}`),
+	...['color', 'opacity'].map((property) => `label:${property}`),
+]
 const ISOLATIONS = [
+	{ name: FIELD, scopes: FIELD, markup: FIELD_STATES, lifted: FIELD_LIFTED },
+	{ name: DISABLED, scopes: DISABLED, markup: DISABLED_STATES, lifted: DISABLED_LIFTED },
 	{ name: OUTLINE, scopes: OUTLINE, markup: OUTLINE_STATES, lifted: OUTLINE_LIFTED },
 	{ name: CHECK, scopes: CHECK, markup: BOX_STATES, lifted: BOX_LIFTED },
 	{
@@ -99,14 +170,16 @@ describe('contrast modifiers', () => {
 		})
 		expect(requireValue(owned).layers).toEqual(['modifiers'])
 		expect(requireValue(planted).layers).toEqual(['bootstrap'])
-		expect(requireValue(owned).scopes).toEqual([
-			`.${OUTLINE}:not(.${NONE}) to .${NONE} in modifiers`,
-			`.${CHECK}:not(.${NONE}) to .${NONE} in modifiers`,
-		])
-		expect(requireValue(planted).scopes).toEqual([
-			`.${OUTLINE}:not(.${NONE}) to .${NONE} in bootstrap`,
-			`.${CHECK}:not(.${NONE}) to .${NONE} in bootstrap`,
-		])
+		expect(requireValue(owned).scopes).toEqual(
+			[OUTLINE, CHECK, FIELD, DISABLED].map(
+				(name) => `.${name}:not(.${NONE}) to .${NONE} in modifiers`,
+			),
+		)
+		expect(requireValue(planted).scopes).toEqual(
+			[OUTLINE, CHECK, FIELD, DISABLED].map(
+				(name) => `.${name}:not(.${NONE}) to .${NONE} in bootstrap`,
+			),
+		)
 		expect(requireValue(owned).blocks).toEqual([
 			{ keyword: '@layer', name: 'modifiers', layer: undefined },
 		])
@@ -255,6 +328,257 @@ describe('contrast modifiers', () => {
 				// An element that wears a scope class and contrast-none together roots no scope, so its
 				// descendants read Bootstrap's own paint.
 				expect(rooted, `${label} rooted`).toEqual(bootstrapPaint)
+			}
+		},
+	)
+
+	it.each(CONTRAST_LOOKS)(
+		'paints the rest boundary of text controls, selects, and addons at 3:1 on four surfaces outside and inside, and keeps every field that draws its own border, in $name',
+		(look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const scoped = renderSurfaceLook(look, FIELD, FIELD_CONTROLS)
+			const stock = renderSurfaceLook(look, '', FIELD_CONTROLS)
+			teardown.add(() => scoped.remove())
+			teardown.add(() => stock.remove())
+			for (const state of FIELD_REST) {
+				expect(collectPlanted(scoped, state), `${look.name} ${state}`).toHaveLength(4)
+				for (const field of collectPlanted(scoped, state)) {
+					// The boundary against the surface outside the field, and against the fill inside it.
+					expect(readMarkContrast(field), `${look.name} ${state} outside`).toBeGreaterThanOrEqual(3)
+					expect(
+						readColorContrast(field, readStyle(field, 'border-top-color')),
+						`${look.name} ${state} inside`,
+					).toBeGreaterThanOrEqual(3)
+				}
+				// The stock boundary is Bootstrap's `--bs-border-color`, which falls under the bar.
+				for (const field of collectPlanted(stock, state))
+					expect(readMarkContrast(field), `${look.name} stock ${state}`).toBeLessThan(3)
+			}
+			for (const state of FIELD_KEPT) {
+				expect(collectPlanted(scoped, state), `${look.name} ${state}`).toHaveLength(4)
+				for (const [index, field] of collectPlanted(scoped, state).entries()) {
+					const counterpart = requireValue(collectPlanted(stock, state)[index])
+					for (const property of ['border-top-color', 'background-color'])
+						expect(readStyle(field, property), `${look.name} ${state} ${property}`).toBe(
+							readStyle(counterpart, property),
+						)
+				}
+			}
+		},
+	)
+
+	it.each(CONTRAST_LOOKS)(
+		'keeps the focus border and ring of a field and a Tagger host as the stock twin draws them, reached by Tab, in $name',
+		async (look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const scoped = renderContrastLook(look, FIELD, FIELD_CONTROLS)
+			const stock = renderContrastLook(look, '', FIELD_CONTROLS)
+			teardown.add(() => scoped.remove())
+			teardown.add(() => stock.remove())
+			const lifting = await readFieldWalk(scoped)
+			const bootstrapPaint = await readFieldWalk(stock)
+			// The walk reaches a Tagger host and a field beside it, so an empty walk cannot pass.
+			expect(
+				lifting.map(([state]) => state),
+				`${look.name}`,
+			).toEqual(expect.arrayContaining(['input', 'select', 'tagger', 'grouped']))
+			expect(lifting, `${look.name}`).toEqual(bootstrapPaint)
+		},
+		60_000,
+	)
+
+	it('keeps a field border and its forced ring as Bootstrap and the sheet draw them under forced colors', async () => {
+		teardown.add(() => releaseMedia())
+		for (const text of [bootstrap, styles, themes]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		await stageMedia({ forced: true })
+		for (const look of CONTRAST_LOOKS) {
+			const scoped = renderSurfaceLook(look, FIELD, FIELD_CONTROLS)
+			const stock = renderSurfaceLook(look, '', FIELD_CONTROLS)
+			teardown.add(() => scoped.remove())
+			teardown.add(() => stock.remove())
+			for (const state of FIELD_REST)
+				for (const [index, field] of collectPlanted(scoped, state).entries())
+					expect(readStyle(field, 'border-top-color'), `${look.name} ${state}`).toBe(
+						readStyle(requireValue(collectPlanted(stock, state)[index]), 'border-top-color'),
+					)
+		}
+		// Forced colors repaint every look alike, so one look carries the Tab walk.
+		const scoped = renderContrastLook(requireValue(CONTRAST_LOOKS[0]), FIELD, FIELD_CONTROLS)
+		const stock = renderContrastLook(requireValue(CONTRAST_LOOKS[0]), '', FIELD_CONTROLS)
+		teardown.add(() => scoped.remove())
+		teardown.add(() => stock.remove())
+		const lifting = await readFieldWalk(scoped)
+		expect(lifting).toEqual(await readFieldWalk(stock))
+		// Bootstrap's own ring is a shadow that forced colors drop, so the sheet's solid outline is the ring.
+		expect(lifting.filter(([state]) => state === 'input').map(([, , , style]) => style)).toEqual([
+			'solid',
+			'solid',
+		])
+	}, 60_000)
+
+	it.each(CONTRAST_LOOKS)(
+		'lifts each disabled button, label, and menu item to 4.5:1 undimmed on four surfaces, beside stock twins that stay dimmed and families it leaves to Bootstrap, in $name',
+		(look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const scoped = renderSurfaceLook(look, DISABLED, buildDisabledControls(true))
+			const stock = renderSurfaceLook(look, '', buildDisabledControls(true))
+			// The enabled twin renders as the shell renders it, under the outline scope as well, whose
+			// secondary outline ink is not the disabled ink.
+			const rest = renderSurfaceLook(look, `${OUTLINE} ${DISABLED}`, buildDisabledControls(false))
+			teardown.add(() => scoped.remove())
+			teardown.add(() => stock.remove())
+			teardown.add(() => rest.remove())
+			for (const state of DISABLED_PAINTED) {
+				expect(collectPlanted(scoped, state), `${look.name} ${state}`).toHaveLength(4)
+				for (const [index, subject] of collectPlanted(scoped, state).entries()) {
+					expect(readDisabledContrast(subject), `${look.name} ${state}`).toBeGreaterThanOrEqual(4.5)
+					// A group opacity dims text without changing its color, so the reading cannot see it.
+					expect(readOpacityChain(subject), `${look.name} ${state} opacity`).toBe(1)
+					// The paint tells a disabled control from its enabled twin by ink or by fill.
+					const twin = requireValue(collectPlanted(rest, state)[index])
+					expect(
+						['color', 'background-color'].every(
+							(property) => readStyle(subject, property) === readStyle(twin, property),
+						),
+						`${look.name} ${state} rest`,
+					).toBe(false)
+				}
+			}
+			// Stock paint dims each of these, so the opacity reading can fail.
+			for (const state of DISABLED_DIMMED)
+				for (const subject of collectPlanted(stock, state))
+					expect(readOpacityChain(subject), `${look.name} stock ${state}`).toBeLessThan(1)
+			for (const state of DISABLED_KEPT)
+				for (const [index, subject] of collectPlanted(scoped, state).entries()) {
+					expect(
+						DISABLED_PROPERTIES.map((property) => readStyle(subject, property)),
+						`${look.name} ${state}`,
+					).toEqual(
+						DISABLED_PROPERTIES.map((property) =>
+							readStyle(requireValue(collectPlanted(stock, state)[index]), property),
+						),
+					)
+				}
+		},
+	)
+
+	it.each(CONTRAST_LOOKS)(
+		'reads a disabled outline button and toggle alike under both disabled and outline scopes as under the disabled scope alone, at rest and under keyboard focus, in $name',
+		async (look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const markup = buildDisabledControls(true)
+			const both = renderSurfaceLook(look, `${OUTLINE} ${DISABLED}`, markup)
+			const alone = renderSurfaceLook(look, DISABLED, markup)
+			teardown.add(() => both.remove())
+			teardown.add(() => alone.remove())
+			for (const state of [
+				...KEYS.map((key) => `btn-outline-${key}`),
+				'outline-aria',
+				'outline-busy',
+				'toggle',
+				'toggle-checked',
+			]) {
+				expect(collectPlanted(both, state), `${look.name} ${state}`).toHaveLength(4)
+				for (const [index, subject] of collectPlanted(both, state).entries())
+					expect(
+						DISABLED_PROPERTIES.map((property) => readStyle(subject, property)),
+						`${look.name} ${state}`,
+					).toEqual(
+						DISABLED_PROPERTIES.map((property) =>
+							readStyle(requireValue(collectPlanted(alone, state)[index]), property),
+						),
+					)
+			}
+			// A key disabled by ARIA alone is focusable, so it takes the outline scope's focus paint unless the
+			// outline scope's disabled rule follows its focus rule.
+			requireValue(both.querySelector<HTMLElement>('[data-start]')).focus()
+			await pressKeys('{Tab}')
+			for (const state of ['outline-aria', 'outline-busy']) {
+				const focused = requireValue(collectPlanted(both, state)[0])
+				const twin = requireValue(collectPlanted(alone, state)[0])
+				focused.focus()
+				expect(focused.matches(':focus-visible'), `${look.name} ${state} focus`).toBe(true)
+				expect(
+					DISABLED_PROPERTIES.map((property) => readStyle(focused, property)),
+					`${look.name} ${state} focused`,
+				).toEqual(DISABLED_PROPERTIES.map((property) => readStyle(twin, property)))
+			}
+		},
+	)
+
+	it.each(CONTRAST_LOOKS)(
+		'reads a covered outline key disabled by ARIA alone as its disabled twin under the outline scope alone, in $name',
+		(look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const fixture = renderSurfaceLook(
+				look,
+				OUTLINE,
+				KEYS.flatMap((key) => [
+					`<button type="button" class="btn btn-outline-${key}" data-state="${key}-off" disabled>Save</button>`,
+					`<button type="button" class="btn btn-outline-${key}" data-state="${key}-aria" aria-disabled="true">Save</button>`,
+					`<button type="button" class="btn btn-outline-${key}" data-state="${key}-busy" aria-busy="true">Save</button>`,
+				]).join(''),
+			)
+			teardown.add(() => fixture.remove())
+			for (const key of KEYS)
+				for (const [index, twin] of collectPlanted(fixture, `${key}-off`).entries())
+					for (const state of ['aria', 'busy'])
+						for (const property of ['color', 'background-color', 'border-top-color'])
+							expect(
+								readStyle(
+									requireValue(collectPlanted(fixture, `${key}-${state}`)[index]),
+									property,
+								),
+								`${look.name} ${key} ${state} ${property}`,
+							).toBe(readStyle(twin, property))
+		},
+	)
+
+	it.each(CONTRAST_LOOKS)(
+		"paints a disabled control in a nested color-mode island from the island's own secondary color, in $name",
+		(look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const island = look.mode === 'light' ? 'dark' : 'light'
+			const fixture = renderSurfaceLook(
+				look,
+				DISABLED,
+				`<div data-bs-theme="${island}" class="bg-body text-body"><button type="button" class="btn btn-primary" data-state="island" disabled>Save</button></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			for (const button of collectPlanted(fixture, 'island')) {
+				expect(
+					matchesColor(readStyle(button, 'color'), readToken(button, '--bs-secondary-color')),
+					`${look.name} island ink`,
+				).toBe(true)
+				// The page's own secondary color differs from the island's, so the ink cannot be the page's.
+				expect(
+					matchesColor(
+						readStyle(button, 'color'),
+						readToken(requireValue(fixture.firstElementChild), '--bs-secondary-color'),
+					),
+					`${look.name} page ink`,
+				).toBe(false)
 			}
 		},
 	)

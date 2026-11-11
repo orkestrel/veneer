@@ -1821,6 +1821,11 @@ export const SWEEP_EXCLUSIONS = [
 /** Matches a check box, radio, or switch at rest: neither checked nor, for a check box, indeterminate. */
 const UNCHECKED_BOX = '.form-check-input:not(:checked, [type="checkbox"]:indeterminate)'
 
+// Match a text control, select, or input group addon at rest: the selector the `contrast-field` scope
+// paints, so the rest boundary is read where that scope draws it and nowhere a state paints its own.
+const FIELD_BOUNDARY =
+	':is(.form-control, .form-select, .input-group-text):not(.form-control-flush, :focus-within, :disabled, :has(:disabled), .is-valid, .is-invalid, .was-validated :where(:valid, :invalid))'
+
 // Match the active option the listbox partial paints with the solid fill of its dropdown or list.
 const ACTIVE_OPTION =
 	':is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tagger]) [role="option"][aria-selected="true"]'
@@ -1835,10 +1840,12 @@ const ROW_SELECTOR = '.list-group-item.active .btn[aria-pressed="true"]'
  * Each mark carries its state by color against the surface behind it: a checked or indeterminate
  * check input, an active pill, an active page, an active list item, an active listbox option, and a
  * pressed or active button by their fill, a valid or invalid field by its border, and an unchecked
- * check box, radio, or switch by its rest boundary. Bootstrap's `--bs-border-color` draws that
- * boundary under 3:1 in every look, so an unchecked box reads at the bar only inside a page that
- * opts in to the `contrast-check` class (library gap 41a, closed). The ordinary text-control and
- * select rest boundary remains under 3:1 (library gap 41b, open).
+ * check box, radio, or switch by its rest boundary, and a text control, select, or input group
+ * addon at rest by its own. Bootstrap's `--bs-border-color` draws those boundaries under 3:1 in
+ * every look, so an unchecked box reads at the bar only inside a page that opts in to the
+ * `contrast-check` class (library gap 41a, closed), and a field only inside one that opts in to the
+ * `contrast-field` class (library gap 41b). A flush, focused, disabled, and validated field draws
+ * its own border and is no mark.
  *
  * @example
  * ```ts
@@ -1856,6 +1863,7 @@ export const STATE_MARKS = [
 	'.is-valid',
 	'.is-invalid',
 	UNCHECKED_BOX,
+	FIELD_BOUNDARY,
 	ACTIVE_OPTION,
 ].join(', ')
 
@@ -1964,8 +1972,8 @@ export function collectStateMarks(root: Element): readonly Element[] {
  * @param mark - A rendered element that `STATE_MARKS` matches.
  * @returns The contrast ratio of the mark's top border color for a valid or invalid field, and of
  * its background color otherwise, composited over its parent's backdrop, against that backdrop. An
- * unchecked box reads its top border color composited over the box's own fill, because the border
- * paints over that fill. A pressed selector inside an active list row reads that row's fill, which
+ * unchecked box and a field at rest read their top border color composited over their own fill,
+ * because the border paints over that fill. A pressed selector inside an active list row reads that row's fill, which
  * carries the selection, against the row's own surface.
  * @throws Thrown when the mark has no parent or paints an unreadable color.
  *
@@ -1984,7 +1992,7 @@ export function readMarkContrast(mark: Element): number {
 	const parent = requireValue(mark.parentElement)
 	if (mark.matches('.is-valid, .is-invalid'))
 		return readColorContrast(parent, readStyle(mark, 'border-top-color'), { floor: CANVAS_COLOR })
-	if (mark.matches(UNCHECKED_BOX)) {
+	if (mark.matches(UNCHECKED_BOX) || mark.matches(FIELD_BOUNDARY)) {
 		const edge = requireValue(parseCSSColor(readStyle(mark, 'border-top-color')))
 		return measureContrast(
 			blendColor(edge, readBackdrop(mark, CANVAS_COLOR)),
@@ -4137,6 +4145,265 @@ export function renderContrastLook(
 	const pack = look.pack ? ' data-vn-theme="one-half"' : ''
 	return render(
 		`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-3 ${scopes}"><button type="button" data-start>Start</button><div data-surface="body">${markup.replaceAll('focus-toggle', 'focus-toggle-body')}</div><div data-surface="tertiary" class="bg-body-tertiary">${markup.replaceAll('focus-toggle', 'focus-toggle-tertiary')}</div><button type="button" data-end>End</button></div>`,
+	)
+}
+
+/**
+ * Renders the planted controls under a look on four surfaces: the page, a card body, a tertiary
+ * panel, and a secondary panel.
+ *
+ * @param look - The color mode and pack the fixture applies on its root.
+ * @param scopes - The classes the root carries, such as `contrast-field`.
+ * @param markup - The controls the fixture holds, each rendered on every surface.
+ * @returns The mounted fixture wrapper; its first element child is the look's root, which holds a
+ * start button that a Tab walk begins from and an end button that stops it.
+ *
+ * @example
+ * ```ts
+ * const fixture = renderSurfaceLook(CONTRAST_LOOKS[1], 'contrast-field', FIELD_CONTROLS)
+ * ```
+ */
+export function renderSurfaceLook(
+	look: ContrastLook,
+	scopes: string,
+	markup: string,
+): HTMLDivElement {
+	const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+	return render(
+		`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-3 ${scopes}"><button type="button" data-start>Start</button><div data-surface="body">${markup}</div><div class="card" data-surface="card"><div class="card-body">${markup}</div></div><div data-surface="tertiary" class="bg-body-tertiary">${markup}</div><div data-surface="secondary" class="bg-body-secondary">${markup}</div><button type="button" data-end>End</button></div>`,
+	)
+}
+
+/**
+ * Supplies the planted fields a rest boundary is read on, named by their `data-state` attribute: an
+ * input, a select, a text area, a file input, an input group's addon and its input, a read-only
+ * input, and a Tagger host at rest, then each field that keeps its own border: a flush input, a
+ * disabled input, select, and Tagger host, a valid and an invalid field, and a validated form's valid
+ * and invalid inputs.
+ *
+ * @example
+ * ```ts
+ * renderSurfaceLook(CONTRAST_LOOKS[0], 'contrast-field', FIELD_CONTROLS)
+ * ```
+ */
+export const FIELD_CONTROLS = [
+	'<input class="form-control" data-state="input" value="North pier" aria-label="Berth">',
+	'<select class="form-select" data-state="select" aria-label="Pier"><option>North pier</option></select>',
+	'<textarea class="form-control" data-state="textarea" aria-label="Notes">Note</textarea>',
+	'<input type="file" class="form-control" data-state="file" aria-label="Manifest">',
+	'<div class="input-group"><span class="input-group-text" data-state="addon">@</span><input class="form-control" data-state="grouped" value="dock" aria-label="Handle"></div>',
+	'<input class="form-control" data-state="readonly" value="Locked" readonly aria-label="Reference">',
+	'<div class="form-control tags" data-state="tagger"><input class="tags-input" aria-label="Recipients"></div>',
+	'<input class="form-control form-control-flush" data-state="flush" value="Flush" aria-label="Price">',
+	'<input class="form-control" data-state="disabled" value="Held" disabled aria-label="Held berth">',
+	'<select class="form-select" data-state="disabled-select" disabled aria-label="Held pier"><option>North pier</option></select>',
+	'<div class="form-control tags" data-state="tagger-disabled"><input class="tags-input" disabled aria-label="Held recipients"></div>',
+	'<input class="form-control is-valid" data-state="valid" value="Accepted" aria-label="Accepted">',
+	'<input class="form-control is-invalid" data-state="invalid" value="Refused" aria-label="Refused">',
+	'<form class="was-validated"><input class="form-control" data-state="validated-valid" value="Checked" required aria-label="Checked"><input class="form-control" data-state="validated-invalid" required aria-label="Required"></form>',
+]
+	.map((control) => `<div class="p-2">${control}</div>`)
+	.join('')
+
+/**
+ * Collects the planted controls of one state from a fixture.
+ *
+ * @param root - The fixture a render function returned, or any element that holds planted controls.
+ * @param state - A `data-state` value, such as `input`.
+ * @returns Each control of the state in document order, one per surface.
+ *
+ * @example
+ * ```ts
+ * collectPlanted(fixture, 'select').map((field) => readMarkContrast(field))
+ * ```
+ */
+export function collectPlanted(root: Element, state: string): readonly HTMLElement[] {
+	return Object.freeze(Array.from(root.querySelectorAll<HTMLElement>(`[data-state="${state}"]`)))
+}
+
+/**
+ * Walks the Tab order from a fixture's start button and reads the border and ring each stop paints.
+ *
+ * @param root - The element whose focusable descendants are read, which holds a `data-start` and a
+ * `data-end` button.
+ * @returns One record per stop in Tab order: the planted state, then the stop's top border color,
+ * box shadow, outline style, and outline width. A stop inside a planted host reads the host.
+ * @throws Thrown when the root holds no start button or the walk does not end.
+ *
+ * @example
+ * ```ts
+ * const stops = await readFieldWalk(renderSurfaceLook(CONTRAST_LOOKS[0], '', FIELD_CONTROLS))
+ * ```
+ */
+export async function readFieldWalk(root: Element): Promise<ReadonlyArray<readonly string[]>> {
+	const start = root.querySelector<HTMLElement>('[data-start]')
+	if (start === null) throw new Error('The root holds no start element')
+	start.focus()
+	const stops: Array<readonly string[]> = []
+	for (const _ of Array.from({ length: root.querySelectorAll('*').length + 1 })) {
+		await pressKeys('{Tab}')
+		const focused = document.activeElement
+		if (
+			!(focused instanceof HTMLElement) ||
+			!root.contains(focused) ||
+			focused.hasAttribute('data-end')
+		)
+			return Object.freeze(stops)
+		const host = focused.closest<HTMLElement>('[data-state]') ?? focused
+		// A field's border and ring ease in, so a reading waits for them to settle.
+		await waitForAnimations(host)
+		stops.push(
+			Object.freeze([
+				host.getAttribute('data-state') ?? host.localName,
+				readStyle(host, 'border-top-color'),
+				readStyle(host, 'box-shadow'),
+				readStyle(host, 'outline-style'),
+				readStyle(host, 'outline-width'),
+			]),
+		)
+	}
+	throw new Error('The field walk did not end')
+}
+
+/**
+ * Builds the planted disabled controls a disabled ink is read on, named by their `data-state`
+ * attribute: a disabled solid and outline button of each theme color, a disabled link button, an
+ * anchor button, a button in a disabled fieldset, a pending button, an unchecked, a checked, and a
+ * solid toggle button behind a disabled input, a check label, a floating label, and a menu item of
+ * each element, then the families the disabled scope leaves to Bootstrap: a text control, a select,
+ * a nav link, a page link, a list item, and a check input.
+ *
+ * @param disabled - If `true`, each control is disabled or pending; if `false`, its enabled twin.
+ * @returns The markup, one control in each `div`.
+ *
+ * @remarks
+ * Each id carries the `disabled` flag, so a disabled fixture and its twin can share a document.
+ *
+ * @example
+ * ```ts
+ * renderSurfaceLook(CONTRAST_LOOKS[0], 'contrast-disabled', buildDisabledControls(true))
+ * ```
+ */
+export function buildDisabledControls(disabled: boolean): string {
+	const state = disabled ? 'disabled' : ''
+	const aria = disabled ? 'aria-disabled="true"' : ''
+	const tag = disabled ? 'off' : 'on'
+	const keys = ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'light', 'dark']
+	return [
+		...keys.map(
+			(key) =>
+				`<button type="button" class="btn btn-${key}" data-state="btn-${key}" ${state}>Save</button>`,
+		),
+		...keys.map(
+			(key) =>
+				`<button type="button" class="btn btn-outline-${key}" data-state="btn-outline-${key}" ${state}>Save</button>`,
+		),
+		`<button type="button" class="btn btn-link" data-state="btn-link" ${state}>Save</button>`,
+		`<a class="btn btn-primary ${state}" href="#" data-state="anchor-class">Open</a>`,
+		`<a class="btn btn-primary" href="#" data-state="anchor-aria" ${aria}>Open</a>`,
+		`<button type="button" class="btn btn-outline-secondary" data-state="outline-aria" ${aria}>Export</button>`,
+		`<button type="button" class="btn btn-outline-secondary" data-state="outline-busy" ${disabled ? 'aria-busy="true"' : ''}>Wait</button>`,
+		`<fieldset ${state}><button type="button" class="btn btn-primary" data-state="fieldset">Send</button></fieldset>`,
+		`<button type="button" class="btn btn-primary" data-state="pending" ${disabled ? 'aria-busy="true"' : ''}>Wait</button>`,
+		`<input type="checkbox" class="btn-check" id="toggle-${tag}" ${state}><label class="btn btn-outline-primary" for="toggle-${tag}" data-state="toggle">Hold</label>`,
+		`<input type="checkbox" class="btn-check" id="toggle-checked-${tag}" checked ${state}><label class="btn btn-outline-primary" for="toggle-checked-${tag}" data-state="toggle-checked">Held</label>`,
+		`<input type="checkbox" class="btn-check" id="toggle-solid-${tag}" ${state}><label class="btn btn-primary" for="toggle-solid-${tag}" data-state="toggle-solid">Solid</label>`,
+		`<div class="form-check"><input class="form-check-input" type="checkbox" id="check-${tag}" ${state}><label class="form-check-label" for="check-${tag}" data-state="check-label">Hold at the gate</label></div>`,
+		`<div class="form-floating"><input class="form-control" id="floating-${tag}" placeholder="Name" value="Ada" ${state}><label for="floating-${tag}" data-state="floating">Name</label></div>`,
+		`<div class="dropdown-menu show position-static"><a class="dropdown-item ${state}" href="#" data-state="item-anchor" ${aria}>Archive</a><button type="button" class="dropdown-item" data-state="item-button" ${state}>Export</button></div>`,
+		`<input class="form-control" value="North pier" data-state="control" aria-label="Berth" ${state}>`,
+		`<select class="form-select" data-state="select" aria-label="Pier" ${state}><option>North pier</option></select>`,
+		`<ul class="nav"><li class="nav-item"><a class="nav-link ${state}" href="#" data-state="nav" ${aria}>Reports</a></li></ul>`,
+		`<ul class="pagination mb-0"><li class="page-item ${state}"><a class="page-link" href="#" data-state="page">Next</a></li></ul>`,
+		`<ul class="list-group"><li class="list-group-item ${state}" data-state="list">Pier</li></ul>`,
+		`<input type="checkbox" class="form-check-input" data-state="check-input" aria-label="Ready" ${state}>`,
+	]
+		.map((control) => `<div class="p-2">${control}</div>`)
+		.join('')
+}
+
+/**
+ * Reads the product of every opacity from an element up through its ancestors.
+ *
+ * @param element - The element whose own opacity and its ancestors' are multiplied.
+ * @returns The product, `1` when no ancestor dims its subtree.
+ *
+ * @remarks
+ * A group opacity dims the text of an element without changing its computed `color`, so a contrast
+ * reading of the element alone cannot see it. A subject whose chain reads `1` has no dimming the
+ * reading would miss.
+ *
+ * @example
+ * ```ts
+ * readOpacityChain(requireValue(fixture.querySelector('.btn'))) // 1
+ * ```
+ */
+export function readOpacityChain(element: Element): number {
+	const own = Number(readStyle(element, 'opacity'))
+	return element.parentElement === null ? own : own * readOpacityChain(element.parentElement)
+}
+
+/**
+ * Reads a disabled subject's text against the surface that paints behind it.
+ *
+ * @param subject - A rendered element that carries its own text, or a text control's value.
+ * @returns The contrast ratio `readContrast` reports, except that a floating label reads against the
+ * field it sits in, because that field's fill, not the page, paints behind the label.
+ *
+ * @example
+ * ```ts
+ * readDisabledContrast(requireValue(fixture.querySelector('[data-state="floating"]'))) >= 4.5
+ * ```
+ */
+export function readDisabledContrast(subject: Element): number {
+	const field = subject.matches('.form-floating > label') ? subject.previousElementSibling : null
+	return field === null
+		? readContrast(subject)
+		: readColorContrast(field, readStyle(subject, 'color'))
+}
+
+/** Matches the controls and states a disabled subject sits in or beside. */
+const DISABLED_STATE = ':disabled, [aria-disabled="true"], .disabled'
+
+// Match a label that a disabled check input or floating field dims without being disabled itself.
+const DIMMED_LABEL =
+	'.form-check-input:disabled ~ .form-check-label, .form-floating > :disabled ~ label'
+
+/**
+ * Collects every rendered disabled text subject under a root that the `contrast-disabled` scope
+ * reaches.
+ *
+ * @param root - The element whose subtree, itself included, is read.
+ * @returns Each element in document order that renders, carries its own text or a text control's
+ * value, sits in a disabled control or is a label beside one, and has the `contrast-disabled` scope
+ * as the nearer of that scope and `contrast-none`.
+ *
+ * @remarks
+ * Hidden, presentational, and visually hidden subtrees, loading placeholders, and the options of a
+ * closed select stay out, as they stay out of `collectTextSubjects`. A reference specimen shows its
+ * disabled control beside a `contrast-none` twin, so the twin leaves this population by the same
+ * nearer-wins reading the scope uses.
+ *
+ * @example
+ * ```ts
+ * collectDisabledSubjects(document.body).filter((element) => readDisabledContrast(element) < 4.5)
+ * ```
+ */
+export function collectDisabledSubjects(root: Element): readonly Element[] {
+	return Object.freeze(
+		[root, ...root.querySelectorAll('*')].filter(
+			(element) =>
+				isRendered(element) &&
+				element.closest(
+					'[hidden], [aria-hidden="true"], .visually-hidden, .placeholder, option, template',
+				) === null &&
+				(element.closest(DISABLED_STATE) !== null || element.matches(DIMMED_LABEL)) &&
+				element
+					.closest('.contrast-none, .contrast-disabled:not(.contrast-none)')
+					?.matches('.contrast-disabled:not(.contrast-none)') === true &&
+				([...element.childNodes].some((node) => node instanceof Text && node.data.trim() !== '') ||
+					carriesRenderedValue(element)),
+		),
 	)
 }
 

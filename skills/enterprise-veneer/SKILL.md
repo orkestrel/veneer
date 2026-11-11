@@ -274,9 +274,10 @@ to the owning package as a gap.
 
 Include a field's typed value, a select's chosen label, a shown placeholder read through
 its `::placeholder` color, a pressed or active button read by its fill, and the rest
-boundary of an unchecked check box, radio, or switch in the contrast population, and name
-each exclusion with its library gap: disabled controls and the rest boundary of a form
-control. Opt in to the `contrast-check` class on the page root and leave focus to
+boundary of an unchecked check box, radio, or switch and of a text control, select, or input
+group addon in the contrast population, name each exclusion, and read disabled subjects
+separately. Opt in to the `contrast-check`, `contrast-field`, and `contrast-disabled`
+classes on the page root and leave focus to
 Bootstrap's own treatment, which no Veneer class replaces with a heavy ring; read
 every control Tab reaches for a visible focus treatment in every look, and read a control
 that overlays a surface only a sibling paints against that surface.

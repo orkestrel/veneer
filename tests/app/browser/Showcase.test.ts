@@ -77,13 +77,16 @@ import {
 	buildShowcase,
 	destroyShowcase,
 	collectContrastSubjects,
+	collectDisabledSubjects,
 	collectPlaceholderSubjects,
 	collectStateMarks,
 	collectTextSubjects,
 	fillStorage,
 	CONTRAST_LOOKS,
+	readDisabledContrast,
 	readFocusRing,
 	readMarkContrast,
+	readOpacityChain,
 	readShowcaseRings,
 	collectBareFocus,
 	collectHeavyRings,
@@ -2242,6 +2245,62 @@ describe('Showcase', () => {
 				}
 				await applyPack(false)
 			}
+			expect(failures).toEqual([])
+		} finally {
+			await parkPointer()
+			showcase.destroy()
+			localStorage.removeItem(PACK_STORAGE)
+			await page.viewport(original.width, original.height)
+		}
+	}, 300_000)
+
+	it('reads every rendered disabled text subject the contrast-disabled scope reaches at 4.5:1 with no dimming, on the Overview, every example, and every page in light, dark, and One Half', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		try {
+			await page.viewport(1280, 800)
+			showcase.start()
+			await showcase.ready
+			const root = requireValue(document.querySelector('[data-workbench]'))
+			const failures: string[] = []
+			const counts: number[] = []
+			for (const theme of THEMES) {
+				await applyTheme(theme.value)
+				for (const destination of [
+					{ id: 'overview', title: 'Overview' },
+					...EXAMPLE_SECTIONS,
+					...PAGE_SECTIONS,
+				]) {
+					location.hash = `#${destination.id}`
+					await waitForCondition(
+						`${destination.title} arrives`,
+						() => document.title === `${destination.title} · ${TITLE}`,
+						COMPONENT_WAIT,
+					)
+					for (const packed of [false, true]) {
+						await applyPack(packed)
+						const subjects = collectDisabledSubjects(root)
+						counts.push(subjects.length)
+						failures.push(
+							...subjects.flatMap((subject) => {
+								const ratio = readDisabledContrast(subject)
+								const opacity = readOpacityChain(subject)
+								return ratio < 4.5 || opacity < 1
+									? [
+											`${theme.value} ${packed ? 'One Half' : 'Bootstrap'} ${destination.id} ${subject.localName}.${[...subject.classList].join('.')} "${readName(subject) || subject.textContent.trim().slice(0, 24)}" ${ratio.toFixed(2)} opacity ${opacity}`,
+										]
+									: []
+							}),
+						)
+					}
+					await applyPack(false)
+				}
+			}
+			// The shell wears the scope, so the sweep reads subjects: a shell that drops the class reads none.
+			expect(
+				counts.reduce((sum, count) => sum + count, 0),
+				'disabled subjects read',
+			).toBeGreaterThan(0)
 			expect(failures).toEqual([])
 		} finally {
 			await parkPointer()

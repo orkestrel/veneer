@@ -1,3 +1,6 @@
+@use 'sass:map';
+@use '../../bootstrap/maps';
+
 // Opt-in scopes lift Bootstrap chrome without changing a default value.
 // A page outside these scopes renders as Bootstrap renders it. A modifier rule wins over the
 // `components` paint by layer order, so no rule needs the specificity that the paint partial's
@@ -38,7 +41,9 @@
 				border-color: $ink;
 			}
 
-			#{$outline}:is(:disabled, .disabled),
+			// The pending and aria-disabled states paint as disabled too, and this rule follows the hover and
+			// focus rules above it, so it wins by order whatever scope roots the page wears.
+			#{$outline}:is(:disabled, .disabled, [aria-disabled='true'], [aria-busy='true']),
 			.btn-check:disabled + .btn-outline-#{$key} {
 				color: var(--bs-secondary-color);
 				background-color: transparent;
@@ -59,6 +64,99 @@
 			.was-validated :where(:valid, :invalid)
 		) {
 			border-color: var(--bs-secondary-color);
+		}
+	}
+
+	// The rest boundary of a text control, a select, and an input group's addon. A flush field draws its
+	// own underline, a field keeps the focus border its `components` paint draws (a Tagger host paints
+	// that border through `:focus-within`), a validated field keeps the validation border, and a
+	// disabled field, or a host that holds a disabled control, drops the boundary so that the boundary
+	// is what tells it from a field at rest. A read-only field keeps the boundary.
+	@scope (.contrast-field:not(.contrast-none)) to (.contrast-none) {
+		:is(.form-control, .form-select, .input-group-text):not(
+			.form-control-flush,
+			:focus-within,
+			:disabled,
+			:has(:disabled),
+			.is-valid,
+			.is-invalid,
+			.was-validated :where(:valid, :invalid)
+		) {
+			border-color: var(--bs-secondary-color);
+		}
+	}
+
+	// The disabled scope lifts the ink of the disabled controls whose Bootstrap paint dims under 4.5:1:
+	// solid and outline buttons, link buttons, toggle buttons, check labels, floating labels, and dropdown
+	// items. Ink is the secondary text color and fill is the secondary background, Bootstrap's own pair
+	// for a disabled page link, read on the element that wears them. Text controls, selects, nav links,
+	// page links, list items, a check input, and a navbar link keep Bootstrap's paint.
+	@scope (.contrast-disabled:not(.contrast-none)) to (.contrast-none) {
+		// A button is disabled by the attribute, the class, a disabled fieldset, or the pending state that
+		// the paint partial paints as disabled. Every selector here has the specificity of one class, so
+		// a later rule wins: the solid pair, then each outline key and the link button, which keep a
+		// transparent fill. A rule writes the properties directly, because `modifiers` declares no
+		// Bootstrap component property.
+		$disabled: ':where(:disabled, .disabled, [aria-disabled="true"], [aria-busy="true"])';
+
+		.btn#{$disabled},
+		:where(fieldset:disabled) .btn {
+			color: var(--bs-secondary-color);
+			background-color: var(--bs-secondary-bg);
+			border-color: var(--bs-secondary-bg);
+			opacity: 1;
+		}
+
+		@each $key in map.keys(maps.$theme-colors) {
+			.btn-outline-#{$key}#{$disabled},
+			:where(fieldset:disabled) .btn-outline-#{$key} {
+				background-color: transparent;
+				border-color: var(--bs-secondary-color);
+			}
+		}
+
+		.btn-link#{$disabled},
+		:where(fieldset:disabled) .btn-link {
+			background-color: transparent;
+			border-color: transparent;
+		}
+
+		// Bootstrap dims a toggle's label with a direct opacity, on the label that follows the input.
+		.btn-check:disabled:not(:checked) + .btn {
+			color: var(--bs-secondary-color);
+			background-color: var(--bs-secondary-bg);
+			border-color: var(--bs-secondary-bg);
+			opacity: 1;
+		}
+
+		@each $key in map.keys(maps.$theme-colors) {
+			.btn-check:disabled:not(:checked) + .btn-outline-#{$key} {
+				background-color: transparent;
+				border-color: var(--bs-secondary-color);
+			}
+		}
+
+		// A checked toggle inverts, as `contrast-outline` inverts a pressed button.
+		.btn-check:checked:disabled + .btn {
+			color: var(--bs-body-bg);
+			background-color: var(--bs-secondary-color);
+			border-color: var(--bs-secondary-color);
+			opacity: 1;
+		}
+
+		// The input keeps Bootstrap's dimming, since it draws no text.
+		.form-check-input:disabled ~ .form-check-label {
+			color: var(--bs-secondary-color);
+			opacity: 1;
+		}
+
+		.form-floating > :disabled ~ label {
+			color: var(--bs-secondary-color);
+		}
+
+		// The dark menu keeps its own paint, as the paint partial's routing does.
+		.dropdown-menu:not(.dropdown-menu-dark) :is(.dropdown-item.disabled, .dropdown-item:disabled) {
+			color: var(--bs-secondary-color);
 		}
 	}
 }

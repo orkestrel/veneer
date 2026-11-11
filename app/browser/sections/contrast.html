@@ -236,10 +236,199 @@
 			>
 		</figcaption>
 	</figure>
+	<figure class="card mb-0" aria-labelledby="contrast-field-title">
+		<div class="card-body vstack gap-3">
+			<div
+				id="contrast-field-specimen"
+				class="contrast-field vstack gap-2"
+				role="group"
+				aria-label="Field boundary specimen"
+			>
+				<input
+					class="form-control"
+					type="text"
+					id="contrast-field-berth"
+					value="North pier"
+					aria-label="Berth field"
+					autocomplete="off"
+				/>
+				<select class="form-select" aria-label="Pier field" autocomplete="off">
+					<option>North pier</option>
+				</select>
+				<div class="input-group">
+					<span class="input-group-text">@</span>
+					<input
+						class="form-control"
+						type="text"
+						value="dock"
+						aria-label="Handle field"
+						autocomplete="off"
+					/>
+				</div>
+				<div
+					class="contrast-none border-top mt-2 pt-3 vstack gap-2"
+					role="group"
+					aria-label="Field stock specimen"
+				>
+					<input
+						class="form-control"
+						type="text"
+						id="contrast-field-stock-berth"
+						value="North pier, stock"
+						aria-label="Berth field, stock"
+						autocomplete="off"
+					/>
+				</div>
+			</div>
+			<dl class="row small mb-0">
+				<dt class="col-sm-4 fw-normal text-body-secondary">Field boundary</dt>
+				<dd class="col-sm-8">
+					<code
+						class="text-break"
+						data-workbench-read="border-top-color"
+						data-workbench-probe="#contrast-field-berth"
+						>Not resolved on this page</code
+					>
+				</dd>
+				<dt class="col-sm-4 fw-normal text-body-secondary">Bootstrap boundary</dt>
+				<dd class="col-sm-8">
+					<code
+						class="text-break"
+						data-workbench-read="--bs-border-color"
+						data-workbench-probe="#contrast-field-berth"
+						>Not resolved on this page</code
+					>
+				</dd>
+				<dt class="col-sm-4 fw-normal text-body-secondary">Stock boundary, contrast-none</dt>
+				<dd class="col-sm-8 mb-0">
+					<code
+						class="text-break"
+						data-workbench-read="border-top-color"
+						data-workbench-probe="#contrast-field-stock-berth"
+						>Not resolved on this page</code
+					>
+				</dd>
+			</dl>
+		</div>
+		<figcaption class="card-footer bg-transparent small">
+			<span id="contrast-field-title" class="d-block fw-semibold">Field boundary</span>
+			<code class="text-body-secondary">contrast-field</code>
+			<span class="d-block text-body-secondary mt-1"
+				>A text control, select, and input group addon at rest draw their boundary in the secondary
+				text color, which reads at least 3:1 on the body, in place of Bootstrap's border color. A
+				focused, disabled, flush, or validated field keeps its own border. The group under
+				<code>contrast-none</code> keeps that border color. The readings follow the Berth
+				field.</span
+			>
+		</figcaption>
+	</figure>
+	<figure class="card mb-0" aria-labelledby="contrast-disabled-title">
+		<div class="card-body vstack gap-3">
+			<div
+				id="contrast-disabled-specimen"
+				class="contrast-disabled d-flex flex-wrap align-items-center gap-2"
+				role="group"
+				aria-label="Disabled ink specimen"
+			>
+				<button type="button" class="btn btn-primary" id="contrast-disabled-save" disabled>
+					Save
+				</button>
+				<button
+					type="button"
+					class="btn btn-outline-secondary"
+					id="contrast-disabled-cancel"
+					disabled
+				>
+					Cancel
+				</button>
+				<div class="form-check mb-0">
+					<input class="form-check-input" type="checkbox" id="contrast-disabled-hold" disabled />
+					<label class="form-check-label" for="contrast-disabled-hold">Hold at the gate</label>
+				</div>
+				<div
+					class="contrast-none d-flex flex-wrap align-items-center gap-2 w-100 border-top pt-3"
+					role="group"
+					aria-label="Disabled stock specimen"
+				>
+					<button type="button" class="btn btn-primary" id="contrast-disabled-stock-save" disabled>
+						Save, stock
+					</button>
+					<button
+						type="button"
+						class="btn btn-outline-secondary"
+						id="contrast-disabled-stock-cancel"
+						disabled
+					>
+						Cancel, stock
+					</button>
+					<div class="form-check mb-0">
+						<input
+							class="form-check-input"
+							type="checkbox"
+							id="contrast-disabled-stock-hold"
+							disabled
+						/>
+						<label class="form-check-label" for="contrast-disabled-stock-hold"
+							>Hold at the gate, stock</label
+						>
+					</div>
+				</div>
+			</div>
+			<dl class="row small mb-0">
+				<dt class="col-sm-4 fw-normal text-body-secondary">Save, scope ink</dt>
+				<dd class="col-sm-8">
+					<code
+						class="text-break"
+						data-workbench-read="color"
+						data-workbench-probe="#contrast-disabled-save"
+						>Not resolved on this page</code
+					>
+				</dd>
+				<dt class="col-sm-4 fw-normal text-body-secondary">Save, scope fill</dt>
+				<dd class="col-sm-8">
+					<code
+						class="text-break"
+						data-workbench-read="background-color"
+						data-workbench-probe="#contrast-disabled-save"
+						>Not resolved on this page</code
+					>
+				</dd>
+				<dt class="col-sm-4 fw-normal text-body-secondary">Save, stock ink</dt>
+				<dd class="col-sm-8">
+					<code
+						class="text-break"
+						data-workbench-read="color"
+						data-workbench-probe="#contrast-disabled-stock-save"
+						>Not resolved on this page</code
+					>
+				</dd>
+				<dt class="col-sm-4 fw-normal text-body-secondary">Save, stock fill</dt>
+				<dd class="col-sm-8 mb-0">
+					<code
+						class="text-break"
+						data-workbench-read="background-color"
+						data-workbench-probe="#contrast-disabled-stock-save"
+						>Not resolved on this page</code
+					>
+				</dd>
+			</dl>
+		</div>
+		<figcaption class="card-footer bg-transparent small">
+			<span id="contrast-disabled-title" class="d-block fw-semibold">Disabled ink</span>
+			<code class="text-body-secondary">contrast-disabled</code>
+			<span class="d-block text-body-secondary mt-1"
+				>A disabled button, toggle button, check label, floating label, and menu item takes the
+				secondary text color on the secondary background at full opacity, which reads at least
+				4.5:1. A disabled text control, select, nav link, page link, and list item keep Bootstrap's
+				paint. The group under <code>contrast-none</code> keeps Bootstrap's dimmed button.</span
+			>
+		</figcaption>
+	</figure>
 	<p class="small text-body-secondary mb-0">
-		The showcase root carries the check and outline scopes and keeps Bootstrap's focus. Each
-		specimen shows the scoped paint beside a <code>contrast-none</code> group that renders
-		Bootstrap's stock paint, and reads its Bootstrap value from the token the scope replaces.
+		The showcase root carries the check, outline, field, and disabled scopes and keeps Bootstrap's
+		focus. Each specimen shows the scoped paint beside a <code>contrast-none</code> group that
+		renders Bootstrap's stock paint, and reads its Bootstrap value from the token the scope
+		replaces.
 	</p>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">

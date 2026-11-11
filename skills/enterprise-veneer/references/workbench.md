@@ -591,12 +591,15 @@ showcase's `tests/setupBrowser.ts` does; no package exports them.
   alone, in an isolated frame, to prove the specimen interiors untouched.
 - Exclude by name, and name each exclusion in the guide with its library gap where one
   applies: hidden and presentational subtrees, visually hidden text and the unfocused skip
-  link, disabled, `aria-disabled`, and `.disabled` controls (library gap 18), loading
-  placeholders, a select's `option` elements, the rest boundary of a text control
-  (library gap 41b, open), and reference specimen interiors. Bootstrap's `--bs-border-color` draws
-  that boundary at 1.30:1 on the light body and 1.89:1 on the dark one, and the One Half pack's
-  derived border at 1.42:1 and 1.68:1; a page that adds the `contrast-check` class reads the
-  boundary of an unchecked check box, radio, and switch at 3:1.
+  link, disabled, `aria-disabled`, and `.disabled` controls, loading placeholders, a select's
+  `option` elements, and reference specimen interiors. Read the disabled subjects separately:
+  a page that adds the `contrast-disabled` class reads each disabled button, check label,
+  floating label, and menu item at 4.5:1, so assert that no ancestor dims the subject, because a
+  group opacity changes no computed color. Bootstrap's `--bs-border-color` draws the rest
+  boundary of a form control at 1.30:1 on the light body and 1.89:1 on the dark one, and the One
+  Half pack's derived border at 1.42:1 and 1.68:1; a page that adds the `contrast-check` class
+  reads the boundary of an unchecked check box, radio, and switch at 3:1, and one that adds the
+  `contrast-field` class reads the boundary of a text control, select, and input group addon at 3:1.
 - Prove each collector with planted subjects: a filled field, an empty field with a readable
   placeholder, one with a faint placeholder, one with a blank placeholder, a textarea, a
   select, a box, a hidden input, and a pressed, a faint active, and a released button, read
