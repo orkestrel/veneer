@@ -136,6 +136,7 @@ None open.
 - When you upgrade `vite-plugin-singlefile`, revalidate its `micromatch` override; the root `README.md` holds the fact.
 - When scaffold's showcase policy ships a replacement for the `micromatch` override and Veneer adopts it, remove the override.
 - When scaffold releases, re-pin, run `scaffold repair`, and adopt.
+- When `@orkestrel/capture` publishes scaffold ROADMAP item 169, re-pin it with `@orkestrel/test`, add the progress reporter to `test:journey` (`--reporter=<the item 168 specifier> --outputFile.progress=<file>`), and add a `progress` script that runs `capture progress`; until then, `npm run test:journey -- --bail=1` fails fast (idea 308).
 - When Veneer re-pins `@orkestrel/capture` 0.0.7 or later, raise `vite` to `^8.3.8` in the same change: capture 0.0.7 declares that peer range, so the re-pin alone refuses with `ERESOLVE`, and `scaffold repair` leaves `package.json` alone (scaffold ROADMAP item 132, relayed by the scaffold session on 2026-11-11).
 - When `scaffold repair` raises a development tool range, take it as its own change, with the tree-wide format, lint, and conformance gates: the toolchain follows the latest stable releases, with every neighbor compatible (user ruling of 2026-10-28).
 - When an `@orkestrel` release supplies the mechanism a gap names, re-pin, adopt it, and close the gap (the `upstream` rule).
