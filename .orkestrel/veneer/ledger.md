@@ -363,3 +363,4 @@ One row per dispatched unit and per user ruling on routing or scope, in date ord
 | 2026-11-11 | S9 `state-classes` sitting: user ruling "Looks good, keep going" | user | `plan.md` § Sequence, the `state-classes` row |
 | 2026-11-11 | S9 `commands` sitting: user ruling "Thumbs up, plus the wrap fix"; the command tokens keep whole with `text-nowrap`, recaptured | user; Orchestrator | `plan.md` § Sequence, the `commands` row |
 | 2026-11-11 | S9 `focus-management` sitting: user ruling "Looks good, continue" | user | `plan.md` § Sequence, the `focus-management` row |
+| 2026-11-11 | S9 `environments` sitting: user ruling "Thumbs up on environments"; every S9 section is reviewed | user | `plan.md` § Sequence, the `environments` row |

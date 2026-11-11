@@ -207,7 +207,7 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 | `state-classes` | Sitting | Reached and refused states. Reviewed 2026-11-11 on frames current at `a56a502`; the user: "Looks good, keep going". Closed |
 | `commands` | Sitting | Command contracts. Reviewed 2026-11-11; the user: "Thumbs up, plus the wrap fix": every command token in the table takes `text-nowrap`, recaptured current. Closed |
 | `focus-management` | Sitting | The removal-confirmation preview S6 repaired (`b14ee59`). Reviewed 2026-11-11 on frames current at `a56a502`; the user: "Looks good, continue". Closed |
-| `environments` | Sitting | Gap 57 and gap 60; gap 58 is closed and adopted. Gaps 57 and 60 landed 2026-11-10 ahead of the sitting under D-6's `forced` admission: `components/_forced.scss` fills `.placeholder` and `.spinner-grow` with `CanvasText` and outlines 12 Bootstrap focus selectors in `Highlight` under forced colors, proved in `tests/src/styles/components/forced.test.ts` and the Environments journey |
+| `environments` | Sitting | Gap 57 and gap 60; gap 58 is closed and adopted. Gaps 57 and 60 landed 2026-11-10 ahead of the sitting under D-6's `forced` admission: `components/_forced.scss` fills `.placeholder` and `.spinner-grow` with `CanvasText` and outlines 12 Bootstrap focus selectors in `Highlight` under forced colors, proved in `tests/src/styles/components/forced.test.ts` and the Environments journey. Reviewed 2026-11-11 on frames current at `a56a502`; the user: "Thumbs up on environments". Closed |
 
 **Evidence.** The user's review of each section, section proofs and current frames, the Default omitted-value controls, contrast isolation, forced-color and pointer readings, and group proofs.
 
