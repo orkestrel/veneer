@@ -921,10 +921,12 @@ export function createSection(
 		const responsive = matrix.columns.some((column) => column !== undefined)
 		const body = document.createDocumentFragment()
 		if (responsive) {
+			// An edge specimen prints its whole class name, so its breakpoint columns still run past the
+			// card at xl, and the hint stays at every width.
 			const hint = buildElement(
 				document,
 				'p',
-				'd-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2',
+				`d-flex ${template === 'edge' ? '' : 'd-xl-none '}align-items-center gap-2 small text-body-secondary mb-2`,
 			)
 			hint.append(
 				createIcon(document, 'arrow-left-right'),
