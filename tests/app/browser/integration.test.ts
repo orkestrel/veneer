@@ -79,7 +79,7 @@ import {
 	walkFocus,
 } from '@orkestrel/test/browser'
 import { UNDECLARED_CLASS_NAMES, createVeneer } from '@src/browser'
-import { CLASS_NAMES } from '@src/core'
+import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import { commands, page, userEvent } from 'vitest/browser'
 import { afterAll, afterEach, assert, beforeEach, describe, expect, inject, it } from 'vitest'
 import {
@@ -2014,7 +2014,13 @@ describe('showcase matrix', () => {
 			expect(readShellSheets()).toEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes'])
 			expect([...sticky.style]).toEqual([])
 			expect(readRootToken('--workbench-header')).toBe('')
-			expect(readStyle(sticky, 'height')).toBe(`${innerHeight}px`)
+			// From lg the rail sticks under the banner and stops at the viewport's bottom, so its height is
+			// the viewport less the root's sticky size; below lg it is the full-height drawer.
+			const banner = Number.parseFloat(readRootToken(TOKEN_NAMES.veneer.sticky.size))
+			expect(banner).toBeGreaterThan(0)
+			expect(readStyle(sticky, 'height')).toBe(
+				`${OWN.width >= 992 ? innerHeight - banner : innerHeight}px`,
+			)
 			expect(readStyle(sticky, 'position')).toBe(OWN.width >= 992 ? 'sticky' : 'fixed')
 			// Splitter projects its size on every host it runs: the Files panes, the Splitter specimens,
 			// and the Environments split-pane specimen the Reference scope's plugin boots.
@@ -10819,10 +10825,10 @@ describe('showcase journeys', () => {
 								.elementLocator(region)
 								.getByRole('navigation', { name: 'On this page', exact: true })
 							if (strip.elements().length > 0) {
-								// Buttons follows its Outline variants link by name and lands that figure flush under
-								// the banner, at the root's scroll padding plus the figure's own scroll margin, as a
-								// native fragment scroll lands it; the capture frames the landed figure, so it reads
-								// as the landing itself.
+								// Buttons follows its Outline variants link by name, and the shell lands that figure as
+								// it lands every arrival: at the root's scroll padding plus the scroll margin of the
+								// nearest arrival target that holds it, one gap under the banner. The capture frames the
+								// landed figure, so it reads as the landing itself.
 								const link =
 									section.id === 'buttons'
 										? strip.getByRole('link', { name: 'Outline variants', exact: true })
@@ -10833,13 +10839,15 @@ describe('showcase journeys', () => {
 								assert.equal(location.hash, href)
 								if (section.id === 'buttons') {
 									const target = requireValue(document.getElementById(href.slice(1)))
+									const holder =
+										target.closest<HTMLElement>(`.${CLASS_NAMES.veneer.modifiers.sticky.target}`) ??
+										target
 									const landing =
 										Number.parseFloat(readStyle(document.documentElement, 'scroll-padding-top')) +
-										Number.parseFloat(readStyle(target, 'scroll-margin-top'))
-									assert.closeTo(
+										Number.parseFloat(readStyle(holder, 'scroll-margin-top'))
+									assert.isAbove(
 										landing,
 										page.getByRole('banner').element().getBoundingClientRect().bottom,
-										0.5,
 									)
 									assert.closeTo(target.getBoundingClientRect().top, landing, 1)
 									// The click left the pointer over a specimen button, so it parks before the shot.
