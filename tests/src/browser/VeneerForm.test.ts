@@ -15,6 +15,7 @@ import {
 import { userEvent } from 'vitest/browser'
 import { expect, it } from 'vitest'
 import stylesheet from '../../../dist/src/bootstrap/index.css?raw'
+import styles from '../../../dist/src/styles/index.css?raw'
 
 it('releases a binding destroyed reentrantly from its initial native render hook', () => {
 	const root = render('<form><input name="title"></form>')
@@ -701,3 +702,102 @@ it.each([false, true])(
 		}
 	},
 )
+
+it('reserves one line of feedback height at rest so the content after a field keeps its top through an invalid blur and its repair, beside a form that reserves nothing, and restores authored classes', async () => {
+	// Each pass builds the same form, once with the option and once without, and reads the content after
+	// the field at rest, after an invalid blur, and after the repair.
+	const readings: Array<{
+		readonly reserve: boolean
+		readonly classes: readonly boolean[]
+		readonly display: string
+		readonly rest: number
+		readonly blurred: number
+		readonly repaired: number
+		readonly hostHeight: number
+		readonly restHeight: number
+		readonly margin: number
+		readonly restored: string
+	}> = []
+	for (const reserve of [true, false]) {
+		const root = render(
+			'<form><input name="title" class="form-control" aria-label="Title"><div class="authored-feedback"></div><output class="after">Status</output></form>',
+		)
+		document.body.append(root)
+		const style = document.createElement('style')
+		style.textContent = stylesheet + styles
+		root.prepend(style)
+		const host = requireValue(root.querySelector('form'))
+		const input = requireValue(host.querySelector('input'))
+		const feedback = requireValue(host.querySelector<HTMLElement>('.authored-feedback'))
+		const after = requireValue(host.querySelector<HTMLElement>('.after'))
+		const model = createForm({
+			fields: [{ name: 'title', control: 'text', rule: { required: true } }],
+		})
+		const adapter = createVeneerForm(host, model, {
+			binding: { feedback: new Map([['title', feedback]]) },
+			guard: false,
+			reserve,
+		})
+		try {
+			const rest = after.getBoundingClientRect().top - host.getBoundingClientRect().top
+			const restHeight = feedback.getBoundingClientRect().height
+			const classes = [
+				feedback.classList.contains('d-block'),
+				feedback.classList.contains('min-lh-1'),
+			]
+			const display = getComputedStyle(feedback).display
+			await userEvent.click(input)
+			await userEvent.tab()
+			await waitForCondition('the field refuses the blur', () =>
+				input.classList.contains('is-invalid'),
+			)
+			const blurred = after.getBoundingClientRect().top - host.getBoundingClientRect().top
+			const hostHeight = feedback.getBoundingClientRect().height
+			const margin = Number.parseFloat(getComputedStyle(feedback).marginTop)
+			await userEvent.type(input, 'Valid')
+			await waitForCondition(
+				'the field accepts the repair',
+				() => !input.classList.contains('is-invalid'),
+			)
+			const repaired = after.getBoundingClientRect().top - host.getBoundingClientRect().top
+			adapter.destroy()
+			readings.push({
+				reserve,
+				classes,
+				display,
+				rest,
+				blurred,
+				repaired,
+				hostHeight,
+				restHeight,
+				margin,
+				restored: feedback.className,
+			})
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	}
+	const [reserved, bare] = readings
+	// At rest a reserved host is a block one line tall, and a bare host takes no space.
+	expect(reserved?.classes).toEqual([true, true])
+	expect(reserved?.display).toBe('block')
+	expect(bare?.classes).toEqual([false, false])
+	expect(bare?.display).toBe('none')
+	// The reservation equals the shown line, so the content after the field never moves.
+	expect(reserved?.restHeight).toBeCloseTo(requireValue(reserved).hostHeight, 1)
+	expect(reserved?.blurred).toBeCloseTo(requireValue(reserved).rest, 1)
+	expect(reserved?.repaired).toBeCloseTo(requireValue(reserved).rest, 1)
+	// Control: without the option the same content moves by the host's height and its margin, and
+	// returns when the repair hides the message.
+	expect(requireValue(bare).blurred - requireValue(bare).rest).toBeCloseTo(
+		requireValue(bare).hostHeight + requireValue(bare).margin,
+		1,
+	)
+	expect(bare?.repaired).toBeCloseTo(requireValue(bare).rest, 1)
+	expect(readings.map(({ restored }) => restored)).toEqual([
+		'authored-feedback',
+		'authored-feedback',
+	])
+})
