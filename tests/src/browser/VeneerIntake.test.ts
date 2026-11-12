@@ -425,6 +425,191 @@ describe('Intake', () => {
 			parent.host.remove()
 		}
 	})
+
+	it('lays each host size and count over the plugin limit, leaf by leaf, under one scope', () => {
+		const tight = renderIntakeFixture()
+		const loose = renderIntakeFixture()
+		const bare = renderIntakeFixture()
+		const sized = renderIntakeFixture()
+		const fixtures = [tight, loose, bare, sized]
+		for (const { input } of fixtures) input.multiple = true
+		tight.host.setAttribute('data-vn-size', '4')
+		tight.host.setAttribute('data-vn-count', '1')
+		loose.host.setAttribute('data-vn-size', '100')
+		loose.host.setAttribute('data-vn-count', '3')
+		sized.host.setAttribute('data-vn-size', '100')
+		const root = document.createElement('div')
+		root.append(...fixtures.map(({ host }) => host))
+		document.body.append(root)
+		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+		const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
+		const scope = createVeneer(root, {
+			plugins: [
+				createVeneerIntakePlugin({
+					limit: { size: 2, count: 1 },
+					on: { accept: accepted.handler, refuse: refused.handler },
+				}),
+			],
+		})
+		try {
+			for (const { input } of fixtures) {
+				dispatchIntakeSelection(input, [new File(['12345'], 'five.txt')])
+				dispatchIntakeSelection(input, [new File(['1'], 'one.txt'), new File(['2'], 'two.txt')])
+			}
+			expect(
+				refused.calls.map(([event]) => [
+					fixtures.findIndex(({ host }) => host === event.target),
+					event.detail.issues.map((issue) => issue.reason),
+				]),
+			).toEqual([
+				[0, ['size']],
+				[0, ['count']],
+				[2, ['size']],
+				[2, ['count']],
+				[3, ['count']],
+			])
+			expect(
+				accepted.calls.map(([event]) => fixtures.findIndex(({ host }) => host === event.target)),
+			).toEqual([1, 1, 3])
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('lets a factory limit beat the host markup and rebuilds from the factory options alone', () => {
+		const planned = renderIntakeFixture()
+		const barred = renderIntakeFixture()
+		for (const { input } of [planned, barred]) input.multiple = true
+		planned.host.setAttribute('data-vn-size', '100')
+		barred.host.setAttribute('data-vn-size', '4')
+		barred.host.setAttribute('data-vn-count', '3')
+		const root = document.createElement('div')
+		root.append(planned.host)
+		document.body.append(root)
+		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+		const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
+		const hooks = { on: { accept: accepted.handler, refuse: refused.handler } }
+		const plugin = createVeneerIntakePlugin({ limit: { size: 2, count: 1 }, ...hooks })
+		const scope = createVeneer(root, { plugins: [plugin] })
+		try {
+			const built = requireValue(new VeneerRegistry(document).component(plugin, planned.host))
+			dispatchIntakeSelection(planned.input, [
+				new File(['1'], 'one.txt'),
+				new File(['2'], 'two.txt'),
+			])
+			expect(refused.calls.map(([event]) => event.detail.issues)).toEqual([[{ reason: 'count' }]])
+			expect(built.destroyed).toBe(false)
+			const rebuilt = createVeneerIntake(planned.host, planned.input, {
+				...hooks,
+				limit: { count: 3 },
+			})
+			expect(rebuilt).not.toBe(built)
+			expect(built.destroyed).toBe(true)
+			dispatchIntakeSelection(planned.input, [new File(['12345'], 'five.txt')])
+			dispatchIntakeSelection(planned.input, [
+				new File(['1'], 'one.txt'),
+				new File(['2'], 'two.txt'),
+			])
+			expect(accepted.count).toBe(2)
+			expect(refused.count).toBe(1)
+			const beaten = createVeneerIntake(barred.host, barred.input, {
+				...hooks,
+				limit: { size: 10 },
+			})
+			dispatchIntakeSelection(barred.input, [new File(['12345'], 'five.txt')])
+			expect(accepted.count).toBe(3)
+			dispatchIntakeSelection(barred.input, [
+				new File(['1'], 'a'),
+				new File(['2'], 'b'),
+				new File(['3'], 'c'),
+				new File(['4'], 'd'),
+			])
+			expect(refused.calls.map(([event]) => event.detail.issues)).toEqual([
+				[{ reason: 'count' }],
+				[{ reason: 'count' }],
+			])
+			beaten.destroy()
+		} finally {
+			scope.destroy()
+			root.remove()
+			barred.host.remove()
+		}
+	})
+
+	it('refuses a malformed host size or count with the engine limit error', () => {
+		const malformed = [
+			{ name: 'data-vn-size', value: 'abc' },
+			{ name: 'data-vn-size', value: '' },
+			{ name: 'data-vn-size', value: '-1' },
+			{ name: 'data-vn-size', value: '1.5' },
+			{ name: 'data-vn-size', value: '+4' },
+			{ name: 'data-vn-size', value: ' 7' },
+			{ name: 'data-vn-size', value: '0x10' },
+			{ name: 'data-vn-size', value: '9007199254740993' },
+			{ name: 'data-vn-count', value: '0' },
+			{ name: 'data-vn-count', value: '2.5' },
+			{ name: 'data-vn-count', value: '' },
+		]
+		const reported: unknown[] = []
+		const listener = lifecycle.createErrorListener((event) => reported.push(event.error))
+		window.addEventListener('error', listener, true)
+		try {
+			for (const { name, value } of malformed) {
+				const factory = renderIntakeFixture()
+				factory.host.setAttribute(name, value)
+				expect(() => createVeneerIntake(factory.host, factory.input)).toThrow(
+					expect.objectContaining({ code: 'INTAKE_LIMIT' }),
+				)
+				expect(() =>
+					createVeneerIntake(factory.host, factory.input, { limit: { size: 1, count: 1 } }),
+				).not.toThrow()
+				createVeneerIntake(factory.host, factory.input).destroy()
+				factory.host.remove()
+				const booted = renderIntakeFixture()
+				booted.host.setAttribute(name, value)
+				const plugin = createVeneerIntakePlugin()
+				reported.length = 0
+				const scope = createVeneer(booted.host, { plugins: [plugin] })
+				expect(reported).toEqual([expect.objectContaining({ code: 'INTAKE_LIMIT' })])
+				expect(new VeneerRegistry(document).component(plugin, booted.host)).toBeUndefined()
+				scope.destroy()
+				booted.host.remove()
+			}
+		} finally {
+			window.removeEventListener('error', listener, true)
+		}
+	})
+
+	it('boots a host that declares a zero size or an exponent count', () => {
+		const zero = renderIntakeFixture()
+		zero.host.setAttribute('data-vn-size', '0')
+		zero.host.setAttribute('data-vn-count', '2e0')
+		zero.input.multiple = true
+		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+		const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
+		const plugin = createVeneerIntakePlugin({
+			on: { accept: accepted.handler, refuse: refused.handler },
+		})
+		const scope = createVeneer(zero.host, { plugins: [plugin] })
+		try {
+			dispatchIntakeSelection(zero.input, [new File([''], 'empty.txt')])
+			dispatchIntakeSelection(zero.input, [new File(['1'], 'one.txt')])
+			dispatchIntakeSelection(zero.input, [
+				new File([''], 'a'),
+				new File([''], 'b'),
+				new File([''], 'c'),
+			])
+			expect(accepted.count).toBe(1)
+			expect(refused.calls.map(([event]) => event.detail.issues)).toEqual([
+				[{ reason: 'size', index: 0 }],
+				[{ reason: 'count' }],
+			])
+		} finally {
+			scope.destroy()
+			zero.host.remove()
+		}
+	})
 })
 it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
 	'rolls back intake hook getters and preserves the original error: cleanup=%s',

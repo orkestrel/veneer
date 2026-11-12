@@ -88,6 +88,7 @@ import {
 	resolveClearTargets,
 	focusDropdownItem,
 	isDisabled,
+	readIntakeMarkup,
 	readSplitterMarkup,
 	readToasterMarkup,
 } from './helpers.js'
@@ -912,8 +913,11 @@ export function createVeneerWakePlugin(
 /**
  * Creates the intake plugin without registering components or listeners.
  * @remarks
- * Resolves the native input by the exact id its marker names.
- * @param options - Metadata limits and admission hooks.
+ * Resolves the native input by the exact id its marker names. A host this plugin boots resolves each
+ * `limit` leaf as default, then these options, then the host's `data-vn-size` and `data-vn-count`,
+ * so hosts under one scope can differ. A factory call that passes options on that host rebuilds the
+ * intake from the host's markup and its own options alone, so these options do not carry over.
+ * @param options - Metadata limits and admission hooks; the host's markup overrides the limit leaves on the boot path.
  * @returns The frozen intake plugin.
  * @example
  * createVeneerIntakePlugin({ limit: { count: 5 } })
@@ -930,7 +934,10 @@ export function createVeneerIntakePlugin(
 			)
 			if (!isBrowserInput(input))
 				throw new VeneerError('INTAKE_INPUT', 'The intake marker requires an exact native input id')
-			return new VeneerIntake(element, input, context, options)
+			return new VeneerIntake(element, input, context, {
+				...options,
+				limit: { ...options.limit, ...readIntakeMarkup(element) },
+			})
 		},
 		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.intake.host}]` },
 	})
