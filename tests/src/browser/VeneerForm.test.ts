@@ -4,7 +4,7 @@ import { attempt, STRING_LIMIT } from '@orkestrel/contract'
 import { createForm } from '@orkestrel/form'
 import { createAdapterFormDocument } from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { readContrast, render } from '@orkestrel/test/browser'
+import { readContrast, readPixels, readStyle, render } from '@orkestrel/test/browser'
 import {
 	VeneerForm,
 	createVeneerForm,
@@ -213,7 +213,7 @@ it('projects touched validation feedback and restores authored presentation', as
 		expect(feedback.querySelector<HTMLElement>('[data-form-feedback]')?.hidden).toBe(false)
 		expect(feedback.classList.contains('invalid-feedback')).toBe(true)
 		expect(feedback.classList.contains('d-block')).toBe(true)
-		expect(getComputedStyle(feedback).display).toBe('block')
+		expect(readStyle(feedback, 'display')).toBe('block')
 		expect(summary.classList.contains('alert-danger')).toBe(true)
 		expect(feedback.textContent?.length).toBeGreaterThan(0)
 		// The summary's links take alert-link while the alert shows: an ordinary link color reads
@@ -228,7 +228,7 @@ it('projects touched validation feedback and restores authored presentation', as
 		expect(input.classList.contains('is-invalid')).toBe(false)
 		expect(feedback.querySelector<HTMLElement>('[data-form-feedback]')?.hidden).toBe(true)
 		expect(feedback.classList.contains('d-block')).toBe(false)
-		expect(getComputedStyle(feedback).display).toBe('none')
+		expect(readStyle(feedback, 'display')).toBe('none')
 		expect(summary.classList.contains('alert-danger')).toBe(false)
 		for (const link of summary.querySelectorAll('[data-form-summary] a'))
 			expect(link.classList.contains('alert-link')).toBe(false)
@@ -745,7 +745,7 @@ it('reserves one line of feedback height at rest so the content after a field ke
 				feedback.classList.contains('d-block'),
 				feedback.classList.contains('min-lh-1'),
 			]
-			const display = getComputedStyle(feedback).display
+			const display = readStyle(feedback, 'display')
 			await userEvent.click(input)
 			await userEvent.tab()
 			await waitForCondition('the field refuses the blur', () =>
@@ -753,7 +753,7 @@ it('reserves one line of feedback height at rest so the content after a field ke
 			)
 			const blurred = after.getBoundingClientRect().top - host.getBoundingClientRect().top
 			const hostHeight = feedback.getBoundingClientRect().height
-			const margin = Number.parseFloat(getComputedStyle(feedback).marginTop)
+			const margin = readPixels(feedback, 'margin-top')
 			await userEvent.type(input, 'Valid')
 			await waitForCondition(
 				'the field accepts the repair',

@@ -4230,7 +4230,7 @@ export function collectPlanted(root: Element, state: string): readonly HTMLEleme
  * `data-end` button.
  * @returns One record per stop in Tab order: the planted state, then the stop's top border color,
  * box shadow, outline style, and outline width. A stop inside a planted host reads the host.
- * @throws Thrown when the root holds no start button or the walk does not end.
+ * @throws Thrown when the root holds no start button, and whatever `walkFocus` throws.
  *
  * @example
  * ```ts
@@ -4241,20 +4241,18 @@ export async function readFieldWalk(root: Element): Promise<ReadonlyArray<readon
 	const start = root.querySelector<HTMLElement>('[data-start]')
 	if (start === null) throw new Error('The root holds no start element')
 	start.focus()
-	const stops: Array<readonly string[]> = []
-	for (const _ of Array.from({ length: root.querySelectorAll('*').length + 1 })) {
-		await pressKeys('{Tab}')
-		const focused = document.activeElement
-		if (
-			!(focused instanceof HTMLElement) ||
-			!root.contains(focused) ||
-			focused.hasAttribute('data-end')
-		)
-			return Object.freeze(stops)
-		const host = focused.closest<HTMLElement>('[data-state]') ?? focused
-		// A field's border and ring ease in, so a reading waits for them to settle.
+	// The walk lists the start button first and the end button last, and the fields between them.
+	const stops = (await walkFocus((stop) => stop.hasAttribute('data-end'))).filter(
+		(stop) =>
+			root.contains(stop) && !stop.hasAttribute('data-start') && !stop.hasAttribute('data-end'),
+	)
+	const records: Array<readonly string[]> = []
+	for (const stop of stops) {
+		const host = stop.closest<HTMLElement>('[data-state]') ?? stop
+		// The walk has moved on, so a stop takes focus again, and its border and ring ease in before a reading.
+		stop.focus()
 		await waitForAnimations(host)
-		stops.push(
+		records.push(
 			Object.freeze([
 				host.getAttribute('data-state') ?? host.localName,
 				readStyle(host, 'border-top-color'),
@@ -4264,7 +4262,7 @@ export async function readFieldWalk(root: Element): Promise<ReadonlyArray<readon
 			]),
 		)
 	}
-	throw new Error('The field walk did not end')
+	return Object.freeze(records)
 }
 
 /**
