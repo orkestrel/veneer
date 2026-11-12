@@ -368,6 +368,7 @@ const STATES: readonly string[] = Object.freeze([
 	'toast-queue-alert',
 	'board-runs-open',
 	'focus-ring-focused',
+	'borders-scrolled',
 	'clipboard-copy-copied',
 	'clipboard-copy-unavailable',
 	'data-tables-ascending',
@@ -10706,6 +10707,7 @@ describe('showcase journeys', () => {
 							states: [
 								specimen.id,
 								...(specimen.id === 'focus-ring' ? ['focus-ring-focused'] : []),
+								...(specimen.id === 'borders' ? ['borders-scrolled'] : []),
 								...(specimen.id === 'form-controls' ? ['form-controls-screen'] : []),
 								...(specimen.id === 'buttons' ? ['reference-anchor'] : []),
 							],
@@ -10814,6 +10816,38 @@ describe('showcase journeys', () => {
 								await traverseAccessible('Open shipment LF-2041')
 								await placeShowcaseCapture(PORTFOLIO, 'focus-ring-focused', CAPTURE, region)
 								placed.add('focus-ring-focused')
+							}
+							if (section.id === 'borders') {
+								// Tab reaches the Border sides table, the one matrix that scrolls at every variant,
+								// and one ArrowRight slides its columns under the pinned Value column. The frame
+								// shows the pin, which a table held at its origin never does.
+								const sides = await traverseAccessibleWithin('Borders', 'region', 'Border sides')
+								await pressKeys('{ArrowRight}')
+								// A key scroll animates over several frames, so the offset is read once it has
+								// started and then once it has stopped changing: the asserts and the frame see the
+								// whole step, not its first pixels.
+								await waitForCondition(
+									'the Border sides table scrolls under ArrowRight',
+									() => sides.scrollLeft > 0,
+									{ budget: 5000 },
+								)
+								await waitForStability(
+									'the Border sides table stops scrolling',
+									() => String(sides.scrollLeft),
+									{ budget: 5000 },
+								)
+								assert.isAbove(sides.scrollLeft, 0)
+								assert.equal(scrollX, 0)
+								const box = sides.getBoundingClientRect()
+								const headers = [...sides.querySelectorAll('thead th:first-child, tbody th')]
+								assert.isAbove(headers.length, 1)
+								for (const header of headers) {
+									const cell = header.getBoundingClientRect()
+									assert.isAtLeast(cell.left, box.left - 0.5)
+									assert.isAtMost(cell.right, box.right + 0.5)
+								}
+								await placeShowcaseCapture(PORTFOLIO, 'borders-scrolled', CAPTURE, region)
+								placed.add('borders-scrolled')
 							}
 							if (section.id === 'form-controls') {
 								await typeAccessible('Email address', 'reference@example.test')

@@ -435,8 +435,12 @@ export function createShape(document: Document, template: Template, name: string
  * Each infix column header sets its infix in `font-monospace`, because it is a class token; the
  * Value and Base headers stay in the body face. The `scroll` shape pads each cell below by `pb-5`
  * where its frame spills, which is the `visible` row and, in a breakpoint column, the widths below
- * that breakpoint, where `pb-BREAKPOINT-2` takes the room back; every other cell takes `py-2`. A matrix with no infix column whose shape `NAMED_TEMPLATES` lists hides its Value column below the
- * `sm` breakpoint with `d-none d-sm-table-cell`, because each specimen reads its whole class there.
+ * that breakpoint, where `pb-BREAKPOINT-2` takes the room back; every other cell takes `py-2`. A matrix
+ * with no infix column whose shape `NAMED_TEMPLATES` lists hides its Value column below the `sm`
+ * breakpoint with `d-none d-sm-table-cell`, because each specimen reads its whole class there. Every
+ * other matrix pins its Value column to the region's start edge with
+ * `position-sticky start-0 z-1`, on the Value header and on each row header, so a value stays in view
+ * while the region scrolls sideways under it; the cell is already opaque, so nothing shows through.
  * The `viewport` shape returns `createViewport`'s table, which lists its values across the header,
  * and the `prose` shape returns `createProse`'s stack, which sets each value in a frame of its own.
  *
@@ -461,7 +465,7 @@ export function createMatrix(
 	const table = buildElement(document, 'table', 'table table-sm align-middle text-nowrap mb-0')
 	const named =
 		NAMED_TEMPLATES.has(template) && matrix.columns.every((column) => column === undefined)
-	const value = named ? 'd-none d-sm-table-cell' : ''
+	const value = named ? 'd-none d-sm-table-cell' : 'position-sticky start-0 z-1'
 	const heading = buildElement(document, 'tr')
 	heading.append(buildElement(document, 'th', `${value} text-start`, 'Value'))
 	for (const column of matrix.columns) {
@@ -531,7 +535,9 @@ export function createMatrix(
  * @remarks
  * A bar's height is a fraction of the viewport, so a bar in a frame shorter than the viewport fills
  * the frame whatever its fraction. The bars sit on the baseline of one body row as tall as the
- * tallest bar, so each shows its own height against the others.
+ * tallest bar, so each shows its own height against the others. The responsive table pins its Value
+ * header and each row header to the region's start edge with `position-sticky start-0 z-1`, so a
+ * value stays in view while the breakpoint columns scroll sideways under it.
  *
  * @example
  * ```ts
@@ -577,7 +583,7 @@ export function createViewport(document: Document, matrix: Matrix, label: string
 	if (columns.length > 0) {
 		const responsive = buildElement(document, 'table', 'table table-sm text-nowrap mb-0 mt-3')
 		const header = buildElement(document, 'tr')
-		header.append(buildElement(document, 'th', '', 'Value'))
+		header.append(buildElement(document, 'th', 'position-sticky start-0 z-1', 'Value'))
 		for (const { column } of columns)
 			header.append(buildElement(document, 'th', 'font-monospace', column))
 		for (const cell of header.children) cell.setAttribute('scope', 'col')
@@ -586,7 +592,7 @@ export function createViewport(document: Document, matrix: Matrix, label: string
 		const responsiveBody = buildElement(document, 'tbody')
 		for (const row of matrix.rows) {
 			const line = buildElement(document, 'tr')
-			const value = buildElement(document, 'th', 'fw-normal')
+			const value = buildElement(document, 'th', 'fw-normal position-sticky start-0 z-1')
 			value.setAttribute('scope', 'row')
 			value.append(buildElement(document, 'code', 'text-body-secondary', row.value))
 			line.append(value)
@@ -609,12 +615,14 @@ export function createViewport(document: Document, matrix: Matrix, label: string
  *
  * @param document - The document that owns the stack.
  * @param matrix - The family's value rows; the stack ignores any infix column.
- * @returns A `div.vstack.row-gap-3` holding one `div.vstack.row-gap-1` for each value row: the value
- * in a `code.text-body-secondary`, then the `prose` shape of that row's first class.
+ * @returns A `div.vstack.row-gap-3.overflow-hidden` holding one `div.vstack.row-gap-1` for each value
+ * row: the value in a `code.text-body-secondary`, then the `prose` shape of that row's first class.
  *
  * @remarks
  * A table cell sizes itself to its text, so a class that decides where a line breaks needs a frame
- * of its own width, which a stack gives it and a table cell does not.
+ * of its own width, which a stack gives it and a table cell does not. The stack clips at its own edge,
+ * so a `text-nowrap` sentence that outruns the narrow frame at a phone width is cut at the card and
+ * never widens the page.
  *
  * @example
  * ```ts
@@ -623,7 +631,7 @@ export function createViewport(document: Document, matrix: Matrix, label: string
  * ```
  */
 export function createProse(document: Document, matrix: Matrix): HTMLElement {
-	const stack = buildElement(document, 'div', 'vstack row-gap-3')
+	const stack = buildElement(document, 'div', 'vstack row-gap-3 overflow-hidden')
 	for (const row of matrix.rows) {
 		const item = buildElement(document, 'div', 'vstack row-gap-1')
 		item.append(buildElement(document, 'code', 'text-body-secondary', row.value))

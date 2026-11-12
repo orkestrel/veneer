@@ -1073,7 +1073,7 @@ export function inferAdmission(selector: string, condition: string): SheetAdmiss
  * @param stock - The parsed Bootstrap sheet, whose classes bound the rules read, whose state rules each `state` rule must repeat, and whose fill and zero outline each `forced` selector must carry.
  * @returns Unique rules in encounter order; a rule repeated under one layer and condition appears once, with the declarations and refusals of every repeat.
  * @remarks A name inside a negation counts as named, so `.btn:not(.chip)` is no redeclaration when `chip` is not a Bootstrap class. A scope's bounds count as part of the selector, so a rule inside `@scope (.chip)` is none either.
- * A `motion` rule refuses each value other than `none`, read as the CSSOM serializes `none` for the property. A `state` rule refuses a complex selector that no negation keeps off the state class, and a declaration that no Bootstrap rule declares for the twin. A `forced` rule refuses a property other than `background-color`, `forced-color-adjust`, or `outline`; a fill or an outline that names no `SYSTEM_COLORS` entry at either end of its value; a fill without `forced-color-adjust: none`; and a complex selector for which Bootstrap declares no `FORCED_MARKS` value of a property the rule declares, read as the CSSOM serializes that value. Whether Bootstrap draws the selector's focus as a `box-shadow` stays unread. A `token` rule refuses a value that holds no `var()`.
+ * A `motion` rule refuses each value other than `none`, read as the CSSOM serializes `none` for the property. A `state` rule refuses a complex selector that no negation keeps off the state class, and a declaration that no Bootstrap rule declares for the twin. A `forced` rule refuses a property other than `background-color`, `forced-color-adjust`, `opacity`, or `outline`; an `opacity` other than `1`, one beside no `background-color` fill, and one on a complex selector for which Bootstrap declares no opacity below `1`; a fill or an outline that names no `SYSTEM_COLORS` entry at either end of its value; a fill without `forced-color-adjust: none`; and a complex selector for which Bootstrap declares no `FORCED_MARKS` value of a property the rule declares, read as the CSSOM serializes that value. Whether Bootstrap draws the selector's focus as a `box-shadow` stays unread. A `token` rule refuses a value that holds no `var()`.
  * @example
  * ```ts
  * readRedeclarations(sheet, stock)[0]?.admission // 'state'
@@ -1092,6 +1092,17 @@ export function readRedeclarations(
 							({ property, value }) => `${complex} ${property}: ${value}`,
 						),
 					)
+				: [],
+		),
+	)
+	// The complex selectors whose Bootstrap rule lowers the mark's opacity below 1.
+	const lowered = new Set(
+		scanSheetRules(stock).flatMap(({ rule }) =>
+			rule instanceof CSSStyleRule &&
+			readDeclarations(rule.style).some(
+				({ property, value }) => property === 'opacity' && Number(value) < 1,
+			)
+				? extractSelectors(rule.selectorText)
 				: [],
 		),
 	)
@@ -1134,9 +1145,16 @@ export function readRedeclarations(
 						? [
 								...declarations.flatMap(({ property, value }) => {
 									if (property === 'forced-color-adjust') return []
+									if (property === 'opacity')
+										return [
+											...(value === '1' ? [] : [`${property}: ${value} is not 1`]),
+											...(declarations.some((entry) => entry.property === 'background-color')
+												? []
+												: [`${property}: ${value} without a background-color fill`]),
+										]
 									if (!(property in FORCED_MARKS))
 										return [
-											`${property}: ${value} is not background-color, forced-color-adjust, or outline`,
+											`${property}: ${value} is not background-color, forced-color-adjust, opacity, or outline`,
 										]
 									// Chromium serializes a literal outline with its color first and keeps a `var()`
 									// shorthand as authored, its color last, so either end may name the color.
@@ -1154,6 +1172,13 @@ export function readRedeclarations(
 											: []),
 									]
 								}),
+								...extractSelectors(rule.selectorText)
+									.filter(
+										(complex) =>
+											declarations.some((entry) => entry.property === 'opacity') &&
+											!lowered.has(complex),
+									)
+									.map((complex) => `${complex} declares no opacity below 1`),
 								...extractSelectors(rule.selectorText).flatMap((complex) =>
 									Object.entries(FORCED_MARKS)
 										.filter(([property]) =>
