@@ -5216,7 +5216,9 @@ border-width, focus-ring, and validation tokens. A control's rest border reads
 foreground. Read-only fields keep their dimensions and use the tertiary surface. Native
 `:user-invalid` changes the border after browser validation; a pristine required field remains
 neutral. Keyboard focus draws Bootstrap's ring, a shadow of `--bs-focus-ring-width` in
-`--bs-focus-ring-color` with no outline, and a focused field also takes `--vn-form-focus-border`
+`--bs-focus-ring-color` with no outline, so a native control's ring spreads as far as a focused
+`.btn` ring, at Bootstrap's 0.25 alpha rather than Elements' 0.1875 rem at 0.45, as stage B
+identity I-4 chose. A focused field also takes `--vn-form-focus-border`
 unless it is `:user-invalid`, which keeps its invalid border. Under forced colors, which drop every
 shadow, the ring returns as a `Highlight` outline of twice the border width. The skin adds no
 script, validation messages, or compound behavior.
@@ -5227,7 +5229,9 @@ nested semantics, light and dark modes, and narrow layouts. Removing the close-b
 changes its measured padding; a classless-only admission control loses utility-bearing defaults.
 The same-layer override proof detects raised admission specificity. The
 `paints disabled, read-only, native invalid and keyboard focus states in %s` case reads the rest
-border, the ring, and the focus border, and the
+border, the ring, and the focus border, the
+`draws the native ring at the width of a focused .btn ring, in Bootstrap focus ring color at 0.25, as stage B identity I-4 chose`
+case reads the ring's spread and color beside a focused `btn-primary`, and the
 `returns the ring as a Highlight outline under forced colors, which drop every shadow` case reads
 the forced ring. This follows the canonical
 `enterprise-veneer` element-local composition procedure and `enterprise-bootstrap` component,

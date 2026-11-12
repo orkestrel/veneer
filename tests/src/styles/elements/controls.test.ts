@@ -14,6 +14,7 @@ import {
 	releaseMedia,
 	render,
 	stageMedia,
+	waitForAnimations,
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -306,6 +307,44 @@ describe('element-local controls', () => {
 				parseCSSColor('Highlight'),
 			)
 		}
+	})
+
+	it('draws the native ring at the width of a focused .btn ring, in Bootstrap focus ring color at 0.25, as stage B identity I-4 chose', async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			'<div class="bg-body text-body"><button type="button" data-start>Start</button><button type="button">Native</button><input aria-label="Field"><button type="button" class="btn btn-primary">Stock</button></div>',
+		)
+		teardown.add(() => fixture.remove())
+		requireValue(fixture.querySelector<HTMLElement>('[data-start]')).focus()
+		const readings: Array<{ name: string; color: string; spread: string; token: string }> = []
+		for (const name of ['Native', 'Field', 'Stock']) {
+			await userEvent.tab()
+			const control = requireValue(document.activeElement)
+			expect(readName(control)).toBe(name)
+			// A `.btn` eases its shadow in, so the ring reads once its transition settles.
+			await waitForAnimations(control)
+			// The computed shadow reads as its color, then the x, y, blur, and spread lengths.
+			const ring = /^(rgba?\([^)]*\))(?: -?[\d.]+px){3} ([\d.]+px)$/u.exec(
+				readStyle(control, 'box-shadow'),
+			)
+			readings.push({
+				name,
+				color: ring?.[1] ?? '',
+				spread: ring?.[2] ?? '',
+				token: readToken(control, '--bs-focus-ring-color'),
+			})
+		}
+		const stock = requireValue(readings.at(-1))
+		const native = readings.slice(0, 2)
+		// Bootstrap's own `.btn:focus-visible` ring spreads 0.25rem; the native ring matches it, where
+		// Elements' alternative spread 0.1875rem at 0.45.
+		expect(stock.spread).toBe('4px')
+		expect(native.map(({ spread }) => spread)).toEqual([stock.spread, stock.spread])
+		expect(native.map(({ color, token }) => matchesColor(color, token))).toEqual([true, true])
+		expect(native.map(({ color }) => parseColor(color)?.[3])).toEqual([0.25, 0.25])
 	})
 
 	it('keeps nested semantics and unclassed table cells on Reboot without inheriting a compound skin', () => {
