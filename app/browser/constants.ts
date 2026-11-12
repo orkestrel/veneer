@@ -36,6 +36,7 @@ import type {
 } from './types.js'
 import {
 	BOOTSTRAP_ALERT_EVENTS,
+	VENEER_ATTACH_EVENTS,
 	VENEER_AUTOCOMPLETE_EVENTS,
 	BOOTSTRAP_BUTTON_EVENTS,
 	BOOTSTRAP_CAROUSEL_EVENTS,
@@ -4222,6 +4223,15 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 			refuse: 'files, by, issues',
 		}),
 		cancelable: Object.freeze(['intake']),
+	}),
+	Object.freeze({
+		component: 'Retained file selection',
+		events: VENEER_ATTACH_EVENTS,
+		payload: Object.freeze({
+			change: 'files',
+			error: 'reason, files, and error when the platform threw',
+		}),
+		cancelable: Object.freeze([]),
 	}),
 	Object.freeze({
 		component: 'Form state',

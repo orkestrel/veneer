@@ -959,9 +959,10 @@ describe('Mail', () => {
 			await expect
 				.element(page.getByRole('textbox', { name: 'Subject (required)', exact: true }))
 				.toHaveValue('Re: Tracking for our delivery')
-			expect(document.activeElement).toBe(
-				page.getByRole('combobox', { name: 'To (required)', exact: true }).element(),
-			)
+			// The dialog's trap moves focus after its shown transition, a task the animation wait can precede under load.
+			await expect
+				.element(page.getByRole('combobox', { name: 'To (required)', exact: true }))
+				.toHaveFocus()
 			await page.getByRole('button', { name: 'Cancel', exact: true }).click()
 			await waitForCondition('the reply closes', () => dialog.elements().length === 0)
 			await page.getByRole('button', { name: 'Compose', exact: true }).click()
