@@ -5325,20 +5325,14 @@ export async function readFocusWalk(
 	start.focus()
 	if (document.activeElement !== start) throw new Error('The start element cannot take focus')
 	const readings: RingReading[] = []
-	const limit = root.querySelectorAll('*').length + 1
-	for (const _ of Array.from({ length: limit + 1 })) {
-		await pressKeys('{Tab}')
-		const focused = document.activeElement
-		if (
-			!(focused instanceof HTMLElement) ||
-			!root.contains(focused) ||
-			focused.hasAttribute('data-end')
-		)
-			return readings
+	await walkFocus((focused) => {
+		if (focused === start) return false
+		if (!root.contains(focused) || focused.hasAttribute('data-end')) return true
 		const label = focused.matches('.btn-check') ? focused.nextElementSibling : null
 		readings.push(readFocusRing(focused, label instanceof HTMLElement ? label : undefined))
-	}
-	throw new Error('The focus walk did not end')
+		return false
+	})
+	return readings
 }
 
 /**
