@@ -840,7 +840,8 @@ describe('styles entry', () => {
 					'.btn-primary | components | all',
 					'.form-range::-webkit-slider-thumb | components | all',
 					'.placeholder-wave | components | @media (prefers-reduced-motion: reduce)',
-					'.placeholder, .spinner-grow, .vr | components | @media (forced-colors: active)',
+					'.placeholder, .spinner-grow | components | @media (forced-colors: active)',
+					'.vr | components | @media (forced-colors: active)',
 					`${FORCED_RINGS} | components | @media (forced-colors: active)`,
 				]),
 			)
@@ -966,7 +967,8 @@ describe('styles entry', () => {
 					'.btn-primary | components | all | token',
 					'.nav-tabs .nav-link[aria-current]:not([aria-current="false"], [aria-current=""], .disabled, :disabled, .active) | components | all | state',
 					'.placeholder-wave | components | @media (prefers-reduced-motion: reduce) | motion',
-					'.placeholder, .spinner-grow, .vr | components | @media (forced-colors: active) | forced',
+					'.placeholder, .spinner-grow | components | @media (forced-colors: active) | forced',
+					'.vr | components | @media (forced-colors: active) | forced',
 					`${FORCED_RINGS} | components | @media (forced-colors: active) | forced`,
 				]),
 			)
