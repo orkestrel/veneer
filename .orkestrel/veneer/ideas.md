@@ -454,6 +454,30 @@ The `planner`'s ruling of 2026-11-11 (`.orkestrel/veneer/plan.md` § State) reco
 | 334 | Floor the column with `min-content`, `fit-content`, or a `:has()` rule on the cell. | the gap 64 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | None moved the column, which stayed at 58 px. | A new probe reading. | `data-tables`, S11 |
 | 335 | Keep Prices' sizer and close gap 64 obsolete. | the gap 64 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | The sizer hard-codes the longest category in the header and goes wrong when the option list changes. | A new probe reading. | `data-tables`, S11 |
 
+## Gap 63 ruling of 2026-11-12
+
+| Idea | Subject | Source | Status | Reason | Reopen when | Owner |
+| --- | --- | --- | --- | --- | --- | --- |
+| 336 | An `is-changed` class beside `is-valid` and `is-invalid`. | the gap 63 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | Not a bare-adjective state class, it takes on the `class` rule's duties, and every class `VeneerForm` projects today is one an author can also write. | A new probe reading. | `flush-controls`, S11 |
+| 337 | A bare `.changed` class. | the gap 63 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | It collides with application classes. | A new probe reading. | `flush-controls`, S11 |
+| 338 | Name the attribute `data-vn-dirty`. | the gap 63 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | `dirty` names the form-wide state and its events. | A new probe reading. | `flush-controls`, S11 |
+| 339 | Subscribe to the document events to project the mark. | the gap 63 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | The render event matched the change set at every one of 43 probed steps. | A render is shown to miss an update point. | `flush-controls`, S11 |
+| 340 | The probe's `&[data-vn-changed]:not(:focus)` selector. | the gap 63 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | At (0,5,0) it outranks the read-only and disabled blocks, so it paints those fields. | A new probe reading. | `flush-controls`, S11 |
+| 341 | Scope the rule under `[data-vn-form]`. | the gap 63 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | `form.elements` reaches controls associated by `form=` outside the form's subtree, which descent cannot select; the W1 ruling admits the control-keyed state. | A consumer marks no control outside its form. | `flush-controls`, S11 |
+| 342 | Draw the mark as a color-only line. | the gap 63 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | Forced colors lose it, and One Half light differs from rest by 1.05. | A new probe reading. | `flush-controls`, S11 |
+| 343 | Draw the mark as a border with an inset shadow. | the gap 63 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | Forced colors drop the shadow, and it sits where the focus ring does. | A new probe reading. | `flush-controls`, S11 |
+| 344 | Draw the mark as a warning tint fill. | the gap 63 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | It reads 1.02 to 1.59 against the surface and needs four exclusions. | A new probe reading. | `flush-controls`, S11 |
+| 345 | Paint the mark in `--bs-primary`. | the gap 63 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | It reads 2.56 and 2.42 in the dark looks and reads as the focus hue. | A new probe reading. | `flush-controls`, S11 |
+| 346 | Paint the mark in `--bs-warning`. | the gap 63 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | It reads 1.37 and 2.54 in the light looks. | A new probe reading. | `flush-controls`, S11 |
+| 347 | Paint the mark in info emphasis, primary emphasis, or the emphasis color. | the gap 63 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | Each passes but sits within about 1.1 of rest or focus, or reads as a heavier rest line. | A new probe reading. | `flush-controls`, S11 |
+| 348 | A `--vn-form-changed-*` token. | the gap 63 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | The stock token clears 3:1 in all four looks, so it would be `token` and `paint` rule work for nothing. | A pack cannot hold the bar with the stock token. | `flush-controls`, S11 |
+| 349 | Prove the mark in tests alone until S15. | the gap 63 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | H4 and H5 require a showcase use, and the sitting reviews on frames. | A new probe reading. | `flush-controls`, S11 |
+| 350 | An option to turn the mark off. | the gap 63 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | Nothing asks for one. | A consumer asks to suppress the mark. | `flush-controls`, S11 |
+| 351 | Draw the mark on check groups now. | the gap 63 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | parked | No consumer has a check group in a bound form with a baseline cue. | A consumer has a bound check group needing a per-control cue. | `flush-controls`, S11 |
+| 352 | Handle a list field that stays changed after native reset in Veneer. | the gap 63 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | parked | The mark agrees with `dirty`, form state stays in `@orkestrel/form` (E1), and a change would be a form release (W10). | A consumer resets a list field after an accept and reads the mark as wrong. | `flush-controls`, S11 |
+| 353 | Give the mark an accessible meaning. | the gap 63 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | The mark is visual; the application states the change in text (H9). | A new probe reading. | `flush-controls`, S11 |
+| 354 | Paint the mark on plain `.form-control` fields. | the gap 63 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | Only the flush paint draws it, and a plain `.form-control[data-vn-changed]` paints as stock. | A consumer needs the mark outside flush controls. | `flush-controls`, S11 |
+
 ## Engine alternatives
 
 | Idea | Subject | Source | Status | Reason | Reopen when | Owner |
