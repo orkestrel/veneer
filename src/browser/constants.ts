@@ -462,8 +462,11 @@ export const VENEER_FORM_EVENTS: Readonly<Record<keyof VeneerFormEventMap, strin
 	},
 )
 
-/** Supplies unsaved-changes options with no initial hooks. */
-export const VENEER_FORM_DEFAULTS: VeneerFormOptions = Object.freeze({ guard: true })
+/** Supplies unsaved-changes options with no initial hooks and no feedback reservation. */
+export const VENEER_FORM_DEFAULTS: VeneerFormOptions = Object.freeze({
+	guard: true,
+	reserve: false,
+})
 
 /** Maps native table hooks to their wire events. */
 export const VENEER_TABLE_EVENTS: Readonly<Record<keyof VeneerTableEventMap, string>> =

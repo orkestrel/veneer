@@ -3087,6 +3087,8 @@ export interface VeneerFormOptions {
 	readonly binding?: FormBindingOptions
 	/** Enables unsaved departure protection. Default: true. */
 	readonly guard?: boolean
+	/** Reserves one line of height for each field's feedback at rest, so the content after a field keeps its place when feedback shows. A message longer than one line grows past the reservation. Needs the `./styles` sheet for its `min-lh-1` class. Default: false. */
+	readonly reserve?: boolean
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<VeneerFormEventMap>
 }

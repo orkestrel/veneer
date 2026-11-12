@@ -555,8 +555,10 @@ export class Reference {
 				if (name !== undefined) feedback.set(name, destination)
 			}
 			const model = createForm(CONTACT_SCHEMA, { messages: CONTACT_MESSAGES })
+			// The feedback line is reserved, so the render count under the field keeps its place.
 			const form = createVeneerForm(host, model, {
 				binding: { feedback },
+				reserve: true,
 				on: {
 					render: () => {
 						const renders = this.#tally(host)

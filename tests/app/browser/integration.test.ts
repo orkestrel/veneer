@@ -3578,15 +3578,20 @@ describe('showcase journeys', () => {
 			await placeShowcaseCapture(PORTFOLIO, 'file-drop-rest', CAPTURE, region)
 			placed.add('file-drop-rest')
 			const rest = readStyle(drop, 'background-color')
+			// The area wears the drop-zone skin, whose dashed outline reads 3:1 against the card it crosses.
+			expect(drop.classList.contains('drop-zone')).toBe(true)
+			expect(readStyle(drop, 'outline-style')).toBe('dashed')
+			const restOutline = readStyle(drop, 'outline-color')
+			expect(readColorContrast(drop, restOutline)).toBeGreaterThanOrEqual(3)
 			await sendFileDrag('dragEnter', 'status', 'Intake status', ['over.txt'])
 			try {
 				await sendFileDrag('dragOver', 'status', 'Intake status', ['over.txt'])
-				await waitForCondition(
-					'File drop marks its area under a dragged file',
-					() => readStyle(drop, 'outline-style') === 'dashed',
+				await waitForCondition('File drop marks its area under a dragged file', () =>
+					drop.hasAttribute('data-vn-over'),
 				)
-				expect(drop.hasAttribute('data-vn-over')).toBe(true)
 				expect(readStyle(drop, 'background-color')).not.toBe(rest)
+				// The over state changes the outline's color and keeps its geometry.
+				expect(readStyle(drop, 'outline-color')).not.toBe(restOutline)
 				await placeShowcaseCapture(PORTFOLIO, 'file-drop-over', CAPTURE, figure)
 				placed.add('file-drop-over')
 				// The drag holds through the placement, so the frame pictures the marked area.
@@ -8984,6 +8989,11 @@ describe('showcase journeys', () => {
 			const region = page.getByRole('region', { name: 'Form state', exact: true }).element()
 			const field = requireValue(document.querySelector<HTMLInputElement>('#form-state-email'))
 			expect(field.classList.contains('is-invalid')).toBe(false)
+			// The feedback line is reserved, so the render count under the field keeps its place.
+			const output = requireValue(
+				document.querySelector<HTMLElement>('#form-state form[data-form-validation] output'),
+			)
+			const rest = output.getBoundingClientRect().top - field.getBoundingClientRect().top
 			await typeAccessible('Contact email (required)', 'not-an-address')
 			await pressKeys('{Tab}')
 			await expect
@@ -8992,6 +9002,10 @@ describe('showcase journeys', () => {
 				)
 				.toBeVisible()
 			expect(field.classList.contains('is-invalid')).toBe(true)
+			expect(output.getBoundingClientRect().top - field.getBoundingClientRect().top).toBeCloseTo(
+				rest,
+				1,
+			)
 			expect(readPerception('Form renders')).toMatch(/^Rendered \d+ times?$/u)
 			await parkPointer()
 			await placeShowcaseCapture(PORTFOLIO, 'form-state-invalid', CAPTURE, region)

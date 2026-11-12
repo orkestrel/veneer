@@ -82,7 +82,8 @@
 				<span id="form-state-feedback-title" class="d-block fw-semibold">Validation feedback</span>
 				<span class="d-block text-body-secondary"
 					>Leave the field empty or enter a malformed address. After the field is touched, it takes
-					is-invalid and shows its message. A valid address clears both.</span
+					is-invalid and shows its message. A valid address clears both. The feedback line is
+					reserved, so the render count under the field keeps its place.</span
 				>
 			</figcaption>
 		</figure>
@@ -100,6 +101,12 @@
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Asks before the page unloads while the form is dirty. It is on by default, and false
 						omits the listener.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">reserve</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Holds one line of height for each feedback destination at rest, so the content after a
+						field keeps its place when the message shows. It is off by default, and a longer message
+						grows past the line.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">dirty.vn.form</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">

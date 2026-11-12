@@ -1,0 +1,10 @@
+// An opt-in rest boundary for a drop target. Bootstrap's `--bs-border-color` outline reads under 3:1 in
+// every look, so the zone draws a dashed outline in the secondary text color and insets it, which
+// leaves the host's layout untouched. A drag-over paints in the `composables` layer, which follows
+// this one and declares the same geometry, so the over state changes color and fill alone.
+@layer components {
+	.drop-zone {
+		outline: calc(var(--bs-border-width) * 2) dashed var(--bs-secondary-color);
+		outline-offset: calc(var(--bs-border-width) * -2);
+	}
+}

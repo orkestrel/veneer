@@ -129,7 +129,16 @@ export class VeneerForm implements VeneerFormInterface {
 			const visible = Array.from(
 				feedback.querySelectorAll<HTMLElement>('[data-form-feedback]'),
 			).some((message) => !message.hidden)
-			this.#paint([feedback], { 'invalid-feedback': true, 'd-block': visible }, present)
+			// A reserved host stays a block one line tall at rest, so feedback fills space the page already holds.
+			this.#paint(
+				[feedback],
+				{
+					'invalid-feedback': true,
+					'd-block': visible || this.#options.reserve === true,
+					'min-lh-1': this.#options.reserve === true,
+				},
+				present,
+			)
 		}
 		const summary = this.#options.binding?.summary
 		if (summary !== undefined) {

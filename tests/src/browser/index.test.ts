@@ -100,7 +100,7 @@ describe('src browser entry', () => {
 			render: 'render.vn.table',
 			error: 'error.vn.table',
 		})
-		expect(entry.VENEER_FORM_DEFAULTS).toEqual({ guard: true })
+		expect(entry.VENEER_FORM_DEFAULTS).toEqual({ guard: true, reserve: false })
 		expect(entry.VENEER_TABLE_DEFAULTS).toEqual({})
 		for (const value of [
 			entry.VENEER_FORM_EVENTS,

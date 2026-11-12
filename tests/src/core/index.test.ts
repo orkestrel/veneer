@@ -226,6 +226,8 @@ describe('src core entry', () => {
 		expect(CLASS_NAMES.veneer.modifiers.drag.success).toBe('drag-success')
 		expect(CLASS_NAMES.veneer.modifiers.contrast).toStrictEqual({
 			check: 'contrast-check',
+			disabled: 'contrast-disabled',
+			field: 'contrast-field',
 			none: 'contrast-none',
 			outline: 'contrast-outline',
 		})
@@ -314,7 +316,7 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(78)
+		expect(leaves).toHaveLength(82)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['keycap'], 'keycap'],
 			[['steps'], 'steps'],
@@ -324,6 +326,7 @@ describe('src core entry', () => {
 			[['chip', 'remove'], 'chip-remove'],
 			[['tags', 'base'], 'tags'],
 			[['tags', 'input'], 'tags-input'],
+			[['drop', 'zone'], 'drop-zone'],
 			[['form', 'control', 'flush'], 'form-control-flush'],
 			[['navbar', 'nav'], 'navbar-nav'],
 		])
