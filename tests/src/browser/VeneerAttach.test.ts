@@ -362,6 +362,47 @@ describe('Attach', () => {
 		}
 	})
 
+	it('clears the rows and the input when an unprevented reset precedes a prevented one in the same task', async () => {
+		const { form, host, input, list } = renderAttachFixture()
+		const attach = createVeneerAttach(host)
+		const alpha = new File(['alpha'], 'alpha.txt')
+		try {
+			dispatchIntakeSelection(input, [alpha])
+			form.reset()
+			form.addEventListener('reset', (event) => event.preventDefault(), { once: true })
+			form.reset()
+			await waitForDelay(0)
+			expect(input.files).toHaveLength(0)
+			expect(attach.files).toEqual([])
+			expect(list.children).toHaveLength(0)
+		} finally {
+			attach.destroy()
+			form.remove()
+		}
+	})
+
+	it('applies a reset before a removal in the same task, so the removal finds nothing and writes nothing back', async () => {
+		const { form, host, input, list } = renderAttachFixture()
+		const attach = createVeneerAttach(host)
+		const alpha = new File(['alpha'], 'alpha.txt')
+		const beta = new File(['beta'], 'beta.txt')
+		try {
+			dispatchIntakeSelection(input, [alpha, beta])
+			form.reset()
+			expect(attach.remove(alpha)).toBe(false)
+			expect(input.files).toHaveLength(0)
+			expect(attach.files).toEqual([])
+			expect(list.children).toHaveLength(0)
+			await waitForDelay(0)
+			expect(input.files).toHaveLength(0)
+			expect(attach.files).toEqual([])
+			expect(list.children).toHaveLength(0)
+		} finally {
+			attach.destroy()
+			form.remove()
+		}
+	})
+
 	it('keeps a pick that lands after a reset in the same task, while the reset still clears the earlier files', async () => {
 		const { form, host, input, list } = renderAttachFixture()
 		const attach = createVeneerAttach(host)
@@ -507,6 +548,11 @@ describe('Attach', () => {
 			expect(again.files).toEqual([gamma])
 			again.destroy()
 			expect(borrowed.destroyed).toBe(false)
+			expect(again.files).toEqual([gamma])
+			expect(input.files?.[0]).toBe(gamma)
+			dispatchIntakeSelection(input, [alpha])
+			expect(input.files).toHaveLength(0)
+			expect(again.files).toEqual([gamma])
 			borrowed.destroy()
 		} finally {
 			form.remove()

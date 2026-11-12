@@ -39,7 +39,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 	#subscription: (() => void) | undefined
 	#files: readonly File[] = Object.freeze([])
 	#rows: ReadonlyArray<readonly [File, HTMLLIElement]> = []
-	#pending: Event | undefined
+	#pending: readonly Event[] = []
 
 	/**
 	 * Validates the host, borrows or constructs its intake, and adopts the input's current files.
@@ -211,16 +211,21 @@ export class VeneerAttach implements VeneerAttachInterface {
 
 	#reset(event: Event): void {
 		if (event.target !== this.#intake.input.form) return
-		this.#pending = event
+		this.#pending = [...this.#pending, event]
 		const timer = setTimeout(() => this.#flush(), 0)
 		this.#lifetime.signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
 	}
 
 	#flush(): void {
-		const event = this.#pending
-		if (event === undefined || event.eventPhase !== event.NONE || this.destroyed) return
-		this.#pending = undefined
-		if (!event.defaultPrevented) this.#commit(Object.freeze([]))
+		const held = this.#pending
+		if (
+			held.length === 0 ||
+			held.some((event) => event.eventPhase !== event.NONE) ||
+			this.destroyed
+		)
+			return
+		this.#pending = []
+		if (held.some((event) => !event.defaultPrevented)) this.#commit(Object.freeze([]))
 	}
 
 	#drop(index: number): boolean {
