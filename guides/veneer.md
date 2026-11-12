@@ -7014,7 +7014,9 @@ table take the caption's `text-body-secondary` tone. A white, light, black, or d
 renders on a fixed frame of the opposite tone, so it shows in both color modes, as the
 `keeps the licensed light, white, dark, and black text frames readable in the %s color mode` case measures. In every variant, the
 J3 case requires each table that scrolls sideways inside a specimen to show a visible scroll hint
-above it. The matrix hints hide from the `xl` breakpoint, so no matrix scrolls at 1280 px.
+above it. The matrix hints hide from the `xl` breakpoint, because no matrix scrolls at 1280 px
+except Border sides: its edge specimens print their whole class names, so its breakpoint columns run
+about 16 px past the card at 1280 px, and its hint shows at every width.
 
 A matrix that scrolls sideways keeps its value labels in view. Every matrix without a named Value
 column pins that column's header and each row header to the region's start edge with

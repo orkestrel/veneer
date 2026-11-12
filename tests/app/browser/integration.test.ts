@@ -10809,10 +10809,17 @@ describe('showcase journeys', () => {
 								// shows the pin, which a table held at its origin never does.
 								const sides = await traverseAccessibleWithin('Borders', 'region', 'Border sides')
 								await pressKeys('{ArrowRight}')
-								// A key scroll animates, so the offset is read once it has moved.
+								// A key scroll animates over several frames, so the offset is read once it has
+								// started and then once it has stopped changing: the asserts and the frame see the
+								// whole step, not its first pixels.
 								await waitForCondition(
 									'the Border sides table scrolls under ArrowRight',
 									() => sides.scrollLeft > 0,
+									{ budget: 5000 },
+								)
+								await waitForStability(
+									'the Border sides table stops scrolling',
+									() => String(sides.scrollLeft),
 									{ budget: 5000 },
 								)
 								assert.isAbove(sides.scrollLeft, 0)
