@@ -6,7 +6,8 @@
  * @module
  */
 import type { FloatingPlacement, FloatingSide } from './types.js'
-import { isString, isArray } from '@orkestrel/contract'
+import type { Guard } from '@orkestrel/contract'
+import { isString, isArray, isRecord, literalOf } from '@orkestrel/contract'
 
 /**
  * Checks whether a value is an element of any namespace through a native brand check across browser realms.
@@ -427,16 +428,15 @@ export function isRealmCSSTransition(value: unknown): value is CSSTransition {
 /**
  * Checks whether a value is a readable Bootstrap input record with own data properties.
  * @param value - Untrusted input.
- * @returns True if the value is a plain record without accessors; false otherwise.
+ * @returns True if the value is a plain record without accessors, including a plain record from
+ * another realm; false otherwise.
  * @example
  * isBrowserRecord({ keyboard: true }) // true
  */
 export function isBrowserRecord(value: unknown): value is Readonly<Record<string, unknown>> {
 	try {
-		if (typeof value !== 'object' || value === null || isArray(value)) return false
-		const prototype: unknown = Object.getPrototypeOf(value)
 		return (
-			(prototype === null || prototype === Object.prototype) &&
+			isRecord(value) &&
 			Object.values(Object.getOwnPropertyDescriptors(value)).every((entry) => 'value' in entry)
 		)
 	} catch {
@@ -474,15 +474,13 @@ export function isInputAllowlist(
  * @example
  * isFloatingSide('bottom') // true
  */
-export function isFloatingSide(value: unknown): value is 'auto' | FloatingSide {
-	return (
-		value === 'auto' ||
-		value === 'top' ||
-		value === 'right' ||
-		value === 'bottom' ||
-		value === 'left'
-	)
-}
+export const isFloatingSide: Guard<'auto' | FloatingSide> = literalOf(
+	'auto',
+	'top',
+	'right',
+	'bottom',
+	'left',
+)
 
 /**
  * Checks whether a value names a supported Popper placement.

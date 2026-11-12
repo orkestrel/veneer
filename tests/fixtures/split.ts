@@ -2,12 +2,13 @@
 import type { SplitProcessResult } from '../setup.ts'
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { availableParallelism } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
+import { removeTree } from '@orkestrel/test/server'
 import {
 	parseSplitOptions,
 	partitionSplitUnits,
@@ -73,8 +74,8 @@ class SplitCommand {
 			: []
 		const processes = resolveSplitProcesses(units.length, availableParallelism(), options.processes)
 		const groups = partitionSplitUnits(units, durations, processes)
-		rmSync(blobs, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 })
-		rmSync(merged, { force: true, maxRetries: 3, retryDelay: 100 })
+		removeTree(blobs)
+		removeTree(merged)
 		mkdirSync(blobs, { recursive: true })
 		const children = await Promise.all(
 			groups.map(async (group, index) => {
