@@ -425,6 +425,15 @@ The `planner`'s ruling of 2026-11-11 (`.orkestrel/veneer/plan.md` § State) reco
 | 320 | Offer secondary-color floating labels as an opt-in class (candidate E). | the gap 82 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | It changes stock Bootstrap (4.88 to 6.78), which P3 and D-6 forbid as a default. | A consumer asks for stronger rest labels on Bootstrap's own look. | `floating-labels`, S11 |
 | 321 | Derive the pack's label opacity by stepping until it clears its bar. | the gap 82 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | deferred | It yields the same two values today, for a new function and conformance cases. | A second pack ships, or a palette edit trips the guard. | S12 |
 
+## Form design ruling of 2026-11-12
+
+| Idea | Subject | Source | Status | Reason | Reopen when | Owner |
+| --- | --- | --- | --- | --- | --- | --- |
+| 322 | Let `@orkestrel/form`'s `reveal` hook be async and await it before the focus. | the form design ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | No consumer needs it, and a later focus needs guards against destroy, a newer submit, and the person's own focus move; `focus()` needs no activation, so a host can focus after its own await. | A consumer's reveal needs a fetch or a transition the binding must wait for. | S15 |
+| 323 | Call `reveal` for the first refused field in schema order even when a later refused field is reachable. | the form design ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | Prices' schema is in row order, so Save would clear the search and turn the page away from a visible invalid cell. | A consumer needs focus on the first refused field in schema order. | S15 |
+| 324 | Hold the deferred blur after a release away from the pressed button. | the form design ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | It widens gap 62's Addition and changes 0.0.17 behavior for every `defer: true` form. | A consumer needs a slide-off to keep feedback hidden. | S15 |
+| 325 | Hit-test a touch release with `elementFromPoint` so a touch slide-off applies the blur. | the form design ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | deferred | A touch slide-off usually cancels, and the test surface dispatches pointer events with no coordinates. | A touch consumer reports feedback held after a slide-off. | S15 |
+
 ## Engine alternatives
 
 | Idea | Subject | Source | Status | Reason | Reopen when | Owner |
