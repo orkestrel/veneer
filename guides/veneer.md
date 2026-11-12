@@ -4265,8 +4265,9 @@ sticky engine's write on the root changes it, as § Sticky offset states.
 - `forced`: under `forced-colors: active`, the rule restores a mark that forced colors remove from
   Bootstrap's own paint, on a selector Bootstrap's own rule declares, and it declares one of two
   things only: a system-color `background-color` with `forced-color-adjust: none`, where
-  Bootstrap's rule declares `background-color: currentcolor`; or a system-color `outline`, where
-  Bootstrap's rule declares `outline: 0` and draws the focus as a `box-shadow`.
+  Bootstrap's rule declares `background-color: currentcolor`, together with `opacity: 1` where
+  Bootstrap's rule lowers the mark's opacity; or a system-color `outline`, where Bootstrap's rule
+  declares `outline: 0` and draws the focus as a `box-shadow`.
 
 Every other changed look takes an opt-in class: a value Bootstrap does not declare for the state, a
 contrast repair, and a rule keyed on any other attribute or condition.
@@ -4334,7 +4335,8 @@ states outside its negations takes `state`, and every other rule takes `token`. 
 | `.list-group-item[aria-current]:not([aria-current="false"], [aria-current=""], .disabled, :disabled, .active)`                                                                                                                                                                                         | `components` | all                                       | `state`   |
 | `.placeholder-glow .placeholder, .placeholder-wave`                                                                                                                                                                                                                                                    | `components` | `@media (prefers-reduced-motion: reduce)` | `motion`  |
 | `.placeholder-wave`                                                                                                                                                                                                                                                                                    | `components` | `@media (prefers-reduced-motion: reduce)` | `motion`  |
-| `.placeholder, .spinner-grow, .vr`                                                                                                                                                                                                                                                                     | `components` | `@media (forced-colors: active)`          | `forced`  |
+| `.placeholder, .spinner-grow`                                                                                                                                                                                                                                                                          | `components` | `@media (forced-colors: active)`          | `forced`  |
+| `.vr`                                                                                                                                                                                                                                                                                                  | `components` | `@media (forced-colors: active)`          | `forced`  |
 | `.form-control:focus, .form-select:focus, .form-check-input:focus, .form-range:focus, .btn:focus-visible, .btn-check:focus-visible + .btn, .nav-link:focus-visible, .navbar-toggler:focus, .accordion-button:focus, .page-link:focus, .btn-close:focus, .focus-ring:focus`                             | `components` | `@media (forced-colors: active)`          | `forced`  |
 
 Every redeclaring rule in the built sheet has a row, and every row names a rule the built sheet
@@ -4351,16 +4353,18 @@ active tab of Bootstrap's card navigation under a sentinel `--bs-card-bg` reads 
 `background-color` and `border-bottom-color` with and without `./styles`.
 
 A `forced` rule passes the reader when it declares only `background-color`,
-`forced-color-adjust`, and `outline`; when its fill or outline names a system color at either end
-of its value, because Chromium serializes a literal outline with its color first and keeps a
-`var()` outline as written; when a fill carries `forced-color-adjust: none`; and when Bootstrap
-declares `background-color: currentcolor` for each of its complex selectors that fills, and
-`outline: 0` for each that outlines. The reader does not read whether Bootstrap draws that focus as
+`forced-color-adjust`, `opacity`, and `outline`; when its fill or outline names a system color at
+either end of its value, because Chromium serializes a literal outline with its color first and
+keeps a `var()` outline as written; when a fill carries `forced-color-adjust: none`; when its
+`opacity` is `1`, sits beside a `background-color` fill, and names only selectors for which
+Bootstrap declares an opacity below `1`; and when Bootstrap declares
+`background-color: currentcolor` for each of its complex selectors that fills, and `outline: 0`
+for each that outlines. The reader does not read whether Bootstrap draws that focus as
 a `box-shadow`; the two rows above pin the selector lists both ways instead. The
 `reads rules that name Bootstrap classes alone with their layer and condition, once each, beside opt-in, scoped, attribute, and bare controls`,
 `derives each rule its token, state, or motion admission and refuses a literal, a state selector that matches its class, an undeclared state paint, and a value other than none`,
 and
-`derives the forced admission under forced colors and refuses, each alone, a fill with no currentcolor twin, a fill in another color, a fill that keeps the forced repaint, a ring in another color, a ring with no zero-outline twin, and another property, beside a fill and a ring that meet it`
+`derives the forced admission under forced colors and refuses, each alone, a fill with no currentcolor twin, a fill in another color, a fill that keeps the forced repaint, a ring in another color, a ring with no zero-outline twin, another property, an opacity other than 1, an opacity beside no fill, and an opacity that Bootstrap does not lower, beside a fill, a ring, and a restored opacity that meet it`
 cases prove the reader; see the [setup proofs](../tests/setupStyles.test.ts).
 
 ## Sass modules
@@ -4534,7 +4538,7 @@ The sheet holds the following partials:
 | `components/_placeholder.scss` | `components`  | Placeholder glow and wave stopped under reduced motion                                                                                                           |
 | `components/_chip.scss`        | `components`  | The `chip` token and its `chip-remove` button geometry                                                                                                           |
 | `components/_tags.scss`        | `components`  | The `tags` token field, its focus-within border, and its `tags-input` field                                                                                      |
-| `components/_forced.scss`      | `components`  | The placeholder, grow spinner, and vertical rule fills and Bootstrap's shadow focus rings, restored under forced colors                                          |
+| `components/_forced.scss`      | `components`  | The placeholder, grow spinner, and vertical rule fills, the vertical rule's opacity, and Bootstrap's shadow focus rings, restored under forced colors            |
 | `surfaces/_drag.scss`          | `surfaces`    | The sortable handle's cursor, touch action, and selection                                                                                                        |
 | `surfaces/_follow.scss`        | `surfaces`    | The follow log host's smooth scroll, scroll anchoring, and end sentinel                                                                                          |
 | `surfaces/_listbox.scss`       | `surfaces`    | The listbox popup's anchoring, room bound, option cursor, and touch-width targets                                                                                |
@@ -5346,7 +5350,10 @@ shows the focusable button specimens and both placeholder treatments.
 Bootstrap fills a placeholder, a grow spinner, and a vertical rule (`vr`) with `currentcolor`, and
 forced colors repaint that fill in the system background, so under Bootstrap alone all three marks
 vanish into the canvas. Under `forced-colors: active`, the `components/_forced.scss` partial fills
-all three with `CanvasText` and sets `forced-color-adjust: none`, so the fill keeps the text color. A placeholder that carries a
+all three with `CanvasText` and sets `forced-color-adjust: none`, so the fill keeps the text color.
+Bootstrap's `vr` also keeps `opacity: 0.25`, which leaves the restored fill near 1.8:1 against the
+canvas, so the `vr` rule takes `opacity: 1` beside its fill and reads 3:1 or more in light and dark.
+The placeholder and the grow spinner keep their Bootstrap opacity. A placeholder that carries a
 `bg-KEY` utility keeps the utility's color instead: Bootstrap writes the utility `!important`
 outside every layer, which outranks the fill, and the partial declares no `!important` to outrank
 it. With the forced repaint off, that color stays visible.
@@ -5358,11 +5365,13 @@ Bootstrap alone those controls show no focus. Under `forced-colors: active`, the
 each of those focuses as a `Highlight` outline of twice the border width, as the `ring` mixin draws
 Veneer's own rings. A focus that Bootstrap leaves to the browser's outline, such as a dropdown
 item's, and a plaintext field, which declares `outline: 0` with no shadow, read the same with and
-without `./styles`. Both rules take the `forced` admission of § Additions.
+without `./styles`. Each of these rules takes the `forced` admission of § Additions.
 
 The
 `fills each placeholder, grow spinner, and vertical rule in the text color under forced colors, where Bootstrap alone fills them with the canvas, and keeps a bg-KEY placeholder its utility color`
-case and the
+case, the
+`reads the vertical rule at 3:1 or more against its surface under forced colors, where Bootstrap's opacity of 0.25 would leave the restored fill below it, and leaves the placeholder and the grow spinner their Bootstrap opacity`
+case, and the
 `draws a Highlight outline on each Bootstrap focus that rings by shadow under forced colors, reached by Tab, where Bootstrap alone draws none, and leaves the dropdown item's ring and the plaintext field as Bootstrap draws them`
 case read both rules with Bootstrap alone and with `./styles` added, in light and dark, under forced
 colors and away from them; see the [forced proofs](../tests/src/styles/components/forced.test.ts).

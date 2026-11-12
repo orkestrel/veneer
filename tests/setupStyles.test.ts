@@ -1019,12 +1019,12 @@ describe('sheet placement readers', () => {
 		).toEqual(['animation', 'mask-image', 'opacity'])
 	})
 
-	it('derives the forced admission under forced colors and refuses, each alone, a fill with no currentcolor twin, a fill in another color, a fill that keeps the forced repaint, a ring in another color, a ring with no zero-outline twin, and another property, beside a fill and a ring that meet it', () => {
+	it('derives the forced admission under forced colors and refuses, each alone, a fill with no currentcolor twin, a fill in another color, a fill that keeps the forced repaint, a ring in another color, a ring with no zero-outline twin, another property, an opacity other than 1, an opacity beside no fill, and an opacity that Bootstrap does not lower, beside a fill, a ring, and a restored opacity that meet it', () => {
 		// Chromium serializes a literal outline with its color first, so the ring with no zero-outline twin
 		// also reads Highlight at the front of its value, and the token-routed ring reads it at the end.
 		const stock = new CSSStyleSheet()
 		stock.replaceSync(
-			'.placeholder { background-color: currentcolor; opacity: 0.5 } .btn:focus-visible { outline: 0; box-shadow: var(--bs-btn-focus-box-shadow) } .badge { color: var(--bs-badge-color) } .dropdown-item:focus { color: var(--bs-dropdown-link-hover-color) }',
+			'.placeholder { background-color: currentcolor; opacity: 0.5 } .btn:focus-visible { outline: 0; box-shadow: var(--bs-btn-focus-box-shadow) } .vr { background-color: currentcolor; opacity: 0.25 } .pier { background-color: currentcolor } .badge { color: var(--bs-badge-color) } .dropdown-item:focus { color: var(--bs-dropdown-link-hover-color) }',
 		)
 		const rules = [
 			'.placeholder { background-color: CanvasText; forced-color-adjust: none } .btn:focus-visible { outline: calc(var(--bs-border-width) * 2) solid Highlight }',
@@ -1034,6 +1034,11 @@ describe('sheet placement readers', () => {
 			'.btn:focus-visible { outline: 2px solid red }',
 			'.dropdown-item:focus { outline: 2px solid Highlight }',
 			'.placeholder { background-color: CanvasText; forced-color-adjust: none; border-color: CanvasText }',
+			'.vr { background-color: CanvasText; forced-color-adjust: none; opacity: 1 }',
+			'.vr { background-color: CanvasText; forced-color-adjust: none; opacity: 0.5 }',
+			'.vr { opacity: 1 }',
+			'.pier { background-color: CanvasText; forced-color-adjust: none; opacity: 1 }',
+			'.placeholder { background-color: CanvasText; forced-color-adjust: none; margin: 0 }',
 		]
 		expect(
 			rules.map((rule) => {
@@ -1090,7 +1095,38 @@ describe('sheet placement readers', () => {
 					selector: '.placeholder',
 					admission: 'forced',
 					refusals: [
-						'border-color: canvastext is not background-color, forced-color-adjust, or outline',
+						'border-color: canvastext is not background-color, forced-color-adjust, opacity, or outline',
+					],
+				},
+			],
+			[{ selector: '.vr', admission: 'forced', refusals: [] }],
+			[
+				{
+					selector: '.vr',
+					admission: 'forced',
+					refusals: ['opacity: 0.5 is not 1'],
+				},
+			],
+			[
+				{
+					selector: '.vr',
+					admission: 'forced',
+					refusals: ['opacity: 1 without a background-color fill'],
+				},
+			],
+			[
+				{
+					selector: '.pier',
+					admission: 'forced',
+					refusals: ['.pier declares no opacity below 1'],
+				},
+			],
+			[
+				{
+					selector: '.placeholder',
+					admission: 'forced',
+					refusals: [
+						'margin: 0px is not background-color, forced-color-adjust, opacity, or outline',
 					],
 				},
 			],

@@ -17,8 +17,8 @@
 					<div data-vn-separator aria-label="Shipment list size"></div>
 					<div class="overflow-hidden" data-vn-pane="secondary">
 						<div class="p-3">
-							<p class="fw-semibold text-truncate mb-1">Shipment details</p>
-							<p class="small text-body-secondary text-truncate mb-0">Collect at Pier 4, 09:30</p>
+							<p class="fw-semibold text-truncate mb-1">Details</p>
+							<p class="small text-body-secondary text-truncate mb-0">Pier 4, 09:30</p>
 						</div>
 					</div>
 				</div>
@@ -121,23 +121,32 @@
 					</thead>
 					<tbody>
 						<tr>
-							<td><code>start.vn.splitter</code></td>
-							<td><code>size</code></td>
+							<td><code class="text-nowrap">start.vn.splitter</code></td>
+							<td><code class="text-nowrap">size</code></td>
 							<td>Yes</td>
 						</tr>
 						<tr>
-							<td><code>resize.vn.splitter</code></td>
-							<td><code>from</code>, <code>to</code>, <code>by</code></td>
+							<td><code class="text-nowrap">resize.vn.splitter</code></td>
+							<td>
+								<code class="text-nowrap">from</code>, <code class="text-nowrap">to</code>,
+								<code class="text-nowrap">by</code>
+							</td>
 							<td>Yes</td>
 						</tr>
 						<tr>
-							<td><code>change.vn.splitter</code></td>
-							<td><code>from</code>, <code>to</code>, <code>by</code></td>
+							<td><code class="text-nowrap">change.vn.splitter</code></td>
+							<td>
+								<code class="text-nowrap">from</code>, <code class="text-nowrap">to</code>,
+								<code class="text-nowrap">by</code>
+							</td>
 							<td>No</td>
 						</tr>
 						<tr>
-							<td><code>end.vn.splitter</code></td>
-							<td><code>from</code>, <code>to</code>, <code>canceled</code></td>
+							<td><code class="text-nowrap">end.vn.splitter</code></td>
+							<td>
+								<code class="text-nowrap">from</code>, <code class="text-nowrap">to</code>,
+								<code class="text-nowrap">canceled</code>
+							</td>
 							<td>No</td>
 						</tr>
 					</tbody>
@@ -164,36 +173,40 @@
 					</thead>
 					<tbody>
 						<tr>
-							<td><code>--vn-splitter-size</code></td>
+							<td><code class="text-nowrap">--vn-splitter-size</code></td>
 							<td>The first pane's share, 50 by default, written by the engine</td>
 						</tr>
 						<tr>
-							<td><code>--vn-splitter-handle</code></td>
+							<td><code class="text-nowrap">--vn-splitter-handle</code></td>
 							<td>The separator's thickness, 1.5rem, set by the sheet</td>
 						</tr>
 						<tr>
 							<td>
-								<code>data-vn-size</code>, <code>data-vn-min</code>, <code>data-vn-max</code>,
-								<code>data-vn-step</code>
+								<code class="text-nowrap">data-vn-size</code>,
+								<code class="text-nowrap">data-vn-min</code>,
+								<code class="text-nowrap">data-vn-max</code>,
+								<code class="text-nowrap">data-vn-step</code>
 							</td>
 							<td>
 								The first pane's starting share, its bounds, and its key step, read from the host
 							</td>
 						</tr>
 						<tr>
-							<td><code>data-vn-vertical</code></td>
+							<td><code class="text-nowrap">data-vn-vertical</code></td>
 							<td>Stacks the panes, read from the host and written back by the engine</td>
 						</tr>
 						<tr>
-							<td><code>data-vn-collapsible</code></td>
+							<td><code class="text-nowrap">data-vn-collapsible</code></td>
 							<td>Lets Enter collapse the first pane and restore it, read from the host</td>
 						</tr>
 						<tr>
-							<td><code>data-vn-resizing</code></td>
+							<td><code class="text-nowrap">data-vn-resizing</code></td>
 							<td>Tints the grip while the engine holds a drag</td>
 						</tr>
 						<tr>
-							<td><code>hidden</code>, <code>inert</code></td>
+							<td>
+								<code class="text-nowrap">hidden</code>, <code class="text-nowrap">inert</code>
+							</td>
 							<td>Collapse the first pane, written by the engine</td>
 						</tr>
 					</tbody>

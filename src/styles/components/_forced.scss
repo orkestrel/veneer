@@ -1,12 +1,19 @@
 @use '../mixins' as *;
 
 @layer components {
-	// Bootstrap fills a placeholder, a grow spinner, and a vertical rule with `currentcolor`, which
-	// forced colors repaint in the system background.
+	// Bootstrap fills a placeholder and a grow spinner with `currentcolor`, which forced colors
+	// repaint in the system background.
 	.placeholder,
-	.spinner-grow,
-	.vr {
+	.spinner-grow {
 		@include forced-fill;
+	}
+
+	// The vertical rule takes the same fill, and its mark returns at full opacity because Bootstrap's
+	// 0.25 leaves the restored fill near 1.8:1 against the canvas.
+	.vr {
+		@include forced-fill {
+			opacity: 1;
+		}
 	}
 
 	// Each Bootstrap focus that declares a zero outline and draws its ring as a shadow, which forced

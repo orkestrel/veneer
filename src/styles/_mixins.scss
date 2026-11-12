@@ -336,11 +336,13 @@ $icons: (
 }
 
 // Forced colors repaint a fill in the system background, so a mark drawn as a fill vanishes on the
-// canvas. Under forced colors the fill takes the text color and keeps it from the repaint.
+// canvas. Under forced colors the fill takes the text color and keeps it from the repaint. A caller
+// whose mark Bootstrap lowers in opacity adds the restored opacity through the content block.
 @mixin forced-fill {
 	@media (forced-colors: active) {
 		background-color: CanvasText;
 		forced-color-adjust: none;
+		@content;
 	}
 }
 

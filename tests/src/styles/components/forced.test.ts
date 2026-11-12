@@ -7,6 +7,7 @@ import {
 	matchesColor,
 	parseCSSColor,
 	parseColor,
+	readColorContrast,
 	readStyle,
 	releaseMedia,
 	render,
@@ -85,7 +86,8 @@ describe('forced components', () => {
 			}
 		})
 		const selectors = [
-			'.placeholder, .spinner-grow, .vr',
+			'.placeholder, .spinner-grow',
+			'.vr',
 			RINGS.map(([selector]) => selector).join(', '),
 		]
 		expect(readings).toEqual([
@@ -163,6 +165,68 @@ describe('forced components', () => {
 				.filter((reading) => reading.includes(' bg-primary '))
 				.map((reading) => reading.replace(/ auto$/u, ' none')),
 		)
+	})
+
+	it("reads the vertical rule at 3:1 or more against its surface under forced colors, where Bootstrap's opacity of 0.25 would leave the restored fill below it, and leaves the placeholder and the grow spinner their Bootstrap opacity", async () => {
+		teardown.add(() => releaseMedia())
+		await stageMedia({ forced: true })
+		const readings: Record<string, ReadonlyArray<readonly [string, string, number, number]>> = {}
+		for (const [arrangement, texts] of ARRANGEMENTS) {
+			const sheets = texts.map((text) => adoptSheet(text))
+			const fixture = render(
+				MODES.map(
+					(mode) => `<div data-bs-theme="${mode}" class="bg-body text-body">${FILLS}</div>`,
+				).join(''),
+			)
+			try {
+				readings[arrangement] = Array.from(fixture.children).flatMap((root) =>
+					// The surface is the root, because the mark's own fill would otherwise be its backdrop.
+					Array.from(root.querySelectorAll('[data-fill]'), (fill) => {
+						const opacity = readStyle(fill, 'opacity')
+						return [
+							`${root.getAttribute('data-bs-theme')} ${fill.getAttribute('data-fill')}`,
+							opacity,
+							readColorContrast(root, readStyle(fill, 'background-color'), {
+								opacity: Number(opacity),
+							}),
+							// The control: the same fill at Bootstrap's own opacity.
+							readColorContrast(root, readStyle(fill, 'background-color'), { opacity: 0.25 }),
+						] as const
+					}),
+				)
+			} finally {
+				fixture.remove()
+				for (const adopted of sheets) adopted.release()
+			}
+		}
+		const [alone, added] = ['alone', 'added'].map((key) => requireValue(readings[key]))
+		const rules = [alone, added].map((entries) =>
+			requireValue(entries).filter(([name]) => name.endsWith(' vr')),
+		)
+		const marks = [alone, added].map((entries) =>
+			requireValue(entries)
+				.filter(([name]) => !name.endsWith(' vr'))
+				.map(([name, opacity]) => [name, opacity]),
+		)
+		// The defect control: Bootstrap alone paints the rule in the canvas at its own opacity.
+		expect(requireValue(rules[0]).map(([name, opacity]) => [name, opacity])).toEqual([
+			['light vr', '0.25'],
+			['dark vr', '0.25'],
+		])
+		expect(requireValue(rules[0]).every(([, , ratio]) => ratio < 3)).toBe(true)
+		expect(requireValue(rules[1]).map(([name, opacity]) => [name, opacity])).toEqual([
+			['light vr', '1'],
+			['dark vr', '1'],
+		])
+		expect(
+			requireValue(rules[1]).every(([, , ratio]) => ratio >= 3),
+			`vr contrast ${requireValue(rules[1])
+				.map(([, , ratio]) => ratio.toFixed(2))
+				.join(', ')}`,
+		).toBe(true)
+		expect(requireValue(rules[1]).every(([, , , lowered]) => lowered < 3)).toBe(true)
+		// The restored fill lifts the opacity of the vertical rule alone.
+		expect(marks[1]).toEqual(marks[0])
 	})
 
 	it("draws a Highlight outline on each Bootstrap focus that rings by shadow under forced colors, reached by Tab, where Bootstrap alone draws none, and leaves the dropdown item's ring and the plaintext field as Bootstrap draws them", async () => {
