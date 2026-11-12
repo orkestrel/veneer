@@ -25,6 +25,7 @@ import {
 import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
 	clickAccessible,
+	collectScrollRegions,
 	hoverAccessible,
 	parkPointer,
 	pressKeys,
@@ -1287,4 +1288,50 @@ describe('current mark figures', () => {
 		},
 		60_000,
 	)
+})
+
+describe('Log tail figure', () => {
+	it('holds the Follow host as the only scroller of the specimen, at a height bounded by svh-25, at 390', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		try {
+			await page.viewport(390, 800)
+			await buildShowcase()
+			await clickContents('Log tail')
+			const section = requireValue(document.getElementById('log-tail'))
+			const host = requireValue(section.querySelector<HTMLElement>('[data-vn-follow]'))
+			const quarter = innerHeight * 0.25
+			// The log scrolls its entries down, and nothing else in the specimen scrolls on either axis.
+			expect(host.scrollHeight).toBeGreaterThan(host.clientHeight)
+			expect(collectScrollRegions(section)).toStrictEqual([host])
+			expect(collectScrollRegions(section, 'block')).toStrictEqual([host])
+			expect(collectScrollRegions(section, 'inline')).toStrictEqual([])
+			expect(collectScrollRegions(host).filter((region) => region !== host)).toStrictEqual([])
+			// The host keeps its bounded height, a quarter of the small viewport.
+			expect(host.classList.contains('svh-25')).toBe(true)
+			expect(host.getBoundingClientRect().height).toBeGreaterThan(0)
+			expect(host.getBoundingClientRect().height).toBeLessThanOrEqual(quarter + HOST_TOLERANCE)
+			// Control: a scroller planted inside the host is read beside it.
+			const entry = requireValue(host.querySelector<HTMLElement>('article'))
+			entry.classList.add('overflow-auto')
+			entry.style.height = '1rem'
+			try {
+				expect(collectScrollRegions(section)).toStrictEqual([host, entry])
+			} finally {
+				entry.classList.remove('overflow-auto')
+				entry.style.removeProperty('height')
+			}
+			// Control: a host that drops its bound grows past a quarter of the viewport and scrolls nothing.
+			host.classList.remove('svh-25')
+			try {
+				expect(host.getBoundingClientRect().height).toBeGreaterThan(quarter + HOST_TOLERANCE)
+				expect(collectScrollRegions(section)).toStrictEqual([])
+			} finally {
+				host.classList.add('svh-25')
+			}
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', `${location.pathname}${location.search}`)
+			await page.viewport(original.width, original.height)
+		}
+	}, 60_000)
 })

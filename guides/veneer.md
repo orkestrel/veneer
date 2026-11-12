@@ -2663,7 +2663,11 @@ the [follow controller](../tests/src/browser/VeneerFollow.test.ts). The referenc
 `app/browser/sections/log-tail.html`. `app/browser/Reference.ts` composes the plugin and appends
 a finite word-stream sample through Stream dispatch update. The specimen leaves no padding after
 the end sentinel so Jump reaches the scroll boundary. The journey `Log tail follows, holds earlier content, and jumps to newest` proves following, reading earlier entries while
-another update streams, and Jump's focus return.
+another update streams, and Jump's focus return. The Follow host is the only scroller of the
+specimen and keeps `overflow-auto svh-25`, as the
+`holds the Follow host as the only scroller of the specimen, at a height bounded by svh-25, at 390`
+case reads at 390 px beside a planted nested scroller and a dropped bound; see the
+[section proofs](../tests/app/browser/sections/integration.test.ts).
 
 ### Sticky offset
 
@@ -5333,6 +5337,9 @@ The [control proofs](../tests/src/styles/elements/controls.test.ts) compare reso
 components and variants with and without the styles sheet, and exercise utilities, native states,
 nested semantics, light and dark modes, and narrow layouts. Removing the close-button exclusion
 changes its measured padding; a classless-only admission control loses utility-bearing defaults.
+The `keeps every Bootstrap component class the guide lists on its own skin, and names one the exclusion list leaves out` case
+reads every class of the list above on a button, a field, a textarea, and a select beside the
+Bootstrap sheet alone, so a class the exclusion list leaves out reads red under its own name.
 The same-layer override proof detects raised admission specificity. The
 `paints disabled, read-only, native invalid and keyboard focus states in %s` case reads the rest
 border, the ring, and the focus border, the
