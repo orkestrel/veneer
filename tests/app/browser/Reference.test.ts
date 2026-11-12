@@ -86,6 +86,7 @@ import {
 	readFocusStops,
 	readFrameMirror,
 	readHighlightText,
+	readInlineShortfall,
 	readLabelledButton,
 	readListboxOptions,
 	readListTexts,
@@ -2086,6 +2087,38 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 		expect(plain.querySelector('[data-vn-separator]')).toBeNull()
 	})
 
+	it('shows the longest option whole in the Data tables select with min-w-max and cuts it in the select without', async () => {
+		await page.viewport(1280, 800)
+		await buildShowcase()
+		await enterShowcaseRegion('Data tables')
+		const [stock, floored] = Array.from(
+			document.querySelectorAll<HTMLSelectElement>('#data-tables-select table select'),
+		)
+		expect(floored?.classList.contains('min-w-max')).toBe(true)
+		expect(stock?.classList.contains('min-w-max')).toBe(false)
+		try {
+			for (const width of [1280, 390]) {
+				await page.viewport(width, 800)
+				expect(
+					readInlineShortfall(requireValue(floored)),
+					`with at ${width} px`,
+				).toBeLessThanOrEqual(0.5)
+				expect(readInlineShortfall(requireValue(stock)), `without at ${width} px`).toBeGreaterThan(
+					0.5,
+				)
+			}
+			// Control: with the class removed, the same select cuts its option.
+			requireValue(floored).classList.remove('min-w-max')
+			try {
+				expect(readInlineShortfall(requireValue(floored))).toBeGreaterThan(0.5)
+			} finally {
+				requireValue(floored).classList.add('min-w-max')
+			}
+		} finally {
+			await page.viewport(VIEWPORT.width, VIEWPORT.height)
+		}
+	})
+
 	it('keeps the Level panes figure at its longest pane, where the same panes without level change the height', async () => {
 		await page.viewport(1280, 800)
 		await buildShowcase()
@@ -2125,13 +2158,13 @@ describe('Suggestion lists, Status dots, and Scrollspy', () => {
 		}
 	})
 
-	it('shows the zero minimums as the Minimum size matrix and truncates the flex child only with min-w-0', async () => {
+	it('shows the minimums as the Minimum size matrix and truncates the flex child only with min-w-0', async () => {
 		await page.viewport(1280, 800)
 		await buildShowcase()
 		await enterShowcaseRegion('Sizing')
 		const matrix = requireValue(document.getElementById('sizing-minimum-size'))
 		expect([...matrix.querySelectorAll('code')].map((code) => code.textContent)).toEqual(
-			expect.arrayContaining(['w-0', 'h-0']),
+			expect.arrayContaining(['w-0', 'h-0', 'w-max']),
 		)
 		// Control: the zero minimums leave the Minimum viewport size matrix.
 		const viewport = requireValue(document.getElementById('sizing-minimum-viewport-size'))

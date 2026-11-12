@@ -35,6 +35,7 @@ import { page } from 'vitest/browser'
 import {
 	CONTRAST_LOOKS,
 	matchesTokenColor,
+	readInlineShortfall,
 	renderComboboxFixture,
 	renderContrastLook,
 	renderListboxFixture,
@@ -304,6 +305,46 @@ describe('design library integration', () => {
 					: child.getBoundingClientRect().height,
 			).toBeGreaterThan(held)
 		}
+	})
+
+	it('floors a table-cell select at its widest option only with min-w-max and moves no cell of a table without one', () => {
+		const options = ['Hardware', 'Software', 'Services', 'Protection', 'Other']
+		const head = '<thead><tr><th class="w-100">Product</th><th>Type</th></tr></thead>'
+		const fixture = render(
+			`<table class="table" style="width: 600px">${head}<tbody><tr><td>Anvil</td><td><select class="form-select form-select-sm min-w-max">${options.map((option) => `<option>${option}</option>`).join('')}</select></td></tr></tbody></table>` +
+				`<table class="table" style="width: 600px">${head}<tbody><tr><td>Anvil</td><td>Tools</td></tr></tbody></table>`,
+		)
+		teardown.add(() => fixture.remove())
+		const select = requireValue(fixture.querySelector('select'))
+		const cells = Array.from(
+			requireValue(fixture.querySelectorAll('table')[1]).querySelectorAll('th, td'),
+		)
+		// The class floors the select at its widest option, whichever option is selected.
+		const floored = options.map((option) => {
+			select.value = option
+			return select.getBoundingClientRect().width
+		})
+		expect(Math.min(...floored)).toBe(Math.max(...floored))
+		expect(readInlineShortfall(select)).toBeLessThanOrEqual(0.5)
+		const held = cells.map((cell) => cell.getBoundingClientRect().width)
+		// Control: a sheet that neutralizes the rule leaves the select cut and moves no cell of the
+		// table without a control.
+		const neutral = adoptSheet('.min-w-max { min-width: auto }')
+		try {
+			expect(readInlineShortfall(select)).toBeGreaterThan(0.5)
+			expect(cells.map((cell) => cell.getBoundingClientRect().width)).toEqual(held)
+		} finally {
+			neutral.release()
+		}
+		// Control: without the class the select falls to the header's width and cuts its widest option.
+		select.classList.remove('min-w-max')
+		expect(readInlineShortfall(select)).toBeGreaterThan(0.5)
+		const cut = options.map((option) => {
+			select.value = option
+			return select.getBoundingClientRect().width
+		})
+		expect(Math.max(...cut)).toBeLessThan(requireValue(floored[0]))
+		expect(cells.map((cell) => cell.getBoundingClientRect().width)).toEqual(held)
 	})
 
 	it('skins native progress with Bootstrap track geometry and mode tokens with a native forced-colors fallback', async () => {

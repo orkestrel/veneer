@@ -355,6 +355,7 @@ describe('OWNERSHIP', () => {
 				),
 			]),
 			'min-w-0',
+			'min-w-max',
 			'min-h-0',
 			'min-lh-1',
 			'min-lh-2',
@@ -375,29 +376,28 @@ describe('OWNERSHIP', () => {
 		)
 	})
 
-	it('shows the zero minimums as their own Sizing matrix beside the viewport minimums', () => {
+	it('shows the zero minimums and the content minimum as their own Sizing matrix beside the viewport minimums', () => {
 		const zero = requireValue(OWNERSHIP.find((owner) => owner.title === 'Minimum size'))
 		const viewport = requireValue(
 			OWNERSHIP.find((owner) => owner.title === 'Minimum viewport size'),
 		)
 		expect([zero.section, viewport.section]).toStrictEqual(['sizing', 'sizing'])
-		expect(['min-w-0', 'min-h-0'].map((name) => matchOwner(name, OWNERSHIP))).toStrictEqual([
-			zero,
-			zero,
-		])
+		expect(
+			['min-w-0', 'min-h-0', 'min-w-max'].map((name) => matchOwner(name, OWNERSHIP)),
+		).toStrictEqual([zero, zero, zero])
 		expect(['min-vw-100', 'min-vh-100'].map((name) => matchOwner(name, OWNERSHIP))).toStrictEqual([
 			viewport,
 			viewport,
 		])
-		// Control: the viewport row alone, with no row for the zero minimums, leaves them unrouted.
+		// Control: the viewport row alone, with no row for the minimums, leaves them unrouted.
 		expect(
-			['min-w-0', 'min-h-0'].map((name) =>
+			['min-w-0', 'min-h-0', 'min-w-max'].map((name) =>
 				matchOwner(
 					name,
 					OWNERSHIP.filter((owner) => owner !== zero),
 				),
 			),
-		).toStrictEqual([undefined, undefined])
+		).toStrictEqual([undefined, undefined, undefined])
 	})
 
 	it('gives every row at least one leaf it wins', () => {

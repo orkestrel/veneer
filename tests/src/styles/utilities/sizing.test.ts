@@ -53,6 +53,7 @@ describe('sizing utilities', () => {
 			...heights.map(({ selector }) => selector),
 			'.min-w-0',
 			'.min-h-0',
+			'.min-w-max',
 			'.mw-measure',
 		]
 		const declarations = [
@@ -67,6 +68,10 @@ describe('sizing utilities', () => {
 				selector,
 				declarations: [{ property, value: '0px', important: false }],
 			})),
+			{
+				selector: '.min-w-max',
+				declarations: [{ property: 'min-width', value: 'max-content', important: false }],
+			},
 			{
 				selector: '.mw-measure',
 				declarations: [{ property: 'max-width', value: '66ch', important: false }],
