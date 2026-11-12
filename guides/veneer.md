@@ -5583,8 +5583,8 @@ error that names the token, its ratio, and the bar.
   emphasis color as its text, checked at 4.5:1, so a match reads as Bootstrap's `mark` and never as
   a primary-tinted selection.
 - The floating label opacity is `0.75` in light and Bootstrap's `0.65` in dark. Bootstrap paints an
-  enabled floating label with the body color at 0.65, which reads under 4.5:1 on the secondary
-  surface in light; the pack's compile stops unless the body color at the opacity reads 4.5:1 on the
+  enabled floating label with the body color at 0.65, which reads under 4.5:1 on the body,
+  tertiary, and secondary surfaces in light; the pack's compile stops unless the body color at the opacity reads 4.5:1 on the
   body, tertiary, and secondary surfaces, and `0.75` is Bootstrap's own secondary-text opacity.
   The label paints the scope's own body channels, so a section in the opposite color mode keeps its
   mode's ink.
@@ -5635,7 +5635,7 @@ over the surfaces its bar names. The emphasis row reads its navbar ink, composit
 | `--bs-danger-text-emphasis`        | `#a03c33`      | 4.96 on `--bs-danger-bg-subtle`             | `#e89198`     | 4.52 on `--bs-danger-bg-subtle`             |
 | `--bs-light-text-emphasis`         | `#646464`      | 4.70 on `--bs-secondary-bg`                 | `#dcdfe4`     | 6.06 on `--bs-light-bg-subtle`              |
 | `--bs-dark-text-emphasis`          | `#383a42`      | 7.64 on `--bs-dark-bg-subtle`               | `#a9abae`     | 4.82 on `--bs-secondary-bg`                 |
-| `--vn-form-floating-label-opacity` | `0.75`         | 4.63 at 0.75 opacity on `--bs-secondary-bg` | `0.65`        | 4.53 at 0.65 opacity on `--bs-secondary-bg` |
+| `--vn-form-floating-label-opacity` | `0.75`         | 4.64 at 0.75 opacity on `--bs-secondary-bg` | `0.65`        | 4.53 at 0.65 opacity on `--bs-secondary-bg` |
 
 The `applies One Half's light and dark maps from the derived fixture, beside an element outside the pack`
 case reads every declaration against a fixture that an independent reader derives from the same
