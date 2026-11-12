@@ -3328,6 +3328,66 @@ describe('file and pane engine leaves', () => {
 		}
 	})
 
+	it('resolves the input an intake marker names by exact id, and nothing else', () => {
+		const { host, input } = renderIntakeFixture()
+		const text = document.createElement('div')
+		try {
+			expect(browser.readIntakeInput(host)).toBe(input)
+			text.id = 'not-an-input'
+			document.body.append(text)
+			host.setAttribute('data-vn-intake', text.id)
+			expect(browser.readIntakeInput(host)).toBeUndefined()
+			host.setAttribute('data-vn-intake', `#${input.id}`)
+			expect(browser.readIntakeInput(host)).toBeUndefined()
+			host.setAttribute('data-vn-intake', '')
+			expect(browser.readIntakeInput(host)).toBeUndefined()
+			host.removeAttribute('data-vn-intake')
+			expect(browser.readIntakeInput(host)).toBeUndefined()
+		} finally {
+			text.remove()
+			host.remove()
+		}
+	})
+
+	it('reads only the retained limit a host declares, and NaN for an invalid one', () => {
+		const host = document.createElement('div')
+		expect(browser.readAttachMarkup(host)).toEqual({})
+		host.setAttribute('data-vn-limit', '3')
+		expect(browser.readAttachMarkup(host)).toEqual({ limit: 3 })
+		host.setAttribute('data-vn-limit', '1e1')
+		expect(browser.readAttachMarkup(host)).toEqual({ limit: 10 })
+		for (const text of ['', '2x', '+4', ' 7', '0x10', 'Infinity', '4.']) {
+			host.setAttribute('data-vn-limit', text)
+			expect(browser.readAttachMarkup(host).limit).toBeNaN()
+		}
+		host.setAttribute('data-vn-count', '2')
+		host.removeAttribute('data-vn-limit')
+		expect(browser.readAttachMarkup(host)).toEqual({})
+	})
+
+	it('writes a file list to a native input and reports the read-back by File reference and order', () => {
+		const input = document.createElement('input')
+		input.type = 'file'
+		input.multiple = true
+		const alpha = new File(['same'], 'same.txt')
+		const twin = new File(['same'], 'same.txt')
+		expect(browser.hasAttachFiles(input, [])).toBe(true)
+		expect(browser.writeAttachFiles(input, [alpha, twin])).toBe(true)
+		expect(input.files?.[0]).toBe(alpha)
+		expect(input.files?.[1]).toBe(twin)
+		expect(browser.hasAttachFiles(input, [alpha, twin])).toBe(true)
+		expect(browser.hasAttachFiles(input, [twin, alpha])).toBe(false)
+		expect(browser.hasAttachFiles(input, [alpha, alpha])).toBe(false)
+		expect(browser.hasAttachFiles(input, [alpha])).toBe(false)
+		expect(browser.writeAttachFiles(input, [])).toBe(true)
+		expect(input.files).toHaveLength(0)
+		const text = document.createElement('input')
+		expect(browser.hasAttachFiles(text, [])).toBe(false)
+		expect(browser.writeAttachFiles(text, [alpha])).toBe(false)
+		expect(text.files).toBeNull()
+		expect(browser.describeAttachFile(alpha)).toBe('Remove same.txt')
+	})
+
 	it('distinguishes native file transfers and freezes synchronously read ordered payloads', () => {
 		const empty = new DataTransfer()
 		expect(hasIntakeFiles(empty)).toBe(false)

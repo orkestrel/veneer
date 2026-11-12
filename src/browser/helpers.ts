@@ -40,6 +40,7 @@ import type {
 	VeneerIntakeIssue,
 	VeneerIntakePayload,
 	VeneerIntakeOptions,
+	VeneerAttachOptions,
 	VeneerIntakeSnapshot,
 	VeneerSplitterAnatomy,
 	VeneerSplitterGeometry,
@@ -2055,6 +2056,80 @@ export function readIntakeMarkup(element: HTMLElement): NonNullable<VeneerIntake
 			? { count: parseMarkupNumber(element.getAttribute(names.count)) ?? NaN }
 			: {}),
 	}
+}
+
+/**
+ * Resolves the native input an intake marker names by its exact id, without selector interpolation.
+ * @param element - Host carrying `data-vn-intake`.
+ * @returns The input in the host's document whose id equals the marker value, or undefined when the marker is absent or names no input.
+ * @example
+ * readIntakeInput(document.createElement('div')) // undefined
+ */
+export function readIntakeInput(element: HTMLElement): HTMLInputElement | undefined {
+	const id = element.getAttribute(ATTRIBUTE_NAMES.veneer.intake.host)
+	if (id === null || id === '') return undefined
+	const input = element.ownerDocument.getElementById(id)
+	return isBrowserInput(input) ? input : undefined
+}
+
+/**
+ * Assigns a file list to a native file input and reports whether the input reads back exactly that list.
+ * @param input - Native file input.
+ * @param files - Ordered File references to submit.
+ * @returns True when the input's files hold the same references in the same order; false when the input holds no file list or a different one.
+ * @throws Thrown when the input's realm cannot build a `DataTransfer` file list or refuses the assignment; the platform's value is rethrown.
+ * @example
+ * writeAttachFiles(document.createElement('input'), []) // false, because a text input holds no file list
+ */
+export function writeAttachFiles(input: HTMLInputElement, files: readonly File[]): boolean {
+	const realm = input.ownerDocument.defaultView ?? window
+	const transfer = new realm.DataTransfer()
+	for (const file of files) transfer.items.add(file)
+	input.files = transfer.files
+	return hasAttachFiles(input, files)
+}
+
+/**
+ * Reports whether a native input's files are exactly these File references in this order.
+ * @param input - Native input.
+ * @param files - Ordered File references to compare.
+ * @returns True when the input holds a file list of the same references in the same order; false for a different list or an input that holds no file list.
+ * @example
+ * hasAttachFiles(document.createElement('input'), []) // false, because a text input holds no file list
+ */
+export function hasAttachFiles(input: HTMLInputElement, files: readonly File[]): boolean {
+	const held = input.files
+	return (
+		held !== null &&
+		held.length === files.length &&
+		files.every((file, index) => held[index] === file)
+	)
+}
+
+/**
+ * Reads the retained selection leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Selection host.
+ * @returns Only the declared leaves; a limit that is not a valid number reads as NaN so the constructor's validation refuses it.
+ * @remarks
+ * The limit reads through {@link parseMarkupNumber}: `data-vn-limit` is the retained total, separate from the intake's per-batch `data-vn-count`.
+ * @example
+ * readAttachMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.attach.host}]`))
+ */
+export function readAttachMarkup(element: HTMLElement): VeneerAttachOptions {
+	const names = ATTRIBUTE_NAMES.veneer.attach
+	return element.hasAttribute(names.limit)
+		? { limit: parseMarkupNumber(element.getAttribute(names.limit)) ?? NaN }
+		: {}
+}
+
+/** Describes the removal control of one retained file in English.
+ * @param file - Retained file.
+ * @returns The removal button's accessible name.
+ * @example
+ * describeAttachFile(new File([], 'brief.pdf')) // 'Remove brief.pdf'
+ */
+export function describeAttachFile(file: File): string {
+	return `Remove ${file.name}`
 }
 
 /**

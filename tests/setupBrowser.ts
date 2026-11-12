@@ -8940,33 +8940,62 @@ export function countCDPListeners(reply: unknown, type: string): number {
 		: 0
 }
 
+/** Reads native listener counts on an element or its owner document after proving the reader observes a sentinel's acquisition and release.
+ * @param element - Connected element whose listeners, or whose owner document's listeners, are measured.
+ * @param types - Event types to count, in order.
+ * @param owner - If true, measures the element's owner document; if false, the element itself.
+ * @returns The listener count of each type, in the order of `types`.
+ * @throws Error - Thrown when the element is not one connected node, a CDP reply lacks a field the reader needs, or the sentinel does not record acquisition and release.
+ */
+export async function readEventListeners(
+	element: HTMLElement,
+	types: readonly string[],
+	owner = false,
+): Promise<readonly number[]> {
+	const key = crypto.randomUUID()
+	const controller = new AbortController()
+	const target: EventTarget = owner ? element.ownerDocument : element
+	const resolved = await sendProtocol('DOM.resolveNode', {
+		nodeId: await readProtocolNode(element),
+	})
+	const hostId = readCDPField(resolved, ['object', 'objectId'])
+	if (typeof hostId !== 'string') throw new Error('Listener reader received no object id')
+	try {
+		const reply = owner
+			? await sendProtocol('Runtime.callFunctionOn', {
+					objectId: hostId,
+					functionDeclaration: 'function () { return this.ownerDocument }',
+				})
+			: undefined
+		const objectId = owner ? readCDPField(reply, ['result', 'objectId']) : hostId
+		if (typeof objectId !== 'string') throw new Error('Listener reader received no document id')
+		try {
+			const before = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
+			target.addEventListener(key, () => {}, { signal: controller.signal })
+			const during = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
+			controller.abort()
+			const after = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
+			const control = [before, during, after].map((reading) => countCDPListeners(reading, key))
+			if (control.join(',') !== '0,1,0')
+				throw new Error(`Listener sentinel failed: ${control.join(',')}`)
+			return Object.freeze(types.map((type) => countCDPListeners(after, type)))
+		} finally {
+			if (objectId !== hostId) await sendProtocol('Runtime.releaseObject', { objectId })
+		}
+	} finally {
+		controller.abort()
+		await sendProtocol('Runtime.releaseObject', { objectId: hostId })
+	}
+}
+
 /** Reads native mouseover listeners after proving the reader observes a sentinel's acquisition and release.
  * @param element - Connected element whose listeners are measured.
  * @returns The native mouseover listener count.
  * @throws Error - Thrown when the element is not one connected node, a CDP reply lacks a field the reader needs, or the sentinel does not record acquisition and release.
  */
 export async function readTouchListeners(element: HTMLElement): Promise<number> {
-	const key = crypto.randomUUID()
-	const controller = new AbortController()
-	const resolved = await sendProtocol('DOM.resolveNode', {
-		nodeId: await readProtocolNode(element),
-	})
-	const objectId = readCDPField(resolved, ['object', 'objectId'])
-	if (typeof objectId !== 'string') throw new Error('Listener reader received no object id')
-	try {
-		const before = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
-		element.addEventListener(key, () => {}, { signal: controller.signal })
-		const during = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
-		controller.abort()
-		const after = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
-		const control = [before, during, after].map((reading) => countCDPListeners(reading, key))
-		if (control.join(',') !== '0,1,0')
-			throw new Error(`Listener sentinel failed: ${control.join(',')}`)
-		return countCDPListeners(after, 'mouseover')
-	} finally {
-		controller.abort()
-		await sendProtocol('Runtime.releaseObject', { objectId })
-	}
+	const [count] = await readEventListeners(element, ['mouseover'])
+	return count ?? 0
 }
 
 /** Reads the effective author anchor and its independently positioned follower.
@@ -11349,6 +11378,31 @@ export function renderIntakeFixture(root: Document = document): {
 	host.append(input)
 	root.body.append(host)
 	return Object.freeze({ host, input })
+}
+
+/**
+ * Builds a connected native form around an intake host marked for a retained selection.
+ * @param multiple - Whether the native input carries `multiple`.
+ * @returns The form, the host carrying both markers, its named file input, and its empty `ul[data-vn-files]`.
+ */
+export function renderAttachFixture(multiple = true): {
+	readonly form: HTMLFormElement
+	readonly host: HTMLDivElement
+	readonly input: HTMLInputElement
+	readonly list: HTMLUListElement
+} {
+	const form = document.createElement('form')
+	const { host, input } = renderIntakeFixture()
+	const list = document.createElement('ul')
+	input.name = 'attachments'
+	input.multiple = multiple
+	host.setAttribute('data-vn-attach', '')
+	list.setAttribute('data-vn-files', '')
+	list.className = 'list-group'
+	host.append(list)
+	form.append(host)
+	document.body.append(form)
+	return Object.freeze({ form, host, input, list })
 }
 
 /** Names the application actions that retire an active native pane capture: the Files Reset button and an axis change. */

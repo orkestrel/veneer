@@ -4797,6 +4797,11 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			size: 'data-vn-size' as const,
 			count: 'data-vn-count' as const,
 		}),
+		attach: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-attach' as const,
+			files: 'data-vn-files' as const,
+			limit: 'data-vn-limit' as const,
+		}),
 		time: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-time' as const,
 		}),
@@ -4854,6 +4859,8 @@ export const VENEER_ERROR_CODES = /* @__PURE__ */ Object.freeze([
 	'INTAKE_INPUT',
 	'INTAKE_LIMIT',
 	'INTAKE_OWNER',
+	'ATTACH_ANATOMY',
+	'ATTACH_LIMIT',
 	'SPLITTER_ANATOMY',
 	'SPLITTER_ID',
 	'SPLITTER_NAME',
