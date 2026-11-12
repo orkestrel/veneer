@@ -441,6 +441,19 @@ The `planner`'s ruling of 2026-11-11 (`.orkestrel/veneer/plan.md` § State) reco
 | 326 | Trim the retained files when `multiple` is removed from the input at runtime. | the C8 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | It silently discards user files, the choice of survivor is application policy, and it needs a second attribute observer. | A consumer toggles `multiple` on a live attach host and states the survivor rule. | `file-drop`, S11 |
 | 327 | Restore the construction-time files when the retained selection is destroyed. | the C8 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | It discards the user's selection from a live form, and no contract line asks for it. | A consumer needs a cancel-and-revert, which a form reset gives today. | `file-drop`, S11 |
 
+## Gap 64 ruling of 2026-11-12
+
+| Idea | Subject | Source | Status | Reason | Reopen when | Owner |
+| --- | --- | --- | --- | --- | --- | --- |
+| 328 | Apply a class-free `:is(td, th) .form-select` floor under a fifth D-6 `cell` admission. | the gap 64 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | D-6 and P4 forbid a rule keyed on cell ancestry; it would change every installed consumer's stock select in a cell with no opt-out, and a third D-6 revision for one consumer is marginal. | A second consumer cannot author the class on its select. | `data-tables`, S11 |
+| 329 | Ship the floor as `.form-select-fit` in a new `components` partial. | the gap 64 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | A one-declaration class is a utility under scaffold's styles rule; it would cost a partial, an inventory row, and a layer case, and put a Veneer name in Bootstrap's `form-select-*` namespace. | A new probe reading. | `data-tables`, S11 |
+| 330 | Floor the select with stock `w-auto`. | the gap 64 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | With `w-auto` alone the select stops filling its cell when the Resizer grows the column; the probe's candidate needed `min-width: 100%` beside it. | A measurement shows `w-auto` fills a resized column. | `data-tables`, S11 |
+| 331 | Size cell inputs with `field-sizing: content` (candidate F's input half). | the gap 64 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | It moved no column in the probe, makes a column track what is typed, and has no consumer. | A consumer's cell input cuts its value. | `data-tables`, S11 |
+| 332 | Apply `min-width: max-content` to every cell control. | the gap 64 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | It floors the Price and Pack inputs at 215 px and adds 103 px of sideways scroll at 390 and 320. | A consumer's cell input cuts its value. | `data-tables`, S11 |
+| 333 | Size the select with `field-sizing: content`. | the gap 64 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | The floor follows the selected option, 108.98 px on page 1 against 130.81 px on page 2. | A new probe reading. | `data-tables`, S11 |
+| 334 | Floor the column with `min-content`, `fit-content`, or a `:has()` rule on the cell. | the gap 64 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | None moved the column, which stayed at 58 px. | A new probe reading. | `data-tables`, S11 |
+| 335 | Keep Prices' sizer and close gap 64 obsolete. | the gap 64 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | The sizer hard-codes the longest category in the header and goes wrong when the option list changes. | A new probe reading. | `data-tables`, S11 |
+
 ## Engine alternatives
 
 | Idea | Subject | Source | Status | Reason | Reopen when | Owner |
