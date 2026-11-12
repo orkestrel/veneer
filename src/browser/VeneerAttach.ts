@@ -17,6 +17,7 @@ import {
 	emitEngineEvent,
 	executeCleanup,
 	hasAttachFiles,
+	readAttachMarkup,
 	readIntakeInput,
 	resolveCollaborator,
 	writeAttachFiles,
@@ -38,15 +39,16 @@ export class VeneerAttach implements VeneerAttachInterface {
 	#subscription: (() => void) | undefined
 	#files: readonly File[] = Object.freeze([])
 	#rows: ReadonlyArray<readonly [File, HTMLLIElement]> = []
+	#pending: Event | undefined
 
 	/**
 	 * Validates the host, borrows or constructs its intake, and adopts the input's current files.
 	 * @param element - Host that carries `data-vn-attach` beside its `data-vn-intake` marker and holds one empty `ul[data-vn-files]`.
 	 * @param context - Component registry ownership.
 	 * @param intakes - Intake registry ownership, which supplies the host's live intake or registers the one the selection constructs from the marker's input.
-	 * @param options - Retained limit, removal label, and hooks.
+	 * @param options - Retained limit, removal label, and hooks. The `limit` resolves the host's `data-vn-limit`, then this record, the last winning; a plugin lays the host's markup over its own record before it constructs.
 	 * @throws Thrown for a host without both markers or without exactly one empty `ul[data-vn-files]`: VeneerError with code ATTACH_ANATOMY.
-	 * @throws Thrown for a limit that is not a positive safe integer: VeneerError with code ATTACH_LIMIT.
+	 * @throws Thrown for a limit, from options or `data-vn-limit`, that is not a positive safe integer: VeneerError with code ATTACH_LIMIT.
 	 * @throws Thrown when no live intake exists and the marker names no native input: VeneerError with code INTAKE_INPUT; the intake's own construction errors pass through. Partial work is rolled back.
 	 */
 	constructor(
@@ -70,7 +72,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 				'ATTACH_ANATOMY',
 				`Attach requires a ${ATTRIBUTE_NAMES.veneer.intake.host} host with ${names.host} and one empty ul[${names.files}]`,
 			)
-		const resolved = Object.freeze({ ...options })
+		const resolved = Object.freeze({ ...readAttachMarkup(element), ...options })
 		if (
 			resolved.limit !== undefined &&
 			(!isInteger(resolved.limit) || !Number.isSafeInteger(resolved.limit) || resolved.limit <= 0)
@@ -99,7 +101,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 			element.addEventListener(
 				'change',
 				(event) => {
-					if (event.target === input) this.#settle()
+					if (event.target === input) this.#change()
 				},
 				settings,
 			)
@@ -139,9 +141,11 @@ export class VeneerAttach implements VeneerAttachInterface {
 	/**
 	 * Removes the first retained entry that is this File reference and rewrites the native input.
 	 * @param file - Retained File reference; a different reference with the same name and size is a different entry.
-	 * @returns True if the input reads back the reduced list; false when the file is absent, the input is disabled, or the write is refused.
+	 * @returns True if the input reads back the reduced list; false when the file is absent, the input is disabled, or the input refuses the write.
+	 * @remarks Neither `multiple` nor the retained limit refuses a removal, so a list above either shrinks one file at a time.
 	 */
 	remove(file: File): boolean {
+		this.#flush()
 		const index = this.#files.indexOf(file)
 		return index >= 0 && this.#available() && this.#drop(index)
 	}
@@ -151,6 +155,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 	 * @returns True if the input reads back no files; false when the input is disabled or the write is refused.
 	 */
 	clear(): boolean {
+		this.#flush()
 		return this.#available() && this.#commit(Object.freeze([]))
 	}
 
@@ -183,13 +188,22 @@ export class VeneerAttach implements VeneerAttachInterface {
 
 	#accept(event: ComponentEvent<VeneerIntakeBatch>): void {
 		if (this.destroyed || event.target !== this.#element) return
+		this.#flush()
 		const { files } = event.detail
 		this.#commit(
 			Object.freeze(this.#intake.input.multiple ? [...this.#files, ...files] : [...files]),
 		)
 	}
 
+	#change(): void {
+		this.#flush()
+		const issue = this.#settle()
+		if (issue !== undefined && !this.destroyed)
+			emitEngineEvent(this.#element, VENEER_ATTACH_EVENTS.error, issue, false)
+	}
+
 	#click(event: Event): void {
+		this.#flush()
 		const button = isRealmElement(event.target) ? event.target.closest('button') : null
 		const index = this.#rows.findIndex(([, row]) => button !== null && row.contains(button))
 		if (index >= 0 && this.#available()) this.#drop(index)
@@ -197,11 +211,16 @@ export class VeneerAttach implements VeneerAttachInterface {
 
 	#reset(event: Event): void {
 		if (event.target !== this.#intake.input.form) return
-		const timer = setTimeout(() => {
-			if (this.destroyed || event.defaultPrevented) return
-			this.#commit(Object.freeze([]))
-		}, 0)
+		this.#pending = event
+		const timer = setTimeout(() => this.#flush(), 0)
 		this.#lifetime.signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
+	}
+
+	#flush(): void {
+		const event = this.#pending
+		if (event === undefined || event.eventPhase !== event.NONE || this.destroyed) return
+		this.#pending = undefined
+		if (!event.defaultPrevented) this.#commit(Object.freeze([]))
 	}
 
 	#drop(index: number): boolean {
@@ -212,11 +231,13 @@ export class VeneerAttach implements VeneerAttachInterface {
 		const input = this.#intake.input
 		const limit = this.#options.limit
 		const reason =
-			!input.multiple && files.length > 1
-				? 'multiple'
-				: limit !== undefined && files.length > limit
-					? 'limit'
-					: undefined
+			removed !== undefined
+				? undefined
+				: !input.multiple && files.length > 1
+					? 'multiple'
+					: limit !== undefined && files.length > limit
+						? 'limit'
+						: undefined
 		if (reason !== undefined) {
 			this.#refuse(Object.freeze({ reason, files }))
 			return false
@@ -246,17 +267,23 @@ export class VeneerAttach implements VeneerAttachInterface {
 		if (!this.destroyed) emitEngineEvent(this.#element, VENEER_ATTACH_EVENTS.error, issue, false)
 	}
 
-	#settle(): void {
-		if (this.destroyed) return
+	#settle(): VeneerAttachIssue | undefined {
+		if (this.destroyed) return undefined
 		const input = this.#intake.input
-		if (hasAttachFiles(input, this.#files)) return
+		const files = this.#files
+		if (hasAttachFiles(input, files)) return undefined
 		if (this.#intake.destroyed) {
 			this.#store(Object.freeze(Array.from(input.files ?? [])))
-			return
+			return undefined
 		}
-		const written = attempt(() => writeAttachFiles(input, this.#files))
-		if (!written.success || !written.value)
-			this.#store(Object.freeze(Array.from(input.files ?? [])))
+		const written = attempt(() => writeAttachFiles(input, files))
+		if (written.success && written.value) return undefined
+		this.#store(Object.freeze(Array.from(input.files ?? [])))
+		return Object.freeze(
+			written.success
+				? { reason: 'write', files }
+				: { reason: 'write', files, error: written.error },
+		)
 	}
 
 	#store(files: readonly File[]): void {

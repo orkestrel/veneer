@@ -162,6 +162,7 @@ describe('src browser entry', () => {
 				'writeAttachFiles',
 				'hasAttachFiles',
 				'describeAttachFile',
+				'readAttachMarkup',
 				'VENEER_SPLITTER_DEFAULTS',
 				'VENEER_SPLITTER_EVENTS',
 				'VeneerSplitter',

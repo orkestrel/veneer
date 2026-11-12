@@ -3349,6 +3349,22 @@ describe('file and pane engine leaves', () => {
 		}
 	})
 
+	it('reads only the retained limit a host declares, and NaN for an invalid one', () => {
+		const host = document.createElement('div')
+		expect(browser.readAttachMarkup(host)).toEqual({})
+		host.setAttribute('data-vn-limit', '3')
+		expect(browser.readAttachMarkup(host)).toEqual({ limit: 3 })
+		host.setAttribute('data-vn-limit', '1e1')
+		expect(browser.readAttachMarkup(host)).toEqual({ limit: 10 })
+		for (const text of ['', '2x', '+4', ' 7', '0x10', 'Infinity', '4.']) {
+			host.setAttribute('data-vn-limit', text)
+			expect(browser.readAttachMarkup(host).limit).toBeNaN()
+		}
+		host.setAttribute('data-vn-count', '2')
+		host.removeAttribute('data-vn-limit')
+		expect(browser.readAttachMarkup(host)).toEqual({})
+	})
+
 	it('writes a file list to a native input and reports the read-back by File reference and order', () => {
 		const input = document.createElement('input')
 		input.type = 'file'

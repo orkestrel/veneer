@@ -4795,6 +4795,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		attach: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-attach' as const,
 			files: 'data-vn-files' as const,
+			limit: 'data-vn-limit' as const,
 		}),
 		time: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-time' as const,

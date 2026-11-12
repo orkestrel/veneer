@@ -40,6 +40,7 @@ import type {
 	VeneerIntakeIssue,
 	VeneerIntakePayload,
 	VeneerIntakeOptions,
+	VeneerAttachOptions,
 	VeneerIntakeSnapshot,
 	VeneerSplitterAnatomy,
 	VeneerSplitterGeometry,
@@ -2103,6 +2104,22 @@ export function hasAttachFiles(input: HTMLInputElement, files: readonly File[]):
 		held.length === files.length &&
 		files.every((file, index) => held[index] === file)
 	)
+}
+
+/**
+ * Reads the retained selection leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Selection host.
+ * @returns Only the declared leaves; a limit that is not a valid number reads as NaN so the constructor's validation refuses it.
+ * @remarks
+ * The limit reads through {@link parseMarkupNumber}: `data-vn-limit` is the retained total, separate from the intake's per-batch `data-vn-count`.
+ * @example
+ * readAttachMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.attach.host}]`))
+ */
+export function readAttachMarkup(element: HTMLElement): VeneerAttachOptions {
+	const names = ATTRIBUTE_NAMES.veneer.attach
+	return element.hasAttribute(names.limit)
+		? { limit: parseMarkupNumber(element.getAttribute(names.limit)) ?? NaN }
+		: {}
 }
 
 /** Describes the removal control of one retained file in English.

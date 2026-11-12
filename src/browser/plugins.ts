@@ -92,6 +92,7 @@ import {
 	isDisabled,
 	readIntakeMarkup,
 	readIntakeInput,
+	readAttachMarkup,
 	readSplitterMarkup,
 	readToasterMarkup,
 } from './helpers.js'
@@ -952,8 +953,11 @@ export function createVeneerIntakePlugin(
  * borrows the live intake on its host through the originating registry, or constructs one from the
  * marker's input, owned by both its creator scope and the selection's early cleanup, so the plugin
  * list can name this plugin before or after the intake plugin. The intake keeps its own limits;
- * these options carry only the retained limit, the removal label, and the hooks.
- * @param options - Retained limit, removal label, and selection hooks.
+ * these options carry only the retained limit, the removal label, and the hooks. A host this
+ * plugin boots resolves `limit` as default, then these options, then the host's `data-vn-limit`,
+ * so hosts under one scope can differ. A factory call that passes options on that host rebuilds
+ * the selection from the host's markup and its own options alone, so these options do not carry over.
+ * @param options - Retained limit, removal label, and selection hooks; the host's markup overrides the limit on the boot path.
  * @returns The frozen retained file selection plugin.
  * @example
  * createVeneerAttachPlugin({ limit: 10 })
@@ -966,7 +970,10 @@ export function createVeneerAttachPlugin(
 		name: 'attach',
 		is: (value): value is VeneerAttach => isInstance(value, VeneerAttach),
 		create: (element, context, registry) =>
-			new VeneerAttach(element, context, registry.context(intakes), options),
+			new VeneerAttach(element, context, registry.context(intakes), {
+				...options,
+				...readAttachMarkup(element),
+			}),
 		boot: {
 			selector: `[${ATTRIBUTE_NAMES.veneer.attach.host}][${ATTRIBUTE_NAMES.veneer.intake.host}]`,
 		},

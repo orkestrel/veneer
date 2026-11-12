@@ -3282,7 +3282,8 @@ export interface VeneerAttachInterface extends ComponentInterface {
 	/**
 	 * Removes the first retained entry that is this File reference and rewrites the native input.
 	 * @param file - Retained File reference; a different reference with the same name and size is a different entry.
-	 * @returns True if the input reads back the reduced list; false when the file is absent, the input is disabled, or the write is refused.
+	 * @returns True if the input reads back the reduced list; false when the file is absent, the input is disabled, or the input refuses the write.
+	 * @remarks Neither `multiple` nor the retained limit refuses a removal, so a list above either shrinks one file at a time.
 	 */
 	remove(file: File): boolean
 	/**
@@ -3300,7 +3301,7 @@ export interface VeneerAttachChange {
 
 /** Describes a refused selection update, which leaves the retained files as the input submits them. */
 export interface VeneerAttachIssue {
-	/** Names the refusal: `limit` exceeds the retained limit, `multiple` proposes more than one file for an input without `multiple`, and `write` is an assignment the input did not read back. */
+	/** Names the refusal: `limit` is an accepted batch that would pass the retained limit, `multiple` is an accepted batch of more than one file for an input without `multiple`, and `write` is an assignment the input did not read back. Neither `limit` nor `multiple` refuses a removal. */
 	readonly reason: 'limit' | 'multiple' | 'write'
 	/** Carries the proposed files the selection refused. */
 	readonly files: readonly File[]
@@ -3313,7 +3314,7 @@ export type VeneerAttachDescribeHandler = (file: File) => string
 
 /** Configures the retained limit, the removal label, and the selection hooks. */
 export interface VeneerAttachOptions {
-	/** Bounds the retained files with a positive safe integer, separate from the intake's per-batch `count`; absent imposes no limit. */
+	/** Bounds the retained files with a positive safe integer, separate from the intake's per-batch `count`; absent imposes no limit. Booted by a plugin: the leaf resolves the plugin option, then the host's `data-vn-limit`. A factory call that passes options: the leaf resolves the host's `data-vn-limit`, then this option; the plugin's option does not carry over. */
 	readonly limit?: number
 	/** Supplies the accessible name of each removal button. Default: `describeAttachFile`. */
 	readonly describe?: VeneerAttachDescribeHandler

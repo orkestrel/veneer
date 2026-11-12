@@ -412,10 +412,12 @@ describe('src core entry', () => {
 		expect(ATTRIBUTE_NAMES.veneer.attach).toStrictEqual({
 			host: 'data-vn-attach',
 			files: 'data-vn-files',
+			limit: 'data-vn-limit',
 		})
+		expect(ATTRIBUTE_NAMES.veneer.attach.limit).toBe(ATTRIBUTE_NAMES.veneer.toaster.limit)
 		expect(ATTRIBUTE_NAMES.veneer.tagger.host).toBe('data-vn-tagger')
 		const leaves = collectLeaves(ATTRIBUTE_NAMES)
-		expect(leaves).toHaveLength(66)
+		expect(leaves).toHaveLength(67)
 		for (const [path, name] of leaves) {
 			expect(path).toHaveLength(3)
 			expect(name.startsWith(path[0] === 'veneer' ? 'data-vn-' : 'data-bs-')).toBe(true)
