@@ -16,6 +16,7 @@ The plan of record for `@orkestrel/veneer` lives in this folder, by the user's r
 | `designs/bootstrap.md`             | the Bootstrap scope design: boundaries, Menu, Overflow, the gap 45 getter, and the S12 units                            |
 | `designs/exports.md`               | the export rules: getters, support classes, Sass routes, private state, and proof obligations                          |
 | `designs/reverdict.md`             | the S16 re-verdict items and their lane partition                                                                       |
+| `designs/changed.md`               | the gap 63 ruling and build specification: the `data-vn-changed` mark and its flush paint                               |
 | `research/recommendation.md`       | the research of 2026-10-14 on what to build next, ranked                                                                |
 | `research/uicookies.md`            | the uiCookies collection map and the kept sets                                                                          |
 | `research/uicookies-engines.md`    | the engine comparison: the ruling, the legend, the thirteen behavior families, and the declined candidates             |
