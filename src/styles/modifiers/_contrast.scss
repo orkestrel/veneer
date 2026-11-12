@@ -70,14 +70,16 @@
 	// The rest boundary of a text control, a select, and an input group's addon. A flush field draws its
 	// own underline, a field keeps the focus border its `components` paint draws (a Tagger host paints
 	// that border through `:focus-within`), a validated field keeps the validation border, and a
-	// disabled field, or a host that holds a disabled control, drops the boundary so that the boundary
-	// is what tells it from a field at rest. A read-only field keeps the boundary.
+	// disabled field, or a host that holds a disabled input, select, text area, or button, drops the
+	// boundary so that the boundary is what tells it from a field at rest. A select that holds a disabled
+	// option, Bootstrap's placeholder pattern, is not disabled and keeps the boundary, as does a read-only
+	// field.
 	@scope (.contrast-field:not(.contrast-none)) to (.contrast-none) {
 		:is(.form-control, .form-select, .input-group-text):not(
 			.form-control-flush,
 			:focus-within,
 			:disabled,
-			:has(:disabled),
+			:has(:is(input, select, textarea, button):disabled),
 			.is-valid,
 			.is-invalid,
 			.was-validated :where(:valid, :invalid)

@@ -44,7 +44,17 @@ const REST = ['check', 'radio', 'switch']
 const KEPT = ['checked', 'mixed', 'invalid', 'valid']
 const KEYS = ['secondary', 'primary', 'success', 'danger']
 // The planted fields that draw the scope's rest boundary, and the fields that keep their own border.
-const FIELD_REST = ['input', 'select', 'textarea', 'file', 'addon', 'grouped', 'readonly', 'tagger']
+const FIELD_REST = [
+	'input',
+	'select',
+	'textarea',
+	'file',
+	'addon',
+	'grouped',
+	'readonly',
+	'placeholder-select',
+	'tagger',
+]
 const FIELD_KEPT = [
 	'flush',
 	'disabled',
@@ -66,6 +76,7 @@ const DISABLED_PAINTED = [
 	'outline-aria',
 	'outline-busy',
 	'fieldset',
+	'anchor-fieldset',
 	'pending',
 	'toggle',
 	'toggle-checked',
@@ -76,7 +87,10 @@ const DISABLED_PAINTED = [
 	'item-button',
 ]
 // Bootstrap's own dimming: a solid button, a link button, and a check label stay dimmed outside the scope.
-const DISABLED_DIMMED = ['btn-primary', 'btn-link', 'check-label']
+const DISABLED_DIMMED = ['btn-primary', 'btn-link', 'check-label', 'anchor-fieldset']
+// The disabled outline buttons of every theme color, a link button, and an unchecked outline toggle keep
+// a transparent fill; an outline button and a toggle draw the ink as their border, a link button none.
+const DISABLED_OUTLINED = [...THEME_KEYS.map((key) => `btn-outline-${key}`), 'toggle']
 // The families the scope leaves to Bootstrap's paint, which already reads 4.5:1.
 const DISABLED_KEPT = ['control', 'select', 'nav', 'page', 'list', 'check-input']
 const DISABLED_PROPERTIES = ['color', 'background-color', 'border-top-color', 'opacity']
@@ -455,6 +469,26 @@ describe('contrast modifiers', () => {
 						`${look.name} ${state} rest`,
 					).toBe(false)
 				}
+			}
+			// An outline button of any theme color, covered by the outline scope or not, and an unchecked
+			// outline toggle keep a transparent fill and draw the ink as their border; a link button keeps
+			// a transparent fill and border.
+			for (const state of DISABLED_OUTLINED)
+				for (const subject of collectPlanted(scoped, state)) {
+					expect(readStyle(subject, 'background-color'), `${look.name} ${state} fill`).toBe(
+						'rgba(0, 0, 0, 0)',
+					)
+					expect(readStyle(subject, 'border-top-color'), `${look.name} ${state} border`).toBe(
+						readStyle(subject, 'color'),
+					)
+				}
+			for (const subject of collectPlanted(scoped, 'btn-link')) {
+				expect(readStyle(subject, 'background-color'), `${look.name} link fill`).toBe(
+					'rgba(0, 0, 0, 0)',
+				)
+				expect(readStyle(subject, 'border-top-color'), `${look.name} link border`).toBe(
+					'rgba(0, 0, 0, 0)',
+				)
 			}
 			// Stock paint dims each of these, so the opacity reading can fail.
 			for (const state of DISABLED_DIMMED)

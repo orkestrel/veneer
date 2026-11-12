@@ -1824,7 +1824,7 @@ const UNCHECKED_BOX = '.form-check-input:not(:checked, [type="checkbox"]:indeter
 // Match a text control, select, or input group addon at rest: the selector the `contrast-field` scope
 // paints, so the rest boundary is read where that scope draws it and nowhere a state paints its own.
 const FIELD_BOUNDARY =
-	':is(.form-control, .form-select, .input-group-text):not(.form-control-flush, :focus-within, :disabled, :has(:disabled), .is-valid, .is-invalid, .was-validated :where(:valid, :invalid))'
+	':is(.form-control, .form-select, .input-group-text):not(.form-control-flush, :focus-within, :disabled, :has(:is(input, select, textarea, button):disabled), .is-valid, .is-invalid, .was-validated :where(:valid, :invalid))'
 
 // Match the active option the listbox partial paints with the solid fill of its dropdown or list.
 const ACTIVE_OPTION =
@@ -4177,7 +4177,8 @@ export function renderSurfaceLook(
 /**
  * Supplies the planted fields a rest boundary is read on, named by their `data-state` attribute: an
  * input, a select, a text area, a file input, an input group's addon and its input, a read-only
- * input, and a Tagger host at rest, then each field that keeps its own border: a flush input, a
+ * input, a select whose first option is disabled, and a Tagger host at rest, then each field that
+ * keeps its own border: a flush input, a
  * disabled input, select, and Tagger host, a valid and an invalid field, and a validated form's valid
  * and invalid inputs.
  *
@@ -4193,6 +4194,7 @@ export const FIELD_CONTROLS = [
 	'<input type="file" class="form-control" data-state="file" aria-label="Manifest">',
 	'<div class="input-group"><span class="input-group-text" data-state="addon">@</span><input class="form-control" data-state="grouped" value="dock" aria-label="Handle"></div>',
 	'<input class="form-control" data-state="readonly" value="Locked" readonly aria-label="Reference">',
+	'<select class="form-select" data-state="placeholder-select" aria-label="Pier choice"><option value="" disabled selected>Choose a pier</option><option>North pier</option></select>',
 	'<div class="form-control tags" data-state="tagger"><input class="tags-input" aria-label="Recipients"></div>',
 	'<input class="form-control form-control-flush" data-state="flush" value="Flush" aria-label="Price">',
 	'<input class="form-control" data-state="disabled" value="Held" disabled aria-label="Held berth">',
@@ -4268,7 +4270,9 @@ export async function readFieldWalk(root: Element): Promise<ReadonlyArray<readon
 /**
  * Builds the planted disabled controls a disabled ink is read on, named by their `data-state`
  * attribute: a disabled solid and outline button of each theme color, a disabled link button, an
- * anchor button, a button in a disabled fieldset, a pending button, an unchecked, a checked, and a
+ * anchor button disabled by its class, by `aria-disabled`, and by a disabled fieldset around it, an
+ * outline button disabled by `aria-disabled` and one pending, a button in a disabled fieldset, a
+ * pending button, an unchecked, a checked, and a
  * solid toggle button behind a disabled input, a check label, a floating label, and a menu item of
  * each element, then the families the disabled scope leaves to Bootstrap: a text control, a select,
  * a nav link, a page link, a list item, and a check input.
@@ -4304,6 +4308,7 @@ export function buildDisabledControls(disabled: boolean): string {
 		`<button type="button" class="btn btn-outline-secondary" data-state="outline-aria" ${aria}>Export</button>`,
 		`<button type="button" class="btn btn-outline-secondary" data-state="outline-busy" ${disabled ? 'aria-busy="true"' : ''}>Wait</button>`,
 		`<fieldset ${state}><button type="button" class="btn btn-primary" data-state="fieldset">Send</button></fieldset>`,
+		`<fieldset ${state}><a class="btn btn-primary" href="#" data-state="anchor-fieldset">Open</a></fieldset>`,
 		`<button type="button" class="btn btn-primary" data-state="pending" ${disabled ? 'aria-busy="true"' : ''}>Wait</button>`,
 		`<input type="checkbox" class="btn-check" id="toggle-${tag}" ${state}><label class="btn btn-outline-primary" for="toggle-${tag}" data-state="toggle">Hold</label>`,
 		`<input type="checkbox" class="btn-check" id="toggle-checked-${tag}" checked ${state}><label class="btn btn-outline-primary" for="toggle-checked-${tag}" data-state="toggle-checked">Held</label>`,

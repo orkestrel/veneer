@@ -4964,9 +4964,10 @@ Inside a `contrast-field` scope the rule paints `border-color` from `--bs-second
 surface outside the field and the fill inside it. The rule skips each field that draws its own
 border: `form-control-flush`, which draws a secondary underline, a field with focus in it, through
 `:focus-within` so a Tagger host keeps the focus border its `components` paint draws, a disabled
-field and a host that holds a disabled control, whose dropped boundary tells it from a field at
-rest, `is-valid`, `is-invalid`, and a valid or invalid field inside `was-validated`. A read-only
-field keeps the boundary. The class is opt-in, adds no token, and the heavier edge is the one
+field and a host that holds a disabled input, select, text area, or button, whose dropped boundary
+tells it from a field at rest, `is-valid`, `is-invalid`, and a valid or invalid field inside
+`was-validated`. A read-only field keeps the boundary, and so does a select whose placeholder
+option is disabled. The class is opt-in, adds no token, and the heavier edge is the one
 visible change; removing the class from the page root reverts it. The
 `CLASS_NAMES.veneer.modifiers.contrast.field` leaf names the class. The
 `paints the rest boundary of text controls, selects, and addons at 3:1 on four surfaces outside and inside, and keeps every field that draws its own border, in $name`
@@ -5000,7 +5001,7 @@ disabled subject out, and the Showcase reads the scope's own subjects instead. T
 `CLASS_NAMES.veneer.modifiers.contrast.disabled` leaf names the class. The
 `lifts each disabled button, label, and menu item to 4.5:1 undimmed on four surfaces, beside stock twins that stay dimmed and families it leaves to Bootstrap, in $name`
 case reads each family, its enabled twin, and its stock twin; the
-`reads a disabled outline button and toggle alike under both disabled and outline scopes as under the disabled scope alone, in $name`
+`reads a disabled outline button and toggle alike under both disabled and outline scopes as under the disabled scope alone, at rest and under keyboard focus, in $name`
 and
 `paints a disabled control in a nested color-mode island from the island's own secondary color, in $name`
 cases read the two scopes together and a nested mode; see the
