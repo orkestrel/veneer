@@ -39,6 +39,7 @@ import type {
 	EngineProjection,
 	VeneerIntakeIssue,
 	VeneerIntakePayload,
+	VeneerIntakeOptions,
 	VeneerIntakeSnapshot,
 	VeneerSplitterAnatomy,
 	VeneerSplitterGeometry,
@@ -2032,6 +2033,27 @@ export function restoreEngineProperties(states: readonly EngineProjection[]): vo
 				state.element.style.removeProperty(state.name)
 			else state.element.style.setProperty(state.name, state.original, state.priority)
 		}
+	}
+}
+
+/**
+ * Reads the intake limit leaves a host declares, for the layer between the plugin limit and the instance limit.
+ * @param element - Intake host.
+ * @returns Only the declared leaves; a size or count that is not a valid number reads as NaN so the constructor's validation refuses it.
+ * @remarks
+ * Both leaves read through {@link parseMarkupNumber}: `data-vn-size` is bytes per file and `data-vn-count` is files per batch.
+ * @example
+ * readIntakeMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.intake.host}]`))
+ */
+export function readIntakeMarkup(element: HTMLElement): NonNullable<VeneerIntakeOptions['limit']> {
+	const names = ATTRIBUTE_NAMES.veneer.intake
+	return {
+		...(element.hasAttribute(names.size)
+			? { size: parseMarkupNumber(element.getAttribute(names.size)) ?? NaN }
+			: {}),
+		...(element.hasAttribute(names.count)
+			? { count: parseMarkupNumber(element.getAttribute(names.count)) ?? NaN }
+			: {}),
 	}
 }
 
