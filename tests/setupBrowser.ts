@@ -5332,6 +5332,10 @@ export async function readFocusWalk(
 		readings.push(readFocusRing(focused, label instanceof HTMLElement ? label : undefined))
 		return false
 	})
+	// The walk also returns on a revisit, which leaves focus on a stop inside the root.
+	const landed = document.activeElement
+	if (landed instanceof HTMLElement && root.contains(landed) && !landed.hasAttribute('data-end'))
+		throw new Error('The focus walk did not end')
 	return readings
 }
 
