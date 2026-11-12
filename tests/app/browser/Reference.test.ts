@@ -50,6 +50,7 @@ import {
 	BREAKPOINTS,
 	EVENT_ROWS,
 	FRAGMENTS,
+	GROUPS,
 	PACK_STORAGE,
 	SECTIONS,
 } from '../../../app/browser/constants.js'
@@ -257,6 +258,76 @@ describe('reference design', () => {
 				.toBeLessThanOrEqual(frame.getBoundingClientRect().bottom + 1)
 		}
 	})
+
+	it.each(['light', 'dark'] as const)(
+		'keeps every Layout, Helpers, and Utilities section inside the page at 320 and 390 in %s mode, with each sideways region keyboard-scrollable and its row headers in view',
+		async (mode) => {
+			const sections = GROUPS.filter((group) =>
+				['layout', 'helpers', 'utilities'].includes(group.id),
+			).flatMap((group) => group.sections)
+			const failures: string[] = []
+			try {
+				for (const width of [320, 390]) {
+					await page.viewport(width, 844)
+					destroyShowcase()
+					await buildShowcase()
+					await applyTheme(`${mode}-${width}`)
+					for (const section of sections) {
+						await enterShowcaseRegion(section.title)
+						const root = requireValue(document.getElementById(section.id))
+						const tabs = [...root.querySelectorAll<HTMLElement>('[role="tab"]')]
+						for (const tab of tabs.length === 0 ? [undefined] : tabs) {
+							if (tab !== undefined) await userEvent.click(tab)
+							const where = `${mode}-${width} ${section.id} ${tab?.textContent ?? ''}`.trim()
+							scrollTo(0, scrollY)
+							if (document.documentElement.scrollWidth > innerWidth)
+								failures.push(`${where}: the page scrolls sideways`)
+							for (const region of collectScrollRegions(root, 'inline')) {
+								const name = `${where} ${region.getAttribute('aria-labelledby') ?? region.className}`
+								region.scrollLeft = 0
+								region.focus()
+								if (document.activeElement !== region) {
+									failures.push(`${name}: the region takes no focus`)
+									continue
+								}
+								await pressKeys('{ArrowRight}')
+								// A key scroll animates, so the offset is read once it moves or the wait lapses.
+								await waitForCondition(
+									`${name} scrolls under ArrowRight`,
+									() => region.scrollLeft > 0,
+									{ budget: 1000 },
+								).catch(() => undefined)
+								if (region.scrollLeft <= 0) failures.push(`${name}: ArrowRight scrolls nothing`)
+								if (scrollX !== 0) failures.push(`${name}: ArrowRight scrolls the page`)
+								region.scrollTo({ left: region.scrollWidth, behavior: 'instant' })
+								const box = region.getBoundingClientRect()
+								for (const header of region.querySelectorAll<HTMLElement>('th[scope="row"]')) {
+									if (header.getClientRects().length === 0) continue
+									// Only the page moves, so a header that scrolled out of its region stays out.
+									const at = header.getBoundingClientRect()
+									scrollTo({ top: scrollY + at.top - innerHeight / 2, behavior: 'instant' })
+									const cell = header.getBoundingClientRect()
+									if (cell.left < box.left - 0.5 || cell.right > box.right + 0.5)
+										failures.push(`${name}: "${header.textContent.trim()}" leaves the region`)
+									const top = document.elementFromPoint(
+										cell.left + cell.width / 2,
+										cell.top + cell.height / 2,
+									)
+									if (top === null || !header.contains(top))
+										failures.push(`${name}: "${header.textContent.trim()}" is covered`)
+								}
+								if (scrollX !== 0) failures.push(`${name}: reading the headers scrolls the page`)
+							}
+						}
+					}
+				}
+			} finally {
+				await page.viewport(VIEWPORT.width, VIEWPORT.height)
+			}
+			expect(failures).toStrictEqual([])
+		},
+		600_000,
+	)
 
 	it.each([390, 1280])(
 		'keeps each Tree reference list at its card width in document flow with no nested scroller at %s',
@@ -2069,6 +2140,11 @@ describe('reference foundations', () => {
 			[...row.children].map((cell) => cell.textContent.trim()),
 		)
 		expect(rows.map((row) => row[1])).toStrictEqual(['None', ...BREAKPOINTS])
+		// The widths table sits in a keyboard-reachable region that fits a 390 px phone with no scroll.
+		const region = requireValue(document.querySelector('#breakpoints-widths .table-responsive'))
+		expect(region.getAttribute('role')).toBe('region')
+		expect(region.getAttribute('tabindex')).toBe('0')
+		expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth)
 		const container = mount(document.createElement('div'))
 		container.className = 'container'
 		try {

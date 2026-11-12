@@ -760,6 +760,15 @@ describe('reference foundations', () => {
 		const element = readSection('breakpoints', createSection, SECTIONS, FAMILIES)
 		const rows = readTableCells(element, '#breakpoints-widths')
 		expect(rows.map((row) => row[1])).toStrictEqual(['None', ...BREAKPOINTS])
+		// The widths table scrolls in a named, keyboard-reachable region that pins its first column.
+		const region = requireValue(element.querySelector('#breakpoints-widths .table-responsive'))
+		expect(region.getAttribute('role')).toBe('region')
+		expect(region.getAttribute('tabindex')).toBe('0')
+		expect(region.getAttribute('aria-labelledby')).toBe('breakpoints-widths-title')
+		const headers = [...region.querySelectorAll('thead th:first-child, tbody th')]
+		expect(headers).toHaveLength(1 + rows.length)
+		expect(headers.every((cell) => cell.matches('.position-sticky.start-0.z-1'))).toBe(true)
+		expect(region.querySelectorAll('tbody th[scope="row"]')).toHaveLength(rows.length)
 		const marks = [...requireValue(element.querySelector('#breakpoints-active')).children]
 		expect(marks.map((mark) => mark.textContent.split(',')[0])).toStrictEqual([
 			'Base',
@@ -837,6 +846,28 @@ describe('reference foundations', () => {
 		const rows = readTableCells(element, selector)
 		expect(rows.map((row) => row[0])).toStrictEqual(Object.values(events))
 		expect(rows.every((row) => row[2] === 'Yes' || row[2] === 'No')).toBe(true)
+	})
+
+	it('scrolls each Splitter table in a named, keyboard-reachable region, and pins the Events names', () => {
+		const element = readSection('splitter', createSection, SECTIONS, FAMILIES)
+		for (const id of ['splitter-events', 'splitter-state']) {
+			const region = requireValue(element.querySelector(`#${id} .table-responsive`))
+			expect(region.getAttribute('role')).toBe('region')
+			expect(region.getAttribute('tabindex')).toBe('0')
+			expect(region.getAttribute('aria-labelledby')).toBe(`${id}-title`)
+		}
+		const events = requireValue(element.querySelector('#splitter-events'))
+		const names = [...events.querySelectorAll('tbody tr')].map((row) => row.firstElementChild)
+		expect(names).toHaveLength(Object.values(VENEER_SPLITTER_EVENTS).length)
+		expect(names.every((cell) => cell?.matches('th[scope="row"].fw-normal'))).toBe(true)
+		expect(
+			[...events.querySelectorAll('thead th:first-child, tbody th')].every((cell) =>
+				cell.matches('.position-sticky.start-0.z-1'),
+			),
+		).toBe(true)
+		// The State and tokens table scrolls without a pin: its names stay data cells.
+		const state = requireValue(element.querySelector('#splitter-state'))
+		expect(state.querySelectorAll('.position-sticky, tbody th')).toHaveLength(0)
 	})
 
 	it('words each File drop refusal reason as the page reports it', () => {

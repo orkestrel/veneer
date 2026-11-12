@@ -455,8 +455,18 @@ describe('createMatrix', () => {
 					'fw-normal d-none d-sm-table-cell',
 				],
 			],
-			['swatch', ['bg-body'], 'bg', ['text-start', 'fw-normal']],
-			['column', ['col-6', 'col-md-6'], 'col', ['text-start', 'fw-normal']],
+			[
+				'swatch',
+				['bg-body'],
+				'bg',
+				['position-sticky start-0 z-1 text-start', 'fw-normal position-sticky start-0 z-1'],
+			],
+			[
+				'column',
+				['col-6', 'col-md-6'],
+				'col',
+				['position-sticky start-0 z-1 text-start', 'fw-normal position-sticky start-0 z-1'],
+			],
 		] as const)
 			expect(
 				[
@@ -468,6 +478,62 @@ describe('createMatrix', () => {
 					).querySelectorAll('th:first-child'),
 				].map((cell) => cell.className),
 			).toStrictEqual(expected)
+	})
+
+	it('pins the Value header and every row header of an unnamed matrix, and no header of a named one', () => {
+		const pin = ['position-sticky', 'start-0', 'z-1']
+		const pinned = [...table.querySelectorAll('thead th:first-child, tbody th')].map((cell) =>
+			pin.every((token) => cell.classList.contains(token)),
+		)
+		expect(pinned).toHaveLength(1 + table.querySelectorAll('tbody tr').length)
+		expect(pinned.every(Boolean)).toBe(true)
+		// Only the first column pins: the column headers and the cells stay in the flow.
+		expect(
+			table.querySelectorAll('thead th:not(:first-child).position-sticky, td.position-sticky'),
+		).toHaveLength(0)
+		// Control: a named matrix hides its Value column below sm instead, and pins no header.
+		const named = createMatrix(
+			document,
+			'text',
+			collectMatrix(['text-body', 'text-reset'], 'text'),
+			'veneer-title',
+		)
+		const unpinned = [...named.querySelectorAll('th')].filter((cell) =>
+			cell.classList.contains('position-sticky'),
+		)
+		expect(unpinned).toStrictEqual([])
+		expect(named.querySelectorAll('th.d-none.d-sm-table-cell').length).toBeGreaterThan(0)
+	})
+
+	it('pins the Value header and every row header of the responsive table of the viewport shape only', () => {
+		const heights = collectNames(CLASS_NAMES.veneer.utilities.svh)
+		const standing = createMatrix(
+			document,
+			'viewport',
+			collectMatrix(heights, 'svh'),
+			'sizing-small-viewport-height-title',
+		)
+		const [base, responsive] = standing.querySelectorAll('table')
+		expect(base?.querySelectorAll('.position-sticky')).toHaveLength(0)
+		const pinned = [...requireValue(responsive).querySelectorAll('thead th:first-child, tbody th')]
+		expect(pinned).toHaveLength(1 + 4)
+		expect(
+			pinned.filter((cell) =>
+				['position-sticky', 'start-0', 'z-1'].some((token) => !cell.classList.contains(token)),
+			),
+		).toStrictEqual([])
+		expect(responsive?.querySelectorAll('.position-sticky')).toHaveLength(pinned.length)
+	})
+
+	it('clips the prose stack at its own edge, so a nowrap token never widens the page', () => {
+		const stack = createMatrix(
+			document,
+			'prose',
+			collectMatrix(['text-wrap', 'text-nowrap'], 'text'),
+			'text-wrapping-title',
+		)
+		expect(stack.classList.contains('vstack')).toBe(true)
+		expect(stack.classList.contains('overflow-hidden')).toBe(true)
 	})
 
 	it('stands a viewport family across one body row under its values, where a sized family takes a row each', () => {
