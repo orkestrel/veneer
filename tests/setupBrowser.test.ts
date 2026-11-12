@@ -101,6 +101,7 @@ import {
 	readStageOverflow,
 	readStrayTipPanels,
 	readTouchListeners,
+	readEventListeners,
 	releaseTouchDrag,
 	renderDragGroup,
 	renderDragReactions,
@@ -2017,6 +2018,29 @@ describe('consumer plugin recorder', () => {
 		expect(countCDPListeners(reply, 'mouseover')).toBe(2)
 		expect(countCDPListeners(reply, 'keydown')).toBe(0)
 		expect(countCDPListeners({ listeners: 'none' }, 'mouseover')).toBe(0)
+	})
+	it('reads native listeners of several types on an element and on its owner document with a sentinel control', async () => {
+		const root = render('<button>Host</button>')
+		const host = requireValue(root.querySelector('button'))
+		const controller = new AbortController()
+		const type = `probe-${crypto.randomUUID()}`
+		try {
+			expect(await readEventListeners(host, ['click', type])).toEqual([0, 0])
+			expect(await readEventListeners(host, [type], true)).toEqual([0])
+			host.addEventListener('click', () => {}, { signal: controller.signal })
+			host.addEventListener(type, () => {}, { signal: controller.signal })
+			host.addEventListener(type, () => {}, { signal: controller.signal, capture: true })
+			document.addEventListener(type, () => {}, { signal: controller.signal })
+			expect(await readEventListeners(host, ['click', type])).toEqual([1, 2])
+			expect(await readEventListeners(host, [type], true)).toEqual([1])
+			controller.abort()
+			expect(await readEventListeners(host, ['click', type])).toEqual([0, 0])
+			expect(await readEventListeners(host, [type], true)).toEqual([0])
+			expect(host.getAttributeNames()).toEqual([])
+		} finally {
+			controller.abort()
+			root.remove()
+		}
 	})
 	it('reads native listeners with a sentinel control and leaves the host as it found it', async () => {
 		const root = render('<button>Host</button>')

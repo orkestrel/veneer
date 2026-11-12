@@ -16,6 +16,7 @@ import { describe, expect, it } from 'vitest'
 import {
 	dispatchFilesDrop,
 	dispatchIntakeSelection,
+	readEventListeners,
 	renderAttachFixture,
 } from '../../setupBrowser.js'
 
@@ -454,8 +455,14 @@ describe('Attach', () => {
 		}
 	})
 
-	it('keeps the files on destroy and returns the input to native replacement, destroying only an intake it constructed', () => {
+	it('keeps the files on destroy and returns the input to native replacement, destroying only an intake it constructed', async () => {
 		const { form, host, input, list } = renderAttachFixture()
+		const types = ['change', 'accept.vn.intake', 'change.vn.attach']
+		const before = [
+			...(await readEventListeners(host, types)),
+			...(await readEventListeners(list, ['click'])),
+			...(await readEventListeners(host, ['reset'], true)),
+		]
 		const changes = createRecorder<readonly [CustomEvent<VeneerAttachChange>]>()
 		const attach = createVeneerAttach(host, { on: { change: changes.handler } })
 		const intake = attach.intake
@@ -463,11 +470,23 @@ describe('Attach', () => {
 		const beta = new File(['beta'], 'beta.txt')
 		const gamma = new File(['gamma'], 'gamma.txt')
 		try {
+			const during = [
+				...(await readEventListeners(host, types)),
+				...(await readEventListeners(list, ['click'])),
+				...(await readEventListeners(host, ['reset'], true)),
+			]
+			expect(before.slice(0, 4)).toEqual([0, 0, 0, 0])
+			expect(during).toEqual(before.map((count) => count + 1))
 			dispatchIntakeSelection(input, [alpha])
 			dispatchIntakeSelection(input, [beta])
 			const count = changes.count
 			attach.destroy()
 			attach.destroy()
+			expect([
+				...(await readEventListeners(host, types)),
+				...(await readEventListeners(list, ['click'])),
+				...(await readEventListeners(host, ['reset'], true)),
+			]).toEqual(before)
 			expect(attach.destroyed).toBe(true)
 			expect(intake.destroyed).toBe(true)
 			expect(list.children).toHaveLength(0)
