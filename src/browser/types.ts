@@ -3253,6 +3253,80 @@ export interface VeneerIntakePayload {
 	readonly positions: readonly number[]
 }
 
+/**
+ * Describes a retained file selection over an intake's native input, kept across picker visits.
+ *
+ * @remarks
+ * The selection appends each accepted intake batch, or replaces the retained file when the input
+ * lacks `multiple`, and writes the native input only when the input reads back exactly the list it
+ * wrote. It rewrites the input after every intake change, so an accept, a refusal, a veto, or a
+ * dialog cancellation leaves the submitted files equal to the displayed list, and a form reset
+ * empties both. A File reference is an entry's identity: two files that share a name and a size stay
+ * two entries, and nothing is deduplicated.
+ *
+ * @example
+ * ```ts
+ * function detach(attach: VeneerAttachInterface): boolean {
+ * 	const [first] = attach.files
+ * 	return first === undefined ? attach.clear() : attach.remove(first)
+ * }
+ * ```
+ */
+export interface VeneerAttachInterface extends ComponentInterface {
+	/** Returns the borrowed or owned intake whose accepted batches the selection retains. */
+	readonly intake: VeneerIntakeInterface
+	/** Returns the retained files in submission order, equal to the native input's files. */
+	readonly files: readonly File[]
+	/**
+	 * Removes the first retained entry that is this File reference and rewrites the native input.
+	 * @param file - Retained File reference; a different reference with the same name and size is a different entry.
+	 * @returns True if the input reads back the reduced list; false when the file is absent, the input is disabled, or the write is refused.
+	 */
+	remove(file: File): boolean
+	/**
+	 * Empties the retained files and the native input.
+	 * @returns True if the input reads back no files; false when the input is disabled or the write is refused.
+	 */
+	clear(): boolean
+}
+
+/** Carries the retained files after a committed write. */
+export interface VeneerAttachChange {
+	/** Carries the retained files in submission order. */
+	readonly files: readonly File[]
+}
+
+/** Describes a refused selection update, which leaves the retained files as the input submits them. */
+export interface VeneerAttachIssue {
+	/** Names the refusal: `limit` exceeds the retained limit, `multiple` proposes more than one file for an input without `multiple`, and `write` is an assignment the input did not read back. */
+	readonly reason: 'limit' | 'multiple' | 'write'
+	/** Carries the proposed files the selection refused. */
+	readonly files: readonly File[]
+	/** Carries the value the platform threw while building or assigning the file list; absent when the input only read back a different list. */
+	readonly error?: unknown
+}
+
+/** Labels the removal control of one retained file. */
+export type VeneerAttachDescribeHandler = (file: File) => string
+
+/** Configures the retained limit, the removal label, and the selection hooks. */
+export interface VeneerAttachOptions {
+	/** Bounds the retained files with a positive safe integer, separate from the intake's per-batch `count`; absent imposes no limit. */
+	readonly limit?: number
+	/** Supplies the accessible name of each removal button. Default: `describeAttachFile`. */
+	readonly describe?: VeneerAttachDescribeHandler
+	/** Supplies hooks for this component lifetime. Default: none. */
+	readonly on?: ComponentHooks<VeneerAttachEventMap>
+}
+
+/** Maps retained selection writes and refusals to their payloads. */
+export interface VeneerAttachEventMap {
+	/** Not cancelable. Reports the retained files after the input read back a changed list. */
+	readonly change: ComponentEvent<VeneerAttachChange>
+	/** Not cancelable. Reports a refused update; the displayed and submitted files stay equal. */
+	readonly error: ComponentEvent<VeneerAttachIssue>
+}
+
 /** Describes an explicit paired-pane separator and its lifetime. */
 export interface VeneerSplitterInterface extends ComponentInterface {
 	/** Returns the committed primary percentage projected onto `aria-valuenow` and the host's splitter size property. External projection writes do not change this state. */

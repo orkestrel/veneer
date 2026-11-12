@@ -32,6 +32,7 @@ import type {
 	VeneerWakeEventMap,
 	VeneerWakeOptions,
 	VeneerIntakeEventMap,
+	VeneerAttachEventMap,
 	VeneerSplitterEventMap,
 	VeneerTreeEventMap,
 	VeneerSplitterOptions,
@@ -518,6 +519,13 @@ export const VENEER_INTAKE_EVENTS: Readonly<Record<keyof VeneerIntakeEventMap, s
  */
 export const VENEER_INTAKE_MIME =
 	/^(?!\*\/|[^/]+\/\*$)[a-z0-9!#$%&'*+.^_`|~-]+\/[a-z0-9!#$%&'*+.^_`|~-]+$(?![\s\S])/u
+
+/** Maps retained file selection hooks to their wire events. */
+export const VENEER_ATTACH_EVENTS: Readonly<Record<keyof VeneerAttachEventMap, string>> =
+	Object.freeze({
+		change: 'change.vn.attach',
+		error: 'error.vn.attach',
+	})
 
 /** Maps pane interaction hooks to their wire events. */
 export const VENEER_SPLITTER_EVENTS: Readonly<Record<keyof VeneerSplitterEventMap, string>> =

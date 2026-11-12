@@ -50,6 +50,8 @@ import type {
 	VeneerWakeOptions,
 	VeneerIntakeInterface,
 	VeneerIntakeOptions,
+	VeneerAttachInterface,
+	VeneerAttachOptions,
 	VeneerSplitterInterface,
 	VeneerSplitterOptions,
 	VeneerResizerInterface,
@@ -106,6 +108,7 @@ import {
 	createVeneerTimePlugin,
 	createVeneerWakePlugin,
 	createVeneerIntakePlugin,
+	createVeneerAttachPlugin,
 	createVeneerSplitterPlugin,
 	createVeneerResizerPlugin,
 	createVeneerAutocompletePlugin,
@@ -121,6 +124,7 @@ import { Veneer } from './Veneer.js'
 import { VeneerWake } from './VeneerWake.js'
 import { VeneerError } from '@src/core'
 import { VeneerIntake } from './VeneerIntake.js'
+import { VeneerAttach } from './VeneerAttach.js'
 import { VeneerSplitter } from './VeneerSplitter.js'
 import { VeneerResizer } from './VeneerResizer.js'
 import { VeneerAutocomplete } from './VeneerAutocomplete.js'
@@ -662,6 +666,28 @@ export function createVeneerIntake(
 		element,
 		options,
 		(context) => new VeneerIntake(element, input, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered retained file selection on an intake host.
+ * @param element - Host that carries `data-vn-attach` and `data-vn-intake` and holds one empty `ul[data-vn-files]`.
+ * @param options - Initial retained limit, removal label, and hooks.
+ * @returns The host's live retained selection, which borrows the host's live intake or constructs one from the marker's input.
+ * @example
+ * createVeneerAttach(host).files // the input's current files
+ */
+export function createVeneerAttach(
+	element: HTMLElement,
+	options: VeneerAttachOptions = {},
+): VeneerAttachInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
+	return registry.settle(
+		createVeneerAttachPlugin(),
+		element,
+		options,
+		(context) =>
+			new VeneerAttach(element, context, registry.context(createVeneerIntakePlugin()), options),
 	)
 }
 

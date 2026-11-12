@@ -18,6 +18,7 @@
 		["VeneerComboboxInterface", "choices", "VeneerListboxInterface | undefined"],
 		["VeneerPaletteInterface", "choices", "VeneerListboxInterface | undefined"],
 		["VeneerPaletteInterface", "modal", "BootstrapModalInterface"],
+		["VeneerAttachInterface", "intake", "VeneerIntakeInterface"],
 		["VeneerTaggerInterface", "choices", "VeneerListboxInterface | undefined"],
 		["VeneerFollowInterface", "hold", "VeneerHoldInterface"],
 		["VeneerConfirmInterface", "hold", "VeneerHoldInterface | undefined"],

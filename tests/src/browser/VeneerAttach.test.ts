@@ -1,0 +1,441 @@
+import type { VeneerAttachChange, VeneerAttachIssue } from '@src/browser'
+import * as engines from '@src/browser'
+import * as lifecycle from '../../setupBrowser.js'
+import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
+import {
+	createVeneer,
+	createVeneerAttach,
+	createVeneerAttachPlugin,
+	createVeneerIntake,
+	createVeneerIntakePlugin,
+	VeneerAttach,
+	VeneerRegistry,
+} from '@src/browser'
+import { userEvent } from 'vitest/browser'
+import { describe, expect, it } from 'vitest'
+import {
+	dispatchFilesDrop,
+	dispatchIntakeSelection,
+	renderAttachFixture,
+} from '../../setupBrowser.js'
+
+describe('Attach', () => {
+	it('keeps the displayed list equal to the submitted files across picker visits, refusals, vetoes, and drops', () => {
+		const { form, host, input, list } = renderAttachFixture()
+		const intake = createVeneerIntake(host, input, {
+			limit: { size: 16 },
+			on: {
+				intake: (event) => {
+					if (event.detail.files.some(({ name }) => name === 'vetoed.txt')) event.preventDefault()
+				},
+			},
+		})
+		const attach = createVeneerAttach(host)
+		const alpha = new File(['alpha'], 'alpha.txt', { type: 'text/plain' })
+		const beta = new File(['beta'], 'beta.txt', { type: 'text/plain' })
+		const gamma = new File(['gamma'], 'gamma.txt', { type: 'text/plain' })
+		try {
+			expect(attach.intake).toBe(intake)
+			dispatchIntakeSelection(input, [alpha, beta])
+			dispatchIntakeSelection(input, [gamma])
+			expect(attach.files).toHaveLength(3)
+			for (const [index, file] of [alpha, beta, gamma].entries()) {
+				expect(attach.files[index]).toBe(file)
+				expect(input.files?.[index]).toBe(file)
+			}
+			expect(input.files).toHaveLength(3)
+			expect(new FormData(form).getAll('attachments')).toHaveLength(3)
+			expect(Array.from(list.children, (row) => row.textContent)).toEqual([
+				'alpha.txt',
+				'beta.txt',
+				'gamma.txt',
+			])
+			dispatchIntakeSelection(input, [new File(['x'.repeat(32)], 'oversized.txt')])
+			expect(Array.from(input.files ?? [], ({ name }) => name)).toEqual([
+				'alpha.txt',
+				'beta.txt',
+				'gamma.txt',
+			])
+			dispatchIntakeSelection(input, [new File(['vetoed'], 'vetoed.txt')])
+			expect(Array.from(input.files ?? [], ({ name }) => name)).toEqual([
+				'alpha.txt',
+				'beta.txt',
+				'gamma.txt',
+			])
+			dispatchIntakeSelection(input, [])
+			expect(Array.from(input.files ?? [], ({ name }) => name)).toEqual([
+				'alpha.txt',
+				'beta.txt',
+				'gamma.txt',
+			])
+			const dropped = new File(['dropped'], 'dropped.txt', { type: 'text/plain' })
+			dispatchFilesDrop(host, [dropped])
+			expect(attach.files.at(-1)).toBe(dropped)
+			expect(input.files?.[3]).toBe(dropped)
+			expect(
+				new FormData(form)
+					.getAll('attachments')
+					.map((entry) => (entry instanceof File ? entry.name : entry)),
+			).toEqual(['alpha.txt', 'beta.txt', 'gamma.txt', 'dropped.txt'])
+			expect(Array.from(list.children, (row) => row.textContent)).toEqual(
+				Array.from(input.files ?? [], ({ name }) => name),
+			)
+		} finally {
+			attach.destroy()
+			intake.destroy()
+			form.remove()
+		}
+	})
+
+	it('rewrites the input on remove and clear, and removes by File reference, never by name and size', () => {
+		const { form, host, input, list } = renderAttachFixture()
+		const changes = createRecorder<readonly [CustomEvent<VeneerAttachChange>]>()
+		const attach = createVeneerAttach(host, { on: { change: changes.handler } })
+		const alpha = new File(['same'], 'same.txt')
+		const twin = new File(['same'], 'same.txt')
+		const beta = new File(['beta'], 'beta.txt')
+		try {
+			dispatchIntakeSelection(input, [alpha, twin, beta])
+			expect(attach.files).toHaveLength(3)
+			expect(attach.remove(new File(['same'], 'same.txt'))).toBe(false)
+			expect(attach.remove(twin)).toBe(true)
+			expect(attach.files).toEqual([alpha, beta])
+			expect(input.files?.[0]).toBe(alpha)
+			expect(input.files?.[1]).toBe(beta)
+			expect(input.files).toHaveLength(2)
+			expect(requireValue(changes.calls.at(-1))[0].detail.files[1]).toBe(beta)
+			expect(attach.remove(twin)).toBe(false)
+			const button = requireValue(list.querySelectorAll('button')[1])
+			expect(button.getAttribute('aria-label')).toBe('Remove beta.txt')
+			button.click()
+			expect(attach.files).toEqual([alpha])
+			expect(input.files?.[0]).toBe(alpha)
+			expect(input.files).toHaveLength(1)
+			expect(attach.clear()).toBe(true)
+			expect(attach.files).toEqual([])
+			expect(input.files).toHaveLength(0)
+			expect(list.children).toHaveLength(0)
+			const count = changes.count
+			expect(attach.clear()).toBe(true)
+			expect(changes.count).toBe(count)
+			expect(changes.calls.map(([event]) => [event.type, event.cancelable])).toEqual([
+				['change.vn.attach', false],
+				['change.vn.attach', false],
+				['change.vn.attach', false],
+				['change.vn.attach', false],
+			])
+			dispatchIntakeSelection(input, [beta])
+			input.disabled = true
+			expect(attach.remove(beta)).toBe(false)
+			expect(attach.clear()).toBe(false)
+			expect(input.files?.[0]).toBe(beta)
+		} finally {
+			attach.destroy()
+			form.remove()
+		}
+	})
+
+	it('clears the retained files and the input on a form reset, and keeps both when the reset is prevented', async () => {
+		const { form, host, input, list } = renderAttachFixture()
+		const changes = createRecorder<readonly [CustomEvent<VeneerAttachChange>]>()
+		const attach = createVeneerAttach(host, { on: { change: changes.handler } })
+		const alpha = new File(['alpha'], 'alpha.txt')
+		try {
+			dispatchIntakeSelection(input, [alpha])
+			form.addEventListener('reset', (event) => event.preventDefault(), { once: true })
+			form.reset()
+			await waitForDelay(0)
+			expect(attach.files).toEqual([alpha])
+			expect(input.files?.[0]).toBe(alpha)
+			const count = changes.count
+			form.reset()
+			await waitForCondition('reset change reported', () => changes.count > count)
+			expect(attach.files).toEqual([])
+			expect(input.files).toHaveLength(0)
+			expect(list.children).toHaveLength(0)
+			expect(requireValue(changes.calls.at(-1))[0].detail.files).toEqual([])
+		} finally {
+			attach.destroy()
+			form.remove()
+		}
+	})
+
+	it('replaces the retained file of an input without multiple and never writes two files to it', () => {
+		const { form, host, input } = renderAttachFixture(false)
+		const errors = createRecorder<readonly [CustomEvent<VeneerAttachIssue>]>()
+		const attach = createVeneerAttach(host, { on: { error: errors.handler } })
+		const alpha = new File(['alpha'], 'alpha.txt')
+		const beta = new File(['beta'], 'beta.txt')
+		const gamma = new File(['gamma'], 'gamma.txt')
+		try {
+			dispatchIntakeSelection(input, [alpha])
+			dispatchIntakeSelection(input, [beta])
+			expect(attach.files).toEqual([beta])
+			expect(input.files?.[0]).toBe(beta)
+			expect(input.files).toHaveLength(1)
+			dispatchFilesDrop(host, [gamma])
+			expect(attach.files).toEqual([gamma])
+			expect(input.files).toHaveLength(1)
+			dispatchIntakeSelection(input, [alpha, beta])
+			expect(input.files?.[0]).toBe(gamma)
+			expect(input.files).toHaveLength(1)
+			expect(new FormData(form).getAll('attachments')).toHaveLength(1)
+			input.multiple = true
+			dispatchIntakeSelection(input, [alpha])
+			expect(attach.files).toEqual([gamma, alpha])
+			input.multiple = false
+			expect(errors.count).toBe(0)
+			dispatchFilesDrop(host, [beta])
+			expect(attach.files).toEqual([beta])
+			expect(input.files).toHaveLength(1)
+			expect(errors.count).toBe(0)
+		} finally {
+			attach.destroy()
+			form.remove()
+		}
+	})
+
+	it('refuses a proposal of more than one file for an input that has lost multiple', () => {
+		const { form, host, input } = renderAttachFixture()
+		const errors = createRecorder<readonly [CustomEvent<VeneerAttachIssue>]>()
+		const attach = createVeneerAttach(host, { on: { error: errors.handler } })
+		const alpha = new File(['alpha'], 'alpha.txt')
+		const beta = new File(['beta'], 'beta.txt')
+		const gamma = new File(['gamma'], 'gamma.txt')
+		try {
+			dispatchIntakeSelection(input, [alpha, beta, gamma])
+			input.multiple = false
+			expect(attach.remove(alpha)).toBe(false)
+			const issue = requireValue(errors.calls[0])[0]
+			expect(issue.cancelable).toBe(false)
+			expect(issue.detail).toEqual({ reason: 'multiple', files: [beta, gamma] })
+			expect(attach.files).toEqual([alpha, beta, gamma])
+			expect(input.files?.[0]).toBe(alpha)
+			expect(input.files).toHaveLength(3)
+			expect(attach.remove(beta)).toBe(false)
+			expect(errors.count).toBe(2)
+			expect(attach.clear()).toBe(true)
+			expect(input.files).toHaveLength(0)
+		} finally {
+			attach.destroy()
+			form.remove()
+		}
+	})
+
+	it('never displays a refused write: an input that reads back no files empties the display, and the retained limit refuses a batch whole', () => {
+		const limited = renderAttachFixture()
+		const shown: string[][] = []
+		const errors = createRecorder<readonly [CustomEvent<VeneerAttachIssue>]>()
+		const attach = createVeneerAttach(limited.host, {
+			limit: 2,
+			on: {
+				error: errors.handler,
+				change: () => shown.push(Array.from(limited.list.children, (row) => row.textContent)),
+			},
+		})
+		const alpha = new File(['alpha'], 'alpha.txt')
+		const beta = new File(['beta'], 'beta.txt')
+		const gamma = new File(['gamma'], 'gamma.txt')
+		try {
+			dispatchIntakeSelection(limited.input, [alpha, beta])
+			dispatchFilesDrop(limited.host, [gamma])
+			expect(requireValue(errors.calls[0])[0].detail).toEqual({
+				reason: 'limit',
+				files: [alpha, beta, gamma],
+			})
+			expect(attach.files).toEqual([alpha, beta])
+			expect(Array.from(limited.input.files ?? [], ({ name }) => name)).toEqual([
+				'alpha.txt',
+				'beta.txt',
+			])
+			expect(attach.remove(beta)).toBe(true)
+			limited.input.type = 'text'
+			dispatchFilesDrop(limited.host, [gamma])
+			const refusal = requireValue(errors.calls[1])[0].detail
+			expect(refusal.reason).toBe('write')
+			expect(refusal.files).toEqual([alpha, gamma])
+			expect(refusal.error).toBeUndefined()
+			expect(attach.files).toEqual([])
+			expect(limited.input.files).toBeNull()
+			expect(limited.list.children).toHaveLength(0)
+			expect(shown.flat()).not.toContain('gamma.txt')
+			expect(shown.at(-1)).toEqual([])
+		} finally {
+			attach.destroy()
+			limited.form.remove()
+		}
+	})
+
+	it('moves focus to the next removal control, then to the chooser after the last row', async () => {
+		const { form, host, input, list } = renderAttachFixture()
+		const attach = createVeneerAttach(host)
+		const files = ['alpha.txt', 'beta.txt', 'gamma.txt'].map((name) => new File([name], name))
+		try {
+			dispatchIntakeSelection(input, files)
+			requireValue(list.querySelectorAll('button')[1]).focus()
+			await userEvent.keyboard('{Enter}')
+			expect(attach.files.map(({ name }) => name)).toEqual(['alpha.txt', 'gamma.txt'])
+			expect(document.activeElement).toBe(list.querySelectorAll('button')[1])
+			expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove gamma.txt')
+			await userEvent.keyboard(' ')
+			expect(attach.files.map(({ name }) => name)).toEqual(['alpha.txt'])
+			expect(document.activeElement).toBe(input)
+			requireValue(list.querySelector('button')).focus()
+			input.focus()
+			expect(attach.remove(requireValue(attach.files[0]))).toBe(true)
+			expect(document.activeElement).toBe(input)
+		} finally {
+			attach.destroy()
+			form.remove()
+		}
+	})
+
+	it('keeps the files on destroy and returns the input to native replacement, destroying only an intake it constructed', () => {
+		const { form, host, input, list } = renderAttachFixture()
+		const changes = createRecorder<readonly [CustomEvent<VeneerAttachChange>]>()
+		const attach = createVeneerAttach(host, { on: { change: changes.handler } })
+		const intake = attach.intake
+		const alpha = new File(['alpha'], 'alpha.txt')
+		const beta = new File(['beta'], 'beta.txt')
+		const gamma = new File(['gamma'], 'gamma.txt')
+		try {
+			dispatchIntakeSelection(input, [alpha])
+			dispatchIntakeSelection(input, [beta])
+			const count = changes.count
+			attach.destroy()
+			attach.destroy()
+			expect(attach.destroyed).toBe(true)
+			expect(intake.destroyed).toBe(true)
+			expect(list.children).toHaveLength(0)
+			expect(input.files?.[0]).toBe(alpha)
+			expect(input.files?.[1]).toBe(beta)
+			expect(attach.files).toEqual([alpha, beta])
+			expect(attach.remove(alpha)).toBe(false)
+			expect(attach.clear()).toBe(false)
+			dispatchIntakeSelection(input, [gamma])
+			form.reset()
+			dispatchIntakeSelection(input, [gamma])
+			expect(input.files?.[0]).toBe(gamma)
+			expect(input.files).toHaveLength(1)
+			expect(changes.count).toBe(count)
+			const borrowed = createVeneerIntake(host, input)
+			const again = createVeneerAttach(host)
+			expect(again.intake).toBe(borrowed)
+			expect(again.files).toEqual([gamma])
+			again.destroy()
+			expect(borrowed.destroyed).toBe(false)
+			borrowed.destroy()
+		} finally {
+			form.remove()
+		}
+	})
+
+	it('refuses invalid anatomy and limits before reading hooks', () => {
+		const { form, host, list } = renderAttachFixture()
+		const context = new VeneerRegistry(document).context(createVeneerAttachPlugin())
+		const intakes = new VeneerRegistry(document).context(createVeneerIntakePlugin())
+		try {
+			for (const limit of [0, -1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1])
+				expect(() => new VeneerAttach(host, context, intakes, { limit })).toThrow(
+					expect.objectContaining({ code: 'ATTACH_LIMIT' }),
+				)
+			list.append(document.createElement('li'))
+			expect(() => new VeneerAttach(host, context, intakes)).toThrow(
+				expect.objectContaining({ code: 'ATTACH_ANATOMY' }),
+			)
+			list.replaceChildren()
+			host.removeAttribute('data-vn-attach')
+			expect(() => new VeneerAttach(host, context, intakes)).toThrow(
+				expect.objectContaining({ code: 'ATTACH_ANATOMY' }),
+			)
+			host.setAttribute('data-vn-attach', '')
+			host.setAttribute('data-vn-intake', 'missing-input')
+			expect(() => new VeneerAttach(host, context, intakes)).toThrow(
+				expect.objectContaining({ code: 'INTAKE_INPUT' }),
+			)
+			expect(context.component(host)).toBeUndefined()
+			expect(intakes.component(host)).toBeUndefined()
+		} finally {
+			form.remove()
+		}
+	})
+
+	it('boots marked hosts and borrows an intake booted before or after it', () => {
+		const first = renderAttachFixture()
+		const second = renderAttachFixture()
+		const root = document.createElement('div')
+		root.append(first.form, second.form)
+		document.body.append(root)
+		const preset = new File(['preset'], 'preset.txt')
+		dispatchIntakeSelection(second.input, [preset])
+		const scope = createVeneer(root, {
+			plugins: [createVeneerAttachPlugin({ limit: 4 }), createVeneerIntakePlugin()],
+		})
+		const third = renderAttachFixture()
+		const other = document.createElement('div')
+		other.append(third.form)
+		document.body.append(other)
+		const reversed = createVeneer(other, {
+			plugins: [createVeneerIntakePlugin(), createVeneerAttachPlugin()],
+		})
+		try {
+			const registry = new VeneerRegistry(document)
+			for (const fixture of [first, second, third]) {
+				const attach = requireValue(registry.component(createVeneerAttachPlugin(), fixture.host))
+				expect(attach.intake).toBe(registry.component(createVeneerIntakePlugin(), fixture.host))
+				expect(attach.intake.destroyed).toBe(false)
+				expect(createVeneerAttach(fixture.host)).toBe(attach)
+			}
+			const adopted = requireValue(registry.component(createVeneerAttachPlugin(), second.host))
+			expect(adopted.files).toEqual(Array.from(second.input.files ?? []))
+			expect(second.list.children).toHaveLength(1)
+			scope.destroy()
+			expect(registry.component(createVeneerIntakePlugin(), first.host)).toBeUndefined()
+			expect(first.list.children).toHaveLength(0)
+			reversed.destroy()
+			expect(registry.component(createVeneerAttachPlugin(), third.host)).toBeUndefined()
+		} finally {
+			scope.destroy()
+			reversed.destroy()
+			root.remove()
+			other.remove()
+		}
+	})
+})
+
+it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
+	'rolls back attach hook getters and preserves the original error: cleanup=%s',
+	(throwing) => {
+		const fixture = lifecycle.renderAttachFixture()
+		const host = fixture.host
+		const intakes = new VeneerRegistry(document).context(engines.createVeneerIntakePlugin())
+		try {
+			const result = lifecycle.exerciseConstructionRollback(
+				host,
+				engines.createVeneerAttachPlugin(),
+				(context, failure) =>
+					new engines.VeneerAttach(host, context, intakes, {
+						on: {
+							get change() {
+								if (failure) throw failure
+								return () => undefined
+							},
+						},
+					}),
+				throwing,
+			)
+			expect(result).toEqual({
+				original: true,
+				destroyed: [true],
+				released: [[true]],
+				retained: undefined,
+				restored: true,
+				recovered: true,
+			})
+			expect(intakes.component(host)?.destroyed ?? true).toBe(true)
+		} finally {
+			intakes.component(host)?.destroy()
+			fixture.form.remove()
+		}
+	},
+)

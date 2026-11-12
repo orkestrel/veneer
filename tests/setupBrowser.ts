@@ -11102,6 +11102,31 @@ export function renderIntakeFixture(root: Document = document): {
 	return Object.freeze({ host, input })
 }
 
+/**
+ * Builds a connected native form around an intake host marked for a retained selection.
+ * @param multiple - Whether the native input carries `multiple`.
+ * @returns The form, the host carrying both markers, its named file input, and its empty `ul[data-vn-files]`.
+ */
+export function renderAttachFixture(multiple = true): {
+	readonly form: HTMLFormElement
+	readonly host: HTMLDivElement
+	readonly input: HTMLInputElement
+	readonly list: HTMLUListElement
+} {
+	const form = document.createElement('form')
+	const { host, input } = renderIntakeFixture()
+	const list = document.createElement('ul')
+	input.name = 'attachments'
+	input.multiple = multiple
+	host.setAttribute('data-vn-attach', '')
+	list.setAttribute('data-vn-files', '')
+	list.className = 'list-group'
+	host.append(list)
+	form.append(host)
+	document.body.append(form)
+	return Object.freeze({ form, host, input, list })
+}
+
 /** Names the application actions that retire an active native pane capture: the Files Reset button and an axis change. */
 export const FILE_CAPTURE_ACTIONS = Object.freeze(['Reset', 'axis change'] as const)
 

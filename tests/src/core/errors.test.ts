@@ -37,6 +37,8 @@ describe('VeneerError', () => {
 			'INTAKE_INPUT',
 			'INTAKE_LIMIT',
 			'INTAKE_OWNER',
+			'ATTACH_ANATOMY',
+			'ATTACH_LIMIT',
 			'SPLITTER_ANATOMY',
 			'SPLITTER_ID',
 			'SPLITTER_NAME',

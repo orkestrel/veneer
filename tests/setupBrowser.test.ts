@@ -1684,6 +1684,7 @@ import {
 	recordWindowErrors,
 	renderComboboxFixture,
 	renderComboboxOptions,
+	renderAttachFixture,
 	renderContrastLook,
 	renderIntakeFixture,
 	renderListboxFixture,
@@ -6294,6 +6295,24 @@ describe('file and pane engine fixtures', () => {
 			expect(input.files?.item(0)).toBe(file)
 		} finally {
 			host.remove()
+		}
+	})
+	it('builds a named retained-selection intake inside a connected native form', () => {
+		const { form, host, input, list } = renderAttachFixture(false)
+		try {
+			expect(form.isConnected).toBe(true)
+			expect(input.form).toBe(form)
+			expect(input.name).toBe('attachments')
+			expect(input.multiple).toBe(false)
+			expect(host.getAttribute('data-vn-intake')).toBe(input.id)
+			expect(host.hasAttribute('data-vn-attach')).toBe(true)
+			expect(list.parentElement).toBe(host)
+			expect(list.hasAttribute('data-vn-files')).toBe(true)
+			expect(list.children).toHaveLength(0)
+			expect(renderAttachFixture().input.multiple).toBe(true)
+		} finally {
+			for (const element of document.querySelectorAll('form:has([data-vn-attach])'))
+				element.remove()
 		}
 	})
 	it('builds the seeded session store whose next save a second writer replaces, beside the same store unarmed', async () => {
