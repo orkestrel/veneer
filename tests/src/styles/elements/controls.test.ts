@@ -23,6 +23,7 @@ import { LAYER_STATEMENT, collectLeaves } from '../../../setup.js'
 import {
 	CONTROL_EXCLUDED_INPUTS,
 	CONTROL_INPUTS,
+	THEME_KEYS,
 	buildControlComponents,
 	readAtPlacement,
 	readControlStyles,
@@ -162,6 +163,80 @@ describe('element-local controls', () => {
 			expect(readStyle(close, 'padding')).toBe('6px 12px')
 		},
 	)
+
+	it('keeps every Bootstrap component class the guide lists on its own skin, and names one the exclusion list leaves out', () => {
+		// The list is the guide's § Element-local control defaults, kept apart from the partial so a
+		// class dropped from the partial cannot also drop out of the reading.
+		const listed = [
+			'btn',
+			'btn-sm',
+			'btn-lg',
+			'btn-link',
+			'btn-check',
+			'btn-close',
+			'btn-close-white',
+			'navbar-toggler',
+			'accordion-button',
+			'page-link',
+			'nav-link',
+			'dropdown-item',
+			'dropdown-toggle',
+			'dropdown-toggle-split',
+			'list-group-item',
+			'list-group-item-action',
+			'carousel-control-prev',
+			'carousel-control-next',
+			'form-control',
+			'form-control-sm',
+			'form-control-lg',
+			'form-control-plaintext',
+			'form-control-color',
+			'form-select',
+			'form-select-sm',
+			'form-select-lg',
+			'form-check-input',
+			'form-range',
+			...THEME_KEYS.flatMap((key) => [
+				`btn-${key}`,
+				`btn-outline-${key}`,
+				`list-group-item-${key}`,
+			]),
+		]
+		expect(new Set(listed).size).toBe(listed.length)
+		const base = adoptSheet(bootstrap)
+		teardown.add(() => base.release())
+		// Each class rides every element kind the skin admits, so an exclusion is read wherever it applies.
+		const fixture = render(
+			listed
+				.map(
+					(name) =>
+						`<div data-name="${name}"><button class="${name}">Action</button><input class="${name}"><textarea class="${name}"></textarea><select class="${name}"><option>Choice</option></select></div>`,
+				)
+				.join(''),
+		)
+		teardown.add(() => fixture.remove())
+		const groups = Array.from(fixture.querySelectorAll('[data-name]'))
+		const before = groups.map((group) =>
+			JSON.stringify(Array.from(group.children).map(readControlStyles)),
+		)
+		// A copy of the partial that leaves one class out admits that class, which the reading names.
+		const dropped = partial.replaceAll('[class~=form-range]', '[class~=vn-missing-range]')
+		expect(dropped).not.toBe(partial)
+		// Every listed class keeps the Bootstrap reading it had before the element sheet loaded; the copy that drops one names it.
+		for (const [text, expected] of [
+			[partial, []],
+			[dropped, ['form-range']],
+		] as const) {
+			const sheet = adoptSheet(`${LAYER_STATEMENT} ${text}`)
+			teardown.add(() => sheet.release())
+			const changed = groups.flatMap((group, index) =>
+				JSON.stringify(Array.from(group.children).map(readControlStyles)) === before[index]
+					? []
+					: [group.getAttribute('data-name')],
+			)
+			expect(changed).toEqual(expected)
+		}
+	})
 
 	it('keeps base treatment with utility-only or unrelated classes and lets each utility win', () => {
 		for (const text of [bootstrap, styles]) {
