@@ -417,6 +417,14 @@ The `planner`'s ruling of 2026-11-11 (`.orkestrel/veneer/plan.md` § State) reco
 | 317 | Assert no page-level sideways scroll in J3 for every section. | the S10 mobile proof ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | follow-up | It edits a shared journey input and could go red on sections S11 to S13 have not reviewed. | S14, once S11 to S13 have reviewed their sections. | S14 |
 | 318 | Add a sideways hint to the wrapped Breakpoints and Splitter tables. | the S10 mobile proof ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | None of the three wrapped tables scrolls at a declared variant on the measured tree, and J3 already refuses an unhinted scroller. | One of them scrolls at a declared variant. | S10 |
 
+## Gap 82 ruling of 2026-11-12
+
+| Idea | Subject | Source | Status | Reason | Reopen when | Owner |
+| --- | --- | --- | --- | --- | --- | --- |
+| 319 | Route the floating label through an ink (color) token instead of an opacity token (the probe's candidates B, C, and D). | the gap 82 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | B changes One Half dark, which passed, and merges rest and disabled ink; C freezes the root's mode in a nested section (1.00 and 1.18); D gives A's readings at B's cost. | A pack needs a label hue apart from its body ink. | `floating-labels`, S11 |
+| 320 | Offer secondary-color floating labels as an opt-in class (candidate E). | the gap 82 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | It changes stock Bootstrap (4.88 to 6.78), which P3 and D-6 forbid as a default. | A consumer asks for stronger rest labels on Bootstrap's own look. | `floating-labels`, S11 |
+| 321 | Derive the pack's label opacity by stepping until it clears its bar. | the gap 82 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | deferred | It yields the same two values today, for a new function and conformance cases. | A second pack ships, or a palette edit trips the guard. | S12 |
+
 ## Engine alternatives
 
 | Idea | Subject | Source | Status | Reason | Reopen when | Owner |
