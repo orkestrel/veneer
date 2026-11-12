@@ -369,7 +369,7 @@ The `planner`'s ruling of 2026-11-11 (`.orkestrel/veneer/plan.md` § State) reco
 | 288 | Open a tip at once on focus, and show a tip only while its label overflows. | `.orkestrel/veneer/research/uicookies-engines.md` § Families, 5. Overlays (the tooltip collection row). | declined | One Bootstrap delay serves both triggers. | A consumer needs focus to open a tip sooner than hover, or a tip only while its label overflows. | `tooltips`, S12 |
 | 289 | Add a scroll-linked header that shrinks or hides on scroll. | `.orkestrel/veneer/research/uicookies-packs.md` § Scroll Effects; tenet P7. | declined | P7 bars decorative scroll effects, and gap 1 already lands focus clear of the banner. | The user changes P7 for a task with a focus-visible and reduced-motion equivalent. | `sticky-offset`, S10 |
 | 290 | Add an icon-rail sidebar. | `.orkestrel/veneer/research/uicookies-packs.md` § Menus; tenet B7. | declined | B7 uses the responsive `offcanvas-lg` panel for a sidebar and adds no aside engine. | A ruling changes B7. | `offcanvas`, S12 |
-| 291 | Move focus to a successor after a removal, and to the first new row after a load-more. | `.orkestrel/veneer/research/uicookies-packs.md` § Comments. | deferred | Tagger already moves focus to a successor after a removal. | Candidate C8's removal lands as the second use; then centralize the leaf. | `file-drop`, S11 |
+| 291 | Move focus to a successor after a removal, and to the first new row after a load-more. | `.orkestrel/veneer/research/uicookies-packs.md` § Comments. | deferred | Tagger already moves focus to a successor after a removal. | Candidate C8's removal lands as the second use; then centralize the leaf. The trigger fired with C8's removal focus (the C8 ruling of 2026-11-12), so it is due at the `file-drop` sitting, outside C8's change round. | `file-drop`, S11 |
 | 292 | Add a table toolbar and grouped subtotals. | `.orkestrel/veneer/research/uicookies-engines.md` § Families, 8. Data tables (the grouped-rows and toolbar rows); tenet E1. | deferred | Table state belongs in `@orkestrel/table` first. | A page table needs reader-chosen columns or group totals. | `data-tables`, S11 |
 | 293 | Add a typed-name confirmation. | `.orkestrel/veneer/research/uicookies-packs.md` § Catalog sweep, fact 7 (a destructive-confirm dialog); `.orkestrel/veneer/tenets.md` § Provenance. | deferred | It composes a modal and a form rule, and H10's dialog exception has no recorded user words. | The user confirms H10's dialog exception in words, and a consumer needs a confirmation that a button cannot carry. | `modal`, S12 |
 | 294 | Add a wider Drag wrapper target. | `.orkestrel/veneer/research/uicookies-engines.md` § Families, 1. Drag, sort, and nest (the drag collection row). | deferred | Gap 9's sized target comes first. | Gap 9's sized target has landed and a consumer still needs a wider hit area. | `sortable-list`, S12 |
@@ -416,6 +416,30 @@ The `planner`'s ruling of 2026-11-11 (`.orkestrel/veneer/plan.md` § State) reco
 | 316 | Capture an auxiliary 320 portfolio for the S10 sections. | the S10 mobile proof ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | The 320 defects are geometric and do not show in a frame, and generalising the single-state 320 portfolio costs more than the claim. | A second 320-only visual state needs review. | S16 |
 | 317 | Assert no page-level sideways scroll in J3 for every section. | the S10 mobile proof ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | follow-up | It edits a shared journey input and could go red on sections S11 to S13 have not reviewed. | S14, once S11 to S13 have reviewed their sections. | S14 |
 | 318 | Add a sideways hint to the wrapped Breakpoints and Splitter tables. | the S10 mobile proof ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | None of the three wrapped tables scrolls at a declared variant on the measured tree, and J3 already refuses an unhinted scroller. | One of them scrolls at a declared variant. | S10 |
+
+## Gap 82 ruling of 2026-11-12
+
+| Idea | Subject | Source | Status | Reason | Reopen when | Owner |
+| --- | --- | --- | --- | --- | --- | --- |
+| 319 | Route the floating label through an ink (color) token instead of an opacity token (the probe's candidates B, C, and D). | the gap 82 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | B changes One Half dark, which passed, and merges rest and disabled ink; C freezes the root's mode in a nested section (1.00 and 1.18); D gives A's readings at B's cost. | A pack needs a label hue apart from its body ink. | `floating-labels`, S11 |
+| 320 | Offer secondary-color floating labels as an opt-in class (candidate E). | the gap 82 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | It changes stock Bootstrap (4.88 to 6.78), which P3 and D-6 forbid as a default. | A consumer asks for stronger rest labels on Bootstrap's own look. | `floating-labels`, S11 |
+| 321 | Derive the pack's label opacity by stepping until it clears its bar. | the gap 82 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | deferred | It yields the same two values today, for a new function and conformance cases. | A second pack ships, or a palette edit trips the guard. | S12 |
+
+## Form design ruling of 2026-11-12
+
+| Idea | Subject | Source | Status | Reason | Reopen when | Owner |
+| --- | --- | --- | --- | --- | --- | --- |
+| 322 | Let `@orkestrel/form`'s `reveal` hook be async and await it before the focus. | the form design ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | No consumer needs it, and a later focus needs guards against destroy, a newer submit, and the person's own focus move; `focus()` needs no activation, so a host can focus after its own await. | A consumer's reveal needs a fetch or a transition the binding must wait for. | S15 |
+| 323 | Call `reveal` for the first refused field in schema order even when a later refused field is reachable. | the form design ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | Prices' schema is in row order, so Save would clear the search and turn the page away from a visible invalid cell. | A consumer needs focus on the first refused field in schema order. | S15 |
+| 324 | Hold the deferred blur after a release away from the pressed button. | the form design ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | It widens gap 62's Addition and changes 0.0.17 behavior for every `defer: true` form. | A consumer needs a slide-off to keep feedback hidden. | S15 |
+| 325 | Hit-test a touch release with `elementFromPoint` so a touch slide-off applies the blur. | the form design ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | deferred | A touch slide-off usually cancels, and the test surface dispatches pointer events with no coordinates. | A touch consumer reports feedback held after a slide-off. | S15 |
+
+## C8 ruling of 2026-11-12
+
+| Idea | Subject | Source | Status | Reason | Reopen when | Owner |
+| --- | --- | --- | --- | --- | --- | --- |
+| 326 | Trim the retained files when `multiple` is removed from the input at runtime. | the C8 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | It silently discards user files, the choice of survivor is application policy, and it needs a second attribute observer. | A consumer toggles `multiple` on a live attach host and states the survivor rule. | `file-drop`, S11 |
+| 327 | Restore the construction-time files when the retained selection is destroyed. | the C8 ruling of 2026-11-12 (`.orkestrel/veneer/plan.md` § State). | declined | It discards the user's selection from a live form, and no contract line asks for it. | A consumer needs a cancel-and-revert, which a form reset gives today. | `file-drop`, S11 |
 
 ## Engine alternatives
 

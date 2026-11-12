@@ -872,7 +872,7 @@ describe('Settings', () => {
 		const database = `settings-${crypto.randomUUID()}`
 		await writePreferenceFixture(database, { id: 'workspace', version: 99 })
 		const host = document.createElement('section')
-		host.className = 'contrast-check contrast-outline'
+		host.className = 'contrast-check contrast-outline contrast-field'
 		const style = document.createElement('style')
 		style.textContent = bootstrapSheet + stylesSheet
 		document.head.append(style)
@@ -1112,7 +1112,7 @@ describe('Settings', () => {
 		const style = document.createElement('style')
 		style.textContent = bootstrapSheet + stylesSheet
 		document.head.append(style)
-		host.className = 'container p-3 contrast-check contrast-outline'
+		host.className = 'container p-3 contrast-check contrast-outline contrast-field'
 		document.body.append(host)
 		const settings = new Settings(host, { database })
 		try {
@@ -1168,7 +1168,7 @@ describe('Settings', () => {
 		const style = document.createElement('style')
 		style.textContent = bootstrapSheet + stylesSheet
 		document.head.append(style)
-		host.className = 'container p-3 contrast-check contrast-outline'
+		host.className = 'container p-3 contrast-check contrast-outline contrast-field'
 		document.body.append(host)
 		const settings = new Settings(host, { database })
 		const other = new Preferences(database)

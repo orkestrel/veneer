@@ -1,5 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
+import themes from '../../../../dist/src/styles/themes/index.css?raw'
 import partial from '../../../../src/styles/components/_paint.scss?inline'
 import pack from '../../../fixtures/styles/paint.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
@@ -7,6 +8,7 @@ import {
 	adoptSheet,
 	driveHold,
 	matchesColor,
+	readContrast,
 	readStyle,
 	readToken,
 	releaseMedia,
@@ -18,10 +20,12 @@ import {
 import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import {
+	CONTRAST_LOOKS,
 	collectOwnedElements,
 	readOwnedInks,
 	readOwnedState,
 	readPaintStates,
+	renderContrastLook,
 	walkTabRings,
 } from '../../../setupBrowser.js'
 import {
@@ -478,4 +482,30 @@ describe('paint components', () => {
 			),
 		).toBe(true)
 	})
+
+	it.each(CONTRAST_LOOKS)(
+		'reads a text-body-secondary blockquote footer at 4.5:1 in every look and a bare one under it only in Bootstrap dark, in $name',
+		(look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const fixture = renderContrastLook(
+				look,
+				'',
+				'<figcaption class="blockquote-footer" data-state="bare">Harbor master</figcaption><figcaption class="blockquote-footer text-body-secondary" data-state="authored">Harbor master</figcaption>',
+			)
+			teardown.add(() => fixture.remove())
+			for (const surface of fixture.querySelectorAll('[data-surface="body"]')) {
+				const authored = requireValue(surface.querySelector('[data-state="authored"]'))
+				const bare = requireValue(surface.querySelector('[data-state="bare"]'))
+				expect(readContrast(authored), `${look.name} authored`).toBeGreaterThanOrEqual(4.5)
+				// The bare footer's `--bs-gray-600` falls under the bar on Bootstrap's dark body alone, which is
+				// why the guide tells a page to author the utility; a bound that moves means the sentence is stale.
+				expect(readContrast(bare) < 4.5, `${look.name} bare`).toBe(
+					look.mode === 'dark' && !look.pack,
+				)
+			}
+		},
+	)
 })

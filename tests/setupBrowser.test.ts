@@ -1590,6 +1590,7 @@ import {
 	DIALOG_DROPDOWN_SCENARIOS,
 	DROPDOWN_SCENARIOS,
 	DepartureLedger,
+	FIELD_CONTROLS,
 	FOCUS_CONTROLS,
 	JOURNEY_PLACEMENTS,
 	LEAKED_VALUES,
@@ -1611,6 +1612,7 @@ import {
 	buildAlert,
 	buildComponent,
 	buildContendedWorkspace,
+	buildDisabledControls,
 	buildJourney,
 	buildModal,
 	buildShowcase,
@@ -1620,9 +1622,11 @@ import {
 	collectBootstrapGroups,
 	collectBoundaryBoxes,
 	collectContrastSubjects,
+	collectDisabledSubjects,
 	collectHeavyRings,
 	collectOverlays,
 	collectPlaceholderSubjects,
+	collectPlanted,
 	collectStateMarks,
 	collectTextSubjects,
 	compareTranscripts,
@@ -1656,6 +1660,8 @@ import {
 	readBadgeReading,
 	readBarEdges,
 	readBarOffsets,
+	readDisabledContrast,
+	readFieldWalk,
 	readFocusRing,
 	readFocusWalk,
 	readHighlightText,
@@ -1665,6 +1671,7 @@ import {
 	readListboxState,
 	readMarkContrast,
 	readMissingAutocomplete,
+	readOpacityChain,
 	readPack,
 	readPaintContrastById,
 	readPaneNames,
@@ -1694,6 +1701,7 @@ import {
 	renderResizerLook,
 	renderSplitterFixture,
 	renderSplitterLook,
+	renderSurfaceLook,
 	renderTagsFixture,
 	renderTranscriptReading,
 	renderTreeFixture,
@@ -4651,6 +4659,118 @@ describe('focus ring readings', () => {
 			).toEqual(['body', 'tertiary'])
 		}
 		expect(collectBoundaryBoxes(fixture, 'absent')).toEqual([])
+	})
+
+	it('reads a field at rest by its boundary over its own fill, and leaves out a focused, flush, disabled, or held field', () => {
+		const root = render(
+			[
+				'<div style="background: #ffffff; padding: 4px">',
+				'<input class="form-control" data-state="strong" aria-label="Strong" style="appearance: none; background: #ffffff; border: 1px solid #595c5f">',
+				'<input class="form-control" data-state="faint" aria-label="Faint" style="appearance: none; background: #ffffff; border: 1px solid #dee2e6">',
+				'<select class="form-select" data-state="select" aria-label="Pier" style="background: #ffffff; border: 1px solid #595c5f"><option>Pier</option></select>',
+				'<div class="input-group"><span class="input-group-text" data-state="addon" style="background: #ffffff; border: 1px solid #595c5f">@</span></div>',
+				'<input class="form-control form-control-flush" data-state="flush" aria-label="Flush" style="border: 1px solid #dee2e6">',
+				'<input class="form-control" data-state="disabled" aria-label="Off" disabled style="border: 1px solid #dee2e6">',
+				'<div class="form-control" data-state="held" style="border: 1px solid #dee2e6"><input disabled aria-label="Held"></div>',
+				'</div>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		expect(collectStateMarks(root).map((mark) => mark.getAttribute('data-state'))).toEqual([
+			'strong',
+			'faint',
+			'select',
+			'addon',
+		])
+		const [strong, faint, select, addon] = ['strong', 'faint', 'select', 'addon'].map((state) =>
+			readMarkContrast(requireValue(collectPlanted(root, state)[0])),
+		)
+		expect(requireValue(strong)).toBeGreaterThanOrEqual(3)
+		expect(requireValue(select)).toBeGreaterThanOrEqual(3)
+		expect(requireValue(addon)).toBeGreaterThanOrEqual(3)
+		// A faint border reads the same on the field's own white fill as on the white surface behind it.
+		expect(requireValue(faint)).toBeLessThan(3)
+		expect(requireValue(faint)).toBeCloseTo(1.3, 1)
+		// A focused field draws its own focus border, so it leaves the population.
+		requireValue(collectPlanted(root, 'strong')[0]).focus()
+		expect(collectStateMarks(root).map((mark) => mark.getAttribute('data-state'))).toEqual([
+			'faint',
+			'select',
+			'addon',
+		])
+	})
+
+	it('collects the disabled text subjects a contrast-disabled scope reaches, and reads their contrast beside group opacity', () => {
+		const root = render(
+			[
+				'<div class="contrast-disabled" style="background: #ffffff">',
+				'<button type="button" disabled style="color: #595c5f">Scoped</button>',
+				'<div class="form-check"><input class="form-check-input" type="checkbox" disabled><label class="form-check-label" style="color: #595c5f">Label</label></div>',
+				'<div class="form-floating"><input class="form-control" disabled value="Ada" style="background: #e9ecef; color: #595c5f"><label style="color: #595c5f">Floating</label></div>',
+				'<button type="button">Enabled</button>',
+				'<div class="contrast-none"><button type="button" disabled>Stock</button></div>',
+				'<div style="opacity: 0.5"><button type="button" disabled style="color: #595c5f">Dimmed</button></div>',
+				'<button type="button" disabled hidden>Hidden</button>',
+				'</div>',
+				'<button type="button" disabled>Outside</button>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		const subjects = collectDisabledSubjects(root)
+		expect(
+			subjects.map((subject) =>
+				subject instanceof HTMLInputElement ? subject.value : subject.textContent,
+			),
+		).toEqual(['Scoped', 'Label', 'Ada', 'Floating', 'Dimmed'])
+		const [scoped, , , floating, dimmed] = subjects
+		expect(readOpacityChain(requireValue(scoped))).toBe(1)
+		expect(readOpacityChain(requireValue(dimmed))).toBe(0.5)
+		// A floating label reads against the field's fill, which is darker than the page behind it.
+		expect(readDisabledContrast(requireValue(floating))).toBeLessThan(
+			readContrast(requireValue(floating)),
+		)
+		expect(readDisabledContrast(requireValue(scoped))).toBe(readContrast(requireValue(scoped)))
+	})
+
+	it('renders planted fields on four surfaces, collects them by state, walks them by Tab, and builds each disabled control beside its enabled twin', async () => {
+		const fixture = renderSurfaceLook(
+			requireValue(CONTRAST_LOOKS[0]),
+			'contrast-field',
+			FIELD_CONTROLS,
+		)
+		teardown.add(() => fixture.remove())
+		expect(
+			collectPlanted(fixture, 'input').map((field) =>
+				field.closest('[data-surface]')?.getAttribute('data-surface'),
+			),
+		).toEqual(['body', 'card', 'tertiary', 'secondary'])
+		expect(collectPlanted(fixture, 'absent')).toEqual([])
+		const stops = await readFieldWalk(fixture)
+		const names = stops.map(([state]) => state)
+		expect(names.filter((name) => name === 'input')).toHaveLength(4)
+		expect(names).toContain('tagger')
+		// A disabled field is no Tab stop.
+		expect(names).not.toContain('disabled')
+		expect(stops.every((stop) => stop.length === 5)).toBe(true)
+		const [disabled, enabled] = [true, false].map((state) => render(buildDisabledControls(state)))
+		teardown.add(() => disabled?.remove())
+		teardown.add(() => enabled?.remove())
+		const [disabledStates, enabledStates] = [disabled, enabled].map((root) =>
+			Array.from(requireValue(root).querySelectorAll('[data-state]'), (control) =>
+				control.getAttribute('data-state'),
+			),
+		)
+		expect(disabledStates).toEqual(enabledStates)
+		expect(
+			[disabled, enabled].map((root) =>
+				collectPlanted(requireValue(root), 'btn-primary')[0]?.hasAttribute('disabled'),
+			),
+		).toEqual([true, false])
+		expect(
+			[disabled, enabled].map((root) =>
+				collectPlanted(requireValue(root), 'pending')[0]?.getAttribute('aria-busy'),
+			),
+		).toEqual(['true', null])
 	})
 })
 

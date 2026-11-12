@@ -647,6 +647,7 @@ export function createVeneerWake(
  * @param options - Initial metadata limits and hooks.
  * @returns The host's live intake.
  * @throws Thrown when another input is already borrowed by this host.
+ * @throws Thrown when a size or count limit from markup or options is invalid: VeneerError with code INTAKE_LIMIT.
  * @example
  * const intake = createVeneerIntake(host, input)
  * intake.input === input // true

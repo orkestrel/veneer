@@ -367,7 +367,8 @@ export class Showcase {
 		const padding = Number.parseFloat(
 			realm.getComputedStyle(this.#document.documentElement).scrollPaddingTop,
 		)
-		const target = carrier.closest<HTMLElement>(`.${CLASS_NAMES.veneer.modifiers.sticky.target}`) ?? carrier
+		const target =
+			carrier.closest<HTMLElement>(`.${CLASS_NAMES.veneer.modifiers.sticky.target}`) ?? carrier
 		const margin = Number.parseFloat(realm.getComputedStyle(target).scrollMarginTop)
 		const clearance =
 			(Number.isFinite(padding) ? padding : 0) + (Number.isFinite(margin) ? margin : 0)

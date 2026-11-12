@@ -323,14 +323,14 @@ describe('section census', () => {
 		])
 		const contrast = readSection('contrast', createSection, SECTIONS, FAMILIES)
 		expect(
-			['contrast-boundary', 'contrast-lift'].map((id) =>
+			['contrast-boundary', 'contrast-lift', 'contrast-field', 'contrast-disabled'].map((id) =>
 				contrast
 					.querySelector(`#${id}-specimen`)
 					?.className.split(' ')
 					.find((name) => name.startsWith('contrast-')),
 			),
-		).toStrictEqual(['contrast-check', 'contrast-outline'])
-		expect(contrast.querySelectorAll('figure')).toHaveLength(2)
+		).toStrictEqual(['contrast-check', 'contrast-outline', 'contrast-field', 'contrast-disabled'])
+		expect(contrast.querySelectorAll('figure')).toHaveLength(4)
 		// Every reading names a probe that the section or the document root renders.
 		const unmatched = [
 			readSection('color-modes', createSection, SECTIONS, FAMILIES),

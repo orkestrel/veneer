@@ -3267,6 +3267,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'keycap', section: 'keycaps' }),
 	Object.freeze({ prefix: 'chip', section: 'tags-input' }),
 	Object.freeze({ prefix: 'tags', section: 'tags-input' }),
+	Object.freeze({ prefix: 'drop-zone', section: 'file-drop' }),
 	Object.freeze({ prefix: 'container', section: 'containers' }),
 	Object.freeze({
 		prefix: 'row-gap',

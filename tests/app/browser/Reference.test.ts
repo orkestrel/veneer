@@ -30,6 +30,7 @@ import {
 	matchesColor,
 	mount,
 	pressKeys,
+	readContrast,
 	readName,
 	readPerception,
 	readRootToken,
@@ -89,6 +90,7 @@ import {
 	readListTexts,
 	readMarkContrast,
 	readMoveEdges,
+	readOpacityChain,
 	readScrollspySelection,
 	readSelectorText,
 	readSeparatorRange,
@@ -563,10 +565,66 @@ describe('Customize', () => {
 				),
 			),
 		).toBe(true)
-		// Every specimen sits inside the shell's check and outline scopes.
-		for (const id of ['contrast-boundary-specimen', 'contrast-lift-specimen']) {
+		// The field specimen reads its boundary in the secondary text color, and its stock twin reads
+		// Bootstrap's border color, which is the token the scope replaces.
+		const berth = requireValue(document.getElementById('contrast-field-berth'))
+		const fieldBoundary = readSelectorText(
+			'[data-workbench-probe="#contrast-field-berth"][data-workbench-read="border-top-color"]',
+		)
+		const stockField = readSelectorText(
+			'[data-workbench-probe="#contrast-field-stock-berth"][data-workbench-read="border-top-color"]',
+		)
+		expect(fieldBoundary).toBe(describeColor(readStyle(berth, 'border-top-color')))
+		expect(fieldBoundary).toMatch(hex)
+		expect(stockField).toMatch(hex)
+		expect(matchesColor(fieldBoundary, stockField)).toBe(false)
+		expect(
+			matchesColor(
+				stockField,
+				readSelectorText(
+					'[data-workbench-probe="#contrast-field-berth"][data-workbench-read="--bs-border-color"]',
+				),
+			),
+		).toBe(true)
+		expect(readMarkContrast(berth)).toBeGreaterThanOrEqual(3)
+		// The disabled specimen reads the secondary pair, and its stock twin reads Bootstrap's own fill.
+		const save = requireValue(document.getElementById('contrast-disabled-save'))
+		const disabledInk = readSelectorText(
+			'[data-workbench-probe="#contrast-disabled-save"][data-workbench-read="color"]',
+		)
+		const stockDisabledInk = readSelectorText(
+			'[data-workbench-probe="#contrast-disabled-stock-save"][data-workbench-read="color"]',
+		)
+		expect(disabledInk).toMatch(hex)
+		expect(disabledInk).toBe(describeColor(readStyle(save, 'color')))
+		expect(matchesColor(disabledInk, stockDisabledInk)).toBe(false)
+		expect(
+			matchesColor(
+				readSelectorText(
+					'[data-workbench-probe="#contrast-disabled-save"][data-workbench-read="background-color"]',
+				),
+				readStyle(save, 'background-color'),
+			),
+		).toBe(true)
+		expect(readOpacityChain(save)).toBe(1)
+		expect(readContrast(save)).toBeGreaterThanOrEqual(4.5)
+		expect(
+			readOpacityChain(requireValue(document.getElementById('contrast-disabled-stock-save'))),
+		).toBeLessThan(1)
+		// Every specimen sits inside the shell's contrast scopes.
+		for (const id of [
+			'contrast-boundary-specimen',
+			'contrast-lift-specimen',
+			'contrast-field-specimen',
+			'contrast-disabled-specimen',
+		]) {
 			const shell = document.getElementById(id)?.parentElement?.closest('.contrast-check')
-			expect(shell?.classList.contains('contrast-outline'), `${id}`).toBe(true)
+			expect(
+				['contrast-outline', 'contrast-field', 'contrast-disabled'].map((name) =>
+					shell?.classList.contains(name),
+				),
+				`${id}`,
+			).toEqual([true, true, true])
 		}
 	})
 })
