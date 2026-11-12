@@ -214,7 +214,7 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 
 | Section | Weight | Gaps and work |
 | --- | --- | --- |
-| `display` | Sitting | Gap 30, shared with `reboot` |
+| `display` | Sitting | Gap 30, shared with `reboot`. Reviewed 2026-11-11: "display looks good just make sure that it looks good on mobile viewports"; a mobile probe of the shared matrix template at 320 to 414 px follows, and its outcome lands before the next matrix sitting |
 | `sizing` | Sitting | Gap 12; gap 2 closes only on a device reading attached to this sitting, and S17 takes the dynamic-viewport reading |
 | `text` | Sitting | Gap 6; alignment, transform, decoration, wrapping, font style, line height, size, weight, and family stay here |
 | `resize` | Sitting | Gap 10; built at this sitting |
