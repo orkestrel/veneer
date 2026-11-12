@@ -1059,7 +1059,7 @@ describe('styles paint tokens', () => {
 		const styles = compileEntry("@use 'src/styles/tokens'; @use 'src/styles/defaults';")
 		expect(styles.startsWith(LAYER_STATEMENT)).toBe(true)
 		expect([...styles.matchAll(/:where\(:root\)/gu)]).toHaveLength(1)
-		expect([...styles.matchAll(/^\s+--vn-[\w-]+: [^;]+;$/gmu)]).toHaveLength(100)
+		expect([...styles.matchAll(/^\s+--vn-[\w-]+: [^;]+;$/gmu)]).toHaveLength(101)
 		const themes = compileEntry("@use 'src/styles/themes';")
 		expect(themes.startsWith(LAYER_STATEMENT)).toBe(true)
 		expect(themes).not.toContain(':where(:root)')
@@ -1074,6 +1074,15 @@ describe('styles paint tokens', () => {
 		expect(compileSassAs(source, path)).toContain(
 			"@scope ([data-vn-theme='one-half']) to ([data-vn-theme])",
 		)
+	})
+
+	it("stops the One Half pack's compile when its light label opacity reads under the bar, where the committed opacity compiles", () => {
+		const path = resolve(WORKSPACE_ROOT, 'src/styles/themes/_one-half.scss')
+		const source = readFileSync(path, 'utf8')
+		const planted = source.replace("'label-opacity': 0.75,", "'label-opacity': 0.65,")
+		expect(planted).not.toBe(source)
+		expect(() => compileSassAs(planted, path)).toThrow('--vn-form-floating-label-opacity reads')
+		expect(compileSassAs(source, path)).toContain('--vn-form-floating-label-opacity: 0.75;')
 	})
 })
 

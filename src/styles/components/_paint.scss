@@ -6,8 +6,9 @@
 // where it does not. The paint tokens default to Bootstrap's compiled values, so the routing rules
 // change no rendering until a theme pack retunes them. The state rule is the exception: it paints an
 // `aria-disabled` or `aria-busy` button with Bootstrap's own disabled declarations, and skips a
-// button that is already disabled. Every label ink stays Bootstrap's, because `text-bg-KEY` writes
-// the same ink as an important literal.
+// button that is already disabled. Every button label ink stays Bootstrap's, because `text-bg-KEY`
+// writes the same ink as an important literal. An enabled floating label paints the scope's own body
+// channels at a token, so a nested color mode keeps its ink.
 @layer components {
 	.btn[aria-disabled='true']:not(.disabled, :disabled),
 	.btn[aria-busy='true']:not(.disabled, :disabled) {
@@ -101,6 +102,12 @@
 
 	.nav-link:focus-visible {
 		box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
+	}
+
+	// Bootstrap compiles this ink at 0.65 of the body color. The token holds the opacity and not the
+	// ink, so a section in the opposite color mode still reads its own `--bs-body-color-rgb`.
+	.form-floating > label {
+		color: rgba(var(--bs-body-color-rgb), var(--vn-form-floating-label-opacity));
 	}
 
 	.blockquote-footer,

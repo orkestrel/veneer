@@ -809,7 +809,7 @@ describe('theme pack instruments', () => {
 		).toEqual(['--bs-btn-planted'])
 	})
 
-	it("builds the One Half bars from the ruling's table, with each mode-only row, the navbar ink, and every name a registered token", () => {
+	it("builds the One Half bars from the ruling's table, with each mode-only row, the navbar and floating label inks, and every name a registered token", () => {
 		const rows = buildPackBars()
 		const tokens = new Set([
 			...collectLeaves(TOKEN_NAMES.bootstrap).map(([, name]) => name),
@@ -830,15 +830,22 @@ describe('theme pack instruments', () => {
 			buildSolidBar(['dark'], '--bs-tertiary-color', '--bs-body-bg', 4.09),
 		])
 		const translucent = rows.filter(({ ink }) => !ink.startsWith('var('))
-		expect(translucent).toEqual(
-			['--bs-body-bg', '--bs-tertiary-bg', '--bs-secondary-bg'].map((background) => ({
+		expect(translucent).toEqual([
+			...['--bs-body-bg', '--bs-tertiary-bg', '--bs-secondary-bg'].map((background) => ({
 				modes: ['light', 'dark'],
 				foreground: '--bs-emphasis-color',
 				ink: 'rgba(var(--bs-emphasis-color-rgb), 0.65)',
 				background,
 				bar: 4.5,
 			})),
-		)
+			...['--bs-body-bg', '--bs-tertiary-bg', '--bs-secondary-bg'].map((background) => ({
+				modes: ['light', 'dark'],
+				foreground: '--bs-body-color',
+				ink: 'rgba(var(--bs-body-color-rgb), var(--vn-form-floating-label-opacity))',
+				background,
+				bar: 4.5,
+			})),
+		])
 		expect(rows).toContainEqual(buildSolidBar(['light', 'dark'], '--bs-black', '--bs-warning', 4.5))
 		expect(rows).toContainEqual(
 			buildSolidBar(['light', 'dark'], '--vn-table-dark-ink', '--vn-table-dark-hover-bg', 4.5),
@@ -860,7 +867,7 @@ describe('theme pack instruments', () => {
 		expect(rows).not.toContainEqual(
 			expect.objectContaining({ foreground: '--vn-form-focus-border' }),
 		)
-		expect(rows).toHaveLength(143)
+		expect(rows).toHaveLength(146)
 		// The navbar ink is the color Bootstrap paints a navbar link with, beside an opaque control.
 		const adopted = adoptSheet(bootstrap)
 		teardown.add(() => adopted.release())

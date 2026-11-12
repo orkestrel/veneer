@@ -1352,8 +1352,8 @@ export function buildSolidBar(
 
 /**
  * Builds every contrast bar the One Half pack holds, from the theme ruling's table.
- * @returns Rows for the fills and their labels, the subtle borders, the emphasis text and its navbar ink, the body, secondary, tertiary, link, code, highlight, and validation colors, the focus border, and the button and table states.
- * @remarks The tertiary bar is the ratio Bootstrap 5.3.8's own tertiary text reads on its body in each mode, a white-label fill reads at 4.5:1 on the body in light only, the navbar rows paint `rgba(var(--bs-emphasis-color-rgb), 0.65)` as Bootstrap's navbar does, and the code color reads on every subtle surface.
+ * @returns Rows for the fills and their labels, the subtle borders, the emphasis text and its navbar ink, the floating label ink, the body, secondary, tertiary, link, code, highlight, and validation colors, the focus border, and the button and table states.
+ * @remarks The tertiary bar is the ratio Bootstrap 5.3.8's own tertiary text reads on its body in each mode, a white-label fill reads at 4.5:1 on the body in light only, the navbar rows paint `rgba(var(--bs-emphasis-color-rgb), 0.65)` as Bootstrap's navbar does, the label rows paint `rgba(var(--bs-body-color-rgb), var(--vn-form-floating-label-opacity))` as the floating label rule does, and the code color reads on every subtle surface.
  * @example
  * ```ts
  * buildPackBars().some(({ foreground, bar }) => foreground === '--bs-tertiary-color' && bar === 4.09)
@@ -1372,13 +1372,23 @@ export function buildPackBars(): readonly BarRow[] {
 	]
 	const subtle = THEME_KEYS.map((key) => `--bs-${key}-bg-subtle`)
 	const navbar = `rgba(var(--bs-emphasis-color-rgb), ${NAVBAR_ALPHA})`
-	const translucent: BarRow[] = text.map((background) => ({
-		modes: both,
-		foreground: '--bs-emphasis-color',
-		ink: navbar,
-		background,
-		bar: 4.5,
-	}))
+	const label = 'rgba(var(--bs-body-color-rgb), var(--vn-form-floating-label-opacity))'
+	const translucent: BarRow[] = [
+		...text.map((background) => ({
+			modes: both,
+			foreground: '--bs-emphasis-color',
+			ink: navbar,
+			background,
+			bar: 4.5,
+		})),
+		...text.map((background) => ({
+			modes: both,
+			foreground: '--bs-body-color',
+			ink: label,
+			background,
+			bar: 4.5,
+		})),
+	]
 	const groups: Array<readonly [readonly PackMode[], string, readonly string[], number]> = []
 	for (const key of THEME_KEYS) {
 		const ink = requireValue(THEME_INKS[key])

@@ -46,6 +46,12 @@ const SUBJECTS = ROWS.map(
 ).join('')
 const TEXT =
 	'<p class="blockquote-footer">Harbor log</p><div class="form-floating"><input class="form-control" id="paint-name" placeholder="Name" disabled><label for="paint-name">Name</label></div><div class="form-floating"><select class="form-select" id="paint-choice" disabled><option>Pier</option></select><label for="paint-choice">Choice</label></div>'
+// The five enabled floating labels Bootstrap paints at its rest opacity, and one disabled label
+// beside them, which the label rule leaves to the disabled ink.
+const LABELS =
+	'<div class="form-floating"><input class="form-control" id="paint-empty" placeholder="Empty"><label for="paint-empty">Empty</label></div><div class="form-floating"><input class="form-control" id="paint-filled" placeholder="Filled" value="Ada"><label for="paint-filled">Filled</label></div><div class="form-floating"><textarea class="form-control" id="paint-note" placeholder="Note">Log</textarea><label for="paint-note">Note</label></div><div class="form-floating"><select class="form-select" id="paint-pick"><option>Pier</option></select><label for="paint-pick">Pick</label></div><div class="form-floating"><input class="form-control-plaintext" id="paint-plain" placeholder="Plain" value="Ada" readonly><label for="paint-plain">Plain</label></div><div class="form-floating"><input class="form-control" id="paint-off" placeholder="Off" value="Ada" disabled><label for="paint-off">Off</label></div>'
+const ENABLED = '.form-floating > :enabled ~ label'
+const DISABLED = '.form-floating > :disabled ~ label'
 const INKS = THEME_KEYS.flatMap((key) => [
 	[`btn btn-${key}`, '--bs-btn-color'],
 	[`btn btn-${key}`, '--bs-btn-hover-color'],
@@ -94,6 +100,7 @@ describe('paint components', () => {
 			'.accordion',
 			'.btn-close',
 			'.nav-link:focus-visible',
+			'.form-floating > label',
 			'.blockquote-footer, .form-floating > :disabled ~ label, .form-floating > .form-control:disabled ~ label',
 			`.form-control:focus${GUARD}, .form-select:focus${GUARD}, .form-check-input:focus${GUARD}`,
 			`.form-check-input:checked${GUARD}, .form-check-input[type="checkbox"]:indeterminate${GUARD}`,
@@ -159,6 +166,42 @@ describe('paint components', () => {
 			[hover, '--bs-btn-hover-bg #010203'],
 			[ROWS.length + 3 + hover, '--bs-btn-hover-bg #010203'],
 		])
+	})
+
+	it("paints every enabled floating label at Bootstrap's own color with no pack in light, dark, and an opposite-mode section, beside a planted root default that moves them but not the disabled label", () => {
+		const fixture = render(
+			`<div data-mode="light">${LABELS}<div data-bs-theme="dark">${LABELS}</div></div><div data-mode="dark" data-bs-theme="dark">${LABELS}<div data-bs-theme="light">${LABELS}</div></div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const planted = '@layer theme { :where(:root) { --vn-form-floating-label-opacity: 0.5; } }'
+		const labels = Array.from(fixture.querySelectorAll('label'))
+		const readings = [[bootstrap], [bootstrap, styles], [bootstrap, styles, planted]].map(
+			(texts) => {
+				const sheets = texts.map((text) => adoptSheet(text))
+				try {
+					return labels.map((label) => readStyle(label, 'color'))
+				} finally {
+					for (const sheet of sheets) sheet.release()
+				}
+			},
+		)
+		const alone = requireValue(readings[0])
+		const added = requireValue(readings[1])
+		const moved = requireValue(readings[2])
+		// Five enabled labels and one disabled label, in each of four scopes.
+		expect(alone).toHaveLength(24)
+		expect(added).toEqual(alone)
+		const enabled = labels.flatMap((label, index) =>
+			requireValue(label.previousElementSibling).matches(':enabled') ? [index] : [],
+		)
+		expect(enabled).toHaveLength(20)
+		// Bootstrap paints an enabled label at 0.65 of the scope's own body color, so the island keeps its mode's ink.
+		expect(enabled.every((index) => requireValue(alone[index]).endsWith(', 0.65)'))).toBe(true)
+		expect(new Set(enabled.map((index) => alone[index])).size).toBe(2)
+		expect(moved.flatMap((reading, index) => (reading === alone[index] ? [] : [index]))).toEqual(
+			enabled,
+		)
+		expect(enabled.every((index) => requireValue(moved[index]).endsWith(', 0.5)'))).toBe(true)
 	})
 
 	it("draws the validation icons from paint tokens, equal to Bootstrap's with no pack in light and dark, beside a pack that retunes one token", () => {
@@ -395,7 +438,7 @@ describe('paint components', () => {
 
 	it("repaints every covered component from a sentinel pack in a light root and a dark island, keeping Bootstrap's inks", () => {
 		const fixture = render(
-			`<div data-vn-theme="fixture">${SUBJECTS}${TEXT}<div data-bs-theme="dark">${SUBJECTS}${TEXT}</div></div>`,
+			`<div data-vn-theme="fixture">${SUBJECTS}${TEXT}${LABELS}<div data-bs-theme="dark">${SUBJECTS}${TEXT}${LABELS}</div></div>`,
 		)
 		teardown.add(() => fixture.remove())
 		const root = requireValue(fixture.firstElementChild)
@@ -432,9 +475,20 @@ describe('paint components', () => {
 						),
 					),
 					text: scopes.map((scope) =>
-						collectOwnedElements(scope, '.blockquote-footer, label').map((element) =>
+						collectOwnedElements(scope, `.blockquote-footer, ${DISABLED}`).map((element) =>
 							matchesColor(readStyle(element, 'color'), readToken(scope, '--bs-gray-600')),
 						),
+					),
+					labels: scopes.map((scope) =>
+						collectOwnedElements(scope, ENABLED).map((element) =>
+							matchesColor(
+								readStyle(element, 'color'),
+								`rgba(${readToken(scope, '--bs-body-color-rgb')}, ${readToken(scope, '--vn-form-floating-label-opacity')})`,
+							),
+						),
+					),
+					colors: scopes.map((scope) =>
+						collectOwnedElements(scope, ENABLED).map((element) => readStyle(element, 'color')),
 					),
 					inks: readOwnedInks(
 						scopes,
@@ -449,9 +503,20 @@ describe('paint components', () => {
 		const bare = requireValue(readings[1])
 		expect(painted.rows).toEqual([ROWS.map(() => true), ROWS.map(() => true)])
 		expect(painted.text).toEqual([
-			[true, true, true],
-			[true, true, true],
+			[true, true, true, true],
+			[true, true, true, true],
 		])
+		// Each enabled label paints its own scope's channels at its own scope's opacity, and the two
+		// scopes' sentinels leave no label the same color.
+		expect(painted.labels).toEqual([
+			[true, true, true, true, true],
+			[true, true, true, true, true],
+		])
+		expect(
+			requireValue(painted.colors[0]).filter((color) =>
+				requireValue(painted.colors[1]).includes(color),
+			),
+		).toEqual([])
 		expect(
 			requireValue(painted.values[0]).filter(
 				(value, index) => value === requireValue(painted.values[1])[index],
@@ -460,6 +525,7 @@ describe('paint components', () => {
 		expect(painted.inks).toEqual(bootstrapInks)
 		expect(bare.rows.flat().filter(Boolean)).toEqual([])
 		expect(bare.text.flat().filter(Boolean)).toEqual([])
+		expect(bare.labels.flat().filter(Boolean)).toEqual([])
 	})
 
 	it("keeps the dark dropdown menu's own header gray under a sentinel pack, beside a light menu that follows it", () => {
