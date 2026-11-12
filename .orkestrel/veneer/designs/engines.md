@@ -298,8 +298,10 @@ Gap 75. Owner: `file-drop` at S11, after gap 54. Depends on: candidate C4 and a 
 
 - A separate selection owner exposes the `files` list and the `remove(file)` and `clear()` methods, and reports the `change` and `error` events.
 - The owner accepts Intake batches atomically and writes the native input only after successful acceptance.
-- Keep its retained count limit separate from candidate C4's batch count.
-- Define file identity explicitly; name and size alone cannot prove two files identical. Deduplicate nothing by default.
+- Keep its retained count limit separate from candidate C4's batch count: it resolves under E5 as the plugin's `limit`, the host's `data-vn-limit`, then the factory's `limit`.
+- File identity is the `File` reference; name and size alone cannot prove two files identical. Deduplicate nothing.
+- `multiple` and the retained limit refuse an accepted batch, never a removal.
+- Destroy leaves the input's files in place.
 - In native-form submission mode, the displayed files and the submitted `FileList` stay equal. When synchronization is unsupported or refused, refuse the update and never display unsent files.
 - Create preview URLs only for accepted files. Revoke them on replacement, removal, and destroy. Never use them as persistence ids.
 
