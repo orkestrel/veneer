@@ -1591,7 +1591,7 @@ import {
 	DIALOG_DROPDOWN_SCENARIOS,
 	DROPDOWN_SCENARIOS,
 	DepartureLedger,
-	FIELD_CONTROLS,
+	CONTRAST_FIELDS,
 	FOCUS_CONTROLS,
 	JOURNEY_PLACEMENTS,
 	LEAKED_VALUES,
@@ -4778,7 +4778,7 @@ describe('focus ring readings', () => {
 		const fixture = renderSurfaceLook(
 			requireValue(CONTRAST_LOOKS[0]),
 			'contrast-field',
-			FIELD_CONTROLS,
+			CONTRAST_FIELDS,
 		)
 		teardown.add(() => fixture.remove())
 		expect(

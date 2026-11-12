@@ -4163,7 +4163,7 @@ export function renderContrastLook(
  *
  * @example
  * ```ts
- * const fixture = renderSurfaceLook(CONTRAST_LOOKS[1], 'contrast-field', FIELD_CONTROLS)
+ * const fixture = renderSurfaceLook(CONTRAST_LOOKS[1], 'contrast-field', CONTRAST_FIELDS)
  * ```
  */
 export function renderSurfaceLook(
@@ -4187,10 +4187,10 @@ export function renderSurfaceLook(
  *
  * @example
  * ```ts
- * renderSurfaceLook(CONTRAST_LOOKS[0], 'contrast-field', FIELD_CONTROLS)
+ * renderSurfaceLook(CONTRAST_LOOKS[0], 'contrast-field', CONTRAST_FIELDS)
  * ```
  */
-export const FIELD_CONTROLS = [
+export const CONTRAST_FIELDS = [
 	'<input class="form-control" data-state="input" value="North pier" aria-label="Berth">',
 	'<select class="form-select" data-state="select" aria-label="Pier"><option>North pier</option></select>',
 	'<textarea class="form-control" data-state="textarea" aria-label="Notes">Note</textarea>',
@@ -4237,7 +4237,7 @@ export function collectPlanted(root: Element, state: string): readonly HTMLEleme
  *
  * @example
  * ```ts
- * const stops = await readFieldWalk(renderSurfaceLook(CONTRAST_LOOKS[0], '', FIELD_CONTROLS))
+ * const stops = await readFieldWalk(renderSurfaceLook(CONTRAST_LOOKS[0], '', CONTRAST_FIELDS))
  * ```
  */
 export async function readFieldWalk(root: Element): Promise<ReadonlyArray<readonly string[]>> {

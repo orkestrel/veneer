@@ -19,7 +19,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
 	BOUNDARY_CONTROLS,
 	CONTRAST_LOOKS,
-	FIELD_CONTROLS,
+	CONTRAST_FIELDS,
 	buildDisabledControls,
 	collectBoundaryBoxes,
 	collectPlanted,
@@ -353,8 +353,8 @@ describe('contrast modifiers', () => {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const scoped = renderSurfaceLook(look, FIELD, FIELD_CONTROLS)
-			const stock = renderSurfaceLook(look, '', FIELD_CONTROLS)
+			const scoped = renderSurfaceLook(look, FIELD, CONTRAST_FIELDS)
+			const stock = renderSurfaceLook(look, '', CONTRAST_FIELDS)
 			teardown.add(() => scoped.remove())
 			teardown.add(() => stock.remove())
 			for (const state of FIELD_REST) {
@@ -391,8 +391,8 @@ describe('contrast modifiers', () => {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const scoped = renderContrastLook(look, FIELD, FIELD_CONTROLS)
-			const stock = renderContrastLook(look, '', FIELD_CONTROLS)
+			const scoped = renderContrastLook(look, FIELD, CONTRAST_FIELDS)
+			const stock = renderContrastLook(look, '', CONTRAST_FIELDS)
 			teardown.add(() => scoped.remove())
 			teardown.add(() => stock.remove())
 			const lifting = await readFieldWalk(scoped)
@@ -415,8 +415,8 @@ describe('contrast modifiers', () => {
 		}
 		await stageMedia({ forced: true })
 		for (const look of CONTRAST_LOOKS) {
-			const scoped = renderSurfaceLook(look, FIELD, FIELD_CONTROLS)
-			const stock = renderSurfaceLook(look, '', FIELD_CONTROLS)
+			const scoped = renderSurfaceLook(look, FIELD, CONTRAST_FIELDS)
+			const stock = renderSurfaceLook(look, '', CONTRAST_FIELDS)
 			teardown.add(() => scoped.remove())
 			teardown.add(() => stock.remove())
 			for (const state of FIELD_REST)
@@ -426,8 +426,8 @@ describe('contrast modifiers', () => {
 					)
 		}
 		// Forced colors repaint every look alike, so one look carries the Tab walk.
-		const scoped = renderContrastLook(requireValue(CONTRAST_LOOKS[0]), FIELD, FIELD_CONTROLS)
-		const stock = renderContrastLook(requireValue(CONTRAST_LOOKS[0]), '', FIELD_CONTROLS)
+		const scoped = renderContrastLook(requireValue(CONTRAST_LOOKS[0]), FIELD, CONTRAST_FIELDS)
+		const stock = renderContrastLook(requireValue(CONTRAST_LOOKS[0]), '', CONTRAST_FIELDS)
 		teardown.add(() => scoped.remove())
 		teardown.add(() => stock.remove())
 		const lifting = await readFieldWalk(scoped)
