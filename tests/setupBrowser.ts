@@ -44,17 +44,19 @@ import type {
 	PortfolioInterface,
 	PortfolioOptions,
 	ProtocolPoint,
+	parseColor,
 } from '@orkestrel/test/browser'
 import type { WorkspaceInterface } from '@orkestrel/workspace'
 import type { Pack, Showcase, ShowcaseOptions, Template, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
 import type { VeneerDragSlotInput, VeneerDragSlotResult } from '../src/browser/types.js'
 import { createForm } from '@orkestrel/form'
+import { promisifyRequest, promisifyTransaction } from '@orkestrel/indexeddb'
 import { matchesCaptureSelector } from '@orkestrel/capture'
 import { createGrid } from '@orkestrel/table'
 import { readTable } from '@orkestrel/table/browser'
 import { collectLeaves, createDepartureFamilies, matchesDepartureProof } from './setup.js'
-import { attempt, isObject } from '@orkestrel/contract'
+import { attempt, isInteger, isObject, isRecord, resolveField } from '@orkestrel/contract'
 import {
 	createRecorder,
 	requireValue,
@@ -92,7 +94,6 @@ import {
 	measureLuminance,
 	parkPointer,
 	parseCSSColor,
-	parseColor,
 	pressKeys,
 	readBackdrop,
 	readClasses,
@@ -101,6 +102,7 @@ import {
 	readHit,
 	readName,
 	readPerception,
+	readPixels,
 	readProtocolNode,
 	readProtocolPoint,
 	readRing,
@@ -118,6 +120,7 @@ import {
 	sendTouch,
 	settleCapture,
 	stageMedia,
+	stepFocus,
 	traverseAccessibleWithin,
 	waitForAnimations,
 	waitForFrame,
@@ -2042,7 +2045,7 @@ export function readBadgeReading(badge: Element): BadgeReading {
 	const surface = blendColor(shadow, readBackdrop(cell, floor))
 	const fill = readBackdrop(badge, floor)
 	const rim = parseCSSColor(readStyle(badge, 'border-top-color'))
-	const drawn = Number.parseFloat(readStyle(badge, 'border-top-width')) > 0
+	const drawn = readPixels(badge, 'border-top-width') > 0
 	return {
 		fill: measureContrast(fill, surface),
 		border:
@@ -5537,16 +5540,19 @@ export interface RingReading {
 export function readFocusRing(control: Element, worn?: Element): RingReading {
 	const target = worn ?? control
 	const grip = control.matches('[data-vn-separator]')
-	const style = getComputedStyle(target, grip ? '::after' : undefined)
+	const pseudo = grip ? '::after' : undefined
+	const outline = readStyle(target, 'outline-style', pseudo)
 	const classes = [...control.classList].join('.')
 	const painted =
-		style.outlineStyle !== 'none' &&
-		style.outlineStyle !== 'auto' &&
-		(!grip || Number.parseFloat(style.outlineWidth) > 0)
+		outline !== 'none' &&
+		outline !== 'auto' &&
+		(!grip || readPixels(target, 'outline-width', pseudo) > 0)
 	const visible = control.matches(':focus-visible')
 	const gripRatio =
 		grip && visible && painted
-			? readColorContrast(control, style.outlineColor, { floor: CANVAS_COLOR })
+			? readColorContrast(control, readStyle(target, 'outline-color', pseudo), {
+					floor: CANVAS_COLOR,
+				})
 			: undefined
 	return Object.freeze({
 		name: `${control.localName}${classes === '' ? '' : `.${classes}`}`,
@@ -5554,11 +5560,11 @@ export function readFocusRing(control: Element, worn?: Element): RingReading {
 		owned: control.matches(OWN_FOCUS),
 		visible,
 		ratio: grip ? gripRatio : readRing(control, worn),
-		style: style.outlineStyle,
-		color: style.outlineColor,
-		emphasis: style.getPropertyValue('--bs-emphasis-color').trim(),
-		width: Number.parseFloat(style.outlineWidth),
-		shadow: style.boxShadow,
+		style: outline,
+		color: readStyle(target, 'outline-color', pseudo),
+		emphasis: readStyle(target, '--bs-emphasis-color', pseudo),
+		width: readPixels(target, 'outline-width', pseudo),
+		shadow: readStyle(target, 'box-shadow', pseudo),
 	})
 }
 
@@ -5589,20 +5595,18 @@ export async function readFocusWalk(
 	start.focus()
 	if (document.activeElement !== start) throw new Error('The start element cannot take focus')
 	const readings: RingReading[] = []
-	const limit = root.querySelectorAll('*').length + 1
-	for (const _ of Array.from({ length: limit + 1 })) {
-		await pressKeys('{Tab}')
-		const focused = document.activeElement
-		if (
-			!(focused instanceof HTMLElement) ||
-			!root.contains(focused) ||
-			focused.hasAttribute('data-end')
-		)
-			return readings
+	await walkFocus((focused) => {
+		if (focused === start) return false
+		if (!root.contains(focused) || focused.hasAttribute('data-end')) return true
 		const label = focused.matches('.btn-check') ? focused.nextElementSibling : null
 		readings.push(readFocusRing(focused, label instanceof HTMLElement ? label : undefined))
-	}
-	throw new Error('The focus walk did not end')
+		return false
+	})
+	// The walk also returns on a revisit, which leaves focus on a stop inside the root.
+	const landed = document.activeElement
+	if (landed instanceof HTMLElement && root.contains(landed) && !landed.hasAttribute('data-end'))
+		throw new Error('The focus walk did not end')
+	return readings
 }
 
 /**
@@ -8921,10 +8925,7 @@ export async function sendPen(
  * @returns The field, or `undefined` when a key is missing or a step is not an object.
  */
 export function readCDPField(value: unknown, path: readonly string[]): unknown {
-	return path.reduce<unknown>(
-		(current, key) => (isObject(current) ? Reflect.get(current, key) : undefined),
-		value,
-	)
+	return isRecord(value) ? resolveField(value, path) : undefined
 }
 
 /** Counts the listeners of one event type in a `DOMDebugger.getEventListeners` reply.
@@ -8979,8 +8980,7 @@ export function readAnchorStylesheet(
 	follower: HTMLElement,
 	generated?: string,
 ): readonly TranscriptReading[] {
-	const names = getComputedStyle(reference)
-		.getPropertyValue('anchor-name')
+	const names = readStyle(reference, 'anchor-name')
 		.split(/,\s*/u)
 		.filter((name) => name !== generated)
 	const box = follower.getBoundingClientRect()
@@ -10417,7 +10417,7 @@ export async function recordTranscript(
  * @returns `true` for a positive integer.
  */
 export function isDimension(value: unknown): value is number {
-	return typeof value === 'number' && Number.isInteger(value) && value > 0
+	return isInteger(value) && value > 0
 }
 
 /** Drives matching synthetic input, real Tab traversal, viewport changes, and calls against either implementation.
@@ -10545,11 +10545,10 @@ export function matchesTipAnchors(root: ParentNode): boolean {
 				candidate.getAttribute('aria-describedby')?.split(/\s+/u).includes(panel.id),
 			)
 			if (!host) return false
-			const anchor = getComputedStyle(panel).getPropertyValue('position-anchor').trim()
+			const anchor = readStyle(panel, 'position-anchor')
 			return (
 				anchor.startsWith('--') &&
-				getComputedStyle(host)
-					.getPropertyValue('anchor-name')
+				readStyle(host, 'anchor-name')
 					.split(',')
 					.map((token) => token.trim())
 					.includes(anchor)
@@ -11214,28 +11213,22 @@ export function openPreferenceFixture(
 	keyPath = 'id',
 	version = 1,
 ): Promise<IDBDatabase> {
-	return new Promise((resolve, reject) => {
-		const request = indexedDB.open(name, version)
-		request.addEventListener('upgradeneeded', () =>
-			request.result.objectStoreNames.contains('preferences')
-				? undefined
-				: request.result.createObjectStore('preferences', { keyPath }),
-		)
-		request.addEventListener('success', () => resolve(request.result))
-		request.addEventListener('error', () => reject(request.error))
-	})
+	const request = indexedDB.open(name, version)
+	request.addEventListener('upgradeneeded', () =>
+		request.result.objectStoreNames.contains('preferences')
+			? undefined
+			: request.result.createObjectStore('preferences', { keyPath }),
+	)
+	return promisifyRequest(request)
 }
 
 /** Stores untrusted fixture data through the browser's actual structured-clone boundary. */
 export async function writePreferenceFixture(name: string, value: unknown): Promise<void> {
 	const database = await openPreferenceFixture(name)
 	try {
-		await new Promise<void>((resolve, reject) => {
-			const transaction = database.transaction('preferences', 'readwrite')
-			transaction.addEventListener('complete', () => resolve())
-			transaction.addEventListener('abort', () => reject(transaction.error))
-			transaction.objectStore('preferences').put(value)
-		})
+		const transaction = database.transaction('preferences', 'readwrite')
+		transaction.objectStore('preferences').put(value)
+		await promisifyTransaction(transaction)
 	} finally {
 		database.close()
 	}
@@ -11252,25 +11245,11 @@ export async function holdPreferenceFixture(name: string): Promise<PreferenceBlo
 	const database = await openPreferenceFixture(name)
 	const transaction = database.transaction('preferences', 'readwrite')
 	const release = new AbortController()
-	const done = new Promise<void>((resolve, reject) => {
-		transaction.addEventListener('complete', () => {
-			database.close()
-			resolve()
-		})
-		transaction.addEventListener('abort', () => {
-			database.close()
-			reject(transaction.error)
-		})
-	})
-	return new Promise((resolve, reject) => {
-		const store = transaction.objectStore('preferences')
-		const request = store.get('workspace')
-		request.addEventListener('success', () => {
-			pulsePreferenceFixture(store, release.signal)
-			resolve({ done, release: () => release.abort() })
-		})
-		request.addEventListener('error', () => reject(request.error))
-	})
+	const done = promisifyTransaction(transaction).finally(() => database.close())
+	const store = transaction.objectStore('preferences')
+	await promisifyRequest(store.get('workspace'))
+	pulsePreferenceFixture(store, release.signal)
+	return { done, release: () => release.abort() }
 }
 
 /** Lists the Settings states the slot geometry proof drives, each from its own isolated store. */
@@ -12375,10 +12354,9 @@ export function readRowKeys(root: ParentNode, mark?: string): readonly string[] 
  */
 export function readTextEdge(control: Element, end: boolean): number {
 	const box = control.getBoundingClientRect()
-	const style = getComputedStyle(control)
 	return end
-		? box.right - Number.parseFloat(style.borderRightWidth) - Number.parseFloat(style.paddingRight)
-		: box.left + Number.parseFloat(style.borderLeftWidth) + Number.parseFloat(style.paddingLeft)
+		? box.right - readPixels(control, 'border-right-width') - readPixels(control, 'padding-right')
+		: box.left + readPixels(control, 'border-left-width') + readPixels(control, 'padding-left')
 }
 
 /**
@@ -13231,10 +13209,8 @@ export async function renameAccount(
 export function readRowRules(rows: readonly HTMLTableRowElement[]): readonly number[] {
 	return rows.map((row, index) =>
 		Math.max(
-			...Array.from(row.cells, (cell) => Number.parseFloat(readStyle(cell, 'border-bottom-width'))),
-			...Array.from(rows[index + 1]?.cells ?? [], (cell) =>
-				Number.parseFloat(readStyle(cell, 'border-top-width')),
-			),
+			...Array.from(row.cells, (cell) => readPixels(cell, 'border-bottom-width')),
+			...Array.from(rows[index + 1]?.cells ?? [], (cell) => readPixels(cell, 'border-top-width')),
 		),
 	)
 }
@@ -13318,7 +13294,7 @@ export function readCardReach(card: Element): number {
 	return (
 		body.getBoundingClientRect().bottom -
 		requireValue(body.querySelector('.table-responsive')).getBoundingClientRect().bottom -
-		Number.parseFloat(readStyle(body, 'padding-bottom'))
+		readPixels(body, 'padding-bottom')
 	)
 }
 
@@ -13346,9 +13322,7 @@ export function readHintedLabels(
 	return readFrameLabels(
 		scrollers.filter((scroller) => {
 			const hint = scroller.previousElementSibling
-			return (
-				hint !== null && hint.textContent === hintText && getComputedStyle(hint).display !== 'none'
-			)
+			return hint !== null && hint.textContent === hintText && readStyle(hint, 'display') !== 'none'
 		}),
 	)
 }
@@ -13486,11 +13460,13 @@ export function readOwnedInks(
  * @returns For each stop its accessible name and the spread that ends its ring shadow.
  */
 export async function readTabRings(count: number): Promise<readonly string[]> {
-	if (count === 0) return []
-	await userEvent.tab()
-	const focused = requireValue(document.activeElement)
-	const spread = readStyle(focused, 'box-shadow').split(' ').at(-1) ?? ''
-	return [`${readName(focused)} ${spread}`, ...(await readTabRings(count - 1))]
+	const rings: string[] = []
+	for await (const landing of stepFocus(count)) {
+		const focused = requireValue(landing)
+		const spread = readStyle(focused, 'box-shadow').split(' ').at(-1) ?? ''
+		rings.push(`${readName(focused)} ${spread}`)
+	}
+	return rings
 }
 
 /**
@@ -13594,22 +13570,18 @@ export function computeTint(channel: number): number {
 }
 
 /**
- * Resolves a custom property through the browser as the color a probe span inside a root paints.
+ * Resolves a custom property through the browser as the color it paints under a root's scope.
  *
- * @param root - The element the probe is appended to.
+ * @param root - The connected element whose scope declares the token.
  * @param token - The custom property name.
  * @returns The parsed color.
- * @throws An `Error` when the browser resolves no color.
+ * @throws An `Error` when the browser resolves no color, or the root is not connected.
  */
 export function resolveColor(
 	root: Element,
 	token: string,
 ): NonNullable<ReturnType<typeof parseColor>> {
-	const probe = render(`<span style="color: var(${token})">Probe</span>`)
-	root.append(probe)
-	const color = requireValue(parseColor(readStyle(requireValue(probe.firstElementChild), 'color')))
-	probe.remove()
-	return color
+	return requireValue(parseCSSColor(`var(${token})`, root))
 }
 
 /**

@@ -4447,6 +4447,24 @@ describe('focus ring readings', () => {
 		await expect(readFocusWalk(empty)).rejects.toThrow('The root holds no start element')
 	})
 
+	it('refuses a walk whose Tab stops loop back without reaching the end', async () => {
+		const fixture = render(
+			'<div><button type="button" data-start>Start</button><button type="button">A</button><button type="button" data-last>B</button></div>',
+		)
+		teardown.add(() => fixture.remove())
+		const start = requireValue(fixture.querySelector<HTMLElement>('[data-start]'))
+		// A focus trap: Tab on the last stop returns to the start, so the order never leaves the root.
+		requireValue(fixture.querySelector<HTMLElement>('[data-last]')).addEventListener(
+			'keydown',
+			(event) => {
+				if (event.key !== 'Tab') return
+				event.preventDefault()
+				start.focus()
+			},
+		)
+		await expect(readFocusWalk(fixture)).rejects.toThrow('The focus walk did not end')
+	})
+
 	it('reads a ring from the control that holds it, from a toggle label, and none from an unfocused control', async () => {
 		for (const text of [bootstrap, styles]) {
 			const adopted = adoptSheet(text)

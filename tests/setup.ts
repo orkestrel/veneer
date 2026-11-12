@@ -1,6 +1,6 @@
 import type { CaptureDestination } from '@orkestrel/capture'
 import type { CaptureCheckFrame, CaptureCheckHandler } from '@orkestrel/capture/server'
-import { isCaptureBox } from '@orkestrel/capture'
+import { isCaptureBox, resolveCaptureOwner } from '@orkestrel/capture'
 import type { Guard } from '@orkestrel/contract'
 import {
 	arrayOf,
@@ -10,11 +10,13 @@ import {
 	isRecord,
 	parseJSON,
 	isString,
+	literalOf,
 	recordOf,
 	whereOf,
 	objectOf,
 	isFiniteNumber,
 } from '@orkestrel/contract'
+import { splitTableRow } from '@orkestrel/markdown'
 import { collectSelectorClasses, requireValue } from '@orkestrel/test'
 import { escapeRegExp } from '@orkestrel/contract'
 
@@ -1464,6 +1466,64 @@ export const INVENTORY_SAMPLE: InventoryRecord = Object.freeze<InventoryRecord>(
 	],
 })
 
+/** Admits a count the inventory carries: a safe integer of zero or more. */
+const isInventoryCount: Guard<number> = whereOf(
+	isNumber,
+	(count) => Number.isSafeInteger(count) && count >= 0,
+)
+
+/** Admits a one-based line the inventory carries: a safe integer of one or more. */
+const isInventoryLine: Guard<number> = whereOf(
+	isNumber,
+	(line) => Number.isSafeInteger(line) && line >= 1,
+)
+
+/** Admits a style or frame rule's own fields; its declarations are checked whole. */
+const isInventoryRuleShape = recordOf({
+	kind: literalOf('rule'),
+	line: isInventoryLine,
+	selector: isString,
+	declarations: arrayOf(recordOf({ property: isString, value: isString, important: isBoolean })),
+})
+
+/** Admits a comment or statement node's own fields. */
+const isInventoryTextShape = recordOf({
+	kind: literalOf('comment', 'statement'),
+	line: isInventoryLine,
+	text: isString,
+})
+
+/** Admits a group node's own fields; its children are walked by the caller. */
+const isInventoryGroupShape = recordOf({
+	kind: literalOf('group'),
+	line: isInventoryLine,
+	name: isString,
+	params: isString,
+	nodes: isArray,
+})
+
+/** Admits a keyframes node's own fields; its frames are walked by the caller. */
+const isInventoryKeyframesShape = recordOf({
+	kind: literalOf('keyframes'),
+	line: isInventoryLine,
+	name: isString,
+	frames: arrayOf(isInventoryRuleShape),
+})
+
+/**
+ * Reads the children one inventory node asks the walk to visit next.
+ * @param node - The candidate node.
+ * @param lines - The line count the inventory declares; a node past it is refused.
+ * @returns The node's children, none for a leaf, or `undefined` when the node is malformed.
+ */
+function readInventoryChildren(node: unknown, lines: number): readonly unknown[] | undefined {
+	if (isInventoryRuleShape(node) || isInventoryTextShape(node))
+		return node.line <= lines ? [] : undefined
+	if (isInventoryGroupShape(node)) return node.line <= lines ? node.nodes : undefined
+	if (isInventoryKeyframesShape(node)) return node.line <= lines ? node.frames : undefined
+	return undefined
+}
+
 /**
  * Checks whether an unknown value has the complete inventory JSON shape.
  * @param value - The candidate record.
@@ -1474,92 +1534,42 @@ export const INVENTORY_SAMPLE: InventoryRecord = Object.freeze<InventoryRecord>(
  * isInventoryRecord(undefined) // false
  * ```
  */
-export function isInventoryRecord(value: unknown): value is InventoryRecord {
-	try {
-		if (
-			!isRecord(value) ||
-			!isString(value.source) ||
-			!isString(value.version) ||
-			!isString(value.digest) ||
-			!/^[a-f0-9]{64}$/u.test(value.digest) ||
-			!isString(value.generated) ||
-			!isNumber(value.bytes) ||
-			!Number.isSafeInteger(value.bytes) ||
-			value.bytes < 0 ||
-			!isNumber(value.lines) ||
-			!Number.isSafeInteger(value.lines) ||
-			value.lines < 1 ||
-			!isRecord(value.census) ||
-			!isNumber(value.census.rules) ||
-			!Number.isSafeInteger(value.census.rules) ||
-			value.census.rules < 0 ||
-			!isNumber(value.census.important) ||
-			!Number.isSafeInteger(value.census.important) ||
-			value.census.important < 0 ||
-			!isArray(value.regions) ||
-			!isArray(value.nodes)
-		)
-			return false
+export const isInventoryRecord: Guard<InventoryRecord> = whereOf(
+	recordOf({
+		source: isString,
+		version: isString,
+		digest: whereOf(isString, (digest) => /^[a-f0-9]{64}$/u.test(digest)),
+		generated: isString,
+		bytes: isInventoryCount,
+		lines: isInventoryLine,
+		census: recordOf({ rules: isInventoryCount, important: isInventoryCount }),
+		regions: arrayOf(
+			recordOf({
+				partial: isString,
+				firstLine: isInventoryLine,
+				lastLine: isInventoryLine,
+				important: isInventoryCount,
+			}),
+		),
+		nodes: isArray,
+	}),
+	(value): value is InventoryRecord => {
 		for (const region of value.regions) {
-			if (
-				!isRecord(region) ||
-				!isString(region.partial) ||
-				!isNumber(region.firstLine) ||
-				!Number.isSafeInteger(region.firstLine) ||
-				region.firstLine < 1 ||
-				!isNumber(region.lastLine) ||
-				!Number.isSafeInteger(region.lastLine) ||
-				region.lastLine < region.firstLine ||
-				region.lastLine > value.lines ||
-				!isNumber(region.important) ||
-				!Number.isSafeInteger(region.important) ||
-				region.important < 0
-			)
-				return false
+			if (region.lastLine < region.firstLine || region.lastLine > value.lines) return false
 		}
 		const pending: unknown[] = [...value.nodes]
-		const seen = new Set<object>()
+		const seen = new Set<unknown>()
 		while (pending.length > 0) {
 			const node = pending.pop()
-			if (
-				!isRecord(node) ||
-				seen.has(node) ||
-				!isNumber(node.line) ||
-				!Number.isSafeInteger(node.line) ||
-				node.line < 1 ||
-				node.line > value.lines
-			)
-				return false
+			if (seen.has(node)) return false
 			seen.add(node)
-			if (node.kind === 'comment' || node.kind === 'statement') {
-				if (!isString(node.text)) return false
-			} else if (node.kind === 'rule') {
-				if (!isString(node.selector) || !isArray(node.declarations)) return false
-				for (const declaration of node.declarations) {
-					if (
-						!isRecord(declaration) ||
-						!isString(declaration.property) ||
-						!isString(declaration.value) ||
-						!isBoolean(declaration.important)
-					)
-						return false
-				}
-			} else if (node.kind === 'group') {
-				if (!isString(node.name) || !isString(node.params) || !isArray(node.nodes)) return false
-				for (const child of node.nodes) pending.push(child)
-			} else if (node.kind === 'keyframes') {
-				if (!isString(node.name) || !isArray(node.frames)) return false
-				for (const frame of node.frames) {
-					if (!isRecord(frame) || frame.kind !== 'rule') return false
-					pending.push(frame)
-				}
-			} else return false
+			const children = readInventoryChildren(node, value.lines)
+			if (children === undefined) return false
+			for (const child of children) pending.push(child)
 		}
 		return true
-	} catch {
-		return false
-	}
-}
+	},
+)
 
 /**
  * Collects inventory rules and keyframe steps with their ordered ancestor headers.
@@ -2256,11 +2266,9 @@ export function readGuideRows(
 	if (table.some((line) => !line.trim().endsWith('|')))
 		throw new Error(`Unterminated row in the ${label}`)
 	const cells = table.map((line) =>
-		line
-			.trim()
-			.slice(1, -1)
-			.split('|')
-			.map((cell) => (literal ? cell.trim() : cell.trim().replace(/^`(.*)`$/u, '$1'))),
+		splitTableRow(line.trim()).map((cell) =>
+			literal ? cell.trim() : cell.trim().replace(/^`(.*)`$/u, '$1'),
+		),
 	)
 	if (JSON.stringify(cells[0]) !== JSON.stringify(columns))
 		throw new Error(`Missing ${section} table columns`)
@@ -2346,9 +2354,7 @@ export function requireCaptureParity(guide: string, entries: readonly CaptureDes
 			entries.map((entry) =>
 				JSON.stringify([
 					entry.portfolio,
-					[entry.scope, entry.part, ...(entry.section === undefined ? [] : [entry.section])].join(
-						':',
-					),
+					resolveCaptureOwner(entry),
 					entry.file.slice(0, entry.file.lastIndexOf('/')),
 					entry.state,
 				]),
