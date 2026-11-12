@@ -132,7 +132,7 @@ describe('styles entry', () => {
 				.filter(([path]) => ['btn', 'form', 'table'].includes(path[0] ?? ''))
 				.map(([, name]) => name)
 				.sort()
-			expect(paint).toHaveLength(100)
+			expect(paint).toHaveLength(101)
 			expect(
 				declared
 					.filter(({ sites }) =>

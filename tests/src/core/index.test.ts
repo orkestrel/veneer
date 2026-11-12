@@ -88,6 +88,7 @@ describe('src core entry', () => {
 		expect(TOKEN_NAMES.veneer.table.info.ink).toBe('--vn-table-info-ink')
 		expect(TOKEN_NAMES.veneer.form).toStrictEqual({
 			focus: { border: '--vn-form-focus-border' },
+			floating: { label: { opacity: '--vn-form-floating-label-opacity' } },
 			range: { active: { bg: '--vn-form-range-active-bg' } },
 			valid: { icon: '--vn-form-valid-icon' },
 			invalid: { icon: '--vn-form-invalid-icon' },
@@ -151,6 +152,7 @@ describe('src core entry', () => {
 			'--vn-drag-color',
 			'--vn-drag-opacity',
 			'--vn-drag-size',
+			'--vn-form-floating-label-opacity',
 			'--vn-form-focus-border',
 			'--vn-form-invalid-icon',
 			'--vn-form-range-active-bg',

@@ -929,6 +929,14 @@ describe('Sass probe compilation', () => {
 		)
 	})
 
+	it('compiles a contrast probe that reads a translucent ink as its composite over the surface', () => {
+		expect(compileContrastProbe('#383a42', '#e5e5e5', '1')).toContain('--probe: #383a42;')
+		expect(compileContrastProbe('#383a42', '#e5e5e5', '0.75')).toContain('--probe: #383a42;')
+		expect(() => compileContrastProbe('#383a42', '#e5e5e5', '0.65')).toThrow(
+			'--bs-primary-text-emphasis reads',
+		)
+	})
+
 	it('compiles a step probe that steps a hue and composites a translucent ink', () => {
 		expect(compileStepProbe('--bs-primary', '#0184bc', '((#fff 4.5), (#fafafa 4.5))')).toContain(
 			'--probe: #0177a9;',

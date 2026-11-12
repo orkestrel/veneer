@@ -43,7 +43,16 @@
 		"target": "src/styles/_variants.scss",
 		"functions": [],
 		"mixins": [],
-		"variables": ["black", "white", "shade", "tint", "variants", "table-inks", "roles"],
+		"variables": [
+			"black",
+			"white",
+			"shade",
+			"tint",
+			"variants",
+			"table-inks",
+			"form-floating-label-opacity",
+			"roles"
+		],
 		"emits": false
 	},
 	{

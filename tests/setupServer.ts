@@ -808,13 +808,15 @@ export function compileSass(entry: string): string {
 /**
  * Compiles a probe rule that requires one contrast bar of the styles mixins.
  * @param color - Sass color expression the probe holds against the bar.
+ * @param surface - Optional Sass color expression of the surface the color is read on; `#fafafa` when omitted.
+ * @param alpha - Optional Sass number that composites a translucent ink over the surface.
  * @returns Expanded CSS of the probe rule.
  * @example
  * compileContrastProbe('#0177a9') // contains '--probe: #0177a9;'
  */
-export function compileContrastProbe(color: string): string {
+export function compileContrastProbe(color: string, surface = '#fafafa', alpha?: string): string {
 	return compileEntry(
-		`@use 'src/styles/mixins' as *; .probe { --probe: #{require-contrast('--bs-primary-text-emphasis', ${color}, #fafafa, 4.5)}; }`,
+		`@use 'src/styles/mixins' as *; .probe { --probe: #{require-contrast('--bs-primary-text-emphasis', ${color}, ${surface}, 4.5${alpha === undefined ? '' : `, ${alpha}`})}; }`,
 	)
 }
 

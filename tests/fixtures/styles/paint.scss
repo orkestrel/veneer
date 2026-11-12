@@ -37,11 +37,17 @@ $triples: ();
 	);
 }
 
+// The floating label paints the scope's body channels at the scope's opacity, so both take a
+// sentinel per mode: the opacity is a number, not a color, and the channels are a triple.
 $light: (
 	'--bs-focus-ring-color': rgba(1, 2, 3, 0.5),
+	'--bs-body-color-rgb': '7, 10, 20',
+	'--vn-form-floating-label-opacity': 0.3,
 );
 $dark: (
 	'--bs-focus-ring-color': rgba(4, 5, 6, 0.5),
+	'--bs-body-color-rgb': '8, 30, 40',
+	'--vn-form-floating-label-opacity': 0.45,
 );
 @each $name in list.join($colors, $triples) {
 	$index: list.index(list.join($colors, $triples), $name);

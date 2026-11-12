@@ -73,6 +73,10 @@ $variants: (
 );
 $table-inks: ($white, $black);
 
+// Bootstrap 5.3.8's `$form-floating-label-opacity`, which it compiles into the alpha of an enabled
+// floating label's body color.
+$form-floating-label-opacity: 0.65;
+
 // The paint partial reads one token set per theme-color key, so every key needs Bootstrap's data.
 $roles: ();
 @each $key in map.keys(maps.$theme-colors) {

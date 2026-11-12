@@ -1192,6 +1192,11 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 			focus: /* @__PURE__ */ Object.freeze({
 				border: '--vn-form-focus-border' as const,
 			} as const),
+			floating: /* @__PURE__ */ Object.freeze({
+				label: /* @__PURE__ */ Object.freeze({
+					opacity: '--vn-form-floating-label-opacity' as const,
+				} as const),
+			} as const),
 			range: /* @__PURE__ */ Object.freeze({
 				active: /* @__PURE__ */ Object.freeze({
 					bg: '--vn-form-range-active-bg' as const,

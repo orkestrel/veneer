@@ -2267,6 +2267,42 @@ describe('reference specimens', () => {
 		},
 	)
 
+	it.each(CONTRAST_LOOKS)(
+		"reads every floating label of the Floating labels section at 4.5:1 in the $name look, beside labels held at Bootstrap's stock opacity that fall under it in One Half light alone",
+		(look) => {
+			for (const text of [sheet, appSheet, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const section = requireValue(SECTIONS.find((entry) => entry.id === 'floating-labels'))
+			const fixture = renderContrastLook(
+				look,
+				'',
+				createSection(document, section, FAMILIES).outerHTML,
+			)
+			teardown.add(() => fixture.remove())
+			const surface = requireValue(fixture.querySelector('[data-surface="body"]'))
+			const labels = [...surface.querySelectorAll('.form-floating > label')]
+			// Two empty inputs, a filled input and a plaintext field, a text area, and a select.
+			expect(labels.map((label) => label.textContent)).toEqual([
+				'Work email',
+				'Password',
+				'Consignee',
+				'Shipment',
+				'Handling notes',
+				'Dock door',
+			])
+			for (const label of labels)
+				expect(readContrast(label), `${look.name} ${label.textContent}`).toBeGreaterThanOrEqual(4.5)
+			// Control: an unlayered scope at Bootstrap's stock opacity leaves the labels under the bar in One Half light.
+			const stock = adoptSheet('[data-surface] { --vn-form-floating-label-opacity: 0.65; }')
+			teardown.add(() => stock.release())
+			expect(labels.filter((label) => readContrast(label) < 4.5)).toHaveLength(
+				look.name === 'One Half light' ? labels.length : 0,
+			)
+		},
+	)
+
 	it('frames the engine table in a card and lets its prose wrap, with the sideways hint only where the table scrolls', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		const adopted = adoptSheet(sheet + appSheet)
