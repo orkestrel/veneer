@@ -6,7 +6,6 @@ import {
 	adoptSheet,
 	blendColor,
 	captureFrame,
-	describeTree,
 	matchesColor,
 	measureContrast,
 	parseCSSColor,
@@ -15,6 +14,7 @@ import {
 	readContrast,
 	readName,
 	readStyle,
+	readText,
 	readToken,
 	releaseMedia,
 	render,
@@ -819,7 +819,7 @@ describe('style additions in the published cascade', () => {
 			matchesColor(check.backgroundColor, readToken(doneItem, '--bs-success-text-emphasis')),
 		).toBe(true)
 		expect(check.width).toBe(readStyle(doneItem, 'font-size'))
-		expect(describeTree(doneItem)).toContain('Completed')
+		expect(readText(doneItem)).toContain('Completed')
 		// A later step reads in the secondary color and draws no check.
 		expect(matchesTokenColor(futureItem, 'color', '--bs-secondary-color')).toBe(true)
 		expect(getComputedStyle(futureItem, '::after').content).toBe('none')
