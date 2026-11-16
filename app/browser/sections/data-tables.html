@@ -308,6 +308,98 @@
 		</figure>
 	</div>
 	<div class="col d-flex">
+		<figure
+			id="data-tables-select"
+			class="card flex-fill mb-0"
+			aria-labelledby="data-tables-select-title"
+		>
+			<div class="card-body">
+				<div class="row g-3">
+					<div class="col-12 col-lg-6">
+						<p class="small text-body-secondary mb-1">
+							Without <code>min-w-max</code>, the column falls to its header and cuts the option
+						</p>
+						<table class="table align-middle mb-0">
+							<caption class="visually-hidden">
+								Stock select in a cell
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col" class="w-100">Product</th>
+									<th scope="col">Type</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<td>Bubble wrap roll</td>
+									<td>
+										<select
+											class="form-select form-select-sm"
+											autocomplete="off"
+											aria-label="Type of the bubble wrap roll, stock select"
+										>
+											<option>Mailers</option>
+											<option>Boxes</option>
+											<option>Labels</option>
+											<option>Tape</option>
+											<option selected>Protection</option>
+										</select>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div class="col-12 col-lg-6">
+						<p class="small text-body-secondary mb-1">
+							With <code>min-w-max</code>, the select keeps its widest option whole
+						</p>
+						<table class="table align-middle mb-0">
+							<caption class="visually-hidden">
+								Select with min-w-max in a cell
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col" class="w-100">Product</th>
+									<th scope="col">Type</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<td>Bubble wrap roll</td>
+									<td>
+										<select
+											class="form-select form-select-sm min-w-max"
+											autocomplete="off"
+											aria-label="Type of the bubble wrap roll, min-w-max select"
+										>
+											<option>Mailers</option>
+											<option>Boxes</option>
+											<option>Labels</option>
+											<option>Tape</option>
+											<option selected>Protection</option>
+										</select>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="data-tables-select-title" class="d-block fw-semibold">A select in a cell</span>
+				<span class="badge text-bg-secondary mb-1">Veneer</span>
+				<code class="text-body-secondary">form-select min-w-max</code>
+				<span class="d-block text-body-secondary mt-1"
+					>A select in a table cell has a percentage width, which gives its column no minimum, so a
+					column under a short header cuts the selected option. <code>min-w-max</code> floors the
+					select at its widest option. Add it to a select, not to a <code>form-control</code> input.
+					Both selects are sample content that change nothing. <a href="#sizing">Sizing</a> lists
+					the class.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="data-tables-options-title">
 			<div class="card-body">
 				<dl class="row small mb-0">

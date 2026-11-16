@@ -3699,7 +3699,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	}),
 	Object.freeze({
 		prefix: 'min',
-		values: Object.freeze(['w-0', 'h-0']),
+		values: Object.freeze(['w-0', 'h-0', 'w-max']),
 		section: 'sizing',
 		template: 'size',
 		title: 'Minimum size',

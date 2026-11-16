@@ -37,6 +37,13 @@ $viewport-heights: (
 		min-height: 0;
 	}
 
+	// A select with a percentage width contributes zero to its table column's minimum, so a column
+	// can fall to its header's width and cut the selected option. This floors the select at its
+	// widest option.
+	.min-w-max {
+		min-width: max-content;
+	}
+
 	// A reading measure: prose stops at 66 characters of its own font, whatever width its column
 	// allows. Bootstrap's `mw-100` is important and outranks it.
 	.mw-measure {

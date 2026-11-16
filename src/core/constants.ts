@@ -4637,7 +4637,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				}),
 			}),
 			min: /* @__PURE__ */ Object.freeze({
-				w: /* @__PURE__ */ Object.freeze({ '0': 'min-w-0' as const }),
+				w: /* @__PURE__ */ Object.freeze({ '0': 'min-w-0' as const, max: 'min-w-max' as const }),
 				h: /* @__PURE__ */ Object.freeze({ '0': 'min-h-0' as const }),
 				lh: /* @__PURE__ */ Object.freeze({
 					'1': 'min-lh-1' as const,

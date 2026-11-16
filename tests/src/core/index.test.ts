@@ -275,7 +275,7 @@ describe('src core entry', () => {
 				]),
 			),
 			min: {
-				w: { '0': 'min-w-0' },
+				w: { '0': 'min-w-0', max: 'min-w-max' },
 				h: { '0': 'min-h-0' },
 				lh: { '1': 'min-lh-1', '2': 'min-lh-2', '3': 'min-lh-3' },
 			},

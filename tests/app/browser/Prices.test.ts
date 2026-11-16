@@ -404,20 +404,33 @@ describe('Prices', () => {
 	it.each([
 		[1280, 800],
 		[390, 844],
+		[320, 640],
 	])('shows every sample value whole in its control at %i px', async (width, height) => {
 		await page.viewport(width, height)
 		await buildShowcase()
 		await enterExample('Prices')
 		const stage = requireValue(document.querySelector('#prices'))
-		const pages = [
-			['Next', 'PL-106'],
-			['Previous', 'PL-101'],
-		] as const
-		// One entry per page read: the names of the controls that cut their value.
-		const log: Array<readonly string[]> = []
-		for (const [move, key] of pages) {
-			log.push(
-				Array.from(
+		const sizer = requireValue(stage.querySelector('thead [aria-hidden="true"].invisible'))
+		// Each view reads three states: the page as built, the page without the Category sizer, and the
+		// page without the sizer and with `min-w-max` on one select and no input touched. A control cuts
+		// its value when an input scrolls or a select or date field falls short of its natural width.
+		for (const view of ['page 1', 'page 2', 'ten rows'] as const) {
+			if (view === 'page 2') {
+				await clickAccessibleWithin(TASK, 'button', 'Next')
+				await waitForCondition('page 2 draws', () => readRowKeys(stage)[0] === 'PL-106')
+			}
+			if (view === 'ten rows') {
+				await page.getByRole('combobox', { name: 'Rows per page', exact: true }).selectOptions('10')
+				await waitForCondition('ten rows draw', () => readRowKeys(stage).length === 8)
+			}
+			const selects = Array.from(stage.querySelectorAll<HTMLSelectElement>('tbody select'))
+			expect(selects.length).toBeGreaterThan(0)
+			for (const state of ['sizer', 'bare', 'class'] as const) {
+				// Control: without the sizer, the select's column takes the label's width and cuts the
+				// longest category.
+				sizer.classList.toggle('d-none', state !== 'sizer')
+				requireValue(selects[0]).classList.toggle('min-w-max', state === 'class')
+				const cut = Array.from(
 					stage.querySelectorAll<HTMLInputElement | HTMLSelectElement>('tbody input, tbody select'),
 				)
 					.filter((control) =>
@@ -425,26 +438,16 @@ describe('Prices', () => {
 							? control.scrollWidth > control.clientWidth
 							: readInlineShortfall(control) > 0.5,
 					)
-					.map((control) => control.name),
-			)
-			await clickAccessibleWithin(TASK, 'button', move)
-			await waitForCondition(`${move} draws`, () => readRowKeys(stage)[0] === key)
-		}
-		expect(log).toHaveLength(2)
-		expect(log.flat()).toStrictEqual([])
-		// Control: without the Category sizer, the select's column takes the label's width and cuts the
-		// longest category.
-		const sizer = requireValue(stage.querySelector('thead [aria-hidden="true"].invisible'))
-		await clickAccessibleWithin(TASK, 'button', 'Next')
-		await waitForCondition('page 2 draws', () => readRowKeys(stage)[0] === 'PL-106')
-		const protection = requireValue(
-			stage.querySelector<HTMLSelectElement>('[name="PL-107.category"]'),
-		)
-		sizer.classList.add('d-none')
-		try {
-			expect(readInlineShortfall(protection)).toBeGreaterThan(0.5)
-		} finally {
+					.map((control) => control.name)
+				expect(cut, `${view} at ${width} px, ${state}`).toStrictEqual(
+					state === 'bare' ? selects.map((select) => select.name) : [],
+				)
+				// Every select fills the one Category column, so every select reads one width.
+				const widths = selects.map((select) => select.getBoundingClientRect().width)
+				expect(widths.every((held) => Math.abs(held - requireValue(widths[0])) < 0.5)).toBe(true)
+			}
 			sizer.classList.remove('d-none')
+			requireValue(selects[0]).classList.remove('min-w-max')
 		}
 	})
 
