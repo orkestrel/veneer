@@ -3540,31 +3540,41 @@ describe('capture frames', () => {
 		scrollTo(0, 500)
 		const scrolled = scrollY
 		expect(scrolled).toBeGreaterThan(0)
-		const placements = createRecorder<[state: string, id: string, box: DOMRect]>()
-		const views = createRecorder<[state: string, scroll: number, sheet: Element | null]>()
+		// Each call records its method, its state, the frame it was handed or the page frame staged
+		// beside it, and the scroll at that moment.
+		const calls =
+			createRecorder<
+				[method: string, state: string, frame: string, scroll: number, box: DOMRect | undefined]
+			>()
 		const portfolio = createCapturePortfolio(
 			async (state, element) => {
-				const frame = requireValue(element)
-				placements.handler(state, frame.id, frame.getBoundingClientRect())
+				calls.handler('place', state, element?.id ?? '', scrollY, element?.getBoundingClientRect())
 				return `${state}.png`
 			},
 			async (state) => {
-				views.handler(state, scrollY, document.getElementById('capture-page'))
+				calls.handler(
+					'view',
+					state,
+					document.getElementById('capture-page')?.id ?? '',
+					scrollY,
+					undefined,
+				)
 				return `${state}.png`
 			},
 		)
 		expect(await placeViewportCapture(portfolio, 'viewport', true)).toBe('viewport.png')
-		expect(views.calls).toEqual([['viewport', scrolled, null]])
-		expect(placements.calls).toEqual([])
+		expect(calls.calls).toEqual([['view', 'viewport', '', scrolled, undefined]])
 		expect(scrollY).toBe(scrolled)
 		// Control: the whole-page frame goes through place, lies at the document top, above the
 		// scrolled viewport, and stands taller than it.
 		await placeShowcaseCapture(portfolio, 'page', true)
-		const [placed, id, whole] = requireValue(placements.calls[0])
-		expect([placed, id]).toEqual(['page', 'capture-page'])
+		expect(calls.calls.map(([method, state, frame]) => [method, state, frame])).toEqual([
+			['view', 'viewport', ''],
+			['place', 'page', 'capture-page'],
+		])
+		const whole = requireValue(calls.calls[1]?.[4])
 		expect(whole.top).toBeLessThan(-scrolled + tolerance)
 		expect(whole.height).toBeGreaterThan(innerHeight)
-		expect(views.calls).toHaveLength(1)
 		// Control: an uncaptured run views the state and places nothing.
 		const idle = createRecorder<[method: string, state: string]>()
 		const uncaptured = createCapturePortfolio(
@@ -3776,18 +3786,21 @@ describe('capture frames', () => {
 		const root = render('<div style="height: 3000px">Tall page</div>')
 		teardown.add(() => root.remove())
 		teardown.add(() => scrollTo(0, 0))
-		const readings = createRecorder<[frame: string, viewport: number, scroll: number]>()
+		const readings =
+			createRecorder<[method: string, frame: string, viewport: number, scroll: number]>()
 		// A placement restages the tester at the frame's height, never below the viewport, as
 		// `captureFrame` does; a view reads the viewport the journey left.
 		const portfolio = createCapturePortfolio(
 			async (_state, element) => {
-				const frame = requireValue(element)
-				await stagePane(1280, Math.max(800, Math.ceil(frame.getBoundingClientRect().height)))
-				readings.handler(frame.id, innerHeight, scrollY)
+				await stagePane(
+					1280,
+					Math.max(800, Math.ceil(element?.getBoundingClientRect().height ?? 0)),
+				)
+				readings.handler('place', element?.id ?? '', innerHeight, scrollY)
 				return undefined
 			},
 			async () => {
-				readings.handler('view', innerHeight, scrollY)
+				readings.handler('view', '', innerHeight, scrollY)
 				return undefined
 			},
 		)
@@ -3801,10 +3814,10 @@ describe('capture frames', () => {
 			// scroll back to the page top.
 			await placeShowcaseCapture(portfolio, 'page', true)
 			const [viewport, whole] = [requireValue(readings.calls[0]), requireValue(readings.calls[1])]
-			expect(viewport).toEqual(['view', 800, 1100])
-			expect(whole[0]).toBe('capture-page')
-			expect(whole[1]).toBeGreaterThanOrEqual(3000)
-			expect(whole[2]).toBe(0)
+			expect(viewport).toEqual(['view', '', 800, 1100])
+			expect(whole.slice(0, 2)).toEqual(['place', 'capture-page'])
+			expect(whole[2]).toBeGreaterThanOrEqual(3000)
+			expect(whole[3]).toBe(0)
 		} finally {
 			await releasePane()
 			await page.viewport(original.width, original.height)

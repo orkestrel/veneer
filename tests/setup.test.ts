@@ -540,13 +540,22 @@ describe('journey worker override', () => {
 				.filter((plugin) => isRecord(plugin) && plugin.name === 'orkestrel:progress'),
 			'Root progress plugin',
 		).toHaveLength(1)
+		// Each project provides the four declared variants once, in declaration order.
+		const variants = [
+			{ name: 'light-1280', width: 1280, height: 800 },
+			{ name: 'dark-1280', width: 1280, height: 800 },
+			{ name: 'light-390', width: 390, height: 844 },
+			{ name: 'dark-390', width: 390, height: 844 },
+		]
 		const projects = loaded?.config.test?.projects
 		if (!Array.isArray(projects)) throw new Error('Missing journey projects')
 		expect(projects).toHaveLength(4)
 		for (const project of projects) {
-			if (!isRecord(project) || !isRecord(project.test)) throw new Error('Missing journey test')
+			if (!isRecord(project) || !isRecord(project.test) || !isRecord(project.test.provide))
+				throw new Error('Missing journey test')
 			expect(project.test.fileParallelism).toBe(true)
 			expect(project.test.maxWorkers).toBe(projects.length)
+			expect(project.test.provide.variants, 'Provided variants').toEqual(variants)
 		}
 		const journey = await createVitest('test', {
 			config: 'configs/app/vite.journey.config.ts',
@@ -561,6 +570,7 @@ describe('journey worker override', () => {
 			])
 			for (const project of journey.projects) {
 				expect(project.config.maxWorkers).toBe(journey.projects.length)
+				expect(project.config.provide.variants, 'Resolved variants').toEqual(variants)
 			}
 		} finally {
 			await journey.close()

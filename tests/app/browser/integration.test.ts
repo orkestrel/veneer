@@ -12317,6 +12317,20 @@ describe('showcase journeys', () => {
 				...written.map((name) => name ?? ''),
 				'',
 			].join('\n')
+			// The artifact binds its record once and names each eligible case that passed, in order.
+			const lines = journal.split('\n')
+			expect(
+				lines.filter((line) => line.startsWith('record=')),
+				'Artifact record binding',
+			).toEqual([`record=${RECORD}`])
+			expect(
+				lines.filter((line) => line.startsWith('case-ran=')),
+				'Artifact passed cases',
+			).toEqual(
+				eligible
+					.filter(({ result }) => result?.state === 'pass')
+					.map(({ name }) => `case-ran=${name}`),
+			)
 			await commands.writeFile(artifact, journal)
 			await commands.writeFile(copy, journal)
 			// The record binds this run's own artifact, so readers never judge a later run's file.
