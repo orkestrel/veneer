@@ -142,14 +142,14 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - Resume order:
   1. Done 2026-11-16: the adoption of scaffold 0.0.138, `@orkestrel/test` 0.0.43, capture 0.0.10, and every `@orkestrel` package at its latest, with the capture migration and gap 64 merged and every gate step green on the merged tree (pushed with the showcase rebuilt). The gate repaired three cases the upgrade reached: the S5 steps case reads its hidden word through `readText`, Settings' gated Discard proves the held blur (gap 62's flip), and gap 64's figure drops a stray badge.
   2. Done 2026-11-16: P1 merged. `test:app` distributes `Showcase.test.ts` and `Mail.test.ts` by top-level `describe` group across 4 processes, and runs `Reference.test.ts` whole for its shared title; run B′ passed 1,278 with none skipped in 751.5 s against A2's 934.2 s (0.804). A failed run no longer poisons the manifest.
-  3. Build P2: `test:src:styles` through the runner, with its two measured runs.
+  3. Done 2026-11-16: P2 merged. `test:src:styles` runs through the split runner at 4 processes; its balanced run passed 259 in 55.3 s with the sheet build, against 100.7 s unsplit.
   4. P3 read 2026-11-16: `setup:browser` passed 351 in 197.8 s, and four-way group distribution of `setupBrowser.test.ts` predicts about 120 s saved. Build P3b (`designs/performance.md` § Unit P3b): `test:setup:browser` through the runner with `--distribute tests/setupBrowser.test.ts`, kept on runs S and T.
   5. Run `capture registry`, then `capture frames` by group for S10 and S11, then `capture sheets <group> --output …`; run no `journey all` after the registry and no separate preflight after sheets. P1 and P2 land first, because `tests/setup.ts` is a capture input.
   6. Review the remaining S10 sittings and checkpoints on those frames, then close S10 at its group rung.
   7. Build gap 63 to `designs/changed.md`, with the W1 rule in `@orkestrel/scaffold`'s `.claude/rules/styles.md`, and add the copier sheet reading.
   8. Build the `file-drop` form-submit specimen that closes gap 75; idea 291 is due at that sitting.
   9. Hold the S11 sittings.
-- Next: resume step 3: build P2 (`designs/performance.md` § Unit P2), `test:src:styles` through the runner, then its two measured runs.
+- Next: resume step 4: P3b (`designs/performance.md` § Unit P3b) is built and in its runs S and T; merge it on its keep rule.
 
 ## Open decisions
 

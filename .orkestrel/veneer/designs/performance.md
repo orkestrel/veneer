@@ -105,6 +105,8 @@ Leave the `resolveSplitProcesses` default at 4, so `test:src` does not move.
 
 **Measured run.** `npm run test:src:styles` twice (seed, then balanced). Keep if both exit 0 with the unsplit run's passed count and the second wall is ≤ 75 s, against 105.6 s. Revert the script on any failure that appears only under the split, and record the case as an order dependency.
 
+**Result.** Landed on 2026-11-16. `vitest list` named every one of the 37 files `src:styles (chromium)`, so the runner needs no `--project`. The unsplit baseline passed 259 in 100.7 s; the split seed passed 259 in 69.8 s and the balanced run 259 in 55.3 s, sheet build included (runner wall 50.4 s), with none skipped and no failure only under the split. The saving rests on one balanced run.
+
 ### Unit P3: measure `setup:browser`
 
 **Run.** `npm run test:setup:browser -- --reporter=json --outputFile.json=tmp/units/perf/setup-browser.json`. No file changes.
