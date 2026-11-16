@@ -202,8 +202,9 @@ const SOURCES = Object.freeze({
 	]),
 })
 
-// Capture answers discovery, reads the runner's request, provides each variant its record and
-// evidence root, and mounts the progress plugin at the root.
+// Capture answers discovery, reads the runner's request, provides each variant its name, the
+// variant list, the capture switch, its record, and its evidence root, and mounts the progress
+// plugin at the root.
 export default defineConfig(({ mode }) =>
 	buildCaptureWrapper({
 		url: import.meta.url,
@@ -216,23 +217,14 @@ export default defineConfig(({ mode }) =>
 		sources: SOURCES,
 		portfolios: PORTFOLIOS,
 		uniform: UNIFORM,
-		// The root journey factory provides the variants and merges this override last (gap 39c),
-		// concatenating lists, so the override leaves its copy of the variants out.
-		project: (
-			variant,
-			{
-				test: {
-					provide: { variants: _variants, ...provide },
-					...test
-				},
-			},
-		) =>
-			appJourney(variant, VARIANTS, mode, {
+		// The root journey factory merges this override last (gap 39c).
+		project: (variant, { test }) =>
+			appJourney(variant, mode, {
 				test: {
 					...test,
 					fileParallelism: true,
 					maxWorkers: VARIANTS.length,
-					provide: { ...provide, tags: test.tags.map(({ name }) => name) },
+					provide: { ...test.provide, tags: test.tags.map(({ name }) => name) },
 					// Browser projects need their own execution groups to bound simultaneous renderers.
 					sequence: {
 						groupOrder: Math.floor(VARIANTS.findIndex(({ name }) => name === variant.name) / 4) + 1,
