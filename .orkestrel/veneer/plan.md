@@ -150,7 +150,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   7. Build gap 63 to `designs/changed.md`, with the W1 rule in `@orkestrel/scaffold`'s `.claude/rules/styles.md`, and add the copier sheet reading.
   8. Build the `file-drop` Attachments form to `designs/attach.md`, with idea 291's `returnFocus` routing as its first commit; gap 75 closes at the `file-drop` sitting.
   9. Hold the S11 sittings.
-- Next: resume step 6: show the remaining S10 sittings (`sizing`, `text`, `borders`, `overflow`) and checkpoints on the fresh frames. Gap 63 (step 7) is building, and the `file-drop` specimen (step 8) is with the `planner` for its specification; merging gap 63 makes these frames `stale-shared`, so recapture the S10 groups before any sitting that follows it.
+- Next: resume step 6: show the remaining S10 sittings (`sizing`, `text`, `borders`, `overflow`) and checkpoints on the fresh frames. `sizing` is shown and awaits the user's ruling. Gap 63 (step 7) is building, and the `file-drop` Attachments form (step 8, `designs/attach.md`) builds after gap 63 merges; merging gap 63 makes these frames `stale-shared`, so recapture the S10 groups before any sitting that follows it.
 
 ## Open decisions
 
