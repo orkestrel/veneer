@@ -48,6 +48,7 @@ import { createScratch } from '@orkestrel/test/server'
 import type { SplitCase, SplitFile, SplitUnit } from './setup.js'
 import {
 	auditSplitCases,
+	buildSplitPatterns,
 	distributeSplitUnits,
 	parseSplitOptions,
 	partitionSplitUnits,
@@ -60,7 +61,7 @@ import {
 	SPLIT_MANIFEST,
 	SPLIT_MEASUREMENTS,
 	SPLIT_FIXTURE,
-	SPLIT_SITES,
+	SPLIT_GROUPS,
 } from './setup.js'
 
 describe('split runner', () => {
@@ -107,8 +108,6 @@ describe('split runner', () => {
 				'config',
 				'--project',
 				'integration',
-				'--distribute',
-				'config/index.test.ts',
 				'--processes',
 				'2',
 				'--json',
@@ -119,12 +118,21 @@ describe('split runner', () => {
 		).toEqual({
 			config: 'vite.config.ts',
 			projects: ['config', 'integration'],
-			distribute: ['config/index.test.ts'],
+			distribute: [],
 			processes: 2,
 			json: true,
 			args: ['-t', 'boundary'],
 		})
-		expect(parseSplitOptions(['--config', 'vite.config.ts'])?.distribute).toEqual([])
+		expect(
+			parseSplitOptions([
+				'--config',
+				'vite.config.ts',
+				'--distribute',
+				'config/index.test.ts',
+				'--',
+				'--bail',
+			]),
+		).toMatchObject({ distribute: ['config/index.test.ts'], args: ['--bail'] })
 		expect(parseSplitOptions([])).toBeUndefined()
 		expect(parseSplitOptions(['--config'])).toBeUndefined()
 		expect(parseSplitOptions(['--config', 'vite.config.ts', '--processes', '0'])).toBeUndefined()
@@ -185,31 +193,31 @@ describe('split runner', () => {
 				{ file: 'small', duration: 2 },
 			]),
 		).toThrow('Duplicate')
-		const sited = {
+		const grouped = {
 			file: 'small',
 			duration: 3,
 			hash: 'abc',
-			sites: [
-				{ line: 4, duration: 1 },
-				{ line: 9, duration: 2 },
+			groups: [
+				{ name: 'first', duration: 1 },
+				{ name: 'second', duration: 2 },
 			],
 		}
-		expect(readSplitDurations([sited])).toEqual([sited])
+		expect(readSplitDurations([grouped])).toEqual([grouped])
 		for (const malformed of [
-			{ ...sited, hash: '' },
+			{ ...grouped, hash: '' },
 			{ file: 'small', duration: 3, hash: 'abc' },
-			{ file: 'small', duration: 3, sites: sited.sites },
-			{ ...sited, sites: [{ line: 0, duration: 1 }] },
-			{ ...sited, sites: [{ line: 1.5, duration: 1 }] },
-			{ ...sited, sites: [{ line: 4, duration: -1 }] },
+			{ file: 'small', duration: 3, groups: grouped.groups },
+			{ ...grouped, groups: [{ name: '', duration: 1 }] },
+			{ ...grouped, groups: [{ name: 'first', duration: -1 }] },
+			{ ...grouped, groups: [{ name: 'first', duration: 1, line: 4 }] },
 			{
-				...sited,
-				sites: [
-					{ line: 4, duration: 1 },
-					{ line: 4, duration: 2 },
+				...grouped,
+				groups: [
+					{ name: 'first', duration: 1 },
+					{ name: 'first', duration: 2 },
 				],
 			},
-			{ ...sited, unknown: true },
+			{ ...grouped, unknown: true },
 		])
 			expect(
 				() => readSplitDurations([malformed]),
@@ -217,7 +225,7 @@ describe('split runner', () => {
 			).toThrow('manifest')
 	})
 
-	it('reads per-file case sums and prints the complete summary', () => {
+	it('reads per-file case sums and groups and prints the complete summary', () => {
 		const report = readSplitReport({
 			success: false,
 			numPassedTests: 1,
@@ -228,10 +236,10 @@ describe('split runner', () => {
 				{
 					name: 'case.test.ts',
 					assertionResults: [
-						{ fullName: 'case passes', status: 'passed', duration: 12, location: { line: 3 } },
-						{ fullName: 'case fails', status: 'failed', duration: 8, location: { line: 5 } },
-						{ fullName: 'case waits', status: 'pending' },
-						{ fullName: 'case plans', status: 'todo', location: { line: 9 } },
+						{ ancestorTitles: ['outer', 'inner'], title: 'passes', status: 'passed', duration: 12 },
+						{ ancestorTitles: ['outer'], title: 'fails', status: 'failed', duration: 8 },
+						{ ancestorTitles: [], title: 'waits', status: 'pending' },
+						{ ancestorTitles: ['a > b'], title: 'plans', status: 'todo' },
 					],
 				},
 			],
@@ -249,10 +257,10 @@ describe('split runner', () => {
 					failed: 1,
 					skipped: 2,
 					cases: [
-						{ name: 'case passes', line: 3, status: 'passed', duration: 12 },
-						{ name: 'case fails', line: 5, status: 'failed', duration: 8 },
-						{ name: 'case waits', status: 'skipped', duration: 0 },
-						{ name: 'case plans', line: 9, status: 'skipped', duration: 0 },
+						{ name: 'outer > inner > passes', group: 'outer', status: 'passed', duration: 12 },
+						{ name: 'outer > fails', group: 'outer', status: 'failed', duration: 8 },
+						{ name: 'waits', group: 'waits', status: 'skipped', duration: 0 },
+						{ name: 'a > b > plans', group: 'a > b', status: 'skipped', duration: 0 },
 					],
 				},
 			],
@@ -261,7 +269,7 @@ describe('split runner', () => {
 			summarizeSplitReport(
 				[{ file: 'case.test.ts', project: 'config', size: 1 }],
 				1,
-				auditSplitCases(report, [[{ file: 'case.test.ts', project: 'config', size: 1 }]]),
+				auditSplitCases(report, [[{ file: 'case.test.ts', project: 'config', size: 1 }]], []),
 				30.4,
 			),
 		).toBe('units=1 processes=1 distributed=0 passed=1 failed=1 skipped=2 wallMs=30')
@@ -273,27 +281,59 @@ describe('split runner', () => {
 				numFailedTests: 0,
 				numPendingTests: 0,
 				numTodoTests: 0,
-				testResults: [{ name: 'case.test.ts', assertionResults: [{ status: 'passed' }] }],
+				testResults: [
+					{ name: 'case.test.ts', assertionResults: [{ title: 'x', status: 'passed' }] },
+				],
 			}),
 		).toThrow('merged report')
 	})
 
-	it('distributes the named test:app files by site and reproduces the probe partition at 4 processes', () => {
-		const named = SPLIT_SITES.distributed.map(({ file, lines, durations }) => ({
+	it('builds one negative name pattern per child from the groups other children run', () => {
+		const groups: ReadonlyArray<readonly SplitUnit[]> = [
+			[
+				{ file: 'named.test.ts', project: 'app', size: 1, group: 'Alpha (one)' },
+				{ file: 'whole.test.ts', project: 'app', size: 1 },
+			],
+			[
+				{ file: 'named.test.ts', project: 'app', size: 1, group: 'a.b|c/d' },
+				{ file: 'named.test.ts', project: 'app', size: 1, group: 'Beta' },
+			],
+			[{ file: 'other.test.ts', project: 'app', size: 1 }],
+		]
+		const patterns = buildSplitPatterns(groups)
+		expect(patterns).toEqual([
+			'^(?!(?:a\\.b\\|c/d|Beta)(?: > |$))',
+			'^(?!(?:Alpha \\(one\\))(?: > |$))',
+			undefined,
+		])
+		const first = new RegExp(requireValue(patterns[0], 'Missing first pattern'))
+		expect(
+			[
+				'a.b|c/d > case',
+				'a.b|c/d',
+				'Beta > case',
+				'axb|c/d > case',
+				'Beta2 > case',
+				'Betas',
+				'Alpha (one) > case',
+				'whole > Beta',
+			].map((name) => first.test(name)),
+		).toEqual([false, false, false, true, true, true, true, true])
+	})
+
+	it('distributes the named test:app files by group and reproduces the probe partition at 4 processes', () => {
+		const named = SPLIT_GROUPS.distributed.map(({ file, groups }) => ({
 			file,
-			duration: durations.reduce((sum, duration) => sum + duration, 0),
+			duration: groups.reduce((sum, group) => sum + group.duration, 0),
 			hash: 'recorded',
-			sites: lines.map((line, index) => ({
-				line,
-				duration: requireValue(durations[index], 'Missing site duration'),
-			})),
+			groups,
 		}))
-		const whole = SPLIT_SITES.files.map((duration, index) => ({
+		const whole = SPLIT_GROUPS.files.map((duration, index) => ({
 			file: `app/${index}.test.ts`,
 			duration,
 		}))
 		const manifest = [...whole, ...named]
-		const groups = partitionSplitUnits(
+		const children = partitionSplitUnits(
 			distributeSplitUnits(
 				manifest.map(({ file }) => ({ file, project: 'app:browser', size: 1 })),
 				manifest,
@@ -303,13 +343,13 @@ describe('split runner', () => {
 			4,
 		)
 		expect(
-			groups.map((group) =>
+			children.map((child) =>
 				Number(
 					(
-						group.reduce(
+						child.reduce(
 							(sum, unit) =>
 								sum +
-								(unit.line === undefined
+								(unit.group === undefined
 									? requireValue(
 											manifest.find((entry) => entry.file === unit.file),
 											'Missing file',
@@ -317,25 +357,29 @@ describe('split runner', () => {
 									: requireValue(
 											named
 												.find((entry) => entry.file === unit.file)
-												?.sites.find((site) => site.line === unit.line),
-											'Missing site',
+												?.groups.find((recorded) => recorded.name === unit.group),
+											'Missing group',
 										).duration),
 							0,
 						) / 1000
 					).toFixed(3),
 				),
 			),
-		).toEqual(SPLIT_SITES.loads)
+		).toEqual(SPLIT_GROUPS.loads)
 		expect(
-			groups
+			children
 				.flat()
-				.flatMap((unit) => (unit.line === undefined ? [] : [`${unit.file}:${unit.line}`]))
+				.flatMap((unit) => (unit.group === undefined ? [] : [`${unit.file} > ${unit.group}`]))
 				.sort(),
-		).toEqual(named.flatMap(({ file, sites }) => sites.map(({ line }) => `${file}:${line}`)).sort())
+		).toEqual(
+			SPLIT_GROUPS.distributed
+				.flatMap(({ file, groups }) => groups.map(({ name }) => `${file} > ${name}`))
+				.sort(),
+		)
 		expect(
-			groups
+			children
 				.flat()
-				.flatMap((unit) => (unit.line === undefined ? [unit.file] : []))
+				.flatMap((unit) => (unit.group === undefined ? [unit.file] : []))
 				.sort(),
 		).toEqual(whole.map(({ file }) => file).sort())
 	})
@@ -347,9 +391,13 @@ describe('split runner', () => {
 		}))
 		const units = good.map(({ file }) => ({ file, project: 'src:browser', size: 1 }))
 		// The failed run: one file ran clean, one ran with a failure, four failed at import, and the rest ran nothing.
-		const ran: readonly SplitCase[] = [{ name: 'ran', line: 1, status: 'passed', duration: 1 }]
-		const broke: readonly SplitCase[] = [{ name: 'broke', line: 2, status: 'failed', duration: 0 }]
-		const idle: readonly SplitCase[] = [{ name: 'idle', line: 1, status: 'skipped', duration: 0 }]
+		const ran: readonly SplitCase[] = [{ name: 'ran', group: 'ran', status: 'passed', duration: 1 }]
+		const broke: readonly SplitCase[] = [
+			{ name: 'broke', group: 'broke', status: 'failed', duration: 0 },
+		]
+		const idle: readonly SplitCase[] = [
+			{ name: 'idle', group: 'idle', status: 'skipped', duration: 0 },
+		]
 		const failed = good.map(({ file }, index): SplitFile => ({
 			file,
 			duration: index < 2 ? 1 : 0,
@@ -369,15 +417,186 @@ describe('split runner', () => {
 		const recorded = recordSplitDurations(
 			[...good, { file: 'src/removed.test.ts', duration: 5 }],
 			failed,
+			new Set(),
 			units,
 			new Map(),
 		)
-		expect(recorded).toEqual(
-			good.map((entry, index) => (index === 0 ? { file: entry.file, duration: 1 } : entry)),
+		expect(recorded).toEqual({
+			durations: good.map((entry, index) =>
+				index === 0 ? { file: entry.file, duration: 1 } : entry,
+			),
+			shared: [],
+		})
+		expect(
+			partitionSplitUnits(units, recorded.durations, 4).map((group) => group.length),
+		).not.toEqual([1, 1, 46, 1])
+	})
+
+	it('shared title h1: records a named file whole when another file opens a case with its group title', () => {
+		const files: readonly SplitFile[] = [
+			{
+				file: 'named.test.ts',
+				duration: 7,
+				passed: 2,
+				failed: 0,
+				skipped: 0,
+				cases: [
+					{ name: 'T > one', group: 'T', status: 'passed', duration: 3 },
+					{ name: 'U > two', group: 'U', status: 'passed', duration: 4 },
+				],
+			},
+			{
+				file: 'other.test.ts',
+				duration: 5,
+				passed: 1,
+				failed: 0,
+				skipped: 0,
+				cases: [{ name: 'T > shared', group: 'T', status: 'passed', duration: 5 }],
+			},
+		]
+		const units: readonly SplitUnit[] = [
+			{ file: 'named.test.ts', project: 'app', size: 1 },
+			{ file: 'other.test.ts', project: 'app', size: 1 },
+		]
+		const hashes = new Map([['named.test.ts', 'now']])
+		const record = recordSplitDurations([], files, new Set(), units, hashes)
+		expect(record).toEqual({
+			durations: [
+				{ file: 'named.test.ts', duration: 7 },
+				{ file: 'other.test.ts', duration: 5 },
+			],
+			shared: [{ file: 'named.test.ts', title: 'T', other: 'other.test.ts' }],
+		})
+		expect(distributeSplitUnits(units, record.durations, hashes)).toEqual(units)
+	})
+
+	it('shared title h2: replays the red run, so the faulted file still strips the named file', () => {
+		// The distributed run: named.test.ts's groups passed; other.test.ts's top-level T was skipped by
+		// the pattern that excluded T, and the audit named it lost.
+		const files: readonly SplitFile[] = [
+			{
+				file: 'named.test.ts',
+				duration: 8,
+				passed: 2,
+				failed: 0,
+				skipped: 0,
+				cases: [
+					{ name: 'T > one', group: 'T', status: 'passed', duration: 6 },
+					{ name: 'U > two', group: 'U', status: 'passed', duration: 2 },
+				],
+			},
+			{
+				file: 'other.test.ts',
+				duration: 1,
+				passed: 1,
+				failed: 0,
+				skipped: 1,
+				cases: [
+					{ name: 'T > shared', group: 'T', status: 'skipped', duration: 0 },
+					{ name: 'kept', group: 'kept', status: 'passed', duration: 1 },
+				],
+			},
+		]
+		const units: readonly SplitUnit[] = [
+			{ file: 'named.test.ts', project: 'app', size: 1 },
+			{ file: 'other.test.ts', project: 'app', size: 1 },
+		]
+		const hashes = new Map([['named.test.ts', 'now']])
+		const prior = [
+			{
+				file: 'named.test.ts',
+				duration: 7,
+				hash: 'now',
+				groups: [
+					{ name: 'T', duration: 3 },
+					{ name: 'U', duration: 4 },
+				],
+			},
+			{ file: 'other.test.ts', duration: 3 },
+		]
+		// With T 6, U 2, and the other file 3, a partition that kept the groups would put the other file
+		// with U in a child that rejects T.
+		const record = recordSplitDurations(prior, files, new Set(['other.test.ts']), units, hashes)
+		expect(record).toEqual({
+			durations: [
+				{ file: 'named.test.ts', duration: 8 },
+				{ file: 'other.test.ts', duration: 3 },
+			],
+			shared: [{ file: 'named.test.ts', title: 'T', other: 'other.test.ts' }],
+		})
+		const patterns = buildSplitPatterns(
+			partitionSplitUnits(
+				distributeSplitUnits(units, record.durations, hashes),
+				record.durations,
+				2,
+			),
 		)
-		expect(partitionSplitUnits(units, recorded, 4).map((group) => group.length)).not.toEqual([
-			1, 1, 46, 1,
-		])
+		expect(
+			patterns.every((pattern) => pattern === undefined || new RegExp(pattern).test('T > shared')),
+		).toBe(true)
+	})
+
+	it('shared title h3: strips a kept entry, and leaves a file absent from the report unchanged', () => {
+		const files: readonly SplitFile[] = [
+			{
+				file: 'named.test.ts',
+				duration: 9,
+				passed: 1,
+				failed: 1,
+				skipped: 0,
+				cases: [
+					{ name: 'T > one', group: 'T', status: 'failed', duration: 4 },
+					{ name: 'U > two', group: 'U', status: 'passed', duration: 5 },
+				],
+			},
+			{
+				file: 'other.test.ts',
+				duration: 2,
+				passed: 1,
+				failed: 0,
+				skipped: 0,
+				cases: [{ name: 'T', group: 'T', status: 'passed', duration: 2 }],
+			},
+		]
+		const units: readonly SplitUnit[] = [
+			{ file: 'named.test.ts', project: 'app', size: 1 },
+			{ file: 'other.test.ts', project: 'app', size: 1 },
+			{ file: 'absent.test.ts', project: 'app', size: 1 },
+		]
+		const prior = [
+			{
+				file: 'named.test.ts',
+				duration: 7,
+				hash: 'now',
+				groups: [
+					{ name: 'T', duration: 3 },
+					{ name: 'U', duration: 4 },
+				],
+			},
+			{ file: 'absent.test.ts', duration: 4, hash: 'then', groups: [{ name: 'T', duration: 4 }] },
+		]
+		expect(
+			recordSplitDurations(
+				prior,
+				files,
+				new Set(),
+				units,
+				new Map([
+					['named.test.ts', 'now'],
+					['absent.test.ts', 'then'],
+				]),
+			),
+		).toEqual({
+			durations: [
+				{ file: 'named.test.ts', duration: 7 },
+				{ file: 'other.test.ts', duration: 2 },
+				{ file: 'absent.test.ts', duration: 4, hash: 'then', groups: [{ name: 'T', duration: 4 }] },
+			],
+			shared: [{ file: 'named.test.ts', title: 'T', other: 'other.test.ts' }],
+		})
+	})
+
+	it('shared title h4: records groups under the hash when no title is shared', () => {
 		expect(
 			recordSplitDurations(
 				[],
@@ -389,125 +608,188 @@ describe('split runner', () => {
 						failed: 0,
 						skipped: 0,
 						cases: [
-							{ name: 'row a', line: 8, status: 'passed', duration: 2 },
-							{ name: 'first', line: 4, status: 'passed', duration: 1 },
-							{ name: 'row b', line: 8, status: 'passed', duration: 4 },
+							{ name: 'rows > a', group: 'rows', status: 'passed', duration: 2 },
+							{ name: 'first', group: 'first', status: 'passed', duration: 1 },
+							{ name: 'rows > b', group: 'rows', status: 'passed', duration: 4 },
 						],
 					},
 					{
-						file: 'unlocated.test.ts',
+						file: 'unnamed.test.ts',
 						duration: 1,
 						passed: 1,
 						failed: 0,
 						skipped: 0,
-						cases: [{ name: 'first', status: 'passed', duration: 1 }],
+						cases: [
+							{ name: 'firsts', group: 'firsts', status: 'passed', duration: 0.5 },
+							{ name: 'row > a', group: 'row', status: 'passed', duration: 0.5 },
+						],
 					},
 				],
+				new Set(),
 				[
 					{ file: 'named.test.ts', project: 'app', size: 1 },
-					{ file: 'unlocated.test.ts', project: 'app', size: 1 },
+					{ file: 'unnamed.test.ts', project: 'app', size: 1 },
 					{ file: 'unrun.test.ts', project: 'app', size: 1 },
 				],
-				new Map([
-					['named.test.ts', 'now'],
-					['unlocated.test.ts', 'now'],
-				]),
+				new Map([['named.test.ts', 'now']]),
 			),
-		).toEqual([
-			{
-				file: 'named.test.ts',
-				duration: 7,
-				hash: 'now',
-				sites: [
-					{ line: 4, duration: 1 },
-					{ line: 8, duration: 6 },
-				],
-			},
-			{ file: 'unlocated.test.ts', duration: 1 },
-		])
+		).toEqual({
+			durations: [
+				{
+					file: 'named.test.ts',
+					duration: 7,
+					hash: 'now',
+					groups: [
+						{ name: 'rows', duration: 6 },
+						{ name: 'first', duration: 1 },
+					],
+				},
+				{ file: 'unnamed.test.ts', duration: 1 },
+			],
+			shared: [],
+		})
 	})
 
-	it('names a case skipped in every entry and a case run in two, and counts each case once', () => {
-		// lost.test.ts merged to one entry, as an unlabelled merge leaves it; doubled.test.ts line 20 ran in
-		// two children; line 30 and whole.test.ts's second case are filtered out where they were assigned.
+	it('shared title h5: strips a named file whose own group title opens another of its groups', () => {
+		expect(
+			recordSplitDurations(
+				[],
+				[
+					{
+						file: 'named.test.ts',
+						duration: 3,
+						passed: 2,
+						failed: 0,
+						skipped: 0,
+						cases: [
+							{ name: 'A > one', group: 'A', status: 'passed', duration: 1 },
+							{ name: 'A > b > two', group: 'A > b', status: 'passed', duration: 2 },
+						],
+					},
+				],
+				new Set(),
+				[{ file: 'named.test.ts', project: 'app', size: 1 }],
+				new Map([['named.test.ts', 'now']]),
+			),
+		).toEqual({
+			durations: [{ file: 'named.test.ts', duration: 3 }],
+			shared: [{ file: 'named.test.ts', title: 'A', other: 'named.test.ts' }],
+		})
+	})
+
+	it('names a case skipped in every entry, a case run in two, a case its own pattern rejects, and a colliding whole-file case', () => {
+		// lost.test.ts merged to one entry, as an unlabelled merge leaves it; doubled.test.ts's D2 ran in two
+		// children; child 1's pattern rejects its own group O2; collide.test.ts shares the title D1 with a
+		// group child 2 excludes. D3, whole.test.ts's second case, and nothing else are allowed skips.
 		const groups: ReadonlyArray<readonly SplitUnit[]> = [
 			[
-				{ file: 'lost.test.ts', project: 'app', size: 1, line: 10 },
+				{ file: 'lost.test.ts', project: 'app', size: 1, group: 'L1' },
 				{ file: 'whole.test.ts', project: 'app', size: 1 },
-				{ file: 'clean.test.ts', project: 'app', size: 1, line: 5 },
+				{ file: 'clean.test.ts', project: 'app', size: 1, group: 'C1' },
 			],
 			[
-				{ file: 'lost.test.ts', project: 'app', size: 1, line: 20 },
-				{ file: 'doubled.test.ts', project: 'app', size: 1, line: 10 },
-				{ file: 'clean.test.ts', project: 'app', size: 1, line: 6 },
+				{ file: 'lost.test.ts', project: 'app', size: 1, group: 'L2' },
+				{ file: 'doubled.test.ts', project: 'app', size: 1, group: 'D1' },
+				{ file: 'clean.test.ts', project: 'app', size: 1, group: 'C2' },
+				{ file: 'own.test.ts', project: 'app', size: 1, group: 'O2' },
 			],
 			[
-				{ file: 'doubled.test.ts', project: 'app', size: 1, line: 20 },
-				{ file: 'doubled.test.ts', project: 'app', size: 1, line: 30 },
+				{ file: 'doubled.test.ts', project: 'app', size: 1, group: 'D2' },
+				{ file: 'doubled.test.ts', project: 'app', size: 1, group: 'D3' },
+				{ file: 'own.test.ts', project: 'app', size: 1, group: 'O1' },
+				{ file: 'collide.test.ts', project: 'app', size: 1 },
 			],
+		]
+		const patterns = [
+			'^(?!(?:L2|C2)(?: > |$))',
+			'^(?!(?:L1|D2|D3|C1|O1|O2)(?: > |$))',
+			'^(?!(?:D1|O2)(?: > |$))',
 		]
 		const report = readSplitReport({
 			success: true,
-			numPassedTests: 8,
+			numPassedTests: 10,
 			numFailedTests: 0,
-			numPendingTests: 8,
+			numPendingTests: 12,
 			numTodoTests: 0,
 			testResults: [
 				{
 					name: 'whole.test.ts',
 					assertionResults: [
-						{ fullName: 'whole kept', status: 'passed', duration: 1, location: { line: 3 } },
-						{ fullName: 'whole filtered', status: 'skipped', location: { line: 7 } },
+						{ ancestorTitles: [], title: 'kept', status: 'passed', duration: 1 },
+						{ ancestorTitles: [], title: 'filtered', status: 'skipped' },
 					],
 				},
 				{
 					name: 'lost.test.ts',
 					assertionResults: [
-						{ fullName: 'lost first', status: 'skipped', location: { line: 10 } },
-						{ fullName: 'lost second', status: 'passed', duration: 2, location: { line: 20 } },
+						{ ancestorTitles: ['L1'], title: 'first', status: 'skipped' },
+						{ ancestorTitles: ['L2'], title: 'second', status: 'passed', duration: 2 },
 					],
 				},
 				{
 					name: 'doubled.test.ts',
 					assertionResults: [
-						{ fullName: 'doubled first', status: 'passed', duration: 3, location: { line: 10 } },
-						{ fullName: 'doubled second', status: 'passed', duration: 4, location: { line: 20 } },
-						{ fullName: 'doubled filtered', status: 'skipped', location: { line: 30 } },
+						{ ancestorTitles: ['D1'], title: 'first', status: 'passed', duration: 3 },
+						{ ancestorTitles: ['D2'], title: 'second', status: 'passed', duration: 4 },
+						{ ancestorTitles: ['D3'], title: 'filtered', status: 'skipped' },
 					],
 				},
 				{
 					name: 'doubled.test.ts',
 					assertionResults: [
-						{ fullName: 'doubled first', status: 'skipped', location: { line: 10 } },
-						{ fullName: 'doubled second', status: 'passed', duration: 5, location: { line: 20 } },
-						{ fullName: 'doubled filtered', status: 'skipped', location: { line: 30 } },
+						{ ancestorTitles: ['D1'], title: 'first', status: 'skipped' },
+						{ ancestorTitles: ['D2'], title: 'second', status: 'passed', duration: 5 },
+						{ ancestorTitles: ['D3'], title: 'filtered', status: 'skipped' },
 					],
 				},
 				{
 					name: 'clean.test.ts',
 					assertionResults: [
-						{ fullName: 'clean row', status: 'passed', duration: 6, location: { line: 5 } },
-						{ fullName: 'clean row', status: 'passed', duration: 7, location: { line: 5 } },
-						{ fullName: 'clean other', status: 'skipped', location: { line: 6 } },
+						{ ancestorTitles: ['C1'], title: 'row', status: 'passed', duration: 6 },
+						{ ancestorTitles: ['C1'], title: 'row', status: 'passed', duration: 7 },
+						{ ancestorTitles: ['C2'], title: 'other', status: 'skipped' },
 					],
 				},
 				{
 					name: 'clean.test.ts',
 					assertionResults: [
-						{ fullName: 'clean row', status: 'skipped', location: { line: 5 } },
-						{ fullName: 'clean row', status: 'skipped', location: { line: 5 } },
-						{ fullName: 'clean other', status: 'passed', duration: 8, location: { line: 6 } },
+						{ ancestorTitles: ['C1'], title: 'row', status: 'skipped' },
+						{ ancestorTitles: ['C1'], title: 'row', status: 'skipped' },
+						{ ancestorTitles: ['C2'], title: 'other', status: 'passed', duration: 8 },
+					],
+				},
+				{
+					name: 'own.test.ts',
+					assertionResults: [
+						{ ancestorTitles: ['O1'], title: 'case', status: 'skipped' },
+						{ ancestorTitles: ['O2'], title: 'case', status: 'skipped' },
+					],
+				},
+				{
+					name: 'own.test.ts',
+					assertionResults: [
+						{ ancestorTitles: ['O1'], title: 'case', status: 'passed', duration: 9 },
+						{ ancestorTitles: ['O2'], title: 'case', status: 'skipped' },
+					],
+				},
+				{
+					name: 'collide.test.ts',
+					assertionResults: [
+						{ ancestorTitles: ['D1'], title: 'shared', status: 'skipped' },
+						{ ancestorTitles: [], title: 'kept here', status: 'passed', duration: 10 },
 					],
 				},
 			],
 		})
-		const audit = auditSplitCases(report, groups)
+		const audit = auditSplitCases(report, groups, patterns)
 		expect(audit.faults).toEqual([
-			{ file: 'lost.test.ts', name: 'lost first', line: 10, fault: 'lost' },
-			{ file: 'doubled.test.ts', name: 'doubled second', line: 20, fault: 'doubled' },
+			{ file: 'lost.test.ts', name: 'L1 > first', group: 'L1', fault: 'lost' },
+			{ file: 'doubled.test.ts', name: 'D2 > second', group: 'D2', fault: 'doubled' },
+			{ file: 'own.test.ts', name: 'O2 > case', group: 'O2', fault: 'lost' },
+			{ file: 'collide.test.ts', name: 'D1 > shared', group: 'D1', fault: 'lost' },
 		])
-		expect(audit.distributed).toBe(3)
-		expect(audit.report).toMatchObject({ success: true, passed: 7, failed: 0, skipped: 3 })
+		expect(audit.distributed).toBe(4)
+		expect(audit.report).toMatchObject({ success: true, passed: 9, failed: 0, skipped: 5 })
 		expect(
 			audit.report.files.map(({ file, passed, skipped, duration }) => ({
 				file,
@@ -520,16 +802,19 @@ describe('split runner', () => {
 			{ file: 'lost.test.ts', passed: 1, skipped: 1, duration: 2 },
 			{ file: 'doubled.test.ts', passed: 2, skipped: 1, duration: 7 },
 			{ file: 'clean.test.ts', passed: 3, skipped: 0, duration: 21 },
+			{ file: 'own.test.ts', passed: 1, skipped: 1, duration: 9 },
+			{ file: 'collide.test.ts', passed: 1, skipped: 1, duration: 10 },
 		])
 		expect(
 			auditSplitCases(
 				{ ...report, files: report.files.filter((file) => file.file === 'clean.test.ts') },
 				groups,
+				patterns,
 			).faults,
 		).toEqual([])
 	})
 
-	it('runs a named file whole unless its manifest holds sites under the current hash', () => {
+	it('runs a named file whole unless its manifest holds groups under the current hash', () => {
 		const units: readonly SplitUnit[] = [
 			{ file: 'named.test.ts', project: 'app', size: 9 },
 			{ file: 'other.test.ts', project: 'app', size: 1 },
@@ -539,12 +824,17 @@ describe('split runner', () => {
 				file: 'named.test.ts',
 				duration: 30,
 				hash: 'before',
-				sites: [
-					{ line: 4, duration: 10 },
-					{ line: 9, duration: 20 },
+				groups: [
+					{ name: 'light', duration: 10 },
+					{ name: 'heavy', duration: 20 },
 				],
 			},
-			{ file: 'other.test.ts', duration: 5, hash: 'before', sites: [{ line: 2, duration: 5 }] },
+			{
+				file: 'other.test.ts',
+				duration: 5,
+				hash: 'before',
+				groups: [{ name: 'only', duration: 5 }],
+			},
 		]
 		const distributed = distributeSplitUnits(
 			units,
@@ -552,15 +842,15 @@ describe('split runner', () => {
 			new Map([['named.test.ts', 'before']]),
 		)
 		expect(distributed).toEqual([
-			{ file: 'named.test.ts', project: 'app', size: 9, line: 4 },
-			{ file: 'named.test.ts', project: 'app', size: 9, line: 9 },
+			{ file: 'named.test.ts', project: 'app', size: 9, group: 'light' },
+			{ file: 'named.test.ts', project: 'app', size: 9, group: 'heavy' },
 			{ file: 'other.test.ts', project: 'app', size: 1 },
 		])
 		expect(
 			partitionSplitUnits(distributed, manifest, 2).map((group) =>
-				group.map((unit) => unit.line ?? unit.file),
+				group.map((unit) => unit.group ?? unit.file),
 			),
-		).toEqual([[9], [4, 'other.test.ts']])
+		).toEqual([['heavy'], ['light', 'other.test.ts']])
 		expect(distributeSplitUnits(units, manifest, new Map([['named.test.ts', 'after']]))).toEqual(
 			units,
 		)
@@ -894,12 +1184,12 @@ describe('split runner', () => {
 		}
 	}, 180000)
 
-	it('distributes a named file by site across labelled children, then runs it whole after an edit', async () => {
+	it('distributes a named Node file by group across labelled children, then runs it whole after an edit', async () => {
 		mkdirSync(join(WORKSPACE_ROOT, 'tmp'), { recursive: true })
 		const scratch = createScratch({ parent: join(WORKSPACE_ROOT, 'tmp'), files: SPLIT_FIXTURE })
 		try {
 			const log = join(scratch.path, 'distribute/executions.log')
-			const source = join(scratch.path, 'distribute/sites.test.ts')
+			const source = join(scratch.path, 'distribute/groups.test.ts')
 			const runs: Array<{
 				readonly code: number
 				readonly stderr: string
@@ -907,12 +1197,16 @@ describe('split runner', () => {
 				readonly summary: unknown
 				readonly entries: number
 			}> = []
-			// The seed run records the sites, the second distributes them, and the edit shifts every line.
+			// The seed run records the groups, the second distributes them, and the edit inserts a new
+			// top-level case that no recorded group holds.
 			for (const edit of [false, false, true]) {
 				if (edit)
 					writeFileSync(
 						source,
-						`// shifts every site down one line\n${readFileSync(source, 'utf8')}`,
+						readFileSync(source, 'utf8').replace(
+							"import { describe, it } from 'vitest'\n",
+							"import { describe, it } from 'vitest'\nit('inserted case', () => appendFileSync(new URL('./executions.log', import.meta.url), 'inserted case\\n'))\n",
+						),
 					)
 				writeFileSync(log, '')
 				const result = await promisify(execFile)(
@@ -923,7 +1217,7 @@ describe('split runner', () => {
 						'--config',
 						'distribute.config.ts',
 						'--distribute',
-						'distribute/sites.test.ts',
+						'distribute/groups.test.ts',
 						'--processes',
 						'2',
 						'--json',
@@ -959,24 +1253,21 @@ describe('split runner', () => {
 					).files.filter(
 						(file) =>
 							relative(scratch.path, file.file).split('\\').join('/') ===
-							'distribute/sites.test.ts',
+							'distribute/groups.test.ts',
 					).length,
 				})
 			}
-			for (const [index, run] of runs.entries()) {
+			for (const [index, run] of runs.entries())
 				expect(run.code, `run ${index}: ${run.stderr}`).toBe(0)
-				expect(run.executions, `run ${index} executions`).toEqual([
-					'first site',
-					'second site left',
-					'second site right',
-					'third site',
-					'whole file',
-				])
-			}
+			expect(runs.map((run) => run.executions)).toEqual([
+				['first case', 'row left', 'row right', 'top-level case', 'whole file'],
+				['first case', 'row left', 'row right', 'top-level case', 'whole file'],
+				['first case', 'inserted case', 'row left', 'row right', 'top-level case', 'whole file'],
+			])
 			expect(runs.map((run) => run.summary)).toMatchObject([
 				{ units: 2, processes: 2, distributed: 0, passed: 5, failed: 0, skipped: 0 },
 				{ units: 2, processes: 2, distributed: 1, passed: 5, failed: 0, skipped: 0 },
-				{ units: 2, processes: 2, distributed: 0, passed: 5, failed: 0, skipped: 0 },
+				{ units: 2, processes: 2, distributed: 0, passed: 6, failed: 0, skipped: 0 },
 			])
 			expect(runs.map((run) => run.entries)).toEqual([1, 2, 1])
 		} finally {
@@ -984,12 +1275,128 @@ describe('split runner', () => {
 		}
 	}, 120000)
 
+	it('distributes a named browser file by group across labelled children', async () => {
+		mkdirSync(join(WORKSPACE_ROOT, 'tmp'), { recursive: true })
+		const scratch = createScratch({ parent: join(WORKSPACE_ROOT, 'tmp'), files: SPLIT_FIXTURE })
+		try {
+			const runs: Array<{
+				readonly code: number
+				readonly stderr: string
+				readonly summary: unknown
+				readonly entries: number
+				readonly passes: Readonly<Record<string, number>>
+			}> = []
+			// The seed run records the groups; the second distributes them by name pattern.
+			for (const attempt of ['seed', 'distributed']) {
+				const result = await promisify(execFile)(
+					process.execPath,
+					[
+						'--experimental-strip-types',
+						join(WORKSPACE_ROOT, 'tests/fixtures/split.ts'),
+						'--config',
+						'browser.config.ts',
+						'--distribute',
+						'browser/groups.test.ts',
+						'--processes',
+						'2',
+						'--json',
+					],
+					{ cwd: scratch.path, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true },
+				).then(
+					(output) => ({ code: 0, stdout: output.stdout, stderr: output.stderr }),
+					(error: unknown) => {
+						if (
+							typeof error !== 'object' ||
+							error === null ||
+							!('code' in error) ||
+							!('stdout' in error) ||
+							!('stderr' in error) ||
+							typeof error.code !== 'number' ||
+							typeof error.stdout !== 'string' ||
+							typeof error.stderr !== 'string'
+						)
+							throw error
+						return { code: error.code, stdout: error.stdout, stderr: error.stderr }
+					},
+				)
+				const summary: unknown = JSON.parse(result.stdout)
+				if (!isRecord(summary) || typeof summary.directory !== 'string')
+					throw new Error(`Missing split output directory in the ${attempt} run: ${result.stderr}`)
+				const entries = readSplitReport(
+					JSON.parse(readFileSync(join(summary.directory, 'merged.json'), 'utf8')),
+				).files.filter(
+					(file) =>
+						relative(scratch.path, file.file).split('\\').join('/') === 'browser/groups.test.ts',
+				)
+				runs.push({
+					code: result.code,
+					stderr: result.stderr,
+					summary,
+					entries: entries.length,
+					passes: Object.fromEntries(
+						[...new Set(entries.flatMap((entry) => entry.cases.map((item) => item.name)))].map(
+							(name) => [
+								name,
+								entries.filter((entry) =>
+									entry.cases.some((item) => item.name === name && item.status === 'passed'),
+								).length,
+							],
+						),
+					),
+				})
+			}
+			for (const [index, run] of runs.entries())
+				expect(run.code, `run ${index}: ${run.stderr}`).toBe(0)
+			expect(runs.map((run) => run.summary)).toMatchObject([
+				{ units: 2, processes: 2, distributed: 0, passed: 5, failed: 0, skipped: 0 },
+				{ units: 2, processes: 2, distributed: 1, passed: 5, failed: 0, skipped: 0 },
+			])
+			expect(runs.map((run) => run.entries)).toEqual([1, 2])
+			expect(runs.map((run) => run.passes)).toEqual([
+				{
+					'first group > row left': 1,
+					'first group > row right': 1,
+					'second group > second case': 1,
+					'top-level case': 1,
+				},
+				{
+					'first group > row left': 1,
+					'first group > row right': 1,
+					'second group > second case': 1,
+					'top-level case': 1,
+				},
+			])
+		} finally {
+			await scratch.destroy()
+		}
+	}, 240000)
+
 	it('refuses --distribute without a value or naming a file outside the selection', async () => {
 		expect(parseSplitOptions(['--config', 'vite.config.ts', '--distribute'])).toBeUndefined()
 		expect(
 			parseSplitOptions(['--config', 'vite.config.ts', '--distribute', '--json']),
 		).toBeUndefined()
 		expect(parseSplitOptions(['--config', 'vite.config.ts', '--distribute', ''])).toBeUndefined()
+		for (const forwarded of [
+			['-t', 'case'],
+			['--testNamePattern=case'],
+			['--test-name-pattern', 'case'],
+		])
+			expect(
+				parseSplitOptions([
+					'--config',
+					'vite.config.ts',
+					'--distribute',
+					'a.test.ts',
+					'--',
+					...forwarded,
+				]),
+				`forwarded ${forwarded.join(' ')}`,
+			).toBeUndefined()
+		expect(parseSplitOptions(['--config', 'vite.config.ts', '--', '-t', 'case'])?.args).toEqual([
+			'-t',
+			'case',
+		])
 		expect(
 			parseSplitOptions([
 				'--config',

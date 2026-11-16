@@ -1,9 +1,11 @@
 // Rejects files selected by multiple projects because merged reports omit project identity.
-// A file named by --distribute runs by `it` site across children once the manifest holds its sites
-// under its current content hash; each child carries its own VITEST_BLOB_LABEL, so the merge keeps
+// A file named by --distribute runs by top-level `describe` group across children once the manifest
+// holds its groups under its current content hash. Each child lists the file whole and carries one
+// negative --testNamePattern rejecting the groups other children run, because a full test name
+// starts at its top-level title and carries no file path or line. Lines are not used: Vitest 5.1.0's
+// browser runner applies a `file:line` filter before it maps task locations to source lines, so a
+// browser file's lines match no test. Each child carries its own VITEST_BLOB_LABEL, so the merge keeps
 // one entry per child for that file instead of replacing one child's cases with another's.
-// Vitest 5.1.0's browser runner applies a `file:line` filter before it maps task locations to source
-// lines, so a browser file's sites match no test and its children fail; distribute Node files only.
 import type { SplitProcessResult } from '../setup.ts'
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -16,6 +18,7 @@ import { promisify } from 'node:util'
 import { removeTree } from '@orkestrel/test/server'
 import {
 	auditSplitCases,
+	buildSplitPatterns,
 	distributeSplitUnits,
 	parseSplitOptions,
 	partitionSplitUnits,
@@ -102,11 +105,13 @@ class SplitCommand {
 			durations,
 			processes,
 		)
+		const patterns = buildSplitPatterns(groups)
 		removeTree(blobs)
 		removeTree(merged)
 		mkdirSync(blobs, { recursive: true })
 		const children = await Promise.all(
 			groups.map(async (group, index) => {
+				const pattern = patterns[index]
 				const child = await this.#launch(
 					[
 						'run',
@@ -119,8 +124,6 @@ class SplitCommand {
 						'--no-cache',
 						'--reporter=blob',
 						`--outputFile.blob=${join(blobs, `${index}.json`)}`,
-						// A named file's sites are recorded from the task locations its whole run collects.
-						...(group.some((unit) => hashes.has(unit.file)) ? ['--includeTaskLocation'] : []),
 						// Vitest file filters match substrings, so exclude every file this child runs no part of.
 						...units
 							.filter((unit) => !group.some((member) => member.file === unit.file))
@@ -131,9 +134,8 @@ class SplitCommand {
 									.join('/')
 									.replace(/[()[\]{}*?!+@|]/gu, '\\$&'),
 							]),
-						...group.map((unit) =>
-							unit.line === undefined ? unit.file : `${unit.file}:${unit.line}`,
-						),
+						...(pattern === undefined ? [] : ['--testNamePattern', pattern]),
+						...new Set(group.map((unit) => unit.file)),
 						...options.args,
 					],
 					{ ...process.env, VITEST_BLOB_LABEL: String(index) },
@@ -176,6 +178,7 @@ class SplitCommand {
 				})),
 			},
 			groups,
+			patterns,
 		)
 		const files = audit.report.files
 		const missing = units.filter((unit) => !files.some((file) => file.file === unit.file))
@@ -186,7 +189,8 @@ class SplitCommand {
 						file.file === unit.file &&
 						file.cases.some(
 							(item) =>
-								item.status !== 'skipped' && (unit.line === undefined || item.line === unit.line),
+								item.status !== 'skipped' &&
+								(unit.group === undefined || item.group === unit.group),
 						),
 				),
 			)
@@ -196,21 +200,17 @@ class SplitCommand {
 		for (const unit of missing) console.error(`split missing unit: ${unit.project} ${unit.file}`)
 		for (const index of empty) console.error(`split child ${index} failed: no cases executed`)
 		for (const fault of audit.faults)
-			console.error(`split ${fault.fault} case: ${fault.file}:${fault.line ?? '?'} ${fault.name}`)
-		// A file with a lost or doubled case keeps its prior entry, as a failed one does.
-		writeFileSync(
-			manifest,
-			`${JSON.stringify(
-				recordSplitDurations(
-					durations,
-					files.filter((file) => !audit.faults.some((fault) => fault.file === file.file)),
-					units,
-					hashes,
-				),
-				undefined,
-				2,
-			)}\n`,
+			console.error(`split ${fault.fault} case: ${fault.file} > ${fault.name}`)
+		const record = recordSplitDurations(
+			durations,
+			files,
+			new Set(audit.faults.map((fault) => fault.file)),
+			units,
+			hashes,
 		)
+		for (const share of record.shared)
+			console.error(`split whole by shared title: ${share.file} > ${share.title} (${share.other})`)
+		writeFileSync(manifest, `${JSON.stringify(record.durations, undefined, 2)}\n`)
 		const wall = performance.now() - start
 		console.log(
 			options.json
