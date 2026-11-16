@@ -91,6 +91,8 @@ Leave the `resolveSplitProcesses` default at 4, so `test:src` does not move.
 
 **Reduction to lever 2.** On a failed proof g or run B′, delete the whole distribution surface in the same unit: the flag, the distribution helper, the group and hash members, the multi-entry audit, `VITEST_BLOB_LABEL`, the fixture, the shared-title rule, and proofs a, c, d, e, f, g, and h. Keep the duration recording cut down to the write rule, proof b, and the manifest constant. Exported, proved, unreachable runner code costs every later review, so none of it stays for a later mechanism.
 
+**Result.** Landed on 2026-11-16. Run A2, the seed, passed 1,278 with none skipped in 934.2 s and printed the shared-title line for `Reference.test.ts > reference foundations`. Run B′ passed 1,278 with none skipped and `distributed=2` in 751.5 s, 0.804 × A2, with blobs of 657.9, 685.1, 745.1, and 629.9 s. The saving rests on that one pair. The independent review accepted every claim; its fix round proved the audit's entry and owner clauses and restored the exit on a merged-report file no unit selected.
+
 **History.** The site design (`file:line` per `it` site) was built and proved on a Node fixture. Its run A, file-level at 4 processes, passed 1,278 in 906.7 s. Its run B skipped all 359 cases of the named files (§ 2), so the three `--distribute` flags came off under that run's keep rule, and the line-keyed parts are replaced in place by the group mechanism above.
 
 ### Unit P2: `test:src:styles` through the runner (lever 3)
