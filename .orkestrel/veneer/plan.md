@@ -140,7 +140,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
 - Resumed 2026-11-16 on the user's instruction to bring in the new capture and the latest `@orkestrel` packages: scaffold 0.0.138, `@orkestrel/test` 0.0.43, capture 0.0.10, and every other `@orkestrel` package at its registry latest are adopted on main, kept local until the full gate passes. `vite.config.ts` holds the `@orkestrel/indexeddb` and `@orkestrel/markdown` `optimizeDeps` rows as named drift until scaffold plans them. The capture 0.0.10 migration (test's `PortfolioInterface` `observed` and `view`, capture's version 2 run records, the journey progress wiring, and the journey `provide` scaffold 0.0.138's `appJourney` no longer supplies) runs on `t3/adopt-scaffold-137-capture` and is in its re-audit.
 - The `planner` ruled the performance plan on 2026-11-16 from the performance probe and the user's instruction to make capture, journey, and tests fully performant (`.orkestrel/veneer/designs/performance.md`). Adopted: distributing the cases of `Showcase.test.ts`, `Reference.test.ts`, and `Mail.test.ts` across the split processes by `it` site with each child labelled (the user allowed it on 2026-11-16; the files stay whole), a manifest that a failed run cannot poison, `test:src:styles` through the runner, a measured `setup:browser` reading, and `capture stale` before any frames run. More `test:app` processes are measured before adoption; the node-only overlap, more `test:src` processes, and the journey trims are declined (ideas 355 to 362).
 - Resume order:
-  1. Finish the adoption: merge `t3/adopt-scaffold-137-capture` once its re-audit accepts, and `t3/s11-gap64-build`, run one full gate on the current runner (both sheet builds, every test project, `test:app`, and `build:showcase`), and push.
+  1. Done 2026-11-16: the adoption of scaffold 0.0.138, `@orkestrel/test` 0.0.43, capture 0.0.10, and every `@orkestrel` package at its latest, with the capture migration and gap 64 merged and every gate step green on the merged tree (pushed with the showcase rebuilt). The gate repaired three cases the upgrade reached: the S5 steps case reads its hidden word through `readText`, Settings' gated Discard proves the held blur (gap 62's flip), and gap 64's figure drops a stray badge.
   2. Build P1 (`designs/performance.md` § Unit P1): site distribution and the manifest fix, with its proofs, review, and measured runs A to D.
   3. Build P2: `test:src:styles` through the runner, with its two measured runs.
   4. Run P3: one `setup:browser` run with a JSON report, and route it through the runner only if the reading predicts at least 60 s saved.
@@ -149,7 +149,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   7. Build gap 63 to `designs/changed.md`, with the W1 rule in `@orkestrel/scaffold`'s `.claude/rules/styles.md`, and add the copier sheet reading.
   8. Build the `file-drop` form-submit specimen that closes gap 75; idea 291 is due at that sitting.
   9. Hold the S11 sittings.
-- Next: resume step 1: merge the capture migration once its re-audit accepts, and gap 64, then run the full gate and push.
+- Next: resume step 2: build P1 (`designs/performance.md` § Unit P1), site distribution and the manifest fix, then its measured runs A to D.
 
 ## Open decisions
 
