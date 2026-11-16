@@ -541,15 +541,15 @@ Frame each state as a person sees it:
   figure lands at the 72 px rest clearance, parks the pointer, and frames the landed
   figure.
 - A state that a scroll position drives frames the viewport a person has, through
-  `placeViewportCapture`: a transparent box fixed over the viewport, removed on every path,
-  so the capture stages no taller pane and the page keeps its scroll. The Article states use
-  it. A whole-page frame restages a viewport as tall as the page at the page top, where the
-  Scrollspy band rereads and the contents mark only the first section. The viewport frame
-  keeps the contents mark, and the `article-end` state frames the article end, where the
-  spy's `edges` option marks the last section and no spacer follows it (library gap 22,
-  closed). The proofs read the box at the viewport's size with
-  the scroll unchanged and removed after the placement, beside a whole-page frame that lies at
-  the document top and restages a viewport as tall as the page.
+  `placeViewportCapture`, which calls the portfolio's `view`: it shoots the declared viewport at
+  the scroll the journey reached, so the capture stages no taller pane and the page keeps its
+  scroll. The Article states use it. A whole-page frame restages a viewport as tall as the page
+  at the page top, where the Scrollspy band rereads and the contents mark only the first section.
+  The viewport frame keeps the contents mark, and the `article-end` state frames the article end,
+  where the spy's `edges` option marks the last section and no spacer follows it (library gap 22,
+  closed). The proofs read the view at the viewport's size with the scroll unchanged and no page
+  frame staged, beside a whole-page frame that lies at the document top and restages a viewport
+  as tall as the page.
 - A section capture is the element's box, so its width differs from the variant's: the
   reference sections read 912 px at 1280 and 358 px at 390 inside their columns, the
   examples' screens 1232 px at 1280, the Contents rail 272 px, and the Overview stack

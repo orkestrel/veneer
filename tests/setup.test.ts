@@ -1,4 +1,5 @@
-import type { CaptureCheckFrame } from '@orkestrel/capture/server'
+import type { CaptureArtifactResult, CaptureCheckFrame } from '@orkestrel/capture/server'
+import { CAPTURE_VERSION } from '@orkestrel/capture'
 import { CAPTURE_CHECKS, readArticleCapture, readPageCapture } from './setup.js'
 import { requireValue } from '@orkestrel/test'
 import { describe, expect, it } from 'vitest'
@@ -533,14 +534,28 @@ describe('journey worker override', () => {
 			{ command: 'serve', mode: 'test' },
 			'configs/app/vite.journey.config.ts',
 		)
-		const factories = loaded?.config.test?.projects
-		if (!Array.isArray(factories)) throw new Error('Missing journey factories')
-		for (const factory of factories) {
-			if (typeof factory !== 'function') throw new Error('Missing journey factory')
-			const project: unknown = await factory({ command: 'serve', mode: 'test' })
-			if (!isRecord(project) || !isRecord(project.test)) throw new Error('Missing journey test')
+		expect(
+			[loaded?.config.plugins ?? []]
+				.flat(2)
+				.filter((plugin) => isRecord(plugin) && plugin.name === 'orkestrel:progress'),
+			'Root progress plugin',
+		).toHaveLength(1)
+		// Each project provides the four declared variants once, in declaration order.
+		const variants = [
+			{ name: 'light-1280', width: 1280, height: 800 },
+			{ name: 'dark-1280', width: 1280, height: 800 },
+			{ name: 'light-390', width: 390, height: 844 },
+			{ name: 'dark-390', width: 390, height: 844 },
+		]
+		const projects = loaded?.config.test?.projects
+		if (!Array.isArray(projects)) throw new Error('Missing journey projects')
+		expect(projects).toHaveLength(4)
+		for (const project of projects) {
+			if (!isRecord(project) || !isRecord(project.test) || !isRecord(project.test.provide))
+				throw new Error('Missing journey test')
 			expect(project.test.fileParallelism).toBe(true)
-			expect(project.test.maxWorkers).toBe(factories.length)
+			expect(project.test.maxWorkers).toBe(projects.length)
+			expect(project.test.provide.variants, 'Provided variants').toEqual(variants)
 		}
 		const journey = await createVitest('test', {
 			config: 'configs/app/vite.journey.config.ts',
@@ -555,6 +570,7 @@ describe('journey worker override', () => {
 			])
 			for (const project of journey.projects) {
 				expect(project.config.maxWorkers).toBe(journey.projects.length)
+				expect(project.config.provide.variants, 'Resolved variants').toEqual(variants)
 			}
 		} finally {
 			await journey.close()
@@ -1856,7 +1872,7 @@ describe('capture guide registry parity', () => {
 
 	it('exits 0 when the guide agrees and 1 when it differs or the registry is absent', async () => {
 		const registry = JSON.stringify({
-			version: 1,
+			version: CAPTURE_VERSION,
 			receipts: [],
 			entries: CAPTURE_PARITY_DESTINATIONS,
 			digest: '0'.repeat(64),
@@ -2031,12 +2047,12 @@ describe('capture product checks', () => {
 			case: 'Sign in shows its screen',
 			sources: { own: [], shared: [], tests: [] },
 		}
-		const artifact = {
+		const artifact: CaptureArtifactResult = {
 			record: 'tmp/captures/states/runs/fixture/narrow/light-390.json',
 			file: 'tmp/journey/fixture/narrow/light-390.txt',
 			text: 'observe Sign in page accessibility and focus order: heading, form\n',
 			run: {
-				version: 1,
+				version: CAPTURE_VERSION,
 				variant: 'light-390',
 				time: '2026-10-28T00:00:00.000Z',
 				complete: false,
@@ -2092,12 +2108,12 @@ describe('capture product checks', () => {
 		}
 		const clicked = { x: 0, y: 0, width: 12, height: 8 }
 		const untouched = { ...clicked, x: 12 }
-		const artifact = {
+		const artifact: CaptureArtifactResult = {
 			record: 'tmp/captures/states/runs/fixture/rest/dark-390.json',
 			file: 'tmp/journey/fixture/rest/dark-390.txt',
 			text: `measure Article copy buttons: ${JSON.stringify({ clicked, untouched })}\n`,
 			run: {
-				version: 1,
+				version: CAPTURE_VERSION,
 				variant: 'dark-390',
 				time: '2026-10-28T00:00:00.000Z',
 				complete: false,

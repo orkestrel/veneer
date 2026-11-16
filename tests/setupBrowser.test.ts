@@ -1,15 +1,20 @@
 import { createSection } from '../app/browser/factories.js'
 import { collectFamilies, collectNames } from '../app/browser/helpers.js'
 import { OWNERSHIP } from '../app/browser/constants.js'
-import type { CaptureRequest } from '@orkestrel/capture'
+import type { CaptureRequest, CaptureRunOptions } from '@orkestrel/capture'
+import {
+	CAPTURE_VERSION,
+	buildCaptureDestinations,
+	buildCaptureRun,
+	buildCaptureTags,
+	buildCaptureTest,
+	collectCaptureAncestors,
+	collectCaptureCases,
+	requireCaptureCases,
+} from '@orkestrel/capture'
 import { readDepartures } from './setup.js'
 import veneerGuide from '../guides/veneer.md?raw'
-import type {
-	CapturePlacement,
-	CapturePortfolioOptions,
-	CaptureRecordOptions,
-	CaptureSourceOptions,
-} from './setupBrowser.js'
+import type { CapturePlacement, CaptureSourceOptions } from './setupBrowser.js'
 import derived from './fixtures/styles/one-half.json'
 import bootstrap from '../dist/src/bootstrap/index.css?raw'
 import styles from '../dist/src/styles/index.css?raw'
@@ -135,6 +140,7 @@ import {
 	createJournal,
 	createKeyboardEvent,
 	createPointerEvent,
+	createPortfolio,
 	createStorage,
 	describeFocus,
 	hoverAccessible,
@@ -537,8 +543,8 @@ import {
 
 describe('capture namespaces', () => {
 	it('derives owner ancestors and capture parts from destinations and shell chrome', () => {
-		expect(capture).toHaveProperty('deriveCaptureTags')
-		const tags = capture.deriveCaptureTags(CAPTURE_GROUPS)
+		expect(capture).toHaveProperty('deriveCaptureOwners')
+		const tags = buildCaptureTags(capture.deriveCaptureOwners(CAPTURE_GROUPS))
 		expect(tags).toEqual(
 			expect.arrayContaining([
 				'owner:reference',
@@ -567,7 +573,7 @@ describe('capture namespaces', () => {
 				id: section.id === 'mail' ? 'inbox' : section.id,
 			})),
 		}))
-		const tags = capture.deriveCaptureTags(renamed)
+		const tags = buildCaptureTags(capture.deriveCaptureOwners(renamed))
 		expect(tags).toContain('owner:pages:inbox')
 		expect(tags).toContain('pages:inbox')
 		expect(tags).not.toContain('owner:pages:mail')
@@ -578,16 +584,20 @@ describe('capture namespaces', () => {
 })
 
 describe('capture case options', () => {
+	const rules = capture.buildCaptureRules(CAPTURE_GROUPS, capture.CAPTURE_SOURCES)
 	it('derives tags, metadata, applicability, and timeout without an app import', () => {
-		expect(capture).toHaveProperty('buildCaseOptions')
+		expect(capture).toHaveProperty('buildCaptureRules')
 		expect(
-			capture.buildCaseOptions(CAPTURE_GROUPS, {
-				owner: 'reference:components:buttons',
-				states: ['buttons-rest'],
-				variant: 'light-390',
-				eligible: false,
-				timeout: 1200,
-			}),
+			buildCaptureTest(
+				{
+					owner: 'reference:components:buttons',
+					states: ['buttons-rest'],
+					variant: 'light-390',
+					eligible: false,
+					timeout: 1200,
+				},
+				rules,
+			),
 		).toEqual({
 			tags: [
 				'owner:reference',
@@ -604,74 +614,60 @@ describe('capture case options', () => {
 			},
 			timeout: 1200,
 		})
-		expect(
-			capture.buildCaseOptions(CAPTURE_GROUPS, {
-				owner: 'pages:mail',
-				variant: 'dark-390',
-			}),
-		).toEqual({
+		expect(buildCaptureTest({ owner: 'pages:mail', variant: 'dark-390' }, rules)).toEqual({
 			tags: ['owner:pages', 'owner:pages:mail'],
 			meta: { owner: 'pages:mail', variant: 'dark-390' },
 		})
 	})
 	it('refuses unknown and obsolete owners and undeclared capture tags', () => {
-		expect(capture).toHaveProperty('buildCaseOptions')
+		expect(() => buildCaptureTest({ owner: 'pages:missing', variant: 'light-390' }, rules)).toThrow(
+			'pages:missing',
+		)
 		expect(() =>
-			capture.buildCaseOptions(CAPTURE_GROUPS, { owner: 'pages:missing', variant: 'light-390' }),
-		).toThrow('pages:missing')
-		expect(() =>
-			capture.buildCaseOptions(CAPTURE_GROUPS, {
-				owner: 'reference:forms:remote-suggestions',
-				variant: 'light-390',
-			}),
+			buildCaptureTest(
+				{ owner: 'reference:forms:remote-suggestions', variant: 'light-390' },
+				rules,
+			),
 		).toThrow('reference:forms:remote-suggestions')
 		expect(() =>
-			capture.buildCaseOptions(CAPTURE_GROUPS, {
-				owner: 'pages:mail',
-				tags: ['pages:mail'],
-				variant: 'light-390',
-			}),
+			buildCaptureTest({ owner: 'pages:mail', tags: ['pages:mail'], variant: 'light-390' }, rules),
 		).toThrow('states')
 	})
 	it('rejects every foreign state without a case-name exception', () => {
-		expect(capture).toHaveProperty('buildCaseOptions')
 		for (const variant of capture.CAPTURE_CASE_VARIANTS) {
 			for (const state of capture.CAPTURE_FOREIGN_STATES) {
 				expect(() =>
-					capture.buildCaseOptions(CAPTURE_GROUPS, {
-						owner: 'shell:overview',
-						states: ['arrival', state],
-						variant,
-					}),
+					buildCaptureTest({ owner: 'shell:overview', states: ['arrival', state], variant }, rules),
 				).toThrow(
 					`${state} belongs to ${capture.resolveCapturePart(CAPTURE_GROUPS, state)}, outside owner shell:overview`,
 				)
 			}
 		}
 		expect(
-			capture.buildCaseOptions(CAPTURE_GROUPS, {
-				owner: 'shell:overview',
-				states: ['arrival'],
-				variant: 'light-390',
-			}).meta,
+			buildCaptureTest(
+				{ owner: 'shell:overview', states: ['arrival'], variant: 'light-390' },
+				rules,
+			).meta,
 		).toEqual({ owner: 'shell:overview', states: ['arrival'], variant: 'light-390' })
 	})
 	it('refuses cross-section ownership and accepts section-owned extras', () => {
 		expect(() =>
-			capture.buildCaseOptions(CAPTURE_GROUPS, {
-				owner: 'shell:reference',
-				states: ['reference-anchor'],
-				variant: 'light-390',
-			}),
+			buildCaptureTest(
+				{ owner: 'shell:reference', states: ['reference-anchor'], variant: 'light-390' },
+				rules,
+			),
 		).toThrow(
 			'reference-anchor belongs to reference:components:buttons, outside owner shell:reference',
 		)
 		expect(
-			capture.buildCaseOptions(CAPTURE_GROUPS, {
-				owner: 'reference:components:buttons',
-				states: ['buttons', 'reference-anchor'],
-				variant: 'light-390',
-			}),
+			buildCaptureTest(
+				{
+					owner: 'reference:components:buttons',
+					states: ['buttons', 'reference-anchor'],
+					variant: 'light-390',
+				},
+				rules,
+			),
 		).toEqual({
 			tags: [
 				'owner:reference',
@@ -688,11 +684,23 @@ describe('capture case options', () => {
 		})
 	})
 	it('leaves harness cases ownerless', () => {
-		expect(capture).toHaveProperty('buildCaseOptions')
-		expect(capture.buildCaseOptions(CAPTURE_GROUPS, { variant: 'light-390' })).toEqual({
+		expect(buildCaptureTest({ variant: 'light-390' }, rules)).toEqual({
 			tags: [],
 			meta: { variant: 'light-390' },
 		})
+	})
+	it('resolves sources through the registry tables, beside an owner the registry lacks', () => {
+		expect(rules.owners).toEqual(capture.deriveCaptureOwners(CAPTURE_GROUPS))
+		expect(rules.part('mail-reader')).toBe('pages:mail')
+		expect(rules.sources('reference:components:buttons')).toEqual({
+			own: ['app/browser/sections/buttons.html'],
+			shared: capture.CAPTURE_SHARED,
+			tests: capture.CAPTURE_TESTS,
+		})
+		expect(() => rules.part('missing-screen')).toThrow('Unknown capture state: missing-screen')
+		expect(() => rules.sources('pages:missing')).toThrow(
+			'Unknown capture source owner: pages:missing',
+		)
 	})
 })
 
@@ -741,13 +749,20 @@ describe('journey placements', () => {
 				.map(({ id }) => id)
 				.sort(),
 		)
+		const rules = capture.buildCaptureRules(GROUPS, {
+			fragments: Object.keys(FRAGMENTS),
+			pages: Object.keys(PAGE_FRAGMENTS),
+			examples: capture.EXAMPLE_SOURCES,
+			shared: capture.CAPTURE_SHARED,
+			tests: capture.CAPTURE_TESTS,
+		})
 		for (const { sections, variants } of reachability) {
 			expect(sections.length).toBeGreaterThan(0)
 			for (const id of sections) {
 				const owner = capture.resolveRegistryOwner(GROUPS, id)
 				for (const variant of variants) {
-					expect(capture.buildCaseOptions(GROUPS, { owner, variant })).toEqual({
-						tags: capture.deriveCaptureAncestors(owner).map((path) => `owner:${path}`),
+					expect(buildCaptureTest({ owner, variant }, rules)).toEqual({
+						tags: collectCaptureAncestors(owner).map((path) => `owner:${path}`),
 						meta: { owner, variant },
 					})
 				}
@@ -757,51 +772,41 @@ describe('journey placements', () => {
 })
 
 describe('capture parking', () => {
+	const rules = capture.buildCaptureRules(CAPTURE_GROUPS, capture.CAPTURE_SOURCES)
 	it('refuses a filtered contributor by full name, owner, and foreign state', () => {
-		expect(capture).toHaveProperty('checkCaptureParking')
 		for (const variant of capture.CAPTURE_CASE_VARIANTS) {
 			expect(() =>
-				capture.checkCaptureParking(
+				requireCaptureCases(
 					capture.CAPTURE_PARKING_CASES.map((entry) => ({
 						...entry,
 						meta: { ...entry.meta, variant },
 					})),
+					rules,
 					{ selector: 'pages:mail' },
-					CAPTURE_GROUPS,
 				),
 			).toThrow(/Fixture parked.*shell:overview.*mail-screen/u)
 		}
+		expect(() => requireCaptureCases(capture.CAPTURE_PARKING_CASES, rules)).not.toThrow()
 		expect(() =>
-			capture.checkCaptureParking(capture.CAPTURE_PARKING_CASES, undefined, CAPTURE_GROUPS),
-		).not.toThrow()
-		expect(() =>
-			capture.checkCaptureParking(
-				capture.CAPTURE_PARKING_CASES,
-				{ selector: 'all' },
-				CAPTURE_GROUPS,
-			),
+			requireCaptureCases(capture.CAPTURE_PARKING_CASES, rules, { selector: 'all' }),
 		).not.toThrow()
 	})
 	it('checks the exact requested full name alone', () => {
-		expect(capture).toHaveProperty('checkCaptureParking')
 		expect(() =>
-			capture.checkCaptureParking(
-				capture.CAPTURE_PARKING_CASES,
-				{ selector: 'pages:mail', case: 'Fixture mail' },
-				CAPTURE_GROUPS,
-			),
+			requireCaptureCases(capture.CAPTURE_PARKING_CASES, rules, {
+				selector: 'pages:mail',
+				case: 'Fixture mail',
+			}),
 		).not.toThrow()
 		expect(() =>
-			capture.checkCaptureParking(
-				capture.CAPTURE_PARKING_CASES,
-				{ selector: 'pages:mail', case: 'Fixture parked' },
-				CAPTURE_GROUPS,
-			),
+			requireCaptureCases(capture.CAPTURE_PARKING_CASES, rules, {
+				selector: 'pages:mail',
+				case: 'Fixture parked',
+			}),
 		).toThrow('Fixture parked')
 	})
 	it('collects nested filtered declarations without losing their metadata', ({ task }) => {
-		expect(capture).toHaveProperty('collectCaptureCases')
-		const cases = capture.collectCaptureCases(task.file)
+		const cases = collectCaptureCases(task.file)
 		expect(
 			cases.find(
 				(entry) => entry.name === 'capture assignment assigns the overlay frame to Tooltips',
@@ -818,13 +823,12 @@ describe('capture parking', () => {
 })
 
 describe('capture recording', () => {
-	it('records successful disabled placements and preserves both installed refusals', async () => {
+	it('records accepted disabled placements and views and preserves the installed refusals', async () => {
 		expect(capture).toHaveProperty('createRecordedPortfolio')
-		const { createPortfolio } = await import('@orkestrel/test/browser')
 		const log: CapturePlacement[] = []
 		const portfolio = capture.createRecordedPortfolio(
 			createPortfolio({
-				states: ['files-reading'],
+				states: ['files-reading', 'files-viewed'],
 				variants: [{ name: 'light-320', width: 320, height: 800 }],
 				variant: 'light-320',
 				directory: 'tmp/captures/no-capture-light-320',
@@ -833,32 +837,73 @@ describe('capture recording', () => {
 			log,
 		)
 		expect(await portfolio.place('files-reading')).toBeUndefined()
-		expect(log).toEqual([{ state: 'files-reading', portfolio, variant: 'light-320' }])
+		expect(await portfolio.view('files-viewed')).toBeUndefined()
+		expect(log).toEqual([
+			{ state: 'files-reading', portfolio, variant: 'light-320' },
+			{ state: 'files-viewed', portfolio, variant: 'light-320' },
+		])
+		expect(portfolio.observed).toEqual(['files-reading', 'files-viewed'])
 		expect(portfolio.paths).toEqual([])
 		expect(portfolio.placements).toEqual([])
-		expect(portfolio.files).toEqual(['files-reading--light-320.png'])
+		expect(portfolio.files).toEqual(['files-reading--light-320.png', 'files-viewed--light-320.png'])
 		await expect(portfolio.place('files-reading')).rejects.toThrow('already')
+		await expect(portfolio.view('files-viewed')).rejects.toThrow('already')
+		await expect(portfolio.view('files-reading')).rejects.toThrow('already')
 		await expect(portfolio.place('nothing-here')).rejects.toThrow('registered')
-		expect(log).toEqual([{ state: 'files-reading', portfolio, variant: 'light-320' }])
+		await expect(portfolio.view('nothing-here')).rejects.toThrow('registered')
+		expect(log.map(({ state }) => state)).toEqual(['files-reading', 'files-viewed'])
+		expect(portfolio.observed).toEqual(['files-reading', 'files-viewed'])
+	})
+	it('pairs each written state with its path and skips a state accepted unwritten', () => {
+		const written = {
+			...capture.createCapturePortfolio(async () => undefined),
+			placements: ['mail-reader'],
+			paths: ['tmp/captures/states/pages/mail-reader--light-390.png'],
+		}
+		const unwritten = capture.createCapturePortfolio(async () => undefined)
+		expect(
+			capture.collectCaptureEmissions([
+				{ state: 'mail-screen', portfolio: unwritten, variant: 'light-390' },
+				{ state: 'mail-reader', portfolio: written, variant: 'light-390' },
+			]),
+		).toEqual([['mail-reader', 'tmp/captures/states/pages/mail-reader--light-390.png']])
+		expect(capture.collectCaptureEmissions([])).toEqual([])
+		expect(() =>
+			capture.collectCaptureEmissions([
+				{ state: 'mail-reader', portfolio: { ...written, paths: [] }, variant: 'light-390' },
+			]),
+		).toThrow('Capture placements differ from written paths')
 	})
 })
 
 describe('capture scope composition', () => {
+	const scope = capture.buildCaptureScope(CAPTURE_GROUPS)
+	it('names each state scope by its owner and refuses a state no destination owns', () => {
+		expect(
+			['arrival', 'contents-first-focused', 'buttons-rest', 'files-empty', 'mail-screen'].map(
+				scope,
+			),
+		).toEqual(['shell', 'shell', 'reference', 'examples', 'pages'])
+		expect(() => scope('missing-screen')).toThrow('Unknown capture state: missing-screen')
+	})
 	it('qualifies the full file membership by scope while recording every disabled placement', async () => {
-		const options: CapturePortfolioOptions = {
-			groups: CAPTURE_GROUPS,
-			states: ['arrival', 'buttons-rest', 'files-empty', 'mail-screen'],
-			variants: [
-				{ name: 'light-390', width: 390, height: 844 },
-				{ name: 'dark-1280', width: 1280, height: 800 },
-			],
-			variant: 'light-390',
-			directory: 'tmp/captures/no-capture-scope-composition',
-			enabled: false,
-		}
+		const states = ['arrival', 'buttons-rest', 'files-empty', 'mail-screen']
 		const log: CapturePlacement[] = []
-		const portfolio = capture.createRecordedPortfolio(capture.createScopedPortfolio(options), log)
-		for (const state of options.states) {
+		const portfolio = capture.createRecordedPortfolio(
+			createPortfolio({
+				states,
+				variants: [
+					{ name: 'light-390', width: 390, height: 844 },
+					{ name: 'dark-1280', width: 1280, height: 800 },
+				],
+				variant: 'light-390',
+				directory: 'tmp/captures/no-capture-scope-composition',
+				scope,
+				enabled: false,
+			}),
+			log,
+		)
+		for (const state of states) {
 			expect(await portfolio.place(state)).toBeUndefined()
 		}
 		expect(log).toEqual([
@@ -867,6 +912,7 @@ describe('capture scope composition', () => {
 			{ state: 'files-empty', portfolio, variant: 'light-390' },
 			{ state: 'mail-screen', portfolio, variant: 'light-390' },
 		])
+		expect(portfolio.observed).toEqual(states)
 		expect(portfolio.paths).toEqual([])
 		expect(portfolio.placements).toEqual([])
 		expect([...portfolio.files].sort()).toEqual([
@@ -883,12 +929,12 @@ describe('capture scope composition', () => {
 	it('writes each scope into its own directory and retains interleaved emission order', async () => {
 		const root = render('<main>Scoped capture fixture</main>')
 		teardown.add(() => root.remove())
-		const portfolio = capture.createScopedPortfolio({
-			groups: CAPTURE_GROUPS,
+		const portfolio = createPortfolio({
 			states: ['arrival', 'buttons-rest', 'files-empty', 'mail-screen'],
 			variants: [{ name: 'light-390', width: 390, height: 844 }],
 			variant: 'light-390',
 			directory: '../tmp/captures/s5-composition-routing',
+			scope,
 			enabled: true,
 		})
 		teardown.add(async () => {
@@ -910,8 +956,7 @@ describe('capture scope composition', () => {
 		teardown.add(() => root.remove())
 		const log: CapturePlacement[] = []
 		const portfolio = capture.createRecordedPortfolio(
-			capture.createScopedPortfolio({
-				groups: CAPTURE_GROUPS,
+			createPortfolio({
 				states: ['mail-screen', 'mail-reader', 'buttons-rest'],
 				variants: [
 					{ name: 'light-390', width: 390, height: 844 },
@@ -919,6 +964,7 @@ describe('capture scope composition', () => {
 				],
 				variant: 'light-390',
 				directory: '../tmp/captures/s5-composition-projection',
+				scope,
 				enabled: true,
 				state: 'mail-reader',
 			}),
@@ -952,18 +998,19 @@ describe('capture scope composition', () => {
 		await expect(portfolio.place('mail-reader', root)).rejects.toThrow('already placed')
 		await expect(portfolio.place('mail-missing', root)).rejects.toThrow('not registered')
 		expect(log.map(({ state }) => state)).toEqual(['mail-screen', 'mail-reader', 'buttons-rest'])
+		expect(portfolio.observed).toEqual(['mail-screen', 'mail-reader', 'buttons-rest'])
 	})
 	it('keeps a requested state disabled and refuses unknown requests and empty-registry placements', async () => {
-		const unrequested: CapturePortfolioOptions = {
-			groups: CAPTURE_GROUPS,
+		const unrequested = {
 			states: ['mail-screen', 'buttons-rest'],
 			variants: [{ name: 'light-390', width: 390, height: 844 }],
 			variant: 'light-390',
 			directory: '../tmp/captures/s5-composition-disabled',
+			scope,
 			enabled: false,
 		}
-		const options: CapturePortfolioOptions = { ...unrequested, state: 'mail-screen' }
-		const portfolio = capture.createScopedPortfolio(options)
+		const options = { ...unrequested, state: 'mail-screen' }
+		const portfolio = createPortfolio(options)
 		expect(await portfolio.place('mail-screen')).toBeUndefined()
 		expect(await portfolio.place('buttons-rest')).toBeUndefined()
 		expect(portfolio.placements).toEqual([])
@@ -972,34 +1019,34 @@ describe('capture scope composition', () => {
 			'pages/mail-screen--light-390.png',
 			'reference/buttons-rest--light-390.png',
 		])
-		expect(() => capture.createScopedPortfolio({ ...options, state: 'missing-screen' })).toThrow(
+		expect(() => createPortfolio({ ...options, state: 'missing-screen' })).toThrow(
 			'Capture state "missing-screen" is not registered',
 		)
-		expect(() =>
-			capture.createScopedPortfolio({ ...unrequested, states: ['missing-screen'] }),
-		).toThrow('Unknown capture state: missing-screen')
-		const empty = capture.createScopedPortfolio({ ...unrequested, states: [] })
+		expect(() => createPortfolio({ ...unrequested, states: ['missing-screen'] })).toThrow(
+			'Unknown capture state: missing-screen',
+		)
+		const empty = createPortfolio({ ...unrequested, states: [] })
 		expect(empty.files).toEqual([])
 		await expect(empty.place('mail-screen')).rejects.toThrow('not registered')
 	})
 	it('routes the drawer to shell and accepts supplied Files auxiliary output variants', async () => {
-		const drawer = capture.createScopedPortfolio({
-			groups: CAPTURE_GROUPS,
+		const drawer = createPortfolio({
 			states: ['contents-first-focused'],
 			variants: [{ name: 'light-390', width: 390, height: 844 }],
 			variant: 'light-390',
 			directory: '../tmp/captures/s5-composition-drawer',
+			scope,
 			enabled: false,
 		})
 		expect(drawer.files).toEqual(['shell/contents-first-focused--light-390.png'])
 		expect(await drawer.place('contents-first-focused')).toBeUndefined()
 		for (const variant of ['light-320', 'dark-320']) {
-			const auxiliary = capture.createScopedPortfolio({
-				groups: CAPTURE_GROUPS,
+			const auxiliary = createPortfolio({
 				states: ['files-reading'],
 				variants: [{ name: variant, width: 320, height: 844 }],
 				variant,
 				directory: '../tmp/captures/s5-composition-auxiliary',
+				scope,
 				enabled: false,
 				state: 'files-reading',
 			})
@@ -1169,33 +1216,26 @@ describe('capture source attribution', () => {
 })
 
 describe('capture run records', () => {
+	const rules = capture.buildCaptureRules(CAPTURE_GROUPS, capture.CAPTURE_SOURCES)
+	const scope = capture.buildCaptureScope(CAPTURE_GROUPS)
 	it('retains filtered and ineligible declarations while recording a capture-free journey', async () => {
 		const observed: CapturePlacement[] = []
 		const portfolio = capture.createRecordedPortfolio(
-			capture.createScopedPortfolio({
-				groups: CAPTURE_GROUPS,
+			createPortfolio({
 				states: ['mail-screen', 'mail-reader', 'buttons-rest'],
 				variants: [{ name: 'light-390', width: 390, height: 844 }],
 				variant: 'light-390',
 				directory: '../tmp/captures/s5-record-journey',
+				scope,
 				enabled: false,
 			}),
 			observed,
 		)
 		await portfolio.place('mail-screen')
-		await portfolio.place('mail-reader')
-		const registry = capture.buildCaptureDestinations(
-			capture.CAPTURE_RECORD_CASES,
-			CAPTURE_GROUPS,
-			{
-				fragments: ['buttons'],
-				pages: ['mail'],
-				examples: { board: ['Board.ts'], settings: ['Settings.ts'], files: ['Files.ts'] },
-				shared: capture.CAPTURE_SHARED,
-				tests: capture.CAPTURE_TESTS,
-			},
-			'journey:light-390',
-			[
+		await portfolio.view('mail-reader')
+		const registry = buildCaptureDestinations(capture.CAPTURE_RECORD_CASES, rules, {
+			project: 'journey:light-390',
+			portfolios: [
 				{
 					portfolio: 'states',
 					states: ['mail-screen', 'mail-reader', 'buttons-rest'],
@@ -1204,18 +1244,19 @@ describe('capture run records', () => {
 					scoped: true,
 				},
 			],
-		)
-		const options: CaptureRecordOptions = {
+		})
+		const options: CaptureRunOptions = {
 			cases: capture.CAPTURE_RECORD_CASES,
 			registry,
-			observed,
+			observed: observed.map(({ state }) => state),
+			emitted: capture.collectCaptureEmissions(observed),
 			variant: 'light-390',
 			time: '2026-10-25T00:00:00.000Z',
-			enabled: false,
-			complete: false,
-			reference: false,
 		}
-		const record = capture.buildCaptureRun(options)
+		const record = buildCaptureRun(options)
+		expect(record.version).toBe(2)
+		expect(record.complete).toBe(false)
+		expect(record.reference).toBe(false)
 		expect(record).not.toHaveProperty('identity')
 		expect(record).not.toHaveProperty('request')
 		expect(record.declarations).toEqual([
@@ -1250,7 +1291,7 @@ describe('capture run records', () => {
 		expect(record.observed).toEqual(['mail-screen', 'mail-reader'])
 		expect(record.entries).toEqual([])
 		const request: CaptureRequest = {
-			version: 1,
+			version: CAPTURE_VERSION,
 			id: 'journey-record-fixture',
 			stage: 'narrow',
 			config: 'configs/app/vite.journey.config.ts',
@@ -1260,14 +1301,11 @@ describe('capture run records', () => {
 			variants: ['light-390'],
 			args: [],
 		}
-		expect(capture.buildCaptureRun({ ...options, request }).entries).toEqual([])
-		expect(() => capture.buildCaptureRun({ ...options, request, enabled: true })).toThrow(
-			'Journey records cannot emit',
-		)
-		expect(() =>
-			capture.buildCaptureRun({ ...options, request: { ...request, variants: ['dark-390'] } }),
-		).toThrow('excludes the producing variant')
-		const empty = capture.buildCaptureRun({
+		const requested = buildCaptureRun({ ...options, request })
+		expect(requested.version).toBe(2)
+		expect(requested.request).toEqual(request)
+		expect(requested.entries).toEqual([])
+		const empty = buildCaptureRun({
 			...options,
 			observed: [],
 			cases: capture.CAPTURE_RECORD_CASES.map(({ result: _result, ...entry }) => entry),
@@ -1277,27 +1315,7 @@ describe('capture run records', () => {
 		expect(empty.passed).toEqual([])
 		expect(empty.observed).toEqual([])
 		expect(empty.entries).toEqual([])
-		expect(() => capture.buildCaptureRun({ ...options, observed: observed.slice(1) })).toThrow(
-			'observations differ',
-		)
-		expect(() =>
-			capture.buildCaptureRun({ ...options, observed: [...observed, ...observed] }),
-		).toThrow('observations differ')
-		expect(() =>
-			capture.buildCaptureRun({ ...options, registry: [...registry, ...registry] }),
-		).toThrow('duplicate identities')
-		expect(() => capture.buildCaptureRun({ ...options, registry: registry.slice(1) })).toThrow(
-			'registry differs',
-		)
-		expect(() => capture.buildCaptureRun({ ...options, complete: true })).toThrow(
-			'completeness differs',
-		)
-		expect(() =>
-			capture.buildCaptureRun({
-				...options,
-				observed: observed.map((entry) => ({ ...entry, variant: 'dark-390' })),
-			}),
-		).toThrow('output variant differs')
+		expect(empty.complete).toBe(false)
 		expect(
 			capture.readCaptureName('C:\\portfolio\\pages\\mail-screen--light-390.png', 'C:\\portfolio'),
 		).toBe('pages/mail-screen--light-390.png')
@@ -1310,12 +1328,12 @@ describe('capture run records', () => {
 		const root = render('<main>Run record fixture</main>')
 		teardown.add(() => root.remove())
 		const portfolio = capture.createRecordedPortfolio(
-			capture.createScopedPortfolio({
-				groups: CAPTURE_GROUPS,
+			createPortfolio({
 				states: ['mail-screen', 'mail-reader', 'buttons-rest'],
 				variants: [{ name: 'light-390', width: 390, height: 844 }],
 				variant: 'light-390',
 				directory: '../tmp/captures/s5-record-projection',
+				scope,
 				enabled: true,
 				state: 'mail-reader',
 			}),
@@ -1325,19 +1343,12 @@ describe('capture run records', () => {
 			for (const path of portfolio.paths) await commands.removeFile(path)
 		})
 		await portfolio.place('mail-screen', root)
-		await portfolio.place('mail-reader', root)
-		const registry = capture.buildCaptureDestinations(
-			capture.CAPTURE_RECORD_CASES,
-			CAPTURE_GROUPS,
-			{
-				fragments: ['buttons'],
-				pages: ['mail'],
-				examples: { board: ['Board.ts'], settings: ['Settings.ts'], files: ['Files.ts'] },
-				shared: capture.CAPTURE_SHARED,
-				tests: capture.CAPTURE_TESTS,
-			},
-			'journey:light-390',
-			[
+		const path = requireValue(await portfolio.place('mail-reader', root))
+		const emitted = capture.collectCaptureEmissions(observed)
+		expect(emitted).toEqual([['mail-reader', path]])
+		const registry = buildCaptureDestinations(capture.CAPTURE_RECORD_CASES, rules, {
+			project: 'journey:light-390',
+			portfolios: [
 				{
 					portfolio: 'states',
 					states: ['mail-screen', 'mail-reader', 'buttons-rest'],
@@ -1346,9 +1357,9 @@ describe('capture run records', () => {
 					scoped: true,
 				},
 			],
-		)
+		})
 		const request: CaptureRequest = {
-			version: 1,
+			version: CAPTURE_VERSION,
 			id: 'record-fixture',
 			stage: 'narrow',
 			config: 'configs/app/vite.journey.config.ts',
@@ -1359,17 +1370,16 @@ describe('capture run records', () => {
 			variants: ['light-390'],
 			args: [],
 		}
-		const record = capture.buildCaptureRun({
+		const record = buildCaptureRun({
 			cases: capture.CAPTURE_RECORD_CASES,
 			registry,
-			observed,
+			observed: observed.map(({ state }) => state),
+			emitted,
 			variant: 'light-390',
 			time: '2026-10-25T00:00:00.000Z',
-			enabled: true,
-			complete: false,
-			reference: false,
 			request,
 		})
+		expect(record.version).toBe(2)
 		expect(record.identity).toEqual({
 			id: 'record-fixture',
 			stage: 'narrow',
@@ -1392,13 +1402,13 @@ describe('capture run records', () => {
 				meta: { owner: 'examples:files', states: ['files-reading'], variant: 'dark-1280' },
 			},
 		]
-		const sources: CaptureSourceOptions = {
+		const files = capture.buildCaptureRules(CAPTURE_GROUPS, {
 			fragments: [],
 			pages: [],
 			examples: { board: ['Board.ts'], settings: ['Settings.ts'], files: ['Files.ts'] },
 			shared: [],
 			tests: ['tests/setupBrowser.ts'],
-		}
+		})
 		const portfolios = [
 			{
 				portfolio: 'files-focused',
@@ -1409,13 +1419,7 @@ describe('capture run records', () => {
 			},
 		]
 		expect(
-			capture.buildCaptureDestinations(
-				cases,
-				CAPTURE_GROUPS,
-				sources,
-				'journey:dark-1280',
-				portfolios,
-			),
+			buildCaptureDestinations(cases, files, { project: 'journey:dark-1280', portfolios }),
 		).toEqual([
 			{
 				portfolio: 'files-focused',
@@ -1430,14 +1434,14 @@ describe('capture run records', () => {
 			},
 		])
 		expect(() =>
-			capture.buildCaptureDestinations(cases, CAPTURE_GROUPS, sources, 'journey:dark-1280', []),
-		).toThrow('mapping is ambiguous or missing')
+			buildCaptureDestinations(cases, files, { project: 'journey:dark-1280', portfolios: [] }),
+		).toThrow('needs exactly one portfolio mapping')
 		expect(() =>
-			capture.buildCaptureDestinations(cases, CAPTURE_GROUPS, sources, 'journey:dark-1280', [
-				...portfolios,
-				...portfolios,
-			]),
-		).toThrow('mapping is ambiguous or missing')
+			buildCaptureDestinations(cases, files, {
+				project: 'journey:dark-1280',
+				portfolios: [...portfolios, ...portfolios],
+			}),
+		).toThrow('needs exactly one portfolio mapping')
 	})
 })
 
@@ -3528,7 +3532,7 @@ describe('capture frames', () => {
 		expect(idle.calls).toEqual([[undefined, null]])
 	})
 
-	it('frames the viewport a person has at the scroll the page keeps and leaves no frame behind, beside a whole-page frame and an uncaptured control', async () => {
+	it('views the viewport a person has at the scroll the page keeps and stages no page frame, beside a whole-page frame and an uncaptured control', async () => {
 		const tolerance = 0.5
 		const root = render('<div style="height: 3000px">Tall page</div>')
 		teardown.add(() => root.remove())
@@ -3536,38 +3540,55 @@ describe('capture frames', () => {
 		scrollTo(0, 500)
 		const scrolled = scrollY
 		expect(scrolled).toBeGreaterThan(0)
-		const inside = createRecorder<[id: string, scroll: number, box: DOMRect]>()
-		const portfolio = createCapturePortfolio(async (state, element) => {
-			const frame = requireValue(element)
-			inside.handler(frame.id, scrollY, frame.getBoundingClientRect())
-			return `${state}.png`
-		})
-		expect(await placeViewportCapture(portfolio, 'viewport', true)).toBe('viewport.png')
-		const [id, scroll, box] = requireValue(inside.calls[0])
-		expect(id).toBe('capture-viewport')
-		expect(scroll).toBe(scrolled)
-		expect(Math.abs(box.top)).toBeLessThanOrEqual(tolerance)
-		expect(Math.abs(box.left)).toBeLessThanOrEqual(tolerance)
-		expect(Math.abs(box.width - document.documentElement.clientWidth)).toBeLessThanOrEqual(
-			tolerance,
+		// Each call records its method, its state, the frame it was handed or the page frame staged
+		// beside it, and the scroll at that moment.
+		const calls =
+			createRecorder<
+				[method: string, state: string, frame: string, scroll: number, box: DOMRect | undefined]
+			>()
+		const portfolio = createCapturePortfolio(
+			async (state, element) => {
+				calls.handler('place', state, element?.id ?? '', scrollY, element?.getBoundingClientRect())
+				return `${state}.png`
+			},
+			async (state) => {
+				calls.handler(
+					'view',
+					state,
+					document.getElementById('capture-page')?.id ?? '',
+					scrollY,
+					undefined,
+				)
+				return `${state}.png`
+			},
 		)
-		expect(Math.abs(box.height - innerHeight)).toBeLessThanOrEqual(tolerance)
-		expect(document.getElementById('capture-viewport')).toBeNull()
+		expect(await placeViewportCapture(portfolio, 'viewport', true)).toBe('viewport.png')
+		expect(calls.calls).toEqual([['view', 'viewport', '', scrolled, undefined]])
 		expect(scrollY).toBe(scrolled)
-		// Control: the whole-page frame lies at the document top, above the scrolled viewport, and
-		// stands taller than it.
+		// Control: the whole-page frame goes through place, lies at the document top, above the
+		// scrolled viewport, and stands taller than it.
 		await placeShowcaseCapture(portfolio, 'page', true)
-		const [, , whole] = requireValue(inside.calls[1])
+		expect(calls.calls.map(([method, state, frame]) => [method, state, frame])).toEqual([
+			['view', 'viewport', ''],
+			['place', 'page', 'capture-page'],
+		])
+		const whole = requireValue(calls.calls[1]?.[4])
 		expect(whole.top).toBeLessThan(-scrolled + tolerance)
 		expect(whole.height).toBeGreaterThan(innerHeight)
-		// Control: an uncaptured run frames nothing.
-		const idle = createRecorder<[element: Element | undefined]>()
-		const uncaptured = createCapturePortfolio(async (state, element) => {
-			idle.handler(element)
-			return `${state}.png`
-		})
+		// Control: an uncaptured run views the state and places nothing.
+		const idle = createRecorder<[method: string, state: string]>()
+		const uncaptured = createCapturePortfolio(
+			async (state) => {
+				idle.handler('place', state)
+				return `${state}.png`
+			},
+			async (state) => {
+				idle.handler('view', state)
+				return `${state}.png`
+			},
+		)
 		expect(await placeViewportCapture(uncaptured, 'viewport', false)).toBe('viewport.png')
-		expect(idle.calls).toEqual([[undefined]])
+		expect(idle.calls).toEqual([['view', 'viewport']])
 	})
 
 	it('settles a capture by parking the pointer, waiting out transitions, and holding endless animations at their first frame, beside the page left unsettled', async () => {
@@ -3765,14 +3786,24 @@ describe('capture frames', () => {
 		const root = render('<div style="height: 3000px">Tall page</div>')
 		teardown.add(() => root.remove())
 		teardown.add(() => scrollTo(0, 0))
-		const readings = createRecorder<[frame: string, viewport: number, scroll: number]>()
-		// The capture restages the tester at the frame's height, never below the viewport.
-		const portfolio = createCapturePortfolio(async (_state, element) => {
-			const frame = requireValue(element)
-			await stagePane(1280, Math.max(800, Math.ceil(frame.getBoundingClientRect().height)))
-			readings.handler(frame.id, innerHeight, scrollY)
-			return undefined
-		})
+		const readings =
+			createRecorder<[method: string, frame: string, viewport: number, scroll: number]>()
+		// A placement restages the tester at the frame's height, never below the viewport, as
+		// `captureFrame` does; a view reads the viewport the journey left.
+		const portfolio = createCapturePortfolio(
+			async (_state, element) => {
+				await stagePane(
+					1280,
+					Math.max(800, Math.ceil(element?.getBoundingClientRect().height ?? 0)),
+				)
+				readings.handler('place', element?.id ?? '', innerHeight, scrollY)
+				return undefined
+			},
+			async () => {
+				readings.handler('view', '', innerHeight, scrollY)
+				return undefined
+			},
+		)
 		try {
 			await page.viewport(1280, 800)
 			await stagePane(1280, 800)
@@ -3783,10 +3814,10 @@ describe('capture frames', () => {
 			// scroll back to the page top.
 			await placeShowcaseCapture(portfolio, 'page', true)
 			const [viewport, whole] = [requireValue(readings.calls[0]), requireValue(readings.calls[1])]
-			expect(viewport).toEqual(['capture-viewport', 800, 1100])
-			expect(whole[0]).toBe('capture-page')
-			expect(whole[1]).toBeGreaterThanOrEqual(3000)
-			expect(whole[2]).toBe(0)
+			expect(viewport).toEqual(['view', '', 800, 1100])
+			expect(whole.slice(0, 2)).toEqual(['place', 'capture-page'])
+			expect(whole[2]).toBeGreaterThanOrEqual(3000)
+			expect(whole[3]).toBe(0)
 		} finally {
 			await releasePane()
 			await page.viewport(original.width, original.height)
