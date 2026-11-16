@@ -150,7 +150,7 @@ These scaffold skills govern each kind of unit the campaign dispatches:
   7. Build gap 63 to `designs/changed.md`, with the W1 rule in `@orkestrel/scaffold`'s `.claude/rules/styles.md`, and add the copier sheet reading.
   8. Build the `file-drop` Attachments form to `designs/attach.md`, with idea 291's `returnFocus` routing as its first commit; gap 75 closes at the `file-drop` sitting.
   9. Hold the S11 sittings.
-- Next: resume step 6: show the remaining S10 sittings (`borders`, `overflow`) and checkpoints on the fresh frames. `sizing` and `text` are reviewed; `borders` is next. Gap 63 (step 7) is building, and the `file-drop` Attachments form (step 8, `designs/attach.md`) builds after gap 63 merges; merging gap 63 makes these frames `stale-shared`, so recapture the S10 groups before any sitting that follows it.
+- Next: resume step 6: show the remaining S10 sittings (`overflow`) and checkpoints on the fresh frames. `sizing`, `text`, and `borders` are reviewed; `overflow` is next. Gap 63 (step 7) is building, and the `file-drop` Attachments form (step 8, `designs/attach.md`) builds after gap 63 merges; merging gap 63 makes these frames `stale-shared`, so recapture the S10 groups before any sitting that follows it.
 
 ## Open decisions
 
@@ -246,7 +246,7 @@ A checkpoint runs the instrument-and-file, section-behavior, narrow-captures, an
 | `sizing` | Sitting | Gap 12; gap 2 closes only on a device reading attached to this sitting, and S17 takes the dynamic-viewport reading. Reviewed 2026-11-16 on current frames: "Sizing looks good"; gap 12 proven and parked for S15, and gap 2 stays open without a device reading |
 | `text` | Sitting | Gap 6; alignment, transform, decoration, wrapping, font style, line height, size, weight, and family stay here. Reviewed 2026-11-16 on current frames: "Text looks good"; gap 6 proven and parked for S15 |
 | `resize` | Sitting | Gap 10; built at this sitting. Reviewed 2026-11-11: "Looks good, continue" |
-| `borders` | Sitting | Gap 27; reviews the `borders-scrolled` frame, the one frame that shows the pinned Value column (§ State, the S10 mobile proof ruling) |
+| `borders` | Sitting | Gap 27; reviews the `borders-scrolled` frame, the one frame that shows the pinned Value column (§ State, the S10 mobile proof ruling). Reviewed 2026-11-16 on current frames, with the `borders-scrolled` frame's pinned Value column: "Borders look good"; gap 27 proven and parked for S15 |
 | `overflow` | Sitting | Responsive Veneer utilities, with the guide table S6 added (`f871aab`) |
 | `background`, `colors`, `flex`, `float`, `interactions`, `link-utilities`, `object-fit`, `opacity`, `position-utilities`, `shadows`, `spacing`, `vertical-align`, `visibility`, `z-index` | Checkpoint | Color coverage in `colors`, split from `text` |
 | `focus-ring` | Sitting | Gap 60, landed at `environments` on 2026-11-10 with `.focus-ring:focus` among its 12 selectors; this sitting reviews that outline on its own specimen and writes no second rule; P5. S8: stage B identity I-4 (native surfaces take Bootstrap's `0.25rem` ring at `0.25`); held by the tree with no proof yet; prove it against `.btn:focus-visible` here. Reviewed 2026-11-11: "Looks good, continue"; the I-4 case in `tests/src/styles/elements/controls.test.ts` reads the native ring beside a focused `btn-primary` |
