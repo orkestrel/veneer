@@ -814,6 +814,62 @@ describe('split runner', () => {
 		).toEqual([])
 	})
 
+	it('names a case missing from one entry and a skipped case of a group no child was assigned', () => {
+		// partial.test.ts's P2 > extra is skipped in child 0's entry and missing from child 1's, which owns P2;
+		// unlisted.test.ts's U3 is a group no child was assigned, skipped in both entries.
+		const groups: ReadonlyArray<readonly SplitUnit[]> = [
+			[
+				{ file: 'partial.test.ts', project: 'app', size: 1, group: 'P1' },
+				{ file: 'unlisted.test.ts', project: 'app', size: 1, group: 'U1' },
+			],
+			[
+				{ file: 'partial.test.ts', project: 'app', size: 1, group: 'P2' },
+				{ file: 'unlisted.test.ts', project: 'app', size: 1, group: 'U2' },
+			],
+		]
+		const patterns = ['^(?!(?:P2|U2)(?: > |$))', '^(?!(?:P1|U1)(?: > |$))']
+		const report = readSplitReport({
+			success: true,
+			numPassedTests: 3,
+			numFailedTests: 0,
+			numPendingTests: 5,
+			numTodoTests: 0,
+			testResults: [
+				{
+					name: 'partial.test.ts',
+					assertionResults: [
+						{ ancestorTitles: ['P1'], title: 'a', status: 'passed', duration: 1 },
+						{ ancestorTitles: ['P2'], title: 'extra', status: 'skipped' },
+					],
+				},
+				{
+					name: 'partial.test.ts',
+					assertionResults: [{ ancestorTitles: ['P1'], title: 'a', status: 'skipped' }],
+				},
+				{
+					name: 'unlisted.test.ts',
+					assertionResults: [
+						{ ancestorTitles: ['U1'], title: 'b', status: 'passed', duration: 2 },
+						{ ancestorTitles: ['U2'], title: 'c', status: 'skipped' },
+						{ ancestorTitles: ['U3'], title: 'd', status: 'skipped' },
+					],
+				},
+				{
+					name: 'unlisted.test.ts',
+					assertionResults: [
+						{ ancestorTitles: ['U1'], title: 'b', status: 'skipped' },
+						{ ancestorTitles: ['U2'], title: 'c', status: 'passed', duration: 3 },
+						{ ancestorTitles: ['U3'], title: 'd', status: 'skipped' },
+					],
+				},
+			],
+		})
+		expect(auditSplitCases(report, groups, patterns).faults).toEqual([
+			{ file: 'partial.test.ts', name: 'P2 > extra', group: 'P2', fault: 'lost' },
+			{ file: 'unlisted.test.ts', name: 'U3 > d', group: 'U3', fault: 'lost' },
+		])
+	})
+
 	it('runs a named file whole unless its manifest holds groups under the current hash', () => {
 		const units: readonly SplitUnit[] = [
 			{ file: 'named.test.ts', project: 'app', size: 9 },

@@ -182,6 +182,7 @@ class SplitCommand {
 		)
 		const files = audit.report.files
 		const missing = units.filter((unit) => !files.some((file) => file.file === unit.file))
+		const extra = files.filter((file) => !units.some((unit) => unit.file === file.file))
 		const empty = groups.flatMap((group, index) =>
 			group.some((unit) =>
 				files.some(
@@ -198,6 +199,7 @@ class SplitCommand {
 				: [index],
 		)
 		for (const unit of missing) console.error(`split missing unit: ${unit.project} ${unit.file}`)
+		for (const file of extra) console.error(`split unexpected file: ${file.file}`)
 		for (const index of empty) console.error(`split child ${index} failed: no cases executed`)
 		for (const fault of audit.faults)
 			console.error(`split ${fault.fault} case: ${fault.file} > ${fault.name}`)
@@ -230,6 +232,7 @@ class SplitCommand {
 			children.every((child) => child.code === 0) &&
 			report.success &&
 			missing.length === 0 &&
+			extra.length === 0 &&
 			audit.faults.length === 0 &&
 			empty.length === 0
 			? 0
