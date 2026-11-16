@@ -115,6 +115,21 @@ Leave the `resolveSplitProcesses` default at 4, so `test:src` does not move.
 
 The file passes the structural check on the migration branch: 294 sites, per-case `afterEach` only, no modifiers. No ruling forbids distributing it; the 2026-11-08 line named Showcase.
 
+**Reading (2026-11-16).** `setup:browser` passed 351 with none failed or skipped in 197.8 s. `tests/setupBrowser.test.ts` holds 311 cases summing 193.2 s across 53 top-level groups; `tests/setupStyles.test.ts` holds 40 cases summing 0.2 s. The heaviest groups are `component statechart setup` (58.6 s), `statechart tables` (41.2 s), `showcase mount` (34.9 s), and `shell instruments` (22.9 s). Longest-first into 4 gives loads of 58.6, 44.9, 44.9, and 44.9 s, so group distribution predicts about 120 s saved before per-process start-up, above the 60 s bar. No group title is shared with `setupStyles.test.ts`'s ten top-level titles. The rule therefore routes the script through the runner (Unit P3b).
+
+### Unit P3b: `test:setup:browser` through the runner
+
+**Files.** The `test:setup:browser` script only: `node --experimental-strip-types tests/fixtures/split.ts --config vite.config.ts --project setup:browser --distribute tests/setupBrowser.test.ts`. No runner code changes, so no new proof; P1's proofs cover the mechanism.
+
+**Measured runs**, one heavy ticket:
+
+| Run | Command | Keep rule |
+|---|---|---|
+| S (seed) | `npm run test:setup:browser` | Exit 0, 351 passed, `skipped=0`, `distributed=0`. It runs file-level and records the groups. |
+| T | `npm run test:setup:browser` | Exit 0, 351 passed, `skipped=0`, `distributed=1`, no shared-title line, and wall ≤ 0.90 × S. Otherwise revert the script line and record the reading. |
+
+A case that fails only under distribution is an order dependency between groups: revert, and record the case.
+
 ## 5. Capture: where `stale` stands in, and where it cannot
 
 `capture stale <selector>` reads freshness without a browser. When a frame needs work, it prints `capture frames <selector>` as its next command (`guides/capture.md:596`).
